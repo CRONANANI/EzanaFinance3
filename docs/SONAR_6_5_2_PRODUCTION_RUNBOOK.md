@@ -161,3 +161,31 @@ Full rollback at any point: `docs/sql/sonar-6-4-integration/SQL_07_predecessor_b
 - `docs/sql/sonar-6-4-integration/SQL_09_price_data_cache_provenance_columns.md` needs approval together with the writer changes that fill `close_adjustment`.
 
 **Stop:** any `price_differs` verdict not explained by an adjustment flag.
+
+---
+
+## Observed results (production audit, Nov 28 2026, read-only)
+
+The planned procedure above is unchanged. This records what production actually showed
+(details: `docs/SONAR_6_5_2_PRODUCTION_AUDIT.md`).
+
+| Step | Planned status | Observed |
+| --- | --- | --- |
+| 1.1 Agency names | run | All 11 supported agencies exact; no variants; 96.4% of awards carry a supported code; 18 null awarding agencies |
+| 1.2 Amount semantics | run | 10 of 17 equal `total_obligation`, 13 within 1%; 4 equal the ceiling (fully funded awards). Sample too small to certify alone, so the reconciliation gate is required |
+| 1.3 Volume | run | Mean actions 19.9, median 5 on 17 awards; resolved universe 35,530 award rows. Mean for the universe not established |
+| **Award table scope** | not in the plan | **Incremental sample only** (sync since 2026-07-19, runs at the 10,000 cap, no backfill checkpoint). Stop condition added: no contract measure is complete until `/api/cron/backfill-usaspending` completes for the period |
+| 2.1 SQL 03 | requires approval | **Already applied** (DMRC 2026-05-15, constraints present) |
+| 2.2 SQL 08 | requires approval | **Already applied** (function references successions) |
+| 2.3 Preflight | pass required | (a), (b), (c) and (e) as expected; **(d) 53 duplicate frames, all SUPN** (two CIKs, no succession). **Stopped here.** |
+| 2.4 to 2.8 | | Not run |
+| 3.1 SQL 02 | requires approval | **Already applied** (0 rows) |
+| 3.3 Preview trial | | **Blocked**: Vercel environment variables return 403 |
+| 4.1 SQL 03 | requires approval | **Already applied** except the view step; the view still lacks the code columns |
+| 5.1 SQL 04 | requires approval | **Already applied**, empty |
+| 6.x Price | | Every row has `adj_close` equal to `close` with no basis recorded; legacy and contract selections identical for MSFT, NVDA, AAPL and XOM; NVDA +31.5% one-day move flagged |
+| 6.3 SQL 09 | requires approval | **Already applied**; writers do not fill the columns |
+
+**New stop conditions:**
+- **Award table not backfilled:** contract totals, ratios and flows stay unavailable or unknown.
+- **Any ticker with two CIKs and no verified succession:** its frames are withheld; the SEC preflight (d) must be scoped or that ticker resolved before the backfill.

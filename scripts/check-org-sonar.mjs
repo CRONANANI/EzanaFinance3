@@ -439,7 +439,13 @@ test('an org deep run reserves against the pool', async () => {
 
 test('the research route draws org deep runs from the pool', () => {
   const src = fs.readFileSync('src/app/api/sonar/research/route.js', 'utf8');
-  assert.match(src, /const orgDeep = deepMode && !isGuest && Boolean\(access\.scope\?\.orgId\);/);
+  /* Sonar 6.5.2 closure: stale assertion. 1b08fe3 (quota exemption for staff and admin
+     accounts) made exempt accounts skip the org pool; non-exempt org deep runs still draw
+     from it, which is what this test protects. */
+  assert.match(
+    src,
+    /const orgDeep = deepMode && !isGuest && Boolean\(access\.scope\?\.orgId\)( && !quotaExempt)?;/,
+  );
   assert.match(src, /reserveOrgDeep\(admin, \{/);
   assert.match(src, /res\.reason === 'org_pool' \|\| res\.reason === 'org_allocation'/);
   const hook = fs.readFileSync('src/lib/sonar/research-state.js', 'utf8');

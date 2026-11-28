@@ -121,23 +121,43 @@ export function transactionRow(t, syncedAt = new Date().toISOString()) {
  */
 export async function fetchAwardTransactions(
   awardId,
-  { fetchImpl = fetch, limit = 100, maxPages = 10, signal } = {},
+  { fetchImpl = fetch, limit = 100, maxPages = 10, signal, timeoutMs = 20000 } = {},
 ) {
   const transactions = [];
   const rejected = [];
   for (let page = 1; page <= maxPages; page += 1) {
-    let res;
-    try {
+    let res = null;
+    /* One retry on a rate limit or server error; each request has its own timeout. */
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const t =
+          typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+            ? AbortSignal.timeout(timeoutMs)
+            : undefined;
+        const sig = signal && t && AbortSignal.any ? AbortSignal.any([signal, t]) : signal || t;
+        // eslint-disable-next-line no-await-in-loop
+        res = await fetchImpl(TRANSACTIONS_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            award_id: awardId,
+            limit,
+            page,
+            sort: 'action_date',
+            order: 'asc',
+          }),
+          signal: sig,
+        });
+      } catch {
+        res = null;
+      }
+      if (res && (res.ok || (res.status !== 429 && res.status < 500))) break;
+      if (signal?.aborted) break;
       // eslint-disable-next-line no-await-in-loop
-      res = await fetchImpl(TRANSACTIONS_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ award_id: awardId, limit, page, sort: 'action_date', order: 'asc' }),
-        signal,
-      });
-    } catch {
-      return { complete: false, transactions, rejected, pages: page - 1, reason: 'request failed' };
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 1000));
     }
+    if (!res)
+      return { complete: false, transactions, rejected, pages: page - 1, reason: 'request failed' };
     if (!res?.ok)
       return {
         complete: false,
@@ -170,10 +190,38 @@ export async function fetchAwardTransactions(
  * Upserts on source_transaction_id; records per-award completeness in the sync table, which
  * is what lets a reader tell "no actions in the year" (complete award) from "not ingested".
  */
+/**
+ * Whether an award's actions reconcile with its authoritative cumulative obligated amount
+ * (the award row's Award Amount), within 1% or $1 for source timing. Without an expected
+ * total an award is never reconciled.
+ */
+export function reconcileAward(records, expected) {
+  const sum = records.reduce((a, r) => a + r.signedObligationDeltaUsd, 0);
+  if (expected == null || !Number.isFinite(Number(expected)))
+    return {
+      reconciled: false,
+      sum,
+      expected: null,
+      difference: null,
+      reason: 'no authoritative cumulative amount',
+    };
+  const e = Number(expected);
+  const difference = sum - e;
+  const reconciled = Math.abs(difference) <= Math.max(1, 0.01 * Math.abs(e));
+  return {
+    reconciled,
+    sum,
+    expected: e,
+    difference,
+    reason: reconciled ? null : `actions sum ${sum} against ${e}`,
+  };
+}
+
 export async function ingestAwardTransactions(
   admin,
   {
     awardIds = [],
+    expectedTotals = {},
     enabled = false,
     fetchImpl = fetch,
     maxAwards = 50,
@@ -209,6 +257,7 @@ export async function ingestAwardTransactions(
         continue;
       }
     }
+    const rec = reconcileAward(d.records, expectedTotals[id]);
     // eslint-disable-next-line no-await-in-loop
     await admin.from(TRANSACTION_SYNC_TABLE).upsert(
       {
@@ -217,8 +266,16 @@ export async function ingestAwardTransactions(
         transaction_count: d.records.length,
         rejected_count: got.rejected.length,
         conflict_count: d.conflicts.length,
-        complete: got.complete && d.conflicts.length === 0,
-        detail: got.complete ? null : got.reason || null,
+        /* "complete" = retrieved AND reconciled: every page read, no conflicting record, and
+           the actions sum to the award's cumulative obligated amount. */
+        complete: got.complete && d.conflicts.length === 0 && rec.reconciled,
+        detail: !got.complete
+          ? got.reason || 'incomplete retrieval'
+          : d.conflicts.length
+            ? `conflicting records: ${d.conflicts.slice(0, 5).join(', ')}`
+            : rec.reconciled
+              ? `reconciled: actions ${rec.sum}, award ${rec.expected}`
+              : `not reconciled: ${rec.reason}`,
       },
       { onConflict: 'generated_award_id' },
     );
@@ -228,6 +285,7 @@ export async function ingestAwardTransactions(
     out.duplicates += d.duplicates;
     out.conflicts += d.conflicts.length;
     if (!got.complete) out.incomplete += 1;
+    if (got.complete && !rec.reconciled) out.unreconciled = (out.unreconciled || 0) + 1;
     // eslint-disable-next-line no-await-in-loop
     if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
   }

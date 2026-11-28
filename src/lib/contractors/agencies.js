@@ -138,8 +138,90 @@ export function agenciesInQuestion(question) {
 export const SOURCE_ALIASES = Object.freeze({});
 
 /**
+ * USAspending toptier agency names OBSERVED in production outside the 11 supported agencies
+ * (docs/SONAR_6_5_2_PRODUCTION_AUDIT.md, read-only query of usaspending_contract_awards on
+ * Nov 28 2026). Each is a real, distinct agency: a row naming one of them is a definite
+ * "not this agency" for a supported-agency filter, not an unresolved value. Exact strings.
+ */
+export const OBSERVED_OTHER_TOPTIER = Object.freeze(
+  new Set(
+    [
+      'Department of Agriculture',
+      'Department of the Interior',
+      'Department of Commerce',
+      'Environmental Protection Agency',
+      'Department of Labor',
+      'Social Security Administration',
+      'Department of Education',
+      'National Archives and Records Administration',
+      'Department of Housing and Urban Development',
+      'Court Services and Offender Supervision Agency',
+      'National Science Foundation',
+      'Smithsonian Institution',
+      'Government Accountability Office',
+      'Executive Office of the President',
+      'District of Columbia Courts',
+      'National Gallery of Art',
+      'Securities and Exchange Commission',
+      'Railroad Retirement Board',
+      'Nuclear Regulatory Commission',
+      'Consumer Product Safety Commission',
+      'U.S. Agency for Global Media',
+      'Federal Communications Commission',
+      'Export-Import Bank of the United States',
+      'Consumer Financial Protection Bureau',
+      'National Labor Relations Board',
+      'Commodity Futures Trading Commission',
+      'Merit Systems Protection Board',
+      'U.S. International Development Finance Corporation',
+      'National Transportation Safety Board',
+      'Federal Trade Commission',
+      'Office of Personnel Management',
+      'Corporation for National and Community Service',
+      'Institute of Museum and Library Services',
+      'Defense Nuclear Facilities Safety Board',
+      'Federal Maritime Commission',
+      'Selective Service System',
+      'Millennium Challenge Corporation',
+      'Peace Corps',
+      'Pension Benefit Guaranty Corporation',
+      'Agency for International Development',
+      'Council of the Inspectors General on Integrity and Efficiency',
+      'Equal Employment Opportunity Commission',
+      'Federal Mediation and Conciliation Service',
+      'United States Chemical Safety Board',
+      'International Trade Commission',
+      'National Endowment for the Arts',
+      'Small Business Administration',
+      'United States Trade and Development Agency',
+      'National Endowment for the Humanities',
+      'Federal Labor Relations Authority',
+      'Occupational Safety and Health Review Commission',
+      'Federal Election Commission',
+      'American Battle Monuments Commission',
+      'Committee for Purchase from People Who Are Blind or Severely Disabled',
+      'The Judicial Branch',
+      'Armed Forces Retirement Home',
+      'Election Assistance Commission',
+      'Privacy and Civil Liberties Oversight Board',
+      'Corps of Engineers - Civil Works',
+      'Advisory Council on Historic Preservation',
+      'U.S. Tax Court',
+      'Federal Mine Safety and Health Review Commission',
+      'Surface Transportation Board',
+      'Barry Goldwater Scholarship and Excellence In Education Foundation',
+      'Office of Government Ethics',
+      'Commission of Fine Arts',
+      'Access Board',
+      'Denali Commission',
+      'Gulf Coast Ecosystem Restoration Council',
+    ].map((n) => n.toLowerCase()),
+  ),
+);
+
+/**
  * Resolution of one stored agency value (Sonar 6.5.2).
- * -> { status: 'matched' | 'alias' | 'unmatched' | 'missing', agency, value }
+ * -> { status: 'matched' | 'alias' | 'other_toptier' | 'unmatched' | 'missing', agency, value }
  * Matching is exact after trimming and case-folding; nothing fuzzy.
  */
 export function resolveAgency(value) {
@@ -149,6 +231,8 @@ export function resolveAgency(value) {
   if (exact) return { status: 'matched', agency: exact, value: v };
   const alias = SOURCE_ALIASES[v.toLowerCase()];
   if (alias && byId.get(alias)) return { status: 'alias', agency: byId.get(alias), value: v };
+  if (OBSERVED_OTHER_TOPTIER.has(v.toLowerCase()))
+    return { status: 'other_toptier', agency: null, value: v };
   return { status: 'unmatched', agency: null, value: v };
 }
 
@@ -165,6 +249,7 @@ export function agencyMatchState(row, agency, basis = 'awarding') {
   if (code) return String(code) === a.cgac ? 'match' : 'no_match';
   const r = resolveAgency(row?.[`${basis}_agency`]);
   if (r.status === 'missing' || r.status === 'unmatched') return 'unresolved';
+  if (r.status === 'other_toptier') return 'no_match';
   return r.agency.id === a.id ? 'match' : 'no_match';
 }
 

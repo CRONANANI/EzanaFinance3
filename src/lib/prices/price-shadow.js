@@ -79,6 +79,19 @@ export function comparePriceSelection(rows = [], { asOf } = {}) {
     )
       flags.push('stale');
     if (latest && !(Number(latest.close) > 0)) flags.push('zero_or_missing');
+    /* Sonar 6.5.2 closure (production audit): every stored row has adj_close equal to close
+       and no recorded basis, so whether `close` is split- or dividend-adjusted cannot be read
+       from the row; and a one-day move above 25% is flagged for review before valuation. */
+    if (latest && latest.close_adjustment == null) flags.push('basis_unrecorded');
+    const byDate = valid.sort((a, b) => (day(a.date) < day(b.date) ? -1 : 1));
+    for (let i = 1; i < byDate.length; i += 1) {
+      const p0 = Number(byDate[i - 1].close);
+      const p1 = Number(byDate[i].close);
+      if (p0 > 0 && p1 > 0 && Math.abs(p1 / p0 - 1) > 0.25) {
+        flags.push('large_one_day_move');
+        break;
+      }
+    }
     const verdict =
       l && c
         ? l.price === c.price && l.asOf === c.asOf

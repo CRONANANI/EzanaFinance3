@@ -537,3 +537,154 @@ test('ingestion stays off; no flags read; no model calls', async () => {
   }
   assert.equal(llmRequests.length, 0);
 });
+
+/* ═══ Production closure (audit findings, Nov 28 2026) ═════════════════════════ */
+
+const Sc = await import('../src/lib/contractors/award-scope.js');
+
+test('closure: an observed non-supported toptier agency is a definite non-match; a variant stays unresolved', () => {
+  assert.equal(Ag.resolveAgency('Department of Agriculture').status, 'other_toptier');
+  assert.equal(
+    Ag.agencyMatchState({ awarding_agency: 'Department of Agriculture' }, 'DOD'),
+    'no_match',
+  );
+  assert.equal(
+    Ag.agencyMatchState(F.AWARDS[5], 'DOD'),
+    'unresolved',
+    'an unobserved spelling is still unresolved',
+  );
+});
+
+test('closure: award-table scope from ingest checkpoints; incremental-only is partial, a finished backfill is complete', () => {
+  const inc = {
+    job: 'incremental-usaspending',
+    status: 'done',
+    detail: { window: ['2026-11-21', '2026-11-28'], last_run_ingested: 9981 },
+  };
+  const p = Sc.scopeFromProgress([inc], F.FY[2026]);
+  assert.equal(p.declared, true);
+  assert.equal(p.complete, false);
+  assert.match(p.reason, /no completed historical backfill/);
+  assert.equal(p.incremental.capped, true);
+  const done = Sc.scopeFromProgress(
+    [inc, { job: 'backfill-usaspending', status: 'done', detail: {} }],
+    F.FY[2026],
+  );
+  assert.equal(done.complete, true);
+  assert.equal(Sc.scopeFromProgress([], F.FY[2026]).declared, false);
+});
+
+test('closure: with a partial award table, no award in the window is unknown and cohort ratios are withheld', async () => {
+  const progress = [
+    {
+      job: 'incremental-usaspending',
+      status: 'done',
+      detail: { window: ['2026-11-21', '2026-11-28'], last_run_ingested: 9981 },
+    },
+  ];
+  const rev = (ticker, cik, v) => ({
+    ticker,
+    cik,
+    accession_no: `${cik}-26-1`,
+    concept: 'revenue',
+    taxonomy_concept: 'Revenues',
+    period_type: 'annual',
+    period_end: '2025-12-31',
+    frame: 'CY2025',
+    value: v,
+  });
+  const admin = fakeSupabase({
+    contract_awards_resolved: F.AWARDS,
+    ingest_progress: progress,
+    sec_fundamentals: [rev('XALP', '9300001', 2.3e9), rev('XDEL', '9300004', 0.5e9)],
+  });
+  const w = await A.runScreen(
+    admin,
+    {
+      capability: 'financial-screen',
+      params: {
+        tickers: ['XALP', 'XDEL', 'XBET'],
+        filters: [{ metric: 'gov_contract_value_window', op: 'exists' }],
+        window_days: 365,
+        rank_by: 'gov_contract_value_window',
+      },
+    },
+    { now: F.NOW },
+  );
+  assert.ok(!w.conditionReport.matrix.some((m) => m.verdict === 'fail'), 'absence is not evidence');
+  assert.ok(w.limitations.some((l) => /no completed historical backfill/.test(l)));
+  const r = await A.runScreen(
+    admin,
+    {
+      capability: 'financial-screen',
+      params: {
+        tickers: ['XALP', 'XDEL'],
+        filters: [],
+        rank_by: 'federal_award_cohort_exposure_to_revenue',
+      },
+    },
+    { now: F.NOW },
+  );
+  assert.equal(r.table.length, 0);
+  assert.ok(
+    r.contractExposure.every((e) => e.exposureRatio == null && /^coverage_partial/.test(e.reason)),
+  );
+});
+
+test('closure: an award is complete only when its actions reconcile with its cumulative amount', () => {
+  const recs = normalized().records.filter((t) => t.awardId === 'AW-1');
+  assert.equal(Tx.reconcileAward(recs, 300e6).reconciled, true);
+  assert.equal(
+    Tx.reconcileAward(recs, 420e6).reconciled,
+    false,
+    'never against a ceiling-like figure',
+  );
+  assert.equal(Tx.reconcileAward(recs, null).reconciled, false);
+});
+
+test("closure: two CIKs filing one ticker's frames without a verified succession are withheld (SUPN case)", async () => {
+  const row = (cik, frame, value) => ({
+    ticker: 'XSUP',
+    cik,
+    accession_no: `${cik}-1`,
+    concept: 'revenue',
+    taxonomy_concept: 'Revenues',
+    period_type: 'annual',
+    period_end: '2025-12-31',
+    frame,
+    value,
+  });
+  const out = await A.filedFiguresPaged(
+    fakeSupabase({
+      sec_fundamentals: [row('1356576', 'CY2025', 718952000), row('1625297', 'CY2025', 1239000000)],
+    }),
+    ['XSUP'],
+    F.NOW,
+  );
+  assert.equal(out.XSUP?.annual?.revenue?.length || 0, 0);
+  assert.equal(out.XSUP?.identityConflict, true);
+});
+
+test('closure: the shadow comparison flags unrecorded price basis and large one-day moves', () => {
+  const rows = [
+    {
+      ticker: 'XNV',
+      date: '2026-11-20',
+      close: 125.53,
+      adj_close: 125.53,
+      volume: 1,
+      close_adjustment: null,
+    },
+    {
+      ticker: 'XNV',
+      date: '2026-11-23',
+      close: 165.05,
+      adj_close: 165.05,
+      volume: 1,
+      close_adjustment: null,
+    },
+  ];
+  const c = Ps.comparePriceSelection(rows, { asOf: '2026-11-28' });
+  assert.ok(c.rows[0].flags.includes('basis_unrecorded'));
+  assert.ok(c.rows[0].flags.includes('large_one_day_move'));
+});

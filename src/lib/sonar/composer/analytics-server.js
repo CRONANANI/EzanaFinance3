@@ -35,7 +35,8 @@ import {
 } from '../execution/contracts.js';
 import { enforce as enforceIntegrity, researchState } from '../execution/integrity.js';
 import { TRANSACTION_TABLE, TRANSACTION_SYNC_TABLE } from '../../contractors/transactions.js';
-import { awardMatchesAgency, agencyById } from '../../contractors/agencies.js';
+import { readAwardScope } from '../../contractors/award-scope.js';
+import { awardMatchesAgency, agencyById, agencyMatchState } from '../../contractors/agencies.js';
 import { valuationPrices, priceContractEnabled } from '../../prices/sonar-valuation-prices.js';
 import {
   MACRO_VERSION,
@@ -132,6 +133,7 @@ export async function filedFiguresPaged(admin, tickers, now = new Date()) {
      (preferSuccessorFacts). Unread or missing table: no successions, nothing preferred,
      which is exactly today's state until the backfill is approved. */
   let successions = new Map();
+  const identityConflicts = new Set();
   try {
     const { data, error } = await admin
       .from('sec_registrant_successions')
@@ -168,7 +170,27 @@ export async function filedFiguresPaged(admin, tickers, now = new Date()) {
     /* One fact per SEC frame (CY2025, CY2025Q3I), the key SQL 06 and the 6.4 rule use;
        rows without a frame fall back to their period end. */
     const keyed = kept.map((r) => ({ ...r, frame: r.frame || r.period_end }));
-    return preferSuccessorFacts(keyed, successions).rows;
+    /* Sonar 6.5.2 closure: two CIKs filing the same frame under one ticker with no verified
+       succession between them is an identity conflict (production audit: SUPN, CIKs 1356576
+       and 1625297, 53 frames). Neither figure is chosen; the frame is withheld and counted. */
+    const ciksByKey = new Map();
+    for (const r of keyed) {
+      const k = `${r.ticker}|${r.concept}|${r.frame}`;
+      const c = String(r.cik || '').replace(/^0+/, '');
+      if (!ciksByKey.has(k)) ciksByKey.set(k, new Set());
+      ciksByKey.get(k).add(c);
+    }
+    const conflicted = new Set();
+    for (const [k, set] of ciksByKey) {
+      if (set.size < 2) continue;
+      const related = [...set].some((c) => successions.has(c));
+      if (!related) conflicted.add(k);
+    }
+    if (conflicted.size) {
+      for (const k of conflicted) identityConflicts.add(k.split('|')[0]);
+    }
+    const clean = keyed.filter((r) => !conflicted.has(`${r.ticker}|${r.concept}|${r.frame}`));
+    return preferSuccessorFacts(clean, successions).rows;
   };
   for (const batch0 of chunk(tickers, 200)) {
     const batch = [...batch0, ...[...alt.keys()].filter((x) => batch0.includes(alt.get(x).to))];
@@ -240,6 +262,10 @@ export async function filedFiguresPaged(admin, tickers, now = new Date()) {
     } catch {
       /* classification unavailable: no SIC */
     }
+  }
+  for (const t of identityConflicts) {
+    out[t] ||= { annual: {}, instant: {} };
+    out[t].identityConflict = true;
   }
   return out;
 }
@@ -640,14 +666,14 @@ export function completeFederalFy(now = new Date()) {
   return now.getUTCMonth() >= 9 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
 }
 
-async function contractsByTicker(admin, tickers, now = new Date()) {
+async function contractsByTicker(admin, tickers, now = new Date(), { agency = null } = {}) {
   const fyWanted = completeFederalFy(now);
   const out = {};
   for (const batch of chunk(tickers, 200)) {
     const rows = await pageAll(() =>
       admin
         .from('company_contract_history')
-        .select('ticker, fiscal_year, total_amount')
+        .select('ticker, fiscal_year, total_amount, awarding_agency')
         .in('ticker', batch)
         .order('ticker', { ascending: true })
         .order('fiscal_year', { ascending: false }),
@@ -656,6 +682,17 @@ async function contractsByTicker(admin, tickers, now = new Date()) {
     for (const r of rows) {
       if (Number(r.fiscal_year) !== fyWanted) continue;
       if (r.total_amount == null || r.total_amount === '') continue;
+      /* Sonar 6.5.2 closure: the warehouse history carries the awarding agency, so an
+         awarding-agency filter reads the complete history, not the award sample. */
+      if (agency) {
+        /* A company with history in the year but none from this agency is a confirmed 0
+           for it; a company with no history row at all stays unknown. */
+        if (out[r.ticker] == null) out[r.ticker] = 0;
+        if (
+          agencyMatchState({ awarding_agency: r.awarding_agency }, agency, 'awarding') !== 'match'
+        )
+          continue;
+      }
       out[r.ticker] = (out[r.ticker] || 0) + (Number(r.total_amount) || 0);
     }
   }
@@ -1111,6 +1148,25 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
     integrityViolations: 0,
     invalidPriceInputs: 0,
     temporalMismatches: 0,
+    partialSourceScope: 0,
+    identityConflicts: 0,
+  };
+  /* Sonar 6.5.2 closure: what the award table can prove for a period (award-scope.js). */
+  const scopeCache = new Map();
+  const awardScope = async (period) => {
+    const k = `${period.from}|${period.to}`;
+    if (!scopeCache.has(k)) scopeCache.set(k, await readAwardScope(admin, period));
+    return scopeCache.get(k);
+  };
+  const scopeNotes = new Set();
+  const noteScope = (sc, what) => {
+    if (sc?.declared && !sc.complete && !scopeNotes.has(what)) {
+      scopeNotes.add(what);
+      notes.push(
+        `${what}: ${sc.reason}. A company with no award there is unknown, not zero, and totals are not published.`,
+      );
+      dataQuality.partialSourceScope += 1;
+    }
   };
   let universe = [];
   let universeLabel = '';
@@ -1168,6 +1224,16 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
     universe.map((u) => u.ticker),
     now,
   );
+  /* Sonar 6.5.2 closure: frames withheld for a CIK identity conflict are named. */
+  {
+    const conflictTickers = Object.keys(figs).filter((t) => figs[t]?.identityConflict);
+    if (conflictTickers.length) {
+      dataQuality.identityConflicts += conflictTickers.length;
+      notes.push(
+        `Filed figures withheld for ${conflictTickers.slice(0, 10).join(', ')}: two SEC registrants (different CIKs, no verified succession) file the same periods under one ticker, so neither is used.`,
+      );
+    }
+  }
   const values = {};
   const issuers = {};
   for (const u of universe) {
@@ -1242,19 +1308,32 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
   async function readSource(src, tick) {
     if (!tick.length || read.has(src)) return;
     read.add(src);
-    if (src === 'contracts' && agencyId) {
-      /* With an agency filter the fiscal-year measure reads award rows (company history
-         carries no agency): the same latest complete federal fiscal year. */
+    if (src === 'contracts' && agencyId && agencyBasis === 'awarding') {
+      /* Sonar 6.5.2 closure: the warehouse history has the awarding agency; the award table
+         is an incomplete sample (award-scope.js), so it is not used for this measure. */
+      const v = await contractsByTicker(admin, tick, now, { agency: agencyId });
+      for (const t of tick) values[t].contracts = v[t] ?? null;
+      lineage[src] = {
+        table: 'company_contract_history',
+        filter: `latest complete federal FY, awarding agency ${agencyById(agencyId)?.name}`,
+      };
+      notes.push(agencyBasisNote(agencyId, agencyBasis));
+    } else if (src === 'contracts' && agencyId) {
+      /* Funding basis: only the award rows carry the funding agency. */
       const rows = await contractRows(admin, tick, ffy.current.from, ffy.current.to);
+      const sc = await awardScope(ffy.current);
+      noteScope(sc, `Funding-agency awards (${ffy.current.label})`);
       const ob = obligationsInPeriod(rows, ffy.current, {
         agency: agencyId,
         basis: agencyBasis,
         asOf: until,
       });
-      for (const t of tick) values[t].contracts = ob[t] ? ob[t].net : 0;
+      for (const t of tick)
+        values[t].contracts = ob[t] ? ob[t].net : sc.declared && !sc.complete ? null : 0;
       lineage[src] = {
         table: 'contract_awards_resolved',
         filter: `award start ${ffy.current.from} to ${ffy.current.to}, ${agencyBasis} agency ${agencyById(agencyId)?.name}`,
+        scope: sc.declared ? (sc.complete ? 'complete' : 'partial') : 'undeclared',
       };
       notes.push(agencyBasisNote(agencyId, agencyBasis));
     } else if (src === 'contracts') {
@@ -1276,8 +1355,15 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
         { agency: agencyId, basis: agencyBasis, asOf: until, stats },
       );
       /* Sonar 6.5.2: no matching award but some awards with an unresolved agency: unknown. */
+      const sc = await awardScope({ from: since, to: until });
+      noteScope(sc, `Awards in the window ${since} to ${until}`);
+      const partial = sc.declared && !sc.complete;
       for (const t of tick)
-        values[t].contracts_window = ob[t] ? ob[t].net : stats.unresolvedAgency?.[t] ? null : 0;
+        values[t].contracts_window = ob[t]
+          ? ob[t].net
+          : stats.unresolvedAgency?.[t] || partial
+            ? null
+            : 0;
       dataQuality.unresolvedAgency += Object.values(stats.unresolvedAgency || {}).reduce(
         (a, b) => a + b,
         0,
@@ -1291,6 +1377,16 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
       const rows = await contractRows(admin, tick, ffy.prior.from, ffy.current.to);
       const stats = {};
       const opts = { agency: agencyId, basis: agencyBasis, asOf: until, stats };
+      /* Sonar 6.5.2 closure: an award-start cohort summed from an incomplete award table is
+         a lower bound; it is not published as a ratio or a change (award-scope.js). */
+      const cohortScope = await awardScope(
+        src === 'contracts_ratio' ? ffy.current : { from: ffy.prior.from, to: ffy.current.to },
+      );
+      const cohortPartial = cohortScope.declared && !cohortScope.complete;
+      noteScope(
+        cohortScope,
+        `Award-start cohort (${src === 'contracts_ratio' ? ffy.current.label : `${ffy.prior.label} and ${ffy.current.label}`})`,
+      );
       if (agencyId) notes.push(agencyBasisNote(agencyId, agencyBasis));
       const unresolvedAg = (t) => Boolean(agencyId && stats.unresolvedAgency?.[t]);
       if (src === 'contracts_ratio') {
@@ -1317,6 +1413,11 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
             { asOf: until },
           );
           if (r.integrity && !r.integrity.ok) dataQuality.integrityViolations += 1;
+          if (cohortPartial && r.exposureRatio != null) {
+            r.exposureRatio = null;
+            r.coverage = 'partial';
+            r.reason = `coverage_partial: ${cohortScope.reason}`;
+          }
           if (r.exposureRatio == null && unresolvedAg(t))
             r.reason = `agency_unresolved: ${stats.unresolvedAgency[t]} awards have an agency that matches no canonical agency`;
           exposure[t] = r;
@@ -1347,6 +1448,13 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
                 `${g[t].reason || ''} (agency unresolved on ${stats.unresolvedAgency[t]} awards)`.trim();
           }
           g[t].methodology = METHODOLOGY.COHORT;
+          if (cohortPartial) {
+            g[t].current = null;
+            g[t].prior = null;
+            g[t].change = null;
+            g[t].growthPct = null;
+            g[t].reason = `coverage_partial: ${cohortScope.reason}`;
+          }
           values[t].obl_current = g[t].current;
           values[t].obl_prior = g[t].prior;
           values[t].obl_change = g[t].change;
@@ -1417,10 +1525,18 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
         tx.push(...tr);
       }
       const stats = {};
+      /* A reconciled award is not a complete company-period: the award universe itself must
+         be complete for both years (award-scope.js). */
+      const flowScope = await awardScope({ from: ffy.prior.from, to: ffy.current.to });
+      const flowPartial = flowScope.declared && !flowScope.complete;
+      noteScope(
+        flowScope,
+        `Transaction-level obligations (${ffy.prior.label} and ${ffy.current.label})`,
+      );
       const g = obligationFlowGrowth({
         transactions: tx,
         awards,
-        syncedComplete: synced,
+        syncedComplete: flowPartial ? new Set() : synced,
         tickers: tick,
         periods: ffy,
         opts: { agency: agencyId, basis: agencyBasis, asOf: until, stats },
@@ -1468,9 +1584,15 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
       };
     } else if (src === 'contracts_window') {
       const v = await contractsInWindow(admin, tick, since, until);
-      for (const t of tick) values[t].contracts_window = v.values[t] ?? 0;
+      /* Sonar 6.5.2 closure: with an incomplete award table, no award in the window is
+         unknown, not "none" (award-scope.js). */
+      const sc = await awardScope({ from: since, to: until });
+      noteScope(sc, `Awards in the window ${since} to ${until}`);
+      const partial = sc.declared && !sc.complete;
+      for (const t of tick) values[t].contracts_window = v.values[t] ?? (partial ? null : 0);
       lineage[src] = {
         table: 'contract_awards_resolved',
+        scope: sc.declared ? (sc.complete ? 'complete' : 'partial') : 'undeclared',
         filter: `action_date ${since} to ${until}`,
         asOf: v.asOf,
         futureDatedExcluded: v.futureDated || 0,
@@ -1480,7 +1602,7 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
           `${v.futureDated} award records for these companies have a start date after ${until} (their period of performance has not begun); they are excluded from awards in the window.`,
         );
       notes.push(
-        `New federal contracts: prime awards with a start date from ${since} to ${until} (future-dated records excluded: awards not yet started), by resolved ticker. A company with no award in the window counts as none.`,
+        `New federal contracts: prime awards with a start date from ${since} to ${until} (future-dated records excluded: awards not yet started), by resolved ticker. ${partial ? 'The award table is incomplete for this window, so a company with no award in it is unknown.' : 'A company with no award in the window counts as none.'}`,
       );
     } else if (src === 'valuation') {
       /* Stored closes first for every company; live quotes only for the rest, largest by
@@ -2188,6 +2310,8 @@ export async function runComparison(admin, att, { now = new Date() } = {}) {
      never just a blank (Sonar 6.4 live validation). */
   if (metrics.includes('pe') && !metrics.includes('earnings_yield')) metrics.push('earnings_yield');
   const figs = await filedFiguresPaged(admin, tickers, now);
+  /* Sonar 6.5.2 closure: frames withheld for a CIK identity conflict are named. */
+  const conflictTickers = Object.keys(figs).filter((t) => figs[t]?.identityConflict);
   const names = att.params?.names || {};
   /* Sonar 6.4: valuation metrics from TTM figures and an authorized price. */
   const wantsValuation = metrics.some((m) => VALUATION_METRICS.has(m));
@@ -2243,6 +2367,9 @@ export async function runComparison(admin, att, { now = new Date() } = {}) {
     ...Object.fromEntries(metrics.map((m) => [m, r.ratios?.[m] ?? null])),
   }));
   const limitations = [
+    conflictTickers.length
+      ? `Filed figures withheld for ${conflictTickers.join(', ')}: two SEC registrants (different CIKs, no verified succession) file the same periods under one ticker.`
+      : null,
     cmp.aligned
       ? null
       : valuationOnly

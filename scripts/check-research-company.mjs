@@ -180,7 +180,10 @@ test('wiring and token discipline', () => {
   assert.doesNotMatch(page, /crx-tools-row|renderTools/, 'global tools band removed');
   assert.doesNotMatch(page, /AI-powered/, 'subtitle no longer says AI-powered');
   assert.match(page, /useCompanyResearch\(selectedStock\)/);
-  assert.match(page, /<ToolPicker section=\{section\}/);
+  /* Sonar 6.5.2 closure: stale assertion. The tool picker moved into the valuation models
+     workspace (one picker per section component), so it is checked there. */
+  const workspace = files.find(([f]) => f === 'ValuationModelsWorkspace.jsx')?.[1] || '';
+  assert.ok(/<ToolPicker section=\{section\}/.test(page) || /<ToolPicker section="models"/.test(workspace), 'tool picker wired');
   assert.match(page, /sp\.set\('tool', want\)/, 'tool mirrored to the URL');
   const css = files.find(([f]) => f === 'research-company.css')[1];
   assert.match(css, /\.rc-rating--discount \{[^}]*--info/, 'Discount uses the info tone');

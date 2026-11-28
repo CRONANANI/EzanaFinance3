@@ -49,6 +49,17 @@ function db({ fail, congress, holders, sectors } = {}) {
   return fakeSupabase(
     {
       contract_awards_resolved: F.AWARDS,
+      /* 6.5.2 closure: the warehouse history (ticker x FY x awarding agency) that the
+         awarding-agency fiscal-year measure now reads, derived from the same fixture awards. */
+      company_contract_history: Object.values(
+        F.AWARDS.filter((a) => a.ticker).reduce((m, a) => {
+          const k = `${a.ticker}|${a.fiscal_year}|${a.awarding_agency}`;
+          m[k] ||= { ticker: a.ticker, fiscal_year: a.fiscal_year, awarding_agency: a.awarding_agency, award_count: 0, total_amount: 0 };
+          m[k].award_count += 1;
+          m[k].total_amount += a.award_amount;
+          return m;
+        }, {}),
+      ),
       sec_fundamentals: F.FUNDAMENTALS,
       congress_trades: congress || F.CONGRESS,
       sec_cusip_map: tickers.map((t) => ({
