@@ -26,6 +26,23 @@ export function valuationMetrics(valuation) {
       classification: 'calculated_result',
     });
   };
+  /* Nov 29 2026: reported free cash flow by fiscal year (OCF minus capex, filed statements),
+     each with its own period, so the writer can cite history without borrowing the model's
+     FCFF. */
+  for (const h of valuation.history?.cashFlowHistory || []) {
+    if (!Number.isFinite(h?.fcf)) continue;
+    const key = String(h.label || h.period).replace(/\W+/g, '_').toLowerCase();
+    out.push({
+      id: `fcf_reported_${key}`,
+      label: `Reported free cash flow, ${h.label || h.period}`,
+      value: Math.round(h.fcf),
+      unit: h.currency || 'USD',
+      method: 'Operating cash flow minus capital expenditure, summed over the four filed quarters',
+      inputs: ['cash_flow_statement'],
+      period: { label: h.label || `TTM to ${h.period}` },
+      classification: 'calculated_result',
+    });
+  }
   const dcf = valuation.dcf?.ok ? valuation.dcf : null;
   const res = dcf?.result && !dcf.result.error ? dcf.result : null;
   const inp = dcf?.inputs || null;

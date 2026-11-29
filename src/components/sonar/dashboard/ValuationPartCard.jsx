@@ -31,7 +31,10 @@ export function ValuationPartCard({ type, model, drivers = false }) {
   if (type === 'valuation_capex')
     return (
       <div className="vsn-section vsn-dash-cell" data-part={type}>
-        <CapexCashFlow history={model?.history?.capexHistory || []} />
+        <CapexCashFlow
+          history={model?.history?.capexHistory || []}
+          cashFlow={model?.history?.cashFlowHistory || []}
+        />
       </div>
     );
   if (type === 'valuation_context')

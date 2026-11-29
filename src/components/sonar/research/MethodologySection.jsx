@@ -22,6 +22,15 @@ import './research-team.css';
 /* methodology.analysts carries titles; an id-shaped entry maps to its title. */
 const asTitle = (s) => (/^[a-z]+(-[a-z]+)+$/.test(String(s)) ? analystTitle({ id: s }) : s);
 
+const CHECK_LABEL = {
+  numbers_traced: 'every number traces to a source',
+  claims_cited: 'every finding is cited',
+  periods_present: 'every figure has a period',
+  mixed_dates_disclosed: 'mixed-date evidence is disclosed',
+  projections_labelled: 'projections are labelled',
+  stale_flagged: 'data that is not current is flagged',
+};
+
 export default function MethodologySection({ methodology, audit, focus }) {
   if (!methodology && !audit) return null;
   const analysts = [...new Set((methodology?.analysts || []).map(asTitle).filter(Boolean))];
@@ -85,6 +94,20 @@ export default function MethodologySection({ methodology, audit, focus }) {
               ? ' Each check that did not pass is listed below, and the report states it as a limitation.'
               : ''}
           </p>
+          {/* Nov 29 2026: the count is for the delivered report; the writer's draft result is
+              kept beside it, with what Ezana's deterministic fixes resolved. */}
+          {audit.initial && audit.initial.passed !== passed ? (
+            <p className="srr-meth-summary">
+              The writer&apos;s draft passed{' '}
+              <span className="srr-mono">{audit.initial.passed}</span> of{' '}
+              <span className="srr-mono">{audit.initial.total}</span>.{' '}
+              {audit.resolvedByFixes?.length
+                ? `Resolved by removing unsupported findings or adding limitations: ${audit.resolvedByFixes
+                    .map((id) => CHECK_LABEL[id] || id)
+                    .join('; ')}.`
+                : ''}
+            </p>
+          ) : null}
           {failed.length ? <AuditChecks checks={failed} /> : null}
         </div>
       ) : null}

@@ -197,15 +197,27 @@ export function deskFields({
 
 /**
  * A research run's snapshot under the size cap: the folded state (snapshotFromState), then,
- * if it is still too large, without the dataset panels, the relationships and the evidence
- * texts, in that order. -> { snapshot, trimmed: string[] } or null when nothing fits.
+ * if it is still too large, without the dataset panels, the relationships, the evidence
+ * texts and finally the valuation and technical panels, in that order. -> { snapshot, trimmed: string[] } or null when nothing fits.
  */
 export function fitSnapshot(snapshot) {
   if (!snapshot) return null;
   let s = stripPrivate(snapshot);
   const trimmed = [];
+  /* Nov 29 2026: the dataset panels go first, but the valuation model and the technical
+     section are kept until last: the composed dashboard's valuation and price cards are built
+     from them, so a saved copy without them reopened as a thinner answer than it was. */
+  const KEEP = ['valuation', 'technical'];
   const steps = [
-    ['panels', (x) => ({ ...x, panels: {} })],
+    [
+      'dataset panels',
+      (x) => ({
+        ...x,
+        panels: Object.fromEntries(
+          Object.entries(x.panels || {}).filter(([k]) => KEEP.includes(k)),
+        ),
+      }),
+    ],
     ['relationships', (x) => ({ ...x, relationships: null })],
     [
       'evidence texts',
@@ -220,6 +232,7 @@ export function fitSnapshot(snapshot) {
         evidence: null,
       }),
     ],
+    ['panels', (x) => ({ ...x, panels: {} })],
   ];
   for (const [label, step] of steps) {
     if (snapshotBytes(s) <= SAVED_SNAPSHOT_MAX_BYTES) break;

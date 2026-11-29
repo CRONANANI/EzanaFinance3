@@ -66,6 +66,8 @@ import * as quant from '@/lib/sonar/analysts/quant';
 import {
   auditReport,
   applyAuditFixes,
+  discloseMixedPeriods,
+  finalizeAudit,
   auditSystem,
   parseModelAudit,
   mergeModelAudit,
@@ -110,6 +112,8 @@ import { objectiveOf, typedGate } from './typed-relevance.js';
 import { canonicalIntent } from '@/lib/sonar/semantic/canonical-intent';
 import { applyInsightStep } from '@/lib/sonar/insight/pipeline';
 import { fetchDeepValuation, storedClose } from '@/lib/sonar/valuation/fetch';
+import { buildTechnicalPanel, wantsTechnical } from '@/lib/sonar/engine/technical-panel';
+import { getDailyOhlcv } from '@/lib/prices/daily-bars';
 import { isEquityAnswer } from '@/lib/sonar/answer-sections';
 import {
   COMPOSER_SOURCE,
@@ -427,6 +431,21 @@ export async function runResearch(query, opts = {}) {
           previousModel: modellingFollowUp?.previousModel || null,
           /* Nov 28 2026: the stored close when there is no live quote (never estimated). */
           priceLookup: (t) => storedClose(admin, t, now),
+        }).catch(() => null)
+      : Promise.resolve(null);
+  /* Nov 29 2026 (6.7 production hardening): a technical-analysis question about one listed
+     company loads its daily bars beside retrieval and builds the same ohlcv_technical
+     section the adaptive route does (technical-panel.js): one bounded provider request, the
+     existing indicator code, no model call. Standard and deep runs only; never a replay. */
+  const techTicker = resolution?.company?.ticker || null;
+  const technicalP =
+    !evidenceOverride && depth !== 'quick' && techTicker && wantsTechnical(spec.rawQuery || query)
+      ? buildTechnicalPanel({
+          ticker: techTicker,
+          label: resolution?.company?.name || resolution?.company?.label || null,
+          now,
+          getOhlcv: getDailyOhlcv,
+          ms: 6000,
         }).catch(() => null)
       : Promise.resolve(null);
   /* Nov 6: the active organization's research methodology (defaults for everyone else). Its
@@ -760,6 +779,24 @@ export async function runResearch(query, opts = {}) {
     : null;
   if (valuationTimer) clearTimeout(valuationTimer);
   if (valuation) emit('panel', { source: 'valuation', layout: { valuation } });
+  {
+    /* The technical panel ran beside retrieval too; it never holds the run past 2s more. */
+    let techTimer = null;
+    const tech = await Promise.race([
+      technicalP,
+      new Promise((r) => {
+        techTimer = setTimeout(() => r(null), Math.max(0, Math.min(2000, left())));
+      }),
+    ]);
+    if (techTimer) clearTimeout(techTimer);
+    if (tech?.status === 'ok')
+      emit('panel', { source: 'technical', layout: { technical: tech.section } });
+    else if (tech?.status === 'unavailable')
+      emit('panel', {
+        source: 'technical',
+        layout: { technical: { unavailable: true, symbol: tech.symbol, reason: tech.reason } },
+      });
+  }
   if (semantic) intent = analyticalIntent(query, { spec, understood, semantic });
   /* Nov 2026: every record is classified against the intent (direct, supporting,
      background, irrelevant). Irrelevant records never reach scoring or the answer. */
@@ -1283,6 +1320,9 @@ export async function runResearch(query, opts = {}) {
     role: 'auditor',
     status: 'started',
   });
+  /* Nov 29 2026: mixed-date evidence is disclosed in the text the reader sees before the
+     audit reads it (discloseMixedPeriods names the years; it changes nothing else). */
+  report = discloseMixedPeriods(report, markedF).report;
   let audit = auditReport({
     report,
     marked: markedF,
@@ -1322,6 +1362,14 @@ export async function runResearch(query, opts = {}) {
     audit = mergeModelAudit(audit, auditParsed);
   }
   report = applyAuditFixes(report, audit.fixes);
+  /* Nov 29 2026: the audit shown is the delivered report's, with the pre-fix result kept. */
+  audit = finalizeAudit(audit, {
+    report,
+    marked: markedF,
+    metrics,
+    specialists,
+    brief: memo ? renderMemoBrief(report) : renderBrief(report),
+  });
   /* Sonar 6.2: the stated confidence is audited against coverage and calculation
      validation (confidence.js); it can only be lowered. */
   {
@@ -1333,7 +1381,8 @@ export async function runResearch(query, opts = {}) {
       citationCoverage: stats ? stats.citationCoverage : null,
       claimSupportRate: stats && stats.claims ? stats.claimSupportRate : null,
       evidenceCount: marked.length,
-      audit,
+      /* Confidence judges the writer's draft: the pre-fix audit, never the cleaned one. */
+      audit: audit?.initial ? { passed: audit.initial.passed, total: audit.initial.total } : audit,
       fulfillmentState: fulfillment?.state || null,
       rewritten: stats?.rewritten || 0,
     });

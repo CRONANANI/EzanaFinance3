@@ -1139,20 +1139,44 @@ export function ValuationKpis() {
  * the model's capex path and projected FCFF for the forecast years. Forecast points are
  * labelled as model projections; nothing is interpolated or estimated here.
  */
-export function CapexCashFlow({ history = [] }) {
+export function CapexCashFlow({ history = [], cashFlow = [] }) {
   const w = useWorkbench();
   const id = useId();
   const res = w?.live?.result || w?.m?.dcf?.result || null;
   if (!res?.years?.length) return null;
   const ccy = res.currency || 'USD';
-  const hist = (history || [])
-    .filter((h) => h && h.period && num(h.capexPct))
+  /* Nov 29 2026: reported free cash flow (operating cash flow minus capex, levered) by fiscal
+     year or year-apart trailing window, from the filed cash-flow statements. When it exists
+     its windows carry the reported capex share too, so both series read the same periods. */
+  const cf = (cashFlow || [])
+    .filter((h) => h && h.period && num(h.fcf) && num(h.revenue) && h.revenue > 0)
     .slice()
-    .reverse()
-    .map((h) => ({ x: String(h.period), capex: h.capexPct, fcff: null, kind: 'reported' }));
+    .reverse();
+  const hist = cf.length
+    ? cf.map((h) => ({
+        x: h.label || String(h.period).slice(0, 7),
+        capex: num(h.capex) ? h.capex / h.revenue : null,
+        fcf: h.fcf,
+        fcff: null,
+        kind: 'reported',
+        quarters: h.quarters || [],
+        sources: h.sources || [],
+      }))
+    : (history || [])
+        .filter((h) => h && h.period && num(h.capexPct))
+        .slice()
+        .reverse()
+        .map((h) => ({
+          x: String(h.period).slice(0, 7),
+          capex: h.capexPct,
+          fcf: null,
+          fcff: null,
+          kind: 'reported',
+        }));
   const fut = res.years.map((y) => ({
     x: `Y${y.year}`,
     capex: num(y.capex) && num(y.revenue) && y.revenue > 0 ? y.capex / y.revenue : null,
+    fcf: null,
     fcff: num(y.fcff) ? y.fcff : null,
     kind: 'forecast',
   }));
@@ -1163,10 +1187,14 @@ export function CapexCashFlow({ history = [] }) {
   const iw = W - pad.l - pad.r;
   const ih = H - pad.t - pad.b;
   const step = iw / pts.length;
-  const fMax = Math.max(...fut.map((p) => p.fcff || 0), 0) || 1;
+  const flows = pts.flatMap((p) => [p.fcf, p.fcff]).filter(num);
+  const fMax = Math.max(...flows, 0) || 1;
+  const fMin = Math.min(...flows, 0);
   const cVals = pts.map((p) => p.capex).filter(num);
   const cMax = Math.max(...cVals, 0.01) * 1.15;
-  const yF = (v) => pad.t + ih - (v / fMax) * ih;
+  const span = fMax - fMin || 1;
+  const yF = (v) => pad.t + ((fMax - v) / span) * ih;
+  const zero = yF(0);
   const yC = (v) => pad.t + ih - (v / cMax) * ih;
   const xc = (i) => pad.l + step * i + step / 2;
   const line = pts
@@ -1174,20 +1202,30 @@ export function CapexCashFlow({ history = [] }) {
     .filter(Boolean)
     .join(' ');
   const split = hist.length ? pad.l + step * hist.length : null;
+  const bar = (p, i, v, cls) => (
+    <rect
+      key={`${cls}${i}`}
+      className={cls}
+      x={xc(i) - step * 0.3}
+      width={step * 0.6}
+      y={Math.min(yF(v), zero)}
+      height={Math.max(1, Math.abs(zero - yF(v)))}
+    />
+  );
   return (
     <Block id={id} title="Capex intensity and free cash flow" icon="bi-bar-chart-line">
       <div className="vsn-cx-legend" aria-hidden="true">
-        <span className="vsn-cx-key is-bar">Projected FCFF</span>
-        <span className="vsn-cx-key is-line">Capex share of revenue</span>
-        {hist.length ? (
-          <span className="vsn-cx-key is-note">Reported windows, then model</span>
+        {cf.length ? (
+          <span className="vsn-cx-key is-reported">Reported FCF (OCF minus capex)</span>
         ) : null}
+        <span className="vsn-cx-key is-bar">Projected FCFF (unlevered, model)</span>
+        <span className="vsn-cx-key is-line">Capex share of revenue</span>
       </div>
       <svg
         className="vsn-cx"
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={`Capex share of revenue${hist.length ? ` from ${hist[0].x}` : ''} through year ${fut.length}, and projected free cash flow to the firm`}
+        aria-label={`${cf.length ? `Reported free cash flow ${hist[0].x} to ${hist.at(-1).x}, then ` : ''}projected free cash flow to the firm for ${fut.length} forecast years, with capex as a share of revenue`}
       >
         {[0, 0.5, 1].map((g) => (
           <g key={g}>
@@ -1204,7 +1242,7 @@ export function CapexCashFlow({ history = [] }) {
               y={pad.t + ih * (1 - g) + 3}
               textAnchor="end"
             >
-              {money(fMax * g, ccy)}
+              {money(fMin + span * g, ccy)}
             </text>
             <text className="vsn-cx-axis" x={W - pad.r + 6} y={pad.t + ih * (1 - g) + 3}>
               {pct(cMax * g, 0)}
@@ -1212,20 +1250,18 @@ export function CapexCashFlow({ history = [] }) {
           </g>
         ))}
         {split ? (
-          <line className="vsn-cx-split" x1={split} x2={split} y1={pad.t} y2={pad.t + ih} />
+          <>
+            <line className="vsn-cx-split" x1={split} x2={split} y1={pad.t} y2={pad.t + ih} />
+            <text className="vsn-cx-axis" x={split - 4} y={pad.t + 9} textAnchor="end">
+              Reported
+            </text>
+            <text className="vsn-cx-axis" x={split + 4} y={pad.t + 9}>
+              Model
+            </text>
+          </>
         ) : null}
-        {pts.map((p, i) =>
-          num(p.fcff) && p.fcff > 0 ? (
-            <rect
-              key={`b${i}`}
-              className="vsn-cx-bar"
-              x={xc(i) - step * 0.3}
-              width={step * 0.6}
-              y={yF(p.fcff)}
-              height={pad.t + ih - yF(p.fcff)}
-            />
-          ) : null,
-        )}
+        {pts.map((p, i) => (num(p.fcf) ? bar(p, i, p.fcf, 'vsn-cx-bar is-reported') : null))}
+        {pts.map((p, i) => (num(p.fcff) ? bar(p, i, p.fcff, 'vsn-cx-bar') : null))}
         <polyline className="vsn-cx-line" points={line} />
         {pts.map((p, i) =>
           num(p.capex) ? (
@@ -1246,13 +1282,16 @@ export function CapexCashFlow({ history = [] }) {
       </svg>
       <div className="ds-sr-only">
         <table>
-          <caption>Capex share of revenue and projected free cash flow</caption>
+          <caption>
+            Reported free cash flow, projected free cash flow to the firm and capex share of revenue
+          </caption>
           <thead>
             <tr>
               <th scope="col">Period</th>
               <th scope="col">Basis</th>
               <th scope="col">Capex share of revenue</th>
-              <th scope="col">FCFF</th>
+              <th scope="col">Reported FCF</th>
+              <th scope="col">Projected FCFF</th>
             </tr>
           </thead>
           <tbody>
@@ -1261,6 +1300,7 @@ export function CapexCashFlow({ history = [] }) {
                 <th scope="row">{p.x}</th>
                 <td>{p.kind === 'reported' ? 'Reported' : 'Model projection'}</td>
                 <td>{pct(p.capex)}</td>
+                <td>{num(p.fcf) ? money(p.fcf, ccy) : 'n/a'}</td>
                 <td>{num(p.fcff) ? money(p.fcff, ccy) : 'n/a'}</td>
               </tr>
             ))}
@@ -1268,11 +1308,28 @@ export function CapexCashFlow({ history = [] }) {
         </table>
       </div>
       <p className="vsn-note">
-        {hist.length
-          ? 'Reported points are capex over revenue for fiscal-year trailing windows from filed statements. '
-          : 'Fewer than two reported capex windows were available, so only the model path is shown. '}
+        {cf.length
+          ? `Reported FCF is operating cash flow minus capital expenditure from the filed cash-flow statements (${cf[0].basis === 'fiscal_year' ? 'fiscal years' : 'trailing twelve-month windows a year apart'}), after interest. Projected FCFF is the model's unlevered cash flow before financing, so the two are labelled apart and are not one series. `
+          : hist.length
+            ? 'Reported points are capex over revenue for year-apart trailing windows from filed statements; no complete reported free cash flow windows were available. '
+            : 'Fewer than two reported capex windows were available, so only the model path is shown. '}
         Forecast years are model projections under the current assumptions, not company guidance.
       </p>
+      {cf.some((h) => h.sources?.length) ? (
+        <p className="vsn-note">
+          Filings:{' '}
+          {cf
+            .flatMap((h) => h.sources.slice(-1).map((u) => ({ u, x: h.label || h.period })))
+            .map((s, i) => (
+              <span key={s.u}>
+                {i ? ', ' : ''}
+                <a href={s.u} target="_blank" rel="noopener noreferrer">
+                  {s.x}
+                </a>
+              </span>
+            ))}
+        </p>
+      ) : null}
     </Block>
   );
 }

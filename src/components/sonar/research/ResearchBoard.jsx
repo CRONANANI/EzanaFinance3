@@ -1001,7 +1001,14 @@ export default function ResearchBoard({
     rank,
     intent: state.analysis?.intent || run?.intent || null,
   });
-  const lines = methodologyLines({ rank, metrics, run, limitations, sourceLabels });
+  /* Nov 29 2026: the technical panel's own limits (bars unavailable, a stale last session)
+     are stated with the answer's limitations, never dropped. */
+  const techPanel = state.panels?.technical || run?.technical || null;
+  const techNotes = [techPanel?.unavailable ? techPanel.reason : null, techPanel?.staleNote || null]
+    .filter(Boolean)
+    .filter((n) => !limitations.includes(n));
+  const boardLimits = techNotes.length ? [...techNotes, ...limitations] : limitations;
+  const lines = methodologyLines({ rank, metrics, run, limitations: boardLimits, sourceLabels });
   const groups = evidenceGroups(evidence, EVIDENCE_CATEGORIES);
   const resources = researchResources(state, { sourceLabels });
   /* Nov 13: every resource the run used, for the Desk Summary's true sources count. */
@@ -1173,7 +1180,7 @@ export default function ResearchBoard({
       span: 12,
       min: 5,
       mid: 6,
-      node: <Limits lines={lines} limitations={limitations} />,
+      node: <Limits lines={lines} limitations={boardLimits} />,
     },
     groups.length
       ? {
@@ -1193,7 +1200,7 @@ export default function ResearchBoard({
           section: 'sources',
           span: 12,
           min: 12,
-          node: <Gaps limitations={limitations} />,
+          node: <Gaps limitations={boardLimits} />,
         }
       : null,
   ].filter(Boolean);

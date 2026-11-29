@@ -15,6 +15,8 @@ import { loadSkill } from './skills.js';
 import { parseResearchJson } from '../engine/findings.js';
 
 const YEAR = /\b(19[89]\d|20[0-4]\d)\b/;
+const PERIOD_WORDS =
+  /\b(Q[1-4]|FY\d{2,4}|month|quarter|year|ttm|trailing (?:twelve|12) months|year[- ]to[- ]date|ytd)\b/i;
 const PROJECTION_WORDS =
   /\b(project|projected|projection|forecast|expected|estimate[sd]?|outlook)\b/i;
 const NUM_RE = /(?<![\w.])-?\d[\d,]*(?:\.\d+)?/g;
@@ -88,6 +90,19 @@ export function reportClaims(report) {
 
 const markerKey = (m) => String(m).replace(/[[\]]/g, '');
 
+/* A record's year. Nov 29 2026: the word-boundary YEAR pattern missed fiscal labels such as
+   "FY2025" (no boundary between Y and 2), so a finding mixing a fiscal-year filing with a
+   current price read as single-year and the mixed-date check passed when it should not. The
+   label is read first, then the date. */
+const YEAR_IN = /(?:^|\D)(19[89]\d|20[0-4]\d)(?!\d)/;
+function recordYear(r) {
+  return (
+    String(r?.period?.label || '').match(YEAR_IN)?.[1] ||
+    String(r?.date || '').match(YEAR_IN)?.[1] ||
+    null
+  );
+}
+
 /**
  * Deterministic audit.
  * @param {{ report, marked, metrics, specialists?, brief?, now? }} o
@@ -156,16 +171,24 @@ export function auditReport({ report, marked = [], metrics = [], specialists = [
     uncited.map((c) => c.id).join(', '),
   );
 
-  /* 3. Every figure has a period: the claim names one, or every record it cites has one. */
+  /* 3. Every figure has a period: the claim names one, or every record and computed metric
+     it cites has one. Nov 29 2026: a claim resting only on computed metrics (a DCF value, a
+     TTM ratio) was failed even when each metric carries its period ("as of 2026-11-29",
+     "TTM to Sep 30, 2026"), because only cited records were read; and "TTM" or "trailing
+     twelve months" did not count as naming a period. Both still require a real period. */
+  const metricById = new Map(metrics.map((m) => [m.id, m]));
+  const periodOf = (x) =>
+    typeof x?.period === 'string' ? x.period : x?.period?.label || x?.asOf || x?.date || null;
   const noPeriod = claims.filter((c) => {
     if (!figuresIn(c.text).length) return false;
-    if (YEAR.test(c.text) || /\b(Q[1-4]|FY\d{2,4}|month|quarter|year)\b/i.test(c.text))
-      return false;
+    if (YEAR.test(c.text) || PERIOD_WORDS.test(c.text)) return false;
     const recs = c.markers
       .map(markerKey)
       .map((m) => byMarker.get(m))
       .filter(Boolean);
-    return !recs.length || recs.some((r) => !(r.period?.label || r.date));
+    const mets = c.metrics.map((x) => metricById.get(String(x).replace(/^M:/, ''))).filter(Boolean);
+    if (!recs.length && !mets.length) return true;
+    return recs.some((r) => !(r.period?.label || r.date)) || mets.some((m) => !periodOf(m));
   });
   add(
     'periods_present',
@@ -181,7 +204,7 @@ export function auditReport({ report, marked = [], metrics = [], specialists = [
         .map(markerKey)
         .map((m) => byMarker.get(m))
         .filter(Boolean)
-        .map((r) => String(r.period?.label || r.date || '').match(YEAR)?.[0])
+        .map(recordYear)
         .filter(Boolean),
     );
     if (years.size < 2) return false;
@@ -310,6 +333,109 @@ export function applyAuditFixes(report, fixes) {
   const lim = new Set([...(out.limitations || []), ...(fixes.limitations || [])]);
   out.limitations = [...lim];
   return out;
+}
+
+/* ── Nov 29 2026: period disclosure and the audit of the delivered report ───────────── */
+
+const yearsOf = (markers, byMarker) =>
+  [
+    ...new Set(
+      (markers || [])
+        .map(markerKey)
+        .map((m) => byMarker.get(m))
+        .filter(Boolean)
+        .map(recordYear)
+        .filter(Boolean),
+    ),
+  ].sort();
+
+const spanNote = (years) =>
+  `Figures span ${years.length === 2 ? years.join(' and ') : `${years.slice(0, -1).join(', ')} and ${years.at(-1)}`}; each source keeps its own period.`;
+
+/**
+ * Disclose mixed-date evidence in the text the reader sees. A finding (or the conclusion, an
+ * analysis point or a memo section point) that cites records from two or more different years
+ * without naming them gets one sentence naming the years. Nothing else changes; the
+ * mixed_dates_disclosed check then reads a real disclosure. Returns a new report and the ids
+ * it annotated.
+ */
+export function discloseMixedPeriods(report, marked = []) {
+  if (!report) return { report, annotated: [] };
+  const byMarker = new Map(marked.map((e) => [e.marker, e]));
+  const annotated = [];
+  const needs = (text, markers) => {
+    const years = yearsOf(markers, byMarker);
+    if (years.length < 2) return null;
+    return years.filter((y) => String(text || '').includes(y)).length < 2 ? years : null;
+  };
+  const out = { ...report };
+  if (out.executiveConclusion?.text) {
+    const ec = out.executiveConclusion;
+    const y = needs(ec.text, ec.markers || ec.evidence);
+    if (y) {
+      out.executiveConclusion = { ...ec, text: `${ec.text.replace(/\s+$/, '')} ${spanNote(y)}` };
+      annotated.push('conclusion');
+    }
+  }
+  if (Array.isArray(out.keyFindings))
+    out.keyFindings = out.keyFindings.map((f) => {
+      const y = needs([f.title, f.explanation].join('. '), f.markers || f.evidence);
+      if (!y) return f;
+      annotated.push(f.id);
+      return {
+        ...f,
+        explanation: `${String(f.explanation || '').replace(/\s+$/, '')} ${spanNote(y)}`.trim(),
+      };
+    });
+  if (Array.isArray(out.analysis))
+    out.analysis = out.analysis.map((a) => {
+      const y = needs(a.text, a.markers);
+      if (!y) return a;
+      annotated.push(a.id);
+      return { ...a, text: `${String(a.text).replace(/\s+$/, '')} ${spanNote(y)}` };
+    });
+  if (Array.isArray(out.sections))
+    out.sections = out.sections.map((sec) => {
+      const key = sec.points ? 'points' : sec.findings ? 'findings' : null;
+      if (!key) return sec;
+      return {
+        ...sec,
+        [key]: sec[key].map((p) => {
+          const y = p?.text ? needs(p.text, p.markers || p.evidence) : null;
+          if (!y) return p;
+          annotated.push(p.id);
+          return { ...p, text: `${String(p.text).replace(/\s+$/, '')} ${spanNote(y)}` };
+        }),
+      };
+    });
+  return { report: out, annotated };
+}
+
+/**
+ * The audit of the report as delivered. The deterministic checks run first on the writer's
+ * report; their fixes (remove an untraced or unlabelled finding, add a "not current"
+ * limitation) are then applied. Before this, the displayed result was the pre-fix one, so a
+ * stale record already flagged by the fix still showed as a failed check. This reruns the same
+ * eleven checks on the fixed report, keeps any model-review checks as they were, and records
+ * the pre-fix result so nothing is hidden: { ...final, initial: { passed, total, failed } }.
+ */
+export function finalizeAudit(
+  audit,
+  { report, marked = [], metrics = [], specialists = [], brief = '' },
+) {
+  if (!audit) return audit;
+  const rerun = auditReport({ report, marked, metrics, specialists, brief });
+  const review = (audit.checks || []).filter((c) => String(c.id).startsWith('review_'));
+  const checks = [...rerun.checks, ...review];
+  const failedBefore = (audit.checks || []).filter((c) => !c.pass).map((c) => c.id);
+  return {
+    ...audit,
+    checks,
+    passed: checks.filter((c) => c.pass).length,
+    total: checks.length,
+    initial: { passed: audit.passed, total: audit.total, failed: failedBefore },
+    resolvedByFixes: failedBefore.filter((id) => checks.find((c) => c.id === id)?.pass),
+  };
 }
 
 /* ── Deep: one model review for reasoning gaps ────────────────────────────────────── */

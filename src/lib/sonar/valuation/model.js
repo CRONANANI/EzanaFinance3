@@ -760,6 +760,15 @@ export function buildValuationModel({
           capexPct: h.capexPct,
           daPct: Number.isFinite(h.daPct) ? h.daPct : null,
         })),
+      /* Nov 29 2026: reported FCF windows (OCF minus capex), kept apart from the model's
+         FCFF; only windows in the model's currency. */
+      cashFlowHistory: (history.cashFlowHistory || []).filter(
+        (h) =>
+          h &&
+          h.period &&
+          Number.isFinite(h.fcf) &&
+          (!h.currency || h.currency === (meta?.currency || 'USD')),
+      ),
     },
     peers: comp,
     dcf: di.ok

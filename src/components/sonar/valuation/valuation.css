@@ -711,28 +711,90 @@
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
-.vsn-kpi.is-muted .vsn-kpi-value { color: var(--warning); }
-.vsn-kpi-label { font-size: var(--type-caption-size); color: var(--text-secondary); }
-.vsn-kpi-basis { font-size: var(--type-micro-size); color: var(--text-muted); overflow-wrap: anywhere; }
+.vsn-kpi.is-muted .vsn-kpi-value {
+  color: var(--warning);
+}
+.vsn-kpi-label {
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+}
+.vsn-kpi-basis {
+  font-size: var(--type-micro-size);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
 @container srb (max-width: 720px) {
-  .vsn-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vsn-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 640px) {
-  .vsn-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vsn-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-.vsn-cx { display: block; width: 100%; height: auto; max-height: 300px; }
-.vsn-cx-grid { stroke: var(--border-secondary); stroke-width: 1; }
-.vsn-cx-split { stroke: var(--text-muted); stroke-dasharray: 3 3; }
-.vsn-cx-axis { fill: var(--text-muted); font-family: var(--font-mono); font-size: 10px; }
-.vsn-cx-bar { fill: var(--sonar-forecast, var(--emerald-bg)); }
-.vsn-cx-line { fill: none; stroke: var(--sonar-series-primary, var(--emerald-text)); stroke-width: 2; }
-.vsn-cx-dot { fill: var(--sonar-series-primary, var(--emerald-text)); }
-.vsn-cx-dot.is-forecast { fill: var(--bg-primary); stroke: var(--sonar-series-primary, var(--emerald-text)); stroke-width: 1.5; }
-.vsn-cx-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: var(--type-micro-size); color: var(--text-secondary); }
-.vsn-cx-key::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border-radius: var(--radius-sm); }
-.vsn-cx-key.is-bar::before { background: var(--sonar-forecast, var(--emerald-bg)); }
-.vsn-cx-key.is-line::before { height: 2px; vertical-align: 3px; background: var(--sonar-series-primary, var(--emerald-text)); }
-.vsn-cx-key.is-note::before { display: none; }
+.vsn-cx {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 300px;
+}
+.vsn-cx-grid {
+  stroke: var(--border-secondary);
+  stroke-width: 1;
+}
+.vsn-cx-split {
+  stroke: var(--text-muted);
+  stroke-dasharray: 3 3;
+}
+.vsn-cx-axis {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+.vsn-cx-bar {
+  fill: var(--sonar-forecast, var(--emerald-bg));
+}
+.vsn-cx-line {
+  fill: none;
+  stroke: var(--sonar-series-primary, var(--emerald-text));
+  stroke-width: 2;
+}
+.vsn-cx-dot {
+  fill: var(--sonar-series-primary, var(--emerald-text));
+}
+.vsn-cx-dot.is-forecast {
+  fill: var(--bg-primary);
+  stroke: var(--sonar-series-primary, var(--emerald-text));
+  stroke-width: 1.5;
+}
+.vsn-cx-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: var(--type-micro-size);
+  color: var(--text-secondary);
+}
+.vsn-cx-key::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border-radius: var(--radius-sm);
+}
+.vsn-cx-key.is-bar::before {
+  background: var(--sonar-forecast, var(--emerald-bg));
+}
+.vsn-cx-key.is-line::before {
+  height: 2px;
+  vertical-align: 3px;
+  background: var(--sonar-series-primary, var(--emerald-text));
+}
+.vsn-cx-key.is-note::before {
+  display: none;
+}
 /* Nov 29 repair: the grid's corner label (row axis \ column axis) wraps, so a long axis name
    such as "Capex share of revenue change \ Operating margin change" does not push the value
    columns out of a seven-twelfths card. */
@@ -741,4 +803,24 @@
   max-width: 16ch;
   white-space: normal;
   line-height: 1.3;
+}
+
+/* Nov 29 2026: reported (levered) FCF bars, drawn apart from the model's projected FCFF. */
+.vsn-cx-bar.is-reported {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1.5;
+}
+.vsn-cx-key.is-reported::before {
+  background: transparent;
+  border: 1.5px solid var(--text-secondary);
+  box-sizing: border-box;
+}
+.vsn-note a {
+  color: var(--emerald-text);
+  text-underline-offset: 2px;
+}
+.vsn-note a:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }

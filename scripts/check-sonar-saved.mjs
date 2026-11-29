@@ -142,7 +142,18 @@ test('save validation: kind, question, run id, size cap', () => {
   assert.equal(r.ok, false);
   assert.equal(r.status, 413);
   const fit = fitSnapshot({ report: {}, panels: { p: 'x'.repeat(SAVED_SNAPSHOT_MAX_BYTES) } });
-  assert.deepEqual(fit.trimmed, ['panels']);
+  assert.deepEqual(fit.trimmed, ['dataset panels']);
+  /* Nov 29 2026: the valuation and technical panels are kept until last. */
+  const keep = fitSnapshot({
+    report: {},
+    panels: { p: 'x'.repeat(SAVED_SNAPSHOT_MAX_BYTES), valuation: { v: 1 }, technical: { t: 1 } },
+  });
+  assert.deepEqual(Object.keys(keep.snapshot.panels).sort(), ['technical', 'valuation']);
+  const huge = fitSnapshot({
+    report: {},
+    panels: { valuation: { v: 'x'.repeat(SAVED_SNAPSHOT_MAX_BYTES) } },
+  });
+  assert.deepEqual(huge.trimmed, ['dataset panels', 'relationships', 'evidence texts', 'panels']);
   assert.equal(fitSnapshot({ report: { x: 'y'.repeat(SAVED_SNAPSHOT_MAX_BYTES + 1) } }), null);
 });
 

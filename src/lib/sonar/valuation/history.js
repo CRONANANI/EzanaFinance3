@@ -74,6 +74,14 @@ export function normalizeQuarters(rows, fields) {
       if (end == null) return null;
       const filed = time(r?.filingDate) ?? time(r?.acceptedDate) ?? end + FILING_LAG_DAYS * DAY;
       const out = { end, known: Math.max(filed, end), period: String(r.date).slice(0, 10) };
+      /* Nov 29 2026: provenance kept beside the figures (not summed): the filing link and the
+         reporting currency, so a derived series can cite its filings and refuse mixed
+         currencies. */
+      const link = r?.finalLink || r?.link || null;
+      if (link) out.link = String(link);
+      if (r?.reportedCurrency) out.currency = String(r.reportedCurrency).toUpperCase();
+      if (r?.fiscalYear || r?.calendarYear) out.fiscalYear = String(r.fiscalYear || r.calendarYear);
+      if (r?.period && /^Q[1-4]$|^FY$/.test(String(r.period))) out.fiscalPeriod = String(r.period);
       for (const [k, src] of Object.entries(fields)) {
         const keys = Array.isArray(src) ? src : [src];
         let v = null;
@@ -223,6 +231,8 @@ export function normalizeInputs(raw = {}) {
     capex: [
       (r) => (toNum(r?.capitalExpenditure) != null ? Math.abs(toNum(r.capitalExpenditure)) : null),
     ],
+    /* Nov 29 2026: operating cash flow on its own, for the reported FCF history. */
+    ocf: ['operatingCashFlow', 'netCashProvidedByOperatingActivities'],
     cfoDa: 'depreciationAndAmortization',
     wcChange: 'changeInWorkingCapital',
   });
@@ -246,6 +256,9 @@ export function normalizeInputs(raw = {}) {
       ...q,
       fcf: c?.fcf ?? null,
       capex: c?.capex ?? null,
+      ocf: c?.ocf ?? null,
+      link: c?.link || q.link || null,
+      currency: c?.currency || q.currency || null,
       wcChange: c?.wcChange ?? null,
       da: q.da ?? c?.cfoDa ?? null,
       known: Math.max(q.known, c?.known ?? q.known),
@@ -291,6 +304,7 @@ export function buildValuationHistory(raw, { now = new Date(), years = LOOKBACK_
     'da',
     'capex',
     'wcChange',
+    'ocf',
   ]);
   const samples = monthEnds(inp.caps, { now, years });
   const series = { pe_ttm: [], ev_ebitda: [], ps_ttm: [], fcf_yield: [] };
@@ -413,6 +427,49 @@ export function buildValuationHistory(raw, { now = new Date(), years = LOOKBACK_
         daPct: w.da != null ? w.da / w.revenue : null,
       });
   }
+  /* Nov 29 2026: reported free cash flow by the same fiscal-year-spaced trailing windows.
+     FCF = operating cash flow minus capital expenditure (capex taken as a positive outflow),
+     summed over four consecutive quarters (trailingSums refuses gaps, so no window overlaps a
+     cumulative or missing quarter). A window is kept only when all four quarters carry both
+     figures in one reporting currency; each keeps its quarter ends and filing links. This is
+     levered, reported FCF: it is not the model's unlevered FCFF and is labelled apart. */
+  /* Fiscal-year alignment: when the statements carry fiscal periods, the windows are the
+     fiscal years (four quarters ending in Q4, labelled FY<year>); otherwise trailing windows
+     exactly a year apart, labelled by their end date. Windows never overlap. */
+  const quarterAt = new Map(inp.quarters.map((q) => [q.period, q]));
+  const fiscal = inp.quarters.some((q) => q.fiscalPeriod);
+  const windowIdx = [];
+  if (fiscal) {
+    /* Fiscal years only: the latest trailing window would share quarters with the last
+       fiscal year, and overlapping windows must not sit side by side as if consecutive. */
+    for (let k = idx; k >= 0; k -= 1)
+      if (quarterAt.get(ttmRows[k].period)?.fiscalPeriod === 'Q4') windowIdx.push(k);
+  } else for (let k = idx; k >= 0; k -= 4) windowIdx.push(k);
+  const cashFlowHistory = [];
+  for (const k of windowIdx) {
+    if (cashFlowHistory.length >= 6) break;
+    const w = ttmRows[k];
+    if (!w || w.ocf == null || w.capex == null || !(w.revenue > 0)) continue;
+    const qs = inp.quarters.filter((q) => q.end <= w.end).slice(-4);
+    const ccys = [...new Set(qs.map((q) => q.currency).filter(Boolean))];
+    if (ccys.length > 1) continue;
+    const endQ = quarterAt.get(w.period);
+    cashFlowHistory.push({
+      period: w.period,
+      label:
+        endQ?.fiscalPeriod === 'Q4' && endQ.fiscalYear
+          ? `FY${endQ.fiscalYear}`
+          : `TTM ${w.period.slice(0, 7)}`,
+      basis: endQ?.fiscalPeriod === 'Q4' ? 'fiscal_year' : 'trailing_twelve_months',
+      quarters: qs.map((q) => q.period),
+      revenue: w.revenue,
+      operatingCashFlow: w.ocf,
+      capex: w.capex,
+      fcf: w.ocf - w.capex,
+      currency: ccys[0] || null,
+      sources: [...new Set(qs.map((q) => q.link).filter(Boolean))],
+    });
+  }
   return {
     version: VALUATION_VERSION,
     asOf: iso(now),
@@ -431,7 +488,14 @@ export function buildValuationHistory(raw, { now = new Date(), years = LOOKBACK_
       cash: bsNow?.cash ?? null,
       minority: bsNow?.minority ?? null,
       /* The date the market capitalization is observed (quote date, else the daily cap row). */
-      marketCapAsOf: quoteCap != null ? quoteAsOf(inp.quote) : lastCap?.t != null ? iso(new Date(lastCap.t)) : lastCap?.date ? String(lastCap.date).slice(0, 10) : null,
+      marketCapAsOf:
+        quoteCap != null
+          ? quoteAsOf(inp.quote)
+          : lastCap?.t != null
+            ? iso(new Date(lastCap.t))
+            : lastCap?.date
+              ? String(lastCap.date).slice(0, 10)
+              : null,
       sharesDiluted: lastQ?.sharesDiluted ?? null,
       /* Sonar 6.6: the quarter the diluted share count is from (price-basis checks). */
       sharesAsOf: lastQ?.period || null,
@@ -456,6 +520,7 @@ export function buildValuationHistory(raw, { now = new Date(), years = LOOKBACK_
         }
       : null,
     capexHistory,
+    cashFlowHistory,
     growth: {
       revenueYoyPct: growth(ttmNow?.revenue, yearAgo?.revenue),
       revenueCagr3yPct:
