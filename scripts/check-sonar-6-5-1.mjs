@@ -708,7 +708,7 @@ test('P: sample, zero and stale prices are rejected for valuation; the shadow co
   assert.ok(by.XPLTR.flags.includes('quote_row'));
   assert.equal(by.XNOC.verdict, 'neither', 'older than 10 days: rejected by both');
   /* price_data_cache rows carry no sample marker; sample (demonstration) data is rejected
-     where it is marked, at the provider responses (6.4 compat 9, test:market-sample). */
+     where it is marked; the FMP sample fallback itself was removed on Nov 29 2026. */
   const zero = await Fe.storedClose(
     fakeSupabase({ price_data_cache: [F.PRICES.zero] }),
     'XGRP',

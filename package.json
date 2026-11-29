@@ -240,7 +240,6 @@
     "test:sonar-6-5-2": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-6-5-2.mjs scripts/check-sonar-6-5-2-activation.mjs",
     "test:cron-dispatch": "node --no-warnings scripts/check-cron-dispatch.mjs",
     "test:quiver-proxy": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-quiver-proxy.mjs",
-    "test:market-sample": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-market-sample.mjs",
     "test:debt-equity": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-debt-equity.mjs",
     "test:typed-relevance": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-typed-relevance.mjs",
     "test:registrant-map": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-registrant-map.mjs",

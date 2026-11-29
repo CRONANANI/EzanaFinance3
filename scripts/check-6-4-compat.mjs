@@ -14,7 +14,7 @@
 import { mockFetch, llmRequests } from './lib/no-llm-guard.mjs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 /* FMP mock: answers with a status the tests set. */
@@ -34,8 +34,6 @@ const { assessRevenueComparability, REVENUE_EQUIVALENCES } =
   await import('../src/lib/sec/revenue-equivalence.js');
 const { valuationPrices, priceContractEnabled } =
   await import('../src/lib/prices/sonar-valuation-prices.js');
-const { withFmpSample, resetFmpRefusal } = await import('../src/lib/market-sample/index.js');
-const { dataStateOf } = await import('../src/lib/market-sample/state.js');
 const { serveQuiver, clearQuiverCache, noteQuiverRefusal } =
   await import('../src/lib/quiver/proxy.js');
 const { normalizeUniverse, TICKER_ALIASES } =
@@ -276,18 +274,12 @@ test('7 price inputs: valid closes pass; zero, stale, future, foreign-currency a
 });
 
 test('8 provider-unavailable results are explicit, not empty or zero', async () => {
-  const route = withFmpSample(
-    async () => {
-      const r = await fetch('https://financialmodelingprep.com/stable/quote?symbol=AAPL&apikey=x');
-      return new Response(JSON.stringify(r.ok ? await r.json() : []), { status: r.ok ? 200 : 503 });
-    },
-    { allow: async () => false },
-  );
+  /* Nov 29 2026: the FMP sample-data fallback is removed; a refusal reaches the
+     route as a refusal, and the route's own error answer stands. */
   fmpStatus = 403;
-  resetFmpRefusal();
-  const res = await route();
-  assert.equal(dataStateOf(res), 'unavailable');
-  assert.equal(res.status, 503);
+  const r = await fetch('https://financialmodelingprep.com/stable/quote?symbol=AAPL&apikey=x');
+  assert.equal(r.status, 403);
+  fmpStatus = 200;
   clearQuiverCache();
   let calls = 0;
   const out = await serveQuiver({
@@ -305,35 +297,19 @@ test('8 provider-unavailable results are explicit, not empty or zero', async () 
   assert.equal(out.unavailable, true);
   assert.equal(calls, 1);
   clearQuiverCache();
-  fmpStatus = 200;
-  resetFmpRefusal();
 });
 
-test('9 sample data: refused outside authorized routes and never used for trading or valuation', async () => {
-  /* Outside any wrapped route (Sonar, crons, trading), an FMP refusal stays a refusal. */
-  fmpStatus = 403;
-  resetFmpRefusal();
-  const raw = await fetch('https://financialmodelingprep.com/stable/quote?symbol=AAPL&apikey=x');
-  assert.equal(raw.status, 403);
-  fmpStatus = 200;
-  resetFmpRefusal();
-  /* The trading page treats sample responses as unknown; model runs are tagged. */
-  assert.match(read('src/app/(dashboard)/trading/mock/page.js'), /r\.ok && !isSampleResponse\(r\)/);
-  assert.match(
-    read('src/components/trading/mock/MockSections.jsx'),
-    /r\.ok && !isSampleResponse\(r\)/,
+test('9 no synthetic market data: the FMP sample fallback is gone everywhere', () => {
+  /* Nov 29 2026, after the FMP invoice was settled: every equities and asset route
+     serves FMP's own answer; nothing can substitute generated figures. */
+  assert.ok(!existsSync('src/lib/market-sample'), 'market-sample library removed');
+  assert.ok(!existsSync('src/app/api/market-data/sample-status'), 'status route removed');
+  const offenders = walk('src').filter((f) =>
+    /lib\/market-sample|components\/market-sample|withFmpSample|isSampleResponse|x-ezana-data-state/.test(read(f)),
   );
-  assert.match(read('src/lib/research/model-runs.js'), /sample: true/);
-  /* No server module outside the wrapped routes imports the sample generators. */
-  const importers = walk('src').filter((f) =>
-    /from '@\/lib\/market-sample(\/index|\/generators)?'/.test(read(f)),
-  );
-  const offenders = importers.filter(
-    (f) =>
-      !/^src\/(app\/api\/(research|comps|fmp|market-data|market)\/|lib\/market-sample\/)/.test(f),
-  );
-  assert.ok(importers.length >= 12);
   assert.deepEqual(offenders, []);
+  /* Model runs still tag any run made on demonstration inputs. */
+  assert.match(read('src/lib/research/model-runs.js'), /sample: true/);
 });
 
 test('10 institutional ownership identity: 13F research reads SEC tables; alias table flagged', () => {

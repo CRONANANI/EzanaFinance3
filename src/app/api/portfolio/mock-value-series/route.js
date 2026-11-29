@@ -231,6 +231,42 @@ function computeCashFromTrades(trades, startingCash) {
   return Math.max(0, cash);
 }
 
+/* Nov 29, 2026: batch-quote is not on every FMP plan (it answers 402 when it is
+   not), while the single-symbol quote is. Try the batch first; when FMP refuses
+   it, remember that for this instance and read the symbols one at a time
+   (bounded concurrency), so the portfolio's value is always real prices. */
+const BATCH_REFUSED_MS = 30 * 60 * 1000;
+let batchRefusedUntil = 0;
+
+function readQuotes(data, into) {
+  for (const row of Array.isArray(data) ? data : []) {
+    if (row?.symbol && row?.price != null && Number.isFinite(Number(row.price))) {
+      into[String(row.symbol).toUpperCase()] = Number(row.price);
+    }
+  }
+}
+
+async function fetchQuotesOneByOne(tickers, apiKey) {
+  const prices = {};
+  const queue = tickers.slice(0, 60);
+  const worker = async () => {
+    while (queue.length) {
+      const sym = queue.shift();
+      try {
+        const url = `https://financialmodelingprep.com/stable/quote?symbol=${encodeURIComponent(sym)}&apikey=${apiKey}`;
+        const res = await fetchWithTimeout(url, { cache: 'no-store' }, 6000);
+        if (res.ok) readQuotes(await res.json(), prices);
+        else
+          console.warn('[mock-value-series] FMP quote failed', { symbol: sym, status: res.status });
+      } catch (err) {
+        console.warn('[mock-value-series] FMP quote threw', { symbol: sym, message: err?.message });
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(5, queue.length) }, worker));
+  return prices;
+}
+
 async function fetchCurrentPrices(tickers) {
   if (!tickers || tickers.length === 0) return {};
 
@@ -240,28 +276,24 @@ async function fetchCurrentPrices(tickers) {
     return {};
   }
 
-  try {
-    const symbols = tickers.join(',');
-    const url = `https://financialmodelingprep.com/stable/batch-quote?symbols=${encodeURIComponent(symbols)}&apikey=${apiKey}`;
-    const res = await fetchWithTimeout(url, { cache: 'no-store' }, 8000);
-    if (!res.ok) {
-      console.warn('[mock-value-series] FMP quote failed', { status: res.status });
-      return {};
-    }
-    const data = await res.json();
-    if (!Array.isArray(data)) return {};
-
-    const prices = {};
-    for (const row of data) {
-      if (row?.symbol && row?.price != null) {
-        prices[String(row.symbol).toUpperCase()] = Number(row.price);
+  if (Date.now() >= batchRefusedUntil) {
+    try {
+      const symbols = tickers.join(',');
+      const url = `https://financialmodelingprep.com/stable/batch-quote?symbols=${encodeURIComponent(symbols)}&apikey=${apiKey}`;
+      const res = await fetchWithTimeout(url, { cache: 'no-store' }, 8000);
+      if (res.ok) {
+        const prices = {};
+        readQuotes(await res.json(), prices);
+        return prices;
       }
+      if (res.status === 402 || res.status === 403)
+        batchRefusedUntil = Date.now() + BATCH_REFUSED_MS;
+      else console.warn('[mock-value-series] FMP batch quote failed', { status: res.status });
+    } catch (err) {
+      console.warn('[mock-value-series] FMP batch quote threw', err?.message);
     }
-    return prices;
-  } catch (err) {
-    console.warn('[mock-value-series] FMP current-price fetch threw', err?.message);
-    return {};
   }
+  return fetchQuotesOneByOne(tickers, apiKey);
 }
 
 function computeCurrentValueFromJsonb(portfolio) {

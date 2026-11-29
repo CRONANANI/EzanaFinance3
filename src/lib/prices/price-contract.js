@@ -19,7 +19,7 @@
  *   freshness     'current' | 'stale' | 'unavailable' (see freshnessOf)
  *   ageDays       whole calendar days between priceDate and asOf
  *   redistribution 'display' (may be shown to the signed-in user) | 'internal' (compute only)
- *   state         'live' | 'sample' | 'unavailable' (lib/market-sample/state.js)
+ *   state         'live' | 'sample' | 'unavailable'
  *   reason        why the price is unavailable, else null
  *   cacheVersion  PRICE_CONTRACT_VERSION at the time the point was made
  */
