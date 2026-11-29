@@ -37,7 +37,9 @@ const money = (v, ccy = 'USD') => {
 };
 const pct = (v, d = 1) => (num(v) ? `${(v * 100).toFixed(d)}%` : 'n/a');
 const signedPct = (v, d = 1) => (num(v) ? `${v >= 0 ? '+' : '−'}${Math.abs(v * 100).toFixed(d)}%` : 'n/a');
-const per = (v, ccy) => (num(v) ? (ccy === 'USD' ? `$${v.toFixed(2)}` : `${v.toFixed(2)} ${ccy}`) : 'n/a');
+const two = (v) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const per = (v, ccy) => (num(v) ? (ccy === 'USD' ? `${v < 0 ? '−' : ''}$${two(Math.abs(v))}` : `${two(v)} ${ccy}`) : 'n/a');
+const count = (v) => (!num(v) ? 'n/a' : v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v.toLocaleString('en-US'));
 const xx = (v) => (num(v) ? `${v.toFixed(1)}x` : 'n/a');
 
 const SOURCE_LABEL = {
@@ -120,7 +122,7 @@ function Summary({ res, wacc, ccy, modified }) {
         </div>
         <div>
           <dt>Diluted shares{res.shares?.asOf ? ` (${res.shares.asOf})` : ''}</dt>
-          <dd>{res.shares ? `${(res.shares.diluted / 1e6).toFixed(0)}M` : 'n/a'}</dd>
+          <dd>{res.shares ? count(res.shares.diluted) : 'n/a'}</dd>
         </div>
         <div className="is-total">
           <dt>Intrinsic value per share</dt>
@@ -135,6 +137,9 @@ function Summary({ res, wacc, ccy, modified }) {
           </dd>
         </div>
       </dl>
+      {res.bridge?.notReported?.length ? (
+        <p className="vsn-note">Not reported, so not deducted or added: {res.bridge.notReported.join(', ').toLowerCase()}.</p>
+      ) : null}
       {withheld.length || (res.market && !res.market.verified) ? (
         <ul className="vsn-mw-issues">
           {withheld.map((w, k) => (
@@ -246,7 +251,7 @@ const CONTROLS = [
   { key: 'terminalGrowth', label: 'Terminal growth', unit: '%', step: 0.1, min: -2, max: 5 },
 ];
 
-function Assumptions({ spec, edits, setEdits, onReset }) {
+function Assumptions({ spec, edits, setEdits, onReset, wacc }) {
   const id = useId();
   const A = spec.assumptions;
   const rows = [
@@ -272,6 +277,16 @@ function Assumptions({ spec, edits, setEdits, onReset }) {
             </dd>
           </div>
         ))}
+        {wacc?.components?.erp ? (
+          <div>
+            <dt>Equity risk premium (inside the WACC)</dt>
+            <dd>
+              {pct(wacc.components.erp.value, 2)}
+              <span className="vsn-src">{wacc.components.erp.assumption ? 'Modelling assumption' : SOURCE_LABEL[wacc.components.erp.source]}</span>
+              {wacc.components.erp.note ? <span className="vsn-muted"> {wacc.components.erp.note}</span> : null}
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt>Terminal value</dt>
           <dd>
@@ -315,7 +330,7 @@ function Scenarios({ list, ccy }) {
   return (
     <Block id={id} title="Scenarios" icon="bi-signpost-split">
       <div className="vsn-tablewrap" role="region" aria-label="Scenarios" tabIndex={0}>
-        <table className="vsn-table">
+        <table className="vsn-table vsn-mw-scen">
           <caption className="vsn-sr">Bear, base and bull scenarios with their assumptions</caption>
           <thead>
             <tr>
@@ -334,7 +349,8 @@ function Scenarios({ list, ccy }) {
               <tr key={s.id}>
                 <th scope="row">
                   {s.label}
-                  <span className="vsn-muted"> {s.description}</span>
+                  {s.illustrative ? <span className="vsn-src">Illustrative</span> : null}
+                  <span className="vsn-mw-sub">{s.description}</span>
                 </th>
                 <td className="is-num">{pct(s.assumptions?.growth?.[0])}</td>
                 <td className="is-num">{pct(s.assumptions?.ebitMargin?.[0])}</td>
@@ -369,9 +385,9 @@ function Sensitivity({ tables, ccy, preferred }) {
   const t = tables[pick] || tables[available[0][0]];
   return (
     <Block id={id} title="Sensitivity" icon="bi-grid-3x3">
-      <div className="vsn-mw-tabs" role="tablist" aria-label="Sensitivity tables">
+      <div className="vsn-mw-tabs" role="group" aria-label="Sensitivity tables">
         {available.map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={pick === k} className={`vsn-mw-tab${pick === k ? ' is-on' : ''}`} onClick={() => setPick(k)}>
+          <button key={k} type="button" aria-pressed={pick === k} className={`vsn-mw-tab${pick === k ? ' is-on' : ''}`} onClick={() => setPick(k)}>
             {label}
           </button>
         ))}
@@ -502,7 +518,11 @@ function Comps({ c }) {
                 {r.peers.map((p) => (
                   <td key={p.ticker} className="is-num" title={p.reason || undefined}>
                     {p.status === 'nm' ? 'NM' : r.kind === 'yield' ? pct(p.value, 2) : xx(p.value)}
-                    {r.stats.outliers.includes(p.ticker) ? <span className="vsn-muted"> (outlier)</span> : null}
+                    {r.stats.outliers.includes(p.ticker) ? (
+                      <span className="vsn-mw-mark" title="Outlier: outside 1.5x the interquartile range">
+                        *<span className="vsn-sr"> outlier</span>
+                      </span>
+                    ) : null}
                   </td>
                 ))}
                 <td className="is-num">{r.kind === 'yield' ? pct(r.stats.median, 2) : xx(r.stats.median)}</td>
@@ -513,6 +533,7 @@ function Comps({ c }) {
           </tbody>
         </table>
       </div>
+      <p className="vsn-note">* outlier (outside 1.5x the interquartile range; kept in the median, left out of the mean). NM: not meaningful, the denominator is zero or negative.</p>
       <details className="vsn-details">
         <summary>How the peers were chosen</summary>
         <ul className="vsn-mw-list">
@@ -528,7 +549,7 @@ function Comps({ c }) {
           ))}
         </ul>
         <p className="vsn-note">
-          {c.selection?.universe} {c.outlierPolicy} NM means the denominator is zero or negative, so the multiple is not meaningful.
+          * marks an outlier. {c.selection?.universe} {c.outlierPolicy} NM means the denominator is zero or negative, so the multiple is not meaningful.
         </p>
       </details>
     </Block>
@@ -627,7 +648,52 @@ function buildPatch(spec, edits) {
   return p;
 }
 
-const ORDER = ['summary', 'forecast', 'assumptions', 'scenarios', 'sensitivity', 'drivers', 'comps', 'performance', 'integrity'];
+function Reconcile({ r, ccy }) {
+  const id = useId();
+  if (!r) return null;
+  return (
+    <Block id={id} title="Why the DCF and the comparables differ" icon="bi-arrow-left-right">
+      {r.rows.length ? (
+        <div className="vsn-tablewrap" role="region" aria-label="DCF against comparable values" tabIndex={0}>
+          <table className="vsn-table">
+            <caption className="vsn-sr">Implied value per share by method</caption>
+            <thead>
+              <tr>
+                <th scope="col">Method</th>
+                <th scope="col" className="is-num">Implied per share</th>
+                <th scope="col" className="is-num">Against the DCF</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">DCF (base case)</th>
+                <td className="is-num">{per(r.dcfPerShare, ccy)}</td>
+                <td className="is-num">n/a</td>
+              </tr>
+              {r.rows.map((x) => (
+                <tr key={x.key}>
+                  <th scope="row">Peer median {x.label}</th>
+                  <td className="is-num">{per(x.compsPerShare, ccy)}</td>
+                  <td className="is-num">{signedPct(x.gap)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {r.findings.length ? (
+        <ul className="vsn-mw-list">
+          {r.findings.map((f, k) => (
+            <li key={k}>{f}</li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="vsn-note">{r.note}</p>
+    </Block>
+  );
+}
+
+const ORDER = ['summary', 'forecast', 'assumptions', 'scenarios', 'sensitivity', 'drivers', 'comps', 'reconcile', 'performance', 'integrity'];
 
 export function ModellingWorkbench({ modelling: m }) {
   const id = useId();
@@ -642,16 +708,17 @@ export function ModellingWorkbench({ modelling: m }) {
   const res = live?.result || m.dcf?.result || null;
   const focus = [...(m.plan?.focus || []), ...ORDER].filter((v, i, a) => a.indexOf(v) === i);
   const sens = live?.sensitivity || m.sensitivity;
-  const preferredSens = /margin/i.test(m.plan?.focus?.join(' ') || '') ? 'growthMargin' : undefined;
+  const preferredSens = m.plan?.preferredSensitivity || undefined;
   const parts = {
     summary: <Summary key="summary" res={res} wacc={modified ? null : m.wacc} ccy={ccy} modified={modified} />,
     forecast: <Forecast key="forecast" res={res} ccy={ccy} />,
-    assumptions: spec ? <Assumptions key="assumptions" spec={live?.snapshot?.spec || spec} edits={edits} setEdits={setEdits} onReset={() => setEdits({})} /> : null,
+    assumptions: spec ? <Assumptions key="assumptions" spec={live?.snapshot?.spec || spec} edits={edits} setEdits={setEdits} onReset={() => setEdits({})} wacc={m.wacc} /> : null,
     scenarios: <Scenarios key="scenarios" list={live?.scenarios || m.scenarios} ccy={ccy} />,
     sensitivity: <Sensitivity key="sensitivity" tables={sens} ccy={ccy} preferred={preferredSens} />,
     drivers: <Drivers key="drivers" drivers={m.drivers} capexElevated={m.capexElevated} live={liveAttr} ccy={ccy} />,
     comps: <Comps key="comps" c={m.comps} />,
     performance: <Performance key="performance" p={m.performance} />,
+    reconcile: <Reconcile key="reconcile" r={m.reconcile} ccy={ccy} />,
     integrity: <Integrity key="integrity" m={m} snap={live?.snapshot || m.dcf?.snapshot} lineage={m.dcf?.lineage} />,
   };
   return (
@@ -664,7 +731,19 @@ export function ModellingWorkbench({ modelling: m }) {
       </h3>
       {m.dcf && !m.dcf.result ? (
         <p className="vsn-note">
-          No DCF: {m.dcf.reason || (m.dcf.missing || []).join(', ')}. A model without its inputs would be a guess presented as a value.
+          No DCF: {String(m.dcf.reason || (m.dcf.missing || []).join(', ')).replace(/\.$/, '')}.
+          {m.dcf.status === 'unsupported_business_type' ? '' : ' A model without its inputs would be a guess presented as a value.'}
+        </p>
+      ) : null}
+      {m.plan?.needsMagnitude?.length ? (
+        <p className="vsn-note">
+          {m.plan.needsMagnitude.map((d) => `"${d.text}"`).join(', ')} names a direction but no amount, so no number was assumed. The sensitivity below shows how the value moves across a range; give an amount (for example &quot;capex at 30% of revenue&quot;) to recalculate, or use the assumption editor.
+        </p>
+      ) : null}
+      {m.basis?.kind === 'previous_snapshot' ? (
+        <p className="vsn-note">
+          Recalculated from the model you were viewing (snapshot {m.basis.snapshotId}), so its reported facts are unchanged.
+          {m.basis.factDrift?.length ? ` Company data has since updated (${m.basis.factDrift.join(', ')}); ask again without a change to rebuild on current data.` : ''}
         </p>
       ) : null}
       {m.dcf?.applied?.length ? (

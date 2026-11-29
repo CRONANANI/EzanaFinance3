@@ -86,6 +86,7 @@ import {
 import { RUNNERS } from '@/lib/sonar/engine/sources';
 import { SOURCE_DATASET } from '@/lib/sonar/engine/planner';
 import { isUuid } from '@/lib/sonar/saved';
+import { parseAssumptionChanges } from '@/lib/sonar/finmodel/followup';
 
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
 /**
@@ -351,6 +352,9 @@ const POST_HANDLER = withApiGuard(
     let followCtx = null;
     let parentRunId = null;
     let parentQuestion = null;
+    /* Sonar 6.6 QA: the parent's ticker and frozen model snapshot (see modellingFollowUp). */
+    let parentTicker = null;
+    let parentModel = null;
     const fu = body?.followUp && typeof body.followUp === 'object' ? body.followUp : null;
     if (fu && access.user && isUuid(fu.parentRunId)) {
       const pr = await withTimeout(
@@ -366,6 +370,8 @@ const POST_HANDLER = withApiGuard(
       if (parent && parent.user_id === access.user.id) {
         parentRunId = parent.id;
         parentQuestion = parent.question || null;
+        parentTicker = parent.subject?.kind === 'company' ? parent.subject?.id || null : null;
+        parentModel = parent.report?.modelSnapshot || null;
         followCtx = followUpContext({
           question: parent.question,
           headline: parent.report?.headline || null,
@@ -812,6 +818,12 @@ const POST_HANDLER = withApiGuard(
               allowedSources,
               directive,
               preamble,
+              /* Sonar 6.6 QA: an assumption-change follow-up ("change WACC to 10%") on a
+                 stored parent reruns the parent's model; deterministic, no model call. */
+              modellingFollowUp:
+                parentTicker && !parseAssumptionChanges(runQuery).unrecognized
+                  ? { ticker: parentTicker, previousModel: parentModel }
+                  : null,
               runMeta: {
                 controls: isDefaultControls(controls) ? null : controls,
                 followUpTo: parentQuestion,

@@ -24,6 +24,12 @@ import { diffSnapshots, snapshot } from './snapshot';
 export const DEFAULT_ERP = 0.05;
 export const DEFAULT_NWC = 0.02;
 
+const WACC_NOTE = {
+  market_equity_book_debt: 'CAPM cost of equity (with a 5% equity risk premium, a modelling assumption) and after-tax cost of debt at market equity and book debt weights.',
+  all_equity_reported: 'CAPM cost of equity (with a 5% equity risk premium, a modelling assumption); the company reports no debt.',
+  equity_only: 'Cost of equity only (with a 5% equity risk premium, a modelling assumption): the capital structure is incomplete, so this is not a full WACC.',
+};
+
 const SRC = {
   reported: ASSUMPTION_SOURCE.OBSERVED,
   market: ASSUMPTION_SOURCE.OBSERVED,
@@ -45,7 +51,7 @@ export function specFromValuationInputs(i, meta = {}, { horizon = 5 } = {}) {
     valuationDate: meta.valuationDate,
     riskFree: { value: i.riskFree, source: ASSUMPTION_SOURCE.OBSERVED, asOf: meta.treasuryDate || null, currency: 'USD', meaning: '10-year US Treasury yield' },
     beta: { value: i.beta, source: ASSUMPTION_SOURCE.OBSERVED, asOf: meta.valuationDate || null },
-    erp: { value: i.erp ?? DEFAULT_ERP, source: ASSUMPTION_SOURCE.DEFAULT, note: 'A stated convention, not a market observation.' },
+    erp: { value: i.erp ?? DEFAULT_ERP, source: ASSUMPTION_SOURCE.DEFAULT, note: 'Equity risk premium: a modelling assumption (a stated convention), not a market observation.' },
     costOfDebt: { value: i.costOfDebt, source: ASSUMPTION_SOURCE.DERIVED, note: 'Trailing interest expense / total debt, bounded 2% to 12%.' },
     taxRate: i.taxRate,
     equityValue: { value: i.marketCap, asOf: i.priceAsOf || null },
@@ -68,19 +74,84 @@ export function specFromValuationInputs(i, meta = {}, { horizon = 5 } = {}) {
       daPct: assumption(Array.from({ length: n }, () => i.daPct), ASSUMPTION_SOURCE.OBSERVED, 'Trailing D&A as a share of revenue.'),
       capexPct: assumption(fade(i.capexPct, capexEnd, n), SRC[i.capexSource] || ASSUMPTION_SOURCE.DEFAULT, i.capexNote || 'Trailing capex intensity.'),
       nwcPct: assumption(Array.from({ length: n }, () => (isNum(i.wcPct) ? i.wcPct : DEFAULT_NWC)), ASSUMPTION_SOURCE.DEFAULT, 'Working capital investment of 2% of each year\'s revenue change: a stated convention, because the reported change is too noisy to project.'),
-      wacc: w.wacc != null ? assumption(w.wacc, ASSUMPTION_SOURCE.DERIVED, 'CAPM cost of equity and after-tax cost of debt at market equity and book debt weights.') : null,
+      wacc: w.wacc != null ? assumption(w.wacc, ASSUMPTION_SOURCE.DERIVED, WACC_NOTE[w.weights] || WACC_NOTE.market_equity_book_debt) : null,
       terminal: { method: 'perpetuity', growth: i.terminalGrowth, source: ASSUMPTION_SOURCE.DEFAULT, note: 'A stated long-run convention.' },
       midYear: false,
     },
     bridge: {
       cash: isNum(i.cash) ? { value: i.cash, source: 'Latest balance sheet: cash and short-term investments' } : null,
       debt: isNum(i.debt) ? { value: i.debt, source: 'Latest balance sheet: total debt (book value)' } : null,
-      minority: isNum(i.minority) && i.minority ? { value: i.minority, source: 'Latest balance sheet: noncontrolling interests' } : null,
+      minority: isNum(i.minority) ? { value: i.minority, source: 'Latest balance sheet: noncontrolling interests' } : null,
     },
     shares: { diluted: i.shares, asOf: meta.sharesAsOf || null, basis: 'diluted' },
     market: i.price > 0 ? { price: i.price, asOf: i.priceAsOf || null, currency: meta.priceCurrency || null, source: i.priceSource || null, adjustment: 'current' } : null,
   };
   return { spec, wacc: w };
+}
+
+/**
+ * Why the DCF and the comparable values differ (QA Nov 29), from numbers already computed:
+ * each multiple's implied value per share against the DCF's, the DCF's enterprise value as a
+ * multiple of today's trailing EBITDA and revenue against the peer medians, and the terminal
+ * value's share. Deterministic statements only; the two methods are never averaged.
+ */
+export function reconcileValuations(dcf, comps, subject = {}) {
+  const ps = dcf?.perShare;
+  const rows = (comps?.table || [])
+    .filter((r) => isNum(r.implied?.perShare))
+    .map((r) => ({ key: r.key, label: r.label, compsPerShare: r.implied.perShare, dcfPerShare: isNum(ps) ? ps : null, gap: isNum(ps) && ps > 0 ? r.implied.perShare / ps - 1 : null }));
+  const med = (k) => comps.table.find((r) => r.key === k)?.stats?.median ?? null;
+  const ev = dcf?.enterpriseValue;
+  const dcfEvEbitda = isNum(ev) && subject.ebitda > 0 ? ev / subject.ebitda : null;
+  const dcfEvRevenue = isNum(ev) && subject.revenue > 0 ? ev / subject.revenue : null;
+  const findings = [];
+  const pEbitda = med('ev_ebitda');
+  if (isNum(dcfEvEbitda) && isNum(pEbitda))
+    findings.push(`The DCF's enterprise value is ${dcfEvEbitda.toFixed(1)}x trailing EBITDA against a peer median of ${pEbitda.toFixed(1)}x: the DCF's growth, margin and discount-rate assumptions price the company ${dcfEvEbitda > pEbitda ? 'above' : 'below'} where peers trade today.`);
+  const pRev = med('ev_revenue');
+  if (isNum(dcfEvRevenue) && isNum(pRev))
+    findings.push(`On revenue, the DCF implies ${dcfEvRevenue.toFixed(1)}x against a peer median of ${pRev.toFixed(1)}x.`);
+  if (isNum(dcf?.terminal?.shareOfEv))
+    findings.push(`${(dcf.terminal.shareOfEv * 100).toFixed(0)}% of the DCF value sits in the terminal value, so its terminal assumptions explain much of any gap; multiples reflect what the market pays now, not a long-run cash flow path.`);
+  if (dcf?.terminal?.impliedMultiple && isNum(pEbitda))
+    findings.push(`The terminal value equals ${dcf.terminal.impliedMultiple.value.toFixed(1)}x final-year EBITDA, against ${pEbitda.toFixed(1)}x for peers today.`);
+  return {
+    rows,
+    dcfPerShare: isNum(ps) ? ps : null,
+    dcfEvEbitda,
+    dcfEvRevenue,
+    peerMedianEvEbitda: pEbitda,
+    peerMedianEvRevenue: pRev,
+    findings,
+    note: 'The DCF values projected cash flows under stated assumptions; multiples show what the market pays for peers today. They answer different questions and are not averaged.',
+  };
+}
+
+/** Rerun from the parent run's snapshot: only for an assumption-change follow-up on 6.6. */
+function fromPrevious(previous, plan) {
+  return Boolean(previous?.spec?.assumptions && plan?.changes && String(previous.engineVersion || '').startsWith('finmodel-6.6'));
+}
+
+const MAX_MARKET_GAP_DAYS = 10;
+const dayDiff = (a, b) => {
+  const x = Date.parse(a || '');
+  const y = Date.parse(b || '');
+  return Number.isFinite(x) && Number.isFinite(y) ? Math.abs(Math.round((y - x) / 86400000)) : null;
+};
+
+/**
+ * QA Nov 29: the dates behind market capitalization (WACC weights, comps EV), the share price
+ * (upside) and the diluted share count (per share), checked against each other. Undated or
+ * far-apart observations are disclosed; the price check in runDcf withholds the upside.
+ */
+export function observationDates(i = {}, meta = {}) {
+  const d = { price: i.priceAsOf || null, marketCap: meta.marketCapAsOf || null, shares: meta.sharesAsOf || null, valuationDate: meta.valuationDate || null, issues: [] };
+  if (isNum(i.marketCap) && !d.marketCap)
+    d.issues.push({ code: ISSUE.DATE_MISMATCH, detail: 'The market capitalization has no observation date, so its match with the share price and balance sheet cannot be confirmed.' });
+  const gap = dayDiff(d.price, d.marketCap);
+  if (gap != null && gap > MAX_MARKET_GAP_DAYS)
+    d.issues.push({ code: ISSUE.DATE_MISMATCH, detail: `The market capitalization (${d.marketCap}) and the share price (${d.price}) are ${gap} days apart.` });
+  return d;
 }
 
 /** Peer rows with numerator/denominator components (from fetch.js peer statements). */
@@ -91,7 +162,7 @@ function compsSubject(meta, i, subjectRow) {
     industry: meta.industry,
     sector: meta.sector,
     period: { basis: 'ttm', end: meta.baselinePeriod || null },
-    priceAsOf: i?.priceAsOf || null,
+    priceAsOf: meta.marketCapAsOf || i?.priceAsOf || null,
     marketCap: i?.marketCap ?? subjectRow?.marketCap ?? null,
     debt: i?.debt ?? null,
     cash: i?.cash ?? null,
@@ -103,6 +174,7 @@ function compsSubject(meta, i, subjectRow) {
     netIncome: subjectRow?.netIncome ?? null,
     fcf: subjectRow?.fcf ?? null,
     revenueGrowth: subjectRow?.revenueGrowth ?? null,
+    revenueGrowthBasis: subjectRow?.revenueGrowthBasis ?? null,
     operatingMargin: subjectRow?.operatingMargin ?? null,
   };
 }
@@ -146,11 +218,30 @@ export function buildModelling({ inputs, missing = [], history = null, meta = {}
   const dcfApplicable = applicability.models.fcff_dcf.supported;
   if (!dcfApplicable) {
     out.dcf = { status: STATUS.UNSUPPORTED, reason: applicability.models.fcff_dcf.reason };
-  } else if (!inputs) {
+  } else if (!inputs && !fromPrevious(previous, plan)) {
     out.dcf = { status: STATUS.MISSING_INPUT, missing, reason: missing.length ? `Not available: ${missing.join(', ')}.` : 'Inputs unavailable.' };
   } else {
-    const { spec: base, wacc } = specFromValuationInputs(inputs, meta);
+    /* A follow-up that changes assumptions reruns from the parent run's frozen snapshot
+       (facts, assumptions, engine version), never from a fresh fetch, so the reported facts
+       cannot move under the reader. Fresh data is only compared, to disclose any drift. */
+    const prevBase = fromPrevious(previous, plan);
+    const fresh = inputs ? specFromValuationInputs(inputs, meta) : null;
+    const base = prevBase ? previous.spec : fresh.spec;
+    const wacc = prevBase ? null : fresh.wacc;
     out.wacc = wacc;
+    if (wacc?.issues?.length) out.issues.push(...wacc.issues);
+    out.basis = prevBase
+      ? {
+          kind: 'previous_snapshot',
+          snapshotId: previous.id || null,
+          engineVersion: previous.engineVersion || null,
+          factDrift: fresh ? diffSnapshots(snapshot(previous.spec), snapshot(fresh.spec))?.changedFacts || [] : null,
+        }
+      : { kind: 'fresh' };
+    if (fresh) {
+      out.dates = observationDates(inputs, meta);
+      out.issues.push(...out.dates.issues);
+    }
     let spec = base;
     let applied = [];
     if (plan.changes) {
@@ -159,7 +250,7 @@ export function buildModelling({ inputs, missing = [], history = null, meta = {}
       applied = r.applied;
     }
     if (!spec.assumptions.wacc) {
-      out.dcf = { status: wacc.status, reason: wacc.note || (wacc.issues || []).map((x) => x.detail).join(' '), missing: wacc.missing || [], spec: snapshot(spec).spec };
+      out.dcf = { status: wacc?.status || STATUS.MISSING_INPUT, reason: wacc?.note || (wacc?.issues || []).map((x) => x.detail).join(' '), missing: wacc.missing || [], spec: snapshot(spec).spec };
     } else {
       const res = runDcf(spec);
       const snap = snapshot(spec, { label: applied.length ? 'Modified by follow-up' : 'Baseline', createdAt: meta.valuationDate || null });
@@ -200,6 +291,8 @@ export function buildModelling({ inputs, missing = [], history = null, meta = {}
     const keys = applicability.models.comps_ev.supported ? ['ev_revenue', 'ev_ebitda', 'ev_ebit', 'pe', 'p_fcf', 'fcf_yield'] : applicability.models.comps_equity.supported ? ['pe', 'p_fcf', 'fcf_yield'] : [];
     out.comps = keys.length ? { ...compareValuation(subj, sel.selected, { multiples: keys }), selection: sel.coverage, peerReasons: sel.selected.map((p) => ({ ticker: p.ticker, reasons: p.reasons })) } : { status: STATUS.UNSUPPORTED, reason: 'Unsupported for this business type.' };
   }
+
+  if (out.dcf?.result && out.comps?.table) out.reconcile = reconcileValuations(out.dcf.result, out.comps, compsSubject(meta, inputs, subjectRow));
 
   out.status = worstStatus([out.dcf?.status, out.comps?.status].filter(Boolean));
   if (meta.currency && meta.priceCurrency && meta.currency !== meta.priceCurrency)

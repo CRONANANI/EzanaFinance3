@@ -41,14 +41,14 @@ export const DEFAULT_SCENARIOS = [
   {
     id: 'bear',
     label: 'Bear',
-    description: 'Slower growth, lower margins, heavier reinvestment and a higher discount rate.',
+    description: 'Illustrative: slower growth, lower margins, heavier reinvestment and a higher discount rate.',
     changes: { growth: -0.03, ebitMargin: -0.02, capexPct: 0.01, nwcScale: 1.5, wacc: 0.01, terminalGrowth: -0.005 },
   },
   { id: 'base', label: 'Base', description: 'The selected central assumptions.', changes: {} },
   {
     id: 'bull',
     label: 'Bull',
-    description: 'Faster growth, higher margins, lighter reinvestment and a lower discount rate.',
+    description: 'Illustrative: faster growth, higher margins, lighter reinvestment and a lower discount rate.',
     changes: { growth: 0.03, ebitMargin: 0.02, capexPct: -0.01, nwcScale: 0.75, wacc: -0.005, terminalGrowth: 0.0025 },
   },
 ];
@@ -80,6 +80,9 @@ export function runScenarios(spec, defs = DEFAULT_SCENARIOS) {
       label: d.label,
       description: d.description || null,
       source: d.id === 'base' ? 'model_assumption' : ASSUMPTION_SOURCE.ILLUSTRATIVE,
+      /* QA Nov 29: the bear and bull increments are illustrative model assumptions, not
+         forecasts, consensus or guidance; the label travels with the result. */
+      illustrative: d.id !== 'base',
       changes: d.changes,
       assumptions: res.assumptions || null,
       status: res.status,

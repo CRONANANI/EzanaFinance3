@@ -521,3 +521,244 @@ test('a bank goes through buildValuationModel without a DCF, with the reason sta
   assert.match(m.dcf.unsupported, /Unsupported for this business type/);
   assert.equal(m.modelling.dcf.status, 'unsupported_business_type');
 });
+
+/* ── Post-implementation QA (Nov 29): regression tests for the verified gaps ───── */
+
+const V2I = {
+  revenue: 245e9, margin: 0.44, taxRate: 0.18, taxSource: 'reported', daPct: 0.11, capexPct: 0.25,
+  capexTerminalPct: 0.16, capexSource: 'reported', capexNote: 'x', wcPct: 0.02, startGrowth: 0.14,
+  growthSource: 'market', terminalGrowth: 0.025, beta: 0.9, riskFree: 0.043, erp: 0.05,
+  costOfDebt: 0.035, debt: 60e9, cash: 80e9, minority: null, shares: 7.45e9, marketCap: 3.1e12, price: 420,
+  priceAsOf: '2026-11-27', priceSource: 'stored_close',
+};
+const META = { currency: 'USD', priceCurrency: 'USD', ticker: 'MSFT', valuationDate: '2026-11-29', treasuryDate: '2026-11-27', sharesAsOf: '2026-09-30', marketCapAsOf: '2026-11-27', industry: 'Software - Infrastructure', sector: 'Technology' };
+const deepFreeze = (o) => {
+  if (o && typeof o === 'object' && !Object.isFrozen(o)) {
+    Object.freeze(o);
+    for (const v of Object.values(o)) deepFreeze(v);
+  }
+  return o;
+};
+
+test('QA1. the equity-only WACC fallback names the missing capital structure; reported zero debt is not a fallback', () => {
+  const core = { currency: 'USD', riskFree: { value: 0.04, currency: 'USD' }, beta: { value: 1.1 }, erp: { value: 0.05, source: 'documented_default' } };
+  const unknown = F.computeWacc({ ...core, equityValue: { value: 1e12 }, costOfDebt: { value: 0.04 }, taxRate: 0.21 });
+  assert.equal(unknown.method, 'cost_of_equity_only');
+  assert.equal(unknown.weights, 'equity_only');
+  const iss = unknown.issues.find((i) => i.code === 'incomplete_capital_structure');
+  assert.ok(iss, 'missing debt is disclosed as an incomplete capital structure');
+  assert.match(iss.detail, /debt is not reported/);
+  assert.match(iss.detail, /not a full WACC/);
+  const noKd = F.computeWacc({ ...core, equityValue: { value: 1e12 }, debtValue: { value: 5e10 }, taxRate: 0.21 });
+  assert.match(noKd.issues[0].detail, /no cost of debt/);
+  const zero = F.computeWacc({ ...core, equityValue: { value: 1e12 }, debtValue: { value: 0 } });
+  assert.equal(zero.weights, 'all_equity_reported');
+  assert.equal(zero.issues.length, 0);
+  const { spec } = F.specFromValuationInputs({ ...V2I, debt: null }, META);
+  assert.match(spec.assumptions.wacc.note, /not a full WACC/);
+  const m = F.buildModelling({ inputs: { ...V2I, debt: null }, meta: META, question: 'Build a DCF' });
+  assert.ok(m.issues.some((i) => i.code === 'incomplete_capital_structure'), 'surfaced on the modelling output');
+  assert.equal(m.dcf.result.equity, null, 'and the equity bridge is withheld');
+});
+
+test('QA2. the 5% equity risk premium is always identified as a modelling assumption', () => {
+  const { wacc, spec } = F.specFromValuationInputs(V2I, META);
+  assert.equal(wacc.components.erp.source, 'documented_default');
+  assert.equal(wacc.components.erp.assumption, true);
+  assert.match(wacc.components.erp.note, /modelling assumption/);
+  assert.match(spec.assumptions.wacc.note, /5% equity risk premium, a modelling assumption/);
+  const src = fs.readFileSync('src/components/sonar/valuation/ModellingWorkbench.jsx', 'utf8');
+  assert.ok(src.includes('Equity risk premium (inside the WACC)') && src.includes('Modelling assumption'));
+});
+
+test('QA3. bull and bear increments are labelled illustrative; the base is not', () => {
+  const s = F.runScenarios(BASE);
+  assert.equal(s.find((x) => x.id === 'base').illustrative, false);
+  for (const id of ['bear', 'bull']) {
+    const x = s.find((y) => y.id === id);
+    assert.equal(x.illustrative, true);
+    assert.equal(x.source, 'illustrative_scenario');
+    assert.match(x.description, /^Illustrative:/);
+  }
+});
+
+test('QA4. an undated quote is never dated "today"', async () => {
+  const H = await import('@/lib/sonar/valuation/history');
+  assert.equal(H.quoteAsOf({ price: 10 }), null);
+  assert.equal(H.quoteAsOf({ price: 10, asOf: '2026-11-27T20:00:00Z' }), '2026-11-27');
+  assert.equal(H.quoteAsOf({ price: 10, timestamp: 1795800000 }), new Date(1795800000 * 1000).toISOString().slice(0, 10));
+  const src = fs.readFileSync('src/lib/sonar/valuation/history.js', 'utf8');
+  assert.equal(/priceAsOf:[^\n]*iso\(now\)/.test(src), false);
+  const r = F.runDcf({ ...BASE, market: { price: 20, asOf: null, currency: 'USD', source: 'quote' } });
+  assert.equal(r.market.upside, null);
+  assert.ok(r.market.reasons.some((x) => /no as-of date/.test(x)));
+});
+
+test('QA5. market capitalization, price and peer market values must have compatible dates', () => {
+  const far = F.observationDates({ marketCap: 1, priceAsOf: '2026-11-27' }, { marketCapAsOf: '2026-10-01' });
+  assert.match(far.issues[0].detail, /57 days apart/);
+  const undated = F.observationDates({ marketCap: 1, priceAsOf: '2026-11-27' }, {});
+  assert.match(undated.issues[0].detail, /no observation date/);
+  assert.equal(F.observationDates({ marketCap: 1, priceAsOf: '2026-11-27' }, { marketCapAsOf: '2026-11-26' }).issues.length, 0);
+  const subj = { ...subject, priceAsOf: '2026-11-27' };
+  const rows = peerRows.map((p, k) => ({ ...p, priceAsOf: k === 0 ? '2026-09-01' : '2026-11-27' }));
+  const cmp = F.compareValuation(subj, rows, { multiples: ['ev_revenue'] });
+  assert.ok(cmp.excluded.some((e) => e.ticker === rows[0].ticker && /days apart/.test(e.reason)));
+  const cmp2 = F.compareValuation(subj, peerRows, { multiples: ['ev_revenue'] });
+  assert.ok(cmp2.issues.some((i) => i.code === 'incompatible_observation_dates'));
+});
+
+test('QA6. invalid denominators and a negative implied equity never produce a value', () => {
+  assert.equal(F.computeMultiple({ marketCap: 100, netIncome: -5 }, 'pe').status, 'nm');
+  assert.equal(F.computeMultiple({ marketCap: 100, netIncome: 0 }, 'pe').status, 'nm');
+  assert.equal(F.computeMultiple({ ev: 100, revenue: 0 }, 'ev_revenue').status, 'nm');
+  const levered = { ...subject, debt: 5000 };
+  const cmp = F.compareValuation(levered, peerRows, { multiples: ['ev_ebitda'] });
+  assert.equal(cmp.table[0].implied.equity, null);
+  assert.equal(cmp.table[0].implied.perShare, null);
+  assert.match(cmp.table[0].implied.note, /does not cover net debt/);
+  const m = F.computeMetrics({ revenue: 0, operatingIncome: 5 }, {});
+  assert.equal(m.operatingMargin.value, null);
+});
+
+test('QA7. peer-selection reasons only compare like-for-like characteristics', () => {
+  const subj = { ticker: 'S', industry: 'Software', currency: 'USD', marketCap: 100, revenueGrowth: 0.12, revenueGrowthBasis: 'ttm_yoy', operatingMargin: 0.3 };
+  const sel = F.selectPeers(subj, [
+    { ticker: 'A', industry: 'Software', currency: 'USD', marketCap: 90, revenueGrowth: 0.1, revenueGrowthBasis: 'fiscal_year', operatingMargin: 0.28 },
+    { ticker: 'B', industry: 'Software', currency: 'USD', marketCap: 90, revenueGrowth: 0.1, revenueGrowthBasis: 'ttm_yoy' },
+  ]);
+  const a = sel.selected.find((p) => p.ticker === 'A');
+  const b = sel.selected.find((p) => p.ticker === 'B');
+  assert.equal(a.reasons.some((r) => /growth/.test(r)), false, 'different growth bases are not compared');
+  assert.ok(a.reasons.includes('Trailing operating margin within 10 points'));
+  assert.ok(b.reasons.includes('Trailing revenue growth within 10 points'));
+  assert.equal(b.reasons.some((r) => /margin/.test(r)), false, 'a reason needs the field on both companies');
+  const src = fs.readFileSync('src/lib/sonar/valuation/fetch.js', 'utf8');
+  assert.ok(src.includes("revenueGrowthBasis: revYoy != null ? 'ttm_yoy' : null"));
+});
+
+test('QA8. every sensitivity cell equals an independent full recalculation', () => {
+  const t = F.standardSensitivities(BASE);
+  const gm = t.growthMargin;
+  gm.row.values.forEach((dg, i) =>
+    gm.col.values.forEach((dm, j) => {
+      const spec = F.withAssumptions(BASE, {
+        growth: F.perYear(BASE.assumptions.growth, 5).map((v) => v + dg),
+        ebitMargin: F.perYear(BASE.assumptions.ebitMargin, 5).map((v) => v + dm),
+      });
+      close(gm.cells[i][j].value, F.runDcf(spec).perShare);
+    }),
+  );
+  const cm = t.capexMargin;
+  cm.cells.flat().forEach((c) => assert.ok(c.value != null || c.reason));
+});
+
+test('QA9. missing inputs are never zero; interactive changes never mutate the reported facts', () => {
+  const frozen = deepFreeze(JSON.parse(JSON.stringify(BASE)));
+  const before = JSON.stringify(frozen);
+  F.runDcf(frozen);
+  F.runScenarios(frozen);
+  F.standardSensitivities(frozen);
+  F.recalculate(frozen, { assumptions: { wacc: 0.1, ebitMargin: { value: [0.25, 0.25, 0.25, 0.25, 0.25], source: 'user_provided' } } });
+  F.applyAssumptionChanges(frozen, F.parseAssumptionChanges('Use a 10% WACC and an operating margin of 25%'));
+  F.attributeChange(frozen, F.scenarioSpec(frozen, F.DEFAULT_SCENARIOS[2].changes));
+  assert.equal(JSON.stringify(frozen), before);
+  const noMinority = F.runDcf(BASE);
+  assert.equal(noMinority.bridge.components.some((c) => c.key === 'preferred'), false);
+  assert.ok(noMinority.bridge.notReported.includes('Preferred equity'), 'disclosed, not shown as a zero line');
+  const v2 = fs.readFileSync('src/lib/sonar/valuation/model.js', 'utf8');
+  assert.equal(/minority: num\(c\.minority\) \|\| 0/.test(v2), false);
+});
+
+test('QA10. the planner reaches the modelling operations for the six QA prompts', () => {
+  const p = (q) => F.planModelling(q);
+  assert.ok(p('Build a Microsoft DCF.').ops.includes('build_dcf'));
+  assert.deepEqual(p('Compare Alphabet with its peers.').focus[0], 'comps');
+  assert.ok(p('Show NVIDIA valuation sensitivity.').ops.includes('sensitivity'));
+  const w = p('Change WACC to 10%.');
+  assert.ok(w.ops.includes('recalculate_dcf'));
+  assert.deepEqual(w.changes.recognized, ['wacc']);
+  const cap = p('Keep the existing model but increase capex.');
+  assert.equal(cap.changes, null, 'no number is invented for a direction');
+  assert.equal(cap.needsMagnitude[0].key, 'capexPct');
+  assert.equal(cap.preferredSensitivity, 'capexMargin');
+  assert.ok(cap.ops.includes('sensitivity'));
+  const rec = p('Explain why DCF and comparable valuations disagree.');
+  assert.equal(rec.focus[0], 'reconcile');
+  assert.ok(rec.ops.includes('reconcile') && rec.ops.includes('build_dcf') && rec.ops.includes('select_peers'));
+});
+
+test('QA11. a follow-up reruns from the parent snapshot: one assumption changes, facts and engine version stay', () => {
+  const first = F.buildModelling({ inputs: V2I, meta: META, question: 'Build a Microsoft DCF.' });
+  const parentSnap = { id: first.dcf.snapshot.id, engineVersion: first.engineVersion, spec: first.dcf.snapshot.spec };
+  /* The next day's data moved: revenue and cash changed. */
+  const moved = { ...V2I, revenue: 250e9, cash: 90e9 };
+  const fu = F.buildModelling({ inputs: moved, meta: META, question: 'Change WACC to 10%.', previous: parentSnap });
+  assert.equal(fu.basis.kind, 'previous_snapshot');
+  assert.deepEqual(fu.basis.factDrift.sort(), ['baseline', 'bridge']);
+  assert.deepEqual(fu.dcf.snapshot.spec.baseline, parentSnap.spec.baseline, 'reported facts preserved');
+  assert.deepEqual(fu.dcf.snapshot.spec.bridge, parentSnap.spec.bridge);
+  assert.deepEqual(fu.dcf.diff.changedAssumptions, ['wacc']);
+  assert.deepEqual(fu.dcf.diff.changedFacts, []);
+  assert.equal(fu.dcf.snapshot.engineVersion, parentSnap.engineVersion);
+  assert.equal(F.valueOf(fu.dcf.snapshot.spec.assumptions.wacc), 0.1);
+  /* Without a parent snapshot the follow-up still changes only the WACC on fresh facts. */
+  const fresh = F.buildModelling({ inputs: V2I, meta: META, question: 'Change WACC to 10%.' });
+  assert.equal(fresh.basis.kind, 'fresh');
+  assert.deepEqual(fresh.dcf.diff.changedAssumptions, ['wacc']);
+});
+
+test('QA12. the DCF and comps reconciliation states deterministic, non-averaged differences', () => {
+  const sub = { ...subject, ebitda: 100, revenue: 380 };
+  const cmp = F.compareValuation(sub, peerRows, { multiples: ['ev_revenue', 'ev_ebitda'] });
+  const r = F.reconcileValuations(F.runDcf(BASE), cmp, sub);
+  close(r.dcfEvEbitda, F.runDcf(BASE).enterpriseValue / 100);
+  assert.equal(r.peerMedianEvEbitda, C.ev_ebitda_median);
+  r.rows.forEach((x) => close(x.gap, x.compsPerShare / r.dcfPerShare - 1));
+  assert.ok(r.findings.some((f) => /trailing EBITDA against a peer median/.test(f)));
+  assert.match(r.note, /not averaged/);
+});
+
+test('QA13. production wiring: route, engine, fetch, model and telemetry carry the follow-up snapshot', async () => {
+  const route = fs.readFileSync('src/app/api/sonar/research/route.js', 'utf8');
+  assert.ok(route.includes('modellingFollowUp:') && route.includes('parent.report?.modelSnapshot'));
+  const engine = fs.readFileSync('src/lib/sonar/engine/engine.js', 'utf8');
+  assert.ok(engine.includes('modellingFollowUp?.ticker') && engine.includes('previousModel: modellingFollowUp?.previousModel'));
+  assert.ok(fs.readFileSync('src/lib/sonar/valuation/fetch.js', 'utf8').includes('previousModel,'));
+  assert.ok(fs.readFileSync('src/lib/sonar/valuation/model.js', 'utf8').includes('previous: previousModel'));
+  const T = await import('@/lib/sonar/engine/telemetry');
+  const m = F.buildModelling({ inputs: V2I, meta: META, question: 'Build a DCF' });
+  const snap = T.modelSnapshotOf({ modelling: m });
+  assert.equal(snap.id, m.dcf.snapshot.id);
+  assert.equal(snap.engineVersion, 'finmodel-6.6.0');
+  assert.ok(JSON.stringify(snap).length < 8000, 'small enough to keep with every run');
+  assert.equal(T.modelSnapshotOf(null), null);
+});
+
+test('QA14. renderer: one DCF per page, honest states, no network or model call from the workbench', () => {
+  const vs = fs.readFileSync('src/components/sonar/valuation/ValuationSection.jsx', 'utf8');
+  assert.ok(vs.includes('workbench ? null : <Dcf') && vs.includes('workbench ? null : <Scenarios'));
+  assert.ok(vs.includes("waccGrowth: null"), 'the v2 WACC x growth grid is not repeated next to the 6.6 one');
+  const wb = fs.readFileSync('src/components/sonar/valuation/ModellingWorkbench.jsx', 'utf8');
+  assert.equal(/fetch\(|anthropic|\/api\//i.test(wb), false);
+  assert.ok(wb.includes('aria-pressed'), 'toggle buttons, not an incomplete tab pattern');
+  assert.ok(wb.includes('needsMagnitude') && wb.includes("basis?.kind === 'previous_snapshot'"));
+  const css = fs.readFileSync('src/components/sonar/valuation/valuation.css', 'utf8');
+  assert.ok(/\.vsn-tablewrap \{[^}]*position: relative/.test(css), 'sr-only spans stay inside the scroll container');
+  assert.ok(css.includes('fit-content(65%)'), 'long assumption notes wrap instead of overlapping the label');
+  const model = fs.readFileSync('src/lib/sonar/valuation/model.js', 'utf8');
+  assert.ok(model.includes('scen: modelling?.scenarios?.length ? modelling.scenarios : scen'), 'conclusion quotes the scenarios on the page');
+  const fetchSrc = fs.readFileSync('src/lib/sonar/valuation/fetch.js', 'utf8');
+  assert.ok(fetchSrc.includes('peerStatements(p, ms)') && /Promise\.all\(\[\s*Promise\.all\(sel\.peers\.map\(\(p\) => peerRow/.test(fetchSrc), 'peer rows and statements in one wave');
+});
+
+test('QA15. a bank\'s conclusion states the unsupported reason, and metrics separate missing from not meaningful', () => {
+  const hist = { asOf: '2026-11-29', lookbackYears: 5, metrics: [], coverage: {}, ttm: { revenue: 1e10, operatingIncome: 3e9, da: 1e8, capex: 1e8 }, current: { sharesDiluted: 1e9, debt: 1e10, cash: 1e9, marketCap: 1e11 }, growth: {}, capexHistory: [] };
+  const m = V.buildValuationModel({ history: hist, market: { beta: 1, riskFree: 0.04 }, subject: { industry: 'Banks - Regional' }, meta: { currency: 'USD', industry: 'Banks - Regional', ticker: 'BNK' } });
+  const risk = m.conclusion.find((c) => c.kind === 'risk');
+  assert.match(risk.text, /Unsupported for this business type/);
+  assert.equal(/not available/.test(risk.text), false);
+  const met = F.computeMetrics({ revenue: 100, operatingIncome: 10 }, {});
+  assert.match(met.grossMargin.reason, /^Not available: gross profit not reported/);
+  assert.match(F.computeMetrics({ revenue: -5, operatingIncome: 10 }, {}).operatingMargin.reason, /^Not meaningful: revenue not positive/);
+});

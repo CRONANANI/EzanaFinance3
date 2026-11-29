@@ -19,8 +19,13 @@ const RULES = [
   { key: 'ebitMargin', re: new RegExp(`(?:operating|ebit)\\s+margins?[^0-9%-]{0,25}${P}`, 'i'), make: (v, n) => ({ ebitMargin: Array.from({ length: n }, () => v) }) },
   { key: 'growth', re: new RegExp(`revenue growth[^0-9%-]{0,25}${P}`, 'i'), make: (v, n) => ({ growth: Array.from({ length: n }, () => v) }) },
   { key: 'taxRate', re: new RegExp(`tax rate[^0-9%-]{0,25}${P}`, 'i'), make: (v, n) => ({ taxRate: Array.from({ length: n }, () => v) }) },
-  { key: 'capexPct', re: new RegExp(`capex[^0-9%-]{0,30}${P}\\s*of revenue`, 'i'), make: (v, n) => ({ capexPct: Array.from({ length: n }, () => v) }) },
+  { key: 'capexPct', re: new RegExp(`capex[^0-9%-]{0,30}${P}(?:\\s*of revenue)?`, 'i'), make: (v, n) => ({ capexPct: Array.from({ length: n }, () => v) }) },
 ];
+
+/* A direction without a magnitude ("increase capex", "lower the WACC"). No number is
+   invented for it: the planner answers with the matching sensitivity instead (QA Nov 29). */
+const DIRECTION = /\b(increas\w*|rais\w*|higher|more|lift\w*|boost\w*|cut\w*|lower\w*|reduc\w*|decreas\w*|less)\s+(?:the\s+|its\s+)?(capex|capital (?:expenditure|spending)|wacc|discount rate|(?:operating )?margins?|revenue growth|growth|terminal growth)\b/i;
+const DIR_KEY = (w) => (/capex|capital/.test(w) ? 'capexPct' : /wacc|discount/.test(w) ? 'wacc' : /terminal/.test(w) ? 'terminalGrowth' : /margin/.test(w) ? 'ebitMargin' : 'growth');
 
 const ELEVATED = /capex\b.{0,40}\b(?:stays?|remains?|kept|held)\s+(?:elevated|high)(?:.{0,30}?\bfor\s+(\w+)\s+years?)?/i;
 const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
@@ -45,7 +50,14 @@ export function parseAssumptionChanges(text) {
   }
   const h = s.match(HORIZON);
   if (h) ops.push({ key: 'horizon', value: Number(h[1] || h[2]), text: h[0].trim() });
-  return { ops, recognized: ops.map((o) => o.key), unrecognized: ops.length === 0 };
+  const directional = [];
+  const d = s.match(DIRECTION);
+  if (d) {
+    const key = DIR_KEY(d[2].toLowerCase());
+    if (!ops.some((o) => o.key === key || (key === 'capexPct' && o.key === 'capexElevated')))
+      directional.push({ key, direction: /^(increas|rais|higher|more|lift|boost)/i.test(d[1]) ? 'up' : 'down', text: d[0].trim() });
+  }
+  return { ops, recognized: ops.map((o) => o.key), unrecognized: ops.length === 0, directional };
 }
 
 const extend = (arr, n) => (arr.length >= n ? arr.slice(0, n) : [...arr, ...Array.from({ length: n - arr.length }, () => arr[arr.length - 1])]);

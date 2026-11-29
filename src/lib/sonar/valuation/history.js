@@ -171,6 +171,15 @@ export function medianPosition(value, median) {
   return Math.abs(r) <= 0.05 ? 'near' : r > 0 ? 'above' : 'below';
 }
 
+/** A quote's observation date: its own asOf, else the provider's unix timestamp, else null. */
+export function quoteAsOf(quote) {
+  if (!quote) return null;
+  if (quote.asOf) return String(quote.asOf).slice(0, 10);
+  const ts = Number(quote.timestamp);
+  if (Number.isFinite(ts) && ts > 0) return new Date(ts * 1000).toISOString().slice(0, 10);
+  return null;
+}
+
 function multiples({ cap, ttm, bs }) {
   const ev =
     cap != null && bs && bs.debt != null && bs.cash != null
@@ -414,11 +423,15 @@ export function buildValuationHistory(raw, { now = new Date(), years = LOOKBACK_
       enterpriseValue: num(cur.ev),
       price,
       /* Where the price came from: the live quote, or a stored close (fetch.js). */
-      priceAsOf: price != null ? inp.quote?.asOf || iso(now) : null,
+      /* QA Nov 29: never "today" by default. A quote without its own date (or provider
+         timestamp) stays undated, and the price-basis check then withholds the comparison. */
+      priceAsOf: price != null ? quoteAsOf(inp.quote) : null,
       priceSource: price != null ? inp.quote?.source || 'quote' : null,
       debt: bsNow?.debt ?? null,
       cash: bsNow?.cash ?? null,
       minority: bsNow?.minority ?? null,
+      /* The date the market capitalization is observed (quote date, else the daily cap row). */
+      marketCapAsOf: quoteCap != null ? quoteAsOf(inp.quote) : lastCap?.t != null ? iso(new Date(lastCap.t)) : lastCap?.date ? String(lastCap.date).slice(0, 10) : null,
       sharesDiluted: lastQ?.sharesDiluted ?? null,
       /* Sonar 6.6: the quarter the diluted share count is from (price-basis checks). */
       sharesAsOf: lastQ?.period || null,

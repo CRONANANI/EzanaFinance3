@@ -215,7 +215,8 @@ export function dcfInputs(
       costOfDebt,
       debt,
       cash,
-      minority: num(c.minority) || 0,
+      /* QA Nov 29: null when not reported (v2 arithmetic still deducts nothing). */
+      minority: num(c.minority),
       shares,
       marketCap,
       price: num(c.price),
@@ -539,6 +540,7 @@ export function buildValuationModel({
      the modelling plan and follow-up recalculation) and peers with statement components. */
   meta = null,
   question = '',
+  previousModel = null,
   peerComponents = [],
   subjectRow = null,
 }) {
@@ -703,6 +705,27 @@ export function buildValuationModel({
           approved: false,
         }
       : null;
+  /* Sonar 6.6: the deterministic modelling bundle (status, bridge, WACC, scenarios with
+     explicit assumptions, sensitivities, driver attribution, comparable multiples,
+     performance, lineage and a reproducible snapshot). */
+  const modelling = meta
+      ? (() => {
+          try {
+            return buildModelling({
+              inputs: di.ok ? rawDi.inputs : null,
+              missing: di.missing || [],
+              history,
+              meta: { ...meta, valuationDate: meta.valuationDate || history.asOf, sharesAsOf: history.current?.sharesAsOf || null, baselinePeriod: history.ttm?.period || null },
+              peers: peerComponents,
+              subjectRow,
+              question,
+              previous: previousModel,
+            });
+          } catch (e) {
+            return { status: 'calculation_failed', issues: [{ code: 'invalid_calculation', detail: String(e?.message || e).slice(0, 200) }] };
+          }
+        })()
+      : null;
   return {
     capexFadeScenario,
     version: MODEL_VERSION,
@@ -726,33 +749,17 @@ export function buildValuationModel({
           priceCheck,
         }
       : { ok: false, missing: di.missing, unsupported: dcfUnsupported, assumptions: [] },
-    /* Sonar 6.6: the deterministic modelling bundle (status, bridge, WACC, scenarios with
-       explicit assumptions, sensitivities, driver attribution, comparable multiples,
-       performance, lineage and a reproducible snapshot). */
-    modelling: meta
-      ? (() => {
-          try {
-            return buildModelling({
-              inputs: di.ok ? rawDi.inputs : null,
-              missing: di.missing || [],
-              history,
-              meta: { ...meta, valuationDate: meta.valuationDate || history.asOf, sharesAsOf: history.current?.sharesAsOf || null, baselinePeriod: history.ttm?.period || null },
-              peers: peerComponents,
-              subjectRow,
-              question,
-            });
-          } catch (e) {
-            return { status: 'calculation_failed', issues: [{ code: 'invalid_calculation', detail: String(e?.message || e).slice(0, 200) }] };
-          }
-        })()
-      : null,
+    modelling,
     scenarios: scen,
     sensitivity: { waccGrowth: sens, growthMultiple: sens2, capex: sensCapex },
     conclusion: valuationConclusion({
       history,
       peers: comp,
-      dcf: di.ok ? dcf : { missing: di.missing },
-      scen,
+      /* QA Nov 29: a bank kept its unsupported reason here (it read "No DCF: not available"). */
+      dcf: di.ok ? dcf : dcfUnsupported ? { missing: [], unsupported: dcfUnsupported } : { missing: di.missing },
+      /* QA Nov 29: one scenario range per answer. With the 6.6 model on the page, the
+         conclusion quotes its scenarios (the same ones the reader sees), not v2's. */
+      scen: modelling?.scenarios?.length ? modelling.scenarios : scen,
       inputs: di.inputs,
     }),
   };

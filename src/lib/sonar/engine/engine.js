@@ -291,6 +291,10 @@ export async function runResearch(query, opts = {}) {
     directive = '',
     preamble = '',
     runMeta = null,
+    /* Sonar 6.6 QA (Nov 29): a follow-up that only changes model assumptions ("change WACC
+       to 10%"), set by the research route: the parent run's ticker and its frozen model
+       snapshot, so the model reruns from the facts the reader was looking at. */
+    modellingFollowUp = null,
     /* Sonar 5.0 (Nov 24 2026): a Research Composer composition the research route ran
        first (lib/sonar/composer/execute runResearchComposition). Its results become
        evidence, its fulfillment contract the writer's required outputs, and the answer is
@@ -405,7 +409,9 @@ export async function runResearch(query, opts = {}) {
      retrieval from cached market data; quick and standard runs list the section, locked. */
   const equityTicker = isEquityAnswer({ ticker: resolution?.company?.ticker || null })
     ? resolution.company.ticker
-    : null;
+    : modellingFollowUp?.ticker && isEquityAnswer({ ticker: modellingFollowUp.ticker })
+      ? modellingFollowUp.ticker
+      : null;
   /* Nov 28 2026: a frozen-evidence replay carries the valuation model captured with its
      evidence (before this a replayed deep run never had one, so a DCF question could not be
      answered in an evaluation). */
@@ -418,6 +424,7 @@ export async function runResearch(query, opts = {}) {
           /* Sonar 6.6: the question chooses the modelling operations and carries follow-up
              assumption changes ("recalculate with a 10% WACC"). Deterministic, no model call. */
           question: spec.rawQuery || query,
+          previousModel: modellingFollowUp?.previousModel || null,
           /* Nov 28 2026: the stored close when there is no live quote (never estimated). */
           priceLookup: (t) => storedClose(admin, t, now),
         }).catch(() => null)

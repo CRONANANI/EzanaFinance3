@@ -76,6 +76,8 @@ export const ISSUE = {
   SHARE_BASIS: 'incompatible_share_basis',
   TERMINAL_DOMINANT: 'terminal_value_dominant',
   NEGATIVE_FCFF: 'negative_or_unstable_fcff',
+  INCOMPLETE_CAPITAL_STRUCTURE: 'incomplete_capital_structure',
+  DATE_MISMATCH: 'incompatible_observation_dates',
 };
 
 export const isNum = (v) => typeof v === 'number' && Number.isFinite(v);

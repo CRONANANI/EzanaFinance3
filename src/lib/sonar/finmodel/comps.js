@@ -119,6 +119,13 @@ export function peerStats(values, { excludeOutliers = false } = {}) {
   };
 }
 
+export const MAX_MARKET_DATE_GAP_DAYS = 10;
+const dayGap = (a, b) => {
+  const x = Date.parse(a || '');
+  const y = Date.parse(b || '');
+  return Number.isFinite(x) && Number.isFinite(y) ? Math.abs(Math.round((y - x) / 86400000)) : null;
+};
+
 /**
  * Peer selection: deterministic and explained. Scores each candidate on the shared
  * classification and operating fields that are actually present; a reason is written only
@@ -151,13 +158,15 @@ export function selectPeers(subject, candidates = [], { max = 6, universeNote = 
       score += 1;
       reasons.push(`Same sector (${c.sector})`);
     }
-    if (isNum(subject.revenueGrowth) && isNum(c.revenueGrowth) && Math.abs(subject.revenueGrowth - c.revenueGrowth) <= 0.1) {
+    /* Only compared on the same basis (QA Nov 29: a fiscal-year figure against a trailing
+       year-over-year figure is not a like-for-like similarity). */
+    if (isNum(subject.revenueGrowth) && isNum(c.revenueGrowth) && (subject.revenueGrowthBasis || null) === (c.revenueGrowthBasis || null) && Math.abs(subject.revenueGrowth - c.revenueGrowth) <= 0.1) {
       score += 1;
-      reasons.push('Revenue growth within 10 points');
+      reasons.push(c.revenueGrowthBasis === 'ttm_yoy' ? 'Trailing revenue growth within 10 points' : 'Revenue growth within 10 points');
     }
     if (isNum(subject.operatingMargin) && isNum(c.operatingMargin) && Math.abs(subject.operatingMargin - c.operatingMargin) <= 0.1) {
       score += 1;
-      reasons.push('Operating margin within 10 points');
+      reasons.push('Trailing operating margin within 10 points');
     }
     if (isNum(subject.marketCap) && isNum(c.marketCap) && c.marketCap > 0) {
       const ratio = subject.marketCap / c.marketCap;
@@ -206,9 +215,20 @@ export function compareValuation(subject, peers, { multiples = ['ev_revenue', 'e
       excluded.push({ ticker: p.ticker, reason: `Currency ${p.currency} does not match ${subject.currency}.` });
       continue;
     }
+    const gap = dayGap(subject.priceAsOf, p.priceAsOf);
+    if (gap != null && gap > MAX_MARKET_DATE_GAP_DAYS) {
+      excluded.push({ ticker: p.ticker, reason: `Market value observed ${gap} days apart from the subject's (more than ${MAX_MARKET_DATE_GAP_DAYS}).` });
+      continue;
+    }
     usable.push(p);
   }
-  if (usable.length < (peers || []).length) issues.push({ code: ISSUE.PARTIAL_PEERS, detail: `${excluded.length} peer(s) excluded for period or currency mismatch.` });
+  if (usable.length < (peers || []).length) issues.push({ code: ISSUE.PARTIAL_PEERS, detail: `${excluded.length} peer(s) excluded for period, currency or date mismatch.` });
+  const undated = usable.filter((p) => !p.priceAsOf).map((p) => p.ticker);
+  if (undated.length)
+    issues.push({
+      code: ISSUE.DATE_MISMATCH,
+      detail: `Market values for ${undated.join(', ')} are the provider's current trailing snapshot without an observation date, so their dates cannot be matched exactly to the subject's.`,
+    });
   const table = multiples.map((key) => {
     const subj = computeMultiple(subject, key);
     const peerVals = usable.map((p) => ({ ticker: p.ticker, ...computeMultiple(p, key) }));
@@ -224,7 +244,13 @@ export function compareValuation(subject, peers, { multiples = ['ev_revenue', 'e
       if (def.kind === 'enterprise') {
         const bridgeOk = isNum(subject.cash) && isNum(subject.debt);
         const equity = bridgeOk ? v + subject.cash - subject.debt - (isNum(subject.minority) ? subject.minority : 0) : null;
-        implied = { enterpriseValue: v, equity, perShare: equity != null && subject.sharesDiluted > 0 ? equity / subject.sharesDiluted : null, note: bridgeOk ? 'Peer median x subject denominator, bridged with subject cash and debt.' : 'Equity value withheld: subject cash or debt not available.' };
+        const positive = equity != null && equity > 0;
+        implied = {
+          enterpriseValue: v,
+          equity: positive ? equity : null,
+          perShare: positive && subject.sharesDiluted > 0 ? equity / subject.sharesDiluted : null,
+          note: !bridgeOk ? 'Equity value withheld: subject cash or debt not available.' : !positive ? 'Equity value withheld: the implied enterprise value does not cover net debt.' : 'Peer median x subject denominator, bridged with subject cash and debt.',
+        };
       } else {
         implied = { enterpriseValue: null, equity: v, perShare: subject.sharesDiluted > 0 ? v / subject.sharesDiluted : null, note: 'Peer median x subject denominator (an equity value).' };
       }

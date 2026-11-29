@@ -92,18 +92,29 @@ export function computeWacc(x = {}) {
   let wd = 0;
   let kdAfterTax = null;
   let weights = 'equity_only';
-  if (isNum(E) && E > 0 && isNum(D) && D >= 0 && isNum(kd) && isNum(t)) {
+  const weightsKnown = isNum(E) && E > 0 && isNum(D) && D >= 0;
+  if (weightsKnown && D === 0) {
+    /* Reported zero debt: all-equity is the actual capital structure, not a fallback. */
+    wacc = ke;
+    weights = 'all_equity_reported';
+  } else if (weightsKnown && isNum(kd) && isNum(t)) {
     we = E / (E + D);
     wd = D / (E + D);
     kdAfterTax = kd * (1 - t);
     wacc = we * ke + wd * kdAfterTax;
     weights = 'market_equity_book_debt';
   } else {
+    /* Equity-only fallback: say exactly which part of the capital structure is unknown, so a
+       missing debt figure is never read as "no debt". */
     wacc = ke;
+    const gaps = [];
+    if (!isNum(D)) gaps.push('debt is not reported');
+    if (!(isNum(E) && E > 0)) gaps.push('no market value of equity');
+    if (isNum(D) && D > 0 && !isNum(kd)) gaps.push('no cost of debt');
+    if (isNum(D) && D > 0 && !isNum(t)) gaps.push('no tax rate for the debt tax shield');
     issues.push({
-      code: ISSUE.PARTIAL_REPORTING,
-      detail:
-        'No market value of equity, debt or cost of debt to weight: the discount rate is the cost of equity alone.',
+      code: ISSUE.INCOMPLETE_CAPITAL_STRUCTURE,
+      detail: `Capital structure incomplete (${gaps.join('; ')}): the discount rate is the cost of equity alone, which is not a full WACC and is likely ${isNum(D) && D > 0 ? 'too high for a company carrying debt' : 'misstated if the company has debt'}.`,
     });
   }
   if (!(wacc > 0) || wacc >= 0.5)
@@ -115,12 +126,12 @@ export function computeWacc(x = {}) {
   return {
     status: issues.length ? STATUS.COMPLETE_LIMITED : STATUS.COMPLETE,
     wacc,
-    method: 'capm_wacc',
+    method: weights === 'equity_only' ? 'cost_of_equity_only' : 'capm_wacc',
     weights,
     components: {
       riskFree: { value: rf, source: sourceOf(x.riskFree, ASSUMPTION_SOURCE.OBSERVED), asOf: x.riskFree?.asOf || null, currency: x.riskFree?.currency || null, meaning: x.riskFree?.meaning || null },
       beta: { value: beta, source: sourceOf(x.beta, ASSUMPTION_SOURCE.OBSERVED), asOf: x.beta?.asOf || null, note: 'A beta is an estimate, not a stable or objective quantity.' },
-      erp: { value: erp, source: sourceOf(x.erp), note: x.erp?.note || null },
+      erp: { value: erp, source: sourceOf(x.erp), note: x.erp?.note || (sourceOf(x.erp) === ASSUMPTION_SOURCE.DEFAULT ? 'A modelling assumption, not a market observation.' : null), assumption: sourceOf(x.erp) !== ASSUMPTION_SOURCE.OBSERVED },
       extraPremia: premia.map((p) => ({ value: valueOf(p), label: p.label || 'Additional premium', source: sourceOf(p, ASSUMPTION_SOURCE.USER) })),
       costOfEquity: ke,
       costOfDebt: isNum(kd) ? kd : null,

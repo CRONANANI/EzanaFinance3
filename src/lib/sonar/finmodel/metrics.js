@@ -35,6 +35,12 @@ export const METRIC_CONTRACTS = {
   interestCoverage: { label: 'Interest coverage', formula: 'operating income / interest expense', inputs: ['operatingIncome', 'interestExpense'], invalid: 'interest expense negligible' },
 };
 
+const INPUT_LABEL = {
+  grossProfit: 'gross profit', revenue: 'revenue', priorRevenue: 'prior-year revenue', operatingIncome: 'operating income', da: 'D&A',
+  netIncome: 'net income', operatingCashFlow: 'operating cash flow', capex: 'capex', equity: 'shareholders\' equity', totalDebt: 'total debt',
+  cash: 'cash', interestExpense: 'interest expense',
+};
+
 const taxRateOf = (p) => {
   if (!isNum(p.incomeTax) || !(p.pretaxIncome > 0)) return null;
   return Math.min(0.4, Math.max(0, p.incomeTax / p.pretaxIncome));
@@ -48,7 +54,13 @@ export function computeMetrics(p = {}, prior = {}) {
   const out = {};
   const put = (key, value, extra = {}) => {
     const c = METRIC_CONTRACTS[key];
-    out[key] = { key, label: c.label, formula: c.formula, value: isNum(value) ? value : null, reason: isNum(value) ? null : extra.reason || (c.invalid ? `Not meaningful: ${c.invalid} or an input missing.` : 'An input is missing.'), version: METRICS_VERSION, ...extra.meta };
+    /* QA Nov 29: an unreported input is "not available", an invalid denominator is "not
+       meaningful"; the two are never merged into one message. */
+    const missingIn = (c.inputs || []).filter((name) => !isNum(name === 'priorRevenue' ? prior.revenue : p[name]));
+    const reason = isNum(value)
+      ? null
+      : extra.reason || (missingIn.length ? `Not available: ${missingIn.map((x) => INPUT_LABEL[x] || x).join(', ')} not reported.` : c.invalid ? `Not meaningful: ${c.invalid}.` : 'Not computable.');
+    out[key] = { key, label: c.label, formula: c.formula, value: isNum(value) ? value : null, reason, version: METRICS_VERSION, ...extra.meta };
   };
   put('revenueGrowth', isNum(p.revenue) && prior.revenue > 0 ? p.revenue / prior.revenue - 1 : null);
   put('grossMargin', ratio(p.grossProfit, p.revenue));

@@ -17,6 +17,14 @@
  */
 
 const MAX_JSON = 200_000;
+/** The 6.6 model snapshot to keep with a run (small: spec, ids and engine version only). */
+export function modelSnapshotOf(valuation) {
+  const m = valuation?.modelling;
+  const snap = m?.dcf?.snapshot;
+  if (!snap?.spec) return null;
+  return { id: snap.id, factsId: snap.factsId, assumptionsId: snap.assumptionsId, engineVersion: m.engineVersion || null, spec: snap.spec };
+}
+
 const clip = (o) => {
   const s = JSON.stringify(o ?? null);
   return s.length > MAX_JSON ? { truncated: true, size: s.length } : o;
@@ -98,6 +106,9 @@ export async function recordRun(
       confidenceAudit: run.confidenceAudit || null,
       metrics: run.quantitativeMetrics,
       evidence: run.evidence,
+      /* Sonar 6.6 QA: the frozen model snapshot (spec, ids, engine version), so a follow-up
+         such as "change WACC to 10%" reruns from the same facts and assumptions. */
+      modelSnapshot: modelSnapshotOf(run.valuation),
     }),
     validation: m.validation,
     deterministic: Boolean(run.methodology?.deterministic),

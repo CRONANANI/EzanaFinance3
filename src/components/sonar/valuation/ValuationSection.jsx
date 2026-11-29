@@ -420,11 +420,11 @@ function Grid({
   );
 }
 
-function Sensitivity({ s }) {
+function Sensitivity({ s, title = 'Sensitivity' }) {
   const id = useId();
   if (!s?.waccGrowth && !s?.growthMultiple) return null;
   return (
-    <Card id={id} title="Sensitivity" icon="bi-grid-3x3" wide>
+    <Card id={id} title={title} icon="bi-grid-3x3" wide>
       {s.waccGrowth ? (
         <>
           <p className="vsn-grid-title">Value per share: WACC against terminal growth</p>
@@ -486,6 +486,7 @@ function Conclusion({ items }) {
 export function ValuationSection({ model }) {
   const id = useId();
   if (!model) return null;
+  const workbench = Boolean(model.modelling?.dcf?.result);
   return (
     <section className="vsn-section" aria-labelledby={id}>
       <h2 id={id} className="vsn-eyebrow">
@@ -497,9 +498,16 @@ export function ValuationSection({ model }) {
         <Conclusion items={model.conclusion} />
         <History h={model.history} />
         <Peers p={model.peers} />
-        <Dcf d={model.dcf} />
-        <Scenarios s={model.scenarios} price={model.dcf?.inputs?.price} />
-        <Sensitivity s={model.sensitivity} />
+        {/* QA Nov 29: with a 6.6 model on the page, the v2 DCF, scenario and WACC x growth
+            cards repeat it with different scenario increments and fade conventions (two
+            "bear" values on one page). The workbench is the single DCF; the v2 cards remain
+            the fallback when no 6.6 model was built. The P/E x EPS grid is unique and stays. */}
+        {workbench ? null : <Dcf d={model.dcf} />}
+        {workbench ? null : <Scenarios s={model.scenarios} price={model.dcf?.inputs?.price} />}
+        <Sensitivity
+          s={workbench ? { ...model.sensitivity, waccGrowth: null } : model.sensitivity}
+          title={workbench ? 'Price against its own P/E range' : 'Sensitivity'}
+        />
       </div>
       {model.modelling ? <ModellingWorkbench modelling={model.modelling} /> : null}
     </section>

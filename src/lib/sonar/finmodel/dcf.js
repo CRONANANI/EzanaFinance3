@@ -245,10 +245,14 @@ export function runDcf(spec) {
   const required = spec.requireBridge || ['cash', 'debt'];
   const comp = [];
   const missingClaims = [];
+  /* Optional claims with no figure are not deducted, and the bridge says so (QA Nov 29): an
+     absent figure is disclosed as not reported, never shown as a zero line. */
+  const notReported = [];
   const add = (key, label, sign) => {
     const v = valueOf(b[key]);
     if (isNum(v)) comp.push({ key, label, sign, value: v, source: b[key]?.source || null, kind: b[key]?.kind || LINEAGE.REPORTED });
     else if (required.includes(key)) missingClaims.push(label);
+    else notReported.push(label);
   };
   add('cash', 'Cash and short-term investments', +1);
   add('nonOperatingAssets', 'Non-operating assets', +1);
@@ -307,7 +311,7 @@ export function runDcf(spec) {
       impliedGrowth,
     },
     enterpriseValue: ev,
-    bridge: { components: comp, equity, withheld: withheld.filter((w) => w.code !== ISSUE.PRICE_UNVERIFIED) },
+    bridge: { components: comp, equity, notReported, withheld: withheld.filter((w) => w.code !== ISSUE.PRICE_UNVERIFIED) },
     equity,
     shares: valueOf(sh.diluted) > 0 ? { diluted: valueOf(sh.diluted), asOf: sh.asOf || null, basis: sh.basis || 'diluted' } : null,
     perShare,

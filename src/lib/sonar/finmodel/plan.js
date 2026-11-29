@@ -21,6 +21,7 @@ export const OPERATIONS = [
   'scenarios',
   'compare_scenarios',
   'drivers',
+  'reconcile',
   'completeness',
 ];
 
@@ -77,10 +78,31 @@ export function planModelling(question) {
     ops.add('performance');
     focus.push('performance');
   }
+  /* A direction with no magnitude: show the sensitivity for that driver, never a guessed number. */
+  const SENS_FOR = { capexPct: 'capexMargin', ebitMargin: 'growthMargin', growth: 'growthMargin', wacc: 'waccTerminalGrowth', terminalGrowth: 'waccTerminalGrowth' };
+  const needsMagnitude = (changes.directional || []).map((d) => ({ ...d, sensitivity: SENS_FOR[d.key] }));
+  if (needsMagnitude.length) {
+    ops.add('build_dcf');
+    ops.add('sensitivity');
+    focus.unshift('sensitivity', 'drivers');
+  }
+  /* Why the DCF and the comparable values differ: both models plus the reconciliation. */
+  const reconcile = (dcf || has(q, /intrinsic|dcf/)) && comps && has(q, /disagree|differ|gap|reconcil|why|versus|vs\.?|against/);
+  if (reconcile) {
+    ['build_dcf', 'select_peers', 'multiples', 'compare_peers', 'reconcile'].forEach((o) => ops.add(o));
+    focus.unshift('reconcile');
+  }
   const isModelling = ops.size > 0;
   if (isModelling) {
     ops.add('completeness');
     focus.push('integrity');
   }
-  return { ops: [...ops], focus: [...new Set(focus)], changes: recalc ? changes : null, isModelling };
+  return {
+    ops: [...ops],
+    focus: [...new Set(focus)],
+    changes: recalc ? changes : null,
+    needsMagnitude,
+    preferredSensitivity: needsMagnitude[0]?.sensitivity || (has(q, /margin/) ? 'growthMargin' : null),
+    isModelling,
+  };
 }

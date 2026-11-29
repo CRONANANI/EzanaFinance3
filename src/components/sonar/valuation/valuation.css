@@ -245,6 +245,9 @@
   color: var(--text-muted);
 }
 .vsn-tablewrap {
+  /* QA Nov 29: positioned, so screen-reader-only spans inside a scrolled table stay inside
+     the scroll container instead of widening the page on mobile. */
+  position: relative;
   overflow-x: auto;
 }
 .vsn-tablewrap:focus-visible {
@@ -351,7 +354,9 @@
 .vsn-assume > div,
 .vsn-bridge > div {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* QA Nov 29: the value column is capped so a long note wraps instead of pushing over
+     the label (it used to take its full max-content width and overlap the label). */
+  grid-template-columns: minmax(0, 1fr) fit-content(65%);
   gap: 10px;
   padding: 6px 0;
   border-top: 1px solid var(--border-secondary);
@@ -367,6 +372,8 @@
 }
 .vsn-assume dd,
 .vsn-bridge dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0;
   text-align: right;
   font-family: var(--font-mono);
@@ -587,12 +594,35 @@
   padding: 0;
   list-style: none;
 }
+.vsn-mw-wf {
+  container-type: inline-size;
+}
+.vsn-mw-wf + .vsn-mw-wf {
+  margin-top: 14px;
+}
+.vsn-mw-wf .vsn-grid-title {
+  margin-bottom: 8px;
+}
 .vsn-mw-wf li {
   display: grid;
-  grid-template-columns: minmax(140px, 1.2fr) minmax(80px, 2fr) minmax(120px, 1.2fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) minmax(0, 1.2fr);
   align-items: center;
   gap: 10px;
   font-size: var(--type-caption-size);
+}
+/* QA Nov 29: on a narrow card the label and value share a line and the bar runs below. */
+@container (max-width: 560px) {
+  .vsn-mw-wf li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+  .vsn-mw-wf-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .vsn-mw-wf-val {
+    text-align: right;
+  }
 }
 .vsn-mw-wf-label {
   color: var(--text-secondary);
@@ -621,4 +651,22 @@
   .vsn-mw-wf-bar > span {
     transition: width 0.2s ease;
   }
+}
+
+.vsn-mw-scen th[scope='row'] {
+  min-width: 14rem;
+  max-width: 22rem;
+  white-space: normal;
+}
+.vsn-mw-mark {
+  margin-left: 2px;
+  color: var(--warning);
+}
+.vsn-mw-sub {
+  display: block;
+  white-space: normal;
+  margin-top: 2px;
+  font-size: var(--type-micro-size);
+  font-weight: 400;
+  color: var(--text-muted);
 }

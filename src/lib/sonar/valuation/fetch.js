@@ -166,6 +166,7 @@ export async function fetchDeepValuation(
     priceLookup = null,
     capexTerminalPct = null,
     question = '',
+    previousModel = null,
   } = {},
 ) {
   const t = String(ticker || '').toUpperCase();
@@ -195,13 +196,18 @@ export async function fetchDeepValuation(
     const consensusGrowth =
       nextFy && history.ttm?.revenue > 0 ? num(nextFy.revenueAvg) / history.ttm.revenue - 1 : null;
     const sel = industryPeers(subject.industry, t, { max: 6 });
-    const peers = (
-      await Promise.all(sel.peers.map((p) => peerRow(p, ms).catch(() => null)))
-    ).filter((p) => p && (p.pe != null || p.evEbitda != null || p.ps != null));
-    /* Sonar 6.6: statement components for the selected peers (bounded, cached). */
-    const components = (
-      await Promise.all(peers.map((p) => peerComponents(p, ms).catch(() => null)))
-    ).filter(Boolean);
+    /* QA Nov 29: peer ratio rows and peer statements are fetched in one parallel wave (the
+       statements only need the ticker), not one wave after the other. Bounded at the
+       selected peers (max 6): 4 ratio calls + 2 statement calls each, all cached 6 hours. */
+    const [rows, statements] = await Promise.all([
+      Promise.all(sel.peers.map((p) => peerRow(p, ms).catch(() => null))),
+      Promise.all(sel.peers.map((p) => peerStatements(p, ms).catch(() => null))),
+    ]);
+    const peers = rows.filter((p) => p && (p.pe != null || p.evEbitda != null || p.ps != null));
+    /* Sonar 6.6: statement components for the selected peers. */
+    const components = rows
+      .map((row, k) => (row && peers.includes(row) && statements[k] ? peerComponents(row, statements[k]) : null))
+      .filter(Boolean);
     const t0 = history.ttm || {};
     const reportedCurrency =
       (Array.isArray(raw.income) ? raw.income : []).find((r) => r?.reportedCurrency)
@@ -215,6 +221,7 @@ export async function fetchDeepValuation(
       subject,
       capexTerminalPct,
       question,
+      previousModel,
       peerComponents: components,
       subjectRow: {
         revenue: t0.revenue ?? null,
@@ -225,6 +232,7 @@ export async function fetchDeepValuation(
         marketCap: history.current?.marketCap ?? null,
         revenueGrowth:
           history.growth?.revenueYoyPct != null ? history.growth.revenueYoyPct / 100 : null,
+        revenueGrowthBasis: 'ttm_yoy',
         operatingMargin: t0.revenue > 0 && t0.operatingIncome != null ? t0.operatingIncome / t0.revenue : null,
       },
       meta: {
@@ -236,6 +244,7 @@ export async function fetchDeepValuation(
         industry: subject.industry || null,
         sector: subject.sector || null,
         valuationDate: now.toISOString().slice(0, 10),
+        marketCapAsOf: history.current?.marketCapAsOf || null,
         peerUniverse: sel.logic?.note || null,
       },
     });
@@ -249,11 +258,17 @@ export async function fetchDeepValuation(
  * (bounded: two cached statement calls per peer). TTM only from four consecutive quarters;
  * otherwise the figure stays missing.
  */
-async function peerComponents(row, ms) {
+async function peerStatements(ticker, ms) {
   const [inc, cf] = await Promise.all([
-    fmp('income-statement', { symbol: row.ticker, period: 'quarter', limit: 5 }, ms),
-    fmp('cash-flow-statement', { symbol: row.ticker, period: 'quarter', limit: 5 }, ms),
+    /* Eight quarters: the trailing year and the one before it, so revenue growth is a
+       trailing year-over-year figure on the same basis as the subject's. */
+    fmp('income-statement', { symbol: ticker, period: 'quarter', limit: 8 }, ms),
+    fmp('cash-flow-statement', { symbol: ticker, period: 'quarter', limit: 5 }, ms),
   ]);
+  return { inc, cf };
+}
+
+function peerComponents(row, { inc, cf }) {
   const facts = canonicalFromFmp({ income: Array.isArray(inc) ? inc : [], cashflow: Array.isArray(cf) ? cf : [] }, { ticker: row.ticker });
   const sum = (concept) => {
     const q = facts
@@ -268,6 +283,15 @@ async function peerComponents(row, ms) {
   const ocf = sum('operatingCashFlow');
   const capex = sum('capex');
   const currency = facts.find((f) => f.currency)?.currency || null;
+  /* Trailing year against the four quarters before it (both must be four consecutive
+     quarters); otherwise growth stays missing rather than borrowed from another basis. */
+  const revQ = facts
+    .filter((f) => f.concept === 'revenue')
+    .map((f) => ({ value: f.value, periodEnd: f.periodEnd }))
+    .sort((a, b) => String(b.periodEnd).localeCompare(String(a.periodEnd)));
+  const seam = revQ.length >= 8 ? (Date.parse(revQ[3].periodEnd) - Date.parse(revQ[4].periodEnd)) / 86400000 : null;
+  const priorRev = seam != null && seam >= 80 && seam <= 100 ? ttmOf(revQ.slice(4, 8)) : { value: null };
+  const revYoy = rev.value != null && priorRev.value > 0 ? rev.value / priorRev.value - 1 : null;
   return {
     ticker: row.ticker,
     name: row.name,
@@ -282,7 +306,8 @@ async function peerComponents(row, ms) {
     ebitda: oi.value != null && da.value != null ? oi.value + da.value : null,
     netIncome: ni.value,
     fcf: ocf.value != null && capex.value != null ? ocf.value - capex.value : null,
-    revenueGrowth: row.revenueGrowth != null ? row.revenueGrowth / 100 : null,
+    revenueGrowth: revYoy,
+    revenueGrowthBasis: revYoy != null ? 'ttm_yoy' : null,
     operatingMargin: row.operatingMargin != null ? row.operatingMargin / 100 : null,
   };
 }
