@@ -34,7 +34,7 @@ import { backfillJobKey } from '../sec/backfill-completion.js';
    - the metric batches are gated on sonar652-sec-revenue-verified and the award pilot on
      sonar652-award-pilot-ready; both are evaluated in the database by ops_evaluate_gate
      (docs/sql/sonar-6-5-2/SQL_06_activation_gates.md) and fail closed;
-   - the award pilot has six fixed slots (at most 6 x 25 pages = 15,000 records).
+   - the award pilot has six fixed slots, 12:30 to 12:55 UTC (at most 6 x 25 pages = 15,000 records).
    Remove after verification. */
 const UNTIL = '2026-11-29T23:59:00Z';
 const SEC_TICKERS = ['XOM', 'DMRC', 'XPRO'];
@@ -99,7 +99,7 @@ export const SONAR_652_ONE_OFF_JOBS = [
   {
     id: 'sonar652-award-pilot-fy2026',
     path: '/api/cron/backfill-usaspending?startFy=2026&endFy=2026&maxPages=25',
-    schedule: '0,10,20,30,40,50 14 29 11 *',
+    schedule: '30,35,40,45,50,55 12 29 11 *',
     until: UNTIL,
     gate: 'sonar652-award-pilot-ready',
     group: 'usaspending',
