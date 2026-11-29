@@ -39,7 +39,7 @@ const CUES = [
   ['leadership', /\b(ceo|succession|replace|leadership|executives?|chief executive)\b/i],
   [
     'macro',
-    /\b(interest rates?|yields?|inflation|dollar|currenc(?:y|ies)|monetary|central bank|fed\b|gdp|rates)\b/i,
+    /\b(interest rates?|(?<!staking |dividend )yields?|inflation|dollar|currenc(?:y|ies)|monetary|central bank|fed\b|gdp|rates)\b/i,
   ],
   ['comparison', /\b(compare|comparison|vs\.?|versus|relative to|against|peers?)\b/i],
   [
@@ -52,7 +52,10 @@ const CUES = [
     'ranking',
     /\b(which|who|top|most|least|largest|biggest|highest|lowest|leading|rank\w*|hardest)\b/i,
   ],
-  ['event', /\b(timeline|when did|events?|filings?|trades?|announc\w*)\b/i],
+  [
+    'event',
+    /\b(timeline|when did|events?|filings?|trades?|announc\w*|transfers?|transactions?|blocks?)\b/i,
+  ],
   [
     'trend',
     /\b(chang(?:e|ed|ing)|trend\w*|over time|since \d{4}|histor\w*|grow\w*|declin\w*|rising|falling)\b/i,

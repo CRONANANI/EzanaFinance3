@@ -83,6 +83,22 @@ const IMPL = {
     () => import('../charts/SonarActivityCalendar').then((m) => m.SonarActivityCalendar),
     { loading: wait(240) },
   ),
+  SonarGaugeTile: dynamic(() => import('../charts/SonarGaugeTile').then((m) => m.SonarGaugeTile), {
+    loading: wait(200),
+  }),
+  SonarRangeTile: dynamic(() => import('../charts/SonarRangeTile').then((m) => m.SonarRangeTile), {
+    loading: wait(180),
+  }),
+  SonarYieldTile: dynamic(() => import('../charts/SonarYieldTile').then((m) => m.SonarYieldTile), {
+    loading: wait(200),
+  }),
+  SonarEventStream: dynamic(
+    () => import('../charts/SonarEventStream').then((m) => m.SonarEventStream),
+    { loading: wait(200) },
+  ),
+  SonarLiveFeed: dynamic(() => import('../charts/SonarLiveFeed').then((m) => m.SonarLiveFeed), {
+    loading: wait(280),
+  }),
   /* Sonar for organizations (Nov 28 2026): the council cards. */
   SonarOrgChecklistCard: dynamic(
     () => import('../cards/SonarOrgChecklistCard').then((m) => m.SonarOrgChecklistCard),

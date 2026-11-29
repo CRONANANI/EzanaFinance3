@@ -20,9 +20,15 @@ const minus = (s) => String(s).replace(/(^|\s|\()-(?=\d)/g, '$1−');
 const firstSentence = (t) => (String(t || '').split(/(?<=[.!?])\s+(?=[A-Z])/)[0] || '').trim();
 
 /** "13791.94" -> "13,791.9"; up to `decimals`, grouped; `fixed` pads (table columns). */
-export function fmtNum(v, { decimals = 1, fixed = false } = {}) {
+export function fmtNum(v, { decimals = 1, fixed = false, compact = false } = {}) {
   const n = toNum(v);
   if (n == null) return 'n/a';
+  /* compact (Nov 29 2026): axis ticks and range labels for large values (75B, 1.3M), so a
+     12-digit tick never spills out of its card. */
+  if (compact && Math.abs(n) >= 1e6) {
+    const [d, s] = Math.abs(n) >= 1e12 ? [1e12, 'T'] : Math.abs(n) >= 1e9 ? [1e9, 'B'] : [1e6, 'M'];
+    return minus(`${(n / d).toLocaleString('en-US', { maximumFractionDigits: 2 })}${s}`);
+  }
   return minus(
     n.toLocaleString('en-US', {
       maximumFractionDigits: decimals,

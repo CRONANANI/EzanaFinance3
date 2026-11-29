@@ -630,8 +630,8 @@ const SCENARIOS = Object.fromEntries(
 );
 const visualIds = (k) => SCENARIOS[k].cards.filter((c) => c.type === 'visual').map((c) => c.id);
 
-test('all nine scenarios produce valid specs with the Desk Summary first', () => {
-  assert.equal(Object.keys(SCENARIOS).length, 9);
+test('all ten scenarios produce valid specs with the Desk Summary first', () => {
+  assert.equal(Object.keys(SCENARIOS).length, 10);
   for (const [k, s] of Object.entries(SCENARIOS)) {
     assert.deepEqual(C.validateDashboardSpec(s), { ok: true, errors: [] }, k);
     assert.equal(s.cards[0].type, 'desk_summary', k);
@@ -650,6 +650,7 @@ test('the scenarios resolve to different research themes', () => {
     'aapl-ownership': 'ownership',
     'rates-dollar': 'macro',
     'tsla-insiders': 'event',
+    'eth-network': 'event',
     'nvda-succession': 'leadership',
     'megacap-compare': 'comparison',
   });
@@ -770,8 +771,9 @@ const dates = (n) =>
     new Date(Date.UTC(2026, 8, 1) + i * 86400000).toISOString().slice(0, 10),
   );
 
-test('I. Tesla insiders: the activity calendar and the opposing flows', () => {
+test('I. Tesla insiders: the activity calendar, the opposing flows and the feed', () => {
   assert.deepEqual(visualIds('tsla-insiders').sort(), [
+    'chart:tsla_feed',
     'chart:tsla_form4_days',
     'chart:tsla_insider',
   ]);
@@ -910,6 +912,80 @@ test('the new cards are tokens only: no raw colours in their components or style
       'utf8',
     );
     assert.ok(!/#[0-9a-f]{3,8}\b/i.test(src.replace(/&#\d+;/g, '')), `${f} has a raw hex colour`);
+    assert.ok(!/rgba?\(/i.test(src), `${f} has a raw rgb colour`);
+    assert.ok(!/—/.test(src), `${f} has an em dash`);
+  }
+});
+
+/* ---- Nov 29 2026: the gas, liquidity range, staking, block stream and live feed tiles ---- */
+test('J. Ethereum network: gas gauge, staking yield, latest blocks and the transfer feed', () => {
+  assert.deepEqual(visualIds('eth-network').sort(), [
+    'chart:eth_blocks',
+    'chart:eth_feed',
+    'chart:eth_gas',
+    'chart:eth_stake',
+  ]);
+});
+
+test('the five tiles are registered with table views', () => {
+  for (const id of ['gauge-tile', 'range-tile', 'yield-tile', 'event-stream', 'live-feed']) {
+    const c = R.getComponent(id);
+    assert.ok(c, id);
+    assert.ok(c.a11y.includes('table-view'), id);
+    assert.ok(TV.tableView({ componentId: id, data: {} }), `${id} table view`);
+  }
+  for (const t of ['gauge', 'range', 'yield', 'sequence', 'block_stream', 'feed', 'live_feed'])
+    assert.ok(G.representationOf({ type: t }), t);
+});
+
+test('gauge: needs a stated scale and a reading inside it', () => {
+  assert.equal(evalVis({ type: 'gauge', value: 40, min: 0, max: 100 }).ok, true);
+  assert.equal(evalVis({ type: 'gauge', value: 40 }).ok, false);
+  assert.equal(evalVis({ type: 'gauge', value: 140, min: 0, max: 100 }).ok, false);
+  assert.equal(G.grammarRejection({ type: 'gauge', value: 40 }), 'scale_not_stated');
+  assert.equal(
+    G.grammarRejection({ type: 'gauge', value: 140, min: 0, max: 100 }),
+    'value_outside_scale',
+  );
+});
+
+test('range: needs a low below the high; out-of-range values are allowed and labelled', () => {
+  assert.equal(evalVis({ type: 'range', low: 10, high: 20, value: 25 }).ok, true);
+  assert.equal(evalVis({ type: 'range', low: 20, high: 10, value: 15 }).ok, false);
+  assert.equal(G.grammarRejection({ type: 'range', value: 15 }), 'scale_not_stated');
+});
+
+test('yield: a percentage between 0 and 100, and a non-negative amount', () => {
+  assert.equal(evalVis({ type: 'yield', rate: 3.1, amount: 32 }).ok, true);
+  assert.equal(evalVis({ type: 'yield', rate: 310 }).ok, false);
+  assert.equal(evalVis({ type: 'yield', rate: 3, amount: -1 }).ok, false);
+});
+
+test('stream and feed: at least three dated records', () => {
+  const items = (n) => dates(n).map((x, i) => ({ id: `r${i}`, x, size: i, title: `t${i}` }));
+  assert.equal(evalVis({ type: 'block_stream', items: items(5) }).ok, true);
+  assert.equal(evalVis({ type: 'sequence', items: items(2) }).ok, false);
+  assert.equal(evalVis({ type: 'live_feed', items: items(5) }).ok, true);
+  assert.equal(
+    evalVis({ type: 'feed', items: [...items(4), { x: 'not a date', title: 'x' }] }).state,
+    'partial',
+  );
+  assert.equal(G.grammarRejection({ type: 'feed', items: items(2) }), 'too_few_observations');
+});
+
+test('the five tiles are tokens only', () => {
+  for (const f of [
+    'SonarGaugeTile.jsx',
+    'SonarRangeTile.jsx',
+    'SonarYieldTile.jsx',
+    'SonarEventStream.jsx',
+    'SonarLiveFeed.jsx',
+  ]) {
+    const src = readFileSync(
+      new URL(`../src/components/sonar/charts/${f}`, import.meta.url),
+      'utf8',
+    );
+    assert.ok(!/#[0-9a-f]{3,8}\b/i.test(src.replace(/['"`]#\d/g, '')), `${f} has a raw hex colour`);
     assert.ok(!/rgba?\(/i.test(src), `${f} has a raw rgb colour`);
     assert.ok(!/—/.test(src), `${f} has an em dash`);
   }

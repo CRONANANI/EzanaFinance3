@@ -49,6 +49,11 @@ const BY_COMPONENT = {
   'mirrored-flow': 'mirrored',
   'allocation-bar': 'composition',
   'activity-calendar': 'calendar',
+  'gauge-tile': 'gauge',
+  'range-tile': 'range',
+  'yield-tile': 'yield',
+  'event-stream': 'stream',
+  'live-feed': 'feed',
 };
 
 /** Themes for which a valuation model is the answer, or at least part of it. */

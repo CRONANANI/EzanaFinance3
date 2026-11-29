@@ -388,3 +388,292 @@
     animation: none !important;
   }
 }
+
+/* Nov 29 2026 tiles: gauge, range, yield, event stream, live feed (adapted from the Web3
+   dashboard's gas, liquidity, staking, block stream and live feed tiles). */
+.sdc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.sdc-eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sdc-text-3);
+}
+.sdc-gauge {
+  position: relative;
+  max-width: 260px;
+  margin: 0 auto;
+  width: 100%;
+}
+.sdc-gauge svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.sdc-gauge-band {
+  fill: none;
+  stroke: color-mix(in srgb, var(--sdc-text-3) 22%, transparent);
+  stroke-width: 7;
+  stroke-linecap: butt;
+}
+.sdc-gauge-band.is-on {
+  stroke: color-mix(in srgb, var(--sdc-primary) 30%, transparent);
+}
+.sdc-gauge-fill {
+  fill: none;
+  stroke: var(--sdc-primary);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.sdc-gauge-knob {
+  fill: var(--sdc-text);
+  stroke: var(--sonar-surface, var(--card-bg));
+  stroke-width: 1.5;
+}
+.sdc-gauge-read {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.sdc-gauge-read b {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--sdc-text);
+}
+.sdc-range {
+  position: relative;
+  height: 28px;
+  margin: 4px 6px;
+}
+.sdc-range-track,
+.sdc-range-fill {
+  position: absolute;
+  left: 0;
+  top: 11px;
+  height: 6px;
+  border-radius: var(--radius-sm);
+}
+.sdc-range-track {
+  right: 0;
+  background: var(--sdc-tile);
+  box-shadow: inset 0 0 0 1px var(--sdc-rule);
+}
+.sdc-range-fill {
+  background: color-mix(in srgb, var(--sdc-primary) 45%, transparent);
+}
+.sdc-range-mark {
+  position: absolute;
+  top: 6px;
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  background: var(--sdc-compare);
+}
+.sdc-range-pin {
+  position: absolute;
+  top: 6px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: var(--sdc-primary);
+  box-shadow: 0 0 0 3px var(--sonar-surface, var(--card-bg));
+}
+.sdc-range-pin.is-out {
+  background: var(--sdc-neg);
+}
+.sdc-range-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.sdc-range-ends > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sdc-range-ends > span:last-child {
+  align-items: flex-end;
+  text-align: right;
+}
+.sdc-range-ends em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sdc-text-3);
+}
+.sdc-range-ends b {
+  font-size: 14px;
+  color: var(--sdc-text);
+}
+.sdc-range-ends span span {
+  font-size: 11px;
+  color: var(--sdc-text-3);
+}
+.sdc-yield-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sdc-yield-rate {
+  display: block;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--sdc-text);
+}
+.sdc-yield-spark {
+  width: 45%;
+  max-width: 160px;
+  height: 36px;
+  overflow: visible;
+}
+.sdc-progress {
+  height: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--sdc-tile);
+  overflow: hidden;
+}
+.sdc-progress span {
+  display: block;
+  height: 100%;
+  background: var(--sdc-primary);
+  border-radius: var(--radius-sm);
+}
+.sdc-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sdc-stream {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(64px, 1fr);
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+.sdc-block {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 112px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--sdc-tile);
+  color: var(--sdc-text-2);
+  text-align: left;
+  cursor: pointer;
+}
+.sdc-block.is-on {
+  background: color-mix(in srgb, var(--sdc-primary) 14%, var(--sdc-tile));
+}
+.sdc-block:focus-visible {
+  outline: 2px solid var(--sdc-focus);
+  outline-offset: 1px;
+}
+.sdc-block-id {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--sdc-text);
+}
+.sdc-block-bar {
+  position: relative;
+  flex: 1;
+  min-height: 48px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--sdc-text-3) 10%, transparent);
+  overflow: hidden;
+}
+.sdc-block-bar span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--sdc-primary);
+  opacity: 0.75;
+}
+.sdc-block-age {
+  font-size: 10px;
+  color: var(--sdc-text-3);
+}
+.sdc-feed {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.sdc-feed li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto 36px;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-top: 1px solid var(--sdc-rule);
+}
+.sdc-feed li:first-child {
+  border-top: 0;
+}
+.sdc-feed-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.sdc-feed-main b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sdc-text);
+}
+.sdc-feed-main span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--sdc-text-3);
+}
+.sdc-feed-amt {
+  font-size: 13px;
+  color: var(--sdc-text);
+}
+.sdc-feed-amt.is-in {
+  color: var(--sdc-pos);
+}
+.sdc-feed-amt.is-out {
+  color: var(--sdc-neg);
+}
+.sdc-feed-age {
+  font-size: 11px;
+  text-align: right;
+  color: var(--sdc-text-3);
+}

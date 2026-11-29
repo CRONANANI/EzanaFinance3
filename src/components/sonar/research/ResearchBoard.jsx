@@ -572,7 +572,8 @@ function LineChart({ vis, takeaway = null }) {
               {fmtNum(Math.abs(g.changePct))}%
             </span>
             <span className="srb-mono srb-muted">
-              {fmtNum(g.first, { decimals: 2 })} to {fmtNum(g.last, { decimals: 2 })}
+              {fmtNum(g.first, { decimals: 2, compact: true })} to{' '}
+              {fmtNum(g.last, { decimals: 2, compact: true })}
             </span>
           </span>
         ) : null}
@@ -581,7 +582,7 @@ function LineChart({ vis, takeaway = null }) {
         <div className="srb-plot-y" aria-hidden="true">
           {g.ticks.map((t) => (
             <span key={t.value} style={{ top: `${t.y}%` }}>
-              {fmtNum(t.value, { decimals: 0 })}
+              {fmtNum(t.value, { decimals: 0, compact: true })}
             </span>
           ))}
         </div>

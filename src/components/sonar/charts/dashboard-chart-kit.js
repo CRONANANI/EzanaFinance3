@@ -115,3 +115,22 @@ export function changeText(c, digits = 1) {
   const sign = r > 0 ? '+' : r < 0 ? '−' : '';
   return `${sign}${Math.abs(r).toFixed(digits)}${c.unit === 'pp' ? ' pp' : '%'}`;
 }
+
+/** Units the shared formatter does not know: crypto amounts, gas, basis points, shares. */
+const NATIVE_UNITS = /^(gwei|eth|btc|sol|bps|shares?)$/i;
+
+/**
+ * Format an amount: a native unit keeps sensible decimals and its label ("0.214 ETH",
+ * "9.4 gwei"); everything else goes through the shared Sonar formatter.
+ */
+export function fmtAmount(v, unit, formatFigure, { currency = null, compact = false } = {}) {
+  const n = finite(v);
+  const u = String(unit || '');
+  if (n !== null && NATIVE_UNITS.test(u)) {
+    const a = Math.abs(n);
+    const digits = a < 10 ? 3 : a < 1000 ? 2 : 0;
+    const label = /^gwei$/i.test(u) ? 'gwei' : /^shares?$/i.test(u) ? 'shares' : u.toUpperCase();
+    return `${n.toLocaleString('en-US', { maximumFractionDigits: digits })} ${label}`;
+  }
+  return formatFigure(v, unit, { currency, compact });
+}

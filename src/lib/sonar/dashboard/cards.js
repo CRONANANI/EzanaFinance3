@@ -198,6 +198,11 @@ export const VISUAL_SPANS = {
   spark_table: { wide: 6, min: 6, mid: 6, minHeight: 260 },
   mirrored: { wide: 6, min: 6, mid: 6, minHeight: 280 },
   calendar: { wide: 6, min: 6, mid: 6, minHeight: 240 },
+  gauge: { wide: 4, min: 4, mid: 3, minHeight: 200 },
+  range: { wide: 4, min: 4, mid: 3, minHeight: 180 },
+  yield: { wide: 4, min: 4, mid: 3, minHeight: 200 },
+  stream: { wide: 8, min: 6, mid: 6, minHeight: 200 },
+  feed: { wide: 6, min: 6, mid: 6, minHeight: 280 },
 };
 
 export const isRegisteredType = (t) => Object.prototype.hasOwnProperty.call(CARD_TYPES, t);

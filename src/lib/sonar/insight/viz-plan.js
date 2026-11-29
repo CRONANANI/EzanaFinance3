@@ -50,6 +50,13 @@ const TYPE_OBJECTIVE = {
   mirrored_flow: 'trend',
   calendar: 'trend',
   allocation: 'composition',
+  gauge: 'trend',
+  range: 'trend',
+  yield: 'trend',
+  sequence: 'trend',
+  block_stream: 'trend',
+  feed: 'trend',
+  live_feed: 'trend',
 };
 const TRANSFORM = {
   ranking: 'rank',

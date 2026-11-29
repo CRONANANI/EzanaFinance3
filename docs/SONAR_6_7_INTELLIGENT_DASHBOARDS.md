@@ -435,11 +435,40 @@ kept (the candlestick, which carries a table view, when real OHLC exists).
 
 Deliberately not adapted: count-up number animation (a figure must be stable and readable at
 once), the seasonality radar (polar area distorts comparison; the existing activity matrix shows
-seasonality), gas gauge, staking, liquidity range, block stream and live feed (crypto-specific
-demo content with no Sonar evidence behind it), and the treemap (Sonar already has the
-investment-universe heatmap).
+seasonality) and the treemap (Sonar already has the investment-universe heatmap). The Web3
+tiles first left out here were added the same day (section 27).
 
 Fixtures: NVIDIA technical now uses real-shaped OHLC and a relative-performance card (the
 close-only candlestick is still refused); Palantir adds an award-type allocation; rates and the
 dollar adds a related-measures spark table; a ninth scenario, Tesla insider filings, exercises
 the calendar and opposing flows. QA captures: `docs/sonar/6-7-qa/cards-*.webp`.
+
+
+## 27. Gas, liquidity range, staking, block stream and live feed tiles (Nov 29 2026)
+
+At the founder's request the five Web3 dashboard tiles were added. Each is generalised so it
+draws from any source with the right shape: the on-chain inputs (gas in gwei, staking APR,
+blocks, transfers) when a crypto source supplies them, and Sonar's own evidence otherwise. No
+chain data source is connected today, so in production these render only for evidence that
+already exists (RSI, 52-week ranges, dividends, award actions, insider trades); the Ethereum
+scenario is fixture data on the development page only.
+
+| Tile (component id) | Visualization type | Draws only when | Sonar uses |
+|---|---|---|---|
+| Gauge (`gauge-tile`) | `gauge` | min and max are stated and the reading sits inside them; optional labelled bands | gas against its 30-day range, RSI 0 to 100, percentiles, utilisation |
+| Position in range (`range-tile`) | `range` | low below high; out-of-range values are labelled, not clipped; optional marks | 52-week range, analyst target range, DCF value range, liquidity band |
+| Yield and payments (`yield-tile`) | `yield` | a rate between 0 and 100%; amount non-negative; per year = amount x rate, stated | staking APR, dividend yield and next payment, coupons |
+| Latest records (`event-stream`) | `sequence`, `block_stream` | at least three dated records; sizes non-negative; ages from the payload's as-of time | blocks, award actions, filings |
+| Activity feed (`live-feed`) | `feed`, `live_feed` | at least three dated records with a title; "Live" only when the source is live and the newest record is inside its freshness window | transfers, insider and congressional trades, award actions |
+
+Each tile has a table view and a text equivalent. Amounts in native units keep their label and
+sensible decimals (`fmtAmount`: 9.4 gwei, 0.214 ETH). Grammar: new representations `gauge`,
+`range`, `yield`, `stream`, `feed` and rejection codes `scale_not_stated` and
+`value_outside_scale`. Task cues: "transfers", "transactions" and "blocks" read as event
+questions, and "staking yield" or "dividend yield" no longer reads as a macro rates question.
+
+Fixtures: a tenth scenario, Ethereum network (gas gauge, staking yield, latest blocks, transfer
+feed); Tesla insiders adds the transaction feed; Microsoft adds its 52-week range. The browser
+pass also fixed a pre-existing overflow: research line charts now print large axis ticks
+compactly (75B), so a 12-digit tick no longer spills into the neighbouring card.
+QA captures: `docs/sonar/6-7-qa/tiles-*.webp`. Tests: 52 to 59.

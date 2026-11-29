@@ -244,7 +244,102 @@ function calendar(p) {
   };
 }
 
+function gaugeRows(p) {
+  const d = p.data || {};
+  return {
+    columns: [
+      { key: 'label', label: 'Measure', type: 'text' },
+      { key: 'v', label: 'Value', type: unitType(p.unit), unit: p.unit },
+    ],
+    rows: [
+      { id: 'value', label: d.label || 'Reading', v: num(d.value) },
+      { id: 'min', label: 'Scale minimum', v: num(d.min) },
+      ...(d.bands || []).map((b, i) => ({ id: `b${i}`, label: `${b.label} up to`, v: num(b.to) })),
+      { id: 'max', label: 'Scale maximum', v: num(d.max) },
+    ],
+  };
+}
+
+function rangeRows(p) {
+  const d = p.data || {};
+  return {
+    columns: [
+      { key: 'label', label: 'Point', type: 'text' },
+      { key: 'v', label: 'Value', type: unitType(p.unit), unit: p.unit },
+    ],
+    rows: [
+      { id: 'low', label: d.lowLabel || 'Low', v: num(d.low) },
+      { id: 'value', label: d.valueLabel || 'Current', v: num(d.value) },
+      ...(d.marks || []).map((m, i) => ({ id: `m${i}`, label: m.label, v: num(m.value) })),
+      { id: 'high', label: d.highLabel || 'High', v: num(d.high) },
+    ],
+  };
+}
+
+function yieldRows(p) {
+  const d = p.data || {};
+  return {
+    columns: [
+      { key: 'label', label: 'Field', type: 'text' },
+      { key: 'v', label: 'Value', type: 'text' },
+    ],
+    rows: [
+      ['rate', d.rateLabel || 'Rate', num(d.rate) !== null ? `${num(d.rate)}%` : null],
+      ['amount', d.amountLabel || 'Amount', d.amount],
+      ['accrued', 'Accrued', d.accrued],
+      ['per', 'Per payment', d.perPayment],
+      ['last', 'Last payment', d.lastDate],
+      ['next', 'Next payment', d.nextDate],
+    ]
+      .filter((r) => r[2] !== null && r[2] !== undefined)
+      .map(([id, label, v]) => ({ id, label, v: String(v) })),
+  };
+}
+
+function streamRows(p) {
+  return {
+    columns: [
+      { key: 'label', label: 'Record', type: 'text' },
+      { key: 'x', label: 'Time', type: 'date' },
+      { key: 'size', label: p.data?.sizeLabel || 'Size', type: unitType(p.unit), unit: p.unit },
+      { key: 'detail', label: 'Detail', type: 'text' },
+    ],
+    rows: (p.data?.items || []).map((it, i) => ({
+      id: it.id || `${it.x}-${i}`,
+      label: it.label || it.id,
+      x: it.x,
+      size: num(it.size),
+      detail: it.detail || null,
+    })),
+  };
+}
+
+function feedRows(p) {
+  return {
+    columns: [
+      { key: 'x', label: 'Time', type: 'date' },
+      { key: 'kind', label: 'Kind', type: 'text' },
+      { key: 'title', label: 'Record', type: 'text' },
+      { key: 'amount', label: 'Amount', type: unitType(p.unit), unit: p.unit },
+      { key: 'direction', label: 'Direction', type: 'text' },
+    ],
+    rows: (p.data?.items || []).map((it, i) => ({
+      id: it.id || `${it.x}-${i}`,
+      x: it.x,
+      kind: it.kind || null,
+      title: it.title,
+      amount: num(it.amount),
+      direction: it.direction || null,
+    })),
+  };
+}
+
 const VIEWS = {
+  'gauge-tile': gaugeRows,
+  'range-tile': rangeRows,
+  'yield-tile': yieldRows,
+  'event-stream': streamRows,
+  'live-feed': feedRows,
   'price-candlestick': candles,
   'relative-performance': relative,
   'spark-table': sparkRows,

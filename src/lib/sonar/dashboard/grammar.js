@@ -59,6 +59,20 @@ export const REPRESENTATIONS = {
     tasks: ['ownership', 'lobbying', 'government', 'event', 'trend'],
   },
   calendar: { label: 'Activity calendar', tasks: ['event', 'ownership', 'lobbying'] },
+  gauge: { label: 'Gauge on a stated scale', tasks: ['technical', 'risk', 'macro', 'trend'] },
+  range: {
+    label: 'Position in range',
+    tasks: ['technical', 'valuation', 'comparison', 'risk', 'trend'],
+  },
+  yield: { label: 'Yield and payments', tasks: ['valuation', 'macro', 'ownership', 'trend'] },
+  stream: {
+    label: 'Latest records',
+    tasks: ['event', 'government', 'ownership', 'lobbying', 'trend'],
+  },
+  feed: {
+    label: 'Activity feed',
+    tasks: ['event', 'ownership', 'government', 'lobbying', 'trend'],
+  },
 };
 
 /** Analysis visualization type (engine/analysis.js, council layer) -> representation. */
@@ -94,6 +108,13 @@ const BY_VIS_TYPE = {
   mirrored_flow: 'mirrored',
   calendar: 'calendar',
   allocation: 'composition',
+  gauge: 'gauge',
+  range: 'range',
+  yield: 'yield',
+  sequence: 'stream',
+  block_stream: 'stream',
+  feed: 'feed',
+  live_feed: 'feed',
 };
 
 export const representationOf = (vis) => BY_VIS_TYPE[vis?.type] || null;
@@ -112,6 +133,11 @@ export const MIN_OBSERVATIONS = {
   spark_table: 2,
   mirrored: 2,
   calendar: 14,
+  gauge: 1,
+  range: 1,
+  yield: 1,
+  stream: 3,
+  feed: 3,
 };
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -250,6 +276,34 @@ export function inspectShape(vis) {
     shape.nonFinite = days.filter(
       (d) => d?.y !== null && d?.y !== undefined && toNum(d.y) === null,
     ).length;
+  } else if (
+    representation === 'gauge' ||
+    representation === 'range' ||
+    representation === 'yield'
+  ) {
+    /* A single reading against stated bounds. */
+    const v = toNum(representation === 'yield' ? vis?.rate : vis?.value);
+    shape.observations = v === null ? 0 : 1;
+    if (representation === 'gauge') {
+      const lo = toNum(vis?.min);
+      const hi = toNum(vis?.max);
+      shape.scaleStated = lo !== null && hi !== null && hi > lo;
+      shape.outOfScale = shape.scaleStated && v !== null && (v < lo || v > hi);
+    }
+    if (representation === 'range') {
+      const lo = toNum(vis?.low);
+      const hi = toNum(vis?.high);
+      shape.scaleStated = lo !== null && hi !== null && hi > lo;
+    }
+  } else if (representation === 'stream' || representation === 'feed') {
+    const items = Array.isArray(vis?.items) ? vis.items : [];
+    shape.observations = items.filter((it) => Number.isFinite(Date.parse(it?.x))).length;
+    shape.nonFinite = items.filter(
+      (it) =>
+        (it?.size ?? it?.amount) !== undefined &&
+        (it?.size ?? it?.amount) !== null &&
+        toNum(it.size ?? it.amount) === null,
+    ).length;
   } else if (representation === 'waterfall') {
     shape.observations = rs.length;
     shape.nonFinite = rs.filter((r) => toNum(r?.value) === null).length;
@@ -294,6 +348,9 @@ export function grammarRejection(vis, shape = inspectShape(vis)) {
   if (rep === 'relative' && !(vis?.series || []).some((x) => x?.role === 'subject'))
     return 'no_subject_series';
   if (rep === 'mirrored' && shape.negative) return 'mirrored_negative_values';
+  if ((rep === 'gauge' || rep === 'range') && shape.observations && !shape.scaleStated)
+    return 'scale_not_stated';
+  if (rep === 'gauge' && shape.outOfScale) return 'value_outside_scale';
   const min = MIN_OBSERVATIONS[rep];
   if (min && shape.observations < min)
     return rep === 'distribution' ? 'distribution_too_few_observations' : 'too_few_observations';
@@ -327,6 +384,8 @@ export const REJECTION_LABELS = {
   too_few_series: 'a comparison needs at least two series',
   no_subject_series: 'no series is marked as the subject being compared',
   mirrored_negative_values: 'opposing flows must be magnitudes; a negative value was returned',
+  scale_not_stated: 'the scale or range is not stated, so it would have to be invented',
+  value_outside_scale: 'the reading is outside the stated scale',
 };
 
 /** How well a representation serves a set of weighted tasks (0 to 1). */

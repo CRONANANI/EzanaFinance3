@@ -477,6 +477,149 @@ export const COMPONENTS = [
     evidence: true,
     signature: (p) => sig(p, 'calendar'),
   },
+  /* Nov 29 2026: the Web3 dashboard's gas, liquidity range, staking, block stream and live
+     feed tiles, generalised so each draws from any source with the right shape (network gas
+     and staking yield when a crypto source supplies them; RSI, 52-week ranges, dividends,
+     award actions and insider trades from Sonar's own evidence). */
+  {
+    id: 'gauge-tile',
+    impl: 'SonarGaugeTile',
+    label: 'Gauge',
+    objectives: ['trend', 'metric'],
+    families: ['quant', 'company_fundamentals', 'macro', 'crypto'],
+    visTypes: ['gauge'],
+    requires: ['value', 'min', 'max'],
+    sufficiency: (d) => {
+      const v = num(d?.value);
+      const lo = num(d?.min);
+      const hi = num(d?.max);
+      if (v === null) return no('No reading returned.', 'empty');
+      if (lo === null || hi === null || !(hi > lo))
+        return no('The scale is not stated; a gauge would invent one.', 'unsupported');
+      if (v < lo || v > hi) return no('The reading is outside the stated scale.', 'unsupported');
+      return ok;
+    },
+    span: { wide: 4, mid: 3, min: 4 },
+    minHeight: 200,
+    interactions: ['chart-table-toggle'],
+    a11y: ['table-view', 'text-equivalent'],
+    states: STATES('reading'),
+    freshness: 3,
+    entitlement: null,
+    evidence: true,
+    signature: (p) => sig(p, 'gauge'),
+  },
+  {
+    id: 'range-tile',
+    impl: 'SonarRangeTile',
+    label: 'Position in range',
+    objectives: ['trend', 'metric', 'comparison'],
+    families: ['quant', 'company_fundamentals', 'macro', 'crypto'],
+    visTypes: ['range'],
+    requires: ['low', 'high', 'value'],
+    sufficiency: (d) => {
+      const [lo, hi, v] = [num(d?.low), num(d?.high), num(d?.value)];
+      if (v === null) return no('No current value returned.', 'empty');
+      if (lo === null || hi === null || !(hi > lo))
+        return no('The range has no valid low and high.', 'unsupported');
+      return ok;
+    },
+    span: { wide: 4, mid: 3, min: 4 },
+    minHeight: 180,
+    interactions: ['chart-table-toggle'],
+    a11y: ['table-view', 'text-equivalent'],
+    states: STATES('range'),
+    freshness: 3,
+    entitlement: null,
+    evidence: true,
+    signature: (p) => sig(p, 'range'),
+  },
+  {
+    id: 'yield-tile',
+    impl: 'SonarYieldTile',
+    label: 'Yield and payments',
+    objectives: ['metric', 'trend'],
+    families: ['company_fundamentals', 'macro', 'crypto', 'institutional'],
+    visTypes: ['yield'],
+    requires: ['rate'],
+    sufficiency: (d) => {
+      const r = num(d?.rate);
+      if (r === null) return no('No rate returned.', 'empty');
+      if (r < 0 || r > 100)
+        return no('The rate is not a percentage between 0 and 100.', 'unsupported');
+      if (d?.amount !== undefined && d?.amount !== null && !(num(d.amount) >= 0))
+        return no('The amount is not a non-negative number.', 'unsupported');
+      return ok;
+    },
+    span: { wide: 4, mid: 3, min: 4 },
+    minHeight: 200,
+    interactions: ['chart-table-toggle'],
+    a11y: ['table-view', 'text-equivalent'],
+    states: STATES('yield'),
+    freshness: 7,
+    entitlement: null,
+    evidence: true,
+    signature: (p) => sig(p, 'yield'),
+  },
+  {
+    id: 'event-stream',
+    impl: 'SonarEventStream',
+    label: 'Latest records',
+    objectives: ['activity', 'trend'],
+    families: ['government', 'institutional', 'congress', 'crypto', 'company_fundamentals'],
+    visTypes: ['sequence', 'block_stream'],
+    requires: ['items'],
+    sufficiency: (d) => {
+      const items = (d?.items || []).filter((it) => Number.isFinite(Date.parse(it?.x)));
+      if (!items.length) return no('No dated records returned.', 'empty');
+      if (items.length < 3)
+        return no('Fewer than three records is a list, not a stream.', 'unsupported');
+      if (items.some((it) => it.size !== undefined && it.size !== null && !(num(it.size) >= 0)))
+        return no('A record size is not a non-negative number.', 'unsupported');
+      return ok;
+    },
+    span: { wide: 8, mid: 6, min: 6 },
+    minHeight: 200,
+    interactions: ['select-item', 'keyboard-focus', 'chart-table-toggle'],
+    a11y: ['table-view', 'text-equivalent'],
+    states: STATES('record stream'),
+    freshness: 1,
+    entitlement: null,
+    evidence: true,
+    signature: (p) => sig(p, 'stream'),
+  },
+  {
+    id: 'live-feed',
+    impl: 'SonarLiveFeed',
+    label: 'Activity feed',
+    objectives: ['activity'],
+    families: ['congress', 'institutional', 'government', 'crypto', 'company_fundamentals'],
+    visTypes: ['feed', 'live_feed'],
+    requires: ['items'],
+    sufficiency: (d) => {
+      const items = (d?.items || []).filter(
+        (it) => Number.isFinite(Date.parse(it?.x)) && it?.title,
+      );
+      if (!items.length) return no('No dated activity returned.', 'empty');
+      if (items.length < 3) return no('Fewer than three records is not a feed.', 'unsupported');
+      return items.length < (d?.items || []).length
+        ? {
+            ok: true,
+            state: 'partial',
+            reason: 'Some records had no date or title and are left out.',
+          }
+        : ok;
+    },
+    span: { wide: 6, mid: 6, min: 6 },
+    minHeight: 280,
+    interactions: ['filter-kind', 'chart-table-toggle'],
+    a11y: ['table-view', 'text-equivalent'],
+    states: STATES('activity feed'),
+    freshness: 1,
+    entitlement: null,
+    evidence: true,
+    signature: (p) => sig(p, 'feed'),
+  },
 ];
 
 /* ── Sonar for organizations (Nov 28 2026) ─────────────────────────────────────────────

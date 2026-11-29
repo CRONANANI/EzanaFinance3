@@ -214,6 +214,75 @@ export function payloadFromVisualization(vis) {
         objective: 'activity',
         data: { days: vis.days || vis.series || [], eventLabel: vis.eventLabel || null },
       });
+    case 'gauge':
+      return normalizePayload({
+        ...base,
+        componentId: 'gauge-tile',
+        objective: 'metric',
+        data: {
+          value: num(vis.value),
+          min: num(vis.min),
+          max: num(vis.max),
+          bands: vis.bands || [],
+          label: vis.label || null,
+          asOf: vis.asOf || null,
+        },
+      });
+    case 'range':
+      return normalizePayload({
+        ...base,
+        componentId: 'range-tile',
+        objective: 'metric',
+        data: {
+          low: num(vis.low),
+          high: num(vis.high),
+          value: num(vis.value),
+          lowLabel: vis.lowLabel || null,
+          highLabel: vis.highLabel || null,
+          valueLabel: vis.valueLabel || null,
+          marks: vis.marks || [],
+          asOf: vis.asOf || null,
+        },
+      });
+    case 'yield':
+      return normalizePayload({
+        ...base,
+        componentId: 'yield-tile',
+        objective: 'metric',
+        data: {
+          rate: num(vis.rate),
+          rateLabel: vis.rateLabel || null,
+          amount: vis.amount ?? null,
+          amountLabel: vis.amountLabel || null,
+          accrued: vis.accrued ?? null,
+          perPayment: vis.perPayment ?? null,
+          lastDate: vis.lastDate || null,
+          nextDate: vis.nextDate || null,
+          asOf: vis.asOf || null,
+          history: vis.history || [],
+        },
+      });
+    case 'sequence':
+    case 'block_stream':
+      return normalizePayload({
+        ...base,
+        componentId: 'event-stream',
+        objective: 'activity',
+        data: { items: vis.items || [], sizeLabel: vis.sizeLabel || null, asOf: vis.asOf || null },
+      });
+    case 'feed':
+    case 'live_feed':
+      return normalizePayload({
+        ...base,
+        componentId: 'live-feed',
+        objective: 'activity',
+        data: {
+          items: vis.items || [],
+          asOf: vis.asOf || null,
+          live: Boolean(vis.live),
+          freshMinutes: num(vis.freshMinutes) ?? 15,
+        },
+      });
     case 'metric':
       return normalizePayload({
         ...base,

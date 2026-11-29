@@ -70,6 +70,11 @@ form or omits the card, and the limitation stays visible in the answer.
 | `mirrored` | both flows non-negative and in one unit | `mirrored_negative_values`, `incompatible_units`, `non_finite_values` |
 | `composition` (`allocation`) | same rules as every composition: exclusive parts of a whole | `composition_not_mutually_exclusive`, `composition_not_a_whole` |
 | `calendar` | at least 14 dated days, counts non-negative | `too_few_observations`, `non_finite_values` |
+| `gauge` | value inside stated min and max | `scale_not_stated`, `value_outside_scale` |
+| `range` | low below high (value may sit outside, labelled) | `scale_not_stated` |
+| `yield` | rate between 0 and 100% | (registry: rate or amount invalid) |
+| `stream` | at least 3 dated records | `too_few_observations`, `non_finite_values` |
+| `feed` | at least 3 dated records with titles | `too_few_observations` |
 
 A candlestick and a closing-price time series of the same security count as one price history
 for redundancy.
