@@ -1250,3 +1250,41 @@
     height: 220px;
   }
 }
+
+/* ── Nov 29, 2026 (founder request) ──────────────────────────────────
+   1. The greeting and the KPI row are centred: the greeting (bar and text)
+      sits in the middle of the canvas, and the four metrics and the
+      actions are centred as one group.
+   2. My holdings rows drop their tile (fill, border, shadow and hover
+      lift) on the dashboard only; the Watchlist keeps its tiles. The rows
+      lose their side padding so logos sit on the card's left line.
+   3. The sector donut's background track is hidden: it showed as a grey
+      outline in the gaps between segments. */
+.greetRow {
+  justify-content: center;
+}
+.greetText {
+  align-items: center;
+  text-align: center;
+}
+.kpiRow {
+  justify-content: center;
+}
+.kpiRow .actions {
+  margin-left: 0;
+  justify-content: center;
+}
+
+.holdings :global(.ds-asset-row),
+.holdings :global(.ds-asset-row:hover),
+.holdings :global(.ds-asset-row.is-selected) {
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.donut :global(.ezd-track) {
+  stroke: transparent;
+}
