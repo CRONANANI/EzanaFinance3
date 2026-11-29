@@ -1,0 +1,408 @@
+/**
+ * Sonar 6.7 intelligent dashboard composition (Nov 29 2026).
+ *
+ *   research question -> analytical tasks (tasks.js, reusing the run's intent)
+ *   -> candidate cards (everything the research and the deterministic models produced)
+ *   -> data-shape inspection and grammar checks (grammar.js)
+ *   -> scoring, redundancy and budget -> selected and rejected cards, each with a reason
+ *   -> reading order and spans (packDetailRows, the board's own packer)
+ *   -> a versioned, validated dashboard specification
+ *
+ * The composer is downstream of the research engine and never changes evidence or numbers:
+ * it only decides which existing, verified results to show, how prominently, and in what
+ * order. It cannot invent a card: it chooses from CARD_TYPES only, and a spec that fails
+ * validateDashboardSpec is not used (the board falls back to its previous layout).
+ *
+ * Pure, deterministic and client-safe: identical inputs give an identical spec. No model call.
+ * Unit-tested in scripts/check-sonar-6-7.mjs.
+ */
+import { packDetailRows } from '../country-intel-view.js';
+import { CARD_TYPES, VISUAL_SPANS, isRegisteredType } from './cards.js';
+import {
+  inspectShape,
+  grammarRejection,
+  representationOf,
+  taskFit,
+  REPRESENTATIONS,
+  REJECTION_LABELS,
+} from './grammar.js';
+import { classifyTasks, THEME_LABELS } from './tasks.js';
+
+export const DASHBOARD_VERSION = 'sonar-dashboard-6.7';
+
+/** Visual card budget by research depth (the Desk Summary, KPIs and evidence are extra). */
+export const VISUAL_BUDGET = { quick: 2, standard: 4, deep: 6 };
+
+/** Presentation-registry component -> representation, for results matched to a component. */
+const BY_COMPONENT = {
+  'financial-metric-card': 'metric',
+  'financial-research-table': 'table',
+  'exposure-breakdown': 'composition',
+  'ranking-evolution': 'ranking',
+  'investment-universe-heatmap': 'matrix',
+  'financial-activity-matrix': 'activity',
+  'research-activity-timeline': 'events',
+  'research-securities-monitor': 'securities',
+};
+
+/** Themes for which a valuation model is the answer, or at least part of it. */
+const VALUATION_TASKS = ['valuation', 'sensitivity', 'scenario'];
+/** Themes for which a valuation summary is relevant context when one exists. */
+const VALUATION_CONTEXT_THEMES = ['general', 'comparison', 'trend', 'risk'];
+/** Generic themes: the research plan's own "answers the question" marking is enough. For a
+    specific theme (technical, valuation, lobbying, ...) a chart must serve one of its tasks. */
+const GENERIC_THEMES = ['general', 'trend', 'ranking', 'comparison', 'event'];
+/** A market price series is part of the answer only for these themes; elsewhere it is
+    unrelated market data (a DCF answer does not need the share price chart). */
+const PRICE_THEMES = ['technical', 'comparison', 'general', 'trend', 'event'];
+const PRICE_SERIES = /\b(price|close|closing|share price|daily close)\b/i;
+
+const norm = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+function visualRepresentation(c) {
+  return representationOf(c.vis) || BY_COMPONENT[c.componentId] || null;
+}
+
+/** Score a visual candidate. Components are kept for the inspector. */
+function scoreVisual(c, rep, tasks, theme) {
+  let relevance = taskFit(rep, tasks);
+  /* On a generic question, a chart the research plan marked as answering it keeps a floor of
+     relevance (viz-plan.js already checked it measures what was asked). */
+  if (c.role === 'primary' && (relevance > 0 || GENERIC_THEMES.includes(theme)))
+    relevance = Math.max(relevance, 0.6);
+  const what = `${c.vis?.metric || ''} ${c.vis?.title || c.title || ''}`;
+  if (rep === 'time_series' && PRICE_SERIES.test(what) && !PRICE_THEMES.includes(theme))
+    relevance = 0;
+  const quality = c.state === 'partial' ? 0.6 : 1;
+  const interaction = (c.views || []).includes('table') ? 1 : 0.5;
+  const complexity = rep === 'matrix' || rep === 'table' ? 0.6 : rep === 'metric' ? 0.1 : 0.3;
+  const score = Math.round(
+    100 *
+      (0.5 * relevance +
+        0.2 * quality +
+        0.15 * (c.role === 'primary' ? 1 : 0) +
+        0.1 * interaction +
+        0.05 * (1 - complexity)),
+  );
+  return { score, relevance, quality, interaction, complexity };
+}
+
+const reasonFor = (rep, tasks) => {
+  const served = REPRESENTATIONS[rep]?.tasks || [];
+  const hit = (tasks || []).find((t) => served.includes(t.id));
+  return hit
+    ? `${REPRESENTATIONS[rep].label} for ${hit.id.replace(/_/g, ' ')}`
+    : `${REPRESENTATIONS[rep]?.label || 'Visual'} the research plan marked as answering the question`;
+};
+
+/**
+ * Compose the dashboard.
+ * @param {object} input
+ *   question, intent, spec        the run's question, analytical intent and research spec
+ *   depth                         'quick' | 'standard' | 'deep'
+ *   candidates                    [{ id, type, title?, vis?, componentId?, role?, state?,
+ *                                    views?, sources?, evidenceIds?, coverage? }]
+ * -> dashboard specification (see validateDashboardSpec)
+ */
+export function composeDashboard({
+  question = '',
+  intent = null,
+  spec = null,
+  depth = 'standard',
+  candidates = [],
+} = {}) {
+  const cls = classifyTasks({ question, intent, spec });
+  const { tasks, theme } = cls;
+  const budget = VISUAL_BUDGET[depth] ?? VISUAL_BUDGET.standard;
+  const valuationAsked = tasks.some((t) => VALUATION_TASKS.includes(t.id) && t.weight >= 0.6);
+  const hasModel = candidates.some((c) => c.type === 'valuation_model');
+
+  const selected = [];
+  const rejected = [];
+  const trace = [];
+  const reject = (c, code, detail = null) =>
+    rejected.push({
+      id: c.id,
+      type: c.type,
+      title: c.title || null,
+      reason: code,
+      label: REJECTION_LABELS[code] || code,
+      detail,
+    });
+
+  /* 1. Non-visual cards: pinned evidence and summary cards, and the valuation rules. */
+  const visuals = [];
+  candidates.forEach((c, index) => {
+    if (!c || !c.id || !isRegisteredType(c.type)) {
+      if (c?.id) reject(c, 'no_registered_representation');
+      return;
+    }
+    const def = CARD_TYPES[c.type];
+    if (c.type === 'visual') {
+      visuals.push({ ...c, index });
+      return;
+    }
+    if (c.type === 'valuation_model') {
+      if (valuationAsked || VALUATION_CONTEXT_THEMES.includes(theme)) {
+        selected.push({
+          ...c,
+          index,
+          group: valuationAsked ? 3.5 : def.group,
+          priority: valuationAsked ? 1 : 50,
+          reason: valuationAsked
+            ? 'Deterministic valuation model answers the valuation question'
+            : 'Valuation model for the company the question is about',
+        });
+      } else reject(c, 'valuation_not_requested');
+      return;
+    }
+    if (c.type === 'valuation_snapshot') {
+      if (hasModel && valuationAsked) reject(c, 'duplicate_valuation_summary');
+      else if (valuationAsked || VALUATION_CONTEXT_THEMES.includes(theme))
+        selected.push({
+          ...c,
+          index,
+          group: def.group,
+          priority: 10,
+          reason: 'Valuation at a glance',
+        });
+      else reject(c, 'valuation_not_requested');
+      return;
+    }
+    if (c.type === 'ranking_snapshot') {
+      const fit = (def.tasks || []).some((t) => tasks.some((x) => x.id === t));
+      if (fit)
+        selected.push({
+          ...c,
+          index,
+          group: def.group,
+          priority: 10,
+          reason: 'Top of the ranking at a glance',
+        });
+      else reject(c, 'unrelated_to_question');
+      return;
+    }
+    /* A KPI strip is as wide as its tiles (three columns each), so one or two tiles sit
+       beside the next card instead of stretching across an empty row. */
+    const tiles = Number.isInteger(c.tiles) && c.tiles > 0 ? Math.min(c.tiles, 4) : null;
+    const span =
+      c.type === 'kpi_strip' && tiles
+        ? { wide: tiles * 3, min: tiles * 3, mid: tiles <= 2 ? 3 : 6 }
+        : undefined;
+    selected.push({
+      ...c,
+      index,
+      ...(span ? { span } : {}),
+      group: def.group,
+      priority: c.type === 'desk_summary' ? 0 : 20,
+      reason:
+        {
+          desk_summary: 'Direct answer, findings and sources (always first)',
+          lead: 'Context that leads the answer',
+          composition_result: 'The composed analysis the question asked for',
+          kpi_strip: 'Headline metrics for the question',
+          activity: "Ezana's computed activity panel",
+          findings: 'Key findings with their evidence',
+          research_team: 'Research team, confidence and method',
+          unavailable: 'Requested analyses that could not be shown, and why',
+          methodology: 'Methodology and limitations stay visible',
+          sources: 'Evidence and sources',
+          gaps: 'Data gaps stay visible on free answers',
+        }[c.type] || def.family,
+    });
+  });
+
+  /* 2. Visual cards: grammar, relevance, redundancy, budget. */
+  const scored = [];
+  for (const c of visuals) {
+    const rep = visualRepresentation(c);
+    const shape = c.vis ? inspectShape(c.vis) : { representation: rep };
+    const grammar = c.vis
+      ? grammarRejection(c.vis, shape)
+      : rep
+        ? null
+        : 'no_registered_representation';
+    if (grammar) {
+      reject(c, grammar);
+      trace.push({ id: c.id, representation: rep, shape, outcome: grammar });
+      continue;
+    }
+    if (c.state === 'unavailable') {
+      reject(c, 'unavailable_data');
+      continue;
+    }
+    const s = scoreVisual(c, rep, tasks, theme);
+    trace.push({ id: c.id, representation: rep, shape, ...s, outcome: 'scored' });
+    if (s.relevance <= 0) {
+      reject(c, 'unrelated_to_question');
+      continue;
+    }
+    scored.push({ ...c, rep, ...s });
+  }
+  scored.sort((a, b) => b.score - a.score || a.index - b.index || a.id.localeCompare(b.id));
+  const seen = new Set();
+  let kept = 0;
+  for (const c of scored) {
+    const sig = `${c.rep}|${norm(c.vis?.metric || c.title || c.vis?.title)}|${norm(c.vis?.unit)}`;
+    if (seen.has(sig)) {
+      reject(c, 'redundant');
+      continue;
+    }
+    if (kept >= budget) {
+      reject(c, 'below_budget_cutoff', `score ${c.score}, budget ${budget}`);
+      continue;
+    }
+    seen.add(sig);
+    const vs = VISUAL_SPANS[c.rep] || CARD_TYPES.visual.span;
+    selected.push({
+      ...c,
+      group: CARD_TYPES.visual.group,
+      priority: kept + 1,
+      span: { wide: vs.wide, min: vs.min, mid: vs.mid },
+      minHeight: vs.minHeight,
+      reason: reasonFor(c.rep, tasks),
+    });
+    kept += 1;
+  }
+
+  /* A ranking snapshot that shows the same rows as a selected ranking chart (five or fewer,
+     so the chart adds nothing beyond the snapshot) is redundant: keep the chart. */
+  const snapIdx = selected.findIndex((c) => c.type === 'ranking_snapshot' && c.sourceVisId);
+  if (snapIdx >= 0) {
+    const snap = selected[snapIdx];
+    const dup = selected.find(
+      (c) =>
+        c.type === 'visual' &&
+        c.rep === 'ranking' &&
+        c.vis?.id === snap.sourceVisId &&
+        (c.vis?.rows || []).length <= 5,
+    );
+    if (dup) {
+      selected.splice(snapIdx, 1);
+      reject(snap, 'redundant', `same rows as ${dup.title || dup.id}`);
+    }
+  }
+
+  /* 3. Reading order: group, then priority, then the order the research produced. */
+  selected.sort((a, b) => a.group - b.group || a.priority - b.priority || a.index - b.index);
+
+  /* 4. Spans. A KPI strip of one or two tiles followed by the lead visual becomes a side
+     rail (4 columns, tiles stacked) beside it (8 columns); with no visual after it, it takes
+     the row. Otherwise the lead visual is prominent and a compact card that follows it sits
+     beside it. */
+  const firstVisual = selected.findIndex((c) => c.type === 'visual');
+  const kIdx = selected.findIndex((c) => c.type === 'kpi_strip');
+  const kpi = kIdx >= 0 ? selected[kIdx] : null;
+  const smallKpi = kpi && Number.isInteger(kpi.tiles) && kpi.tiles > 0 && kpi.tiles <= 2;
+  const kpiSide = Boolean(smallKpi && firstVisual === kIdx + 1);
+  if (smallKpi && !kpiSide) kpi.span = { wide: 12, min: 12, mid: 6 };
+  if (kpiSide) {
+    kpi.span = { wide: 4, min: 4, mid: 3 };
+    kpi.layout = 'side';
+    const lead = selected[firstVisual];
+    lead.span = { ...lead.span, wide: 8, min: Math.min(lead.span.min, 8), mid: 3 };
+  } else if (firstVisual >= 0) {
+    const lead = selected[firstVisual];
+    const next = selected[firstVisual + 1];
+    if (next?.type === 'visual') {
+      const nextMin = next.span?.min ?? 4;
+      if (lead.span.wide >= 8 && nextMin <= 4) next.span = { ...next.span, wide: 4, min: 4 };
+      else if (lead.span.wide >= 8 && next.span.wide >= 8) {
+        lead.span = { ...lead.span, wide: 6 };
+        next.span = { ...next.span, wide: 6 };
+      }
+    } else if (lead.span.wide < 12) lead.span = { ...lead.span, wide: 12 };
+  }
+  const cellsForPacking = selected.map((c) => {
+    const s = c.span || CARD_TYPES[c.type].span;
+    return { id: c.id, span: s.wide, min: s.min, mid: s.mid };
+  });
+  const wide = new Map(packDetailRows(cellsForPacking, 12).map((r) => [r.id, r]));
+  const mid = new Map(
+    packDetailRows(
+      cellsForPacking.map((c) => ({
+        id: c.id,
+        span: c.mid || Math.max(3, Math.round(c.span / 2)),
+        min: c.mid || Math.max(3, Math.round((c.min || c.span) / 2)),
+      })),
+      6,
+    ).map((r) => [r.id, r]),
+  );
+
+  const cards = selected.map((c) => {
+    const def = CARD_TYPES[c.type];
+    const w = wide.get(c.id);
+    return {
+      id: c.id,
+      type: c.type,
+      title: c.title || null,
+      family: def.family,
+      representation: c.rep || null,
+      priority: c.priority,
+      row: w?.row ?? null,
+      span: { wide: w?.span ?? 12, mid: mid.get(c.id)?.span ?? 6, min: (c.span || def.span).min },
+      minHeight: c.minHeight ?? def.minHeight,
+      layout: c.layout || null,
+      dataRef: c.dataRef || c.id,
+      reason: c.reason,
+      provenance: { sources: c.sources || [], evidenceIds: c.evidenceIds || [] },
+      coverage: c.coverage || null,
+      missing: c.state === 'partial' ? 'partial' : 'complete',
+      interactions: def.interactions,
+      alt: def.alt,
+      score: c.score ?? null,
+    };
+  });
+
+  return {
+    version: DASHBOARD_VERSION,
+    researchIntent: theme,
+    researchIntentLabel: THEME_LABELS[theme] || theme,
+    tasks,
+    depth,
+    budget,
+    deskSummary: cards.find((c) => c.type === 'desk_summary')?.id || null,
+    layout: { density: 'compact', grid: '12-column', columns: { wide: 12, mid: 6, narrow: 1 } },
+    cards,
+    rejected,
+    trace,
+  };
+}
+
+/**
+ * Validate a dashboard specification before rendering. A failing spec is not rendered.
+ * -> { ok, errors: [string] }
+ */
+export function validateDashboardSpec(spec) {
+  const errors = [];
+  if (!spec || spec.version !== DASHBOARD_VERSION) errors.push('unsupported spec version');
+  const cards = Array.isArray(spec?.cards) ? spec.cards : [];
+  if (!cards.length) errors.push('no cards');
+  if (cards.length && cards[0].type !== 'desk_summary')
+    errors.push('the Desk Summary must be first');
+  const ids = new Set();
+  const rowSums = new Map();
+  for (const c of cards) {
+    if (!c?.id) errors.push('card without id');
+    else if (ids.has(c.id)) errors.push(`duplicate card id ${c.id}`);
+    ids.add(c?.id);
+    if (!isRegisteredType(c?.type)) errors.push(`unregistered card type ${c?.type}`);
+    const w = c?.span?.wide;
+    const m = c?.span?.mid;
+    if (!Number.isInteger(w) || w < 1 || w > 12) errors.push(`invalid wide span on ${c?.id}`);
+    if (!Number.isInteger(m) || m < 1 || m > 6) errors.push(`invalid mid span on ${c?.id}`);
+    if (!Number.isFinite(c?.minHeight) || c.minHeight < 0)
+      errors.push(`invalid height on ${c?.id}`);
+    if (c?.type === 'visual' && !REPRESENTATIONS[c.representation])
+      errors.push(`unknown representation on ${c?.id}`);
+    if (!c?.reason) errors.push(`no selection reason on ${c?.id}`);
+    if (Number.isInteger(c?.row)) rowSums.set(c.row, (rowSums.get(c.row) || 0) + (w || 0));
+  }
+  for (const [row, sum] of rowSums)
+    if (sum !== 12) errors.push(`row ${row} spans ${sum} of 12 columns`);
+  return { ok: errors.length === 0, errors };
+}

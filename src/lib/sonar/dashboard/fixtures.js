@@ -1,0 +1,660 @@
+/**
+ * Sonar 6.7 dashboard QA fixtures (Nov 29 2026). TEST AND DEVELOPMENT ONLY.
+ *
+ * Eight research results shaped exactly like a finished standard research run (the state
+ * ResearchBoard renders), one per acceptance scenario in the 6.7 brief. They exist so the
+ * composer can be tested and the dashboards rendered in a browser without a paid model call.
+ * They are never imported by a production route: only scripts/check-sonar-6-7.mjs and the
+ * gated development page /sonar/dev/dashboards (404 in production) use them.
+ *
+ * Figures are illustrative unless marked otherwise. The Palantir contract history uses the
+ * production warehouse totals read on Nov 28 2026 (company_contract_history, FY2017 to FY2026).
+ * Some candidates are deliberately invalid (a candlestick with no OHLC, a donut over
+ * non-exclusive categories, a two-unit series) so the rejection paths are exercised.
+ */
+
+const ANSWERED = '2026-11-29T13:00:00.000Z';
+const day = (i, start = Date.UTC(2026, 8, 1)) =>
+  new Date(start + i * 86400000).toISOString().slice(0, 10);
+/** A deterministic, smooth illustrative path (no randomness, identical every render). */
+const path = (n, base, drift, wave, start) =>
+  Array.from({ length: n }, (_, i) => ({
+    x: day(i, start),
+    y: +(base + drift * i + wave * Math.sin(i / 6) + (wave / 3) * Math.cos(i / 2.5)).toFixed(2),
+  }));
+const ev = (id, title, source, category = 'market') => ({
+  id,
+  title,
+  source,
+  category,
+  sourceLabel: source,
+  date: '2026-11-27',
+  fixture: true,
+});
+const finding = (id, title, explanation, evidenceIds = []) => ({
+  id,
+  title,
+  explanation,
+  evidenceIds,
+});
+const metric = (id, label, value, unit, period = 'Sep 1 to Nov 27, 2026') => ({
+  id,
+  label,
+  value,
+  unit,
+  period: { label: period },
+  method: 'Computed by Ezana from the stored series (fixture)',
+});
+
+function runState({
+  key,
+  question,
+  subject = null,
+  domains = [],
+  headline,
+  summary,
+  takeaways = [],
+  findings = [],
+  evidence = [],
+  metrics = [],
+  visualizations = [],
+  intent = null,
+  panels = {},
+  confidence = 'medium',
+}) {
+  return {
+    status: 'done',
+    fixture: true,
+    plan: {
+      runId: `fixture-${key}`,
+      spec: { question, depth: 'standard', subject, domains, equity: subject?.kind === 'company' },
+    },
+    run: {
+      runId: `fixture-${key}`,
+      researchQuestion: question,
+      headline,
+      summary,
+      takeaways,
+      answeredAt: ANSWERED,
+      evidence,
+      confidence,
+      intent,
+      related: [],
+    },
+    report: { headline, summary, takeaways, keyFindings: findings, analysis: [] },
+    analysis: { metrics, visualizations, intent },
+    panels,
+    notices: [],
+  };
+}
+
+const NVDA_PRICE = path(62, 196, -0.62, 6, Date.UTC(2026, 8, 1));
+const NVDA_RSI = NVDA_PRICE.map((p, i) => ({
+  x: p.x,
+  y: +Math.max(18, Math.min(72, 58 - i * 0.48 + 6 * Math.sin(i / 5))).toFixed(1),
+}));
+
+export const DASHBOARD_FIXTURES = [
+  {
+    key: 'nvda-technical',
+    label: 'NVIDIA technical analysis',
+    build: () =>
+      runState({
+        key: 'nvda-technical',
+        question: 'Is NVIDIA technically oversold?',
+        subject: { kind: 'company', id: 'NVDA', label: 'NVIDIA' },
+        domains: ['market'],
+        intent: { family: null, primary: 'trend', objectives: ['trend'] },
+        headline:
+          'NVIDIA is near oversold territory on its 14-day RSI, but momentum has not turned.',
+        summary:
+          'The 14-day relative strength index sits in the high 20s after a two-month decline, and the price is about 12% below its 50-day average. Oversold readings in a falling trend can persist; no reversal signal has printed yet.',
+        takeaways: ['RSI (14) below 30', 'Price about 12% under the 50-day average'],
+        findings: [
+          finding(
+            'f1',
+            'RSI is in oversold territory',
+            'The 14-day RSI fell below 30 on Nov 21 (fixture series).',
+            ['e1'],
+          ),
+          finding(
+            'f2',
+            'The trend is still down',
+            'The 50-day average remains above the price and is still falling.',
+            ['e1'],
+          ),
+        ],
+        evidence: [ev('e1', 'NVDA daily closes (fixture)', 'Ezana price store')],
+        metrics: [
+          metric('rsi14', 'RSI (14)', 28.4, 'index'),
+          metric('vs50', 'Price versus 50-day average', -12.3, 'percent'),
+        ],
+        visualizations: [
+          {
+            id: 'nvda_price',
+            type: 'line',
+            title: 'NVIDIA daily close',
+            metric: 'price',
+            unit: 'USD',
+            series: NVDA_PRICE,
+            source: 'Ezana price store (fixture)',
+            evidenceIds: ['e1'],
+          },
+          {
+            id: 'nvda_rsi',
+            type: 'line',
+            title: 'RSI (14)',
+            metric: 'rsi',
+            unit: 'index',
+            series: NVDA_RSI,
+            source: 'Computed by Ezana (fixture)',
+            evidenceIds: ['e1'],
+          },
+          { id: 'nvda_candles', type: 'candlestick', title: 'NVIDIA candles', series: NVDA_PRICE },
+          {
+            id: 'nvda_holders',
+            type: 'bars',
+            title: 'Largest institutional holders',
+            metric: 'shares',
+            unit: 'shares',
+            rows: [
+              { label: 'Vanguard', value: 2.1e9 },
+              { label: 'BlackRock', value: 1.8e9 },
+              { label: 'State Street', value: 0.95e9 },
+            ],
+          },
+        ],
+      }),
+  },
+  {
+    key: 'msft-dcf',
+    label: 'Microsoft DCF valuation',
+    needsValuation: true,
+    build: (valuation) =>
+      runState({
+        key: 'msft-dcf',
+        question: "What is Microsoft's intrinsic value?",
+        subject: { kind: 'company', id: 'MSFT', label: 'Microsoft' },
+        domains: ['fundamentals'],
+        intent: {
+          family: 'valuation_vs_earnings',
+          primary: 'financial_statement',
+          objectives: ['financial_statement'],
+        },
+        headline: "Microsoft's intrinsic value depends mostly on how fast elevated capex fades.",
+        summary:
+          'The deterministic model values Microsoft on an unlevered DCF. The result is sensitive to the capex path and to the discount rate; the scenarios and the sensitivity grid show how much.',
+        takeaways: [
+          'Capex fade is the largest driver',
+          'Terminal assumptions move the value materially',
+        ],
+        findings: [
+          finding(
+            'f1',
+            'Capex intensity drives the valuation',
+            'Holding capex at its current share of revenue cuts the value sharply versus a fade to the historical median.',
+            ['e1'],
+          ),
+        ],
+        evidence: [ev('e1', 'Microsoft 10-K and 10-Q (fixture)', 'SEC EDGAR', 'filings')],
+        metrics: [
+          metric('rev', 'Revenue, trailing twelve months', 281.7e9, 'USD', 'TTM to Sep 30, 2026'),
+        ],
+        visualizations: [
+          {
+            id: 'msft_fcf',
+            type: 'line',
+            title: 'Free cash flow, trailing twelve months',
+            metric: 'free cash flow',
+            unit: 'USD',
+            series: path(12, 60e9, 1.1e9, 2e9, Date.UTC(2023, 9, 1)).map((p, i) => ({
+              x: `Q${(i % 4) + 1} ${2023 + Math.floor((i + 3) / 4)}`,
+              y: p.y,
+            })),
+            source: 'SEC EDGAR (fixture)',
+            evidenceIds: ['e1'],
+          },
+          {
+            id: 'msft_price',
+            type: 'line',
+            title: 'Microsoft daily close',
+            metric: 'price',
+            unit: 'USD',
+            series: path(40, 470, 0.3, 8),
+          },
+        ],
+        panels: valuation ? { valuation } : {},
+      }),
+  },
+  {
+    key: 'pltr-government',
+    label: 'Palantir government exposure',
+    build: () =>
+      runState({
+        key: 'pltr-government',
+        question: 'How dependent is Palantir on government spending?',
+        subject: { kind: 'company', id: 'PLTR', label: 'Palantir' },
+        domains: ['government'],
+        intent: {
+          family: 'government_contracts',
+          primary: 'exposure',
+          objectives: ['exposure', 'trend'],
+        },
+        headline:
+          'Federal contract obligations to Palantir rose to $1.34B in FY2026, but they are not revenue.',
+        summary:
+          'The contract warehouse shows obligations growing every year since FY2021. Obligations are funding commitments, not recognized revenue, and the award-level table is a partial sample, so no contract-to-revenue ratio is shown.',
+        takeaways: ['FY2026 obligations $1.34B (warehouse)', 'Award-level coverage is partial'],
+        findings: [
+          finding(
+            'f1',
+            'Obligations have grown since FY2021',
+            'Warehouse totals rose from $229M in FY2021 to $1.34B in FY2026.',
+            ['e1'],
+          ),
+          finding(
+            'f2',
+            'No revenue ratio is published',
+            'Obligations and recognized revenue are different measures, and award-level coverage is incomplete.',
+            ['e1'],
+          ),
+        ],
+        evidence: [
+          ev(
+            'e1',
+            'Company contract history (production warehouse)',
+            'USAspending warehouse',
+            'government',
+          ),
+        ],
+        metrics: [
+          metric('fy26', 'Federal obligations, FY2026', 1340027631, 'USD', 'FY2026 (warehouse)'),
+        ],
+        visualizations: [
+          {
+            id: 'pltr_hist',
+            type: 'line',
+            title: 'Federal contract obligations by fiscal year',
+            metric: 'obligations',
+            unit: 'USD',
+            source: 'company_contract_history (production, Nov 28 2026)',
+            evidenceIds: ['e1'],
+            series: [
+              ['FY2017', 137539811],
+              ['FY2018', 129270286],
+              ['FY2019', 162931108],
+              ['FY2020', 268594162],
+              ['FY2021', 228912826],
+              ['FY2022', 376769754],
+              ['FY2023', 348059527],
+              ['FY2024', 541197885],
+              ['FY2025', 1020566209],
+              ['FY2026', 1340027631],
+            ].map(([x, y]) => ({ x, y })),
+          },
+          {
+            id: 'pltr_agency',
+            type: 'bars',
+            title: 'FY2026 obligations by awarding agency',
+            metric: 'agency obligations',
+            unit: 'USD',
+            rows: [
+              { label: 'Department of Defense', value: 812e6 },
+              { label: 'Department of Homeland Security', value: 168e6 },
+              { label: 'Department of Health and Human Services', value: 121e6 },
+              { label: 'Department of State', value: 64e6 },
+            ],
+            source: 'warehouse (fixture split)',
+          },
+          {
+            id: 'pltr_share',
+            type: 'donut',
+            title: 'Share of contracts',
+            parts: [
+              { label: 'Defense', value: 60 },
+              { label: 'AI programs', value: 55 },
+            ],
+          },
+        ],
+      }),
+  },
+  {
+    key: 'ai-lobbying',
+    label: 'AI regulation lobbying',
+    build: () =>
+      runState({
+        key: 'ai-lobbying',
+        question: 'Who is lobbying hardest on AI regulation?',
+        domains: ['lobbying'],
+        intent: { family: 'lobbying', primary: 'ranking', objectives: ['ranking', 'trend'] },
+        headline: 'Large platform companies report the most AI-related lobbying spend this year.',
+        summary:
+          'Ranked by reported spend on filings that list AI issues (fixture data). Spend is reported per filing, not per issue, so totals overstate AI-specific effort.',
+        takeaways: ['Spend is per filing, not per issue'],
+        findings: [
+          finding(
+            'f1',
+            'Spend is concentrated',
+            'The top three filers account for most reported spend on AI-tagged filings.',
+            ['e1'],
+          ),
+        ],
+        evidence: [ev('e1', 'Senate LDA filings (fixture)', 'Senate LDA', 'lobbying')],
+        metrics: [metric('filers', 'Filers reporting AI issues', 214, 'count', '2026 Q1 to Q3')],
+        visualizations: [
+          {
+            id: 'lob_rank',
+            type: 'leaderboard',
+            title: 'Reported lobbying spend on AI-tagged filings',
+            metric: 'lobbying spend',
+            unit: 'USD',
+            rows: [
+              { label: 'Meta Platforms', value: 18.2e6 },
+              { label: 'Alphabet', value: 11.4e6 },
+              { label: 'Microsoft', value: 7.9e6 },
+              { label: 'Amazon', value: 7.1e6 },
+              { label: 'OpenAI', value: 1.8e6 },
+            ],
+            source: 'Senate LDA (fixture)',
+            evidenceIds: ['e1'],
+          },
+          {
+            id: 'lob_trend',
+            type: 'line',
+            title: 'AI-tagged lobbying spend by quarter',
+            metric: 'quarterly spend',
+            unit: 'USD',
+            series: [
+              ['2025 Q1', 31e6],
+              ['2025 Q2', 34e6],
+              ['2025 Q3', 38e6],
+              ['2025 Q4', 41e6],
+              ['2026 Q1', 47e6],
+              ['2026 Q2', 52e6],
+              ['2026 Q3', 55e6],
+            ].map(([x, y]) => ({ x, y })),
+          },
+          {
+            id: 'lob_filings',
+            type: 'table',
+            evidenceIds: ['e1'],
+            source: 'Fixture source',
+            title: 'Largest AI-tagged filings',
+            columns: [
+              { key: 'filer', label: 'Filer' },
+              { key: 'period', label: 'Period' },
+              { key: 'amount', label: 'Reported', type: 'money', currency: 'USD' },
+            ],
+            rows: [
+              { filer: 'Meta Platforms', period: '2026 Q3', amount: 6.4e6 },
+              { filer: 'Alphabet', period: '2026 Q3', amount: 3.9e6 },
+              { filer: 'Microsoft', period: '2026 Q3', amount: 2.7e6 },
+            ],
+          },
+          {
+            id: 'lob_price',
+            type: 'line',
+            title: 'Meta daily close',
+            metric: 'price',
+            unit: 'USD',
+            series: path(30, 610, 0.5, 9),
+          },
+        ],
+      }),
+  },
+  {
+    key: 'aapl-ownership',
+    label: 'Apple institutional ownership',
+    build: () =>
+      runState({
+        key: 'aapl-ownership',
+        question: 'How has institutional ownership of Apple changed?',
+        subject: { kind: 'company', id: 'AAPL', label: 'Apple' },
+        domains: ['institutional'],
+        intent: {
+          family: 'institutional_flows',
+          primary: 'trend',
+          objectives: ['trend', 'ranking'],
+        },
+        headline: 'Reported institutional holdings of Apple were broadly flat over four quarters.',
+        summary:
+          '13F filings report positions at quarter end, filed up to 45 days later; they omit short positions and non-US securities (fixture data).',
+        takeaways: ['13F data lags by up to 45 days'],
+        findings: [
+          finding(
+            'f1',
+            'Holdings were flat',
+            'Shares held by 13F filers moved within 2% over four quarters.',
+            ['e1'],
+          ),
+        ],
+        evidence: [ev('e1', '13F-HR filings (fixture)', 'SEC EDGAR', 'institutional')],
+        metrics: [metric('holders', '13F filers holding Apple', 5184, 'count', 'Q3 2026')],
+        visualizations: [
+          {
+            id: 'aapl_held',
+            type: 'line',
+            title: 'Shares held by 13F filers',
+            metric: 'shares held',
+            unit: 'shares',
+            series: [
+              ['Q4 2025', 9.31e9],
+              ['Q1 2026', 9.36e9],
+              ['Q2 2026', 9.28e9],
+              ['Q3 2026', 9.33e9],
+            ].map(([x, y]) => ({ x, y })),
+          },
+          {
+            id: 'aapl_top',
+            type: 'bars',
+            title: 'Largest holders, Q3 2026',
+            metric: 'position',
+            unit: 'shares',
+            rows: [
+              { label: 'Vanguard Group', value: 1.33e9 },
+              { label: 'BlackRock', value: 1.04e9 },
+              { label: 'Berkshire Hathaway', value: 0.3e9 },
+              { label: 'State Street', value: 0.59e9 },
+            ],
+          },
+          {
+            id: 'aapl_changes',
+            type: 'table',
+            evidenceIds: ['e1'],
+            source: 'Fixture source',
+            title: 'Largest position changes, Q3 2026',
+            columns: [
+              { key: 'filer', label: 'Filer' },
+              { key: 'change', label: 'Change', type: 'number', unit: 'shares' },
+            ],
+            rows: [
+              { filer: 'Norges Bank', change: 12.4e6 },
+              { filer: 'Fidelity', change: -9.1e6 },
+              { filer: 'Geode Capital', change: 5.2e6 },
+            ],
+          },
+        ],
+      }),
+  },
+  {
+    key: 'rates-dollar',
+    label: 'Interest rates and the dollar',
+    build: () =>
+      runState({
+        key: 'rates-dollar',
+        question: 'How are interest rates affecting the dollar?',
+        domains: ['macro'],
+        intent: { family: null, primary: 'causal', objectives: ['causal', 'trend'] },
+        headline:
+          'The dollar index and the US 2-year yield both fell in Q4; co-movement is not causation.',
+        summary:
+          'Shown as two aligned series in their own units (fixture data). A correlation over a short window does not establish that rates moved the dollar.',
+        takeaways: ['Two aligned series, separate units'],
+        findings: [
+          finding(
+            'f1',
+            'Both series declined',
+            'Yields and the dollar index fell together since September.',
+            ['e1'],
+          ),
+        ],
+        evidence: [ev('e1', 'FRED series (fixture)', 'FRED', 'macro')],
+        metrics: [metric('dy2', 'US 2-year yield change', -0.41, 'pp')],
+        visualizations: [
+          {
+            id: 'mac_y2',
+            type: 'line',
+            title: 'US 2-year Treasury yield',
+            metric: '2y yield',
+            unit: 'percent',
+            series: path(60, 4.1, -0.007, 0.06),
+          },
+          {
+            id: 'mac_dxy',
+            type: 'line',
+            title: 'Dollar index',
+            metric: 'dollar index',
+            unit: 'index',
+            series: path(60, 106, -0.05, 0.7),
+          },
+          {
+            id: 'mac_dual',
+            type: 'line',
+            title: 'Yield and dollar on one axis',
+            metric: 'combined',
+            seriesUnits: ['percent', 'index'],
+            series: path(60, 50, 0, 1),
+          },
+        ],
+      }),
+  },
+  {
+    key: 'nvda-succession',
+    label: 'Leadership succession',
+    build: () =>
+      runState({
+        key: 'nvda-succession',
+        question: "Who could replace NVIDIA's CEO?",
+        subject: { kind: 'company', id: 'NVDA', label: 'NVIDIA' },
+        domains: ['leadership'],
+        intent: { family: null, primary: 'event_driven', objectives: ['event_driven'] },
+        headline:
+          'NVIDIA has not named a successor; the public record lists its senior executives only.',
+        summary:
+          'No company disclosure names a successor (fixture data). No probability is shown because no reliable market observation exists for this question.',
+        takeaways: ['No named successor', 'No candidate probabilities'],
+        findings: [
+          finding(
+            'f1',
+            'No disclosed succession plan',
+            'Proxy statements describe board oversight of succession without naming candidates.',
+            ['e1'],
+          ),
+        ],
+        evidence: [ev('e1', 'DEF 14A proxy statement (fixture)', 'SEC EDGAR', 'filings')],
+        metrics: [],
+        visualizations: [
+          {
+            id: 'lead_exec',
+            type: 'table',
+            evidenceIds: ['e1'],
+            source: 'Fixture source',
+            title: 'Named executive officers',
+            columns: [
+              { key: 'name', label: 'Name' },
+              { key: 'role', label: 'Role' },
+              { key: 'since', label: 'In role since' },
+            ],
+            rows: [
+              { name: 'Executive A', role: 'Chief Financial Officer', since: '2013' },
+              { name: 'Executive B', role: 'EVP, Operations', since: '2009' },
+            ],
+          },
+        ],
+      }),
+  },
+  {
+    key: 'megacap-compare',
+    label: 'Microsoft, Alphabet and Amazon',
+    build: () =>
+      runState({
+        key: 'megacap-compare',
+        question: 'Compare Microsoft, Alphabet and Amazon as investments.',
+        domains: ['fundamentals'],
+        intent: {
+          family: null,
+          primary: 'relative_performance',
+          objectives: ['relative_performance'],
+        },
+        headline: 'Microsoft has the highest margins, Amazon the fastest absolute revenue growth.',
+        summary:
+          'Compared on aligned trailing twelve-month periods to Sep 30 2026 (fixture data). No recommendation is made.',
+        takeaways: ['Aligned TTM periods', 'Findings, not advice'],
+        findings: [
+          finding(
+            'f1',
+            'Margins differ widely',
+            'Operating margin ranges from about 11% to 45% across the three.',
+            ['e1'],
+          ),
+        ],
+        evidence: [ev('e1', '10-Q filings (fixture)', 'SEC EDGAR', 'filings')],
+        metrics: [],
+        visualizations: [
+          {
+            id: 'cmp_margin',
+            type: 'bars',
+            title: 'Operating margin, TTM',
+            metric: 'operating margin',
+            unit: 'percent',
+            rows: [
+              { label: 'Microsoft', value: 45.4 },
+              { label: 'Alphabet', value: 32.1 },
+              { label: 'Amazon', value: 11.2 },
+            ],
+          },
+          {
+            id: 'cmp_growth',
+            type: 'bars',
+            title: 'Revenue growth, TTM',
+            metric: 'revenue growth',
+            unit: 'percent',
+            rows: [
+              { label: 'Microsoft', value: 15.1 },
+              { label: 'Alphabet', value: 13.4 },
+              { label: 'Amazon', value: 10.9 },
+            ],
+          },
+          {
+            id: 'cmp_table',
+            type: 'table',
+            evidenceIds: ['e1'],
+            source: 'Fixture source',
+            title: 'Peer comparison, TTM to Sep 30 2026',
+            columns: [
+              { key: 'co', label: 'Company' },
+              { key: 'rev', label: 'Revenue', type: 'money', currency: 'USD' },
+              { key: 'fcf', label: 'Free cash flow', type: 'money', currency: 'USD' },
+            ],
+            rows: [
+              { co: 'Microsoft', rev: 281.7e9, fcf: 71e9 },
+              { co: 'Alphabet', rev: 371e9, fcf: 72e9 },
+              { co: 'Amazon', rev: 670e9, fcf: 48e9 },
+            ],
+          },
+          {
+            id: 'cmp_scatter',
+            type: 'scatter',
+            title: 'Valuation versus growth',
+            series: [
+              { x: 15.1, y: 33 },
+              { x: 13.4, y: 24 },
+              { x: 10.9, y: 38 },
+            ],
+          },
+        ],
+      }),
+  },
+];
+
+export const fixtureByKey = (k) => DASHBOARD_FIXTURES.find((f) => f.key === k) || null;

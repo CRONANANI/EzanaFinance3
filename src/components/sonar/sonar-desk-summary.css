@@ -296,6 +296,10 @@
 .sds .sds-mc-slot {
   min-height: 360px;
 }
+/* Sonar 6.7: no market data, no reserved chart height (it left a 300px blank in the card). */
+.sds .sds-mc-slot:has(.smc-none) {
+  min-height: 0;
+}
 .sds .sds-mc-wait {
   height: 360px;
   border-radius: var(--radius-md);

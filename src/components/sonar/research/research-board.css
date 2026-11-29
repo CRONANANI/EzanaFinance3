@@ -7,14 +7,15 @@
    h2/h3 carry a two-class !important colour against the legacy light-mode sheet. */
 
 .srb {
-  --srb-panel: var(--surface-card);
-  --srb-row: color-mix(in srgb, var(--emerald) 5%, transparent);
-  --srb-shadow: var(--shadow-md);
+  /* Sonar 6.7: opaque surfaces and the compact rhythm come from sonar-tokens.css. */
+  --srb-panel: var(--sonar-surface, var(--surface-card));
+  --srb-row: var(--sonar-surface-2, color-mix(in srgb, var(--emerald) 5%, transparent));
+  --srb-shadow: var(--sonar-shadow, var(--shadow-md));
   --srb-accent: var(--emerald-text);
-  --srb-r: var(--radius-xl);
+  --srb-r: var(--sonar-radius, var(--radius-xl));
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--sonar-section-gap, 16px);
   width: 100%;
   min-width: 0;
   font-family: var(--font-sans);
@@ -22,16 +23,17 @@
   container: srb / inline-size;
 }
 .force-dark-theme .srb {
-  --srb-panel: color-mix(in srgb, black 34%, transparent);
-  --srb-row: color-mix(in srgb, black 24%, transparent);
-  --srb-shadow: 0 10px 30px color-mix(in srgb, black 35%, transparent);
+  /* Sonar 6.7: was a 34% black wash that let the globe show through; now opaque. */
+  --srb-panel: var(--sonar-surface);
+  --srb-row: var(--sonar-surface-2);
+  --srb-shadow: var(--sonar-shadow);
 }
 
 /* Nov 27 2026: content that leads the answer, beside the contents menu (ResearchBoard lead). */
 .srb .srb-lead {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--sonar-gap, 16px);
   min-width: 0;
 }
 .srb .srb-lead > .srr-note {
@@ -43,7 +45,7 @@
 .srb .srb-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--sonar-gap, 16px);
   align-items: stretch;
 }
 .srb .srb-cell {
@@ -78,10 +80,10 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--sonar-title-gap, 12px);
   min-width: 0;
   margin: 0;
-  padding: 18px 20px;
+  padding: var(--sonar-pad, 18px 20px);
   border: 0;
   outline: 0;
   border-radius: var(--srb-r);
@@ -91,7 +93,7 @@
 .srb .srb-stack {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--sonar-gap, 16px);
 }
 .srb .srb-stack > .srb-card:last-child {
   flex: 1 1 auto;
@@ -440,7 +442,7 @@
 .srb .srb-kpis {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--sonar-gap-dense, 16px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -455,6 +457,16 @@
     grid-template-columns: repeat(var(--srb-kpis, 4), minmax(0, 1fr));
   }
 }
+/* Sonar 6.7: a one- or two-tile KPI strip beside the lead visual stacks its tiles so they
+   fill the chart's height instead of leaving an empty panel. */
+@container srb (min-width: 1080px) {
+  .srb .srb-cell[data-layout='side'] .srb-kpis {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+    height: 100%;
+  }
+}
+
 /* Nov 7: shorter and centred. */
 .srb .srb-kpi {
   flex-direction: column;
@@ -896,7 +908,7 @@
 .srb .srb-charts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--sonar-gap, 16px);
 }
 @container srb (min-width: 760px) {
   .srb .srb-charts {
@@ -1148,7 +1160,7 @@
 }
 .sdr-run:has(.srb) .sdr-run-bar {
   border: 0;
-  background: color-mix(in srgb, black 30%, transparent);
+  background: var(--sonar-surface, color-mix(in srgb, black 30%, transparent));
 }
 
 /* The full evidence below the board. */

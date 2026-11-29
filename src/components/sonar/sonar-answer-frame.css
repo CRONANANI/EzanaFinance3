@@ -13,8 +13,9 @@
   --san-faint: var(--snr-text-faint, var(--text-muted));
   --san-accent: var(--snr-mint, var(--emerald-text));
   --san-emerald: var(--snr-emerald, var(--emerald));
-  --san-row: var(--snr-row, color-mix(in srgb, black 22%, transparent));
-  --san-panel: var(--snr-panel, color-mix(in srgb, black 34%, transparent));
+  /* Sonar 6.7: opaque panel and row surfaces (sonar-tokens.css), was black 34% / 22%. */
+  --san-row: var(--snr-row, var(--sonar-surface-2));
+  --san-panel: var(--snr-panel, var(--sonar-surface));
   --san-panel-solid: var(--sonar-ping-bg, var(--bg-primary));
   --san-card: color-mix(in srgb, var(--san-emerald) 5%, transparent);
   --san-rule: color-mix(in srgb, var(--san-emerald) 14%, transparent);

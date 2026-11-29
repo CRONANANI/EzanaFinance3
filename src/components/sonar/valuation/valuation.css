@@ -227,10 +227,11 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  padding: 18px 20px;
+  padding: var(--sonar-pad, 18px 20px);
   border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--surface-card);
+  border-radius: var(--sonar-radius, var(--radius-lg));
+  /* Sonar 6.7: opaque (--surface-card is transparent in dark mode). */
+  background: var(--sonar-surface, var(--surface-card));
 }
 .vsn-card-title {
   display: flex;

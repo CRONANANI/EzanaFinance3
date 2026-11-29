@@ -75,9 +75,13 @@ import { ValuationSection } from '@/components/sonar/valuation/ValuationSection'
 import { snapshotFromModel } from '@/lib/sonar/valuation/history';
 import { exploreValuationAction } from '@/lib/sonar/ping-board';
 import { anchorCells, canRender } from '@/lib/sonar/answer-sections';
+import { composeDashboard, validateDashboardSpec } from '@/lib/sonar/dashboard/compose';
+import { SonarCardBoundary } from '@/components/sonar/dashboard/SonarCardBoundary';
+import { SonarCompositionInspector } from '@/components/sonar/dashboard/SonarCompositionInspector';
 import { Cites } from './Cites';
 import { congressActivityCells } from './CongressActivityBoard';
 import { isActivityPanel } from '@/lib/sonar/congress-activity-board';
+import '@/components/sonar/sonar-tokens.css';
 import './research-board.css';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -720,6 +724,39 @@ function RankingModule({ vis, takeaway = null }) {
   );
 }
 
+/* Sonar 6.7: one planned chart as its own node, so the dashboard composer can place each
+   chart in its own bento cell. Same renderers as Charts. */
+function chartNode(item, { Fallback = null, onAsk = null } = {}) {
+  const { vis: v, spec } = item;
+  const takeaway = spec?.takeaway || null;
+  if (item.componentId) return <SonarAdaptiveVisual item={item} onAsk={onAsk} />;
+  if (v.type === 'line') return <LineChart vis={v} takeaway={takeaway} />;
+  if (v.type === 'bars' || v.type === 'leaderboard')
+    return <RankingModule vis={v} takeaway={takeaway} />;
+  return Fallback ? (
+    <div className="srb-card srb-chart">
+      <Fallback vis={v} />
+    </div>
+  ) : null;
+}
+
+/* Sonar 6.7: board cell id -> dashboard card type (lib/sonar/dashboard/cards.js). */
+const CARD_TYPE_OF = {
+  exec: 'desk_summary',
+  lead: 'lead',
+  composition: 'composition_result',
+  snapshot: 'ranking_snapshot',
+  vsnapshot: 'valuation_snapshot',
+  kpis: 'kpi_strip',
+  findings: 'findings',
+  team: 'research_team',
+  valuation: 'valuation_model',
+  unavailable: 'unavailable',
+  limits: 'methodology',
+  strip: 'sources',
+  gaps: 'gaps',
+};
+
 /* The planned charts (viz-plan.js): each says what it shows, none repeats another. */
 function Charts({ items: planned, unavailable = [], Fallback, onAsk = null }) {
   const id = useId();
@@ -1185,10 +1222,93 @@ export default function ResearchBoard({
       : null,
   ].filter(Boolean);
   const firstAnswer = baseCells.findIndex((c) => c.section === 'answer');
-  const cells = leadCells.length
+  const legacyCells = leadCells.length
     ? [...baseCells.slice(0, firstAnswer + 1), ...leadCells, ...baseCells.slice(firstAnswer + 1)]
     : baseCells;
-  const spans = boardSpans(cells);
+
+  /* Sonar 6.7: the intelligent dashboard composer (lib/sonar/dashboard/compose.js). Every
+     card the research produced is a candidate; each chart is its own cell. The composer reads
+     the question's analytical tasks and each result's data shape, selects and orders the
+     cards, sizes them on the 12-column grid and says why it rejected the rest. A spec that
+     fails validation is not used: the board keeps its previous layout. A congressional
+     activity run keeps its own specialized layout. */
+  const chartItems = activity ? [] : vizPlan.items;
+  const composedPool = activity
+    ? []
+    : [
+        ...leadCells,
+        /* Limits renders nothing without lines or limitations: no empty cell for it. */
+        ...baseCells.filter(
+          (c) =>
+            c.id !== 'charts' &&
+            !(
+              c.id === 'limits' &&
+              !lines.filter((l) => l.id !== 'caveat').length &&
+              !limitations.length
+            ),
+        ),
+        ...chartItems.map((item) => ({
+          id: `chart:${item.id}`,
+          section: 'charts',
+          span: 6,
+          min: 4,
+          node: chartNode(item, { Fallback: ChartFallback, onAsk: onRun }),
+          candidate: {
+            type: 'visual',
+            vis: item.vis,
+            componentId: item.componentId || null,
+            role: item.role || null,
+            state: item.state || 'ready',
+            views: item.views || [],
+            title: item.title || item.vis?.title || null,
+            sources: item.vis?.source ? [item.vis.source] : [],
+            evidenceIds: item.vis?.evidenceIds || [],
+          },
+        })),
+        vizPlan.unavailable.length
+          ? {
+              id: 'unavailable',
+              section: 'charts',
+              span: 12,
+              min: 12,
+              node: (
+                <div className="srb-card">
+                  <SonarUnavailableAnalyses items={vizPlan.unavailable} />
+                </div>
+              ),
+            }
+          : null,
+      ]
+        .filter(Boolean)
+        .filter((c) => canRender(c.section, unlocked));
+  const dashSpec = composedPool.length
+    ? composeDashboard({
+        question: runQuestion,
+        intent: state.analysis?.intent || run?.intent || null,
+        spec: state.plan?.spec || null,
+        depth: state.plan?.spec?.depth === 'deep' ? 'deep' : 'standard',
+        candidates: composedPool.map((c) => ({
+          id: c.id,
+          type: c.candidate?.type || CARD_TYPE_OF[c.id] || 'unregistered',
+          ...(c.id === 'snapshot' && rank ? { sourceVisId: rank.id || null } : {}),
+          ...(c.id === 'kpis' ? { tiles: kpis.length } : {}),
+          ...(c.candidate || {}),
+        })),
+      })
+    : null;
+  const dashCheck = dashSpec ? validateDashboardSpec(dashSpec) : null;
+  const useComposed = Boolean(dashSpec && dashCheck?.ok);
+  const poolById = new Map(composedPool.map((c) => [c.id, c]));
+  const cells = useComposed
+    ? dashSpec.cards.map((card) => ({
+        ...poolById.get(card.id),
+        title: card.title,
+        layout: card.layout,
+      }))
+    : legacyCells;
+  const spans = useComposed
+    ? new Map(dashSpec.cards.map((card) => [card.id, { wide: card.span.wide, mid: card.span.mid }]))
+    : boardSpans(cells);
   const anchors = anchorCells(cells);
   const blocks = unlocked ? (deepBlocks || []).filter((b) => b && b.node) : [];
   const present = [
@@ -1240,22 +1360,37 @@ export default function ResearchBoard({
       followUps={<SonarRelatedQuestions questions={relatedQs} onAsk={onRun} />}
     >
       <SonarSelectionProvider>
-        <div className="srb" role="region" aria-label="Research answer">
+        <div
+          className="srb"
+          role="region"
+          aria-label="Research answer"
+          data-dashboard={useComposed ? dashSpec.researchIntent : 'legacy'}
+        >
           <div className="srb-grid">
             {cells.map((c) => (
               <div
                 key={c.id}
                 id={anchors.get(c.id)}
-                className={`srb-cell srb-cell--${c.id}`}
+                className={`srb-cell srb-cell--${c.id.replace(/[^a-z0-9_-]/gi, '-')}`}
+                data-layout={c.layout || undefined}
                 style={{
                   '--srb-span': spans.get(c.id)?.wide,
                   '--srb-span-mid': spans.get(c.id)?.mid,
                 }}
               >
-                {c.node}
+                <SonarCardBoundary cardId={c.id} title={c.title}>
+                  {c.node}
+                </SonarCardBoundary>
               </div>
             ))}
           </div>
+          {dashSpec ? (
+            <SonarCompositionInspector
+              spec={dashSpec}
+              validation={dashCheck}
+              plannerDropped={vizPlan.dropped || []}
+            />
+          ) : null}
           {onAskFollowUp && run ? (
             <SonarFollowUp
               context={followUpContext({

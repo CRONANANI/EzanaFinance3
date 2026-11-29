@@ -75,7 +75,8 @@
   /* +0.04 over the pre-outline value. The 1px borders came off every card
      (see the border: 0 rules below); a slightly denser surface plus a soft
      outer shadow does the separating the line used to do. */
-  --snr-panel: rgba(3, 18, 14, 0.54);
+  /* Sonar 6.7: answer cards are near-opaque (was 0.54, the band artwork bled through). */
+  --snr-panel: rgba(3, 18, 14, 0.96);
   --snr-panel-solid: rgba(4, 20, 15, 0.76);
   /* The gate's scrim: the band gradient's darkest stop at 78%, which is what
      makes the ping bar and the panel unreadable beneath the cover while the

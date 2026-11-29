@@ -568,7 +568,7 @@
   min-width: 0;
   padding: 4px 4px 4px 12px;
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, black 26%, transparent);
+  background: var(--sonar-surface-2, color-mix(in srgb, black 26%, transparent));
 }
 .sdr-ping:focus-within {
   box-shadow: 0 0 0 2px var(--border-focus);

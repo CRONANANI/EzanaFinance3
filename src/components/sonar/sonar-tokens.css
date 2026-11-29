@@ -1,0 +1,130 @@
+/* Sonar 6.7 design tokens (Nov 29 2026). Scoped to the Sonar answer surfaces (.san, the
+   answer frame; .srb, the research board; .snr-band, the /datasets band).
+
+   One layer every Sonar card reads, instead of each component inventing its own surface:
+   mostly opaque dark charcoal with a green undertone (from the theme's --card-bg), tonal
+   separation instead of outlines, a compact bento rhythm and one chart palette. Declared on
+   the Sonar containers, not :root, so var(--card-bg) resolves in the container's own theme
+   (dark inside .force-dark-theme, the light card colour on a light app surface).
+
+   Tokens only: every colour derives from theme-variables.css; radii come from its scale.
+   docs/SONAR_6_7_INTELLIGENT_DASHBOARDS.md sections 12 to 14. */
+
+.san,
+.srb,
+.snr-band {
+  /* Surfaces: primary card, secondary (tiles, rows inside a card), elevated (hover, active). */
+  --sonar-surface: var(--card-bg);
+  --sonar-surface-2: color-mix(in srgb, var(--emerald) 5%, var(--card-bg));
+  --sonar-surface-3: var(--card-bg-hover);
+  --sonar-shadow: 0 1px 2px color-mix(in srgb, black 30%, transparent);
+  --sonar-radius: var(--radius-lg);
+  --sonar-radius-tile: var(--radius-md);
+
+  /* Text: secondary text stays legible on the dark surface. */
+  --sonar-text: var(--text-primary);
+  --sonar-text-2: var(--text-secondary);
+  --sonar-text-3: color-mix(in srgb, var(--text-muted) 80%, var(--text-secondary));
+
+  /* Compact bento rhythm (desktop). */
+  --sonar-gap: 10px;
+  --sonar-gap-dense: 8px;
+  --sonar-pad: 16px 18px;
+  --sonar-pad-chart: 16px 18px;
+  --sonar-title-gap: 10px;
+  --sonar-section-gap: 12px;
+
+  /* Chart palette: semantic, restrained, consistent within an answer. */
+  --sonar-series-primary: var(--emerald);
+  --sonar-series-benchmark: color-mix(in srgb, var(--blue) 70%, var(--text-muted));
+  --sonar-series-compare: color-mix(in srgb, var(--gold) 80%, var(--text-muted));
+  --sonar-forecast: var(--emerald-text);
+  --sonar-uncertainty: color-mix(in srgb, var(--emerald) 14%, transparent);
+  --sonar-pos: var(--positive);
+  --sonar-neg: color-mix(in srgb, var(--negative) 85%, var(--text-muted));
+  --sonar-neutral: var(--text-muted);
+  --sonar-focus: var(--emerald-text);
+}
+
+/* Phones: 8px gaps and 12 to 14px card padding. Set on the board's descendants, because a
+   container query cannot restyle the container (.srb) itself. */
+@container srb (max-width: 679px) {
+  .srb .srb-grid,
+  .srb .srb-card,
+  .srb .srb-kpis,
+  .srb .srb-stack,
+  .srb .vsn-card {
+    --sonar-gap: 8px;
+    --sonar-gap-dense: 8px;
+    --sonar-pad: 12px 14px;
+    --sonar-pad-chart: 12px 14px;
+  }
+}
+
+/* Failed card notice (SonarCardBoundary). */
+.srb .sdash-failed-text {
+  margin: 0;
+  color: var(--sonar-text-3);
+  font-size: var(--type-caption, 12px);
+}
+
+/* Composition inspector (development only, SonarCompositionInspector). */
+.sdash-inspector {
+  margin-top: var(--sonar-section-gap, 12px);
+  padding: var(--sonar-pad, 16px 18px);
+  border-radius: var(--sonar-radius, var(--radius-lg));
+  background: var(--sonar-surface-2, var(--card-bg));
+  color: var(--sonar-text-2, var(--text-secondary));
+  font-family: var(--font-mono);
+  font-size: var(--type-caption, 12px);
+}
+.sdash-inspector summary {
+  cursor: pointer;
+  color: var(--sonar-text, var(--text-primary));
+}
+.sdash-inspector summary:focus-visible {
+  outline: 2px solid var(--sonar-focus, var(--emerald-text));
+  outline-offset: 2px;
+}
+.sdash-inspector-line {
+  margin: 8px 0;
+}
+.sdash-inspector-table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+}
+.sdash-inspector-table caption {
+  text-align: left;
+  padding-bottom: 4px;
+  color: var(--sonar-text, var(--text-primary));
+}
+.sdash-inspector-table th,
+.sdash-inspector-table td {
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.sdash-inspector-table tbody tr:nth-child(odd) {
+  background: var(--sonar-surface-3, var(--card-bg-hover));
+}
+
+/* Scrollable tables show which side has more columns (scroll shadows, no script): the
+   surface-coloured covers scroll with the content; the shades stay at the edges, so a shade
+   shows only where columns are hidden. */
+.srb .srl-scroll {
+  background:
+    linear-gradient(to right, var(--sonar-surface) 30%, transparent) left / 32px 100% no-repeat
+      local,
+    linear-gradient(to left, var(--sonar-surface) 30%, transparent) right / 32px 100% no-repeat
+      local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, black 55%, transparent), transparent)
+      left / 12px 100% no-repeat scroll,
+    radial-gradient(
+        farthest-side at 100% 50%,
+        color-mix(in srgb, black 55%, transparent),
+        transparent
+      )
+      right / 12px 100% no-repeat scroll;
+  scrollbar-width: thin;
+}
