@@ -144,6 +144,27 @@ test('route: count mode writes no award rows; backfill splits, reconciles, check
   assert.ok(!(vercel.crons || []).some((c) => /backfill-usaspending/.test(c.path)));
 });
 
+test('the walk ends at the current federal fiscal year and the checkpoint records its range', () => {
+  assert.doesNotMatch(route, /const END_FY = 2026;/);
+  assert.match(route, /const END_FY = federalFiscalYearOf\(/);
+  assert.match(route, /fy_range: \[startFy, endFy\]/);
+  const inc = { job: 'incremental-usaspending', status: 'done', detail: {} };
+  const full = {
+    job: 'backfill-usaspending',
+    status: 'done',
+    detail: { gaps: [], fy_range: [2008, 2027] },
+  };
+  assert.equal(
+    Sc.scopeFromProgress([inc, full], { from: '2026-10-01', to: '2026-11-29' }).complete,
+    true,
+  );
+  const old = { job: 'backfill-usaspending', status: 'done', detail: { gaps: [] } };
+  assert.equal(
+    Sc.scopeFromProgress([inc, old], { from: '2026-10-01', to: '2026-11-29' }).complete,
+    false,
+  );
+});
+
 test('no model provider was called', () => {
   assert.equal(llmRequests.length, 0);
 });

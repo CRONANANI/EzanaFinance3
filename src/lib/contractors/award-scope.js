@@ -31,6 +31,8 @@ function coveredYears(row) {
      and, from the final activation, single-day gaps in detail.gaps. */
   if (backfillState(row) !== 'reconciled') return null;
   if (row?.detail?.capped?.length || row?.detail?.month_capped?.length) return null;
+  const range = row?.detail?.fy_range;
+  if (Array.isArray(range) && range.length === 2) return [Number(range[0]), Number(range[1])];
   return m[1] ? [Number(m[1]), Number(m[2])] : [2008, 2026];
 }
 

@@ -8,9 +8,10 @@ import {
   reconcileWindow,
   windowKey,
 } from '@/lib/contractors/award-backfill';
+import { federalFiscalYearOf } from '@/lib/contractors/transactions';
 
 /**
- * Resumable historical backfill of federal contract awards, FY2008-FY2026, from
+ * Resumable historical backfill of federal contract awards, FY2008 to the current FY, from
  * USAspending into public.usaspending_contract_awards. Separate from the
  * incremental cron (ingest-usaspending). Bearer cron secret (cronRoute).
  *
@@ -49,7 +50,9 @@ const PROGRESS = 'ingest_progress';
 const JOB = 'backfill-usaspending';
 
 const START_FY = 2008;
-const END_FY = 2026;
+/* The current federal fiscal year (FY2027 from Oct 1 2026); it was hardcoded to 2026, so a
+   full walk never reached the current year. */
+const END_FY = federalFiscalYearOf(new Date().toISOString()) || 2026;
 const PAGE_LIMIT = 100; // API max page size
 const MAX_PAGE_INDEX = 100; // API hard cap: page*limit <= 10,000
 const MAX_PAGES_DEFAULT = 25;
@@ -370,6 +373,7 @@ async function run(request) {
       status,
       detail: {
         reasons,
+        fy_range: [startFy, endFy],
         slice: done ? null : slice,
         pending: done ? [] : pending,
         windows,
