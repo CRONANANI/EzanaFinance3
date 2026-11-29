@@ -215,16 +215,37 @@ test('SEC completion accounting: every requested metric-period is finished or li
   assert.match(fund, /ok: errors\.length === 0 && \(!backfill \|\| completion\.complete\)/);
 });
 
-test('SEC batches: all 28 metrics covered once, each batch within the request ceiling', () => {
+test('SEC batches as run on Nov 29 2026: all 28 metrics once, each within the request ceiling', () => {
+  const batches = [
+    ['revenue'],
+    ['gross_profit', 'operating_income', 'net_income', 'eps_diluted', 'operating_cash_flow'],
+    ['capex', 'rd_expense', 'sbc'],
+    ['depreciation', 'rpo', 'inventory', 'receivables'],
+    ['purchase_obligations', 'assets', 'liabilities', 'equity', 'cash'],
+    [
+      'long_term_debt',
+      'debt_noncurrent',
+      'debt_long_term_total',
+      'debt_current_portion',
+      'debt_current',
+    ],
+    [
+      'short_term_borrowings',
+      'commercial_paper',
+      'debt_and_leases_noncurrent',
+      'line_of_credit',
+      'shares_outstanding',
+    ],
+  ];
   const p = framePeriods(new Date('2026-11-29T12:00:00Z'), {
     years: 6,
     quarters: 12,
     currentYear: true,
   });
-  const keys = ['revenue', ...R.SONAR_652_SEC_BATCHES.flat()];
+  const keys = batches.flat();
   assert.equal(new Set(keys).size, keys.length);
   assert.deepEqual([...keys].sort(), METRICS.map((m) => m.key).sort());
-  for (const b of [['revenue'], ...R.SONAR_652_SEC_BATCHES]) {
+  for (const b of batches) {
     const n = Bc.estimateRequests(
       METRICS.filter((m) => b.includes(m.key)),
       p,
@@ -233,38 +254,16 @@ test('SEC batches: all 28 metrics covered once, each batch within the request ce
   }
 });
 
-test('dispatcher gates fail closed; metric batches need the revenue gate, the pilot its own', () => {
-  const jobs = R.SONAR_652_ONE_OFF_JOBS;
-  const byId = Object.fromEntries(jobs.map((j) => [j.id, j]));
-  for (const j of jobs.filter((x) => /sec-metrics/.test(x.id))) {
-    assert.equal(j.gate, 'sonar652-sec-revenue-verified');
-    assert.match(j.skipIfDone, /^sec-backfill:DMRC,XOM,XPRO:/);
-    assert.match(j.path, /tickers=XOM,DMRC,XPRO/);
-  }
-  assert.equal(byId['sonar652-award-pilot-fy2026'].gate, 'sonar652-award-pilot-ready');
-  assert.equal(byId['sonar652-sec-revenue'].skipIfDone, 'sec-backfill:DMRC,XOM,XPRO:revenue');
-  const m1 = byId['sonar652-sec-metrics-1'];
-  assert.equal(D.applyGates([m1], {}).run.length, 0);
-  assert.equal(
-    D.applyGates([m1], { gates: { 'sonar652-sec-revenue-verified': false } }).run.length,
-    0,
-  );
-  assert.equal(
-    D.applyGates([m1], { gates: { 'sonar652-sec-revenue-verified': true } }).run.length,
-    1,
-  );
-  const doneHeld = D.applyGates([m1], {
-    gates: { 'sonar652-sec-revenue-verified': true },
-    done: { [m1.skipIfDone]: true },
-  });
-  assert.deepEqual(doneHeld.held, [{ id: m1.id, reason: 'done' }]);
-  for (const j of jobs) assert.equal(j.until, '2026-11-29T23:59:00Z');
-  assert.deepEqual(D.dueJobs(jobs, new Date('2026-11-30T11:20:00Z'), {}), []);
-  const slots = Array.from({ length: 1440 }, (_, i) => new Date(Date.UTC(2026, 10, 29, 0, i)));
-  assert.equal(
-    slots.filter((t) => D.cronMatches(byId['sonar652-award-pilot-fy2026'].schedule, t)).length,
-    6,
-  );
+test('dispatcher gates fail closed; the one-off activation jobs are gone from the registry', () => {
+  const job = { id: 'x', path: '/api/cron/x', schedule: '* * * * *', gate: 'g-1', skipIfDone: 'k' };
+  assert.equal(D.applyGates([job], {}).run.length, 0);
+  assert.equal(D.applyGates([job], { gates: { 'g-1': false } }).run.length, 0);
+  assert.equal(D.applyGates([job], { gates: { 'g-1': true } }).run.length, 1);
+  assert.deepEqual(D.applyGates([job], { gates: { 'g-1': true }, done: { k: true } }).held, [
+    { id: 'x', reason: 'done' },
+  ]);
+  assert.ok(!R.DISPATCH_JOBS.some((j) => /^sonar652-/.test(j.id)));
+  assert.equal(R.SONAR_652_ONE_OFF_JOBS, undefined);
   assert.deepEqual(D.validateRegistry(R.DISPATCH_JOBS), []);
   const droute = readFileSync(
     new URL('../src/app/api/cron/dispatch/route.js', import.meta.url),
