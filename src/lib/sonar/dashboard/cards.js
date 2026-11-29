@@ -138,6 +138,19 @@ export const CARD_TYPES = {
     interactions: ['assumption-edit', 'scenario-toggle', 'table-view'],
     alt: 'table',
   },
+  /* Nov 29 2026: a question that asks for the valuation model when the answer has none
+     (a standard run, a history entry, a model that could not be built) says so right under
+     the Desk Summary, with the dimensions it would have shown. Never silently absent. */
+  valuation_gap: {
+    family: 'evidence',
+    group: 0.5,
+    span: { wide: 12, min: 12, mid: 6 },
+    minHeight: 0,
+    pinned: true,
+    budgeted: false,
+    interactions: ['deep-research'],
+    alt: 'text',
+  },
   unavailable: {
     family: 'evidence',
     group: 7,

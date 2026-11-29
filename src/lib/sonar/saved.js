@@ -260,6 +260,9 @@ export function stateFromRunRow(row) {
   const metrics = Array.isArray(r.metrics) ? r.metrics : [];
   return {
     status: 'done',
+    /* Nov 29 2026: a history entry keeps the written answer only (no panels), so the board
+       can say why its model and charts are absent instead of showing nothing. */
+    origin: 'history',
     plan: {
       runId: row.id,
       spec: { question: row.question, depth: row.depth || 'standard', subject },

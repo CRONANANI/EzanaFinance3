@@ -18,6 +18,39 @@
 /* Part card type -> the workbench part(s) it draws and its layout. h is the estimated
    content height in px, used only to decide which cards may share a row (layout.js). */
 export const VALUATION_PARTS = {
+  /* Nov 29 2026 (universal dashboard repair): the approved DCF layout's primitives. Rows at
+     the wide container: cash flow 8 + editor 4; capex 6 + sensitivity 6; scenarios 4 +
+     bridge 4 + terminal value 4. All read the one WorkbenchProvider state. */
+  valuation_cashflow: {
+    parts: ['cashflow'],
+    label: 'Historical and forecast cash flow',
+    span: { wide: 8, min: 6, mid: 6 },
+    h: 330,
+  },
+  valuation_editor: {
+    parts: ['editor'],
+    label: 'Valuation assumptions',
+    span: { wide: 4, min: 4, mid: 6 },
+    h: 330,
+  },
+  valuation_scenario_tiles: {
+    parts: ['scenario_tiles'],
+    label: 'Valuation scenarios',
+    span: { wide: 4, min: 4, mid: 6 },
+    h: 230,
+  },
+  valuation_bridge: {
+    parts: ['bridge'],
+    label: 'Valuation bridge',
+    span: { wide: 4, min: 4, mid: 6 },
+    h: 230,
+  },
+  valuation_terminal: {
+    parts: ['terminal'],
+    label: 'Terminal value',
+    span: { wide: 4, min: 4, mid: 6 },
+    h: 230,
+  },
   /* Nov 29 repair: the four headline figures of the one model, as a compact row (value per
      share, the verified market comparison or why it is withheld, WACC, terminal share). */
   valuation_kpis: {
@@ -30,10 +63,10 @@ export const VALUATION_PARTS = {
      the projected free cash flow, drawn from the same live state. */
   valuation_capex: {
     parts: ['capex'],
-    label: 'Capex intensity and free cash flow',
-    /* Five twelfths: it pairs with the seven-twelfths sensitivity grid on one row. */
-    span: { wide: 5, min: 5, mid: 6 },
-    h: 380,
+    label: 'Capex and capex intensity',
+    /* Six twelfths: it pairs with the six-twelfths capex sensitivity grid on one row. */
+    span: { wide: 6, min: 6, mid: 6 },
+    h: 330,
   },
   valuation_summary: {
     parts: ['summary'],
@@ -110,6 +143,12 @@ const FOCUS_TO_PART = {
 
 /* Default reading order of the parts when the plan sets no focus. */
 const DEFAULT_ORDER = [
+  'valuation_cashflow',
+  'valuation_editor',
+  'valuation_capex',
+  'valuation_scenario_tiles',
+  'valuation_bridge',
+  'valuation_terminal',
   'valuation_kpis',
   'valuation_summary',
   'valuation_forecast',
@@ -131,7 +170,14 @@ export function valuationCandidates(model) {
   const m = model.modelling || null;
   if (!m?.dcf?.result) return [{ id: 'valuation', type: 'valuation_model' }];
   const focus = m.plan?.focus || [];
+  const res = m.dcf.result;
   const has = {
+    valuation_cashflow: Boolean(res.years?.length),
+    valuation_editor: Boolean(m.dcf.snapshot?.spec),
+    valuation_scenario_tiles: Boolean(m.scenarios?.length),
+    valuation_bridge: Number.isFinite(res.enterpriseValue),
+    valuation_terminal:
+      Number.isFinite(res.terminal?.pv) && Number.isFinite(res.terminal?.shareOfEv),
     valuation_kpis: Boolean(Number.isFinite(m.dcf.result.perShare)),
     valuation_capex: Boolean(m.dcf.result.years?.length),
     valuation_summary: true,
@@ -230,28 +276,36 @@ export function selectValuationParts({
     focused.has('valuation_comps');
   const want = (t) => {
     if (!asked && !contextual) return [false, 'valuation_not_requested'];
-    if (t === 'valuation_summary') return [true, 'The model\u2019s value and its bridge to equity'];
+    if (t === 'valuation_summary' && !asked)
+      return [true, 'The model\u2019s value and its bridge to equity'];
     if (t === 'valuation_assumptions')
-      return [true, 'The assumptions, method and safeguards behind the value'];
+      return asked
+        ? [true, 'Model detail: every assumption, its source and the safeguards', 'supporting']
+        : [true, 'The assumptions, method and safeguards behind the value'];
     if (!asked) return [false, 'valuation_part_not_needed'];
     switch (t) {
-      case 'valuation_kpis':
-        return [true, 'The headline figures of the model, each with its basis'];
+      /* The approved layout's visible primitives. */
+      case 'valuation_cashflow':
+        return [true, 'Reported free cash flow and the model\u2019s projected FCFF, apart'];
+      case 'valuation_editor':
+        return [true, 'The assumptions that drive the value, editable here'];
       case 'valuation_capex':
         return capexQ
-          ? [true, 'Capex intensity and the free cash flow it leaves, as the question asks']
+          ? [true, 'Capex and capex intensity, as the question asks']
           : [false, 'valuation_part_not_needed'];
-      case 'valuation_forecast':
-        return [true, 'The projected cash flows the value rests on'];
       case 'valuation_sensitivity':
         return [
           true,
-          sensQ
+          sensQ || capexQ
             ? 'How the value moves with the input the question is about'
             : 'How the value moves with its key assumptions',
         ];
-      case 'valuation_scenarios':
-        return [true, 'Bear, base and bull with the assumptions each uses'];
+      case 'valuation_scenario_tiles':
+        return [true, 'Bear, base and bull per share'];
+      case 'valuation_bridge':
+        return [true, 'Enterprise value to equity, from the model\u2019s present values'];
+      case 'valuation_terminal':
+        return [true, 'How much of enterprise value the terminal period carries'];
       case 'valuation_drivers':
         return driversQ
           ? [true, 'What moves the value between assumption sets']
@@ -260,9 +314,18 @@ export function selectValuationParts({
         return compsQ
           ? [true, 'Peer multiples for the comparison asked']
           : [false, 'valuation_part_not_needed'];
+      /* Detail behind the primitives: kept, collapsed under the dashboard. */
+      case 'valuation_forecast':
+        return [true, 'Model detail: the year-by-year forecast', 'supporting'];
+      case 'valuation_scenarios':
+        return [true, 'Model detail: each scenario\u2019s assumptions', 'supporting'];
+      /* Covered by the primitives and the KPI row above the Desk Summary. */
+      case 'valuation_kpis':
+      case 'valuation_summary':
+        return [false, 'covered_by_primitives'];
       case 'valuation_context':
         return depth === 'deep'
-          ? [true, 'Conclusion, own-multiples history and peers on deep research']
+          ? [true, 'Conclusion, own-multiples history and peers on deep research', 'supporting']
           : [false, 'valuation_part_not_needed'];
       default:
         return [false, 'valuation_part_not_needed'];
@@ -271,22 +334,37 @@ export function selectValuationParts({
   /* Reading order: summary; then a sensitivity question's analysis first; then the plan's
      focus order; then the default; assumptions and context close the block. */
   const lead = [
-    ...(capexQ ? ['valuation_forecast', 'valuation_capex', 'valuation_sensitivity'] : []),
-    ...(sensQ ? ['valuation_sensitivity', 'valuation_drivers'] : []),
+    'valuation_cashflow',
+    'valuation_editor',
+    ...(capexQ ? ['valuation_capex', 'valuation_sensitivity'] : ['valuation_sensitivity']),
+    'valuation_scenario_tiles',
+    'valuation_bridge',
+    'valuation_terminal',
+    /* The attribution of a change follows the primitives (a what-if or a follow-up). */
+    ...(sensQ ? ['valuation_drivers'] : []),
   ];
   const order = [
-    'valuation_kpis',
-    'valuation_summary',
+    ...(asked ? [] : ['valuation_summary']),
     ...new Set(
       [...lead, ...focus.map((f) => FOCUS_TO_PART[f]).filter(Boolean), ...DEFAULT_ORDER].filter(
-        (t) => t !== 'valuation_summary' && t !== 'valuation_kpis' && !LAST.includes(t),
+        (t) => !LAST.includes(t),
       ),
     ),
     ...LAST,
   ];
   for (const p of parts) {
-    const [ok, why] = want(p.type);
-    if (ok) selected.push({ ...p, order: order.indexOf(p.type), reason: why });
+    const [ok, why, role] = want(p.type);
+    if (ok)
+      selected.push({
+        ...p,
+        order: order.indexOf(p.type),
+        reason: why,
+        supporting: role === 'supporting',
+        /* Beside the capex chart the grid takes the other half of the row. */
+        ...(p.type === 'valuation_sensitivity' && capexQ && asked
+          ? { span: { wide: 6, min: 6, mid: 6 } }
+          : {}),
+      });
     else rejected.push({ candidate: p, code: why });
   }
   selected.sort((a, b) => a.order - b.order);

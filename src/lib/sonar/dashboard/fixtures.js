@@ -435,6 +435,40 @@ export const DASHBOARD_FIXTURES = [
       }),
   },
   {
+    /* Nov 29 universal repair: the same DCF question on a standard run, which builds no
+       model. The board must say so under the Desk Summary, never show nothing. */
+    key: 'msft-dcf-standard',
+    label: 'Microsoft DCF question, standard run (no model)',
+    build: () =>
+      runState({
+        key: 'msft-dcf-standard',
+        question:
+          'Build a discounted cash flow valuation of Microsoft. Show the free cash flow assumptions, capex intensity, discount rate, terminal value and sensitivity to capex.',
+        subject: { kind: 'company', id: 'MSFT', label: 'Microsoft' },
+        domains: ['fundamentals'],
+        intent: {
+          family: 'valuation_vs_earnings',
+          primary: 'financial_statement',
+          objectives: ['financial_statement'],
+        },
+        headline:
+          'A discounted cash flow model needs Deep Research; the reported figures are below.',
+        summary:
+          'The standard run gathered the filed figures but did not build the valuation model.',
+        takeaways: ['Model not built on a standard run'],
+        findings: [
+          finding('f1', 'Reported revenue', 'Revenue over the trailing twelve months (fixture).', [
+            'e1',
+          ]),
+        ],
+        evidence: [ev('e1', 'Company filings (fixture)', 'SEC EDGAR', 'filings')],
+        metrics: [
+          metric('rev', 'Revenue, trailing twelve months', 281.7e9, 'USD', 'TTM to Sep 30, 2026'),
+        ],
+        visualizations: [],
+      }),
+  },
+  {
     /* Nov 29 refinement: a valuation sensitivity question. The model is the same illustrative
        large-cap history run through the real 6.6 engine with this question, so the plan's
        margin sensitivity and the composer's part selection are exercised. */

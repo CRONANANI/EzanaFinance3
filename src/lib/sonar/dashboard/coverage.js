@@ -35,14 +35,21 @@ export const DIMENSIONS = [
     'dcf',
     'DCF valuation',
     /\bdcf\b|discounted cash flow|intrinsic value|fair value/i,
-    isType('valuation_summary', 'valuation_kpis', 'valuation_model'),
+    isType(
+      'valuation_bridge',
+      'valuation_terminal',
+      'valuation_cashflow',
+      'valuation_summary',
+      'valuation_kpis',
+      'valuation_model',
+    ),
   ],
   [
     'fcf',
     'Free cash flow',
     /free cash flow|\bfcff?\b|cash flow assumptions/i,
     any(
-      isType('valuation_forecast', 'valuation_capex', 'valuation_model'),
+      isType('valuation_cashflow', 'valuation_forecast', 'valuation_model'),
       titled(/free cash flow|fcf/i),
     ),
   ],
@@ -56,13 +63,19 @@ export const DIMENSIONS = [
     'wacc',
     'Discount rate',
     /discount rate|\bwacc\b|cost of capital/i,
-    isType('valuation_kpis', 'valuation_summary', 'valuation_assumptions', 'valuation_model'),
+    isType(
+      'valuation_editor',
+      'valuation_kpis',
+      'valuation_summary',
+      'valuation_assumptions',
+      'valuation_model',
+    ),
   ],
   [
     'terminal',
     'Terminal value',
     /terminal (?:value|growth)/i,
-    isType('valuation_kpis', 'valuation_summary', 'valuation_model'),
+    isType('valuation_terminal', 'valuation_kpis', 'valuation_summary', 'valuation_model'),
   ],
   [
     'sensitivity',
@@ -74,7 +87,7 @@ export const DIMENSIONS = [
     'scenarios',
     'Scenarios',
     /\bbull\b|\bbear\b|scenarios?/i,
-    isType('valuation_scenarios', 'valuation_model'),
+    isType('valuation_scenario_tiles', 'valuation_scenarios', 'valuation_model'),
   ],
   [
     'peers',
@@ -144,7 +157,12 @@ const reasonOf = (code) =>
  * -> { requested: [{ id, label, status: 'covered'|'missing', by: [card ids], reason? }],
  *      missing: number, complete: boolean }
  */
-export function compositionCoverage({ question = '', spec = null, rendered = null } = {}) {
+export function compositionCoverage({
+  question = '',
+  spec = null,
+  rendered = null,
+  gap = null,
+} = {}) {
   const q = String(question || '');
   const cards = spec?.cards || [];
   const rejected = spec?.rejected || [];
@@ -152,7 +170,9 @@ export function compositionCoverage({ question = '', spec = null, rendered = nul
   const requested = [];
   for (const [id, label, cue, answers] of DIMENSIONS) {
     if (!cue.test(q)) continue;
-    const by = cards.filter(answers).map((c) => c.id);
+    /* Nov 29 2026: a card collapsed into supporting detail does not cover a dimension;
+       the reader has to see it. */
+    const by = cards.filter((c) => !c.supporting && answers(c)).map((c) => c.id);
     if (by.length) {
       const unrendered = shown ? by.filter((x) => !shown.has(x)) : [];
       requested.push(
@@ -168,7 +188,8 @@ export function compositionCoverage({ question = '', spec = null, rendered = nul
       label,
       status: 'missing',
       by: [],
-      reason: lost ? reasonOf(lost.reason) : 'missing_data',
+      reason:
+        gap && VALUATION_DIMS.has(id) ? gap.code : lost ? reasonOf(lost.reason) : 'missing_data',
       ...(lost ? { rejected: lost.id } : {}),
     });
   }
@@ -177,14 +198,19 @@ export function compositionCoverage({ question = '', spec = null, rendered = nul
 }
 
 const SUB_LABEL = {
+  valuation_cashflow: 'Cash flow',
+  valuation_editor: 'Assumptions',
+  valuation_scenario_tiles: 'Scenarios',
+  valuation_bridge: 'Valuation bridge',
+  valuation_terminal: 'Terminal value',
   valuation_kpis: 'Valuation at a glance',
   valuation_summary: 'Value and equity bridge',
-  valuation_forecast: 'Cash flow',
+  valuation_forecast: 'Forecast detail',
   valuation_capex: 'Capex intensity',
   valuation_sensitivity: 'Sensitivities',
   valuation_drivers: 'Drivers',
-  valuation_scenarios: 'Scenarios',
-  valuation_assumptions: 'Assumptions',
+  valuation_scenarios: 'Scenario detail',
+  valuation_assumptions: 'Assumption detail',
   valuation_comps: 'Peers',
   valuation_context: 'Valuation context',
 };
@@ -225,4 +251,69 @@ export function subNavFor(cells = [], spec = null, anchors = new Map()) {
   /* A section with a single entry needs no sub-list. */
   const per = out.reduce((m, e) => m.set(e.parent, (m.get(e.parent) || 0) + 1), new Map());
   return out.filter((e) => per.get(e.parent) > 1).slice(0, 10);
+}
+
+const VALUATION_DIMS = new Set([
+  'dcf',
+  'fcf',
+  'capex',
+  'wacc',
+  'terminal',
+  'sensitivity',
+  'scenarios',
+]);
+
+/**
+ * When a question asks for the valuation model and the answer carries none, why.
+ * -> null, or { code, title, reason, dims: [labels], deep: boolean }
+ *   origin   'history' for a reopened history entry (written answer only)
+ *   status   panels.valuationStatus from the engine (the model could not be built)
+ *   depth    the run depth; the model is built on deep research
+ */
+export function valuationGap({
+  question = '',
+  hasModel = false,
+  origin = null,
+  status = null,
+  depth = 'standard',
+} = {}) {
+  if (hasModel) return null;
+  const dims = DIMENSIONS.filter(
+    ([id, , cue]) => VALUATION_DIMS.has(id) && cue.test(String(question || '')),
+  ).map(([, label]) => label);
+  if (!dims.length) return null;
+  if (origin === 'history')
+    return {
+      code: 'history_text_only',
+      title: 'Valuation charts are not kept in history',
+      reason:
+        'A history entry keeps the written answer only. The model, its charts and the assumption editor are kept in a saved copy; run the question again to rebuild them.',
+      dims,
+      deep: false,
+    };
+  if (status?.state === 'unavailable')
+    return {
+      code: 'model_unavailable',
+      title: 'Valuation model unavailable',
+      reason: status.reason,
+      dims,
+      deep: false,
+    };
+  if (depth !== 'deep')
+    return {
+      code: 'requires_deep_research',
+      title: 'The valuation model runs on Deep Research',
+      reason:
+        'This answer is a standard run, so the discounted cash flow model and its charts were not built. Deep Research builds them from the stored financial statements.',
+      dims,
+      deep: true,
+    };
+  return {
+    code: 'model_unavailable',
+    title: 'Valuation model unavailable',
+    reason:
+      'No valuation model came back for this run, so no model figures are shown; nothing is estimated in their place.',
+    dims,
+    deep: false,
+  };
 }

@@ -113,6 +113,7 @@ import { canonicalIntent } from '@/lib/sonar/semantic/canonical-intent';
 import { applyInsightStep } from '@/lib/sonar/insight/pipeline';
 import { fetchDeepValuation, storedClose } from '@/lib/sonar/valuation/fetch';
 import { buildTechnicalPanel, wantsTechnical } from '@/lib/sonar/engine/technical-panel';
+import { planModelling } from '@/lib/sonar/finmodel/plan';
 import { getDailyOhlcv } from '@/lib/prices/daily-bars';
 import { isEquityAnswer } from '@/lib/sonar/answer-sections';
 import {
@@ -172,6 +173,24 @@ function composedDeterministic({ spec, marked, composition, fulfillment, writerF
 
 /* v3.1 (Nov 2026): analytical intent, evidence relevance, insight selection and the
    visualization plan (lib/sonar/insight). */
+
+/* Nov 29 2026: does the question itself ask for the valuation model? (the 6.6 plan's ops) */
+const MODEL_ASK_OPS = new Set([
+  'build_dcf',
+  'recalculate_dcf',
+  'sensitivity',
+  'scenarios',
+  'compare_scenarios',
+  'drivers',
+]);
+function modelAskedBy(question) {
+  try {
+    return (planModelling(String(question || '')).ops || []).some((o) => MODEL_ASK_OPS.has(o));
+  } catch {
+    return false;
+  }
+}
+
 export const ENGINE_VERSION = 'engine-v3.1';
 
 /* The cached query embedder, loaded only when a standard or deep run asks for it. */
@@ -769,16 +788,37 @@ export async function runResearch(query, opts = {}) {
   const semantic = await semanticP;
   /* The valuation model ran beside retrieval; a slow or missing one never holds the run. */
   let valuationTimer = null;
+  /* Nov 29 2026 (universal dashboard repair): when the question itself asks for the model
+     (a DCF, a sensitivity, a WACC change), the model is the answer's main evidence, so it
+     may take up to 6.5s after retrieval instead of 2s. A slow model used to vanish without
+     a trace and the dashboard had no valuation cards. Other questions keep the 2s cap. */
+  const modelAsked = depth === 'deep' && equityTicker && modelAskedBy(spec.rawQuery || query);
+  const valuationWaitMs = modelAsked ? 6500 : 2000;
   const valuation = equityTicker
     ? await Promise.race([
         valuationP,
         new Promise((r) => {
-          valuationTimer = setTimeout(() => r(null), Math.max(0, Math.min(2000, left())));
+          valuationTimer = setTimeout(
+            () => r(null),
+            Math.max(0, Math.min(valuationWaitMs, left())),
+          );
         }),
       ])
     : null;
   if (valuationTimer) clearTimeout(valuationTimer);
   if (valuation) emit('panel', { source: 'valuation', layout: { valuation } });
+  else if (modelAsked)
+    /* Say why there is no model, so the board shows the reason instead of nothing. */
+    emit('panel', {
+      source: 'valuation',
+      layout: {
+        valuationStatus: {
+          state: 'unavailable',
+          reason:
+            'The valuation model could not be built in time from the stored financial statements for this run, so no model figures are shown; nothing is estimated in their place.',
+        },
+      },
+    });
   {
     /* The technical panel ran beside retrieval too; it never holds the run past 2s more. */
     let techTimer = null;

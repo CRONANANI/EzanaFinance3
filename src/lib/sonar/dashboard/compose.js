@@ -259,9 +259,10 @@ export function composeDashboard({
       const def = VALUATION_PARTS[p.type];
       selected.push({
         ...p,
-        group: picked.asked ? 3.5 : CARD_TYPES[p.type].group,
-        priority: (picked.asked ? 1 : 50) + p.order,
-        span: { ...def.span },
+        group: p.supporting ? 5.6 : picked.asked ? 3.5 : CARD_TYPES[p.type].group,
+        priority: (p.supporting ? 40 : picked.asked ? 1 : 50) + p.order,
+        /* Collapsed model detail runs the full width under the dashboard. */
+        span: p.supporting ? { wide: 12, min: 12, mid: 6 } : { ...(p.span || def.span) },
         estHeight: def.h,
         reason: p.reason,
       });

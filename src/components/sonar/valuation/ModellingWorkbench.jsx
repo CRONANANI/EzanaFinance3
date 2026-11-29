@@ -320,6 +320,63 @@ const CONTROLS = [
   { key: 'terminalGrowth', label: 'Terminal growth', unit: '%', step: 0.1, min: -2, max: 5 },
 ];
 
+/* Nov 29 2026: the assumption inputs on their own, shared by the full assumptions card and
+   the compact editor card (one set of edits in WorkbenchProvider either way). */
+function AssumptionControls({
+  id,
+  A,
+  edits,
+  setEdits,
+  onReset,
+  compact = false,
+  only = null,
+  legend = 'Change an assumption (recalculated here, nothing is sent anywhere)',
+}) {
+  return (
+    <fieldset className={`vsn-mw-controls${compact ? ' is-compact' : ''}`}>
+      <legend>{legend}</legend>
+      {CONTROLS.filter((c) => !only || only.includes(c.key)).map((c) => (
+        <label key={c.key} className="vsn-mw-control">
+          <span>{c.label}</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            step={c.step}
+            min={c.min}
+            max={c.max}
+            value={edits[c.key] ?? ''}
+            placeholder={
+              c.key === 'wacc'
+                ? (valueOf(A.wacc) * 100).toFixed(2)
+                : c.key === 'terminalGrowth' && A.terminal.method === 'perpetuity'
+                  ? (A.terminal.growth * 100).toFixed(2)
+                  : '0'
+            }
+            onChange={(e) =>
+              setEdits((p) => ({
+                ...p,
+                [c.key]: e.target.value === '' ? undefined : Number(e.target.value),
+              }))
+            }
+            aria-describedby={`${id}-${c.key}`}
+          />
+          <span id={`${id}-${c.key}`} className="vsn-muted">
+            {c.unit === 'pts' ? 'percentage points added' : 'percent'}
+          </span>
+        </label>
+      ))}
+      <button
+        type="button"
+        className="vsn-mw-reset"
+        onClick={onReset}
+        disabled={!Object.values(edits).some((v) => v != null)}
+      >
+        Reset to the original assumptions
+      </button>
+    </fieldset>
+  );
+}
+
 function Assumptions({ spec, edits, setEdits, onReset, wacc }) {
   const id = useId();
   const A = spec.assumptions;
@@ -379,47 +436,7 @@ function Assumptions({ spec, edits, setEdits, onReset, wacc }) {
           </dd>
         </div>
       </dl>
-      <fieldset className="vsn-mw-controls">
-        <legend>Change an assumption (recalculated here, nothing is sent anywhere)</legend>
-        {CONTROLS.map((c) => (
-          <label key={c.key} className="vsn-mw-control">
-            <span>{c.label}</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              step={c.step}
-              min={c.min}
-              max={c.max}
-              value={edits[c.key] ?? ''}
-              placeholder={
-                c.key === 'wacc'
-                  ? (valueOf(A.wacc) * 100).toFixed(2)
-                  : c.key === 'terminalGrowth' && A.terminal.method === 'perpetuity'
-                    ? (A.terminal.growth * 100).toFixed(2)
-                    : '0'
-              }
-              onChange={(e) =>
-                setEdits((p) => ({
-                  ...p,
-                  [c.key]: e.target.value === '' ? undefined : Number(e.target.value),
-                }))
-              }
-              aria-describedby={`${id}-${c.key}`}
-            />
-            <span id={`${id}-${c.key}`} className="vsn-muted">
-              {c.unit === 'pts' ? 'percentage points added' : 'percent'}
-            </span>
-          </label>
-        ))}
-        <button
-          type="button"
-          className="vsn-mw-reset"
-          onClick={onReset}
-          disabled={!Object.values(edits).some((v) => v != null)}
-        >
-          Reset to the original assumptions
-        </button>
-      </fieldset>
+      <AssumptionControls id={id} A={A} edits={edits} setEdits={setEdits} onReset={onReset} />
     </Block>
   );
 }
@@ -1156,8 +1173,7 @@ export function CapexCashFlow({ history = [], cashFlow = [] }) {
     ? cf.map((h) => ({
         x: h.label || String(h.period).slice(0, 7),
         capex: num(h.capex) ? h.capex / h.revenue : null,
-        fcf: h.fcf,
-        fcff: null,
+        cap: num(h.capex) ? h.capex : null,
         kind: 'reported',
         quarters: h.quarters || [],
         sources: h.sources || [],
@@ -1169,15 +1185,13 @@ export function CapexCashFlow({ history = [], cashFlow = [] }) {
         .map((h) => ({
           x: String(h.period).slice(0, 7),
           capex: h.capexPct,
-          fcf: null,
-          fcff: null,
+          cap: null,
           kind: 'reported',
         }));
   const fut = res.years.map((y) => ({
     x: `Y${y.year}`,
     capex: num(y.capex) && num(y.revenue) && y.revenue > 0 ? y.capex / y.revenue : null,
-    fcf: null,
-    fcff: num(y.fcff) ? y.fcff : null,
+    cap: num(y.capex) ? y.capex : null,
     kind: 'forecast',
   }));
   const pts = [...hist, ...fut];
@@ -1187,7 +1201,7 @@ export function CapexCashFlow({ history = [], cashFlow = [] }) {
   const iw = W - pad.l - pad.r;
   const ih = H - pad.t - pad.b;
   const step = iw / pts.length;
-  const flows = pts.flatMap((p) => [p.fcf, p.fcff]).filter(num);
+  const flows = pts.map((p) => p.cap).filter(num);
   const fMax = Math.max(...flows, 0) || 1;
   const fMin = Math.min(...flows, 0);
   const cVals = pts.map((p) => p.capex).filter(num);
@@ -1213,19 +1227,17 @@ export function CapexCashFlow({ history = [], cashFlow = [] }) {
     />
   );
   return (
-    <Block id={id} title="Capex intensity and free cash flow" icon="bi-bar-chart-line">
+    <Block id={id} title="Capex and capex intensity" icon="bi-bar-chart-line">
       <div className="vsn-cx-legend" aria-hidden="true">
-        {cf.length ? (
-          <span className="vsn-cx-key is-reported">Reported FCF (OCF minus capex)</span>
-        ) : null}
-        <span className="vsn-cx-key is-bar">Projected FCFF (unlevered, model)</span>
+        {cf.length ? <span className="vsn-cx-key is-bar">Capex, reported</span> : null}
+        <span className="vsn-cx-key is-model">Capex, model</span>
         <span className="vsn-cx-key is-line">Capex share of revenue</span>
       </div>
       <svg
         className="vsn-cx"
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={`${cf.length ? `Reported free cash flow ${hist[0].x} to ${hist.at(-1).x}, then ` : ''}projected free cash flow to the firm for ${fut.length} forecast years, with capex as a share of revenue`}
+        aria-label={`Capital expenditure${cf.length ? ` reported ${hist[0].x} to ${hist.at(-1).x}, then` : ''} under the model for ${fut.length} forecast years, with capex as a share of revenue`}
       >
         {[0, 0.5, 1].map((g) => (
           <g key={g}>
@@ -1260,8 +1272,11 @@ export function CapexCashFlow({ history = [], cashFlow = [] }) {
             </text>
           </>
         ) : null}
-        {pts.map((p, i) => (num(p.fcf) ? bar(p, i, p.fcf, 'vsn-cx-bar is-reported') : null))}
-        {pts.map((p, i) => (num(p.fcff) ? bar(p, i, p.fcff, 'vsn-cx-bar') : null))}
+        {pts.map((p, i) =>
+          num(p.cap)
+            ? bar(p, i, p.cap, p.kind === 'reported' ? 'vsn-cx-bar' : 'vsn-cx-bar is-model')
+            : null,
+        )}
         <polyline className="vsn-cx-line" points={line} />
         {pts.map((p, i) =>
           num(p.capex) ? (
@@ -1282,16 +1297,13 @@ export function CapexCashFlow({ history = [], cashFlow = [] }) {
       </svg>
       <div className="ds-sr-only">
         <table>
-          <caption>
-            Reported free cash flow, projected free cash flow to the firm and capex share of revenue
-          </caption>
+          <caption>Capital expenditure and capex share of revenue, reported then model</caption>
           <thead>
             <tr>
               <th scope="col">Period</th>
               <th scope="col">Basis</th>
               <th scope="col">Capex share of revenue</th>
-              <th scope="col">Reported FCF</th>
-              <th scope="col">Projected FCFF</th>
+              <th scope="col">Capex</th>
             </tr>
           </thead>
           <tbody>
@@ -1300,8 +1312,7 @@ export function CapexCashFlow({ history = [], cashFlow = [] }) {
                 <th scope="row">{p.x}</th>
                 <td>{p.kind === 'reported' ? 'Reported' : 'Model projection'}</td>
                 <td>{pct(p.capex)}</td>
-                <td>{num(p.fcf) ? money(p.fcf, ccy) : 'n/a'}</td>
-                <td>{num(p.fcff) ? money(p.fcff, ccy) : 'n/a'}</td>
+                <td>{num(p.cap) ? money(p.cap, ccy) : 'n/a'}</td>
               </tr>
             ))}
           </tbody>
@@ -1309,7 +1320,7 @@ export function CapexCashFlow({ history = [], cashFlow = [] }) {
       </div>
       <p className="vsn-note">
         {cf.length
-          ? `Reported FCF is operating cash flow minus capital expenditure from the filed cash-flow statements (${cf[0].basis === 'fiscal_year' ? 'fiscal years' : 'trailing twelve-month windows a year apart'}), after interest. Projected FCFF is the model's unlevered cash flow before financing, so the two are labelled apart and are not one series. `
+          ? `Reported capex and revenue come from the filed statements (${cf[0].basis === 'fiscal_year' ? 'fiscal years' : 'trailing twelve-month windows a year apart'}); both axes are labelled, dollars left and share of revenue right. `
           : hist.length
             ? 'Reported points are capex over revenue for year-apart trailing windows from filed statements; no complete reported free cash flow windows were available. '
             : 'Fewer than two reported capex windows were available, so only the model path is shown. '}
@@ -1330,6 +1341,389 @@ export function CapexCashFlow({ history = [], cashFlow = [] }) {
             ))}
         </p>
       ) : null}
+    </Block>
+  );
+}
+
+/* ── Nov 29 2026: the approved dashboard's valuation primitives ──────────────────────
+   Each reads the one live state (WorkbenchProvider): the reader's edits move all of them
+   together, and none calculates anything of its own. */
+
+const liveOf = (w) => {
+  const m = w?.m || null;
+  const res = w?.live?.result || m?.dcf?.result || null;
+  return { m, res, ccy: res?.currency || 'USD' };
+};
+
+/** One small SVG chart frame: grid, left money axis, optional right percent axis. */
+function chartFrame({ W = 560, H = 220, pad = { l: 56, r: 44, t: 16, b: 30 } } = {}) {
+  return { W, H, pad, iw: W - pad.l - pad.r, ih: H - pad.t - pad.b };
+}
+
+/**
+ * Historical and forecast cash flow: reported free cash flow (operating cash flow minus
+ * capex, levered, filed statements) and the model's projected FCFF (unlevered). Two series,
+ * never joined into one line: the reported line ends, a divider marks the model, and the
+ * forecast is dashed. Without reported history the forecast shows alone, with a note.
+ */
+export function CashFlowTrend({ cashFlow = [] }) {
+  const w = useWorkbench();
+  const id = useId();
+  const { res, ccy } = liveOf(w);
+  if (!res?.years?.length) return null;
+  const hist = (cashFlow || [])
+    .filter((h) => h && h.period && num(h.fcf))
+    .slice()
+    .reverse()
+    .map((h) => ({ x: h.label || String(h.period).slice(0, 7), v: h.fcf }));
+  const fut = res.years.map((y) => ({ x: `Y${y.year}`, v: num(y.fcff) ? y.fcff : null }));
+  const pts = [
+    ...hist.map((p) => ({ ...p, kind: 'reported' })),
+    ...fut.map((p) => ({ ...p, kind: 'model' })),
+  ];
+  const vals = pts.map((p) => p.v).filter(num);
+  if (!vals.length) return null;
+  const F = chartFrame();
+  const max = Math.max(...vals, 0) * 1.1 || 1;
+  const min = Math.min(...vals, 0);
+  const span = max - min || 1;
+  const step = F.iw / pts.length;
+  const x = (i) => F.pad.l + step * i + step / 2;
+  const y = (v) => F.pad.t + ((max - v) / span) * F.ih;
+  const path = (kind) =>
+    pts
+      .map((p, i) =>
+        p.kind === kind && num(p.v) ? `${x(i).toFixed(1)},${y(p.v).toFixed(1)}` : null,
+      )
+      .filter(Boolean)
+      .join(' ');
+  const split = hist.length ? F.pad.l + step * hist.length : null;
+  return (
+    <Block id={id} title="Historical and forecast cash flow" icon="bi-graph-up">
+      <div className="vsn-cx-legend" aria-hidden="true">
+        {hist.length ? (
+          <span className="vsn-cx-key is-line">FCF, reported (OCF minus capex)</span>
+        ) : null}
+        <span className="vsn-cx-key is-dash">FCFF, model (unlevered)</span>
+      </div>
+      <svg
+        className="vsn-cx"
+        viewBox={`0 0 ${F.W} ${F.H}`}
+        role="img"
+        aria-label={`${hist.length ? `Reported free cash flow ${hist[0].x} to ${hist.at(-1).x}, then ` : ''}model free cash flow to the firm for ${fut.length} forecast years`}
+      >
+        {[0, 0.5, 1].map((g) => (
+          <g key={g}>
+            <line
+              className="vsn-cx-grid"
+              x1={F.pad.l}
+              x2={F.W - F.pad.r}
+              y1={F.pad.t + F.ih * (1 - g)}
+              y2={F.pad.t + F.ih * (1 - g)}
+            />
+            <text
+              className="vsn-cx-axis"
+              x={F.pad.l - 6}
+              y={F.pad.t + F.ih * (1 - g) + 3}
+              textAnchor="end"
+            >
+              {money(min + span * g, ccy)}
+            </text>
+          </g>
+        ))}
+        {split ? (
+          <>
+            <line className="vsn-cx-split" x1={split} x2={split} y1={F.pad.t} y2={F.pad.t + F.ih} />
+            <text className="vsn-cx-axis" x={split - 4} y={F.pad.t + 9} textAnchor="end">
+              Reported
+            </text>
+            <text className="vsn-cx-axis" x={split + 4} y={F.pad.t + 9}>
+              Model
+            </text>
+          </>
+        ) : null}
+        {hist.length ? <polyline className="vsn-cx-line" points={path('reported')} /> : null}
+        <polyline className="vsn-cx-line is-dash" points={path('model')} />
+        {pts.map((p, i) =>
+          num(p.v) ? (
+            <circle
+              key={`d${i}`}
+              className={`vsn-cx-dot is-${p.kind === 'model' ? 'forecast' : 'reported'}`}
+              cx={x(i)}
+              cy={y(p.v)}
+              r={3}
+            >
+              <title>{`${p.x}: ${money(p.v, ccy)} (${p.kind === 'model' ? 'model FCFF' : 'reported FCF'})`}</title>
+            </circle>
+          ) : null,
+        )}
+        {pts.map((p, i) => (
+          <text key={`x${i}`} className="vsn-cx-axis" x={x(i)} y={F.H - 10} textAnchor="middle">
+            {p.x}
+          </text>
+        ))}
+      </svg>
+      <div className="ds-sr-only">
+        <table>
+          <caption>Reported free cash flow and model free cash flow to the firm</caption>
+          <thead>
+            <tr>
+              <th scope="col">Period</th>
+              <th scope="col">Measure</th>
+              <th scope="col">Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pts.map((p) => (
+              <tr key={p.x}>
+                <th scope="row">{p.x}</th>
+                <td>
+                  {p.kind === 'model'
+                    ? 'FCFF, model projection (unlevered)'
+                    : 'FCF, reported (levered)'}
+                </td>
+                <td>{num(p.v) ? money(p.v, ccy) : 'n/a'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="vsn-note">
+        {hist.length
+          ? 'Reported FCF is after interest (levered) and comes from filed cash-flow statements; model FCFF is before financing (unlevered). They are different measures, shown side by side, not one series. '
+          : 'No complete reported free cash flow windows were available, so only the model projection is shown. '}
+        Forecast years are model projections under the current assumptions.
+      </p>
+    </Block>
+  );
+}
+
+/** The compact assumption editor: the inputs that drive the value, then the controls. */
+export function ValuationEditor({ cashFlow = [] }) {
+  const w = useWorkbench();
+  const id = useId();
+  const { m, res, ccy } = liveOf(w);
+  const spec = w?.live?.snapshot?.spec || w?.spec;
+  if (!m || !res || !spec) return null;
+  const A = spec.assumptions;
+  const latest = (cashFlow || []).find((h) => num(h?.fcf));
+  const capexNow = valueOf(A.capexPct);
+  const rows = [
+    [
+      'WACC (discount rate)',
+      pct(valueOf(A.wacc), 2),
+      SOURCE_LABEL[A.wacc?.source] || 'Model assumption',
+    ],
+    [
+      'Terminal growth',
+      A.terminal?.method === 'perpetuity'
+        ? pct(A.terminal.growth, 2)
+        : `Exit ${xx(A.terminal?.multiple)}`,
+      SOURCE_LABEL[A.terminal?.source] || 'Default convention',
+    ],
+    latest
+      ? [
+          `Reported FCF (${latest.label || latest.period})`,
+          money(latest.fcf, ccy),
+          'Filed statements',
+        ]
+      : null,
+    [
+      'Capex share of revenue',
+      Array.isArray(capexNow) ? pct(capexNow[0]) : pct(capexNow),
+      SOURCE_LABEL[A.capexPct?.source] || 'Model assumption',
+    ],
+    ['Projection horizon', `${res.years.length} years`, 'Model setting'],
+  ].filter(Boolean);
+  return (
+    <Block id={id} title="Valuation assumptions" icon="bi-sliders">
+      <dl className="vsn-editor">
+        {rows.map(([k, v, src]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>
+              <span className="vsn-editor-v">{v}</span>
+              <span className="vsn-src">{src}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <AssumptionControls
+        id={id}
+        A={A}
+        edits={w.edits}
+        setEdits={w.setEdits}
+        onReset={w.reset}
+        compact
+        only={['wacc', 'terminalGrowth']}
+        legend="Change the discount rate or terminal growth (recalculated here)"
+      />
+      <details className="vsn-editor-more">
+        <summary>Growth, margin and capex</summary>
+        <AssumptionControls
+          id={`${id}-more`}
+          A={A}
+          edits={w.edits}
+          setEdits={w.setEdits}
+          onReset={w.reset}
+          compact
+          only={['growthShift', 'marginShift', 'capexShift']}
+          legend="Shift every forecast year (percentage points)"
+        />
+      </details>
+    </Block>
+  );
+}
+
+/** Bear, base and bull as three tiles: per-share value, labelled illustrative where it is. */
+export function ScenarioTiles() {
+  const w = useWorkbench();
+  const id = useId();
+  const { m, res, ccy } = liveOf(w);
+  const list = w?.live?.scenarios || m?.scenarios || [];
+  const pick = ['bull', 'base', 'bear'].map((k) => list.find((s) => s.id === k)).filter(Boolean);
+  if (!pick.length) return null;
+  const mk = res?.market;
+  return (
+    <Block id={id} title="Valuation scenarios" icon="bi-signpost-split">
+      <ul className="vsn-scen-tiles">
+        {pick.map((s) => (
+          <li key={s.id} className={`vsn-scen-tile is-${s.id}`}>
+            <span className="vsn-scen-name">{s.label} case</span>
+            <span className="vsn-scen-v">
+              {num(s.perShare) ? per(s.perShare, ccy) : 'withheld'}
+            </span>
+            <span className="vsn-scen-sub">
+              {mk?.verified && num(s.perShare) && num(mk.price)
+                ? `${signedPct(s.perShare / mk.price - 1)} vs ${per(mk.price, ccy)}`
+                : s.illustrative
+                  ? 'Illustrative assumptions'
+                  : 'Model base case'}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {mk && !mk.verified ? (
+        <p className="vsn-note">
+          The share-price comparison is withheld:{' '}
+          {(mk.reasons && mk.reasons[0]) || 'the price could not be verified'}.
+        </p>
+      ) : null}
+    </Block>
+  );
+}
+
+/** Enterprise to equity, as a bridge of the model's own present values and claims. */
+export function EquityBridge() {
+  const w = useWorkbench();
+  const id = useId();
+  const { res, ccy } = liveOf(w);
+  if (!res || !num(res.enterpriseValue)) return null;
+  const steps = [
+    { k: 'pvf', label: 'PV of forecast FCFF', v: res.pvForecast, kind: 'add' },
+    { k: 'pvt', label: 'PV of terminal value', v: res.terminal?.pv, kind: 'add' },
+    ...(res.bridge?.components || []).map((c) => ({
+      k: c.key,
+      label: `${c.sign > 0 ? 'Plus' : 'Less'} ${c.label.toLowerCase()}`,
+      v: c.sign * c.value,
+      kind: c.sign > 0 ? 'add' : 'less',
+    })),
+  ].filter((s) => num(s.v));
+  const equity = num(res.equity) ? res.equity : null;
+  const all = [
+    ...steps,
+    ...(equity != null ? [{ k: 'eq', label: 'Equity value', v: equity, kind: 'total' }] : []),
+  ];
+  const top = Math.max(...all.map((s) => Math.abs(s.v)), 1);
+  return (
+    <Block id={id} title="Valuation bridge (base case)" icon="bi-bar-chart-steps">
+      <ul className="vsn-bridge-bars">
+        {all.map((s) => (
+          <li key={s.k} className={`is-${s.kind}`}>
+            <span className="vsn-bb-label">{s.label}</span>
+            <span className="vsn-bb-track" aria-hidden="true">
+              <span
+                className="vsn-bb-fill"
+                style={{ width: `${Math.max(2, (Math.abs(s.v) / top) * 100)}%` }}
+              />
+            </span>
+            <span className="vsn-bb-v">{money(s.v, ccy)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="vsn-note">
+        {equity != null && num(res.perShare)
+          ? `Equity value over ${count(res.shares?.diluted)} diluted shares: ${per(res.perShare, ccy)} per share. `
+          : 'Equity value is withheld: a claim in the bridge could not be verified. '}
+        {res.bridge?.notReported?.length
+          ? `Not reported, so not counted: ${res.bridge.notReported.join(', ').toLowerCase()}.`
+          : ''}
+      </p>
+    </Block>
+  );
+}
+
+/** Terminal value: its present value as a share of enterprise value (the two parts of EV). */
+export function TerminalValue() {
+  const w = useWorkbench();
+  const id = useId();
+  const { res, ccy } = liveOf(w);
+  const t = res?.terminal;
+  if (!t || !num(t.pv) || !num(res.enterpriseValue) || !num(t.shareOfEv)) return null;
+  const share = Math.max(0, Math.min(1, t.shareOfEv));
+  const R = 34;
+  const C = 2 * Math.PI * R;
+  return (
+    <Block id={id} title="Terminal value" icon="bi-infinity">
+      <div className="vsn-tv">
+        <svg
+          className="vsn-tv-ring"
+          viewBox="0 0 90 90"
+          role="img"
+          aria-label={`Terminal value is ${pct(share, 0)} of enterprise value`}
+        >
+          <circle className="vsn-tv-track" cx="45" cy="45" r={R} />
+          <circle
+            className="vsn-tv-arc"
+            cx="45"
+            cy="45"
+            r={R}
+            strokeDasharray={`${(share * C).toFixed(2)} ${C.toFixed(2)}`}
+            transform="rotate(-90 45 45)"
+          />
+          <text x="45" y="49" textAnchor="middle" className="vsn-tv-pct">
+            {pct(share, 0)}
+          </text>
+        </svg>
+        <dl className="vsn-editor">
+          {num(t.value) ? (
+            <div>
+              <dt>Terminal value (undiscounted)</dt>
+              <dd>
+                <span className="vsn-editor-v">{money(t.value, ccy)}</span>
+              </dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>PV of terminal value</dt>
+            <dd>
+              <span className="vsn-editor-v">{money(t.pv, ccy)}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>{t.method === 'perpetuity' ? 'Terminal growth' : 'Exit multiple'}</dt>
+            <dd>
+              <span className="vsn-editor-v">
+                {t.method === 'perpetuity' ? pct(t.growth, 2) : xx(t.multiple)}
+              </span>
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <p className="vsn-note">
+        Share of enterprise value: present value of the terminal value over PV of forecast FCFF plus
+        PV of terminal value.
+      </p>
     </Block>
   );
 }

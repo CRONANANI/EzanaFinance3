@@ -287,9 +287,10 @@ test('reported FCF reaches the model and the writer with its own period, apart f
   assert.equal(met.period.label, 'FY2026');
   assert.match(met.method, /Operating cash flow minus capital expenditure/);
   const wb = read('src/components/sonar/valuation/ModellingWorkbench.jsx');
-  assert.match(wb, /Reported FCF \(OCF minus capex\)/);
-  assert.match(wb, /Projected FCFF \(unlevered, model\)/);
-  assert.match(wb, /are labelled apart and are not one series/);
+  /* Nov 29 universal repair: the cash flow card draws the two measures as separate series. */
+  assert.match(wb, /FCF, reported \(OCF minus capex\)/);
+  assert.match(wb, /FCFF, model \(unlevered\)/);
+  assert.match(wb, /They are different measures, shown side by side, not one series/);
 });
 
 /* ── technical panel ────────────────────────────────────────────────────── */
@@ -394,7 +395,10 @@ test('technical panel wiring: engine emits it for technical questions; no price-
   assert.ok(!/process\.env/.test(tp), 'reads no feature flag');
   assert.ok(!/anthropic|synthesize/i.test(tp), 'no model call');
   const rb = read('src/components/sonar/research/ResearchBoard.jsx');
-  assert.match(rb, /techPanel\?\.unavailable \? techPanel\.reason : null, techPanel\?\.staleNote \|\| null/);
+  assert.match(
+    rb,
+    /techPanel\?\.unavailable \? techPanel\.reason : null, techPanel\?\.staleNote \|\| null/,
+  );
   assert.match(rb, /\[\.\.\.techNotes, \.\.\.limitations\]/, 'technical limits lead the list');
 });
 

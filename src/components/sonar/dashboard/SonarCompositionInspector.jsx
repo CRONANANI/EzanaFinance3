@@ -6,7 +6,48 @@
  * NEXT_PUBLIC_SONAR_INSPECTOR=1. It lists the research intent, the analytical tasks, every
  * selected card with its span and reason, and every rejected candidate with its rejection code.
  */
+import { useState } from 'react';
 import { REJECTION_LABELS } from '@/lib/sonar/dashboard/grammar';
+import { measureBoard } from '@/lib/sonar/dashboard/visibility';
+
+/* Nov 29 2026: what the reader can actually see, measured from the DOM on demand. */
+function VisibilityAudit({ spec }) {
+  const [rows, setRows] = useState(null);
+  const run = (e) => {
+    const root = e.currentTarget.closest('.srb');
+    setRows(measureBoard(root, spec));
+  };
+  return (
+    <div className="sdash-visibility">
+      <button type="button" className="sdash-visibility-run" onClick={run}>
+        Measure card visibility
+      </button>
+      {rows ? (
+        <table className="sdash-inspector-table">
+          <caption>Card visibility (mounted, open, nonzero size, chart data)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Card</th>
+              <th scope="col">Size</th>
+              <th scope="col">Visible</th>
+              <th scope="col">Detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} data-visible={r.visible ? 'yes' : 'no'}>
+                <td>{r.id}</td>
+                <td>{r.width != null ? `${r.width} x ${r.height}` : 'n/a'}</td>
+                <td>{r.visible ? 'yes' : 'no'}</td>
+                <td>{r.reason.replace(/_/g, ' ')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+    </div>
+  );
+}
 
 export const inspectorEnabled = () =>
   process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_SONAR_INSPECTOR === '1';
@@ -35,6 +76,7 @@ export function SonarCompositionInspector({
           ? `, ${coverage.requested.length - coverage.missing}/${coverage.requested.length} requested dimensions covered`
           : ''}
       </summary>
+      <VisibilityAudit spec={spec} />
       {coverage?.requested?.length ? (
         <table className="sdash-inspector-table">
           <caption>Requested analytical dimensions</caption>

@@ -22,7 +22,7 @@ Each claim below carries one of five statuses.
 
 **Database compatibility.** The repair and this release add no migration and no new table or column. Saved snapshots use the existing `snapshot` JSON. `stateFromRunRow` and `fitSnapshot` read older contracts unchanged.
 
-**This release (code implemented).** It is the commit that adds this document. Its deployment is confirmed only once Vercel reports it.
+**This release (deployed).** Commit `b3da854` is production deployment `dpl_8LWimDYMpTd9iDqfnfGwqJyfxZUn`: READY and aliased to `ezana.world`, built from `main` in about 5 minutes.
 
 ## 2. Authenticated testing status
 
@@ -118,7 +118,7 @@ The real screenshot's data (its share price, consensus and capex records) could 
 
 When no complete window exists, the card says so and keeps the capex-only history. Nothing is interpolated, and no backfill was started.
 
-## 6. Technical-analysis data contract (code implemented, fixture validated; not deployed until this commit)
+## 6. Technical-analysis data contract (code implemented, fixture validated, deployed in `b3da854`)
 
 **Root cause.** Only the adaptive landing route (`runAdaptive` B01) loaded daily bars and built `ohlcv_technical`. The research engine behind `/sonar` standard and deep runs never did, so its board's technical card had no data.
 
@@ -245,6 +245,6 @@ Steps:
 | Area | Status |
 | --- | --- |
 | Composition repair (`bdab797`) | Code implemented, fixture validated, deployed |
-| Methodology checks, historical FCF, technical panel, saved-copy panels (this commit) | Code implemented, fixture validated; deployment pending Vercel |
+| Methodology checks, historical FCF, technical panel, saved-copy panels (`b3da854`) | Code implemented, fixture validated, deployed |
 | Authenticated route | Not validated (no signed-in session) |
 | Live research | Not validated (approval required) |

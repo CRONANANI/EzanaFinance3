@@ -33,6 +33,7 @@ import {
   boardSummary,
   boardBullets,
   boardKpis,
+  kpiQuartet,
   methodologyLines,
   evidenceGroups,
   citedEvidence,
@@ -74,7 +75,7 @@ import { ValuationSnapshot } from '@/components/sonar/valuation/ValuationSnapsho
 import { ValuationSection } from '@/components/sonar/valuation/ValuationSection';
 import { snapshotFromModel } from '@/lib/sonar/valuation/history';
 import { exploreValuationAction } from '@/lib/sonar/ping-board';
-import { anchorCells, canRender } from '@/lib/sonar/answer-sections';
+import { anchorCells, canRender, sectionId } from '@/lib/sonar/answer-sections';
 import { composeDashboard, validateDashboardSpec } from '@/lib/sonar/dashboard/compose';
 import { SonarCardBoundary } from '@/components/sonar/dashboard/SonarCardBoundary';
 import { SonarCompositionInspector } from '@/components/sonar/dashboard/SonarCompositionInspector';
@@ -84,7 +85,7 @@ import { valuationCandidates } from '@/lib/sonar/dashboard/valuation-parts';
 import { technicalCandidate, validateTechnicalSection } from '@/lib/sonar/dashboard/technical';
 import { suggestFollowUps, valuationFacts } from '@/lib/sonar/dashboard/followups';
 import { plainMethod } from '@/lib/sonar/plain-method';
-import { compositionCoverage, subNavFor } from '@/lib/sonar/dashboard/coverage';
+import { compositionCoverage, subNavFor, valuationGap } from '@/lib/sonar/dashboard/coverage';
 import dynamic from 'next/dynamic';
 import { Cites } from './Cites';
 import { congressActivityCells } from './CongressActivityBoard';
@@ -340,13 +341,29 @@ function Kpis({ tiles }) {
   return (
     <ul className="srb-kpis" aria-label="Key measures" style={{ '--srb-kpis': tiles.length }}>
       {tiles.map((t) => (
-        <li key={t.id} className="srb-card srb-kpi">
+        <li key={t.id} className={`srb-card srb-kpi${t.muted ? ' is-muted' : ''}`} data-kpi={t.id}>
           <span className="srb-kpi-head">
             <i className={`bi ${t.icon} srb-kpi-ico`} aria-hidden="true" />
             <span className="srb-kpi-value">{t.value}</span>
           </span>
           <span className="srb-kpi-label">{t.label}</span>
           {t.sub ? <span className="srb-kpi-sub">{t.sub}</span> : null}
+          {/* Nov 29 2026: the checks tile opens its failures and links to the methodology. */}
+          {t.id === 'checks' && t.failed?.length ? (
+            <details className="srb-kpi-fail">
+              <summary>
+                {t.failed.length === 1
+                  ? '1 check did not pass'
+                  : `${t.failed.length} checks did not pass`}
+              </summary>
+              <ul>
+                {t.failed.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+              {t.href ? <a href={t.href}>Methodology and limitations</a> : null}
+            </details>
+          ) : null}
         </li>
       ))}
     </ul>
@@ -765,6 +782,7 @@ const CARD_TYPE_OF = {
   team: 'research_team',
   valuation: 'valuation_model',
   unavailable: 'unavailable',
+  'valuation-gap': 'valuation_gap',
   limits: 'methodology',
   strip: 'sources',
   gaps: 'gaps',
@@ -1024,6 +1042,16 @@ export default function ResearchBoard({
   /* Nov 2026: an answer about one listed company lists Valuation; a deep run fills it and
      shows the snapshot beside the answer (a ranking keeps its own snapshot there). */
   const valuationModel = state.panels?.valuation || run?.valuation || null;
+  /* Nov 29 2026: a question asking for the model when the answer has none says why. */
+  const vGap = activity
+    ? null
+    : valuationGap({
+        question: state.run?.researchQuestion || state.plan?.spec?.question || '',
+        hasModel: Boolean(valuationModel?.modelling?.dcf?.result || valuationModel?.dcf),
+        origin: state.origin || null,
+        status: state.panels?.valuationStatus || null,
+        depth: state.plan?.spec?.depth || 'standard',
+      });
   const equity = Boolean(run?.equity || state.plan?.spec?.equity || valuationModel);
   const vSnap = !rank && valuationModel ? snapshotFromModel(valuationModel) : null;
   /* Nov 13: Save, Share and More, on a live run the reader owns (not a saved or org copy). */
@@ -1121,7 +1149,9 @@ export default function ResearchBoard({
           ),
         }
       : null,
-    kpis.length
+    /* Nov 29 2026: the KPI row sits above the Desk Summary (kpiQuartet), outside the
+       composed grid, so it is never a second strip below the answer. */
+    false
       ? { id: 'kpis', section: 'metrics', span: 12, min: 12, node: <Kpis tiles={kpis} /> }
       : null,
     (report?.keyFindings || []).length || (report?.analysis || []).length
@@ -1332,6 +1362,24 @@ export default function ResearchBoard({
             evidenceIds: item.vis?.evidenceIds || [],
           },
         })),
+        vGap
+          ? {
+              id: 'valuation-gap',
+              section: 'answer',
+              span: 12,
+              min: 12,
+              node: (
+                <div className="srb-card srb-vgap" role="note">
+                  <h2 className="srb-eyebrow-h">{vGap.title}</h2>
+                  <p className="srb-vgap-reason">{vGap.reason}</p>
+                  <p className="srb-vgap-dims">Asked for and not shown: {vGap.dims.join(', ')}.</p>
+                  {vGap.deep && deepAction ? (
+                    <div className="srb-vgap-act">{deepAction}</div>
+                  ) : null}
+                </div>
+              ),
+            }
+          : null,
         vizPlan.unavailable.length
           ? {
               id: 'unavailable',
@@ -1378,7 +1426,9 @@ export default function ResearchBoard({
             <details className="srb-card srb-disclose">
               <summary className="srb-disclose-sum">
                 <i className="bi bi-chevron-right" aria-hidden="true" />
-                Research Composer detail
+                {card.type === 'composition_result'
+                  ? 'Research Composer detail'
+                  : `Model detail: ${card.title}`}
                 <span className="srb-disclose-why">{card.reason}</span>
               </summary>
               {node}
@@ -1397,9 +1447,19 @@ export default function ResearchBoard({
     ? new Map(dashSpec.cards.map((card) => [card.id, { wide: card.span.wide, mid: card.span.mid }]))
     : boardSpans(cells);
   const anchors = anchorCells(cells);
+  const quartet = kpiQuartet({
+    kpis,
+    spec: state.plan?.spec || null,
+    evidenceCount: evidence.length,
+    audit: team?.audit || null,
+  });
   const blocks = unlocked ? (deepBlocks || []).filter((b) => b && b.node) : [];
   const present = [
-    ...new Set([...cells.map((c) => c.section), ...blocks.map((b) => b.key).filter(Boolean)]),
+    ...new Set([
+      'metrics',
+      ...cells.map((c) => c.section),
+      ...blocks.map((b) => b.key).filter(Boolean),
+    ]),
   ];
   const seenKeys = new Set(cells.map((c) => c.section));
   /* Nov 13: the workspace's right rail, from the run's resolved subject and Echo evidence. */
@@ -1464,6 +1524,7 @@ export default function ResearchBoard({
         question: runQuestion,
         spec: dashSpec,
         rendered: cells.map((c) => c.id),
+        gap: vGap,
       })
     : null;
 
@@ -1489,6 +1550,10 @@ export default function ResearchBoard({
           data-dashboard={useComposed ? dashSpec.researchIntent : 'legacy'}
         >
           <WorkbenchProvider modelling={valuationModel?.modelling || null}>
+            {/* Nov 29 2026: four KPI cards above the Desk Summary, for every answer. */}
+            <section className="srb-kpi-row" id={sectionId('metrics')} aria-label="Key measures">
+              <Kpis tiles={quartet} />
+            </section>
             <div className="srb-grid">
               {cells.map((c) => (
                 <div

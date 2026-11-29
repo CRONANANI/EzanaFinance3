@@ -824,3 +824,188 @@
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
+
+/* Nov 29 2026: approved dashboard primitives (ModellingWorkbench). */
+.vsn-cx-bar.is-model {
+  fill: none;
+  stroke: var(--sonar-series-primary, var(--emerald-text));
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.vsn-cx-key.is-model::before {
+  background: transparent;
+  border: 1.5px dashed var(--sonar-series-primary, var(--emerald-text));
+  box-sizing: border-box;
+}
+.vsn-cx-line.is-dash {
+  stroke-dasharray: 5 4;
+}
+.vsn-cx-key.is-dash::before {
+  height: 0;
+  border-top: 2px dashed var(--sonar-series-primary, var(--emerald-text));
+  vertical-align: 3px;
+  background: transparent;
+}
+.vsn-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.vsn-editor > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.vsn-editor dt {
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+}
+.vsn-editor dd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 0;
+  text-align: right;
+}
+.vsn-editor-v {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.vsn-mw-controls.is-compact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+.vsn-mw-controls.is-compact legend {
+  grid-column: 1 / -1;
+  font-size: var(--type-micro-size);
+}
+.vsn-mw-controls.is-compact .vsn-mw-reset {
+  grid-column: 1 / -1;
+}
+.vsn-scen-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sonar-gap-dense, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vsn-scen-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-tinted);
+}
+.vsn-scen-tile.is-bull {
+  box-shadow: inset 0 2px 0 var(--positive);
+}
+.vsn-scen-tile.is-bear {
+  box-shadow: inset 0 2px 0 var(--negative);
+}
+.vsn-scen-name {
+  font-size: var(--type-micro-size);
+  color: var(--text-secondary);
+}
+.vsn-scen-v {
+  font-family: var(--font-mono);
+  font-size: var(--type-value-sm-size);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.vsn-scen-sub {
+  font-size: var(--type-micro-size);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.vsn-bridge-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vsn-bridge-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--type-caption-size);
+}
+.vsn-bb-label {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.vsn-bb-track {
+  height: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-tinted);
+  overflow: hidden;
+}
+.vsn-bb-fill {
+  display: block;
+  height: 100%;
+  background: var(--sonar-series-primary, var(--emerald-text));
+}
+.vsn-bridge-bars li.is-less .vsn-bb-fill {
+  background: var(--negative);
+}
+.vsn-bridge-bars li.is-total .vsn-bb-fill {
+  background: var(--text-secondary);
+}
+.vsn-bb-v {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.vsn-tv {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.vsn-tv-ring {
+  width: 96px;
+  height: 96px;
+}
+.vsn-tv-track {
+  fill: none;
+  stroke: var(--surface-tinted);
+  stroke-width: 10;
+}
+.vsn-tv-arc {
+  fill: none;
+  stroke: var(--sonar-series-primary, var(--emerald-text));
+  stroke-width: 10;
+}
+.vsn-tv-pct {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 16px;
+}
+
+/* Nov 29 2026: valuation cards on the dark board follow its 80% surface (background only). */
+.force-dark-theme .srb .vsn-card {
+  background: var(--srb-panel);
+}
+
+.vsn-editor-more {
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+}
+.vsn-editor-more > summary {
+  cursor: pointer;
+  color: var(--emerald-text);
+  padding: 4px 0;
+}
+.vsn-editor-more > summary:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}

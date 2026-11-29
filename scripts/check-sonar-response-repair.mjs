@@ -65,7 +65,7 @@ function candidates(state) {
   });
   return [
     { id: 'exec', type: 'desk_summary' },
-    { id: 'kpis', type: 'kpi_strip', tiles: state.analysis.metrics.length + 1 },
+    /* Nov 29 universal repair: the KPI row sits above the Desk Summary outside the grid. */
     { id: 'findings', type: 'findings' },
     { id: 'team', type: 'research_team' },
     ...VP.valuationCandidates(state.panels?.valuation || null),
@@ -127,23 +127,24 @@ test('Microsoft DCF memo: state -> candidates -> composed spec covers every requ
     ids.filter((i) => spec.cards.find((c) => c.id === i).type === 'desk_summary').length,
     1,
   );
-  for (const id of [
-    'valuation-kpis',
-    'valuation-summary',
-    'valuation-forecast',
+  /* Nov 29 universal repair: the approved layout's rows, in reading order. */
+  const primitives = [
+    'valuation-cashflow',
+    'valuation-editor',
     'valuation-capex',
     'valuation-sensitivity',
-    'valuation-scenarios',
-    'valuation-assumptions',
-  ])
-    assert.ok(ids.includes(id), id);
-  /* Reading order: the headline figures, then the bridge, cash flow, capex and its grid. */
-  assert.ok(ids.indexOf('valuation-kpis') < ids.indexOf('valuation-summary'));
-  assert.ok(ids.indexOf('valuation-forecast') < ids.indexOf('valuation-capex'));
-  assert.ok(ids.indexOf('valuation-capex') < ids.indexOf('valuation-sensitivity'));
-  assert.ok(ids.indexOf('valuation-sensitivity') < ids.indexOf('valuation-scenarios'));
-  /* The generic metric strip follows the valuation figures. */
-  assert.ok(ids.indexOf('kpis') > ids.indexOf('valuation-assumptions'));
+    'valuation-scenario_tiles',
+    'valuation-bridge',
+    'valuation-terminal',
+  ];
+  for (const id of primitives) assert.ok(ids.includes(id), id);
+  assert.deepEqual(
+    ids.filter((i) => primitives.includes(i)),
+    primitives,
+    'cash flow, editor, capex, grid, scenarios, bridge, terminal value',
+  );
+  assert.equal(ids.indexOf('valuation-cashflow'), 1, 'the primary chart follows the Desk Summary');
+  assert.ok(!ids.includes('kpis'), 'no generic metric strip below the summary');
   const cov = CV.compositionCoverage({ question: DCF_Q, spec, rendered: ids });
   assert.deepEqual(
     cov.requested.map((d) => d.id).sort(),
@@ -152,7 +153,7 @@ test('Microsoft DCF memo: state -> candidates -> composed spec covers every requ
   assert.equal(cov.complete, true, JSON.stringify(cov.requested));
   /* The capex grid is the one the question names. */
   assert.equal(state.panels.valuation.modelling.plan.preferredSensitivity, 'capexMargin');
-  /* A capex row pairs the capex card (5) with the capex grid (7). */
+  /* A capex row pairs the capex card (6) with the capex grid (6). */
   const capex = spec.cards.find((c) => c.id === 'valuation-capex');
   const sens = spec.cards.find((c) => c.id === 'valuation-sensitivity');
   assert.equal(capex.row, sens.row);
@@ -191,7 +192,7 @@ test('a valuation question without capex emphasis gets a different supporting se
   });
   const ids = plain.cards.map((c) => c.id);
   assert.ok(!ids.includes('valuation-capex'));
-  assert.ok(ids.includes('valuation-kpis') && ids.includes('valuation-sensitivity'));
+  assert.ok(ids.includes('valuation-cashflow') && ids.includes('valuation-sensitivity'));
   assert.equal(P.planModelling("What is Microsoft's intrinsic value?").preferredSensitivity, null);
   assert.equal(
     P.planModelling('Show the sensitivity to the discount rate').preferredSensitivity,
@@ -215,7 +216,7 @@ test('the Research Composer narrative becomes collapsed supporting detail when v
   const comp = spec.cards.find((c) => c.id === 'composition');
   assert.equal(comp.supporting, true);
   const ids = spec.cards.map((c) => c.id);
-  assert.ok(ids.indexOf('composition') > ids.indexOf('valuation-assumptions'));
+  assert.ok(ids.indexOf('composition') > ids.indexOf('valuation-terminal'));
   /* Without valuation cards it keeps its place right under the Desk Summary. */
   const lobby = C.composeDashboard({
     question: 'Who is lobbying hardest on AI regulation?',

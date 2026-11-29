@@ -297,6 +297,95 @@ export function boardKpis({
   return out;
 }
 
+/**
+ * The four-slot KPI row above the Desk Summary (Nov 29 2026, universal dashboard repair).
+ * Always four slots in one order; only their contents adapt, and every value is the run's
+ * own (boardKpis), never an illustrative figure:
+ *   1. the most relevant verified metric, or a labelled "no headline figure";
+ *   2. the research confidence class (never turned into a percentage);
+ *   3. what was actually screened: the ranked or screened universe, else the entities the
+ *      question names (comparison subjects, the subject), else the sources reviewed;
+ *   4. the methodology checks passed, linked to the failures, or "not run".
+ */
+export function kpiQuartet({ kpis = [], spec = null, evidenceCount = 0, audit = null } = {}) {
+  const by = Object.fromEntries((kpis || []).map((k) => [k.id, k]));
+  const metric = by.metric || {
+    id: 'metric',
+    icon: 'bi-dash-circle',
+    value: 'No headline figure',
+    label: 'Primary metric',
+    sub: 'No verified figure answers this question directly',
+    muted: true,
+  };
+  const confidence = by.confidence || {
+    id: 'confidence',
+    icon: 'bi-shield',
+    value: 'Not rated',
+    label: 'Confidence',
+    sub: 'The run did not report a confidence class',
+    muted: true,
+  };
+  let universe = by.universe || null;
+  if (!universe) {
+    const cmp = (spec?.comparison?.subjects || []).filter(Boolean);
+    const subj = spec?.subject || null;
+    const noun = (k, n) =>
+      ({ company: 'Company', country: 'Country', person: 'Person', sector: 'Sector' })[k]
+        ? `${({ company: 'Company', country: 'Country', person: 'Person', sector: 'Sector' })[k]}${n === 1 ? '' : k === 'company' ? 'ies' : 's'} screened`.replace('Companyies', 'Companies')
+        : n === 1
+          ? 'Entity screened'
+          : 'Entities screened';
+    if (cmp.length >= 2)
+      universe = {
+        id: 'universe',
+        icon: 'bi-buildings',
+        value: String(cmp.length),
+        label: 'Entities compared',
+        sub: cmp.slice(0, 4).join(', '),
+      };
+    else if (subj?.label || subj?.id)
+      universe = {
+        id: 'universe',
+        icon: 'bi-building',
+        value: '1',
+        label: noun(subj.kind, 1),
+        sub: `${subj.label || subj.id}, the subject of the question`,
+      };
+    else if (evidenceCount > 0)
+      universe = {
+        id: 'universe',
+        icon: 'bi-journal-text',
+        value: String(evidenceCount),
+        label: evidenceCount === 1 ? 'Source reviewed' : 'Sources reviewed',
+        sub: 'Records selected as evidence',
+      };
+    else
+      universe = {
+        id: 'universe',
+        icon: 'bi-journal-x',
+        value: 'None',
+        label: 'Entities screened',
+        sub: 'No entity or source was screened',
+        muted: true,
+      };
+  }
+  const total = Number(audit?.total) || audit?.checks?.length || 0;
+  const failed = (audit?.checks || []).filter((c) => !c.pass);
+  const checks = by.checks
+    ? { ...by.checks, href: '#sa-methodology', failed: failed.map((c) => c.label || c.id) }
+    : {
+        id: 'checks',
+        icon: 'bi-clipboard',
+        value: total ? `${total - failed.length} of ${total}` : 'Not run',
+        label: 'Methodology checks',
+        sub: total ? 'Calculation, data and source quality' : 'No methodology audit for this run',
+        muted: !total,
+        href: total ? '#sa-methodology' : null,
+        failed: failed.map((c) => c.label || c.id),
+      };
+  return [metric, confidence, universe, checks];
+}
+
 /* ------------------------------------------------------------------ methodology */
 
 /**

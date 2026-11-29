@@ -362,6 +362,8 @@ export function grammarRejection(vis, shape = inspectShape(vis)) {
 
 export const REJECTION_LABELS = {
   valuation_part_not_needed: 'this part of the valuation model is not needed for the question',
+  covered_by_primitives:
+    'its figures already show in the KPI row, the bridge, the terminal value or the assumptions card',
   no_registered_representation: 'no registered component can show this evidence',
   candlestick_without_ohlc:
     'no open, high, low and close observations; a candlestick would be invented',

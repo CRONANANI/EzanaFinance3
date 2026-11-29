@@ -23,8 +23,10 @@
   container: srb / inline-size;
 }
 .force-dark-theme .srb {
-  /* Sonar 6.7: was a 34% black wash that let the globe show through; now opaque. */
-  --srb-panel: var(--sonar-surface);
+  /* Nov 29 2026 (approved dashboard): cards are 80% opaque on the dark globe ground. The
+     alpha is on the background colour only (never `opacity`), so text, axes and chart marks
+     stay fully opaque; the ground behind the board gets a darker scrim (below). */
+  --srb-panel: color-mix(in srgb, var(--sonar-surface) 80%, transparent);
   --srb-row: var(--sonar-surface-2);
   --srb-shadow: var(--sonar-shadow);
 }
@@ -1213,7 +1215,9 @@
 }
 
 /* ── Nov 29 repair: supporting detail, suggested follow-ups ─────────────────────────── */
-.srb .srb-disclose { padding: 0; }
+.srb .srb-disclose {
+  padding: 0;
+}
 .srb .srb-disclose-sum {
   display: flex;
   flex-wrap: wrap;
@@ -1225,14 +1229,37 @@
   font-weight: var(--type-card-title-weight);
   color: var(--text-primary);
 }
-.srb .srb-disclose-sum::-webkit-details-marker { display: none; }
-.srb .srb-disclose-sum .bi { transition: transform 0.15s ease; }
-.srb .srb-disclose[open] > .srb-disclose-sum .bi { transform: rotate(90deg); }
-.srb .srb-disclose-sum:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
-.srb .srb-disclose-why { font-size: var(--type-micro-size); font-weight: 400; color: var(--text-muted); }
-.srb .srb-disclose > :not(summary) { padding: 0 18px 16px; }
-.srb .srb-support { display: flex; flex-direction: column; gap: var(--sonar-gap, 10px); margin-top: var(--sonar-gap, 10px); }
-.srb .srb-support-body { min-width: 0; overflow-x: auto; }
+.srb .srb-disclose-sum::-webkit-details-marker {
+  display: none;
+}
+.srb .srb-disclose-sum .bi {
+  transition: transform 0.15s ease;
+}
+.srb .srb-disclose[open] > .srb-disclose-sum .bi {
+  transform: rotate(90deg);
+}
+.srb .srb-disclose-sum:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+.srb .srb-disclose-why {
+  font-size: var(--type-micro-size);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.srb .srb-disclose > :not(summary) {
+  padding: 0 18px 16px;
+}
+.srb .srb-support {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sonar-gap, 10px);
+  margin-top: var(--sonar-gap, 10px);
+}
+.srb .srb-support-body {
+  min-width: 0;
+  overflow-x: auto;
+}
 .srb .srb-eyebrow-h {
   margin: 0 0 10px;
   font-family: var(--font-mono);
@@ -1242,7 +1269,16 @@
   text-transform: uppercase;
   color: var(--emerald-text);
 }
-.srb .srb-risks-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--text-primary); font-size: var(--type-caption-size); }
+.srb .srb-risks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-primary);
+  font-size: var(--type-caption-size);
+}
 .srb .srb-risk-pri {
   display: inline-block;
   min-width: 56px;
@@ -1252,8 +1288,12 @@
   text-transform: uppercase;
   color: var(--text-muted);
 }
-.srb .srb-risk-pri.is-high { color: var(--warning); }
-.srb .srb-suggest { margin-top: var(--sonar-gap, 10px); }
+.srb .srb-risk-pri.is-high {
+  color: var(--warning);
+}
+.srb .srb-suggest {
+  margin-top: var(--sonar-gap, 10px);
+}
 .srb .srb-suggest-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -1279,13 +1319,33 @@
   text-align: left;
   cursor: pointer;
 }
-.srb .srb-suggest-q > span:first-child { grid-column: 1; overflow-wrap: anywhere; }
-.srb .srb-suggest-kind { grid-column: 1; margin-top: 4px; font-size: var(--type-micro-size); color: var(--text-muted); }
-.srb .srb-suggest-q .bi { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--emerald-text); }
-.srb .srb-suggest-q:hover { background: var(--emerald-bg); }
-.srb .srb-suggest-q:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.srb .srb-suggest-q > span:first-child {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+}
+.srb .srb-suggest-kind {
+  grid-column: 1;
+  margin-top: 4px;
+  font-size: var(--type-micro-size);
+  color: var(--text-muted);
+}
+.srb .srb-suggest-q .bi {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--emerald-text);
+}
+.srb .srb-suggest-q:hover {
+  background: var(--emerald-bg);
+}
+.srb .srb-suggest-q:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
 @media (prefers-reduced-motion: reduce) {
-  .srb .srb-disclose-sum .bi { transition: none; }
+  .srb .srb-disclose-sum .bi {
+    transition: none;
+  }
 }
 
 /* Nov 29 repair: the deep blocks under the board (evidence explorer, methodology, research
@@ -1298,4 +1358,63 @@
   padding: var(--sonar-pad, 18px 20px);
   border-radius: var(--srb-r);
   background: var(--srb-panel);
+}
+
+/* ── Nov 29 2026: the KPI row above the Desk Summary, and the dark scrim ─────────────── */
+.srb .srb-kpi-row {
+  margin: 0 0 var(--sonar-gap, 10px);
+}
+.srb .srb-kpi-row .srb-kpis {
+  gap: var(--sonar-gap-dense, 8px);
+}
+.srb .srb-kpi-row .srb-kpi {
+  height: 100%;
+}
+.srb .srb-kpi.is-muted .srb-kpi-value {
+  font-size: var(--type-value-sm-size);
+  color: var(--text-secondary);
+}
+.srb .srb-kpi-fail {
+  margin-top: 4px;
+  font-size: var(--type-micro-size);
+  color: var(--text-secondary);
+  text-align: left;
+}
+.srb .srb-kpi-fail summary {
+  cursor: pointer;
+  color: var(--warning);
+}
+.srb .srb-kpi-fail summary:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.srb .srb-kpi-fail ul {
+  margin: 4px 0;
+  padding-left: 16px;
+}
+.srb .srb-kpi-fail a {
+  color: var(--emerald-text);
+}
+.force-dark-theme .srb {
+  /* A scrim between the dotted globe and the board, so 80% cards never sit on busy dots. */
+  background: color-mix(in srgb, var(--bg-primary) 55%, transparent);
+  border-radius: var(--srb-r);
+}
+
+.srb .srb-vgap {
+  gap: 6px;
+  box-shadow: inset 3px 0 0 var(--warning);
+}
+.srb .srb-vgap-reason {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--type-body-size);
+}
+.srb .srb-vgap-dims {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--type-caption-size);
+}
+.srb .srb-vgap-act {
+  margin-top: 4px;
 }

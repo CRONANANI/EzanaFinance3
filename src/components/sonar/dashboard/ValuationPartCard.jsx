@@ -11,6 +11,11 @@
 import { VALUATION_PARTS } from '@/lib/sonar/dashboard/valuation-parts';
 import {
   CapexCashFlow,
+  CashFlowTrend,
+  EquityBridge,
+  ScenarioTiles,
+  TerminalValue,
+  ValuationEditor,
   ValuationKpis,
   WorkbenchChange,
   WorkbenchNotes,
@@ -22,6 +27,21 @@ import '@/components/sonar/valuation/valuation.css';
 export function ValuationPartCard({ type, model, drivers = false }) {
   const def = VALUATION_PARTS[type];
   if (!def) return null;
+  /* Nov 29 2026: the approved layout's primitives, all on the shared live state. */
+  const PRIMITIVE = {
+    valuation_cashflow: <CashFlowTrend cashFlow={model?.history?.cashFlowHistory || []} />,
+    valuation_editor: <ValuationEditor cashFlow={model?.history?.cashFlowHistory || []} />,
+    valuation_scenario_tiles: <ScenarioTiles />,
+    valuation_bridge: <EquityBridge />,
+    valuation_terminal: <TerminalValue />,
+  };
+  if (PRIMITIVE[type])
+    return (
+      <div className="vsn-section vsn-dash-cell" data-part={type}>
+        {PRIMITIVE[type]}
+        {type === 'valuation_editor' && !drivers ? <WorkbenchChange /> : null}
+      </div>
+    );
   if (type === 'valuation_kpis')
     return (
       <div className="vsn-section vsn-dash-cell" data-part={type}>

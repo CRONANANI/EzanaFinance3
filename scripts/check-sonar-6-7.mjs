@@ -662,6 +662,7 @@ test('the scenarios resolve to different research themes', () => {
     'nvda-technical': 'technical',
     'msft-dcf': 'valuation',
     'msft-dcf-memo': 'valuation',
+    'msft-dcf-standard': 'valuation',
     'amzn-sensitivity': 'valuation',
     'pltr-government': 'government',
     'ai-lobbying': 'lobbying',
@@ -697,21 +698,24 @@ test('A. NVIDIA technical: price, volume and RSI card, relative performance; no 
   assert.ok(!visualIds('nvda-technical').includes('chart:nvda_holders'));
 });
 
-test('B. Microsoft DCF: the valuation parts lead, one valuation summary, no price chart', () => {
+test('B. Microsoft DCF: the valuation primitives lead, model detail collapsed, no price chart', () => {
   const s = SCENARIOS['msft-dcf'];
   const order = s.cards.map((c) => c.id);
-  /* Nov 29 refinement: the 6.6 workbench parts are separate cards, chosen for the question. */
-  assert.equal(order.filter((id) => id === 'valuation-summary').length, 1);
+  /* Nov 29 universal repair: the approved layout's primitives, visible; the tables behind
+     them collapsed as model detail. */
   assert.ok(!s.cards.some((c) => c.type === 'valuation_model'), 'no second, whole valuation card');
   for (const id of [
-    'valuation-summary',
-    'valuation-forecast',
+    'valuation-cashflow',
+    'valuation-editor',
     'valuation-sensitivity',
-    'valuation-scenarios',
-    'valuation-assumptions',
+    'valuation-scenario_tiles',
+    'valuation-bridge',
+    'valuation-terminal',
   ])
-    assert.ok(order.includes(id), id);
-  assert.ok(order.indexOf('valuation-summary') < order.indexOf('chart:msft_fcf'));
+    assert.ok(order.includes(id) && !s.cards.find((c) => c.id === id).supporting, id);
+  for (const id of ['valuation-forecast', 'valuation-scenarios', 'valuation-assumptions'])
+    assert.equal(s.cards.find((c) => c.id === id)?.supporting, true, id);
+  assert.ok(order.indexOf('valuation-cashflow') < order.indexOf('chart:msft_fcf'));
   assert.equal(rejectedCode(s, 'vsnapshot'), 'duplicate_valuation_summary');
   assert.ok(!order.includes('chart:msft_price'));
 });
@@ -1062,12 +1066,12 @@ test('valuation parts: one authoritative model, only the parts the question need
     "What happens to Amazon's valuation if margins improve?",
     msftModel("What happens to Amazon's valuation if margins improve?", 'AMZN'),
   );
-  assert.deepEqual(ids(amzn).slice(1, 5), [
-    'valuation-kpis',
-    'valuation-summary',
+  assert.deepEqual(ids(amzn).slice(1, 4), [
+    'valuation-cashflow',
+    'valuation-editor',
     'valuation-sensitivity',
-    'valuation-drivers',
   ]);
+  assert.ok(ids(amzn).includes('valuation-drivers'), 'a what-if question gets the drivers card');
   const wacc = pick('Change WACC to 10%.', msftModel('Change WACC to 10%.'));
   assert.ok(
     ids(wacc).includes('valuation-drivers'),
