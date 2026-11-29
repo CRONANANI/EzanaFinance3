@@ -32,7 +32,8 @@ export function RelevantResearchSection() {
   }, [api, attempt]);
 
   const rows = state.data?.dossiers || [];
-  const personal = rows.filter((d) => d.relevance?.reasons?.length);
+  // Sample dossiers never count as work waiting on a member.
+  const personal = rows.filter((d) => !d.sample && d.relevance?.reasons?.length);
   return (
     <Section
       id="tcc-dossiers"

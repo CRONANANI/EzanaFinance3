@@ -195,20 +195,24 @@ export function DossierWorkspace({ api, dossierId, onBack, onChanged, addPreset 
           <span />
         )}
         <div className="dsr-ws__barright">
-          <button
-            type="button"
-            className="dsr-btn"
-            aria-pressed={Boolean(d.followed)}
-            onClick={() =>
-              run(() => api.follow(d.id, !d.followed), d.followed ? 'Unfollowed.' : 'Following.')
-            }
-          >
-            <i
-              className={`bi ${d.followed ? 'bi-bookmark-fill' : 'bi-bookmark'}`}
-              aria-hidden="true"
-            />
-            {d.followed ? 'Following' : 'Follow'}
-          </button>
+          {data.sample ? (
+            <span className="dsr-tag">Sample content</span>
+          ) : (
+            <button
+              type="button"
+              className="dsr-btn"
+              aria-pressed={Boolean(d.followed)}
+              onClick={() =>
+                run(() => api.follow(d.id, !d.followed), d.followed ? 'Unfollowed.' : 'Following.')
+              }
+            >
+              <i
+                className={`bi ${d.followed ? 'bi-bookmark-fill' : 'bi-bookmark'}`}
+                aria-hidden="true"
+              />
+              {d.followed ? 'Following' : 'Follow'}
+            </button>
+          )}
           {caps.canUpload || caps.canEdit ? (
             <button
               type="button"
@@ -249,6 +253,13 @@ export function DossierWorkspace({ api, dossierId, onBack, onChanged, addPreset 
           >
             <i className="bi bi-x-lg" aria-hidden="true" />
           </button>
+        </p>
+      ) : null}
+
+      {data.sample ? (
+        <p className="dsr-note" role="status">
+          Sample dossier, shown to admin and demo accounts only. It is read-only and every file in
+          it is illustrative: no figure is real research, company data or a real backtest.
         </p>
       ) : null}
 

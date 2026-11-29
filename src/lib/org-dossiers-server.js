@@ -19,6 +19,13 @@
  */
 
 import { memberHasPermission } from '@/lib/org-permissions-server';
+import {
+  SAMPLE_READ_ONLY,
+  isSampleDossierId,
+  sampleDetail,
+  sampleListRows,
+  sampleOpen,
+} from '@/lib/org-dossiers-sample';
 import { logOrgAction } from '@/lib/org-audit';
 import {
   QUANT_SOURCE_KINDS,
@@ -301,6 +308,23 @@ export async function listDossiers(supabase, admin, member, searchParams) {
     ? sp.get('workspace')
     : null;
   const quant = workspace === 'quant';
+  // Sample content (admin and demo viewers only): never mixed into another
+  // member's results, and for Quant Lab only on the personal side.
+  const withSamples =
+    Boolean(member.sampleViewer) && (quant ? Boolean(member.personal) : !member.personal);
+  const samplePitch = typeof pitch === 'string' && pitch.startsWith('sample-pitch-') ? pitch : null;
+  if (samplePitch) {
+    const rows = withSamples ? sampleListRows({ workspace, pitch: samplePitch }) : [];
+    return {
+      view,
+      fallback: false,
+      dossiers: rows,
+      total: rows.length,
+      facets: facetCounts(rows),
+      teams: {},
+      viewer: { userId: member.user_id, sample: true },
+    };
+  }
 
   let query = supabase
     .from('org_research_dossiers')
@@ -315,7 +339,22 @@ export async function listDossiers(supabase, admin, member, searchParams) {
   if (workspace) query = query.eq('workspace', workspace);
   if (isUuid(sp.get('strategy'))) query = query.eq('strategy_id', sp.get('strategy'));
   const { data: rows, error } = await query;
-  if (error) return { error: error.message, status: 500 };
+  if (error) {
+    // Before the dossier migration is applied, sample viewers still get the samples.
+    if (!withSamples) return { error: error.message, status: 500 };
+    const all = applyFilters(sampleListRows({ workspace, viewerUserId: member.user_id }), filters, {
+      q,
+    });
+    return {
+      view,
+      fallback: false,
+      dossiers: all,
+      total: all.length,
+      facets: facetCounts(all),
+      teams: {},
+      viewer: { userId: member.user_id, memberId: member.id, role: member.role, sample: true },
+    };
+  }
 
   const dossiers = rows || [];
   const ids = dossiers.map((d) => d.id);
@@ -390,12 +429,20 @@ export async function listDossiers(supabase, admin, member, searchParams) {
     };
   });
 
+  let sampleRows = [];
+  if (withSamples && !pitch && !meeting && !assignment && !sp.get('strategy')) {
+    const all = sampleListRows({ workspace, viewerUserId: member.user_id });
+    const f = applyFilters(all, filters, { q });
+    sampleRows = applyView(view === 'relevant' ? 'all' : view, f, { ...ctx, memberships: {} }).rows;
+  }
+  const merged = [...shaped, ...sampleRows];
+
   return {
     view,
-    fallback: Boolean(fallback),
-    dossiers: shaped,
-    total: viewRows.length,
-    facets: facetCounts(filtered),
+    fallback: Boolean(fallback) && !sampleRows.length,
+    dossiers: merged,
+    total: viewRows.length + sampleRows.length,
+    facets: facetCounts([...filtered, ...sampleRows]),
     teams,
     viewer: {
       userId: member.user_id,
@@ -446,6 +493,10 @@ export async function principalForDossier(supabase, user, id, getMember) {
 }
 
 export async function loadDossierDetail(supabase, admin, member, id, { touch = true } = {}) {
+  if (isSampleDossierId(id))
+    return member.sampleViewer
+      ? sampleDetail(id, { viewerUserId: member.user_id })
+      : { error: 'Not found', status: 404 };
   const dossier = await readDossier(supabase, member, id);
   if (!dossier) return { error: 'Not found', status: 404 };
 
@@ -814,6 +865,7 @@ export async function createDossier(supabase, admin, member, body) {
 }
 
 export async function updateDossier(supabase, admin, member, id, body) {
+  if (isSampleDossierId(id)) return SAMPLE_READ_ONLY;
   const dossier = await readDossier(supabase, member, id);
   if (!dossier) return { error: 'Not found', status: 404 };
   const ctx = await loadViewerContext(supabase, member);
@@ -928,19 +980,18 @@ export async function updateDossier(supabase, admin, member, id, body) {
 /* ── Follow ───────────────────────────────────────────────────────────────── */
 
 export async function setFollow(supabase, admin, member, id, followed) {
+  if (isSampleDossierId(id)) return SAMPLE_READ_ONLY;
   const dossier = await readDossier(supabase, member, id);
   if (!dossier) return { error: 'Not found', status: 404 };
-  const { error } = await admin
-    .from('org_dossier_viewer_state')
-    .upsert(
-      {
-        dossier_id: id,
-        user_id: member.user_id,
-        org_id: member.org_id,
-        followed: Boolean(followed),
-      },
-      { onConflict: 'dossier_id,user_id' },
-    );
+  const { error } = await admin.from('org_dossier_viewer_state').upsert(
+    {
+      dossier_id: id,
+      user_id: member.user_id,
+      org_id: member.org_id,
+      followed: Boolean(followed),
+    },
+    { onConflict: 'dossier_id,user_id' },
+  );
   if (error) return { error: error.message, status: 500 };
   return { followed: Boolean(followed) };
 }
@@ -999,6 +1050,7 @@ export async function uploadDeliverableFile(
   form,
   { deliverableId = null } = {},
 ) {
+  if (isSampleDossierId(dossierId)) return SAMPLE_READ_ONLY;
   const dossier = await readDossier(supabase, member, dossierId);
   if (!dossier) return { error: 'Not found', status: 404 };
   const caps = await capsFor(supabase, member, dossier);
@@ -1189,6 +1241,7 @@ async function loadQuantArtifact(supabase, userId, kind, refId) {
 
 /** Reference an existing document or a saved Quant Lab result (no copy). */
 export async function linkDeliverable(supabase, admin, member, dossierId, body) {
+  if (isSampleDossierId(dossierId)) return SAMPLE_READ_ONLY;
   const dossier = await readDossier(supabase, member, dossierId);
   if (!dossier) return { error: 'Not found', status: 404 };
   const caps = await capsFor(supabase, member, dossier);
@@ -1277,6 +1330,7 @@ export async function linkDeliverable(supabase, admin, member, dossierId, body) 
 }
 
 export async function reorderDeliverables(supabase, admin, member, dossierId, orderedIds) {
+  if (isSampleDossierId(dossierId)) return SAMPLE_READ_ONLY;
   const dossier = await readDossier(supabase, member, dossierId);
   if (!dossier) return { error: 'Not found', status: 404 };
   const caps = await capsFor(supabase, member, dossier);
@@ -1304,6 +1358,7 @@ export async function reorderDeliverables(supabase, admin, member, dossierId, or
  * review state by a reviewer. Separate states, separate rights.
  */
 export async function updateDeliverable(supabase, admin, member, dossierId, deliverableId, body) {
+  if (isSampleDossierId(dossierId)) return SAMPLE_READ_ONLY;
   const dossier = await readDossier(supabase, member, dossierId);
   if (!dossier) return { error: 'Not found', status: 404 };
   const { data: row } = await supabase
@@ -1368,6 +1423,7 @@ export async function updateDeliverable(supabase, admin, member, dossierId, deli
 
 /** Remove from the manifest. History rows and stored files are kept. */
 export async function removeDeliverable(supabase, admin, member, dossierId, deliverableId) {
+  if (isSampleDossierId(dossierId)) return SAMPLE_READ_ONLY;
   const dossier = await readDossier(supabase, member, dossierId);
   if (!dossier) return { error: 'Not found', status: 404 };
   const caps = await capsFor(supabase, member, dossier);
@@ -1410,6 +1466,10 @@ export async function openDeliverable(
   deliverableId,
   { version = null } = {},
 ) {
+  if (isSampleDossierId(dossierId))
+    return member.sampleViewer
+      ? sampleOpen(dossierId, deliverableId, { viewerUserId: member.user_id })
+      : { error: 'Not found', status: 404 };
   const { data: row } = await supabase
     .from('org_dossier_deliverables')
     .select(DELIVERABLE_COLS)
@@ -1488,6 +1548,7 @@ export async function openDeliverable(
 }
 
 export async function listDeliverableVersions(supabase, admin, member, dossierId, deliverableId) {
+  if (isSampleDossierId(dossierId)) return { versions: [] };
   const { data: row } = await supabase
     .from('org_dossier_deliverables')
     .select('id')
@@ -1530,6 +1591,7 @@ async function freeze(admin, member, dossier, reason) {
 }
 
 export async function runWorkflow(supabase, admin, member, dossierId, body) {
+  if (isSampleDossierId(dossierId)) return SAMPLE_READ_ONLY;
   const dossier = await readDossier(supabase, member, dossierId);
   if (!dossier) return { error: 'Not found', status: 404 };
   const action = String(body?.action || '');
@@ -1772,18 +1834,27 @@ export async function loadPickers(supabase, member) {
  * lists come from separate, separately scoped queries; nothing personal is
  * ever shown to the org and nothing from another org is reachable.
  */
-export async function listQuantDossiers(supabase, admin, user, member, searchParams) {
+export async function listQuantDossiers(supabase, admin, user, member, searchParams, opts = {}) {
   const sp = new URLSearchParams(searchParams);
   sp.set('workspace', 'quant');
   const scopeFilter = sp.get('scope');
   const wantPersonal = scopeFilter !== 'org';
   const wantOrg = Boolean(member) && scopeFilter !== 'personal';
-  const [personal, org] = await Promise.all([
-    wantPersonal ? listDossiers(supabase, admin, personalPrincipal(user), sp) : null,
+  let [personal, org] = await Promise.all([
+    wantPersonal
+      ? listDossiers(
+          supabase,
+          admin,
+          { ...personalPrincipal(user), sampleViewer: Boolean(opts.sampleViewer) },
+          sp,
+        )
+      : null,
     wantOrg ? listDossiers(supabase, admin, member, sp) : null,
   ]);
   if (personal?.error) return personal;
-  if (org?.error) return org;
+  // The org side failing must not hide the caller's own research.
+  if (org?.error && !personal) return org;
+  if (org?.error) org = null;
   const rows = [...(personal?.dossiers || []), ...(org?.dossiers || [])].sort(
     (a, b) =>
       (b.relevance?.score || 0) - (a.relevance?.score || 0) ||
@@ -1857,6 +1928,7 @@ export async function loadQuantPickers(supabase, user) {
  * owner's private run). The personal original is untouched and stays private.
  */
 export async function shareToOrganization(supabase, admin, user, member, dossierId) {
+  if (isSampleDossierId(dossierId)) return SAMPLE_READ_ONLY;
   if (!member) return { error: 'Join an organization to share research with it.', status: 403 };
   const me = personalPrincipal(user);
   const source = await readDossier(supabase, me, dossierId);

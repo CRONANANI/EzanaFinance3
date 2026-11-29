@@ -333,12 +333,19 @@ export function DataTab({ detail, sample }) {
 
   if (sample) {
     return (
-      <p className="tcc-state">
-        <span>
-          Research reports and market data load for your council&apos;s own pitches, not for sample
-          content.
-        </span>
-      </p>
+      <div className="opp-tab">
+        <LinkedDossiersPanel
+          pitchId={detail.id}
+          title="Pitch dossiers (sample)"
+          emptyText="No sample dossier is linked to this pitch."
+        />
+        <p className="tcc-state">
+          <span>
+            Research reports and market data load for your council&apos;s own pitches, not for
+            sample content.
+          </span>
+        </p>
+      </div>
     );
   }
   const d = state.data || {};

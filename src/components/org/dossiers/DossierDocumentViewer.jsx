@@ -181,7 +181,12 @@ export function DossierDocumentViewer({
 
   const footer =
     d?.kind === 'file' ? (
-      <a className="dsr-btn dsr-btn--primary" href={d.downloadUrl} rel="noopener noreferrer">
+      <a
+        className="dsr-btn dsr-btn--primary"
+        href={d.downloadUrl}
+        rel="noopener noreferrer"
+        download={d.sample ? d.filename : undefined}
+      >
         <i className="bi bi-download" aria-hidden="true" />
         Download
       </a>

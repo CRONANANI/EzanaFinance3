@@ -1,0 +1,8 @@
+"# SAMPLE CONTENT. Illustrative figures generated for a product demonstration. Not investment research, not real company data, not a real backtest."
+Parameter,Value
+Universe,Large-cap equities (illustrative)
+Factors,"value, quality, momentum, low_vol"
+Weighting,equal z-score
+Holdings,top quintile
+Rebalance,monthly
+Cost assumption,10 bp per side

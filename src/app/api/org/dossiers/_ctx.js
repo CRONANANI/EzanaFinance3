@@ -6,14 +6,20 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient, getUserClient } from '@/lib/supabase';
 import { getCurrentOrgMember } from '@/lib/org-trading-server';
+import { isDossierSampleViewer } from '@/lib/org-dossiers-sample';
 
-export async function dossierContext() {
+/** `user` is the verified session user from withApiGuard (sample content is decided from it). */
+export async function dossierContext(user = null) {
   const supabase = getUserClient();
   const member = await getCurrentOrgMember(supabase);
   if (!member || member.is_active === false) {
     return { response: NextResponse.json({ error: 'Not an org member' }, { status: 403 }) };
   }
-  return { supabase, admin: getAdminClient(), member };
+  return {
+    supabase,
+    admin: getAdminClient(),
+    member: { ...member, sampleViewer: isDossierSampleViewer(user) },
+  };
 }
 
 /** Shape a server-module result. Database messages never reach the client on a 500. */

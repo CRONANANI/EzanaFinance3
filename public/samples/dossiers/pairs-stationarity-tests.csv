@@ -1,0 +1,5 @@
+"# SAMPLE CONTENT. Illustrative figures generated for a product demonstration. Not investment research, not real company data, not a real backtest."
+Test,Statistic,p-value,Conclusion
+ADF on spread,-3.82,0.003,Stationary at 5%
+Engle-Granger,-3.51,0.012,Cointegrated at 5%
+Half-life (days),9.4,,

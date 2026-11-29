@@ -10,8 +10,8 @@ export const runtime = 'nodejs';
    requirements, linked pitch, meeting and assignments, and the viewer's
    capabilities. Records the visit (for "updated since your last visit"). */
 export const GET = withApiGuard(
-  async (_request, _user, context) => {
-    const c = await dossierContext();
+  async (_request, user, context) => {
+    const c = await dossierContext(user);
     if (c.response) return c.response;
     const { id } = await context.params;
     return respond(await loadDossierDetail(c.supabase, c.admin, c.member, id));
@@ -21,8 +21,8 @@ export const GET = withApiGuard(
 
 /* PATCH: metadata, seats, visibility, links. Status moves through /workflow. */
 export const PATCH = withApiGuard(
-  async (request, _user, context) => {
-    const c = await dossierContext();
+  async (request, user, context) => {
+    const c = await dossierContext(user);
     if (c.response) return c.response;
     const { id } = await context.params;
     const body = await readJson(request);
@@ -34,8 +34,8 @@ export const PATCH = withApiGuard(
 
 /* DELETE archives (soft). Nothing is hard-deleted from a dossier's history. */
 export const DELETE = withApiGuard(
-  async (_request, _user, context) => {
-    const c = await dossierContext();
+  async (_request, user, context) => {
+    const c = await dossierContext(user);
     if (c.response) return c.response;
     const { id } = await context.params;
     return respond(await runWorkflow(c.supabase, c.admin, c.member, id, { action: 'archive' }));

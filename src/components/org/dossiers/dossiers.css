@@ -751,3 +751,12 @@
   margin: 14px 0 0;
   font-size: 13px;
 }
+
+/* Sample content tag (text only) */
+.dsr-tag {
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--warning);
+}

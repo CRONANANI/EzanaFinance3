@@ -8,8 +8,8 @@ export const runtime = 'nodejs';
 /* GET: desks, members, pitches, meetings, notes, Sonar reports and
    assignments the member can read, for the create and link dialogs. */
 export const GET = withApiGuard(
-  async () => {
-    const c = await dossierContext();
+  async (_request, user) => {
+    const c = await dossierContext(user);
     if (c.response) return c.response;
     return respond(await loadPickers(c.supabase, c.member));
   },

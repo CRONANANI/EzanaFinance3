@@ -10,8 +10,8 @@ export const runtime = 'nodejs';
    Approval freezes the current revision; a later material change opens a new
    revision that does not inherit it. The linked pitch's stage is untouched. */
 export const POST = withApiGuard(
-  async (request, _user, context) => {
-    const c = await dossierContext();
+  async (request, user, context) => {
+    const c = await dossierContext(user);
     if (c.response) return c.response;
     const { id } = await context.params;
     const body = await readJson(request);

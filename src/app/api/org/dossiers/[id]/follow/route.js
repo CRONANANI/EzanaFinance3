@@ -7,8 +7,8 @@ export const runtime = 'nodejs';
 
 /* POST /api/org/dossiers/[id]/follow { followed: boolean } */
 export const POST = withApiGuard(
-  async (request, _user, context) => {
-    const c = await dossierContext();
+  async (request, user, context) => {
+    const c = await dossierContext(user);
     if (c.response) return c.response;
     const { id } = await context.params;
     const body = (await readJson(request)) || {};

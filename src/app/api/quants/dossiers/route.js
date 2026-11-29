@@ -19,7 +19,11 @@ export const GET = withApiGuard(
     const c = await quantContext(user);
     if (c.response) return c.response;
     const sp = new URL(request.url).searchParams;
-    return respond(await listQuantDossiers(c.supabase, c.admin, user, c.member, sp));
+    return respond(
+      await listQuantDossiers(c.supabase, c.admin, user, c.member, sp, {
+        sampleViewer: c.sampleViewer,
+      }),
+    );
   },
   { requireAuth: true },
 );

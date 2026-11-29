@@ -7,8 +7,8 @@ export const runtime = 'nodejs';
 
 /* GET: the checklist per dossier type (org override or the default). */
 export const GET = withApiGuard(
-  async () => {
-    const c = await dossierContext();
+  async (_request, user) => {
+    const c = await dossierContext(user);
     if (c.response) return c.response;
     return respond(await getRequirements(c.supabase, c.member));
   },
@@ -18,8 +18,8 @@ export const GET = withApiGuard(
 /* PUT { dossier_type, items: [{ key, label, deliverable_type, required }] }
    Executives, or portfolio managers with the approval right. */
 export const PUT = withApiGuard(
-  async (request) => {
-    const c = await dossierContext();
+  async (request, user) => {
+    const c = await dossierContext(user);
     if (c.response) return c.response;
     const body = await readJson(request);
     if (!body) return respond({ error: 'Expected JSON.', status: 400 });

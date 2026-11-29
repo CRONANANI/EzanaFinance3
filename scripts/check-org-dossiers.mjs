@@ -623,3 +623,68 @@ test('no em dashes in dossier UI copy', () => {
     assert.equal(fs.readFileSync(f, 'utf8').includes('—'), false, f);
   }
 });
+
+/* ── Sample content (admin and demo accounts only) ────────────────────── */
+
+const S = await import('@/lib/org-dossiers-sample');
+
+test('sample dossiers: only the review account, admins and demo accounts see them', () => {
+  assert.equal(S.isDossierSampleViewer({ email: 'noah@raymondleigh.com' }), true);
+  assert.equal(S.isDossierSampleViewer({ email: 'NOAH@RaymondLeigh.com' }), true);
+  assert.equal(S.isDossierSampleViewer({ email: 'someone@example.com' }), false);
+  assert.equal(S.isDossierSampleViewer({ email: 'x@y.z', app_metadata: { role: 'admin' } }), true);
+  assert.equal(
+    S.isDossierSampleViewer({ email: 'x@y.z', user_metadata: { role: 'admin' } }),
+    false,
+  );
+  assert.equal(S.isDossierSampleViewer(null), false);
+});
+
+test('sample files all exist and are stamped as sample content', () => {
+  const list = S.sampleFiles();
+  assert.ok(list.length >= 40);
+  for (const f of list) assert.ok(fs.existsSync(`public/samples/dossiers/${f}`), f);
+  const csvHead = fs
+    .readFileSync('public/samples/dossiers/nvda-trading-comps.csv', 'utf8')
+    .split('\n')[0];
+  assert.ok(csvHead.includes('SAMPLE CONTENT'));
+});
+
+test('sample lists: org samples in the library, quant samples in Quant Lab, pitch filter', () => {
+  const org = S.sampleListRows({ workspace: null });
+  const quant = S.sampleListRows({ workspace: 'quant', viewerUserId: U_ANALYST });
+  assert.ok(org.length >= 5 && org.every((d) => d.workspace === 'research' && d.sample));
+  assert.ok(
+    quant.length >= 5 && quant.every((d) => d.scope === 'personal' && d.created_by === U_ANALYST),
+  );
+  const nvda = S.sampleListRows({ workspace: null, pitch: 'sample-pitch-007' });
+  assert.equal(nvda.length, 1);
+  assert.equal(nvda[0].relevance.reasons[0].label, 'Sample content');
+  assert.ok(
+    org.some((d) => d.deliverables.length > 4),
+    'a sample with more than four files',
+  );
+  assert.ok(
+    org.every((d) => d.deliverables.every((x) => !('file' in x) && !('storage_path' in x))),
+  );
+});
+
+test('sample detail is read-only; sample files open from the sample folder', () => {
+  const id = S.sampleListRows({ workspace: null })[0].id;
+  assert.equal(S.isSampleDossierId(id), true);
+  const d = S.sampleDetail(id);
+  assert.equal(d.sample, true);
+  assert.equal(Object.entries(d.caps).filter(([k, v]) => k !== 'insider' && v).length, 0);
+  const o = S.sampleOpen(id, d.deliverables[0].id);
+  assert.ok(o.url.startsWith('/samples/dossiers/'));
+  assert.equal(S.sampleDetail('00000000-0000-4000-a000-000000009999').status, 404);
+  assert.equal(S.SAMPLE_READ_ONLY.status, 409);
+});
+
+test('the server answers sample ids only for sample viewers and blocks writes', () => {
+  const src = fs.readFileSync('src/lib/org-dossiers-server.js', 'utf8');
+  assert.ok((src.match(/return SAMPLE_READ_ONLY/g) || []).length >= 9);
+  assert.ok(src.includes('member.sampleViewer\n      ? sampleDetail'));
+  const quantCtx = fs.readFileSync('src/app/api/quants/dossiers/_ctx.js', 'utf8');
+  assert.ok(quantCtx.includes('if (!c.sampleViewer)'));
+});

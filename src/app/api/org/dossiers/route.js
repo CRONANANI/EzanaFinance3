@@ -16,8 +16,8 @@ export const runtime = 'nodejs';
  *   responsible_pm_member_id, reviewer_member_id, contributor_member_ids }
  */
 export const GET = withApiGuard(
-  async (request) => {
-    const c = await dossierContext();
+  async (request, user) => {
+    const c = await dossierContext(user);
     if (c.response) return c.response;
     const { searchParams } = new URL(request.url);
     return respond(await listDossiers(c.supabase, c.admin, c.member, searchParams));
@@ -26,8 +26,8 @@ export const GET = withApiGuard(
 );
 
 export const POST = withApiGuard(
-  async (request) => {
-    const c = await dossierContext();
+  async (request, user) => {
+    const c = await dossierContext(user);
     if (c.response) return c.response;
     const body = await readJson(request);
     if (!body) return respond({ error: 'Expected JSON.', status: 400 });
