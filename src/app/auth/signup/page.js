@@ -24,6 +24,7 @@ import { safeInternalPath } from '@/lib/sanitize';
 import { EMAIL_RE, validatePassword } from '@/lib/auth/password-rules';
 import { AGE_CONFIRM_TEXT, WAITLIST_MARKETING_CONSENT_TEXT } from '@/lib/legal/consent';
 import { WAITLIST_HEARD_FROM, WAITLIST_ROLES, WAITLIST_USE_CASE_MAX } from '@/lib/waitlist/options';
+import { trackMeta } from '@/lib/analytics/meta-pixel';
 import './signup.css';
 
 function readParams() {
@@ -152,7 +153,10 @@ function CardStepResult({ outcome }) {
   const [error, setError] = useState('');
   const saved = outcome === 'card-saved';
   useEffect(() => {
-    if (saved) writeCardToken('');
+    if (saved) {
+      writeCardToken('');
+      trackMeta('StartTrial', { content_name: 'waitlist-card' }, { once: 'trial:waitlist-card' });
+    }
   }, [saved]);
 
   return (
@@ -262,6 +266,10 @@ function WaitlistForm({ params }) {
       });
       const d = await res.json().catch(() => ({}));
       if (res.ok && d.success) {
+        trackMeta('Lead', {
+          content_name: 'waitlist',
+          ...(params.plan ? { content_category: params.plan } : {}),
+        });
         /* Paid plan, new entry: straight on to Stripe to save a card. */
         if (paidPlan && d.checkoutToken) {
           writeCardToken(d.checkoutToken);
@@ -536,6 +544,7 @@ function InviteForm({ token }) {
           /* the account already exists; a referral never blocks it */
         }
       }
+      trackMeta('CompleteRegistration', { content_name: 'invite' }, { once: `reg:${d.email}` });
       router.push(safeInternalPath(d.redirect || '', '/home'));
     } catch {
       setError('Could not reach Ezana. Please try again.');

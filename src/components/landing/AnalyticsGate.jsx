@@ -8,7 +8,8 @@ export function AnalyticsGate() {
     const load = () => {
       const consent = readConsent();
       if (!consent?.analytics) return;
-      // Initialize analytics (PostHog / GA / Plausible) here when added.
+      // The Meta Pixel is loaded site-wide by components/analytics/MetaPixel.jsx
+      // on the same consent (marketing). Initialize other analytics here.
     };
     load();
     window.addEventListener('ezana:cookie-consent-changed', load);

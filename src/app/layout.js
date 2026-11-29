@@ -26,6 +26,7 @@ import { getServerTheme } from '@/lib/user-preferences/server';
 import { isEchoArticleRoute, resolveRouteShellClasses } from '@/lib/route-shell';
 import { BRAND, BRAND_COPY, brandJsonLd } from '@/lib/brand';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import { MetaPixel } from '@/components/analytics/MetaPixel';
 
 /* Force dynamic rendering on every route. The root layout reads `cookies()`
    (inside getServerTheme) and the forwarded `x-pathname` header, both of
@@ -358,6 +359,8 @@ export default async function RootLayout({ children }) {
         </ThemeProvider>
         {/* Real-user Core Web Vitals per route (Vercel Speed Insights). */}
         <SpeedInsights />
+        {/* Meta Pixel: loads only after marketing-cookie consent. */}
+        <MetaPixel />
       </body>
     </html>
   );

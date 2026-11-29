@@ -17,6 +17,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { trackFunnel } from '@/lib/analytics/funnel-client';
+import { trackMeta } from '@/lib/analytics/meta-pixel';
 import { TRIAL_DAYS } from '@/lib/billing/renewal-terms';
 import './advanced-welcome.css';
 
@@ -52,6 +53,11 @@ export function AdvancedWelcome() {
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     if (p.get('welcome') === 'advanced') setOpen(true);
+    /* Back from Stripe Checkout with the 30-day trial started (Meta Pixel,
+       sent only with marketing consent; once per tab). */
+    if (p.get('checkout') === 'success') {
+      trackMeta('StartTrial', { content_name: 'advanced' }, { once: 'trial:checkout' });
+    }
   }, []);
 
   useEffect(() => {
