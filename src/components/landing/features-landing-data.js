@@ -129,9 +129,12 @@ export const HOW_STEPS = [
   },
 ];
 
+/* Nov 29, 2026: platform-wide figures in place of the two Congress-only ones,
+   each a floor under a live count: 6,463 companies with SEC fundamentals, and
+   232 countries and territories with macroeconomic series. */
 export const METRICS_BAND = [
-  { v: '535', l: 'Congress members tracked' },
-  { v: '15,000+', l: 'Congressional trades' },
+  { v: '6,000+', l: 'Public companies covered' },
+  { v: '200+', l: 'Countries and territories' },
   { v: '1,000+', l: 'Brokerages supported' },
   { v: '50M+', l: 'Data points aggregated' },
 ];
