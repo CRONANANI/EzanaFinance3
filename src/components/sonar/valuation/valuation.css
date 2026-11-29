@@ -445,3 +445,180 @@
     transition: none;
   }
 }
+
+/* ---------- Sonar 6.6 modelling workbench ---------- */
+.vsn-mw {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 6px;
+}
+.vsn-mw-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--type-caption-size);
+}
+.vsn-mw-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-tinted);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro-size);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.vsn-mw-pill.is-complete {
+  background: var(--emerald-bg);
+  color: var(--emerald-text);
+}
+.vsn-mw-pill.is-modified {
+  margin-left: 8px;
+  background: var(--emerald-bg);
+  color: var(--emerald-text);
+}
+.vsn-mw-pill.is-invalid_assumptions,
+.vsn-mw-pill.is-missing_critical_input,
+.vsn-mw-pill.is-calculation_failed,
+.vsn-mw-pill.is-unsupported_business_type,
+.vsn-mw-pill.is-price_basis_unverified,
+.vsn-mw-pill.is-partial {
+  color: var(--warning);
+}
+.vsn-mw-issues,
+.vsn-mw-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-body-leading);
+  color: var(--text-secondary);
+}
+.vsn-mw-issues .bi {
+  color: var(--warning);
+}
+.vsn-mw-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
+}
+.vsn-mw-controls legend {
+  padding: 0 6px;
+  font-size: var(--type-caption-size);
+  color: var(--text-muted);
+}
+.vsn-mw-control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+}
+.vsn-mw-control input {
+  padding: 6px 8px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  font-family: var(--font-mono);
+  font-size: var(--type-caption-size);
+  color: var(--text-primary);
+}
+.vsn-mw-control input:focus-visible,
+.vsn-mw-reset:focus-visible,
+.vsn-mw-tab:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.vsn-mw-reset {
+  align-self: end;
+  padding: 7px 12px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: var(--type-caption-size);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.vsn-mw-reset:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.vsn-mw-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vsn-mw-tab {
+  padding: 5px 10px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.vsn-mw-tab.is-on {
+  border-color: var(--emerald-text);
+  background: var(--emerald-bg);
+  color: var(--emerald-text);
+}
+.vsn-table td.vsn-mw-base {
+  outline: 2px solid var(--emerald-text);
+  outline-offset: -2px;
+  font-weight: 600;
+}
+.vsn-mw-wf ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vsn-mw-wf li {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.2fr) minmax(80px, 2fr) minmax(120px, 1.2fr);
+  align-items: center;
+  gap: 10px;
+  font-size: var(--type-caption-size);
+}
+.vsn-mw-wf-label {
+  color: var(--text-secondary);
+}
+.vsn-mw-wf-bar {
+  height: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-tinted);
+  overflow: hidden;
+}
+.vsn-mw-wf-bar > span {
+  display: block;
+  height: 100%;
+}
+.vsn-mw-wf-bar .is-up {
+  background: var(--emerald-text);
+}
+.vsn-mw-wf-bar .is-down {
+  background: var(--warning);
+}
+.vsn-mw-wf-val {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vsn-mw-wf-bar > span {
+    transition: width 0.2s ease;
+  }
+}

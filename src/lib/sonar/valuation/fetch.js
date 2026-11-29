@@ -16,6 +16,7 @@ import { fmp } from '@/lib/sonar/engine/sources-memo';
 import { buildValuationHistory, valuationSnapshot, LOOKBACK_YEARS } from './history';
 import { buildValuationModel, peerComparison } from './model';
 import { industryPeers } from './peers';
+import { canonicalFromFmp, ttm as ttmOf } from '@/lib/sonar/finmodel/periods';
 
 const num = (v) => {
   const n = Number(v);
@@ -75,6 +76,10 @@ async function peerRow(t, ms) {
     ticker: t,
     name: P.companyName || t,
     industry: P.industry || null,
+    /* Sonar 6.6: sector, listing currency and enterprise value for the modelling engine. */
+    sector: P.sector || null,
+    currency: P.currency || null,
+    ev: num(K.enterpriseValueTTM ?? K.enterpriseValue),
     marketCap: num(K.marketCap ?? P.marketCap ?? P.mktCap),
     pe: pe != null && pe > 0 ? pe : null,
     evEbitda: num(K.evToEBITDATTM ?? K.enterpriseValueOverEBITDATTM),
@@ -154,7 +159,14 @@ export async function storedClose(admin, ticker, now = new Date(), env = process
 /** The deep research valuation model, or null. */
 export async function fetchDeepValuation(
   ticker,
-  { quote = null, ms = 6000, now = new Date(), priceLookup = null, capexTerminalPct = null } = {},
+  {
+    quote = null,
+    ms = 6000,
+    now = new Date(),
+    priceLookup = null,
+    capexTerminalPct = null,
+    question = '',
+  } = {},
 ) {
   const t = String(ticker || '').toUpperCase();
   try {
@@ -186,6 +198,14 @@ export async function fetchDeepValuation(
     const peers = (
       await Promise.all(sel.peers.map((p) => peerRow(p, ms).catch(() => null)))
     ).filter((p) => p && (p.pe != null || p.evEbitda != null || p.ps != null));
+    /* Sonar 6.6: statement components for the selected peers (bounded, cached). */
+    const components = (
+      await Promise.all(peers.map((p) => peerComponents(p, ms).catch(() => null)))
+    ).filter(Boolean);
+    const t0 = history.ttm || {};
+    const reportedCurrency =
+      (Array.isArray(raw.income) ? raw.income : []).find((r) => r?.reportedCurrency)
+        ?.reportedCurrency || null;
     return buildValuationModel({
       history,
       market: { beta: subject.beta, riskFree: tr ? num(tr.year10) / 100 : null },
@@ -194,10 +214,77 @@ export async function fetchDeepValuation(
       peerLogic: { ...sel.logic, treasuryDate: tr?.date || null },
       subject,
       capexTerminalPct,
+      question,
+      peerComponents: components,
+      subjectRow: {
+        revenue: t0.revenue ?? null,
+        ebit: t0.operatingIncome ?? null,
+        ebitda: t0.ebitda ?? null,
+        netIncome: t0.netIncome ?? null,
+        fcf: t0.fcf ?? null,
+        marketCap: history.current?.marketCap ?? null,
+        revenueGrowth:
+          history.growth?.revenueYoyPct != null ? history.growth.revenueYoyPct / 100 : null,
+        operatingMargin: t0.revenue > 0 && t0.operatingIncome != null ? t0.operatingIncome / t0.revenue : null,
+      },
+      meta: {
+        ticker: t,
+        name: subject.name || t,
+        currency: reportedCurrency,
+        priceCurrency: subject.currency || null,
+        treasuryDate: tr?.date || null,
+        industry: subject.industry || null,
+        sector: subject.sector || null,
+        valuationDate: now.toISOString().slice(0, 10),
+        peerUniverse: sel.logic?.note || null,
+      },
     });
   } catch {
     return null;
   }
+}
+
+/**
+ * Sonar 6.6: a peer's trailing numerators and denominators from its own filed quarters
+ * (bounded: two cached statement calls per peer). TTM only from four consecutive quarters;
+ * otherwise the figure stays missing.
+ */
+async function peerComponents(row, ms) {
+  const [inc, cf] = await Promise.all([
+    fmp('income-statement', { symbol: row.ticker, period: 'quarter', limit: 5 }, ms),
+    fmp('cash-flow-statement', { symbol: row.ticker, period: 'quarter', limit: 5 }, ms),
+  ]);
+  const facts = canonicalFromFmp({ income: Array.isArray(inc) ? inc : [], cashflow: Array.isArray(cf) ? cf : [] }, { ticker: row.ticker });
+  const sum = (concept) => {
+    const q = facts
+      .filter((f) => f.concept === concept)
+      .map((f) => ({ value: f.value, periodEnd: f.periodEnd }));
+    return ttmOf(q);
+  };
+  const rev = sum('revenue');
+  const oi = sum('operatingIncome');
+  const da = sum('da');
+  const ni = sum('netIncome');
+  const ocf = sum('operatingCashFlow');
+  const capex = sum('capex');
+  const currency = facts.find((f) => f.currency)?.currency || null;
+  return {
+    ticker: row.ticker,
+    name: row.name,
+    industry: row.industry,
+    sector: row.sector,
+    currency,
+    period: { basis: 'ttm', end: rev.periodEnd || null },
+    marketCap: row.marketCap,
+    ev: row.ev,
+    revenue: rev.value,
+    ebit: oi.value,
+    ebitda: oi.value != null && da.value != null ? oi.value + da.value : null,
+    netIncome: ni.value,
+    fcf: ocf.value != null && capex.value != null ? ocf.value - capex.value : null,
+    revenueGrowth: row.revenueGrowth != null ? row.revenueGrowth / 100 : null,
+    operatingMargin: row.operatingMargin != null ? row.operatingMargin / 100 : null,
+  };
 }
 
 const fmtX = (v) => `${Number(v).toFixed(1)}x`;

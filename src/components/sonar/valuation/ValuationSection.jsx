@@ -20,6 +20,7 @@
 import { useId } from 'react';
 import { fmtMetric, fmtDate } from './ValuationSnapshot';
 import './valuation.css';
+import ModellingWorkbench from './ModellingWorkbench';
 
 const ordinal = (p) => {
   const n = Math.round(p);
@@ -216,6 +217,12 @@ function Peers({ p }) {
 function Dcf({ d }) {
   const id = useId();
   if (!d) return null;
+  if (!d.ok && d.unsupported)
+    return (
+      <Card id={id} title="Discounted cash flow" icon="bi-diagram-3">
+        <p className="vsn-note">No DCF: {d.unsupported}</p>
+      </Card>
+    );
   if (!d.ok)
     return (
       <Card id={id} title="Discounted cash flow" icon="bi-diagram-3">
@@ -494,6 +501,7 @@ export function ValuationSection({ model }) {
         <Scenarios s={model.scenarios} price={model.dcf?.inputs?.price} />
         <Sensitivity s={model.sensitivity} />
       </div>
+      {model.modelling ? <ModellingWorkbench modelling={model.modelling} /> : null}
     </section>
   );
 }

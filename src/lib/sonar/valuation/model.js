@@ -34,6 +34,9 @@
  * shares.
  */
 import { quantile, percentileRank } from './history';
+import { buildModelling } from '@/lib/sonar/finmodel/adapter';
+import { modelApplicability } from '@/lib/sonar/finmodel/applicability';
+import { verifyPriceBasis } from '@/lib/sonar/finmodel/dcf';
 
 export const MODEL_VERSION = 'valuation-model-v2';
 export const FORECAST_YEARS = 5;
@@ -508,6 +511,8 @@ export function valuationConclusion({ history, peers, dcf, scen, inputs }) {
       kind: 'model',
       text: `The base DCF gives $${fx(dcf.perShare, 2)} per share with a WACC of ${fx(dcf.wacc * 100, 2)}% and terminal growth of ${fx(dcf.terminalGrowth * 100, 1)}%; the terminal value is ${fx((dcf.terminalShare || 0) * 100, 0)}% of enterprise value. No current share price was available, so the value is not compared with one.`,
     });
+  } else if (dcf?.unsupported) {
+    out.push({ kind: 'risk', text: `No DCF. ${dcf.unsupported}` });
   } else if (dcf?.error || dcf?.missing) {
     out.push({
       kind: 'risk',
@@ -530,16 +535,61 @@ export function buildValuationModel({
   subject = null,
   capexTerminalPct = null,
   capexScenario = null,
+  /* Sonar 6.6: identity, currencies and dates for the modelling engine, the question (for
+     the modelling plan and follow-up recalculation) and peers with statement components. */
+  meta = null,
+  question = '',
+  peerComponents = [],
+  subjectRow = null,
 }) {
   if (!history) return null;
-  const di = dcfInputs(history, {
-    beta: market.beta,
-    riskFree: market.riskFree,
-    consensusGrowth,
-    capexTerminalPct,
-    capexScenario,
-  });
-  const dcf = di.ok ? runDcf(di.inputs) : { missing: di.missing };
+  /* Sonar 6.6: banks, insurers, REITs and pre-revenue companies are not put through the
+     unlevered operating DCF ("Unsupported for this business type"); nothing replaces it. */
+  const applicability = meta
+    ? modelApplicability({
+        sector: meta.sector,
+        industry: meta.industry ?? subject?.industry,
+        revenue: history.ttm?.revenue ?? null,
+        operatingIncome: history.ttm?.operatingIncome ?? null,
+      })
+    : null;
+  const dcfUnsupported =
+    applicability && !applicability.models.fcff_dcf.supported
+      ? applicability.models.fcff_dcf.reason
+      : null;
+  const rawDi = dcfUnsupported
+    ? { ok: false, missing: [], inputs: null }
+    : dcfInputs(history, {
+        beta: market.beta,
+        riskFree: market.riskFree,
+        consensusGrowth,
+        capexTerminalPct,
+        capexScenario,
+      });
+  /* Sonar 6.6: the price is compared with the model only on a verified basis (source, date,
+     currency, share-count date). Unverified, the DCF stands and the comparison is withheld. */
+  let priceCheck = null;
+  let di = rawDi;
+  if (meta && rawDi.ok && rawDi.inputs.price > 0) {
+    priceCheck = verifyPriceBasis(
+      {
+        price: rawDi.inputs.price,
+        asOf: rawDi.inputs.priceAsOf,
+        source: rawDi.inputs.priceSource,
+        currency: meta.priceCurrency || null,
+        adjustment: 'current',
+      },
+      { asOf: history.current?.sharesAsOf || null },
+      { currency: meta.currency || null, valuationDate: meta.valuationDate || history.asOf },
+    );
+    if (!priceCheck.verified)
+      di = { ...rawDi, inputs: { ...rawDi.inputs, price: null, priceWithheld: priceCheck.reasons } };
+  }
+  const dcf = di.ok
+    ? runDcf(di.inputs)
+    : dcfUnsupported
+      ? { missing: [], unsupported: dcfUnsupported }
+      : { missing: di.missing };
   const scen = di.ok && !dcf.error ? scenarios(di.inputs) : [];
   const sens = di.ok && !dcf.error ? sensitivityWaccGrowth(di.inputs) : null;
   const sensCapex = di.ok && !dcf.error ? sensitivityCapex(di.inputs) : null;
@@ -604,7 +654,9 @@ export function buildValuationModel({
           note:
             di.inputs.price > 0
               ? `${di.inputs.priceSource === 'stored_close' ? 'stored close' : 'live quote'} as of ${di.inputs.priceAsOf || 'today'}`
-              : 'no live quote or stored close within 10 days; the value is not compared with a price',
+              : di.inputs.priceWithheld
+                ? `price basis not verified (${di.inputs.priceWithheld.join(' ')}); the value is not compared with a price`
+                : 'no live quote or stored close within 10 days; the value is not compared with a price',
         },
         {
           label: 'Equity risk premium',
@@ -671,8 +723,29 @@ export function buildValuationModel({
           inputs: di.inputs,
           assumptions,
           result: dcf.error ? null : dcf,
+          priceCheck,
         }
-      : { ok: false, missing: di.missing, assumptions: [] },
+      : { ok: false, missing: di.missing, unsupported: dcfUnsupported, assumptions: [] },
+    /* Sonar 6.6: the deterministic modelling bundle (status, bridge, WACC, scenarios with
+       explicit assumptions, sensitivities, driver attribution, comparable multiples,
+       performance, lineage and a reproducible snapshot). */
+    modelling: meta
+      ? (() => {
+          try {
+            return buildModelling({
+              inputs: di.ok ? rawDi.inputs : null,
+              missing: di.missing || [],
+              history,
+              meta: { ...meta, valuationDate: meta.valuationDate || history.asOf, sharesAsOf: history.current?.sharesAsOf || null, baselinePeriod: history.ttm?.period || null },
+              peers: peerComponents,
+              subjectRow,
+              question,
+            });
+          } catch (e) {
+            return { status: 'calculation_failed', issues: [{ code: 'invalid_calculation', detail: String(e?.message || e).slice(0, 200) }] };
+          }
+        })()
+      : null,
     scenarios: scen,
     sensitivity: { waccGrowth: sens, growthMultiple: sens2, capex: sensCapex },
     conclusion: valuationConclusion({

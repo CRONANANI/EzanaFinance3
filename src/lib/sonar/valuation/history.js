@@ -420,9 +420,28 @@ export function buildValuationHistory(raw, { now = new Date(), years = LOOKBACK_
       cash: bsNow?.cash ?? null,
       minority: bsNow?.minority ?? null,
       sharesDiluted: lastQ?.sharesDiluted ?? null,
+      /* Sonar 6.6: the quarter the diluted share count is from (price-basis checks). */
+      sharesAsOf: lastQ?.period || null,
       forwardEps: fwd,
     },
     ttm,
+    /* Sonar 6.6: the same trailing window a year earlier (performance comparisons). */
+    ttmYearAgo: yearAgo
+      ? {
+          period: yearAgo.period,
+          revenue: yearAgo.revenue,
+          ebitda: yearAgo.ebitda,
+          netIncome: yearAgo.netIncome,
+          fcf: yearAgo.fcf,
+          operatingIncome: yearAgo.operatingIncome,
+          incomeBeforeTax: yearAgo.incomeBeforeTax,
+          incomeTax: yearAgo.incomeTax,
+          interestExpense: yearAgo.interestExpense,
+          da: yearAgo.da,
+          capex: yearAgo.capex,
+          sharesDiluted: yearAgo.sharesDiluted ?? null,
+        }
+      : null,
     capexHistory,
     growth: {
       revenueYoyPct: growth(ttmNow?.revenue, yearAgo?.revenue),

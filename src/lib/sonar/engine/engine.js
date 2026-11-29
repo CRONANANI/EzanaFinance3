@@ -415,6 +415,9 @@ export async function runResearch(query, opts = {}) {
       ? fetchDeepValuation(equityTicker, {
           ms: 6000,
           now,
+          /* Sonar 6.6: the question chooses the modelling operations and carries follow-up
+             assumption changes ("recalculate with a 10% WACC"). Deterministic, no model call. */
+          question: spec.rawQuery || query,
           /* Nov 28 2026: the stored close when there is no live quote (never estimated). */
           priceLookup: (t) => storedClose(admin, t, now),
         }).catch(() => null)
