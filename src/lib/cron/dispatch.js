@@ -96,7 +96,7 @@ export function validateRegistry(registry) {
   for (const j of registry) {
     if (!j.id || seen.has(j.id)) problems.push(`duplicate or missing id: ${j.id}`);
     seen.add(j.id);
-    if (!/^\/api\/cron\/[a-z0-9-]+(\?[a-z0-9=&_.-]+)?$/i.test(j.path || ''))
+    if (!/^\/api\/cron\/[a-z0-9-]+(\?[a-z0-9=&_.,-]+)?$/i.test(j.path || ''))
       problems.push(`${j.id}: path must be an /api/cron/ route`);
     if (j.path?.startsWith('/api/cron/dispatch')) problems.push(`${j.id}: cannot dispatch itself`);
     try {

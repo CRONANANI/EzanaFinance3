@@ -44,4 +44,63 @@ export const DISPATCH_JOBS = [
     retries: 1,
     enabledEnv: 'SONAR_PRICE_SYNC',
   },
+
+  /* Sonar 6.5.2 final activation, owner-approved one-off data loads (Nov 29 2026). Each runs
+     once (dated schedule, `until` the end of the day) through the dispatcher, which supplies
+     the cron credential, so no secret is handled by hand. Remove after verification.
+     docs/SONAR_6_5_2_FINAL_ACTIVATION.md sections 5, 6, 7 and 9. */
+  {
+    id: 'sonar652-sec-revenue',
+    path: '/api/cron/ingest-fundamentals?backfill=1&predecessors=1&tickers=XOM,DMRC,XPRO&metrics=revenue',
+    schedule: '20 11 29 11 *',
+    until: '2026-11-29T23:59:00Z',
+    group: 'sec-edgar',
+    groupLimit: 1,
+    retries: 0,
+  },
+  {
+    id: 'sonar652-usaspending-count',
+    path: '/api/cron/backfill-usaspending?mode=count',
+    schedule: '25 11 29 11 *',
+    until: '2026-11-29T23:59:00Z',
+    group: 'usaspending',
+    groupLimit: 1,
+    retries: 0,
+  },
+  {
+    id: 'sonar652-sec-metrics-a',
+    path: '/api/cron/ingest-fundamentals?backfill=1&predecessors=1&tickers=XOM,DMRC,XPRO&metrics=operating_income,eps_diluted,operating_cash_flow,capex,rd_expense,sbc',
+    schedule: '20 12 29 11 *',
+    until: '2026-11-29T23:59:00Z',
+    group: 'sec-edgar',
+    groupLimit: 1,
+    retries: 0,
+  },
+  {
+    id: 'sonar652-sec-metrics-b',
+    path: '/api/cron/ingest-fundamentals?backfill=1&predecessors=1&tickers=XOM,DMRC,XPRO&metrics=depreciation,rpo,receivables,purchase_obligations,cash,long_term_debt',
+    schedule: '40 12 29 11 *',
+    until: '2026-11-29T23:59:00Z',
+    group: 'sec-edgar',
+    groupLimit: 1,
+    retries: 0,
+  },
+  {
+    id: 'sonar652-sec-metrics-c',
+    path: '/api/cron/ingest-fundamentals?backfill=1&predecessors=1&tickers=XOM,DMRC,XPRO&metrics=debt_noncurrent,debt_current_portion,short_term_borrowings,debt_and_leases_noncurrent,line_of_credit,shares_outstanding',
+    schedule: '20 13 29 11 *',
+    until: '2026-11-29T23:59:00Z',
+    group: 'sec-edgar',
+    groupLimit: 1,
+    retries: 0,
+  },
+  {
+    id: 'sonar652-award-pilot-fy2026',
+    path: '/api/cron/backfill-usaspending?startFy=2026&endFy=2026&maxPages=25',
+    schedule: '*/10 14 29 11 *',
+    until: '2026-11-29T23:59:00Z',
+    group: 'usaspending',
+    groupLimit: 1,
+    retries: 0,
+  },
 ];
