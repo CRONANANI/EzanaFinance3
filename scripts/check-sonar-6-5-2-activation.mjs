@@ -146,6 +146,9 @@ test('route: count mode writes no award rows; backfill splits, reconciles, check
   assert.match(route, /RUN_BUDGET_MS/);
   assert.match(route, /haltStatus = 'failed'/);
   assert.match(route, /onConflict: 'generated_award_id'/);
+  // The run logger must not read a record-skip count as a skipped run.
+  assert.match(route, /records_skipped: skipped,/);
+  assert.doesNotMatch(route, /^\s+skipped,$/m);
   assert.doesNotMatch(route, /hit 10k page cap, sub-slice needed/);
   // Not scheduled: the backfill runs only when invoked with the cron secret.
   const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));

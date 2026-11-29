@@ -418,7 +418,10 @@ async function run(request) {
     pages_done: pagesDone,
     usaspending_requests: requests,
     ingested,
-    skipped,
+    /* Not `skipped`: cronRunOutcome reads a truthy `skipped` as "the run was skipped", which
+       logged the Nov 29 2026 pilot runs as skipped although they stored ~2,500 rows each. */
+    records_skipped: skipped,
+    rowsWritten: ingested,
     reasons,
     gaps: gaps.length,
     errors: errors.slice(0, 20),

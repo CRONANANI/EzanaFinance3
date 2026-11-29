@@ -217,3 +217,22 @@ Full report: `docs/SONAR_6_5_2_FINAL_ACTIVATION.md`. Nothing below changed produ
 - A `backfill-usaspending` response with `status` `failed` or `unavailable`: stop and send the response; do not invoke again until reviewed.
 - `gaps` > 0 or any `count_mismatch` window: the job ends `done_with_gaps` and the scope gate keeps the period partial; review before continuing.
 
+
+---
+
+## Final execution (Nov 29 2026, closed 12:55 UTC)
+
+Full evidence: `docs/SONAR_6_5_2_FINAL_ACTIVATION.md` section 24.
+
+| Step | Outcome |
+| --- | --- |
+| SQL 05 view codes | applied and verified |
+| SQL 06 activation gates | applied; gates evaluated in the database before each gated dispatch |
+| 2.4 revenue backfill | done 11:20 UTC, 19/19 metric-periods, gate passed |
+| 2.7 all metrics | six batches 12:12 to 12:37 UTC, 441/441 metric-periods, no errors, gate re-verified each time |
+| SEC attribution | 0 two-CIK frames, 0 predecessor facts on or after the effective date, SUPN unchanged |
+| USAspending count | done 11:25 UTC; FY2026 4,718,894 awards, 82.75M award-years in total |
+| FY2026 award pilot | 3 runs (12:30, 12:35, 12:40), 7,476 rows written, 7,358 new; stopped; checkpoint page 76, partial |
+| One-off jobs | removed (`39906c6`); none ran after 12:40:19 |
+| Transactions | not run; flag unset; no-write harness `scripts/dryrun-contract-transactions.mjs` waits for provider access |
+| Follow-up | `docs/SONAR_GOV_CONTRACTS_WORKSTREAM.md` (does not block Sonar 6.6) |

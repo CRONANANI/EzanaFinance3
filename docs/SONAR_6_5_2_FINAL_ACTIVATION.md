@@ -13,13 +13,15 @@ No cron credential appears in this report.
 
 ## 1. Answer
 
-**Is Sonar 6.5.2 fully operational in production? NO.**
+**Is Sonar 6.5.2 fully operational in production? NO.** Implementation work for 6.5.2 is
+closed (Nov 29 2026); section 24 is the final report.
 
-The code is deployed and every safeguard is live, so Sonar answers correctly within the data it
-has and says what it lacks. It is not fully operational because the data activation steps
-(SEC predecessor backfill, award-universe backfill, transaction ingestion) are not done, and
-each needs an explicit approval and, for the cron-authenticated endpoints, the cron credential,
-which this session does not have. Section 22 lists exactly what turns this into YES.
+Done and verified: the SEC predecessor backfill for XOM, DMRC and XPRO (all 28 metrics, every
+requested metric-period, no conflicts), the agency-code view and the activation gates. Not met,
+and moved to a separate workstream (`docs/SONAR_GOV_CONTRACTS_WORKSTREAM.md`) that does not
+block Sonar 6.6: complete award coverage, transaction reconciliation in an isolated
+environment, and the paid live research validation (not run: no paid calls in this closure).
+Sonar keeps its protections for those gaps, so answers stay correct within the data it has.
 
 ## 2. Commits in this session
 
@@ -369,4 +371,143 @@ recommended order:
 Pass criteria (any option): every award `retrieved`, `reconciled` within 1% or $1, no
 conflicts, no orphan actions. Only after that: a production enablement with its own approval,
 bounded to `?limit=10` once, then reviewed before any schedule.
+
+---
+
+## 24. Final report (implementation closed Nov 29 2026, 12:55 UTC)
+
+Evidence below is from production tables (`ingest_runs`, `ingest_progress`, `ops_gates`,
+`sec_fundamentals`, `usaspending_contract_awards`) and Vercel deployment records. Times UTC.
+
+### 24.1 SEC backfill: XOM, DMRC, XPRO (complete, verified)
+
+| Job (dispatcher id) | Dispatched | Completed | Metric-periods | Errors | Timed out | Verified |
+| --- | --- | --- | --- | --- | --- | --- |
+| sonar652-sec-revenue | 11:20:18 | 11:20:35 | 19 / 19 | 0 | no | gate passed |
+| sonar652-sec-metrics-1 (gross_profit, operating_income, net_income, eps_diluted, operating_cash_flow) | 12:12:18 | 12:12:40 | 95 / 95 | 0 | no | gate re-verified before dispatch |
+| sonar652-sec-metrics-2 (capex, rd_expense, sbc) | 12:17:18 | 12:17:42 | 57 / 57 | 0 | no | yes |
+| sonar652-sec-metrics-3 (depreciation, rpo, inventory, receivables) | 12:22:18 | 12:22:45 | 64 / 64 | 0 | no | yes |
+| sonar652-sec-metrics-4 (purchase_obligations, assets, liabilities, equity, cash) | 12:27:19 | 12:27:40 | 75 / 75 | 0 | no | yes |
+| sonar652-sec-metrics-5 (long_term_debt, debt_noncurrent, debt_long_term_total, debt_current_portion, debt_current) | 12:32:19 | 12:32:37 | 75 / 75 | 0 | no | yes |
+| sonar652-sec-metrics-6 (short_term_borrowings, commercial_paper, debt_and_leases_noncurrent, line_of_credit, shares_outstanding) | 12:37:18 | 12:37:39 | 75 / 75 | 0 | no | yes |
+
+All 460 requested metric-periods finished; each run took 17 to 27 s of its 240 s budget. The
+revenue gate (`sonar652-sec-revenue-verified`) passed at every evaluation (last 12:37:18).
+
+Resulting coverage (`sec_fundamentals`, after the runs):
+
+| Ticker | Rows before | Rows after | Predecessor CIK rows | Successor CIK rows | Concepts | Annual frames | First period | Last predecessor period (effective date) | Accessions | Null accessions |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| XOM | 32 | 192 | 160 (CIK 34088) | 32 (2115436) | 16 | CY2020 to CY2025 | 2020-12-31 | 2026-03-31 (2026-07-01) | 16 | 0 |
+| DMRC | 33 | 207 | 166 (CIK 1438231) | 41 (2119322) | 17 | CY2020 to CY2025 | 2020-12-31 | 2026-03-31 (2026-05-15) | 16 | 0 |
+| XPRO | 48 | 226 | 173 (CIK 1575828) | 53 (2126198) | 18 | CY2020 to CY2025 | 2020-12-31 | 2026-04-28 (2026-07-13) | 17 | 0 |
+
+Annual revenue now available (filing CIK in brackets): XOM CY2020 to CY2025 $181.5B, $285.6B,
+$413.7B, $344.6B, $349.6B, $332.2B (34088); DMRC $24.0M, $26.5M, $30.2M, $34.9M, $38.4M, $33.9M
+(1438231); XPRO $675.0M, $825.8M, $1,279.4M, $1,512.8M, $1,712.8M, $1,607.1M (1575828).
+
+Attribution checks (all pass): 0 frames with two CIKs for any of the three tickers; 0
+predecessor facts on or after the effective date; 0 predecessor rows on another ticker; 0
+successor-CIK rows on another ticker; 0 rows written for any other ticker during the run
+windows; SUPN unchanged (1625297: 141 rows, last synced 06:42 by the daily ingest; 1356576: 53
+rows); REAX and SKYD still unverified and untouched.
+
+Known shape of the data, stated rather than filled: calendar Q4 quarters (CY2024Q4, CY2025Q4)
+are absent for these filers because fiscal Q4 appears only in the 10-K; CY2026 annual frames
+do not exist yet (first successor 10-Ks are due in 2027).
+
+### 24.2 USAspending count and FY2026 award pilot (pilot stopped, not expanded)
+
+| Job | Dispatched | Completed | Result | Verified |
+| --- | --- | --- | --- | --- |
+| sonar652-usaspending-count | 11:25:19 | 11:25:45 | all 20 fiscal years counted, `backfill-usaspending:count` = done | yes |
+| sonar652-award-pilot-fy2026, slot 12:30 | 12:30:20 | 12:30:48 | 25 pages, about 2,500 rows | gate passed |
+| slot 12:35 | 12:35:20 | 12:35:46 | 25 pages, 2,499 rows | gate passed |
+| slot 12:40 | 12:40:19 | 12:40:49 | 25 pages, 2,499 rows | gate passed |
+| slots 12:45, 12:50, 12:55 | not dispatched | | jobs removed (deploy `39906c6` live before 12:45) | |
+
+Fiscal-year counts (contract awards A to D with activity in the year): FY2008 3,993,545;
+FY2009 2,960,650; FY2010 2,957,491; FY2011 2,793,427; FY2012 2,583,252; FY2013 2,021,642;
+FY2014 2,059,235; FY2015 3,902,147; FY2016 4,321,506; FY2017 4,304,465; FY2018 5,009,240;
+FY2019 5,938,976; FY2020 5,623,923; FY2021 5,759,122; FY2022 5,922,108; FY2023 5,970,631;
+FY2024 5,927,050; FY2025 5,786,492; FY2026 4,718,894; FY2027 to date 201,130. Total
+82,754,926 award-years (an award active in several years counts once per year).
+
+Pilot outcome: 75 pages, 7,500 records seen in window 2025-10-01..2025-10-31, 7,476 rows
+written (24 rejected as implausible), 7,358 new; checkpoint `backfill-usaspending:fy2026-2026`
+at month 0, page 76, status `running` (completion state `partially_ingested`), no gaps, no
+errors, window not reconciled because it was not exhausted. The scope gate therefore keeps
+FY2026 award-table coverage partial, which is correct. No overlap: each run ended about 30 s
+after it started, five minutes before the next.
+
+Database: award table 211,510 to 218,868 rows; table size 778,756,096 to 780,673,024 bytes;
+database 4,842,917,011 bytes at 10:35 and 4,847,332,499 bytes at 12:51 (all ingests included).
+
+Run-log label: the three pilot runs are logged `skipped` in `ingest_runs` although they stored
+rows. Cause: the route's response carried `skipped: <records skipped>` and the run logger
+(`cronRunOutcome`) reads any truthy `skipped` as a skipped run. Fixed in this closure (the
+response now says `records_skipped` and `rowsWritten`); no data effect.
+
+### 24.3 Other runs in the window
+
+`politician-realized-returns` failed at 11:19 UTC (`invalid input syntax for type bigint` on a
+UUID). It is unrelated to Sonar 6.5.2 and pre-dates these changes; recorded for its owner.
+
+### 24.4 Temporary jobs removed
+
+All eight one-off entries (`sonar652-sec-revenue`, `sonar652-usaspending-count`,
+`sonar652-sec-metrics-1` to `-6`, `sonar652-award-pilot-fy2026`; the earlier
+`sec-metrics-a/b/c` names never ran) are removed from `src/lib/cron/dispatch-registry.js`
+(`39906c6`, READY in production before 12:45). No `ingest-fundamentals` or
+`backfill-usaspending` run started after 12:40:19. The dispatcher's gate support and the
+database gates (`ops_gates`, `ops_evaluate_gate`) remain for future staged jobs; no job
+references them now.
+
+### 24.5 Costs
+
+| Item | Cost |
+| --- | --- |
+| Anthropic API | $0 (no model calls, no benchmarks, no judges) |
+| SEC EDGAR, USAspending | free public APIs: about 580 SEC frame requests (7 runs), about 95 USAspending requests (20 counts, 75 pages) |
+| Vercel | 10 short function runs (17 to 30 s each) plus dispatcher ticks, within the plan |
+| Supabase | about 7,400 award rows and 600 SEC rows; storage change within normal variation |
+
+### 24.6 Settings left as required
+
+`SONAR_CONTRACT_TRANSACTIONS_INGEST` unset everywhere (transaction tables still 0 rows);
+`SONAR_PRICE_CONTRACT` and `SONAR_PRICE_SYNC` untouched; `SEC_PREDECESSOR_MAPPING` unset (the
+backfill used the per-request `predecessors=1`); model routing unchanged. Missing-data, entity
+identity (SUPN guard, verified-only successions) and coverage (award scope gate) protections
+unchanged.
+
+### 24.7 Remaining limitations (production)
+
+| Area | Limitation | Where it is handled |
+| --- | --- | --- |
+| Award-level contracts | the award table is the incremental feed plus a 7,358-row pilot; FY2026 coverage partial | Sonar withholds award-table ratios and treats absence as unknown; `docs/SONAR_GOV_CONTRACTS_WORKSTREAM.md` |
+| Transaction obligations | not ingested; isolated validation pending provider access | workstream; flag unset |
+| Live research validation | paid smoke test not run | to schedule with an explicit budget |
+| SUPN | two CIKs, withheld until a human verifies the registrant | identity-conflict guard |
+| Prices | `adj_close` equals `close`, basis unrecorded | price-shadow flags; contract flags off |
+| SEC quarters | calendar Q4 quarters absent where only the 10-K reports them | stated in answers |
+
+### 24.8 Final status
+
+| Milestone | Status |
+| --- | --- |
+| Production deployment | Done (`39906c6` and the closure commit) |
+| Scoped SEC preflight | Done |
+| Revenue backfill | **Done and verified** |
+| All-metrics backfill | **Done and verified** (27 metrics, 441 metric-periods) |
+| USAspending count | **Done** |
+| Award-universe backfill | **Not done by design**: pilot stopped at 7,358 new rows; full backfill with the raw-row design is not viable (about 17 GB for FY2026); follow-up workstream |
+| Transaction preview | Not run: isolation required; no-write harness ready, provider access refused |
+| Transaction production ingestion | Off |
+| Agency-code view | **Done** (SQL 05 applied) |
+| Migration-history reconciliation | Matrix done; no repair needed for 6.6 |
+| Live research validation | Deterministic checks done; paid smoke test not run |
+
+Sonar 6.6 can start against the verified datasets: SEC fundamentals (including XOM, DMRC and
+XPRO history), prices with their stated basis caveat, 13F holdings, Congress trades and the
+contract warehouse history.
 
