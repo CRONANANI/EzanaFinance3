@@ -3,8 +3,6 @@
 import React, { useState } from 'react';
 import { safeInternalPath } from '@/lib/sanitize';
 import { isInviteReturnPath } from '@/lib/org-invites';
-import { Eye, EyeOff, ArrowRight, GraduationCap } from 'lucide-react';
-import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase-browser';
@@ -124,105 +122,102 @@ const OrgSignInCard = ({ redirectTo = '/org-team-hub' }) => {
     }
   };
 
+  /* Nov 29, 2026: the same card and form as the user and partner sign-in
+     (SignInCard, as-* styles in auth-shell.css). The organizational frame
+     (AuthShell tone="org") gives it the emerald and purple accent. */
   return (
-    <div className="flex w-full h-full items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60"
-      >
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700">
-            <GraduationCap className="h-6 w-6 text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Organizational Login</h1>
-            <p className="text-sm text-slate-600">University Investment Council</p>
-          </div>
+    <div className="as-panel">
+      <h1 className="as-title">Welcome back</h1>
+      <p className="as-sub">Sign in to your organization account</p>
+
+      {error ? (
+        <div className="as-alert" role="alert">
+          {error}
+        </div>
+      ) : null}
+
+      <form onSubmit={handleSignIn} className="as-form">
+        <div className="as-pill">
+          <label htmlFor="org-email" className="sr-only">
+            University email
+          </label>
+          <i className="bi bi-envelope" aria-hidden="true" />
+          <input
+            id="org-email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="University email"
+            required
+            className="as-input"
+          />
         </div>
 
-        {error && (
-          <div className="mb-6 rounded-2xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSignIn} className="space-y-5">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-600">
-              University Email <span className="text-indigo-400">*</span>
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@university.ca"
-              required
-              className="h-11 w-full rounded-2xl border border-slate-300 bg-white px-4 text-slate-900 placeholder-slate-400 transition-all focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
-            />
-            <p className="mt-1 text-xs text-slate-600">
-              Use your recognized university email address
-            </p>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-600">
-              Password <span className="text-indigo-400">*</span>
-            </label>
-            <div className="relative">
-              <input
-                type={isPasswordVisible ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                required
-                className="h-11 w-full rounded-2xl border border-slate-300 bg-white px-4 pr-12 text-slate-900 placeholder-slate-400 transition-all focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
-              />
-              <button
-                type="button"
-                className="absolute inset-y-0 right-0 flex items-center pr-4 text-slate-500 hover:text-slate-700"
-                onClick={() => setIsPasswordVisible(!isPasswordVisible)}
-              >
-                {isPasswordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-          </div>
-
+        <div className="as-pill">
+          <label htmlFor="org-password" className="sr-only">
+            Password
+          </label>
+          <i className="bi bi-lock" aria-hidden="true" />
+          <input
+            id="org-password"
+            type={isPasswordVisible ? 'text' : 'password'}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Password"
+            required
+            className="as-input"
+          />
           <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full h-11 rounded-2xl font-medium bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+            type="button"
+            className="as-eye"
+            aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
+            onClick={() => setIsPasswordVisible(!isPasswordVisible)}
           >
-            {isLoading ? (
-              'Signing in...'
-            ) : (
-              <>
-                Sign in <ArrowRight className="h-4 w-4" />
-              </>
-            )}
+            <i
+              className={`bi ${isPasswordVisible ? 'bi-eye-slash' : 'bi-eye'}`}
+              aria-hidden="true"
+            />
           </button>
-        </form>
+        </div>
 
-        <div className="mt-6 text-center text-sm">
-          <Link
-            href="/auth/forgot-password"
-            className="font-medium text-indigo-300 hover:text-indigo-200"
-          >
+        <p className="as-center">
+          <Link href="/auth/forgot-password" className="as-link">
             Forgot password?
           </Link>
-        </div>
+        </p>
 
-        <div className="mt-4 text-center text-xs text-slate-600">
-          Not a member? Contact your university investment council executive team or email{' '}
-          <a
-            href="mailto:orgsupport@ezana.world"
-            className="font-medium text-indigo-300 hover:text-indigo-200"
-          >
+        <button type="submit" disabled={isLoading} className="as-btn as-btn--primary">
+          {isLoading ? (
+            <>
+              <span className="as-spin" aria-hidden="true" />
+              Signing in
+            </>
+          ) : (
+            <>
+              Sign in
+              <i className="bi bi-arrow-right" aria-hidden="true" />
+            </>
+          )}
+        </button>
+      </form>
+
+      <div className="as-foot">
+        <p>
+          Not a member? Contact your investment council executives or email{' '}
+          <a href="mailto:orgsupport@ezana.world" className="as-link">
             orgsupport@ezana.world
           </a>
-        </div>
-      </motion.div>
+        </p>
+        <p>
+          Personal account?{' '}
+          <Link href="/auth/signin" className="as-link">
+            Sign in here
+          </Link>
+        </p>
+      </div>
     </div>
   );
 };

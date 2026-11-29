@@ -22,9 +22,9 @@ export default function AuthRings() {
             x2="1700"
             y2="1700"
           >
-            <stop offset="0" style={{ stopColor: 'var(--brand-band-mint)' }} />
-            <stop offset="0.55" style={{ stopColor: 'var(--emerald)' }} />
-            <stop offset="1" style={{ stopColor: 'var(--gold)' }} />
+            <stop offset="0" style={{ stopColor: 'var(--as-arc-a, var(--brand-band-mint))' }} />
+            <stop offset="0.55" style={{ stopColor: 'var(--as-arc-b, var(--emerald))' }} />
+            <stop offset="1" style={{ stopColor: 'var(--as-arc-c, var(--gold))' }} />
           </linearGradient>
         </defs>
 

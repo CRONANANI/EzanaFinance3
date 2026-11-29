@@ -18,7 +18,7 @@ export default function OrgLoginPage({ searchParams }) {
   const invite = typeof searchParams?.invite === 'string' ? searchParams.invite : '';
 
   return (
-    <AuthShell>
+    <AuthShell tone="org">
       {invite ? <OrgInviteAccept token={invite} /> : <OrgSignInCard redirectTo={redirectTo} />}
     </AuthShell>
   );

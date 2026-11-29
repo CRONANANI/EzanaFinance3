@@ -16,7 +16,7 @@ export default function PartnerSignInPage({ searchParams }) {
     typeof searchParams?.error === 'string' ? searchParams.error : undefined;
 
   return (
-    <AuthShell>
+    <AuthShell tone="partner">
       <SignInCard variant="partner" redirectTo={redirectTo} oauthErrorMessage={oauthErrorMessage} />
     </AuthShell>
   );
