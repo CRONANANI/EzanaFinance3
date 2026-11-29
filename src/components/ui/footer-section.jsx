@@ -25,10 +25,10 @@ export function FooterSection({ onContactClick }) {
           <div className="landing-footer-col">
             <h4>Product</h4>
             <nav className="landing-footer-links" aria-label="Product">
-              <a href="#heroSection">Home</a>
-              <a href="#features">Features</a>
+              <a href="/#heroSection">Home</a>
+              <a href="/#features">Features</a>
               <a href="/pricing">Pricing</a>
-              <a href="#faq">FAQ</a>
+              <a href="/#faq">FAQ</a>
               <a href="/help-center">Help Center</a>
               <button
                 type="button"
@@ -54,7 +54,16 @@ export function FooterSection({ onContactClick }) {
               <a href="/datasets/politician-tracker">Politician Tracker</a>
               <a href="/datasets/government/contracts">Government Contracts</a>
               <a href="/datasets/prediction-markets">Prediction Markets</a>
-              <a href="/ezana-api">API</a>
+              <a href="/ezana-api">API &amp; AI Tools</a>
+            </nav>
+          </div>
+
+          <div className="landing-footer-col">
+            <h4>Organizations</h4>
+            <nav className="landing-footer-links" aria-label="Organizations">
+              <a href="/organizations">For investment councils</a>
+              <a href="/auth/org-login">Organization login</a>
+              <a href="/auth/partner/apply">Become a Partner</a>
             </nav>
           </div>
 

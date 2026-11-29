@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createPortal } from 'react-dom';
 import { EzanaNavLogo } from '@/components/brand/EzanaNavLogo';
 import { useAuth } from '@/components/AuthProvider';
 import { useOrg } from '@/contexts/OrgContext';
@@ -12,32 +11,13 @@ import { NavNotifications } from '@/components/NavNotifications';
 import GettingStartedChecklist from '@/components/onboarding/GettingStartedChecklist';
 import { NavDial } from '@/components/Layout/NavDial';
 import { MobileAuthNavDrawer } from '@/components/Layout/MobileAuthNavDrawer';
+import { PublicNav } from '@/components/Layout/PublicNav';
 import { useActivityTracker } from '@/hooks/useActivityTracker';
 import { isBetaLockedRoute, hasBetaFullAccess } from '@/lib/beta-locked-routes';
-import { DATASET_TAXONOMY, isNavigable, isPreview } from '@/lib/datasets/taxonomy';
 import '@/components/ui/animated-nav.css';
-import './nav-datasets-light.css';
-import './mobile-nav-sheet.css';
 import './nav-sonar-dark.css';
 /* Nov 2026: one geometry for every nav icon button and badge (last, so it wins ties). */
 import './nav-icons.css';
-import { hubHref } from '@/lib/datasets/hubs';
-import HubLink from '@/components/datasets/HubLink';
-
-/* Landing-nav Datasets mega-menu: the SAME seven dimensions as the orbital map,
-   the in-page CategoryBar, and the signal map, built from the shared
-   DATASET_TAXONOMY (label, colour token, Bootstrap icon) so the nav can never
-   drift. Roadmap (live:false) items render a muted "Soon" tag. */
-/* One brand colour for every dimension in the nav menus (icons and Hub
-   links). The per-dimension colours in the taxonomy stay for charts and the
-   in-page CategoryBar; the nav reads as one Ezana-green menu. */
-const DATASET_MENU = DATASET_TAXONOMY.map((d) => ({
-  id: d.id,
-  heading: d.label,
-  color: 'var(--emerald)',
-  biIcon: d.biIcon,
-  items: d.items.map((it) => ({ label: it.label, href: it.href, live: it.live })),
-}));
 
 export function Navbar() {
   const pathname = usePathname();
@@ -46,124 +26,7 @@ export function Navbar() {
   const { isOrgUser } = useOrg();
   useActivityTracker();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [mobileDatasetsOpen, setMobileDatasetsOpen] = useState(false);
-  const [datasetsOpen, setDatasetsOpen] = useState(false);
   const landingNavRef = useRef(null);
-  const datasetsRef = useRef(null);
-  const datasetsCloseTimer = useRef(null);
-  /* Pinned means opened on purpose rather than passed over. A pinned menu
-     ignores mouseleave entirely; only Escape, an outside click, a second
-     trigger click, choosing an item, or navigating puts it away. */
-  const [datasetsPinned, setDatasetsPinned] = useState(false);
-
-  /* Hover intent for the Datasets menu.
-     -------------------------------------------------------------------------
-     The trigger's click pins rather than toggles (a hover-then-click used to
-     close it; on a touch laptop the emulated enter and the click arrive from
-     one tap). The panel is anchored to the centered .nav-menu rather than to
-     the trigger, so the pointer's path down to it crosses a corridor that
-     belongs to neither element.
-
-     So: opening waits OPEN_DELAY_MS, cancelled on leave, so brushing across
-     "Datasets" on the way to Pricing or Sign in never flashes the 1360px panel
-     open. Closing waits CLOSE_GRACE_MS, long enough for a slow diagonal into
-     the panel, and re-entering the trigger or the panel cancels it. Only
-     mouse pointers hover: touch and pen go through click/pin alone. On open
-     the real trigger-to-panel gap is measured into --nav-datasets-gap, which
-     sizes the CSS hover bridge at any navbar height (the sticky navbar
-     changes height on scroll). */
-  const OPEN_DELAY_MS = 90;
-  const CLOSE_GRACE_MS = 320;
-  const datasetsOpenTimer = useRef(null);
-  const datasetsMegaRef = useRef(null);
-  const datasetsTriggerRef = useRef(null);
-
-  const clearDatasetsTimer = useCallback((ref) => {
-    if (ref.current) {
-      clearTimeout(ref.current);
-      ref.current = null;
-    }
-  }, []);
-
-  const cancelDatasetsClose = useCallback(() => {
-    clearDatasetsTimer(datasetsCloseTimer);
-  }, [clearDatasetsTimer]);
-
-  /* Measure the true corridor between trigger and panel so the CSS bridge
-     covers it at any navbar height, instead of a fixed 8px guess. */
-  const measureDatasetsGap = useCallback(() => {
-    const t = datasetsTriggerRef.current;
-    const m = datasetsMegaRef.current;
-    if (!t || !m) return;
-    const gap = Math.max(
-      0,
-      Math.round(m.getBoundingClientRect().top - t.getBoundingClientRect().bottom),
-    );
-    m.style.setProperty('--nav-datasets-gap', `${gap + 2}px`);
-  }, []);
-
-  const isHoverPointer = (e) => !e || !e.pointerType || e.pointerType === 'mouse';
-
-  const openDatasetsMenu = useCallback(
-    (e) => {
-      if (!isHoverPointer(e)) return;
-      cancelDatasetsClose();
-      if (datasetsOpen) return;
-      clearDatasetsTimer(datasetsOpenTimer);
-      datasetsOpenTimer.current = setTimeout(() => {
-        datasetsOpenTimer.current = null;
-        setDatasetsOpen(true);
-        requestAnimationFrame(measureDatasetsGap);
-      }, OPEN_DELAY_MS);
-    },
-    [cancelDatasetsClose, clearDatasetsTimer, datasetsOpen, measureDatasetsGap],
-  );
-
-  const scheduleDatasetsClose = useCallback(
-    (e) => {
-      if (!isHoverPointer(e)) return;
-      clearDatasetsTimer(datasetsOpenTimer);
-      if (datasetsPinned) return;
-      cancelDatasetsClose();
-      datasetsCloseTimer.current = setTimeout(() => {
-        setDatasetsOpen(false);
-        datasetsCloseTimer.current = null;
-      }, CLOSE_GRACE_MS);
-    },
-    [cancelDatasetsClose, clearDatasetsTimer, datasetsPinned],
-  );
-
-  const closeDatasetsMenu = useCallback(() => {
-    clearDatasetsTimer(datasetsOpenTimer);
-    cancelDatasetsClose();
-    setDatasetsPinned(false);
-    setDatasetsOpen(false);
-  }, [cancelDatasetsClose, clearDatasetsTimer]);
-
-  const onDatasetsTriggerClick = useCallback(() => {
-    clearDatasetsTimer(datasetsOpenTimer);
-    cancelDatasetsClose();
-    setDatasetsPinned((pinned) => {
-      /* Only a click on an already-pinned menu closes it. A click on a menu
-         the pointer merely opened pins it instead, which is what stops the
-         hover-then-click gesture from undoing itself. */
-      if (pinned) {
-        setDatasetsOpen(false);
-        return false;
-      }
-      setDatasetsOpen(true);
-      requestAnimationFrame(measureDatasetsGap);
-      return true;
-    });
-  }, [cancelDatasetsClose, clearDatasetsTimer, measureDatasetsGap]);
-
-  useEffect(
-    () => () => {
-      clearDatasetsTimer(datasetsOpenTimer);
-      clearDatasetsTimer(datasetsCloseTimer);
-    },
-    [clearDatasetsTimer],
-  );
 
   // Echo-article nav: reading-progress fill node (width written straight to
   // the DOM — no re-render per scroll frame), plus the headline swap state.
@@ -190,11 +53,13 @@ export function Navbar() {
     pathname.startsWith('/ezana-echo/') &&
     pathname !== '/ezana-echo/archived' &&
     !pathname.startsWith('/ezana-echo/author/');
-  // /ezana-api is a public docs page reached from the landing Datasets menu —
+  // /ezana-api is a public docs page reached from the Platform menu —
   // like /datasets and /pricing it must ALWAYS render the marketing navbar, so a
   // stale client session can never leak the authed app chrome (bell/checklist/
   // profile) onto it.
   const isEzanaApi = pathname?.startsWith('/ezana-api');
+  // The public Organizations overview (Nov 29, 2026) is marketing, like /pricing.
+  const isOrganizations = pathname === '/organizations';
   // Public marketing pages that ship their own self-contained chrome via
   // <MarketingPageShell> (its own header + "Back to home" / "Get started").
   // The global app navbar must NEVER render on top of these — otherwise a
@@ -221,6 +86,7 @@ export function Navbar() {
     isAccessibility ||
     isEzanaEcho ||
     isEzanaApi ||
+    isOrganizations ||
     /* The app top nav (Dashboard, Research, Trading, Sonar, ...) is never
        rendered for an anonymous visitor, whatever the route: once the session
        has resolved with no user, public app routes get the marketing nav. */
@@ -446,10 +312,7 @@ export function Navbar() {
 
   useEffect(() => {
     setMobileMenuOpen(false);
-    /* Through the same door as every other close, so the pin and the pending
-       timer can never outlive the menu. */
-    closeDatasetsMenu();
-  }, [pathname, closeDatasetsMenu]);
+  }, [pathname]);
 
   useEffect(() => {
     if (!showLandingNav) return undefined;
@@ -463,26 +326,6 @@ export function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, [showLandingNav, pathname]);
 
-  // Datasets mega-menu — close on Escape or any click/focus outside the
-  // dropdown. Listeners are only attached while the menu is open.
-  useEffect(() => {
-    if (!datasetsOpen) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') closeDatasetsMenu();
-    };
-    const onPointerDown = (e) => {
-      if (datasetsRef.current && !datasetsRef.current.contains(e.target)) {
-        closeDatasetsMenu();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('mousedown', onPointerDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('mousedown', onPointerDown);
-    };
-  }, [datasetsOpen, closeDatasetsMenu]);
-
   // Mobile sheet: lock the page behind it so the background does not scroll
   // under the overlay, and always restore on close/unmount. A class rather
   // than an inline style so nothing else's overflow value gets clobbered.
@@ -493,14 +336,6 @@ export function Navbar() {
     document.body.classList.add('nav-mobile-open');
     return () => document.body.classList.remove('nav-mobile-open');
   }, [mobileMenuOpen]);
-
-  // Close the sheet (and its Datasets group) on any route change. The links
-  // themselves also close it, but in-page anchors and back/forward navigation
-  // do not go through those handlers.
-  useEffect(() => {
-    setMobileMenuOpen(false);
-    setMobileDatasetsOpen(false);
-  }, [pathname]);
 
   // While the mobile sheet is open the page behind it does not scroll, and
   // Escape closes it.
@@ -518,20 +353,6 @@ export function Navbar() {
       window.removeEventListener('keydown', onKey);
     };
   }, [mobileMenuOpen]);
-
-  // Let other surfaces (e.g. the landing hero's "View datasets" button) open
-  // the Datasets mega-menu instead of navigating away.
-  useEffect(() => {
-    /* Opened deliberately from another surface, so it pins: a menu the visitor
-       asked for should not evaporate the moment the pointer drifts. */
-    const openDatasets = () => {
-      setDatasetsOpen(true);
-      setDatasetsPinned(true);
-      requestAnimationFrame(measureDatasetsGap);
-    };
-    window.addEventListener('ezana:open-datasets-menu', openDatasets);
-    return () => window.removeEventListener('ezana:open-datasets-menu', openDatasets);
-  }, [measureDatasetsGap]);
 
   // Echo-article reading progress: rAF-throttled scroll listener writes the
   // fill width straight to the node. Deterministic (no Math.random); the fill
@@ -666,357 +487,17 @@ export function Navbar() {
     );
   }
 
+  /* Nov 29, 2026: the public header (Platform, Sonar, Quant Lab,
+     Organizations, Pricing; Log in and Get started) lives in PublicNav and
+     renders from src/lib/public-nav.js. */
   if (showLandingNav) {
     return (
-      <nav ref={landingNavRef} className="navbar navbar-sticky">
-        <div
-          className={`nav-container nav-container-centered${isEzanaEcho ? ' nav-container-echo' : ''}`}
-        >
-          <Link
-            href="/"
-            className="logo logo-centered nav-brand nav-home-btn"
-            title="Ezana Finance"
-          >
-            <EzanaNavLogo priority={isLanding || isPricing} />
-          </Link>
-          <button
-            className="mobile-hamburger"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            type="button"
-            aria-label="Toggle menu"
-            aria-expanded={mobileMenuOpen}
-          >
-            <i className={`bi ${mobileMenuOpen ? 'bi-x-lg' : 'bi-list'}`} />
-          </button>
-
-          {/* Desktop nav links — hidden on mobile via CSS */}
-          <ul className="nav-menu nav-menu-desktop">
-            <li className="nav-item">
-              <a href="/#social" className="nav-link">
-                Social
-              </a>
-            </li>
-            <li className="nav-item">
-              <a href="/#sonar" className="nav-link">
-                Sonar
-              </a>
-            </li>
-            <li className="nav-item">
-              <a href="/#quant" className="nav-link">
-                Quant
-              </a>
-            </li>
-            <li
-              className="nav-item nav-datasets"
-              ref={datasetsRef}
-              onPointerEnter={openDatasetsMenu}
-              onPointerLeave={scheduleDatasetsClose}
-            >
-              <button
-                ref={datasetsTriggerRef}
-                type="button"
-                className="nav-link nav-datasets-trigger"
-                aria-haspopup="true"
-                aria-expanded={datasetsOpen}
-                onClick={onDatasetsTriggerClick}
-              >
-                Datasets
-                <i
-                  aria-hidden="true"
-                  className={`bi bi-chevron-down nav-datasets-caret${datasetsOpen ? ' is-open' : ''}`}
-                />
-              </button>
-              <div
-                ref={datasetsMegaRef}
-                className={`nav-datasets-mega${datasetsOpen ? ' is-open' : ''}`}
-                onPointerEnter={openDatasetsMenu}
-                onPointerLeave={scheduleDatasetsClose}
-                role="menu"
-                aria-label="Datasets"
-              >
-                <div className="nav-datasets-panel">
-                  <div className="nav-datasets-cols">
-                    {DATASET_MENU.map((col) => {
-                      return (
-                        <div
-                          key={col.id}
-                          className="nav-datasets-col"
-                          style={{ '--nav-dim-color': col.color }}
-                        >
-                          <p className="nav-datasets-col-head">
-                            <i
-                              className={`bi ${col.biIcon} nav-datasets-col-icon`}
-                              aria-hidden="true"
-                            />
-                            <span className="nav-datasets-col-label">{col.heading}</span>
-                            <HubLink
-                              dimensionId={col.id}
-                              dimensionLabel={col.heading}
-                              color={col.color}
-                              active={pathname === hubHref(col.id)}
-                              onNavigate={closeDatasetsMenu}
-                            />
-                          </p>
-                          {col.items.map((item) =>
-                            isNavigable(item) ? (
-                              <a
-                                key={item.label}
-                                href={item.href}
-                                className="nav-datasets-item"
-                                role="menuitem"
-                                onClick={closeDatasetsMenu}
-                              >
-                                <span className="nav-datasets-item-label">{item.label}</span>
-                                {/* Navigable, but its source is not connected yet. */}
-                                {isPreview(item) ? (
-                                  <span className="nav-datasets-sample">Preview</span>
-                                ) : null}
-                              </a>
-                            ) : (
-                              // Non-live datasets render as a <span>, not an <a>, so they
-                              // can't navigate by construction; disabled to assistive tech
-                              // and skipped by keyboard as an action.
-                              <span
-                                key={item.label}
-                                className="nav-datasets-item nav-datasets-item--soon"
-                                role="menuitem"
-                                aria-disabled="true"
-                                tabIndex={-1}
-                                title="Coming soon"
-                              >
-                                <span className="nav-datasets-item-label">{item.label}</span>
-                                <span className="nav-datasets-soon">Soon</span>
-                              </span>
-                            ),
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="nav-datasets-divider" />
-                  <a
-                    href="/ezana-api"
-                    className="nav-datasets-foot"
-                    role="menuitem"
-                    onClick={closeDatasetsMenu}
-                  >
-                    Ezana API
-                    <i className="bi bi-arrow-right" aria-hidden="true" />
-                  </a>
-                  <div className="nav-datasets-divider" />
-                  <Link
-                    href="/datasets"
-                    className="nav-datasets-foot"
-                    role="menuitem"
-                    onClick={closeDatasetsMenu}
-                  >
-                    View all datasets
-                    <i className="bi bi-arrow-right" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            </li>
-            <li className="nav-item">
-              <a href="/pricing" className="nav-link">
-                Pricing
-              </a>
-            </li>
-            <li className="nav-item">
-              <a href="/ezana-echo" className="nav-link">
-                Ezana <span style={{ color: 'var(--emerald)' }}>Echo</span>
-              </a>
-            </li>
-            <li className="nav-item">
-              <a href="/#faq" className="nav-link">
-                FAQ
-              </a>
-            </li>
-            <li className="nav-item">
-              <a href="/help-center" className="nav-link">
-                Help Center
-              </a>
-            </li>
-          </ul>
-
-          {/* Desktop sign-in — hidden on mobile via CSS */}
-          <div className="nav-sign-in-wrap">
-            <a href="/auth/continue" className="nav-link nav-link-text">
-              Login
-            </a>
-            <a href="/auth/partner/apply" className="nav-link nav-link-text">
-              Become a Partner
-            </a>
-          </div>
-
-          {/* Mobile menu: a full-screen sheet portalled to <body> (so no
-              ancestor transform or overflow can clip it), with its own header
-              (logo and close), large plain links in the landing nav's type, a
-              Datasets group whose seven dimensions expand one at a time, and
-              the auth actions pinned to the bottom. */}
-          {mobileMenuOpen && typeof document !== 'undefined'
-            ? createPortal(
-                <div className="mnav" role="dialog" aria-modal="true" aria-label="Menu">
-                  <div className="mnav-top">
-                    <a href="/" className="mnav-logo" onClick={() => setMobileMenuOpen(false)}>
-                      <EzanaNavLogo />
-                    </a>
-                    <button
-                      type="button"
-                      className="mnav-close"
-                      aria-label="Close menu"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      <i className="bi bi-x-lg" aria-hidden="true" />
-                    </button>
-                  </div>
-
-                  <nav className="mnav-body" aria-label="Main">
-                    <a
-                      href="/#social"
-                      className="mnav-link"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Social
-                    </a>
-                    <a
-                      href="/#sonar"
-                      className="mnav-link"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Sonar
-                    </a>
-                    <a
-                      href="/#quant"
-                      className="mnav-link"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Quant
-                    </a>
-                    <button
-                      type="button"
-                      className="mnav-link mnav-link--group"
-                      aria-expanded={mobileDatasetsOpen}
-                      onClick={() => setMobileDatasetsOpen((open) => !open)}
-                    >
-                      Datasets
-                      <i
-                        className={`bi bi-plus-lg mnav-plus${mobileDatasetsOpen ? ' is-open' : ''}`}
-                        aria-hidden="true"
-                      />
-                    </button>
-                    {mobileDatasetsOpen ? (
-                      <div className="mnav-group">
-                        <Link
-                          href="/datasets"
-                          className="mnav-all"
-                          onClick={() => setMobileMenuOpen(false)}
-                        >
-                          View all datasets
-                          <i className="bi bi-arrow-right" aria-hidden="true" />
-                        </Link>
-                        {DATASET_MENU.map((col) => (
-                          <details
-                            key={col.id}
-                            className="mnav-dim"
-                            style={{ '--nav-dim-color': col.color }}
-                          >
-                            <summary className="mnav-dim-head">
-                              <i className={`bi ${col.biIcon} mnav-dim-icon`} aria-hidden="true" />
-                              <span>{col.heading}</span>
-                              <i className="bi bi-chevron-down mnav-dim-caret" aria-hidden="true" />
-                            </summary>
-                            <div className="mnav-dim-items">
-                              <a
-                                href={hubHref(col.id)}
-                                className="mnav-sub mnav-sub--hub"
-                                onClick={() => setMobileMenuOpen(false)}
-                              >
-                                {col.heading} hub
-                              </a>
-                              {col.items.map((item) =>
-                                isNavigable(item) ? (
-                                  <a
-                                    key={item.label}
-                                    href={item.href}
-                                    className="mnav-sub"
-                                    onClick={() => setMobileMenuOpen(false)}
-                                  >
-                                    {item.label}
-                                    {isPreview(item) ? <em className="mnav-tag">Preview</em> : null}
-                                  </a>
-                                ) : (
-                                  <span
-                                    key={item.label}
-                                    className="mnav-sub mnav-sub--soon"
-                                    aria-disabled="true"
-                                  >
-                                    {item.label}
-                                    <em className="mnav-tag">Soon</em>
-                                  </span>
-                                ),
-                              )}
-                            </div>
-                          </details>
-                        ))}
-                      </div>
-                    ) : null}
-                    <a
-                      href="/pricing"
-                      className="mnav-link"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Pricing
-                    </a>
-                    <a
-                      href="/ezana-api"
-                      className="mnav-link"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Ezana API
-                    </a>
-                    <a
-                      href="/ezana-echo"
-                      className="mnav-link"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      <span>
-                        Ezana <span className="mnav-echo">Echo</span>
-                      </span>
-                    </a>
-                    <a href="/#faq" className="mnav-link" onClick={() => setMobileMenuOpen(false)}>
-                      FAQ
-                    </a>
-                    <a
-                      href="/help-center"
-                      className="mnav-link"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Help Center
-                    </a>
-                  </nav>
-
-                  <div className="mnav-foot">
-                    <a
-                      href="/auth/partner/apply"
-                      className="mnav-btn mnav-btn--ghost"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Become a Partner
-                    </a>
-                    <a
-                      href="/auth/continue"
-                      className="mnav-btn mnav-btn--solid"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Log in
-                    </a>
-                  </div>
-                </div>,
-                document.body,
-              )
-            : null}
-        </div>
-      </nav>
+      <PublicNav
+        navRef={landingNavRef}
+        pathname={pathname}
+        isAuthenticated={isAuthenticated}
+        logoPriority={isLanding}
+      />
     );
   }
 

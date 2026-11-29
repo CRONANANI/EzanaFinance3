@@ -179,9 +179,6 @@
   "src/app/subscribe/subscribe.css": {
     "sub-floor": 2
   },
-  "src/components/Layout/nav-datasets-light.css": {
-    "caps-tracking": 1
-  },
   "src/components/community/_legacy_v1/NotificationsPanel.jsx": {
     "sub-floor": 1
   },

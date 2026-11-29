@@ -28,6 +28,7 @@
     "test:sonar-valuation": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-valuation.mjs",
     "test:sonar-6-6": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-6-6.mjs",
     "test:security": "node scripts/check-security-guards.mjs",
+    "test:public-nav": "node --no-warnings --test scripts/check-public-nav.mjs",
     "test:oauth-gate": "node --no-warnings --test scripts/check-oauth-gate.mjs",
     "test:retail-a": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-plaid-columns.mjs scripts/check-plan-switch.mjs scripts/check-mock-portfolio-csv.mjs",
     "test:trading-account": "node --no-warnings --test scripts/check-trading-account.mjs",
