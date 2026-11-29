@@ -515,3 +515,43 @@ export function ValuationSection({ model }) {
 }
 
 export default ValuationSection;
+
+/* Sonar 6.7: the v2 cards a dashboard may place one by one. The v2 DCF and scenario cards
+   are not exported for the dashboard: with a 6.6 model on the page the workbench is the one
+   DCF, and without one the whole ValuationSection is the fallback card (valuation_legacy). */
+export function ValuationConclusionCard({ model }) {
+  return <Conclusion items={model?.conclusion} />;
+}
+export function ValuationHistoryCard({ model }) {
+  return <History h={model?.history} />;
+}
+export function ValuationPeersCard({ model }) {
+  return <Peers p={model?.peers} />;
+}
+export function ValuationPeRangeCard({ model }) {
+  return model?.sensitivity?.growthMultiple ? (
+    <Sensitivity
+      s={{ growthMultiple: model.sensitivity.growthMultiple }}
+      title="Price against its own P/E range"
+    />
+  ) : null;
+}
+
+/* Sonar 6.7 refinement: the v2 cards with no 6.6 equivalent, as one dashboard card. Never the
+   v2 DCF or scenarios: with a 6.6 model on the page the workbench parts are the one DCF. */
+export function ValuationContextCard({ model }) {
+  if (!model) return null;
+  return (
+    <div className="vsn-cards">
+      <Conclusion items={model.conclusion} />
+      <History h={model.history} />
+      <Peers p={model.peers} />
+      {model.sensitivity?.growthMultiple ? (
+        <Sensitivity
+          s={{ growthMultiple: model.sensitivity.growthMultiple }}
+          title="Price against its own P/E range"
+        />
+      ) : null}
+    </div>
+  );
+}

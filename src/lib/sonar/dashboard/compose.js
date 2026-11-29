@@ -5,7 +5,7 @@
  *   -> candidate cards (everything the research and the deterministic models produced)
  *   -> data-shape inspection and grammar checks (grammar.js)
  *   -> scoring, redundancy and budget -> selected and rejected cards, each with a reason
- *   -> reading order and spans (packDetailRows, the board's own packer)
+ *   -> reading order and spans (layout.js packBento: height-aware, reading order kept)
  *   -> a versioned, validated dashboard specification
  *
  * The composer is downstream of the research engine and never changes evidence or numbers:
@@ -27,6 +27,8 @@ import {
   REJECTION_LABELS,
 } from './grammar.js';
 import { classifyTasks, THEME_LABELS } from './tasks.js';
+import { VALUATION_PARTS, isValuationPart, selectValuationParts } from './valuation-parts.js';
+import { estimateHeight, packBento } from './layout.js';
 
 export const DASHBOARD_VERSION = 'sonar-dashboard-6.7';
 
@@ -54,6 +56,8 @@ const BY_COMPONENT = {
   'yield-tile': 'yield',
   'event-stream': 'stream',
   'live-feed': 'feed',
+  /* The technical card (SonarTechnicalChart): validated OHLC with server-computed RSI. */
+  'price-technical': 'candlestick',
 };
 
 /** Themes for which a valuation model is the answer, or at least part of it. */
@@ -91,14 +95,19 @@ function scoreVisual(c, rep, tasks, theme) {
   const quality = c.state === 'partial' ? 0.6 : 1;
   const interaction = (c.views || []).includes('table') ? 1 : 0.5;
   const complexity = rep === 'matrix' || rep === 'table' ? 0.6 : rep === 'metric' ? 0.1 : 0.3;
-  const score = Math.round(
-    100 *
-      (0.5 * relevance +
-        0.2 * quality +
-        0.15 * (c.role === 'primary' ? 1 : 0) +
-        0.1 * interaction +
-        0.05 * (1 - complexity)),
-  );
+  /* A price chart that also carries the server-computed indicators (RSI, averages, volume)
+     says strictly more than a bare candlestick of the same bars. */
+  const indicatorBonus = c.indicators?.rsi ? 10 : 0;
+  const score =
+    indicatorBonus +
+    Math.round(
+      100 *
+        (0.5 * relevance +
+          0.2 * quality +
+          0.15 * (c.role === 'primary' ? 1 : 0) +
+          0.1 * interaction +
+          0.05 * (1 - complexity)),
+    );
   return { score, relevance, quality, interaction, complexity };
 }
 
@@ -130,7 +139,10 @@ export function composeDashboard({
   const { tasks, theme } = cls;
   const budget = VISUAL_BUDGET[depth] ?? VISUAL_BUDGET.standard;
   const valuationAsked = tasks.some((t) => VALUATION_TASKS.includes(t.id) && t.weight >= 0.6);
-  const hasModel = candidates.some((c) => c.type === 'valuation_model');
+  const hasModel = candidates.some(
+    (c) => c?.type === 'valuation_model' || isValuationPart(c?.type),
+  );
+  const vparts = [];
 
   const selected = [];
   const rejected = [];
@@ -155,6 +167,11 @@ export function composeDashboard({
     const def = CARD_TYPES[c.type];
     if (c.type === 'visual') {
       visuals.push({ ...c, index });
+      return;
+    }
+    /* The 6.6 workbench parts are chosen together below (valuation-parts.js). */
+    if (isValuationPart(c.type)) {
+      vparts.push({ ...c, index });
       return;
     }
     if (c.type === 'valuation_model') {
@@ -227,6 +244,31 @@ export function composeDashboard({
     });
   });
 
+  /* 1b. Valuation parts: only the sections the question needs, from its tasks and the 6.6
+     plan's focus; summary and assumptions travel together. */
+  if (vparts.length) {
+    const picked = selectValuationParts({
+      parts: vparts,
+      tasks,
+      valuationAsked,
+      contextual: VALUATION_CONTEXT_THEMES.includes(theme),
+      depth,
+      question,
+    });
+    for (const p of picked.selected) {
+      const def = VALUATION_PARTS[p.type];
+      selected.push({
+        ...p,
+        group: picked.asked ? 3.5 : CARD_TYPES[p.type].group,
+        priority: (picked.asked ? 1 : 50) + p.order,
+        span: { ...def.span },
+        estHeight: def.h,
+        reason: p.reason,
+      });
+    }
+    for (const r of picked.rejected) reject(r.candidate, r.code);
+  }
+
   /* 2. Visual cards: grammar, relevance, redundancy, budget. */
   const scored = [];
   for (const c of visuals) {
@@ -257,7 +299,17 @@ export function composeDashboard({
   scored.sort((a, b) => b.score - a.score || a.index - b.index || a.id.localeCompare(b.id));
   const seen = new Set();
   let kept = 0;
+  /* With the technical card's RSI pane on the page, a separate RSI chart repeats it. */
+  const techRsi = scored.some((c) => c.componentId === 'price-technical' && c.indicators?.rsi);
   for (const c of scored) {
+    if (
+      techRsi &&
+      c.componentId !== 'price-technical' &&
+      /\brsi\b|relative strength/i.test(`${c.vis?.metric || ''} ${c.vis?.title || c.title || ''}`)
+    ) {
+      reject(c, 'redundant', 'shown in the technical chart RSI pane');
+      continue;
+    }
     /* A candlestick and a closing-price line of the same security show one price history:
        keep the higher scoring (the candlestick, when real OHLC exists, carries a table view). */
     const isPrice =
@@ -338,9 +390,11 @@ export function composeDashboard({
   }
   const cellsForPacking = selected.map((c) => {
     const s = c.span || CARD_TYPES[c.type].span;
-    return { id: c.id, span: s.wide, min: s.min, mid: s.mid };
+    return { id: c.id, span: s.wide, min: s.min, mid: s.mid, h: estimateHeight(c) };
   });
-  const wide = new Map(packDetailRows(cellsForPacking, 12).map((r) => [r.id, r]));
+  /* Height-aware bento packing (layout.js): reading order kept, short cards stack beside a
+     tall one or keep their natural height. The mid grid keeps plain rows. */
+  const wide = new Map(packBento(cellsForPacking, 12).map((r) => [r.id, r]));
   const mid = new Map(
     packDetailRows(
       cellsForPacking.map((c) => ({
@@ -363,6 +417,10 @@ export function composeDashboard({
       representation: c.rep || null,
       priority: c.priority,
       row: w?.row ?? null,
+      rowSpan: w?.rowSpan ?? 1,
+      natural: Boolean(w?.natural),
+      stacked: Boolean(w?.stacked),
+      estHeight: cellsForPacking.find((x) => x.id === c.id)?.h ?? null,
       span: { wide: w?.span ?? 12, mid: mid.get(c.id)?.span ?? 6, min: (c.span || def.span).min },
       minHeight: c.minHeight ?? def.minHeight,
       layout: c.layout || null,
@@ -419,7 +477,11 @@ export function validateDashboardSpec(spec) {
     if (c?.type === 'visual' && !REPRESENTATIONS[c.representation])
       errors.push(`unknown representation on ${c?.id}`);
     if (!c?.reason) errors.push(`no selection reason on ${c?.id}`);
-    if (Number.isInteger(c?.row)) rowSums.set(c.row, (rowSums.get(c.row) || 0) + (w || 0));
+    const rs = Number.isInteger(c?.rowSpan) && c.rowSpan > 1 ? c.rowSpan : 1;
+    if (rs > 2) errors.push(`row span over 2 on ${c?.id}`);
+    if (Number.isInteger(c?.row))
+      for (let k = 0; k < rs; k += 1)
+        rowSums.set(c.row + k, (rowSums.get(c.row + k) || 0) + (w || 0));
   }
   for (const [row, sum] of rowSums)
     if (sum !== 12) errors.push(`row ${row} spans ${sum} of 12 columns`);

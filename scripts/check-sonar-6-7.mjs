@@ -20,6 +20,9 @@ const K = await import('../src/lib/sonar/dashboard/cards.js');
 const Fx = await import('../src/lib/sonar/dashboard/fixtures.js');
 const { planPresentation } = await import('../src/lib/sonar/presentation/planner.js');
 const V = await import('../src/lib/sonar/valuation/model.js');
+const VP = await import('../src/lib/sonar/dashboard/valuation-parts.js');
+const L = await import('../src/lib/sonar/dashboard/layout.js');
+const TX = await import('../src/lib/sonar/dashboard/technical.js');
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const series = (n, start = 100) =>
@@ -561,7 +564,7 @@ test('Sonar cards are opaque and the rhythm is compact', () => {
 
 /* ── the eight acceptance scenarios, through the real planner ───────────── */
 
-function msftModel() {
+function msftModel(question = "What is Microsoft's intrinsic value?", ticker = 'MSFT') {
   return V.buildValuationModel({
     history: {
       asOf: '2026-11-29',
@@ -578,10 +581,10 @@ function msftModel() {
       currency: 'USD',
       industry: 'Software - Infrastructure',
       sector: 'Technology',
-      ticker: 'MSFT',
+      ticker,
     },
     subject: { industry: 'Software - Infrastructure' },
-    question: "What is Microsoft's intrinsic value?",
+    question,
   });
 }
 
@@ -599,7 +602,12 @@ function boardCandidates(state) {
     { id: 'kpis', type: 'kpi_strip', tiles: state.analysis.metrics.length + 1 },
     { id: 'findings', type: 'findings' },
     { id: 'team', type: 'research_team' },
-    state.panels?.valuation ? { id: 'valuation', type: 'valuation_model' } : null,
+    /* Nov 29 refinement: the same valuation candidates the board offers (one per 6.6
+       workbench part with a DCF result, else the single valuation card). */
+    ...VP.valuationCandidates(state.panels?.valuation || null),
+    /* Nov 29 refinement: the board's technical card, when the run carries a validated
+       technical section. */
+    TX.technicalCandidate(state.panels?.technical),
     ...plan.items.map((it) => ({
       id: `chart:${it.id}`,
       type: 'visual',
@@ -617,7 +625,9 @@ function boardCandidates(state) {
 
 const SCENARIOS = Object.fromEntries(
   Fx.DASHBOARD_FIXTURES.map((f) => {
-    const state = f.build(f.needsValuation ? msftModel() : null);
+    const state = f.build(
+      f.needsValuation ? msftModel(f.valuationQuestion, f.valuationTicker) : null,
+    );
     const spec = C.composeDashboard({
       question: state.run.researchQuestion,
       intent: state.analysis.intent,
@@ -630,8 +640,8 @@ const SCENARIOS = Object.fromEntries(
 );
 const visualIds = (k) => SCENARIOS[k].cards.filter((c) => c.type === 'visual').map((c) => c.id);
 
-test('all ten scenarios produce valid specs with the Desk Summary first', () => {
-  assert.equal(Object.keys(SCENARIOS).length, 10);
+test('every scenario produces a valid spec with the Desk Summary first', () => {
+  assert.equal(Object.keys(SCENARIOS).length, Fx.DASHBOARD_FIXTURES.length);
   for (const [k, s] of Object.entries(SCENARIOS)) {
     assert.deepEqual(C.validateDashboardSpec(s), { ok: true, errors: [] }, k);
     assert.equal(s.cards[0].type, 'desk_summary', k);
@@ -645,6 +655,7 @@ test('the scenarios resolve to different research themes', () => {
   assert.deepEqual(themes, {
     'nvda-technical': 'technical',
     'msft-dcf': 'valuation',
+    'amzn-sensitivity': 'valuation',
     'pltr-government': 'government',
     'ai-lobbying': 'lobbying',
     'aapl-ownership': 'ownership',
@@ -656,13 +667,14 @@ test('the scenarios resolve to different research themes', () => {
   });
 });
 
-test('A. NVIDIA technical: real OHLC candles, relative performance and RSI; no holders', () => {
+test('A. NVIDIA technical: price, volume and RSI card, relative performance; no holders', () => {
   const s = SCENARIOS['nvda-technical'];
-  assert.deepEqual(visualIds('nvda-technical').sort(), [
-    'chart:nvda_ohlc',
-    'chart:nvda_rel',
-    'chart:nvda_rsi',
-  ]);
+  /* Nov 29 refinement: the run carries a validated technical section (bars with Ezana's
+     computed RSI), so the technical card is the one price history and its RSI pane replaces
+     the separate RSI line; the bare candlestick of the same bars is redundant. */
+  assert.deepEqual(visualIds('nvda-technical').sort(), ['chart:nvda_rel', 'chart:technical']);
+  assert.equal(rejectedCode(s, 'chart:nvda_ohlc'), 'redundant');
+  assert.equal(rejectedCode(s, 'chart:nvda_rsi'), 'redundant');
   /* The close-only line shows the same price history as the candlestick: one is enough. */
   assert.equal(rejectedCode(s, 'chart:nvda_price'), 'redundant');
   assert.ok(!s.cards.some((c) => c.type.startsWith('valuation')));
@@ -676,10 +688,21 @@ test('A. NVIDIA technical: real OHLC candles, relative performance and RSI; no h
   assert.ok(!visualIds('nvda-technical').includes('chart:nvda_holders'));
 });
 
-test('B. Microsoft DCF: the valuation model leads, one valuation card, no price chart', () => {
+test('B. Microsoft DCF: the valuation parts lead, one valuation summary, no price chart', () => {
   const s = SCENARIOS['msft-dcf'];
   const order = s.cards.map((c) => c.id);
-  assert.ok(order.indexOf('valuation') < order.indexOf('chart:msft_fcf'));
+  /* Nov 29 refinement: the 6.6 workbench parts are separate cards, chosen for the question. */
+  assert.equal(order.filter((id) => id === 'valuation-summary').length, 1);
+  assert.ok(!s.cards.some((c) => c.type === 'valuation_model'), 'no second, whole valuation card');
+  for (const id of [
+    'valuation-summary',
+    'valuation-forecast',
+    'valuation-sensitivity',
+    'valuation-scenarios',
+    'valuation-assumptions',
+  ])
+    assert.ok(order.includes(id), id);
+  assert.ok(order.indexOf('valuation-summary') < order.indexOf('chart:msft_fcf'));
   assert.equal(rejectedCode(s, 'vsnapshot'), 'duplicate_valuation_summary');
   assert.ok(!order.includes('chart:msft_price'));
 });
@@ -989,4 +1012,231 @@ test('the five tiles are tokens only', () => {
     assert.ok(!/rgba?\(/i.test(src), `${f} has a raw rgb colour`);
     assert.ok(!/—/.test(src), `${f} has an em dash`);
   }
+});
+
+/* ── Nov 29 refinements: valuation parts, height-aware bento, technical evidence ───────── */
+
+test('valuation parts: one authoritative model, only the parts the question needs', () => {
+  const msft = msftModel();
+  const cands = VP.valuationCandidates(msft);
+  assert.ok(cands.length >= 6 && cands.every((c) => VP.isValuationPart(c.type)));
+  assert.deepEqual(
+    VP.valuationCandidates({ conclusion: [] }),
+    [{ id: 'valuation', type: 'valuation_model' }],
+    'no 6.6 result: the single card',
+  );
+  const pick = (q, model = msft, depth = 'standard') =>
+    C.composeDashboard({
+      question: q,
+      depth,
+      candidates: [{ id: 'exec', type: 'desk_summary' }, ...VP.valuationCandidates(model)],
+    });
+  const ids = (sp) => sp.cards.map((c) => c.id);
+  const dcf = pick("What is Microsoft's intrinsic value?");
+  assert.ok(
+    !ids(dcf).includes('valuation-drivers') &&
+      !ids(dcf).includes('valuation-comps') &&
+      !ids(dcf).includes('valuation-context'),
+  );
+  assert.equal(
+    ids(pick("What is Microsoft's intrinsic value?", msft, 'deep')).includes('valuation-context'),
+    true,
+  );
+  const amzn = pick(
+    "What happens to Amazon's valuation if margins improve?",
+    msftModel("What happens to Amazon's valuation if margins improve?", 'AMZN'),
+  );
+  assert.deepEqual(ids(amzn).slice(1, 4), [
+    'valuation-summary',
+    'valuation-sensitivity',
+    'valuation-drivers',
+  ]);
+  const wacc = pick('Change WACC to 10%.', msftModel('Change WACC to 10%.'));
+  assert.ok(
+    ids(wacc).includes('valuation-drivers'),
+    'a follow-up change is explained by the drivers card',
+  );
+  const tech = pick(
+    'Is NVIDIA technically oversold?',
+    msftModel('Is NVIDIA technically oversold?'),
+  );
+  assert.equal(
+    tech.cards.some((c) => c.family === 'valuation'),
+    false,
+  );
+  const general = pick('Tell me about Microsoft', msftModel('Tell me about Microsoft'));
+  assert.deepEqual(
+    ids(general).filter((i) => i.startsWith('valuation')),
+    ['valuation-summary', 'valuation-assumptions'],
+    'a value never appears without its method',
+  );
+  for (const sp of [dcf, amzn, wacc, tech, general])
+    assert.deepEqual(C.validateDashboardSpec(sp), { ok: true, errors: [] });
+});
+
+test('valuation parts share one state: an edit moves every card to the same numbers, facts unchanged', async () => {
+  const F = await import('../src/lib/sonar/finmodel/index.js');
+  const m = msftModel().modelling;
+  const spec = m.dcf.snapshot.spec;
+  const before = JSON.stringify(spec.baseline);
+  const live = F.recalculate(spec, {
+    assumptions: { wacc: { value: 0.1, source: 'user_provided' } },
+  });
+  const base = live.scenarios.find((x) => x.id === 'base');
+  const cell = live.sensitivity.waccTerminalGrowth.cells.flat().find((c) => c.base);
+  assert.ok(Math.abs(base.perShare - live.result.perShare) < 1e-9, 'scenarios card = summary card');
+  assert.ok(
+    Math.abs(cell.value - live.result.perShare) < 1e-9,
+    'sensitivity base cell = summary card',
+  );
+  assert.ok(
+    Math.abs(live.attribution.to - live.result.perShare) < 1e-9,
+    'drivers card ends at the summary value',
+  );
+  assert.equal(JSON.stringify(spec.baseline), before);
+  /* Every part renders from the shared WorkbenchProvider state (live result first). */
+  const wb = read('src/components/sonar/valuation/ModellingWorkbench.jsx');
+  for (const pat of [
+    'live?.result || m.dcf?.result',
+    'live?.scenarios || m.scenarios',
+    'live?.sensitivity || m.sensitivity',
+    'live?.attribution',
+  ])
+    assert.ok(wb.includes(pat), pat);
+  const card = read('src/components/sonar/dashboard/ValuationPartCard.jsx');
+  assert.ok(
+    card.includes('<WorkbenchPart') && !/runDcf|recalculate\(|fetch\(/.test(card),
+    'parts are views, never a second calculation',
+  );
+  const rb = read('src/components/sonar/research/ResearchBoard.jsx');
+  assert.equal(
+    (rb.match(/<WorkbenchProvider/g) || []).length,
+    1,
+    'one shared assumption state per answer',
+  );
+  assert.ok(rb.includes('modelling={valuationModel?.modelling || null}'));
+});
+
+test('height-aware bento: stacks two short cards beside a tall one, natural heights, reading order kept', () => {
+  const rows = L.packBento([
+    { id: 'tall', span: 8, min: 6, h: 560 },
+    { id: 'a', span: 4, min: 4, h: 200 },
+    { id: 'b', span: 4, min: 3, h: 220 },
+    { id: 'c', span: 7, min: 6, h: 460 },
+    { id: 'd', span: 5, min: 4, h: 160 },
+    { id: 'e', span: 6, min: 6, h: 1600 },
+    { id: 'f', span: 6, min: 6, h: 300 },
+  ]);
+  const by = Object.fromEntries(rows.map((r) => [r.id, r]));
+  assert.deepEqual(
+    rows.map((r) => r.id),
+    ['tall', 'a', 'b', 'c', 'd', 'e', 'f'],
+    'reading order',
+  );
+  assert.equal(by.tall.rowSpan, 2);
+  assert.ok(
+    by.a.stacked && by.b.stacked && by.a.row === by.tall.row && by.b.row === by.tall.row + 1,
+  );
+  assert.equal(by.a.span, 4);
+  assert.equal(by.d.natural, true, 'a short card beside a taller one keeps its own height');
+  assert.equal(by.c.natural, false);
+  assert.notEqual(by.e.row, by.f.row, 'extremes do not share a row');
+  assert.deepEqual(
+    L.packBento(rows.map((r) => ({ id: r.id, span: 6, min: 6, h: 300 }))),
+    L.packBento(rows.map((r) => ({ id: r.id, span: 6, min: 6, h: 300 }))),
+  );
+  const spec = C.composeDashboard({
+    question: 'Who is lobbying hardest on AI regulation?',
+    candidates: [
+      { id: 'exec', type: 'desk_summary' },
+      { id: 'findings', type: 'findings' },
+      { id: 'team', type: 'research_team' },
+      { id: 'limits', type: 'methodology' },
+    ],
+  });
+  assert.deepEqual(C.validateDashboardSpec(spec), { ok: true, errors: [] });
+  const stacked = {
+    ...spec,
+    cards: [
+      { ...spec.cards[0] },
+      {
+        id: 't',
+        type: 'findings',
+        span: { wide: 8, mid: 6 },
+        row: 1,
+        rowSpan: 2,
+        minHeight: 0,
+        reason: 'x',
+      },
+      {
+        id: 'u',
+        type: 'research_team',
+        span: { wide: 4, mid: 6 },
+        row: 1,
+        minHeight: 0,
+        reason: 'x',
+      },
+      {
+        id: 'v',
+        type: 'methodology',
+        span: { wide: 4, mid: 6 },
+        row: 2,
+        minHeight: 0,
+        reason: 'x',
+      },
+    ],
+  };
+  assert.deepEqual(
+    C.validateDashboardSpec(stacked),
+    { ok: true, errors: [] },
+    'a two-row card counts in both rows',
+  );
+  const css = read('src/components/sonar/research/research-board.css');
+  assert.ok(
+    /data-rows='2'\][^}]*grid-row: span 2/.test(css) &&
+      /data-natural='true'\][^}]*align-self: start/.test(css),
+  );
+  assert.match(read('src/components/sonar/sonar-tokens.css'), /--sonar-gap: 10px/);
+});
+
+test('technical evidence: candles and RSI only from validated bars, never synthesized', () => {
+  const good = Fx.DASHBOARD_FIXTURES.find((f) => f.key === 'nvda-technical').build().panels
+    .technical;
+  const ok = TX.validateTechnicalSection(good);
+  assert.ok(ok.ok && ok.ohlc && ok.hasRsi && ok.hasVolume);
+  assert.equal(TX.technicalCandidate(good).vis.type, 'candlestick');
+  const closes = { ...good, series: good.series.map(({ open, high, low, ...b }) => b) };
+  const cl = TX.validateTechnicalSection(closes);
+  assert.ok(cl.ok && !cl.ohlc);
+  assert.equal(
+    TX.technicalCandidate(closes).vis.type,
+    'line',
+    'closes only: a line, never candles',
+  );
+  assert.equal(
+    TX.validateTechnicalSection({ ...good, series: good.series.slice(0, 10) }).ok,
+    false,
+  );
+  assert.equal(
+    TX.validateTechnicalSection({ ...good, series: [...good.series].reverse() }).ok,
+    false,
+  );
+  const badRsi = {
+    ...good,
+    series: good.series.map((b, i) => (i === 40 ? { ...b, rsi14: 140 } : b)),
+  };
+  assert.equal(TX.validateTechnicalSection(badRsi).ok, false);
+  assert.equal(
+    TX.technicalCandidate(null),
+    null,
+    'no section, no card: the existing price line stays',
+  );
+  const src = read('src/lib/sonar/dashboard/technical.js');
+  assert.equal(
+    /rsiReading|technicalSnapshot\(|Math\.(random)/.test(src),
+    false,
+    'no second indicator engine',
+  );
+  const rb = read('src/components/sonar/research/ResearchBoard.jsx');
+  assert.ok(rb.includes("dynamic(() => import('@/components/sonar/dashboard/TechnicalCard'))"));
 });

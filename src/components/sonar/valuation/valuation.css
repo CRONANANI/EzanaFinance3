@@ -671,3 +671,17 @@
   font-weight: 400;
   color: var(--text-muted);
 }
+
+/* Sonar 6.7 refinement: a workbench part placed as its own dashboard card. The wrapper keeps
+   the vsn-section scope (notes, container queries) without adding a frame; a two-part card
+   (assumptions and integrity) stacks its blocks with the dashboard gap. */
+.vsn-section.vsn-dash-cell {
+  gap: var(--sonar-gap, 10px);
+  height: 100%;
+}
+.vsn-section.vsn-dash-cell > .vsn-card:last-of-type {
+  flex: 1 1 auto;
+}
+.vsn-section.vsn-dash-cell > .vsn-note {
+  margin: 0;
+}

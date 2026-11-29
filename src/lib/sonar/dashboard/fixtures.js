@@ -13,6 +13,8 @@
  * non-exclusive categories, a two-unit series) so the rejection paths are exercised.
  */
 
+import { technicalSnapshot } from '../adaptive/technical.js';
+
 const ANSWERED = '2026-11-29T13:00:00.000Z';
 const day = (i, start = Date.UTC(2026, 8, 1)) =>
   new Date(start + i * 86400000).toISOString().slice(0, 10);
@@ -122,6 +124,37 @@ const TSLA_FORM4 = Array.from({ length: 91 }, (_, i) => {
   return { x, y: burst };
 });
 
+/* Nov 29 refinement: the validated technical section a run would carry (the adaptive
+   ohlcv_technical contract), computed from the OHLC bars above by the production indicator
+   code (adaptive/technical.js technicalSnapshot). Nothing here is a hand-written indicator. */
+const NVDA_TECH = (() => {
+  const snap = technicalSnapshot(
+    NVDA_OHLC.map((b, i) => ({
+      date: b.x,
+      open: b.open,
+      high: b.high,
+      low: b.low,
+      close: b.close,
+      volume: b.volume ?? 2e8 + 1e7 * (i % 7),
+    })),
+  );
+  return {
+    symbol: 'NVDA',
+    label: 'NVIDIA',
+    asOf: snap.asOf,
+    adjustment: 'Ezana price store (fixture bars; indicators computed by Ezana)',
+    series: snap.series,
+    capabilities: snap.capabilities || { ohlc: true, volume: true },
+    rsi: {
+      value: snap.latest?.rsi14 ?? null,
+      zone: snap.latest?.rsi14 != null && snap.latest.rsi14 < 30 ? 'oversold' : 'neutral',
+      oversold: 30,
+      overbought: 70,
+    },
+    cites: ['e1'],
+  };
+})();
+
 export const DASHBOARD_FIXTURES = [
   {
     key: 'nvda-technical',
@@ -216,6 +249,7 @@ export const DASHBOARD_FIXTURES = [
             ],
           },
         ],
+        panels: { technical: NVDA_TECH },
       }),
   },
   {
@@ -291,6 +325,47 @@ export const DASHBOARD_FIXTURES = [
             series: path(40, 470, 0.3, 8),
           },
         ],
+        panels: valuation ? { valuation } : {},
+      }),
+  },
+  {
+    /* Nov 29 refinement: a valuation sensitivity question. The model is the same illustrative
+       large-cap history run through the real 6.6 engine with this question, so the plan's
+       margin sensitivity and the composer's part selection are exercised. */
+    key: 'amzn-sensitivity',
+    label: 'Amazon valuation sensitivity',
+    needsValuation: true,
+    valuationQuestion: "What happens to Amazon's valuation if margins improve?",
+    valuationTicker: 'AMZN',
+    build: (valuation) =>
+      runState({
+        key: 'amzn-sensitivity',
+        question: "What happens to Amazon's valuation if margins improve?",
+        subject: { kind: 'company', id: 'AMZN', label: 'Amazon' },
+        domains: ['fundamentals'],
+        intent: {
+          family: 'valuation_vs_earnings',
+          primary: 'financial_statement',
+          objectives: ['financial_statement'],
+        },
+        headline:
+          'Wider operating margins raise the modelled value sharply; the growth and margin grid shows by how much.',
+        summary:
+          'The deterministic model holds the other assumptions and moves the operating margin. Margin paths are model assumptions, not company guidance.',
+        takeaways: ['Margin is the largest single driver', 'Assumptions, not forecasts'],
+        findings: [
+          finding(
+            'f1',
+            'Margin sensitivity is high',
+            'Each margin point moves the modelled value materially (illustrative model).',
+            ['e1'],
+          ),
+        ],
+        evidence: [ev('e1', 'Company filings (fixture)', 'SEC EDGAR', 'filings')],
+        metrics: [
+          metric('rev', 'Revenue, trailing twelve months', 281.7e9, 'USD', 'TTM to Sep 30, 2026'),
+        ],
+        visualizations: [],
         panels: valuation ? { valuation } : {},
       }),
   },

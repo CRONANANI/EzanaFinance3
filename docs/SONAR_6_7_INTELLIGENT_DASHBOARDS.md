@@ -472,3 +472,38 @@ feed); Tesla insiders adds the transaction feed; Microsoft adds its 52-week rang
 pass also fixed a pre-existing overflow: research line charts now print large axis ticks
 compactly (75B), so a 12-digit tick no longer spills into the neighbouring card.
 QA captures: `docs/sonar/6-7-qa/tiles-*.webp`. Tests: 52 to 59.
+
+## Targeted composition refinements (Nov 29)
+
+Additive changes to the composer above. Nothing in the 6.7 selection rules was replaced.
+
+**Valuation parts as separate cards.** `src/lib/sonar/dashboard/valuation-parts.js` breaks a 6.6 modelling result into composable cards: summary, forecast, scenarios, sensitivity, drivers, assumptions with integrity, comps, and context.
+- Every card is a view of the same `WorkbenchProvider` state, mounted once per answer in `ResearchBoard`. That state holds the snapshot spec, the edits, and the live `recalculate` result. A WACC, margin or capex edit therefore moves every card to the same numbers, and none of them calculates on its own.
+- `selectValuationParts` picks parts from the 6.6 plan (ops, focus, preferred sensitivity) and the question:
+  - a DCF question gets summary, forecast, sensitivity, scenarios and assumptions;
+  - a what-if or sensitivity question adds the drivers card, which leads after the summary;
+  - follow-ups such as "Change WACC to 10%" add drivers;
+  - comps appear only for peer questions, and context only on deep runs;
+  - a value never appears without its assumptions.
+- When the 6.6 run did not produce a DCF, the single 6.6 card is kept.
+
+**Height-aware bento.** `layout.js packBento` keeps reading order and only changes geometry:
+- one tall card can sit beside two stacked short cards (`data-rows="2"`);
+- a short card in a row with a much taller one keeps its natural height (`data-natural`) instead of stretching into an empty panel;
+- extreme height pairs are split across rows.
+
+It is CSS grid only (no masonry), active at the 1080px container width. The 10px and 8px gaps are unchanged.
+
+**Candlestick and RSI.** `technical.js` validates an adaptive `ohlcv_technical` section and does no computation of its own:
+- dates must be ordered and closes finite; OHLC must be consistent; RSI must be in 0..100; at least 30 bars.
+- When the section is valid, the board shows the existing `SonarTechnicalChart` (candles, volume, the server-computed RSI and averages). That card then supersedes the separate RSI line and the bare candlestick as redundant.
+- When there is no section, nothing changes. When the section has closes only, the card is a line, never candles.
+- The board's research engine does not yet attach a technical section to standard answers, so in production this activates only where a run carries one.
+
+Fixtures: `nvda-technical` now carries a technical section computed by the production `adaptive/technical.js` from its own bars. Its computed RSI therefore differs from the fixture's hand-written RSI line; both are illustrative. A new `amzn-sensitivity` fixture was added.
+
+Validation:
+- Suites: 6.6 59/59, 6.7 56/56, valuation 22/22, research board 13/13, and all 72 Sonar suites pass. Lint and the branding guard are clean, and `npm run build` succeeds.
+- Browser fixture (production components) at 1440/1024/390/320 for MSFT DCF, NVIDIA technical, Amazon sensitivity, and the three-company comparison: no horizontal overflow and no console errors.
+- Setting WACC to 10% moved the summary, the sensitivity base cell and the base scenario together from $163.58 to $134.42, with 0 network requests.
+- Screenshots: `docs/sonar/6-7-qa/refine-*.webp`.

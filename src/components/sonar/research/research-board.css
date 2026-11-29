@@ -72,6 +72,16 @@
   .srb .srb-cell {
     grid-column: span var(--srb-span, 12);
   }
+  /* Sonar 6.7 refinement (layout.js packBento): a tall card spans two rows with two short
+     cards stacked beside it (DOM order is the reading order); a card much shorter than its
+     row keeps its natural height instead of stretching into an empty panel. Wide grid only:
+     the 6-column and single-column layouts keep plain rows. */
+  .srb .srb-cell[data-rows='2'] {
+    grid-row: span 2;
+  }
+  .srb .srb-cell[data-natural='true'] {
+    align-self: start;
+  }
 }
 
 /* ── cards ────────────────────────────────────────────────────────────── */

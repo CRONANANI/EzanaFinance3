@@ -20,6 +20,8 @@
  * Pure and client-safe. Unit-tested in scripts/check-sonar-6-7.mjs.
  */
 
+import { VALUATION_PARTS } from './valuation-parts.js';
+
 export const CARDS_VERSION = 'sonar-cards-6.7';
 
 export const CARD_TYPES = {
@@ -177,6 +179,27 @@ export const CARD_TYPES = {
     alt: 'list',
   },
 };
+
+/* Nov 29 refinement: the 6.6 workbench parts as cards (valuation-parts.js). They are views
+   of the one model on the page: one shared assumption state and snapshot, never a second DCF. */
+for (const [type, p] of Object.entries(VALUATION_PARTS)) {
+  CARD_TYPES[type] = {
+    family: 'valuation',
+    group: 6,
+    span: { ...p.span },
+    minHeight: 0,
+    pinned: false,
+    budgeted: false,
+    tasks: ['valuation', 'sensitivity', 'scenario'],
+    interactions:
+      type === 'valuation_assumptions'
+        ? ['assumption-edit']
+        : type === 'valuation_sensitivity'
+          ? ['table-toggle']
+          : ['table-view'],
+    alt: 'table',
+  };
+}
 
 /** Preferred and minimum spans for a visual card, by representation. */
 export const VISUAL_SPANS = {

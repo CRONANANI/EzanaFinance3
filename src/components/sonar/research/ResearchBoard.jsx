@@ -78,11 +78,20 @@ import { anchorCells, canRender } from '@/lib/sonar/answer-sections';
 import { composeDashboard, validateDashboardSpec } from '@/lib/sonar/dashboard/compose';
 import { SonarCardBoundary } from '@/components/sonar/dashboard/SonarCardBoundary';
 import { SonarCompositionInspector } from '@/components/sonar/dashboard/SonarCompositionInspector';
+import { ValuationPartCard } from '@/components/sonar/dashboard/ValuationPartCard';
+import { WorkbenchProvider } from '@/components/sonar/valuation/ModellingWorkbench';
+import { valuationCandidates } from '@/lib/sonar/dashboard/valuation-parts';
+import { technicalCandidate, validateTechnicalSection } from '@/lib/sonar/dashboard/technical';
+import dynamic from 'next/dynamic';
 import { Cites } from './Cites';
 import { congressActivityCells } from './CongressActivityBoard';
 import { isActivityPanel } from '@/lib/sonar/congress-activity-board';
 import '@/components/sonar/sonar-tokens.css';
 import './research-board.css';
+
+/* Sonar 6.7 refinement: the price, volume and RSI chart loads only when a run carries a
+   validated technical section and the composer selects it. */
+const TechnicalCard = dynamic(() => import('@/components/sonar/dashboard/TechnicalCard'));
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dateLabel = (x) => {
@@ -1234,6 +1243,43 @@ export default function ResearchBoard({
      fails validation is not used: the board keeps its previous layout. A congressional
      activity run keeps its own specialized layout. */
   const chartItems = activity ? [] : vizPlan.items;
+  /* Sonar 6.7 refinement: with a 6.6 DCF result, the valuation section is offered as its
+     parts (valuation-parts.js); they share one WorkbenchProvider state below, so there is
+     one model and one set of assumptions on the page. Otherwise the single card stays. */
+  const vCands = activity ? [] : valuationCandidates(valuationModel);
+  const splitValuation = vCands.length > 0 && vCands[0].type !== 'valuation_model';
+  const partCells = splitValuation
+    ? vCands.map((cand) => ({
+        id: cand.id,
+        section: 'valuation',
+        span: 12,
+        min: 8,
+        renderNode: (spec) => (
+          <ValuationPartCard
+            type={cand.type}
+            model={valuationModel}
+            drivers={Boolean(spec?.cards?.some((k) => k.type === 'valuation_drivers'))}
+          />
+        ),
+        candidate: cand,
+      }))
+    : [];
+  /* A validated technical section (bars with server-computed RSI and averages, the adaptive
+     ohlcv_technical contract) becomes a price, volume and RSI card. No section, no card: the
+     plan's candlestick (real OHLC) or close-price line stays. */
+  const techSection = activity ? null : state.panels?.technical || run?.technical || null;
+  const techCheck = techSection ? validateTechnicalSection(techSection) : null;
+  const techCand = techCheck?.ok ? technicalCandidate(techSection, techCheck) : null;
+  const techCell = techCand
+    ? {
+        id: techCand.id,
+        section: 'charts',
+        span: 8,
+        min: 6,
+        node: <TechnicalCard section={techSection} />,
+        candidate: techCand,
+      }
+    : null;
   const composedPool = activity
     ? []
     : [
@@ -1242,12 +1288,15 @@ export default function ResearchBoard({
         ...baseCells.filter(
           (c) =>
             c.id !== 'charts' &&
+            !(splitValuation && c.id === 'valuation') &&
             !(
               c.id === 'limits' &&
               !lines.filter((l) => l.id !== 'caveat').length &&
               !limitations.length
             ),
         ),
+        ...partCells,
+        techCell,
         ...chartItems.map((item) => ({
           id: `chart:${item.id}`,
           section: 'charts',
@@ -1301,11 +1350,17 @@ export default function ResearchBoard({
   const useComposed = Boolean(dashSpec && dashCheck?.ok);
   const poolById = new Map(composedPool.map((c) => [c.id, c]));
   const cells = useComposed
-    ? dashSpec.cards.map((card) => ({
-        ...poolById.get(card.id),
-        title: card.title,
-        layout: card.layout,
-      }))
+    ? dashSpec.cards.map((card) => {
+        const cell = poolById.get(card.id);
+        return {
+          ...cell,
+          node: cell?.renderNode ? cell.renderNode(dashSpec) : cell?.node,
+          title: card.title,
+          layout: card.layout,
+          rowSpan: card.rowSpan || 1,
+          natural: Boolean(card.natural),
+        };
+      })
     : legacyCells;
   const spans = useComposed
     ? new Map(dashSpec.cards.map((card) => [card.id, { wide: card.span.wide, mid: card.span.mid }]))
@@ -1367,24 +1422,28 @@ export default function ResearchBoard({
           aria-label="Research answer"
           data-dashboard={useComposed ? dashSpec.researchIntent : 'legacy'}
         >
-          <div className="srb-grid">
-            {cells.map((c) => (
-              <div
-                key={c.id}
-                id={anchors.get(c.id)}
-                className={`srb-cell srb-cell--${c.id.replace(/[^a-z0-9_-]/gi, '-')}`}
-                data-layout={c.layout || undefined}
-                style={{
-                  '--srb-span': spans.get(c.id)?.wide,
-                  '--srb-span-mid': spans.get(c.id)?.mid,
-                }}
-              >
-                <SonarCardBoundary cardId={c.id} title={c.title}>
-                  {c.node}
-                </SonarCardBoundary>
-              </div>
-            ))}
-          </div>
+          <WorkbenchProvider modelling={valuationModel?.modelling || null}>
+            <div className="srb-grid">
+              {cells.map((c) => (
+                <div
+                  key={c.id}
+                  id={anchors.get(c.id)}
+                  className={`srb-cell srb-cell--${c.id.replace(/[^a-z0-9_-]/gi, '-')}`}
+                  data-layout={c.layout || undefined}
+                  data-rows={c.rowSpan > 1 ? c.rowSpan : undefined}
+                  data-natural={c.natural ? 'true' : undefined}
+                  style={{
+                    '--srb-span': spans.get(c.id)?.wide,
+                    '--srb-span-mid': spans.get(c.id)?.mid,
+                  }}
+                >
+                  <SonarCardBoundary cardId={c.id} title={c.title}>
+                    {c.node}
+                  </SonarCardBoundary>
+                </div>
+              ))}
+            </div>
+          </WorkbenchProvider>
           {dashSpec ? (
             <SonarCompositionInspector
               spec={dashSpec}

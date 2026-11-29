@@ -10,7 +10,7 @@ import '@/components/sonar/research/research-report.css';
 
 /* The Microsoft fixture's model comes from the real deterministic engine (Sonar 6.6), fed an
    illustrative trailing-twelve-month history; nothing in it is hand-written. */
-function msftModel() {
+function msftModel(question = "What is Microsoft's intrinsic value?", ticker = 'MSFT') {
   const history = {
     asOf: '2026-11-29',
     lookbackYears: 5,
@@ -28,10 +28,10 @@ function msftModel() {
       currency: 'USD',
       industry: 'Software - Infrastructure',
       sector: 'Technology',
-      ticker: 'MSFT',
+      ticker,
     },
     subject: { industry: 'Software - Infrastructure' },
-    question: "What is Microsoft's intrinsic value?",
+    question,
   });
 }
 
@@ -40,7 +40,12 @@ export default function DashboardsClient() {
   const key = params.get('case') || DASHBOARD_FIXTURES[0].key;
   const fixture = fixtureByKey(key) || DASHBOARD_FIXTURES[0];
   const state = useMemo(
-    () => fixture.build(fixture.needsValuation ? msftModel() : null),
+    () =>
+      fixture.build(
+        fixture.needsValuation
+          ? msftModel(fixture.valuationQuestion, fixture.valuationTicker)
+          : null,
+      ),
     [fixture],
   );
   return (
