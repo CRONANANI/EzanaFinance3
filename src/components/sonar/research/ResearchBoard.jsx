@@ -82,6 +82,9 @@ import { ValuationPartCard } from '@/components/sonar/dashboard/ValuationPartCar
 import { WorkbenchProvider } from '@/components/sonar/valuation/ModellingWorkbench';
 import { valuationCandidates } from '@/lib/sonar/dashboard/valuation-parts';
 import { technicalCandidate, validateTechnicalSection } from '@/lib/sonar/dashboard/technical';
+import { suggestFollowUps, valuationFacts } from '@/lib/sonar/dashboard/followups';
+import { plainMethod } from '@/lib/sonar/plain-method';
+import { compositionCoverage, subNavFor } from '@/lib/sonar/dashboard/coverage';
 import dynamic from 'next/dynamic';
 import { Cites } from './Cites';
 import { congressActivityCells } from './CongressActivityBoard';
@@ -571,7 +574,7 @@ function LineChart({ vis, takeaway = null }) {
           {vis.title}
           <span className="srb-chart-sub">
             {vis.unit ? `${vis.unit}, ` : ''}
-            {vis.method || ''}
+            {plainMethod(vis.method || '')}
           </span>
         </figcaption>
         {g.changePct != null ? (
@@ -728,7 +731,7 @@ function RankingModule({ vis, takeaway = null }) {
       )}
       {takeaway ? <p className="srb-takeaway">{takeaway}</p> : null}
       <p className="srb-cap">
-        Source: {vis.source}. {vis.method ? `Method: ${vis.method}.` : ''}
+        Source: {vis.source}. {vis.method ? `Method: ${plainMethod(vis.method)}.` : ''}
       </p>
     </figure>
   );
@@ -960,6 +963,13 @@ export default function ResearchBoard({
   /* Nov 13: the follow-up composer under the board, and the session thread's restore. */
   onAskFollowUp = null,
   onRestore = null,
+  /* Nov 29 repair: an investment memo's own body (financial statements, ranked risks, the
+     analysis by angle) as supporting detail under the dashboard. `supportingRisks` are the
+     high-priority risks that stay visible above the disclosure. */
+  supporting = null,
+  supportingTitle = 'Supporting analysis',
+  supportingRisks = [],
+  supportingOpen = false,
 }) {
   const unlocked = Boolean(access?.unlocked);
   const sonarPlan = useSonarPlan();
@@ -1352,9 +1362,23 @@ export default function ResearchBoard({
   const cells = useComposed
     ? dashSpec.cards.map((card) => {
         const cell = poolById.get(card.id);
+        const node = cell?.renderNode ? cell.renderNode(dashSpec) : cell?.node;
         return {
           ...cell,
-          node: cell?.renderNode ? cell.renderNode(dashSpec) : cell?.node,
+          /* Nov 29 repair: a card the composer demoted to supporting detail (the Research
+             Composer narrative when the valuation cards answer the question) is collapsed. */
+          node: card.supporting ? (
+            <details className="srb-card srb-disclose">
+              <summary className="srb-disclose-sum">
+                <i className="bi bi-chevron-right" aria-hidden="true" />
+                Research Composer detail
+                <span className="srb-disclose-why">{card.reason}</span>
+              </summary>
+              {node}
+            </details>
+          ) : (
+            node
+          ),
           title: card.title,
           layout: card.layout,
           rowSpan: card.rowSpan || 1,
@@ -1402,6 +1426,40 @@ export default function ResearchBoard({
     moreHref: signedIn ? '/sonar/saved' : null,
   });
 
+  /* Nov 29 repair: deterministic, query-aware follow-ups (followups.js): model changes go to
+     the follow-up path so the saved DCF snapshot is reused; others run as new research. */
+  const fuContext = followUpContext({
+    question: runQuestion,
+    headline: run?.headline || report?.headline || boardHeadline(report, rank) || '',
+    summary: run?.summary || report?.summary || boardSummary(report, rank) || '',
+    subject: state.plan?.spec?.subject?.label || '',
+    ticker:
+      state.plan?.spec?.subject?.kind === 'company' ? state.plan?.spec?.subject?.id || '' : '',
+  });
+  const suggestions = suggestFollowUps({
+    question: runQuestion,
+    theme: dashSpec?.researchIntent || 'general',
+    subject: state.plan?.spec?.subject || null,
+    valuation: valuationFacts(valuationModel),
+    /* The run's own related questions already sit under the query bar (top three). */
+    related: relatedQs.slice(3),
+  }).filter((sug) => !relatedQs.slice(0, 3).includes(sug.q));
+  const askSuggestion = (sug) => {
+    if ((sug.kind === 'model' || sug.kind === 'ask') && onAskFollowUp)
+      onAskFollowUp(sug.q, {
+        followUp: { ...(runId ? { parentRunId: runId } : {}), context: fuContext },
+      });
+    else if (onRun) onRun(sug.q);
+  };
+  const subnav = useComposed ? subNavFor(cells, dashSpec, anchors) : [];
+  const coverage = dashSpec
+    ? compositionCoverage({
+        question: runQuestion,
+        spec: dashSpec,
+        rendered: cells.map((c) => c.id),
+      })
+    : null;
+
   return (
     <SonarAnswerFrame
       present={present}
@@ -1414,6 +1472,7 @@ export default function ResearchBoard({
       research={researchMenu({ signedIn })}
       queryBar={queryBar}
       followUps={<SonarRelatedQuestions questions={relatedQs} onAsk={onRun} />}
+      subnav={subnav}
     >
       <SonarSelectionProvider>
         <div
@@ -1427,7 +1486,13 @@ export default function ResearchBoard({
               {cells.map((c) => (
                 <div
                   key={c.id}
-                  id={anchors.get(c.id)}
+                  id={
+                    anchors.get(c.id) ||
+                    (subnav.some((n) => n.cardId === c.id)
+                      ? `sa-card-${c.id.replace(/[^a-z0-9_-]/gi, '-')}`
+                      : undefined)
+                  }
+                  data-card={c.id}
                   className={`srb-cell srb-cell--${c.id.replace(/[^a-z0-9_-]/gi, '-')}`}
                   data-layout={c.layout || undefined}
                   data-rows={c.rowSpan > 1 ? c.rowSpan : undefined}
@@ -1444,25 +1509,70 @@ export default function ResearchBoard({
               ))}
             </div>
           </WorkbenchProvider>
+          {supporting ? (
+            <section className="srb-support" id="sa-risks-summary" aria-label={supportingTitle}>
+              {supportingRisks.length ? (
+                <div className="srb-card srb-risks-top">
+                  <h2 className="srb-eyebrow-h">Material risks to watch</h2>
+                  <ul className="srb-risks-list">
+                    {supportingRisks.map((r) => (
+                      <li key={r.id}>
+                        <span className={`srb-risk-pri is-${r.priority}`}>{r.priority}</span>
+                        {r.title}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <details className="srb-card srb-disclose" open={supportingOpen || undefined}>
+                <summary className="srb-disclose-sum">
+                  <i className="bi bi-chevron-right" aria-hidden="true" />
+                  {supportingTitle}
+                </summary>
+                <div className="srb-support-body">{supporting}</div>
+              </details>
+            </section>
+          ) : null}
+          {suggestions.length && (onRun || onAskFollowUp) ? (
+            <section className="srb-card srb-suggest" aria-labelledby="srb-suggest-h">
+              <h2 id="srb-suggest-h" className="srb-eyebrow-h">
+                Suggested follow-ups
+              </h2>
+              <ul className="srb-suggest-list">
+                {suggestions.map((sug) => (
+                  <li key={sug.q}>
+                    <button
+                      type="button"
+                      className="srb-suggest-q"
+                      data-kind={sug.kind}
+                      onClick={() => askSuggestion(sug)}
+                    >
+                      <span>{sug.q}</span>
+                      <span className="srb-suggest-kind">
+                        {sug.kind === 'model'
+                          ? 'Recalculates this model'
+                          : sug.kind === 'ask'
+                            ? 'Follow-up on this research'
+                            : 'New research'}
+                      </span>
+                      <i className="bi bi-arrow-right" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {dashSpec ? (
             <SonarCompositionInspector
               spec={dashSpec}
               validation={dashCheck}
               plannerDropped={vizPlan.dropped || []}
+              coverage={coverage}
             />
           ) : null}
           {onAskFollowUp && run ? (
             <SonarFollowUp
-              context={followUpContext({
-                question: runQuestion,
-                headline: run?.headline || report?.headline || boardHeadline(report, rank) || '',
-                summary: run?.summary || report?.summary || boardSummary(report, rank) || '',
-                subject: state.plan?.spec?.subject?.label || '',
-                ticker:
-                  state.plan?.spec?.subject?.kind === 'company'
-                    ? state.plan?.spec?.subject?.id || ''
-                    : '',
-              })}
+              context={fuContext}
               parentRunId={runId || null}
               onAsk={onAskFollowUp}
               onRestore={onRestore}

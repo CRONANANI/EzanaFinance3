@@ -113,6 +113,86 @@ export function valuationMetrics(valuation) {
       'ratio',
       'base value per share / price - 1',
     );
+  /* Nov 29 repair: one authoritative model. When the 6.6 workbench ran, its scenarios,
+     sensitivity grids and enterprise value are the figures on the page, so the writer and
+     the methodology audit read those (before, the v2 scenarios reached the prose: bear
+     $124 and bull $202 beside cards showing $107 and $230 for the same company). */
+  const m66 = valuation.modelling?.dcf?.result ? valuation.modelling : null;
+  if (m66) {
+    const r = m66.dcf.result;
+    /* The headline figures too: the 6.6 result wins where the two engines could differ. */
+    const w = r.assumptions?.wacc;
+    const set = (id, v) => {
+      const row = out.find((x) => x.id === id);
+      if (row && Number.isFinite(v)) row.value = v;
+    };
+    set('dcf_value_per_share', r2(r.perShare));
+    set('dcf_wacc', Math.round((typeof w === 'number' ? w : w?.value) * 1e4) / 1e4);
+    set('dcf_terminal_growth', r.terminal?.method === 'perpetuity' ? r.terminal.growth : NaN);
+    set('dcf_terminal_share', Math.round(r.terminal?.shareOfEv * 1e4) / 1e4);
+    add(
+      'dcf_enterprise_value',
+      'DCF enterprise value',
+      r2(r.enterpriseValue),
+      'USD',
+      'present value of forecast FCFF plus present value of the terminal value',
+    );
+    add(
+      'dcf_pv_terminal',
+      'Present value of the terminal value',
+      r2(r.terminal?.pv),
+      'USD',
+      'terminal value discounted to the valuation date',
+    );
+    add(
+      'dcf_pv_forecast',
+      'Present value of forecast cash flows',
+      r2(r.pvForecast),
+      'USD',
+      'five forecast years of FCFF discounted at WACC',
+    );
+    for (const y of r.years || [])
+      add(
+        `dcf_fcff_y${y.year}`,
+        `Projected FCFF, year ${y.year}`,
+        r2(y.fcff),
+        'USD',
+        'model projection under the base assumptions',
+      );
+    for (const sc of m66.scenarios || []) {
+      if (sc?.perShare == null) continue;
+      const id = String(sc.id || '').replace(/\W/g, '');
+      if (id)
+        add(
+          `dcf_${id}_per_share`,
+          `DCF value per share, ${sc.label || id} case`,
+          r2(sc.perShare),
+          'USD',
+          'scenario: the whole model rerun with the scenario assumptions (illustrative)',
+        );
+    }
+    const grid = Object.values(m66.sensitivity || {})
+      .flatMap((t) => (t?.cells || []).flat())
+      .map((c) => (typeof c === 'number' ? c : c?.value))
+      .filter((v) => Number.isFinite(v));
+    if (grid.length) {
+      add(
+        'dcf_sensitivity_low',
+        'DCF value per share, lowest in the sensitivity grids',
+        r2(Math.min(...grid)),
+        'USD',
+        'sensitivity grids (full recalculations)',
+      );
+      add(
+        'dcf_sensitivity_high',
+        'DCF value per share, highest in the sensitivity grids',
+        r2(Math.max(...grid)),
+        'USD',
+        'sensitivity grids (full recalculations)',
+      );
+    }
+    return out;
+  }
   for (const s of valuation.scenarios || []) {
     if (s?.error || s?.perShare == null) continue;
     const id = String(s.id || '').replace(/\W/g, '');

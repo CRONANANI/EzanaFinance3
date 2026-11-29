@@ -237,7 +237,8 @@ test('the board: evidence groups, cited records, belt resources, chart geometry'
 
 test('wiring: the report renders the board, the run passes deep research inline, no outlines', () => {
   const rep = read('src/components/sonar/research/ResearchReport.jsx');
-  assert.match(rep, /report\.format !== 'investment_memo'/);
+  /* Nov 29 repair: every report with an answer is a board, a memo included. */
+  assert.match(rep, /const board = isBoardReport\(report\)/);
   assert.match(rep, /<ResearchBoard/);
   /* Nov 6: a locked answer has no explorer; a citation lands on its supporting row. */
   assert.match(

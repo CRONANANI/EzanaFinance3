@@ -1067,6 +1067,216 @@ export function renderPart(key, w) {
   }
 }
 
+/* ── Nov 29 repair: headline figures and capex intensity, from the same live state ───── */
+
+/**
+ * The model's four headline figures (value per share, the market comparison, WACC, terminal
+ * share of enterprise value). Every figure is read from the one live result, so an assumption
+ * edit moves them with the other valuation cards. The market comparison appears only when the
+ * price is verified (named source, as-of date, currency); otherwise it says why it is withheld.
+ */
+export function ValuationKpis() {
+  const w = useWorkbench();
+  const m = w?.m;
+  const res = w?.live?.result || m?.dcf?.result || null;
+  if (!res || !num(res.perShare)) return null;
+  const ccy = res.currency || 'USD';
+  const mk = res.market || {};
+  const wacc = valueOf(res.assumptions?.wacc);
+  const tiles = [
+    {
+      k: 'value',
+      value: per(res.perShare, ccy),
+      label: 'Intrinsic value per share',
+      basis: w?.modified ? 'Your assumptions' : 'Model output, base case',
+    },
+    mk.verified && num(mk.price)
+      ? {
+          k: 'market',
+          value: num(mk.upside) ? signedPct(mk.upside) : per(mk.price, ccy),
+          label: `Against the share price of ${per(mk.price, ccy)}`,
+          basis: mk.asOf ? `Price as of ${String(mk.asOf).slice(0, 10)}` : 'Verified price',
+        }
+      : {
+          k: 'market',
+          value: 'Withheld',
+          label: 'Against the share price',
+          basis: (mk.reasons && mk.reasons[0]) || 'The price could not be verified',
+          muted: true,
+        },
+    {
+      k: 'wacc',
+      value: pct(wacc, 2),
+      label: 'Discount rate (WACC)',
+      basis: SOURCE_LABEL[res.assumptions?.wacc?.source] || 'Model assumption',
+    },
+    {
+      k: 'terminal',
+      value: pct(res.terminal?.shareOfEv, 0),
+      label: 'Terminal value share of EV',
+      basis:
+        res.terminal?.method === 'perpetuity'
+          ? `Perpetuity growth ${pct(res.terminal.growth, 2)}`
+          : 'Exit multiple',
+    },
+  ];
+  return (
+    <ul className="vsn-kpis" aria-label="Valuation at a glance">
+      {tiles.map((t) => (
+        <li key={t.k} className={`vsn-kpi${t.muted ? ' is-muted' : ''}`} data-kpi={t.k}>
+          <span className="vsn-kpi-value">{t.value}</span>
+          <span className="vsn-kpi-label">{t.label}</span>
+          <span className="vsn-kpi-basis">{t.basis}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Capex intensity and free cash flow: reported capex as a share of revenue for the
+ * fiscal-year-spaced trailing windows (history.capexHistory, ratios of filed figures), then
+ * the model's capex path and projected FCFF for the forecast years. Forecast points are
+ * labelled as model projections; nothing is interpolated or estimated here.
+ */
+export function CapexCashFlow({ history = [] }) {
+  const w = useWorkbench();
+  const id = useId();
+  const res = w?.live?.result || w?.m?.dcf?.result || null;
+  if (!res?.years?.length) return null;
+  const ccy = res.currency || 'USD';
+  const hist = (history || [])
+    .filter((h) => h && h.period && num(h.capexPct))
+    .slice()
+    .reverse()
+    .map((h) => ({ x: String(h.period), capex: h.capexPct, fcff: null, kind: 'reported' }));
+  const fut = res.years.map((y) => ({
+    x: `Y${y.year}`,
+    capex: num(y.capex) && num(y.revenue) && y.revenue > 0 ? y.capex / y.revenue : null,
+    fcff: num(y.fcff) ? y.fcff : null,
+    kind: 'forecast',
+  }));
+  const pts = [...hist, ...fut];
+  const W = 560;
+  const H = 230;
+  const pad = { l: 52, r: 44, t: 14, b: 30 };
+  const iw = W - pad.l - pad.r;
+  const ih = H - pad.t - pad.b;
+  const step = iw / pts.length;
+  const fMax = Math.max(...fut.map((p) => p.fcff || 0), 0) || 1;
+  const cVals = pts.map((p) => p.capex).filter(num);
+  const cMax = Math.max(...cVals, 0.01) * 1.15;
+  const yF = (v) => pad.t + ih - (v / fMax) * ih;
+  const yC = (v) => pad.t + ih - (v / cMax) * ih;
+  const xc = (i) => pad.l + step * i + step / 2;
+  const line = pts
+    .map((p, i) => (num(p.capex) ? `${xc(i).toFixed(1)},${yC(p.capex).toFixed(1)}` : null))
+    .filter(Boolean)
+    .join(' ');
+  const split = hist.length ? pad.l + step * hist.length : null;
+  return (
+    <Block id={id} title="Capex intensity and free cash flow" icon="bi-bar-chart-line">
+      <div className="vsn-cx-legend" aria-hidden="true">
+        <span className="vsn-cx-key is-bar">Projected FCFF</span>
+        <span className="vsn-cx-key is-line">Capex share of revenue</span>
+        {hist.length ? (
+          <span className="vsn-cx-key is-note">Reported windows, then model</span>
+        ) : null}
+      </div>
+      <svg
+        className="vsn-cx"
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`Capex share of revenue${hist.length ? ` from ${hist[0].x}` : ''} through year ${fut.length}, and projected free cash flow to the firm`}
+      >
+        {[0, 0.5, 1].map((g) => (
+          <g key={g}>
+            <line
+              className="vsn-cx-grid"
+              x1={pad.l}
+              x2={W - pad.r}
+              y1={pad.t + ih * (1 - g)}
+              y2={pad.t + ih * (1 - g)}
+            />
+            <text
+              className="vsn-cx-axis"
+              x={pad.l - 6}
+              y={pad.t + ih * (1 - g) + 3}
+              textAnchor="end"
+            >
+              {money(fMax * g, ccy)}
+            </text>
+            <text className="vsn-cx-axis" x={W - pad.r + 6} y={pad.t + ih * (1 - g) + 3}>
+              {pct(cMax * g, 0)}
+            </text>
+          </g>
+        ))}
+        {split ? (
+          <line className="vsn-cx-split" x1={split} x2={split} y1={pad.t} y2={pad.t + ih} />
+        ) : null}
+        {pts.map((p, i) =>
+          num(p.fcff) && p.fcff > 0 ? (
+            <rect
+              key={`b${i}`}
+              className="vsn-cx-bar"
+              x={xc(i) - step * 0.3}
+              width={step * 0.6}
+              y={yF(p.fcff)}
+              height={pad.t + ih - yF(p.fcff)}
+            />
+          ) : null,
+        )}
+        <polyline className="vsn-cx-line" points={line} />
+        {pts.map((p, i) =>
+          num(p.capex) ? (
+            <circle
+              key={`d${i}`}
+              className={`vsn-cx-dot is-${p.kind}`}
+              cx={xc(i)}
+              cy={yC(p.capex)}
+              r={3}
+            />
+          ) : null,
+        )}
+        {pts.map((p, i) => (
+          <text key={`x${i}`} className="vsn-cx-axis" x={xc(i)} y={H - 10} textAnchor="middle">
+            {p.x}
+          </text>
+        ))}
+      </svg>
+      <div className="ds-sr-only">
+        <table>
+          <caption>Capex share of revenue and projected free cash flow</caption>
+          <thead>
+            <tr>
+              <th scope="col">Period</th>
+              <th scope="col">Basis</th>
+              <th scope="col">Capex share of revenue</th>
+              <th scope="col">FCFF</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pts.map((p) => (
+              <tr key={p.x}>
+                <th scope="row">{p.x}</th>
+                <td>{p.kind === 'reported' ? 'Reported' : 'Model projection'}</td>
+                <td>{pct(p.capex)}</td>
+                <td>{num(p.fcff) ? money(p.fcff, ccy) : 'n/a'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="vsn-note">
+        {hist.length
+          ? 'Reported points are capex over revenue for fiscal-year trailing windows from filed statements. '
+          : 'Fewer than two reported capex windows were available, so only the model path is shown. '}
+        Forecast years are model projections under the current assumptions, not company guidance.
+      </p>
+    </Block>
+  );
+}
+
 /** A single workbench part as a dashboard card (inside WorkbenchProvider). */
 export function WorkbenchPart({ part }) {
   const w = useWorkbench();

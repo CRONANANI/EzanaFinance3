@@ -64,6 +64,10 @@ export function SonarAnswerFrame({
   deepRunning = false,
   /* Nov 28: deep sections this page already shows to every reader (answerNav `open`). */
   open = [],
+  /* Nov 29 repair: query-aware entries under a section, from the composed dashboard
+     ([{ key, parent, label, id }], coverage.js subNavFor): a valuation answer lists Cash flow,
+     Sensitivities, Assumptions; a technical answer its price and momentum card. */
+  subnav = [],
   children,
   className = '',
 }) {
@@ -80,6 +84,35 @@ export function SonarAnswerFrame({
      spy does not flicker through the sections it passes. */
   const holdUntil = useRef(0);
   const lockedHead = useId();
+  /* Nov 29 repair: the contents menu's sticky offset. A fixed offset (navbar + 16px) pushed
+     the menu down below the query bar whenever the answer itself started higher than that
+     offset (the menu began about 56px under the toolbar on /sonar). The offset is now the
+     smaller of the fixed header's bottom plus 16px and the frame's own top, so the menu
+     starts level with the query bar and still sticks clear of a fixed header. */
+  const rootRef = useRef(null);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof window === 'undefined') return undefined;
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const natural = el.getBoundingClientRect().top + window.scrollY;
+      const nav = document.getElementById('mainNav');
+      const fixed = nav && getComputedStyle(nav).position === 'fixed';
+      const header = fixed ? nav.getBoundingClientRect().bottom + 16 : 16;
+      const top = Math.max(0, Math.round(Math.min(header, natural)));
+      el.style.setProperty('--san-sticky-top', `${top}px`);
+    };
+    const onResize = () => {
+      if (!raf) raf = window.requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', onResize);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, []);
 
   useEffect(() => {
     let raf = 0;
@@ -166,11 +199,28 @@ export function SonarAnswerFrame({
       >
         {s.label}
       </a>
+      {subnav.some((n) => n.parent === s.key) ? (
+        <ul className="san-sublist">
+          {subnav
+            .filter((n) => n.parent === s.key)
+            .map((n) => (
+              <li key={n.key}>
+                <a
+                  href={`#${n.id}`}
+                  className="san-sublink"
+                  onClick={(e) => go(e, { key: s.key, id: n.id })}
+                >
+                  {n.label}
+                </a>
+              </li>
+            ))}
+        </ul>
+      ) : null}
     </li>
   );
 
   return (
-    <div className={`san san--wide ${className}`.trim()}>
+    <div ref={rootRef} className={`san san--wide ${className}`.trim()}>
       <div className="san-grid">
         <div className={`san-side${navTop ? ' has-top' : ''}`}>
           {navTop ? <div className="san-top">{navTop}</div> : null}

@@ -574,7 +574,13 @@ function msftModel(question = "What is Microsoft's intrinsic value?", ticker = '
       ttm: { revenue: 281.7e9, operatingIncome: 128e9, da: 34e9, capex: 64e9, netIncome: 101e9 },
       current: { sharesDiluted: 7.47e9, debt: 60e9, cash: 94e9, marketCap: 3.6e12, price: 482 },
       growth: { revenue3y: 0.14 },
-      capexHistory: [],
+      capexHistory: [
+        /* Illustrative fiscal-year capex windows (fixture), oldest last as history.js emits. */
+        { period: 'FY2026', capexPct: 0.227, daPct: 0.121 },
+        { period: 'FY2025', capexPct: 0.19, daPct: 0.105 },
+        { period: 'FY2024', capexPct: 0.142, daPct: 0.093 },
+        { period: 'FY2023', capexPct: 0.13, daPct: 0.09 },
+      ],
     },
     market: { beta: 0.9, riskFree: 0.042 },
     meta: {
@@ -655,6 +661,7 @@ test('the scenarios resolve to different research themes', () => {
   assert.deepEqual(themes, {
     'nvda-technical': 'technical',
     'msft-dcf': 'valuation',
+    'msft-dcf-memo': 'valuation',
     'amzn-sensitivity': 'valuation',
     'pltr-government': 'government',
     'ai-lobbying': 'lobbying',
@@ -663,6 +670,8 @@ test('the scenarios resolve to different research themes', () => {
     'tsla-insiders': 'event',
     'eth-network': 'event',
     'nvda-succession': 'leadership',
+    'aapl-supply-chain': 'risk',
+    'geo-exposure': 'risk',
     'megacap-compare': 'comparison',
   });
 });
@@ -1039,14 +1048,22 @@ test('valuation parts: one authoritative model, only the parts the question need
       !ids(dcf).includes('valuation-context'),
   );
   assert.equal(
-    ids(pick("What is Microsoft's intrinsic value?", msft, 'deep')).includes('valuation-context'),
+    ids(
+      pick(
+        "What is Microsoft's intrinsic value?",
+        { ...msft, peers: { rows: [{ ticker: 'ORCL' }] } },
+        'deep',
+      ),
+    ).includes('valuation-context'),
     true,
+    'deep research adds the context card when it has history or peers',
   );
   const amzn = pick(
     "What happens to Amazon's valuation if margins improve?",
     msftModel("What happens to Amazon's valuation if margins improve?", 'AMZN'),
   );
-  assert.deepEqual(ids(amzn).slice(1, 4), [
+  assert.deepEqual(ids(amzn).slice(1, 5), [
+    'valuation-kpis',
     'valuation-summary',
     'valuation-sensitivity',
     'valuation-drivers',

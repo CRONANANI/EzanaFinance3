@@ -585,7 +585,10 @@ export function buildValuationModel({
       { currency: meta.currency || null, valuationDate: meta.valuationDate || history.asOf },
     );
     if (!priceCheck.verified)
-      di = { ...rawDi, inputs: { ...rawDi.inputs, price: null, priceWithheld: priceCheck.reasons } };
+      di = {
+        ...rawDi,
+        inputs: { ...rawDi.inputs, price: null, priceWithheld: priceCheck.reasons },
+      };
   }
   const dcf = di.ok
     ? runDcf(di.inputs)
@@ -709,23 +712,33 @@ export function buildValuationModel({
      explicit assumptions, sensitivities, driver attribution, comparable multiples,
      performance, lineage and a reproducible snapshot). */
   const modelling = meta
-      ? (() => {
-          try {
-            return buildModelling({
-              inputs: di.ok ? rawDi.inputs : null,
-              missing: di.missing || [],
-              history,
-              meta: { ...meta, valuationDate: meta.valuationDate || history.asOf, sharesAsOf: history.current?.sharesAsOf || null, baselinePeriod: history.ttm?.period || null },
-              peers: peerComponents,
-              subjectRow,
-              question,
-              previous: previousModel,
-            });
-          } catch (e) {
-            return { status: 'calculation_failed', issues: [{ code: 'invalid_calculation', detail: String(e?.message || e).slice(0, 200) }] };
-          }
-        })()
-      : null;
+    ? (() => {
+        try {
+          return buildModelling({
+            inputs: di.ok ? rawDi.inputs : null,
+            missing: di.missing || [],
+            history,
+            meta: {
+              ...meta,
+              valuationDate: meta.valuationDate || history.asOf,
+              sharesAsOf: history.current?.sharesAsOf || null,
+              baselinePeriod: history.ttm?.period || null,
+            },
+            peers: peerComponents,
+            subjectRow,
+            question,
+            previous: previousModel,
+          });
+        } catch (e) {
+          return {
+            status: 'calculation_failed',
+            issues: [
+              { code: 'invalid_calculation', detail: String(e?.message || e).slice(0, 200) },
+            ],
+          };
+        }
+      })()
+    : null;
   return {
     capexFadeScenario,
     version: MODEL_VERSION,
@@ -737,6 +750,16 @@ export function buildValuationModel({
         series: (series || []).map((s) => ({ x: s.date, y: s.value })),
       })),
       coverage: history.coverage,
+      /* Nov 29 repair: the fiscal-year-spaced capex intensity windows the DCF's capex path
+         reads (history.js), kept so the dashboard can chart capex intensity from the same
+         verified values. Ratios of filed figures, never estimates. */
+      capexHistory: (history.capexHistory || [])
+        .filter((h) => h && h.period && Number.isFinite(h.capexPct))
+        .map((h) => ({
+          period: h.period,
+          capexPct: h.capexPct,
+          daPct: Number.isFinite(h.daPct) ? h.daPct : null,
+        })),
     },
     peers: comp,
     dcf: di.ok
@@ -756,7 +779,11 @@ export function buildValuationModel({
       history,
       peers: comp,
       /* QA Nov 29: a bank kept its unsupported reason here (it read "No DCF: not available"). */
-      dcf: di.ok ? dcf : dcfUnsupported ? { missing: [], unsupported: dcfUnsupported } : { missing: di.missing },
+      dcf: di.ok
+        ? dcf
+        : dcfUnsupported
+          ? { missing: [], unsupported: dcfUnsupported }
+          : { missing: di.missing },
       /* QA Nov 29: one scenario range per answer. With the 6.6 model on the page, the
          conclusion quotes its scenarios (the same ones the reader sees), not v2's. */
       scen: modelling?.scenarios?.length ? modelling.scenarios : scen,

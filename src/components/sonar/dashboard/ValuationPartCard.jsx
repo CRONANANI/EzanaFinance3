@@ -10,6 +10,8 @@
  */
 import { VALUATION_PARTS } from '@/lib/sonar/dashboard/valuation-parts';
 import {
+  CapexCashFlow,
+  ValuationKpis,
   WorkbenchChange,
   WorkbenchNotes,
   WorkbenchPart,
@@ -20,10 +22,22 @@ import '@/components/sonar/valuation/valuation.css';
 export function ValuationPartCard({ type, model, drivers = false }) {
   const def = VALUATION_PARTS[type];
   if (!def) return null;
+  if (type === 'valuation_kpis')
+    return (
+      <div className="vsn-section vsn-dash-cell" data-part={type}>
+        <ValuationKpis />
+      </div>
+    );
+  if (type === 'valuation_capex')
+    return (
+      <div className="vsn-section vsn-dash-cell" data-part={type}>
+        <CapexCashFlow history={model?.history?.capexHistory || []} />
+      </div>
+    );
   if (type === 'valuation_context')
     return (
       <div className="vsn-section vsn-dash-cell" data-part={type}>
-        <ValuationContextCard model={model} />
+        <ValuationContextCard model={model} omitConclusion />
       </div>
     );
   return (

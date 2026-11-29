@@ -31,12 +31,18 @@ const CUES = [
   ],
   ['scenario', /\b(scenarios?|bull|bear|base case)\b/i],
   ['lobbying', /\b(lobby\w*)\b/i],
-  ['ownership', /\b(institutional|13f|hedge funds?|ownership|holders?|stakes?)\b/i],
+  [
+    'ownership',
+    /\b(institutional|13f|hedge funds?|ownership|holders?|stakes?|shareholders?|who owns|owners?)\b/i,
+  ],
   [
     'government',
     /\b(government spending|federal spending|contracts?|contracting|agenc(?:y|ies)|obligations?|dependent on government)\b/i,
   ],
-  ['leadership', /\b(ceo|succession|replace|leadership|executives?|chief executive)\b/i],
+  [
+    'leadership',
+    /\b(ceo|succe(?:ssion|ssors?|ed)|replace|leadership|executives?|chief executive)\b/i,
+  ],
   [
     'macro',
     /\b(interest rates?|(?<!staking |dividend )yields?|inflation|dollar|currenc(?:y|ies)|monetary|central bank|fed\b|gdp|rates)\b/i,
@@ -60,7 +66,10 @@ const CUES = [
     'trend',
     /\b(chang(?:e|ed|ing)|trend\w*|over time|since \d{4}|histor\w*|grow\w*|declin\w*|rising|falling)\b/i,
   ],
-  ['risk', /\b(risks?|exposure|exposed|depend\w*|vulnerab\w*)\b/i],
+  [
+    'risk',
+    /\b(risks?|exposure|exposed|depend\w*|vulnerab\w*|supply chains?|geopolit\w*|sanctions?|tariffs?|disruptions?)\b/i,
+  ],
   ['geography', /\b(countr(?:y|ies)|regions?|geograph\w*|where)\b/i],
 ];
 
@@ -105,6 +114,9 @@ export const THEMES = [
   'leadership',
   'macro',
   'comparison',
+  /* Nov 29 repair: a risk question (supply chain, geopolitical exposure) is its own theme
+     rather than general research or a bare ranking. */
+  'risk',
   'ranking',
   'event',
   'trend',
@@ -121,6 +133,8 @@ const THEME_IMPLIES = {
   leadership: ['event'],
   macro: ['trend', 'correlation'],
   comparison: ['trend'],
+  /* Nov 29 repair: a risk question reads where the exposure concentrates and how it moved. */
+  risk: ['composition', 'ranking', 'geography', 'trend'],
 };
 
 /**
@@ -182,5 +196,6 @@ export const THEME_LABELS = {
   ranking: 'Ranking',
   event: 'Event timeline',
   trend: 'Trend',
+  risk: 'Risk analysis',
   general: 'General research',
 };

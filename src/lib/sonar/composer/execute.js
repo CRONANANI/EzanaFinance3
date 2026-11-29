@@ -24,6 +24,7 @@
  * Every number is computed here from stored data. Nothing is estimated by a language model.
  */
 
+import { plainMethod } from '../plain-method.js';
 import { canonicalFor } from '../canonical-entities.js';
 import { runComparison, runGovDependence, runMacro, runScreen } from './analytics-server.js';
 import { getAdminClient } from '@/lib/supabase';
@@ -538,7 +539,9 @@ async function runDcf(admin, att, env) {
   const limitations = [
     'A DCF is highly sensitive to growth, discount rate and terminal growth; small changes move the value a lot.',
     'Free cash flow is one filed year; cyclical or one-off items are not normalised.',
-    `Debt deducted: ${[...new Set(out.map((o) => `${o.ticker} ${o.debtBasis}`))].join('; ')}. Leases (unless included in the filed total), minority interests and other claims are not deducted.`,
+    /* Nov 29 repair: plain words in the reader-facing limitation; the table keeps the exact
+       XBRL lineage in debtBasis. */
+    `Debt deducted: ${[...new Set(out.map((o) => `${o.ticker} ${plainMethod(o.debtBasis)}`))].join('; ')}. Leases (unless included in the filed total), minority interests and other claims are not deducted.`,
   ];
   return {
     output: 'estimated',

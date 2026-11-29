@@ -333,6 +333,15 @@
   border-radius: var(--radius-xl);
   background: transparent;
 }
+/* Nov 29 repair: a report laid out in the answer frame draws no outline of its own. The
+   frame's contents menu hangs in the page margin on wide screens, so the outline's left edge
+   ran through the menu labels, and its padding pushed the menu and the query bar off the
+   page's top line. */
+.sdr-report:has(.san) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
 /* Nov 7: the label over the research director's draft while the review passes run. The
    live region stays in place with no box of its own, so it takes no room until the label
    fills it. No motion. */

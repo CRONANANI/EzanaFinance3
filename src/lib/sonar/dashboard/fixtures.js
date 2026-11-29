@@ -63,13 +63,25 @@ function runState({
   intent = null,
   panels = {},
   confidence = 'medium',
+  /* Nov 29 repair: the report and spec extras a memo run carries (format, memoKind, risks). */
+  reportExtra = null,
+  depth = 'standard',
+  related = [],
 }) {
   return {
     status: 'done',
     fixture: true,
     plan: {
       runId: `fixture-${key}`,
-      spec: { question, depth: 'standard', subject, domains, equity: subject?.kind === 'company' },
+      spec: {
+        question,
+        depth,
+        subject,
+        timeHorizon: { kind: 'unspecified' },
+        /* The engine's shape: [{ id, score }]. */
+        domains: domains.map((d) => (typeof d === 'string' ? { id: d, score: 1 } : d)),
+        equity: subject?.kind === 'company',
+      },
     },
     run: {
       runId: `fixture-${key}`,
@@ -81,9 +93,21 @@ function runState({
       evidence,
       confidence,
       intent,
-      related: [],
+      related,
+      /* The methodology block a finished run carries (ResearchReport reads it). */
+      methodology: {
+        plan: { tasks: [{ source: 'sec_filings' }], excluded: [] },
+        evidence: { retrieved: evidence.length, selected: evidence.length },
+      },
     },
-    report: { headline, summary, takeaways, keyFindings: findings, analysis: [] },
+    report: {
+      headline,
+      summary,
+      takeaways,
+      keyFindings: findings,
+      analysis: [],
+      ...(reportExtra || {}),
+    },
     analysis: { metrics, visualizations, intent },
     panels,
     notices: [],
@@ -326,6 +350,88 @@ export const DASHBOARD_FIXTURES = [
           },
         ],
         panels: valuation ? { valuation } : {},
+      }),
+  },
+  {
+    /* Nov 29 repair: the screenshot regression case. The engine classifies this question as a
+       deep investment memo (risk kind), which before the repair skipped the board and the
+       composer entirely and rendered as a long document. Same illustrative model as msft-dcf,
+       built by the real 6.6 engine with this question. */
+    key: 'msft-dcf-memo',
+    label: 'Microsoft DCF and capex sensitivity (memo run)',
+    needsValuation: true,
+    valuationQuestion:
+      'Build a discounted cash flow valuation of Microsoft. Show the free cash flow assumptions, capex intensity, discount rate, terminal value and sensitivity to capex.',
+    valuationTicker: 'MSFT',
+    build: (valuation) =>
+      runState({
+        key: 'msft-dcf-memo',
+        question:
+          'Build a discounted cash flow valuation of Microsoft. Show the free cash flow assumptions, capex intensity, discount rate, terminal value and sensitivity to capex.',
+        subject: { kind: 'company', id: 'MSFT', label: 'Microsoft' },
+        domains: ['fundamentals', 'analyst_views'],
+        depth: 'deep',
+        intent: {
+          family: 'valuation_vs_earnings',
+          primary: 'financial_statement',
+          objectives: ['financial_statement'],
+        },
+        headline: "Microsoft's modelled value rests on how fast elevated capex fades.",
+        summary:
+          'The deterministic DCF holds capex at its trailing share of revenue. The capex grid shows how much the value moves if that intensity stays high or fades; the market comparison is withheld because the price has no verified source.',
+        takeaways: [
+          'Capex intensity is the largest driver',
+          'Terminal value is most of enterprise value',
+        ],
+        findings: [
+          finding(
+            'f1',
+            'Capex intensity drives the valuation',
+            'Holding capex at its trailing share of revenue lowers the value against a fade to the historical median (illustrative model).',
+            ['e1'],
+          ),
+          finding(
+            'f2',
+            'Terminal value dominates',
+            'About three quarters of enterprise value comes from the terminal period.',
+            ['e1'],
+          ),
+        ],
+        evidence: [ev('e1', 'Company filings (fixture)', 'SEC EDGAR', 'filings')],
+        metrics: [
+          metric('rev', 'Revenue, trailing twelve months', 281.7e9, 'USD', 'TTM to Sep 30, 2026'),
+        ],
+        visualizations: [],
+        panels: valuation ? { valuation } : {},
+        reportExtra: {
+          format: 'investment_memo',
+          memoKind: 'risk',
+          centralQuestion: 'Does the cash Microsoft generates justify its capital spending?',
+          executiveConclusion: {
+            text: "Microsoft's modelled value rests on how fast elevated capex fades.",
+            classification: 'interpretation',
+            markers: ['e1'],
+          },
+          risks: [
+            {
+              id: 'r1',
+              title: 'Capex stays elevated beyond the forecast window',
+              priority: 'high',
+              analysis: 'Illustrative fixture risk.',
+              markers: ['e1'],
+              monitor: 'Quarterly capex guidance',
+            },
+            {
+              id: 'r2',
+              title: 'AI demand normalizes before capacity is absorbed',
+              priority: 'medium',
+              analysis: 'Illustrative fixture risk.',
+              markers: ['e1'],
+              monitor: 'Azure growth',
+            },
+          ],
+          sections: [],
+        },
       }),
   },
   {
@@ -1057,6 +1163,106 @@ export const DASHBOARD_FIXTURES = [
             rows: [
               { name: 'Executive A', role: 'Chief Financial Officer', since: '2013' },
               { name: 'Executive B', role: 'EVP, Operations', since: '2009' },
+            ],
+          },
+        ],
+      }),
+  },
+  {
+    /* Nov 29 repair: two more research families for the cross-query matrix. Illustrative
+       figures, labelled as fixtures. */
+    key: 'aapl-supply-chain',
+    label: 'Apple supply-chain risk',
+    build: () =>
+      runState({
+        key: 'aapl-supply-chain',
+        question: 'What are the supply chain risks for Apple?',
+        subject: { kind: 'company', id: 'AAPL', label: 'Apple' },
+        domains: ['supply_chain', 'filings'],
+        intent: {
+          family: null,
+          primary: 'risk_assessment',
+          objectives: ['risk_assessment', 'exposure'],
+        },
+        headline:
+          'Apple reports concentrated final assembly in a few countries; the 10-K names this as a risk.',
+        summary:
+          'Risk factors in the annual report describe reliance on outsourcing partners in Asia and single-source components (fixture data). Supplier shares below are illustrative.',
+        takeaways: ['Assembly concentration is disclosed', 'Supplier shares are illustrative'],
+        findings: [
+          finding(
+            'f1',
+            'Assembly is concentrated',
+            'The 10-K says substantially all manufacturing is performed by outsourcing partners, primarily in Asia.',
+            ['e1'],
+          ),
+        ],
+        evidence: [ev('e1', 'Form 10-K risk factors (fixture)', 'SEC EDGAR', 'filings')],
+        metrics: [
+          metric('sup', 'Suppliers on the published list', 187, 'count', 'FY2025 (fixture)'),
+        ],
+        visualizations: [
+          {
+            id: 'aapl_sup_geo',
+            type: 'bars',
+            title: 'Supplier facilities by country (illustrative)',
+            metric: 'facilities',
+            unit: 'count',
+            evidenceIds: ['e1'],
+            source: 'Supplier list (fixture)',
+            rows: [
+              { label: 'China', value: 155 },
+              { label: 'Japan', value: 64 },
+              { label: 'United States', value: 52 },
+              { label: 'Taiwan', value: 47 },
+              { label: 'Vietnam', value: 28 },
+            ],
+          },
+        ],
+      }),
+  },
+  {
+    key: 'geo-exposure',
+    label: 'Geopolitical macro exposure',
+    build: () =>
+      runState({
+        key: 'geo-exposure',
+        question: 'Which countries is the semiconductor sector most exposed to geopolitically?',
+        domains: ['macro', 'trade'],
+        intent: {
+          family: null,
+          primary: 'macro_vulnerability',
+          objectives: ['macro_vulnerability', 'ranking'],
+        },
+        headline:
+          'Semiconductor revenue and capacity concentrate in Taiwan, China and South Korea.',
+        summary:
+          'Exposure is read from reported revenue by region and fab capacity shares (fixture data). Shares are illustrative.',
+        takeaways: ['Capacity concentration', 'Illustrative shares'],
+        findings: [
+          finding(
+            'f1',
+            'Capacity is concentrated',
+            'Most leading-edge capacity sits in Taiwan (fixture).',
+            ['e1'],
+          ),
+        ],
+        evidence: [ev('e1', 'Industry capacity survey (fixture)', 'Fixture source', 'macro')],
+        metrics: [],
+        visualizations: [
+          {
+            id: 'geo_cap',
+            type: 'bars',
+            title: 'Share of leading-edge capacity (illustrative)',
+            metric: 'share',
+            unit: '%',
+            evidenceIds: ['e1'],
+            source: 'Fixture source',
+            rows: [
+              { label: 'Taiwan', value: 62 },
+              { label: 'South Korea', value: 18 },
+              { label: 'United States', value: 9 },
+              { label: 'China', value: 7 },
             ],
           },
         ],

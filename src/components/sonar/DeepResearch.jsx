@@ -27,6 +27,7 @@
  * Branding guide: tokens only, Bootstrap Icons, prefix `sdr-`, motion off
  * under prefers-reduced-motion. No em dashes in copy.
  */
+import { isBoardReport } from '@/lib/sonar/research-board';
 import { useEffect, useRef, useState } from 'react';
 import { SonarRunPingBar, SonarRunNav } from './SonarRunPingBar';
 import { addSessionEntry } from './session-thread';
@@ -288,11 +289,8 @@ export function DeepResearchRun({
   /* Nov 7: as on a standard run, a finished board takes Back and the ping bar into its
      sections column. */
   const doneReport = state.status === 'done' ? draft.view?.report : null;
-  const boardUp = Boolean(
-    doneReport &&
-    doneReport.format !== 'investment_memo' &&
-    (doneReport.executiveConclusion || doneReport.keyFindings?.length),
-  );
+  /* Nov 29 repair: a memo is a board report too (isBoardReport). */
+  const boardUp = isBoardReport(doneReport);
 
   return (
     <div
@@ -490,11 +488,7 @@ export function StandardResearchRun({
   const draft = withDraft(state);
   /* Nov 6: a finished research report (not a memo) renders as the research board, whose
      executive answer carries deep research as one inline button; the card below goes. */
-  const onBoard = Boolean(
-    state.report &&
-    state.report.format !== 'investment_memo' &&
-    (state.report.executiveConclusion || state.report.keyFindings?.length),
-  );
+  const onBoard = isBoardReport(state.report);
   const deepEstimate = coverageHint
     ? {
         ...estimate,

@@ -438,9 +438,12 @@
      with the page instead (below). */
   .san .san-side {
     position: sticky;
-    top: calc(var(--navbar-height, 64px) + 16px);
+    /* Nov 29 repair: measured by SonarAnswerFrame (never lower than the frame's own top, so
+       the menu starts level with the query bar); the old fixed offset is the fallback. */
+    top: var(--san-sticky-top, calc(var(--navbar-height, 64px) + 16px));
     gap: 26px;
-    padding-top: 4px;
+    /* Level with the query bar: no extra padding above the first row. */
+    padding-top: 0;
   }
   .san .san-nav,
   .san .san-research {
@@ -514,5 +517,34 @@
   .san .san-cta-btn,
   .san .san-step-go {
     transition: none;
+  }
+}
+
+/* Nov 29 repair: query-aware entries under a section (the composed dashboard's cards). */
+.san .san-sublist {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@container san (min-width: 880px) {
+  .san .san-sublist {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 0 0 4px;
+  }
+  .san .san-sublink {
+    display: block;
+    padding: 3px 12px 3px 24px;
+    font-size: var(--type-micro-size);
+    line-height: 1.4;
+    color: var(--text-muted);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .san .san-sublink:hover,
+  .san .san-sublink:focus-visible {
+    color: var(--text-primary);
   }
 }

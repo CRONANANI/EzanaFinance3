@@ -27,6 +27,30 @@ export const OPERATIONS = [
 
 const has = (q, re) => re.test(q);
 
+/* Which sensitivity grid a question names (Nov 29 repair): "sensitivity to capex" reads the
+   capex against operating margin grid, a discount-rate or terminal question the WACC grid,
+   a margin question the growth against margin grid. A grid named next to "sensitivity"
+   wins over one merely mentioned elsewhere in the question. */
+function preferredGrid(q, sens) {
+  if (sens) {
+    if (
+      /sensitiv\w* (?:to|of|for|on) (?:the )?(?:capex|capital (?:spending|expenditure))|(?:capex|capital (?:spending|expenditure)) sensitiv/.test(
+        q,
+      )
+    )
+      return 'capexMargin';
+    if (
+      /sensitiv\w* (?:to|of|for|on) (?:the )?(?:wacc|discount rate|terminal)|(?:wacc|discount rate|terminal[- ]growth) sensitiv/.test(
+        q,
+      )
+    )
+      return 'waccTerminalGrowth';
+    if (/sensitiv\w* (?:to|of|for|on) (?:the )?(?:operating )?margins?|margin sensitiv/.test(q))
+      return 'growthMargin';
+  }
+  return has(q, /margin/) ? 'growthMargin' : null;
+}
+
 /**
  * -> { ops: string[], focus: string[] (presentation order), changes: parsed follow-up
  *      changes or null, isModelling: boolean }
@@ -34,13 +58,25 @@ const has = (q, re) => re.test(q);
 export function planModelling(question) {
   const q = String(question || '').toLowerCase();
   const changes = parseAssumptionChanges(question);
-  const dcf = has(q, /\bdcf\b|discounted cash flow|intrinsic value|fair value|what is .* worth|valuation model/);
+  const dcf = has(
+    q,
+    /\bdcf\b|discounted cash flow|intrinsic value|fair value|what is .* worth|valuation model/,
+  );
   const sens = has(q, /sensitiv|how much does .* change|what if|if .* (stays|remains|rises|falls)/);
   const scen = has(q, /\bbull\b|\bbear\b|\bbase case\b|scenario/);
-  const comps = has(q, /peer|comparable|comps\b|relative valuation|ev\/ebitda|ev\/revenue|p\/e\b|multiple|compare .* (and|with|against|vs\.?)/);
-  const drivers = has(q, /which assumptions|what drives|drivers?|matter most|why does .* (imply|differ)/);
+  const comps = has(
+    q,
+    /peer|comparable|comps\b|relative valuation|ev\/ebitda|ev\/revenue|p\/e\b|multiple|compare .* (and|with|against|vs\.?)/,
+  );
+  const drivers = has(
+    q,
+    /which assumptions|what drives|drivers?|matter most|why does .* (imply|differ)/,
+  );
   const assumptions = has(q, /assumption|show .* (inputs|model)/);
-  const perf = has(q, /margin|free cash flow|fcf|cash conversion|roic|return on|leverage|debt|growth rate|financial health|capex/);
+  const perf = has(
+    q,
+    /margin|free cash flow|fcf|cash conversion|roic|return on|leverage|debt|growth rate|financial health|capex/,
+  );
   const recalc = !changes.unrecognized;
   const ops = new Set();
   const focus = [];
@@ -79,17 +115,31 @@ export function planModelling(question) {
     focus.push('performance');
   }
   /* A direction with no magnitude: show the sensitivity for that driver, never a guessed number. */
-  const SENS_FOR = { capexPct: 'capexMargin', ebitMargin: 'growthMargin', growth: 'growthMargin', wacc: 'waccTerminalGrowth', terminalGrowth: 'waccTerminalGrowth' };
-  const needsMagnitude = (changes.directional || []).map((d) => ({ ...d, sensitivity: SENS_FOR[d.key] }));
+  const SENS_FOR = {
+    capexPct: 'capexMargin',
+    ebitMargin: 'growthMargin',
+    growth: 'growthMargin',
+    wacc: 'waccTerminalGrowth',
+    terminalGrowth: 'waccTerminalGrowth',
+  };
+  const needsMagnitude = (changes.directional || []).map((d) => ({
+    ...d,
+    sensitivity: SENS_FOR[d.key],
+  }));
   if (needsMagnitude.length) {
     ops.add('build_dcf');
     ops.add('sensitivity');
     focus.unshift('sensitivity', 'drivers');
   }
   /* Why the DCF and the comparable values differ: both models plus the reconciliation. */
-  const reconcile = (dcf || has(q, /intrinsic|dcf/)) && comps && has(q, /disagree|differ|gap|reconcil|why|versus|vs\.?|against/);
+  const reconcile =
+    (dcf || has(q, /intrinsic|dcf/)) &&
+    comps &&
+    has(q, /disagree|differ|gap|reconcil|why|versus|vs\.?|against/);
   if (reconcile) {
-    ['build_dcf', 'select_peers', 'multiples', 'compare_peers', 'reconcile'].forEach((o) => ops.add(o));
+    ['build_dcf', 'select_peers', 'multiples', 'compare_peers', 'reconcile'].forEach((o) =>
+      ops.add(o),
+    );
     focus.unshift('reconcile');
   }
   const isModelling = ops.size > 0;
@@ -102,7 +152,7 @@ export function planModelling(question) {
     focus: [...new Set(focus)],
     changes: recalc ? changes : null,
     needsMagnitude,
-    preferredSensitivity: needsMagnitude[0]?.sensitivity || (has(q, /margin/) ? 'growthMargin' : null),
+    preferredSensitivity: needsMagnitude[0]?.sensitivity || preferredGrid(q, sens),
     isModelling,
   };
 }

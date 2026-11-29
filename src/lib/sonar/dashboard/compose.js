@@ -267,6 +267,23 @@ export function composeDashboard({
       });
     }
     for (const r of picked.rejected) reject(r.candidate, r.code);
+    /* Nov 29 repair: when the valuation cards answer the question, they lead. The Research
+       Composer's narrative and the generic metric strip become supporting material after
+       them (the board shows the composer's narrative collapsed), so the same value is not
+       presented first as prose and again as the model. */
+    if (picked.asked && picked.selected.length) {
+      for (const card of selected) {
+        if (card.type === 'composition_result') {
+          card.group = 5.5;
+          card.priority = 30;
+          card.supporting = true;
+          card.reason = 'Supporting detail: the valuation cards answer the question';
+        } else if (card.type === 'kpi_strip') {
+          card.group = 4.5;
+          card.reason = 'Research metrics, after the valuation figures';
+        }
+      }
+    }
   }
 
   /* 2. Visual cards: grammar, relevance, redundancy, budget. */
@@ -420,6 +437,9 @@ export function composeDashboard({
       rowSpan: w?.rowSpan ?? 1,
       natural: Boolean(w?.natural),
       stacked: Boolean(w?.stacked),
+      supporting: Boolean(c.supporting),
+      componentId: c.componentId || null,
+      indicators: c.indicators || null,
       estHeight: cellsForPacking.find((x) => x.id === c.id)?.h ?? null,
       span: { wide: w?.span ?? 12, mid: mid.get(c.id)?.span ?? 6, min: (c.span || def.span).min },
       minHeight: c.minHeight ?? def.minHeight,

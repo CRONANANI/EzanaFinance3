@@ -18,6 +18,23 @@
 /* Part card type -> the workbench part(s) it draws and its layout. h is the estimated
    content height in px, used only to decide which cards may share a row (layout.js). */
 export const VALUATION_PARTS = {
+  /* Nov 29 repair: the four headline figures of the one model, as a compact row (value per
+     share, the verified market comparison or why it is withheld, WACC, terminal share). */
+  valuation_kpis: {
+    parts: ['kpis'],
+    label: 'Valuation at a glance',
+    span: { wide: 12, min: 12, mid: 6 },
+    h: 110,
+  },
+  /* Nov 29 repair: capex intensity (reported fiscal-year windows, then the model's path) and
+     the projected free cash flow, drawn from the same live state. */
+  valuation_capex: {
+    parts: ['capex'],
+    label: 'Capex intensity and free cash flow',
+    /* Five twelfths: it pairs with the seven-twelfths sensitivity grid on one row. */
+    span: { wide: 5, min: 5, mid: 6 },
+    h: 380,
+  },
   valuation_summary: {
     parts: ['summary'],
     label: 'Valuation summary and equity bridge',
@@ -93,6 +110,7 @@ const FOCUS_TO_PART = {
 
 /* Default reading order of the parts when the plan sets no focus. */
 const DEFAULT_ORDER = [
+  'valuation_kpis',
   'valuation_summary',
   'valuation_forecast',
   'valuation_sensitivity',
@@ -114,6 +132,8 @@ export function valuationCandidates(model) {
   if (!m?.dcf?.result) return [{ id: 'valuation', type: 'valuation_model' }];
   const focus = m.plan?.focus || [];
   const has = {
+    valuation_kpis: Boolean(Number.isFinite(m.dcf.result.perShare)),
+    valuation_capex: Boolean(m.dcf.result.years?.length),
     valuation_summary: true,
     valuation_forecast: Boolean(m.dcf.result.years?.length),
     valuation_scenarios: Boolean(m.scenarios?.length),
@@ -121,9 +141,8 @@ export function valuationCandidates(model) {
     valuation_drivers: Boolean(m.drivers || m.capexElevated?.attribution || m.dcf.applied?.length),
     valuation_assumptions: Boolean(m.dcf.snapshot?.spec),
     valuation_comps: Boolean(m.comps?.table),
-    valuation_context: Boolean(
-      model.conclusion?.length || model.history?.metrics?.length || model.peers?.rows?.length,
-    ),
+    /* The conclusion is not counted: beside the parts it would restate the summary. */
+    valuation_context: Boolean(model.history?.metrics?.length || model.peers?.rows?.length),
   };
   return VALUATION_PART_TYPES.filter((t) => has[t]).map((t) => ({
     id: t.replace('valuation_', 'valuation-'),
@@ -133,6 +152,7 @@ export function valuationCandidates(model) {
     ops: m.plan?.ops || [],
     followUp: Boolean(m.dcf.applied?.length || m.basis?.kind === 'previous_snapshot'),
     needsMagnitude: Boolean(m.plan?.needsMagnitude?.length),
+    preferredSensitivity: m.plan?.preferredSensitivity || null,
   }));
 }
 
@@ -153,6 +173,10 @@ const WHAT_IF =
   /\bwhat (?:happens|if)\b|\bif\b.{0,40}\b(?:improv|ris|fall|fell|expand|contract|increas|decreas|chang|stay)\w*/i;
 /* Supporting parts read last in the valuation block, whatever the plan's focus order. */
 const LAST = ['valuation_assumptions', 'valuation_context'];
+/* A question that names capital spending or free cash flow (Nov 29 repair): the capex
+   intensity and cash flow card, and the capex grid, answer it directly. */
+const CAPEX_Q =
+  /\bcapex\b|capital (?:spending|expenditures?)|reinvestment|free cash flow|\bfcff?\b/i;
 
 /**
  * Which parts to show, and why.
@@ -186,6 +210,9 @@ export function selectValuationParts({
   const whatIf = WHAT_IF.test(String(question || ''));
   const followUp = parts.some((p) => p.followUp);
   const needsMagnitude = parts.some((p) => p.needsMagnitude);
+  const capexQ =
+    CAPEX_Q.test(String(question || '')) ||
+    parts.some((p) => p.preferredSensitivity === 'capexMargin');
   const sensQ =
     ops.includes('sensitivity') ||
     whatIf ||
@@ -208,6 +235,12 @@ export function selectValuationParts({
       return [true, 'The assumptions, method and safeguards behind the value'];
     if (!asked) return [false, 'valuation_part_not_needed'];
     switch (t) {
+      case 'valuation_kpis':
+        return [true, 'The headline figures of the model, each with its basis'];
+      case 'valuation_capex':
+        return capexQ
+          ? [true, 'Capex intensity and the free cash flow it leaves, as the question asks']
+          : [false, 'valuation_part_not_needed'];
       case 'valuation_forecast':
         return [true, 'The projected cash flows the value rests on'];
       case 'valuation_sensitivity':
@@ -237,12 +270,16 @@ export function selectValuationParts({
   };
   /* Reading order: summary; then a sensitivity question's analysis first; then the plan's
      focus order; then the default; assumptions and context close the block. */
-  const lead = sensQ ? ['valuation_sensitivity', 'valuation_drivers'] : [];
+  const lead = [
+    ...(capexQ ? ['valuation_forecast', 'valuation_capex', 'valuation_sensitivity'] : []),
+    ...(sensQ ? ['valuation_sensitivity', 'valuation_drivers'] : []),
+  ];
   const order = [
+    'valuation_kpis',
     'valuation_summary',
     ...new Set(
       [...lead, ...focus.map((f) => FOCUS_TO_PART[f]).filter(Boolean), ...DEFAULT_ORDER].filter(
-        (t) => t !== 'valuation_summary' && !LAST.includes(t),
+        (t) => t !== 'valuation_summary' && t !== 'valuation_kpis' && !LAST.includes(t),
       ),
     ),
     ...LAST,

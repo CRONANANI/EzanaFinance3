@@ -685,3 +685,60 @@
 .vsn-section.vsn-dash-cell > .vsn-note {
   margin: 0;
 }
+
+/* Nov 29 repair: the valuation KPI row and the capex intensity chart (ModellingWorkbench). */
+.vsn-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sonar-gap-dense, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vsn-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--sonar-radius-tile, var(--radius-md));
+  background: var(--sonar-surface, var(--surface-tinted));
+}
+.vsn-kpi-value {
+  font-family: var(--font-mono);
+  font-size: var(--type-value-sm-size);
+  font-weight: var(--type-value-sm-weight);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.vsn-kpi.is-muted .vsn-kpi-value { color: var(--warning); }
+.vsn-kpi-label { font-size: var(--type-caption-size); color: var(--text-secondary); }
+.vsn-kpi-basis { font-size: var(--type-micro-size); color: var(--text-muted); overflow-wrap: anywhere; }
+@container srb (max-width: 720px) {
+  .vsn-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .vsn-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.vsn-cx { display: block; width: 100%; height: auto; max-height: 300px; }
+.vsn-cx-grid { stroke: var(--border-secondary); stroke-width: 1; }
+.vsn-cx-split { stroke: var(--text-muted); stroke-dasharray: 3 3; }
+.vsn-cx-axis { fill: var(--text-muted); font-family: var(--font-mono); font-size: 10px; }
+.vsn-cx-bar { fill: var(--sonar-forecast, var(--emerald-bg)); }
+.vsn-cx-line { fill: none; stroke: var(--sonar-series-primary, var(--emerald-text)); stroke-width: 2; }
+.vsn-cx-dot { fill: var(--sonar-series-primary, var(--emerald-text)); }
+.vsn-cx-dot.is-forecast { fill: var(--bg-primary); stroke: var(--sonar-series-primary, var(--emerald-text)); stroke-width: 1.5; }
+.vsn-cx-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: var(--type-micro-size); color: var(--text-secondary); }
+.vsn-cx-key::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border-radius: var(--radius-sm); }
+.vsn-cx-key.is-bar::before { background: var(--sonar-forecast, var(--emerald-bg)); }
+.vsn-cx-key.is-line::before { height: 2px; vertical-align: 3px; background: var(--sonar-series-primary, var(--emerald-text)); }
+.vsn-cx-key.is-note::before { display: none; }
+/* Nov 29 repair: the grid's corner label (row axis \ column axis) wraps, so a long axis name
+   such as "Capex share of revenue change \ Operating margin change" does not push the value
+   columns out of a seven-twelfths card. */
+.vsn-grid thead th:first-child {
+  min-width: 9ch;
+  max-width: 16ch;
+  white-space: normal;
+  line-height: 1.3;
+}

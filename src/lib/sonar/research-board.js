@@ -303,6 +303,8 @@ export function boardKpis({
  * The methodology card's four lines, in plain words: how the answer was computed, the
  * period, the sources, and the main caveat.
  */
+import { plainMethod as plainMethodText } from './plain-method.js';
+
 export function methodologyLines({
   rank = null,
   metrics = [],
@@ -323,7 +325,7 @@ export function methodologyLines({
       id: 'approach',
       icon: 'bi-calculator',
       label: 'Approach',
-      text: `${metrics[0].label}: ${metrics[0].method}.`,
+      text: `${metrics[0].label}: ${plainMethodText(metrics[0].method)}.`,
     });
   const periods = [
     rank?.period ? `Ranking: ${rank.period}.` : null,
@@ -512,3 +514,17 @@ export function execMeta({ rank, resources = [], evidence = [] } = {}) {
     });
   return out;
 }
+
+/**
+ * Whether a finished report renders as the research board (Nov 29 2026 repair). Every report
+ * with an answer does, an investment memo included: the memo's conclusion and findings feed
+ * the Desk Summary and the composed dashboard, and its own body (financial statements,
+ * ranked risks, analysis by angle) is supporting detail under them. Before this, a memo (any
+ * deep, risk, dependence or "analyze" question about one company, including a DCF request)
+ * bypassed the board and the 6.7 composer and rendered as a long document.
+ */
+export function isBoardReport(report) {
+  return Boolean(report && (report.executiveConclusion || report.keyFindings?.length));
+}
+
+export { plainMethod } from './plain-method.js';

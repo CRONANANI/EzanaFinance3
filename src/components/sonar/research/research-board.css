@@ -1211,3 +1211,91 @@
   font-size: var(--type-caption-size);
   color: var(--text-secondary);
 }
+
+/* ── Nov 29 repair: supporting detail, suggested follow-ups ─────────────────────────── */
+.srb .srb-disclose { padding: 0; }
+.srb .srb-disclose-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 14px 18px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: var(--type-card-title-weight);
+  color: var(--text-primary);
+}
+.srb .srb-disclose-sum::-webkit-details-marker { display: none; }
+.srb .srb-disclose-sum .bi { transition: transform 0.15s ease; }
+.srb .srb-disclose[open] > .srb-disclose-sum .bi { transform: rotate(90deg); }
+.srb .srb-disclose-sum:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
+.srb .srb-disclose-why { font-size: var(--type-micro-size); font-weight: 400; color: var(--text-muted); }
+.srb .srb-disclose > :not(summary) { padding: 0 18px 16px; }
+.srb .srb-support { display: flex; flex-direction: column; gap: var(--sonar-gap, 10px); margin-top: var(--sonar-gap, 10px); }
+.srb .srb-support-body { min-width: 0; overflow-x: auto; }
+.srb .srb-eyebrow-h {
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: var(--type-eyebrow-size);
+  font-weight: var(--type-eyebrow-weight);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--emerald-text);
+}
+.srb .srb-risks-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--text-primary); font-size: var(--type-caption-size); }
+.srb .srb-risk-pri {
+  display: inline-block;
+  min-width: 56px;
+  margin-right: 8px;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro-size);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.srb .srb-risk-pri.is-high { color: var(--warning); }
+.srb .srb-suggest { margin-top: var(--sonar-gap, 10px); }
+.srb .srb-suggest-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--sonar-gap-dense, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.srb .srb-suggest-q {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-tinted);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--type-caption-size);
+  text-align: left;
+  cursor: pointer;
+}
+.srb .srb-suggest-q > span:first-child { grid-column: 1; overflow-wrap: anywhere; }
+.srb .srb-suggest-kind { grid-column: 1; margin-top: 4px; font-size: var(--type-micro-size); color: var(--text-muted); }
+.srb .srb-suggest-q .bi { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--emerald-text); }
+.srb .srb-suggest-q:hover { background: var(--emerald-bg); }
+.srb .srb-suggest-q:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .srb .srb-disclose-sum .bi { transition: none; }
+}
+
+/* Nov 29 repair: the deep blocks under the board (evidence explorer, methodology, research
+   team) sit on the same opaque panel as the cards, so the page background never shows
+   through behind research content. */
+.srb > .srb-block {
+  box-sizing: border-box;
+  min-width: 0;
+  margin-top: var(--sonar-gap, 10px);
+  padding: var(--sonar-pad, 18px 20px);
+  border-radius: var(--srb-r);
+  background: var(--srb-panel);
+}

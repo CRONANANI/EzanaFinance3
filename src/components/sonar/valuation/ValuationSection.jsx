@@ -539,11 +539,13 @@ export function ValuationPeRangeCard({ model }) {
 
 /* Sonar 6.7 refinement: the v2 cards with no 6.6 equivalent, as one dashboard card. Never the
    v2 DCF or scenarios: with a 6.6 model on the page the workbench parts are the one DCF. */
-export function ValuationContextCard({ model }) {
+export function ValuationContextCard({ model, omitConclusion = false }) {
   if (!model) return null;
   return (
     <div className="vsn-cards">
-      <Conclusion items={model.conclusion} />
+      {/* Nov 29 repair: beside the valuation part cards the conclusion would restate the
+          value and the market comparison the KPI and summary cards already show. */}
+      {omitConclusion ? null : <Conclusion items={model.conclusion} />}
       <History h={model.history} />
       <Peers p={model.peers} />
       {model.sensitivity?.growthMultiple ? (

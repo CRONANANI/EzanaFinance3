@@ -19,7 +19,13 @@ function msftModel(question = "What is Microsoft's intrinsic value?", ticker = '
     ttm: { revenue: 281.7e9, operatingIncome: 128e9, da: 34e9, capex: 64e9, netIncome: 101e9 },
     current: { sharesDiluted: 7.47e9, debt: 60e9, cash: 94e9, marketCap: 3.6e12, price: 482 },
     growth: { revenue3y: 0.14 },
-    capexHistory: [],
+    capexHistory: [
+      /* Illustrative fiscal-year capex windows (fixture), oldest last as history.js emits. */
+      { period: 'FY2026', capexPct: 0.227, daPct: 0.121 },
+      { period: 'FY2025', capexPct: 0.19, daPct: 0.105 },
+      { period: 'FY2024', capexPct: 0.142, daPct: 0.093 },
+      { period: 'FY2023', capexPct: 0.13, daPct: 0.09 },
+    ],
   };
   return buildValuationModel({
     history,

@@ -34,7 +34,7 @@ import ResearchBoard from './ResearchBoard';
 import CompositionReport from './CompositionReport';
 import { useSonarPlan } from '@/components/sonar/useSonarPlan';
 import { sectionAccess, sectionId } from '@/lib/sonar/answer-sections';
-import { researchResources } from '@/lib/sonar/research-board';
+import { isBoardReport, researchResources } from '@/lib/sonar/research-board';
 import { SonarAnswerFrame } from '@/components/sonar/SonarAnswerFrame';
 import { researchMenu } from '@/components/sonar/workspace-rail-helpers';
 import { ReportDeskSummary } from '@/components/sonar/layout/ReportDeskSummary';
@@ -702,11 +702,9 @@ export default function ResearchReport({
   ];
   /* Nov 6: a research report (not a memo) with an answer is laid out as the research board;
      the full evidence, relationships and methodology sit in a disclosure under it. */
-  const board = Boolean(
-    report &&
-    report.format !== 'investment_memo' &&
-    (report.executiveConclusion || report.keyFindings?.length),
-  );
+  /* Nov 29 repair: an investment memo is laid out as the board too (isBoardReport); its
+     own body becomes supporting detail under the composed dashboard. */
+  const board = isBoardReport(report);
   /* Nov 6: who may open the seven deep sections. The server's 'access' event when the run
      sent one; otherwise (a saved report) the reader's plan and the run's depth. */
   const access = state.access
@@ -842,10 +840,38 @@ export default function ResearchReport({
           { key: null, node: methodBlock },
         ].filter(Boolean)
       : [];
+    /* Nov 29 repair: the memo body (financial statements, ranked risks, sections by angle).
+       The Desk Summary already states the conclusion, so the memo's own view is hidden; a
+       positioning or fund-fit memo leads with its own analysis, so it opens expanded. */
+    const memoKind = report?.format === 'investment_memo' ? report.memoKind || 'risk' : null;
+    const memoNode = !memoKind ? null : memoKind === 'positioning' ? (
+      <PositioningMemo report={report} panels={state.panels || {}} onCite={cite} />
+    ) : memoKind === 'fund_fit' ? (
+      <>
+        <FundFitMemo report={report} panels={state.panels || {}} onCite={cite} />
+        <InvestmentMemo report={report} panels={state.panels || {}} onCite={cite} hideView />
+      </>
+    ) : (
+      <InvestmentMemo report={report} panels={state.panels || {}} onCite={cite} hideView />
+    );
+    const memoRisks = (report?.risks || [])
+      .filter((r) => r && r.priority === 'high' && r.title)
+      .slice(0, 4)
+      .map((r) => ({ id: r.id, title: r.title, priority: r.priority }));
+    const memoTitle =
+      memoKind === 'positioning'
+        ? 'Positioning analysis'
+        : memoKind === 'fund_fit'
+          ? 'Fund fit analysis'
+          : `Financial statements${report?.risks?.length ? `, ${report.risks.length} ranked risks` : ''} and the analysis by angle`;
     return (
       <div className="srr-frame">
         <div className="srr" ref={rootRef}>
           <ResearchBoard
+            supporting={memoNode}
+            supportingTitle={memoTitle}
+            supportingRisks={memoRisks}
+            supportingOpen={memoKind === 'positioning' || memoKind === 'fund_fit'}
             lead={
               state.memory || report?.challenge ? (
                 <>

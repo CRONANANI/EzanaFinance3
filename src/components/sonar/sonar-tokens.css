@@ -70,6 +70,8 @@
 
 /* Composition inspector (development only, SonarCompositionInspector). */
 .sdash-inspector {
+  /* Nov 29 repair: wide trace tables scroll inside the inspector, never the page. */
+  overflow-x: auto;
   margin-top: var(--sonar-section-gap, 12px);
   padding: var(--sonar-pad, 16px 18px);
   border-radius: var(--sonar-radius, var(--radius-lg));
