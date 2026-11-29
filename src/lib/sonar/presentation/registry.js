@@ -32,6 +32,7 @@ import { num, comparableSnapshots, isMutuallyExclusive, coverageRatio } from './
 export const REGISTRY_VERSION = 'sonar-components-v1';
 
 const ok = { ok: true, state: 'ready', reason: null };
+const hasOhlc = (b) => ['open', 'high', 'low', 'close'].every((k) => num(b?.[k]) !== null);
 const no = (reason, state = 'unavailable') => ({ ok: false, state, reason });
 
 const STATES = (what) => ({
@@ -261,6 +262,220 @@ export const COMPONENTS = [
     entitlement: null,
     evidence: true,
     signature: (p) => sig(p, 'series'),
+  },
+  /* Sonar 6.7 dashboard cards (Nov 29 2026), adapted from the Spark Table, Analytics, Web3,
+     Finance and Creator dashboard references onto Ezana tokens. Each one only draws when the
+     evidence has the shape it needs; the dashboard grammar (dashboard/grammar.js) enforces the
+     same rules before composition. */
+  {
+    id: 'price-candlestick',
+    impl: 'SonarCandlestick',
+    label: 'Candlestick (OHLC)',
+    objectives: ['trend'],
+    families: ['company_fundamentals', 'quant'],
+    visTypes: ['candlestick', 'ohlc'],
+    requires: ['bars'],
+    sufficiency: (d) => {
+      const bars = d?.bars || [];
+      if (!bars.length) return no('No price sessions returned.', 'empty');
+      const real = bars.filter(hasOhlc);
+      if (real.length !== bars.length)
+        return no(
+          'Open, high, low and close are not all reported; a candlestick would be invented.',
+          'unsupported',
+        );
+      if (real.length < 2) return no('One session is not a price history.', 'unsupported');
+      if (
+        real.some(
+          (b) =>
+            num(b.high) < Math.max(num(b.open), num(b.close)) ||
+            num(b.low) > Math.min(num(b.open), num(b.close)),
+        )
+      )
+        return no('A session reports a high below its body or a low above it.', 'unsupported');
+      return ok;
+    },
+    span: { wide: 8, mid: 6, min: 6 },
+    minHeight: 300,
+    interactions: ['crosshair', 'keyboard-scrub', 'chart-table-toggle'],
+    a11y: ['table-view', 'text-equivalent', 'keyboard-scrub'],
+    states: STATES('price history'),
+    freshness: 3,
+    entitlement: null,
+    evidence: true,
+    signature: (p) => sig(p, 'ohlc'),
+  },
+  {
+    id: 'relative-performance',
+    impl: 'SonarRelativePerformance',
+    label: 'Relative performance',
+    objectives: ['trend', 'comparison'],
+    families: ['company_fundamentals', 'quant', 'macro', 'institutional'],
+    visTypes: ['relative_performance'],
+    requires: ['series'],
+    sufficiency: (d) => {
+      const series = (d?.series || []).filter((s) =>
+        (s?.points || []).some((p) => num(p?.y) !== null),
+      );
+      if (series.length < 2)
+        return no('A comparison needs the subject and at least one benchmark.', 'unsupported');
+      if (!series.some((s) => s.role === 'subject'))
+        return no('No subject series is marked.', 'unsupported');
+      const sets = series.map(
+        (s) => new Set(s.points.filter((p) => num(p?.y) !== null).map((p) => String(p.x))),
+      );
+      const shared = [...sets[0]].filter((x) => sets.every((st) => st.has(x)));
+      if (shared.length < 2)
+        return no('The series share no common dates to compare on.', 'unsupported');
+      return ok;
+    },
+    span: { wide: 8, mid: 6, min: 6 },
+    minHeight: 300,
+    interactions: ['crosshair', 'keyboard-scrub', 'range-select', 'chart-table-toggle'],
+    a11y: ['table-view', 'text-equivalent', 'keyboard-scrub'],
+    states: STATES('comparison'),
+    freshness: 3,
+    entitlement: null,
+    evidence: true,
+    signature: (p) =>
+      sig(
+        p,
+        (p?.data?.series || [])
+          .map((s) => s.key || s.label)
+          .sort()
+          .join('+'),
+      ),
+  },
+  {
+    id: 'spark-table',
+    impl: 'SonarSparkTable',
+    label: 'Measures with sparklines',
+    objectives: ['trend', 'comparison'],
+    families: ['macro', 'company_fundamentals', 'quant', 'institutional', 'government'],
+    visTypes: ['spark_table'],
+    requires: ['rows'],
+    sufficiency: (d) => {
+      const rows = (d?.rows || []).filter(
+        (r) => (r?.points || []).filter((p) => num(p?.y) !== null).length >= 2,
+      );
+      if (!rows.length) return no('No measures with a history returned.', 'empty');
+      if (rows.length < 2) return no('One measure is a line chart, not a table.', 'unsupported');
+      const sets = rows.map((r) => new Set(r.points.map((p) => String(p.x))));
+      const shared = [...sets[0]].filter((x) => sets.every((st) => st.has(x)));
+      if (shared.length < 2) return no('The measures share no common dates.', 'unsupported');
+      return rows.length < (d?.rows || []).length
+        ? {
+            ok: true,
+            state: 'partial',
+            reason: 'Some measures had too little history and are left out.',
+          }
+        : ok;
+    },
+    span: { wide: 6, mid: 6, min: 6 },
+    minHeight: 260,
+    interactions: ['shared-crosshair', 'keyboard-scrub', 'chart-table-toggle'],
+    a11y: ['table-view', 'text-equivalent', 'keyboard-scrub'],
+    states: STATES('set of measures'),
+    freshness: 7,
+    entitlement: null,
+    evidence: true,
+    signature: (p) =>
+      sig(
+        p,
+        (p?.data?.rows || [])
+          .map((r) => r.id || r.label)
+          .sort()
+          .join('+'),
+      ),
+  },
+  {
+    id: 'mirrored-flow',
+    impl: 'SonarMirroredFlow',
+    label: 'Opposing flows',
+    objectives: ['trend', 'activity'],
+    families: ['congress', 'institutional', 'government', 'company_fundamentals'],
+    visTypes: ['mirrored_flow'],
+    requires: ['points'],
+    sufficiency: (d) => {
+      const pts = d?.points || [];
+      if (!pts.length) return no('No flows returned.', 'empty');
+      if (pts.length < 2) return no('One period is not a flow history.', 'unsupported');
+      const vals = pts
+        .flatMap((p) => [p?.up, p?.down])
+        .filter((v) => v !== null && v !== undefined);
+      if (vals.some((v) => num(v) === null))
+        return no('A flow value is not a number.', 'unsupported');
+      if (vals.some((v) => num(v) < 0))
+        return no(
+          'Opposing flows must be magnitudes; a negative value was returned.',
+          'unsupported',
+        );
+      return ok;
+    },
+    span: { wide: 6, mid: 6, min: 6 },
+    minHeight: 280,
+    interactions: ['crosshair', 'keyboard-scrub', 'chart-table-toggle'],
+    a11y: ['table-view', 'text-equivalent', 'keyboard-scrub'],
+    states: STATES('flow history'),
+    freshness: null,
+    entitlement: null,
+    evidence: true,
+    signature: (p) => sig(p, 'mirrored'),
+  },
+  {
+    id: 'allocation-bar',
+    impl: 'SonarAllocationBar',
+    label: 'Allocation',
+    objectives: ['composition'],
+    families: ['company_fundamentals', 'institutional', 'government', 'quant', 'macro'],
+    visTypes: ['allocation'],
+    requires: ['parts'],
+    sufficiency: (d) => {
+      const parts = (d?.parts || []).filter((p) => num(p?.value) !== null);
+      if (!parts.length) return no('No categories returned.', 'empty');
+      if (parts.length < 2) return no('One category is not an allocation.', 'unsupported');
+      return isMutuallyExclusive(parts, { exclusive: d?.exclusive, total: d?.total })
+        ? ok
+        : { ok: true, state: 'overlapping', reason: 'Categories overlap; shown as values.' };
+    },
+    span: { wide: 4, mid: 3, min: 4 },
+    minHeight: 200,
+    interactions: ['legend-highlight', 'chart-table-toggle'],
+    a11y: ['table-view', 'text-equivalent'],
+    states: STATES('allocation'),
+    freshness: null,
+    entitlement: null,
+    evidence: true,
+    signature: (p) => sig(p, 'share'),
+  },
+  {
+    id: 'activity-calendar',
+    impl: 'SonarActivityCalendar',
+    label: 'Activity calendar',
+    objectives: ['activity'],
+    families: ['congress', 'government', 'institutional', 'company_fundamentals'],
+    visTypes: ['calendar'],
+    requires: ['days'],
+    sufficiency: (d) => {
+      const days = (d?.days || []).filter((x) => /^\d{4}-\d{2}-\d{2}/.test(String(x?.x || '')));
+      if (!days.length) return no('No dated activity returned.', 'empty');
+      if (days.length < 14)
+        return no('Fewer than two weeks of days; a calendar would be mostly blank.', 'unsupported');
+      if (
+        days.some((x) => x.y !== null && x.y !== undefined && (num(x.y) === null || num(x.y) < 0))
+      )
+        return no('A day count is not a non-negative number.', 'unsupported');
+      return ok;
+    },
+    span: { wide: 6, mid: 6, min: 6 },
+    minHeight: 240,
+    interactions: ['hover-tooltip', 'keyboard-focus', 'chart-table-toggle'],
+    a11y: ['table-view', 'text-equivalent'],
+    states: STATES('activity'),
+    freshness: null,
+    entitlement: null,
+    evidence: true,
+    signature: (p) => sig(p, 'calendar'),
   },
 ];
 

@@ -161,6 +161,59 @@ export function payloadFromVisualization(vis) {
         objective: 'trend',
         data: { series: vis.series || [], events: vis.events || [], metrics: vis.metrics || [] },
       });
+    /* Sonar 6.7 dashboard cards. Each takes the analysis data as it is; the registry's
+       sufficiency check decides whether it can draw. */
+    case 'candlestick':
+    case 'ohlc':
+      return normalizePayload({
+        ...base,
+        componentId: 'price-candlestick',
+        objective: 'trend',
+        data: { bars: vis.bars || vis.series || [] },
+      });
+    case 'relative_performance':
+      return normalizePayload({
+        ...base,
+        componentId: 'relative-performance',
+        objective: 'comparison',
+        data: { series: vis.series || [] },
+      });
+    case 'spark_table':
+      return normalizePayload({
+        ...base,
+        componentId: 'spark-table',
+        objective: 'comparison',
+        data: { rows: vis.rows || [] },
+      });
+    case 'mirrored_flow':
+      return normalizePayload({
+        ...base,
+        componentId: 'mirrored-flow',
+        objective: 'trend',
+        data: {
+          points: vis.series || vis.points || [],
+          upLabel: vis.upLabel || null,
+          downLabel: vis.downLabel || null,
+        },
+      });
+    case 'allocation':
+      return normalizePayload({
+        ...base,
+        componentId: 'allocation-bar',
+        objective: 'composition',
+        data: {
+          parts: vis.parts || vis.rows || [],
+          total: num(vis.total),
+          exclusive: Boolean(vis.exclusive),
+        },
+      });
+    case 'calendar':
+      return normalizePayload({
+        ...base,
+        componentId: 'activity-calendar',
+        objective: 'activity',
+        data: { days: vis.days || vis.series || [], eventLabel: vis.eventLabel || null },
+      });
     case 'metric':
       return normalizePayload({
         ...base,

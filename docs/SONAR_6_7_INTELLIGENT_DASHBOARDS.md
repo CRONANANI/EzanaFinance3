@@ -403,3 +403,43 @@ Fixes the browser pass surfaced:
   compact rhythm, the Market Context reservation fix.
 - `SonarAnswerFrame.jsx`: imports the token layer.
 - `package.json`: `test:sonar-6-7`, added to `npm test`.
+
+## 26. Dashboard card library additions (Nov 29 2026)
+
+Five reference dashboards were supplied (a Spark Table, and Analytics, Web3, Finance and
+Creator bento dashboards, all shadcn, Tailwind and TypeScript). Per the 6.7 rules they were not
+installed: no TypeScript migration, no shadcn, no demo data, no creator or credit badges, no
+third-party colour themes. The analytical patterns worth having were rebuilt as Ezana-native
+JavaScript components on the Sonar tokens, registered in the presentation registry and the
+dashboard grammar, so the composer selects them only when the evidence has the right shape.
+
+| Card (component id) | Visualization type | Adapted from | Draws only when |
+|---|---|---|---|
+| Candlestick (`price-candlestick`) | `candlestick`, `ohlc` | Finance crypto OHLC rows | every session has finite open, high, low, close; high and low bracket the body |
+| Relative performance (`relative-performance`) | `relative_performance` | Web3 portfolio vs benchmark, Creator previous-period comparison | a subject and at least one benchmark share at least two dates; lines rebased to 100, benchmark dashed, range pills |
+| Measures with sparklines (`spark-table`) | `spark_table` | Spark Table | at least two measures share an axis; one crosshair moves every row; change chip coloured by `goodDirection` |
+| Opposing flows (`mirrored-flow`) | `mirrored_flow` | Analytics mirrored sessions, Finance cash-flow waves | both flows are non-negative magnitudes in one unit; drawn as exact bars, not smoothed waves |
+| Allocation (`allocation-bar`) | `allocation` | Web3 allocation bar, Finance tick gauge | parts are mutually exclusive and sum to the stated total; overlapping categories fall back to values, never shares |
+| Activity calendar (`activity-calendar`) | `calendar` | Creator activity calendar with streak and best day | at least 14 dated, non-negative daily counts; a missing day is blank, a zero day is muted |
+
+Every card has a table view (`table-views.js`), keyboard scrubbing or focus where it has a
+readout, an `aria-live` readout, a text equivalent, and honours `prefers-reduced-motion`.
+Shared code: `src/components/sonar/charts/dashboard-chart-kit.js` (finite scales, gap-aware
+line paths, `useScrub`) and `sonar-dashboard-cards.css` (scoped `sdc-`, tokens only).
+
+Composer changes: the representations `relative`, `spark_table`, `mirrored` and `calendar`
+(with spans and minimum observations), new rejection codes `too_few_series`,
+`no_subject_series` and `mirrored_negative_values`, and one redundancy rule: a candlestick and a
+closing-price line of the same security are one price history, so only the higher scoring is
+kept (the candlestick, which carries a table view, when real OHLC exists).
+
+Deliberately not adapted: count-up number animation (a figure must be stable and readable at
+once), the seasonality radar (polar area distorts comparison; the existing activity matrix shows
+seasonality), gas gauge, staking, liquidity range, block stream and live feed (crypto-specific
+demo content with no Sonar evidence behind it), and the treemap (Sonar already has the
+investment-universe heatmap).
+
+Fixtures: NVIDIA technical now uses real-shaped OHLC and a relative-performance card (the
+close-only candlestick is still refused); Palantir adds an award-type allocation; rates and the
+dollar adds a related-measures spark table; a ninth scenario, Tesla insider filings, exercises
+the calendar and opposing flows. QA captures: `docs/sonar/6-7-qa/cards-*.webp`.

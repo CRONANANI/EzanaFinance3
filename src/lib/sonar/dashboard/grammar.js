@@ -44,6 +44,21 @@ export const REPRESENTATIONS = {
   sensitivity: { label: 'Sensitivity matrix', tasks: ['sensitivity', 'valuation', 'scenario'] },
   waterfall: { label: 'Bridge', tasks: ['valuation', 'decomposition'] },
   securities: { label: 'Securities monitor', tasks: ['ranking', 'event'] },
+  /* Nov 29 2026: the dashboard cards adapted from the Spark Table, Analytics, Web3, Finance
+     and Creator references. */
+  relative: {
+    label: 'Relative performance (rebased)',
+    tasks: ['comparison', 'technical', 'trend'],
+  },
+  spark_table: {
+    label: 'Measures with sparklines',
+    tasks: ['macro', 'comparison', 'trend', 'correlation'],
+  },
+  mirrored: {
+    label: 'Opposing flows',
+    tasks: ['ownership', 'lobbying', 'government', 'event', 'trend'],
+  },
+  calendar: { label: 'Activity calendar', tasks: ['event', 'ownership', 'lobbying'] },
 };
 
 /** Analysis visualization type (engine/analysis.js, council layer) -> representation. */
@@ -74,6 +89,11 @@ const BY_VIS_TYPE = {
   waterfall: 'waterfall',
   bridge: 'waterfall',
   securities: 'securities',
+  relative_performance: 'relative',
+  spark_table: 'spark_table',
+  mirrored_flow: 'mirrored',
+  calendar: 'calendar',
+  allocation: 'composition',
 };
 
 export const representationOf = (vis) => BY_VIS_TYPE[vis?.type] || null;
@@ -88,6 +108,10 @@ export const MIN_OBSERVATIONS = {
   scatter: 5,
   activity: 2,
   events: 1,
+  relative: 2,
+  spark_table: 2,
+  mirrored: 2,
+  calendar: 14,
 };
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -98,6 +122,7 @@ const toNum = (v) => {
 };
 
 function points(vis) {
+  if (Array.isArray(vis?.bars)) return vis.bars;
   if (Array.isArray(vis?.series)) return vis.series;
   if (Array.isArray(vis?.points)) return vis.points;
   return [];
@@ -192,6 +217,39 @@ export function inspectShape(vis) {
     shape.observations = (vis?.events || []).length + pts.length;
   } else if (representation === 'metric') {
     shape.observations = toNum(vis?.value) === null ? 0 : 1;
+  } else if (representation === 'relative' || representation === 'spark_table') {
+    /* Several series compared on one axis: observations are the dates they all share. */
+    const list =
+      representation === 'relative'
+        ? (Array.isArray(vis?.series) ? vis.series : []).map((x) => x?.points || [])
+        : rs.map((r) => r?.points || []);
+    shape.entities = list.length;
+    const sets = list.map(
+      (pts) => new Set(pts.filter((p) => toNum(p?.y) !== null).map((p) => String(p?.x))),
+    );
+    shape.observations = sets.length
+      ? [...sets[0]].filter((x) => sets.every((st) => st.has(x))).length
+      : 0;
+    for (const pts of list)
+      for (const p of pts)
+        if (p?.y !== null && p?.y !== undefined && toNum(p.y) === null) shape.nonFinite += 1;
+    shape.sharedAxis = list.length >= 2 && shape.observations >= 2;
+  } else if (representation === 'mirrored') {
+    const pts = points(vis);
+    shape.observations = pts.length;
+    for (const p of pts)
+      for (const k of ['up', 'down']) {
+        if (p?.[k] === null || p?.[k] === undefined) continue;
+        const v = toNum(p[k]);
+        if (v === null) shape.nonFinite += 1;
+        else if (v < 0) shape.negative = (shape.negative || 0) + 1;
+      }
+  } else if (representation === 'calendar') {
+    const days = Array.isArray(vis?.days) ? vis.days : pts;
+    shape.observations = days.filter((d) => /^\d{4}-\d{2}-\d{2}/.test(String(d?.x ?? ''))).length;
+    shape.nonFinite = days.filter(
+      (d) => d?.y !== null && d?.y !== undefined && toNum(d.y) === null,
+    ).length;
   } else if (representation === 'waterfall') {
     shape.observations = rs.length;
     shape.nonFinite = rs.filter((r) => toNum(r?.value) === null).length;
@@ -230,6 +288,12 @@ export function grammarRejection(vis, shape = inspectShape(vis)) {
     return 'mixed_cumulative_and_flow';
   if ((rep === 'time_series' || rep === 'activity') && misalignedAxis(points(vis)))
     return 'misaligned_time_axis';
+  if ((rep === 'relative' || rep === 'spark_table') && shape.entities < 2) return 'too_few_series';
+  if ((rep === 'relative' || rep === 'spark_table') && !shape.sharedAxis)
+    return 'misaligned_time_axis';
+  if (rep === 'relative' && !(vis?.series || []).some((x) => x?.role === 'subject'))
+    return 'no_subject_series';
+  if (rep === 'mirrored' && shape.negative) return 'mirrored_negative_values';
   const min = MIN_OBSERVATIONS[rep];
   if (min && shape.observations < min)
     return rep === 'distribution' ? 'distribution_too_few_observations' : 'too_few_observations';
@@ -260,6 +324,9 @@ export const REJECTION_LABELS = {
   duplicate_valuation_summary: 'the valuation section already shows this valuation',
   valuation_not_requested: 'valuation is not part of this question',
   unavailable_data: 'the data for this card is not available',
+  too_few_series: 'a comparison needs at least two series',
+  no_subject_series: 'no series is marked as the subject being compared',
+  mirrored_negative_values: 'opposing flows must be magnitudes; a negative value was returned',
 };
 
 /** How well a representation serves a set of weighted tasks (0 to 1). */

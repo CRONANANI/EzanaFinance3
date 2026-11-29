@@ -630,8 +630,8 @@ const SCENARIOS = Object.fromEntries(
 );
 const visualIds = (k) => SCENARIOS[k].cards.filter((c) => c.type === 'visual').map((c) => c.id);
 
-test('all eight scenarios produce valid specs with the Desk Summary first', () => {
-  assert.equal(Object.keys(SCENARIOS).length, 8);
+test('all nine scenarios produce valid specs with the Desk Summary first', () => {
+  assert.equal(Object.keys(SCENARIOS).length, 9);
   for (const [k, s] of Object.entries(SCENARIOS)) {
     assert.deepEqual(C.validateDashboardSpec(s), { ok: true, errors: [] }, k);
     assert.equal(s.cards[0].type, 'desk_summary', k);
@@ -649,21 +649,30 @@ test('the scenarios resolve to different research themes', () => {
     'ai-lobbying': 'lobbying',
     'aapl-ownership': 'ownership',
     'rates-dollar': 'macro',
+    'tsla-insiders': 'event',
     'nvda-succession': 'leadership',
     'megacap-compare': 'comparison',
   });
 });
 
-test('A. NVIDIA technical: price and RSI, no candlestick, no holders, no valuation', () => {
+test('A. NVIDIA technical: real OHLC candles, relative performance and RSI; no holders', () => {
   const s = SCENARIOS['nvda-technical'];
-  assert.deepEqual(visualIds('nvda-technical').sort(), ['chart:nvda_price', 'chart:nvda_rsi']);
+  assert.deepEqual(visualIds('nvda-technical').sort(), [
+    'chart:nvda_ohlc',
+    'chart:nvda_rel',
+    'chart:nvda_rsi',
+  ]);
+  /* The close-only line shows the same price history as the candlestick: one is enough. */
+  assert.equal(rejectedCode(s, 'chart:nvda_price'), 'redundant');
   assert.ok(!s.cards.some((c) => c.type.startsWith('valuation')));
   assert.ok(
     s.rejected.some(
       (r) => r.id === 'chart:nvda_candles' && r.reason === 'candlestick_without_ohlc',
     ) || !visualIds('nvda-technical').includes('chart:nvda_candles'),
   );
-  assert.ok(s.rejected.some((r) => r.id === 'chart:nvda_holders'));
+  /* Holders answer an ownership question, not a technical one: rejected by the composer or
+     cut earlier by the research depth's chart cap, never drawn. */
+  assert.ok(!visualIds('nvda-technical').includes('chart:nvda_holders'));
 });
 
 test('B. Microsoft DCF: the valuation model leads, one valuation card, no price chart', () => {
@@ -678,6 +687,8 @@ test('D. Palantir: contract history and agency ranking, no invalid share donut',
   const v = visualIds('pltr-government');
   assert.ok(v.includes('chart:pltr_hist') && v.includes('chart:pltr_agency'));
   assert.ok(!v.includes('chart:pltr_share'));
+  /* The award-type split is a mutually exclusive whole that sums to the total. */
+  assert.ok(v.includes('chart:pltr_alloc'));
 });
 
 test('C. lobbying: ranking, trend and filings; the share price is not part of it', () => {
@@ -698,6 +709,7 @@ test('E. Apple ownership: holdings over time, largest holders, position changes'
 test('H. rates and the dollar: two series in their own units, the combined axis rejected', () => {
   const v = visualIds('rates-dollar');
   assert.ok(v.includes('chart:mac_y2') && v.includes('chart:mac_dxy'));
+  assert.ok(v.includes('chart:mac_board'));
   assert.ok(!v.includes('chart:mac_dual'));
 });
 
@@ -742,4 +754,163 @@ test('the task classifier is deterministic and needs no model', () => {
 
 test('no model provider was called', () => {
   assert.equal(llmRequests.length, 0);
+});
+
+/* ---- Nov 29 2026: the dashboard cards adapted from the five references ---- */
+const R = await import('../src/lib/sonar/presentation/registry.js');
+const P = await import('../src/lib/sonar/presentation/planner.js');
+const TV = await import('../src/lib/sonar/presentation/table-views.js');
+
+const evalVis = (vis) => {
+  const payload = P.payloadFromVisualization({ evidenceIds: ['e1'], ...vis });
+  return payload ? R.evaluate(payload) : null;
+};
+const dates = (n) =>
+  Array.from({ length: n }, (_, i) =>
+    new Date(Date.UTC(2026, 8, 1) + i * 86400000).toISOString().slice(0, 10),
+  );
+
+test('I. Tesla insiders: the activity calendar and the opposing flows', () => {
+  assert.deepEqual(visualIds('tsla-insiders').sort(), [
+    'chart:tsla_form4_days',
+    'chart:tsla_insider',
+  ]);
+});
+
+test('each new card type is registered, mapped and has a table view', () => {
+  const ids = [
+    'price-candlestick',
+    'relative-performance',
+    'spark-table',
+    'mirrored-flow',
+    'allocation-bar',
+    'activity-calendar',
+  ];
+  for (const id of ids) {
+    const c = R.getComponent(id);
+    assert.ok(c, id);
+    assert.ok(c.a11y.includes('table-view'), id);
+    assert.ok(TV.tableView({ componentId: id, data: {} }), `${id} table view`);
+  }
+  for (const t of [
+    'candlestick',
+    'relative_performance',
+    'spark_table',
+    'mirrored_flow',
+    'allocation',
+    'calendar',
+  ])
+    assert.ok(G.representationOf({ type: t }), t);
+});
+
+test('candlestick: real OHLC renders, a close-only series or an impossible bar does not', () => {
+  const bars = dates(5).map((x, i) => ({
+    x,
+    open: 10 + i,
+    high: 12 + i,
+    low: 9 + i,
+    close: 11 + i,
+  }));
+  assert.equal(evalVis({ type: 'candlestick', bars }).ok, true);
+  assert.equal(
+    evalVis({ type: 'candlestick', series: dates(5).map((x) => ({ x, y: 1 })) }).ok,
+    false,
+  );
+  const bad = bars.map((b, i) => (i === 2 ? { ...b, high: 1 } : b));
+  assert.equal(evalVis({ type: 'candlestick', bars: bad }).ok, false);
+  assert.equal(G.grammarRejection({ type: 'candlestick', bars }), null);
+});
+
+test('relative performance needs a marked subject and shared dates', () => {
+  const pts = (d, k) => d.map((x, i) => ({ x, y: k + i }));
+  const ok = [
+    { key: 'A', label: 'A', role: 'subject', points: pts(dates(10), 100) },
+    { key: 'B', label: 'B', role: 'benchmark', points: pts(dates(10), 50) },
+  ];
+  assert.equal(evalVis({ type: 'relative_performance', series: ok }).ok, true);
+  assert.equal(G.grammarRejection({ type: 'relative_performance', series: ok }), null);
+  const disjoint = [ok[0], { ...ok[1], points: pts(['2030-01-01', '2030-01-02'], 5) }];
+  assert.equal(evalVis({ type: 'relative_performance', series: disjoint }).ok, false);
+  assert.equal(
+    G.grammarRejection({ type: 'relative_performance', series: disjoint }),
+    'misaligned_time_axis',
+  );
+  const noSubject = ok.map((x) => ({ ...x, role: 'benchmark' }));
+  assert.equal(
+    G.grammarRejection({ type: 'relative_performance', series: noSubject }),
+    'no_subject_series',
+  );
+  assert.equal(
+    G.grammarRejection({ type: 'relative_performance', series: [ok[0]] }),
+    'too_few_series',
+  );
+});
+
+test('spark table: two or more measures on a shared axis; a short row is partial', () => {
+  const row = (id, n) => ({ id, label: id, points: dates(n).map((x, i) => ({ x, y: i })) });
+  assert.equal(evalVis({ type: 'spark_table', rows: [row('a', 10), row('b', 10)] }).state, 'ready');
+  assert.equal(
+    evalVis({ type: 'spark_table', rows: [row('a', 10), row('b', 10), row('c', 1)] }).state,
+    'partial',
+  );
+  assert.equal(evalVis({ type: 'spark_table', rows: [row('a', 10)] }).ok, false);
+});
+
+test('mirrored flow: magnitudes only', () => {
+  const pts = [
+    { x: '2026-09', up: 1, down: 2 },
+    { x: '2026-10', up: 3, down: 0 },
+  ];
+  assert.equal(evalVis({ type: 'mirrored_flow', series: pts }).ok, true);
+  const neg = [...pts, { x: '2026-11', up: -1, down: 2 }];
+  assert.equal(evalVis({ type: 'mirrored_flow', series: neg }).ok, false);
+  assert.equal(
+    G.grammarRejection({ type: 'mirrored_flow', series: neg }),
+    'mirrored_negative_values',
+  );
+});
+
+test('allocation: an exclusive whole draws as shares; overlapping categories never do', () => {
+  const parts = [
+    { label: 'a', value: 60 },
+    { label: 'b', value: 40 },
+  ];
+  assert.equal(evalVis({ type: 'allocation', parts, exclusive: true, total: 100 }).state, 'ready');
+  assert.equal(evalVis({ type: 'allocation', parts }).state, 'overlapping');
+  assert.equal(
+    G.grammarRejection({ type: 'allocation', parts }),
+    'composition_not_mutually_exclusive',
+  );
+  assert.equal(
+    G.grammarRejection({ type: 'allocation', parts, exclusive: true, total: 150 }),
+    'composition_not_a_whole',
+  );
+});
+
+test('activity calendar: at least two weeks of dated, non-negative counts', () => {
+  const days = (n) => dates(n).map((x, i) => ({ x, y: i % 3 }));
+  assert.equal(evalVis({ type: 'calendar', days: days(30) }).ok, true);
+  assert.equal(evalVis({ type: 'calendar', days: days(7) }).ok, false);
+  assert.equal(G.grammarRejection({ type: 'calendar', days: days(7) }), 'too_few_observations');
+});
+
+test('the new cards are tokens only: no raw colours in their components or stylesheet', () => {
+  const files = [
+    'SonarCandlestick.jsx',
+    'SonarRelativePerformance.jsx',
+    'SonarSparkTable.jsx',
+    'SonarMirroredFlow.jsx',
+    'SonarAllocationBar.jsx',
+    'SonarActivityCalendar.jsx',
+    'sonar-dashboard-cards.css',
+  ];
+  for (const f of files) {
+    const src = readFileSync(
+      new URL(`../src/components/sonar/charts/${f}`, import.meta.url),
+      'utf8',
+    );
+    assert.ok(!/#[0-9a-f]{3,8}\b/i.test(src.replace(/&#\d+;/g, '')), `${f} has a raw hex colour`);
+    assert.ok(!/rgba?\(/i.test(src), `${f} has a raw rgb colour`);
+    assert.ok(!/—/.test(src), `${f} has an em dash`);
+  }
 });

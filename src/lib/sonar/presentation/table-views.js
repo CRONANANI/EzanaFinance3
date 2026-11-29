@@ -145,7 +145,112 @@ function securities(p) {
   };
 }
 
+/* Sonar 6.7 dashboard cards (Nov 29 2026). */
+function candles(p) {
+  return {
+    columns: [
+      { key: 'x', label: 'Date', type: 'date' },
+      ...['open', 'high', 'low', 'close'].map((k) => ({
+        key: k,
+        label: k[0].toUpperCase() + k.slice(1),
+        type: unitType(p.unit || 'usd'),
+        unit: p.unit,
+      })),
+      { key: 'volume', label: 'Volume', type: 'number' },
+    ],
+    rows: (p.data?.bars || []).map((b, i) => ({
+      id: `${b.x}-${i}`,
+      x: b.x,
+      open: num(b.open),
+      high: num(b.high),
+      low: num(b.low),
+      close: num(b.close),
+      volume: num(b.volume),
+    })),
+  };
+}
+
+function relative(p) {
+  const series = p.data?.series || [];
+  const dates = [
+    ...new Set(series.flatMap((s) => (s.points || []).map((pt) => String(pt.x)))),
+  ].sort();
+  const maps = series.map((s) => new Map((s.points || []).map((pt) => [String(pt.x), num(pt.y)])));
+  return {
+    columns: [
+      { key: 'x', label: 'Date', type: 'date' },
+      ...series.map((s, i) => ({
+        key: `s${i}`,
+        label: s.label,
+        type: unitType(p.unit),
+        unit: p.unit,
+      })),
+    ],
+    rows: dates.map((d) => {
+      const row = { id: d, x: d };
+      maps.forEach((m, i) => (row[`s${i}`] = m.has(d) ? m.get(d) : null));
+      return row;
+    }),
+  };
+}
+
+function sparkRows(p) {
+  return {
+    columns: [
+      { key: 'label', label: 'Measure', type: 'text' },
+      { key: 'first', label: 'First', type: 'number' },
+      { key: 'last', label: 'Latest', type: 'number' },
+      { key: 'from', label: 'From', type: 'date' },
+      { key: 'to', label: 'To', type: 'date' },
+    ],
+    rows: (p.data?.rows || []).map((r, i) => {
+      const pts = (r.points || []).filter((pt) => num(pt.y) !== null);
+      return {
+        id: r.id || `${r.label}-${i}`,
+        label: r.unit ? `${r.label} (${r.unit})` : r.label,
+        first: pts.length ? num(pts[0].y) : null,
+        last: pts.length ? num(pts.at(-1).y) : null,
+        from: pts[0]?.x ?? null,
+        to: pts.at(-1)?.x ?? null,
+      };
+    }),
+  };
+}
+
+function mirrored(p) {
+  const d = p.data || {};
+  return {
+    columns: [
+      { key: 'x', label: 'Period', type: 'date' },
+      { key: 'up', label: d.upLabel || 'Inflow', type: unitType(p.unit), unit: p.unit },
+      { key: 'down', label: d.downLabel || 'Outflow', type: unitType(p.unit), unit: p.unit },
+    ],
+    rows: (d.points || []).map((pt, i) => ({
+      id: `${pt.x}-${i}`,
+      x: pt.x,
+      up: num(pt.up),
+      down: num(pt.down),
+    })),
+  };
+}
+
+function calendar(p) {
+  return {
+    columns: [
+      { key: 'x', label: 'Day', type: 'date' },
+      { key: 'y', label: p.data?.eventLabel || 'Count', type: 'number' },
+    ],
+    rows: (p.data?.days || []).map((d, i) => ({ id: `${d.x}-${i}`, x: d.x, y: num(d.y) })),
+  };
+}
+
 const VIEWS = {
+  'price-candlestick': candles,
+  'relative-performance': relative,
+  'spark-table': sparkRows,
+  'mirrored-flow': mirrored,
+  'allocation-bar': breakdown,
+  'activity-calendar': calendar,
   'financial-activity-matrix': matrix,
   'ranking-evolution': ranking,
   'exposure-breakdown': breakdown,

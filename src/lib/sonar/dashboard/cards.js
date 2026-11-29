@@ -194,6 +194,10 @@ export const VISUAL_SPANS = {
   sensitivity: { wide: 6, min: 5, mid: 6, minHeight: 260 },
   waterfall: { wide: 6, min: 6, mid: 6, minHeight: 260 },
   securities: { wide: 12, min: 6, mid: 6, minHeight: 240 },
+  relative: { wide: 8, min: 6, mid: 6, minHeight: 300 },
+  spark_table: { wide: 6, min: 6, mid: 6, minHeight: 260 },
+  mirrored: { wide: 6, min: 6, mid: 6, minHeight: 280 },
+  calendar: { wide: 6, min: 6, mid: 6, minHeight: 240 },
 };
 
 export const isRegisteredType = (t) => Object.prototype.hasOwnProperty.call(CARD_TYPES, t);

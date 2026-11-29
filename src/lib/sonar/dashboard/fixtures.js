@@ -94,6 +94,34 @@ const NVDA_RSI = NVDA_PRICE.map((p, i) => ({
   y: +Math.max(18, Math.min(72, 58 - i * 0.48 + 6 * Math.sin(i / 5))).toFixed(1),
 }));
 
+/* Real-shaped OHLC built around the close path: open is the prior close, high and low
+   bracket the body. Deterministic. */
+const NVDA_OHLC = NVDA_PRICE.map((p, i) => {
+  const open = i ? NVDA_PRICE[i - 1].y : +(p.y + 1.2).toFixed(2);
+  const close = p.y;
+  const span = 1.4 + 1.1 * Math.abs(Math.sin(i / 3));
+  return {
+    x: p.x,
+    open,
+    high: +(Math.max(open, close) + span).toFixed(2),
+    low: +(Math.min(open, close) - span * 0.8).toFixed(2),
+    close,
+    volume: Math.round(1.9e8 + 6e7 * Math.abs(Math.cos(i / 4)) + (i > 50 ? 4e7 : 0)),
+  };
+});
+/** The NVIDIA close against a benchmark path on the same dates. */
+const SMH = path(62, 288, -0.35, 4, Date.UTC(2026, 8, 1));
+const SPX = path(62, 6620, 1.1, 22, Date.UTC(2026, 8, 1));
+
+/** Daily Form 4 filing counts for Tesla insiders: zero most days, bursts after earnings. */
+const TSLA_FORM4 = Array.from({ length: 91 }, (_, i) => {
+  const x = day(i, Date.UTC(2026, 7, 31));
+  const dow = new Date(Date.parse(x)).getUTCDay();
+  if (dow === 0 || dow === 6) return { x, y: 0 };
+  const burst = (i >= 3 && i <= 7) || (i >= 61 && i <= 66) ? 2 + (i % 3) : i % 11 === 0 ? 1 : 0;
+  return { x, y: burst };
+});
+
 export const DASHBOARD_FIXTURES = [
   {
     key: 'nvda-technical',
@@ -151,6 +179,30 @@ export const DASHBOARD_FIXTURES = [
             evidenceIds: ['e1'],
           },
           { id: 'nvda_candles', type: 'candlestick', title: 'NVIDIA candles', series: NVDA_PRICE },
+          {
+            id: 'nvda_ohlc',
+            type: 'candlestick',
+            title: 'NVIDIA daily OHLC',
+            metric: 'price',
+            unit: 'USD',
+            bars: NVDA_OHLC,
+            source: 'Ezana price store (fixture)',
+            evidenceIds: ['e1'],
+          },
+          {
+            id: 'nvda_rel',
+            type: 'relative_performance',
+            title: 'NVIDIA against semiconductors and the S&P 500',
+            metric: 'relative return',
+            unit: 'index',
+            series: [
+              { key: 'NVDA', label: 'NVIDIA', role: 'subject', points: NVDA_PRICE },
+              { key: 'SMH', label: 'Semiconductor ETF', role: 'benchmark', points: SMH },
+              { key: 'SPX', label: 'S&P 500', role: 'benchmark', points: SPX },
+            ],
+            source: 'Ezana price store (fixture)',
+            evidenceIds: ['e1'],
+          },
           {
             id: 'nvda_holders',
             type: 'bars',
@@ -305,6 +357,23 @@ export const DASHBOARD_FIXTURES = [
               { label: 'Department of State', value: 64e6 },
             ],
             source: 'warehouse (fixture split)',
+          },
+          {
+            id: 'pltr_alloc',
+            type: 'allocation',
+            title: 'FY2026 obligations by award type',
+            metric: 'award type split',
+            unit: 'USD',
+            exclusive: true,
+            total: 1340027631,
+            parts: [
+              { label: 'Definitive contracts', value: 598e6 },
+              { label: 'Delivery orders', value: 471e6 },
+              { label: 'BPA calls', value: 166e6 },
+              { label: 'Purchase orders', value: 105027631 },
+            ],
+            source: 'warehouse (fixture split)',
+            evidenceIds: ['e1'],
           },
           {
             id: 'pltr_share',
@@ -518,12 +587,115 @@ export const DASHBOARD_FIXTURES = [
             series: path(60, 106, -0.05, 0.7),
           },
           {
+            id: 'mac_board',
+            type: 'spark_table',
+            title: 'Related rates and currencies',
+            metric: 'rates board',
+            rows: [
+              {
+                id: 'y10',
+                label: 'US 10-year yield',
+                sublabel: 'DGS10',
+                unit: 'percent',
+                points: path(60, 4.35, -0.004, 0.05),
+              },
+              {
+                id: 'y30m',
+                label: '30-year mortgage rate',
+                sublabel: 'MORTGAGE30US',
+                unit: 'percent',
+                points: path(60, 6.9, -0.006, 0.04),
+              },
+              {
+                id: 'eur',
+                label: 'Euro in dollars',
+                sublabel: 'DEXUSEU',
+                unit: 'index',
+                points: path(60, 1.071, 0.0006, 0.006),
+              },
+              {
+                id: 'jpy',
+                label: 'Yen per dollar',
+                sublabel: 'DEXJPUS',
+                unit: 'index',
+                points: path(60, 151.2, -0.04, 0.6),
+              },
+            ],
+            source: 'FRED series (fixture)',
+            evidenceIds: ['e1'],
+          },
+          {
             id: 'mac_dual',
             type: 'line',
             title: 'Yield and dollar on one axis',
             metric: 'combined',
             seriesUnits: ['percent', 'index'],
             series: path(60, 50, 0, 1),
+          },
+        ],
+      }),
+  },
+  {
+    key: 'tsla-insiders',
+    label: 'Tesla insider filings',
+    build: () =>
+      runState({
+        key: 'tsla-insiders',
+        question: 'How active were Tesla insiders in Form 4 filings and trades this quarter?',
+        subject: { kind: 'company', id: 'TSLA', label: 'Tesla' },
+        domains: ['institutional'],
+        intent: { family: null, primary: 'trend', objectives: ['trend'] },
+        headline:
+          'Tesla insider filings clustered in two bursts, and reported sales far exceeded purchases.',
+        summary:
+          'Form 4 filings by day and insider purchase and sale values by month (fixture data). Filing counts are counts of documents, not of distinct people.',
+        takeaways: ['Two filing bursts', 'Sales exceeded purchases every month'],
+        findings: [
+          finding(
+            'f1',
+            'Filings came in two bursts',
+            'Most Form 4 filings landed in two short windows.',
+            ['e1'],
+          ),
+          finding(
+            'f2',
+            'Sales exceeded purchases',
+            'Reported sale values exceeded purchases in every month.',
+            ['e1'],
+          ),
+        ],
+        evidence: [ev('e1', 'SEC Form 4 (fixture)', 'SEC EDGAR', 'filings')],
+        metrics: [metric('f4', 'Form 4 filings', 41, 'count', 'Aug 31 to Nov 29, 2026')],
+        visualizations: [
+          {
+            id: 'tsla_insider',
+            type: 'mirrored_flow',
+            title: 'Insider purchases and sales by month',
+            metric: 'insider value',
+            unit: 'USD',
+            upLabel: 'Purchases',
+            downLabel: 'Sales',
+            series: [
+              ['2026-06', 0, 41.2e6],
+              ['2026-07', 1.1e6, 12.5e6],
+              ['2026-08', 0, 96.3e6],
+              ['2026-09', 0.4e6, 18.9e6],
+              ['2026-10', 0, 33.0e6],
+              ['2026-11', 2.3e6, 71.8e6],
+            ].map(([x, up, down]) => ({ x, up, down })),
+            source: 'SEC Form 4 (fixture)',
+            evidenceIds: ['e1'],
+          },
+          {
+            id: 'tsla_form4_days',
+            type: 'calendar',
+            title: 'Form 4 filings by day',
+            metric: 'form 4 filings',
+            unit: 'count',
+            eventLabel: 'filings',
+            days: TSLA_FORM4,
+            source: 'SEC EDGAR (fixture)',
+            evidenceIds: ['e1'],
           },
         ],
       }),

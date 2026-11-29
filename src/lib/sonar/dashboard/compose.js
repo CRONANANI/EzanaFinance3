@@ -43,6 +43,12 @@ const BY_COMPONENT = {
   'financial-activity-matrix': 'activity',
   'research-activity-timeline': 'events',
   'research-securities-monitor': 'securities',
+  'price-candlestick': 'candlestick',
+  'relative-performance': 'relative',
+  'spark-table': 'spark_table',
+  'mirrored-flow': 'mirrored',
+  'allocation-bar': 'composition',
+  'activity-calendar': 'calendar',
 };
 
 /** Themes for which a valuation model is the answer, or at least part of it. */
@@ -247,7 +253,15 @@ export function composeDashboard({
   const seen = new Set();
   let kept = 0;
   for (const c of scored) {
-    const sig = `${c.rep}|${norm(c.vis?.metric || c.title || c.vis?.title)}|${norm(c.vis?.unit)}`;
+    /* A candlestick and a closing-price line of the same security show one price history:
+       keep the higher scoring (the candlestick, when real OHLC exists, carries a table view). */
+    const isPrice =
+      c.rep === 'candlestick' ||
+      (c.rep === 'time_series' &&
+        PRICE_SERIES.test(`${c.vis?.metric || ''} ${c.vis?.title || ''}`));
+    const sig = isPrice
+      ? `price|${norm(c.vis?.unit || 'usd')}`
+      : `${c.rep}|${norm(c.vis?.metric || c.title || c.vis?.title)}|${norm(c.vis?.unit)}`;
     if (seen.has(sig)) {
       reject(c, 'redundant');
       continue;

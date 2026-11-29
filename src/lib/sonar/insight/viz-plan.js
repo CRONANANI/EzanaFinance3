@@ -42,6 +42,14 @@ const TYPE_OBJECTIVE = {
   activity: 'trend',
   annotated_series: 'trend',
   events: 'trend',
+  /* Sonar 6.7 dashboard cards. */
+  candlestick: 'trend',
+  ohlc: 'trend',
+  relative_performance: 'trend',
+  spark_table: 'trend',
+  mirrored_flow: 'trend',
+  calendar: 'trend',
+  allocation: 'composition',
 };
 const TRANSFORM = {
   ranking: 'rank',

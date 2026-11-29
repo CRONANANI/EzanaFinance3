@@ -58,6 +58,31 @@ const IMPL = {
     () => import('../charts/SonarActivityTimeline').then((m) => m.SonarActivityTimeline),
     { loading: wait(260) },
   ),
+  /* Sonar 6.7 dashboard cards (Nov 29 2026). */
+  SonarCandlestick: dynamic(
+    () => import('../charts/SonarCandlestick').then((m) => m.SonarCandlestick),
+    { loading: wait(300) },
+  ),
+  SonarRelativePerformance: dynamic(
+    () => import('../charts/SonarRelativePerformance').then((m) => m.SonarRelativePerformance),
+    { loading: wait(300) },
+  ),
+  SonarSparkTable: dynamic(
+    () => import('../charts/SonarSparkTable').then((m) => m.SonarSparkTable),
+    { loading: wait(260) },
+  ),
+  SonarMirroredFlow: dynamic(
+    () => import('../charts/SonarMirroredFlow').then((m) => m.SonarMirroredFlow),
+    { loading: wait(280) },
+  ),
+  SonarAllocationBar: dynamic(
+    () => import('../charts/SonarAllocationBar').then((m) => m.SonarAllocationBar),
+    { loading: wait(200) },
+  ),
+  SonarActivityCalendar: dynamic(
+    () => import('../charts/SonarActivityCalendar').then((m) => m.SonarActivityCalendar),
+    { loading: wait(240) },
+  ),
   /* Sonar for organizations (Nov 28 2026): the council cards. */
   SonarOrgChecklistCard: dynamic(
     () => import('../cards/SonarOrgChecklistCard').then((m) => m.SonarOrgChecklistCard),

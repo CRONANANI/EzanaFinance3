@@ -59,3 +59,17 @@ form or omits the card, and the limitation stays visible in the answer.
 | Scatter | 5 |
 | Distribution | 20 |
 | Events | 1 |
+
+## Dashboard card additions (Nov 29 2026)
+
+| Representation | Valid when | Rejection codes |
+|---|---|---|
+| `candlestick` | every bar has finite open, high, low, close (read from `bars` or `series`) | `candlestick_without_ohlc`, `too_few_observations` |
+| `relative` | two or more series, one marked `role: 'subject'`, at least two shared dates | `too_few_series`, `no_subject_series`, `misaligned_time_axis` |
+| `spark_table` | two or more rows sharing at least two dates; rows keep their own scale | `too_few_series`, `misaligned_time_axis` |
+| `mirrored` | both flows non-negative and in one unit | `mirrored_negative_values`, `incompatible_units`, `non_finite_values` |
+| `composition` (`allocation`) | same rules as every composition: exclusive parts of a whole | `composition_not_mutually_exclusive`, `composition_not_a_whole` |
+| `calendar` | at least 14 dated days, counts non-negative | `too_few_observations`, `non_finite_values` |
+
+A candlestick and a closing-price time series of the same security count as one price history
+for redundancy.
