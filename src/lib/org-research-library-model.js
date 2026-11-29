@@ -186,7 +186,7 @@ export function cleanTitle(t) {
 
 /* ── Page address ────────────────────────────────────────────────────────── */
 
-export const VIEWS = ['library', 'ticker', 'lineage'];
+export const VIEWS = ['library', 'ticker', 'lineage', 'dossiers'];
 export const FILTER_KEYS = ['type', 'sector', 'status', 'term', 'author', 'ticker'];
 export const FILTER_LABEL = {
   type: 'Type',
@@ -240,6 +240,8 @@ export function parseAddress(get) {
     open: one('d') ? String(one('d')).slice(0, 80) : null,
     symbol: cleanTicker(one('symbol')) || null,
     chain: cleanTicker(one('chain')) || null,
+    /* ?view=dossiers&dossier=<id> opens one Research Dossier. */
+    dossier: /^[0-9a-f-]{36}$/i.test(String(one('dossier') || '')) ? String(one('dossier')) : null,
     /* ?new=note opens the editor for a new document (the Council view of
        Global Market Analysis links here). It is not written back. */
     compose: one('new') === 'note',
@@ -247,7 +249,7 @@ export function parseAddress(get) {
 }
 
 /** The query string for the page address (without "?"). */
-export function addressQuery({ view, q, filters, open, symbol, chain }) {
+export function addressQuery({ view, q, filters, open, symbol, chain, dossier }) {
   const sp = new URLSearchParams();
   if (view && view !== 'library') sp.set('view', view);
   if (q) sp.set('q', q);
@@ -257,6 +259,7 @@ export function addressQuery({ view, q, filters, open, symbol, chain }) {
   }
   if (view === 'ticker' && symbol) sp.set('symbol', symbol);
   if (view === 'lineage' && chain) sp.set('chain', chain);
+  if (view === 'dossiers' && dossier) sp.set('dossier', dossier);
   if (open) sp.set('d', open);
   return sp.toString();
 }

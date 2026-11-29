@@ -14,6 +14,7 @@ import { QuantCouncil, CouncilSampleSwitch } from '../council/QuantCouncil';
 import './quant-overview.css';
 import { RunDiagnostics } from './RunDiagnostics';
 import { PrebuiltStrategyLibrary } from './PrebuiltStrategyLibrary';
+import { QuantResearchStrip } from './QuantResearchStrip';
 import {
   DecisionTraceCard,
   HistoricalTradesCard,
@@ -1000,6 +1001,8 @@ export function QuantLabOverview() {
       )}
 
       <PrebuiltStrategyLibrary id={LIBRARY_ID} strategies={strategies} latest={latest} />
+
+      <QuantResearchStrip />
 
       {councilReady ? (
         <>

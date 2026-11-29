@@ -30,6 +30,7 @@ import {
   SevenDayDigest,
   UpcomingDates,
 } from './Sections';
+import { RelevantResearchSection } from '@/components/org/dossiers/RelevantResearchSection';
 import './command-center.css';
 import '@/styles/home-canvas.css';
 
@@ -231,6 +232,13 @@ export function CommandCenter() {
         <span className="tcc-vrule" aria-hidden="true" />
         <SevenDayDigest digest={digest} onRetry={() => retry('digest')} />
       </div>
+
+      {/* Research dossiers that need this member, compact rows only. */}
+      {!data.sampleActive && (
+        <div className="tcc-row tcc-row--single">
+          <RelevantResearchSection />
+        </div>
+      )}
 
       {/* Row 4: the checklist leaves once every step is done, and the council
           snapshot takes its place. */}

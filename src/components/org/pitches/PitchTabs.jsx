@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Input, Select, Textarea } from '@/components/ds';
 import { ArrowLink, Skel, TextToggle } from '@/components/org/command-center/parts';
 import PitchSonarPanel from '@/components/org/sonar/PitchSonarPanel';
+import { LinkedDossiersPanel } from '@/components/org/dossiers/LinkedDossiersPanel';
 import { thesisCompleteness } from '@/lib/pitch/gates';
 import {
   CONVICTION,
@@ -345,6 +346,12 @@ export function DataTab({ detail, sample }) {
   return (
     <div className="opp-tab">
       <PitchSonarPanel pitchId={detail.id} />
+      <LinkedDossiersPanel
+        pitchId={detail.id}
+        title="Pitch dossiers"
+        emptyText="No research dossier is linked to this pitch. Link one from the Research Library."
+        createHref="/org-team-hub/research-library?view=dossiers"
+      />
       <h3 className="opp-subhead">Company</h3>
       {state.status === 'loading' ? (
         <div className="opp-dskel">

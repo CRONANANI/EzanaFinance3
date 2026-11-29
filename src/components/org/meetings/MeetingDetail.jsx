@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { LinkedDossiersPanel } from '@/components/org/dossiers/LinkedDossiersPanel';
 import { Modal } from '@/components/ds';
 import { stripDemoLabel } from '@/lib/org-display';
 import {
@@ -923,6 +924,16 @@ export function MeetingDetail({
           </Sec>
         )
       )}
+
+      {!sample && m.id ? (
+        <Sec id="omt-dossiers" title="Research dossiers">
+          <LinkedDossiersPanel
+            meetingId={m.id}
+            title="Attached dossiers"
+            emptyText="No dossier is attached to this meeting. Attach one from the dossier's meeting field."
+          />
+        </Sec>
+      ) : null}
 
       {detail.votes && (
         <Vote

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
+import { LinkedDossiersPanel } from '@/components/org/dossiers/LinkedDossiersPanel';
 import { QuantLabWorkbench } from './QuantLabWorkbench';
 import { LAB_TEMPLATES } from './lab-templates';
 import { QUANT_BASE, contextHref, useQuantContext } from '../shell/useQuantContext';
@@ -23,16 +24,28 @@ export function StrategyLabWorkspace() {
   const templateId =
     !strategyId && LAB_TEMPLATES.some((t) => t.id === templateParam) ? templateParam : null;
   return (
-    <QuantLabWorkbench
-      /* A different link target is a different session of the builder. */
-      key={strategyId || (templateId ? `template:${templateId}` : 'new')}
-      mode="build"
-      initialStrategyId={strategyId}
-      initialTemplateId={templateId}
-      onRunComplete={(run, id) =>
-        router.push(contextHref(`${QUANT_BASE}/backtesting`, { strategy: id, run: run.id }))
-      }
-    />
+    <>
+      <QuantLabWorkbench
+        /* A different link target is a different session of the builder. */
+        key={strategyId || (templateId ? `template:${templateId}` : 'new')}
+        mode="build"
+        initialStrategyId={strategyId}
+        initialTemplateId={templateId}
+        onRunComplete={(run, id) =>
+          router.push(contextHref(`${QUANT_BASE}/backtesting`, { strategy: id, run: run.id }))
+        }
+      />
+      {strategyId ? (
+        <LinkedDossiersPanel
+          strategyId={strategyId}
+          base="/api/quants/dossiers"
+          title="Linked research"
+          hrefFor={(id) => `${QUANT_BASE}/research-dossiers?dossier=${id}`}
+          createHref={`${QUANT_BASE}/research-dossiers?new=1&strategy=${strategyId}`}
+          emptyText="No research dossier documents this strategy yet."
+        />
+      ) : null}
+    </>
   );
 }
 

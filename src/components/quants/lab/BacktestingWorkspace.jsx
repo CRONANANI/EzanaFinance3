@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useQuantContext } from '../shell/useQuantContext';
+import { QUANT_BASE, useQuantContext } from '../shell/useQuantContext';
 import { validateSpec } from '@/lib/quants/strategy-spec';
 import { BacktestReport } from './BacktestReport';
 import { ValidationPanel } from './ValidationPanel';
+import '@/components/org/dossiers/dossiers.css';
 import { fmtPct, fmtRatio, fmtSignedPct, toApiConfig, tone } from './lab-format';
 
 const BASE = '/for-the-quants';
@@ -340,7 +341,19 @@ export function BacktestingWorkspace() {
 
       {tab === 'results' &&
         (run ? (
-          <BacktestReport run={run} />
+          <>
+            <BacktestReport run={run} />
+            {['completed', 'succeeded', 'done', 'complete'].includes(run.status) ? (
+              <p className="dsr-attach">
+                <Link
+                  className="dsr-link"
+                  href={`${QUANT_BASE}/research-dossiers?attach=backtest_run&ref=${run.id}&strategy=${strategyId || ''}`}
+                >
+                  <i className="bi bi-folder-plus" aria-hidden="true" /> Add to Research Dossier
+                </Link>
+              </p>
+            ) : null}
+          </>
         ) : (
           <div className="ql-empty">
             <i className="bi bi-graph-up" aria-hidden />

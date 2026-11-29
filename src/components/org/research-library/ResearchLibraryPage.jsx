@@ -48,6 +48,7 @@ import { HandoffDialog, LineageView } from './LineageView';
 import { DocumentPanel } from './DocumentPanel';
 import { EditorDialog } from './EditorDialog';
 import { ActionMessage } from './parts';
+import { DossierHome } from '@/components/org/dossiers/DossierHome';
 import '@/components/org/command-center/command-center.css';
 import './research-library.css';
 import '@/styles/home-canvas.css';
@@ -80,7 +81,10 @@ function Notice({ children }) {
 /** Keep the view, search, filters and the open document in the page address. */
 function writeAddress(state) {
   if (typeof window === 'undefined') return;
-  const qs = addressQuery(state);
+  // The Dossiers view keeps its own ?dossier= (written by DossierHome).
+  const dossier =
+    state.view === 'dossiers' ? new URLSearchParams(window.location.search).get('dossier') : null;
+  const qs = addressQuery({ ...state, dossier });
   const next = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
   if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
     try {
@@ -400,6 +404,7 @@ export function ResearchLibraryPage({ initialData = null, sampleViewer = false, 
             ['library', 'Library', 'bi-collection'],
             ['ticker', 'Ticker', 'bi-graph-up'],
             ['lineage', 'Lineage', 'bi-diagram-2'],
+            ['dossiers', 'Dossiers', 'bi-folder2-open'],
           ].map(([key, label, icon]) => (
             <button
               key={key}
@@ -503,6 +508,10 @@ export function ResearchLibraryPage({ initialData = null, sampleViewer = false, 
           onSymbol={setSymbol}
           onOpen={openDoc}
         />
+      )}
+
+      {view === 'dossiers' && (
+        <DossierHome base="/api/org/dossiers" mode="org" initialDossier={start.dossier || null} />
       )}
 
       {view === 'lineage' && (

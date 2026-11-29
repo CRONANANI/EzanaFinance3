@@ -45,6 +45,12 @@ export const WORKSPACES = [
     href: `${QUANT_BASE}/datasets-research`,
     icon: 'bi-database',
   },
+  {
+    id: 'dossiers',
+    label: 'Research Dossiers',
+    href: `${QUANT_BASE}/research-dossiers`,
+    icon: 'bi-folder2-open',
+  },
   { id: 'paper', label: 'Paper Trading', href: `${QUANT_BASE}/paper-trading`, icon: 'bi-send' },
 ];
 

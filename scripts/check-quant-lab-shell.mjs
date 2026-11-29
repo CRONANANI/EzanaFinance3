@@ -29,6 +29,7 @@ const WORKSPACE_ROUTES = [
   'risk-portfolio',
   'statistical-arbitrage',
   'datasets-research',
+  'research-dossiers',
   'paper-trading',
 ];
 const SECONDARY_ROUTES = ['model-library', 'community-strategies'];
@@ -44,8 +45,8 @@ function walk(dir, out = []) {
 
 const rel = (file) => relative(ROOT, file).split(sep).join('/');
 
-test('the eight workspaces and two secondary routes each have a page and a loading state', () => {
-  assert.equal(WORKSPACE_ROUTES.length, 8);
+test('the nine workspaces and two secondary routes each have a page and a loading state', () => {
+  assert.equal(WORKSPACE_ROUTES.length, 9);
   for (const route of [...WORKSPACE_ROUTES, ...SECONDARY_ROUTES]) {
     for (const file of ['page.js', 'loading.js']) {
       assert.ok(existsSync(join(QUANTS, route, file)), `missing ${route || '(overview)'}/${file}`);
@@ -53,7 +54,7 @@ test('the eight workspaces and two secondary routes each have a page and a loadi
   }
 });
 
-test('the sidebar lists the same eight workspaces, in order', () => {
+test('the sidebar lists the same nine workspaces, in order', () => {
   const sidebar = readFileSync(join(SHELL, 'QuantLabSidebar.jsx'), 'utf8');
   const block = sidebar.slice(sidebar.indexOf('WORKSPACES = ['), sidebar.indexOf('ALSO_IN_EZANA'));
   const hrefs = [...block.matchAll(/href: (QUANT_BASE|`\$\{QUANT_BASE\}\/([a-z-]+)`)/g)].map(

@@ -1,0 +1,635 @@
+/*
+ * Research Dossier folder and cover (rdf- interactive folder, rdc- cover face
+ * and static thumbnail). Adapted from the 21st.dev FrostedFolderLookbook.
+ *
+ * Colour comes from the theme (emerald tint over the page ground) through
+ * color-mix. The only literal colours are component-scoped physical
+ * constants, declared once on the roots below: the metal of the clips and the
+ * paper stock of the printed sheets, which do not change with the theme
+ * (the same precedent as device chrome).
+ */
+
+.rdf-root,
+.rdc-thumb {
+  --rdf-tint: var(--emerald);
+  --rdf-metal-1: #8fa1a6;
+  --rdf-metal-2: #7c8d92;
+  --rdf-metal-3: #6d7d82;
+  --rdf-metal-hi: #f3f8f9;
+  --rdf-clip-1: #2c3134;
+  --rdf-clip-2: #0c0e0f;
+  --rdf-clip-3: #1b1f21;
+  --rdf-clip-edge: #3b4246;
+  --rdf-paper: #eef3f2;
+  --rdf-paper-2: #dfe7e6;
+  --rdf-ink: #11201c;
+  --rdf-ink-2: #51625e;
+  --rdf-plastic: color-mix(in srgb, var(--rdf-tint) 22%, var(--bg));
+  --rdf-plastic-deep: color-mix(in srgb, var(--rdf-tint) 8%, var(--bg));
+  --rdf-cover-ink: color-mix(in srgb, var(--text-primary) 92%, var(--rdf-tint));
+  --rdf-cover-dim: color-mix(in srgb, var(--text-secondary) 85%, var(--rdf-tint));
+}
+
+/* ── Stage ──────────────────────────────────────────────────────────────── */
+.rdf-root {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  color: var(--rdf-cover-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  isolation: isolate;
+  background: transparent;
+}
+.rdf-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    52% 46% at 50% 47%,
+    color-mix(in srgb, var(--rdf-tint) 10%, transparent),
+    transparent 72%
+  );
+}
+.rdf-rig {
+  position: absolute;
+  inset: 0;
+  perspective: 1900px;
+}
+.rdf-shell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  perspective: 2600px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rdf-open .rdf-shell {
+  cursor: default;
+}
+.rdf-back {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-sm);
+  background: linear-gradient(
+    180deg,
+    var(--rdf-plastic),
+    var(--rdf-plastic-deep) 34%,
+    color-mix(in srgb, var(--rdf-tint) 5%, var(--bg)) 70%,
+    var(--rdf-plastic)
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--rdf-tint) 38%, transparent),
+    0 40px 80px -30px color-mix(in srgb, var(--bg) 85%, transparent);
+}
+.rdf-tab {
+  position: absolute;
+  z-index: 1;
+  left: 100%;
+  top: 52%;
+  width: 3.6%;
+  height: 25%;
+  margin-left: -1px;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--rdf-tint) 50%, var(--bg)),
+    color-mix(in srgb, var(--rdf-tint) 28%, var(--bg))
+  );
+}
+.rdf-paper {
+  position: absolute;
+  z-index: 1;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, var(--rdf-paper), var(--rdf-paper-2));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--rdf-ink) 12%, transparent),
+    0 6px 16px -8px color-mix(in srgb, var(--bg) 60%, transparent);
+}
+.rdf-ruled::after {
+  content: '';
+  position: absolute;
+  inset: 9% 11% 12%;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0 3.2%,
+    color-mix(in srgb, var(--rdf-ink) 11%, transparent) 3.2% 3.5%
+  );
+}
+
+/* ── Sheets: deliverable cards ──────────────────────────────────────────── */
+.rdf-sheet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+}
+.rdf-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--rdf-m);
+  padding: var(--rdf-m);
+  border: 0;
+  margin: 0;
+  text-align: left;
+  font: inherit;
+  color: var(--rdf-ink);
+  background: var(--rdf-paper);
+  border-radius: var(--radius-sm);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--rdf-ink) 16%, transparent),
+    0 10px 24px -10px color-mix(in srgb, var(--bg) 70%, transparent);
+  transition:
+    transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.38s;
+  cursor: pointer;
+}
+.rdf-in:disabled {
+  pointer-events: none;
+  cursor: default;
+}
+.rdf-in:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 3px;
+}
+.rdf-open .rdf-sheet:hover .rdf-in,
+.rdf-open .rdf-in:focus-visible {
+  transform: translateY(-8px);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--rdf-ink) 14%, transparent),
+    0 26px 44px -14px color-mix(in srgb, var(--bg) 80%, transparent);
+}
+.rdf-doc {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: calc(var(--rdf-m) * 0.9);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--rdf-paper-2) 70%, var(--rdf-paper));
+  overflow: hidden;
+}
+.rdf-doc__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: calc(var(--rdf-c) * 0.78);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rdf-ink-2);
+}
+.rdf-doc__type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rdf-doc__fmt {
+  flex: none;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--emerald-dark);
+}
+.rdf-doc__icon {
+  font-size: calc(var(--rdf-c) * 2.8);
+  line-height: 1;
+  margin-top: auto;
+  color: color-mix(in srgb, var(--emerald-dark) 80%, var(--rdf-ink));
+}
+.rdf-doc__rule {
+  display: block;
+  height: 3px;
+  width: 78%;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--rdf-ink) 14%, transparent);
+}
+.rdf-doc__rule--short {
+  width: 52%;
+}
+.rdf-cap {
+  flex: none;
+  display: grid;
+  row-gap: 3px;
+  font-size: var(--rdf-c);
+  line-height: 1.25;
+}
+.rdf-name {
+  font-weight: 600;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.rdf-meta {
+  font-size: 0.86em;
+  color: var(--rdf-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rdf-st--pos {
+  color: var(--emerald-dark);
+  font-weight: 600;
+}
+.rdf-st--warn {
+  color: color-mix(in srgb, var(--warning) 70%, var(--rdf-ink));
+  font-weight: 600;
+}
+
+/* ── Cover ──────────────────────────────────────────────────────────────── */
+.rdf-cover {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-sm);
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--rdf-tint) 24%, transparent),
+      transparent 9%,
+      transparent 93%,
+      color-mix(in srgb, var(--rdf-tint) 20%, transparent)
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--rdf-tint) 30%, color-mix(in srgb, var(--bg) 70%, transparent)),
+      color-mix(in srgb, var(--bg) 90%, var(--rdf-tint)) 18%,
+      color-mix(in srgb, var(--bg) 96%, var(--rdf-tint)) 56%,
+      color-mix(in srgb, var(--bg) 90%, var(--rdf-tint)) 80%,
+      color-mix(in srgb, var(--rdf-tint) 34%, color-mix(in srgb, var(--bg) 70%, transparent))
+    );
+  -webkit-backdrop-filter: blur(7px) saturate(1.15);
+  backdrop-filter: blur(7px) saturate(1.15);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--rdf-tint) 46%, transparent),
+    inset 0 0 46px color-mix(in srgb, var(--rdf-tint) 14%, transparent);
+}
+.rdf-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      100deg,
+      transparent 22%,
+      color-mix(in srgb, var(--rdf-metal-hi) calc(var(--rdf-fl) * 100%), transparent) 50%,
+      transparent 78%
+    ),
+    radial-gradient(
+      60% 46% at var(--rdf-lx) var(--rdf-ly),
+      color-mix(in srgb, var(--rdf-metal-hi) 16%, transparent),
+      color-mix(in srgb, var(--rdf-metal-hi) 4%, transparent) 46%,
+      transparent 70%
+    );
+}
+.rdf-face {
+  position: absolute;
+  inset: 0;
+  font-size: var(--rdf-fs);
+}
+.rdf-spine {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--rdf-metal-hi) 70%, transparent),
+    color-mix(in srgb, var(--rdf-tint) 30%, transparent) 30%,
+    color-mix(in srgb, var(--rdf-metal-hi) 50%, transparent) 34%,
+    color-mix(in srgb, var(--rdf-tint) 24%, transparent) 63%,
+    color-mix(in srgb, var(--rdf-metal-hi) 40%, transparent) 67%,
+    color-mix(in srgb, var(--rdf-tint) 18%, transparent)
+  );
+}
+.rdf-pclip {
+  position: absolute;
+  left: 5.6%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--bg) 60%, transparent));
+}
+.rdf-bclip {
+  position: absolute;
+  z-index: 9;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--bg) 60%, transparent));
+}
+
+/* ── Toggle ─────────────────────────────────────────────────────────────── */
+.rdf-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--type-micro-size);
+  line-height: 1;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  transition: color 0.25s;
+}
+.rdf-hint:hover {
+  color: var(--emerald);
+}
+.rdf-hint:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+.rdf-hint i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 10px var(--emerald);
+}
+.rdf-hint__note {
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--text-muted);
+}
+
+/* ── Cover face (shared by the folder and the thumbnail) ────────────────── */
+.rdc-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 11% 9% 6% 14%;
+  color: var(--rdf-cover-ink);
+  line-height: 1.25;
+}
+.rdc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.rdc-eyebrow,
+.rdc-label {
+  margin: 0;
+  font-size: max(9.5px, 0.82em);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--rdf-cover-dim);
+}
+.rdc-eyebrow {
+  color: var(--emerald);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rdc-tickers {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: max(9.5px, 0.8em);
+  color: var(--rdf-cover-dim);
+}
+.rdc-mid {
+  margin-top: 1.2em;
+}
+.rdc-title {
+  margin: 0;
+  font-size: max(14px, 1.42em);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.18;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.rdc-sub {
+  margin: 0.55em 0 0;
+  font-size: max(10px, 0.86em);
+  color: var(--rdf-cover-dim);
+}
+.rdc-contents {
+  margin-top: auto;
+  padding-top: 1em;
+}
+.rdc-list {
+  list-style: none;
+  margin: 0.6em 0 0;
+  padding: 0;
+  display: grid;
+  row-gap: 0.32em;
+}
+.rdc-list li {
+  display: grid;
+  grid-template-columns: 2.1em 1fr;
+  align-items: baseline;
+  font-size: max(10.5px, 0.95em);
+  min-width: 0;
+}
+.rdc-n {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--emerald);
+}
+.rdc-item {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rdc-list li.is-restricted .rdc-item {
+  color: var(--rdf-cover-dim);
+  font-style: italic;
+}
+.rdc-emptyline {
+  margin: 0.6em 0 0;
+  font-size: max(10.5px, 0.95em);
+  color: var(--rdf-cover-dim);
+}
+.rdc-more {
+  display: inline-block;
+  margin: 0.45em 0 0 2.1em;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: max(10px, 0.88em);
+  color: var(--emerald);
+  cursor: pointer;
+}
+button.rdc-more:hover {
+  text-decoration: underline;
+}
+button.rdc-more:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+.rdc-foot {
+  margin-top: 1.1em;
+  padding-top: 0.75em;
+  border-top: 1px solid color-mix(in srgb, var(--rdf-tint) 26%, transparent);
+  display: grid;
+  row-gap: 0.4em;
+}
+.rdc-foot__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: max(10px, 0.86em);
+}
+.rdc-foot__row--meta {
+  font-size: max(9.5px, 0.78em);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rdf-cover-dim);
+}
+.rdc-foot__row--meta > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rdc-count {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.rdc-status--pos {
+  color: var(--emerald);
+}
+.rdc-status--warn {
+  color: var(--warning);
+}
+.rdc-status--info {
+  color: var(--info);
+}
+.rdc-status--muted {
+  color: var(--rdf-cover-dim);
+}
+.rdc-mark {
+  flex: none;
+  font-family: var(--font-mono);
+  color: color-mix(in srgb, var(--rdf-metal-hi) 70%, var(--rdf-tint));
+}
+
+/* ── Static thumbnail (lists, Command Center): no animation loop ────────── */
+.rdc-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  font-size: 11px;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rdc-thumb--sm {
+  font-size: 9px;
+}
+.rdc-thumb__back {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm) var(--radius-md) var(--radius-md) var(--radius-sm);
+  background: linear-gradient(180deg, var(--rdf-plastic), var(--rdf-plastic-deep));
+  box-shadow: 0 24px 40px -24px color-mix(in srgb, var(--bg) 85%, transparent);
+}
+.rdc-thumb__paper {
+  position: absolute;
+  inset: 4% 3% 3% 9%;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, var(--rdf-paper), var(--rdf-paper-2));
+  transform: rotate(1.2deg) translateY(-3%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rdc-thumb__cover {
+  position: absolute;
+  inset: 0 0 0 7%;
+  border-radius: var(--radius-sm) var(--radius-md) var(--radius-md) var(--radius-sm);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--rdf-tint) 26%, var(--bg)),
+    color-mix(in srgb, var(--bg) 92%, var(--rdf-tint)) 22%,
+    color-mix(in srgb, var(--bg) 95%, var(--rdf-tint)) 70%,
+    color-mix(in srgb, var(--rdf-tint) 22%, var(--bg))
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rdf-tint) 40%, transparent);
+  overflow: hidden;
+}
+.rdc-thumb__cover .rdc-face {
+  padding: 10% 8% 6% 9%;
+}
+.rdc-thumb__spine {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 7%;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--rdf-metal-hi) 60%, transparent),
+    color-mix(in srgb, var(--rdf-tint) 26%, transparent)
+  );
+}
+.rdc-thumb__clip {
+  position: absolute;
+  right: -3%;
+  top: 38%;
+  width: 14%;
+  height: 9%;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--rdf-clip-1), var(--rdf-clip-2), var(--rdf-clip-3));
+  box-shadow: 0 3px 6px color-mix(in srgb, var(--bg) 60%, transparent);
+}
+
+@media (hover: hover) {
+  a:hover > .rdc-thumb,
+  button:hover > .rdc-thumb {
+    transform: translateY(-4px);
+  }
+  a:hover > .rdc-thumb .rdc-thumb__paper,
+  button:hover > .rdc-thumb .rdc-thumb__paper {
+    transform: rotate(1.2deg) translateY(-9%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rdf-in,
+  .rdf-hint,
+  .rdc-thumb,
+  .rdc-thumb__paper {
+    transition: none;
+  }
+  .rdf-open .rdf-sheet:hover .rdf-in,
+  .rdf-open .rdf-in:focus-visible {
+    transform: none;
+  }
+  a:hover > .rdc-thumb,
+  button:hover > .rdc-thumb,
+  a:hover > .rdc-thumb .rdc-thumb__paper,
+  button:hover > .rdc-thumb .rdc-thumb__paper {
+    transform: none;
+  }
+}
