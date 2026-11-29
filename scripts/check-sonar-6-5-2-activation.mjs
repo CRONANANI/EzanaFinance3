@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 
 const B = await import('../src/lib/contractors/award-backfill.js');
 const Sc = await import('../src/lib/contractors/award-scope.js');
+const Ts = await import('../src/lib/sec/ticker-scope.js');
 const FY26 = { from: '2025-10-01', to: '2026-09-30' };
 const route = readFileSync(
   new URL('../src/app/api/cron/backfill-usaspending/route.js', import.meta.url),
@@ -163,6 +164,25 @@ test('the walk ends at the current federal fiscal year and the checkpoint record
     Sc.scopeFromProgress([inc, old], { from: '2026-10-01', to: '2026-11-29' }).complete,
     false,
   );
+});
+
+test('SEC ticker scope: a staged backfill writes only the named tickers', () => {
+  const s = Ts.parseTickerScope('XOM,dmrc, XPRO');
+  assert.deepEqual([...s], ['XOM', 'DMRC', 'XPRO']);
+  assert.equal(Ts.inTickerScope(s, 'XOM'), true);
+  assert.equal(Ts.inTickerScope(s, 'SUPN'), false);
+  assert.equal(Ts.parseTickerScope(''), null);
+  assert.equal(Ts.parseTickerScope(null), null);
+  assert.equal(Ts.inTickerScope(null, 'SUPN'), true);
+  assert.match(Ts.parseTickerScope('XOM;DROP').error, /invalid/);
+  const fund = readFileSync(
+    new URL('../src/app/api/cron/ingest-fundamentals/route.js', import.meta.url),
+    'utf8',
+  );
+  assert.match(fund, /parseTickerScope\(searchParams\.get\('tickers'\)\)/);
+  assert.match(fund, /if \(!inTickerScope\(scope, ticker\)\) continue;/);
+  assert.match(fund, /\.eq\('verified', true\)/);
+  assert.match(fund, /onConflict: 'cik,concept,frame'/);
 });
 
 test('no model provider was called', () => {

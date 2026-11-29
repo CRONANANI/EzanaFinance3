@@ -5,6 +5,7 @@ import { getTickerMap, buildCikTickerIndex, secRequestCount } from '@/lib/sec-ed
 import { METRICS, framePeriods, getFrame, pickFirstConcept, periodTypeOf } from '@/lib/sec/xbrl';
 import { indexSuccessions, tickerForFact } from '@/lib/sec/registrant-map';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
+import { inTickerScope, parseTickerScope } from '@/lib/sec/ticker-scope';
 
 /**
  * Daily company fundamentals from the SEC XBRL frames API into
@@ -38,6 +39,12 @@ async function run(request) {
   const { searchParams } = new URL(request.url);
   const only = (searchParams.get('metrics') || '').split(',').filter(Boolean);
   const backfill = searchParams.get('backfill') === '1';
+  /* Sonar 6.5.2 final activation: ?tickers=XOM,DMRC,XPRO restricts what a staged run writes
+     (the frames API is universe-wide). lib/sec/ticker-scope.js. */
+  const scope = parseTickerScope(searchParams.get('tickers'));
+  if (scope?.error)
+    return NextResponse.json({ ok: false, error: `tickers: ${scope.error}` }, { status: 400 });
+  const perTicker = {};
 
   const admin = getAdminClient();
   const errors = [];
@@ -71,7 +78,7 @@ async function run(request) {
           'ticker, successor_cik, predecessor_cik, effective_date, relationship, source_accession, verified, applies_from, applies_to',
         )
         .eq('verified', true);
-      successions = indexSuccessions(data || []);
+      successions = indexSuccessions((data || []).filter((r) => inTickerScope(scope, r.ticker)));
     } catch {
       successions = new Map();
     }
@@ -116,6 +123,8 @@ async function run(request) {
         if (!hit) continue;
         if (hit.via === 'predecessor' && direct.has(hit.ticker)) continue;
         const ticker = hit.ticker;
+        if (!inTickerScope(scope, ticker)) continue;
+        perTicker[ticker] = (perTicker[ticker] || 0) + 1;
         if (hit.via === 'predecessor') predecessorRows[ticker] = (predecessorRows[ticker] || 0) + 1;
         rows.push({
           cik: p.cik,
@@ -157,6 +166,7 @@ async function run(request) {
     ok: errors.length === 0,
     periods: { durations, instants },
     rows_per_metric: perMetric,
+    ticker_scope: scope ? { tickers: [...scope], rows: perTicker } : 'all',
     concept_points: conceptHits,
     predecessor_mapping: mapPredecessors
       ? { successions: successions.size, rows: predecessorRows }
