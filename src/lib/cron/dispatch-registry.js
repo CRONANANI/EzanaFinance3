@@ -51,6 +51,7 @@ export const DISPATCH_JOBS = [
      docs/SONAR_6_5_2_FINAL_ACTIVATION.md sections 5, 6, 7 and 9. */
   {
     id: 'sonar652-sec-revenue',
+    enabled: false, // paused Nov 29 2026 10:3x UTC pending gates (owner review)
     path: '/api/cron/ingest-fundamentals?backfill=1&predecessors=1&tickers=XOM,DMRC,XPRO&metrics=revenue',
     schedule: '20 11 29 11 *',
     until: '2026-11-29T23:59:00Z',
@@ -60,6 +61,7 @@ export const DISPATCH_JOBS = [
   },
   {
     id: 'sonar652-usaspending-count',
+    enabled: false, // paused Nov 29 2026 10:3x UTC pending gates (owner review)
     path: '/api/cron/backfill-usaspending?mode=count',
     schedule: '25 11 29 11 *',
     until: '2026-11-29T23:59:00Z',
@@ -69,6 +71,7 @@ export const DISPATCH_JOBS = [
   },
   {
     id: 'sonar652-sec-metrics-a',
+    enabled: false, // paused Nov 29 2026 10:3x UTC pending gates (owner review)
     path: '/api/cron/ingest-fundamentals?backfill=1&predecessors=1&tickers=XOM,DMRC,XPRO&metrics=operating_income,eps_diluted,operating_cash_flow,capex,rd_expense,sbc',
     schedule: '20 12 29 11 *',
     until: '2026-11-29T23:59:00Z',
@@ -78,6 +81,7 @@ export const DISPATCH_JOBS = [
   },
   {
     id: 'sonar652-sec-metrics-b',
+    enabled: false, // paused Nov 29 2026 10:3x UTC pending gates (owner review)
     path: '/api/cron/ingest-fundamentals?backfill=1&predecessors=1&tickers=XOM,DMRC,XPRO&metrics=depreciation,rpo,receivables,purchase_obligations,cash,long_term_debt',
     schedule: '40 12 29 11 *',
     until: '2026-11-29T23:59:00Z',
@@ -87,6 +91,7 @@ export const DISPATCH_JOBS = [
   },
   {
     id: 'sonar652-sec-metrics-c',
+    enabled: false, // paused Nov 29 2026 10:3x UTC pending gates (owner review)
     path: '/api/cron/ingest-fundamentals?backfill=1&predecessors=1&tickers=XOM,DMRC,XPRO&metrics=debt_noncurrent,debt_current_portion,short_term_borrowings,debt_and_leases_noncurrent,line_of_credit,shares_outstanding',
     schedule: '20 13 29 11 *',
     until: '2026-11-29T23:59:00Z',
@@ -96,6 +101,7 @@ export const DISPATCH_JOBS = [
   },
   {
     id: 'sonar652-award-pilot-fy2026',
+    enabled: false, // paused Nov 29 2026 10:3x UTC pending gates (owner review)
     path: '/api/cron/backfill-usaspending?startFy=2026&endFy=2026&maxPages=25',
     schedule: '*/10 14 29 11 *',
     until: '2026-11-29T23:59:00Z',
