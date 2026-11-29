@@ -1,4 +1,34 @@
-# Public navigation redesign (Nov 29, 2026)
+# Public navigation (Nov 29, 2026)
+
+## Current state (supersedes the redesign below)
+
+At the founder's request the five-item Platform header was rolled back the
+same day. The landing header is the **previous landing nav, same styling and
+positioning** (the landing branch of `src/components/Layout/Navbar.js`), with
+these changes:
+
+- **Removed:** Social and Quant.
+- **Added:** API & AI Tools as its own item, linking straight to the existing
+  documentation at `/ezana-api` (public). The Datasets mega menu's foot link
+  to the same page is relabelled "API & AI Tools".
+- **Kept:** Sonar (`/#sonar`), the Datasets mega menu, Pricing, Ezana Echo,
+  FAQ (`/#faq`), Help Center; on the right Login (`/auth/continue`) and
+  **Become a Partner** (`/auth/partner/apply`).
+- Desktop order: Sonar, Datasets, API & AI Tools, Pricing, Ezana Echo, FAQ,
+  Help Center. The mobile sheet has the same items in the same order, with
+  Become a Partner and Log in at its foot.
+
+Kept from the redesign: the public `/organizations` overview (marketing nav,
+sitemap entry) and the footer's Organizations column. Removed:
+`PublicNav.jsx`, `public-nav.css`, `src/lib/public-nav.js`.
+`scripts/check-public-nav.mjs` (`npm run test:public-nav`) now checks the
+restored header: items and order, right-side actions, mobile sheet, that every
+destination resolves, unchanged access rules, the untouched signed-in nav and
+the footer.
+
+---
+
+## Historical: the five-item redesign (rolled back)
 
 The public (marketing) header now presents Ezana as one platform: five
 destinations, two account actions, and a two-column Platform menu. The

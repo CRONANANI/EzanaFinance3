@@ -1,0 +1,287 @@
+/* Landing-page Datasets mega-menu: the same design and colours as the
+   dimension menus on dataset pages (src/components/datasets/category-bar.css).
+   Grey panel, ink headings with the icon in the dimension's colour, ink rows,
+   grey "Soon" pills, emerald hover. Theme-aware: follows light and dark mode
+   exactly as the dataset-page panels do. Scoped to .navbar .nav-datasets-mega
+   to outrank globals.css.
+
+   The pills use the global --type-eyebrow-* tokens: the --ds-type-* aliases
+   that category-bar.css reads load only on /datasets pages. */
+
+.navbar .nav-datasets-mega .nav-datasets-panel {
+  background: var(--echo-surface-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  color: var(--text-primary);
+}
+
+/* Heading: small uppercase ink text; only the icon (and the Hub link) carry
+   the dimension colour. Matches .dscat-panel-head. */
+.navbar .nav-datasets-mega .nav-datasets-col-head,
+.navbar .nav-datasets-mega .nav-datasets-col:hover .nav-datasets-col-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0 0 0.35rem;
+  padding-left: 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.navbar .nav-datasets-mega .nav-datasets-col-icon {
+  flex-shrink: 0;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--nav-dim-color, currentColor);
+}
+
+/* Rows: plain ink, the same size and padding as .dscat-item. */
+.navbar .nav-datasets-mega .nav-datasets-item {
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius-md);
+}
+.navbar .nav-datasets-mega .nav-datasets-item-label,
+.navbar .nav-datasets-mega a.nav-datasets-item .nav-datasets-item-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+.navbar .nav-datasets-mega a.nav-datasets-item:hover,
+.navbar .nav-datasets-mega a.nav-datasets-item:focus-visible {
+  background: var(--emerald-bg);
+  outline: none;
+}
+
+/* Roadmap rows: full-strength ink, no hover; the grey pill marks them. */
+.navbar .nav-datasets-mega .nav-datasets-item--soon {
+  cursor: default;
+  opacity: 1;
+}
+.navbar .nav-datasets-mega .nav-datasets-item--soon:hover,
+.navbar .nav-datasets-mega .nav-datasets-item--soon:focus-visible {
+  background: none;
+}
+
+/* "Soon" and "Sample": the same grey mono pills as .dscat-soon / .dscat-sample. */
+.navbar .nav-datasets-mega .nav-datasets-soon,
+.navbar .nav-datasets-mega .nav-datasets-sample {
+  flex-shrink: 0;
+  margin-left: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-eyebrow-size);
+  font-weight: var(--type-eyebrow-weight);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-pill, 9999px);
+  padding: 1px 6px;
+}
+.navbar .nav-datasets-mega .nav-datasets-soon {
+  color: var(--text-faint);
+}
+.navbar .nav-datasets-mega .nav-datasets-sample {
+  color: var(--text-muted);
+}
+
+/* Footer links: ink like the rows, emerald hover like the rows. */
+.navbar .nav-datasets-mega .nav-datasets-foot,
+.navbar .nav-datasets-mega .nav-datasets-foot:hover {
+  color: var(--text-primary);
+}
+.navbar .nav-datasets-mega .nav-datasets-foot:hover,
+.navbar .nav-datasets-mega .nav-datasets-foot:focus-visible {
+  background: var(--emerald-bg);
+  outline: none;
+}
+.navbar .nav-datasets-mega .nav-datasets-divider {
+  background: var(--border-primary);
+}
+
+/* The Hub link widens each head. Where seven heads plus their Hub links no
+   longer fit one row, only the Hub link drops under its title; the title is
+   never truncated and the columns never scroll. */
+@media (max-width: 1360px) {
+  .navbar .nav-datasets-mega .nav-datasets-col-head,
+  .navbar .nav-datasets-mega .nav-datasets-col:hover .nav-datasets-col-head {
+    flex-wrap: wrap;
+    row-gap: 0.15rem;
+  }
+  .navbar .nav-datasets-mega .nav-datasets-col-head .dshub-link {
+    margin-left: 0;
+  }
+}
+/* With the Hub link free to wrap and tighter gutters, the seven columns fit
+   one row down to about 1060px, so the horizontal-scroll fallback in
+   globals.css (max-width: 1120px) only applies below that. */
+@media (min-width: 1060px) and (max-width: 1120px) {
+  .navbar .nav-datasets-mega .nav-datasets-panel {
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+  }
+  .navbar .nav-datasets-mega .nav-datasets-cols {
+    display: grid;
+    overflow-x: visible;
+    column-gap: 0.35rem;
+  }
+  .navbar .nav-datasets-mega .nav-datasets-col {
+    min-width: 0;
+  }
+}
+
+/* ── Oct 12: every column fits inside the panel ───────────────────────
+   The nowrap headings ("GLOBAL EMPIRE LIGHTHOUSE" plus its Hub link) made the
+   seven min-content columns wider than the panel at 1440, pushing Regulatory
+   Winds' Hub link and Soon tags outside it. Columns now share the width
+   equally; a long heading wraps under its icon, the Hub link stays whole, and
+   item labels shrink beside their Soon tags. */
+.navbar .nav-datasets-cols {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.navbar .nav-datasets-col {
+  min-width: 0;
+}
+.navbar .nav-datasets-col-head {
+  flex-wrap: wrap;
+  white-space: normal;
+  row-gap: 0.15rem;
+  line-height: 1.25;
+}
+.navbar .nav-datasets-col-head .nav-datasets-col-label {
+  min-width: 0;
+}
+.navbar .nav-datasets-col-head .dshub-link {
+  white-space: nowrap;
+}
+.navbar .nav-datasets-item-label {
+  min-width: 0;
+}
+
+/* ── Oct 14: seven dimensions, one row, one line ─────────────────────
+   All seven dimensions sit side by side in a single row, and every title
+   and dataset row stays on one line. The Oct 12 equal-width columns forced
+   long labels ("Regulatory Investigations & Enforcement") onto two lines;
+   columns now size to their content instead. Seven columns at the full 13px
+   type need a 1,810px panel, so the menu uses compact type (--ndm-*) on
+   laptop widths, sized so all seven fit a 1,440px screen, and the full type
+   from 1,900px. Below that, long titles and rows wrap inside their column
+   (Nov 21: no sideways scroll); the seven columns never drop to a second row. Icons and Hub links take
+   the Ezana emerald (Navbar.js passes var(--emerald) as the column colour). */
+.navbar .nav-datasets-mega {
+  /* Under 1,440px: smallest compact type; all seven fit on one line from
+     1,366px. Below that, titles and rows wrap within their column. */
+  --ndm-label: 0.6875rem;
+  --ndm-head: 0.5625rem;
+  --ndm-track: 0.02em;
+  --ndm-icon: 0.75rem;
+  --ndm-pill: 7.5px;
+  --ndm-pill-pad: 0 3px;
+  --ndm-item-gap: 0.25rem;
+  --ndm-gap: 0.35rem;
+  --ndm-row-pad: 0.3rem 0.2rem;
+  --ndm-panel-pad: 0.6rem;
+  width: min(1840px, calc(100vw - 24px));
+}
+/* 1,440px laptops: all seven fit without scrolling (measured). */
+@media (min-width: 1440px) {
+  .navbar .nav-datasets-mega {
+    --ndm-label: 0.71875rem;
+    --ndm-head: 0.59375rem;
+    --ndm-icon: 0.8125rem;
+    --ndm-pill: 8px;
+    --ndm-pill-pad: 0 4px;
+    --ndm-gap: 0.4rem;
+  }
+}
+@media (min-width: 1680px) {
+  .navbar .nav-datasets-mega {
+    --ndm-label: 0.78125rem;
+    --ndm-head: 0.65625rem;
+    --ndm-track: 0.04em;
+    --ndm-icon: 0.9375rem;
+    --ndm-pill: 9px;
+    --ndm-pill-pad: 0 5px;
+    --ndm-item-gap: 0.45rem;
+    --ndm-gap: 0.9rem;
+    --ndm-row-pad: 0.36rem 0.4rem;
+    --ndm-panel-pad: 1rem;
+  }
+}
+@media (min-width: 1900px) {
+  .navbar .nav-datasets-mega {
+    --ndm-label: 0.8125rem;
+    --ndm-head: 0.6875rem;
+    --ndm-track: 0.06em;
+    --ndm-icon: 1rem;
+    --ndm-pill: var(--type-eyebrow-size);
+    --ndm-pill-pad: 1px 6px;
+    --ndm-item-gap: 0.6rem;
+    --ndm-gap: 1.25rem;
+    --ndm-row-pad: 0.4rem 0.5rem;
+    --ndm-panel-pad: 1.25rem;
+  }
+}
+.navbar .nav-datasets-mega .nav-datasets-panel {
+  padding-left: var(--ndm-panel-pad);
+  padding-right: var(--ndm-panel-pad);
+}
+/* ── Nov 21: no sideways scrollbar at any width ──────────────────────
+   Each column sizes between its min-content and max-content width, so when
+   the panel is wide enough every title and row stays on one line (Oct 14),
+   and when it is not the columns shrink and wrap instead of overflowing.
+   The panel never scrolls horizontally. */
+.navbar .nav-datasets-mega .nav-datasets-cols {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(min-content, max-content));
+  justify-content: space-between;
+  align-items: start;
+  column-gap: var(--ndm-gap);
+  row-gap: 0;
+  overflow: visible;
+}
+.navbar .nav-datasets-mega .nav-datasets-col {
+  flex: none;
+  min-width: 0;
+}
+.navbar .nav-datasets-mega .nav-datasets-col-head,
+.navbar .nav-datasets-mega .nav-datasets-col:hover .nav-datasets-col-head {
+  flex-wrap: wrap;
+  gap: 0.15rem 0.3rem;
+  padding-left: 0.3rem;
+  white-space: normal;
+  font-size: var(--ndm-head);
+  letter-spacing: var(--ndm-track);
+}
+.navbar .nav-datasets-mega .nav-datasets-col-icon {
+  font-size: var(--ndm-icon);
+  color: var(--emerald);
+}
+.navbar .nav-datasets-mega .nav-datasets-col-head .dshub-link {
+  margin-left: 0.15rem;
+  font-size: var(--ndm-head);
+}
+.navbar .nav-datasets-mega .nav-datasets-item {
+  align-items: center;
+  /* A Preview/Soon tag drops under its label when the column is narrow. */
+  flex-wrap: wrap;
+  row-gap: 0.15rem;
+  column-gap: var(--ndm-item-gap);
+  padding: var(--ndm-row-pad);
+}
+.navbar .nav-datasets-mega .nav-datasets-item-label,
+.navbar .nav-datasets-mega a.nav-datasets-item .nav-datasets-item-label {
+  white-space: normal;
+  font-size: var(--ndm-label);
+}
+.navbar .nav-datasets-mega .nav-datasets-soon,
+.navbar .nav-datasets-mega .nav-datasets-sample {
+  font-size: var(--ndm-pill);
+  padding: var(--ndm-pill-pad);
+  letter-spacing: 0.08em;
+}
