@@ -2,6 +2,12 @@ import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { fyWindow, isPlausibleAward, tickerForRecipient, parseIsoYmd } from '@/lib/usaspending';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
+import {
+  advanceWindow,
+  finalStatus,
+  reconcileWindow,
+  windowKey,
+} from '@/lib/contractors/award-backfill';
 
 /**
  * Resumable historical backfill of federal contract awards, FY2008-FY2026, from
@@ -23,9 +29,14 @@ import { cronRoute } from '@/lib/cron/with-cron-lock';
  *       before recipient_id was requested, so they pick it up on upsert.
  *
  * USAspending caps spending_by_award pagination at page*limit <= 10,000, so each
- * FY is sub-windowed BY MONTH; a month that still hits the 10k cap is logged
- * (reason 'month_capped') so it can be sub-sliced further. Nothing is fabricated;
- * invalid records are skipped with reasons; DB CHECK constraints are unchanged.
+ * FY is sub-windowed BY MONTH; a window that still reaches the cap is split in half
+ * by date and both halves are walked (Sonar 6.5.2 final activation); a single day
+ * that still reaches it is recorded in detail.gaps. Every exhausted window is
+ * reconciled against spending_by_award_count (?reconcile=0 turns that off), and the
+ * job is "done" only when every window reconciled with no gaps; otherwise
+ * "paginated" or "done_with_gaps" (see src/lib/contractors/award-backfill.js).
+ * Nothing is fabricated; invalid records are skipped with reasons; DB CHECK
+ * constraints are unchanged.
  */
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -46,6 +57,7 @@ const UPSERT_BATCH = 100;
 const FETCH_TIMEOUT_MS = 20000;
 const POLITE_DELAY_MS = 250;
 const MAX_RETRIES = 4;
+const RUN_BUDGET_MS = 240000; // stop cleanly before maxDuration
 
 const FIELDS = [
   'Award ID',
@@ -215,22 +227,43 @@ async function run(request) {
   let fy = ck?.fiscal_year || startFy;
   let month = ck?.sub_window || 0;
   let page = ck?.page || 1;
-  const reasons = { ...(ck?.detail?.reasons || {}) };
+  const prior = ck?.detail || {};
+  const reasons = { ...(prior.reasons || {}) };
+  let slice = prior.slice || null; // current sub-window of the month, null = whole month
+  let pending = Array.isArray(prior.pending) ? [...prior.pending] : [];
+  const windows = { ...(prior.windows || {}) };
+  const gaps = Array.isArray(prior.gaps) ? [...prior.gaps] : [];
+  const reconcile = searchParams.get('reconcile') !== '0';
+  const startedAt = Date.now();
 
   let pagesDone = 0;
+  let requests = 0;
   let ingested = 0;
   let skipped = 0;
   const errors = [];
+  let haltStatus = null; // 'unavailable' | 'failed' when the run stops on an error
 
-  while (pagesDone < maxPages && fy <= endFy) {
-    const win = monthWindow(fy, month);
-    if (!win) {
+  const advanceMonth = () => {
+    month += 1;
+    if (month > 11) {
+      fy += 1;
+      month = 0;
+    }
+  };
+
+  while (pagesDone < maxPages && fy <= endFy && Date.now() - startedAt < RUN_BUDGET_MS) {
+    const monthWin = monthWindow(fy, month);
+    if (!monthWin) {
       // Month in the future → this FY is complete; advance.
       fy += 1;
       month = 0;
       page = 1;
+      slice = null;
+      pending = [];
       continue;
     }
+    const win = slice || monthWin;
+    const key = windowKey(win);
 
     const body = {
       subawards: false,
@@ -243,9 +276,11 @@ async function run(request) {
     };
     // eslint-disable-next-line no-await-in-loop
     const { ok, status, json } = await postJson(SEARCH_URL, body);
+    requests += 1;
     if (!ok) {
-      // Persist checkpoint AS-IS and stop — the next invocation retries this page.
-      errors.push(`fy${fy} m${month} p${page}: http ${status}`);
+      // Persist checkpoint AS-IS and stop; the next invocation retries this page.
+      errors.push(`fy${fy} ${key} p${page}: http ${status}`);
+      haltStatus = status === 0 || status === 429 || status >= 500 ? 'unavailable' : 'failed';
       break;
     }
 
@@ -256,36 +291,63 @@ async function run(request) {
       if (row) rows.push(row);
       else skipped += 1;
     }
+    let upsertFailed = false;
     for (let i = 0; i < rows.length; i += UPSERT_BATCH) {
       const batch = rows.slice(i, i + UPSERT_BATCH);
       // eslint-disable-next-line no-await-in-loop
       const { error } = await admin.from(TABLE).upsert(batch, { onConflict: 'generated_award_id' });
-      if (error) errors.push(`upsert fy${fy} m${month} p${page}: ${error.message}`);
-      else ingested += batch.length;
+      if (error) {
+        errors.push(`upsert fy${fy} ${key} p${page}: ${error.message}`);
+        upsertFailed = true;
+      } else ingested += batch.length;
+    }
+    if (upsertFailed) {
+      // Do not advance past a page whose rows were not stored.
+      haltStatus = 'failed';
+      break;
     }
 
     pagesDone += 1;
-    const hasNext = json?.page_metadata?.hasNext === true;
-    if (results.length < PAGE_LIMIT || !hasNext) {
-      // Month exhausted → next month.
-      month += 1;
-      page = 1;
-      if (month > 11) {
-        fy += 1;
-        month = 0;
+    const w = windows[key] || { seen: 0, state: 'running' };
+    w.seen = (w.seen || 0) + results.length;
+    windows[key] = w;
+
+    const step = advanceWindow({
+      page,
+      resultsLen: results.length,
+      hasNext: json?.page_metadata?.hasNext === true,
+      pageLimit: PAGE_LIMIT,
+      maxPageIndex: MAX_PAGE_INDEX,
+      win,
+      pending,
+    });
+    if (step.action === 'window_done') {
+      let expected = null;
+      if (reconcile) {
+        // eslint-disable-next-line no-await-in-loop
+        const c = await postJson(COUNT_URL, { filters: filtersFor(win.start_date, win.end_date) });
+        requests += 1;
+        expected = c.ok ? Number(c.json?.results?.contracts ?? 0) : null;
       }
-    } else if (page >= MAX_PAGE_INDEX) {
-      // Hit the API's 10k pagination ceiling for this month — log and move on.
-      reasons.month_capped = (reasons.month_capped || 0) + 1;
-      errors.push(`fy${fy} m${month}: hit 10k page cap, sub-slice needed`);
-      month += 1;
-      page = 1;
-      if (month > 11) {
-        fy += 1;
-        month = 0;
-      }
+      windows[key] = { ...reconcileWindow(w.seen, expected) };
+    } else if (step.action === 'split') {
+      windows[key] = { seen: w.seen, state: 'split' };
+      reasons.window_split = (reasons.window_split || 0) + 1;
+    } else if (step.action === 'gap') {
+      windows[key] = { seen: w.seen, state: 'capped' };
+      gaps.push(key);
+      reasons.window_capped = (reasons.window_capped || 0) + 1;
+      errors.push(`${key}: single-day window reaches the 10k page cap, recorded as a gap`);
+    }
+    page = step.page;
+    pending = step.pending;
+    if (step.action === 'next_page') {
+      // stay in the same window
+    } else if (step.slice) {
+      slice = step.slice;
     } else {
-      page += 1;
+      slice = null;
+      advanceMonth();
     }
     // eslint-disable-next-line no-await-in-loop
     await sleep(POLITE_DELAY_MS);
@@ -298,28 +360,43 @@ async function run(request) {
   }
 
   const done = fy > endFy;
-  await admin.from(PROGRESS).upsert(
+  const status = done ? finalStatus({ gaps, windows }) : haltStatus || 'running';
+  const { error: ckErr } = await admin.from(PROGRESS).upsert(
     {
       job,
       fiscal_year: done ? endFy : fy,
       sub_window: done ? 11 : month,
       page: done ? 1 : page,
-      status: done ? 'done' : 'running',
-      detail: { reasons, last_run_ingested: ingested, last_run_skipped: skipped },
+      status,
+      detail: {
+        reasons,
+        slice: done ? null : slice,
+        pending: done ? [] : pending,
+        windows,
+        gaps,
+        last_run_ingested: ingested,
+        last_run_skipped: skipped,
+        last_run_requests: requests,
+        last_errors: errors.slice(0, 10),
+      },
       updated_at: syncedAt,
     },
     { onConflict: 'job' },
   );
+  if (ckErr) errors.push(`checkpoint: ${ckErr.message}`);
 
   return NextResponse.json({
     done,
+    status,
     job,
     window: `FY${startFy}-FY${endFy}`,
-    cursor: { fiscal_year: fy, month, page },
+    cursor: { fiscal_year: fy, month, page, slice },
     pages_done: pagesDone,
+    usaspending_requests: requests,
     ingested,
     skipped,
     reasons,
+    gaps: gaps.length,
     errors: errors.slice(0, 20),
   });
 }

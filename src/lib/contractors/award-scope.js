@@ -18,14 +18,18 @@
  * earlier behaviour with a stated limitation.
  */
 import { federalFiscalYearOf } from './transactions.js';
+import { backfillState } from './award-backfill.js';
 
 const INCREMENTAL_CAP = 10000;
 
 /** Fiscal years a backfill job row covers, or null. */
 function coveredYears(row) {
-  if (row?.status !== 'done') return null;
-  const m = String(row.job || '').match(/^backfill-usaspending(?::fy(\d{4})-(\d{4}))?$/);
+  const m = String(row?.job || '').match(/^backfill-usaspending(?::fy(\d{4})-(\d{4}))?$/);
   if (!m) return null;
+  /* Only a reconciled walk with no capped windows covers its years. The route stores its
+     capped-month counter in detail.reasons.month_capped (6.5.2 closure read the wrong key)
+     and, from the final activation, single-day gaps in detail.gaps. */
+  if (backfillState(row) !== 'reconciled') return null;
   if (row?.detail?.capped?.length || row?.detail?.month_capped?.length) return null;
   return m[1] ? [Number(m[1]), Number(m[2])] : [2008, 2026];
 }
