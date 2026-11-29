@@ -26,6 +26,7 @@
     "test:dashboard-redesign": "node --no-warnings --test scripts/check-dashboard-redesign.mjs",
     "test:community-redesign": "node --no-warnings --test scripts/check-community-redesign.mjs",
     "test:sonar-valuation": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-valuation.mjs",
+    "test:sonar-subject-sentence": "node --no-warnings --test scripts/check-sonar-subject-sentence.mjs",
     "test:sonar-6-6": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-6-6.mjs",
     "test:security": "node scripts/check-security-guards.mjs",
     "test:public-nav": "node --no-warnings --test scripts/check-public-nav.mjs",

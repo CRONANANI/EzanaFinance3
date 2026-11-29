@@ -79,7 +79,7 @@ const SUBJECT_PATTERNS = [
     String.raw`\b([A-Z][\w.&-]*(?:\s+[A-Z][\w.&-]*){0,4})['’]s\s+${HOLD_ADJ}(?:\d+\s+)?(?:${HOLD_NOUN.slice(3, -1)}|fundamentals|financials|valuation)`,
   ),
   /\b(?:fundamentals?|financials|valuation|dcf|intrinsic value)\s+(?:analysis\s+)?(?:of|for|on)\s+([A-Z$][\w.&-]*(?:\s+[A-Z][\w.&-]*){0,4})/,
-  /\b(?:analy[sz]e|value)\s+([A-Z$][\w.&-]*(?:\s+[A-Z][\w.&-]*){0,4})(?:'s)?\b/,
+  /\b(?:[Aa]naly[sz]e|[Vv]alue)\s+([A-Z$][\w.&-]*(?:\s+[A-Z][\w.&-]*){0,4})(?:'s)?\b/,
   /* "Which Pelosi holdings ...", "rank Nancy Pelosi stocks by ..." */
   new RegExp(String.raw`\b([A-Z][\w.&'-]*(?:\s+[A-Z][\w.&'-]*){0,3})\s+${HOLD_ADJ}${HOLD_NOUN}\b`),
   /\b(?:of|for|on)\s+([A-Z$][\w.&-]*(?:\s+[A-Z][\w.&-]*){0,4})\b/,
@@ -93,13 +93,47 @@ const LEAD_VERB =
 
 const STOP_SUBJECT = /^(the|a|an|their|his|her|its|my|our|top|largest|biggest|this|that)$/i;
 
+/* Nov 29 2026: a name capture may run past the end of its sentence, because the
+   name pattern lets a word carry a period ("U.S.", "Inc."): "valuation of Microsoft.
+   Show the assumptions" captured "Microsoft. Show". A sentence breaks at terminal
+   punctuation followed by a space, except after an initial ("U.S. Steel") or a title
+   ("Dr."), which continue the name; a company suffix ("Inc.", "Corp.", "Co.") ends
+   the name and keeps its period. */
+const ABBREV_END = /(?:^|[\s.])(?:[A-Z]|Jr|Sr|St|Mr|Mrs|Ms|Dr|Bros)\.$/;
+/* A company suffix ends the name: keep its period, cut what follows. */
+const SUFFIX_END = /\s(?:Inc|Corp|Co|Ltd|Plc|LLC|N\.V|S\.A|AG|SE)\.$/;
+export function splitSentences(text) {
+  const t = String(text || '');
+  const out = [];
+  const re = /[.!?;:](?=\s)/g;
+  let start = 0;
+  let m;
+  while ((m = re.exec(t))) {
+    const head = t.slice(start, m.index + 1);
+    if (m[0] === '.' && ABBREV_END.test(head) && !SUFFIX_END.test(head)) continue;
+    const keep = m[0] === '.' && SUFFIX_END.test(head) ? head : t.slice(start, m.index);
+    if (keep.trim()) out.push(keep.trim());
+    start = m.index + 1;
+  }
+  if (t.slice(start).trim()) out.push(t.slice(start).trim());
+  return out.length ? out : [t.trim()];
+}
+/** The first sentence of a capture (the name follows its keyword: "of Microsoft. Show"). */
+export function cutAtSentence(text) {
+  return splitSentences(text)[0];
+}
+
 /** The question's subject as text, or null. */
 export function extractSubject(question) {
   const q = String(question || '').trim();
   for (const re of SUBJECT_PATTERNS) {
     const m = q.match(re);
     if (!m) continue;
-    let s = m[1]
+    /* A capture that ends the match follows its keyword ("of X", "by X"): keep its
+       first sentence. One that precedes its keyword ("X's holdings", "X shares"):
+       keep its last. */
+    const parts = splitSentences(m[1]);
+    let s = (m[0].endsWith(m[1]) ? parts[0] : parts[parts.length - 1])
       .replace(LEAD_VERB, '')
       .replace(/^both\s+/i, '')
       .replace(/^(?:the\s+)?(?:top|largest|biggest)\s+\S+\s+/i, '')
@@ -139,7 +173,9 @@ const NOT_NAME =
 function namesIn(q) {
   const out = [];
   for (const m of q.matchAll(NAME_RE)) {
-    let n = m[1].replace(/['’]s?$/, '').trim();
+    /* Only the first sentence of a capture: NAME_RE resumes after the match, so a
+       name in the next sentence is read only if this one has none. */
+    let n = cutAtSentence(m[1]).replace(/['’]s?$/, '').trim();
     const words = n.split(/\s+/);
     while (words.length && NOT_NAME.test(words[0])) words.shift();
     n = words.join(' ');
@@ -161,7 +197,7 @@ const PAIRS = [
   /\bby\s+both\s+(.{2,60}?)\s+and\s+(.{2,60}?)(?=\s+in\b|[?.,]|$)/i,
 ];
 const cleanName = (raw) => {
-  let n = String(raw || '')
+  let n = cutAtSentence(raw)
     .replace(NAME_LEAD, '')
     .replace(NAME_END, '')
     .replace(/['’]s?$/, '')
