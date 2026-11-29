@@ -1,0 +1,315 @@
+# Sonar 6.5.2 final activation
+
+Nov 29 2026. Starting reference `47170ee` (Sonar 6.5.2 production closure). Supabase project
+`jhdzpadfzrhiekcfgtai`, Vercel project `ezana-finance3`.
+
+This session ran read-only production checks, fixed three defects in the backfill code paths
+(committed separately, each with tests) and prepared every production-changing operation as an
+approval package. **No production data was written, no SQL migration or view change was applied,
+no environment variable was changed, no cron was scheduled and no paid model call was made.**
+No cron credential appears in this report.
+
+---
+
+## 1. Answer
+
+**Is Sonar 6.5.2 fully operational in production? NO.**
+
+The code is deployed and every safeguard is live, so Sonar answers correctly within the data it
+has and says what it lacks. It is not fully operational because the data activation steps
+(SEC predecessor backfill, award-universe backfill, transaction ingestion) are not done, and
+each needs an explicit approval and, for the cron-authenticated endpoints, the cron credential,
+which this session does not have. Section 22 lists exactly what turns this into YES.
+
+## 2. Commits in this session
+
+Code fixes (separate from any production data operation, which there were none of):
+
+| Commit | Change |
+| --- | --- |
+| `b06353c` | Award backfill controls: a window that reaches the 10,000-record page ceiling is split in half by date instead of skipped; every exhausted window is reconciled against `spending_by_award_count`; six completion states; the run halts on API or upsert errors without advancing; a 240 s run budget. The scope gate now accepts only a reconciled backfill (it previously read `detail.month_capped`, a key the route never wrote, so a backfill that skipped capped months would have been treated as complete). |
+| `9ae2203` | The backfill walks to the current federal fiscal year (it was hardcoded to FY2026; FY2027 began Oct 1 2026 and already holds 155,257 incremental rows). The checkpoint records `fy_range` for the scope gate. |
+| `469768d` | SEC backfill ticker scope: `?tickers=` restricts what a staged `ingest-fundamentals` run writes. The SEC frames API is universe-wide, so without it an "XOM, DMRC, XPRO" backfill would have rewritten six years of the metric for every filer, SUPN included. |
+| this commit | Documentation: this report, the runbook update, `docs/sql/sonar-6-5-2/SQL_05_contract_awards_resolved_view_codes.md`. |
+
+## 3. Deployment verification
+
+| Check | Observed |
+| --- | --- |
+| Production deployment | `dpl_2bCoRaruU1W7VutB1N24r4YKAFLW`, state READY, target production |
+| Commit | `47170ee82f4c3032cc9e0e3ef3da4fc5061c1713` on `main` (CRONANANI/EzanaFinance3) |
+| Previous | `57a4407` (6.5.2), `29cad62` (6.5.1), both READY, rollback candidates |
+
+The three fixes above deploy with this push; they change only the two backfill routes (neither
+is scheduled) and the scope gate (stricter, so it can only withhold more, never publish more).
+
+## 4. Scoped SEC preflight: XOM, DMRC, XPRO (SUPN excluded)
+
+**Answer: YES.** XOM, DMRC and XPRO can be backfilled safely with SUPN excluded. This is a
+scoped exception for these three tickers only; the global safeguards (identity-conflict guard,
+verified-only successions, REAX and SKYD unverified) stay on.
+
+| Ticker | Predecessor CIK | Successor CIK | Effective | Accession | Verified |
+| --- | --- | --- | --- | --- | --- |
+| XOM | 34088 | 2115436 | 2026-07-01 | 0001193125-26-291990 | yes, sonar-6.4-review |
+| XPRO | 1575828 | 2126198 | 2026-07-13 | 0001104659-26-083106 | yes, sonar-6.4-review |
+| DMRC | 1438231 | 2119322 | 2026-05-15 | 0001437749-26-017527 | yes, sonar-6.4-review |
+
+| Check | Result |
+| --- | --- |
+| Rows under predecessor CIKs | 0 for each |
+| Rows under successor CIKs | DMRC 17 instant + 16 quarter; XOM 20 instant + 12 quarter; XPRO 28 instant + 20 quarter |
+| Null accessions | 0 |
+| Frames with two CIKs for one ticker and concept | 0 |
+| CIK usage | each ticker uses only its successor CIK; each successor CIK is used only by its ticker; predecessor CIKs carry no rows |
+| SUPN | still two CIKs (1625297: 141 rows, 1356576: 53 rows); not in the succession table; excluded by `?tickers=` |
+| REAX, SKYD | still `verified = false`; the ingest reads only `verified = true` successions |
+
+## 5. Approval package: revenue-only SEC backfill
+
+| Item | Value |
+| --- | --- |
+| Companies | XOM (successor 2115436, predecessor 34088), DMRC (2119322, 1438231), XPRO (2126198, 1575828) |
+| Excluded | SUPN, REAX, SKYD, every other ticker |
+| Request | `GET /api/cron/ingest-fundamentals?backfill=1&predecessors=1&metrics=revenue&tickers=XOM,DMRC,XPRO` |
+| Auth | `Authorization: Bearer` with the production cron secret (owner runs it; never pasted into chat or docs) |
+| Periods | annual CY2020 to CY2026 (7) and quarters CY2023Q4 to CY2026Q3 (12): 19 duration frames |
+| Predecessor facts | only for periods ending before each effective date (`tickerForFact`); the successor's own fact wins any frame both filed |
+| Existing revenue rows | XOM 4 (CY2025Q2 to CY2026Q3), DMRC 3, XPRO 4, all quarterly; no annual rows for any of the three |
+| Rows written | at most 57 (3 tickers x 19 frames); expected about 40 to 50 new, the rest unchanged upserts |
+| SEC requests | about 76 to 95 (19 frames x 4 to 5 revenue concepts), free EDGAR API, shared 6 req/s throttle |
+| Paid providers | none |
+| Upsert key | `(cik, concept, frame)`; reruns are idempotent |
+| Duplicate frames | a predecessor row cannot share a frame with the successor's own fact for the same ticker (skipped in the route); the identity-conflict guard withholds any frame two CIKs still report |
+| Runtime | one invocation, well inside the 300 s limit (240 s budget) |
+| Verify | `docs/sql/sonar-6-4-integration/SQL_05_predecessor_backfill_verify.md`; the response's `ticker_scope.rows` must list only XOM, DMRC, XPRO |
+| Rollback | `docs/sql/sonar-6-4-integration/SQL_07_predecessor_backfill_rollback.md` (deletes predecessor-CIK rows for the three tickers) |
+| Stop condition | any row for a ticker outside the scope, any frame with two CIKs, any non-null `errors` entry other than 404s |
+
+## 6. Approval package: all-metrics SEC backfill (separate approval, after section 5 passes)
+
+| Item | Value |
+| --- | --- |
+| Requests | one invocation per metric: `...&metrics=<key>&tickers=XOM,DMRC,XPRO` for the 19 keys in `METRICS` (`src/lib/sec/concept-map.js`): revenue, operating_income, eps_diluted, operating_cash_flow, capex, rd_expense, sbc, depreciation, rpo, receivables, purchase_obligations, cash, long_term_debt, debt_noncurrent, debt_current_portion, short_term_borrowings, debt_and_leases_noncurrent, line_of_credit, shares_outstanding. Revenue is already done by section 5, so 18 invocations. Other concepts in the table (assets, equity, net_income and so on) come from other ingests and are not part of this backfill |
+| Why per metric | a single all-metric backfill run is about 1,000 SEC requests and does not fit the 240 s budget |
+| Existing rows | XOM 32 (10 concepts), DMRC 33 (12), XPRO 48 (14) |
+| Rows written | at most about 1,030 (3 tickers x 18 metrics x 19 frames); duration metrics use 19 frames, instant metrics 18 |
+| Everything else | as section 5 (free EDGAR, same upsert key, same verification and rollback, SUPN excluded) |
+
+## 7. USAspending count endpoint: `/api/cron/backfill-usaspending?mode=count`
+
+| Question | Answer (from the source, `src/app/api/cron/backfill-usaspending/route.js`) |
+| --- | --- |
+| Reads award data? | No. It does not touch `usaspending_contract_awards` or `ingest_progress`. |
+| External calls? | Yes: one POST per fiscal year to `api.usaspending.gov/api/v2/search/spending_by_award_count/` (FY2008 to the current FY, 20 requests, 250 ms apart, free public API, no key). |
+| Writes? | No award rows and no checkpoint. Like every cron route it goes through `cronRoute`, which takes the cron lock (`try_cron_lock` / `release_cron_lock` RPCs) and logs one `ingest_runs` row; that is operational bookkeeping, not data. |
+| Auth | Cron secret bearer. This session does not have it and did not try to bypass it. |
+| Ran? | **No.** Access requirement: the owner runs `GET /api/cron/backfill-usaspending?mode=count` with the production cron secret and shares the JSON (it contains counts only). |
+
+## 8. Award-universe backfill controls
+
+Design and what now exists in code (`src/lib/contractors/award-backfill.js`, wired into the route):
+
+| Requirement | Implementation |
+| --- | --- |
+| Completion states | `backfillState(row)`: `not_started` (no checkpoint), `partially_ingested` (running, or finished with gaps or count mismatches), `fully_paginated` (every window walked, at least one not reconciled), `reconciled` (status `done`), `unavailable` (API unreachable after retries), `failed` (API 4xx or upsert error) |
+| Deterministic pagination | each window is a fixed date range; pages advance one at a time and the checkpoint stores fiscal year, month, page, the current sub-window and the queue of pending sub-windows |
+| 10,000-record ceiling | a window that reaches page 100 is split in half by date (always the same split) and both halves are walked; a single day that still reaches it is recorded in `detail.gaps`, never silently dropped |
+| Reconciliation | when a window is exhausted, `spending_by_award_count` for the same filter is compared with the records returned (`reconciled` or `count_mismatch`, stored per window in `detail.windows`) |
+| Idempotent upserts | `onConflict: 'generated_award_id'` (unchanged) |
+| Checkpoints and restart | `ingest_progress` row per job (`backfill-usaspending` or `backfill-usaspending:fyA-B`); a run resumes exactly where the last stopped; a failed page is retried, not skipped |
+| Rate limits | 250 ms between requests, up to four retries with backoff on 429 and 5xx, 20 s request timeout, `maxPages` per invocation (default 25, at most 200), 240 s run budget |
+| Audit | `ingest_runs` row per invocation (cronRoute), `detail.last_run_requests`, `last_run_ingested`, `last_run_skipped`, `last_errors`, skip reasons |
+| Scope gate | a period is complete only under a `done` (fully reconciled, no gaps) backfill whose `fy_range` covers it |
+
+Residual limitation, stated rather than hidden: the API sorts by award amount without a
+tie-break, so records with equal amounts can in principle shift between pages. A shift that
+changes the number of records returned shows as `count_mismatch`; one that duplicates and drops
+the same number of records would not. Splitting busy windows (smaller windows, fewer ties)
+reduces the exposure.
+
+## 9. Approval package: initial award-backfill segment
+
+| Item | Value |
+| --- | --- |
+| Precondition | the count in section 7 (sizes every fiscal year) and a storage decision (below) |
+| Window | FY2026 only (Oct 1 2025 to Sep 30 2026), job `backfill-usaspending:fy2026-2026`; the year Sonar's annual contract measures use |
+| Request | `GET /api/cron/backfill-usaspending?startFy=2026&endFy=2026&maxPages=25`, repeated |
+| Pilot | 5 invocations: at most 125 pages = 12,500 records, about 135 USAspending requests including reconciliation counts |
+| DB growth | the table is 743 MB for 211,510 rows (about 3.7 KB a row, mostly the `raw` jsonb). Pilot: about 46 MB. A full fiscal year is likely hundreds of thousands to low millions of awards, i.e. several GB at the current row size; the database is 4,618 MB today. **Decide before the full year**: keep `raw`, slim it, or raise the plan's storage. |
+| Quota | USAspending has no key or published quota; the route stays polite (250 ms, backoff) |
+| Runtime | each invocation under 240 s |
+| Checkpoints | every invocation ends with a checkpoint; check `status`, `gaps`, `errors` in the response |
+| Integrity checks | after each invocation: `select status, detail->'gaps', detail->'last_errors', detail->'windows' from ingest_progress where job = 'backfill-usaspending:fy2026-2026';` and `select count(*) from usaspending_contract_awards where fiscal_year = 2026;` |
+| Pause | stop invoking; the checkpoint holds the position |
+| Rollback | rows are keyed on `generated_award_id`; the incremental feed's rows are upserted too, so a rollback cannot simply delete by `synced_at`. Take a table snapshot first (`create table usaspending_contract_awards_bak_20261129 as select generated_award_id, synced_at from usaspending_contract_awards;`) and delete only ids absent from it. Prepared on request. |
+| Sonar impact | none until the job reaches `done`: until then the scope gate keeps FY2026 award-table measures partial (absence unknown, cohort ratios withheld). After `done`, FY2026 award-table measures become complete. |
+| Cheaper alternative | restrict the walk to recipients that resolve to public tickers (282 tickers today) with USAspending's recipient filter; far fewer rows, but it is a code change and needs its own review |
+
+## 10. Transaction tables (verified, not recreated)
+
+`usaspending_contract_transactions` (0 rows) and `usaspending_award_transaction_sync` (0 rows)
+exist with indexes `usaspending_tx_award_date`, `usaspending_tx_fy`,
+`usaspending_award_tx_sync_complete`. Nothing was recreated. The ingest route stays disabled
+(`SONAR_CONTRACT_TRANSACTIONS_INGEST` not `1`) and unscheduled.
+
+## 11. Vercel environment access (403): owner instructions
+
+The Vercel connector in this session gets 403 on environment-variable listing, so the session
+can neither read nor set flags. To enable the transaction ingest in preview only:
+
+1. Vercel dashboard, project **ezana-finance3**, Settings, Environment Variables.
+2. Add `SONAR_CONTRACT_TRANSACTIONS_INGEST` with value `1`.
+3. Select **Preview** only. Leave Production and Development unchecked.
+4. Save, then redeploy a preview build of `main` (env changes apply to new deployments only).
+5. Do not change `SONAR_PRICE_CONTRACT`, `SONAR_PRICE_SYNC`, `SEC_PREDECESSOR_MAPPING` or model routing.
+
+To let a future session verify flags itself, connect Vercel with an account or token whose role
+can read environment variables for this project. Do not paste values or secrets into chat.
+
+## 12. Preview transaction trial (after section 11 and an explicit approval)
+
+Important: preview deployments use the same Supabase project unless the preview environment
+points elsewhere, so a preview trial writes to the production tables. It is a production write
+and needs its own approval.
+
+1. Confirm the preview deployment is READY and built after the flag was added.
+2. Owner calls `GET <preview-url>/api/cron/ingest-contract-transactions?limit=3` with the preview cron secret (and the deployment-protection bypass if enabled).
+3. Expect `retrieved`, `reconciled` and `complete` per award; no `conflicts`.
+4. Check: `select count(*) from usaspending_contract_transactions;` and `select generated_award_id, retrieved, reconciled, complete, conflicts from usaspending_award_transaction_sync order by updated_at desc limit 10;`
+5. Stop if any award is retrieved but not reconciled by more than 1% or $1, or if any conflict appears.
+6. Rollback: `delete from usaspending_contract_transactions; delete from usaspending_award_transaction_sync;` (both were empty before the trial).
+
+Production enablement stays off until the preview trial passes and is reviewed.
+
+## 13. Agency-code view
+
+Captured read-only (full detail in the SQL file): `contract_awards_resolved` is a
+`security_invoker` view owned by `postgres`, 16 columns, grants to postgres and service_role
+only, dependents `mv_contract_award_tickers` (materialized view, five named columns, unique index
+on `generated_award_id`) and `contractor_company_card(text, date, integer)`. The base table has
+`awarding_toptier_code` / `funding_toptier_code` (203,831 / 203,528 of 211,510 coded); the view
+does not expose them.
+
+Prepared: `docs/sql/sonar-6-5-2/SQL_05_contract_awards_resolved_view_codes.md`, a
+`CREATE OR REPLACE VIEW` that appends the two columns at the end (no drop, matview and function
+untouched, grants kept, `security_invoker` restated), with pre-check, verification and a full
+revert. **Approval required.** Impact is low: no application code reads these columns from the
+view today (agency resolution matches toptier names), so this is for completeness and future
+code-based joins.
+
+## 14. Migration-history reconciliation matrix
+
+The migration history cannot be reconciled by version: the 97 recorded versions
+(`supabase_migrations.schema_migrations`, `20260608181157` to `20261118122042`) and the 346 files
+in `supabase/migrations` share **zero** version numbers. Recorded versions are the timestamps
+assigned when SQL was applied through the Supabase MCP; repository files are hand-named. The live
+schema, not the history table, is the source of truth.
+
+Sonar out-of-band SQL (applied through the SQL editor from `docs/sql/`, not in either history):
+
+| SQL file | Object | In production | In `supabase/migrations` | In history |
+| --- | --- | --- | --- | --- |
+| `docs/sql/sonar-6-4-final/SQL_01` | `sec_registrant_successions` | yes | no | no |
+| `docs/sql/sonar-6-4-final/SQL_02` | seed (5 rows, 3 verified) | yes | no | no |
+| `docs/sql/sonar-6-4-integration/SQL_03` | succession hardening, 9 constraints, DMRC 2026-05-15 | yes | no | no |
+| `docs/sql/sonar-6-4-integration/SQL_08` | `lobbying_publish_name_identity` reads successions | yes | no | no |
+| `docs/sql/sonar-6-4-integration/SQL_09` | `price_data_cache` provenance columns and check | yes (all null) | no | no |
+| `docs/sql/sonar-6-5-1/SQL_02` | `ticker_sectors` cik / effective columns, index | yes | no | no |
+| `docs/sql/sonar-6-5-2/SQL_02` | transaction tables and indexes | yes (empty) | no | no |
+| `docs/sql/sonar-6-5-2/SQL_03` | toptier code columns, trigger, `federal_toptier_agencies` (11 rows) | yes, except the view step | no | no |
+| `docs/sql/sonar-6-5-2/SQL_04` | `corporate_entity_relationships` | yes (empty) | no | no |
+| `docs/sql/sonar-6-5-2/SQL_05` | view codes | **no** (prepared) | no | no |
+
+Proposal (approval required, nothing done): do not replay anything. Either (a) accept the
+history table as an audit log only and keep `docs/sql/` as the record of out-of-band changes
+(no action), or (b) take a schema baseline from production (`supabase db pull`) into a new
+baseline migration and mark it applied with `supabase migration repair --status applied
+<version>`, so future migrations diff against reality. (b) touches the history table and needs
+its own approval; (a) needs none.
+
+## 15. Deterministic real-data integration checks (read-only SQL, no model)
+
+| Case | Data Sonar would use | Gaps Sonar must state |
+| --- | --- | --- |
+| NVIDIA risks | 24 SEC concepts; revenue quarters CY2024Q1-Q3, CY2025Q1-Q3, CY2026Q1-Q2; 2,781 daily prices to 2026-11-27; 63 Congress trades in 12 months; 6,632 13F holding rows | CY2024Q4 and CY2025Q4 quarters absent (fiscal Q4 is only in the 10-K), CY2026Q3 not yet ingested; `adj_close = close` on every row, basis unrecorded; the +31.5% one-day move on 2026-11-23 is flagged `large_one_day_move` |
+| MSFT / GOOGL / AMZN | 9 revenue quarters each, latest CY2026Q3, one CIK each, 19 to 21 concepts | none blocking; comparable periods align |
+| Palantir government exposure | warehouse FY2017-FY2026 ($1.34B FY2026, $1.02B FY2025); revenue to CY2026Q3 ($2.31B) | award-table sample has 8 PLTR awards ($83.7M) and is partial, so award-level cohort ratios are withheld; CY2024Q4 and CY2025Q4 revenue quarters absent |
+| Congress + contracts + 13F | 738 tickers bought by Congress in 12 months; 181 with FY2026 warehouse contracts; 651 with 13F holdings; 172 with all three | contract evidence comes from the warehouse; absence in the award sample is unknown, not zero |
+| Exxon historical | 2,781 daily prices from 2015-11-05; warehouse contracts in 8 fiscal years | SEC history only from CY2025Q2 (4 revenue frames, no annual rows) because pre-succession facts sit under CIK 34088 and are not ingested yet: section 5 fixes this |
+
+## 16. Paid smoke test (prepared, approval required)
+
+| Item | Value |
+| --- | --- |
+| Calls | exactly 2 Sonar research requests in production, in order: (1) "What is Palantir's exposure to US government contracts?" (2) "What are the key risks for NVIDIA right now?" |
+| Spending cap | $5 total; stop after call 1 if its cost exceeds $2.50 |
+| Retries | none; a failed call is reported, not repeated |
+| Model routing | the production default profile, unchanged; no Profile D, D-Efficient or S55W; no judges, no benchmarks |
+| Pass criteria | Palantir: warehouse figures cited, award-table partial scope stated, no cohort ratio published. NVIDIA: price-basis and large-move caveats present, missing Q4 quarters stated, no fabricated figures |
+| Status | **not run** |
+
+## 17. Regression suites
+
+Each suite in `npm test` was run individually (144 suites).
+
+| Result | Suites |
+| --- | --- |
+| Pass | 139, including `test:sonar-6-5-2` (41 tests: 32 closure + 9 activation), `test:sonar-6-5-1`, `test:sonar-6-5`, `test:sonar-hardening`, `test:sonar-remediation`, `test:sonar-5`, `test:em-dash`, `check-6-4-compat`, `check-registrant-map`, `check-debt-equity`; branding guard clean; `lint:arch` 0 errors (14 pre-existing warnings, none in changed files) |
+| Environment | `test:reliability`, `test:rls`: need a local PostgreSQL with pgvector, not available in this workspace (pgvector was not installed in production for testing, per instruction) |
+| Pre-existing, unrelated | `check:vendor-copy` (two strings on `src/app/ezana-api/page.js` name the vendor); `test:quant` test 54 (old page title check). Both fail identically on `47170ee` without these changes |
+| Flaky | `test:middleware` failed once under the full sweep and passed on rerun (7/7) and on baseline |
+
+## 18. Safeguards preserved
+
+SUPN untouched (no delete, no succession, no CIK assignment, excluded by `?tickers=`); REAX and
+SKYD unverified; identity-conflict guard, verified-only successions, award-scope gate,
+price-shadow flags and three-valued conditions unchanged or stricter; `SONAR_PRICE_CONTRACT` and
+`SONAR_PRICE_SYNC` not touched; no cron added to `vercel.json`; model routing unchanged; no
+Anthropic call, benchmark or judge.
+
+## 19. Approval queue (in recommended order)
+
+| # | Operation | Needs |
+| --- | --- | --- |
+| A1 | Run the USAspending count (section 7) | owner with cron secret; read-only except lock bookkeeping |
+| A2 | Revenue-only SEC backfill (section 5) | approval + owner with cron secret |
+| A3 | All-metrics SEC backfill (section 6) | approval after A2 verifies |
+| A4 | Award-backfill pilot, FY2026 (section 9) | approval + storage decision + cron secret |
+| A5 | Agency view update (section 13) | approval; SQL editor |
+| A6 | Preview flag (section 11) and preview trial (section 12) | owner sets flag; approval for the trial write |
+| A7 | Migration-history option (section 14) | approval only if option (b) |
+| A8 | Paid smoke test (section 16) | approval of 2 requests and $5 |
+
+## 20. Risks and open issues
+
+- Award-table storage growth (section 9) is the largest operational risk.
+- Equal-amount page shifts in USAspending (section 8) can only be partly detected.
+- Fiscal-Q4 quarter gaps in SEC frames (NVDA, PLTR, XOM) limit quarter-over-quarter series; Sonar states them.
+- SUPN stays withheld until a human verifies which CIK is the current registrant.
+- Prices: `adj_close` equals `close` on all 523,151 rows; returns across splits or dividends stay flagged.
+
+## 21. Final status
+
+| Milestone | Status |
+| --- | --- |
+| Production deployment | **Done**: `47170ee` READY; fixes `b06353c`, `9ae2203`, `469768d` ship with this push |
+| Scoped SEC preflight | **Done**: YES for XOM, DMRC, XPRO with SUPN excluded |
+| Revenue backfill | **Prepared, awaiting approval** (and the cron credential) |
+| All-metrics backfill | **Prepared, awaiting approval** after revenue |
+| USAspending count | **Blocked**: needs the cron credential; endpoint verified read-only for award data |
+| Award-universe backfill | **Controls implemented; not started** (pilot prepared, needs count, storage decision, approval) |
+| Transaction preview | **Blocked**: Vercel env access 403; owner steps in section 11 |
+| Transaction production ingestion | **Off by design** until the preview trial passes |
+| Agency-code view | **Prepared** (SQL 05), awaiting approval |
+| Migration-history reconciliation | **Matrix done**; repair only on approval (option b) |
+| Live research validation | **Deterministic checks done**; paid smoke test awaiting approval |
+
+## 22. What makes the answer YES
+
+1. A2 and A3 run and verify (XOM, DMRC, XPRO history present, no conflicts).
+2. A1 sizes the award universe; A4 completes at least FY2026 to `done` so the scope gate opens for it.
+3. A6 passes in preview and the transaction ingest is then enabled and scheduled in production with approval.
+4. A8 passes both cases.
+
+Until then, Sonar 6.5.2 is deployed and safe, but not fully operational.

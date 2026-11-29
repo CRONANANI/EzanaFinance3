@@ -1,6 +1,6 @@
 # Sonar 6.5.2 production runbook
 
-Nothing in this runbook has been executed. Each step needs explicit approval. Supabase project
+Nothing in this runbook has been executed except read-only checks (results at the end). Each step needs explicit approval. Supabase project
 `jhdzpadfzrhiekcfgtai`. Every SQL file is referenced by its full repository path, because
 several directories reuse the same numbers.
 
@@ -60,7 +60,7 @@ REAX and SKYD stay unverified.
 - Stop: any mismatch.
 
 **2.4 Revenue-only backfill.**
-- Call: `GET /api/cron/ingest-fundamentals?backfill=1&predecessors=1&metrics=revenue` (CRON_SECRET bearer).
+- Call: `GET /api/cron/ingest-fundamentals?backfill=1&predecessors=1&metrics=revenue&tickers=XOM,DMRC,XPRO` (CRON_SECRET bearer). The `tickers` scope (added Nov 29 2026, `469768d`) is required: the SEC frames API is universe-wide and without it the run rewrites the window for every filer, SUPN included. Check `ticker_scope.rows` in the response lists only these three.
 - Expected:
   - `predecessor_mapping.rows` per ticker covers only periods ending before each effective date that the successor did not report.
   - Rows are stored under the predecessor CIK. The upsert key `(cik, concept, frame)` means they cannot overwrite successor rows.
@@ -189,3 +189,31 @@ The planned procedure above is unchanged. This records what production actually 
 **New stop conditions:**
 - **Award table not backfilled:** contract totals, ratios and flows stay unavailable or unknown.
 - **Any ticker with two CIKs and no verified succession:** its frames are withheld; the SEC preflight (d) must be scoped or that ticker resolved before the backfill.
+
+---
+
+## Observed results (final activation, Nov 29 2026)
+
+Full report: `docs/SONAR_6_5_2_FINAL_ACTIVATION.md`. Nothing below changed production data.
+
+| Step | Observed | Next |
+| --- | --- | --- |
+| Deployment | `47170ee` READY in production (`dpl_2bCoRaruU1W7VutB1N24r4YKAFLW`) | fixes `b06353c`, `9ae2203`, `469768d` deploy with this push |
+| 2.3 Preflight (scoped) | XOM, DMRC, XPRO successions verified with accessions; 0 predecessor rows; 0 null accessions; 0 two-CIK frames; each successor CIK used only by its ticker. **Safe: YES**, SUPN excluded | approval for 2.4 |
+| SUPN | 1625297: 141 rows, 1356576: 53 rows; not in the succession table | stays excluded and withheld |
+| REAX, SKYD | `verified = false` | unchanged |
+| 2.4 Revenue backfill | prepared; existing revenue rows XOM 4, DMRC 3, XPRO 4 (quarterly only); at most 57 rows written, about 76 to 95 free SEC requests | owner runs with the cron secret after approval |
+| 2.7 All metrics | prepared: 18 per-metric invocations, at most about 1,030 rows | after 2.4 verifies |
+| USAspending count | not run: cron credential unavailable to the session. Count mode writes no award rows or checkpoint (cron lock and one `ingest_runs` row only) and makes 20 free API calls | owner runs `?mode=count` and shares the JSON |
+| Award backfill controls | implemented: split at the 10k ceiling, per-window count reconciliation, six completion states, halt on errors, walk to the current FY; scope gate accepts only `done` | pilot `?startFy=2026&endFy=2026&maxPages=25` x 5 after the count and a storage decision (table 743 MB for 211,510 rows; database 4,618 MB) |
+| 3.1 Transaction tables | exist, 0 rows each, indexes present; not recreated | none |
+| 3.3 Preview trial | blocked: Vercel env listing returns 403 to the session. Note: preview uses the production Supabase project, so the trial is a production write | owner sets the flag in Preview only (report section 11), then approval |
+| 4.2 View | still without codes (base table 203,831 / 203,528 of 211,510 coded). Prepared as `docs/sql/sonar-6-5-2/SQL_05_contract_awards_resolved_view_codes.md` (append-only `CREATE OR REPLACE`, revert included). No code reads the columns from the view yet | approval |
+| Migration history | 97 recorded versions and 346 repository files share no version; Sonar SQL is out-of-band in `docs/sql/` | option (a) no action or (b) baseline plus repair, on approval |
+| Integration checks | 5 cases checked read-only (report section 15) | paid smoke test, 2 calls, $5, on approval |
+
+**New stop conditions:**
+- An `ingest-fundamentals` backfill without `tickers=`: do not run.
+- A `backfill-usaspending` response with `status` `failed` or `unavailable`: stop and send the response; do not invoke again until reviewed.
+- `gaps` > 0 or any `count_mismatch` window: the job ends `done_with_gaps` and the scope gate keeps the period partial; review before continuing.
+
