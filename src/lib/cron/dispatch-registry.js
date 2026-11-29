@@ -19,9 +19,94 @@
  * groupLimit (shared upstream concurrency), retries (fast failures only), ackMs (how long
  * the dispatcher waits before reporting a running job as started), until (optional end).
  */
+import { backfillJobKey } from '../sec/backfill-completion.js';
+
 /* Nov 28 2026: the sonar-model-bench lanes are unscheduled. The Anthropic API credits are
    exhausted, so no benchmark that calls a model runs. The route still exists for a manual,
    owner-approved run; re-add the lanes here only with a funded budget. */
+
+/* Sonar 6.5.2 final activation, owner-approved one-off data loads (Nov 29 2026).
+   docs/SONAR_6_5_2_FINAL_ACTIVATION.md section 23. The dispatcher supplies the cron credential,
+   so no secret is handled by hand. Safeguards:
+   - every job expires with `until` (end of Nov 29 2026 UTC), whether or not it ran;
+   - recurring slots plus skipIfDone: a job retries hourly until its ingest_progress row is
+     "done" (every requested metric-period finished, no error) and then stops;
+   - the metric batches are gated on sonar652-sec-revenue-verified and the award pilot on
+     sonar652-award-pilot-ready; both are evaluated in the database by ops_evaluate_gate
+     (docs/sql/sonar-6-5-2/SQL_06_activation_gates.md) and fail closed;
+   - the award pilot has six fixed slots (at most 6 x 25 pages = 15,000 records).
+   Remove after verification. */
+const UNTIL = '2026-11-29T23:59:00Z';
+const SEC_TICKERS = ['XOM', 'DMRC', 'XPRO'];
+const secPath = (metrics) =>
+  `/api/cron/ingest-fundamentals?backfill=1&predecessors=1&tickers=${SEC_TICKERS.join(',')}&metrics=${metrics.join(',')}`;
+/* Each batch at most 120 SEC frame requests (about 40 s observed); see
+   scripts/check-sonar-6-5-2-activation.mjs. Together with revenue: all 28 METRICS keys. */
+export const SONAR_652_SEC_BATCHES = [
+  ['gross_profit', 'operating_income', 'net_income', 'eps_diluted', 'operating_cash_flow'],
+  ['capex', 'rd_expense', 'sbc'],
+  ['depreciation', 'rpo', 'inventory', 'receivables'],
+  ['purchase_obligations', 'assets', 'liabilities', 'equity', 'cash'],
+  [
+    'long_term_debt',
+    'debt_noncurrent',
+    'debt_long_term_total',
+    'debt_current_portion',
+    'debt_current',
+  ],
+  [
+    'short_term_borrowings',
+    'commercial_paper',
+    'debt_and_leases_noncurrent',
+    'line_of_credit',
+    'shares_outstanding',
+  ],
+];
+const MINUTES = [12, 17, 22, 27, 32, 37];
+
+export const SONAR_652_ONE_OFF_JOBS = [
+  {
+    id: 'sonar652-sec-revenue',
+    path: secPath(['revenue']),
+    schedule: '20,50 11-22 29 11 *',
+    until: UNTIL,
+    skipIfDone: backfillJobKey(SEC_TICKERS, ['revenue']),
+    group: 'sec-edgar',
+    groupLimit: 1,
+    retries: 0,
+  },
+  {
+    id: 'sonar652-usaspending-count',
+    path: '/api/cron/backfill-usaspending?mode=count',
+    schedule: '25 11-22 29 11 *',
+    until: UNTIL,
+    skipIfDone: 'backfill-usaspending:count',
+    group: 'usaspending',
+    groupLimit: 1,
+    retries: 0,
+  },
+  ...SONAR_652_SEC_BATCHES.map((metrics, i) => ({
+    id: `sonar652-sec-metrics-${i + 1}`,
+    path: secPath(metrics),
+    schedule: `${MINUTES[i]} 12-22 29 11 *`,
+    until: UNTIL,
+    gate: 'sonar652-sec-revenue-verified',
+    skipIfDone: backfillJobKey(SEC_TICKERS, metrics),
+    group: 'sec-edgar',
+    groupLimit: 1,
+    retries: 0,
+  })),
+  {
+    id: 'sonar652-award-pilot-fy2026',
+    path: '/api/cron/backfill-usaspending?startFy=2026&endFy=2026&maxPages=25',
+    schedule: '0,10,20,30,40,50 14 29 11 *',
+    until: UNTIL,
+    gate: 'sonar652-award-pilot-ready',
+    group: 'usaspending',
+    groupLimit: 1,
+    retries: 0,
+  },
+];
 
 export const DISPATCH_JOBS = [
   {
@@ -44,69 +129,5 @@ export const DISPATCH_JOBS = [
     retries: 1,
     enabledEnv: 'SONAR_PRICE_SYNC',
   },
-
-  /* Sonar 6.5.2 final activation, owner-approved one-off data loads (Nov 29 2026). Each runs
-     once (dated schedule, `until` the end of the day) through the dispatcher, which supplies
-     the cron credential, so no secret is handled by hand. Remove after verification.
-     docs/SONAR_6_5_2_FINAL_ACTIVATION.md sections 5, 6, 7 and 9. */
-  {
-    id: 'sonar652-sec-revenue',
-    enabled: false, // paused Nov 29 2026 10:3x UTC pending gates (owner review)
-    path: '/api/cron/ingest-fundamentals?backfill=1&predecessors=1&tickers=XOM,DMRC,XPRO&metrics=revenue',
-    schedule: '20 11 29 11 *',
-    until: '2026-11-29T23:59:00Z',
-    group: 'sec-edgar',
-    groupLimit: 1,
-    retries: 0,
-  },
-  {
-    id: 'sonar652-usaspending-count',
-    enabled: false, // paused Nov 29 2026 10:3x UTC pending gates (owner review)
-    path: '/api/cron/backfill-usaspending?mode=count',
-    schedule: '25 11 29 11 *',
-    until: '2026-11-29T23:59:00Z',
-    group: 'usaspending',
-    groupLimit: 1,
-    retries: 0,
-  },
-  {
-    id: 'sonar652-sec-metrics-a',
-    enabled: false, // paused Nov 29 2026 10:3x UTC pending gates (owner review)
-    path: '/api/cron/ingest-fundamentals?backfill=1&predecessors=1&tickers=XOM,DMRC,XPRO&metrics=operating_income,eps_diluted,operating_cash_flow,capex,rd_expense,sbc',
-    schedule: '20 12 29 11 *',
-    until: '2026-11-29T23:59:00Z',
-    group: 'sec-edgar',
-    groupLimit: 1,
-    retries: 0,
-  },
-  {
-    id: 'sonar652-sec-metrics-b',
-    enabled: false, // paused Nov 29 2026 10:3x UTC pending gates (owner review)
-    path: '/api/cron/ingest-fundamentals?backfill=1&predecessors=1&tickers=XOM,DMRC,XPRO&metrics=depreciation,rpo,receivables,purchase_obligations,cash,long_term_debt',
-    schedule: '40 12 29 11 *',
-    until: '2026-11-29T23:59:00Z',
-    group: 'sec-edgar',
-    groupLimit: 1,
-    retries: 0,
-  },
-  {
-    id: 'sonar652-sec-metrics-c',
-    enabled: false, // paused Nov 29 2026 10:3x UTC pending gates (owner review)
-    path: '/api/cron/ingest-fundamentals?backfill=1&predecessors=1&tickers=XOM,DMRC,XPRO&metrics=debt_noncurrent,debt_current_portion,short_term_borrowings,debt_and_leases_noncurrent,line_of_credit,shares_outstanding',
-    schedule: '20 13 29 11 *',
-    until: '2026-11-29T23:59:00Z',
-    group: 'sec-edgar',
-    groupLimit: 1,
-    retries: 0,
-  },
-  {
-    id: 'sonar652-award-pilot-fy2026',
-    enabled: false, // paused Nov 29 2026 10:3x UTC pending gates (owner review)
-    path: '/api/cron/backfill-usaspending?startFy=2026&endFy=2026&maxPages=25',
-    schedule: '*/10 14 29 11 *',
-    until: '2026-11-29T23:59:00Z',
-    group: 'usaspending',
-    groupLimit: 1,
-    retries: 0,
-  },
+  ...SONAR_652_ONE_OFF_JOBS,
 ];

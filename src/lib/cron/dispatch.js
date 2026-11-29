@@ -89,6 +89,26 @@ export function dueJobs(registry, now = new Date(), env = {}) {
   });
 }
 
+/**
+ * Dependency gates (Sonar 6.5.2 final activation). Fail closed:
+ *   - `gate`: dispatched only when gates[gate] === true (the route evaluates the gate in the
+ *     database with ops_evaluate_gate; an error or a missing gate is false);
+ *   - `skipIfDone`: not dispatched once the named ingest_progress job is "done", so a job
+ *     with a recurring slot runs until it completes and then stops.
+ * -> { run: [...jobs], held: [{ id, reason }] }
+ */
+export function applyGates(jobs, { gates = {}, done = {} } = {}) {
+  const run = [];
+  const held = [];
+  for (const j of jobs) {
+    if (j.skipIfDone && done[j.skipIfDone] === true) held.push({ id: j.id, reason: 'done' });
+    else if (j.gate && gates[j.gate] !== true)
+      held.push({ id: j.id, reason: `gate ${j.gate} closed` });
+    else run.push(j);
+  }
+  return { run, held };
+}
+
 /** Static validation used by the test and at dispatch time. */
 export function validateRegistry(registry) {
   const problems = [];
@@ -99,6 +119,9 @@ export function validateRegistry(registry) {
     if (!/^\/api\/cron\/[a-z0-9-]+(\?[a-z0-9=&_.,-]+)?$/i.test(j.path || ''))
       problems.push(`${j.id}: path must be an /api/cron/ route`);
     if (j.path?.startsWith('/api/cron/dispatch')) problems.push(`${j.id}: cannot dispatch itself`);
+    if (j.gate != null && !/^[a-z0-9-]+$/.test(j.gate)) problems.push(`${j.id}: bad gate name`);
+    if (j.skipIfDone != null && typeof j.skipIfDone !== 'string')
+      problems.push(`${j.id}: skipIfDone must be an ingest_progress job key`);
     try {
       parseCron(j.schedule);
     } catch (e) {

@@ -15,7 +15,7 @@ import { federalFiscalYearOf } from '@/lib/contractors/transactions';
  * USAspending into public.usaspending_contract_awards. Separate from the
  * incremental cron (ingest-usaspending). Bearer cron secret (cronRoute).
  *
- *   Phase 0 — measure, NO writes:
+ *   Phase 0, measure (no award rows; the counts are recorded in ingest_progress):
  *     GET /api/cron/backfill-usaspending?mode=count
  *     → per-FY contract counts + 15-year total (for volume/storage sign-off).
  *
@@ -48,6 +48,7 @@ const COUNT_URL = 'https://api.usaspending.gov/api/v2/search/spending_by_award_c
 const TABLE = 'usaspending_contract_awards';
 const PROGRESS = 'ingest_progress';
 const JOB = 'backfill-usaspending';
+const COUNT_JOB = 'backfill-usaspending:count';
 
 const START_FY = 2008;
 /* The current federal fiscal year (FY2027 from Oct 1 2026); it was hardcoded to 2026, so a
@@ -131,7 +132,7 @@ function monthWindow(fyEndYear, i, now = new Date()) {
   return { start_date: start, end_date: monthEnd < today ? monthEnd : today };
 }
 
-// ── Phase 0: measure only, no writes ───────────────────────────────────────
+// Phase 0: measure only; no award rows, one ingest_progress metadata row
 async function countMode() {
   const perFy = [];
   let total = 0;
@@ -155,7 +156,26 @@ async function countMode() {
   const anomalies = perFy
     .filter((r) => r.count != null && r.count < 1000)
     .map((r) => r.fiscal_year);
+  /* Sonar 6.5.2 final activation: the count is recorded (metadata only, no award rows) so the
+     award-pilot gate can size the backfill from it. "done" only when every year counted. */
+  const failedYears = perFy.filter((r) => r.count == null).map((r) => r.fiscal_year);
+  try {
+    await getAdminClient()
+      .from(PROGRESS)
+      .upsert(
+        {
+          job: COUNT_JOB,
+          status: failedYears.length ? 'failed' : 'done',
+          detail: { perFy, total_contracts: total, failed_years: failedYears, anomalies },
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'job' },
+      );
+  } catch {
+    /* the response still carries the counts */
+  }
   return NextResponse.json({
+    count_recorded_as: COUNT_JOB,
     mode: 'count',
     window: `FY${START_FY}-FY${END_FY}`,
     perFy,

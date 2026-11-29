@@ -6,6 +6,7 @@ import { METRICS, framePeriods, getFrame, pickFirstConcept, periodTypeOf } from 
 import { indexSuccessions, tickerForFact } from '@/lib/sec/registrant-map';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
 import { inTickerScope, parseTickerScope } from '@/lib/sec/ticker-scope';
+import { backfillJobKey, completionReport, requestedCombos } from '@/lib/sec/backfill-completion';
 
 /**
  * Daily company fundamentals from the SEC XBRL frames API into
@@ -92,6 +93,8 @@ async function run(request) {
   const day = Math.floor(Date.now() / 86400000);
   const shift = metrics.length ? day % metrics.length : 0;
   metrics = [...metrics.slice(shift), ...metrics.slice(0, shift)];
+  const requested = requestedCombos(metrics, { durations, instants });
+  const finished = new Set();
 
   for (const metric of metrics) {
     if (outOfTime()) break;
@@ -100,6 +103,7 @@ async function run(request) {
     for (const period of periods) {
       if (outOfTime()) break;
       const frames = [];
+      let periodFailed = false;
       for (const qualified of metric.concepts) {
         const [taxonomy, concept] = qualified.split(':');
         try {
@@ -109,8 +113,10 @@ async function run(request) {
           conceptHits[qualified] = (conceptHits[qualified] || 0) + (data?.data?.length || 0);
         } catch (e) {
           // 404 = nobody reported that concept for that period; not an error.
-          if (!/ 404 /.test(` ${e?.message} `))
+          if (!/ 404 /.test(` ${e?.message} `)) {
             errors.push(`${qualified} ${period}: ${e?.message || e}`);
+            periodFailed = true;
+          }
           conceptHits[qualified] = conceptHits[qualified] || 0;
         }
       }
@@ -148,12 +154,43 @@ async function run(request) {
           .upsert(rows.slice(i, i + CHUNK), { onConflict: 'cik,concept,frame' });
         if (error) {
           errors.push(`${metric.key} ${period}: ${error.message}`);
+          periodFailed = true;
           break;
         }
         written += Math.min(CHUNK, rows.length - i);
       }
+      if (!periodFailed) finished.add(`${metric.key}|${period}`);
     }
     perMetric[metric.key] = written;
+  }
+
+  const completion = completionReport(requested, finished, errors.length);
+  /* A ticker-scoped backfill records its outcome for the dispatcher's gates; "done" only when
+     every requested metric-period finished with no error. */
+  if (backfill && scope instanceof Set) {
+    const job = backfillJobKey(
+      scope,
+      metrics.map((m) => m.key),
+    );
+    const { error: pErr } = await admin.from('ingest_progress').upsert(
+      {
+        job,
+        status: completion.complete ? 'done' : 'partial',
+        detail: {
+          requested: completion.requested,
+          finished: completion.finished,
+          unfinished: completion.unfinished.slice(0, 200),
+          errors: errors.slice(0, 20),
+          rows_per_ticker: perTicker,
+          predecessor_rows: predecessorRows,
+          started_at: new Date(started).toISOString(),
+          out_of_time: outOfTime(),
+        },
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'job' },
+    );
+    if (pErr) errors.push(`progress: ${pErr.message}`);
   }
 
   const total = Object.values(perMetric).reduce((s, n) => s + n, 0);
@@ -163,7 +200,13 @@ async function run(request) {
   }
 
   return NextResponse.json({
-    ok: errors.length === 0,
+    ok: errors.length === 0 && (!backfill || completion.complete),
+    completion: {
+      requested: completion.requested,
+      finished: completion.finished,
+      complete: completion.complete,
+      unfinished: completion.unfinished.slice(0, 50),
+    },
     periods: { durations, instants },
     rows_per_metric: perMetric,
     ticker_scope: scope ? { tickers: [...scope], rows: perTicker } : 'all',
