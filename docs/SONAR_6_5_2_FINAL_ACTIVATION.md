@@ -90,10 +90,10 @@ verified-only successions, REAX and SKYD unverified) stay on.
 
 | Item | Value |
 | --- | --- |
-| Requests | one invocation per metric: `...&metrics=<key>&tickers=XOM,DMRC,XPRO` for the 19 keys in `METRICS` (`src/lib/sec/concept-map.js`): revenue, operating_income, eps_diluted, operating_cash_flow, capex, rd_expense, sbc, depreciation, rpo, receivables, purchase_obligations, cash, long_term_debt, debt_noncurrent, debt_current_portion, short_term_borrowings, debt_and_leases_noncurrent, line_of_credit, shares_outstanding. Revenue is already done by section 5, so 18 invocations. Other concepts in the table (assets, equity, net_income and so on) come from other ingests and are not part of this backfill |
-| Why per metric | a single all-metric backfill run is about 1,000 SEC requests and does not fit the 240 s budget |
+| Requests | **Corrected in section 23:** `METRICS` has 28 keys, not 19, so 27 metrics beyond revenue. They run as six batches of at most 120 SEC requests each (section 23) |
+| Why batches | all 27 metrics are about 580 SEC requests; batches keep each run near 40 s of the 240 s budget |
 | Existing rows | XOM 32 (10 concepts), DMRC 33 (12), XPRO 48 (14) |
-| Rows written | at most about 1,030 (3 tickers x 18 metrics x 19 frames); duration metrics use 19 frames, instant metrics 18 |
+| Rows written | at most about 1,300 (3 tickers x 27 metrics x up to 19 frames); duration metrics use 19 frames, instant metrics 15 |
 | Everything else | as section 5 (free EDGAR, same upsert key, same verification and rollback, SUPN excluded) |
 
 ## 7. USAspending count endpoint: `/api/cron/backfill-usaspending?mode=count`
@@ -313,3 +313,60 @@ Anthropic call, benchmark or judge.
 4. A8 passes both cases.
 
 Until then, Sonar 6.5.2 is deployed and safe, but not fully operational.
+
+---
+
+## 23. Activation safeguards and execution states (Nov 29 2026, after owner approval)
+
+The owner approved the three data loads and SQL changes. The external review asked for
+safeguards before anything writes. The one-off jobs were paused (`c1c6fb2`), the safeguards
+were built and deployed (`28094e9`, READY in production), and only then were the jobs
+re-enabled behind them.
+
+### SQL applied (owner-approved)
+
+| SQL | Applied | Verification |
+| --- | --- | --- |
+| `docs/sql/sonar-6-5-2/SQL_05_contract_awards_resolved_view_codes.md` | migration `sonar_6_5_2_contract_awards_resolved_view_codes`, about 10:28 UTC | 18 columns, `security_invoker=true`, 211,510 rows = base table, 203,831 coded in view = base, matview 35,544 unchanged, grants postgres and service_role, `contractor_company_card` returns an object |
+| `docs/sql/sonar-6-5-2/SQL_06_activation_gates.md` | migration `sonar_6_5_2_activation_gates`, about 10:35 UTC | both gates evaluated `false` with evidence recorded (revenue: no progress row yet; pilot: no count yet); unknown gate `false` |
+
+### Safeguards (each item of the review)
+
+| # | Requirement | How it is met |
+| --- | --- | --- |
+| 1 | Deployed and eligible | `10df238` READY (jobs registered); superseded by `28094e9` READY. `validateRegistry` returns no problems; `dueJobs` shows each job due in its slots and none on Nov 30 |
+| 2 | Metric batches depend on a verified revenue backfill | Each batch has `gate: 'sonar652-sec-revenue-verified'`. The dispatcher calls `ops_evaluate_gate` before dispatch (also for manual `?only=` runs) and dispatches only on `true`; any error is `false`. The gate re-verifies live data each time: revenue progress row `done` with `finished = requested`, 0 two-CIK frames, every predecessor fact before its effective date and on the right ticker, successor CIKs only on their tickers, 0 null accessions, 0 SUPN rows since the run started, revenue present for all three tickers, at least one predecessor revenue row. It does not rely on a check-in |
+| 3 | Completion accounting | `ingest-fundamentals` lists every requested metric-period; one is finished only if every concept was fetched (404 counts) and its rows stored. A ticker-scoped backfill writes `ingest_progress` `sec-backfill:<tickers>:<metrics>` with status `done` only when nothing is unfinished and nothing errored, else `partial` with the unfinished list; the response's `ok` is false for an incomplete backfill. Batches: revenue 95 requests; the six metric batches 95, 114, 102, 90, 90, 90 (ceiling 120, about 40 s at the observed 0.33 s a request, budget 240 s). All 28 `METRICS` keys covered exactly once (test-enforced) |
+| 4 | Count and storage before the pilot writes; no overlap; no false completion | Count mode now records `backfill-usaspending:count` (status `done` only if every year counted). The pilot's gate `sonar652-award-pilot-ready` requires that count within 24 h with an FY2026 figure, a pilot estimate (15,000 rows x average row bytes, 3,682 today = about 55 MB) within 150 MB, and the database after the pilot within 6 GB (4.84 GB today), and a pilot checkpoint not `failed`, `unavailable` or `done_with_gaps`. Overlap: six slots 10 minutes apart, a 240 s run budget and the route's cron lock (one run per path). False completion: the scope gate accepts only a `done` (fully reconciled, gap-free) checkpoint whose `fy_range` covers the period; six pilot runs cannot mark FY2026 complete unless every window really reconciled |
+| 5 | Removal or disable, including on failure | Every one-off job carries `until: 2026-11-29T23:59:00Z`, so none can run after today whether verification passed or failed. Gated jobs stay held if their prerequisite fails. Removal from the registry follows verification (final statuses recorded here then) |
+| 6 | Transaction isolation | See below. No transaction writes; the flag stays unset everywhere |
+| 7 | Honest states | Table below; updated only from evidence |
+
+### Job states (as of 10:55 UTC Nov 29 2026)
+
+| Job | Slots (UTC, Nov 29) | Gate / stop | Scheduled | Dispatched | Completed | Failed | Verified |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| sonar652-sec-revenue | :20 and :50, 11:00 to 22:59 | stops when its progress row is `done` | yes | not yet | not yet | no | not yet |
+| sonar652-usaspending-count | :25, 11:00 to 22:59 | stops when the count row is `done` | yes | not yet | not yet | no | not yet |
+| sonar652-sec-metrics-1 to 6 | :12/:17/:22/:27/:32/:37, 12:00 to 22:59 | gate `sonar652-sec-revenue-verified`; stops when `done` | yes | held (gate closed) | no | no | no |
+| sonar652-award-pilot-fy2026 | 14:00 to 14:50, every 10 min | gate `sonar652-award-pilot-ready` | yes | held (gate closed) | no | no | no |
+
+Check-ins are scheduled for 11:36, 13:36 and 15:05 UTC. They are tied to the owner's computer
+and may not run if it is offline. The gates do not depend on them.
+
+### Transaction ingestion: isolation before any write
+
+Preview deployments use the production Supabase project, so a preview flag is not isolation.
+The flag is not set in Production or Preview and stays unset until a trial passes. Options, in
+recommended order:
+
+| Option | What | Isolation | Owner action |
+| --- | --- | --- | --- |
+| A. Workspace dry run | Run `ingestAwardTransactions` here against an in-memory store (the test harness's fake Supabase) for about 10 production awards read with read-only SQL, using live USAspending responses | Total: nothing is written to any database | Allow `api.usaspending.gov` for this workspace (claude.ai Settings, Capabilities, allowed domains). It is refused today (proxy 403) |
+| B. Separate Supabase project | A small test project with only the objects the route touches (`usaspending_contract_awards` subset, `contractor_recipients`, `contractor_tickers`, `contract_awards_resolved`, the two transaction tables), seeded with about 10 awards copied from production; a Vercel preview for one git branch (for example `sonar-tx-trial`) with branch-scoped `SUPABASE_URL`, service key and `SONAR_CONTRACT_TRANSACTIONS_INGEST=1` | Full: preview writes go to the test project | Create the test project (free tier is enough) and add branch-scoped preview env vars (this session's Vercel access cannot set env vars) |
+| C. Supabase Branching | A Supabase branch per preview with the Vercel integration | Full, but branches build from `supabase/migrations`, which does not match production (section 14), and branch compute is billed | Not recommended until the migration history is baselined |
+
+Pass criteria (any option): every award `retrieved`, `reconciled` within 1% or $1, no
+conflicts, no orphan actions. Only after that: a production enablement with its own approval,
+bounded to `?limit=10` once, then reviewed before any schedule.
+
