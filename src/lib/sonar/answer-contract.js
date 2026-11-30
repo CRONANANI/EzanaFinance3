@@ -171,7 +171,238 @@ export function questionContract(question = '') {
     screen,
     macroAdmissible,
     companyScreen: isCompanyScreenText(q),
+    families: queryFamilies(raw, { canonical: family }),
   };
+}
+
+/* ── query families and their contracts (Sonar 6.7 stabilization, Nov 30 2026) ───────
+   Deterministic, multi-label: a question can belong to several families, and none of its
+   requirements is dropped by forcing one label. Each family's contract names the corpora
+   whose evidence may support it, the dashboard cards it requires and recommends, and the
+   cards it disallows. Retrieval admission uses the union of the question's families;
+   echo and the reader's own research notes are always admissible. */
+
+const FAMILY_CUES = [
+  [
+    'valuation',
+    /\b(dcf|discounted cash|intrinsic|valuations?|fair value|price target|undervalued|overvalued|wacc|terminal value)\b/i,
+  ],
+  [
+    'technical',
+    /\b(technical|rsi|macd|moving averages?|support|resistance|chart pattern|momentum|overbought|oversold|candlestick)\b/i,
+  ],
+  ['ownership', /\b(institutional|13f|hedge funds?|fund managers?|holders?|who owns|ownership)\b/i],
+  ['comparison', /\b(compare|comparison|versus|vs\.?|relative to|against (?:its )?peers)\b/i],
+  [
+    'government',
+    /\b(government contracts?|federal contracts?|contract awards?|usaspending|dependen\w* on (?:the )?government|department of defense|\bdod\b|agenc(?:y|ies))\b/i,
+  ],
+  ['lobbying', /\b(lobby\w*|ld-?2|political influence)\b/i],
+  [
+    'politician_trading',
+    /\b(congress\w*|senators?|representatives?|politicians?|members of congress|stock act|pelosi)\b/i,
+  ],
+  [
+    'supply_chain',
+    /\b(supply chains?|suppliers?|customers? concentration|sourcing|single[- ]source)\b/i,
+  ],
+  [
+    'geopolitical',
+    /\b(geopolitic\w*|sanctions?|taiwan strait|export controls?|tariffs?|war|conflict|invasion)\b/i,
+  ],
+  [
+    'macro',
+    /\b(interest rates?|policy rates?|central banks?|monetary policy|inflation|\bcpi\b|\bgdp\b|recession|exchange rates?|currenc\w*|yield curve|\bfed\b|federal reserve)\b/i,
+  ],
+  [
+    'leadership',
+    /\b(ceo|cfo|succession|successor|leadership|executives?|board of directors|management team)\b/i,
+  ],
+  [
+    'industry',
+    /\b(industry|industries|sector landscape|market structure|competitive landscape|value chain|layout of)\b/i,
+  ],
+];
+
+const FROM_CANONICAL = {
+  multi_stage_screen: 'screen',
+  company_comparison: 'comparison',
+  portfolio_comparison: 'comparison',
+  government_contract_dependency: 'government',
+  fundamental_analysis: 'valuation',
+  currency_pressure: 'macro',
+};
+
+const ALWAYS = ['echo', 'research_notes'];
+export const FAMILY_CONTRACTS = {
+  screen: {
+    corpora: [],
+    required: [
+      'kpis',
+      'desk_summary',
+      'ranked_measure',
+      'funnel',
+      'results_table',
+      'checks',
+      'coverage',
+      'followups',
+    ],
+    recommended: ['breadth_flows', 'condition_scatter'],
+    disallowed: ['macro_series', 'generic_dataset_cards'],
+  },
+  valuation: {
+    corpora: [],
+    required: ['kpis', 'desk_summary', 'fcf_history', 'assumptions', 'methodology', 'followups'],
+    recommended: [
+      'capex_intensity',
+      'sensitivity',
+      'scenarios',
+      'valuation_bridge',
+      'terminal_value',
+    ],
+    disallowed: ['macro_series'],
+  },
+  technical: {
+    corpora: [],
+    required: ['desk_summary', 'price_chart', 'indicators', 'methodology', 'followups'],
+    recommended: ['volume', 'support_resistance'],
+    disallowed: ['macro_series', 'synthetic_ohlc'],
+  },
+  ownership: {
+    corpora: [],
+    required: ['kpis', 'desk_summary', 'holder_trend', 'top_holders', 'methodology', 'followups'],
+    recommended: ['position_changes', 'concentration'],
+    disallowed: ['macro_series'],
+  },
+  comparison: {
+    corpora: ['contracts', 'congress', 'lobbying'],
+    required: [
+      'kpis',
+      'desk_summary',
+      'ranked_measure',
+      'comparison_table',
+      'methodology',
+      'followups',
+    ],
+    recommended: ['deltas'],
+    disallowed: [],
+  },
+  government: {
+    corpora: ['contracts', 'lobbying', 'congress'],
+    required: [
+      'kpis',
+      'desk_summary',
+      'obligations_trend',
+      'agency_concentration',
+      'coverage',
+      'followups',
+    ],
+    recommended: ['revenue_context'],
+    disallowed: ['obligations_as_revenue'],
+  },
+  lobbying: {
+    corpora: ['lobbying', 'congress', 'contracts'],
+    required: ['kpis', 'desk_summary', 'spend_trend', 'filings', 'coverage', 'followups'],
+    recommended: ['issue_concentration', 'cross_dataset'],
+    disallowed: [],
+  },
+  politician_trading: {
+    corpora: ['congress', 'lobbying', 'contracts'],
+    required: [
+      'kpis',
+      'desk_summary',
+      'transaction_timeline',
+      'issuer_ranking',
+      'coverage',
+      'followups',
+    ],
+    recommended: ['cross_dataset'],
+    disallowed: ['exact_trade_size_from_ranges'],
+  },
+  supply_chain: {
+    corpora: ['contracts', 'sanctions', 'macro', 'markets'],
+    required: ['desk_summary', 'exposure', 'coverage', 'followups'],
+    recommended: ['geography', 'concentration', 'monitoring'],
+    disallowed: [],
+  },
+  geopolitical: {
+    corpora: ['sanctions', 'macro', 'markets', 'contracts'],
+    required: ['desk_summary', 'exposure', 'events', 'coverage', 'followups'],
+    recommended: ['geography', 'scenarios'],
+    disallowed: [],
+  },
+  macro: {
+    corpora: ['macro', 'markets', 'sanctions'],
+    required: ['kpis', 'desk_summary', 'series', 'methodology', 'followups'],
+    recommended: ['country_comparison', 'drivers'],
+    disallowed: [],
+  },
+  leadership: {
+    corpora: [],
+    required: ['desk_summary', 'events', 'followups'],
+    recommended: ['timeline'],
+    disallowed: ['macro_series'],
+  },
+  industry: {
+    corpora: ['contracts', 'congress', 'lobbying'],
+    required: ['desk_summary', 'composition', 'followups'],
+    recommended: ['ranking', 'geography'],
+    disallowed: [],
+  },
+  cross_dataset: {
+    corpora: ['contracts', 'congress', 'lobbying', 'sanctions', 'markets', 'macro'],
+    required: ['desk_summary', 'relationship_view', 'coverage', 'followups'],
+    recommended: [],
+    disallowed: [],
+  },
+};
+
+/** The question's families, most specific first (deterministic, multi-label). */
+export function queryFamilies(question = '', { canonical = null } = {}) {
+  const q = normalizeScreenText(String(question || '')).text;
+  const out = [];
+  const add = (f) => {
+    if (f && !out.includes(f)) out.push(f);
+  };
+  let fam = canonical;
+  if (fam == null) {
+    try {
+      fam = canonicalIntent(q)?.family || null;
+    } catch {
+      fam = null;
+    }
+  }
+  add(FROM_CANONICAL[fam]);
+  if (
+    isCompanyScreenText(q) &&
+    /\b(above|below|over|under|more than|less than|at least)\s+\$?\d|\b(increasing|decreasing|rising|falling)\b/i.test(
+      q,
+    )
+  )
+    add('screen');
+  for (const [f, re] of FAMILY_CUES) if (re.test(q)) add(f);
+  /* A company screen names "ownership" or "margins" as conditions, not as its own family;
+     macro words in a company screen are only a family when the macro router agrees. */
+  if (out.includes('macro')) {
+    let ok = true;
+    try {
+      ok = isMacroRelevant(routeMacro(q), { text: q });
+    } catch {
+      ok = true;
+    }
+    if (!ok) out.splice(out.indexOf('macro'), 1);
+  }
+  const datasets = ['government', 'lobbying', 'politician_trading', 'ownership'].filter((f) =>
+    out.includes(f),
+  );
+  if (datasets.length >= 2) add('cross_dataset');
+  return out;
+}
+
+/** Corpora a set of families admits (null: no family, every corpus is admissible). */
+export function admissibleCorpora(families = []) {
+  if (!families.length) return null;
+  return new Set([...ALWAYS, ...families.flatMap((f) => FAMILY_CONTRACTS[f]?.corpora || [])]);
 }
 
 /* ── evidence admission ─────────────────────────────────────────────────── */
@@ -183,9 +414,19 @@ export function questionContract(question = '') {
 export function admitEvidence(contract, items = []) {
   const used = [];
   const rejected = [];
+  const allowed = admissibleCorpora(contract?.families || []);
   for (const it of items || []) {
     if (it?.corpus === 'macro' && contract && !contract.macroAdmissible) {
       rejected.push({ item: it, reason: 'macro_not_asked' });
+      continue;
+    }
+    if (
+      allowed &&
+      it?.corpus &&
+      !allowed.has(it.corpus) &&
+      !(it.corpus === 'macro' && contract?.macroAdmissible)
+    ) {
+      rejected.push({ item: it, reason: 'outside_contract' });
       continue;
     }
     used.push(it);
@@ -194,6 +435,8 @@ export function admitEvidence(contract, items = []) {
 }
 
 export const REJECTION_TEXT = {
+  outside_contract:
+    'Not used: this dataset does not bear on the kind of question asked (its answer contract).',
   macro_not_asked:
     'An official macro series, not used: the question asks about companies, not a country or the economy.',
 };

@@ -234,6 +234,20 @@ const RULES = [
       note: 'Read as more comparable 13F managers holding (breadth), quarter over quarter; ownership share and value are not computed.',
     }),
   },
+  /* Nov 30 2026: the decline form, the same measure with the opposite condition. */
+  {
+    re: /\b(?:decreas|declin|fall|fell|shrink|shrank|lower|down)\w*\b[^.]{0,25}\b(?:institutional|13f)\s+(?:ownership|participation|holders|interest|breadth)\b|\b(?:institutional|13f)\s+(?:ownership|participation|holders|interest)\b[^.]{0,15}\b(?:fell|decreased|declined|declining|falling|dropped|down)\b/i,
+    make: () => ({
+      id: 'institutional',
+      metric: 'institutional_breadth_change',
+      op: '<',
+      value: 0,
+      resolution: 'proxy',
+      source: 'holders13f_change',
+      label: 'Decreasing institutional ownership',
+      note: 'Read as fewer comparable 13F managers holding (breadth), quarter over quarter; ownership share and value are not computed.',
+    }),
+  },
   /* Fundamentals. */
   {
     re: /\boperating margins? (?:above|over|greater than|of more than|>)\s*([\d.]+)\s*%/i,

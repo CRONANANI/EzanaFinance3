@@ -31,6 +31,7 @@ import { SonarBuildMenu } from './SonarBuildMenu';
 import { SonarComposerRows, CONTEXT_RELATIONS } from './SonarComposerRows';
 import { useResearchComposition, nextSeq, questionSubject } from './useResearchComposition';
 import { deepQualification } from '@/lib/sonar/composer/registry';
+import { composeBlockers } from '@/lib/sonar/composer/blockers';
 import { querySchema, extractQuery } from '@/lib/sonar/composer/schema';
 import { EVIDENCE_OPS, queryRelationOptions } from '@/lib/sonar/composer/context';
 import { saveComposerDraft, loadComposerDraft } from './composer-draft';
@@ -317,6 +318,14 @@ export function SonarAnswerQueryBar({
       return;
     }
     if (pending || reading || running) return;
+    /* Sonar 6.7 stabilization (Nov 30 2026): a composition that cannot run is stopped here,
+       before Enter spends anything, with the reason (composeBlockers). */
+    const blockers = contextEnabled ? composeBlockers(composer.items) : [];
+    if (blockers.length) {
+      setError(`Fix before running: ${blockers.join(' ')}`);
+      setMenu(false);
+      return;
+    }
     const runsQueries = composes && !guest;
     const ctx = contextEnabled
       ? ordered

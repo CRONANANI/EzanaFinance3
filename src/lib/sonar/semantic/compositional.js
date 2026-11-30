@@ -184,6 +184,10 @@ export const METRICS = {
     available: true,
     kind: 'holder',
     impliedFilter: { op: '>', value: 0 },
+    /* Nov 30 2026: "institutional ownership fell / decreasing institutional ownership" is
+       the same measure with the opposite condition (net change below zero). */
+    declineWords: String.raw`<inst>\s+(?:ownership|holdings?|positions?|holders?|interest)\s+(?:fell|fallen|falling|falls|decreased|decreases|decreasing|declined|declines|declining|dropped|shrank|shrinking|went down|was down|is down)|(?:falling|decreasing|declining|shrinking|lower)\s+<inst>\s+(?:ownership|holdings?|interest)|<inst>\s+(?:sold|trimmed|cut|reduced|exited)\s+(?:shares|stakes|positions)`,
+    impliedDecline: { op: '<', value: 0 },
   },
   institutional_breadth: {
     words: String.raw`(?:most|widely|broadly)\s+(?:owned|held)|(?:held|owned)\s+by\s+(?:the\s+)?(?:most\s+)?<inst>|<inst>\s+(?:ownership|own|hold)\w*|(?:popular|crowded)\s+(?:with|among)\s+<inst>`,
@@ -273,8 +277,20 @@ export const METRICS = {
 const METRIC_RES = Object.fromEntries(
   Object.entries(METRICS).map(([id, m]) => [
     id,
-    new RegExp(`(?:\\b|(?=<))(?:${m.words})(?:\\b|(?<=>))`, 'i'),
+    new RegExp(
+      `(?:\\b|(?=<))(?:${m.words}${m.declineWords ? `|${m.declineWords}` : ''})(?:\\b|(?<=>))`,
+      'i',
+    ),
   ]),
+);
+/* The rise form alone (without the decline alternatives), to tell the two apart. */
+const METRIC_RES_UP = (id, text) =>
+  new RegExp(`(?:\\b|(?=<))(?:${METRICS[id].words})(?:\\b|(?<=>))`, 'i').test(text);
+/* The decline form of a direction measure (see institutional_breadth_change). */
+const DECLINE_RES = Object.fromEntries(
+  Object.entries(METRICS)
+    .filter(([, m]) => m.declineWords)
+    .map(([id, m]) => [id, new RegExp(`(?:\\b|(?=<))(?:${m.declineWords})(?:\\b|(?<=>))`, 'i')]),
 );
 /* More specific measures first, so "revenue growth" is not also read as "revenue". */
 const METRIC_ORDER = [
@@ -479,7 +495,12 @@ function readFilters(t) {
       });
     } else if (METRICS[metric].impliedFilter && !rankedFirst) {
       /* A direction word is the condition itself ("institutional ownership rose"). */
-      filters.push({ metric, ...METRICS[metric].impliedFilter, unit: METRICS[metric].unit });
+      const declined = DECLINE_RES[metric]?.test(c) && !METRIC_RES_UP(metric, c);
+      filters.push({
+        metric,
+        ...(declined ? METRICS[metric].impliedDecline : METRICS[metric].impliedFilter),
+        unit: METRICS[metric].unit,
+      });
     } else if (k > 0 && METRICS[metric].kind === 'event' && !rankedFirst) {
       /* The opening segment holds the universe; only a numeric condition is read there. */
       filters.push({ metric, op: 'exists' });

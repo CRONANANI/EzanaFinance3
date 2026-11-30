@@ -57,6 +57,9 @@
 'use client';
 
 import SonarComputedRequired from '@/components/sonar/SonarComputedRequired';
+import { SonarAnswerFrame } from '@/components/sonar/SonarAnswerFrame';
+import { workspaceTools } from '@/components/sonar/SonarToolsRow';
+import { contractNextSteps as computedStepsOf } from '@/lib/sonar/answer-contract';
 import {
   Component,
   useCallback,
@@ -2830,7 +2833,10 @@ export function SonarSection({
         /* P0 (Nov 30 2026): a screen or other calculation asked as a Quick ping. Nothing was
            written from retrieved passages and nothing was spent; the band shows the
            contract and the run that computes it (SonarComputedRequired). */
-        setComputed({ query: q, contract: data.contract || null });
+        setComputed({
+          query: q,
+          contract: data.contract ? { ...data.contract, nextSteps: data.nextSteps || null } : null,
+        });
         setPingError(
           'This question is a calculation over filed figures, so a Quick answer cannot evaluate it.',
         );
@@ -3807,23 +3813,16 @@ export function SonarSection({
                     inert={answerFailed ? undefined : ''}
                   >
                     {computed?.contract ? (
-                      <SonarComputedRequired
-                        contract={computed.contract}
-                        onRun={
-                          typeof onStandardResearch === 'function'
-                            ? () =>
-                                onStandardResearch(computed.query, {
-                                  classification: null,
-                                  goDeeper: null,
-                                })
-                            : null
-                        }
+                      <ComputedInShell
+                        computed={computed}
+                        onStandardResearch={onStandardResearch}
                         onRephrase={(nq) => {
                           setQueryValue(nq);
                           inputRef.current?.focus();
                         }}
                       />
-                    ) : (
+                    ) : null}
+                    {computed?.contract ? null : (
                       <p className="snr-para snr-line-lead">
                         {pingError || 'That ping did not land.'}
                       </p>
@@ -4632,3 +4631,37 @@ export function SonarSection({
 }
 
 export default SonarSection;
+
+/* Sonar 6.7 stabilization (Nov 30 2026): the computed-question state inside the universal
+   shell, so a Quick ping that is really a screen still shows Research controls, Evidence and
+   sources and Next steps beside the card. Next steps are the contract's own actions. */
+const computedSteps = (c) => computedStepsOf({ ...c, computed: true });
+
+function ComputedInShell({ computed, onStandardResearch, onRephrase }) {
+  const contract = computed.contract;
+  const run =
+    typeof onStandardResearch === 'function'
+      ? () => onStandardResearch(computed.query, { classification: null, goDeeper: null })
+      : null;
+  const steps = (contract.nextSteps || computedSteps(contract))
+    .filter((st) => (st.action === 'standard' ? Boolean(run) : st.action === 'rephrase'))
+    .map((st) => ({
+      key: st.id,
+      icon: st.action === 'standard' ? 'bi-play-fill' : 'bi-pencil',
+      title: st.label,
+      line:
+        st.action === 'standard'
+          ? 'Runs the calculation over filed figures; nothing was spent on this ping.'
+          : 'Puts the normalized wording in the search pill.',
+      action: st,
+    }));
+  const tools = workspaceTools({
+    steps,
+    onStep: (st) => (st.action.action === 'standard' ? run?.() : onRephrase(st.action.query)),
+  });
+  return (
+    <SonarAnswerFrame present={['summary']} tools={tools}>
+      <SonarComputedRequired contract={contract} onRun={run} onRephrase={onRephrase} />
+    </SonarAnswerFrame>
+  );
+}

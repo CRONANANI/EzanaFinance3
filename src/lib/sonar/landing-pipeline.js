@@ -94,6 +94,7 @@ import {
 } from '@/lib/sonar/landing-insider-buying';
 import { mentionedCompany } from '@/lib/sonar/company-mentions';
 import { routeMacro, isMacroRelevant, isCompanyScreenText } from '@/lib/sonar/macro/route';
+import { queryFamilies, admissibleCorpora } from '@/lib/sonar/answer-contract';
 import countries from 'i18n-iso-countries';
 import {
   MACRO_LENS,
@@ -2914,6 +2915,22 @@ export async function runLandingPipeline(
   const countryIntent = Boolean(country) && !resolved && !politician && !industryPing;
   const macroOffTopic =
     isCompanyScreenText(query) && !isMacroRelevant(macroRoute, { hasCompany: false, text: query });
+  /* Sonar 6.7 stabilization (Nov 30 2026): the question's families admit only the datasets
+     that can support them (answer-contract.js); a dataset outside the contract never
+     becomes a top match or brief evidence. A question with no family admits every dataset. */
+  const contractCorpora = (() => {
+    try {
+      return admissibleCorpora(queryFamilies(query));
+    } catch {
+      return null;
+    }
+  })();
+  const inContract = (it) =>
+    !contractCorpora ||
+    !it?.corpus ||
+    contractCorpora.has(it.corpus) ||
+    /* A country question's own macro read stays (the router chose it for this question). */
+    (it.corpus === 'macro' && !macroOffTopic && Boolean(country));
   const items = entityTerms
     ? retrieved.filter((it) => {
         /* US Sanctions rows are selected by a foreign sanctioned jurisdiction,
@@ -2925,6 +2942,7 @@ export async function runLandingPipeline(
            naming Germany, and a company ping's country context never names the company. */
         /* P0 (Nov 30 2026): except for a company screen that does not ask about a macro
            series; those rows are off-topic and never become a top match. */
+        if (!inContract(it)) return false;
         if (it.corpus === 'macro') return !macroOffTopic;
         let hay = [it.title, it.snippet, ...Object.values(it.meta || {})]
           .filter((v) => typeof v === 'string')
@@ -2940,7 +2958,7 @@ export async function runLandingPipeline(
         }
         return true;
       })
-    : retrieved.filter((it) => !(macroOffTopic && it.corpus === 'macro'));
+    : retrieved.filter((it) => !(macroOffTopic && it.corpus === 'macro') && inContract(it));
 
   /* A sanctions ping reads the OFAC aggregates as dataset evidence too. */
   const sanctions =
