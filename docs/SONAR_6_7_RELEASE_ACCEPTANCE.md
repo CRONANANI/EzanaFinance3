@@ -1,51 +1,79 @@
-# Sonar 6.7: release acceptance (Nov 30 2026)
+# Sonar 6.7: release acceptance (updated Nov 30 2026, after blocker remediation)
 
-Statuses: PASS, PARTIAL, FAIL, BLOCKED (not verified). Nothing here is claimed from a live run.
+Statuses: **PASS**, **PARTIAL**, **FAIL**, **BLOCKED** (not verified). Nothing here is claimed from a
+live production run. Fixture-level results are labelled as such.
+
+Detail for every item: `docs/SONAR_6_7_RELEASE_REMEDIATION_REPORT.md`.
 
 ## Gates
 
 | Gate | Requirement | Status | Evidence |
 | --- | --- | --- | --- |
-| 1 | Deterministic suites pass | PASS | 88 Sonar suites including `test:sonar-live-regression` and `test:sonar-6-7-final` (12 tests); `test:quant` fails identically on untouched main, unrelated |
+| 1 | Deterministic suites | PASS | 98 Sonar-pattern scripts, 1,754 tests passed; one failure, `test:quant`, has failed since it entered the repo and is unrelated (report section 6) |
 | 2 | Production build | PASS | `next build` exit 0 |
-| 3 | Lint, format, branding, em dash | PASS | ESLint, Prettier, `lint:branding`, em-dash check clean |
-| 4 | No paid model calls, no flags or routing changed | PASS | No-LLM guard in every new test; no env, flag or profile change |
-| 5 | Fixture visual QA at six widths | PARTIAL | No console errors; correlation clean; the screen has 23 overflowing elements at 768 to 1280 and technical has 4 (both identical on main before this commit) |
-| 6 | Every benchmark family at least PARTIAL, none FAIL | PASS | Correlation moved from FAIL to PARTIAL (fixture); see matrix |
-| 7 | Security and data constraints | PASS | No RLS change, no backfill, no migration, inspector dev-only, fixtures sanitized |
-| 8 | Signed-in live run of each family | BLOCKED | No authenticated session available; credentials may not be entered by Claude |
+| 3 | Lint, format, branding, em dash | PASS | ESLint, Prettier, `lint:branding`, `test:em-dash` clean |
+| 4 | No paid model calls; no flags, routing or RLS changed; no backfill | PASS | No-LLM guard in tests; no env, flag, profile or policy change |
+| 5 | Fixture layout at 1440, 1280, 1024, 768, 390, 320 | PASS (fixtures) | 0 overflowing elements, 0 page scroll and 0 clipped SVG labels in all 36 case/width combinations |
+| 6 | Every benchmark family at least PARTIAL, none FAIL | PASS | See the matrix |
+| 7 | Security and data constraints | PASS | Read-only database queries on public market-data tables only; no mutation; inspector dev-only |
+| 8 | Authenticated production research run per family | **BLOCKED** | No signed-in session; Claude may not enter credentials |
 
-## Per-family dimensions
+## Five-family matrix
 
 | Dimension | 01 Screen | 02 Correlation | 03 Valuation | 04 Technical | 05 Gov contracts |
 | --- | --- | --- | --- | --- | --- |
+| **Deterministic calculation correctness** | PASS | PASS | PASS | PASS | PASS |
+| **Fixture rendering** | PASS | PASS | PASS | PASS | PASS |
+| **Browser interaction (fixture harness)** | PASS | PASS | PASS | PASS | PASS |
+| **Authenticated production research** | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
 | Route | PASS | PASS | PASS | PASS | PASS |
-| Financial computation | PASS | PASS | PASS | PASS | PASS |
-| Evidence | PASS | PARTIAL | PASS | PASS | PASS |
-| Coverage | PASS | PASS | PASS | PASS | PARTIAL |
+| Evidence attribution | PASS | PASS (fixture) | PASS | PASS | PASS |
+| Coverage disclosure | PASS | PASS | PASS | PASS | PARTIAL |
 | Composition ownership | PASS | PASS | PASS | PASS | PASS |
 | Card relevance | PASS | PASS | PASS | PASS | PASS |
-| Chart rendering | PASS | PASS | PASS | PARTIAL | PARTIAL |
-| Layout fidelity | PASS | PASS | PASS | PARTIAL | PASS |
-| Shell | PASS | PASS | PASS | PASS | PASS |
-| Interactions | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
-| Responsive | PARTIAL | PASS | PARTIAL | PARTIAL | PARTIAL |
-| Live verification | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
+| Chart rendering | PASS | PASS | PASS | PASS | PASS (fixture) |
+| Layout fidelity (no visible overflow) | PASS (fixture) | PASS (fixture) | PASS (fixture) | PASS (fixture) | PASS (fixture) |
+| Responsive, 6 widths | PASS (fixture) | PASS (fixture) | PASS (fixture) | PASS (fixture) | PASS (fixture) |
+| Live financial data | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
 
-Notes: Correlation evidence is PARTIAL because the price source is not yet a registry source.
-Technical chart and layout are PARTIAL because there is no levels card (never invented).
-Government chart is PARTIAL because missing years are disclosed in text but not hatched in the
-chart. Interactions were not re-exercised in this pass.
+What each verification level covered, by family:
+
+- **Screen (01)**
+  - Deterministic: `test:sonar-live-regression`, 16 tests.
+  - Browser interaction: the Desk Summary is full width at 1024 (it was 50 px before the fix), and
+    Additional context opens.
+  - CRDO qualifies on stored data. Its live presence in the screen is BLOCKED.
+- **Correlation (02)**
+  - Deterministic: Pearson; returns rather than levels; date intersection; the 60-observation
+    minimum; the adjustment gate; the mixed-basis exclusion; provenance.
+  - Browser interaction: the Evidence menu names the price provider, and the matrix tooltips show
+    the overlap.
+  - The live split-continuity check is BLOCKED.
+- **Valuation (03)**
+  - Browser interaction: changing WACC to 10% recalculates in the page ($163.58 → $134.42) with no
+    network request.
+- **Technical (04)**
+  - Deterministic: the price-levels method, including "none, not invented" and the unavailable
+    states.
+  - Browser interaction: the levels table renders, and the price chart spans the full grid.
+- **Government contracts (05)**
+  - Deterministic: all five fiscal-year record states and the federal fiscal year.
+  - Browser interaction: all four marks render in both the bar and the row views.
+  - Coverage disclosure is PARTIAL because production payloads do not yet declare their coverage
+    window, so "unknown" years show only when declared.
 
 ## Decision
 
-**NO-GO** for acceptance, because Gate 8 is BLOCKED. Deploying the code is low risk: owners
-apply only when a computed screen or correlation exists, and everything else keeps the generic
-path.
+**NO-GO.** Gates 1 to 7 pass, but Gate 8 (an authenticated production research run per
+family) is BLOCKED. Under the brief, unverified live financial data cannot be marked PASS.
 
-To reach GO: one signed-in run of each of the five benchmark questions, compared against this
-table; apply the CRDO CUSIP mapping SQL (main's repair) and re-run the screen.
+The code is safe to deploy. Each change is additive and covered by tests, and falls back to the
+existing path when its data is absent.
 
-P0 items (ownership, relevance, evidence registry, data quality, coverage denominator) were
-delivered by the parallel architectural repair `18b76d7`; this release adds correlation,
-government coverage-first and the full-width valuation and technical leads.
+**To reach GO:** one signed-in run of each benchmark question, checked against this table:
+
+- the semiconductor screen, including whether CRDO is present;
+- big chip correlation in 2026, with the provider and the split continuity checked;
+- the MSFT DCF;
+- NVDA technical, with levels;
+- PLTR government dependence.

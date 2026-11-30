@@ -82,3 +82,18 @@ Open:
 6. **Overflow.** The screen dashboard has 23 elements wider than their box at 768 to 1280 px;
    the technical fixture has 4 at every width (both pre-existing).
 7. **Correlation 6.8.** Rolling windows, clustering, factor decomposition.
+
+## After the release remediation (Nov 30 2026)
+
+Closed: screen and technical overflow (root causes fixed, 0 at six widths in fixtures),
+correlation evidence attribution, government record states in the chart, CRDO mapping (already
+applied, verified read-only), technical price levels (swing pivots, explicit unavailable state),
+test inventory reconciled. Detail: `docs/SONAR_6_7_RELEASE_REMEDIATION_REPORT.md`.
+
+Open:
+
+1. **Gate 8 (blocker):** signed-in production run of each benchmark question, including CRDO's
+   presence and an FMP split-continuity spot check.
+2. **Government coverage metadata:** producers to send the dataset coverage window so "unknown"
+   years appear in production charts.
+3. **`test:quant`:** decide the Quant Lab name in `src/lib/brand.js` and help content.

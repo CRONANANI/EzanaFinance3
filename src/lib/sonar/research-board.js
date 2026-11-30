@@ -564,6 +564,16 @@ export function researchResources(state, { sourceLabels = {}, max = 40 } = {}) {
       href: null,
     });
   }
+  /* A computed correlation names the price data it used (correlationEvidence). */
+  for (const e of evidence) {
+    if (e?.source !== 'price_history' || e.category !== 'market_data') continue;
+    add({
+      kind: 'dataset',
+      label: e.publisher || e.title,
+      sub: e.publisher ? e.title.replace(`${e.publisher}: `, '') : 'Daily prices',
+      href: null,
+    });
+  }
   for (const e of evidence) {
     if (!e?.url || !/^https?:/i.test(e.url)) continue;
     add({
@@ -797,4 +807,119 @@ export function correlationDeskReport(sec, { modelSummary = '' } = {}) {
     interpretation: t && !/\d/.test(t) ? t : null,
     withheld: t && /\d/.test(t) ? ['states figures the computed matrix does not contain'] : [],
   };
+}
+
+/* ── correlation evidence (Sonar 6.7 release remediation) ──────────────────
+   A computed correlation enters the same evidence registry as retrieved records: one
+   market-data record per price provider (what was loaded, for which stocks and sessions,
+   on which adjustment basis) and one calculated record for the matrix (method, minimum
+   overlap, the pairwise overlap range, the missing sessions). The Desk Summary count, its
+   source list and the Evidence and sources panel all read these records. */
+const PROVIDER_NAMES = {
+  fmp: ['Financial Modeling Prep', 'end-of-day prices, split-adjusted (not dividend-adjusted)'],
+  alpaca: ['Alpaca market data', 'daily bars, IEX feed, split- and dividend-adjusted'],
+};
+
+export function correlationEvidence(sec) {
+  if (!sec || sec.unavailable || !sec.tickers?.length || !sec.provenance) return [];
+  const pv = sec.provenance;
+  const cov = pv.coverage || {};
+  const out = [];
+  for (const p of pv.providers || []) {
+    const tks = Object.entries(cov)
+      .filter(([, c]) => c.provider === p)
+      .map(([t]) => t);
+    const [name, desc] = PROVIDER_NAMES[p] || [p, 'daily prices'];
+    out.push({
+      id: `corr-prices-${p}`,
+      marker: `P${out.length + 1}`,
+      source: 'price_history',
+      category: 'market_data',
+      title: `${name}: ${desc}`,
+      publisher: name,
+      date: sec.dates?.to || null,
+      text: `Daily closes for ${tks.join(', ')}, ${sec.dates?.from} to ${sec.dates?.to}. ${sec.basis}`,
+    });
+  }
+  const counts = (sec.pairs || []).map((x) => x.n).filter(Number.isFinite);
+  const lo = counts.length ? Math.min(...counts) : null;
+  const hi = counts.length ? Math.max(...counts) : null;
+  const gaps = Object.entries(cov).filter(([, c]) => c.missing > 0);
+  out.push({
+    id: 'corr-matrix',
+    marker: `P${out.length + 1}`,
+    source: 'price_history',
+    category: 'calculated',
+    title: 'Pairwise correlation of daily returns (computed by Ezana)',
+    publisher: 'Ezana',
+    date: sec.dates?.to || null,
+    text: [
+      `${pv.returns}. Pearson correlation per pair; at least ${sec.minObservations} overlapping returns per coefficient.`,
+      lo != null ? `Overlapping returns per pair: ${lo === hi ? lo : `${lo} to ${hi}`}.` : null,
+      gaps.length
+        ? `Sessions missing against the union of ${pv.unionSessions}: ${gaps.map(([t, c]) => `${t} ${c.missing}`).join(', ')}; those sessions are left out for every pair.`
+        : `No stock is missing a session in the period (${pv.unionSessions} sessions).`,
+      sec.insufficient?.length
+        ? `${sec.insufficient.length} pair(s) below the minimum overlap have no coefficient.`
+        : null,
+      sec.excluded?.length
+        ? `Not included: ${sec.excluded.map((e) => `${e.ticker} (${e.reason})`).join('; ')}.`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  });
+  return out;
+}
+
+/* ── government contract years (Sonar 6.7 release remediation) ────────────
+   A fiscal-year history of federal contract obligations distinguishes, year by year:
+     observed       a record with obligations above zero
+     observed_zero  a record with zero obligations (a real zero, drawn as one)
+     missing        inside the recorded span, but no record: not zero, not drawn as a bar
+     incomplete     the federal fiscal year still in progress (or a year the payload flags
+                    as partially synced): what is recorded so far, marked as such
+     unknown        inside the requested window but outside the dataset's declared coverage
+   The federal fiscal year ends September 30 (FY2027 begins October 1 2026). */
+const fyOf = (x) => {
+  const m = /(?:FY\s*)?((?:19|20)\d{2})/.exec(String(x ?? ''));
+  return m ? Number(m[1]) : null;
+};
+export const federalFiscalYear = (d) => {
+  const t = d instanceof Date ? d : new Date(d);
+  return t.getUTCMonth() >= 9 ? t.getUTCFullYear() + 1 : t.getUTCFullYear();
+};
+
+export function contractYearStates(vis, { now = new Date() } = {}) {
+  if (!vis || visualDomain(vis) !== 'government') return null;
+  const pts = (vis.series || vis.rows || [])
+    .map((p) => ({
+      fy: fyOf(p.x ?? p.label),
+      y: p.y ?? p.value,
+      partial: Boolean(p.partial || p.incomplete),
+    }))
+    .filter((p) => p.fy != null);
+  if (pts.length < 2) return null;
+  const fyNow = federalFiscalYear(now);
+  const by = new Map(pts.map((p) => [p.fy, p]));
+  const cov = vis.coverage || {};
+  const win = vis.window || {};
+  const flagged = new Set((vis.incompleteYears || []).map(Number));
+  const first = Math.min(win.from ?? Infinity, ...pts.map((p) => p.fy));
+  const last = Math.max(win.to ?? -Infinity, ...pts.map((p) => p.fy));
+  const years = [];
+  for (let fy = first; fy <= last; fy += 1) {
+    const p = by.get(fy);
+    const n = p && p.y != null && p.y !== '' ? Number(p.y) : null;
+    const outside =
+      (cov.from != null && fy < Number(cov.from)) || (cov.to != null && fy > Number(cov.to));
+    let state;
+    if (outside && n == null) state = 'unknown';
+    else if (fy >= fyNow || flagged.has(fy) || p?.partial)
+      state = n == null ? 'unknown' : 'incomplete';
+    else if (n == null || !Number.isFinite(n)) state = 'missing';
+    else state = n === 0 ? 'observed_zero' : 'observed';
+    years.push({ fy, value: Number.isFinite(n) ? n : null, state });
+  }
+  return { years, fyNow, unit: vis.unit || 'USD', source: vis.source || null };
 }

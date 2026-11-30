@@ -123,6 +123,7 @@ export async function buildCorrelationPanel({
   const excluded = [];
   const series = {};
   const adjustments = {};
+  const providers = {};
   for (const [t, data] of fetched) {
     const bars = (data?.bars || []).filter(
       (b) => b && b.date >= period.from && b.date <= period.to,
@@ -140,12 +141,35 @@ export async function buildCorrelationPanel({
     }
     series[t] = bars.map((b) => ({ date: b.date, close: b.close }));
     adjustments[t] = data.adjustment;
+    providers[t] = data.source || null;
+  }
+  /* One adjustment basis per answer: split-only (price) returns and dividend-adjusted (total)
+     returns are not comparable, so the larger group is kept (split-only on a tie) and the
+     others are excluded with the reason, never mixed into one matrix. */
+  const byBasis = { splits: [], splits_dividends: [] };
+  for (const [t, a] of Object.entries(adjustments)) byBasis[a].push(t);
+  if (byBasis.splits.length && byBasis.splits_dividends.length) {
+    const keep =
+      byBasis.splits_dividends.length > byBasis.splits.length ? 'splits_dividends' : 'splits';
+    const drop = keep === 'splits' ? 'splits_dividends' : 'splits';
+    for (const t of byBasis[drop]) {
+      excluded.push({
+        ticker: t,
+        reason:
+          keep === 'splits'
+            ? 'dividend-adjusted prices while the others are split-adjusted only (bases are not mixed)'
+            : 'split-adjusted prices only while the others are dividend-adjusted (bases are not mixed)',
+      });
+      delete series[t];
+      delete adjustments[t];
+      delete providers[t];
+    }
   }
   if (Object.keys(series).length < 2)
     return {
       status: 'unavailable',
       reason:
-        'Fewer than two stocks have split-adjusted daily prices for the period, so no correlation is computed.',
+        'Fewer than two stocks have daily prices with one stated adjustment basis for the period, so no correlation is computed.',
       excluded,
     };
   const m = correlationMatrix(series, { minObservations: MIN_OBSERVATIONS });
@@ -167,9 +191,53 @@ export async function buildCorrelationPanel({
         : 'Daily log price returns of split-adjusted closes (dividends not included).',
       adjustments,
       excluded,
+      provenance: correlationProvenance(series, providers, allDiv),
       ...m,
       /* The rebased series is long; keep it as values on the aligned dates. */
       dates: { from: m.dates.from, to: m.dates.to, all: m.dates.all },
     },
+  };
+}
+
+/* Provider names as the reader sees them (lib/prices/daily-bars sources). */
+export const PRICE_PROVIDERS = {
+  fmp: {
+    label: 'Financial Modeling Prep, end-of-day prices',
+    adjustment: 'split-adjusted, not dividend-adjusted',
+  },
+  alpaca: {
+    label: 'Alpaca market data, daily bars (IEX feed)',
+    adjustment: 'split- and dividend-adjusted',
+  },
+};
+
+/**
+ * Where each series came from and how complete it is: the provider, the sessions it has in
+ * the period, and the sessions it lacks against the union of every stock's sessions (a halt,
+ * a late listing or a provider gap). The matrix itself uses only the sessions every stock
+ * traded, so a missing session is dropped for every pair that includes that stock.
+ */
+export function correlationProvenance(series, providers, allDiv) {
+  const union = new Set();
+  for (const rows of Object.values(series)) for (const r of rows) union.add(r.date);
+  const coverage = Object.fromEntries(
+    Object.entries(series).map(([t, rows]) => [
+      t,
+      {
+        sessions: rows.length,
+        missing: union.size - new Set(rows.map((r) => r.date)).size,
+        first: rows[0]?.date || null,
+        last: rows[rows.length - 1]?.date || null,
+        provider: providers[t] || null,
+      },
+    ]),
+  );
+  return {
+    dataset: 'Ezana daily price history',
+    providers: [...new Set(Object.values(providers).filter(Boolean))],
+    adjustment: allDiv ? 'splits_dividends' : 'splits',
+    returns: 'Daily log returns, ln(close on a session / close on the prior shared session)',
+    unionSessions: union.size,
+    coverage,
   };
 }

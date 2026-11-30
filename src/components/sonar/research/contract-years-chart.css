@@ -1,0 +1,180 @@
+/* ContractYearsChart (Sonar 6.7 release remediation). Each fiscal year's record state has its
+   own mark: solid (recorded), baseline mark (recorded zero), hatched outline (no record),
+   lighter bar (fiscal year in progress), dashed outline (outside coverage). Tokens only. */
+.cyc-head {
+  display: grid;
+  gap: 2px;
+}
+.cyc-title {
+  margin: 0;
+  font-size: var(--type-card-title-size, 15px);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.cyc-sub,
+.cyc-note,
+.cyc-take,
+.cyc-source {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.cyc-source {
+  color: var(--text-muted);
+}
+.cyc-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cyc-base {
+  stroke: var(--border-secondary);
+  stroke-width: 1;
+}
+.cyc-bar.is-observed {
+  fill: var(--chart-cat-1);
+}
+.cyc-bar.is-incomplete {
+  fill: color-mix(in srgb, var(--chart-cat-1) 38%, transparent);
+  stroke: var(--chart-cat-1);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+.cyc-zero {
+  fill: var(--text-primary);
+}
+.cyc-missing {
+  stroke: var(--gold);
+  stroke-width: 1;
+}
+.cyc-hatch-line {
+  stroke: color-mix(in srgb, var(--gold) 55%, transparent);
+  stroke-width: 1.5;
+}
+.cyc-unknown {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.cyc-val,
+.cyc-axis {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--text-secondary);
+}
+.cyc-val.is-missing {
+  fill: var(--gold);
+}
+.cyc-val.is-unknown {
+  fill: var(--text-muted);
+}
+.cyc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.cyc-key {
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-radius: var(--radius-sm);
+}
+.cyc-key.is-observed {
+  background: var(--chart-cat-1);
+}
+.cyc-key.is-observed_zero {
+  height: 3px;
+  background: var(--text-primary);
+}
+.cyc-key.is-missing {
+  border: 1px solid var(--gold);
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--gold) 55%, transparent) 0 2px,
+    transparent 2px 5px
+  );
+}
+.cyc-key.is-incomplete {
+  border: 1px dashed var(--chart-cat-1);
+  background: color-mix(in srgb, var(--chart-cat-1) 38%, transparent);
+}
+.cyc-key.is-unknown {
+  border: 1px dashed var(--text-muted);
+}
+/* Narrow containers swap the vertical bars for one row per fiscal year. */
+.cyc {
+  container-type: inline-size;
+}
+.cyc-rows {
+  display: none;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@container (max-width: 520px) {
+  .cyc-svg {
+    display: none;
+  }
+  .cyc-rows {
+    display: grid;
+  }
+}
+.cyc-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.cyc-row-track {
+  position: relative;
+  height: 12px;
+}
+.cyc-row-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--radius-sm);
+}
+.cyc-row-bar.is-observed {
+  background: var(--chart-cat-1);
+}
+.cyc-row-bar.is-incomplete {
+  border: 1px dashed var(--chart-cat-1);
+  background: color-mix(in srgb, var(--chart-cat-1) 38%, transparent);
+}
+.cyc-row-bar.is-observed_zero {
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  background: var(--text-primary);
+}
+.cyc-row-bar.is-missing {
+  right: 0;
+  border: 1px solid var(--gold);
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--gold) 55%, transparent) 0 2px,
+    transparent 2px 5px
+  );
+}
+.cyc-row-bar.is-unknown {
+  right: 0;
+  border: 1px dashed var(--text-muted);
+}
+.cyc-row.is-missing .cyc-row-v {
+  color: var(--gold);
+}
+.cyc-row.is-unknown .cyc-row-v {
+  color: var(--text-muted);
+}

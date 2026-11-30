@@ -351,7 +351,15 @@ export default function SonarTechnicalChart({ section }) {
         <div />
         <div className="sxb-chart-x" aria-hidden="true">
           {xTicks.map((t) => (
-            <span key={`${t.left}-${t.label}`} style={{ left: `${t.left}%` }}>
+            <span
+              key={`${t.left}-${t.label}`}
+              /* A label near the right edge ends at its tick instead of starting there, so it
+                 stays inside the plot instead of overhanging the card. */
+              style={{
+                left: `${t.left}%`,
+                transform: t.left > 85 ? 'translateX(-100%)' : undefined,
+              }}
+            >
               {t.label}
             </span>
           ))}

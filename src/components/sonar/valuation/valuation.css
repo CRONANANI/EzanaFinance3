@@ -515,7 +515,10 @@
 }
 .vsn-mw-controls {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  /* A fieldset defaults to min-inline-size: min-content, and a fixed 220px column floor does
+     not fit a 320px screen: both let the controls push past the card. */
+  min-width: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   gap: 12px;
   margin: 0;
   padding: 14px;

@@ -439,7 +439,10 @@ export function composeDashboard({
   } else if (firstVisual >= 0) {
     const lead = selected[firstVisual];
     const next = selected[firstVisual + 1];
-    if (next?.type === 'visual') {
+    /* A lead that asks for the full width (the technical price chart, preferSpan wide 12)
+       keeps it; the next visual starts its own row instead of halving the lead. */
+    if (lead.preferSpan?.wide === 12) lead.span = { ...lead.span, wide: 12 };
+    else if (next?.type === 'visual') {
       const nextMin = next.span?.min ?? 4;
       if (lead.span.wide >= 8 && nextMin <= 4) next.span = { ...next.span, wide: 4, min: 4 };
       else if (lead.span.wide >= 8 && next.span.wide >= 8) {

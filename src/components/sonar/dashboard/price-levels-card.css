@@ -1,0 +1,50 @@
+/* PriceLevelsCard (Sonar 6.7 release remediation). Tokens only. */
+.spl {
+  margin-top: var(--sonar-gap, 16px);
+}
+.spl-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--type-card-title-size, 15px);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.spl-sub,
+.spl-foot {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.spl-foot {
+  color: var(--text-muted);
+}
+.spl-wrap {
+  overflow-x: auto;
+}
+.spl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.spl-table th,
+.spl-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border-secondary);
+  text-align: left;
+  white-space: nowrap;
+}
+.spl-table thead th {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.spl-table td.spl-none {
+  white-space: normal;
+  color: var(--text-muted);
+}
+.spl-close th,
+.spl-close td {
+  color: var(--emerald);
+}

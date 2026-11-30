@@ -197,3 +197,36 @@
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
 }
+/* Price data used: one row per stock (provider, sessions, missing sessions, span). */
+.scd-prov-wrap {
+  margin-top: 12px;
+  overflow-x: auto;
+}
+.scd-prov {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.scd-prov caption {
+  padding-bottom: 6px;
+  text-align: left;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.scd-prov th,
+.scd-prov td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-secondary);
+  text-align: left;
+  white-space: nowrap;
+}
+.scd-prov thead th {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.scd-prov td.is-gap {
+  color: var(--gold);
+}

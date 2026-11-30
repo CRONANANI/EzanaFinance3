@@ -46,6 +46,8 @@ import {
   contractCoverage,
   correlationKpis,
   correlationDeskReport,
+  correlationEvidence,
+  contractYearStates,
 } from '@/lib/sonar/research-board';
 import { placeRanking, dotMapGeometry, WORLD_COLS, WORLD_ROWS } from '@/lib/sonar/dot-map';
 import { planPresentation } from '@/lib/sonar/presentation/planner';
@@ -102,6 +104,7 @@ import {
 } from '@/lib/sonar/dashboard/ownership';
 import { composeSuggestion, queryFamilies } from '@/lib/sonar/answer-contract';
 import CorrelationDashboard from './CorrelationDashboard';
+import ContractYearsChart from './ContractYearsChart';
 import dynamic from 'next/dynamic';
 import { Cites } from './Cites';
 import { congressActivityCells } from './CongressActivityBoard';
@@ -112,6 +115,7 @@ import './research-board.css';
 /* Sonar 6.7 refinement: the price, volume and RSI chart loads only when a run carries a
    validated technical section and the composer selects it. */
 const TechnicalCard = dynamic(() => import('@/components/sonar/dashboard/TechnicalCard'));
+const PriceLevelsCard = dynamic(() => import('@/components/sonar/dashboard/PriceLevelsCard'));
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dateLabel = (x) => {
@@ -812,9 +816,13 @@ function RankingModule({ vis, takeaway = null }) {
 
 /* Sonar 6.7: one planned chart as its own node, so the dashboard composer can place each
    chart in its own bento cell. Same renderers as Charts. */
-function chartNode(item, { Fallback = null, onAsk = null } = {}) {
+function chartNode(item, { Fallback = null, onAsk = null, now = null } = {}) {
   const { vis: v, spec } = item;
   const takeaway = spec?.takeaway || null;
+  /* A fiscal-year history of federal contract obligations draws each year's record state
+     (recorded, recorded zero, no record, in progress, outside coverage) in the chart. */
+  const years = contractYearStates(v, { now: now || new Date() });
+  if (years) return <ContractYearsChart title={v.title} states={years} takeaway={takeaway} />;
   if (item.componentId) return <SonarAdaptiveVisual item={item} onAsk={onAsk} />;
   if (v.type === 'line') return <LineChart vis={v} takeaway={takeaway} />;
   if (v.type === 'bars' || v.type === 'leaderboard')
@@ -825,6 +833,10 @@ function chartNode(item, { Fallback = null, onAsk = null } = {}) {
     </div>
   ) : null;
 }
+
+/* A span written to the grid never exceeds that grid's column count (12 wide, 6 mid): a
+   larger span creates implicit columns and collapses the others. */
+const clampSpan = (v, max) => (Number.isInteger(v) && v > 0 ? Math.min(v, max) : undefined);
 
 /* Sonar 6.7: board cell id -> dashboard card type (lib/sonar/dashboard/cards.js). */
 const CARD_TYPE_OF = {
@@ -1077,7 +1089,11 @@ export default function ResearchBoard({
       : corrDesk
         ? { headline: corrDesk.headline, summary: corrDesk.paras, takeaways: corrDesk.takeaways }
         : null;
-  const evidence = answerEvidence(run?.evidence || [], owner);
+  /* A computed correlation's price data and method are evidence like any retrieved record. */
+  const evidence = [
+    ...(corrOk ? correlationEvidence(corrSection) : []),
+    ...answerEvidence(run?.evidence || [], owner),
+  ];
   const metrics = state.analysis?.metrics || [];
   /* Sonar 6.7 repair: every chart carries its unit and format (units.js). */
   const vis = withUnits(state.analysis?.visualizations || []);
@@ -1442,7 +1458,14 @@ export default function ResearchBoard({
         /* Sonar 6.7 final: the price chart is the lead of a technical answer, full width. */
         span: 12,
         min: 8,
-        node: <TechnicalCard section={techSection} />,
+        /* Benchmark 04: the price levels card sits under the price chart (swing pivots from
+           the same bars; an explicit unavailable state when the bars cannot support it). */
+        node: (
+          <>
+            <TechnicalCard section={techSection} />
+            <PriceLevelsCard section={techSection} ohlc={techCheck?.ohlc ?? null} />
+          </>
+        ),
         candidate: { ...techCand, preferSpan: { wide: 12, min: 8, mid: 6, minHeight: 360 } },
       }
     : null;
@@ -1468,7 +1491,11 @@ export default function ResearchBoard({
           section: 'charts',
           span: 6,
           min: 4,
-          node: chartNode(item, { Fallback: ChartFallback, onAsk: onRun }),
+          node: chartNode(item, {
+            Fallback: ChartFallback,
+            onAsk: onRun,
+            now: run?.answeredAt ? new Date(run.answeredAt) : null,
+          }),
           candidate: {
             type: 'visual',
             vis: item.vis,
@@ -1600,7 +1627,9 @@ export default function ResearchBoard({
   const spans = useComposed
     ? new Map([
         ...dashSpec.cards.map((card) => [card.id, { wide: card.span.wide, mid: card.span.mid }]),
-        ...(contextCells.length ? [['additional-context', { wide: 12, mid: 12 }]] : []),
+        /* The mid grid has 6 columns: a full-width mid cell is 6, never 12 (a 12 there adds
+           six implicit columns that squeeze the Desk Summary to nothing). */
+        ...(contextCells.length ? [['additional-context', { wide: 12, mid: 6 }]] : []),
       ])
     : boardSpans(cells);
   const anchors = anchorCells(cells);
@@ -1786,8 +1815,8 @@ export default function ResearchBoard({
                   data-rows={c.rowSpan > 1 ? c.rowSpan : undefined}
                   data-natural={c.natural ? 'true' : undefined}
                   style={{
-                    '--srb-span': spans.get(c.id)?.wide,
-                    '--srb-span-mid': spans.get(c.id)?.mid,
+                    '--srb-span': clampSpan(spans.get(c.id)?.wide, 12),
+                    '--srb-span-mid': clampSpan(spans.get(c.id)?.mid, 6),
                   }}
                 >
                   <SonarCardBoundary cardId={c.id} title={c.title}>

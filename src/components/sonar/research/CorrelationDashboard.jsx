@@ -186,9 +186,18 @@ function Rebased({ sec }) {
   );
 }
 
+const PROVIDER_LABEL = { fmp: 'Financial Modeling Prep', alpaca: 'Alpaca (IEX)' };
+
 export default function CorrelationDashboard({ section: sec }) {
   const ok = useMemo(() => Boolean(sec?.tickers?.length >= 2 && sec?.matrix), [sec]);
   if (!sec) return null;
+  const cov = Object.entries(sec.provenance?.coverage || {});
+  const ns = (sec.pairs || []).map((p) => p.n).filter(Number.isFinite);
+  const overlap = ns.length
+    ? Math.min(...ns) === Math.max(...ns)
+      ? `${ns[0]} for every pair`
+      : `${Math.min(...ns)} to ${Math.max(...ns)}`
+    : null;
   if (sec.unavailable || !ok)
     return (
       <section className="ssd-card" role="status">
@@ -260,12 +269,47 @@ export default function CorrelationDashboard({ section: sec }) {
             Pearson correlation per pair; at least {sec.minObservations} shared sessions per
             coefficient. Annualized volatility is the daily standard deviation × √252.
           </li>
+          {overlap ? (
+            <li>
+              Overlapping returns per pair: {overlap}. A session one stock lacks is left out for
+              every pair that includes it; nothing is filled in.
+            </li>
+          ) : null}
           {sec.excluded?.length ? (
             <li>
               Not included: {sec.excluded.map((e) => `${e.ticker} (${e.reason})`).join('; ')}.
             </li>
           ) : null}
         </ul>
+        {cov.length ? (
+          <div className="scd-prov-wrap">
+            <table className="scd-prov">
+              <caption>Price data used</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Stock</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Sessions</th>
+                  <th scope="col">Missing</th>
+                  <th scope="col">First to last</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cov.map(([t, c]) => (
+                  <tr key={t}>
+                    <th scope="row">{t}</th>
+                    <td>{PROVIDER_LABEL[c.provider] || c.provider || 'n/a'}</td>
+                    <td>{c.sessions}</td>
+                    <td className={c.missing ? 'is-gap' : undefined}>{c.missing}</td>
+                    <td>
+                      {c.first} to {c.last}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </section>
     </div>
   );

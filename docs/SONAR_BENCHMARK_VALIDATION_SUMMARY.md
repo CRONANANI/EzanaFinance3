@@ -50,3 +50,16 @@ Detail: `SONAR_BENCHMARK_TO_PRODUCTION_VALIDATION_MATRIX.md`, backlog
 
 Per-dimension statuses and the release gates: `docs/SONAR_6_7_RELEASE_ACCEPTANCE.md`.
 Decision: NO-GO for acceptance until Gate 8 (signed-in live runs) is done.
+
+## Update: release remediation (Nov 30 2026, fixture-verified, live BLOCKED)
+
+| # | Family | Status | Change |
+| --- | --- | --- | --- |
+| 01 | Screening | Partial | Desk Summary collapse at 768 to 1280 fixed (span clamp); CRDO qualifies on stored data |
+| 02 | Correlation | Partial | Price provider, basis, method, overlaps and missing sessions in the evidence registry; bases never mixed |
+| 03 | Valuation | Partial | Assumptions fit 320 px |
+| 04 | Technical | Partial | Full-width lead; price levels from swing pivots, none never invented |
+| 05 | Government contracts | Partial | Record states drawn in the chart (recorded, zero, no record, in progress, unknown) |
+
+"Partial" here means every fixture-level dimension passes and the authenticated production run
+(Gate 8) is BLOCKED. Decision: NO-GO. See `docs/SONAR_6_7_RELEASE_ACCEPTANCE.md`.

@@ -179,6 +179,157 @@ test('the correlation Desk Summary states computed figures and withholds model n
   assert.ok(k.every((t) => t.value && t.value !== 'n/a'));
 });
 
+/* ── release remediation (Nov 30 2026) ─────────────────────────────── */
+
+const LV = await import('../src/lib/sonar/dashboard/technical-levels.js');
+
+test('layout: no grid span above its grid, the context cell is a 6-column mid span', () => {
+  const src = read('src/components/sonar/research/ResearchBoard.jsx');
+  assert.match(src, /\['additional-context', \{ wide: 12, mid: 6 \}\]/);
+  assert.match(src, /'--srb-span': clampSpan\(spans\.get\(c\.id\)\?\.wide, 12\)/);
+  assert.match(src, /'--srb-span-mid': clampSpan\(spans\.get\(c\.id\)\?\.mid, 6\)/);
+  assert.doesNotMatch(src, /mid: 12/);
+  /* The technical x-axis label near the right edge ends at its tick. */
+  assert.match(
+    read('src/components/sonar/adaptive/SonarTechnicalChart.jsx'),
+    /t\.left > 85 \? 'translateX\(-100%\)'/,
+  );
+  /* The valuation assumptions fieldset can shrink on a 320px screen. */
+  assert.match(
+    read('src/components/sonar/valuation/valuation.css'),
+    /\.vsn-mw-controls \{[^}]*min-width: 0;[^}]*minmax\(min\(100%, 220px\), 1fr\)/,
+  );
+});
+
+test('a lead visual that prefers the full width keeps it (technical price chart)', () => {
+  assert.match(
+    read('src/lib/sonar/dashboard/compose.js'),
+    /if \(lead\.preferSpan\?\.wide === 12\) lead\.span = \{ \.\.\.lead\.span, wide: 12 \}/,
+  );
+});
+
+test('correlation never mixes adjustment bases; the minority basis is excluded with a reason', async () => {
+  const rets = Array.from({ length: 150 }, (_, i) => Math.cos(i) / 60);
+  const bars = path(rets);
+  const out = await CP.buildCorrelationPanel({
+    question: 'How closely did NVDA, AMD and INTC move together in 2026?',
+    now: new Date('2026-11-30T00:00:00Z'),
+    getOhlcv: async (t) =>
+      t === 'INTC'
+        ? { bars, source: 'alpaca', adjustment: 'splits_dividends' }
+        : { bars, source: 'fmp', adjustment: 'splits' },
+  });
+  assert.equal(out.status, 'ok');
+  assert.deepEqual(out.section.tickers.sort(), ['AMD', 'NVDA']);
+  assert.match(out.section.excluded.find((e) => e.ticker === 'INTC').reason, /bases are not mixed/);
+  assert.equal(out.section.provenance.adjustment, 'splits');
+  assert.deepEqual(out.section.provenance.providers, ['fmp']);
+});
+
+test("correlation provenance counts each stock's missing sessions against the union", () => {
+  const full = path(Array.from({ length: 70 }, (_, i) => Math.sin(i) / 40));
+  const gap = full.filter((_, i) => i !== 10 && i !== 20);
+  const pv = CP.correlationProvenance({ A: full, B: gap }, { A: 'fmp', B: 'fmp' }, false);
+  assert.equal(pv.unionSessions, full.length);
+  assert.equal(pv.coverage.A.missing, 0);
+  assert.equal(pv.coverage.B.missing, 2);
+  assert.equal(pv.adjustment, 'splits');
+});
+
+test('correlation evidence: the price provider and the method enter the evidence registry', () => {
+  const sec = Fx.fixtureByKey('corr-semis').build().panels.correlation;
+  const ev = RB.correlationEvidence(sec);
+  const data = ev.find((e) => e.category === 'market_data');
+  const calc = ev.find((e) => e.category === 'calculated');
+  assert.match(data.title, /Financial Modeling Prep/);
+  assert.match(data.text, /2026-01-02 to 2026-11-19/);
+  assert.match(data.text, /split-adjusted/);
+  assert.match(calc.text, /Daily log returns/);
+  assert.match(calc.text, /at least 60 overlapping returns/);
+  assert.match(calc.text, /Overlapping returns per pair: 226/);
+  assert.match(calc.text, /INTC 3/);
+  /* The Desk Summary sources and the Evidence menu read the same records. */
+  const res = RB.researchResources({ run: { evidence: ev } });
+  assert.ok(res.some((r) => r.kind === 'dataset' && r.label === 'Financial Modeling Prep'));
+  assert.equal(RB.correlationEvidence({ unavailable: true }).length, 0);
+});
+
+test('contract years: recorded, recorded zero, no record, in progress and outside coverage', () => {
+  const st = Fx.fixtureByKey('gov-coverage-states').build();
+  const v = st.analysis.visualizations[0];
+  const r = RB.contractYearStates(v, { now: new Date('2026-11-30T00:00:00Z') });
+  assert.equal(r.fyNow, 2027);
+  const s = Object.fromEntries(r.years.map((y) => [y.fy, y.state]));
+  assert.deepEqual(s, {
+    2019: 'unknown',
+    2020: 'observed',
+    2021: 'missing',
+    2022: 'observed',
+    2023: 'observed_zero',
+    2024: 'observed',
+    2025: 'observed',
+    2026: 'observed',
+    2027: 'incomplete',
+  });
+  assert.equal(r.years.find((y) => y.fy === 2021).value, null);
+  assert.equal(r.years.find((y) => y.fy === 2023).value, 0);
+  /* Federal fiscal year: October starts the next one. */
+  assert.equal(RB.federalFiscalYear(new Date('2026-09-30T12:00:00Z')), 2026);
+  assert.equal(RB.federalFiscalYear(new Date('2026-10-01T12:00:00Z')), 2027);
+  /* Not a government chart, or not fiscal years: no year states. */
+  assert.equal(RB.contractYearStates({ id: 'rates', title: 'Policy rates', series: [] }), null);
+  assert.equal(
+    RB.contractYearStates({
+      id: 'agency',
+      title: 'Obligations by awarding agency',
+      series: [
+        { x: 'DoD', y: 1 },
+        { x: 'DHS', y: 2 },
+      ],
+    }),
+    null,
+  );
+});
+
+const bar = (date, o, h, l, c) => ({ date, open: o, high: h, low: l, close: c });
+const dayN = (i) => new Date(Date.parse('2026-01-02') + i * 86400000).toISOString().slice(0, 10);
+
+test('price levels: swing pivots within one ATR form a level; none is never invented', () => {
+  /* A saw-tooth: peaks at 110 every 20 bars, troughs at 90, closing at 100 on the way up. */
+  const bars = Array.from({ length: 100 }, (_, i) => {
+    const ph = i % 20;
+    const mid = ph <= 10 ? 90 + ph * 2 : 110 - (ph - 10) * 2;
+    return bar(dayN(i), mid, mid + 0.5, mid - 0.5, mid);
+  });
+  const r = LV.priceLevels({ series: bars });
+  assert.equal(r.status, 'ok');
+  assert.ok(r.resistance.length >= 1 && r.support.length >= 1);
+  assert.ok(Math.abs(r.resistance[0].price - 110.5) < 1, `resistance ${r.resistance[0].price}`);
+  assert.ok(Math.abs(r.support[0].price - 89.5) < 1, `support ${r.support[0].price}`);
+  assert.ok(r.resistance[0].touches >= 3);
+  /* Above every swing high: no resistance, stated as none. */
+  const up = [
+    ...bars,
+    ...Array.from({ length: 12 }, (_, k) =>
+      bar(dayN(100 + k), 120 + k, 120.5 + k, 119.5 + k, 120 + k),
+    ),
+  ];
+  assert.equal(LV.priceLevels({ series: up }).resistance.length, 0);
+});
+
+test('price levels are unavailable for closes-only or short histories', () => {
+  const closes = Array.from({ length: 80 }, (_, i) => ({ date: dayN(i), close: 100 + i }));
+  assert.equal(LV.priceLevels({ series: closes }).status, 'unavailable');
+  assert.match(LV.priceLevels({ series: closes }).reason, /closing prices only/);
+  const short = Array.from({ length: 30 }, (_, i) => bar(dayN(i), 100, 101, 99, 100));
+  assert.match(LV.priceLevels({ series: short }).reason, /at least 60 daily bars/);
+  /* The NVDA fixture: real OHLC, levels above and none below the last close. */
+  const nv = LV.priceLevels(Fx.fixtureByKey('nvda-technical').build().panels.technical);
+  assert.equal(nv.status, 'ok');
+  assert.equal(nv.support.length, 0);
+  assert.ok(nv.resistance.every((l) => l.price > nv.close));
+});
+
 test('no model or provider request was made', () => {
   assert.equal(llmRequests.length, 0);
 });

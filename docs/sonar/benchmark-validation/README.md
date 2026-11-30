@@ -14,5 +14,7 @@ block shows its offline state there.
 
 02 Correlation has no screenshot: no correlation dashboard exists to render (backlog R-1, C-4).
 
-`final-<case>-<width>.webp`: the final-integration pass (Nov 30 2026), fixture harness, 1440
-and 390 px, cases corr-semis, live-semis-screen, msft-dcf, nvda-technical and pltr-government.
+`release/<case>-<width>.webp`: the release remediation pass (Nov 30 2026), fixture harness, all six
+widths (1440, 1280, 1024, 768, 390, 320), cases live-semis-screen, corr-semis, msft-dcf,
+nvda-technical, pltr-government and gov-coverage-states (synthetic). `release/TEST_INVENTORY.md`:
+the exact test commands and results.

@@ -93,7 +93,7 @@ The harness was run at widths 1440, 1280, 1024, 768, 390 and 320. No case had a 
 | nvda-technical | exec, full-width technical, relative, limits | 4 |
 | pltr-government | coverage-first notice, 8 cards | 1 |
 
-Screenshots are in `docs/sonar/benchmark-validation/final-*.webp`.
+Superseded by the release remediation (`docs/SONAR_6_7_RELEASE_REMEDIATION_REPORT.md`): the overflow counts above were root-caused and fixed; screenshots are in `docs/sonar/benchmark-validation/release/`.
 
 ## K. Not done, and why
 

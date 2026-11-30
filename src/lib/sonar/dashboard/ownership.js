@@ -36,6 +36,7 @@ export const SOURCE_DOMAIN = {
   lobbying_company: 'lobbying',
   lobbying: 'lobbying',
   price_performance: 'market',
+  price_history: 'market',
   market_snapshot: 'market',
   analysts: 'market',
   congress_trades: 'congress',

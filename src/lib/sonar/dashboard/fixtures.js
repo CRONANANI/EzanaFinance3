@@ -16,6 +16,7 @@
 import { technicalSnapshot } from '../adaptive/technical.js';
 import { buildScreenDetail } from '../composer/screen-detail.js';
 import { correlationMatrix } from '../quant/correlation.js';
+import { correlationProvenance } from '../engine/correlation-panel.js';
 
 const ANSWERED = '2026-11-29T13:00:00.000Z';
 const day = (i, start = Date.UTC(2026, 8, 1)) =>
@@ -515,6 +516,9 @@ const CORR_SECTION = (() => {
     const f = rnd() * 0.03;
     tickers.forEach((t, i) => {
       px[i] *= Math.exp(beta[i] * f + rnd() * 0.022 + 0.0006);
+      /* INTC has three sessions with no bar (a provider gap): they drop out of every pair
+         that includes INTC, and the provenance table shows them as missing. */
+      if (t === 'INTC' && (k === 40 || k === 41 || k === 120)) return;
       series[t].push({ date: dt.toISOString().slice(0, 10), close: Number(px[i].toFixed(4)) });
     });
     day += 1;
@@ -532,11 +536,60 @@ const CORR_SECTION = (() => {
     basis: 'Daily log price returns of split-adjusted closes (dividends not included).',
     adjustments: Object.fromEntries(tickers.map((t) => [t, 'splits'])),
     excluded: [],
+    provenance: correlationProvenance(
+      series,
+      Object.fromEntries(tickers.map((t) => [t, 'fmp'])),
+      false,
+    ),
     ...correlationMatrix(series),
   };
 })();
 
 export const DASHBOARD_FIXTURES = [
+  {
+    key: 'gov-coverage-states',
+    label: 'Government contracts, every record state (synthetic fixture values)',
+    build: () =>
+      runState({
+        key: 'gov-coverage-states',
+        question: 'How dependent is Example Defense Corp on government contracts?',
+        subject: { kind: 'company', ticker: 'EXDC', label: 'Example Defense Corp' },
+        domains: ['government'],
+        intent: { family: 'government', primary: 'government', objectives: ['trend'] },
+        headline: 'Synthetic fixture: federal obligations with every record state.',
+        summary:
+          'Synthetic values that exercise each fiscal-year record state: recorded, recorded zero, no record, in progress and outside the dataset coverage.',
+        findings: [
+          finding(
+            'f1',
+            'Obligations are recorded for six of the eight fiscal years in the window',
+            'FY2021 has no record (not zero), FY2023 is a recorded zero, FY2027 is in progress and FY2019 is before the dataset coverage (synthetic fixture).',
+          ),
+        ],
+        visualizations: [
+          {
+            id: 'exdc_hist',
+            type: 'line',
+            title: 'Federal contract obligations by fiscal year',
+            metric: 'obligations',
+            unit: 'USD',
+            source: 'company_contract_history (synthetic fixture)',
+            /* The dataset covers FY2020 onward; the chart window starts at FY2019. */
+            coverage: { from: 2020 },
+            window: { from: 2019 },
+            series: [
+              ['FY2020', 84_000_000],
+              ['FY2022', 121_500_000],
+              ['FY2023', 0],
+              ['FY2024', 96_200_000],
+              ['FY2025', 143_800_000],
+              ['FY2026', 151_000_000],
+              ['FY2027', 22_400_000],
+            ].map(([x, y]) => ({ x, y })),
+          },
+        ],
+      }),
+  },
   {
     key: 'corr-semis',
     label: 'Correlation, large chip stocks in 2026 (synthetic fixture series)',
