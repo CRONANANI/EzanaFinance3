@@ -479,19 +479,20 @@
   }
 }
 
-/* Nov 7: shorter and centred. */
+/* Nov 30 2026 (Sonar 6.7 repair, approved benchmark): compact and left-aligned, icon and
+   value on one line, label and scope under them. Replaces the Nov 7 centred tiles. */
 .srb .srb-kpi {
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   gap: 2px;
   padding: 12px 14px;
-  text-align: center;
+  text-align: left;
 }
 .srb .srb-kpi-head {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
 }
 .srb .srb-kpi-ico {
@@ -1460,4 +1461,12 @@
 .srb .srb-readas-edit:focus-visible {
   outline: 2px solid var(--btn-ring);
   outline-offset: 2px;
+}
+
+/* Sonar 6.7 repair (Nov 30 2026): Additional context, related results kept out of the
+   answer's primary cards, closed by default. */
+.srb .srb-context-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
 }

@@ -51,7 +51,7 @@ Every Sonar answer is one board with a side navigation. The approved mock-ups an
      (`src/lib/sonar/dot-map.js`, grid in `world-dots.js`), with the five listed under it;
    - on a finished research board, Back and the ping bar sit at the top of the sections
      column (`navTop`), never as a dark full-width bar above the answer;
-   - KPI tiles are short and centred;
+   - KPI tiles are short (left-aligned since the Nov 30 2026 Sonar 6.7 repair);
    - a currency answer leads its findings with computed Key findings
      (`src/lib/sonar/macro/fx-findings.js`), each linked to the chart that shows it, and never
      shows the same series in two charts.

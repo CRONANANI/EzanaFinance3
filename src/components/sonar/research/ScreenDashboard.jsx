@@ -84,16 +84,69 @@ function MarginChart({ m }) {
   const L = 64;
   const R = 56;
   const ROW = 26;
-  const H = m.rows.length * ROW + 34;
+  const review = m.review || [];
+  /* Nov 30 2026: verified rows first, then a labelled group for rows held for data review.
+     The scale is set by the verified rows; an off-scale reading is capped at the axis end
+     with a marker and its filed value. */
+  const HEAD = review.length ? 26 : 0;
+  const H = (m.rows.length + review.length) * ROW + HEAD + 34;
   const x = (v) => L + scale(Math.max(0, v), 0, m.max, W - L - R);
   const ticks = [];
   for (let t = 0; t <= m.max + 1e-9; t += 0.2) ticks.push(Number(t.toFixed(2)));
+  const bar = (r, y) => (
+    <g key={r.ticker}>
+      <text
+        className={`ssd-tk${r.match && !r.review ? '' : ' is-off'}`}
+        x={L - 8}
+        y={y + 11}
+        textAnchor="end"
+      >
+        {r.ticker}
+      </text>
+      <rect
+        className={r.review ? 'ssd-fill-review' : r.match ? 'ssd-fill' : 'ssd-fill-off'}
+        x={L}
+        y={y}
+        width={Math.max(1, x(r.value) - L)}
+        height={14}
+        rx={3}
+      />
+      {r.prior != null ? (
+        <line className="ssd-prior" x1={x(r.prior)} x2={x(r.prior)} y1={y - 3} y2={y + 17} />
+      ) : null}
+      {r.offScale ? (
+        <>
+          <path
+            className="ssd-offscale"
+            d={`M${x(m.max) + 2},${y} l8,7 l-8,7 z`}
+            aria-hidden="true"
+          />
+          <text className="ssd-val is-inside" x={x(m.max) - 6} y={y + 11} textAnchor="end">
+            {`${pct(r.filed)} as filed`}
+          </text>
+        </>
+      ) : (
+        <text
+          className={`ssd-val${r.match && !r.review ? '' : ' is-off'}`}
+          x={x(Math.max(r.value, r.prior ?? 0)) + 6}
+          y={y + 11}
+        >
+          {pct(r.value)}
+        </text>
+      )}
+    </g>
+  );
+  const reviewTop = 16 + m.rows.length * ROW;
   return (
     <svg
       className="ssd-svg"
       viewBox={`0 0 ${W} ${H}`}
       role="img"
-      aria-label={`Operating margin, latest fiscal year, for ${m.rows.length} companies; emerald bars are matches.`}
+      aria-label={`Operating margin, latest fiscal year, for ${m.rows.length} companies with verified comparable figures; emerald bars are matches.${
+        review.length
+          ? ` ${review.length} held for data review: ${review.map((r) => `${r.ticker} ${pct(r.filed)} as filed`).join(', ')}.`
+          : ''
+      }`}
     >
       {ticks.map((t) => (
         <g key={t}>
@@ -117,39 +170,13 @@ function MarginChart({ m }) {
           </text>
         </g>
       ) : null}
-      {m.rows.map((r, i) => {
-        const y = 16 + i * ROW;
-        return (
-          <g key={r.ticker}>
-            <text
-              className={`ssd-tk${r.match ? '' : ' is-off'}`}
-              x={L - 8}
-              y={y + 11}
-              textAnchor="end"
-            >
-              {r.ticker}
-            </text>
-            <rect
-              className={r.match ? 'ssd-fill' : 'ssd-fill-off'}
-              x={L}
-              y={y}
-              width={Math.max(1, x(r.value) - L)}
-              height={14}
-              rx={3}
-            />
-            {r.prior != null ? (
-              <line className="ssd-prior" x1={x(r.prior)} x2={x(r.prior)} y1={y - 3} y2={y + 17} />
-            ) : null}
-            <text
-              className={`ssd-val${r.match ? '' : ' is-off'}`}
-              x={x(Math.max(r.value, r.prior ?? 0)) + 6}
-              y={y + 11}
-            >
-              {pct(r.value)}
-            </text>
-          </g>
-        );
-      })}
+      {m.rows.map((r, i) => bar(r, 16 + i * ROW))}
+      {review.length ? (
+        <text className="ssd-group-label" x={L} y={reviewTop + 14}>
+          Pending data review (not ranked)
+        </text>
+      ) : null}
+      {review.map((r, i) => bar(r, reviewTop + HEAD + i * ROW))}
     </svg>
   );
 }
@@ -350,7 +377,9 @@ const COLS = [
 function MatchesTable({ detail }) {
   const [sort, setSort] = useState({ key: 'operating_margin', dir: -1 });
   const has = (k) =>
-    [...detail.matches, ...detail.nearMisses].some((r) => r[k] != null && r[k] !== '');
+    [...detail.matches, ...(detail.reviewMatches || []), ...detail.nearMisses].some(
+      (r) => r[k] != null && r[k] !== '',
+    );
   const cols = COLS.filter((c) => c.key === 'ticker' || has(c.key));
   const order = (rows) =>
     [...rows].sort((a, b) => {
@@ -408,6 +437,19 @@ function MatchesTable({ detail }) {
           </tr>
         </thead>
         <tbody>{order(detail.matches).map((r, i) => row(r, i, false))}</tbody>
+        {(detail.reviewMatches || []).length ? (
+          <tbody>
+            <tr className="ssd-near-h">
+              <th colSpan={cols.length + 1} scope="rowgroup">
+                Passed every condition as filed, pending data review (not ranked):{' '}
+                {detail.reviewMatches
+                  .map((r) => `${r.ticker}, ${(r.quality?.reasons || []).join('; ')}`)
+                  .join(' | ')}
+              </th>
+            </tr>
+            {detail.reviewMatches.map((r, i) => row(r, i, true))}
+          </tbody>
+        ) : null}
         {detail.nearMisses.length ? (
           <tbody>
             <tr className="ssd-near-h">
@@ -438,12 +480,13 @@ export default function ScreenDashboard({ analysis }) {
   const gaps = (analysis.limitations || []).slice(0, 6);
   return (
     <div className="ssd" data-visual="screen-dashboard">
-      <div className="ssd-grid">
+      <div className="ssd-grid ssd-grid--paired">
         {bp.margin.ok ? (
           <Card
+            className="ssd-span-7"
             icon="bi-percent"
             title="Operating margin, latest fiscal year"
-            sub={`${bp.margin.rows.length} ${bp.margin.rows.length === 1 ? 'company' : 'companies'} above ${pct(marginCond?.value, 0)}, with the prior fiscal year marked`}
+            sub={`${detail.matches.length} verified ${detail.matches.length === 1 ? 'match' : 'matches'}${detail.nearMisses.length ? ` and ${detail.nearMisses.length} near ${detail.nearMisses.length === 1 ? 'miss' : 'misses'}` : ''}, bar at ${pct(marginCond?.value, 0)}, prior fiscal year marked. Scale: percent of revenue`}
             source="Source: SEC XBRL financial data, latest annual filing. Operating income ÷ revenue."
           >
             <MarginChart m={bp.margin} />
@@ -460,11 +503,17 @@ export default function ScreenDashboard({ analysis }) {
               <li>
                 <i className="ssd-key is-tick" /> Prior fiscal year
               </li>
+              {bp.margin.review?.length ? (
+                <li>
+                  <i className="ssd-key is-review" /> Pending data review, off the scale
+                </li>
+              ) : null}
             </ul>
           </Card>
         ) : null}
         {detail.conditions.some((c) => c.metric === 'institutional_breadth_change') ? (
           <Card
+            className="ssd-span-5"
             icon="bi-people"
             title="Who added and who left"
             sub={`13F managers that opened or closed a position${q ? `, ${q}` : ''}`}
@@ -494,6 +543,7 @@ export default function ScreenDashboard({ analysis }) {
         ) : null}
         {bp.scatter.ok ? (
           <Card
+            className="ssd-span-7"
             icon="bi-broadcast"
             title="Margin against breadth"
             sub="Each dot is a company; size is revenue"
@@ -508,7 +558,7 @@ export default function ScreenDashboard({ analysis }) {
             title="How the screen narrowed"
             sub="Each step runs on the survivors of the one before"
             source={`Universe: ${universe}.`}
-            className="ssd-card--funnel"
+            className="ssd-card--funnel ssd-span-5"
           >
             <FunnelList f={bp.funnel} />
           </Card>
@@ -536,8 +586,12 @@ export default function ScreenDashboard({ analysis }) {
           </p>
         )}
       </Card>
-      <div className="ssd-grid">
-        <section className="ssd-card" id="sa-screen-checks" aria-labelledby="ssd-checks-h">
+      <div className="ssd-grid ssd-grid--paired">
+        <section
+          className="ssd-card ssd-span-6"
+          id="sa-screen-checks"
+          aria-labelledby="ssd-checks-h"
+        >
           <h3 id="ssd-checks-h" className="ssd-eyebrow">
             <i className="bi bi-shield-check" aria-hidden="true" /> Screen checks
           </h3>
@@ -556,7 +610,7 @@ export default function ScreenDashboard({ analysis }) {
             ))}
           </ul>
         </section>
-        <section className="ssd-card" aria-labelledby="ssd-gaps-h">
+        <section className="ssd-card ssd-span-6" aria-labelledby="ssd-gaps-h">
           <h3 id="ssd-gaps-h" className="ssd-eyebrow is-warn">
             <i className="bi bi-exclamation-circle" aria-hidden="true" /> Coverage and data gaps
           </h3>

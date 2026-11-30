@@ -110,15 +110,20 @@ export function screenKpis(detail) {
     detail.periods?.holdingsPrior && detail.periods?.holdings
       ? `${quarterLabel(detail.periods.holdingsPrior)} to ${quarterLabel(detail.periods.holdings)}`
       : null;
+  /* Nov 30 2026: the tile counts the verified comparable matches; rows held for data review
+     are named in the sub line, so all qualifying and the verified subset both show. */
+  const review = (detail.reviewMatches || []).length;
   const tiles = [
     {
       id: 'metric',
       icon: 'bi-cpu',
       value: evaluated != null ? `${matches.length} of ${evaluated}` : String(matches.length),
-      label: matches.length === 1 ? 'Match' : 'Matches',
-      sub: detail.universeLabel
-        ? `${detail.universeLabel}, with filed figures`
-        : 'Companies that pass every condition',
+      label: matches.length === 1 ? 'Verified match' : 'Verified matches',
+      sub: review
+        ? `${matches.length + review} qualify; ${review} pending data review`
+        : detail.universeLabel
+          ? `${detail.universeLabel}, with filed figures`
+          : 'Companies that pass every condition',
     },
   ];
   const medOf = (key) => median(matches.map((r) => r[key]).filter((v) => v != null));
@@ -129,7 +134,7 @@ export function screenKpis(detail) {
       icon: 'bi-percent',
       value: pctText(m),
       label: 'Median operating margin',
-      sub: 'Matches, latest fiscal year',
+      sub: 'Verified matches, latest fiscal year',
       muted: m == null,
     });
   }
@@ -180,31 +185,55 @@ export function screenKpis(detail) {
   return tiles.slice(0, 4);
 }
 
-/** Ranked bars on one measure (matches emerald, near misses grey), threshold and prior marked. */
+/** Ranked bars on one measure (matches emerald, near misses grey), threshold and prior marked.
+    Nov 30 2026: outlier-aware. The scale comes from the verified comparable rows only; a row
+    held for data review (a margin above 100%) is drawn in its own group with its bar capped
+    at the scale and an off-scale marker carrying the filed value, so one extreme reading
+    never flattens the ranking. */
 export function marginBars(detail) {
   const cond = (detail?.conditions || []).find((c) => c.metric === MARGIN);
   if (!cond) return { ok: false, reason: 'The screen has no operating-margin condition.' };
-  const rows = [...(detail.matches || []), ...(detail.nearMisses || [])]
-    .filter((r) => r.operating_margin != null)
-    .sort((a, b) => b.operating_margin - a.operating_margin);
-  if (!rows.length)
+  const ok = (r) => r.quality?.status !== 'review' && r.quality?.status !== 'invalid';
+  const all = [...(detail.matches || []), ...(detail.nearMisses || [])].filter(
+    (r) => r.operating_margin != null,
+  );
+  const rows = all.filter(ok).sort((a, b) => b.operating_margin - a.operating_margin);
+  const review = [...(detail.reviewMatches || []), ...all.filter((r) => !ok(r))].filter(
+    (r, i, arr) => r.operating_margin != null && arr.findIndex((x) => x.ticker === r.ticker) === i,
+  );
+  if (!rows.length && !review.length)
     return { ok: false, reason: 'No company passed the margin condition with a filed margin.' };
+  const inScale = (v) => (v != null && Math.abs(v) <= 1 ? v : 0);
   const hi = Math.max(
     cond.value ?? 0,
-    ...rows.map((r) => Math.max(r.operating_margin, r.operating_margin_prior ?? 0)),
+    ...rows.map((r) => Math.max(r.operating_margin, inScale(r.operating_margin_prior))),
   );
   const max = Math.max(0.2, Math.ceil(hi * 5) / 5);
+  const shape = (r, flagged) => {
+    const off = r.operating_margin > max;
+    const priorOff = r.operating_margin_prior != null && r.operating_margin_prior > max;
+    return {
+      ticker: r.ticker,
+      name: r.name,
+      value: off ? max : r.operating_margin,
+      filed: r.operating_margin,
+      offScale: off,
+      prior: priorOff ? null : r.operating_margin_prior,
+      priorFiled: r.operating_margin_prior,
+      match: r.match,
+      review: flagged,
+      reasons: flagged ? r.quality?.reasons || [] : [],
+    };
+  };
   return {
     ok: true,
     threshold: cond.value ?? null,
     max,
-    rows: rows.map((r) => ({
-      ticker: r.ticker,
-      name: r.name,
-      value: r.operating_margin,
-      prior: r.operating_margin_prior,
-      match: r.match,
-    })),
+    unit: 'pct',
+    format: 'percent',
+    period: 'latest filed fiscal year',
+    rows: rows.map((r) => shape(r, false)),
+    review: review.map((r) => shape(r, true)),
     nearLabel: nearMissLabel(detail),
   };
 }
@@ -243,6 +272,7 @@ export function marginBreadthScatter(detail) {
     return { ok: false, reason: 'The screen does not have both a margin and a breadth condition.' };
   const pts = [...(detail.matches || []), ...(detail.nearMisses || [])]
     .filter((r) => r.operating_margin != null && r.holders_change != null && r.holders_prior > 0)
+    .filter((r) => r.quality?.status !== 'review' && r.quality?.status !== 'invalid')
     .map((r) => ({
       ticker: r.ticker,
       x: r.operating_margin,
@@ -253,7 +283,14 @@ export function marginBreadthScatter(detail) {
       change: r.holders_change,
     }));
   if (pts.length < 2) return { ok: false, reason: 'Fewer than two companies have both values.' };
-  return { ok: true, threshold: mc.value ?? null, points: pts };
+  return {
+    ok: true,
+    threshold: mc.value ?? null,
+    points: pts,
+    x: { unit: 'pct', format: 'percent', label: 'Operating margin, latest FY' },
+    y: { unit: 'pct', format: 'percent', label: 'Change in 13F managers, % of prior base' },
+    excluded: (detail.reviewMatches || []).map((r) => r.ticker),
+  };
 }
 
 /** The narrowing funnel, each step against the first. */
@@ -261,15 +298,23 @@ export function screenFunnel(detail) {
   const steps = (detail?.funnel || []).filter((s) => s && s.count != null);
   if (!steps.length) return { ok: false, reason: 'The screen reported no funnel.' };
   const top = Math.max(1, steps[0].count);
-  return {
-    ok: true,
-    steps: steps.map((s) => ({
-      label: s.label,
-      count: s.count,
-      share: s.count / top,
-      note: s.noData ? `${s.noData} without the data` : null,
-    })),
-  };
+  const shaped = steps.map((s) => ({
+    label: s.label,
+    count: s.count,
+    share: s.count / top,
+    note: s.noData ? `${s.noData} without the data` : null,
+  }));
+  /* Nov 30 2026: when rows are held for data review, the last step is all qualifying
+     companies and a final step shows the verified comparable subset. */
+  const review = (detail.reviewMatches || []).length;
+  if (review && detail.verifiedCount != null)
+    shaped.push({
+      label: 'Verified comparable figures',
+      count: detail.verifiedCount,
+      share: detail.verifiedCount / top,
+      note: `${review} pending data review`,
+    });
+  return { ok: true, steps: shaped };
 }
 
 /** Deterministic screen checks: what the screen verified, each with its outcome. */
@@ -313,18 +358,38 @@ export function screenChecks(detail) {
     out.push({
       id: 'margin-integrity',
       label: flagged.length
-        ? `Margins above 100% kept as filed and flagged (${flagged.join(', ')}: operating income above revenue; check concepts and one-time items)`
+        ? `Margins above 100% kept as filed, held for data review and left out of the verified ranking and chart scale (${flagged.join(', ')}: operating income above revenue; check concepts and one-time items)`
         : 'No filed margin above 100% (operating income above revenue)',
       status: flagged.length ? 'warn' : 'pass',
       detail: flagged.length ? `${flagged.length} flagged` : 'Passed',
     });
-  if (detail.coverage?.status === 'bounded')
+  const small = [...(detail.matches || [])].filter((r) => (r.quality?.notes || []).length);
+  if (small.length)
     out.push({
-      id: 'coverage',
-      label: `Bounded screen: ${intText(detail.coverage.unchecked)} companies not checked on every condition`,
+      id: 'small-base',
+      label: `Small bases disclosed, not excluded: ${small
+        .map((r) => `${r.ticker} (${r.quality.notes.join('; ')})`)
+        .join(', ')}`,
       status: 'warn',
-      detail: 'Not exhaustive',
+      detail: `${small.length} noted`,
     });
+  if (detail.coverage?.status === 'bounded') {
+    if (detail.coverage.unchecked)
+      out.push({
+        id: 'coverage',
+        label: `Bounded screen: ${intText(detail.coverage.unchecked)} companies of the universe not checked on every condition`,
+        status: 'warn',
+        detail: 'Not exhaustive',
+      });
+    const cls = detail.coverage.classification;
+    if (cls?.pending)
+      out.push({
+        id: 'classification',
+        label: `SEC industry codes still loading for ${intText(cls.listedUnclassified)} listed companies across all industries (not only ${detail.universeLabel || 'this universe'}); any member among them is not in the universe yet`,
+        status: 'warn',
+        detail: 'Classification loading',
+      });
+  }
   return out;
 }
 
@@ -339,7 +404,11 @@ export function screenBlueprint(detail) {
     funnel: screenFunnel(detail),
     checks: screenChecks(detail),
   };
-  const missing = ['margin', 'flows', 'scatter', 'funnel']
+  /* The flows card states its own gap in place when the screen has a breadth condition, so
+     it is not repeated in the list under the grid. */
+  const ownCard = (detail.conditions || []).some((c) => c.metric === BREADTH);
+  const missing = ['margin', ownCard ? null : 'flows', 'scatter', 'funnel']
+    .filter(Boolean)
     .filter((k) => !parts[k].ok && !/does not have|has no/.test(parts[k].reason))
     .map((k) => ({ part: k, reason: parts[k].reason }));
   return { ...parts, missing, text: { pctText, signed, intText } };
@@ -418,4 +487,73 @@ export function screenFollowUps(detail) {
       why: 'cross-checks another dataset',
     });
   return out;
+}
+
+/**
+ * Facts-first Desk Summary for a screen-owned answer (Sonar 6.7 repair, Nov 30 2026).
+ * Built from the screen record only: the computed counts, names and changes are the answer,
+ * and no model sentence can contradict them. A two-quarter change is reported as that
+ * change, never as a sustained trend and never as a missing one.
+ * -> { headline, summary: [para], takeaways: [text] } | null
+ */
+export function screenDesk(detail) {
+  if (!detail) return null;
+  const conds = detail.conditions || [];
+  const m = detail.matches || [];
+  const review = detail.reviewMatches || [];
+  const noun = universeNoun(detail.universeLabel).toLowerCase();
+  const evaluated =
+    fundStep(detail.funnel, /filings|filed/)?.count ?? detail.coverage?.evaluated ?? null;
+  const phrase = conds.map(condPhrase).join(' and ');
+  const q =
+    detail.periods?.holdingsPrior && detail.periods?.holdings
+      ? `${quarterLabel(detail.periods.holdingsPrior)} to ${quarterLabel(detail.periods.holdings)}`
+      : null;
+  const names = (rows, n = 6) =>
+    rows
+      .slice(0, n)
+      .map((r) => r.ticker)
+      .join(', ');
+  const headline = m.length
+    ? `${m.length} ${noun} with verified figures pass ${phrase}${m.length <= 6 ? `: ${names(m)}` : ''}`
+    : `No ${noun} with verified figures pass ${phrase}`;
+  const summary = [];
+  summary.push(
+    `${evaluated != null ? `Of ${intText(evaluated)} ${noun} with filed figures, ` : ''}${m.length + review.length} pass every condition as filed${
+      review.length
+        ? `; ${review.length} (${names(review)}) ${review.length === 1 ? 'is' : 'are'} held for data review and not ranked, so ${m.length} form the verified ranking`
+        : ''
+    }.`,
+  );
+  if (conds.some((c) => c.metric === BREADTH) && q)
+    summary.push(
+      `The breadth change is measured between two quarters (${q}) on ${intText(detail.comparableFilers)} 13F managers that filed both; it is a quarter-over-quarter change, not a multi-quarter trend.`,
+    );
+  if (detail.coverage?.status === 'bounded')
+    summary.push(
+      detail.coverage.classification?.pending
+        ? `The screen is bounded: SEC industry codes are still loading for ${intText(detail.coverage.classification.listedUnclassified)} listed companies across all industries, so any ${noun.replace(/ companies$/, '')} among them is not yet in the universe.`
+        : `The screen is bounded: ${intText(detail.coverage.unchecked)} companies were not checked on every condition.`,
+    );
+  const takeaways = [];
+  const byMargin = [...m].sort((a, b) => (b.operating_margin ?? 0) - (a.operating_margin ?? 0));
+  if (byMargin[0]?.operating_margin != null)
+    takeaways.push(
+      `Highest verified operating margin: ${byMargin[0].ticker} at ${pctText(byMargin[0].operating_margin)}.`,
+    );
+  const byBreadth = [...m].sort((a, b) => (b.holders_change ?? 0) - (a.holders_change ?? 0));
+  if (byBreadth[0]?.holders_change != null && q)
+    takeaways.push(
+      `Largest gain in 13F managers: ${byBreadth[0].ticker}, ${signed(byBreadth[0].holders_change)} (${q}).`,
+    );
+  const near = detail.nearMisses || [];
+  if (near.length)
+    takeaways.push(
+      `${near.length} more passed every other condition but failed ${nearMissLabel(detail) || 'one condition'}: ${names(near, 5)}.`,
+    );
+  for (const r of review)
+    takeaways.push(
+      `${r.ticker} held for data review: ${pctText(r.operating_margin)} as filed (${(r.quality?.reasons || []).join('; ')}).`,
+    );
+  return { headline, summary, takeaways: takeaways.slice(0, 5) };
 }

@@ -12,6 +12,36 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   gap: 10px;
 }
+/* Nov 30 2026: the approved pairs. Margin bars (7) beside who added and left (5), the
+   scatter (7) beside the funnel (5), checks beside coverage (6 + 6). A lone card in a row
+   takes the full width, so no card is ever stranded beside an empty column. */
+.ssd-grid--paired {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.ssd-grid--paired > .ssd-card {
+  grid-column: 1 / -1;
+}
+.ssd-grid--paired > .ssd-span-7 {
+  grid-column: span 7;
+}
+.ssd-grid--paired > .ssd-span-5 {
+  grid-column: span 5;
+}
+.ssd-grid--paired > .ssd-span-6 {
+  grid-column: span 6;
+}
+.ssd-grid--paired > .ssd-span-7:last-child,
+.ssd-grid--paired > .ssd-span-5:first-child:last-child,
+.ssd-grid--paired > .ssd-span-6:first-child:last-child {
+  grid-column: 1 / -1;
+}
+@media (max-width: 1100px) {
+  .ssd-grid--paired > .ssd-span-7,
+  .ssd-grid--paired > .ssd-span-5,
+  .ssd-grid--paired > .ssd-span-6 {
+    grid-column: 1 / -1;
+  }
+}
 .ssd-card {
   display: flex;
   flex-direction: column;
@@ -98,6 +128,23 @@
 .ssd-svg .ssd-dot-off {
   fill: color-mix(in srgb, var(--chart-cat-8) 45%, var(--bg-primary));
 }
+.ssd-svg .ssd-fill-review {
+  fill: color-mix(in srgb, var(--gold) 55%, var(--bg-primary));
+}
+.ssd-svg .ssd-offscale {
+  fill: var(--gold);
+}
+.ssd-svg .ssd-val.is-inside {
+  fill: var(--bg-primary);
+  font-weight: 600;
+}
+.ssd-svg .ssd-group-label {
+  fill: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
 .ssd-svg .ssd-dot,
 .ssd-svg .ssd-dot-off {
   stroke: var(--bg-primary);
@@ -159,6 +206,9 @@
 }
 .ssd-key.is-off {
   background: color-mix(in srgb, var(--chart-cat-8) 45%, var(--bg-primary));
+}
+.ssd-key.is-review {
+  background: color-mix(in srgb, var(--gold) 55%, var(--bg-primary));
 }
 .ssd-key.is-closed {
   background: var(--chart-cat-3);

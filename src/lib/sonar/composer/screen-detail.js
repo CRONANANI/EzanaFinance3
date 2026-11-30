@@ -12,7 +12,41 @@
  */
 import { SCREEN_MEASURES } from './screen.js';
 
-export const SCREEN_DETAIL_VERSION = 'screen-detail-v1';
+export const SCREEN_DETAIL_VERSION = 'screen-detail-v2';
+
+/* Data quality (Sonar 6.7 repair, Nov 30 2026). Every row keeps its filed figures and gets a
+   status; nothing is dropped and no default floor (revenue, manager count) is applied:
+     comparable  the figures are internally consistent and rank with the verified set
+     review      kept and shown in the "Pending data review" group, out of the primary ranking
+                 and the chart scale: an operating margin above 100% (operating income larger
+                 than revenue, usually a sign, scale or concept error in the filing extract)
+     invalid     the screen's own measure is missing or not a finite number
+   Small bases (a holder count rising from fewer than SMALL_HOLDER_BASE managers, revenue
+   under SMALL_REVENUE) stay comparable and carry a disclosure note. */
+export const MARGIN_REVIEW_ABOVE = 1;
+export const SMALL_HOLDER_BASE = 5;
+export const SMALL_REVENUE = 10e6;
+
+export function rowQuality(row, measures = []) {
+  const reasons = [];
+  const notes = [];
+  const m = row.operating_margin;
+  const missing = measures.filter((k) => row.values && k in row.values && row.values[k] === null);
+  if (missing.length)
+    return { status: 'invalid', reasons: [`not computed: ${missing.join(', ')}`], notes };
+  if (m !== null && Math.abs(m) > MARGIN_REVIEW_ABOVE)
+    reasons.push('operating margin above 100% (operating income larger than revenue as filed)');
+  const pm = row.operating_margin_prior;
+  if (pm !== null && Math.abs(pm) > MARGIN_REVIEW_ABOVE)
+    reasons.push('prior-year operating margin above 100% as filed');
+  if (row.holders_prior !== null && row.holders_prior < SMALL_HOLDER_BASE)
+    notes.push(
+      `small holder base: ${row.holders_prior} to ${row.holders_now ?? 'n/a'} 13F managers`,
+    );
+  if (row.revenue !== null && row.revenue < SMALL_REVENUE)
+    notes.push('small revenue base (under $10M), so the margin moves on small amounts');
+  return { status: reasons.length ? 'review' : 'comparable', reasons, notes };
+}
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
@@ -34,6 +68,10 @@ function companyRow(ticker, v = {}, extra = {}) {
     values: Object.fromEntries(Object.values(SCREEN_MEASURES).map((m) => [m.key, num(v[m.key])])),
     ...extra,
   };
+}
+
+function withQuality(row, measures) {
+  return { ...row, quality: rowQuality(row, measures) };
 }
 
 /**
@@ -58,7 +96,18 @@ export function buildScreenDetail({
   dataQuality = null,
 } = {}) {
   const ids = conditions.map((c) => c.id);
-  const matches = matchOrder.map((t, i) => companyRow(t, values[t], { rank: i + 1, match: true }));
+  /* Every qualifying company, as the screen ranked it; then the verified comparable subset
+     (ranked 1..n in the same order) and the rows held for data review. */
+  const measures = conditions.map((c) => SCREEN_MEASURES[c.metric]?.key).filter(Boolean);
+  const qualifying = matchOrder.map((t, i) =>
+    withQuality(companyRow(t, values[t], { screenRank: i + 1, match: true }), measures),
+  );
+  const matches = qualifying
+    .filter((r) => r.quality.status === 'comparable')
+    .map((r, i) => ({ ...r, rank: i + 1 }));
+  const reviewMatches = qualifying
+    .filter((r) => r.quality.status !== 'comparable')
+    .map((r) => ({ ...r, rank: null }));
   const matchSet = new Set(matchOrder);
   const nearMisses =
     ids.length >= 2
@@ -73,10 +122,13 @@ export function buildScreenDetail({
           })
           .filter(Boolean)
           .map((m) =>
-            companyRow(m.ticker, values[m.ticker], { match: false, failedOn: m.failedOn }),
+            withQuality(
+              companyRow(m.ticker, values[m.ticker], { match: false, failedOn: m.failedOn }),
+              [],
+            ),
           )
       : [];
-  const ends = [...matches, ...nearMisses]
+  const ends = [...qualifying, ...nearMisses]
     .map((r) => r.fiscalYearEnd)
     .filter(Boolean)
     .sort();
@@ -92,6 +144,9 @@ export function buildScreenDetail({
       value: c.value ?? null,
     })),
     matches,
+    reviewMatches,
+    qualifyingCount: qualifying.length,
+    verifiedCount: matches.length,
     nearMisses: nearMisses.map((r) => ({ ...r, failedOnLabel: failedOnLabel(r.failedOn) })),
     funnel,
     periods: {
@@ -112,6 +167,7 @@ export function buildScreenDetail({
           eligible: coverage.eligibleUniverse ?? null,
           evaluated: coverage.evaluatedCount ?? null,
           unchecked: coverage.unchecked ?? 0,
+          classification: coverage.classification || null,
         }
       : null,
     dataQuality: dataQuality || null,

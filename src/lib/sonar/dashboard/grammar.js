@@ -389,6 +389,9 @@ export const REJECTION_LABELS = {
   mirrored_negative_values: 'opposing flows must be magnitudes; a negative value was returned',
   scale_not_stated: 'the scale or range is not stated, so it would have to be invented',
   value_outside_scale: 'the reading is outside the stated scale',
+  owned_by_composition: "replaced by the answer's own dashboard, which owns this part",
+  shown_in_composition: "the answer's own dashboard already shows this measure",
+  additional_context: 'related to the question but not the answer: under Additional context',
 };
 
 /** How well a representation serves a set of weighted tasks (0 to 1). */

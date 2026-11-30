@@ -77,8 +77,14 @@ function screenRules(r) {
   }
   if (cov.status === 'bounded') {
     unsupported.push(
-      `Calling any company the highest, lowest, cheapest or best in the whole universe: ${cov.unchecked} companies were not checked.`,
+      cov.unchecked
+        ? `Calling any company the highest, lowest, cheapest or best in the whole universe: ${cov.unchecked} companies were not checked.`
+        : 'Calling any company the highest, lowest, cheapest or best in the whole industry: SEC industry classification is incomplete, so the universe may miss members.',
     );
+    if (cov.classification?.pending)
+      unsupported.push(
+        `Calling the ${cov.classification.listedUnclassified} listed companies without an SEC industry code members of this industry or "unchecked companies of this industry": they span every industry.`,
+      );
     unknowns.push(
       ...(cov.excluded || [])
         .filter((e) => e.kind === 'unchecked')

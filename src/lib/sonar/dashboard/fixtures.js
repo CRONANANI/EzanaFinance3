@@ -253,7 +253,245 @@ const SCREEN_DETAIL = buildScreenDetail({
   coverage: { status: 'complete', eligibleUniverse: 60, evaluatedCount: 52, unchecked: 0 },
 });
 
+/* Sonar 6.7 repair (Nov 30 2026): the live semiconductor screen, captured from production run
+   a9baf844 (Nov 29 2026) and its rendered page, so the regression test exercises the failure
+   as it reached the reader: the computed screen plus the unrelated retrieval the plan added
+   (federal contracts, revenue by region, price performance, generic holder rankings, Form 4
+   filings), the writer's false "280 semiconductor companies" and "single quarter" sentences,
+   and SMTK's filed 1841.5% margin. Figures are the run's own; opened/closed manager counts
+   were not captured, so the flows chart states that instead of inventing them. */
+const LIVE_SEMIS_CONDS = SCREEN_CONDS;
+const LIVE_SEMIS_ROWS = [
+  // ticker, name, margin, prior margin, holders now, holders change, revenue, FY end, verdicts
+  ['SMTK', 'SmartKem', 18.415, 127.61, 1, 1, 697e3, '2025-12-31', 'pp'],
+  ['MU', 'Micron Technology', 0.746, 0.261, 773, 18, 133.19e9, '2026-09-03', 'pp'],
+  ['NVEC', 'NVE Corp', 0.605, 0.618, 23, 3, 26e6, '2026-03-31', 'pp'],
+  ['NVDA', 'NVIDIA', 0.604, 0.624, 1181, 15, 215.94e9, '2026-01-25', 'pp'],
+  ['ADI', 'Analog Devices', 0.386, 0.266, 403, 15, 15.18e9, '2026-10-31', 'pp'],
+  ['TXN', 'Texas Instruments', 0.341, 0.349, 482, 9, 17.68e9, '2025-12-31', 'pp'],
+  ['MPWR', 'Monolithic Power Systems', 0.261, 0.244, 207, 2, 2.79e9, '2025-12-31', 'pp'],
+  ['AVGO', 'Broadcom', 0.399, 0.261, 902, -9, 63.89e9, '2025-11-02', 'pf'],
+  ['RMBS', 'Rambus', 0.368, 0.329, 100, -6, 708e6, '2025-12-31', 'pf'],
+  ['FSLR', 'First Solar', 0.306, 0.332, 162, -6, 5.22e9, '2025-12-31', 'pf'],
+  ['AMAT', 'Applied Materials', 0.292, 0.289, 592, -52, 28.37e9, '2025-10-26', 'pf'],
+];
+const LIVE_SEMIS_DETAIL = buildScreenDetail({
+  matrix: LIVE_SEMIS_ROWS.map(([t, , , , , , , , v]) => ({
+    ticker: t,
+    cells: { margin: CELL[v[0]], institutional_breadth_change: CELL[v[1]] },
+  })),
+  conditions: LIVE_SEMIS_CONDS,
+  values: Object.fromEntries(
+    LIVE_SEMIS_ROWS.map(([t, name, m, mp, now, ch, rev, fy]) => [
+      t,
+      {
+        name,
+        operating_margin: m,
+        operating_margin_prior: mp,
+        margin_change: +(m - mp).toFixed(4),
+        holders13f_now: now,
+        holders13f_prior: now - ch,
+        holders13f_change: ch,
+        revenue: rev,
+        fiscalYearEnd: fy,
+      },
+    ]),
+  ),
+  matchOrder: ['SMTK', 'MU', 'NVEC', 'NVDA', 'ADI', 'TXN', 'MPWR'],
+  funnel: [
+    { step: 'universe', label: 'Semiconductors (SIC 3674)', count: 104 },
+    {
+      step: 'filings',
+      label: 'With filed annual revenue and operating income',
+      count: 90,
+      noData: 14,
+    },
+    { step: 'filter:margin', label: 'Operating margin above 25%', count: 13, noData: 1 },
+    {
+      step: 'filter:institutional_breadth_change',
+      label: 'Rising 13F managers',
+      count: 7,
+      noData: 2,
+    },
+  ],
+  universeLabel: 'Semiconductors (SIC 3674)',
+  period13f: '2026-09-30',
+  prior13f: '2026-06-30',
+  comparable13f: 1569,
+  marginAboveRevenue: ['SMTK', 'NA'],
+  noFilings: [],
+  coverage: {
+    status: 'bounded',
+    eligibleUniverse: 104,
+    evaluatedCount: 90,
+    unchecked: 0,
+    classification: {
+      pending: true,
+      listedUnclassified: 280,
+      scope: 'listed companies in all industries',
+    },
+  },
+});
+const LIVE_SEMIS_EVIDENCE = [
+  ['e1', 'Financial Screen', 'research_composer', 'analysis'],
+  [
+    'e2',
+    'Largest institutional holders across Semiconductors companies',
+    'institutional_13f',
+    'institutional',
+  ],
+  ['e3', 'Share price performance, Semiconductors companies', 'price_performance', 'market'],
+  [
+    'e4',
+    'Federal contract obligations to Semiconductors companies',
+    'contracts_history',
+    'government',
+  ],
+  ['e5', '4 filed for QCOM', 'sec_filings', 'filings'],
+  ['e6', '4 filed for MRVL', 'sec_filings', 'filings'],
+  ['e7', 'Semiconductors: value chain', 'industry_registry', 'industry'],
+  ['e8', 'Disclosed revenue from China, Taiwan and Hong Kong segments', 'revenue_geo', 'geography'],
+  ['e9', 'Top holders of MRVL', 'institutional_13f', 'institutional'],
+  ['e10', 'Top holders of CDNS', 'institutional_13f', 'institutional'],
+  ['e11', 'Top holders of AMD', 'institutional_13f', 'institutional'],
+  ['e12', 'Top holders of AVGO', 'institutional_13f', 'institutional'],
+  ['e13', 'KLAC revenue by region, FY2026', 'revenue_geo', 'geography'],
+  ['e14', 'LRCX revenue by region, FY2026', 'revenue_geo', 'geography'],
+  ['e15', 'Semiconductors: Wafer fabrication', 'industry_registry', 'industry'],
+  ['e16', 'MRVL revenue by region, FY2026', 'revenue_geo', 'geography'],
+  ['e17', 'Semiconductors: Chip design, EDA and IP', 'industry_registry', 'industry'],
+].map(([id, title, source, category]) => ({
+  ...ev(id, title, source, category),
+  sourceLabel: source,
+}));
+
+export const LIVE_SEMIS_FIXTURE = {
+  key: 'live-semis-screen',
+  label: 'Live regression: semiconductor margin and 13F breadth screen (run a9baf844)',
+  live: true,
+  build: () => {
+    const state = runState({
+      key: 'live-semis-screen',
+      question:
+        'Which semiconductor companies have operating margins above 25% and increasing institutional ownership breadth?',
+      domains: ['fundamentals', 'ownership', 'government', 'market'],
+      intent: { family: 'multi_stage_screen', primary: 'screen', objectives: ['screen'] },
+      /* The writer's text as stored (the claims the repair must keep off the page). */
+      headline:
+        'Seven semiconductor companies pass both bars, though 280 listed semiconductor companies were not checked',
+      summary:
+        'Seven companies (SMTK, MU, NVEC, NVDA, ADI, TXN, MPWR) report operating margins above 25% with rising 13F manager counts. 280 listed semiconductor companies lack SEC classification and were not checked. Ownership breadth rests on a single quarter of observation, so no trend can be established.',
+      takeaways: [
+        'Federal contract obligations to semiconductor companies are concentrated in the top three recipients.',
+        'Disclosed China, Taiwan and Hong Kong revenue reaches the majority of sales for some names.',
+      ],
+      findings: [
+        finding('f1', 'Federal contracts concentrate in three recipients', 'Contracts.', ['e4']),
+        finding('f2', 'China and Taiwan revenue exposure is material', 'Revenue by region.', [
+          'e8',
+        ]),
+      ],
+      evidence: LIVE_SEMIS_EVIDENCE,
+      metrics: [
+        metric('contracts_top3_share', 'Top-3 share of federal obligations', 0.71, 'ratio'),
+        metric('china_taiwan_revenue_share_max', 'Max China/Taiwan revenue share', 0.64, 'ratio'),
+        metric('median_ytd_change', 'Median YTD price change', 0.31, 'ratio'),
+      ],
+      visualizations: [
+        {
+          id: 'contracts_rank',
+          type: 'bars',
+          title: 'Federal contract obligations to Semiconductors companies',
+          metric: 'obligations',
+          rows: [
+            { label: 'Intel', value: 412e6 },
+            { label: 'Microchip', value: 88e6 },
+            { label: 'Analog Devices', value: 41e6 },
+          ],
+          source: 'USAspending.gov (public domain)',
+          role: 'primary',
+        },
+        {
+          id: 'revenue_exposure',
+          type: 'bars',
+          title: 'Disclosed revenue from China, Taiwan and Hong Kong segments',
+          metric: 'revenue_by_region',
+          rows: [
+            { label: 'KLAC', value: 0.64 },
+            { label: 'LRCX', value: 0.58 },
+            { label: 'MRVL', value: 0.49 },
+          ],
+          source: 'SEC XBRL segment disclosures',
+        },
+        {
+          id: 'holders_leaders',
+          type: 'leaderboard',
+          title: 'Largest institutional holders across Semiconductors companies',
+          metric: 'holdings_value',
+          rows: [
+            { label: 'Vanguard Group', value: 412e9 },
+            { label: 'BlackRock', value: 361e9 },
+            { label: 'State Street', value: 178e9 },
+          ],
+          source: 'SEC Form 13F',
+        },
+        {
+          id: 'performance_leaders',
+          type: 'leaderboard',
+          title: 'Share price performance, Semiconductors companies',
+          metric: 'price_change',
+          rows: [
+            { label: 'MU', value: 1.12 },
+            { label: 'AMD', value: 0.61 },
+            { label: 'NVDA', value: 0.38 },
+          ],
+          source: 'Market data',
+        },
+      ],
+      composition: {
+        version: 5,
+        subject: null,
+        fulfillment: { state: 'complete', label: 'Complete', objectives: [] },
+        plan: [],
+        sets: [],
+        analyses: [
+          {
+            key: 'financial-screen',
+            capability: 'financial-screen',
+            title: 'Financial Screen',
+            status: 'done',
+            columns: [],
+            funnel: LIVE_SEMIS_DETAIL.funnel,
+            table: [],
+            screenDetail: LIVE_SEMIS_DETAIL,
+            limitations: [
+              'Bounded screen: SEC industry codes are still loading for 280 listed companies across all industries, so any member of Semiconductors (SIC 3674) among them is not in the universe. The ranking covers the companies checked, not the whole universe.',
+              '14 companies have no filed annual revenue and operating income and are not evaluated.',
+              'Fiscal years differ: the latest filed years end between Oct 2025 and Oct 2026.',
+              'Breadth counts managers, not shares held: a manager adding to a position does not move it.',
+            ],
+          },
+        ],
+        failures: [],
+      },
+    });
+    state.run.methodology.plan.tasks = [
+      'research_composer',
+      'institutional_13f',
+      'industry_registry',
+      'contracts_history',
+      'revenue_geo',
+      'price_performance',
+      'sec_filings',
+    ].map((source) => ({ source }));
+    state.report.conclusionLimits =
+      '280 listed semiconductor companies lack SEC classification; ownership rests on a single quarter.';
+    return state;
+  },
+};
+
 export const DASHBOARD_FIXTURES = [
+  LIVE_SEMIS_FIXTURE,
   {
     /* P1 (Nov 30 2026): the screening blueprint (ScreenDashboard), fixture values. */
     key: 'semis-screen',

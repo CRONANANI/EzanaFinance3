@@ -86,7 +86,14 @@ import { technicalCandidate, validateTechnicalSection } from '@/lib/sonar/dashbo
 import { suggestFollowUps, valuationFacts } from '@/lib/sonar/dashboard/followups';
 import { plainMethod } from '@/lib/sonar/plain-method';
 import { compositionCoverage, subNavFor, valuationGap } from '@/lib/sonar/dashboard/coverage';
-import { screenKpis, screenFollowUps } from '@/lib/sonar/dashboard/screen-charts';
+import { screenKpis, screenFollowUps, screenDesk } from '@/lib/sonar/dashboard/screen-charts';
+import { withUnits } from '@/lib/sonar/dashboard/units';
+import {
+  answerEvidence,
+  compositionOwner,
+  relevanceOf,
+  visualDomain,
+} from '@/lib/sonar/dashboard/ownership';
 import { composeSuggestion } from '@/lib/sonar/answer-contract';
 import dynamic from 'next/dynamic';
 import { Cites } from './Cites';
@@ -141,11 +148,15 @@ function Executive({
   market,
   actions = null,
   notices = [],
+  /* Sonar 6.7 repair: a facts-first summary from the owning computation (screenDesk). Its
+     headline, paragraphs and takeaways replace the model's, which cannot contradict it. */
+  desk = null,
 }) {
-  const headline = run?.headline || report?.headline || boardHeadline(report, rank);
-  const summary = boardSummary(report, rank);
-  const bullets = boardBullets(report, rank);
-  const paras = summaryParas(run?.summary || report?.summary);
+  const headline =
+    desk?.headline || run?.headline || report?.headline || boardHeadline(report, rank);
+  const summary = desk ? null : boardSummary(report, rank);
+  const bullets = desk ? [] : boardBullets(report, rank);
+  const paras = desk ? desk.summary : summaryParas(run?.summary || report?.summary);
   /* An older run has no answeredAt: it was produced when it finished (start + duration). */
   const started = Date.parse(run?.researchMetadata?.startedAt || '');
   const answeredAt =
@@ -204,7 +215,7 @@ function Executive({
         ) : null
       }
       after={
-        report?.conclusionLimits ? (
+        !desk && report?.conclusionLimits ? (
           <p className="srb-limits">
             <i className="bi bi-exclamation-circle" aria-hidden="true" />
             <span>
@@ -215,10 +226,14 @@ function Executive({
         ) : null
       }
       footer={deepAction ? <div className="srb-exec-deep">{deepAction}</div> : null}
-      takeaways={deskTakeaways(
-        run?.takeaways || report?.takeaways,
-        bullets.map((b) => b.text),
-      )}
+      takeaways={
+        desk
+          ? desk.takeaways
+          : deskTakeaways(
+              run?.takeaways || report?.takeaways,
+              bullets.map((b) => b.text),
+            )
+      }
       sources={deskSourceRows(sources)}
       sourceCount={sources.length}
       market={market}
@@ -997,9 +1012,20 @@ export default function ResearchBoard({
   const report = state.report;
   const run = state.run;
   const runId = run?.runId || state.plan?.runId;
-  const evidence = run?.evidence || [];
+  /* Sonar 6.7 repair (Nov 30 2026): one analytical owner per answer (ownership.js). A
+     computed screen or ownership ranking owns the board: retrieval unrelated to it is not
+     evidence for this answer, so it is not listed, counted or drawn. One evidence registry
+     (the filtered list) feeds the Desk Summary count, its source list, the Evidence and
+     sources panel and the methodology. No owner: everything the run retrieved, as before. */
+  const owner = compositionOwner(state.composition);
+  const screenA = (state.composition?.analyses || []).find(
+    (a) => a?.capability === 'financial-screen' && a.status === 'done' && a.screenDetail,
+  );
+  const desk = owner?.providesSummary && screenA ? screenDesk(screenA.screenDetail) : null;
+  const evidence = answerEvidence(run?.evidence || [], owner);
   const metrics = state.analysis?.metrics || [];
-  const vis = state.analysis?.visualizations || [];
+  /* Sonar 6.7 repair: every chart carries its unit and format (units.js). */
+  const vis = withUnits(state.analysis?.visualizations || []);
   const rank = rankingOf(vis);
   /* Nov 2026: the charts are planned (what each answers, no two alike); the plan reads the
      run's intent and the key findings, so a saved or cached run plans the same way. */
@@ -1030,10 +1056,27 @@ export default function ResearchBoard({
   const boardLimits = techNotes.length ? [...techNotes, ...limitations] : limitations;
   const lines = methodologyLines({ rank, metrics, run, limitations: boardLimits, sourceLabels });
   const groups = evidenceGroups(evidence, EVIDENCE_CATEGORIES);
-  const resources = researchResources(state, { sourceLabels });
+  const scopedState = owner
+    ? {
+        ...state,
+        run: state.run ? { ...state.run, evidence } : state.run,
+        analysis: state.analysis
+          ? {
+              ...state.analysis,
+              visualizations: vis.filter(
+                (v) => relevanceOf(visualDomain(v), owner) !== 'unrelated',
+              ),
+            }
+          : state.analysis,
+      }
+    : state;
+  const resources = researchResources(scopedState, { sourceLabels });
   /* Nov 13: every resource the run used, for the Desk Summary's true sources count. */
-  const allResources = researchResources(state, { sourceLabels, max: Infinity });
-  const meta = execMeta({ rank, resources, evidence });
+  const allResources = researchResources(scopedState, { sourceLabels, max: Infinity });
+  /* The meta line names the lead source only when the ranking is part of the answer. */
+  const metaRank =
+    owner && rank && relevanceOf(visualDomain(rank), owner) !== 'direct' ? null : rank;
+  const meta = execMeta({ rank: metaRank, resources, evidence });
   /* Nov 7: a congressional activity run ("How has disclosed congressional trading changed?")
      carries Ezana's computed counts as a panel. Its board leads with them (executive answer,
      takeaways, KPI strip, three charts, key findings, reporting limitations); the model's
@@ -1127,6 +1170,7 @@ export default function ResearchBoard({
           market={market}
           actions={saveActions}
           notices={state.notices || []}
+          desk={desk}
         />
       ),
     },
@@ -1404,6 +1448,7 @@ export default function ResearchBoard({
         intent: state.analysis?.intent || run?.intent || null,
         spec: state.plan?.spec || null,
         depth: state.plan?.spec?.depth === 'deep' ? 'deep' : 'standard',
+        owner,
         candidates: composedPool.map((c) => ({
           id: c.id,
           type: c.candidate?.type || CARD_TYPE_OF[c.id] || 'unregistered',
@@ -1445,15 +1490,49 @@ export default function ResearchBoard({
         };
       })
     : legacyCells;
+  /* Sonar 6.7 repair: related results that are not the answer, collapsed at the end of the
+     analytical body under "Additional context" (closed by default, never a primary card). */
+  const contextCells = useComposed
+    ? (dashSpec.context || [])
+        .map((id) => poolById.get(id))
+        .filter((c) => c && (c.node || c.renderNode))
+    : [];
+  if (contextCells.length) {
+    const at = cells.findIndex((c) => c.section === 'methodology' || c.section === 'sources');
+    const cell = {
+      id: 'additional-context',
+      section: 'charts',
+      span: 12,
+      min: 12,
+      node: (
+        <details className="srb-card srb-disclose" data-card="additional-context">
+          <summary className="srb-disclose-sum">
+            <i className="bi bi-chevron-right" aria-hidden="true" />
+            Additional context
+            <span className="srb-disclose-why">
+              Related to the question but not part of the answer ({contextCells.length})
+            </span>
+          </summary>
+          <div className="srb-context-list">
+            {contextCells.map((c) => (
+              <div key={c.id}>{c.renderNode ? c.renderNode(dashSpec) : c.node}</div>
+            ))}
+          </div>
+        </details>
+      ),
+    };
+    if (at >= 0) cells.splice(at, 0, cell);
+    else cells.push(cell);
+  }
   const spans = useComposed
-    ? new Map(dashSpec.cards.map((card) => [card.id, { wide: card.span.wide, mid: card.span.mid }]))
+    ? new Map([
+        ...dashSpec.cards.map((card) => [card.id, { wide: card.span.wide, mid: card.span.mid }]),
+        ...(contextCells.length ? [['additional-context', { wide: 12, mid: 12 }]] : []),
+      ])
     : boardSpans(cells);
   const anchors = anchorCells(cells);
   /* P1 (Nov 30 2026): a screen's own quartet (matches, the median of each condition, the
      comparable filers) replaces the generic one; built from the screen record only. */
-  const screenA = (state.composition?.analyses || []).find(
-    (a) => a?.capability === 'financial-screen' && a.status === 'done' && a.screenDetail,
-  );
   const screenQuartet = screenA ? screenKpis(screenA.screenDetail) : null;
   const quartet =
     screenQuartet && screenQuartet.length >= 2
@@ -1510,6 +1589,10 @@ export default function ResearchBoard({
     onStep: (st) => runWorkspaceStep(st, { onDeep, onRun }),
     related,
     moreHref: signedIn ? '/sonar/saved' : null,
+    /* Sonar 6.7 repair: the same registry the Desk Summary counts, so the panel can never
+       say "No source was cited" beside "12 sources". */
+    sources: deskSourceRows(allResources, Infinity),
+    sourceCount: allResources.length,
   });
 
   /* Nov 29 repair: deterministic, query-aware follow-ups (followups.js): model changes go to

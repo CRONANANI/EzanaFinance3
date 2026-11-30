@@ -470,9 +470,12 @@ export function intentBlock(intent) {
     lines.push(
       `- If the records lack any of these, say what the gap prevents you from concluding: ${intent.expectedGaps.join('; ')}.`,
     );
+  /* Nov 30 2026 repair: a change computed between two periods (a quarter-over-quarter 13F
+     count, a year-on-year margin) is a measured change, not a single observation. The old
+     line made the writer call a computed QoQ change "a single observation". */
   if (intent.needsHistory)
     lines.push(
-      '- This question needs change over time. With a single observation, say a trend cannot be established.',
+      '- This question needs change over time. A change the records compute between two periods (for example quarter over quarter) is a measured change: report it as that change and its two periods, and do not describe it as a single observation or as missing history. Do not call a two-period change a sustained or multi-period trend. Only when the records hold one period and no computed change, say a trend cannot be established.',
     );
   return lines.join('\n');
 }

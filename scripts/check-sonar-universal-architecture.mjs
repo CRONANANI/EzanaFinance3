@@ -144,9 +144,12 @@ test('blueprint: a chart without its inputs says why, never draws other data', (
   for (const r of [...d.matches, ...d.nearMisses]) r.opened = null;
   const bp = SC.screenBlueprint(d);
   assert.equal(bp.flows.ok, false);
+  /* Nov 30 2026: the flows card states the gap in place (a breadth screen always shows the
+     card), so it is not repeated in the list under the grid. */
+  assert.match(bp.flows.reason, /not returned/);
   assert.deepEqual(
     bp.missing.map((m) => m.part),
-    ['flows'],
+    [],
   );
   /* A margin-only screen has no breadth KPI or scatter, and does not report them missing. */
   const only = SD.buildScreenDetail({

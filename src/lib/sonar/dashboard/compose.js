@@ -29,6 +29,7 @@ import {
 import { classifyTasks, THEME_LABELS } from './tasks.js';
 import { VALUATION_PARTS, isValuationPart, selectValuationParts } from './valuation-parts.js';
 import { estimateHeight, packBento } from './layout.js';
+import { OWNED_LEGACY_TYPES, ownerOf, relevanceOf, visualDomain } from './ownership.js';
 
 export const DASHBOARD_VERSION = 'sonar-dashboard-6.7';
 
@@ -134,6 +135,10 @@ export function composeDashboard({
   spec = null,
   depth = 'standard',
   candidates = [],
+  /* Nov 30 2026 repair: the answer's analytical owner from the board (ownership.js
+     compositionOwner: a computed screen, an ownership ranking). The composer adds the
+     valuation and technical owners it finds itself. */
+  owner = null,
 } = {}) {
   const cls = classifyTasks({ question, intent, spec });
   const { tasks, theme } = cls;
@@ -376,6 +381,43 @@ export function composeDashboard({
     }
   }
 
+  /* 2b. Composition ownership (Nov 30 2026 repair). One analytical owner per answer: a
+     computed screen or ownership ranking (from the board), a requested valuation model, or
+     a validated technical chart on a technical question. The owner's dashboard is the
+     analytical body; the legacy generic cards do not render beside it, and every retrieved
+     visual is direct (kept, unless the owner already draws that measure), context
+     (collapsed under Additional context) or unrelated (not shown). No owner: no change. */
+  const valuationOwned = selected.some((c) => isValuationPart(c.type) && !c.supporting);
+  const technicalOwned =
+    theme === 'technical' && selected.some((c) => c.componentId === 'price-technical');
+  const effOwner =
+    owner || (valuationOwned ? ownerOf('valuation') : technicalOwned ? ownerOf('technical') : null);
+  const context = [];
+  if (effOwner) {
+    for (let i = selected.length - 1; i >= 0; i -= 1) {
+      const c = selected[i];
+      const drop = (code) => {
+        selected.splice(i, 1);
+        reject(c, code);
+      };
+      if (OWNED_LEGACY_TYPES.has(c.type)) drop('owned_by_composition');
+      else if (c.type === 'valuation_snapshot' && effOwner.family !== 'ownership')
+        drop('owned_by_composition');
+      else if (c.type === 'methodology' && effOwner.providesCoverage) drop('owned_by_composition');
+      else if (c.type === 'visual' && c.componentId !== 'price-technical') {
+        const rel = relevanceOf(visualDomain(c.vis || c), effOwner);
+        if (rel === 'unrelated') drop('unrelated_to_question');
+        else if (rel === 'context' || (rel === 'direct' && effOwner.family === 'screen')) {
+          selected.splice(i, 1);
+          if (rel === 'context') {
+            context.unshift(c.id);
+            reject(c, 'additional_context');
+          } else reject(c, 'shown_in_composition');
+        }
+      }
+    }
+  }
+
   /* 3. Reading order: group, then priority, then the order the research produced. */
   selected.sort((a, b) => a.group - b.group || a.priority - b.priority || a.index - b.index);
 
@@ -464,6 +506,15 @@ export function composeDashboard({
     depth,
     budget,
     deskSummary: cards.find((c) => c.type === 'desk_summary')?.id || null,
+    owner: effOwner
+      ? {
+          family: effOwner.family,
+          label: effOwner.label,
+          providesCoverage: Boolean(effOwner.providesCoverage),
+          providesSummary: Boolean(effOwner.providesSummary),
+        }
+      : null,
+    context,
     layout: { density: 'compact', grid: '12-column', columns: { wide: 12, mid: 6, narrow: 1 } },
     cards,
     rejected,

@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import ResearchBoard from '@/components/sonar/research/ResearchBoard';
+import CompositionReport from '@/components/sonar/research/CompositionReport';
 import { DASHBOARD_FIXTURES, fixtureByKey } from '@/lib/sonar/dashboard/fixtures';
 import { buildValuationModel } from '@/lib/sonar/valuation/model';
 import '@/components/sonar/deep-research.css';
@@ -79,6 +80,10 @@ export default function DashboardsClient() {
         <ResearchBoard
           key={fixture.key}
           state={state}
+          /* As ResearchReport passes it: the composed analysis (a screen's ScreenDashboard). */
+          composition={
+            state.composition ? <CompositionReport composition={state.composition} /> : null
+          }
           team={null}
           limitations={
             fixture.key === 'pltr-government'

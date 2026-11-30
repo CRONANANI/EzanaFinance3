@@ -159,7 +159,8 @@ test('executive answer: the headline is the title, with a meta line and key take
   assert.match(rb, /<SonarDeskSummary/);
   assert.match(
     rb,
-    /const headline = run\?\.headline \|\| report\?\.headline \|\| boardHeadline\(report, rank\)/,
+    /* Nov 30 2026: a facts-first summary from the owning computation leads when present. */
+    /const headline =\s*desk\?\.headline \|\| run\?\.headline \|\| report\?\.headline \|\| boardHeadline\(report, rank\)/,
   );
   assert.match(rb, /question="Research answer"/);
   assert.match(rb, /className="srb-exec-meta"/);
@@ -168,12 +169,13 @@ test('executive answer: the headline is the title, with a meta line and key take
   assert.ok(!rb.includes('—'), 'no em dash');
 });
 
-test('KPI tiles: shorter, everything centred', () => {
+/* Nov 30 2026 (Sonar 6.7 repair, approved benchmark): compact tiles, left-aligned. */
+test('KPI tiles: shorter, left-aligned', () => {
   const css = read('src/components/sonar/research/research-board.css');
   const kpi = css.slice(css.indexOf('.srb .srb-kpi {'), css.indexOf('.srb .srb-kpi-head'));
   assert.match(kpi, /flex-direction: column/);
-  assert.match(kpi, /align-items: center/);
-  assert.match(kpi, /text-align: center/);
+  assert.match(kpi, /align-items: flex-start/);
+  assert.match(kpi, /text-align: left/);
   assert.match(kpi, /padding: 12px 14px/);
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, 'no hex');
 });

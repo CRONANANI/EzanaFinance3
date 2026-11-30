@@ -2001,12 +2001,7 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
     unclassified,
   });
   if (coverage.status === 'bounded')
-    limitations.unshift(
-      `Bounded screen: ${coverage.unchecked} companies were not checked against every condition (${coverage.excluded
-        .filter((e) => e.kind === 'unchecked')
-        .map((e) => `${e.count} ${e.reason}`)
-        .join('; ')}). The ranking covers the companies checked, not the whole universe.`,
-    );
+    limitations.unshift(boundedLine(coverage, universeLabel));
   const lines = [
     `Financial screen (${SCREEN_VERSION}, calculated): ${universeLabel}.`,
     `Coverage: ${coverage.status} (${coverage.evaluatedCount} of ${coverage.eligibleUniverse} eligible companies evaluated; ${coverage.unchecked} unchecked; ${coverage.unavailable} without the required data).`,
@@ -2235,6 +2230,27 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
 }
 
 /**
+ * The one coverage sentence for a bounded screen (Nov 30 2026 repair). Companies of the
+ * universe left unchecked by a cap are counted; the classification backlog is stated with
+ * its true scope (all listed companies, every industry), never as a count of this industry.
+ */
+export function boundedLine(coverage, universeLabel = 'this universe') {
+  const parts = [];
+  const unchecked = (coverage?.excluded || []).filter((e) => e.kind === 'unchecked');
+  if (unchecked.length)
+    parts.push(
+      `${coverage.unchecked} companies of the universe were not checked against every condition (${unchecked
+        .map((e) => `${e.count} ${e.reason}`)
+        .join('; ')})`,
+    );
+  if (coverage?.classification?.pending)
+    parts.push(
+      `SEC industry codes are still loading for ${coverage.classification.listedUnclassified} listed companies across all industries, so any member of ${universeLabel} among them is not in the universe`,
+    );
+  return `Bounded screen: ${parts.join('; ')}. The ranking covers the companies checked, not the whole universe.`;
+}
+
+/**
  * Coverage metadata for a screen (exported for tests): eligible universe, evaluated count,
  * unchecked (caps: universe cap, unpriced valuation candidates, 13F cap) and unavailable
  * (checked, but without the data a condition needs), the sampling method when a cap
@@ -2255,10 +2271,24 @@ export function screenCoverage({
 }) {
   const excluded = [];
   const sampling = [];
+  /* Nov 30 2026 repair: `unclassified` counts listed companies of EVERY industry that have no
+     SEC industry code yet (ticker_sectors minus company_industry). It is not a count of this
+     universe's companies, so it is never added to `unchecked` (which counts companies of the
+     universe): it is reported apart, with its true scope, and still makes the screen bounded
+     (a company of this industry could be among them). */
+  const classification = unclassified
+    ? {
+        pending: true,
+        listedUnclassified: unclassified,
+        scope: 'listed companies in all industries',
+        reason: 'listed companies not yet classified by SEC industry code (classification loading)',
+      }
+    : null;
   if (unclassified)
     excluded.push({
-      kind: 'unchecked',
-      reason: 'listed companies not yet classified by SEC industry code (classification loading)',
+      kind: 'classification',
+      reason:
+        'listed companies (all industries) not yet classified by SEC industry code (classification loading); any in this industry are not in the universe',
       count: unclassified,
     });
   if (eligible > evaluated) {
@@ -2303,8 +2333,14 @@ export function screenCoverage({
     .filter((e) => e.kind === 'unavailable')
     .reduce((n, e) => n + e.count, 0);
   return {
-    status: unchecked ? 'bounded' : unavailable ? 'complete_with_missing_data' : 'complete',
-    exhaustive: unchecked === 0,
+    status:
+      unchecked || classification
+        ? 'bounded'
+        : unavailable
+          ? 'complete_with_missing_data'
+          : 'complete',
+    exhaustive: unchecked === 0 && !classification,
+    classification,
     eligibleUniverse: eligible,
     evaluatedCount: evaluated,
     unchecked,
