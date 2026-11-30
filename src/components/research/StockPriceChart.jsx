@@ -138,6 +138,7 @@ export default function StockPriceChart({
   endTag = false,
   ranges = RANGES,
   onRangeChange,
+  onWindowChange,
 }) {
   const resolvedInitialRange = defaultRange || initialRange;
   const [range, setRange] = useState(resolvedInitialRange);
@@ -314,6 +315,18 @@ export default function StockPriceChart({
   const isPositive = refPrice != null && firstPrice != null ? refPrice >= firstPrice : true;
   const pctChange =
     firstPrice && refPrice ? (((refPrice - firstPrice) / firstPrice) * 100).toFixed(2) : null;
+  /* Nov 30 2026: the window the reader is looking at (range, first close date, the displayed
+     return) goes to the Sonar Companion, so "why has it risen X%" measures the same window. */
+  const firstT = candles[0]?.t;
+  useEffect(() => {
+    if (!onWindowChange || !symbol || !Number.isFinite(firstT) || pctChange === null) return;
+    onWindowChange({
+      symbol,
+      timeframe: range,
+      from: new Date(firstT * 1000).toISOString().slice(0, 10),
+      displayedReturn: Number(pctChange),
+    });
+  }, [onWindowChange, symbol, range, firstT, pctChange]);
   const lineColour = isPositive ? 'var(--emerald)' : 'var(--negative)';
   const gradientId = `grad-${symbol?.replace(/[^a-zA-Z0-9]/g, '')}`;
   const minPrice = candles.length ? Math.min(...candles.map((c) => (c.low ?? c.price) * 0.998)) : 0;

@@ -53,6 +53,7 @@ import { getTickerMeta } from '@/lib/tickerSearchData';
 import { MarketPortfolioView } from '@/components/research/market/MarketPortfolioView';
 import { useOrg } from '@/contexts/OrgContext';
 import { useCouncilResearch } from '@/components/research/council/useCouncilResearch';
+import { useSonarPageContext } from '@/components/sonar/companion/SonarCompanionContext';
 const OrgSendToTeamModal = dynamic(
   () =>
     import('@/components/org/OrgSendToTeamModal').then((m) => ({ default: m.OrgSendToTeamModal })),
@@ -147,6 +148,32 @@ function CompanyResearchPageInner() {
   const [modelGuide] = useState(() => searchParams.get('tool') === 'valuation');
   /* One snapshot for every card: the same price, peers and metrics everywhere. */
   const research = useCompanyResearch(selectedStock);
+  /* Nov 30 2026: tell the Sonar Companion which security and which chart window the reader is
+     looking at (range, first close, displayed return). The window is dropped the moment the
+     ticker changes, so one company's window never travels with another company's question. */
+  const [chartWindow, setChartWindow] = useState(null);
+  const onWindowChange = useCallback((w) => setChartWindow(w), []);
+  const pageView =
+    chartWindow && selectedStock && chartWindow.symbol === String(selectedStock).toUpperCase()
+      ? {
+          timeframe: chartWindow.timeframe,
+          from: chartWindow.from,
+          displayedReturn: chartWindow.displayedReturn,
+        }
+      : null;
+  useSonarPageContext(
+    selectedStock
+      ? {
+          pageType: 'company',
+          entity: {
+            type: 'security',
+            id: String(selectedStock).toUpperCase(),
+            symbol: String(selectedStock).toUpperCase(),
+          },
+          view: pageView,
+        }
+      : null,
+  );
   const council = useCouncilResearch(viewMode === 'stock' ? selectedStock : null, councilReady);
   const [wlModalOpen, setWlModalOpen] = useState(false);
   const [wlAddedMap, setWlAddedMap] = useState({});
@@ -538,7 +565,8 @@ function CompanyResearchPageInner() {
                       <div className="rhm-head-text">
                         <h2 className="rhm-title">Stock Market Heatmap</h2>
                         <span className="rhm-desc">
-                          S&amp;P 500 leaders · Performance over the selected period · Tile size by return magnitude
+                          S&amp;P 500 leaders · Performance over the selected period · Tile size by
+                          return magnitude
                         </span>
                       </div>
                     </div>
@@ -573,6 +601,7 @@ function CompanyResearchPageInner() {
                   data={research}
                   onHeatmap={backToHeatmap}
                   onWatchlist={openWatchlistModal}
+                  onWindowChange={onWindowChange}
                   onSendChart={
                     isOrgUser && hasPermission('send_to_team')
                       ? () => setSendChartTicker(selectedStock)

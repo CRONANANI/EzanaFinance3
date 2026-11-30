@@ -114,6 +114,8 @@ import { applyInsightStep } from '@/lib/sonar/insight/pipeline';
 import { fetchDeepValuation, storedClose } from '@/lib/sonar/valuation/fetch';
 import { buildTechnicalPanel, wantsTechnical } from '@/lib/sonar/engine/technical-panel';
 import { buildCorrelationPanel, wantsCorrelation } from '@/lib/sonar/engine/correlation-panel';
+import { buildCatalystPanel, wantsCatalysts } from '@/lib/sonar/engine/catalyst-panel';
+import { fetchEarningsHistory } from '@/lib/earnings/fmp-client';
 import { planModelling } from '@/lib/sonar/finmodel/plan';
 import { getDailyOhlcv } from '@/lib/prices/daily-bars';
 import { isEquityAnswer } from '@/lib/sonar/answer-sections';
@@ -481,6 +483,22 @@ export async function runResearch(query, opts = {}) {
           ms: 6000,
         }).catch(() => null)
       : Promise.resolve(null);
+  /* Nov 30 2026 (side widget catalysts): "why did X rise/fall" about one listed company loads
+     closes, SPY, earnings, stored 8-Ks and stored company news beside retrieval and ranks the
+     dated events by their market reaction (catalyst-panel.js). Bounded, no model call. */
+  const catalystP =
+    !evidenceOverride && depth !== 'quick' && techTicker && wantsCatalysts(spec.rawQuery || query)
+      ? buildCatalystPanel({
+          question: spec.rawQuery || query,
+          ticker: techTicker,
+          company: resolution?.company?.name || resolution?.company?.label || null,
+          now,
+          admin,
+          getOhlcv: getDailyOhlcv,
+          getEarnings: fetchEarningsHistory,
+          ms: 6000,
+        }).catch(() => null)
+      : Promise.resolve(null);
   /* Nov 6: the active organization's research methodology (defaults for everyone else). Its
      horizon applies when the question names none; it reaches the director and the valuation,
      portfolio and equity analysts. */
@@ -845,6 +863,22 @@ export async function runResearch(query, opts = {}) {
     if (techTimer) clearTimeout(techTimer);
     if (tech?.status === 'ok')
       emit('panel', { source: 'technical', layout: { technical: tech.section } });
+    /* The catalyst panel: up to 2s more, then its analysis or why it is unavailable. */
+    let catTimer = null;
+    const cat = await Promise.race([
+      catalystP,
+      new Promise((r) => {
+        catTimer = setTimeout(() => r(null), Math.max(0, Math.min(2000, left())));
+      }),
+    ]);
+    if (catTimer) clearTimeout(catTimer);
+    if (cat?.status === 'ok')
+      emit('panel', { source: 'catalysts', layout: { catalysts: cat.section } });
+    else if (cat?.status === 'unavailable')
+      emit('panel', {
+        source: 'catalysts',
+        layout: { catalysts: { status: 'unavailable', reason: cat.reason } },
+      });
     /* The correlation panel: up to 2s more, then its result or why it is unavailable. */
     let corrTimer = null;
     const corr = await Promise.race([

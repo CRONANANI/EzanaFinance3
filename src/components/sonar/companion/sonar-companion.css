@@ -495,3 +495,329 @@ body.scc-docked.scc-docked-left .dashboard-main {
     transition: none;
   }
 }
+
+/* ── catalyst answer (Nov 30 2026) ─────────────────────────────
+   "Why did X rise/fall" in the side widget: header, numbered expandable catalysts, a mini
+   chart, collapsed limitations and sources. App tokens only, so the widget follows the
+   reader's light or dark theme; no outlines, hairlines only between rows. */
+.scc-cat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.scc-cat-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.scc-cat-move {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.scc-cat-move .bi {
+  font-size: 18px;
+}
+.scc-cat-move.is-up {
+  color: var(--emerald-text);
+}
+.scc-cat-move.is-down {
+  color: var(--negative);
+}
+.scc-cat-span {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--scc-muted);
+}
+.scc-cat-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.scc-cat-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scc-cat .scc-cat-list > .scc-cat-card {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.scc-cat-card + .scc-cat-card {
+  border-top: 1px solid var(--scc-rule);
+}
+.scc-cat-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: var(--scc-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.scc-cat-num {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--emerald) 16%, transparent);
+  color: var(--emerald-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+.scc-cat-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.scc-cat-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.scc-cat-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--scc-muted);
+}
+.scc-cat-strength {
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.scc-cat-strength.is-strong {
+  background: color-mix(in srgb, var(--emerald) 16%, transparent);
+  color: var(--emerald-text);
+}
+.scc-cat-strength.is-moderate {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.scc-cat-strength.is-tentative {
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  color: var(--text-secondary);
+}
+.scc-cat-head .bi {
+  font-size: 12px;
+  color: var(--scc-muted);
+}
+.scc-cat-body {
+  padding: 0 0 12px 32px;
+}
+.scc-cat-body dl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.scc-cat-body dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--scc-muted);
+}
+.scc-cat-body dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.scc-cat-body dd p {
+  margin: 0;
+}
+.scc-cat-body dd.is-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.scc-cat-cites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.scc-cat-cite {
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-decoration: none;
+}
+a.scc-cat-cite:hover {
+  color: var(--scc-accent);
+}
+.scc-cat-chart {
+  margin: 0;
+}
+.scc-cat-chart svg {
+  display: block;
+  width: 100%;
+  height: 120px;
+}
+.scc-cat-marker line {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.6;
+}
+.scc-cat-marker circle {
+  fill: var(--bg-primary);
+  stroke: var(--emerald);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.scc-cat-marker text {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+}
+.scc-cat-chart figcaption {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--scc-muted);
+}
+.scc-cat-fold {
+  border-top: 1px solid var(--scc-rule);
+  padding-top: 10px;
+}
+.scc-cat-fold summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--scc-text);
+  cursor: pointer;
+}
+.scc-cat-fold ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.scc-cat-sources {
+  list-style: none;
+  padding-left: 0 !important;
+}
+.scc-cat-sources li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.scc-cat-src-label {
+  color: var(--scc-text);
+  overflow-wrap: anywhere;
+}
+.scc-cat-src-label a {
+  color: inherit;
+}
+.scc-cat-src-meta {
+  font-size: 11px;
+  color: var(--scc-muted);
+}
+.scc-cat-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.scc-cat-chip {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  color: var(--scc-text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.scc-cat-chip:hover {
+  color: var(--scc-accent);
+}
+.scc-cat-head:focus-visible,
+.scc-cat-chip:focus-visible,
+.scc-cat-fold summary:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.scc-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--scc-muted);
+}
+.scc-stages li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scc-stages li.is-done {
+  color: var(--text-secondary);
+}
+.scc-stages li.is-done .bi {
+  color: var(--emerald-text);
+}
+.scc-stages li.is-active {
+  color: var(--scc-text);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scc-stages li.is-active .bi {
+    display: inline-block;
+    animation: scc-spin 1.2s linear infinite;
+  }
+}
+@keyframes scc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 380px) {
+  .scc-cat-head {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .scc-cat-head .bi {
+    display: none;
+  }
+  .scc-cat-body {
+    padding-left: 0;
+  }
+}

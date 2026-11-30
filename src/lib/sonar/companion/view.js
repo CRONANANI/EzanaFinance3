@@ -45,6 +45,7 @@ export function viewFromResearch(state) {
   return {
     kind: 'research',
     status: state.status,
+    stage: state.stage || null,
     runId: state.runId || state.plan?.runId || null,
     question: state.plan?.spec?.question || null,
     headline: run?.headline || report?.headline || null,
@@ -58,6 +59,8 @@ export function viewFromResearch(state) {
       .filter((f) => f.text),
     metrics: (state.analysis?.metrics || []).map(fmtMetric),
     visuals: state.analysis?.visualizations || [],
+    /* Nov 30 2026: the catalyst analysis for a "why did X move" question (catalyst-panel.js). */
+    catalysts: state.panels?.catalysts || null,
     citations: evidenceList(state.evidence).map((e) => ({
       id: e.id,
       title: e.title || e.label || e.source || 'Source',

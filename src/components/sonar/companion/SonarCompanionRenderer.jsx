@@ -10,6 +10,9 @@
  */
 import { useSonarCompanion } from './SonarCompanionContext';
 import { forMode } from '@/lib/sonar/companion/view';
+import { relevantView } from '@/lib/sonar/companion/relevance';
+import { wantsCatalysts } from '@/lib/sonar/catalysts/intent';
+import { CompanionCatalystAnswer } from './CompanionCatalystAnswer';
 import { availableActions } from '@/lib/sonar/companion/actions';
 import { planPresentation } from '@/lib/sonar/presentation/planner';
 import { SonarAdaptiveVisual } from '@/components/sonar/layout/SonarAdaptiveVisual';
@@ -17,7 +20,7 @@ import Link from 'next/link';
 
 export function SonarCompanionRenderer({ mode = 'compact' }) {
   const c = useSonarCompanion();
-  const v = forMode(c?.view, mode);
+  const v = relevantView(forMode(c?.view, mode), c?.view?.question);
   if (!v) {
     const interrupted = c?.entries.find((e) => e.id === c.activeId && e.status === 'interrupted');
     if (interrupted)
@@ -35,6 +38,8 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
       <p className="scc-muted">Researching. You can keep browsing; the answer will be here.</p>
     ) : null;
   }
+  const catalysts = v.catalysts?.status === 'ok' ? v.catalysts : null;
+  const catalystQuestion = wantsCatalysts(v.question);
   const actions = availableActions(v, c.ctx, {
     orgMember: c.orgMember,
     permissions: c.permissions,
@@ -53,7 +58,20 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
           {v.gated ? ' Your plan or today’s quota does not cover this run.' : ''}
         </p>
       ) : null}
-      {v.headline || v.summary ? (
+      {running && !catalysts ? <LoadingStages stage={v.stage} catalyst={catalystQuestion} /> : null}
+      {catalysts ? (
+        <CompanionCatalystAnswer
+          data={catalysts}
+          onAsk={running ? null : c.ask}
+          onOpenFull={c.goFull}
+        />
+      ) : null}
+      {v.catalysts?.status === 'unavailable' && !running ? (
+        <p className="scc-cat-note" role="status">
+          Catalyst analysis unavailable: {v.catalysts.reason}
+        </p>
+      ) : null}
+      {!catalysts && (v.headline || v.summary) ? (
         <div className="scc-desk">
           <p className="scc-eyebrow">
             {v.kind === 'council' ? 'Council records' : running ? 'Researching' : 'Desk summary'}
@@ -74,7 +92,7 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
           ))}
         </dl>
       ) : null}
-      {v.findings.length ? (
+      {!catalysts && v.findings.length ? (
         <ol className="scc-findings" aria-label="Key findings">
           {v.findings.map((f) => (
             <li key={f.id || f.text}>{f.text}</li>
@@ -99,15 +117,33 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
           ))}
         </ul>
       ) : null}
-      {v.citations.length ? (
-        <p className="scc-sources">
-          <span>Sources:</span>
-          {v.citations.map((s) => (
-            <span key={s.id || s.title} className="scc-source">
-              {s.title}
-            </span>
-          ))}
+      {!catalysts && v.suppressed > 0 && mode === 'sidebar' ? (
+        <p className="scc-muted">
+          {v.suppressed} card{v.suppressed === 1 ? '' : 's'} unrelated to this question{' '}
+          {v.suppressed === 1 ? 'is' : 'are'} hidden here; Full Sonar shows the whole run.
         </p>
+      ) : null}
+      {!catalysts && v.citations.length ? (
+        <details className="scc-cat-fold">
+          <summary>
+            View {v.citations.length} source{v.citations.length === 1 ? '' : 's'}
+          </summary>
+          <ul className="scc-cat-sources">
+            {v.citations.map((s) => (
+              <li key={s.id || s.title}>
+                <span className="scc-cat-src-label">
+                  {s.url ? (
+                    <a href={s.url} target="_blank" rel="noopener noreferrer">
+                      {s.title}
+                    </a>
+                  ) : (
+                    s.title
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
       ) : null}
       {v.more && mode === 'compact' ? (
         <button type="button" className="scc-link" onClick={() => c.setMode('sidebar')}>
@@ -117,7 +153,7 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
       {actions.length ? (
         <p className="scc-actions">
           {actions.map((a) =>
-            a.key === 'open_full' ? (
+            a.key === 'open_full' && catalysts ? null : a.key === 'open_full' ? (
               <button key={a.key} type="button" className="scc-link" onClick={c.goFull}>
                 {a.label}
               </button>
@@ -159,6 +195,34 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
         </p>
       ) : null}
     </article>
+  );
+}
+
+/* The run's real stages, from the stream (engine stage events), not a timer. */
+const STAGES = [
+  ['understanding', 'Reading the question and page context'],
+  ['retrieving', 'Loading prices, filings and news'],
+  ['verifying_evidence', 'Checking the evidence'],
+  ['analyzing', 'Measuring the move and ranking events'],
+  ['synthesizing', 'Writing the answer'],
+];
+function LoadingStages({ stage, catalyst }) {
+  const at = Math.max(
+    0,
+    STAGES.findIndex(([k]) => k === stage),
+  );
+  return (
+    <ol className="scc-stages" aria-label="Research progress">
+      {STAGES.map(([k, label], i) => (
+        <li key={k} className={i < at ? 'is-done' : i === at ? 'is-active' : ''}>
+          <i
+            className={`bi ${i < at ? 'bi-check2' : i === at ? 'bi-arrow-repeat' : 'bi-dot'}`}
+            aria-hidden="true"
+          />
+          {i === 1 && catalyst ? 'Loading closes, earnings, 8-Ks and dated news' : label}
+        </li>
+      ))}
+    </ol>
   );
 }
 

@@ -81,7 +81,7 @@ function CompanyLogo({ symbol, logo }) {
   );
 }
 
-export function CompanyHero({ data, onHeatmap, onWatchlist, onSendChart }) {
+export function CompanyHero({ data, onHeatmap, onWatchlist, onSendChart, onWindowChange }) {
   const { profile, quote } = data;
   const dir = signOf(quote.changeAbs);
   const asOf = formatAsOf(quote.asOf);
@@ -191,6 +191,7 @@ export function CompanyHero({ data, onHeatmap, onWatchlist, onSendChart }) {
             defaultRange="1Y"
             hideSymbol
             stats={null}
+            onWindowChange={onWindowChange}
             endTag
           />
         </figure>

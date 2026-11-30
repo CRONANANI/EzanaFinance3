@@ -14,6 +14,7 @@
  *
  * Pure and client-safe; unit-tested in scripts/check-sonar-companion.mjs.
  */
+import { pageHint, wantsCatalysts } from '../catalysts/intent.js';
 
 export const CONTEXT_VERSION = 'companion-context-v1';
 
@@ -112,6 +113,24 @@ export function mergeContext(route, page) {
     availableActions: Array.isArray(page.availableActions)
       ? page.availableActions.map(String).slice(0, 12)
       : route.availableActions,
+    /* Nov 30 2026: the chart window the page shows (company pages), only for its own entity. */
+    view: cleanView(page.view, entity),
+  };
+}
+
+const RANGE = /^(1D|5D|1W|1M|3M|6M|YTD|1Y|5Y|MAX)$/i;
+function cleanView(view, entity) {
+  if (!view || typeof view !== 'object' || !entity?.symbol) return null;
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(String(view.from || '')) ? String(view.from) : null;
+  const r = Number(view.displayedReturn);
+  if (!from) return null;
+  return {
+    symbol: entity.symbol,
+    timeframe: RANGE.test(String(view.timeframe || ''))
+      ? String(view.timeframe).toUpperCase()
+      : null,
+    from,
+    displayedReturn: Number.isFinite(r) && Math.abs(r) < 10000 ? r : null,
   };
 }
 
@@ -154,6 +173,14 @@ export function composeQuestion(text, ctx, removed = []) {
     !drop.has('entity') &&
     !new RegExp(`\\b${symbol.replace('.', '\\.')}\\b`, 'i').test(q)
   )
-    return `${symbol}: ${q}`;
-  return q;
+    return `${symbol}: ${q}${catalystHint(q, ctx)}`;
+  return `${q}${drop.has('entity') ? '' : catalystHint(q, ctx)}`;
+}
+
+/* A price-move question asked on a company page carries the window the reader is looking at,
+   in plain words the server parses (catalysts/intent.js). Only for that page's own entity. */
+function catalystHint(q, ctx) {
+  const v = ctx?.view;
+  if (!v || !ctx?.entity?.symbol || v.symbol !== ctx.entity.symbol || !wantsCatalysts(q)) return '';
+  return pageHint(v, ctx.entity.symbol);
 }
