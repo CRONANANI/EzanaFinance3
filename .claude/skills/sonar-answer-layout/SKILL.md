@@ -5,6 +5,9 @@ description: The one layout every Ezana Sonar answer uses (quick ping, standard 
 
 # Sonar answer layout
 
+What a dashboard shows inside this layout (chart choice, the visual contract, render
+verification) is the `sonar-dashboard-composition` skill; its quality reference is template 04.
+
 Every Sonar answer is one board with a side navigation. The approved mock-ups and the rules are in
 `docs/sonar/answer-templates/README.md`. Read it first, and open the template images it lists.
 

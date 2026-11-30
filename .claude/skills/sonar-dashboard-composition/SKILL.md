@@ -1,0 +1,139 @@
+---
+name: sonar-dashboard-composition
+description: Use when creating, modifying, evaluating or debugging Ezana Sonar research dashboards, visualization cards, analytical response layouts, financial chart selection, Desk Summary presentation, or query-specific research UI. Covers the universal response shell, the visual contract, chart selection per query family, research correctness and render verification.
+---
+
+# Sonar dashboard composition
+
+The approved standard is the semiconductor screen answer
+(`docs/sonar/answer-templates/04-screen-semiconductors-margin-13f.webp`, 1440 px; `-390.webp`
+for phones). Open it before any Sonar layout work, then read `references/DESIGN_STANDARD.md`.
+
+**The design is consistent. The analysis is adaptive.** The shell, card style, type, colour,
+spacing and source footers are the same on every answer. Which charts, KPIs and tables appear
+depends on the question and on the data that exists. The semiconductor screen is the quality
+bar, never a template: a DCF question does not get a funnel and a scatter because the screen
+had them.
+
+Pair with these skills, do not duplicate them:
+
+| Skill                          | Owns                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------- |
+| `sonar-answer-layout`          | The twelve sections, locks, left rail, workspace frame                                |
+| `sonar-analysts`               | Who researches the question (routing, methodology skills)                             |
+| `design-review`, `a11y-review` | Token, focus, contrast and responsive review before commit                            |
+| this skill                     | What the dashboard shows, how it is chosen, how it must look, how to prove it renders |
+
+## 1. The universal response shell (reuse it, never rebuild it)
+
+| #   | Element                                             | Component                                                                | Permanent?                                                                     |
+| --- | --------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| 1   | Search pill (query bar)                             | `SonarAnswerQueryBar.jsx`                                                | Always                                                                         |
+| 2-4 | Research controls, Evidence and sources, Next steps | `SonarAnswerFrame.jsx` tools row (standard Ezana dropdown)               | Always                                                                         |
+| 5   | Left research navigation                            | `SonarAnswerFrame.jsx` + `lib/sonar/answer-sections.js`                  | Always (deep sections locked until run)                                        |
+| -   | "Read as" line (normalized wording)                 | `SonarComposerRows.jsx`, `answer-contract.js` `composeSuggestion`        | When the wording was normalized                                                |
+| 6   | KPI row (four tiles above the Desk Summary)         | `ResearchBoard.jsx` `kpiQuartet`                                         | When the answer has four real figures; fewer is fine, decorative tiles are not |
+| 7   | Desk Summary                                        | `SonarDeskSummary.jsx`                                                   | Always                                                                         |
+| 8   | Adaptive dashboard                                  | `lib/sonar/dashboard/compose.js` → `ResearchBoard` / `CompositionReport` | Contents vary by question                                                      |
+| 9   | Evidence, checks, coverage gaps, methodology        | `MethodologySection.jsx`, Evidence and sources section                   | Gaps always visible; full methodology is a deep section                        |
+| 10  | Suggested follow-ups                                | `lib/sonar/dashboard/followups.js`                                       | Always, specific to the answer                                                 |
+| 11  | Follow-up input                                     | `SonarFollowUp.jsx`                                                      | Always                                                                         |
+
+A new answer type plugs into these. It never ships a second shell, a second query bar or a
+second Desk Summary.
+
+## 2. Composition reasoning (do this before choosing any chart)
+
+1. What exactly is asked? Name the result (a set of companies, a value, a direction, a cause).
+2. Which analytical dimensions does it need? (`dashboard/tasks.js` classifies them.)
+3. Which datasets hold each dimension, at what period and coverage?
+4. Which calculations are valid on that data (units, periods, identity)?
+5. Which relationships must be seen rather than read?
+6. The one most informative primary chart.
+7. Supporting charts that each add a distinct insight (no restating the primary).
+8. What belongs in a table (exact values, near-misses, identifiers, dates).
+9. The Desk Summary: the answer, the two or three facts that carry it, the material limit.
+10. What stays in methodology.
+11. Which limitations must be shown on the free answer.
+12. Follow-ups that extend this specific answer.
+
+The composer (`compose.js`: `classifyTasks`, `grammarRejection`, scoring, budget, redundancy,
+`validateDashboardSpec`) encodes most of this. Extend it; do not bypass it in a component.
+
+## 3. Chart selection (full grammar: `docs/SONAR_6_7_VISUALIZATION_GRAMMAR.md`)
+
+| Question shape        | Use                                                            | Never                                                              |
+| --------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Ranked values         | Sorted horizontal bars, or a ranked table                      | Donut, time axis                                                   |
+| Change over time      | Time series on comparable periods                              | Bars per date on a continuous axis, smoothing gaps                 |
+| Two numeric measures  | Scatter (5+ pairs), threshold lines when the question has bars | Causal wording                                                     |
+| Multi-stage filter    | Screening funnel (counts per stage, why each left)             | A funnel with invented intermediate stages                         |
+| Valuation sensitivity | Sensitivity matrix from the one DCF                            | A matrix with any estimated cell                                   |
+| EV to equity          | Valuation bridge                                               | A bridge that does not reconcile                                   |
+| Ownership breadth     | Holder count change, comparable 13F filers, matched by CUSIP   | Shares held presented as breadth; all-filer counts across quarters |
+| Two opposing flows    | Mirrored bars (opened vs closed, purchases vs sales)           | Netting them away when the gross flows are the story               |
+| Technical             | Real OHLC candles and validated indicators                     | Candles from closes                                                |
+| Geography             | A map only with sourced geographic attribution                 | A map because a country is named                                   |
+| Composition           | Allocation bar or donut only for exclusive parts of a whole    | Shares of overlapping categories                                   |
+
+Every chart: one primary series in emerald, comparisons grey or blue and dashed or muted,
+thresholds gold dashed with a label, axis ticks 11 px mono, a source footer with period and
+basis. A missing value is a gap or a counted note, never a zero.
+
+## 4. Query-family blueprints
+
+`references/QUERY_FAMILIES.md` gives each family's objective, KPIs, charts, tables, critical
+evidence, pitfalls and follow-ups: screening, valuation, technical, institutional ownership,
+government contracts, lobbying, congressional trading, insider trading, macro, comparisons,
+supply chain, geopolitics, industry, leadership, portfolio. Suggested charts are candidates
+the composer may select when the data exists, never a required set.
+
+## 5. Correctness outranks completeness
+
+Required on every card: valid source, the question's own subject, compatible periods, stated
+units and currency, calculation lineage, disclosed missing data, verified company identity
+(ticker by date, CUSIP for 13F), a valid comparison group, no ranking the data cannot
+support, no false completeness. When data is insufficient the card is omitted or shows the
+honest unavailable state (`answer-contract.js` `answerOutcome`), and unrelated evidence is
+rejected with a reason (`admitEvidence`), never shown as if it answered the question.
+
+Protect the existing contracts: one authoritative DCF (`lib/sonar/valuation`, the 6.6
+workbench), verified price provenance, WACC completeness, 13F comparable-filer semantics, SEC
+filing period identity, government contract coverage and award-scope gates, organization
+access rules and RLS. Presentation components compute nothing that a library already owns.
+
+## 6. Prove it renders (a spec is not a screen)
+
+Report each level separately and never claim a later one from an earlier one:
+
+1. Candidate created (planner) → 2. Selected (composer spec) → 3. Spec validated
+   (`validateDashboardSpec`) → 4. Component mounted → 5. Visibly rendered (nonzero box, not
+   collapsed) → 6. Data visible (marks, rows).
+
+Levels 4 to 6 are measured by `dashboard/visibility.js` (`measureBoard`, development
+inspector) and `coverage.js` (`compositionCoverage` says which requested dimension no card
+answers). Earlier releases passed unit tests while real answers showed none of the requested
+charts: verify in a browser (`/dev/sonar-dashboards?case=<key>` with `SONAR_DEV_FIXTURES=1`)
+where tooling allows, and say plainly when it was not possible.
+
+## 7. Workflow
+
+1. **Inspect**: the relevant composer, registry, planner and board code; the data contract.
+2. **Understand the query**: the result it asks for (section 2).
+3. **Map evidence**: metrics, sources, periods, coverage, limitations.
+4. **Select visuals**: a compact, complementary set (section 3, the family blueprint).
+5. **Compose**: the canonical shell and `references/DESIGN_STANDARD.md`.
+6. **Validate data**: calculations, periods, identity, provenance; reconcile totals.
+7. **Verify UI**: the six render levels (section 6).
+8. **Responsive**: 1440, 1280, 1024, 768, 390, 320; no page overflow, no overlapping labels.
+9. **Regressions**: `npm run test:sonar-6-7`, `test:sonar-universal-dashboard`,
+   `test:sonar-correctness-repair`, `test:sonar-response-repair`, `test:sonar-presentation`,
+   `test:sonar-answer-sections`, `test:sonar-contents`, `lint:branding`.
+10. **Report**: implementation, fixture validation and production verification as three
+    separate statements.
+
+## 8. Quality checklist and anti-patterns
+
+`references/DESIGN_STANDARD.md` sections 6 and 7 hold the checklist and the sixteen
+unacceptable patterns with their corrections. Run the checklist before every commit that
+changes what a Sonar answer shows.
