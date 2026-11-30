@@ -19,7 +19,7 @@ import {
   fmtCompactMoney,
   fmtDate,
   fmtMoney,
-  fmtQty,
+  fmtShares,
   fmtSignedMoney,
   fmtSignedPct,
   riskBadge,
@@ -70,7 +70,6 @@ export function Greeting({ firstName, greeting, longDate, data, mode, loading })
   return (
     <section className={s.greetRow} aria-label="Greeting">
       <div className={s.greet}>
-        <span className={s.greetBar} aria-hidden="true" />
         <div className={s.greetText}>
           <h1 className={s.h1}>
             {greeting ? `Good ${greeting}, ${firstName}` : `Welcome back, ${firstName}`}
@@ -377,7 +376,18 @@ export function HoldingsCard({ data, loading, error, onRetry, range, onRange, mo
               key={h.ticker}
               ticker={h.ticker}
               name={h.company}
-              meta={`${fmtQty(h.quantity)} sh · ${fmtMoney(h.price)}`}
+              meta={
+                /* Nov 30, 2026: price over shares, each on its own line, the
+                   figure in the primary colour and the unit in words. */
+                <span className={s.hMeta}>
+                  <span>
+                    <b>{fmtMoney(h.price)}</b> per share
+                  </span>
+                  <span>
+                    <b>{fmtShares(h.quantity)}</b> {h.quantity === 1 ? 'share' : 'shares'}
+                  </span>
+                </span>
+              }
               price={fmtMoney(h.value)}
               change={h.dayChangePct}
               changeText={

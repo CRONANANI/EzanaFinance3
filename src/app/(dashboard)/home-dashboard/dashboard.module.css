@@ -429,12 +429,6 @@
   align-items: stretch;
   min-width: 0;
 }
-.greetBar {
-  width: 4px;
-  flex: none;
-  border-radius: var(--radius-sm);
-  background: var(--db-accent);
-}
 .greetText {
   display: flex;
   flex-direction: column;
@@ -1287,4 +1281,51 @@
 
 .donut :global(.ezd-track) {
   stroke: transparent;
+}
+
+/* ── Nov 30, 2026 (founder request) ──────────────────────────────────
+   My holdings rows at half their height (about 37px from 68px): less
+   padding, a smaller logo, no gaps inside the stacked labels, a slimmer
+   Trade button. The price and share count read as two right-aligned lines
+   (.hMeta). Dashboard only; the Watchlist rows are unchanged. */
+.holdings :global(.ds-asset-list) {
+  gap: 2px;
+}
+.holdings :global(.ds-asset-row) {
+  min-height: 0;
+  padding-block: 2px;
+}
+.holdings :global(.ds-asset-row .ds-asset-logo) {
+  width: 28px !important;
+  height: 28px !important;
+  font-size: 11px !important;
+}
+.holdings :global(.ds-asset-row__id) {
+  gap: 10px;
+}
+.holdings :global(:is(.ds-asset-row__names, .ds-asset-row__quote)) {
+  gap: 0;
+}
+.holdings :global(:is(.ds-asset-row__sym, .ds-asset-row__px, .ds-asset-row__name, .ds-asset-row__chg)) {
+  line-height: 1.15;
+}
+.holdings :global(.ds-asset-row__buy) {
+  min-height: 28px;
+  padding: 0 12px;
+}
+.hMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption-size);
+  line-height: 1.15;
+}
+.hMeta b {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }

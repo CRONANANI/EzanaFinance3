@@ -63,6 +63,13 @@ export function fmtCompactMoney(n, digits) {
 }
 
 /** Share counts: `5,206.2`, `0.5`, `12.0`. */
+/** Share counts for reading: grouped, at most 2 decimals, no trailing zeros
+    (`5,206.16`, `878`). Nov 30, 2026. */
+export function fmtShares(n) {
+  if (!fin(n)) return NA;
+  return n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
 export function fmtQty(n) {
   if (!fin(n)) return NA;
   return n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 4 });
