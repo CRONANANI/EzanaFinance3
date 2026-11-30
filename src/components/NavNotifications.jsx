@@ -186,7 +186,7 @@ function NotifSkeleton() {
  * The SQL migration updates stored values in bulk; this fallback keeps
  * the UI correct even if the migration hasn't been run in a given env.
  */
-function mapDbNotification(row) {
+export function mapDbNotification(row) {
   const rawType = row.type || 'general';
   const t = rawType === 'congress' ? 'inside-the-capitol' : rawType;
 

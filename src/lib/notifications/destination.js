@@ -29,6 +29,27 @@ const LINKABLE = [
 ];
 
 const LINK_LINE = /(?:^|\n)\s*↳\s*(\S+)\s*$/u;
+/* Nov 30 2026: an outside page is a separate "↗ https://..." line. It is opened only after the
+   reader confirms they are leaving Ezana (the notification tray shows the warning), and only
+   over https; "↳" stays internal-only. */
+const EXTERNAL_LINE = /(?:^|\n)\s*↗\s*(\S+)\s*$/u;
+
+/** An https URL outside Ezana, or null. */
+export function externalDestination(n) {
+  const m = EXTERNAL_LINE.exec(String(n?.content || ''));
+  if (!m) return null;
+  try {
+    const u = new URL(m[1]);
+    if (u.protocol !== 'https:') return null;
+    if (/(^|\.)ezana\.world$/i.test(u.hostname)) {
+      const internal = linkable(`${u.pathname}${u.search}`);
+      return internal || null;
+    }
+    return { href: u.toString(), label: u.hostname.replace(/^www\./, ''), external: true };
+  } catch {
+    return null;
+  }
+}
 const SAFE_PATH = /^\/[A-Za-z0-9][A-Za-z0-9\-_/]*(?:\?[A-Za-z0-9\-_=&%.+~]*)?$/;
 const TICKER = /^[A-Z][A-Z0-9.-]{0,9}$/;
 
@@ -65,6 +86,9 @@ export function notificationDestination(n) {
     if (dest) return dest;
   }
 
+  const outside = externalDestination(n);
+  if (outside) return outside;
+
   if (n.friendRequestId) return { href: '/community', label: 'Community' };
 
   const ticker = soleTicker(n);
@@ -94,6 +118,7 @@ const DECOR =
 export function notificationSummary(content) {
   return String(content || '')
     .replace(LINK_LINE, '')
+    .replace(EXTERNAL_LINE, '')
     .replace(DECOR, '')
     .replace(/\s+/g, ' ')
     .trim();

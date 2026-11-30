@@ -323,9 +323,13 @@ export function OtpInput({
       data-disabled={disabled || undefined}
     >
       {/* React 19 hoists this into <head> once, no matter how many fields render */}
-      <style href="ui-otp-input-clean" precedence="default">
-        {css}
-      </style>
+      {/* React 18 escapes quotes in <style> text on the server, which breaks the attribute
+          selectors; the CSS is a static string, so it is injected as-is. */}
+      <style
+        href="ui-otp-input-clean"
+        precedence="default"
+        dangerouslySetInnerHTML={{ __html: css }}
+      />
 
       <div className="ui-otpc__field">
         <div

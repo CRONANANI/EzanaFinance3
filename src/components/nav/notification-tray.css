@@ -1,0 +1,229 @@
+/* Notification tray (Nov 30 2026): a tiny affectUI-style notification stack with the count in
+   the top-right of the navbar, and the modal that holds the full stack. Tokens only. */
+.ez-tray-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ez-tray-trigger:hover .ez-tray-card.is-front {
+  transform: translateY(-1px);
+}
+.ez-tray-trigger:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.ez-tray-mini {
+  position: relative;
+  width: 28px;
+  height: 24px;
+}
+.ez-tray-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 18px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  box-shadow:
+    0 0 0 0.5px color-mix(in srgb, var(--text-primary) 14%, transparent),
+    0 1px 2px color-mix(in srgb, var(--text-primary) 12%, transparent);
+  transform-origin: 50% 100%;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ez-tray-card.is-back2 {
+  transform: translateY(6px) scale(0.84);
+  opacity: 0.55;
+}
+.ez-tray-card.is-back1 {
+  transform: translateY(3px) scale(0.92);
+  opacity: 0.8;
+}
+.ez-tray-card.is-front {
+  display: grid;
+  place-items: center;
+}
+.ez-tray-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+.ez-tray-trigger.has-unread .ez-tray-card.is-front {
+  background: color-mix(in srgb, var(--emerald) 14%, var(--surface-card));
+}
+.ez-tray-trigger.has-unread .ez-tray-count {
+  color: var(--emerald-text);
+}
+
+/* The modal */
+.ez-tray-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 72px 16px 16px;
+  background: color-mix(in srgb, var(--bg-primary) 55%, transparent);
+  backdrop-filter: blur(6px);
+  animation: ez-tray-fade 180ms ease both;
+}
+.ez-tray-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 420px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  box-shadow: var(--shadow-lg);
+  outline: none;
+  animation: ez-tray-rise 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ez-tray-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ez-tray-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.ez-tray-sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.ez-tray-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.ez-tray-close:hover {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+.ez-tray-close:focus-visible,
+.ez-tray-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.ez-tray-stack {
+  max-width: none;
+}
+.ez-tray-empty {
+  margin: 0;
+  padding: 24px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.ez-tray-leave {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+  animation: ez-tray-fade 160ms ease both;
+}
+.ez-tray-leave-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ez-tray-leave-title .bi {
+  color: var(--warning);
+}
+.ez-tray-leave-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.ez-tray-leave-text strong {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.ez-tray-leave-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+.ez-tray-btn {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ez-tray-btn.is-primary {
+  background: var(--emerald);
+  color: var(--bg-primary);
+}
+@keyframes ez-tray-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ez-tray-rise {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ez-tray-overlay,
+  .ez-tray-dialog,
+  .ez-tray-leave {
+    animation: none;
+  }
+  .ez-tray-card {
+    transition: none;
+  }
+}
+@media (max-width: 480px) {
+  .ez-tray-overlay {
+    padding-top: 64px;
+  }
+  .ez-tray-dialog {
+    padding: 16px;
+  }
+}

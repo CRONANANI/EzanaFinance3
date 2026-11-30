@@ -8,7 +8,7 @@ import { EzanaNavLogo } from '@/components/brand/EzanaNavLogo';
 import { useAuth } from '@/components/AuthProvider';
 import { useOrg } from '@/contexts/OrgContext';
 import { clearLocalAuth } from '@/lib/clear-auth';
-import { NavNotifications } from '@/components/NavNotifications';
+import { NotificationTray } from '@/components/nav/NotificationTray';
 import GettingStartedChecklist from '@/components/onboarding/GettingStartedChecklist';
 import { NavDial } from '@/components/Layout/NavDial';
 import { MobileAuthNavDrawer } from '@/components/Layout/MobileAuthNavDrawer';
@@ -1012,13 +1012,9 @@ export function Navbar() {
       data-tutorial="main-nav"
     >
       <div className="nav-container">
-        {/* ── LEFT ZONE: bell + checklist ── */}
-        <div className="nav-left-zone">
-          <div className="nn-wrapper">
-            <NavNotifications />
-          </div>
-          {isAuthenticated && <GettingStartedChecklist />}
-        </div>
+        {/* ── LEFT ZONE: checklist. Nov 30 2026: the bell moved to the right zone as the
+            notification tray (components/nav/NotificationTray.jsx). ── */}
+        <div className="nav-left-zone">{isAuthenticated && <GettingStartedChecklist />}</div>
 
         {/* ── CENTRE: the Ezana mark. It opens the navigation dial, whose hub
             is the same mark; the section buttons that used to sit here
@@ -1034,6 +1030,7 @@ export function Navbar() {
 
         {/* ── RIGHT ZONE: profile + gear + logout (desktop) | hamburger (mobile) ── */}
         <div className="nav-actions">
+          <NotificationTray />
           {user?.id && (
             <Link
               href={`/profile/${user.id}`}

@@ -100,9 +100,13 @@ export function ReactionBar({
 
   return (
     <>
-      <style href="ui-reaction-bar-clean" precedence="default">
-        {css}
-      </style>
+      {/* React 18 escapes quotes in <style> text on the server, which breaks the attribute
+          selectors; the CSS is a static string, so it is injected as-is. */}
+      <style
+        href="ui-reaction-bar-clean"
+        precedence="default"
+        dangerouslySetInnerHTML={{ __html: css }}
+      />
       <div
         className={['ui-rbc', className].filter(Boolean).join(' ')}
         role="group"
