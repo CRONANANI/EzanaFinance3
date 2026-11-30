@@ -25,13 +25,15 @@ export default function ResearchClient() {
     if (t.length < 2) return;
     setQ(t);
     router.replace(`/sonar/research?q=${encodeURIComponent(t)}`, { scroll: false });
-    run(t);
+    /* Nov 30 2026: standard mode, explicitly (a mode-less run needs the retired
+       SONAR_ENGINE_V3 flag and answers 404 "Not available." without it). */
+    run(t, { mode: 'standard' });
   };
 
   useEffect(() => {
     if (initial && !started.current) {
       started.current = true;
-      run(initial);
+      run(initial, { mode: 'standard' });
     }
   }, [initial, run]);
 

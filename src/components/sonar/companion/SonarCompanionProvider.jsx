@@ -303,8 +303,11 @@ export function SonarCompanionProvider({ children, enabled = true }) {
       );
       setActiveId(id);
       streamEntry.current = id;
-      /* Standard research at most from the Companion; the server applies plan and quota. */
-      run(q);
+      /* Standard research at most from the Companion; the server applies plan and quota.
+         Nov 30 2026: the mode is sent explicitly. Without it the route only answers when the
+         retired SONAR_ENGINE_V3 flag is on, so every Companion question on every page outside
+         /sonar came back "Not available." (404). */
+      run(q, { mode: 'standard' });
       return { ok: true };
     },
     [ctx, removed, scope, run],

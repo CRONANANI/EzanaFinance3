@@ -200,8 +200,8 @@ test('actions: only working ones; locked or org-only actions hidden', () => {
 test('explicit questions use the existing research stream; a second tab sees the first run', () => {
   const provider = read('src/components/sonar/companion/SonarCompanionProvider.jsx');
   assert.match(provider, /import \{ useResearchStream \} from '@\/components\/sonar\/research\/useResearchStream'/);
-  assert.match(provider, /run\(q\);/);
-  assert.doesNotMatch(provider, /depth: 'deep'/, 'never deep research from the Companion');
+  assert.match(provider, /run\(q, \{ mode: 'standard' \}\);/);
+  assert.doesNotMatch(provider, /depth: 'deep'|mode: 'deep'/, 'never deep research from the Companion');
   const ls = memStore();
   const first = sameRunLock(ls, 'personal', 'NVDA fundamentals', 'tab1', 1000);
   const second = sameRunLock(ls, 'personal', ' nvda   fundamentals ', 'tab2', 2000);
@@ -259,4 +259,21 @@ test('accessibility: dialog label, Escape, live region, keyboard resize, focus r
   assert.match(win, /getElementById\('scc-launcher'\)\?\.focus\(\)/);
   const launcher = read('src/components/sonar/companion/SonarCompanionLauncher.jsx');
   assert.match(launcher, /aria-label=/);
+});
+
+test('every research caller names its mode (Nov 30 2026: a mode-less run answered 404)', () => {
+  /* Without { mode }, /api/sonar/research only answers when the retired SONAR_ENGINE_V3
+     flag is on; the Companion's questions came back "Not available." on every page. */
+  const route = read('src/app/api/sonar/research/route.js');
+  assert.match(route, /SONAR_ENGINE_V3 !== 'true' && !deepMode && !standardMode/);
+  for (const f of [
+    'src/components/sonar/companion/SonarCompanionProvider.jsx',
+    'src/app/sonar/research/ResearchClient.jsx',
+    'src/components/sonar/DeepResearch.jsx',
+  ]) {
+    const src = read(f);
+    const calls = [...src.matchAll(/\brun\(([^;]*?)\);/g)].map((m) => m[1]);
+    assert.ok(calls.length, `${f}: has research calls`);
+    for (const c of calls) assert.match(c, /mode: '(standard|deep)'/, `${f}: run(${c})`);
+  }
 });
