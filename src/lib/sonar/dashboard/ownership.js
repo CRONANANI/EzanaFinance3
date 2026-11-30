@@ -100,6 +100,15 @@ const FAMILY = {
     providesCoverage: false,
     providesSummary: false,
   },
+  /* Sonar 6.7 final (benchmark 02): a computed return correlation draws its own matrix,
+     pairs, rebased paths and scope, and states its own coverage and summary. */
+  correlation: {
+    label: 'Correlation',
+    direct: ['market'],
+    context: ['news', 'editorial'],
+    providesCoverage: true,
+    providesSummary: true,
+  },
   technical: {
     label: 'Technical analysis',
     direct: ['market'],

@@ -132,9 +132,11 @@ test('Microsoft DCF: the approved rows, visible, right after the Desk Summary', 
   const row = (id) => by[id].row;
   assert.equal(sp.cards[0].id, 'exec');
   assert.equal(sp.cards[1].id, 'valuation-cashflow', 'the primary chart follows the Desk Summary');
-  assert.equal(by['valuation-cashflow'].span.wide, 8);
-  assert.equal(by['valuation-editor'].span.wide, 4);
-  assert.equal(row('valuation-cashflow'), row('valuation-editor'));
+  /* Sonar 6.7 final (benchmark 03): the cash-flow chart is the full-width lead and the
+     assumptions are a full-width inputs row (no stranded third-width card). */
+  assert.equal(by['valuation-cashflow'].span.wide, 12);
+  assert.equal(by['valuation-editor'].span.wide, 12);
+  assert.ok(row('valuation-cashflow') < row('valuation-capex'), 'cash flow leads');
   assert.equal(by['valuation-capex'].span.wide, 6);
   assert.equal(by['valuation-sensitivity'].span.wide, 6);
   assert.equal(row('valuation-capex'), row('valuation-sensitivity'));

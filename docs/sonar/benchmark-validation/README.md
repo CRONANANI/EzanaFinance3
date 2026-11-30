@@ -13,3 +13,6 @@ block shows its offline state there.
 | `fixture-pltr-government-1440.webp`, `-390` | 05 Government contracts | `../benchmarks/05-government-contracts.webp` |
 
 02 Correlation has no screenshot: no correlation dashboard exists to render (backlog R-1, C-4).
+
+`final-<case>-<width>.webp`: the final-integration pass (Nov 30 2026), fixture harness, 1440
+and 390 px, cases corr-semis, live-semis-screen, msft-dcf, nvda-technical and pltr-government.

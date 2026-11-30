@@ -61,3 +61,24 @@ four rendered benchmarks.
 | ID | Sev | Issue | Fix | Code | State |
 | --- | --- | --- | --- | --- | --- |
 | D-1 | P2 | Valuation sensitivity and bridge marked "sample" in the benchmark must come from the one DCF | Already enforced (6.6); keep the test | `finmodel` | Holds |
+
+## After the final integration pass (Nov 30 2026)
+
+Done: composition owner, relevance gate, evidence registry, data quality, coverage denominator
+(architectural repair 18b76d7); correlation computation and dashboard, government
+coverage-first, full-width valuation and technical leads (final integration).
+
+Open:
+
+1. **Gate 8, live verification (blocker).** One signed-in run of each benchmark question,
+   compared against the acceptance table.
+2. **CRDO absent from the semiconductor screen.** Apply
+   `docs/sonar/sql/SQL_01_crdo_cusip_mapping.md` (from 18b76d7) and re-run the screen.
+3. **Correlation evidence.** Register the daily price source as an evidence row so "Evidence
+   and sources" is not 0 on a pure correlation answer.
+4. **Technical levels card.** Needs a support and resistance computation first; never invent
+   levels.
+5. **Government chart.** Draw missing fiscal years as hatched no-record bars.
+6. **Overflow.** The screen dashboard has 23 elements wider than their box at 768 to 1280 px;
+   the technical fixture has 4 at every width (both pre-existing).
+7. **Correlation 6.8.** Rolling windows, clustering, factor decomposition.

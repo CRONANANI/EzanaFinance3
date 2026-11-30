@@ -37,3 +37,16 @@ and are labelled as such.
 
 Detail: `SONAR_BENCHMARK_TO_PRODUCTION_VALIDATION_MATRIX.md`, backlog
 `SONAR_BENCHMARK_FIX_BACKLOG.md`.
+
+## Update: 6.7 final integration (Nov 30 2026, fixture-verified, live BLOCKED)
+
+| # | Family | Status | Change |
+| --- | --- | --- | --- |
+| 01 | Screening | Partial | Owner, relevance gate, data quality and coverage scope from the architectural repair (18b76d7); live run BLOCKED |
+| 02 | Correlation | Partial | Was Fail. Return correlation computed (split-adjusted daily log returns, Pearson, 60-session minimum), matrix lead, pairs, rebased paths, scope and method; live run BLOCKED |
+| 03 | Valuation | Partial | Cash-flow history and editor full width |
+| 04 | Technical | Partial | Price chart full width; no levels card (never invented) |
+| 05 | Government contracts | Partial | Desk Summary leads with coverage; missing years stated as missing, not zero |
+
+Per-dimension statuses and the release gates: `docs/SONAR_6_7_RELEASE_ACCEPTANCE.md`.
+Decision: NO-GO for acceptance until Gate 8 (signed-in live runs) is done.

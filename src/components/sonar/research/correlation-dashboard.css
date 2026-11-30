@@ -1,0 +1,169 @@
+/* CorrelationDashboard (Sonar 6.7 final, benchmark 02). Scoped scd-; shares the screening
+   dashboard's card language (ssd-). Emerald intensity encodes positive correlation, the
+   negative palette negative; n/a cells are plain. Tokens only. */
+.scd-matrix-wrap {
+  overflow-x: auto;
+}
+.scd-matrix {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.scd-matrix th {
+  padding: 4px 6px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.scd-matrix td {
+  min-width: 44px;
+  padding: 8px 4px;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--emerald) var(--scd-a, 0%), transparent);
+}
+.scd-matrix td.is-neg {
+  background: color-mix(in srgb, var(--negative) var(--scd-a, 0%), transparent);
+}
+.scd-matrix td.is-diag {
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+.scd-matrix td.is-na {
+  color: var(--text-muted);
+  background: transparent;
+}
+.scd-pairs ol {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.scd-pairs-h {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.scd-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.scd-pair-track {
+  height: 8px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  overflow: hidden;
+}
+.scd-pair-bar {
+  display: block;
+  height: 100%;
+  background: var(--chart-cat-1);
+}
+.scd-pair-bar.is-neg {
+  background: var(--negative);
+}
+.scd-pair-v {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+.ssd-svg .scd-line polyline {
+  stroke-width: 1.6;
+}
+.ssd-svg .scd-line.c1 polyline,
+.scd-returns .c1 .scd-key {
+  stroke: var(--chart-cat-1);
+  background: var(--chart-cat-1);
+}
+.ssd-svg .scd-line.c2 polyline,
+.scd-returns .c2 .scd-key {
+  stroke: var(--chart-cat-2);
+  background: var(--chart-cat-2);
+}
+.ssd-svg .scd-line.c3 polyline,
+.scd-returns .c3 .scd-key {
+  stroke: var(--chart-cat-3);
+  background: var(--chart-cat-3);
+}
+.ssd-svg .scd-line.c4 polyline,
+.scd-returns .c4 .scd-key {
+  stroke: var(--chart-cat-4);
+  background: var(--chart-cat-4);
+}
+.ssd-svg .scd-line.c5 polyline,
+.scd-returns .c5 .scd-key {
+  stroke: var(--chart-cat-5);
+  background: var(--chart-cat-5);
+}
+.ssd-svg .scd-line.c6 polyline,
+.scd-returns .c6 .scd-key {
+  stroke: var(--chart-cat-6);
+  background: var(--chart-cat-6);
+}
+.ssd-svg .scd-line.c7 polyline,
+.scd-returns .c7 .scd-key {
+  stroke: var(--chart-cat-7);
+  background: var(--chart-cat-7);
+}
+.ssd-svg .scd-line.c8 polyline,
+.scd-returns .c8 .scd-key {
+  stroke: var(--chart-cat-8);
+  background: var(--chart-cat-8);
+}
+.scd-returns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.scd-key {
+  display: inline-block;
+  width: 10px;
+  height: 3px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.scd-vol {
+  color: var(--text-muted);
+}
+/* Layout: the matrix (7) beside the pair ranking (5) when the board is wide enough; stacked
+   otherwise. Grid items get min-width:0 so the matrix scrolls inside its card instead of
+   widening the row on narrow screens. */
+[data-visual='correlation-dashboard'] {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.scd-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.scd-row > *,
+[data-visual='correlation-dashboard'] .ssd-card,
+[data-visual='correlation-dashboard'] .ssd-body {
+  min-width: 0;
+}
+@container srb (min-width: 900px) {
+  .scd-row {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+@media (min-width: 1100px) {
+  .scd-row {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}

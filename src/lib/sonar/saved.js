@@ -207,7 +207,7 @@ export function fitSnapshot(snapshot) {
   /* Nov 29 2026: the dataset panels go first, but the valuation model and the technical
      section are kept until last: the composed dashboard's valuation and price cards are built
      from them, so a saved copy without them reopened as a thinner answer than it was. */
-  const KEEP = ['valuation', 'technical'];
+  const KEEP = ['valuation', 'technical', 'correlation'];
   const steps = [
     [
       'dataset panels',

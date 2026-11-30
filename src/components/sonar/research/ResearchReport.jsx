@@ -704,7 +704,9 @@ export default function ResearchReport({
      the full evidence, relationships and methodology sit in a disclosure under it. */
   /* Nov 29 repair: an investment memo is laid out as the board too (isBoardReport); its
      own body becomes supporting detail under the composed dashboard. */
-  const board = isBoardReport(report);
+  /* Sonar 6.7 final: a computed correlation (or its stated reason for being unavailable) is
+     the answer even when the writer returned no findings, so it always gets the board. */
+  const board = isBoardReport(report) || Boolean(state?.panels?.correlation);
   /* Nov 6: who may open the seven deep sections. The server's 'access' event when the run
      sent one; otherwise (a saved report) the reader's plan and the run's depth. */
   const access = state.access

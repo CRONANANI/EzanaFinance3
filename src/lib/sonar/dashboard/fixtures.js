@@ -15,6 +15,7 @@
 
 import { technicalSnapshot } from '../adaptive/technical.js';
 import { buildScreenDetail } from '../composer/screen-detail.js';
+import { correlationMatrix } from '../quant/correlation.js';
 
 const ANSWERED = '2026-11-29T13:00:00.000Z';
 const day = (i, start = Date.UTC(2026, 8, 1)) =>
@@ -490,7 +491,68 @@ export const LIVE_SEMIS_FIXTURE = {
   },
 };
 
+/* Benchmark 02 fixture: a deterministic correlation section computed by the real math from
+   synthetic split-adjusted closes (a shared factor plus per-stock noise from a fixed LCG).
+   Fixture values, not market data. */
+const CORR_SECTION = (() => {
+  let seed = 7;
+  const rnd = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648 - 0.5;
+  };
+  const tickers = ['NVDA', 'AVGO', 'AMD', 'QCOM', 'TXN', 'INTC', 'MU', 'ADI'];
+  const beta = [1.4, 1.2, 1.5, 1.0, 0.7, 0.9, 1.3, 0.75];
+  const series = Object.fromEntries(tickers.map((t) => [t, []]));
+  const px = tickers.map(() => 100);
+  const d0 = Date.parse('2026-01-02');
+  let day = 0;
+  for (let k = 0; k < 230; k += 1) {
+    let dt = new Date(d0 + day * 86400000);
+    while (dt.getUTCDay() === 0 || dt.getUTCDay() === 6) {
+      day += 1;
+      dt = new Date(d0 + day * 86400000);
+    }
+    const f = rnd() * 0.03;
+    tickers.forEach((t, i) => {
+      px[i] *= Math.exp(beta[i] * f + rnd() * 0.022 + 0.0006);
+      series[t].push({ date: dt.toISOString().slice(0, 10), close: Number(px[i].toFixed(4)) });
+    });
+    day += 1;
+  }
+  return {
+    version: 'sonar-correlation-panel-1',
+    universe: {
+      id: 'large_us_semis',
+      label: 'Large US-listed semiconductor stocks',
+      tickers,
+      definition:
+        'Ezana basket: eight of the largest US-listed semiconductor companies by market capitalization (fixed membership: NVDA, AVGO, AMD, QCOM, TXN, INTC, MU, ADI).',
+    },
+    period: { from: '2026-01-01', to: '2026-11-27', label: '2026 to date' },
+    basis: 'Daily log price returns of split-adjusted closes (dividends not included).',
+    adjustments: Object.fromEntries(tickers.map((t) => [t, 'splits'])),
+    excluded: [],
+    ...correlationMatrix(series),
+  };
+})();
+
 export const DASHBOARD_FIXTURES = [
+  {
+    key: 'corr-semis',
+    label: 'Correlation, large chip stocks in 2026 (synthetic fixture series)',
+    build: () =>
+      runState({
+        key: 'corr-semis',
+        question: 'How closely did the big chip stocks move together in 2026?',
+        domains: ['price'],
+        intent: { family: 'correlation', primary: 'correlation', objectives: ['correlation'] },
+        headline: 'Chip stocks were 0.93 correlated, driven by AI demand.',
+        summary: 'The big chip stocks moved together with a 0.93 correlation all year.',
+        takeaways: [],
+        findings: [],
+        panels: { correlation: CORR_SECTION },
+      }),
+  },
   LIVE_SEMIS_FIXTURE,
   {
     /* P1 (Nov 30 2026): the screening blueprint (ScreenDashboard), fixture values. */

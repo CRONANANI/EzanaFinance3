@@ -21,16 +21,18 @@ export const VALUATION_PARTS = {
   /* Nov 29 2026 (universal dashboard repair): the approved DCF layout's primitives. Rows at
      the wide container: cash flow 8 + editor 4; capex 6 + sensitivity 6; scenarios 4 +
      bridge 4 + terminal value 4. All read the one WorkbenchProvider state. */
+  /* Sonar 6.7 final (benchmark 03): the cash-flow chart is the dominant, full-width lead;
+     the assumptions become the full-width inputs row (no stranded third-width card). */
   valuation_cashflow: {
     parts: ['cashflow'],
     label: 'Historical and forecast cash flow',
-    span: { wide: 8, min: 6, mid: 6 },
+    span: { wide: 12, min: 8, mid: 6 },
     h: 330,
   },
   valuation_editor: {
     parts: ['editor'],
     label: 'Valuation assumptions',
-    span: { wide: 4, min: 4, mid: 6 },
+    span: { wide: 12, min: 8, mid: 6 },
     h: 330,
   },
   valuation_scenario_tiles: {

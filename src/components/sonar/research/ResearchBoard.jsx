@@ -42,6 +42,9 @@ import {
   fmtNum,
   execMeta,
   boardFindings,
+  contractCoverage,
+  correlationKpis,
+  correlationDeskReport,
 } from '@/lib/sonar/research-board';
 import { placeRanking, dotMapGeometry, WORLD_COLS, WORLD_ROWS } from '@/lib/sonar/dot-map';
 import { planPresentation } from '@/lib/sonar/presentation/planner';
@@ -91,10 +94,12 @@ import { withUnits } from '@/lib/sonar/dashboard/units';
 import {
   answerEvidence,
   compositionOwner,
+  ownerOf,
   relevanceOf,
   visualDomain,
 } from '@/lib/sonar/dashboard/ownership';
-import { composeSuggestion } from '@/lib/sonar/answer-contract';
+import { composeSuggestion, queryFamilies } from '@/lib/sonar/answer-contract';
+import CorrelationDashboard from './CorrelationDashboard';
 import dynamic from 'next/dynamic';
 import { Cites } from './Cites';
 import { congressActivityCells } from './CongressActivityBoard';
@@ -792,6 +797,7 @@ const CARD_TYPE_OF = {
   exec: 'desk_summary',
   lead: 'lead',
   composition: 'composition_result',
+  correlation: 'composition_result',
   snapshot: 'ranking_snapshot',
   vsnapshot: 'valuation_snapshot',
   kpis: 'kpi_strip',
@@ -1017,15 +1023,37 @@ export default function ResearchBoard({
      evidence for this answer, so it is not listed, counted or drawn. One evidence registry
      (the filtered list) feeds the Desk Summary count, its source list, the Evidence and
      sources panel and the methodology. No owner: everything the run retrieved, as before. */
-  const owner = compositionOwner(state.composition);
+  /* Sonar 6.7 final (benchmark 02): a computed return correlation owns a co-movement
+     answer when no composed analysis does (correlation-panel.js). */
+  const corrSection = state.panels?.correlation || null;
+  const corrOk = Boolean(
+    corrSection && !corrSection.unavailable && corrSection.tickers?.length >= 2,
+  );
+  const owner = compositionOwner(state.composition) || (corrOk ? ownerOf('correlation') : null);
   const screenA = (state.composition?.analyses || []).find(
     (a) => a?.capability === 'financial-screen' && a.status === 'done' && a.screenDetail,
   );
-  const desk = owner?.providesSummary && screenA ? screenDesk(screenA.screenDetail) : null;
+  const corrDesk =
+    owner?.family === 'correlation'
+      ? correlationDeskReport(corrSection, { modelSummary: run?.summary || '' })
+      : null;
+  const desk =
+    owner?.providesSummary && screenA
+      ? screenDesk(screenA.screenDetail)
+      : corrDesk
+        ? { headline: corrDesk.headline, summary: corrDesk.paras, takeaways: corrDesk.takeaways }
+        : null;
   const evidence = answerEvidence(run?.evidence || [], owner);
   const metrics = state.analysis?.metrics || [];
   /* Sonar 6.7 repair: every chart carries its unit and format (units.js). */
   const vis = withUnits(state.analysis?.visualizations || []);
+  /* Sonar 6.7 final: a government-contracts answer leads with what the warehouse covers;
+     missing fiscal years are stated as missing, never zero. */
+  const govCoverage = queryFamilies(
+    run?.researchQuestion || state.plan?.spec?.question || '',
+  ).includes('government')
+    ? contractCoverage(vis)?.text || null
+    : null;
   const rank = rankingOf(vis);
   /* Nov 2026: the charts are planned (what each answers, no two alike); the plan reads the
      run's intent and the key findings, so a saved or cached run plans the same way. */
@@ -1169,7 +1197,7 @@ export default function ResearchBoard({
           sources={allResources}
           market={market}
           actions={saveActions}
-          notices={state.notices || []}
+          notices={govCoverage ? [govCoverage, ...(state.notices || [])] : state.notices || []}
           desk={desk}
         />
       ),
@@ -1323,6 +1351,16 @@ export default function ResearchBoard({
     composition
       ? { id: 'composition', section: 'charts', span: 12, min: 12, node: composition }
       : null,
+    /* The correlation answer's body, or why it could not be computed. */
+    corrSection
+      ? {
+          id: 'correlation',
+          section: 'charts',
+          span: 12,
+          min: 12,
+          node: <CorrelationDashboard section={corrSection} />,
+        }
+      : null,
   ].filter(Boolean);
   const firstAnswer = baseCells.findIndex((c) => c.section === 'answer');
   const legacyCells = leadCells.length
@@ -1367,10 +1405,11 @@ export default function ResearchBoard({
     ? {
         id: techCand.id,
         section: 'charts',
-        span: 8,
-        min: 6,
+        /* Sonar 6.7 final: the price chart is the lead of a technical answer, full width. */
+        span: 12,
+        min: 8,
         node: <TechnicalCard section={techSection} />,
-        candidate: techCand,
+        candidate: { ...techCand, preferSpan: { wide: 12, min: 8, mid: 6, minHeight: 360 } },
       }
     : null;
   const composedPool = activity
@@ -1533,7 +1572,11 @@ export default function ResearchBoard({
   const anchors = anchorCells(cells);
   /* P1 (Nov 30 2026): a screen's own quartet (matches, the median of each condition, the
      comparable filers) replaces the generic one; built from the screen record only. */
-  const screenQuartet = screenA ? screenKpis(screenA.screenDetail) : null;
+  const screenQuartet = screenA
+    ? screenKpis(screenA.screenDetail)
+    : corrOk
+      ? correlationKpis(corrSection)
+      : null;
   const quartet =
     screenQuartet && screenQuartet.length >= 2
       ? screenQuartet

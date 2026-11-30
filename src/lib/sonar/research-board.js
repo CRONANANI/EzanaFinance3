@@ -10,6 +10,7 @@
  * total they use. Copy rules: sentence case, no em dashes, findings only.
  */
 
+import { visualDomain } from './dashboard/ownership.js';
 import { findingKind } from './insight/select.js';
 import { isRankRestatement } from './insight/redundancy.js';
 import { measuresOf } from './insight/intent.js';
@@ -669,3 +670,131 @@ export function isBoardReport(report) {
 }
 
 export { plainMethod } from './plain-method.js';
+
+/* ── Sonar 6.7 final integration (Nov 30 2026) ─────────────────────────
+   Government answers lead with coverage: the fiscal-year span the warehouse holds and any
+   missing years, stated as missing, never as zero. Uses ownership.js's visualDomain. */
+export function contractCoverage(visualizations = []) {
+  const years = new Set();
+  let source = null;
+  for (const v of visualizations || []) {
+    if (visualDomain(v) !== 'government') continue;
+    source = source || v.source || null;
+    for (const p of v.series || []) {
+      const m = /(?:FY\s*)?((?:19|20)\d{2})/.exec(String(p.x ?? p.label ?? ''));
+      if (m && Number.isFinite(Number(p.y ?? p.value))) years.add(Number(m[1]));
+    }
+    for (const r of v.rows || []) {
+      const m = /^FY\s*((?:19|20)\d{2})$/.exec(String(r.label || ''));
+      if (m && Number.isFinite(Number(r.value))) years.add(Number(m[1]));
+    }
+  }
+  if (!source && !years.size) return null;
+  const ys = [...years].sort((a, b) => a - b);
+  const missing = [];
+  for (let y = ys[0]; ys.length && y <= ys[ys.length - 1]; y += 1)
+    if (!years.has(y)) missing.push(y);
+  const span = ys.length ? `FY${ys[0]} to FY${ys[ys.length - 1]}` : null;
+  const text = [
+    `Coverage first: federal contract obligations${span ? ` cover ${span}` : ''}${source ? ` (${source})` : ''}.`,
+    missing.length
+      ? `No records for ${missing.map((y) => `FY${y}`).join(', ')}: shown as missing, not as zero obligations.`
+      : null,
+    'Obligations are funding commitments, not recognized revenue, and award-level history is partial; the absence of a record does not mean the absence of government business.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return { span, missing, source, text };
+}
+
+/* ── correlation answers (benchmark 02) ───────────────────────────────── */
+
+const r2 = (v) => (v == null ? 'n/a' : minus(v.toFixed(2)));
+
+/** KPI tiles from the computed correlation section (never a filler tile). */
+export function correlationKpis(sec) {
+  if (!sec?.tickers?.length) return null;
+  const top = sec.pairs?.[0];
+  const low = sec.pairs?.[sec.pairs.length - 1];
+  return [
+    {
+      id: 'metric',
+      icon: 'bi-grid-3x3',
+      value: r2(sec.average),
+      label: 'Average pairwise correlation',
+      sub: `Daily returns, ${sec.period?.label || ''}`.trim(),
+    },
+    top
+      ? {
+          id: 'measure:top',
+          icon: 'bi-link-45deg',
+          value: r2(top.r),
+          label: `Most alike: ${top.a} and ${top.b}`,
+          sub: `${top.n} shared sessions`,
+        }
+      : null,
+    low && low !== top
+      ? {
+          id: 'measure:low',
+          icon: 'bi-arrows-angle-expand',
+          value: r2(low.r),
+          label: `Least alike: ${low.a} and ${low.b}`,
+          sub: `${low.n} shared sessions`,
+        }
+      : null,
+    {
+      id: 'universe',
+      icon: 'bi-collection',
+      value: String(sec.tickers.length),
+      label: 'Stocks correlated',
+      sub: sec.universe?.label || null,
+    },
+  ].filter(Boolean);
+}
+
+/**
+ * Computed-first Desk Summary for a correlation answer: the headline and summary state the
+ * matrix's own figures, period and basis. The model's text is kept only when it states no
+ * figure (it never saw the matrix).
+ */
+export function correlationDeskReport(sec, { modelSummary = '' } = {}) {
+  if (!sec?.tickers?.length) return null;
+  const top = sec.pairs?.[0];
+  const low = sec.pairs?.[sec.pairs.length - 1];
+  const strength = (r) => (r >= 0.7 ? 'closely' : r >= 0.4 ? 'moderately' : 'loosely');
+  const headline = `${sec.universe?.label || 'These stocks'} moved ${strength(sec.average ?? 0)} together: average pairwise correlation ${r2(sec.average)} (${sec.period?.label}).`;
+  const para = [
+    `Computed from ${sec.observations} shared daily returns, ${sec.dates?.from} to ${sec.dates?.to}, for ${sec.tickers.join(', ')}. ${sec.basis}`,
+    top
+      ? `${top.a} and ${top.b} moved most alike (${r2(top.r)}); ${low && low !== top ? `${low.a} and ${low.b} least (${r2(low.r)}).` : ''}`
+      : '',
+    sec.excluded?.length
+      ? `Not included: ${sec.excluded.map((e) => `${e.ticker} (${e.reason})`).join('; ')}.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const t = String(modelSummary || '');
+  const takeaways = [];
+  const vols = Object.entries(sec.stats || {}).filter(([, v]) => v.totalReturn != null);
+  if (vols.length) {
+    const best = vols.sort((a, b) => b[1].totalReturn - a[1].totalReturn)[0];
+    takeaways.push(
+      `${best[0]} returned the most over the period, ${minus((best[1].totalReturn * 100).toFixed(1))}%.`,
+    );
+  }
+  if (sec.insufficient?.length)
+    takeaways.push(
+      `${sec.insufficient.length} pair${sec.insufficient.length === 1 ? ' has' : 's have'} too few shared sessions for a coefficient.`,
+    );
+  takeaways.push(
+    'Correlation describes co-movement of daily returns, not cause, and changes over time.',
+  );
+  return {
+    headline,
+    paras: [para],
+    takeaways: takeaways.slice(0, 3),
+    interpretation: t && !/\d/.test(t) ? t : null,
+    withheld: t && /\d/.test(t) ? ['states figures the computed matrix does not contain'] : [],
+  };
+}

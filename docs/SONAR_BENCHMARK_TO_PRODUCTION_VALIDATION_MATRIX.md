@@ -55,3 +55,11 @@ all six widths. The Quick "Screen required" state now renders inside the same fr
 | KPI strip filled with "1 Company screened", "Not run", "Not rated" when the run computed several measures | Measure-led strip when two or more measures exist; filler tiles dropped | `research-board.js` `kpiQuartet`, `ResearchBoard.jsx` |
 
 Tests: `npm run test:sonar-benchmark-validation` (8). Screenshots: `docs/sonar/benchmark-validation/`.
+
+## Final integration pass (Nov 30 2026)
+
+The per-family, per-dimension matrix (route, financial computation, evidence, coverage,
+composition ownership, card relevance, chart rendering, layout fidelity, shell, interactions,
+responsive, live verification) now lives in `docs/SONAR_6_7_RELEASE_ACCEPTANCE.md`. Fixture
+screenshots from this pass: `docs/sonar/benchmark-validation/final-*.webp` (1440 and 390).
+Trace and design notes: `docs/SONAR_6_7_FINAL_INTEGRATION_REPORT.md`.

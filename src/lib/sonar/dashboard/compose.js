@@ -351,7 +351,7 @@ export function composeDashboard({
       continue;
     }
     seen.add(sig);
-    const vs = VISUAL_SPANS[c.rep] || CARD_TYPES.visual.span;
+    const vs = c.preferSpan || VISUAL_SPANS[c.rep] || CARD_TYPES.visual.span;
     selected.push({
       ...c,
       group: CARD_TYPES.visual.group,

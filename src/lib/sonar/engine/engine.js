@@ -113,6 +113,7 @@ import { canonicalIntent } from '@/lib/sonar/semantic/canonical-intent';
 import { applyInsightStep } from '@/lib/sonar/insight/pipeline';
 import { fetchDeepValuation, storedClose } from '@/lib/sonar/valuation/fetch';
 import { buildTechnicalPanel, wantsTechnical } from '@/lib/sonar/engine/technical-panel';
+import { buildCorrelationPanel, wantsCorrelation } from '@/lib/sonar/engine/correlation-panel';
 import { planModelling } from '@/lib/sonar/finmodel/plan';
 import { getDailyOhlcv } from '@/lib/prices/daily-bars';
 import { isEquityAnswer } from '@/lib/sonar/answer-sections';
@@ -462,6 +463,19 @@ export async function runResearch(query, opts = {}) {
       ? buildTechnicalPanel({
           ticker: techTicker,
           label: resolution?.company?.name || resolution?.company?.label || null,
+          now,
+          getOhlcv: getDailyOhlcv,
+          ms: 6000,
+        }).catch(() => null)
+      : Promise.resolve(null);
+  /* Sonar 6.7 final (benchmark 02): a co-movement question loads daily bars for its named
+     stocks or documented basket and computes the return correlation matrix
+     (correlation-panel.js): bounded provider requests, no model call. */
+  const correlationP =
+    !evidenceOverride && depth !== 'quick' && wantsCorrelation(spec.rawQuery || query)
+      ? buildCorrelationPanel({
+          question: spec.rawQuery || query,
+          tickers: (resolution?.companies || []).map((c) => c?.ticker).filter(Boolean),
           now,
           getOhlcv: getDailyOhlcv,
           ms: 6000,
@@ -831,6 +845,24 @@ export async function runResearch(query, opts = {}) {
     if (techTimer) clearTimeout(techTimer);
     if (tech?.status === 'ok')
       emit('panel', { source: 'technical', layout: { technical: tech.section } });
+    /* The correlation panel: up to 2s more, then its result or why it is unavailable. */
+    let corrTimer = null;
+    const corr = await Promise.race([
+      correlationP,
+      new Promise((r) => {
+        corrTimer = setTimeout(() => r(null), Math.max(0, Math.min(2000, left())));
+      }),
+    ]);
+    if (corrTimer) clearTimeout(corrTimer);
+    if (corr?.status === 'ok')
+      emit('panel', { source: 'correlation', layout: { correlation: corr.section } });
+    else if (corr?.status === 'unavailable')
+      emit('panel', {
+        source: 'correlation',
+        layout: {
+          correlation: { unavailable: true, reason: corr.reason, excluded: corr.excluded || [] },
+        },
+      });
     else if (tech?.status === 'unavailable')
       emit('panel', {
         source: 'technical',
