@@ -568,6 +568,15 @@ export function clientComposition(c, f) {
             },
       ),
       metrics: a.metrics || null,
+      /* P1 (Nov 30 2026): the screening dashboard's record (composer/screen-detail.js),
+         capped like the table. */
+      screenDetail: a.screenDetail
+        ? {
+            ...a.screenDetail,
+            matches: (a.screenDetail.matches || []).slice(0, 30),
+            nearMisses: (a.screenDetail.nearMisses || []).slice(0, 15),
+          }
+        : null,
       ownership: a.ownership ? compactOwnership(a.ownership) : null,
       limitations: a.limitations || [],
       failed: a.failed || null,

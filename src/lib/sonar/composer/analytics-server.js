@@ -17,6 +17,7 @@
  * only; nothing here touches a user's or an organization's data.
  */
 
+import { buildScreenDetail } from './screen-detail.js';
 import { companyRatios, ttmFigure, valuationRatios } from './calc.js';
 import { universeFor, dodDefined, industryMembers } from './industries.js';
 import { DEBT_COMPONENTS } from '../../sec/concept-map.js';
@@ -1055,11 +1056,29 @@ async function holders13fChange(admin, tickers, issuers) {
     comparePrior: true,
   });
   const out = {};
+  /* P1 (Nov 30 2026): the counts behind each change (current and prior comparable managers,
+     managers that opened and closed a position) and the comparable-filer count, for the
+     screen's charts and table. Additive; the change itself is unchanged. */
+  const detail = {};
   if (ranked.prior)
     for (const r of ranked.rows || [])
-      if (r.ticker && r.comparablePrior != null && r.comparableNow != null)
+      if (r.ticker && r.comparablePrior != null && r.comparableNow != null) {
         out[r.ticker] = r.comparableNow - r.comparablePrior;
-  return { values: out, period: ranked.period || null, prior: ranked.prior || null };
+        detail[r.ticker] = {
+          now: r.comparableNow,
+          prior: r.comparablePrior,
+          opened: r.newManagers ?? null,
+          closed: r.exitedManagers ?? null,
+          name: r.name || r.issuer || null,
+        };
+      }
+  return {
+    values: out,
+    detail,
+    comparable: ranked.coverage?.comparable ?? null,
+    period: ranked.period || null,
+    prior: ranked.prior || null,
+  };
 }
 
 /** The result of a screen whose seed stage found nothing: explicit, not an error. */
@@ -1236,6 +1255,7 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
   }
   const values = {};
   const issuers = {};
+  const marginAboveRevenue = [];
   for (const u of universe) {
     const r = companyRatios(figs[u.ticker]);
     values[u.ticker] = r
@@ -1257,6 +1277,13 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
           sic: figs[u.ticker]?.sic ?? null,
         }
       : {};
+    /* P1 (Nov 30 2026): a filed operating income above revenue (a margin over 100%) is
+       flagged for review, not excluded: it can be a classification or concept issue, a
+       one-time item or a genuine accounting definition, and the screen cannot tell which.
+       The computed margin stays as filed; the company is named in the checks and its row
+       carries the flag. */
+    if (values[u.ticker].operating_margin != null && values[u.ticker].operating_margin > 1)
+      marginAboveRevenue.push(u.ticker);
   }
   /* The seed's own measure is already read: its value carries forward. A contracts seed
      inside a window is the windowed measure (awards signed in the window). */
@@ -1297,6 +1324,7 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
   let lobbyYear = null;
   let period13f = null;
   let prior13f = null;
+  let comparable13f = null;
   const read = new Set(seedRead ? [seedRead] : []);
   const lineage = {};
   /* Sonar 6.5: per-source execution status, companies left unchecked by a cap, and the
@@ -1682,7 +1710,18 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
         const v = await holders13fChange(admin, ranked, issuers);
         period13f = v.period;
         prior13f = v.prior;
-        for (const t of tick) values[t].holders13f_change = v.values[t] ?? null;
+        comparable13f = v.comparable;
+        for (const t of tick) {
+          values[t].holders13f_change = v.values[t] ?? null;
+          const d = v.detail?.[t];
+          if (d) {
+            values[t].holders13f_now = d.now;
+            values[t].holders13f_prior = d.prior;
+            values[t].holders13f_opened = d.opened;
+            values[t].holders13f_closed = d.closed;
+            if (d.name && !values[t].name) values[t].name = d.name;
+          }
+        }
       }
       lineage[src] = {
         table: 'sec_13f_holdings',
@@ -1849,6 +1888,8 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
     if (v.fiscalYearEnd && (now - Date.parse(v.fiscalYearEnd)) / 86400000 > 456)
       out.push(`stale filing (FY ended ${v.fiscalYearEnd})`);
     if (v.peStatus === 'negative') out.push('negative TTM earnings');
+    if (v.operating_margin != null && v.operating_margin > 1)
+      out.push('operating income above revenue: check the filed concepts');
     if (
       shownKeys.has('debt_to_equity') &&
       v.debt_to_equity_status &&
@@ -1940,6 +1981,9 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
       : null,
     prior13f
       ? `Change in 13F managers is ${period13f} against ${prior13f}, counting only managers that filed in both quarters.`
+      : null,
+    marginAboveRevenue.length
+      ? `Operating income above revenue in the filed figures (a margin over 100%): ${marginAboveRevenue.join(', ')}. Kept as filed and flagged: check the revenue concept, one-time items and segment classification before relying on it.`
       : null,
     ...unsupportedNotes,
     ...notes,
@@ -2154,6 +2198,23 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
           stages.find((x) => x.stage === 'seed:congress')?.lineage?.[0]
             ?.historicalIdentityExcluded || 0,
         ),
+    }),
+    /* P1 (Nov 30 2026): the structured record the screening dashboard renders (matches,
+       near misses, per-company figures, periods, comparable filers, data-quality checks). */
+    screenDetail: buildScreenDetail({
+      matrix: report.matrix,
+      conditions: conds,
+      values,
+      matchOrder: final.rows.map((r) => r.ticker),
+      funnel,
+      universeLabel,
+      period13f,
+      prior13f,
+      comparable13f,
+      marginAboveRevenue,
+      noFilings,
+      coverage,
+      dataQuality,
     }),
     output: 'calculated',
     title: 'Financial Screen',

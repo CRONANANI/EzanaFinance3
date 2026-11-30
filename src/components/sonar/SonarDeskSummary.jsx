@@ -20,7 +20,7 @@
  * no borders; surface tint only. Styles: sonar-desk-summary.css (sds-).
  */
 
-import { useId } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { VisuallyHidden } from '@/components/ds';
 import { splitCitations } from '@/lib/sonar/ping-board';
@@ -173,6 +173,7 @@ export function SonarDeskSummary({
   const id = useId();
   const asOf = dayLabel(dataAsOf);
   const title = headline || question || 'Research answer';
+  const railBelow = useRailPlacement();
   return (
     <article className="sds" aria-labelledby={id}>
       <header className="sds-head">
@@ -186,8 +187,8 @@ export function SonarDeskSummary({
         </div>
         {actions ? <div className="sds-actions">{actions}</div> : null}
       </header>
-      <div className="sds-body">
-        <div className="sds-main">
+      <div className={`sds-body${railBelow.below ? ' is-rail-below' : ''}`} ref={railBelow.bodyRef}>
+        <div className="sds-main" ref={railBelow.mainRef}>
           {notice}
           {subhead ? <div className="sds-subhead">{subhead}</div> : null}
           <h2 id={id} className={`sds-headline${headline ? '' : ' sds-headline--q'}`}>
@@ -221,13 +222,62 @@ export function SonarDeskSummary({
             </div>
           ) : null}
         </div>
-        <aside className="sds-side" aria-label="Takeaways and sources">
+        <aside className="sds-side" aria-label="Takeaways and sources" ref={railBelow.sideRef}>
           <Takeaways items={takeaways} />
           <Sources rows={sources} count={sourceCount} />
         </aside>
       </div>
     </article>
   );
+}
+
+/* P1 (Nov 30 2026), the Desk Summary whitespace fix. The body is a two-column grid (answer,
+   270px rail) aligned to the top, so when the rail (takeaways plus sources) is taller than
+   the answer, the row takes the rail's height and the answer column ends in an empty band
+   (the approved artifact showed it under a short conclusion). Content-aware placement: when
+   the rail is clearly taller than the answer, it moves under the answer as a two-column
+   strip, so the card is as tall as its content for any question. The decision is re-made
+   from the side-by-side layout whenever the card's width changes, so it cannot oscillate. */
+const RAIL_SLACK = 40;
+function useRailPlacement() {
+  const bodyRef = useRef(null);
+  const mainRef = useRef(null);
+  const sideRef = useRef(null);
+  const [below, setBelow] = useState(false);
+  const widthRef = useRef(0);
+  const belowRef = useRef(false);
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body || typeof ResizeObserver === 'undefined') return undefined;
+    const decide = () => {
+      const main = mainRef.current;
+      const side = sideRef.current;
+      if (!main || !side) return;
+      /* Only a side-by-side layout can leave the band (a stacked one has none). */
+      const sideBySide = side.getBoundingClientRect().left > main.getBoundingClientRect().left + 40;
+      if (!sideBySide) return;
+      const next = side.scrollHeight > main.scrollHeight + RAIL_SLACK;
+      belowRef.current = next;
+      setBelow(next);
+    };
+    const ro = new ResizeObserver(() => {
+      const w = Math.round(body.getBoundingClientRect().width);
+      if (w !== widthRef.current) {
+        widthRef.current = w;
+        belowRef.current = false;
+        setBelow(false);
+        requestAnimationFrame(decide);
+      } else if (!belowRef.current) {
+        /* Content grew (a streamed answer): decide again from the side-by-side layout. */
+        decide();
+      }
+    });
+    ro.observe(body);
+    if (mainRef.current) ro.observe(mainRef.current);
+    if (sideRef.current) ro.observe(sideRef.current);
+    return () => ro.disconnect();
+  }, []);
+  return { bodyRef, mainRef, sideRef, below };
 }
 
 /**

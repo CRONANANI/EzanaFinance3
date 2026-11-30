@@ -659,6 +659,7 @@ test('the scenarios resolve to different research themes', () => {
     Object.entries(SCENARIOS).map(([k, s]) => [k, s.researchIntent]),
   );
   assert.deepEqual(themes, {
+    'semis-screen': 'screen',
     'nvda-technical': 'technical',
     'msft-dcf': 'valuation',
     'msft-dcf-memo': 'valuation',

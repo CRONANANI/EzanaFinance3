@@ -14,6 +14,7 @@
  */
 
 import { technicalSnapshot } from '../adaptive/technical.js';
+import { buildScreenDetail } from '../composer/screen-detail.js';
 
 const ANSWERED = '2026-11-29T13:00:00.000Z';
 const day = (i, start = Date.UTC(2026, 8, 1)) =>
@@ -67,10 +68,12 @@ function runState({
   reportExtra = null,
   depth = 'standard',
   related = [],
+  composition = null,
 }) {
   return {
     status: 'done',
     fixture: true,
+    ...(composition ? { composition } : {}),
     plan: {
       runId: `fixture-${key}`,
       spec: {
@@ -179,7 +182,136 @@ const NVDA_TECH = (() => {
   };
 })();
 
+/* P1 (Nov 30 2026): a semiconductor-style margin and 13F breadth screen, through the real
+   screen record (composer/screen-detail.js). Synthetic tickers and illustrative values only;
+   nothing here is a real company figure. */
+const SCREEN_CONDS = [
+  { id: 'margin', metric: 'margin', label: 'Operating margin', op: '>', value: 0.25 },
+  {
+    id: 'institutional_breadth_change',
+    metric: 'institutional_breadth_change',
+    label: 'Change in 13F managers (comparable filers, QoQ)',
+    op: '>',
+    value: 0,
+  },
+];
+const SCREEN_ROWS = [
+  // ticker, name, margin, prior, now, prior holders, opened, closed, revenue, FY end, verdicts
+  ['FXA', 'Fixture Semi A', 0.61, 0.34, 640, 610, 44, 14, 61e9, '2026-08-30', 'pp'],
+  ['FXB', 'Fixture Semi B', 0.52, 0.55, 980, 964, 41, 25, 120e9, '2026-01-25', 'pp'],
+  ['FXC', 'Fixture Semi C', 0.37, 0.27, 410, 398, 33, 21, 14e9, '2026-10-31', 'pp'],
+  ['FXD', 'Fixture Semi D', 0.33, 0.12, 160, 154, 20, 14, 1.2e9, '2026-05-02', 'pp'],
+  ['FXE', 'Fixture Semi E', 0.29, 0.28, 205, 203, 22, 20, 2.6e9, '2025-12-31', 'pp'],
+  ['FXF', 'Fixture Semi F', 0.4, 0.27, 900, 911, 30, 41, 58e9, '2025-11-02', 'pf'],
+  ['FXG', 'Fixture Semi G', 0.3, 0.29, 590, 640, 26, 76, 27e9, '2025-10-26', 'pf'],
+  ['FXH', 'Fixture Semi H', 0.12, 0.15, 300, 290, 12, 2, 9e9, '2025-12-31', 'fu'],
+];
+const SCREEN_VALUES = Object.fromEntries(
+  SCREEN_ROWS.map(([t, name, m, mp, now, pr, op, cl, rev, fy]) => [
+    t,
+    {
+      name,
+      operating_margin: m,
+      operating_margin_prior: mp,
+      margin_change: +(m - mp).toFixed(4),
+      holders13f_now: now,
+      holders13f_prior: pr,
+      holders13f_change: now - pr,
+      holders13f_opened: op,
+      holders13f_closed: cl,
+      revenue: rev,
+      fiscalYearEnd: fy,
+    },
+  ]),
+);
+const CELL = { p: 'pass', f: 'fail', u: 'unknown' };
+const SCREEN_DETAIL = buildScreenDetail({
+  matrix: SCREEN_ROWS.map(([t, , , , , , , , , , v]) => ({
+    ticker: t,
+    cells: { margin: CELL[v[0]], institutional_breadth_change: CELL[v[1]] },
+  })),
+  conditions: SCREEN_CONDS,
+  values: SCREEN_VALUES,
+  matchOrder: ['FXA', 'FXB', 'FXC', 'FXD', 'FXE'],
+  funnel: [
+    { step: 'universe', label: 'Semiconductors (SIC 3674), fixture universe', count: 60 },
+    {
+      step: 'filings',
+      label: 'With filed annual revenue and operating income',
+      count: 52,
+      noData: 8,
+    },
+    { step: 'filter:margin', label: 'Operating margin above 25%', count: 7 },
+    { step: 'filter:institutional_breadth_change', label: 'Rising 13F managers', count: 5 },
+  ],
+  universeLabel: 'Semiconductors (SIC 3674)',
+  period13f: '2026-09-30',
+  prior13f: '2026-06-30',
+  comparable13f: 1500,
+  marginAboveRevenue: ['FXZ'],
+  noFilings: [],
+  coverage: { status: 'complete', eligibleUniverse: 60, evaluatedCount: 52, unchecked: 0 },
+});
+
 export const DASHBOARD_FIXTURES = [
+  {
+    /* P1 (Nov 30 2026): the screening blueprint (ScreenDashboard), fixture values. */
+    key: 'semis-screen',
+    label: 'Semiconductor margin and 13F breadth screen (fixture values)',
+    build: () =>
+      runState({
+        key: 'semis-screen',
+        question:
+          'Which semiconductor companies have operating margins above 25% and increasing institutional ownership breadth?',
+        domains: ['fundamentals', 'ownership'],
+        intent: { family: 'multi_stage_screen', primary: 'screen', objectives: ['screen'] },
+        headline:
+          'Five fixture companies clear both bars; two more pass on margin but lost 13F managers.',
+        summary:
+          'Of 52 fixture companies with filed figures, 7 report an operating margin above 25%. Of those, 5 added comparable 13F managers between Q2 and Q3 2026. Values are illustrative.',
+        takeaways: [
+          'The largest margin move among matches is +27 points (fixture).',
+          'Breadth gains are modest relative to each base (fixture).',
+        ],
+        findings: [
+          finding('f1', 'Five companies pass both conditions', 'Fixture values.', ['e1', 'e2']),
+        ],
+        evidence: [
+          ev(
+            'e1',
+            'SEC XBRL financial data, latest annual filing (fixture)',
+            'SEC EDGAR',
+            'filings',
+          ),
+          ev('e2', 'SEC Form 13F holdings, Q2 and Q3 2026 (fixture)', 'SEC EDGAR', 'filings'),
+        ],
+        composition: {
+          version: 5,
+          subject: null,
+          fulfillment: { state: 'complete', label: 'Complete', objectives: [] },
+          plan: [],
+          sets: [],
+          analyses: [
+            {
+              key: 'financial-screen',
+              capability: 'financial-screen',
+              title: 'Financial Screen',
+              status: 'done',
+              columns: [],
+              funnel: SCREEN_DETAIL.funnel,
+              table: [],
+              screenDetail: SCREEN_DETAIL,
+              limitations: [
+                'Fixture: 8 companies file outside US GAAP annual figures and are not evaluated.',
+                'Fiscal years differ: the latest filed years end between Oct 2025 and Oct 2026.',
+                'Breadth counts managers, not shares held: a manager adding to a position does not move it.',
+              ],
+            },
+          ],
+          failures: [],
+        },
+      }),
+  },
   {
     key: 'nvda-technical',
     label: 'NVIDIA technical analysis',

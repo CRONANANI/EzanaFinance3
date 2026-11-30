@@ -461,3 +461,15 @@
     width: 100%;
   }
 }
+
+/* P1 (Nov 30 2026): content-aware rail (useRailPlacement). A rail taller than the answer
+   moves under it as a two-column strip, so no empty band is left under the conclusion. */
+.sds .sds-body.is-rail-below {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.sds .sds-body.is-rail-below .sds-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  align-items: start;
+}

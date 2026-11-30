@@ -78,8 +78,12 @@ export function workspaceTools({
   sources = [],
   sourceCount = 0,
   anchorSources = false,
+  background = [],
 } = {}) {
-  const stepCount = steps.length + (related.length ? 1 : 0);
+  /* P1 (Nov 30 2026): the universal shell. All three controls are present on every answer
+     (Quick, standard, deep, saved, history); a control with nothing to show says so,
+     instead of disappearing. Evidence used and background-only retrieval are listed apart. */
+  const stepsReady = steps.length > 0 && typeof onStep === 'function';
   return [
     {
       key: 'controls',
@@ -87,29 +91,44 @@ export function workspaceTools({
       title: 'Research controls',
       node: <SonarResearchControls />,
     },
-    sourceCount
-      ? {
-          key: 'sources',
-          icon: 'bi-database',
-          title: 'Evidence and sources',
-          anchor: anchorSources ? 'sa-sources' : null,
-          node: <SonarEvidenceList rows={sources} />,
-        }
-      : null,
-    stepCount && typeof onStep === 'function'
-      ? {
-          key: 'steps',
-          icon: 'bi-signpost-split',
-          title: 'Next steps',
-          node: (
+    {
+      key: 'sources',
+      icon: 'bi-database',
+      title: 'Evidence and sources',
+      anchor: sourceCount && anchorSources ? 'sa-sources' : null,
+      node: (
+        <>
+          {sourceCount ? (
+            <SonarEvidenceList rows={sources} />
+          ) : (
+            <p className="stl-empty">No source was cited in this answer.</p>
+          )}
+          {background.length ? (
             <>
-              <SonarNextSteps steps={steps} onStep={onStep} />
-              <SonarRelatedResearch items={related} moreHref={moreHref} />
+              <p className="stl-sub">Background only, not used in the answer</p>
+              <SonarEvidenceList rows={background} />
             </>
-          ),
-        }
-      : null,
-  ].filter(Boolean);
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: 'steps',
+      icon: 'bi-signpost-split',
+      title: 'Next steps',
+      node: (
+        <>
+          {stepsReady ? <SonarNextSteps steps={steps} onStep={onStep} /> : null}
+          <SonarRelatedResearch items={related} moreHref={moreHref} />
+          {!stepsReady && !related.length ? (
+            <p className="stl-empty">
+              Ask a follow-up below, or run this question as deeper research.
+            </p>
+          ) : null}
+        </>
+      ),
+    },
+  ];
 }
 
 export function SonarToolsRow({ items = [] }) {

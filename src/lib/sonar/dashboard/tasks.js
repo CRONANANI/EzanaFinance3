@@ -30,6 +30,11 @@ const CUES = [
     /\b(intrinsic|valuations?|dcf|fair value|undervalued|overvalued|worth|price target|discounted cash)\b/i,
   ],
   ['scenario', /\b(scenarios?|bull|bear|base case)\b/i],
+  /* P1 (Nov 30 2026): a screen: a set of companies with a numeric condition. */
+  [
+    'screen',
+    /\b(companies|stocks|firms|equities|names|chip ?makers)\b[^.?]{0,120}\b(above|below|over|under|greater than|less than|at least|at most|more than)\s+\$?\d/i,
+  ],
   ['lobbying', /\b(lobby\w*)\b/i],
   [
     'ownership',
@@ -101,10 +106,13 @@ const FROM_FAMILY = {
   sovereign_debt: 'macro',
   commodity_production: 'ranking',
   industry_concentration: 'composition',
+  multi_stage_screen: 'screen',
 };
 
 /** Themes, in precedence order: a specific research theme beats a generic shape. */
 export const THEMES = [
+  /* P1: a screen is its own dashboard (ScreenDashboard), ahead of the measures it names. */
+  'screen',
   'technical',
   'valuation',
   'sensitivity',
@@ -124,6 +132,7 @@ export const THEMES = [
 
 /** Tasks a theme implies even when the question does not name them. */
 const THEME_IMPLIES = {
+  screen: ['ranking', 'comparison', 'correlation'],
   technical: ['trend'],
   valuation: ['scenario', 'sensitivity', 'trend'],
   sensitivity: ['valuation', 'scenario'],
@@ -184,6 +193,7 @@ export function classifyTasks({ question = '', intent = null, spec = null } = {}
 }
 
 export const THEME_LABELS = {
+  screen: 'Financial screen',
   technical: 'Technical analysis',
   valuation: 'Valuation',
   sensitivity: 'Valuation sensitivity',

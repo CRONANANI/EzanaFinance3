@@ -86,6 +86,8 @@ import { technicalCandidate, validateTechnicalSection } from '@/lib/sonar/dashbo
 import { suggestFollowUps, valuationFacts } from '@/lib/sonar/dashboard/followups';
 import { plainMethod } from '@/lib/sonar/plain-method';
 import { compositionCoverage, subNavFor, valuationGap } from '@/lib/sonar/dashboard/coverage';
+import { screenKpis, screenFollowUps } from '@/lib/sonar/dashboard/screen-charts';
+import { composeSuggestion } from '@/lib/sonar/answer-contract';
 import dynamic from 'next/dynamic';
 import { Cites } from './Cites';
 import { congressActivityCells } from './CongressActivityBoard';
@@ -1447,12 +1449,28 @@ export default function ResearchBoard({
     ? new Map(dashSpec.cards.map((card) => [card.id, { wide: card.span.wide, mid: card.span.mid }]))
     : boardSpans(cells);
   const anchors = anchorCells(cells);
-  const quartet = kpiQuartet({
-    kpis,
-    spec: state.plan?.spec || null,
-    evidenceCount: evidence.length,
-    audit: team?.audit || null,
-  });
+  /* P1 (Nov 30 2026): a screen's own quartet (matches, the median of each condition, the
+     comparable filers) replaces the generic one; built from the screen record only. */
+  const screenA = (state.composition?.analyses || []).find(
+    (a) => a?.capability === 'financial-screen' && a.status === 'done' && a.screenDetail,
+  );
+  const screenQuartet = screenA ? screenKpis(screenA.screenDetail) : null;
+  const quartet =
+    screenQuartet && screenQuartet.length >= 2
+      ? screenQuartet
+      : kpiQuartet({
+          kpis,
+          spec: state.plan?.spec || null,
+          evidenceCount: evidence.length,
+          audit: team?.audit || null,
+        });
+  const readAs = (() => {
+    try {
+      return composeSuggestion(runQuestion);
+    } catch {
+      return null;
+    }
+  })();
   const blocks = unlocked ? (deepBlocks || []).filter((b) => b && b.node) : [];
   const present = [
     ...new Set([
@@ -1510,7 +1528,14 @@ export default function ResearchBoard({
     valuation: valuationFacts(valuationModel),
     /* The run's own related questions already sit under the query bar (top three). */
     related: relatedQs.slice(3),
-  }).filter((sug) => !relatedQs.slice(0, 3).includes(sug.q));
+  })
+    .filter((sug) => !relatedQs.slice(0, 3).includes(sug.q))
+    /* P1: a screen's follow-ups come from its own record (screen-charts.js), first. */
+    .reduce(
+      (acc, sug) => (acc.some((x) => x.q === sug.q) ? acc : [...acc, sug]),
+      screenA ? screenFollowUps(screenA.screenDetail).slice(0, 5) : [],
+    )
+    .slice(0, screenA ? 5 : 4);
   const askSuggestion = (sug) => {
     if ((sug.kind === 'model' || sug.kind === 'ask') && onAskFollowUp)
       onAskFollowUp(sug.q, {
@@ -1550,6 +1575,36 @@ export default function ResearchBoard({
           data-dashboard={useComposed ? dashSpec.researchIntent : 'legacy'}
         >
           <WorkbenchProvider modelling={valuationModel?.modelling || null}>
+            {/* P1 (Nov 30 2026): how Sonar read the question (Subject, Instruction and any
+                reading that changes meaning), above the measures, with Edit to the query bar. */}
+            {readAs ? (
+              <p className="srb-readas" aria-label="How Sonar read the question">
+                <span className="srb-readas-k">Read as</span>
+                <span>
+                  <b>Subject</b> {readAs.subject}
+                </span>
+                <span>
+                  <b>Instruction</b> {readAs.instruction}
+                </span>
+                {readAs.notes.slice(0, 1).map((n) => (
+                  <span key={n} className="srb-readas-note">
+                    <i className="bi bi-info-circle" aria-hidden="true" /> {n}
+                  </span>
+                ))}
+                <button
+                  type="button"
+                  className="srb-readas-edit"
+                  onClick={() => {
+                    if (typeof document === 'undefined') return;
+                    const input = document.querySelector('.sqb-input');
+                    input?.focus();
+                    input?.select?.();
+                  }}
+                >
+                  Edit
+                </button>
+              </p>
+            ) : null}
             {/* Nov 29 2026: four KPI cards above the Desk Summary, for every answer. */}
             <section className="srb-kpi-row" id={sectionId('metrics')} aria-label="Key measures">
               <Kpis tiles={quartet} />

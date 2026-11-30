@@ -13,6 +13,7 @@
 import { useMemo } from 'react';
 import OwnershipReport from './OwnershipReport';
 import { screenCharts, scale } from '@/lib/sonar/dashboard/screen-charts';
+import ScreenDashboard from './ScreenDashboard';
 import './composition-report.css';
 
 const METRICS = [
@@ -434,6 +435,19 @@ export default function CompositionReport({ composition: comp, onFollowUp = null
   if (own && !set && !fa && (comp.analyses || []).length === 1)
     return <OwnershipReport analysis={own} fulfillment={f} onFollowUp={onFollowUp} />;
   const others = (comp.analyses || []).filter((a) => a !== fa && a !== own);
+  /* P1 (Nov 30 2026): a composition that is only a screen with its record is the screening
+     dashboard itself, without the generic composer header and method block (its checks and
+     coverage gaps carry the method). */
+  if (
+    !set &&
+    !fa &&
+    !own &&
+    others.length === 1 &&
+    others[0].status === 'done' &&
+    others[0].screenDetail &&
+    !comp.failures?.length
+  )
+    return <ScreenDashboard analysis={others[0]} />;
   const title = set
     ? `${short(set.left?.short)} × ${short(set.right?.short)} | Shared Holdings${fa ? ' Fundamental Analysis' : ''}`
     : comp.subject?.name
@@ -525,8 +539,16 @@ export default function CompositionReport({ composition: comp, onFollowUp = null
         </div>
       ) : null}
 
+      {/* P1 (Nov 30 2026): a screen with its structured record renders the approved
+          screening layout (ScreenDashboard), not the generic block below. */}
+      {others
+        .filter((a) => a.status === 'done' && a.screenDetail)
+        .map((a) => (
+          <ScreenDashboard key={a.key} analysis={a} />
+        ))}
+
       {others.map((a) =>
-        a.status === 'done' && (a.table?.length || a.dependence) ? (
+        a.status === 'done' && !a.screenDetail && (a.table?.length || a.dependence) ? (
           <div key={a.key} className="scr5-block">
             <h3 className="scr5-h3">{a.title || a.capability}</h3>
             <DependenceTiles d={a.dependence} />
