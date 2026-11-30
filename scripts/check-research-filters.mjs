@@ -5,9 +5,6 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   FILTER_GROUPS,
   FILTER_VIEWS,
@@ -24,7 +21,6 @@ import {
   sanitizeFilters,
 } from '../src/lib/research/research-filters.js';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 test('each view of the pill has its own options', () => {
   assert.deepEqual(FILTER_VIEWS, ['company', 'industry', 'portfolio']);
@@ -40,14 +36,10 @@ test('the default state filters nothing', () => {
   assert.notEqual(defaultFilters().company.sectors, f.company.sectors);
 });
 
-test('the sector options are the heatmap sectors, in order', () => {
-  const source = readFileSync(
-    join(ROOT, 'src', 'components', 'company-research', 'StockHeatmap.jsx'),
-    'utf8',
-  );
-  const block = source.slice(source.indexOf('SECTOR_DATA = {'), source.indexOf('SECTOR_ACCENT'));
-  const keys = [...block.matchAll(/^ {2}'?([A-Za-z][A-Za-z &]*)'?: \[$/gm)].map((m) => m[1]);
-  assert.deepEqual(keys, HEATMAP_SECTORS);
+test('the sector options are the heatmap sectors, in order', async () => {
+  /* Nov 30, 2026: the heatmap's sectors live in lib/research/heatmap-universe.js. */
+  const { HEATMAP_UNIVERSE } = await import('../src/lib/research/heatmap-universe.js');
+  assert.deepEqual(Object.keys(HEATMAP_UNIVERSE), HEATMAP_SECTORS);
 });
 
 test('a single-choice group holds exactly one option', () => {

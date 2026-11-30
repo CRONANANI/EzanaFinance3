@@ -538,7 +538,7 @@ function CompanyResearchPageInner() {
                       <div className="rhm-head-text">
                         <h2 className="rhm-title">Stock Market Heatmap</h2>
                         <span className="rhm-desc">
-                          S&amp;P 500 · Performance YTD % · Tile size by return magnitude
+                          S&amp;P 500 leaders · Performance over the selected period · Tile size by return magnitude
                         </span>
                       </div>
                     </div>
