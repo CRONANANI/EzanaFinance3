@@ -5,6 +5,8 @@ import './globals.css';
 import './app-typography.css';
 import '@/styles/ez-dropdown.css';
 import '@/styles/charts-glow.css';
+/* Nov 30 2026: every button in the affectUI clean style (look only, never size or font). */
+import '@/styles/affect-buttons.css';
 import { Suspense } from 'react';
 import { headers } from 'next/headers';
 import { validateEnv } from '@/lib/env';

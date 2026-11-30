@@ -1,0 +1,393 @@
+/* ══ Ezana buttons in the affectUI "clean" style (Nov 30 2026) ═════════════════════════════
+   Founder direction: every button in the web app takes the affectUI Button (clean) design and
+   motion, without changing any button's size or the font inside it. Only the look changes:
+   colours, the hairline-shadow edge instead of a stroke, a 6px corner, the hover wash, the
+   0.97 press, the focus ring and the transitions.
+
+   How every button is reached without editing 2,500 call sites: a button is any button, link
+   or role="button" whose class names "btn" or "button" (BEM, CSS-module and Tailwind-built
+   alike), and the variant is read from the class name:
+     primary      primary / accent / cta / submit / confirm / emerald fills  -> the dark chip
+                  (a light chip in dark mode), as in affectUI
+     secondary    every other button class                                    -> surface + hairline
+     ghost        text / link / ghost / icon / close / back                   -> transparent + wash
+     destructive  danger / delete / destructive / remove                      -> light red fill
+     selected     aria-pressed / aria-selected / .active / .is-active         -> the dark chip
+   Plain unclassed buttons keep their look and get the affectUI interaction layer (press scale,
+   focus ring, transitions). Size is never touched: borders stay (transparent) so no box shrinks.
+   affectUI components carry their own styles (.ui-*) and are left alone, as are switches,
+   tabs and sliders.
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+
+:root,
+body.light-mode .force-dark-theme {
+  /* Dark (the app default): affectUI's dark values */
+  --abtn-solid: rgba(255, 255, 255, 0.9);
+  --abtn-solid-hover: rgba(255, 255, 255, 0.82);
+  --abtn-on-solid: rgba(10, 14, 19, 0.96);
+  --abtn-title: rgba(255, 255, 255, 0.9);
+  --abtn-ink: rgba(255, 255, 255, 0.9);
+  --abtn-muted: rgba(255, 255, 255, 0.62);
+  --abtn-surface: rgba(255, 255, 255, 0.04);
+  --abtn-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --abtn-shadow-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --abtn-wash: rgba(255, 255, 255, 0.06);
+  --abtn-danger: rgba(255, 138, 122, 1);
+  --abtn-danger-bg: rgba(255, 107, 95, 0.14);
+  --abtn-danger-bg-hover: rgba(255, 107, 95, 0.2);
+  --abtn-focus: rgba(77, 141, 255, 0.8);
+  --abtn-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --abtn-radius: calc(var(--radius-sm) + 2px);
+}
+body.light-mode {
+  --abtn-solid: rgba(0, 0, 0, 0.88);
+  --abtn-solid-hover: rgba(0, 0, 0, 0.8);
+  --abtn-on-solid: rgba(252, 252, 252, 1);
+  --abtn-title: rgba(0, 0, 0, 1);
+  --abtn-ink: rgba(0, 0, 0, 0.88);
+  --abtn-muted: rgba(0, 0, 0, 0.61);
+  --abtn-surface: rgba(255, 255, 255, 1);
+  --abtn-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1),
+    0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --abtn-shadow-hover:
+    0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 1px 1px -1px rgba(0, 0, 0, 0.12),
+    0 1px 3px 0 rgba(0, 0, 0, 0.07);
+  --abtn-wash: rgba(0, 0, 0, 0.03);
+  --abtn-danger: rgba(196, 50, 10, 1);
+  --abtn-danger-bg: rgba(240, 68, 56, 0.08);
+  --abtn-danger-bg-hover: rgba(240, 68, 56, 0.12);
+  --abtn-focus: rgba(0, 96, 226, 0.7);
+}
+/* The light-mode scope above re-darkens inside force-dark surfaces (Sonar boards). */
+body.light-mode .force-dark-theme {
+  --abtn-radius: calc(var(--radius-sm) + 2px);
+}
+
+/* ── Interaction layer: every button ─────────────────────────────────────────────────── */
+:where(button, [role='button'], input[type='submit'], input[type='button']):not(
+  [class*='ui-'],
+  [role='switch'],
+  [role='tab'],
+  [role='slider']
+) {
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease,
+    transform 160ms var(--abtn-ease),
+    opacity 140ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(button, [role='button'], input[type='submit'], input[type='button']):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button],
+    [role='switch'],
+    [role='tab'],
+    [role='slider']
+  ):active:not(:disabled):not([aria-busy='true']) {
+  transform: scale(0.97);
+}
+:where(button, a, [role='button'], input[type='submit'], input[type='button']):not(
+    [class*='ui-']
+  ):focus-visible {
+  outline: 2px solid var(--abtn-focus);
+  outline-offset: 2px;
+}
+
+/* ── Classed buttons: the full affectUI look ──────────────────────────────────────────── */
+/* secondary (default for every button class): surface with the hairline shadow */
+:is(button, a, [role='button'], input[type='submit'], input[type='button']):is(
+    [class*='btn'],
+    [class*='Btn'],
+    [class*='button'],
+    [class*='Button']
+  ):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button],
+    [role='switch'],
+    [role='tab'],
+    [role='slider']
+  ) {
+  border-color: transparent !important;
+  border-radius: var(--abtn-radius) !important;
+  background-color: var(--abtn-surface) !important;
+  background-image: none !important;
+  box-shadow: var(--abtn-shadow) !important;
+  color: var(--abtn-title) !important;
+  text-shadow: none !important;
+}
+:is(button, a, [role='button']):is(
+    [class*='btn'],
+    [class*='Btn'],
+    [class*='button'],
+    [class*='Button']
+  ):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button],
+    [role='switch'],
+    [role='tab'],
+    [role='slider']
+  ):hover:not(:disabled) {
+  box-shadow: var(--abtn-shadow-hover) !important;
+}
+
+/* ghost: text / link / icon / close / back buttons */
+:is(button, a, [role='button']):is(
+    [class*='btn'],
+    [class*='Btn'],
+    [class*='button'],
+    [class*='Button']
+  ):is(
+    [class*='text'],
+    [class*='Text'],
+    [class*='link'],
+    [class*='Link'],
+    [class*='ghost'],
+    [class*='Ghost'],
+    [class*='icon'],
+    [class*='Icon'],
+    [class*='close'],
+    [class*='Close'],
+    [class*='back'],
+    [class*='Back']
+  ):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button],
+    [role='switch'],
+    [role='tab'],
+    [role='slider']
+  ) {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--abtn-muted) !important;
+}
+:is(button, a, [role='button']):is(
+    [class*='btn'],
+    [class*='Btn'],
+    [class*='button'],
+    [class*='Button']
+  ):is(
+    [class*='text'],
+    [class*='Text'],
+    [class*='link'],
+    [class*='Link'],
+    [class*='ghost'],
+    [class*='Ghost'],
+    [class*='icon'],
+    [class*='Icon'],
+    [class*='close'],
+    [class*='Close'],
+    [class*='back'],
+    [class*='Back']
+  ):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button],
+    [role='switch'],
+    [role='tab'],
+    [role='slider']
+  ):hover:not(:disabled) {
+  background-color: var(--abtn-wash) !important;
+  box-shadow: none !important;
+  color: var(--abtn-ink) !important;
+}
+/* An accent text button keeps its accent colour; only the surface changes. */
+:is(button, a, [role='button']):is([class*='btn'], [class*='Btn']):is(
+    [class*='text'],
+    [class*='link']
+  ):is([class*='accent'], [class*='Accent']):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button]
+  ) {
+  color: var(--emerald-text) !important;
+}
+
+/* primary: the dark chip (light chip in dark mode); also emerald-filled Tailwind buttons */
+:is(button, a, [role='button'], input[type='submit']):is(
+    [class*='btn'][class*='primary'],
+    [class*='btn'][class*='Primary'],
+    [class*='Btn'][class*='Primary'],
+    [class*='button'][class*='primary'],
+    [class*='btn'][class*='accent']:not([class*='text'], [class*='link']),
+    [class*='btn'][class*='cta'],
+    [class*='cta-btn'],
+    [class*='btn'][class*='submit'],
+    [class*='btn'][class*='confirm'],
+    [class*='bg-emerald-'],
+    [class*='bg-green-'],
+    [class*='bg-teal-']
+  ):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button],
+    [role='switch'],
+    [role='tab'],
+    [role='slider']
+  ),
+:is(button, a, [role='button']):is(
+    [class*='btn'],
+    [class*='Btn'],
+    [class*='button'],
+    [class*='Button']
+  ):is(
+    [aria-pressed='true'],
+    [aria-selected='true'],
+    [data-state='active'],
+    [data-state='on'],
+    .active,
+    .is-active,
+    .selected,
+    .is-selected
+  ):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button],
+    [role='switch'],
+    [role='slider']
+  ) {
+  border-color: transparent !important;
+  border-radius: var(--abtn-radius) !important;
+  background-color: var(--abtn-solid) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--abtn-on-solid) !important;
+}
+:is(button, a, [role='button'], input[type='submit']):is(
+    [class*='btn'][class*='primary'],
+    [class*='btn'][class*='Primary'],
+    [class*='Btn'][class*='Primary'],
+    [class*='button'][class*='primary'],
+    [class*='btn'][class*='accent']:not([class*='text'], [class*='link']),
+    [class*='btn'][class*='cta'],
+    [class*='cta-btn'],
+    [class*='btn'][class*='submit'],
+    [class*='btn'][class*='confirm'],
+    [class*='bg-emerald-'],
+    [class*='bg-green-'],
+    [class*='bg-teal-']
+  ):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button],
+    [role='switch'],
+    [role='tab'],
+    [role='slider']
+  ):hover:not(:disabled) {
+  background-color: var(--abtn-solid-hover) !important;
+  box-shadow: none !important;
+}
+
+/* destructive: red label on a light red fill, no stroke */
+:is(button, a, [role='button']):is(
+    [class*='btn'],
+    [class*='Btn'],
+    [class*='button'],
+    [class*='Button']
+  ):is(
+    [class*='danger'],
+    [class*='Danger'],
+    [class*='delete'],
+    [class*='Delete'],
+    [class*='destructive'],
+    [class*='remove'],
+    [class*='Remove']
+  ):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button],
+    [role='switch'],
+    [role='tab'],
+    [role='slider']
+  ) {
+  background-color: var(--abtn-danger-bg) !important;
+  box-shadow: none !important;
+  color: var(--abtn-danger) !important;
+}
+:is(button, a, [role='button']):is(
+    [class*='btn'],
+    [class*='Btn'],
+    [class*='button'],
+    [class*='Button']
+  ):is(
+    [class*='danger'],
+    [class*='Danger'],
+    [class*='delete'],
+    [class*='Delete'],
+    [class*='destructive'],
+    [class*='remove'],
+    [class*='Remove']
+  ):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button],
+    [role='switch'],
+    [role='tab'],
+    [role='slider']
+  ):hover:not(:disabled) {
+  background-color: var(--abtn-danger-bg-hover) !important;
+}
+
+/* Gloss and sheen overlays drawn on pseudo-elements would sit on top of the flat affectUI
+   surfaces, so their paint is removed (content glyphs, if any, stay). */
+:is(button, a, [role='button']):is(
+    [class*='btn'],
+    [class*='Btn'],
+    [class*='button'],
+    [class*='Button']
+  ):not([class*='ui-'], [class*='color-btn'], [class*='swatch'], [data-native-button])::before,
+:is(button, a, [role='button']):is(
+    [class*='btn'],
+    [class*='Btn'],
+    [class*='button'],
+    [class*='Button']
+  ):not([class*='ui-'], [class*='color-btn'], [class*='swatch'], [data-native-button])::after {
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* disabled: affectUI's 0.4 */
+:is(button, a, [role='button']):is(
+    [class*='btn'],
+    [class*='Btn'],
+    [class*='button'],
+    [class*='Button']
+  ):not([class*='ui-'], [class*='color-btn'], [class*='swatch'], [data-native-button]):is(
+    :disabled,
+    [aria-disabled='true']
+  ) {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role='button'], input[type='submit'], input[type='button']):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button]
+  ) {
+    transition-duration: 1ms;
+  }
+  :where(button, [role='button'], input[type='submit'], input[type='button']):not(
+      [class*='ui-']
+    ):active:not(:disabled) {
+    transform: none;
+  }
+}
