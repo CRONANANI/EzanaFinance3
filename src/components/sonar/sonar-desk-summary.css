@@ -93,9 +93,12 @@
 }
 .sds .sds-headline {
   margin: 0;
-  font-size: 23px;
-  font-weight: 700;
-  line-height: 1.25;
+  /* Nov 30 2026: the homepage For You lead story (news-center.css .nwc-lead-title): serif,
+     600, tight tracking, balanced lines. */
+  font-family: var(--font-serif);
+  font-size: clamp(1.375rem, 1rem + 1vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.18;
   letter-spacing: -0.015em;
   color: var(--sds-text);
   text-wrap: balance;
@@ -114,7 +117,8 @@
   margin: 0;
   font-size: 15.5px;
   line-height: 1.6;
-  color: var(--sds-muted);
+  /* For You dek: body ink, one step below the headline, not the muted label grey. */
+  color: var(--sonar-body, var(--sds-muted));
 }
 .sds .sds-summary .sds-lead {
   color: var(--sds-text);
@@ -162,9 +166,12 @@
   min-width: 0;
 }
 .sds .sds-card {
-  padding: 14px 14px 12px;
-  border-radius: var(--radius-md);
-  background: var(--sds-card);
+  /* For You: no boxed tiles, a hairline rule above each block instead. */
+  padding: 12px 0 4px;
+  border-radius: 0;
+  background: transparent;
+  /* Sonar card rule: no borders; the hairline is an inset shadow. */
+  box-shadow: inset 0 1px 0 var(--sonar-rule, color-mix(in srgb, var(--sds-text) 6%, transparent));
 }
 .sds .sds-label {
   display: flex;
@@ -176,6 +183,10 @@
   font-weight: var(--type-eyebrow-weight);
   letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
+  /* For You kind labels: quiet caps; the icon keeps the accent. */
+  color: var(--sonar-label-caps, var(--sds-faint));
+}
+.sds .sds-label .bi {
   color: var(--sds-accent);
 }
 .sds .sds-count {
@@ -185,23 +196,27 @@
 .sds .sds-takeaways {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .sds .sds-takeaways li {
   position: relative;
-  padding-left: 14px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--sds-muted);
+  padding: 8px 0 8px 14px;
+  box-shadow: inset 0 -1px 0 var(--sonar-rule, color-mix(in srgb, var(--sds-text) 6%, transparent));
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--sonar-body, var(--sds-muted));
+}
+.sds .sds-takeaways li:last-child {
+  box-shadow: none;
 }
 .sds .sds-takeaways li::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 0.55em;
+  top: calc(8px + 0.55em);
   width: 6px;
   height: 6px;
   border-radius: 50%;

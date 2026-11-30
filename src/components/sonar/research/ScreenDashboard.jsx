@@ -94,7 +94,7 @@ function MarginChart({ m }) {
   const ticks = [];
   for (let t = 0; t <= m.max + 1e-9; t += 0.2) ticks.push(Number(t.toFixed(2)));
   const bar = (r, y) => (
-    <g key={r.ticker}>
+    <g key={r.ticker} className="ssd-barrow">
       <text
         className={`ssd-tk${r.match && !r.review ? '' : ' is-off'}`}
         x={L - 8}
@@ -110,7 +110,9 @@ function MarginChart({ m }) {
         width={Math.max(1, x(r.value) - L)}
         height={14}
         rx={3}
-      />
+      >
+        <title>{`${r.ticker}: ${pct(r.filed ?? r.value)} operating margin${r.prior != null ? `, prior fiscal year ${pct(r.prior)}` : ''}${r.review ? ' (pending data review)' : ''}`}</title>
+      </rect>
       {r.prior != null ? (
         <line className="ssd-prior" x1={x(r.prior)} x2={x(r.prior)} y1={y - 3} y2={y + 17} />
       ) : null}
@@ -305,7 +307,7 @@ function ScatterChart({ s }) {
         </>
       ) : null}
       {s.points.map((p) => (
-        <g key={p.ticker}>
+        <g key={p.ticker} className="ssd-pt">
           <circle
             className={p.match ? 'ssd-dot' : 'ssd-dot-off'}
             cx={X(p.x)}

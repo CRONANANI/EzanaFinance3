@@ -37,7 +37,7 @@ import {
   ReferenceLine,
   ReferenceArea,
 } from 'recharts';
-import { CHART } from '@/lib/chart-theme';
+import { SONAR_CHART as CHART, seriesStyles, toneOf } from '@/lib/sonar/chart-system';
 import { DateSelector } from '@/components/ui/DateSelector';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -122,7 +122,7 @@ function readingNear(rows, key, i, forward) {
   return null;
 }
 
-function EndTag({ viewBox, value, unit }) {
+function EndTag({ viewBox, value, unit, color = 'var(--emerald)' }) {
   if (!viewBox || !isNum(value)) return null;
   const text = formatValue(value, unit);
   const w = text.length * 6.6 + 12;
@@ -130,7 +130,7 @@ function EndTag({ viewBox, value, unit }) {
   const y = viewBox.y - 9;
   return (
     <g aria-hidden="true">
-      <rect x={x} y={y} width={w} height={18} rx={4} style={{ fill: 'var(--emerald)' }} />
+      <rect x={x} y={y} width={w} height={18} rx={4} style={{ fill: color }} />
       <text
         x={x + w / 2}
         y={y + 12.5}
@@ -148,13 +148,13 @@ function EndTag({ viewBox, value, unit }) {
   );
 }
 
-function ChartTooltip({ active, payload, unit, names }) {
+function ChartTooltip({ active, payload, unit, names, colors = {} }) {
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   const seen = new Set();
   return (
-    <div className="src-tip">
-      <div className="src-tip-date">{periodTick(row.at)}</div>
+    <div className="src-tip sonar-tip">
+      <div className="src-tip-date sonar-tip-date">{periodTick(row.at)}</div>
       {payload
         .filter((e) => isNum(e.value))
         .map((e) => {
@@ -163,7 +163,11 @@ function ChartTooltip({ active, payload, unit, names }) {
           seen.add(base);
           const proj = String(e.dataKey).endsWith('__proj') && !isNum(row[base]);
           return (
-            <div key={e.dataKey} className="src-tip-val">
+            <div
+              key={e.dataKey}
+              className="src-tip-val sonar-tip-val"
+              style={colors[base] ? { color: colors[base] } : undefined}
+            >
               <span className="src-tip-name">{names[base] || base}</span>{' '}
               {formatValue(e.value, unit)}
               {proj ? <span className="src-tip-proj"> projection</span> : null}
@@ -199,6 +203,14 @@ export function SonarResearchChart({
   const up = changeIsPoints(unit)
     ? isNum(leadLast) && isNum(leadFirst) && leadLast >= leadFirst
     : isNum(leadLast) && isNum(leadFirst) && leadLast >= leadFirst;
+  /* Nov 30 2026 (homepage design system): the lead line is emerald, negative when its
+     window is down, as the homepage portfolio line; each further series takes its own
+     palette colour instead of a second emerald (chart-system.js). */
+  const styles = useMemo(
+    () => seriesStyles(series, { leadKey: lead?.key, tone: toneOf(leadFirst, leadLast) }),
+    [series, lead, leadFirst, leadLast],
+  );
+  const styleOf = (key) => styles[key] || { color: CHART.upStroke, width: CHART.seriesStrokeWidth };
 
   const [drag, setDrag] = useState(null); // { a, b }
   const [measured, setMeasured] = useState(null);
@@ -235,7 +247,9 @@ export function SonarResearchChart({
     setDrag(null);
   }, []);
 
-  const win = measured || (drag && drag.b != null ? { a: Math.min(drag.a, drag.b), b: Math.max(drag.a, drag.b) } : null);
+  const win =
+    measured ||
+    (drag && drag.b != null ? { a: Math.min(drag.a, drag.b), b: Math.max(drag.a, drag.b) } : null);
   const readout = win
     ? {
         from: rows[win.a]?.at,
@@ -243,7 +257,14 @@ export function SonarResearchChart({
         lines: series.map((s) => {
           const f = readingNear(rows, s.key, win.a, true);
           const t = readingNear(rows, s.key, win.b, false);
-          return { key: s.key, name: s.name, from: f, to: t, change: formatChange(f, t, unit), tone: s.tone };
+          return {
+            key: s.key,
+            name: s.name,
+            from: f,
+            to: t,
+            change: formatChange(f, t, unit),
+            tone: s.tone,
+          };
         }),
       }
     : null;
@@ -283,11 +304,17 @@ export function SonarResearchChart({
       {series.length > 1 || refLine ? (
         <ul className="src-legend" aria-label="Legend">
           {series.map((s) => (
-            <li key={s.key} className={`src-key${s.tone === 'reference' ? ' src-key--ref' : ''}`}>
+            <li
+              key={s.key}
+              className={`src-key${s.tone === 'reference' ? ' src-key--ref' : ''}`}
+              style={{ '--src-key-c': styleOf(s.key).color }}
+            >
               {s.name}
             </li>
           ))}
-          {series.some((s) => hasProj(s.key)) ? <li className="src-key src-key--proj">Projection</li> : null}
+          {series.some((s) => hasProj(s.key)) ? (
+            <li className="src-key src-key--proj">Projection</li>
+          ) : null}
           {refLine ? <li className="src-key src-key--median">{refLine.label}</li> : null}
         </ul>
       ) : null}
@@ -308,11 +335,23 @@ export function SonarResearchChart({
               >
                 <defs>
                   <linearGradient id={`srcFill-${lead.key}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--emerald)" stopOpacity={CHART.gradientFromOpacity} />
-                    <stop offset="100%" stopColor="var(--emerald)" stopOpacity={CHART.gradientToOpacity} />
+                    <stop
+                      offset="0%"
+                      stopColor={styleOf(lead.key).color}
+                      stopOpacity={CHART.gradientFromOpacity}
+                    />
+                    <stop
+                      offset="100%"
+                      stopColor={styleOf(lead.key).color}
+                      stopOpacity={CHART.gradientToOpacity}
+                    />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray={CHART.gridDash} stroke={CHART.gridStroke} vertical={false} />
+                <CartesianGrid
+                  strokeDasharray={CHART.gridDash}
+                  stroke={CHART.gridStroke}
+                  vertical={false}
+                />
                 <XAxis
                   dataKey="at"
                   tick={CHART.tick}
@@ -331,11 +370,21 @@ export function SonarResearchChart({
                   tickFormatter={(v) => formatValue(v, unit)}
                 />
                 <Tooltip
-                  content={<ChartTooltip unit={unit} names={names} />}
-                  cursor={{ stroke: 'var(--border-primary)', strokeWidth: 1 }}
+                  content={
+                    <ChartTooltip
+                      unit={unit}
+                      names={names}
+                      colors={Object.fromEntries(
+                        Object.entries(styles).map(([k, v]) => [k, v.color]),
+                      )}
+                    />
+                  }
+                  cursor={CHART.cursor}
                   wrapperStyle={readout ? { visibility: 'hidden' } : undefined}
                 />
-                {zero ? <ReferenceLine y={0} stroke="var(--border-primary)" strokeDasharray="3 4" /> : null}
+                {zero ? (
+                  <ReferenceLine y={0} stroke="var(--border-primary)" strokeDasharray="3 4" />
+                ) : null}
                 {refLine && isNum(refLine.value) ? (
                   <ReferenceLine
                     y={refLine.value}
@@ -356,7 +405,7 @@ export function SonarResearchChart({
                     y={leadLast}
                     stroke="transparent"
                     ifOverflow="extendDomain"
-                    label={<EndTag value={leadLast} unit={unit} />}
+                    label={<EndTag value={leadLast} unit={unit} color={styleOf(lead.key).color} />}
                   />
                 ) : null}
                 {readout && readout.from && readout.to ? (
@@ -375,7 +424,7 @@ export function SonarResearchChart({
                   .reverse()
                   .flatMap((s) => {
                     const isLead = s.key === lead.key;
-                    const stroke = s.tone === 'reference' ? 'var(--text-muted)' : 'var(--emerald)';
+                    const stroke = styleOf(s.key).color;
                     const out = [
                       <Area
                         key={s.key}
@@ -383,8 +432,8 @@ export function SonarResearchChart({
                         dataKey={s.key}
                         name={s.name}
                         stroke={stroke}
-                        strokeWidth={isLead ? 1.75 : 1.5}
-                        strokeDasharray={s.tone === 'reference' ? '2 3' : undefined}
+                        strokeWidth={styleOf(s.key).width}
+                        strokeDasharray={styleOf(s.key).dash}
                         fill={isLead ? `url(#srcFill-${lead.key})` : 'transparent'}
                         dot={false}
                         activeDot={{ r: 3, strokeWidth: 0 }}
@@ -415,7 +464,11 @@ export function SonarResearchChart({
               </AreaChart>
             </ResponsiveContainer>
             {readout ? (
-              <div className="src-measure" role={measured ? 'status' : undefined} aria-live={measured ? 'polite' : undefined}>
+              <div
+                className="src-measure"
+                role={measured ? 'status' : undefined}
+                aria-live={measured ? 'polite' : undefined}
+              >
                 <div className="src-measure-range">
                   {periodTick(readout.from)} to {periodTick(readout.to)}
                 </div>
@@ -423,7 +476,10 @@ export function SonarResearchChart({
                   {readout.lines.map((l) => (
                     <div key={l.key} className="src-measure-row">
                       <dt>
-                        <span className={`src-measure-dot${l.tone === 'reference' ? ' is-ref' : ''}`} aria-hidden />
+                        <span
+                          className={`src-measure-dot${l.tone === 'reference' ? ' is-ref' : ''}`}
+                          aria-hidden
+                        />
                         {l.name}
                       </dt>
                       <dd className="src-num">

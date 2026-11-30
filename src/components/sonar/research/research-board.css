@@ -500,6 +500,7 @@
   color: var(--srb-accent);
 }
 .srb .srb-kpi-value {
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: var(--type-value-lg-size);
   font-weight: 600;
@@ -964,18 +965,25 @@
   gap: 8px;
   font-size: var(--type-micro-size);
 }
+/* Nov 30 2026: the homepage change chip (arrow, signed mono figure, 10% tint). */
 .srb .srb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 2px 8px;
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
+  font-size: 12px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .srb .srb-chip.is-up {
-  background: color-mix(in srgb, var(--positive, var(--emerald)) 20%, transparent);
+  background: var(--sonar-chip-up-bg);
   color: var(--positive, var(--emerald-text));
 }
 .srb .srb-chip.is-down {
-  background: color-mix(in srgb, var(--negative, var(--warning)) 20%, transparent);
+  background: var(--sonar-chip-down-bg);
   color: var(--negative, var(--warning));
 }
 .srb .srb-plot {
@@ -990,11 +998,12 @@
   overflow: visible;
 }
 .srb .srb-gridline {
-  stroke: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  stroke: var(--sonar-grid);
   stroke-width: 1;
+  stroke-dasharray: 3 3;
 }
 .srb .srb-area {
-  fill: color-mix(in srgb, var(--emerald) 18%, transparent);
+  fill: color-mix(in srgb, var(--emerald) 12%, transparent);
 }
 .srb .srb-linepath {
   fill: none;
@@ -1037,6 +1046,24 @@
   grid-template-columns: minmax(96px, 0.8fr) minmax(0, 1.6fr) auto;
   align-items: center;
   gap: 12px;
+}
+.srb .srb-bars-row {
+  border-radius: var(--radius-sm);
+  transition: background 0.12s ease;
+}
+.srb .srb-bars-row:hover {
+  background: var(--sonar-status-hover);
+}
+.srb .srb-bars-row:hover .srb-bars-name {
+  color: var(--emerald-text);
+}
+.srb .srb-bars-val {
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .srb .srb-bars-row {
+    transition: none;
+  }
 }
 .srb .srb-bars-name {
   font-size: var(--type-caption-size);
@@ -1327,8 +1354,12 @@
 .srb .srb-suggest-kind {
   grid-column: 1;
   margin-top: 4px;
-  font-size: var(--type-micro-size);
-  color: var(--text-muted);
+  /* Nov 30 2026: For You kind label (mono caps, quiet grey). */
+  font-family: var(--font-mono);
+  font-size: var(--type-eyebrow-size);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--sonar-label-caps, var(--text-muted));
 }
 .srb .srb-suggest-q .bi {
   grid-column: 2;
@@ -1336,8 +1367,28 @@
   align-self: center;
   color: var(--emerald-text);
 }
+.srb .srb-suggest-q > span:first-child {
+  font-weight: 600;
+  transition: color 0.15s ease;
+}
+.srb .srb-suggest-q .bi {
+  transition: transform 0.15s ease;
+}
+/* For You hover: the title turns emerald and the arrow nudges, on a quiet wash. */
 .srb .srb-suggest-q:hover {
-  background: var(--emerald-bg);
+  background: var(--sonar-status-hover, var(--emerald-bg));
+}
+.srb .srb-suggest-q:hover > span:first-child {
+  color: var(--emerald-text);
+}
+.srb .srb-suggest-q:hover .bi {
+  transform: translateX(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .srb .srb-suggest-q > span:first-child,
+  .srb .srb-suggest-q .bi {
+    transition: none;
+  }
 }
 .srb .srb-suggest-q:focus-visible {
   outline: 2px solid var(--border-focus);
@@ -1469,4 +1520,23 @@
   display: grid;
   gap: 10px;
   margin-top: 12px;
+}
+
+/* ── Nov 30 2026: homepage design system on the technical card ──────────
+   Scoped to the research board so the exemplary brief keeps its own look. The crosshair
+   readout is the homepage's inverted tooltip; the grid is its dashed rule. Candles keep their
+   conventional up and down colours and are never redrawn as a smoothed line. */
+.srb .sxb-chart-grid {
+  stroke: var(--sonar-grid);
+  stroke-dasharray: 3 3;
+}
+.srb .sxb-chart-tip {
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--sonar-tip-bg);
+  color: var(--sonar-tip-text);
+  box-shadow: var(--sonar-tip-shadow);
+}
+.srb .sxb-chart-tip .sxb-chart-tipdate {
+  color: var(--sonar-tip-muted);
 }

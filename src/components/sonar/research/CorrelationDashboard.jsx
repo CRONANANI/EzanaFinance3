@@ -11,12 +11,13 @@
  *
  * A pair below the minimum observation count shows no coefficient ("n/a"), never zero.
  */
+import { divergingCell } from '@/lib/sonar/chart-system';
 import { useMemo } from 'react';
 import { scale } from '@/lib/sonar/dashboard/screen-charts';
 import './screen-dashboard.css';
 import './correlation-dashboard.css';
 
-const r2 = (v) => (v == null ? 'n/a' : v.toFixed(2).replace('-', '−'));
+const r2 = (v) => (v == null ? 'n/a' : `${v > 0 ? '+' : ''}${v.toFixed(2).replace('-', '−')}`);
 const pct = (v) => (v == null ? 'n/a' : `${(v * 100).toFixed(1)}%`.replace('-', '−'));
 const LINE_CLASSES = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'];
 
@@ -58,15 +59,12 @@ function Matrix({ sec }) {
               {sec.tickers.map((b, j) => {
                 const r = sec.matrix[i][j];
                 const diag = i === j;
+                const cell = divergingCell(r);
                 return (
                   <td
                     key={b}
                     className={`${diag ? 'is-diag' : ''}${r == null ? ' is-na' : r < 0 ? ' is-neg' : ''}`}
-                    style={
-                      r == null || diag
-                        ? undefined
-                        : { '--scd-a': `${Math.round(Math.min(1, Math.abs(r)) * 70)}%` }
-                    }
+                    style={r == null || diag ? undefined : { '--scd-a': `${cell.alpha}%` }}
                     title={diag ? a : `${a} and ${b}: ${r2(r)} over ${sec.counts[i][j]} sessions`}
                   >
                     {diag ? '' : r2(r)}
@@ -77,6 +75,12 @@ function Matrix({ sec }) {
           ))}
         </tbody>
       </table>
+      <p className="scd-scale" aria-hidden="true">
+        <span>−1</span>
+        <span className="scd-scale-ramp" />
+        <span>+1</span>
+        <span>blue negative, emerald positive, deeper is stronger</span>
+      </p>
     </div>
   );
 }

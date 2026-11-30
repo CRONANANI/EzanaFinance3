@@ -97,15 +97,47 @@
 }
 .ssd-grid line.ssd-grid,
 .ssd-svg .ssd-grid {
-  stroke: color-mix(in srgb, var(--text-primary) 8%, transparent);
-  stroke-dasharray: 2 4;
+  /* Nov 30 2026: the homepage grid (dashed 3 3 on the border token). */
+  stroke: var(--sonar-grid, var(--border-secondary));
+  stroke-dasharray: 3 3;
 }
 .ssd-svg .ssd-zero {
   stroke: color-mix(in srgb, var(--text-primary) 22%, transparent);
 }
 .ssd-svg .ssd-axis {
-  fill: var(--text-muted);
+  fill: var(--sonar-axis-text, var(--text-muted));
+  font-family: var(--font-mono);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+/* Hover: the row or point under the pointer lifts, the way the homepage's active dot and
+   calendar hover do (no motion for readers who ask for less). */
+.ssd-svg .ssd-barrow rect,
+.ssd-svg .ssd-pt circle {
+  transition:
+    opacity 0.12s ease,
+    filter 0.12s ease;
+}
+.ssd-svg:hover .ssd-barrow rect {
+  opacity: 0.55;
+}
+.ssd-svg .ssd-barrow:hover rect {
+  opacity: 1;
+  filter: brightness(1.12);
+}
+.ssd-svg .ssd-dot {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--emerald) 45%, transparent));
+}
+.ssd-svg .ssd-pt:hover circle {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--emerald) 60%, transparent));
+  stroke: var(--emerald-text);
+  stroke-width: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ssd-svg .ssd-barrow rect,
+  .ssd-svg .ssd-pt circle {
+    transition: none;
+  }
 }
 .ssd-svg .ssd-tk {
   fill: var(--text-primary);
@@ -378,20 +410,33 @@
   justify-content: space-between;
   gap: 14px;
   padding: 9px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+  border-bottom: 1px solid
+    var(--sonar-rule, color-mix(in srgb, var(--text-primary) 8%, transparent));
   font-size: 13px;
+  color: var(--sonar-body, var(--text-primary));
 }
+/* Nov 30 2026: check outcomes use the calendar-derived status badges (sonar-tokens.css):
+   a tinted pill with a dot, pass emerald, warning amber, failure negative. */
 .ssd-check {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-size: 11.5px;
-  color: var(--emerald-text);
+  white-space: nowrap;
+  color: var(--sonar-status-pass, var(--emerald-text));
+  background: color-mix(in srgb, var(--sonar-status-pass, var(--emerald)) 12%, transparent);
 }
 .ssd-check.is-warn {
-  color: var(--gold);
+  color: var(--sonar-status-warn, var(--gold));
+  background: color-mix(in srgb, var(--sonar-status-warn, var(--gold)) 12%, transparent);
+}
+.ssd-check.is-fail {
+  color: var(--sonar-status-fail, var(--negative));
+  background: color-mix(in srgb, var(--sonar-status-fail, var(--negative)) 12%, transparent);
 }
 .ssd-gaps li {
   position: relative;

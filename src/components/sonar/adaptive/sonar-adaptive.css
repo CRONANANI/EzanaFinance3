@@ -1057,7 +1057,7 @@
   width: 16px;
   margin-right: 6px;
   vertical-align: middle;
-  border-top: 2px solid var(--emerald);
+  border-top: 2px solid var(--src-key-c, var(--emerald));
 }
 .sfx-key--ref::before {
   border-top: 2px dashed var(--text-secondary);
@@ -2306,11 +2306,11 @@
 }
 .src-chip.is-up {
   color: var(--emerald-text);
-  background: color-mix(in srgb, var(--emerald) 12%, transparent);
+  background: var(--sonar-chip-up-bg, color-mix(in srgb, var(--emerald) 10%, transparent));
 }
 .src-chip.is-down {
   color: var(--negative);
-  background: color-mix(in srgb, var(--negative) 12%, transparent);
+  background: var(--sonar-chip-down-bg, color-mix(in srgb, var(--negative) 10%, transparent));
 }
 .src-chip-range {
   font-weight: 500;
@@ -2379,28 +2379,14 @@
   color: var(--sxb-muted);
 }
 .src-tip {
-  padding: 8px 12px;
-  border: 1px solid var(--sxb-rule);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-  font-size: 12px;
-  color: var(--text-primary);
-}
-.src-tip-date {
-  margin-bottom: 2px;
-  font-size: 11px;
-  color: var(--sxb-muted);
-}
-.src-tip-val {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  /* Nov 30 2026: the homepage's inverted tooltip (sonar-tokens.css .sonar-tip). */
+  border: 0;
 }
 .src-tip-name {
   font-family: var(--font-sans);
-  font-weight: 400;
-  color: var(--sxb-muted);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sonar-tip-muted, var(--text-muted));
 }
 .src-tip-proj {
   font-family: var(--font-sans);

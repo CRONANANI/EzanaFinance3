@@ -1,6 +1,8 @@
 /* CorrelationDashboard (Sonar 6.7 final, benchmark 02). Scoped scd-; shares the screening
-   dashboard's card language (ssd-). Emerald intensity encodes positive correlation, the
-   negative palette negative; n/a cells are plain. Tokens only. */
+   dashboard's card language (ssd-). Nov 30 2026 (homepage design system): a diverging scale,
+   emerald for positive and blue for negative correlation (chart-system.js divergingCell), so
+   the two ends stay distinct for red-green colour vision; every cell also prints its signed
+   value. n/a cells are plain. Tokens only. */
 .scd-matrix-wrap {
   overflow-x: auto;
 }
@@ -26,7 +28,14 @@
   background: color-mix(in srgb, var(--emerald) var(--scd-a, 0%), transparent);
 }
 .scd-matrix td.is-neg {
-  background: color-mix(in srgb, var(--negative) var(--scd-a, 0%), transparent);
+  background: color-mix(
+    in srgb,
+    var(--sonar-series-4, var(--chart-cat-3)) var(--scd-a, 0%),
+    transparent
+  );
+}
+.scd-matrix td {
+  font-variant-numeric: tabular-nums;
 }
 .scd-matrix td.is-diag {
   background: color-mix(in srgb, var(--text-primary) 6%, transparent);
@@ -69,7 +78,28 @@
   background: var(--chart-cat-1);
 }
 .scd-pair-bar.is-neg {
-  background: var(--negative);
+  background: var(--sonar-series-4, var(--chart-cat-3));
+}
+/* Scale legend: the diverging ramp with its ends named. */
+.scd-scale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.scd-scale-ramp {
+  flex: 0 1 180px;
+  height: 8px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--sonar-series-4, var(--chart-cat-3)) 70%, transparent),
+    transparent 50%,
+    color-mix(in srgb, var(--emerald) 70%, transparent)
+  );
 }
 .scd-pair-v {
   font-family: var(--font-mono);

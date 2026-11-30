@@ -44,6 +44,124 @@
   --sonar-neg: color-mix(in srgb, var(--negative) 85%, var(--text-muted));
   --sonar-neutral: var(--text-muted);
   --sonar-focus: var(--emerald-text);
+
+  /* Homepage design-system integration (Nov 30 2026). Read from the signed-in /home page
+     (PortfolioComparisonChart.jsx, broadsheet.css, NewsCenter / news-center.css, MiniCalendar)
+     and lib/chart-theme.js. docs/sonar/SONAR_HOMEPAGE_DESIGN_SYSTEM_AUDIT.md has the sources.
+
+     Series: the lead line is emerald (negative when its window is down), exactly as the
+     portfolio line. Further series take the homepage benchmark hues, in its order (NASDAQ
+     deep green is replaced by blue so it never reads as a second lead), mapped to the theme's
+     chart tokens rather than the page's literals. A reference or benchmark series is the
+     neutral dotted stroke (CHART.benchmarkStroke). */
+  --sonar-series-1: var(--emerald);
+  --sonar-series-2: var(--chart-cat-4);
+  --sonar-series-3: var(--chart-cat-5);
+  --sonar-series-4: var(--chart-cat-3);
+  --sonar-series-5: var(--chart-cat-7);
+  --sonar-series-6: var(--chart-cat-6);
+  --sonar-series-ref: var(--text-secondary);
+  --sonar-series-up: var(--emerald);
+  --sonar-series-down: var(--negative);
+  --sonar-series-inactive: color-mix(in srgb, var(--chart-cat-8) 45%, var(--card-bg));
+
+  /* Chart chrome: the homepage's dashed horizontal grid, quiet ticks and crosshair. */
+  --sonar-grid: var(--border-secondary);
+  --sonar-axis-text: var(--text-muted);
+  --sonar-crosshair: var(--border-primary);
+  --sonar-fill-from: 0.25;
+  --sonar-fill-to: 0;
+
+  /* Tooltip: the homepage's inverted card (light ink panel on the dark canvas). */
+  --sonar-tip-bg: var(--text-primary);
+  --sonar-tip-text: var(--bg-primary);
+  --sonar-tip-muted: color-mix(in srgb, var(--bg-primary) 65%, var(--text-primary));
+  --sonar-tip-shadow: 0 4px 12px color-mix(in srgb, black 20%, transparent);
+
+  /* Change chips: the homepage chip (10% tint, arrow, mono figure). */
+  --sonar-chip-up-bg: color-mix(in srgb, var(--positive) 10%, transparent);
+  --sonar-chip-down-bg: color-mix(in srgb, var(--negative) 10%, transparent);
+
+  /* Status, from the homepage calendar: selected and today are a solid emerald fill with
+     dark ink, hover and range a 10 to 14% emerald wash, past days fade, and each category
+     keeps one hue (earnings emerald, economic and central banks blue, IPOs violet, Capitol
+     amber, inflation red). Sonar maps meanings, not categories: */
+  --sonar-status-pass: var(--emerald);
+  --sonar-status-info: var(--chart-cat-3);
+  --sonar-status-pending: var(--chart-cat-4);
+  --sonar-status-warn: var(--chart-cat-5);
+  --sonar-status-fail: var(--negative);
+  --sonar-status-muted: var(--text-muted);
+  --sonar-status-selected-bg: var(--emerald);
+  --sonar-status-selected-text: var(--bg-primary);
+  --sonar-status-hover: color-mix(in srgb, var(--emerald) 10%, transparent);
+  --sonar-status-range: color-mix(in srgb, var(--emerald) 14%, transparent);
+
+  /* Editorial text, from the For You wire: caps labels in a quiet grey, body a step below
+     the headline ink, hairline rules instead of boxes. */
+  --sonar-label-caps: var(--text-muted);
+  --sonar-body: color-mix(in srgb, var(--text-primary) 85%, var(--text-secondary));
+  --sonar-rule: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+/* Shared Sonar chart tooltip (homepage .bs-chart-tooltip): date in small muted type, values
+   in bold tabular mono, coloured by their series. */
+.sonar-tip {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--sonar-tip-bg, var(--text-primary));
+  color: var(--sonar-tip-text, var(--bg-primary));
+  box-shadow: var(--sonar-tip-shadow);
+  font-size: 12px;
+  pointer-events: none;
+}
+.sonar-tip-date {
+  margin-bottom: 2px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+.sonar-tip-val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Status badge (calendar-derived). */
+.sonar-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--type-micro-size, 11px);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--sonar-status-c, var(--text-secondary));
+  background: color-mix(in srgb, var(--sonar-status-c, var(--text-muted)) 12%, transparent);
+}
+.sonar-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.sonar-status.is-pass {
+  --sonar-status-c: var(--sonar-status-pass);
+}
+.sonar-status.is-warn {
+  --sonar-status-c: var(--sonar-status-warn);
+}
+.sonar-status.is-fail {
+  --sonar-status-c: var(--sonar-status-fail);
+}
+.sonar-status.is-info {
+  --sonar-status-c: var(--sonar-status-info);
+}
+.sonar-status.is-pending {
+  --sonar-status-c: var(--sonar-status-pending);
 }
 
 /* Phones: 8px gaps and 12 to 14px card padding. Set on the board's descendants, because a

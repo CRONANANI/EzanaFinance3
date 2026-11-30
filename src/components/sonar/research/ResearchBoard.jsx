@@ -40,6 +40,7 @@ import {
   researchResources,
   lineGeometry,
   fmtNum,
+  fmtMetric,
   execMeta,
   boardFindings,
   contractCoverage,
@@ -91,6 +92,7 @@ import { plainMethod } from '@/lib/sonar/plain-method';
 import { compositionCoverage, subNavFor, valuationGap } from '@/lib/sonar/dashboard/coverage';
 import { screenKpis, screenFollowUps, screenDesk } from '@/lib/sonar/dashboard/screen-charts';
 import { withUnits } from '@/lib/sonar/dashboard/units';
+import { fillStops, leadColor, toneIcon } from '@/lib/sonar/chart-system';
 import {
   answerEvidence,
   compositionOwner,
@@ -602,8 +604,13 @@ function TeamAndMethod({ team, run, lines }) {
 /* ── 4. charts ────────────────────────────────────────────────────────── */
 
 function LineChart({ vis, takeaway = null }) {
+  const gid = useId().replace(/:/g, '');
   const g = lineGeometry(vis.series);
   if (!g) return null;
+  /* Nov 30 2026 (homepage design system, chart-system.js): the lead line is emerald, negative
+     when the window is down, over a gradient that fades from 0.25 to 0 of its own colour. */
+  const tone = g.changePct != null && g.changePct < 0 ? 'down' : 'up';
+  const stroke = leadColor(tone);
   const desc = `${vis.title}, ${dateLabel(g.from)} to ${dateLabel(g.to)}: from ${fmtNum(g.first, { decimals: 2 })} to ${fmtNum(g.last, { decimals: 2 })}, low ${fmtNum(g.low, { decimals: 2 })}, high ${fmtNum(g.high, { decimals: 2 })}.`;
   const up = g.changePct != null && g.changePct >= 0;
   return (
@@ -619,6 +626,7 @@ function LineChart({ vis, takeaway = null }) {
         {g.changePct != null ? (
           <span className="srb-chart-delta">
             <span className={`srb-chip ${up ? 'is-up' : 'is-down'}`}>
+              <i className={`bi ${toneIcon(up ? 'up' : 'down')}`} aria-hidden="true" />
               {up ? '+' : '−'}
               {fmtNum(Math.abs(g.changePct))}%
             </span>
@@ -655,8 +663,25 @@ function LineChart({ vis, takeaway = null }) {
               vectorEffect="non-scaling-stroke"
             />
           ))}
-          <path d={g.area} className="srb-area" />
-          <path d={g.line} className="srb-linepath" vectorEffect="non-scaling-stroke" />
+          <defs>
+            <linearGradient id={`srbFill${gid}`} x1="0" y1="0" x2="0" y2="1">
+              {fillStops(stroke).map((st) => (
+                <stop
+                  key={st.offset}
+                  offset={st.offset}
+                  stopColor={st.color}
+                  stopOpacity={st.opacity}
+                />
+              ))}
+            </linearGradient>
+          </defs>
+          <path d={g.area} className="srb-area" style={{ fill: `url(#srbFill${gid})` }} />
+          <path
+            d={g.line}
+            className="srb-linepath"
+            style={{ stroke }}
+            vectorEffect="non-scaling-stroke"
+          />
         </svg>
         <div className="srb-plot-x" aria-hidden="true">
           {g.xLabels.map((l) => (
@@ -685,7 +710,16 @@ function RankingModule({ vis, takeaway = null }) {
   const [view, setView] = useState('chart');
   const rank = rankingOf([vis]);
   if (!rank) return null;
-  const rows = rankingRows(rank, 10);
+  /* Nov 30 2026: money and shares read as the homepage figures ($812.0M, 44.6%), never as a
+     raw 812,000,000. Other units keep the grouped figure. */
+  const unitOf = /usd|dollar/i.test(rank.unit || vis.unit || '')
+    ? 'USD'
+    : /^(ratio|share of revenue|percent)$/i.test(rank.unit || vis.unit || '')
+      ? String(rank.unit || vis.unit).toLowerCase()
+      : null;
+  const rows = rankingRows(rank, 10).map((r) =>
+    unitOf ? { ...r, display: fmtMetric({ value: r.value, unit: unitOf }) } : r,
+  );
   return (
     <figure className="srb-card srb-chart" aria-labelledby={id}>
       <div className="srb-chart-head">
