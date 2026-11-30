@@ -56,7 +56,12 @@ export default function DashboardsClient() {
     [fixture],
   );
   return (
-    <div className="sdr-run force-dark-theme" style={{ minHeight: '100vh', padding: '16px 24px' }}>
+    <div
+      className="sdr-run force-dark-theme"
+      /* As in production, where the run sits on the dark /sonar ground (dso-ground): the
+         harness paints that ground itself, so a light-mode account is reproduced faithfully. */
+      style={{ minHeight: '100vh', padding: '16px 24px', background: 'var(--bg-primary)' }}
+    >
       <nav
         aria-label="Fixtures"
         style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}

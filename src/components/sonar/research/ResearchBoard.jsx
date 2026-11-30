@@ -970,19 +970,40 @@ const GROUP_ICON = {
   supporting_research: 'bi-journal-text',
 };
 
-function SourcesStrip({ groups, onPick }) {
+/* Nov 30 2026: the strip states what each number counts. Sources are the distinct datasets
+   and publishers the answer used (the registry the Desk Summary lists and counts); records
+   are the retrieved evidence items behind them, grouped by kind; citations are the records
+   the written answer points to. The pills count records, and say so. */
+function SourcesStrip({ groups, onPick, sourceCount = 0, cited = 0 }) {
   const id = useId();
   if (!groups.length) return null;
+  const records = groups.reduce((n, g) => n + (g.count || 0), 0);
   return (
     <section className="srb-card srb-strip" aria-labelledby={id}>
       <Eyebrow id={id}>Evidence and sources</Eyebrow>
-      <ul className="srb-strip-list">
+      <p className="srb-strip-counts">
+        <span>
+          <b className="srb-mono">{sourceCount}</b> {sourceCount === 1 ? 'source' : 'sources'}
+        </span>
+        <span>
+          <b className="srb-mono">{records}</b> evidence {records === 1 ? 'record' : 'records'}
+        </span>
+        {cited ? (
+          <span>
+            <b className="srb-mono">{cited}</b> cited in the answer
+          </span>
+        ) : null}
+      </p>
+      <ul className="srb-strip-list" aria-label="Evidence records by kind">
         {groups.map((g) => (
           <li key={g.id}>
             <button type="button" className="srb-pill" onClick={() => onPick?.(g.id)}>
               <i className={`bi ${GROUP_ICON[g.id] || 'bi-link-45deg'}`} aria-hidden="true" />
               {g.label}
-              <span className="srb-mono srb-muted">{g.count}</span>
+              <span className="srb-mono srb-muted">
+                {g.count}
+                <span className="srb-sr"> {g.count === 1 ? 'record' : 'records'}</span>
+              </span>
             </button>
           </li>
         ))}
@@ -1139,6 +1160,14 @@ export default function ResearchBoard({
   const boardLimits = techNotes.length ? [...techNotes, ...limitations] : limitations;
   const lines = methodologyLines({ rank, metrics, run, limitations: boardLimits, sourceLabels });
   const groups = evidenceGroups(evidence, EVIDENCE_CATEGORIES);
+  /* Records the written answer cites: key findings' evidence and the summary's markers. */
+  const citedCount = (() => {
+    const ids = new Set();
+    for (const f of report?.keyFindings || []) for (const e of f?.evidenceIds || []) ids.add(e);
+    const markers = new Set(report?.executiveConclusion?.markers || []);
+    for (const e of evidence) if (e?.marker && markers.has(e.marker)) ids.add(e.id);
+    return evidence.filter((e) => ids.has(e.id)).length;
+  })();
   const scopedState = owner
     ? {
         ...state,
@@ -1365,7 +1394,14 @@ export default function ResearchBoard({
           section: 'sources',
           span: 12,
           min: 12,
-          node: <SourcesStrip groups={groups} onPick={onPickCategory} />,
+          node: (
+            <SourcesStrip
+              groups={groups}
+              onPick={onPickCategory}
+              sourceCount={allResources.length}
+              cited={citedCount}
+            />
+          ),
         }
       : null,
     /* Locked answers keep their data gaps in view (honesty is not a paid feature): a

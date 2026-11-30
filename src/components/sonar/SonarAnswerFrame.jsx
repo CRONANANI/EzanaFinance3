@@ -309,7 +309,13 @@ export function SonarAnswerFrame({
               <p className="san-cta-count">
                 {locked.length} more section{locked.length === 1 ? '' : 's'} with deep research
               </p>
-              <p className="san-cta-line">{cta.line}</p>
+              {/* A deep offer with no way to run it here (an estimate says the quota is spent,
+                  or the answer is still drafting) says so instead of promising a button. */}
+              <p className="san-cta-line">
+                {cta.kind === 'deep' && !cta.href && !onDeep
+                  ? deepNote || 'Deep research is not available for this answer right now.'
+                  : cta.line}
+              </p>
               {cta.href ? (
                 <a className="san-cta-btn" href={cta.href}>
                   {cta.action}
@@ -321,7 +327,9 @@ export function SonarAnswerFrame({
                   <i className="bi bi-arrow-right" aria-hidden="true" />
                 </button>
               ) : null}
-              {deepNote && cta.kind === 'deep' ? <p className="san-cta-note">{deepNote}</p> : null}
+              {deepNote && cta.kind === 'deep' && onDeep ? (
+                <p className="san-cta-note">{deepNote}</p>
+              ) : null}
             </div>
           ) : null}
         </div>

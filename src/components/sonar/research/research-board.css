@@ -1128,6 +1128,18 @@
   gap: 12px 20px;
   padding: 14px 20px;
 }
+.srb .srb-strip-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+}
+.srb .srb-strip-counts b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
 .srb .srb-strip-list {
   display: flex;
   flex-wrap: wrap;

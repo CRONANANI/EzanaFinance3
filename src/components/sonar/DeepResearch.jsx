@@ -575,8 +575,17 @@ export function StandardResearchRun({
             onAskFollowUp={boardUp ? onFollowUp : null}
             onRestore={onRestore}
             deepNote={estimate && onDeep ? deepNoteFrom(deepEstimate) : null}
+            /* Nov 30 2026: the sidebar's Run deep research button no longer waits for an
+               estimate. The estimate (POST /api/sonar/estimate) is keyed to the exact text
+               typed in the hero bar, so a run started from the in-answer ping bar, a follow-up
+               chip, a link or the history had none, and the card showed "Your plan includes
+               them" with no button. The button is withheld only when an estimate says deep
+               research is unavailable (quota or disabled); the server still enforces
+               entitlement and quota on the run itself. */
             onRunDeep={
-              estimate && onDeep && !draft.showing ? () => onDeep({ supersede: false }) : null
+              onDeep && !draft.showing && deepState(estimate)?.available !== false
+                ? () => onDeep({ supersede: false })
+                : null
             }
             deepAction={
               onBoard && state.status === 'done' && estimate && onDeep ? (

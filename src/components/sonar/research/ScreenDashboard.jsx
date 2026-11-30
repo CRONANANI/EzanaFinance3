@@ -193,7 +193,10 @@ function FlowsChart({ f, height = 250 }) {
   const HALF = MID - 18;
   const step = (W - 52) / f.rows.length;
   const bw = Math.min(24, step * 0.5);
-  const h = (v) => (v / f.max) * HALF;
+  /* A round scale (the benchmark's 0, 40, 80), never the raw maximum (92, 46). */
+  const step10 = f.max > 50 ? 20 : f.max > 20 ? 10 : 5;
+  const top = Math.max(step10, Math.ceil(f.max / step10) * step10);
+  const h = (v) => (v / top) * HALF;
   return (
     <svg
       className="ssd-svg"
@@ -205,7 +208,7 @@ function FlowsChart({ f, height = 250 }) {
         <g key={k}>
           <line className="ssd-grid" x1={36} x2={W - 12} y1={MID - k * HALF} y2={MID - k * HALF} />
           <text className="ssd-axis" x={30} y={MID - k * HALF + 4} textAnchor="end">
-            {Math.round(Math.abs(k) * f.max)}
+            {Math.round(Math.abs(k) * top)}
           </text>
         </g>
       ))}

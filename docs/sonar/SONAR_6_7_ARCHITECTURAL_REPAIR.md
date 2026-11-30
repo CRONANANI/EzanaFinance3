@@ -1,11 +1,109 @@
-# Sonar 6.7 architectural repair (Nov 30 2026)
+# Sonar 6.7 architectural repair
+
+## Current status (Nov 30 2026, evening reconciliation)
+
+Both repair passes are on `main` and compatible: `61f0597` (release blockers: overflow root
+causes, span clamps, correlation evidence, contract-year states, price levels) and `28cf239`
+(live semiconductor benchmark fidelity). The later commit was rebased onto the earlier one; the
+span clamps (`clampSpan`, wide at most 12, mid at most 6), the Additional context mid span (6),
+the price-levels card and the correlation evidence records from `61f0597` are all present, and
+the screen work from `28cf239` sits on top of them without reverting any of it.
+
+| Area | Status |
+|---|---|
+| Composition ownership, relevance gate, one evidence registry | Done (morning pass, below) |
+| Data quality (review, not invalid; reasons name the anomaly) | Done |
+| CRDO | Mapped (`sec_cusip_map` G25457105 -> CRDO, applied 18:28 UTC) and present: 158 -> 164 comparable managers, +6; see the reconciliation below |
+| Light-mode accounts (forced-dark Sonar run) | Done: 48 tokens restated inside the run; computed contrast checked in app-dark and app-light accounts |
+| Sources | The registry lists distinct sources (SEC XBRL financial data and SEC Form 13F lead for a screen); the strip below the answer now says what each number counts: sources, evidence records, records cited |
+| Run deeper research button | Fixed this pass (see below) |
+| Visual parity with `01-screening.dc.html` | Not passed: remaining differences listed below |
+| Live production, signed in | Not verified by this work |
+
+### Run deeper research: why the button was sometimes missing
+
+`SonarAnswerFrame` renders the card's button only when the CTA has an `href` (sign-up or
+upgrade) or the frame receives `onDeep`. For a reader whose plan includes deep research the CTA
+has no `href`, so the button depended on `onDeep`, which `DeepResearch.jsx` passed as
+`onRunDeep` only when an `estimate` existed. The estimate (`POST /api/sonar/estimate`) is stored
+keyed to the exact text typed in the hero search bar (`SonarExperience` `estimateFor(query)`),
+so a run started from the in-answer ping bar, a follow-up chip, a shared link or the history had
+no estimate, and the card read "Your plan includes them" with nothing to click. Entitlement and
+CSS were not involved. Fix: the button no longer waits for an estimate; it is withheld only when
+an estimate says deep research is unavailable (quota spent or disabled), and in that case the
+card says so instead of promising a button. The server still enforces entitlement and quota on
+the run.
+
+### ScreenDashboard: requirements for other metric combinations (not built)
+
+`ScreenDashboard.jsx` lays out a fixed sequence (margin bars 7 | manager flows 5, scatter 7 |
+funnel 5, table 12, checks 6 | coverage 6), and the parent composer sees it as one
+`composition_result` card. It is right for margin plus breadth and degrades for anything else.
+To let the authoritative composer (`dashboard/compose.js`) arrange other screens:
+
+1. Expose each part as its own candidate (`screen_measure_bars`, `screen_flows`,
+   `screen_relationship`, `screen_funnel`, `screen_table`, `screen_checks`, `screen_coverage`)
+   with the data it needs, its preferred and minimum spans, and an intrinsic height estimate
+   (rows times row height), so the composer pairs cards by height as well as width.
+2. Choose the measure chart per condition type: ranked bars for a level (margin, growth,
+   P/E), a signed bar or diverging chart for a change (breadth, contract change), a count chart
+   for event conditions (insider or congressional purchases), never a chart for a condition
+   that only filters (exists).
+3. Draw the relationship chart only for two numeric conditions with comparable units; with one
+   condition, the funnel pairs with the checks instead; with three or more, a small-multiple
+   strip replaces the scatter.
+4. Keep the table, checks and coverage as fixed, full-fidelity parts; keep the review group and
+   the comparable-only scale rules for every measure that can be extreme.
+5. Units, periods and sources travel with each part (as `screenSources` does now), so every
+   chart's source is in the registry whatever the combination.
+6. Fixtures and the browser check for at least: margin only, growth plus valuation, contracts
+   plus insider purchases, a three-condition screen.
+
+### Remaining visual differences from `01-screening.dc.html` (fixture render, 1440 px)
+
+Not a pass. Data differences (89 vs 90 companies, CRDO, SMTK held for review) are expected and
+not listed.
+
+1. KPI tiles: the benchmark puts the icon in a tinted square left of a stacked value and label;
+   production puts a small icon inline with the value.
+2. Desk Summary: the benchmark keeps Key takeaways and Evidence and sources in a right column
+   beside the summary; production moves them below when the column is taller than the summary
+   text (`useRailPlacement`), which happens now the summary is two paragraphs. The benchmark
+   also has a "Computed from filings · 13F data as of · fiscal years ending" meta line that
+   production lacks, and three takeaways where production has four.
+3. Headline: capped at the benchmark's 24 px this pass (it had grown to 28 px with the For You
+   type).
+4. Manager flows: the benchmark's chart is taller per bar with readable 11 px axis labels;
+   production scales the chart to its row, so its labels render near 9 px at 1440.
+5. Scatter: the benchmark has y ticks every 5% and x ticks at 20/40/60/80; production labels
+   only the ends.
+6. Funnel: the benchmark places the data-quality step before the breadth step ("After
+   data-quality check, 11"); production adds "Verified comparable figures" after it, and its
+   steps are spread more loosely to fill the card.
+7. Follow-ups: the benchmark puts the follow-up input inside the same card as the chips;
+   production keeps them as two cards.
+8. Coverage card: the benchmark names specific exclusions (TSMC files a 20-F; KLA, Lam, ASML
+   and Qualcomm sit outside SIC 3674); production states counts.
+9. Production adds an "Additional context" disclosure and a sources strip the benchmark does
+   not have (intentional: relevance gate and record counts).
+
+### Tests (this pass)
+
+Inventory as in `docs/sonar/benchmark-validation/release/TEST_INVENTORY.md` (same selection,
+plus `compose` and `homepage` scripts added since): 100 scripts, 1,778 passed, 1 failed
+(`test:quant`, failing since it entered the repo, unrelated, as in `61f0597`). Browser check
+(`scripts/sonar-live-regression-browser.mjs`): 4 cases x 6 widths in an app-dark account and
+2 widths in an app-light account, no overflow, and computed text contrast of at least 4.5:1
+(3:1 for large text) on cards, numbers, buttons, an open dropdown and a chart tooltip.
+
+## History: morning pass (Nov 30 2026, commit 18b76d7)
 
 The approved repair for the live semiconductor screen ("Which semiconductor companies have
 operating margins above 25% and increasing institutional ownership breadth?", run a9baf844),
 which rendered a computed screen under a stack of legacy generic cards built from unrelated
 retrieval.
 
-## What changed
+### What changed
 
 | Decision | Where |
 |---|---|
@@ -20,20 +118,20 @@ retrieval.
 | Layout. Margin bars 7 + manager changes 5, scatter 7 + funnel 5, full-width table, checks 6 + coverage 6, on a 12-column grid; a lone card takes the full row. KPI tiles are left-aligned. | `screen-dashboard.css`, `research-board.css` |
 | Units. Every generic chart carries `unit`, `format` and `scale`, inferred from its metric and values when the payload has none; otherwise it is marked `unitUnknown`. | `dashboard/units.js` |
 
-## Tests
+### Tests
 
 - `npm run test:sonar-live-regression` (`scripts/check-sonar-live-regression.mjs`): the live run as a fixture (`live-semis-screen` in `dashboard/fixtures.js`) through ownership, the candidate pool, `composeDashboard` and validation. Asserts one composition, no unrelated cards, card order, evidence consistency, SMTK held for review, scale and units, KPI and funnel counts, the facts-first summary, the coverage scope, and that valuation and technical owners also suppress the legacy cards.
 - `scripts/sonar-live-regression-browser.mjs`: Playwright against the dev QA page (`/dev/sonar-dashboards`, `SONAR_DEV_FIXTURES=1`) at 1440, 1280, 1024, 768, 390 and 320 px for the live screen, the Microsoft DCF, the NVIDIA technical and the Palantir government cases: no horizontal overflow, left-aligned KPIs, no empty evidence panel, exactly one screen dashboard, none of the unrelated titles or false sentences, and "Additional context" collapsed.
 
-## Not done, stated plainly
+### Open at the time (superseded, see Current status)
 
 - Verified on fixtures and a local render only. The live production response has not been re-run against this build.
-- CRDO is missing from the screen because its CUSIP (G25457105) is unmapped in `sec_cusip_map`. The fix is `docs/sonar/sql/SQL_01_crdo_cusip_mapping.md`; it has not been applied.
+- (Resolved 18:28 UTC the same day.) CRDO was missing because its CUSIP (G25457105) was unmapped in `sec_cusip_map`; `docs/sonar/sql/SQL_01_crdo_cusip_mapping.md` has since been applied.
 - Government contracts, correlation and other families without a validated owner still use the legacy layout (the deliberate fallback). They need their own owner definition and live-run fixtures.
 - Opened and closed manager counts were not captured from the live run, so the fixture's "Who added and who left" card shows its "not returned" note.
 - The legacy Sources card can still list sources a second time on answers with no owner.
 
-## Second live audit (Nov 30 2026, afternoon)
+## History: second live audit (Nov 30 2026, afternoon, commit 28cf239)
 
 The second live capture of the semiconductor screen was compared with `01-screening.dc.html`
 and with Codex's audit. Changes:
@@ -62,7 +160,7 @@ The two sets of figures measure different things:
 The universe count also moved from 89 (benchmark) to 90 (live) as filed figures loaded. The
 benchmark is a historical reference; production figures are not forced to match it.
 
-### Not changed in this pass
+### Open at the time (see Current status)
 
 - The Evidence and sources strip under the answer still counts evidence records by category (for example "Corporate filings 5"). The Desk Summary counts distinct sources. They measure different things and are labelled the same; they should be renamed or merged.
 - The "Run deeper research" card in the left column showed no button in the capture. Not investigated.

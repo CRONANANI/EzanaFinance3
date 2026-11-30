@@ -96,7 +96,10 @@
   /* Nov 30 2026: the homepage For You lead story (news-center.css .nwc-lead-title): serif,
      600, tight tracking, balanced lines. */
   font-family: var(--font-serif);
-  font-size: clamp(1.375rem, 1rem + 1vw, 1.75rem);
+  /* Nov 30 2026 (benchmark reconciliation): the approved Sonar benchmarks set the answer
+     headline at 24px; the For You lead size (up to 28px) pushed a seven-company headline to
+     three lines. Capped at the benchmark size. */
+  font-size: clamp(1.25rem, 1rem + 0.6vw, 1.5rem);
   font-weight: 600;
   line-height: 1.18;
   letter-spacing: -0.015em;

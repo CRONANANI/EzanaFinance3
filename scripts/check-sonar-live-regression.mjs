@@ -381,3 +381,18 @@ test('a freshness note does not sit between the answer and the screen', () => {
   assert.ok(ids.indexOf('lead') > ids.indexOf('composition'), ids.join(','));
   assert.ok(ids.indexOf('lead') < ids.indexOf('strip'), ids.join(','));
 });
+
+test('the sources strip says what each number counts (sources, records, citations)', () => {
+  const rb = read('src/components/sonar/research/ResearchBoard.jsx');
+  assert.match(rb, /evidence \{records === 1 \? 'record' : 'records'\}/);
+  assert.match(rb, /cited in the answer/);
+  assert.match(rb, /sourceCount=\{allResources\.length\}/);
+});
+
+test('Run deep research does not wait for an estimate keyed to the hero search text', () => {
+  const dr = read('src/components/sonar/DeepResearch.jsx');
+  assert.match(dr, /onDeep && !draft\.showing && deepState\(estimate\)\?\.available !== false/);
+  assert.ok(!/estimate && onDeep && !draft\.showing \? \(\) => onDeep/.test(dr));
+  const frame = read('src/components/sonar/SonarAnswerFrame.jsx');
+  assert.match(frame, /Deep research is not available for this answer right now\./);
+});

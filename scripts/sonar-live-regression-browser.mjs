@@ -35,10 +35,16 @@ const CONTRAST = `(() => {
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const out = [];
-  for (const sel of ['.srb-suggest-q > span:first-child', '.ssd-table td.is-accent', '.sds-headline', '.srb-kpi-value', '.ssd-check', '.ssd-title', '.sds-takeaways li']) {
+  for (const sel of [
+    /* cards and numbers */ '.sds-headline', '.sds-summary p', '.sds-takeaways li', '.sds-src-name', '.srb-kpi-value', '.srb-kpi-label', '.ssd-title', '.ssd-sub', '.ssd-table td.is-accent', '.ssd-table td.is-num', '.ssd-check', '.ssd-gaps li', '.srb-chart-title', '.srb-bars-val',
+    /* buttons and controls */ '.srb-suggest-q > span:first-child', '.srb-pill', '.srb-view', '.ssa-btn', '.stl-title', '.srb-disclose-sum',
+    /* an open dropdown and a chart tooltip, when the page has them */ '.stl-pop:not([hidden]) .stl-ev-name', '.stl-pop:not([hidden]) .src-label', '.src-tip-val', '.sxb-chart-tip span',
+  ]) {
     const el = document.querySelector(sel); if (!el) continue;
     const fg = parse(getComputedStyle(el).color); const bg = bgOf(el);
-    out.push({ sel, ratio: Math.round(ratio(over(fg, bg), bg) * 100) / 100 });
+    const cs = getComputedStyle(el); const size = parseFloat(cs.fontSize); const bold = Number(cs.fontWeight) >= 700;
+    /* WCAG large text (18px, or 14px bold) needs 3:1; everything else 4.5:1. */
+    out.push({ sel, ratio: Math.round(ratio(over(fg, bg), bg) * 100) / 100, large: size >= 24 || (bold && size >= 18.66) });
   }
   return out;
 })()`;
@@ -57,8 +63,20 @@ for (const key of CASES) {
         for (const el of [document.documentElement, document.body])
           el.classList.toggle('light-mode', light);
       }, theme === 'light');
+      /* Open the first tools dropdown and hover the first chart, so the dropdown and a
+         tooltip are on screen when contrast is measured. */
+      const head = page.locator('.stl-head').nth(1);
+      if (await head.count()) await head.click().catch(() => {});
+      const plot = page.locator('.src-body, .sar-tech-grid').first();
+      if (await plot.count()) {
+        await plot.scrollIntoViewIfNeeded().catch(() => {});
+        const bb = await plot.boundingBox();
+        if (bb) await page.mouse.move(bb.x + bb.width * 0.5, bb.y + bb.height * 0.3);
+      }
+      await page.waitForTimeout(300);
       for (const c of await page.evaluate(CONTRAST))
-        if (c.ratio < 4.5) fail(`${key}@${w} ${theme}: ${c.sel} contrast ${c.ratio} (< 4.5)`);
+        if (c.ratio < (c.large ? 3 : 4.5))
+          fail(`${key}@${w} ${theme}: ${c.sel} contrast ${c.ratio} (< 4.5)`);
       const r = await page.evaluate(() => {
         const text = document.body.innerText;
         const cards = [...document.querySelectorAll('.srb-grid > *')].map((c) => ({
