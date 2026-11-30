@@ -32,3 +32,38 @@ retrieval.
 - Government contracts, correlation and other families without a validated owner still use the legacy layout (the deliberate fallback). They need their own owner definition and live-run fixtures.
 - Opened and closed manager counts were not captured from the live run, so the fixture's "Who added and who left" card shows its "not returned" note.
 - The legacy Sources card can still list sources a second time on answers with no owner.
+
+## Second live audit (Nov 30 2026, afternoon)
+
+The second live capture of the semiconductor screen was compared with `01-screening.dc.html`
+and with Codex's audit. Changes:
+
+| Finding | Root cause | Fix |
+|---|---|---|
+| Follow-up cards white with near-invisible text; dim green figures | On a light-mode account the page is light and the Sonar run forces dark, but the forced-dark scope in `theme-variables.css` did not restate 48 colour tokens the light block overrides (`--surface-tinted`, `--emerald-text`, `--positive`, `--negative`, the chart palette, ...). They kept their light values on dark panels. | A scoped block (`body.light-mode .sdr-run.force-dark-theme`) restates those tokens with their dark values, only inside the Sonar run. Follow-up chips read from `--sonar-surface-2`. The browser check now measures computed contrast (4.5:1) on key text in both an app-dark and an app-light account. Without the fix it fails (follow-ups 1.03:1). |
+| SEC XBRL missing from the source list | The registry was built from retrieval evidence only; the screen's own datasets lived in chart captions. | `screenSources()` registers SEC XBRL financial data and SEC Form 13F holdings as the answer's leading sources; duplicate generic 13F entries and the composer itself are not listed again; the "sources used" count reads the same registry. |
+| Company column showed tickers | The screen had no names (13F detail rarely carries one). | Names from `company_industry.entity_name`, shown as plain names (`displayName`). The headline names the companies, as the benchmark does. |
+| Empty space under "Who added and who left" and the funnel | Widths were paired, heights were not. | The flows chart takes the height of its row with a manager-count scale (as in the benchmark); the funnel spreads its steps over the card. |
+| Scatter labels overlapped (CRDO, ADI) | Labels were always placed right of their dot. | Labels avoid other labels and other dots (right, left, then a line down). |
+| 280-company caveat repeated three to four times | Each section wrote its own coverage text. | Stated once in full in Coverage and data gaps; Screen checks refer to it; the Desk Summary no longer repeats it; the universe note that duplicated the bounded line is removed server-side. |
+| One explanation for every extreme margin | The review reason assumed income above revenue. | Reasons name the anomaly: income larger than revenue (above 100%) or a loss larger than revenue (below -100%). Both stay review triggers. |
+| Freshness note between the answer and the charts | The memory note was a lead card. | For an owned answer it moves below the analysis, above the sources. |
+| Follow-ups as large cards | Grid of tiles. | Compact chips, as in the benchmark. |
+
+### CRDO reconciliation
+
+The CUSIP fix (`SQL_01_crdo_cusip_mapping.md`) was applied at 2026-11-30 18:28 UTC
+(`sec_cusip_map`, `G25457105 -> CRDO`, `source = manual`), which is why CRDO now appears.
+The two sets of figures measure different things:
+
+- **159 -> 170 (earlier):** every manager holding the CUSIP in each quarter, from the investigation before the mapping. Re-run today it reads **161 -> 172**, because more Q3 filings and amendments have loaded since then.
+- **158 -> 164, +6 (live):** the screen's figure. It counts only managers that filed in *both* quarters, the comparable-filer rule shown in the Screen checks. Re-run today against `sec_13f_effective_filings` it gives 158 and 164 exactly.
+
+The universe count also moved from 89 (benchmark) to 90 (live) as filed figures loaded. The
+benchmark is a historical reference; production figures are not forced to match it.
+
+### Not changed in this pass
+
+- The Evidence and sources strip under the answer still counts evidence records by category (for example "Corporate filings 5"). The Desk Summary counts distinct sources. They measure different things and are labelled the same; they should be renamed or merged.
+- The "Run deeper research" card in the left column showed no button in the capture. Not investigated.
+- ScreenDashboard still lays out its own cards inside the composition. The parent composer does not measure them.

@@ -34,11 +34,15 @@ export function rowQuality(row, measures = []) {
   const missing = measures.filter((k) => row.values && k in row.values && row.values[k] === null);
   if (missing.length)
     return { status: 'invalid', reasons: [`not computed: ${missing.join(', ')}`], notes };
-  if (m !== null && Math.abs(m) > MARGIN_REVIEW_ABOVE)
-    reasons.push('operating margin above 100% (operating income larger than revenue as filed)');
+  /* The reason names the anomaly actually found: income above revenue is a different check
+     from a loss larger than revenue (both are review triggers, neither is declared invalid). */
+  const why = (v, when) =>
+    v > MARGIN_REVIEW_ABOVE
+      ? `${when} operating income larger than revenue as filed (margin above 100%)`
+      : `${when} operating loss larger than revenue as filed (margin below -100%)`;
+  if (m !== null && Math.abs(m) > MARGIN_REVIEW_ABOVE) reasons.push(why(m, 'latest year:'));
   const pm = row.operating_margin_prior;
-  if (pm !== null && Math.abs(pm) > MARGIN_REVIEW_ABOVE)
-    reasons.push('prior-year operating margin above 100% as filed');
+  if (pm !== null && Math.abs(pm) > MARGIN_REVIEW_ABOVE) reasons.push(why(pm, 'prior year:'));
   if (row.holders_prior !== null && row.holders_prior < SMALL_HOLDER_BASE)
     notes.push(
       `small holder base: ${row.holders_prior} to ${row.holders_now ?? 'n/a'} 13F managers`,
@@ -50,11 +54,35 @@ export function rowQuality(row, measures = []) {
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
+/* Registry names come as filed ("MICRON TECHNOLOGY INC", "NVE CORP /NEW/"). The reader sees
+   the company's plain name: the legal suffix and registry markers dropped, an all-capitals
+   name in title case, short acronyms and known brand spellings kept. */
+const LEGAL =
+  /\b(inc|incorporated|corp|corporation|co|company|ltd|limited|plc|llc|lp|nv|n\.v|sa|s\.a|ag|se|holdings?|group holding)\b\.?/gi;
+const BRAND = { NVIDIA: 'NVIDIA', AMD: 'AMD', ASML: 'ASML', NXP: 'NXP', ON: 'ON', IBM: 'IBM' };
+export function displayName(raw) {
+  let n = String(raw || '')
+    .replace(/\/[a-z]{2,}\/?/gi, ' ')
+    .replace(/[,.]+/g, ' ');
+  n = n.replace(LEGAL, ' ').replace(/\s+/g, ' ').trim();
+  if (!n) return null;
+  if (n === n.toUpperCase())
+    n = n
+      .split(' ')
+      .map((w) =>
+        BRAND[w] || (w.length <= 3 && /^[A-Z]+$/.test(w))
+          ? BRAND[w] || w
+          : w[0] + w.slice(1).toLowerCase(),
+      )
+      .join(' ');
+  return n;
+}
+
 /** One company's figures, as the dashboard reads them. */
 function companyRow(ticker, v = {}, extra = {}) {
   return {
     ticker,
-    name: v.name || null,
+    name: displayName(v.name),
     operating_margin: num(v.operating_margin),
     operating_margin_prior: num(v.operating_margin_prior),
     margin_change: num(v.margin_change),

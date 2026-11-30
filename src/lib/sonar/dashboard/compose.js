@@ -400,7 +400,10 @@ export function composeDashboard({
         selected.splice(i, 1);
         reject(c, code);
       };
-      if (OWNED_LEGACY_TYPES.has(c.type)) drop('owned_by_composition');
+      /* A note about the research itself (memory, freshness) does not interrupt the answer
+         and its dashboard: it moves below the analysis, above the sources. */
+      if (c.type === 'lead') selected[i] = { ...c, group: 8.5 };
+      else if (OWNED_LEGACY_TYPES.has(c.type)) drop('owned_by_composition');
       else if (c.type === 'valuation_snapshot' && effOwner.family !== 'ownership')
         drop('owned_by_composition');
       else if (c.type === 'methodology' && effOwner.providesCoverage) drop('owned_by_composition');

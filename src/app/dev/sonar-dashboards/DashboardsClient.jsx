@@ -85,6 +85,8 @@ export default function DashboardsClient() {
             state.composition ? <CompositionReport composition={state.composition} /> : null
           }
           team={null}
+          /* QA only: a no-op runner so the follow-up chips render as on a live answer. */
+          onRun={() => {}}
           limitations={
             fixture.key === 'pltr-government'
               ? [

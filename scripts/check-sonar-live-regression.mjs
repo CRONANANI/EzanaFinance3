@@ -154,17 +154,17 @@ test('the Desk Summary meta never names an unrelated lead source', () => {
   assert.ok(!meta.some((m) => /Federal contract/i.test(m.text)));
 });
 
-test('data quality: SMTK is held for review, the verified ranking is six, MU leads', () => {
+test('data quality: SMTK is held for review, the verified ranking is seven, MU leads', () => {
   assert.deepEqual(
     detail.reviewMatches.map((r) => r.ticker),
     ['SMTK'],
   );
   assert.equal(detail.reviewMatches[0].quality.status, 'review');
-  assert.equal(detail.qualifyingCount, 7);
-  assert.equal(detail.verifiedCount, 6);
+  assert.equal(detail.qualifyingCount, 8);
+  assert.equal(detail.verifiedCount, 7);
   assert.deepEqual(
     detail.matches.map((r) => r.ticker),
-    ['MU', 'NVEC', 'NVDA', 'ADI', 'TXN', 'MPWR'],
+    ['MU', 'NVEC', 'NVDA', 'ADI', 'TXN', 'CRDO', 'MPWR'],
   );
   assert.equal(detail.matches[0].rank, 1);
   /* No default floors: NVEC (small revenue) stays a verified match. */
@@ -205,24 +205,24 @@ test('outlier-aware margin chart: the scale is set by verified rows, SMTK is off
 test('KPIs and funnel show all qualifying and the verified subset', () => {
   const k = SC.screenKpis(detail);
   assert.equal(k.length, 4);
-  assert.equal(k[0].value, '6 of 90');
-  assert.match(k[0].sub, /7 qualify; 1 pending data review/);
+  assert.equal(k[0].value, '7 of 90');
+  assert.match(k[0].sub, /8 qualify; 1 pending data review/);
   const f = SC.screenFunnel(detail);
   const last = f.steps[f.steps.length - 1];
   assert.equal(last.label, 'Verified comparable figures');
-  assert.equal(last.count, 6);
-  assert.equal(f.steps[f.steps.length - 2].count, 7);
+  assert.equal(last.count, 7);
+  assert.equal(f.steps[f.steps.length - 2].count, 8);
 });
 
 test('facts-first Desk Summary: no false 280 claim, no "single quarter", scoped coverage', () => {
   const d = SC.screenDesk(detail);
   const text = [d.headline, ...d.summary, ...d.takeaways].join(' ');
-  assert.match(d.headline, /^6 semiconductor companies with verified figures pass/);
+  assert.match(d.headline, /^7 semiconductor companies with verified figures pass/);
   assert.ok(!/280 listed semiconductor/i.test(text));
   assert.ok(!/single (quarter|observation)/i.test(text));
   assert.match(text, /quarter-over-quarter change, not a multi-quarter trend/);
-  assert.match(text, /280 listed companies across all industries/);
-  assert.match(text, /SMTK held for data review/);
+  assert.ok(!/\b280\b/.test(text), 'the coverage limit is stated once, in the coverage card');
+  assert.match(text, /SMTK is held for data review and not ranked/);
   assert.ok(!/contract|China|Taiwan/i.test(text), 'no unrelated dataset in the summary');
   /* The stored writer text is the failure the board must not show. */
   assert.match(live.state.run.summary, /280 listed semiconductor/);
@@ -245,7 +245,12 @@ test('coverage scope: the 280 count is all industries, never "unchecked" compani
   assert.match(line, /280 listed companies across all industries/);
   assert.ok(!/280 companies of the universe/.test(line));
   const checks = SC.screenChecks(detail);
-  assert.ok(checks.some((c) => c.id === 'classification' && /all industries/.test(c.label)));
+  assert.ok(
+    checks.some((c) => c.id === 'classification' && /see Coverage and data gaps/.test(c.label)),
+  );
+  /* Stated once in full: only the bounded line carries the count. */
+  const lims = live.state.composition.analyses[0].limitations;
+  assert.equal(lims.filter((l) => /\b280\b/.test(l)).length, 1);
   assert.ok(!checks.some((c) => c.id === 'coverage'), 'no false "N not checked" row');
 });
 
@@ -309,4 +314,70 @@ test('no owner: the legacy layout stays as the fallback (nothing deleted)', () =
 
 test('no model call was made', () => {
   assert.equal(llmRequests.length, 0);
+});
+
+test('a light-mode account gets the dark tokens inside the Sonar run (no white follow-up cards)', () => {
+  const css = read('src/app/theme-variables.css');
+  const at = css.indexOf('body.light-mode .sdr-run.force-dark-theme');
+  assert.ok(at > 0, 'the scoped dark block exists');
+  const block = css.slice(at, css.indexOf('}', at));
+  for (const v of [
+    '--surface-tinted: rgba(16, 185, 129, 0.05)',
+    '--emerald-text: #34d399',
+    '--positive: #10b981',
+    '--negative: #ef4444',
+    '--chart-cat-3: #3b82f6',
+  ])
+    assert.ok(block.includes(v), v);
+});
+
+test('company names: registry names are shown as plain names', () => {
+  assert.equal(SD.displayName('MICRON TECHNOLOGY INC'), 'Micron Technology');
+  assert.equal(SD.displayName('NVE CORP /NEW/'), 'NVE');
+  assert.equal(SD.displayName('NVIDIA CORP'), 'NVIDIA');
+  assert.equal(SD.displayName('Credo Technology Group Holding Ltd'), 'Credo Technology');
+  assert.equal(SD.displayName(null), null);
+  const d = SC.screenDesk(detail);
+  assert.match(
+    d.headline,
+    /: Micron Technology, NVE, NVIDIA, Analog Devices, Texas Instruments, Credo Technology and Monolithic Power Systems$/,
+  );
+});
+
+test('the screen registers its own datasets: SEC XBRL backs the margin, SEC 13F the breadth', () => {
+  const src = SC.screenSources(detail);
+  assert.deepEqual(
+    src.map((r) => r.label),
+    ['SEC XBRL financial data', 'SEC Form 13F holdings'],
+  );
+  const rb = read('src/components/sonar/research/ResearchBoard.jsx');
+  assert.match(rb, /const allResources = withOwn\(/);
+  assert.match(rb, /execMeta\(\{ rank: metaRank, resources: allResources/);
+});
+
+test('review reasons name the anomaly: income above revenue vs a loss larger than revenue', () => {
+  const up = SD.rowQuality({ operating_margin: 18.4, operating_margin_prior: 0.2, values: {} });
+  assert.match(up.reasons[0], /operating income larger than revenue/);
+  const down = SD.rowQuality({ operating_margin: -3.2, operating_margin_prior: 0.1, values: {} });
+  assert.match(down.reasons[0], /operating loss larger than revenue/);
+});
+
+test('a freshness note does not sit between the answer and the screen', () => {
+  const state = fixture('live-semis-screen').build();
+  const owner = O.compositionOwner(state.composition);
+  const spec = C.composeDashboard({
+    question: state.run.researchQuestion,
+    intent: state.analysis.intent,
+    spec: state.plan.spec,
+    owner,
+    candidates: [
+      { id: 'exec', type: 'desk_summary' },
+      { id: 'lead', type: 'lead' },
+      { id: 'composition', type: 'composition_result' },
+      { id: 'strip', type: 'sources' },
+    ],
+  });
+  const ids = spec.cards.map((c) => c.id);
+  assert.ok(ids.indexOf('lead') > ids.indexOf('composition'), ids.join(','));
+  assert.ok(ids.indexOf('lead') < ids.indexOf('strip'), ids.join(','));
 });

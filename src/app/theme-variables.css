@@ -640,6 +640,65 @@ body.light-mode .force-dark-theme {
   --map-power-bg: #141a21;
 }
 
+/* Sonar dark run surface on a light-mode account (Nov 30 2026). The forced dark scope above
+   does not restate every colour the light-mode block overrides, so inside a Sonar answer on a
+   light-mode account those tokens kept their light values: --surface-tinted turned the
+   follow-up cards white under light text, and --emerald-text, --positive, --negative and the
+   chart palette fell back to their darker light-mode shades on the dark panels. These are the
+   :root (dark) values of exactly those tokens, scoped to the Sonar run so no other forced-dark
+   page changes. */
+body.light-mode .sdr-run.force-dark-theme,
+body.light-mode .force-dark-theme .sdr-run {
+  --inset: #0a0f15;
+  --text-body: #cdd7e2;
+  --emerald: #10b981;
+  --emerald-hover: #059669;
+  --emerald-dark: #047857;
+  --emerald-bg: rgba(16, 185, 129, 0.08);
+  --emerald-bg-hover: rgba(16, 185, 129, 0.12);
+  --emerald-bg-subtle: rgba(16, 185, 129, 0.04);
+  --emerald-border: rgba(16, 185, 129, 0.15);
+  --emerald-glow: rgba(16, 185, 129, 0.25);
+  --emerald-text: #34d399;
+  --gold: #d4a853;
+  --chart-cat-3: #3b82f6;
+  --chart-cat-4: #8b5cf6;
+  --chart-cat-5: #f59e0b;
+  --chart-cat-6: #fb7185;
+  --chart-cat-7: #2dd4bf;
+  --chart-cat-8: #94a3b8;
+  --gold-hover: #b8922f;
+  --gold-bg: rgba(212, 168, 83, 0.08);
+  --gold-bg-hover: rgba(212, 168, 83, 0.12);
+  --gold-border: rgba(212, 168, 83, 0.15);
+  --gold-text: #d4a853;
+  --positive: #10b981;
+  --positive-bg: rgba(16, 185, 129, 0.12);
+  --negative: #ef4444;
+  --negative-bg: rgba(239, 68, 68, 0.08);
+  --negative-border: rgba(239, 68, 68, 0.2);
+  --warning: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.12);
+  --info: #3b82f6;
+  --info-bg: rgba(59, 130, 246, 0.12);
+  --bg: var(--bg-primary);
+  --bg-elev: var(--bg-secondary);
+  --surface: var(--bg-secondary);
+  --surface-2: var(--bg-tertiary);
+  --surface-tinted: rgba(16, 185, 129, 0.05);
+  --fg: var(--text-primary);
+  --fg-muted: var(--text-muted);
+  --fg-dim: var(--text-faint);
+  --border: var(--border-primary);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.2), 0 4px 12px rgba(0, 0, 0, 0.15);
+  --scrollbar-thumb: rgba(16, 185, 129, 0.15);
+  --chart-line: #10b981;
+  --chart-fill-start: rgba(16, 185, 129, 0.3);
+  --chart-fill-end: rgba(16, 185, 129, 0);
+  --chart-axis: #4b5563;
+}
+
 /* Public legal / policy pages (/privacy-policy, /terms-of-service,
    /accessibility) render in LIGHT mode like the rest of the marketing site —
    they receive `body.light-mode` (see layout.js + ThemeProvider) and consume the

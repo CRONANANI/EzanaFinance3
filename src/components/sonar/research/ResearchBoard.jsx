@@ -92,7 +92,12 @@ import { technicalCandidate, validateTechnicalSection } from '@/lib/sonar/dashbo
 import { suggestFollowUps, valuationFacts } from '@/lib/sonar/dashboard/followups';
 import { plainMethod } from '@/lib/sonar/plain-method';
 import { compositionCoverage, subNavFor, valuationGap } from '@/lib/sonar/dashboard/coverage';
-import { screenKpis, screenFollowUps, screenDesk } from '@/lib/sonar/dashboard/screen-charts';
+import {
+  screenKpis,
+  screenFollowUps,
+  screenDesk,
+  screenSources,
+} from '@/lib/sonar/dashboard/screen-charts';
 import { withUnits } from '@/lib/sonar/dashboard/units';
 import { fillStops, leadColor, toneIcon } from '@/lib/sonar/chart-system';
 import {
@@ -1148,13 +1153,31 @@ export default function ResearchBoard({
           : state.analysis,
       }
     : state;
-  const resources = researchResources(scopedState, { sourceLabels });
   /* Nov 13: every resource the run used, for the Desk Summary's true sources count. */
-  const allResources = researchResources(scopedState, { sourceLabels, max: Infinity });
+  /* A screen's own datasets lead the registry (SEC XBRL for the margin, SEC Form 13F for the
+     breadth), and generic 13F entries the retrieval also listed are not repeated. */
+  const ownSources = screenA ? screenSources(screenA.screenDetail) : [];
+  const withOwn = (list) =>
+    ownSources.length
+      ? [
+          ...ownSources,
+          ...list.filter(
+            (r) =>
+              !(
+                ownSources.some((o) => /13F/.test(o.label)) && /13F/i.test(`${r.label} ${r.sub}`)
+              ) &&
+              /* the screen itself is the computation, not a source of it */
+              !/research[_ ]composer/i.test(String(r.label)),
+          ),
+        ]
+      : list;
+  const allResources = withOwn(researchResources(scopedState, { sourceLabels, max: Infinity }));
   /* The meta line names the lead source only when the ranking is part of the answer. */
   const metaRank =
     owner && rank && relevanceOf(visualDomain(rank), owner) !== 'direct' ? null : rank;
-  const meta = execMeta({ rank: metaRank, resources, evidence });
+  /* The count beside the answer is the registry's own count (allResources), the same list the
+     Desk Summary and the Evidence and sources panel show. */
+  const meta = execMeta({ rank: metaRank, resources: allResources, evidence });
   /* Nov 7: a congressional activity run ("How has disclosed congressional trading changed?")
      carries Ezana's computed counts as a panel. Its board leads with them (executive answer,
      takeaways, KPI strip, three charts, key findings, reporting limitations); the model's

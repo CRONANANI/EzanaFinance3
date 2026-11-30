@@ -2000,8 +2000,7 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
     funnel,
     unclassified,
   });
-  if (coverage.status === 'bounded')
-    limitations.unshift(boundedLine(coverage, universeLabel));
+  if (coverage.status === 'bounded') limitations.unshift(boundedLine(coverage, universeLabel));
   const lines = [
     `Financial screen (${SCREEN_VERSION}, calculated): ${universeLabel}.`,
     `Coverage: ${coverage.status} (${coverage.evaluatedCount} of ${coverage.eligibleUniverse} eligible companies evaluated; ${coverage.unchecked} unchecked; ${coverage.unavailable} without the required data).`,
@@ -2122,6 +2121,34 @@ export async function runScreen(admin, att, { now = new Date() } = {}) {
     limitations.push(
       `The ranking covers the companies checked, not the universe: ${uncheckedTickers.size} were not checked on 13F (alphabetical cap of ${MAX_RANKED_13F}), so their absence from the table says nothing about their ownership.`,
     );
+  /* Nov 30 2026: company names for the screen's rows (matches and near misses), from the SEC
+     registry the universe already reads. A ticker with no registry name keeps its ticker. */
+  try {
+    const named = [
+      ...new Set([
+        ...final.rows.map((r) => r.ticker),
+        ...(report.matrix || []).map((m) => m.ticker),
+      ]),
+    ]
+      .filter((t) => values[t] && !values[t].name)
+      .slice(0, 400);
+    if (named.length) {
+      const { data } = await admin
+        .from('company_industry')
+        .select('ticker, entity_name')
+        .in('ticker', named);
+      for (const r of data || [])
+        if (r?.entity_name && values[r.ticker]) values[r.ticker].name = r.entity_name;
+    }
+  } catch {
+    /* names are presentation only; the screen stands without them */
+  }
+  /* The bounded-screen line already states the classification backlog with its scope; the
+     universe's own note saying the same thing is not repeated. */
+  if (coverage.classification?.pending)
+    for (let i = limitations.length - 1; i >= 0; i -= 1)
+      if (/^SEC industry classification is still loading/.test(String(limitations[i])))
+        limitations.splice(i, 1);
   return {
     conditionReport: {
       conditions: draft.conditionReport.conditions,

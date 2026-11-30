@@ -1323,24 +1323,31 @@
   margin-top: var(--sonar-gap, 10px);
 }
 .srb .srb-suggest-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  /* Nov 30 2026 (approved benchmark): follow-ups are compact chips that wrap, each its
+     question and an arrow; the kind (new research, model follow-up) stays for screen readers. */
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--sonar-gap-dense, 8px);
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.srb .srb-suggest-list > li {
+  min-width: 0;
+  max-width: 100%;
+}
 .srb .srb-suggest-q {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto;
-  column-gap: 10px;
-  width: 100%;
-  height: 100%;
-  padding: 10px 12px;
+  display: inline-grid;
+  grid-template-columns: minmax(0, auto) auto;
+  grid-template-rows: auto;
+  align-items: center;
+  column-gap: 8px;
+  max-width: 100%;
+  padding: 8px 14px;
   border: 0;
+  position: relative;
   border-radius: var(--radius-md);
-  background: var(--surface-tinted);
+  background: var(--sonar-surface-2, var(--surface-tinted));
   color: var(--text-primary);
   font: inherit;
   font-size: var(--type-caption-size);
@@ -1352,6 +1359,12 @@
   overflow-wrap: anywhere;
 }
 .srb .srb-suggest-kind {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
   grid-column: 1;
   margin-top: 4px;
   /* Nov 30 2026: For You kind label (mono caps, quiet grey). */
@@ -1363,7 +1376,7 @@
 }
 .srb .srb-suggest-q .bi {
   grid-column: 2;
-  grid-row: 1 / span 2;
+  grid-row: 1;
   align-self: center;
   color: var(--emerald-text);
 }

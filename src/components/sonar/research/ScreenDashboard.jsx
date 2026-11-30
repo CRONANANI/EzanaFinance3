@@ -184,12 +184,14 @@ function MarginChart({ m }) {
 }
 
 /* ── Who added and who left ────────────────────────────────────────────── */
-function FlowsChart({ f }) {
+/* Nov 30 2026: the chart takes the height its row needs (it sits beside the margin bars), so
+   the card is filled by the chart, not by empty space, and carries a manager-count scale. */
+function FlowsChart({ f, height = 250 }) {
   const W = 560;
-  const H = 250;
-  const MID = 112;
-  const HALF = 92;
-  const step = (W - 40) / f.rows.length;
+  const H = Math.max(250, Math.round(height));
+  const MID = Math.round((H - 40) / 2) + 4;
+  const HALF = MID - 18;
+  const step = (W - 52) / f.rows.length;
   const bw = Math.min(24, step * 0.5);
   const h = (v) => (v / f.max) * HALF;
   return (
@@ -199,9 +201,17 @@ function FlowsChart({ f }) {
       role="img"
       aria-label="13F managers that opened and closed positions among comparable filers, with the net change for each company."
     >
-      <line className="ssd-zero" x1={20} x2={W - 12} y1={MID} y2={MID} />
+      {[1, 0.5, -0.5, -1].map((k) => (
+        <g key={k}>
+          <line className="ssd-grid" x1={36} x2={W - 12} y1={MID - k * HALF} y2={MID - k * HALF} />
+          <text className="ssd-axis" x={30} y={MID - k * HALF + 4} textAnchor="end">
+            {Math.round(Math.abs(k) * f.max)}
+          </text>
+        </g>
+      ))}
+      <line className="ssd-zero" x1={36} x2={W - 12} y1={MID} y2={MID} />
       {f.rows.map((r, i) => {
-        const cx = 20 + step * i + step / 2;
+        const cx = 40 + step * i + step / 2;
         return (
           <g key={r.ticker} opacity={r.match ? 1 : 0.45}>
             <rect
@@ -266,6 +276,46 @@ function ScatterChart({ s }) {
   const sizes = s.points.map((p) => p.size).filter((v) => v > 0);
   const sMax = sizes.length ? Math.sqrt(Math.max(...sizes)) : 1;
   const r = (v) => (v > 0 ? 4 + 9 * (Math.sqrt(v) / sMax) : 5);
+  /* Nov 30 2026: labels never sit on one another. Each goes right of its dot; if that box
+     overlaps a label already placed, it goes left; failing both, it steps down a line. */
+  const labels = (() => {
+    /* Every dot is an obstacle too, so a label never covers another company's point. */
+    const dots = s.points.map((p) => {
+      const rr = r(p.size);
+      return { t: p.ticker, x0: X(p.x) - rr, x1: X(p.x) + rr, y0: Y(p.y) - rr, y1: Y(p.y) + rr };
+    });
+    const placed = [];
+    const out = {};
+    const overlaps = (b, q) => b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0;
+    let current = null;
+    const hit = (b) =>
+      placed.some((q) => overlaps(b, q)) || dots.some((d) => d.t !== current && overlaps(b, d));
+    const order = [...s.points].sort((a, b) => (b.size || 0) - (a.size || 0));
+    for (const p of order) {
+      current = p.ticker;
+      const cx = X(p.x);
+      const cy = Y(p.y);
+      const rr = r(p.size);
+      const w = p.ticker.length * 7.4;
+      const right = { x: cx + rr + 3, anchor: 'start', x0: cx + rr + 3, x1: cx + rr + 3 + w };
+      const left = { x: cx - rr - 3, anchor: 'end', x0: cx - rr - 3 - w, x1: cx - rr - 3 };
+      let pick = null;
+      for (const dy of [0, 13, -13, 26]) {
+        for (const side of [right, left]) {
+          const b = { ...side, y: cy + 4 + dy, y0: cy - 7 + dy, y1: cy + 6 + dy };
+          if (b.x1 <= W && b.x0 >= 0 && !hit(b)) {
+            pick = b;
+            break;
+          }
+        }
+        if (pick) break;
+      }
+      pick = pick || { ...right, y: cy + 4, y0: cy - 7, y1: cy + 6 };
+      placed.push(pick);
+      out[p.ticker] = pick;
+    }
+    return out;
+  })();
   return (
     <svg
       className="ssd-svg"
@@ -318,8 +368,9 @@ function ScatterChart({ s }) {
           </circle>
           <text
             className={`ssd-tk${p.match ? '' : ' is-off'}`}
-            x={X(p.x) + r(p.size) + 3}
-            y={Y(p.y) + 4}
+            x={labels[p.ticker].x}
+            y={labels[p.ticker].y}
+            textAnchor={labels[p.ticker].anchor}
           >
             {p.ticker}
           </text>
@@ -479,7 +530,12 @@ export default function ScreenDashboard({ analysis }) {
       : null;
   const universe = detail.universeLabel || 'The screened universe';
   const marginCond = detail.conditions.find((c) => c.metric === 'margin');
-  const gaps = (analysis.limitations || []).slice(0, 6);
+  const gaps = [...new Set(analysis.limitations || [])].slice(0, 6);
+  /* The margin chart's drawn height relative to its width, carried to the flows chart beside
+     it (a 7 to 5 split), so the two cards in the row end together. */
+  const marginRows = bp.margin.ok ? bp.margin.rows.length + (bp.margin.review?.length || 0) : 0;
+  const marginH = marginRows * 26 + (bp.margin.review?.length ? 26 : 0) + 34;
+  const flowsHeight = bp.margin.ok ? marginH * 1.25 : 250;
   return (
     <div className="ssd" data-visual="screen-dashboard">
       <div className="ssd-grid ssd-grid--paired">
@@ -527,7 +583,7 @@ export default function ScreenDashboard({ analysis }) {
           >
             {bp.flows.ok ? (
               <>
-                <FlowsChart f={bp.flows} />
+                <FlowsChart f={bp.flows} height={flowsHeight} />
                 <ul className="ssd-legend">
                   <li>
                     <i className="ssd-key is-fill" /> Managers that opened a position (above)

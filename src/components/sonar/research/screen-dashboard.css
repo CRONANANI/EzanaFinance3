@@ -262,6 +262,17 @@
   display: grid;
   gap: 6px;
 }
+/* Nov 30 2026: beside the scatter, the funnel spreads over the card's height instead of
+   leaving its lower half empty; stacked on a phone it keeps its natural spacing. */
+.ssd-card--funnel .ssd-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.ssd-card--funnel .ssd-funnel {
+  flex: 1 1 auto;
+  justify-content: space-around;
+}
 .ssd-funnel {
   display: flex;
   flex-direction: column;
@@ -354,6 +365,9 @@
   color: var(--text-muted);
 }
 .ssd-table .ssd-near-h th {
+  /* A group heading can carry a reason; it wraps instead of running off the table. */
+  white-space: normal;
+  line-height: 1.5;
   padding-top: 14px;
   font-size: 10.5px;
   color: var(--text-muted);

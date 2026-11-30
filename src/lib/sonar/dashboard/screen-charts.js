@@ -385,7 +385,7 @@ export function screenChecks(detail) {
     if (cls?.pending)
       out.push({
         id: 'classification',
-        label: `SEC industry codes still loading for ${intText(cls.listedUnclassified)} listed companies across all industries (not only ${detail.universeLabel || 'this universe'}); any member among them is not in the universe yet`,
+        label: 'Universe bounded while SEC industry codes load (see Coverage and data gaps)',
         status: 'warn',
         detail: 'Classification loading',
       });
@@ -514,8 +514,15 @@ export function screenDesk(detail) {
       .slice(0, n)
       .map((r) => r.ticker)
       .join(', ');
+  /* The headline names the companies (the benchmark's "Micron, NVE, NVIDIA..."), their
+     registry names when the screen has them, else their tickers. */
+  const named = m.map((r) => r.name || r.ticker);
+  const list =
+    named.length > 1
+      ? `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`
+      : named[0] || '';
   const headline = m.length
-    ? `${m.length} ${noun} with verified figures pass ${phrase}${m.length <= 6 ? `: ${names(m)}` : ''}`
+    ? `${m.length} ${noun} with verified figures pass ${phrase}${m.length <= 8 ? `: ${list}` : ''}`
     : `No ${noun} with verified figures pass ${phrase}`;
   const summary = [];
   summary.push(
@@ -529,12 +536,8 @@ export function screenDesk(detail) {
     summary.push(
       `The breadth change is measured between two quarters (${q}) on ${intText(detail.comparableFilers)} 13F managers that filed both; it is a quarter-over-quarter change, not a multi-quarter trend.`,
     );
-  if (detail.coverage?.status === 'bounded')
-    summary.push(
-      detail.coverage.classification?.pending
-        ? `The screen is bounded: SEC industry codes are still loading for ${intText(detail.coverage.classification.listedUnclassified)} listed companies across all industries, so any ${noun.replace(/ companies$/, '')} among them is not yet in the universe.`
-        : `The screen is bounded: ${intText(detail.coverage.unchecked)} companies were not checked on every condition.`,
-    );
+  /* Coverage limits are stated once, in full, in the screen's Coverage and data gaps card;
+     the summary does not repeat them. */
   const takeaways = [];
   const byMargin = [...m].sort((a, b) => (b.operating_margin ?? 0) - (a.operating_margin ?? 0));
   if (byMargin[0]?.operating_margin != null)
@@ -553,7 +556,45 @@ export function screenDesk(detail) {
     );
   for (const r of review)
     takeaways.push(
-      `${r.ticker} held for data review: ${pctText(r.operating_margin)} as filed (${(r.quality?.reasons || []).join('; ')}).`,
+      r.operating_margin != null && r.operating_margin > 1
+        ? `${r.ticker} is held for data review and not ranked: its filed operating margin of ${pctText(r.operating_margin)} means operating income exceeds revenue as filed.`
+        : r.operating_margin != null && r.operating_margin < -1
+          ? `${r.ticker} is held for data review and not ranked: its filed operating margin of ${pctText(r.operating_margin)} means the operating loss exceeds revenue as filed.`
+          : `${r.ticker} is held for data review and not ranked: ${(r.quality?.reasons || []).join('; ')}.`,
     );
   return { headline, summary, takeaways: takeaways.slice(0, 5) };
+}
+
+/**
+ * The datasets a screen computed from, as entries of the answer's one evidence registry
+ * (Nov 30 2026 repair): the operating margin cites SEC XBRL financial data and the breadth
+ * change SEC Form 13F, so both are navigable sources of the answer, not only chart captions.
+ * -> [{ kind, label, sub, key }] in researchResources' shape.
+ */
+export function screenSources(detail) {
+  if (!detail) return [];
+  const has = (id) => (detail.conditions || []).some((c) => c.metric === id);
+  const q =
+    detail.periods?.holdingsPrior && detail.periods?.holdings
+      ? `${quarterLabel(detail.periods.holdingsPrior)} and ${quarterLabel(detail.periods.holdings)}`
+      : null;
+  const out = [];
+  const fundamentals = (detail.conditions || []).some(
+    (c) => c.metric !== BREADTH && SCREEN_MEASURES[c.metric]?.source === 'ratios',
+  );
+  if (fundamentals || has(MARGIN))
+    out.push({
+      kind: 'dataset',
+      label: 'SEC XBRL financial data',
+      sub: 'Latest annual filing per company',
+      key: 'dataset:sec-xbrl',
+    });
+  if (has(BREADTH))
+    out.push({
+      kind: 'dataset',
+      label: 'SEC Form 13F holdings',
+      sub: q ? `${q}, managers that filed both` : 'Managers that filed both quarters',
+      key: 'dataset:sec-13f',
+    });
+  return out;
 }

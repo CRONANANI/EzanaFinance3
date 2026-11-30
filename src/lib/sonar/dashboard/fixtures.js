@@ -264,18 +264,57 @@ const SCREEN_DETAIL = buildScreenDetail({
    were not captured, so the flows chart states that instead of inventing them. */
 const LIVE_SEMIS_CONDS = SCREEN_CONDS;
 const LIVE_SEMIS_ROWS = [
-  // ticker, name, margin, prior margin, holders now, holders change, revenue, FY end, verdicts
-  ['SMTK', 'SmartKem', 18.415, 127.61, 1, 1, 697e3, '2025-12-31', 'pp'],
-  ['MU', 'Micron Technology', 0.746, 0.261, 773, 18, 133.19e9, '2026-09-03', 'pp'],
-  ['NVEC', 'NVE Corp', 0.605, 0.618, 23, 3, 26e6, '2026-03-31', 'pp'],
-  ['NVDA', 'NVIDIA', 0.604, 0.624, 1181, 15, 215.94e9, '2026-01-25', 'pp'],
-  ['ADI', 'Analog Devices', 0.386, 0.266, 403, 15, 15.18e9, '2026-10-31', 'pp'],
-  ['TXN', 'Texas Instruments', 0.341, 0.349, 482, 9, 17.68e9, '2025-12-31', 'pp'],
-  ['MPWR', 'Monolithic Power Systems', 0.261, 0.244, 207, 2, 2.79e9, '2025-12-31', 'pp'],
-  ['AVGO', 'Broadcom', 0.399, 0.261, 902, -9, 63.89e9, '2025-11-02', 'pf'],
-  ['RMBS', 'Rambus', 0.368, 0.329, 100, -6, 708e6, '2025-12-31', 'pf'],
-  ['FSLR', 'First Solar', 0.306, 0.332, 162, -6, 5.22e9, '2025-12-31', 'pf'],
-  ['AMAT', 'Applied Materials', 0.292, 0.289, 592, -52, 28.37e9, '2025-10-26', 'pf'],
+  // Updated from the second live capture (Nov 30 2026, after the CRDO CUSIP mapping):
+  // ticker, name as registered, margin, prior margin, holders now, change, revenue, FY end,
+  // verdicts, managers opened, managers closed
+  ['SMTK', 'SMARTKEM INC', 18.415, 127.61, 1, 1, 697e3, '2025-12-31', 'pp', null, null],
+  ['MU', 'MICRON TECHNOLOGY INC', 0.746, 0.261, 773, 18, 133.19e9, '2026-09-03', 'pp', 66, 48],
+  ['NVEC', 'NVE CORP /NEW/', 0.605, 0.618, 23, 3, 26e6, '2026-03-31', 'pp', 5, 2],
+  ['NVDA', 'NVIDIA CORP', 0.604, 0.624, 1181, 15, 215.94e9, '2026-01-25', 'pp', 42, 27],
+  ['ADI', 'ANALOG DEVICES INC', 0.386, 0.266, 403, 15, 15.18e9, '2026-10-31', 'pp', 37, 22],
+  ['TXN', 'TEXAS INSTRUMENTS INC', 0.341, 0.349, 482, 9, 17.68e9, '2025-12-31', 'pp', 41, 32],
+  [
+    'CRDO',
+    'Credo Technology Group Holding Ltd',
+    0.333,
+    0.085,
+    164,
+    6,
+    1.34e9,
+    '2026-05-02',
+    'pp',
+    28,
+    22,
+  ],
+  [
+    'MPWR',
+    'MONOLITHIC POWER SYSTEMS, INC.',
+    0.261,
+    0.244,
+    207,
+    2,
+    2.79e9,
+    '2025-12-31',
+    'pp',
+    27,
+    25,
+  ],
+  ['AVGO', 'Broadcom Inc.', 0.399, 0.261, 902, -9, 63.89e9, '2025-11-02', 'pf', 35, 44],
+  ['RMBS', 'RAMBUS INC', 0.368, 0.329, 100, -6, 708e6, '2025-12-31', 'pf', 18, 24],
+  ['FSLR', 'FIRST SOLAR, INC.', 0.306, 0.332, 162, -6, 5.22e9, '2025-12-31', 'pf', 16, 22],
+  [
+    'AMAT',
+    'APPLIED MATERIALS INC /DE',
+    0.292,
+    0.289,
+    592,
+    -52,
+    28.37e9,
+    '2025-10-26',
+    'pf',
+    40,
+    92,
+  ],
 ];
 const LIVE_SEMIS_DETAIL = buildScreenDetail({
   matrix: LIVE_SEMIS_ROWS.map(([t, , , , , , , , v]) => ({
@@ -284,7 +323,7 @@ const LIVE_SEMIS_DETAIL = buildScreenDetail({
   })),
   conditions: LIVE_SEMIS_CONDS,
   values: Object.fromEntries(
-    LIVE_SEMIS_ROWS.map(([t, name, m, mp, now, ch, rev, fy]) => [
+    LIVE_SEMIS_ROWS.map(([t, name, m, mp, now, ch, rev, fy, , op, cl]) => [
       t,
       {
         name,
@@ -294,12 +333,14 @@ const LIVE_SEMIS_DETAIL = buildScreenDetail({
         holders13f_now: now,
         holders13f_prior: now - ch,
         holders13f_change: ch,
+        holders13f_opened: op,
+        holders13f_closed: cl,
         revenue: rev,
         fiscalYearEnd: fy,
       },
     ]),
   ),
-  matchOrder: ['SMTK', 'MU', 'NVEC', 'NVDA', 'ADI', 'TXN', 'MPWR'],
+  matchOrder: ['SMTK', 'MU', 'NVEC', 'NVDA', 'ADI', 'TXN', 'CRDO', 'MPWR'],
   funnel: [
     { step: 'universe', label: 'Semiconductors (SIC 3674)', count: 104 },
     {
@@ -312,8 +353,8 @@ const LIVE_SEMIS_DETAIL = buildScreenDetail({
     {
       step: 'filter:institutional_breadth_change',
       label: 'Rising 13F managers',
-      count: 7,
-      noData: 2,
+      count: 8,
+      noData: 1,
     },
   ],
   universeLabel: 'Semiconductors (SIC 3674)',
