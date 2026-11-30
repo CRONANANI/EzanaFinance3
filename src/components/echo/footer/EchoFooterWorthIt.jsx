@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { SaveAuthPrompt } from '@/components/echo/EchoSaveButton';
 import { WorthItTile } from './WorthItTile';
+import { ECHO_LIKE_EVENT, announceEchoLike } from './EchoFooterReactions';
 
 export function EchoFooterWorthIt({ articleId, articleTitle, articleTracker }) {
   const { isAuthenticated } = useAuth();
@@ -34,8 +35,16 @@ export function EchoFooterWorthIt({ articleId, articleTitle, articleTracker }) {
         setSaved(Boolean(data.user_has_saved ?? data.userHasSaved));
       })
       .catch(() => {});
+    /* The Reaction Bar at the top of the footer likes the same record. */
+    const onLike = (e) => {
+      if (e.detail?.articleId !== articleId) return;
+      setWorth(Boolean(e.detail.liked));
+      if (Number.isFinite(e.detail.count)) setWorthCount(e.detail.count);
+    };
+    window.addEventListener(ECHO_LIKE_EVENT, onLike);
     return () => {
       cancelled = true;
+      window.removeEventListener(ECHO_LIKE_EVENT, onLike);
     };
   }, [articleId]);
 
@@ -61,6 +70,11 @@ export function EchoFooterWorthIt({ articleId, articleTitle, articleTracker }) {
         const data = await res.json();
         setWorth(Boolean(data.user_has_liked ?? data.liked));
         setWorthCount(data.like_count ?? data.likeCount ?? 0);
+        announceEchoLike(
+          articleId,
+          Boolean(data.user_has_liked ?? data.liked),
+          data.like_count ?? data.likeCount ?? 0,
+        );
       } else {
         setWorth(!next);
         setWorthCount((c) => Math.max(0, c + (next ? -1 : 1)));

@@ -93,7 +93,7 @@ export function EchoFooterComments({ articleId }) {
     : 'Guest';
 
   return (
-    <section className="echo-footer-comments">
+    <section className="echo-footer-comments" id="echo-comments">
       {termsModal}
       <h3 className="echo-comments-heading">Comments</h3>
       {comments.length === 0 ? (

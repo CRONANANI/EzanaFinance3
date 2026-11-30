@@ -852,6 +852,10 @@ a.ticker:hover {
 .action[aria-pressed='true'] {
   color: var(--emerald-text);
 }
+.reactionBar {
+  /* The affectUI chips carry 8px of inner padding; pull the row back to the text edge. */
+  margin-left: -8px;
+}
 .viewDiscussion {
   margin-left: auto;
   font-size: 14px;

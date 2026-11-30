@@ -25,6 +25,12 @@
   transform: rotate(45deg);
 }
 
+/* Nov 30 2026: the affectUI Reaction Bar that closes the article, centred like the byline. */
+.echo-footer-reactions {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+}
 .echo-footer-byline {
   display: flex;
   justify-content: center;

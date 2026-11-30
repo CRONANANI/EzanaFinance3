@@ -4,6 +4,7 @@ import { formatPublishedDate } from '@/lib/echo-format';
 import { EchoFooterByline } from './EchoFooterByline';
 import { EchoFooterSentimentSection } from './EchoFooterSentimentSection';
 import { EchoFooterWorthIt } from './EchoFooterWorthIt';
+import { EchoFooterReactions } from './EchoFooterReactions';
 import { EchoFooterDiscuss } from './EchoFooterDiscuss';
 import { EchoFooterMoreFrom } from './EchoFooterMoreFrom';
 import { EchoFooterComments } from './EchoFooterComments';
@@ -28,6 +29,12 @@ export function EchoArticleFooter({
 
   return (
     <div className="echo-footer-v3">
+      {/* Nov 30 2026: the affectUI Reaction Bar closes the article. */}
+      <EchoFooterReactions
+        articleId={articleId}
+        articleTitle={articleTitle}
+        articleTracker={articleTracker}
+      />
       <EchoFooterByline author={author} />
       <EchoFooterSentimentSection articleId={articleId} />
       <EchoFooterWorthIt

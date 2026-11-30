@@ -20,6 +20,7 @@ import { getPostType } from '@/lib/post-types';
 import { Avatar, VerifiedBadge, TickerChip } from './primitives';
 import { sendJson } from './useCommunityResource';
 import { DiscussionThread } from './DiscussionThread';
+import { ReactionBar } from '@/components/ui/reaction-bar-clean';
 import { groupNumber, relativeTime } from '@/lib/community/redesign';
 import { kindBadge } from '@/lib/community/v3';
 import { PostAttachment, PostChart } from './PostExtras';
@@ -469,33 +470,25 @@ export function FeedPostCard({
         ) : null}
 
         <div className={s.actions}>
-          <button
-            type="button"
-            className={s.action}
-            aria-pressed={liked}
-            aria-label={`${liked ? 'Remove upvote' : 'Upvote'}, ${likes} upvotes`}
-            onClick={toggleLike}
-          >
-            <i
-              className={`bi ${liked ? 'bi-arrow-up-circle-fill' : 'bi-arrow-up-circle'}`}
-              aria-hidden="true"
-            />
-            <span className={s.num}>{groupNumber(likes)}</span>
-          </button>
-          <button
-            type="button"
-            className={s.action}
-            aria-label={`${comments} comments`}
-            aria-expanded={threadOpen}
-            onClick={() => setThreadOpen((v) => !v)}
-          >
-            <i className="bi bi-chat" aria-hidden="true" />
-            <span className={s.num}>{groupNumber(comments)}</span>
-          </button>
-          <button type="button" className={s.action} aria-label="Share" onClick={share}>
-            <i className="bi bi-forward" aria-hidden="true" />
-            <span className={s.num}>{groupNumber(post.reposts_count)}</span>
-          </button>
+          {/* Nov 30 2026: the affectUI Reaction Bar (clean, no outlines). Like is the post's
+              upvote; comment opens the discussion; share opens the share sheet. */}
+          <ReactionBar
+            className={s.reactionBar}
+            actions={['like', 'comment', 'share']}
+            toggles={['like']}
+            verbs={{ like: liked ? 'Remove upvote' : 'Upvote' }}
+            reactions={{
+              like: { count: likes, active: liked },
+              comment: { count: comments },
+              share: { count: post.reposts_count },
+            }}
+            expanded={{ comment: threadOpen }}
+            onReact={(key) => key === 'like' && toggleLike()}
+            onAction={(key) => {
+              if (key === 'comment') setThreadOpen((v) => !v);
+              else if (key === 'share') share();
+            }}
+          />
           <button
             type="button"
             className={`${s.viewAll} ${s.viewDiscussion}`}
