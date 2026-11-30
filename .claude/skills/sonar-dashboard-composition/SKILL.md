@@ -9,7 +9,7 @@ The approved standard is the semiconductor screen answer
 (`docs/sonar/answer-templates/04-screen-semiconductors-margin-13f.webp`, 1440 px; `-390.webp`
 for phones). Open it before any Sonar layout work, then read `references/DESIGN_STANDARD.md`.
 
-**The design is consistent. The analysis is adaptive.** The shell, card style, type, colour,
+**The design is consistent. The analysis is adaptive.** Layer 1 (the shell and visual contract) is invariant; Layer 2 (which cards, how many, their spans, heights and lead visual) is decided per question: read `references/ADAPTIVE_LAYOUT.md` and the five visual benchmarks in `docs/sonar/benchmarks/` before composing a new answer type. The shell, card style, type, colour,
 spacing and source footers are the same on every answer. Which charts, KPIs and tables appear
 depends on the question and on the data that exists. The semiconductor screen is the quality
 bar, never a template: a DCF question does not get a funnel and a scatter because the screen
