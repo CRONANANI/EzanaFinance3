@@ -295,9 +295,28 @@ export function isMacroRelevant(route, { hasCompany = false, text = '' } = {}) {
   if (route.countries.length || route.ranking || route.commodity) return true;
   if (route.currency) return true;
   if (route.region && route.themes.length) return true;
+  /* P0 (Nov 30 2026): a company screen ("Which semiconductor companies have operating
+     margins above 25% ...") is about company figures. A theme alone does not make it a macro
+     question unless the words ask about the macro series themselves; before this, "easing"
+     inside "increasing" ranked national policy rates as the answer. */
+  if (isCompanyScreenText(text) && !MACRO_EXPLICIT.test(String(text || ''))) return false;
   const strong = route.themes.filter((t) => !WEAK_THEMES.has(t));
   if (strong.length) return true;
   return route.themes.length > 0 && !hasCompany && ECONOMY_WORDS.test(String(text || ''));
+}
+
+/* A set of companies asked about with a company-level measure. */
+const COMPANY_SET =
+  /\b(?:companies|stocks|firms|equities|issuers|tickers|businesses|names|chipmakers|chip makers|makers|producers|manufacturers|banks|miners)\b/i;
+const COMPANY_MEASURE =
+  /\b(?:margins?|revenues?|earnings|eps|ebitda|free cash flow|fcf|p\/e|valuations?|dividends?|ownership|13f|holders?|insider|buybacks?|debt\/equity|return on equity|roe|market cap)\b/i;
+/* Words that name a macro series outright; a company screen that uses them still reads it. */
+const MACRO_EXPLICIT =
+  /interest rates?|policy rates?|central banks?|monetary policy|\binflation\b|\bcpi\b|exchange rates?|currenc|\bgdp\b|recession|tariffs?|oil prices?|commodity prices?|yield curve|\bfed\b|federal reserve/i;
+
+export function isCompanyScreenText(text = '') {
+  const t = String(text || '');
+  return COMPANY_SET.test(t) && COMPANY_MEASURE.test(t);
 }
 
 /**

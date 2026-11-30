@@ -56,6 +56,7 @@
 
 'use client';
 
+import SonarComputedRequired from '@/components/sonar/SonarComputedRequired';
 import {
   Component,
   useCallback,
@@ -943,6 +944,8 @@ export function SonarSection({
   const [sessionId, setSessionId] = useState(null);
   const [pinging, setPinging] = useState(false);
   const [pingError, setPingError] = useState(null);
+  /* P0: the contract of a computed question asked as a Quick ping (answer-contract.js). */
+  const [computed, setComputed] = useState(null);
   /* Nov 2: the ping in flight (aborted by the loading screen's Cancel) and
      the last query sent (re-sent by its Try again). */
   const pingAbortRef = useRef(null);
@@ -2694,6 +2697,7 @@ export function SonarSection({
     setBandEstimate(null);
     setPinging(true);
     setPingError(null);
+    setComputed(null);
     /* Nov 2026: the estimate first (fast, nothing spent), then the ping at
        once; the ping never waits on it. Cancel aborts both. */
     if (typeof onEstimate === 'function') {
@@ -2822,6 +2826,14 @@ export function SonarSection({
           goDeeper: data.goDeeper || null,
           ...(opts.extra ? { extra: opts.extra } : {}),
         });
+      } else if (resOk && data?.computedRequired) {
+        /* P0 (Nov 30 2026): a screen or other calculation asked as a Quick ping. Nothing was
+           written from retrieved passages and nothing was spent; the band shows the
+           contract and the run that computes it (SonarComputedRequired). */
+        setComputed({ query: q, contract: data.contract || null });
+        setPingError(
+          'This question is a calculation over filed figures, so a Quick answer cannot evaluate it.',
+        );
       } else if (data?.gate) {
         openGate({
           title: 'You\u2019ve used your 5 free pings.',
@@ -3794,9 +3806,28 @@ export function SonarSection({
                     className={`snr-synth-layer${answerFailed ? ' is-active' : ''}`}
                     inert={answerFailed ? undefined : ''}
                   >
-                    <p className="snr-para snr-line-lead">
-                      {pingError || 'That ping did not land.'}
-                    </p>
+                    {computed?.contract ? (
+                      <SonarComputedRequired
+                        contract={computed.contract}
+                        onRun={
+                          typeof onStandardResearch === 'function'
+                            ? () =>
+                                onStandardResearch(computed.query, {
+                                  classification: null,
+                                  goDeeper: null,
+                                })
+                            : null
+                        }
+                        onRephrase={(nq) => {
+                          setQueryValue(nq);
+                          inputRef.current?.focus();
+                        }}
+                      />
+                    ) : (
+                      <p className="snr-para snr-line-lead">
+                        {pingError || 'That ping did not land.'}
+                      </p>
+                    )}
                     <p className="snr-para">
                       {isPage ? (
                         <button

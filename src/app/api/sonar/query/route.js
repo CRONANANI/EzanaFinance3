@@ -39,6 +39,12 @@ import { createRequestTimer } from '@/lib/rag/request-timer';
 import { routingForRun } from '@/lib/sonar/model-routing';
 
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
+import {
+  questionContract,
+  admitEvidence,
+  contractNextSteps,
+  REJECTION_TEXT,
+} from '@/lib/sonar/answer-contract';
 /**
  * POST /api/sonar/query — Ezana Sonar's cross-dataset intelligence surface.
  *
@@ -276,7 +282,14 @@ async function handlePing(request, user, ping) {
         });
       for (const k of ['rewrite', 'embed', 'retrieve', 'rerank']) timer.set(k, timings?.[k] || 0);
 
-      const marked = items.map((it, i) => ({ ...it, marker: `S${i + 1}` }));
+      /* P0 (Nov 30 2026): the query-evidence-answer contract. Off-topic evidence (a macro
+         series for a company screen) is rejected before it can be cited, ranked or written
+         from; a computed analysis (a screen) is never written from retrieved passages at
+         all: the payload says so and offers the run that computes it. */
+      const contract = questionContract(query);
+      const admitted = admitEvidence(contract, items);
+      const pool = contract.computed ? [] : admitted.used;
+      const marked = pool.map((it, i) => ({ ...it, marker: `S${i + 1}` }));
       // Zero-result telemetry: an empty retrieval is a content gap (fire-and-forget).
       if (!marked.length) logZeroResult(admin, 'sonar', query);
 
@@ -321,6 +334,21 @@ async function handlePing(request, user, ping) {
         quota,
         disclaimer: DISCLAIMER,
         empty: marked.length === 0,
+        outcome: contract.computed ? 'insufficient' : undefined,
+        computedRequired: contract.computed
+          ? {
+              family: contract.family,
+              capability: contract.capability,
+              screen: contract.screen,
+              readingNotes: contract.readingNotes,
+              nextSteps: contractNextSteps(contract),
+            }
+          : undefined,
+        rejected: admitted.rejected.map((r) => ({
+          title: r.item.title || null,
+          corpus: r.item.corpus,
+          reason: REJECTION_TEXT[r.reason] || r.reason,
+        })),
         rerankUsed: Boolean(rerankUsed),
         rewriteUsed: Boolean(rewriteUsed),
       };
@@ -565,6 +593,9 @@ function metaOf(p) {
     quota: p.quota,
     disclaimer: p.disclaimer,
     empty: p.empty,
+    outcome: p.outcome,
+    computedRequired: p.computedRequired,
+    rejected: p.rejected,
     rerankUsed: p.rerankUsed,
     rewriteUsed: p.rewriteUsed,
   };

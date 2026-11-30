@@ -30,6 +30,7 @@ import '@/app/datasets/datasets-loading.css';
 
 /* The landing Sonar band, loaded only once a Datasets search is sent. */
 import DatasetCardMatches from './DatasetCardMatches';
+import SonarComputedRequired from './SonarComputedRequired';
 import { DeepResearchPrompt, DeepResearchRun, StandardResearchRun } from './DeepResearch';
 import ResearchReport from './research/ResearchReport';
 import { SonarRunPingBar, SonarRunNav } from './SonarRunPingBar';
@@ -1267,7 +1268,14 @@ export function SonarExperience({
                             <span className="sonar-ping-dot sonar-ping-dot--frozen" aria-hidden />
                             <span className="sonar-live-label">Live Briefing</span>
                           </div>
-                          <div className="sonar-note">
+                          {result.computedRequired ? (
+                            <SonarComputedRequired
+                              contract={result.computedRequired}
+                              onRun={() => startStandard(result.query)}
+                              onRephrase={(nq) => setQueryText(nq)}
+                            />
+                          ) : null}
+                          <div className="sonar-note" hidden={Boolean(result.computedRequired)}>
                             {result.empty
                               ? `Ezana has limited data on “${result.query}” across the datasets Sonar searched. Nothing was fabricated.`
                               : 'Synthesis is unavailable right now. The sourced matches are below.'}

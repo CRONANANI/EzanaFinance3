@@ -1367,3 +1367,63 @@
     margin-left: 0;
   }
 }
+
+/* ── P0 (Nov 30 2026): the analysis editor is a popover, not an in-flow panel ────────
+   An expanded row used to grow the pill and push the Desk Summary down. The row keeps one
+   line in the pill; its editor floats under it on a solid ground (like the Compose menu),
+   closes on Escape or a click outside, and scrolls inside itself on a short screen. */
+.sqb .scr-row.is-open {
+  position: relative;
+  overflow: visible;
+}
+.sqb .scr-row.is-open > .scr-body {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  margin: 0;
+  padding: 12px;
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  border: 1px solid color-mix(in srgb, var(--sqb-emerald) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--san-panel-solid, var(--bg-secondary));
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--bg-primary) 60%, transparent);
+}
+.sqb .scr-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+.sqb .scr-suggest-k {
+  font-family: var(--san-mono, var(--font-mono));
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--sqb-faint);
+}
+.sqb .scr-suggest-k + .scr-suggest-k,
+.sqb .scr-suggest .scr-suggest-k:not(:first-child) {
+  margin-left: 6px;
+}
+.sqb .scr-suggestion {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--sqb-emerald) 18%, transparent);
+  font-size: 12px;
+  color: var(--sqb-text);
+}
+.sqb .scr-suggestion p {
+  margin: 0;
+}
+.sqb .scr-suggest-head {
+  font-weight: 600;
+  color: var(--sqb-accent);
+}
+.sqb .scr-suggest-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}

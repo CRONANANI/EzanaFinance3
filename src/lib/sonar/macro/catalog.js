@@ -508,9 +508,9 @@ export const THEME_CUES = {
   inflation:
     /\binflation|\bcpi\b|\bhicp\b|consumer prices|cost of living|deflation|price pressures?/i,
   rates:
-    /interest rates?|policy rate|central bank|rate (hike|cut|decision)s?|monetary policy|\bfed\b|federal reserve|\becb\b|bank of (japan|england|canada)|\bboj\b|\bboe\b|repo rate|\bselic\b|bank rate|tightening|easing/i,
+    /interest rates?|policy rate|central bank|rate (hike|cut|decision)s?|monetary policy|\bfed\b|federal reserve|\becb\b|bank of (japan|england|canada)|\bboj\b|\bboe\b|repo rate|\bselic\b|bank rate|\btightening\b|\beasing\b/i,
   currency:
-    /currenc|exchange rate|\bfx\b|\blira\b|\bpesos?\b|\brupees?\b|\byen\b|\beuro\b|\brubles?\b|\broubles?\b|\brand\b|\byuan\b|\brenminbi\b|\bnaira\b|\breal\b(?= (is|has|was|fell|rose|slid|weak|strong)\b)|\bwon\b(?= (is|has|was|fell|rose|weak|strong)\b)|\bshekels?\b|\bforints?\b|\bzloty\b|\bkoruna\b|\bhryvnia\b|\bcedis?\b|\brupiah\b|\bringgit\b|\bbaht\b|\bsterling\b|\bshillings?\b|\briyals?\b|\bfranc\b|devaluat|depreciat|appreciat|dollar strength|strong dollar|weak dollar/i,
+    /currenc|exchange rate|\bfx\b|\blira\b|\bpesos?\b|\brupees?\b|\byen\b|\beuro\b|\brubles?\b|\broubles?\b|\brand\b|\byuan\b|\brenminbi\b|\bnaira\b|\breal\b(?= (is|has|was|fell|rose|slid|weak|strong)\b)|\bwon\b(?= (is|has|was|fell|rose|weak|strong)\b)|\bshekels?\b|\bforints?\b|\bzloty\b|\bkoruna\b|\bhryvnia\b|\bcedis?\b|\brupiah\b|\bringgit\b|\bbaht\b|\bsterling\b|\bshillings?\b|\briyals?\b|\bfranc\b|devaluat|\b(?:depreciat|appreciat)(?:e|ed|es|ing|ion)\s+(?:against|versus|vs\.?)\b|dollar strength|strong dollar|weak dollar/i,
   credit:
     /\bcredit\b|household debt|corporate debt|private debt|leverage|debt service|borrowing|mortgage debt|indebted/i,
   housing: /house prices?|housing|property (prices?|market)|real estate|home prices?|mortgage/i,
@@ -523,10 +523,10 @@ export const THEME_CUES = {
   oil: /\boil\b|\bcrude\b|petroleum|barrels?|\bopec\b|refiner|diesel|gasoline|petrol|jet fuel/i,
   gas: /natural gas|\blng\b|gas (supply|cut ?off|imports?|exports?|storage|pipeline|demand)|pipeline gas|\bgas\b/i,
   power: /electricity|power (generation|mix|sector)|coal power|renewables|solar|wind power/i,
-  commodity: /commodit|metals?\b|raw materials/i,
-  food: /\bfood\b|grains?\b|staple|wheat|maize|\bcorn\b|\brice\b|fertili[sz]er|famine|hunger/i,
+  commodity: /commodit|\bmetals?\b|raw materials/i,
+  food: /\bfood\b|grains?\b|staple (?:foods?|crops?|grains?)|wheat|maize|\bcorn\b|\brice\b|fertili[sz]er|famine|hunger/i,
   geopolitics:
-    /geopolitic|blockade|invasion|invade|\bwar\b|tensions?|cut ?off|embargo|disruption|supply shock|military|annex/i,
+    /geopolitic|blockade|invasion|invade|\bwar\b|\btensions?\b|cut ?off|embargo|disruption|supply shock|military|\bannex(?:ed|ation|es)?\b/i,
   risk: /\brisk\b|uncertaint|instabilit|volatil/i,
   conflict: /conflict|violence|fatalit|fighting|insurgen|attacks?\b/i,
   governance: /governance|corruption|rule of law|political stability|institutions/i,

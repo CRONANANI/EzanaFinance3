@@ -33,6 +33,7 @@ import { runOverlay, isOverlayPlan } from '@/lib/sonar/adaptive/overlays';
 import { sanitizeThread } from '@/lib/sonar/adaptive/thread-context';
 
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
+import { questionContract, contractNextSteps } from '@/lib/sonar/answer-contract';
 /**
  * POST /api/sonar/landing-query. The landing page's guest Sonar.
  *
@@ -212,6 +213,7 @@ function exitKind(body) {
   if (body.gate) return 'gate';
   if (body.deepSuggested) return 'deep_offer';
   if (body.researchMode) return `handoff:${body.researchMode}`;
+  if (body.computedRequired) return 'computed_required';
   if (body.exemplary) return 'exemplary';
   if (body.adaptive) return 'adaptive';
   if (body.answer) return 'answer';
@@ -541,6 +543,45 @@ async function handlePing(request, body, emit, preAuthUser = null) {
         disclaimer: DISCLAIMER,
       });
     }
+    /* P0 (Nov 30 2026): a computed analysis (a screen, a company comparison, a government
+       dependence read) is answered by the Composer's calculation in research, never by a
+       Quick answer written from retrieved passages. A live Quick ping for "Which
+       semiconductor companies have operating margins above 25% and increasing
+       institutional ownership breadth?" was answered with national policy rates. A host
+       that runs standard research gets the hand-off (nothing spent here); a Quick ping gets
+       the contract back as an honest state with the action that runs it. No synthesis call,
+       nothing reserved, no quota spent. */
+    if (computedFamily && computedFamily !== 'macro_indicators') {
+      const contract = questionContract(query);
+      if (hostRunsStandard && !isGuestPing && standardResearchEnabled() && body?.mode !== 'quick') {
+        await logClassified({ ranMode: 'standard', details: { computed: computedFamily } });
+        return NextResponse.json({
+          researchMode: 'standard',
+          query,
+          computed: computedFamily,
+          classification: null,
+          goDeeper: null,
+          disclaimer: DISCLAIMER,
+        });
+      }
+      await logClassified({ details: { computedRequired: computedFamily } });
+      return NextResponse.json({
+        computedRequired: true,
+        query,
+        contract: {
+          version: contract.version,
+          family: contract.family,
+          capability: contract.capability,
+          screen: contract.screen,
+          readingNotes: contract.readingNotes,
+          normalized: contract.normalized,
+        },
+        outcome: 'insufficient',
+        nextSteps: contractNextSteps(contract),
+        disclaimer: DISCLAIMER,
+      });
+    }
+
     /* Quick: Go deeper only to a mode this host can run. */
     const goDeeper = route.goDeeper;
 

@@ -1,0 +1,95 @@
+/* SonarComputedRequired (P0, Nov 30 2026): the honest Quick state for a computed question.
+   Scoped scq-. Tokens only; reads the shell's --san-* layer with app-token fallbacks. */
+.scq {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--san-emerald, var(--emerald)) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--san-panel, var(--bg-secondary));
+  color: var(--san-text, var(--text-primary));
+}
+.scq-kicker {
+  margin: 0;
+  font-family: var(--san-mono, var(--font-mono));
+  font-size: var(--type-kicker-size);
+  font-weight: var(--type-kicker-weight);
+  letter-spacing: var(--type-kicker-tracking);
+  text-transform: uppercase;
+  color: var(--san-accent, var(--emerald-text));
+}
+.scq-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.scq-body {
+  margin: 0;
+  font-size: 13px;
+  color: var(--san-muted, var(--text-secondary));
+}
+.scq-plan {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.scq-plan dt {
+  font-size: 13px;
+  font-weight: 600;
+}
+.scq-plan dd {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--san-muted, var(--text-secondary));
+}
+.scq-cond.is-off dt {
+  color: var(--san-faint, var(--text-muted));
+}
+.scq-note {
+  color: var(--san-faint, var(--text-muted));
+}
+.scq-notes {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--san-muted, var(--text-secondary));
+}
+.scq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.scq-run,
+.scq-alt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.scq-run {
+  border: 0;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+}
+.scq-run:disabled {
+  opacity: var(--btn-disabled-opacity);
+  cursor: progress;
+}
+.scq-alt {
+  border: 1px solid color-mix(in srgb, var(--san-emerald, var(--emerald)) 35%, transparent);
+  background: transparent;
+  color: var(--san-accent, var(--emerald-text));
+  text-align: left;
+}
+.scq-run:focus-visible,
+.scq-alt:focus-visible {
+  outline: 2px solid var(--btn-ring);
+  outline-offset: 2px;
+}

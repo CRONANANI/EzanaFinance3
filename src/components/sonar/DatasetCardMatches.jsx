@@ -16,13 +16,25 @@ import Link from 'next/link';
 import ListCard from '@/components/datasets/hub/dataset-cards/ListCard';
 import '@/app/datasets/[hub]/hub.css';
 import './dataset-card-matches.css';
+import { questionContract } from '@/lib/sonar/answer-contract';
 
 export default function DatasetCardMatches({ query, variant = 'block' }) {
   const [state, setState] = useState({ q: null, cards: [] });
 
+  /* P0 (Nov 30 2026): a generic dataset card ("Most widely held by funds") is background,
+     never part of the answer, and a computed question (a screen) gets none: its answer is
+     the screen's own table. */
+  const computed = (() => {
+    try {
+      return questionContract(query).computed;
+    } catch {
+      return false;
+    }
+  })();
+
   useEffect(() => {
     const q = String(query || '').trim();
-    if (!q) return undefined;
+    if (!q || computed) return undefined;
     const ctrl = new AbortController();
     fetch(`/api/datasets/cards?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : null))
@@ -31,17 +43,19 @@ export default function DatasetCardMatches({ query, variant = 'block' }) {
         if (!ctrl.signal.aborted) setState({ q, cards: [] });
       });
     return () => ctrl.abort();
-  }, [query]);
+  }, [query, computed]);
 
+  if (computed) return null;
   if (state.q !== String(query || '').trim() || !state.cards.length) return null;
 
   return (
     <section
       className={`dcm${variant === 'rail' ? ' dcm--rail' : ''}`}
-      aria-label="Matching dataset cards"
+      aria-label="Related dataset cards, background, not used in the answer"
     >
       <div className="dcm-head">
-        <span className="dcm-title">Matching dataset cards</span>
+        <span className="dcm-title">Related datasets</span>
+        <span className="dcm-meta">Background, not used in the answer</span>
         <span className="dcm-rule" />
         <span className="dcm-meta">
           {state.cards.length} {state.cards.length === 1 ? 'card' : 'cards'}

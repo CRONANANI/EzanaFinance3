@@ -16,7 +16,8 @@
  * research subject, and a "Uses ..." line when it depends on an earlier attachment.
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { composeSuggestion } from '@/lib/sonar/answer-contract';
 import {
   CAPABILITIES,
   paramsFor,
@@ -177,9 +178,33 @@ function AnalysisRow({ a, api, ctx, index, conflict }) {
   const needs =
     a.status === 'validation_error' ||
     a.subject?.candidates?.length > 1 ||
-    (!a.subject && !onSet(a)) ||
+    /* P0: a screen over a universe (a sector or named tickers) has no single subject;
+       an empty Subject field is not a missing input. */
+    (!a.subject && !onSet(a) && !universeOf(a)) ||
     Boolean(a.target?.stale);
   const open = userOpen ?? needs;
+  const rowRef = useRef(null);
+  /* P0: the editor is a popover over the page (it no longer pushes the answer down):
+     Escape and a click outside close it, focus returns to the edit button. */
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        rowRef.current?.querySelector('.scr-edit')?.focus();
+      }
+    };
+    const onDown = (e) => {
+      if (rowRef.current && !rowRef.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onDown);
+    };
+  }, [open]);
+  const suggestion = a.capability === 'financial-screen' ? suggestFor(a, ctx) : null;
   const cap = CAPABILITIES[a.capability];
   const st = STATUS[a.status] || STATUS.conditional;
   const rels = relationsFor(a);
@@ -189,7 +214,10 @@ function AnalysisRow({ a, api, ctx, index, conflict }) {
   const pointInTime =
     a.capability === 'backtesting' && ctx.datasets.some((d) => d.role === 'derived');
   return (
-    <li className={`scr-row is-${st.tone}${a.target?.dataset ? ' is-dependent' : ''}`}>
+    <li
+      ref={rowRef}
+      className={`scr-row is-${st.tone}${a.target?.dataset ? ' is-dependent' : ''}${open ? ' is-open' : ''}`}
+    >
       <div className="scr-head">
         <span className="scr-n">{index + 1}</span>
         <i className={`bi ${cap.icon} scr-icon`} aria-hidden="true" />
@@ -201,8 +229,9 @@ function AnalysisRow({ a, api, ctx, index, conflict }) {
         <span className={`scr-status scr-status--${st.tone}`}>{st.label}</span>
         <button
           type="button"
-          className="scr-btn"
+          className="scr-btn scr-edit"
           aria-expanded={open}
+          aria-controls={`scr-body-${a.key}`}
           aria-label={`${open ? 'Collapse' : 'Edit'} ${cap.label}`}
           onClick={() => setOpen(!open)}
         >
@@ -219,7 +248,14 @@ function AnalysisRow({ a, api, ctx, index, conflict }) {
       </div>
       <DependsOn a={a} ctx={ctx} />
       <ConflictNote conflict={conflict} onFix={() => api.setTarget(a.key, conflict.fix.value)} />
-      <p className="scr-rel">{relationText(a) || cap.summary}</p>
+      {suggestion ? (
+        <p className="scr-rel scr-suggest">
+          <span className="scr-suggest-k">Subject</span> {suggestion.subject}
+          <span className="scr-suggest-k">Instruction</span> {suggestion.instruction}
+        </p>
+      ) : (
+        <p className="scr-rel">{relationText(a) || cap.summary}</p>
+      )}
       {pointInTime ? (
         <p className="scr-note">
           Backtests follow the member&apos;s dated disclosures. A strategy over the matching
@@ -255,7 +291,41 @@ function AnalysisRow({ a, api, ctx, index, conflict }) {
         </ul>
       ) : null}
       {open ? (
-        <div className="scr-body">
+        <div
+          className="scr-body"
+          id={`scr-body-${a.key}`}
+          role="dialog"
+          aria-label={`${cap.label} settings`}
+        >
+          {suggestion ? (
+            <div className="scr-suggestion">
+              <p className="scr-suggest-head">Suggested from your question</p>
+              <p>
+                <strong>Subject:</strong> {suggestion.subject}
+              </p>
+              <p>
+                <strong>Instruction:</strong> {suggestion.instruction}
+              </p>
+              {suggestion.notes.map((n) => (
+                <p key={n} className="scr-note">
+                  {n}
+                </p>
+              ))}
+              {suggestion.unsupported.map((u) => (
+                <p key={u} className="scr-note">
+                  Not evaluated: {u}.
+                </p>
+              ))}
+              <div className="scr-suggest-actions">
+                <button type="button" className="scr-fix" onClick={() => setOpen(false)}>
+                  Accept
+                </button>
+                <button type="button" className="scr-fix" onClick={api.reset}>
+                  Reset to recommended
+                </button>
+              </div>
+            </div>
+          ) : null}
           {a.subject?.candidates?.length > 1 ? (
             <label className="scr-param scr-param--wide">
               <span>Filer</span>
@@ -303,7 +373,7 @@ function AnalysisRow({ a, api, ctx, index, conflict }) {
               </label>
             </>
           ) : null}
-          {onSet(a) ? null : (
+          {onSet(a) || universeOf(a) ? null : (
             <label className="scr-param scr-param--wide">
               <span>Subject</span>
               <input
@@ -354,6 +424,25 @@ function AnalysisRow({ a, api, ctx, index, conflict }) {
       ) : null}
     </li>
   );
+}
+
+/* A screen's universe: a sector or named tickers (registry params). */
+function universeOf(a) {
+  return a?.params?.sector || (Array.isArray(a?.params?.tickers) && a.params.tickers.length)
+    ? true
+    : false;
+}
+
+/* The deterministic Subject and Instruction suggestion for a screen (answer-contract.js),
+   read from the question the composition was configured from. */
+function suggestFor(a, ctx) {
+  const q = ctx?.question || a?.question || '';
+  if (!q) return null;
+  try {
+    return composeSuggestion(q);
+  } catch {
+    return null;
+  }
 }
 
 /** Sonar 5.0: an explicit choice that contradicts the question, with its correction. */

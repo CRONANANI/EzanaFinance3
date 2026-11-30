@@ -12,6 +12,7 @@
 
 import { useMemo } from 'react';
 import OwnershipReport from './OwnershipReport';
+import { screenCharts, scale } from '@/lib/sonar/dashboard/screen-charts';
 import './composition-report.css';
 
 const METRICS = [
@@ -114,6 +115,91 @@ function CalculatedTable({ analysis }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+/* P0 (Nov 30 2026): a screen's charts, from its own computed table (screen-charts.js):
+   KPI tiles, a ranked bar per measure, and the first two measures against each other.
+   A company without a value is left out of that chart and counted. */
+function ScreenVisuals({ analysis }) {
+  const v = useMemo(() => screenCharts(analysis), [analysis]);
+  if (!v) return null;
+  return (
+    <div className="scr5-screen" data-visual="screen">
+      <div className="scr5-tiles">
+        {v.kpis.map((k) => (
+          <Tile key={k.id} label={k.label} value={cell(k.value, k.unit)} note={k.note} />
+        ))}
+      </div>
+      <div className="scr5-charts">
+        {v.bars.map((b) =>
+          b.points.length ? (
+            <figure key={b.key} className="scr5-chart" aria-label={`${b.label} by company`}>
+              <figcaption className="scr5-chart-t">{b.label}</figcaption>
+              <ol className="scr5-bars">
+                {b.points.map((p) => (
+                  <li key={p.ticker} className="scr5-bar-row">
+                    <span className="scr5-bar-k scr5-mono">{p.ticker}</span>
+                    <span className="scr5-bar-track">
+                      <span
+                        className={`scr5-bar${p.value < 0 ? ' is-neg' : ''}`}
+                        style={{ width: `${b.max ? (Math.abs(p.value) / b.max) * 100 : 0}%` }}
+                      />
+                    </span>
+                    <span className="scr5-bar-v scr5-mono">{cell(p.value, b.unit)}</span>
+                  </li>
+                ))}
+              </ol>
+              {b.missing ? (
+                <p className="scr5-note">{b.missing} without the value, not drawn.</p>
+              ) : null}
+            </figure>
+          ) : null,
+        )}
+        {v.scatter ? <ScreenScatter s={v.scatter} /> : null}
+      </div>
+    </div>
+  );
+}
+
+function ScreenScatter({ s }) {
+  const W = 320;
+  const H = 200;
+  const P = 28;
+  const xs = s.points.map((p) => p.x);
+  const ys = s.points.map((p) => p.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  return (
+    <figure className="scr5-chart" aria-label={`${s.x.label} against ${s.y.label}`}>
+      <figcaption className="scr5-chart-t">
+        {short(s.x.label)} against {short(s.y.label)}
+      </figcaption>
+      <svg className="scr5-scatter" viewBox={`0 0 ${W} ${H}`} role="img">
+        <line className="scr5-axis" x1={P} y1={H - P} x2={W - 8} y2={H - P} />
+        <line className="scr5-axis" x1={P} y1={8} x2={P} y2={H - P} />
+        {s.points.map((p) => {
+          const cx = P + scale(p.x, x0, x1, W - P - 16);
+          const cy = H - P - scale(p.y, y0, y1, H - P - 16);
+          return (
+            <g key={p.ticker}>
+              <circle className="scr5-dot" cx={cx} cy={cy} r="4">
+                <title>{`${p.ticker}: ${cell(p.x, s.x.unit)}, ${cell(p.y, s.y.unit)}`}</title>
+              </circle>
+              <text className="scr5-dot-l" x={cx + 6} y={cy - 6}>
+                {p.ticker}
+              </text>
+            </g>
+          );
+        })}
+        <text className="scr5-axis-l" x={W - 8} y={H - 8} textAnchor="end">
+          {short(s.x.label)}
+        </text>
+        <text className="scr5-axis-l" x={4} y={14}>
+          {short(s.y.label)}
+        </text>
+      </svg>
+      {s.missing ? <p className="scr5-note">{s.missing} without both values, not drawn.</p> : null}
+    </figure>
   );
 }
 
@@ -457,6 +543,7 @@ export default function CompositionReport({ composition: comp, onFollowUp = null
                 }}
               />
             ) : null}
+            {a.capability === 'financial-screen' ? <ScreenVisuals analysis={a} /> : null}
             <Funnel steps={a.funnel} />
             {a.columns?.length ? (
               <CalculatedTable analysis={a} />

@@ -88,7 +88,16 @@ export function canonicalPing(understood, rawQuery) {
      in Taiwan"), so its words are covered too. Only when there ARE entities:
      with none, the title is just the raw words, and covering them would make
      every entity-free ping ("Lockheed Martin", "copper") the same key. */
-  if (entityKeys.length) for (const t of tokens(u.display)) covered.add(stem(t));
+  /* P0 (Nov 30 2026): only when the title IS the entities in words. When understanding
+     echoes the question back as its display (an open question that names an industry),
+     covering the title covered every word, so "Which semiconductor companies have operating
+     margins above 25% ..." and every other semiconductor question shared one key,
+     "open_question|industry:semiconductors|", and one cached answer. */
+  const sourceWords = tokens(u.corrected || rawQuery || '').join(' ');
+  const displayIsQuestion = tokens(u.display).join(' ') === sourceWords;
+  if (entityKeys.length && !displayIsQuestion) {
+    for (const t of tokens(u.display)) covered.add(stem(t));
+  }
 
   const source = u.corrected || rawQuery || '';
   const residual = [

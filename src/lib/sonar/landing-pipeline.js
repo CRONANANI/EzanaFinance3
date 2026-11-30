@@ -93,7 +93,7 @@ import {
   INSIDER_BUYING_ADDENDUM,
 } from '@/lib/sonar/landing-insider-buying';
 import { mentionedCompany } from '@/lib/sonar/company-mentions';
-import { routeMacro, isMacroRelevant } from '@/lib/sonar/macro/route';
+import { routeMacro, isMacroRelevant, isCompanyScreenText } from '@/lib/sonar/macro/route';
 import countries from 'i18n-iso-countries';
 import {
   MACRO_LENS,
@@ -2208,8 +2208,10 @@ export async function runLandingPipeline(
      v5: a company answer's structured brief, valuation snapshot and profile.
      v6 (Nov 21): a member's full disclosed history for the 1Y to all-time chart.
      v7: a member's monthly disclosed volume, for the period header.
-     v8: a member's untickered holdings (bonds, Treasuries) in the open book. */
-  const cacheKey = `landing:v8:${understood.intent}:${canon.key}`;
+     v8: a member's untickered holdings (bonds, Treasuries) in the open book.
+     v9 (Nov 30 P0): an open question no longer shares its key with every question naming
+     the same industry (canonical-ping.js). */
+  const cacheKey = `landing:v9:${understood.intent}:${canon.key}`;
   const cacheable = cacheTtl > 0 && !force && !noCorrect && !recentEvent;
   if (admin && !hasCacheClient()) setCacheClient(() => admin);
   if (cacheable) {
@@ -2910,6 +2912,8 @@ export async function runLandingPipeline(
      matched only because a recipient name contains the country word (e.g.
      "UNITED STATES VETERANS INITIATIVE") are noise, not a real country link. */
   const countryIntent = Boolean(country) && !resolved && !politician && !industryPing;
+  const macroOffTopic =
+    isCompanyScreenText(query) && !isMacroRelevant(macroRoute, { hasCompany: false, text: query });
   const items = entityTerms
     ? retrieved.filter((it) => {
         /* US Sanctions rows are selected by a foreign sanctioned jurisdiction,
@@ -2919,7 +2923,9 @@ export async function runLandingPipeline(
         /* Macro rows are chosen by the macro router for this question's countries, themes
            or commodity; euro-area rows ("the euro area") answer a Germany ping without
            naming Germany, and a company ping's country context never names the company. */
-        if (it.corpus === 'macro') return true;
+        /* P0 (Nov 30 2026): except for a company screen that does not ask about a macro
+           series; those rows are off-topic and never become a top match. */
+        if (it.corpus === 'macro') return !macroOffTopic;
         let hay = [it.title, it.snippet, ...Object.values(it.meta || {})]
           .filter((v) => typeof v === 'string')
           .join(' ')
@@ -2934,7 +2940,7 @@ export async function runLandingPipeline(
         }
         return true;
       })
-    : retrieved;
+    : retrieved.filter((it) => !(macroOffTopic && it.corpus === 'macro'));
 
   /* A sanctions ping reads the OFAC aggregates as dataset evidence too. */
   const sanctions =
