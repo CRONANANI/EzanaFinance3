@@ -13,6 +13,7 @@ import { NotificationPreferences } from './NotificationPreferences';
 import { PersonalizationPanel } from './PersonalizationPanel';
 import { useBeginnerLevelContext } from '@/contexts/BeginnerLevelContext';
 import { MfaSetupPanel } from './MfaSetupPanel';
+import { LoginCodeToggle } from './LoginCodeToggle';
 import { ApiKeysLedger } from '@/components/settings/ledger/panels/ApiKeysLedger';
 import { PLANS } from '@/config/pricing';
 import { getActivePlan } from '@/lib/subscription';
@@ -1012,6 +1013,7 @@ export function PasswordPanel({ settings, updateSetting }) {
           </button>
         </div>
         <MfaSetupPanel />
+        <LoginCodeToggle />
         <div className="settings-toggle-row">
           <div className="settings-toggle-info">
             <span className="settings-toggle-label">Login alerts</span>

@@ -1,0 +1,65 @@
+/* The emailed sign-in code card (Nov 30 2026). App tokens only, so it follows the theme the
+   affectUI OTP Input follows. */
+.ez-code-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  padding: 32px 28px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+}
+.ez-code-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--emerald) 12%, transparent);
+  color: var(--emerald-text);
+  font-size: 20px;
+}
+.ez-code-title {
+  margin: 0;
+  font-size: var(--type-section, 20px);
+  font-weight: 600;
+}
+.ez-code-text {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.ez-code-text strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.ez-code-note,
+.ez-code-fine {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ez-code-signout {
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ez-code-signout:hover {
+  color: var(--text-primary);
+}
+.ez-code-signout:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}

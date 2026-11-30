@@ -9,6 +9,15 @@ import {
   PUBLIC_ROUTE_EXCEPTIONS,
 } from '@/lib/auth/protected-routes';
 import { withTimeout } from '@/lib/with-timeout';
+import {
+  LOGIN_OTP_COOKIE,
+  LOGIN_OTP_PAGE,
+  loginOtpCookieOptions,
+  needsLoginOtp,
+  readLoginOtpCookie,
+  sessionIdFromAccessToken,
+  signLoginOtpCookie,
+} from '@/lib/auth/login-otp';
 import { logger } from '@/lib/logger';
 
 const ALLOWED_ORIGINS = ['https://ezana.world', 'http://localhost:3000', 'http://127.0.0.1:3000'];
@@ -568,6 +577,60 @@ async function handle(request, requestId) {
           return redirectResponse;
         }
       }
+    }
+  }
+
+  // ── Email sign-in code gate (Nov 30 2026) ──
+  // A new account's first sign-in ever, and every sign-in for members who turned on
+  // "Email me a sign-in code" in Settings, must pass a six-digit emailed code
+  // (src/lib/auth/login-otp.js). The pass is a signed cookie bound to this user and this
+  // Supabase session, so a new sign-in is a new check. 'na' caches "not needed" for the
+  // session so the profile is read once per session. Fails OPEN on a missing secret, a
+  // timeout or a missing column (migration not applied) so nobody is locked out.
+  const onCodeRoute = pathname === LOGIN_OTP_PAGE;
+  if (
+    user &&
+    (onUserProtectedRoute || onPartnerProtectedRoute || pathname.startsWith('/org-')) &&
+    !onCodeRoute &&
+    !isTradingPublicPath &&
+    !pathname.startsWith('/auth') &&
+    !pathname.startsWith('/api')
+  ) {
+    try {
+      const sessRes = await withTimeout(supabase.auth.getSession(), T_DB_MS, 'auth.getSession');
+      const sessionId = sessRes.ok
+        ? sessionIdFromAccessToken(sessRes.value?.data?.session?.access_token)
+        : null;
+      const passed = sessionId
+        ? await readLoginOtpCookie(request.cookies.get(LOGIN_OTP_COOKIE)?.value, {
+            userId: user.id,
+            sessionId,
+          })
+        : 'na';
+      if (!passed) {
+        const flags = await withTimeout(
+          supabase
+            .from('profiles')
+            .select('login_otp_enabled, login_otp_first_verified_at')
+            .eq('id', user.id)
+            .maybeSingle(),
+          T_DB_MS,
+          'profiles.login_otp',
+        );
+        if (flags.ok && !flags.value?.error) {
+          if (needsLoginOtp(flags.value?.data)) {
+            const url = request.nextUrl.clone();
+            url.pathname = LOGIN_OTP_PAGE;
+            url.search = '';
+            url.searchParams.set('redirect', pathname + (request.nextUrl.search || ''));
+            return NextResponse.redirect(url);
+          }
+          const na = await signLoginOtpCookie({ userId: user.id, sessionId, kind: 'na' });
+          if (na) response.cookies.set(LOGIN_OTP_COOKIE, na, loginOtpCookieOptions);
+        }
+      }
+    } catch (e) {
+      console.warn('[middleware-login-otp] check failed:', e?.message);
     }
   }
 
