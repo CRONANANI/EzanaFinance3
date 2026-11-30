@@ -551,8 +551,11 @@ async function handlePing(request, body, emit, preAuthUser = null) {
        that runs standard research gets the hand-off (nothing spent here); a Quick ping gets
        the contract back as an honest state with the action that runs it. No synthesis call,
        nothing reserved, no quota spent. */
-    if (computedFamily && computedFamily !== 'macro_indicators') {
-      const contract = questionContract(query);
+    const contract = computedFamily ? questionContract(query) : null;
+    /* Benchmark validation (Nov 30 2026): the contract decides, so a correlation question the
+       canonical intent read as a screen ("which pairs moved most alike") is not handed off
+       as one. */
+    if (computedFamily && computedFamily !== 'macro_indicators' && contract?.computed) {
       if (hostRunsStandard && !isGuestPing && standardResearchEnabled() && body?.mode !== 'quick') {
         await logClassified({ ranMode: 'standard', details: { computed: computedFamily } });
         return NextResponse.json({

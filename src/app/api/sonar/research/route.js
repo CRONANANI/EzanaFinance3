@@ -87,6 +87,7 @@ import { RUNNERS } from '@/lib/sonar/engine/sources';
 import { SOURCE_DATASET } from '@/lib/sonar/engine/planner';
 import { isUuid } from '@/lib/sonar/saved';
 import { parseAssumptionChanges } from '@/lib/sonar/finmodel/followup';
+import { isCompanyScreenText } from '@/lib/sonar/macro/route';
 
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
 /**
@@ -821,7 +822,9 @@ const POST_HANDLER = withApiGuard(
               /* Sonar 6.6 QA: an assumption-change follow-up ("change WACC to 10%") on a
                  stored parent reruns the parent's model; deterministic, no model call. */
               modellingFollowUp:
-                parentTicker && !parseAssumptionChanges(runQuery).unrecognized
+                parentTicker &&
+                !parseAssumptionChanges(runQuery).unrecognized &&
+                !isCompanyScreenText(runQuery)
                   ? { ticker: parentTicker, previousModel: parentModel }
                   : null,
               runMeta: {

@@ -1463,6 +1463,7 @@ export default function ResearchBoard({
           spec: state.plan?.spec || null,
           evidenceCount: evidence.length,
           audit: team?.audit || null,
+          metrics,
         });
   const readAs = (() => {
     try {

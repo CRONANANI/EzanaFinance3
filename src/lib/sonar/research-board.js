@@ -307,7 +307,13 @@ export function boardKpis({
  *      question names (comparison subjects, the subject), else the sources reviewed;
  *   4. the methodology checks passed, linked to the failures, or "not run".
  */
-export function kpiQuartet({ kpis = [], spec = null, evidenceCount = 0, audit = null } = {}) {
+export function kpiQuartet({
+  kpis = [],
+  spec = null,
+  evidenceCount = 0,
+  audit = null,
+  metrics = null,
+} = {}) {
   const by = Object.fromEntries((kpis || []).map((k) => [k.id, k]));
   const metric = by.metric || {
     id: 'metric',
@@ -331,7 +337,10 @@ export function kpiQuartet({ kpis = [], spec = null, evidenceCount = 0, audit = 
     const subj = spec?.subject || null;
     const noun = (k, n) =>
       ({ company: 'Company', country: 'Country', person: 'Person', sector: 'Sector' })[k]
-        ? `${({ company: 'Company', country: 'Country', person: 'Person', sector: 'Sector' })[k]}${n === 1 ? '' : k === 'company' ? 'ies' : 's'} screened`.replace('Companyies', 'Companies')
+        ? `${{ company: 'Company', country: 'Country', person: 'Person', sector: 'Sector' }[k]}${n === 1 ? '' : k === 'company' ? 'ies' : 's'} screened`.replace(
+            'Companyies',
+            'Companies',
+          )
         : n === 1
           ? 'Entity screened'
           : 'Entities screened';
@@ -383,6 +392,37 @@ export function kpiQuartet({ kpis = [], spec = null, evidenceCount = 0, audit = 
         href: total ? '#sa-methodology' : null,
         failed: failed.map((c) => c.label || c.id),
       };
+  /* Benchmark validation (Nov 30 2026): the benchmarks lead with measures (FCF, capex and
+     operating cash flow for a DCF; last close, one-month change, distance from the high and
+     RSI for a technical read). When the run computed more than one measure, the strip is
+     measure-led: the headline, up to three more computed measures, then only the tiles that
+     carry information (two or more entities, an audit that ran, a confidence class). A
+     single "1 Company screened", "Not run" or "Not rated" tile is filler and is dropped. */
+  if (Array.isArray(metrics) && by.metric) {
+    const seen = new Set([String(metric.label || '').toLowerCase()]);
+    const extra = [];
+    metrics.forEach((x, i) => {
+      if (!x || x.unit === 'rank' || x.derived || toNum(x.value) == null) return;
+      const label = String(x.label || '').replace(/\s+over the period shown$/i, '');
+      const key = label.toLowerCase();
+      if (!label || seen.has(key) || extra.length >= 3) return;
+      seen.add(key);
+      extra.push({
+        id: `measure:${x.id || i}`,
+        icon: toNum(x.value) < 0 ? 'bi-graph-down-arrow' : 'bi-graph-up-arrow',
+        value: fmtMetric(x),
+        label,
+        sub: x.period?.label || null,
+      });
+    });
+    if (extra.length) {
+      const informative = [];
+      if (universe && !universe.muted && Number(universe.value) >= 2) informative.push(universe);
+      if (total) informative.push(checks);
+      if (by.confidence) informative.push(confidence);
+      return [metric, ...extra, ...informative].slice(0, 4);
+    }
+  }
   return [metric, confidence, universe, checks];
 }
 
@@ -402,7 +442,12 @@ export function methodologyLines({
   sourceLabels = {},
 } = {}) {
   const lines = [];
-  if (rank)
+  /* Benchmark validation (Nov 30 2026): the country wording only for a country ranking.
+     Any bars chart reaches here as `rank` (an agency split, a technical relative chart), and
+     every such answer used to say "Rank by each country's latest observation". */
+  const countryRank =
+    rank && (/^macro_rank_/.test(rank.id || '') || (rank.rows || []).some((r) => r.iso3));
+  if (countryRank)
     lines.push({
       id: 'approach',
       icon: 'bi-list-ol',
@@ -415,6 +460,13 @@ export function methodologyLines({
       icon: 'bi-calculator',
       label: 'Approach',
       text: `${metrics[0].label}: ${plainMethodText(metrics[0].method)}.`,
+    });
+  else if (rank?.method)
+    lines.push({
+      id: 'approach',
+      icon: 'bi-list-ol',
+      label: 'Approach',
+      text: `${rank.title}: ${plainMethodText(rank.method)}.`,
     });
   const periods = [
     rank?.period ? `Ranking: ${rank.period}.` : null,

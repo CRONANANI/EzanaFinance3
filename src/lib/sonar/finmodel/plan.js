@@ -7,6 +7,7 @@
  * detected here too, so the valuation reruns with only those changes.
  */
 import { parseAssumptionChanges } from './followup';
+import { isCompanyScreenText } from '../macro/route.js';
 
 export const OPERATIONS = [
   'financial_statements',
@@ -77,7 +78,9 @@ export function planModelling(question) {
     q,
     /margin|free cash flow|fcf|cash conversion|roic|return on|leverage|debt|growth rate|financial health|capex/,
   );
-  const recalc = !changes.unrecognized;
+  /* Benchmark validation (Nov 30 2026): "operating margins above 25%" in a screen over a
+     set of companies is a screen condition, not an assumption change to one model. */
+  const recalc = !changes.unrecognized && !isCompanyScreenText(question);
   const ops = new Set();
   const focus = [];
   if (recalc) {

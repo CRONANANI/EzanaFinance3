@@ -153,6 +153,13 @@ export function questionContract(question = '') {
       screen = null;
     }
   }
+  if (
+    family === 'multi_stage_screen' &&
+    !screen &&
+    CORRELATION_RE.test(q) &&
+    !isCompanyScreenText(q)
+  )
+    family = 'correlation';
   const capability = COMPUTED_FAMILIES[family] || null;
   let macroAdmissible = false;
   try {
@@ -182,14 +189,19 @@ export function questionContract(question = '') {
    cards it disallows. Retrieval admission uses the union of the question's families;
    echo and the reader's own research notes are always admissible. */
 
+/* Co-movement of prices or returns, a quantitative-relationship question (benchmark 02). */
+export const CORRELATION_RE =
+  /\b(correlat\w*|mov(?:e|es|ed|ing) together|moved (?:most )?alike|co-?mov\w*|tracked each other|in lockstep|decoupl\w*)\b/i;
+
 const FAMILY_CUES = [
+  ['correlation', CORRELATION_RE],
   [
     'valuation',
     /\b(dcf|discounted cash|intrinsic|valuations?|fair value|price target|undervalued|overvalued|wacc|terminal value)\b/i,
   ],
   [
     'technical',
-    /\b(technical|rsi|macd|moving averages?|support|resistance|chart pattern|momentum|overbought|oversold|candlestick)\b/i,
+    /\b(technical(?:ly)?|rsi|macd|moving averages?|support|resistance|chart pattern|momentum|overbought|oversold|candlestick)\b|\b(?:the|its|price|stock|share price|\w+['’]s)\s+chart\s+(?:saying|say|says|show|shows|showing|tell|tells|telling|look|looks|looking|now)\b|\bchart (?:read|setup|pattern)s?\b/i,
   ],
   ['ownership', /\b(institutional|13f|hedge funds?|fund managers?|holders?|who owns|ownership)\b/i],
   ['comparison', /\b(compare|comparison|versus|vs\.?|relative to|against (?:its )?peers)\b/i],
@@ -249,6 +261,12 @@ export const FAMILY_CONTRACTS = {
     ],
     recommended: ['breadth_flows', 'condition_scatter'],
     disallowed: ['macro_series', 'generic_dataset_cards'],
+  },
+  correlation: {
+    corpora: ['markets'],
+    required: ['kpis', 'desk_summary', 'correlation_matrix', 'relationship_scatter', 'followups'],
+    recommended: ['scope_panel', 'return_comparison', 'rebased_lines', 'pair_ranking'],
+    disallowed: ['screen_funnel', 'macro_series'],
   },
   valuation: {
     corpora: [],
@@ -372,7 +390,11 @@ export function queryFamilies(question = '', { canonical = null } = {}) {
       fam = null;
     }
   }
-  add(FROM_CANONICAL[fam]);
+  /* A co-movement question the canonical intent reads as a screen is not a screen unless it
+     also screens companies on a measure. */
+  const corrNotScreen =
+    CORRELATION_RE.test(q) && fam === 'multi_stage_screen' && !isCompanyScreenText(q);
+  if (!corrNotScreen) add(FROM_CANONICAL[fam]);
   if (
     isCompanyScreenText(q) &&
     /\b(above|below|over|under|more than|less than|at least)\s+\$?\d|\b(increasing|decreasing|rising|falling)\b/i.test(

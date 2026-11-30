@@ -19,7 +19,7 @@ export const TASKS_VERSION = 'sonar-tasks-6.7';
 const CUES = [
   [
     'technical',
-    /\b(oversold|overbought|rsi|macd|moving averages?|support|resistance|technical(ly)?|momentum|breakout|chart pattern)\b/i,
+    /\b(oversold|overbought|rsi|macd|moving averages?|support|resistance|technical(ly)?|momentum|breakout|chart pattern)\b|\b(?:the|its|price|stock|share price|\w+['’]s)\s+chart\s+(?:saying|say|says|show|shows|showing|tell|tells|telling|look|looks|looking|now)\b|\bchart (?:read|setup|pattern)s?\b/i,
   ],
   [
     'sensitivity',
@@ -55,7 +55,7 @@ const CUES = [
   ['comparison', /\b(compare|comparison|vs\.?|versus|relative to|against|peers?)\b/i],
   [
     'correlation',
-    /\b(correlat\w*|move together|relationship between|affect(?:ing|s)?|impact of)\b/i,
+    /\b(correlat\w*|mov(?:e|es|ed|ing) together|moved (?:most )?alike|co-?mov\w*|in lockstep|decoupl\w*|relationship between|affect(?:ing|s)?|impact of)\b/i,
   ],
   ['distribution', /\b(distribution|dispersion|spread of|volatility of returns)\b/i],
   ['composition', /\b(breakdown|composition|share of|mix|allocation|split by)\b/i],
@@ -125,6 +125,8 @@ export const THEMES = [
   /* Nov 29 repair: a risk question (supply chain, geopolitical exposure) is its own theme
      rather than general research or a bare ranking. */
   'risk',
+  /* Benchmark 02 (Nov 30 2026): co-movement leads with its own relationship cards. */
+  'correlation',
   'ranking',
   'event',
   'trend',
@@ -133,6 +135,7 @@ export const THEMES = [
 /** Tasks a theme implies even when the question does not name them. */
 const THEME_IMPLIES = {
   screen: ['ranking', 'comparison', 'correlation'],
+  correlation: ['comparison', 'trend'],
   technical: ['trend'],
   valuation: ['scenario', 'sensitivity', 'trend'],
   sensitivity: ['valuation', 'scenario'],
@@ -194,6 +197,7 @@ export function classifyTasks({ question = '', intent = null, spec = null } = {}
 
 export const THEME_LABELS = {
   screen: 'Financial screen',
+  correlation: 'Correlation',
   technical: 'Technical analysis',
   valuation: 'Valuation',
   sensitivity: 'Valuation sensitivity',
