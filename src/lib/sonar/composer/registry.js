@@ -488,10 +488,45 @@ export function makeAnalysis(
 }
 
 /**
+ * The reader's own instruction, checked on its effective value (Nov 30 2026 repair).
+ *
+ * `relation: 'other'` means two different things. When the capability offers relationship
+ * choices, it is the reader picking "Other: describe your own analysis", and the typed text
+ * is the instruction, so an empty or wordless one is incomplete. When the capability offers
+ * none (a financial screen, a comparison, macro indicators), 'other' is only makeAnalysis's
+ * fallback: the instruction is the capability's own, configured from the question and its
+ * params, and an optional extra instruction is not required. Typed text is checked the same
+ * way in both cases. Returns the message, or null when the instruction is fine.
+ */
+export const INSTRUCTION_MESSAGE =
+  'write the instruction in a few words (for example "only US-listed companies")';
+export function instructionIssue(attachment) {
+  if (!attachment || attachment.relation !== 'other') return null;
+  const t = String(attachment.custom || '').trim();
+  if (!t) return relationsFor(attachment).length ? INSTRUCTION_MESSAGE : null;
+  if (!/[a-z]{3,}/i.test(t) || t.split(/\s+/).length < 2) return INSTRUCTION_MESSAGE;
+  return null;
+}
+
+/**
  * Validate an attachment against its capability, subject and data-dependent limits.
  * Never fixes a value silently: an out-of-range value is a validation error with a fix.
+ * An incomplete instruction of the reader's own is a validation error too, so the row's
+ * status and the run's blockers always agree (never READY beside a blocking message).
  */
 export function validateAttachment(attachment) {
+  const v = validateCore(attachment);
+  const msg = instructionIssue(v);
+  if (!msg || v.status === 'validation_error') return v;
+  if (v.status !== 'supported') return v;
+  return {
+    ...v,
+    issues: [...(v.issues || []), { message: `${msg[0].toUpperCase()}${msg.slice(1)}.` }],
+    status: 'validation_error',
+  };
+}
+
+function validateCore(attachment) {
   const a = { ...attachment, issues: [] };
   const cap = CAPABILITIES[a.capability];
   if (!cap) return { ...a, status: 'supported' };
@@ -548,7 +583,21 @@ export function validateAttachment(attachment) {
       });
       return { ...a, status: 'conditional' };
     }
-    return { ...a, status: 'supported' };
+    /* Nov 30 2026 repair: a screen's conditions are its required instruction. Each needs a
+       measure, a supported comparison and, unless it only asks that a value exists, a
+       numeric threshold; anything else blocks with the condition named. */
+    if (a.capability === 'financial-screen')
+      for (const f of Array.isArray(p.filters) ? p.filters : []) {
+        const what = f?.metric ? String(f.metric).replace(/_/g, ' ') : 'a condition';
+        if (!f?.metric) a.issues.push({ message: 'A screening condition has no measure.' });
+        else if (!['>', '<', '>=', '<=', 'exists'].includes(f.op))
+          a.issues.push({ message: `The comparison for ${what} is not supported.` });
+        else if (f.op !== 'exists' && !Number.isFinite(Number(f.value)))
+          a.issues.push({ message: `The threshold for ${what} must be a number.` });
+        else if (f.op !== 'exists' && (f.value === '' || f.value == null))
+          a.issues.push({ message: `The threshold for ${what} must be a number.` });
+      }
+    return { ...a, status: a.issues.length ? 'validation_error' : 'supported' };
   }
   const kind = a.subject?.kind || null;
   if (!a.subject?.text && !a.subject?.name) {

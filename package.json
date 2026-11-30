@@ -238,6 +238,7 @@
     "test:sonar-quota-exempt": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-quota-exempt.mjs",
     "test:sonar-6-5": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-6-5.mjs",
     "test:sonar-6-5-1": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-6-5-1.mjs",
+    "test:sonar-compose-validation": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-compose-validation.mjs",
     "test:sonar-homepage-design": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-homepage-design.mjs",
     "test:sonar-live-regression": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-live-regression.mjs",
     "test:sonar-6-7": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-6-7.mjs",

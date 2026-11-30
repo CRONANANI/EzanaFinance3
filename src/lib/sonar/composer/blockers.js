@@ -1,12 +1,13 @@
 /**
  * Compose validation (Sonar 6.7 stabilization, Nov 30 2026). Pure, client-safe.
  */
-import { CAPABILITIES } from './registry.js';
+import { CAPABILITIES, INSTRUCTION_MESSAGE, instructionIssue } from './registry.js';
 
 /**
  * Why a composition cannot run, one sentence per analysis (empty when it can). An analysis
- * with values out of range, one Sonar cannot run, or an "Other" instruction with no real
- * words blocks submission; a conditional one (Sonar still needs a subject) does not.
+ * with values out of range, one Sonar cannot run, or an instruction of the reader's own that
+ * is empty (when they chose "Other") or has no real words blocks submission; a conditional
+ * one (Sonar still needs a subject) does not.
  */
 export function composeBlockers(items = []) {
   const out = [];
@@ -19,13 +20,12 @@ export function composeBlockers(items = []) {
       out.push(
         `${name}: ${a.issues?.[0]?.message || 'Sonar cannot run it for this question'}. Remove it to continue.`,
       );
-    if (a.relation === 'other') {
-      const t = String(a.custom || '').trim();
-      if (!/[a-z]{3,}/i.test(t) || t.split(/\s+/).length < 2)
-        out.push(
-          `${name}: write the instruction in a few words (for example "only US-listed companies").`,
-        );
-    }
+    /* Nov 30 2026 repair: the instruction is checked on its effective value
+       (registry.js instructionIssue). A capability with no relationship choices carries
+       relation 'other' as a fallback with its instruction configured from the question, so
+       an empty extra instruction never blocks it; a typed one is checked either way. An
+       analysis already reported as a validation error is not reported twice. */
+    else if (instructionIssue(a)) out.push(`${name}: ${INSTRUCTION_MESSAGE}.`);
   }
   return out.map((m) => m.replace(/\.\.$/, '.'));
 }
