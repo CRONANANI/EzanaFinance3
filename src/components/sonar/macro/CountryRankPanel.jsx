@@ -10,6 +10,7 @@
  * chart footer names source, year, scope and measure type. Findings only.
  */
 import { useMemo, useState } from 'react';
+import SonarBubbleScatter from '@/components/sonar/charts/SonarBubbleScatter';
 import './country-rank.css';
 
 const METRIC_SHORT = {
@@ -205,58 +206,42 @@ function SizeGrowth({ view, attribution, scope }) {
   }, [view, sc]);
   if (!sc?.points?.length) return <Empty>Appears once size and growth share a common year.</Empty>;
   const pts = sc.points.filter((p) => p.size > 0 && Number.isFinite(p.growth));
-  const lx = (v) => Math.log10(v);
-  const xs = pts.map((p) => lx(p.size));
-  const gs = pts.map((p) => p.growth);
-  const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
-  const g0 = Math.max(Math.min(...gs), -15);
-  const g1 = Math.min(Math.max(...gs), 20);
-  const W = 560;
-  const H = 240;
-  const pad = 30;
-  const x = (v) => pad + ((lx(v) - x0) / Math.max(0.01, x1 - x0)) * (W - pad * 2);
-  const y = (g) =>
-    H - pad - ((Math.min(g1, Math.max(g0, g)) - g0) / Math.max(0.01, g1 - g0)) * (H - pad * 2);
+  /* Nov 30 2026: drawn by SonarBubbleScatter (the Echo bubble field's design, the benchmark
+     for every Sonar scatter). Every economy is a small even bubble; only this country (the
+     subject) and the largest economies are named; growth is clamped to -15% to +20%. */
   return (
     <div>
-      <svg
-        className="crk-svg"
-        viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-label={`Economy size against real growth, ${sc.year}`}
-      >
-        <line x1={pad} x2={W - pad} y1={y(0)} y2={y(0)} className="crk-grid" />
-        <text x={4} y={y(0) - 3} className="crk-axis">
-          0%
-        </text>
-        <text x={W - pad} y={H - 6} className="crk-axis" textAnchor="end">
-          larger {METRIC_SHORT[sc.sizeMetric]} (log) →
-        </text>
-        {pts.map((p) => {
+      <SonarBubbleScatter
+        points={pts.map((p) => {
           const me = p.iso3 === view.iso3;
-          const lab = me || top.has(p.iso3);
-          return (
-            <g key={p.iso3}>
-              <circle
-                cx={x(p.size)}
-                cy={y(p.growth)}
-                r={me ? 5 : 2.6}
-                className={me ? 'crk-dot is-me' : top.has(p.iso3) ? 'crk-dot is-top' : 'crk-dot'}
-              />
-              {lab ? (
-                <text
-                  x={x(p.size) > W * 0.72 ? x(p.size) - 6 : x(p.size) + 6}
-                  y={y(p.growth) + 3}
-                  textAnchor={x(p.size) > W * 0.72 ? 'end' : 'start'}
-                  className={me ? 'crk-lab is-me' : 'crk-lab'}
-                >
-                  {p.name}
-                </text>
-              ) : null}
-            </g>
-          );
+          return {
+            key: p.iso3,
+            label: p.name,
+            showLabel: me || top.has(p.iso3),
+            x: p.size,
+            y: p.growth,
+            tone: me ? 'highlight' : top.has(p.iso3) ? 'match' : 'muted',
+            title: `${p.name}: ${fmt(sc.sizeMetric, p.size)}, real growth ${fmt('gdp_growth_real', p.growth)}`,
+          };
         })}
-      </svg>
+        xLabel={`${METRIC_SHORT[sc.sizeMetric]} (log)`}
+        yLabel={`Real GDP growth, ${sc.year}`}
+        xFormat={(v) =>
+          v >= 1e12
+            ? `$${(v / 1e12).toFixed(1)}T`
+            : v >= 1e9
+              ? `$${(v / 1e9).toFixed(0)}B`
+              : v >= 1e6
+                ? `$${(v / 1e6).toFixed(0)}M`
+                : `$${Math.round(v).toLocaleString('en-US')}`
+        }
+        yFormat={(v) => fmt('gdp_growth_real', v)}
+        xLog
+        yThreshold={0}
+        yDomain={{ min: -15, max: 20 }}
+        evenRadius={4}
+        ariaLabel={`Economy size against real growth, ${sc.year}`}
+      />
       <Foot source={attribution} year={sc.year} scope={scope} />
     </div>
   );

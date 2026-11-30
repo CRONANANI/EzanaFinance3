@@ -10,9 +10,10 @@
  * table and says so.
  */
 
+import SonarBubbleScatter from '@/components/sonar/charts/SonarBubbleScatter';
 import { useMemo } from 'react';
 import OwnershipReport from './OwnershipReport';
-import { screenCharts, scale } from '@/lib/sonar/dashboard/screen-charts';
+import { screenCharts } from '@/lib/sonar/dashboard/screen-charts';
 import ScreenDashboard from './ScreenDashboard';
 import './composition-report.css';
 
@@ -163,42 +164,27 @@ function ScreenVisuals({ analysis }) {
   );
 }
 
+/* Nov 30 2026: drawn by SonarBubbleScatter (the Echo bubble field's design, the benchmark for
+   every Sonar scatter). No size value here, so every bubble is the same size. */
 function ScreenScatter({ s }) {
-  const W = 320;
-  const H = 200;
-  const P = 28;
-  const xs = s.points.map((p) => p.x);
-  const ys = s.points.map((p) => p.y);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   return (
     <figure className="scr5-chart" aria-label={`${s.x.label} against ${s.y.label}`}>
       <figcaption className="scr5-chart-t">
         {short(s.x.label)} against {short(s.y.label)}
       </figcaption>
-      <svg className="scr5-scatter" viewBox={`0 0 ${W} ${H}`} role="img">
-        <line className="scr5-axis" x1={P} y1={H - P} x2={W - 8} y2={H - P} />
-        <line className="scr5-axis" x1={P} y1={8} x2={P} y2={H - P} />
-        {s.points.map((p) => {
-          const cx = P + scale(p.x, x0, x1, W - P - 16);
-          const cy = H - P - scale(p.y, y0, y1, H - P - 16);
-          return (
-            <g key={p.ticker}>
-              <circle className="scr5-dot" cx={cx} cy={cy} r="4">
-                <title>{`${p.ticker}: ${cell(p.x, s.x.unit)}, ${cell(p.y, s.y.unit)}`}</title>
-              </circle>
-              <text className="scr5-dot-l" x={cx + 6} y={cy - 6}>
-                {p.ticker}
-              </text>
-            </g>
-          );
-        })}
-        <text className="scr5-axis-l" x={W - 8} y={H - 8} textAnchor="end">
-          {short(s.x.label)}
-        </text>
-        <text className="scr5-axis-l" x={4} y={14}>
-          {short(s.y.label)}
-        </text>
-      </svg>
+      <SonarBubbleScatter
+        points={s.points.map((p) => ({
+          key: p.ticker,
+          label: p.ticker,
+          x: p.x,
+          y: p.y,
+          title: `${p.ticker}: ${cell(p.x, s.x.unit)}, ${cell(p.y, s.y.unit)}`,
+        }))}
+        xLabel={short(s.x.label)}
+        yLabel={short(s.y.label)}
+        xFormat={(v) => cell(v, s.x.unit)}
+        yFormat={(v) => cell(v, s.y.unit)}
+      />
       {s.missing ? <p className="scr5-note">{s.missing} without both values, not drawn.</p> : null}
     </figure>
   );

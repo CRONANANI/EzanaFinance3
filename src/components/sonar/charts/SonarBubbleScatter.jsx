@@ -1,0 +1,249 @@
+'use client';
+
+/**
+ * SonarBubbleScatter (Nov 30 2026): the one bubble scatter for Sonar responses. Its design is
+ * the Ezana Echo bubble field (components/echo/figures/EchoBubbleField.jsx, e.g. "Ten largest
+ * accounts in Congress"), the benchmark for every Sonar bubble or scatter chart:
+ *
+ *   - a 680 x 520 frame; translucent emerald bubbles (fill 0.28, ring 1.4, settled at 0.5);
+ *   - bubble AREA encodes the third value (radius on a square-root scale, 6 to 38);
+ *   - mono point labels placed by the shared engine (lib/charts/bubble-labels.js): no label on
+ *     another label or another bubble, leader lines when a label sits away from its bubble;
+ *   - faint grid at the minimum, middle and maximum of each axis, an axis frame, dashed
+ *     threshold lines, an emerald zone band named on its top edge;
+ *   - serif axis titles; the encodings legend ("x = ...", "y = ...", "size = ...") and "n = N".
+ *
+ * What Sonar adds, without changing that look: tick formatters (percent, dollars), a muted tone
+ * for points that are context rather than the answer, an optional size value (without one every
+ * bubble is the same size and the legend has no size line), a log x axis, labels on chosen points
+ * only (dense clouds), a clamped y range (a clamped point says so in its tooltip), and a compact
+ * frame when the card is narrow so the text stays readable. Deterministic.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { LABEL_FS, leaderFor } from '@/lib/charts/bubble-labels';
+import {
+  BUBBLE_FRAMES as FRAMES,
+  COMPACT_BELOW,
+  EVEN_R,
+  bubbleScatterModel,
+} from '@/lib/charts/bubble-scatter-model';
+import './sonar-bubble-scatter.css';
+
+const identity = (v) => String(Math.round(v * 100) / 100);
+
+function useFrame() {
+  const ref = useRef(null);
+  const [frame, setFrame] = useState('wide');
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) =>
+      setFrame(e.contentRect.width < COMPACT_BELOW ? 'compact' : 'wide'),
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, frame];
+}
+
+export default function SonarBubbleScatter({
+  points = [],
+  xLabel = 'x',
+  yLabel = 'y',
+  zLabel = null,
+  xFormat = identity,
+  yFormat = identity,
+  xThreshold = null,
+  yThreshold = null,
+  zoneLabel = null,
+  xLog = false,
+  yDomain = null,
+  evenRadius = EVEN_R,
+  ariaLabel = null,
+}) {
+  const [ref, frameKey] = useFrame();
+  const F = FRAMES[frameKey];
+  const { W, H, PAD } = F;
+
+  const model = useMemo(
+    () =>
+      bubbleScatterModel(points, {
+        frame: F,
+        xLog,
+        yDomain,
+        xThreshold,
+        yThreshold,
+        zLabel,
+        evenRadius,
+      }),
+    [points, F, xLog, yDomain, xThreshold, yThreshold, zLabel, evenRadius],
+  );
+
+  const { bubbles, labels, cloud, sx, sy, xTicks, yTicks, x0, x1, y0, y1, tx, count } = model;
+  if (count < 2) return null;
+  const plotLeft = PAD.l;
+  const plotRight = W - PAD.r;
+  const plotTop = PAD.t;
+  const plotBottom = H - PAD.b;
+  const hasX = xThreshold != null && tx(xThreshold) >= x0 && tx(xThreshold) <= x1;
+  const hasY = yThreshold != null && yThreshold >= y0 && yThreshold <= y1;
+
+  /* The zone band (as Echo): beyond both thresholds, or the half-plane past the one given. */
+  let zone = null;
+  if (zoneLabel) {
+    if (hasX && hasY)
+      zone = {
+        x: sx(xThreshold),
+        y: plotTop,
+        w: plotRight - sx(xThreshold),
+        h: sy(yThreshold) - plotTop,
+      };
+    else if (hasY)
+      zone = { x: plotLeft, y: plotTop, w: plotRight - plotLeft, h: sy(yThreshold) - plotTop };
+    else if (hasX)
+      zone = {
+        x: sx(xThreshold),
+        y: plotTop,
+        w: plotRight - sx(xThreshold),
+        h: plotBottom - plotTop,
+      };
+  }
+  const legend = [`x = ${xLabel}`, `y = ${yLabel}`, ...(model.hasZ ? [`size = ${zLabel}`] : [])];
+
+  return (
+    <div
+      ref={ref}
+      className={`sbs${cloud ? ' is-cloud' : ''}`}
+      data-visual="bubble-scatter"
+      data-frame={frameKey}
+    >
+      <svg
+        className="sbs-svg"
+        viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        role="img"
+        aria-label={ariaLabel || `${yLabel} against ${xLabel}`}
+      >
+        {zone && zone.w > 0 && zone.h > 0 ? (
+          <g>
+            <rect className="sbs-zone" x={zone.x} y={zone.y} width={zone.w} height={zone.h} />
+            <text className="sbs-zone-l" x={zone.x + zone.w - 8} y={zone.y - 6} textAnchor="end">
+              {zoneLabel}
+            </text>
+          </g>
+        ) : null}
+
+        {yTicks.map((v, i) => (
+          <g key={`y-${i}`}>
+            <line className="sbs-grid is-y" x1={plotLeft} y1={sy(v)} x2={plotRight} y2={sy(v)} />
+            <text className="sbs-tick" x={plotLeft - 10} y={sy(v) + 5} textAnchor="end">
+              {yFormat(v)}
+            </text>
+          </g>
+        ))}
+        {xTicks.map((v, i) => (
+          <g key={`x-${i}`}>
+            <line className="sbs-grid is-x" x1={sx(v)} y1={plotTop} x2={sx(v)} y2={plotBottom} />
+            {/* The last tick ends at the frame's right edge instead of centring past it. */}
+            <text
+              className="sbs-tick"
+              x={i === xTicks.length - 1 ? plotRight : sx(v)}
+              y={plotBottom + 22}
+              textAnchor={i === xTicks.length - 1 ? 'end' : 'middle'}
+            >
+              {xFormat(v)}
+            </text>
+          </g>
+        ))}
+
+        <line className="sbs-frame" x1={plotLeft} y1={plotTop} x2={plotLeft} y2={plotBottom} />
+        <line className="sbs-frame" x1={plotLeft} y1={plotBottom} x2={plotRight} y2={plotBottom} />
+
+        {hasX ? (
+          <line
+            className="sbs-threshold"
+            x1={sx(xThreshold)}
+            y1={plotTop}
+            x2={sx(xThreshold)}
+            y2={plotBottom}
+          />
+        ) : null}
+        {hasY ? (
+          <line
+            className="sbs-threshold"
+            x1={plotLeft}
+            y1={sy(yThreshold)}
+            x2={plotRight}
+            y2={sy(yThreshold)}
+          />
+        ) : null}
+
+        {bubbles.map((b, rank) => (
+          <circle
+            key={b.key}
+            className={`sbs-dot is-${b.tone}`}
+            cx={b.cx}
+            cy={b.cy}
+            r={b.r}
+            style={{ animationDelay: `${Math.min(rank, 12) * 60}ms` }}
+          >
+            <title>{b.title}</title>
+          </circle>
+        ))}
+        {bubbles.map((b) => {
+          const box = labels.get(b.key);
+          if (!box) return null;
+          const leader = box.leader ? leaderFor(b, box) : null;
+          return (
+            <g key={`l-${b.key}`} className={`sbs-label is-${b.tone}`}>
+              {leader ? (
+                <line
+                  className="sbs-leader"
+                  x1={leader.x1}
+                  y1={leader.y1}
+                  x2={leader.x2}
+                  y2={leader.y2}
+                />
+              ) : null}
+              <text
+                x={box.x + box.w / 2}
+                y={box.y + box.h - 4}
+                textAnchor="middle"
+                fontSize={LABEL_FS}
+              >
+                {b.label}
+              </text>
+            </g>
+          );
+        })}
+
+        <text
+          className="sbs-axis-title"
+          x={(plotLeft + plotRight) / 2}
+          y={H - 16}
+          textAnchor="middle"
+        >
+          {xLabel}
+        </text>
+        <text
+          className="sbs-axis-title"
+          x={18}
+          y={(plotTop + plotBottom) / 2}
+          textAnchor="middle"
+          transform={`rotate(-90 18 ${(plotTop + plotBottom) / 2})`}
+        >
+          {yLabel}
+        </text>
+
+        {legend.map((line, i) => (
+          <text key={line} className="sbs-legend" x={plotLeft} y={PAD.t - 68 + i * 16}>
+            {line}
+          </text>
+        ))}
+        <text className="sbs-legend" x={plotRight} y={PAD.t - 68} textAnchor="end">
+          {`n = ${count}`}
+        </text>
+      </svg>
+    </div>
+  );
+}

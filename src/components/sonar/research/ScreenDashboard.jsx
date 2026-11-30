@@ -21,6 +21,7 @@ import {
   scale,
   nearMissLabel,
 } from '@/lib/sonar/dashboard/screen-charts';
+import SonarBubbleScatter from '@/components/sonar/charts/SonarBubbleScatter';
 import './screen-dashboard.css';
 
 const pct = (v, dp = 1) => (v == null ? 'N/A' : `${(v * 100).toFixed(dp)}%`);
@@ -261,134 +262,31 @@ function FlowsChart({ f, height = 250 }) {
 }
 
 /* ── Margin against breadth ────────────────────────────────────────────── */
+/* Nov 30 2026: drawn by SonarBubbleScatter, the Echo bubble field's design (the benchmark for
+   every Sonar bubble chart). Matches are emerald, near misses neutral; bubble area is revenue. */
 function ScatterChart({ s }) {
-  const W = 420;
-  const H = 300;
-  const L = 48;
-  const B = 34;
-  const xs = s.points.map((p) => p.x);
-  const ys = s.points.map((p) => p.y);
-  const x0 = Math.min(s.threshold ?? Infinity, ...xs) - 0.05;
-  const x1 = Math.max(...xs) + 0.05;
-  const yLo = Math.min(0, ...ys);
-  const yHi = Math.max(0, ...ys);
-  const pad = (yHi - yLo) * 0.12 || 0.02;
-  const [y0, y1] = [yLo - pad, yHi + pad];
-  const X = (v) => L + scale(v, x0, x1, W - L - 12);
-  const Y = (v) => H - B - scale(v, y0, y1, H - B - 12);
-  const sizes = s.points.map((p) => p.size).filter((v) => v > 0);
-  const sMax = sizes.length ? Math.sqrt(Math.max(...sizes)) : 1;
-  const r = (v) => (v > 0 ? 4 + 9 * (Math.sqrt(v) / sMax) : 5);
-  /* Nov 30 2026: labels never sit on one another. Each goes right of its dot; if that box
-     overlaps a label already placed, it goes left; failing both, it steps down a line. */
-  const labels = (() => {
-    /* Every dot is an obstacle too, so a label never covers another company's point. */
-    const dots = s.points.map((p) => {
-      const rr = r(p.size);
-      return { t: p.ticker, x0: X(p.x) - rr, x1: X(p.x) + rr, y0: Y(p.y) - rr, y1: Y(p.y) + rr };
-    });
-    const placed = [];
-    const out = {};
-    const overlaps = (b, q) => b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0;
-    let current = null;
-    const hit = (b) =>
-      placed.some((q) => overlaps(b, q)) || dots.some((d) => d.t !== current && overlaps(b, d));
-    const order = [...s.points].sort((a, b) => (b.size || 0) - (a.size || 0));
-    for (const p of order) {
-      current = p.ticker;
-      const cx = X(p.x);
-      const cy = Y(p.y);
-      const rr = r(p.size);
-      const w = p.ticker.length * 7.4;
-      const right = { x: cx + rr + 3, anchor: 'start', x0: cx + rr + 3, x1: cx + rr + 3 + w };
-      const left = { x: cx - rr - 3, anchor: 'end', x0: cx - rr - 3 - w, x1: cx - rr - 3 };
-      let pick = null;
-      for (const dy of [0, 13, -13, 26]) {
-        for (const side of [right, left]) {
-          const b = { ...side, y: cy + 4 + dy, y0: cy - 7 + dy, y1: cy + 6 + dy };
-          if (b.x1 <= W && b.x0 >= 0 && !hit(b)) {
-            pick = b;
-            break;
-          }
-        }
-        if (pick) break;
-      }
-      pick = pick || { ...right, y: cy + 4, y0: cy - 7, y1: cy + 6 };
-      placed.push(pick);
-      out[p.ticker] = pick;
-    }
-    return out;
-  })();
+  const pctTick = (v) => `${v > 0 ? '+' : ''}${(v * 100).toFixed(0)}%`;
   return (
-    <svg
-      className="ssd-svg"
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label="Operating margin against the change in 13F managers as a share of prior holders. Matches sit right of the margin bar and above zero."
-    >
-      {s.threshold != null ? (
-        <rect
-          className="ssd-zone"
-          x={X(s.threshold)}
-          y={12}
-          width={Math.max(0, W - 12 - X(s.threshold))}
-          height={Math.max(0, Y(0) - 12)}
-        />
-      ) : null}
-      <line className="ssd-zero" x1={L} x2={W - 12} y1={Y(0)} y2={Y(0)} />
-      <text className="ssd-axis" x={L - 6} y={Y(0) + 4} textAnchor="end">
-        0%
-      </text>
-      <text className="ssd-axis" x={L - 6} y={Y(y1) + 10} textAnchor="end">
-        {`${y1 > 0 ? '+' : ''}${(y1 * 100).toFixed(0)}%`}
-      </text>
-      <text className="ssd-axis" x={L - 6} y={Y(y0)} textAnchor="end">
-        {`${(y0 * 100).toFixed(0)}%`}
-      </text>
-      {s.threshold != null ? (
-        <>
-          <line
-            className="ssd-bar-line"
-            x1={X(s.threshold)}
-            x2={X(s.threshold)}
-            y1={12}
-            y2={H - B}
-          />
-          <text className="ssd-zone-l" x={X(s.threshold) + 6} y={24}>
-            Both conditions met
-          </text>
-        </>
-      ) : null}
-      {s.points.map((p) => (
-        <g key={p.ticker} className="ssd-pt">
-          <circle
-            className={p.match ? 'ssd-dot' : 'ssd-dot-off'}
-            cx={X(p.x)}
-            cy={Y(p.y)}
-            r={r(p.size)}
-          >
-            <title>{`${p.ticker}: ${pct(p.x)} margin, ${signed(p.change)} managers on ${int(p.base)}`}</title>
-          </circle>
-          <text
-            className={`ssd-tk${p.match ? '' : ' is-off'}`}
-            x={labels[p.ticker].x}
-            y={labels[p.ticker].y}
-            textAnchor={labels[p.ticker].anchor}
-          >
-            {p.ticker}
-          </text>
-        </g>
-      ))}
-      <text className="ssd-axis" x={(L + W) / 2} y={H - 6} textAnchor="middle">
-        Operating margin, latest fiscal year
-      </text>
-      <text className="ssd-axis" x={x0 < 0 ? L : L} y={H - B + 14}>
-        {pct(x0, 0)}
-      </text>
-      <text className="ssd-axis" x={W - 12} y={H - B + 14} textAnchor="end">
-        {pct(x1, 0)}
-      </text>
-    </svg>
+    <SonarBubbleScatter
+      points={s.points.map((p) => ({
+        key: p.ticker,
+        label: p.ticker,
+        x: p.x,
+        y: p.y,
+        z: p.size,
+        tone: p.match ? 'match' : 'muted',
+        title: `${p.ticker}: ${pct(p.x)} margin, ${signed(p.change)} managers on ${int(p.base)}${p.match ? '' : ' (not a match)'}`,
+      }))}
+      xLabel="Operating margin, latest FY"
+      yLabel="Change in 13F managers, %"
+      zLabel="Revenue, latest FY"
+      xFormat={(v) => `${(v * 100).toFixed(0)}%`}
+      yFormat={pctTick}
+      xThreshold={s.threshold}
+      yThreshold={0}
+      zoneLabel="Both conditions met"
+      ariaLabel="Operating margin against the change in 13F managers as a share of prior holders; bubble area is revenue. Matches sit right of the margin bar and above zero."
+    />
   );
 }
 
@@ -607,7 +505,7 @@ export default function ScreenDashboard({ analysis }) {
             className="ssd-span-7"
             icon="bi-broadcast"
             title="Margin against breadth"
-            sub="Each dot is a company; size is revenue"
+            sub="Each bubble is a company; area is revenue. Emerald: every condition met."
             source="Change in 13F managers as a share of the prior quarter's comparable holders."
           >
             <ScatterChart s={bp.scatter} />

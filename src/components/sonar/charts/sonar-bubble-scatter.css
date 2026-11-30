@@ -1,0 +1,107 @@
+/* SonarBubbleScatter (Nov 30 2026): the Ezana Echo bubble field's look for Sonar (see
+   components/echo/figures/EchoBubbleField.jsx and echo-figures.css). Same grid, frame,
+   annotation, emerald and type tokens; settled bubble opacity 0.5 over a 0.28 fill. */
+.sbs {
+  width: 100%;
+  min-width: 0;
+}
+.sbs-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.sbs-zone {
+  fill: var(--emerald-bg-subtle);
+}
+.sbs-zone-l,
+.sbs-legend {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--text-faint);
+}
+.sbs-grid {
+  stroke: var(--echo-chart-grid);
+}
+.sbs-grid.is-y {
+  opacity: 0.5;
+}
+.sbs-grid.is-x {
+  opacity: 0.35;
+}
+.sbs-frame {
+  stroke: var(--echo-chart-grid);
+}
+.sbs-threshold {
+  stroke: var(--echo-chart-annotation);
+  stroke-width: 1.25;
+  stroke-dasharray: 6 4;
+}
+.sbs-tick {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--text-muted);
+}
+.sbs-axis-title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  fill: var(--text-faint);
+}
+.sbs-dot {
+  fill: var(--brand-ezana-green);
+  fill-opacity: 0.28;
+  stroke: var(--brand-ezana-green);
+  stroke-width: 1.4;
+  opacity: 0.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sbs-settle 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+/* Context points (not the answer): the same mark in a neutral tone. */
+.sbs-dot.is-muted {
+  fill: var(--text-muted);
+  stroke: var(--text-muted);
+}
+/* The subject of the question (one point), stronger than the rest. */
+.sbs-dot.is-highlight {
+  opacity: 0.85;
+  fill-opacity: 0.4;
+  stroke-width: 2;
+}
+.sbs-label text {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  fill: var(--text-secondary);
+}
+.sbs-label.is-muted text {
+  fill: var(--text-muted);
+}
+.sbs-label.is-highlight text {
+  fill: var(--text-primary);
+  font-weight: 600;
+}
+.sbs-leader {
+  stroke: var(--echo-chart-annotation);
+  stroke-width: 1;
+}
+@keyframes sbs-settle {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sbs-dot {
+    animation: none;
+  }
+}
+/* A dense cloud: labels may sit over unlabelled context points, so they carry a halo in the
+   page colour. */
+.sbs.is-cloud .sbs-label text {
+  paint-order: stroke;
+  stroke: var(--bg-primary);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}

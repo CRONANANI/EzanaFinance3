@@ -274,26 +274,7 @@
 .crk-key--1 {
   background: var(--crk-second);
 }
-.crk-dot {
-  fill: var(--crk-faint);
-}
-.crk-dot.is-top {
-  fill: var(--crk-second);
-}
-.crk-dot.is-me {
-  fill: var(--crk-accent);
-  stroke: var(--crk-text);
-  stroke-width: 1.5;
-}
-.crk-lab {
-  font-size: var(--type-micro-size);
-  fill: var(--crk-dim);
-}
-.crk-lab.is-me {
-  font-size: 11.5px;
-  font-weight: 700;
-  fill: var(--crk-text);
-}
+
 .crk-pillars {
   width: 100%;
   border-collapse: collapse;

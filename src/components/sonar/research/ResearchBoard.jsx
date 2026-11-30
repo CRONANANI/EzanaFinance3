@@ -109,6 +109,7 @@ import {
 } from '@/lib/sonar/dashboard/ownership';
 import { composeSuggestion, queryFamilies } from '@/lib/sonar/answer-contract';
 import CorrelationDashboard from './CorrelationDashboard';
+import SonarBubbleScatter from '@/components/sonar/charts/SonarBubbleScatter';
 import ContractYearsChart from './ContractYearsChart';
 import dynamic from 'next/dynamic';
 import { Cites } from './Cites';
@@ -714,6 +715,72 @@ function LineChart({ vis, takeaway = null }) {
 
 /* A ranking is drawn once: the bars and, in the same module, the exact figures as a table
    (value and share of the listed). The reader switches views; no second card repeats it. */
+/* Points of a generic scatter or bubble visualization: { x, y, z?, label }, from `points`
+   (or `series`), with `size`/`value` read as the bubble value. Points missing x or y are
+   left out (never drawn at zero). */
+function scatterPoints(vis) {
+  const raw = Array.isArray(vis?.points)
+    ? vis.points
+    : Array.isArray(vis?.series)
+      ? vis.series
+      : [];
+  return raw
+    .map((p, i) => ({
+      key: p.key ?? p.ticker ?? p.label ?? p.name ?? i,
+      label: String(p.label ?? p.ticker ?? p.name ?? ''),
+      x: Number(p.x),
+      y: Number(p.y),
+      z: p.z ?? p.size ?? null,
+      tone: p.tone || (p.match === false ? 'muted' : 'match'),
+    }))
+    .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
+}
+
+/* An axis or tooltip value in its declared unit: fractions ('pct', 'ratio', 'share of
+   revenue') as percent, 'percent' as is, USD scaled, anything else compact. */
+function scatterValue(v, unit) {
+  const u = String(unit || '').toLowerCase();
+  if (u === 'pct' || u === 'fraction' || u === 'ratio' || u === 'share of revenue')
+    return fmtMetric({ value: v, unit: 'ratio' });
+  if (u === 'percent') return fmtMetric({ value: v, unit: 'percent' });
+  if (u === 'usd') return fmtMetric({ value: v, unit: 'USD' });
+  return fmtNum(v, { compact: true });
+}
+
+function ScatterModule({ vis, takeaway = null }) {
+  const pts = scatterPoints(vis);
+  const axis = (a) => (typeof a === 'string' ? { label: a } : a || {});
+  const xa = axis(vis.x ?? vis.xAxis);
+  const ya = axis(vis.y ?? vis.yAxis);
+  const fmtAxis = (a) => (v) => scatterValue(v, a.unit);
+  const zLabel = pts.some((p) => p.z > 0) ? vis.sizeLabel || vis.zLabel || 'Size' : null;
+  return (
+    <figure className="srb-card srb-chart">
+      <div className="srb-chart-head">
+        <figcaption className="srb-chart-title">{vis.title}</figcaption>
+      </div>
+      <SonarBubbleScatter
+        points={pts.map((p) => ({
+          ...p,
+          title: `${p.label}: ${scatterValue(p.x, xa.unit)}, ${scatterValue(p.y, ya.unit)}`,
+        }))}
+        xLabel={xa.label || 'x'}
+        yLabel={ya.label || 'y'}
+        zLabel={zLabel}
+        xFormat={fmtAxis(xa)}
+        yFormat={fmtAxis(ya)}
+        xThreshold={vis.xThreshold ?? null}
+        yThreshold={vis.yThreshold ?? null}
+        zoneLabel={vis.zoneLabel || null}
+      />
+      {takeaway ? <p className="srb-takeaway">{takeaway}</p> : null}
+      {vis.source ? (
+        <p className="srb-chart-source srb-mono srb-muted">Source: {vis.source}</p>
+      ) : null}
+    </figure>
+  );
+}
+
 function RankingModule({ vis, takeaway = null }) {
   const id = useId();
   const [view, setView] = useState('chart');
@@ -828,6 +895,10 @@ function chartNode(item, { Fallback = null, onAsk = null, now = null } = {}) {
      (recorded, recorded zero, no record, in progress, outside coverage) in the chart. */
   const years = contractYearStates(v, { now: now || new Date() });
   if (years) return <ContractYearsChart title={v.title} states={years} takeaway={takeaway} />;
+  /* Nov 30 2026: any scatter or bubble visualization draws with SonarBubbleScatter, the Echo
+     bubble field's design (the benchmark for every Sonar scatter). */
+  if ((v.type === 'scatter' || v.type === 'bubble') && scatterPoints(v).length >= 2)
+    return <ScatterModule vis={v} takeaway={takeaway} />;
   if (item.componentId) return <SonarAdaptiveVisual item={item} onAsk={onAsk} />;
   if (v.type === 'line') return <LineChart vis={v} takeaway={takeaway} />;
   if (v.type === 'bars' || v.type === 'leaderboard')

@@ -112,8 +112,7 @@
 }
 /* Hover: the row or point under the pointer lifts, the way the homepage's active dot and
    calendar hover do (no motion for readers who ask for less). */
-.ssd-svg .ssd-barrow rect,
-.ssd-svg .ssd-pt circle {
+.ssd-svg .ssd-barrow rect {
   transition:
     opacity 0.12s ease,
     filter 0.12s ease;
@@ -125,17 +124,9 @@
   opacity: 1;
   filter: brightness(1.12);
 }
-.ssd-svg .ssd-dot {
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--emerald) 45%, transparent));
-}
-.ssd-svg .ssd-pt:hover circle {
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--emerald) 60%, transparent));
-  stroke: var(--emerald-text);
-  stroke-width: 2;
-}
+
 @media (prefers-reduced-motion: reduce) {
-  .ssd-svg .ssd-barrow rect,
-  .ssd-svg .ssd-pt circle {
+  .ssd-svg .ssd-barrow rect {
     transition: none;
   }
 }
@@ -152,12 +143,10 @@
   fill: var(--text-primary);
   font-size: 11.5px;
 }
-.ssd-svg .ssd-fill,
-.ssd-svg .ssd-dot {
+.ssd-svg .ssd-fill {
   fill: var(--chart-cat-1);
 }
-.ssd-svg .ssd-fill-off,
-.ssd-svg .ssd-dot-off {
+.ssd-svg .ssd-fill-off {
   fill: color-mix(in srgb, var(--chart-cat-8) 45%, var(--bg-primary));
 }
 .ssd-svg .ssd-fill-review {
@@ -177,11 +166,7 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-.ssd-svg .ssd-dot,
-.ssd-svg .ssd-dot-off {
-  stroke: var(--bg-primary);
-  stroke-width: 1.5;
-}
+
 .ssd-svg .ssd-closed {
   fill: var(--chart-cat-3);
 }
@@ -197,13 +182,7 @@
   fill: var(--gold);
   font-size: 10px;
 }
-.ssd-svg .ssd-zone {
-  fill: color-mix(in srgb, var(--emerald) 6%, transparent);
-}
-.ssd-svg .ssd-zone-l {
-  fill: var(--emerald-text);
-  font-size: 10px;
-}
+
 .ssd-svg .ssd-up {
   fill: var(--emerald-text);
   font-size: 10.5px;

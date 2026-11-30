@@ -327,6 +327,14 @@ Number rules:
 - Axis ticks are 11px grey mono. Gridlines are faint and dashed. No chart border, no chart background.
 - A donut is centred in its card, with its total in the middle and its legend beneath. Legend rows share the row rhythm of the table beside them, and the last legend row ends level with the last table row.
 - Echo articles use the Echo chart palette: blue neutral, green positive, orange watch or projected, a separate chart red for decline, purple tertiary.
+- **Bubble and scatter charts follow the Echo bubble field** (`EchoBubbleField`, e.g. "Ten largest accounts in Congress" in the Ossoff article). In Sonar, every scatter or bubble chart uses `SonarBubbleScatter` (`src/components/sonar/charts/SonarBubbleScatter.jsx`) and never hand-draws dots. The look is:
+  - translucent emerald bubbles whose area is the third value;
+  - mono labels that never overlap, with leader lines;
+  - faint grid at the minimum, middle and maximum of each axis;
+  - dashed threshold lines, and an emerald zone band named on its top edge;
+  - serif axis titles, and the "x = / y = / size =" legend with "n =".
+
+  Context points are neutral, and the subject of the question is emphasised. Both components share one label engine (`src/lib/charts/bubble-labels.js`).
 - **No chart, sparkline or statistic without real data behind it.** If the product has no series for it, leave it out and say so in the handoff.
 
 ---

@@ -351,19 +351,3 @@
   text-align: right;
   color: var(--text-primary);
 }
-.scr5-scatter {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.scr5-axis {
-  stroke: var(--border-primary);
-}
-.scr5-axis-l,
-.scr5-dot-l {
-  fill: var(--text-muted);
-  font-size: 11px;
-}
-.scr5-dot {
-  fill: var(--chart-cat-1);
-}
