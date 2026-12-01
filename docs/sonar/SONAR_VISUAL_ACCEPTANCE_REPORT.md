@@ -1,4 +1,156 @@
-# Sonar visual acceptance report: card colour system and composition
+# Sonar visual acceptance report
+
+This file holds the latest acceptance report first. The earlier report from the same day (card colour system, commit `2df5bf0`) follows it unchanged.
+
+# Glass cards, spacing and Desk Summary composition (Dec 1 2026)
+
+Reference ping: "Which semiconductor companies have operating margins above 25% and increasing institutional ownership breadth?"
+
+All visual results come from the local browser harness (Chrome, Playwright) rendering the real Sonar production components against the repo's deterministic fixtures. Save is shown; Share and More need a signed-in personal plan and do not appear in the harness. **This is local fixture testing, not authenticated production verification.** The deployed, signed-in Sonar response has not been inspected.
+
+## 1. Commit
+
+`ca3c9d6` on `main`, pushed to `CRONANANI/EzanaFinance3` (fast-forward from `c50fb08`; no concurrent commits on main).
+
+## 2. Deployment status
+
+- Vercel production deployment `dpl_A7sQ2CoJ7Jx4ZftpFt8KMjQreeMZ` was built from commit `ca3c9d6`.
+- Its state is **READY**, and it is aliased to `ezana.world`.
+- The local `next build` also passed (exit 0).
+- READY means the build shipped. It is not a visual check of the live, signed-in page.
+
+## 3. External card gap
+
+- **Token:** `--sonar-research-card-gap: 10px`, measured from the reference.
+- **Five fixtures at 1440:** every card-to-card gap is 10px, except:
+  - up to 4px more under the semis screen's paired charts, from the pairing tolerance;
+  - the valuation scenarios hole in MSFT DCF (see section 14).
+- **Before:** gaps were 22px, 100px, 16px, 8px and 0px in places.
+
+## 4. Desk Summary
+
+- **1440 and 1024:** two columns.
+  - Evidence and sources sits directly under Save, top-aligned beside the headline.
+  - The conclusion and Key takeaways are on the left.
+- **390:** stacked, with the evidence after the takeaways. Save stays on the heading row.
+- **Evidence list:** one list, not duplicated.
+
+## 5. Read As
+
+- **1440, 1024 and 390:** both lines are visible above the KPI row, with Edit.
+
+## 6. Key takeaways
+
+- **Separators:** no rule above the block and none between the items.
+- **Markers:** the status markers are intact.
+
+## 7. Card material
+
+- **Values:**
+  - canonical card at 78%;
+  - 11% white outline;
+  - 1px top highlight;
+  - faint drop;
+  - 8px blur.
+- **Where:** applied to every top-level card family. A card inside a card is an opaque inset.
+- **Old styling:** the old opaque card and the uneven outlines (some families had none) are gone.
+- **Desk Summary:** emerald stays in its header, not as a frame.
+- **Rendered on two grounds:**
+  - the dark answer ground;
+  - the brightest Sonar band ground (`after/live-semis-screen-1440-on-band-ground.jpg`).
+
+  On both, a trace of the ground shows through and numbers, axes and tables stay crisp.
+
+## 8. Semantic colours
+
+Roles, status chips, source badges and chart marks are unchanged. Two inks were raised for contrast:
+
+- the medium-confidence pill;
+- the "Behind" chip.
+
+## 9. Charts
+
+- **Scatter:** the key is under the plot, giving +30 units of plot height, with a compact size key.
+- **Flows:** they meet the margin chart (526 vs 530px; before, 526 vs 475px).
+- **Scatter beside the funnel and checks:** 740 vs 741px at 1440, 808 vs 808px at 1280.
+- **Funnel and table:** compact, not stretched.
+
+## 10. Responsive QA
+
+Five fixtures at six widths (1440, 1280, 1024, 768, 390, 320):
+
+| Check | Result |
+| --- | --- |
+| Element overflow | 0 |
+| Page horizontal scroll | None |
+| SVG text outside its rendered box | 0 |
+| Implicit grid tracks | None |
+
+The narrowest Desk Summary evidence column is 230px.
+
+## 11. Contrast (computed WCAG)
+
+Every visible text node on the board was measured on the five fixtures, 1,603 nodes per pass. Foregrounds were composited over the effective background, including the translucent card and the board scrim.
+
+| Account / ground | Nodes below 4.5:1 |
+| --- | --- |
+| Dark accounts | 0 |
+| Light-mode accounts (forced-dark Sonar over the takeover ground) | 0 |
+| Worst case, the brightest band stop (#086049) | 0 |
+
+**Worst cases** (dark / light):
+
+| Element | Ratio |
+| --- | --- |
+| Faint zone label | 5.11 / 5.02 |
+| Source badge | 5.35 |
+| Card titles in muted grey | 5.64 |
+| Axis and muted subtitles | 6.04 / 5.94 |
+| Status chip | 6.48 / 6.34 |
+| Role eyebrow | 6.83 / 6.71 |
+| Body | 10.5 or more |
+| Headline | 16.8 or more |
+
+## 12. Interaction checks
+
+All checks passed, with no console errors and no network requests:
+
+- the correlation matrix title and the evidence menu;
+- the Additional context disclosure at 1024;
+- government chart and table switching at 1440 and 390, with hatched, unknown, zero and in-progress states;
+- the technical levels table;
+- the valuation recompute ($163.58 to $134.42 base case, 0 network requests);
+- the follow-up submit.
+
+## 13. Regression tests
+
+- **Sonar suites:** all `test:sonar-*`, `test:org-sonar*` and `test:datasets-sonar` suites pass.
+- **New suite:** `test:sonar-glass-spacing` (12 tests), chained into `npm test`.
+- **Updated suites:** seven, where they encoded the superseded rules.
+- **Echo:** all 8 bubble figures are byte-identical.
+- **Gates and build:**
+  - `lint:branding` is clean;
+  - ESLint and Prettier are clean;
+  - no em dashes were added;
+  - `next build` passes.
+- **Homepage:** the authenticated homepage is untouched, because every rule is scoped to the Sonar answer.
+
+## 14. Remaining differences from the approved benchmark
+
+- **MSFT DCF:** "Valuation scenarios" keeps its natural height beside the taller sensitivity table. This leaves about 95px of grid space under it, from the bento packer's existing rule. Packing the next short card into that space needs a change to the board packer (`layout.js`). That is a layout change rather than a presentation change, so it is left for a separate brief.
+- **Paired charts:** they end within 4px of each other, not exactly level.
+- **Share and More:** they render only for signed-in personal accounts, so their position was confirmed with Save alone in the harness.
+- **Performance:** checked only in headless Chrome with software compositing. Median frame time was the same with and without the blur, but this is not a GPU profile on a real device.
+
+## 15. Screenshots
+
+- **After:** `docs/sonar/glass-cards/after/<case>-<width>.jpg`, for five cases at 1440, 1024 and 390, plus the band-ground render.
+- **Before:** `docs/sonar/card-colours/after/`, the previous state, at the same cases and widths.
+- **Decision:** accepted for production on the local evidence above. The next step is to open the semis ping on ezana.world, signed in, in both account themes.
+
+---
+
+## Earlier report (same day): card colour system and composition
 
 Date: Dec 1 2026. Reference ping: "Which semiconductor companies have operating margins above 25% and increasing institutional ownership breadth?"
 
