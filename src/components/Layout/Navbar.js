@@ -1012,9 +1012,12 @@ export function Navbar() {
       data-tutorial="main-nav"
     >
       <div className="nav-container">
-        {/* ── LEFT ZONE: checklist. Nov 30 2026: the bell moved to the right zone as the
-            notification tray (components/nav/NotificationTray.jsx). ── */}
-        <div className="nav-left-zone">{isAuthenticated && <GettingStartedChecklist />}</div>
+        {/* ── LEFT ZONE: checklist, then the notification tray
+            (components/nav/NotificationTray.jsx), a small notification card with the count. ── */}
+        <div className="nav-left-zone">
+          {isAuthenticated && <GettingStartedChecklist />}
+          <NotificationTray />
+        </div>
 
         {/* ── CENTRE: the Ezana mark. It opens the navigation dial, whose hub
             is the same mark; the section buttons that used to sit here
@@ -1030,7 +1033,6 @@ export function Navbar() {
 
         {/* ── RIGHT ZONE: profile + gear + logout (desktop) | hamburger (mobile) ── */}
         <div className="nav-actions">
-          <NotificationTray />
           {user?.id && (
             <Link
               href={`/profile/${user.id}`}

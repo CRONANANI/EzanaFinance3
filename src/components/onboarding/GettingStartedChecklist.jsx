@@ -119,6 +119,8 @@ export default function GettingStartedChecklist({ showWhenComplete = false, vari
         ref={triggerRef}
         type="button"
         className="checklist-trigger-btn"
+        /* Nov 30 2026: a bare nav icon, no outline (opts out of the affectUI button surface). */
+        data-native-button=""
         data-open={open || undefined}
         aria-expanded={open}
         aria-haspopup="dialog"

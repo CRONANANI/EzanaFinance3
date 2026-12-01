@@ -3,8 +3,8 @@
 .ez-tray-trigger {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 36px;
+  width: 64px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
@@ -12,45 +12,69 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.ez-tray-trigger:hover .ez-tray-card.is-front {
+.ez-tray-trigger:hover .ez-tray-sheet.is-front {
   transform: translateY(-1px);
 }
 .ez-tray-trigger:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
+/* A small copy of the notification card: wide and short, with two cards peeking below. */
 .ez-tray-mini {
   position: relative;
-  width: 28px;
-  height: 24px;
+  width: 54px;
+  height: 30px;
 }
-.ez-tray-card {
+.ez-tray-sheet {
   position: absolute;
   left: 0;
   right: 0;
   top: 0;
-  height: 18px;
+  height: 24px;
   border-radius: var(--radius-sm);
-  background: var(--surface-card);
+  /* Opaque even where the surface token is translucent (dark), so the cards behind never show through. */
+  background: linear-gradient(var(--surface-card), var(--surface-card)), var(--bg-primary);
   box-shadow:
     0 0 0 0.5px color-mix(in srgb, var(--text-primary) 14%, transparent),
     0 1px 2px color-mix(in srgb, var(--text-primary) 12%, transparent);
   transform-origin: 50% 100%;
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.ez-tray-card.is-back2 {
-  transform: translateY(6px) scale(0.84);
+.ez-tray-sheet.is-back2 {
+  transform: translateY(6px) scale(0.86);
   opacity: 0.55;
 }
-.ez-tray-card.is-back1 {
-  transform: translateY(3px) scale(0.92);
+.ez-tray-sheet.is-back1 {
+  transform: translateY(3px) scale(0.93);
   opacity: 0.8;
 }
-.ez-tray-card.is-front {
-  display: grid;
-  place-items: center;
+.ez-tray-sheet.is-front {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 6px;
+}
+.ez-tray-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.ez-tray-line {
+  display: block;
+  width: 100%;
+  height: 2px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+}
+.ez-tray-line.is-badge {
+  width: 55%;
+  background: color-mix(in srgb, var(--text-primary) 30%, transparent);
 }
 .ez-tray-count {
+  flex: none;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
@@ -58,11 +82,19 @@
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
-.ez-tray-trigger.has-unread .ez-tray-card.is-front {
-  background: color-mix(in srgb, var(--emerald) 14%, var(--surface-card));
+.ez-tray-trigger.has-unread .ez-tray-sheet.is-front {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--emerald) 14%, transparent),
+      color-mix(in srgb, var(--emerald) 14%, transparent)
+    ),
+    linear-gradient(var(--surface-card), var(--surface-card)), var(--bg-primary);
 }
 .ez-tray-trigger.has-unread .ez-tray-count {
   color: var(--emerald-text);
+}
+.ez-tray-trigger.has-unread .ez-tray-line.is-badge {
+  background: color-mix(in srgb, var(--emerald) 55%, transparent);
 }
 
 /* The modal */
@@ -215,7 +247,7 @@
   .ez-tray-leave {
     animation: none;
   }
-  .ez-tray-card {
+  .ez-tray-sheet {
     transition: none;
   }
 }

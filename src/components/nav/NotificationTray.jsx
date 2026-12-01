@@ -260,9 +260,14 @@ export function NotificationTray() {
         onClick={() => setOpen(true)}
       >
         <span className="ez-tray-mini" aria-hidden="true">
-          <span className="ez-tray-card is-back2" />
-          <span className="ez-tray-card is-back1" />
-          <span className="ez-tray-card is-front">
+          <span className="ez-tray-sheet is-back2" />
+          <span className="ez-tray-sheet is-back1" />
+          {/* The front card mirrors a notification card: a badge line, a title line, the count. */}
+          <span className="ez-tray-sheet is-front">
+            <span className="ez-tray-lines">
+              <span className="ez-tray-line is-badge" />
+              <span className="ez-tray-line" />
+            </span>
             <span className="ez-tray-count">{items.length > 99 ? '99+' : items.length}</span>
           </span>
         </span>
