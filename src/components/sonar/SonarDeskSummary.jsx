@@ -24,7 +24,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { VisuallyHidden } from '@/components/ds';
 import { splitCitations } from '@/lib/sonar/ping-board';
-import { dayLabel } from '@/lib/sonar/desk-summary';
+import { dayLabel, takeawayStatus } from '@/lib/sonar/desk-summary';
 import './sonar-desk-summary.css';
 
 /* Below the headline: loaded on demand, its height reserved by .sds-mc-slot. */
@@ -58,14 +58,14 @@ function Takeaways({ items }) {
   const id = useId();
   if (!items || items.length < 2) return null;
   return (
-    <section className="sds-card" aria-labelledby={id}>
+    <section className="sds-card sds-card--takeaways" aria-labelledby={id}>
       <h3 id={id} className="sds-label">
         <i className="bi bi-lightbulb" aria-hidden="true" />
         Key takeaways
       </h3>
       <ul className="sds-takeaways">
         {items.map((t, i) => (
-          <li key={i}>
+          <li key={i} data-status={takeawayStatus(t)}>
             <Cited text={t} />
           </li>
         ))}
@@ -77,7 +77,7 @@ function Takeaways({ items }) {
 function Sources({ rows, count }) {
   const id = useId();
   return (
-    <section className="sds-card" aria-labelledby={id}>
+    <section className="sds-card sds-card--sources" aria-labelledby={id}>
       <h3 id={id} className="sds-label">
         <i className="bi bi-journal-text" aria-hidden="true" />
         Evidence and sources <span className="sds-count">({count})</span>
@@ -88,7 +88,10 @@ function Sources({ rows, count }) {
             {rows.map((r) => {
               const inner = (
                 <>
-                  <span className="sds-src-tile" aria-hidden="true">
+                  <span
+                    className={`sds-src-tile source-badge source-badge--${r.type || 'ezana'}`}
+                    aria-hidden="true"
+                  >
                     {r.initial}
                   </span>
                   <span className="sds-src-text">

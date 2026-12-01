@@ -252,11 +252,12 @@
   height: 24px;
   flex: none;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--sds-emerald) 14%, transparent);
+  /* Dec 1 2026: the source-type badge colours (sonar-card-colors.css), emerald otherwise. */
+  background: var(--badge-bg, color-mix(in srgb, var(--sds-emerald) 14%, transparent));
   font-family: var(--sds-mono);
   font-size: var(--type-caption-size);
   font-weight: 700;
-  color: var(--sds-accent);
+  color: var(--badge-fg, var(--sds-accent));
 }
 .sds .sds-src-text {
   display: flex;
@@ -490,4 +491,55 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   align-items: start;
+}
+
+/* ══ Sonar card colour system (Dec 1 2026) ═══════════════════════════════════════════════
+   sonar-card-colors.css holds the values. The Desk Summary is the one card with the emerald
+   answer frame; its header tile is the 28px answer tile; Evidence and sources is an inset
+   panel under the evidence (blue) label; each takeaway's marker states its status. Outside
+   the forced-dark answer the variables are undefined and the earlier look stays. */
+.sds {
+  border: 1px solid var(--role-answer-frame, transparent);
+  border-radius: var(--sonar-radius, var(--radius-lg));
+  background: var(--sonar-card, var(--sds-panel));
+}
+:is(.san, .srb) .sds {
+  box-shadow: none;
+}
+.sds .sds-tile {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--role-answer-border, transparent);
+  border-radius: var(--radius-md);
+  background: var(--role-answer-tint, color-mix(in srgb, var(--sds-emerald) 16%, transparent));
+  color: var(--role-answer-ink, var(--sds-accent));
+  font-size: 15px;
+}
+.sds .sds-eyebrow {
+  letter-spacing: 0.14em;
+  color: var(--role-answer-ink, var(--sds-accent));
+}
+.sds .sds-card--takeaways .sds-label {
+  color: var(--sonar-text-muted, var(--sonar-label-caps, var(--sds-faint)));
+}
+.sds .sds-card--sources {
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--sonar-inset, transparent);
+  box-shadow: none;
+}
+.sds .sds-card--sources .sds-label,
+.sds .sds-card--sources .sds-label .bi {
+  color: var(--role-evidence-ink, var(--sonar-label-caps, var(--sds-faint)));
+}
+.sds .sds-takeaways li[data-status='missed']::before {
+  background: var(--chart-missed-stroke, var(--text-muted));
+}
+.sds .sds-takeaways li[data-status='held']::before {
+  border: 1.5px dashed var(--chart-held-stroke, var(--gold));
+  background: transparent;
+  width: 8px;
+  height: 8px;
+  left: -1px;
+  top: calc(7px + 0.55em);
 }

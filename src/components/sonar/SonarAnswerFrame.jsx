@@ -31,6 +31,7 @@ import { VisuallyHidden } from '@/components/ds';
 import { answerNav, activeKey } from '@/lib/sonar/answer-sections';
 import { SonarToolsRow, OPEN_TOOL_EVENT } from './SonarToolsRow';
 import './sonar-tokens.css';
+import './sonar-card-colors.css';
 import './sonar-answer-frame.css';
 
 /* The Research menu when a host passes none: this answer. The history, saved research and

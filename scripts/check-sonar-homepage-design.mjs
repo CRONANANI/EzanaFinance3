@@ -116,7 +116,8 @@ test('Sonar charts use the shared system', () => {
     scss,
     /stroke: var\(--sonar-grid, var\(--border-secondary\)\);\s*stroke-dasharray: 3 3;/,
   );
-  assert.match(scss, /\.ssd-check\.is-warn \{\s*color: var\(--sonar-status-warn/);
+  /* Dec 1 2026: check rows wear the canonical status chips (sonar-card-colors.css). */
+  assert.match(scss, /\.ssd-check \{[^}]*var\(--chip-fg/);
 });
 
 test('Desk Summary and follow-ups use the For You editorial language', () => {

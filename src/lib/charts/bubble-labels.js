@@ -59,14 +59,17 @@ export function leaderFor(b, r) {
  * bubble gets a leader line. Deterministic for a given set of points.
  *
  * `obstacles` (default: every bubble) are the bubbles a label must not cover; Sonar passes the
- * labelled bubbles only for a dense cloud of unlabelled context points.
+ * labelled bubbles only for a dense cloud of unlabelled context points. `reserved` (default
+ * none) are boxes already taken by text the chart draws itself.
  */
 export function layoutLabels(
   bubbles,
   bounds,
-  { charW = CHAR_W, labelH = LABEL_H, obstacles = bubbles } = {},
+  { charW = CHAR_W, labelH = LABEL_H, obstacles = bubbles, reserved = [] } = {},
 ) {
-  const placed = [];
+  /* Reserved boxes (another label the chart draws itself, such as a zone's name) are treated
+     as already-placed labels: no point label or leader may cross them. */
+  const placed = [...reserved];
   /* A bubble with showLabel false is an obstacle but gets no label (Sonar: dense clouds). */
   const order = [...bubbles]
     .filter((b) => b.label && b.showLabel !== false)

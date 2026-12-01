@@ -270,6 +270,7 @@ export function boardKpis({
   if (rank?.of)
     out.push({
       id: 'universe',
+      kind: 'base',
       icon: 'bi-globe2',
       value: rank.of.count.toLocaleString('en-US'),
       label: `${rank.of.noun[0].toUpperCase()}${rank.of.noun.slice(1)} ranked`,
@@ -278,6 +279,7 @@ export function boardKpis({
   else if (plan?.universe?.count > 0)
     out.push({
       id: 'universe',
+      kind: 'base',
       icon: 'bi-buildings',
       value: Number(plan.universe.count).toLocaleString('en-US'),
       label: 'Companies screened',
@@ -757,6 +759,7 @@ export function correlationKpis(sec) {
       icon: 'bi-collection',
       value: String(sec.tickers.length),
       label: 'Stocks correlated',
+      kind: 'base',
       sub: sec.universe?.label || null,
     },
   ].filter(Boolean);

@@ -159,11 +159,12 @@
   width: 30px;
   height: 30px;
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--stl-emerald) 15%, transparent);
+  /* Dec 1 2026: the source-type badge colours (sonar-card-colors.css), emerald otherwise. */
+  background: var(--badge-bg, color-mix(in srgb, var(--stl-emerald) 15%, transparent));
   font-family: var(--san-mono, var(--font-mono));
   font-size: var(--type-caption-size);
   font-weight: 700;
-  color: var(--stl-accent);
+  color: var(--badge-fg, var(--stl-accent));
 }
 .stl .stl-ev-text {
   display: flex;

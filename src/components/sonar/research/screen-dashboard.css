@@ -1,7 +1,10 @@
-/* ScreenDashboard (P1, Nov 30 2026): the approved screening layout. Scoped ssd-. Charcoal
-   panels at the board's 80% surface (--srb-panel, set by ResearchBoard), emerald for
-   matches, slate for near misses, gold for the threshold. Tokens only; text, charts and
-   icons stay fully opaque (the surface carries the translucency, never the card). */
+/* ScreenDashboard (P1, Nov 30 2026): the approved screening layout. Scoped ssd-.
+   Dec 1 2026: the Sonar card colour system (sonar-card-colors.css). Cards are the neutral card
+   surface with a 7% hairline; the role is on the header (emerald answer, slate method, amber
+   caveat); chart marks are the canonical qualifies / missed / held / threshold colours; rows
+   are content-aware (ScreenDashboard + screenLayout), never stretched to a neighbour. The
+   canonical tokens resolve inside the forced-dark Sonar answer; the theme tokens are the
+   fallbacks on a light surface. */
 .ssd {
   display: grid;
   gap: 10px;
@@ -12,34 +15,30 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   gap: 10px;
 }
-/* Nov 30 2026: the approved pairs. Margin bars (7) beside who added and left (5), the
-   scatter (7) beside the funnel (5), checks beside coverage (6 + 6). A lone card in a row
-   takes the full width, so no card is ever stranded beside an empty column. */
-.ssd-grid--paired {
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+/* Dec 1 2026: content-aware rows (screen-charts.js screenLayout). A pair is a wide primary
+   chart (7 of 12) beside a column of narrow cards (5 of 12) stacked at their natural heights;
+   a split is two narrow cards side by side; a full row is one card. Rows align to the top, so a
+   shorter neighbour is never stretched to fill a taller one. Below 900px of board width
+   every card takes the full width, in the same order. */
+.ssd-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  min-width: 0;
 }
-.ssd-grid--paired > .ssd-card {
-  grid-column: 1 / -1;
+.ssd-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
-.ssd-grid--paired > .ssd-span-7 {
-  grid-column: span 7;
-}
-.ssd-grid--paired > .ssd-span-5 {
-  grid-column: span 5;
-}
-.ssd-grid--paired > .ssd-span-6 {
-  grid-column: span 6;
-}
-.ssd-grid--paired > .ssd-span-7:last-child,
-.ssd-grid--paired > .ssd-span-5:first-child:last-child,
-.ssd-grid--paired > .ssd-span-6:first-child:last-child {
-  grid-column: 1 / -1;
-}
-@media (max-width: 1100px) {
-  .ssd-grid--paired > .ssd-span-7,
-  .ssd-grid--paired > .ssd-span-5,
-  .ssd-grid--paired > .ssd-span-6 {
-    grid-column: 1 / -1;
+@container srb (min-width: 900px) {
+  .ssd-row[data-layout='pair'] {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  .ssd-row[data-layout='split'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .ssd-card {
@@ -47,18 +46,24 @@
   flex-direction: column;
   min-width: 0;
   padding: 16px 18px;
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--sonar-frame, transparent);
+  border-radius: var(--sonar-radius, var(--radius-lg));
   background: var(--srb-panel, var(--bg-secondary));
   color: var(--text-primary);
+  transition: border-color 0.15s ease-out;
+}
+.ssd-card:hover {
+  border-color: var(--sonar-frame-hover, transparent);
 }
 .ssd-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
 }
+/* The role tile (sonar-card__icon) carries the role; outside the answer it falls back to the
+   emerald glyph. */
 .ssd-ico {
-  margin-top: 2px;
-  color: var(--emerald-text);
+  color: var(--role-ink, var(--emerald-text));
 }
 .ssd-head-t {
   min-width: 0;
@@ -70,21 +75,31 @@
   letter-spacing: -0.01em;
 }
 .ssd-sub {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--sonar-text-muted, var(--text-secondary));
 }
 .ssd-body {
-  margin-top: 14px;
+  margin-top: 12px;
   min-width: 0;
+}
+/* A width-aware chart's box: the chart is drawn at this box's measured width. */
+.ssd-plot {
+  width: 100%;
+  min-width: 0;
+}
+.ssd-plot > .ssd-svg {
+  width: 100%;
+  height: auto;
 }
 .ssd-source {
   margin: 12px 0 0;
   margin-top: auto;
   padding-top: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+  border-top: 1px solid
+    var(--sonar-divider, color-mix(in srgb, var(--text-primary) 8%, transparent));
   font-size: 11.5px;
-  color: var(--text-muted);
+  color: var(--sonar-text-faint, var(--text-muted));
 }
 .ssd-body + .ssd-source {
   margin-top: 12px;
@@ -144,19 +159,27 @@
   font-size: 11.5px;
 }
 .ssd-svg .ssd-fill {
-  fill: var(--chart-cat-1);
+  /* Qualifies: the canonical emerald. */
+  fill: var(--chart-qualifies-stroke, var(--chart-cat-1));
 }
 .ssd-svg .ssd-fill-off {
-  fill: color-mix(in srgb, var(--chart-cat-8) 45%, var(--bg-primary));
+  /* Missed one condition: slate, never red. */
+  fill: var(--chart-missed-fill, color-mix(in srgb, var(--chart-cat-8) 45%, var(--bg-primary)));
+  stroke: var(--chart-missed-stroke, transparent);
+  stroke-width: 1;
 }
 .ssd-svg .ssd-fill-review {
-  fill: color-mix(in srgb, var(--gold) 55%, var(--bg-primary));
+  /* Held for data review: an amber dashed outline, no fill. */
+  fill: none;
+  stroke: var(--chart-held-stroke, var(--gold));
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
 }
 .ssd-svg .ssd-offscale {
-  fill: var(--gold);
+  fill: var(--chart-held-stroke, var(--gold));
 }
 .ssd-svg .ssd-val.is-inside {
-  fill: var(--bg-primary);
+  fill: var(--chart-held-stroke, var(--gold));
   font-weight: 600;
 }
 .ssd-svg .ssd-group-label {
@@ -168,19 +191,25 @@
 }
 
 .ssd-svg .ssd-closed {
-  fill: var(--chart-cat-3);
+  /* Managers that closed a position: slate (a decrease, not a failure). */
+  fill: var(--chart-missed-stroke, var(--chart-cat-3));
+}
+.ssd-svg .ssd-flowrow.is-off rect {
+  opacity: 0.5;
 }
 .ssd-svg .ssd-prior {
   stroke: var(--text-primary);
   stroke-width: 2;
 }
 .ssd-svg .ssd-bar-line {
-  stroke: var(--gold);
+  /* The threshold: slate dashed (the canonical threshold mark). */
+  stroke: var(--chart-threshold, var(--gold));
+  stroke-width: 1.25;
   stroke-dasharray: 4 3;
 }
 .ssd-svg .ssd-bar-label {
-  fill: var(--gold);
-  font-size: 10px;
+  fill: var(--sonar-text-muted, var(--gold));
+  font-size: 10.5px;
 }
 
 .ssd-svg .ssd-up {
@@ -188,7 +217,8 @@
   font-size: 10.5px;
 }
 .ssd-svg .ssd-down {
-  fill: var(--negative);
+  /* A net decrease in managers is a direction, not a failure: slate ink. */
+  fill: var(--role-method-ink, var(--negative));
   font-size: 10.5px;
 }
 .ssd-legend {
@@ -213,16 +243,29 @@
   border-radius: var(--radius-sm);
 }
 .ssd-key.is-fill {
-  background: var(--chart-cat-1);
+  background: var(--chart-qualifies-stroke, var(--chart-cat-1));
 }
 .ssd-key.is-off {
-  background: color-mix(in srgb, var(--chart-cat-8) 45%, var(--bg-primary));
+  background: var(
+    --chart-missed-fill,
+    color-mix(in srgb, var(--chart-cat-8) 45%, var(--bg-primary))
+  );
+  box-shadow: inset 0 0 0 1px var(--chart-missed-stroke, transparent);
 }
 .ssd-key.is-review {
-  background: color-mix(in srgb, var(--gold) 55%, var(--bg-primary));
+  background: none;
+  border: 1px dashed var(--chart-held-stroke, var(--gold));
 }
 .ssd-key.is-closed {
-  background: var(--chart-cat-3);
+  background: var(--chart-missed-stroke, var(--chart-cat-3));
+}
+/* Bubble keys: round, the bubble's own fill and ring. */
+.ssd-key.is-dot {
+  border-radius: 50%;
+}
+.ssd-key.is-dot.is-fill {
+  background: var(--chart-qualifies-fill, var(--chart-cat-1));
+  box-shadow: inset 0 0 0 1px var(--chart-qualifies-stroke, transparent);
 }
 .ssd-key.is-tick {
   width: 2px;
@@ -241,62 +284,67 @@
   display: grid;
   gap: 6px;
 }
-/* Nov 30 2026: beside the scatter, the funnel spreads over the card's height instead of
-   leaving its lower half empty; stacked on a phone it keeps its natural spacing. */
-.ssd-card--funnel .ssd-body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-}
-.ssd-card--funnel .ssd-funnel {
-  flex: 1 1 auto;
-  justify-content: space-around;
-}
+/* Dec 1 2026: the compact funnel. One row per step (label, why the step lost companies, the
+   count) over a slim bar; slate for every step, emerald for the verified result. It keeps its
+   natural height (it is never spread over a taller neighbour). */
 .ssd-funnel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin: 4px 0 0;
+  gap: 10px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .ssd-fstep {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 52px;
-  gap: 10px;
-  align-items: center;
-}
-.ssd-fmain {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   min-width: 0;
 }
 .ssd-frow {
   display: flex;
-  justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
+  min-width: 0;
   font-size: 12.5px;
+  color: var(--sonar-text-secondary, var(--text-secondary));
+}
+.ssd-flabel {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .ssd-fnote {
-  font-size: 11.5px;
+  flex: 0 1 auto;
+  font-size: 11px;
   text-align: right;
-  color: var(--text-muted);
+  color: var(--sonar-text-faint, var(--text-muted));
+}
+.ssd-fcount {
+  flex: none;
+  min-width: 36px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+  color: var(--sonar-text-primary, var(--text-primary));
 }
 .ssd-ftrack {
-  height: 10px;
-  margin-top: 6px;
+  height: 6px;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  background: var(--sonar-inset, color-mix(in srgb, var(--text-primary) 5%, transparent));
 }
 .ssd-fbar {
   display: block;
   height: 100%;
   border-radius: var(--radius-sm);
-  background: var(--chart-cat-1);
+  background: var(--chart-funnel-step, var(--chart-cat-8));
 }
-.ssd-fcount {
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 600;
-  text-align: right;
+.ssd-fstep.is-result .ssd-fbar {
+  background: var(--chart-funnel-result, var(--chart-cat-1));
+}
+.ssd-fstep.is-result .ssd-fcount,
+.ssd-fstep.is-result .ssd-flabel {
+  color: var(--role-answer-ink, var(--emerald-text));
 }
 .ssd-table-wrap {
   overflow-x: auto;
@@ -344,12 +392,33 @@
   color: var(--text-muted);
 }
 .ssd-table .ssd-near-h th {
-  /* A group heading can carry a reason; it wraps instead of running off the table. */
+  /* A group heading can carry a reason; it wraps instead of running off the table.
+     Dec 1 2026: sentence case at caption size (was 10.5px caps), with the group's status
+     marker: held for data review an amber dashed ring, missed a condition a slate dot. */
+  position: relative;
   white-space: normal;
-  line-height: 1.5;
-  padding-top: 14px;
-  font-size: 10.5px;
-  color: var(--text-muted);
+  line-height: 1.45;
+  padding: 14px 10px 8px 26px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--sonar-text-muted, var(--text-muted));
+}
+.ssd-table .ssd-near-h th::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 19px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--chart-missed-stroke, var(--text-muted));
+}
+.ssd-table .ssd-near-h.is-held th::before {
+  border: 1.5px dashed var(--chart-held-stroke, var(--gold));
+  background: transparent;
 }
 .ssd-sort {
   padding: 0;
@@ -378,19 +447,17 @@
   color: var(--text-secondary);
 }
 .ssd-eyebrow {
+  /* Dec 1 2026: the role header (icon tile + eyebrow in the role ink). */
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--emerald-text);
-}
-.ssd-eyebrow.is-warn {
-  color: var(--gold);
+  color: var(--role-ink, var(--emerald-text));
 }
 .ssd-checks,
 .ssd-gaps {
@@ -400,52 +467,49 @@
 }
 .ssd-checks li {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 9px 0;
+  gap: 12px;
+  padding: 7px 0;
   border-bottom: 1px solid
     var(--sonar-rule, color-mix(in srgb, var(--text-primary) 8%, transparent));
-  font-size: 13px;
+  font-size: 12.5px;
+  line-height: 1.4;
   color: var(--sonar-body, var(--text-primary));
 }
-/* Nov 30 2026: check outcomes use the calendar-derived status badges (sonar-tokens.css):
-   a tinted pill with a dot, pass emerald, warning amber, failure negative. */
+/* Dec 1 2026: a check's result is a status chip (sonar-card-colors.css: pass emerald, flag
+   amber, load slate dashed, fail red, no data dashed); the chip classes set the colours. The
+   fallbacks keep the earlier badge on a light surface. */
 .ssd-check {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 6px;
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
+  min-height: 24px;
+  padding: 0 10px;
+  border: 1px var(--chip-style, solid) var(--chip-border, transparent);
+  border-radius: 9999px;
   font-family: var(--font-mono);
   font-size: 11.5px;
   white-space: nowrap;
-  color: var(--sonar-status-pass, var(--emerald-text));
-  background: color-mix(in srgb, var(--sonar-status-pass, var(--emerald)) 12%, transparent);
-}
-.ssd-check.is-warn {
-  color: var(--sonar-status-warn, var(--gold));
-  background: color-mix(in srgb, var(--sonar-status-warn, var(--gold)) 12%, transparent);
-}
-.ssd-check.is-fail {
-  color: var(--sonar-status-fail, var(--negative));
-  background: color-mix(in srgb, var(--sonar-status-fail, var(--negative)) 12%, transparent);
+  color: var(--chip-fg, var(--emerald-text));
+  background: var(--chip-bg, color-mix(in srgb, var(--emerald) 12%, transparent));
 }
 .ssd-gaps li {
   position: relative;
-  padding: 7px 0 7px 14px;
+  padding: 5px 0 5px 14px;
   font-size: 13px;
   line-height: 1.45;
 }
 .ssd-gaps li::before {
   content: '';
   position: absolute;
-  top: 14px;
+  top: 12px;
   left: 0;
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--role-caveat-solid, var(--gold));
 }
 @media (max-width: 560px) {
   .ssd-card {
@@ -454,5 +518,17 @@
   .ssd-checks li {
     flex-direction: column;
     gap: 4px;
+  }
+}
+
+/* Dec 1 2026: coverage and data gaps runs the board's full width; on a wide board its caveats
+   set in two columns so each stays one or two lines (a caveat never splits across columns). */
+@container srb (min-width: 1000px) {
+  .ssd-card--gaps .ssd-gaps {
+    columns: 2;
+    column-gap: 32px;
+  }
+  .ssd-card--gaps .ssd-gaps li {
+    break-inside: avoid;
   }
 }

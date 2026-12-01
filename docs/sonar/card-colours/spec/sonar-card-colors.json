@@ -1,0 +1,110 @@
+{
+  "name": "Ezana Sonar card colour system",
+  "mode": "dark",
+  "surfaces": {
+    "canvas": "#0a0e13",
+    "card": "#0f151c",
+    "inset": "#141b23",
+    "plot": "#0b1016",
+    "frame": "rgba(255,255,255,0.07)",
+    "frameHover": "rgba(255,255,255,0.12)",
+    "divider": "rgba(255,255,255,0.06)"
+  },
+  "text": {
+    "primary": "#f0f6fc",
+    "secondary": "#c3ccd6",
+    "muted": "#8b949e",
+    "faint": "#7d8796"
+  },
+  "roles": {
+    "answer": {
+      "ink": "#34d399",
+      "solid": "#10b981",
+      "tint": "rgba(16,185,129,0.12)",
+      "border": "rgba(16,185,129,0.28)",
+      "frame": "rgba(16,185,129,0.24)",
+      "use": ["Desk summary", "Key metrics", "Key takeaways", "Ranking chart"]
+    },
+    "evidence": {
+      "ink": "#60a5fa",
+      "solid": "#3b82f6",
+      "tint": "rgba(59,130,246,0.12)",
+      "border": "rgba(59,130,246,0.28)",
+      "use": ["Evidence and sources", "Evidence explorer", "Filings", "Datasets"]
+    },
+    "method": {
+      "ink": "#94a3b8",
+      "solid": "#64748b",
+      "tint": "rgba(148,163,184,0.12)",
+      "border": "rgba(148,163,184,0.28)",
+      "use": ["Screen checks", "How the screen narrowed", "Read as", "Methodology and limitations"]
+    },
+    "caveat": {
+      "ink": "#fbbf24",
+      "solid": "#f59e0b",
+      "tint": "rgba(245,158,11,0.12)",
+      "border": "rgba(245,158,11,0.28)",
+      "use": ["Coverage and data gaps", "Risks and counterevidence"]
+    },
+    "explore": {
+      "ink": "#a78bfa",
+      "solid": "#8b5cf6",
+      "tint": "rgba(167,139,250,0.12)",
+      "border": "rgba(167,139,250,0.28)",
+      "use": ["Suggested follow-ups", "Next steps", "Scenarios", "Deep research"]
+    }
+  },
+  "status": {
+    "pass": {
+      "fg": "#34d399",
+      "bg": "rgba(16,185,129,0.12)",
+      "border": "rgba(16,185,129,0.30)",
+      "borderStyle": "solid"
+    },
+    "flag": {
+      "fg": "#fbbf24",
+      "bg": "rgba(245,158,11,0.12)",
+      "border": "rgba(245,158,11,0.32)",
+      "borderStyle": "solid"
+    },
+    "load": {
+      "fg": "#94a3b8",
+      "bg": "rgba(148,163,184,0.08)",
+      "border": "rgba(148,163,184,0.40)",
+      "borderStyle": "dashed"
+    },
+    "fail": {
+      "fg": "#f87171",
+      "bg": "rgba(239,68,68,0.10)",
+      "border": "rgba(239,68,68,0.32)",
+      "borderStyle": "solid"
+    },
+    "noData": {
+      "fg": "#8b949e",
+      "bg": "transparent",
+      "border": "rgba(255,255,255,0.18)",
+      "borderStyle": "dashed"
+    },
+    "count": {
+      "fg": "#c3ccd6",
+      "bg": "rgba(148,163,184,0.08)",
+      "border": "rgba(148,163,184,0.22)",
+      "borderStyle": "solid"
+    }
+  },
+  "sources": {
+    "ezana": { "fg": "#34d399", "bg": "rgba(16,185,129,0.14)", "letter": "E" },
+    "filing": { "fg": "#60a5fa", "bg": "rgba(59,130,246,0.16)", "letter": "S" },
+    "research": { "fg": "#a78bfa", "bg": "rgba(167,139,250,0.16)", "letter": "R" },
+    "registry": { "fg": "#94a3b8", "bg": "rgba(148,163,184,0.14)", "letter": "I" }
+  },
+  "chart": {
+    "qualifies": { "fill": "rgba(16,185,129,0.28)", "stroke": "#10b981" },
+    "missed": { "fill": "rgba(100,116,139,0.22)", "stroke": "#64748b" },
+    "held": { "fill": "transparent", "stroke": "#f59e0b", "strokeStyle": "dashed" },
+    "threshold": { "stroke": "#475569", "strokeStyle": "dashed" },
+    "zone": "rgba(16,185,129,0.05)",
+    "funnelStep": "#64748b",
+    "funnelResult": "#10b981"
+  }
+}

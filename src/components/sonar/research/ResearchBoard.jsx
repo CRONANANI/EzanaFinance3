@@ -59,7 +59,13 @@ import { SonarSelectionProvider } from '@/components/sonar/layout/SonarSelection
 import { sendFeedback } from './useResearchStream';
 import { SonarAnswerFrame } from '@/components/sonar/SonarAnswerFrame';
 import { SonarDeskSummary, SonarRelatedQuestions } from '@/components/sonar/SonarDeskSummary';
-import { deskSourceRows, deskTakeaways, summaryParas } from '@/lib/sonar/desk-summary';
+import {
+  CATEGORY_SOURCE_TYPE,
+  SOURCE_BADGE,
+  deskSourceRows,
+  deskTakeaways,
+  summaryParas,
+} from '@/lib/sonar/desk-summary';
 import { benchmarkFor } from '@/lib/sonar/market-context';
 import { workspaceTools } from '@/components/sonar/SonarToolsRow';
 import {
@@ -116,6 +122,7 @@ import { Cites } from './Cites';
 import { congressActivityCells } from './CongressActivityBoard';
 import { isActivityPanel } from '@/lib/sonar/congress-activity-board';
 import '@/components/sonar/sonar-tokens.css';
+import '@/components/sonar/sonar-card-colors.css';
 import './research-board.css';
 
 /* Sonar 6.7 refinement: the price, volume and RSI chart loads only when a run carries a
@@ -139,11 +146,23 @@ const KIND_ICON = {
   unavailable: 'bi-dash-circle',
 };
 
-function Eyebrow({ id, icon, children }) {
+/* Dec 1 2026 (Sonar card colour system): a card's role is carried by its header only, a 28px
+   tinted icon tile and the eyebrow in the role ink (sonar-card-colors.css). Roles: answer
+   (emerald), evidence (blue), method (slate), caveat (amber), explore (violet). */
+const ROLE_ICON = {
+  answer: 'bi-check2-circle',
+  evidence: 'bi-database',
+  method: 'bi-sliders',
+  caveat: 'bi-exclamation-triangle',
+  explore: 'bi-compass',
+};
+function Eyebrow({ id, icon, role = 'answer', children }) {
   return (
-    <h2 id={id} className="srb-eyebrow">
-      {icon ? <i className={`bi ${icon}`} aria-hidden="true" /> : null}
-      {children}
+    <h2 id={id} className={`srb-eyebrow role-${role}`}>
+      <span className="sonar-card__icon" aria-hidden="true">
+        <i className={`bi ${icon || ROLE_ICON[role]}`} />
+      </span>
+      <span className="sonar-card__eyebrow">{children}</span>
     </h2>
   );
 }
@@ -277,7 +296,9 @@ function Snapshot({ rank }) {
   if (!placed.isCountries) {
     return (
       <section className="srb-card" aria-labelledby={id}>
-        <Eyebrow id={id}>Top {rows.length} snapshot</Eyebrow>
+        <Eyebrow id={id} icon="bi-list-ol">
+          Top {rows.length} snapshot
+        </Eyebrow>
         {sub}
         <ol className="srb-snap">
           {rows.map((r) => (
@@ -375,9 +396,18 @@ function Kpis({ tiles }) {
   return (
     <ul className="srb-kpis" aria-label="Key measures" style={{ '--srb-kpis': tiles.length }}>
       {tiles.map((t) => (
-        <li key={t.id} className={`srb-card srb-kpi${t.muted ? ' is-muted' : ''}`} data-kpi={t.id}>
+        <li
+          key={t.id}
+          /* Dec 1 2026: a result tile is the answer role (emerald tile); a base tile (the
+             population a result is counted over) is the method role (slate tile). */
+          className={`srb-card srb-kpi role-${t.kind === 'base' ? 'method' : 'answer'}${t.muted ? ' is-muted' : ''}`}
+          data-kpi={t.id}
+          data-kind={t.kind === 'base' ? 'base' : 'result'}
+        >
           <span className="srb-kpi-head">
-            <i className={`bi ${t.icon} srb-kpi-ico`} aria-hidden="true" />
+            <span className="sonar-card__icon srb-kpi-ico" aria-hidden="true">
+              <i className={`bi ${t.icon}`} />
+            </span>
             <span className="srb-kpi-value">{t.value}</span>
           </span>
           <span className="srb-kpi-label">{t.label}</span>
@@ -455,7 +485,9 @@ function Findings({
   if (!findings.length && !interp.length) return null;
   return (
     <section className="srb-card" aria-labelledby={id}>
-      <Eyebrow id={id}>{title}</Eyebrow>
+      <Eyebrow id={id} icon="bi-lightbulb">
+        {title}
+      </Eyebrow>
       {findings.map((f) => (
         <article key={f.id} className="srb-finding">
           <header className="srb-finding-head">
@@ -548,7 +580,9 @@ function TeamAndMethod({ team, run, lines }) {
     <div className="srb-stack">
       {people.length || run?.confidence ? (
         <section className="srb-card" aria-labelledby={tid}>
-          <Eyebrow id={tid}>Research team and confidence</Eyebrow>
+          <Eyebrow id={tid} role="method" icon="bi-people">
+            Research team and confidence
+          </Eyebrow>
           <ul className="srb-team">
             {people.map((p) => (
               <li key={p.id} className="srb-person">
@@ -593,7 +627,9 @@ function TeamAndMethod({ team, run, lines }) {
       ) : null}
       {lines.length ? (
         <section className="srb-card" aria-labelledby={mid}>
-          <Eyebrow id={mid}>Methodology and source quality</Eyebrow>
+          <Eyebrow id={mid} role="method">
+            Methodology and source quality
+          </Eyebrow>
           <dl className="srb-lines">
             {lines.map((l) => (
               <div key={l.id} className="srb-line">
@@ -966,7 +1002,9 @@ function Charts({ items: planned, unavailable = [], Fallback, onAsk = null }) {
   if (!items.length && !unavailable.length) return null;
   return (
     <section id="srr-charts-h" className="srb-section" aria-labelledby={id}>
-      <Eyebrow id={id}>Key data visualizations</Eyebrow>
+      <Eyebrow id={id} icon="bi-bar-chart">
+        Key data visualizations
+      </Eyebrow>
       {items.length ? (
         <div
           className={`srb-charts${items.length % 2 ? ' is-odd' : ''}`}
@@ -995,7 +1033,9 @@ function Limits({ lines, limitations }) {
   if (!lines.length && !limitations.length) return null;
   return (
     <section className="srb-card" aria-labelledby={id}>
-      <Eyebrow id={id}>Methodology and limitations</Eyebrow>
+      <Eyebrow id={id} role="method">
+        Methodology and limitations
+      </Eyebrow>
       <dl className="srb-lines">
         {lines
           .filter((l) => l.id !== 'caveat')
@@ -1030,16 +1070,8 @@ function Limits({ lines, limitations }) {
 
 /* ── 6. evidence and sources strip ────────────────────────────────────── */
 
-const GROUP_ICON = {
-  ezana_datasets: 'bi-database',
-  government_records: 'bi-bank',
-  corporate_filings: 'bi-file-earmark-text',
-  market_data: 'bi-graph-up',
-  news: 'bi-newspaper',
-  historical: 'bi-clock-history',
-  calculated: 'bi-calculator',
-  supporting_research: 'bi-journal-text',
-};
+/* Dec 1 2026: each evidence kind carries its source-type badge (E Ezana datasets, S filings,
+   R supporting research; lib/sonar/desk-summary CATEGORY_SOURCE_TYPE). */
 
 /* Nov 30 2026: the strip states what each number counts. Sources are the distinct datasets
    and publishers the answer used (the registry the Desk Summary lists and counts); records
@@ -1051,7 +1083,9 @@ function SourcesStrip({ groups, onPick, sourceCount = 0, cited = 0 }) {
   const records = groups.reduce((n, g) => n + (g.count || 0), 0);
   return (
     <section className="srb-card srb-strip" aria-labelledby={id}>
-      <Eyebrow id={id}>Evidence and sources</Eyebrow>
+      <Eyebrow id={id} role="evidence">
+        Evidence and sources
+      </Eyebrow>
       <p className="srb-strip-counts">
         <span>
           <b className="srb-mono">{sourceCount}</b> {sourceCount === 1 ? 'source' : 'sources'}
@@ -1069,7 +1103,12 @@ function SourcesStrip({ groups, onPick, sourceCount = 0, cited = 0 }) {
         {groups.map((g) => (
           <li key={g.id}>
             <button type="button" className="srb-pill" onClick={() => onPick?.(g.id)}>
-              <i className={`bi ${GROUP_ICON[g.id] || 'bi-link-45deg'}`} aria-hidden="true" />
+              <span
+                className={`source-badge source-badge--${CATEGORY_SOURCE_TYPE[g.id] || 'ezana'}`}
+                aria-hidden="true"
+              >
+                {SOURCE_BADGE[CATEGORY_SOURCE_TYPE[g.id] || 'ezana']}
+              </span>
               {g.label}
               <span className="srb-mono srb-muted">
                 {g.count}
@@ -1089,7 +1128,7 @@ function Gaps({ limitations }) {
   const id = useId();
   return (
     <section className="srb-card srb-gapsrow" aria-labelledby={id}>
-      <Eyebrow id={id} icon="bi-exclamation-triangle">
+      <Eyebrow id={id} role="caveat" icon="bi-exclamation-triangle">
         Data gaps
       </Eyebrow>
       <ul className="srb-gaps">
@@ -1646,7 +1685,12 @@ export default function ResearchBoard({
               min: 12,
               node: (
                 <div className="srb-card srb-vgap" role="note">
-                  <h2 className="srb-eyebrow-h">{vGap.title}</h2>
+                  <h2 className="srb-eyebrow-h role-caveat">
+                    <span className="sonar-card__icon" aria-hidden="true">
+                      <i className="bi bi-exclamation-triangle" />
+                    </span>
+                    <span className="sonar-card__eyebrow">{vGap.title}</span>
+                  </h2>
                   <p className="srb-vgap-reason">{vGap.reason}</p>
                   <p className="srb-vgap-dims">Asked for and not shown: {vGap.dims.join(', ')}.</p>
                   {vGap.deep && deepAction ? (
@@ -1960,7 +2004,12 @@ export default function ResearchBoard({
             <section className="srb-support" id="sa-risks-summary" aria-label={supportingTitle}>
               {supportingRisks.length ? (
                 <div className="srb-card srb-risks-top">
-                  <h2 className="srb-eyebrow-h">Material risks to watch</h2>
+                  <h2 className="srb-eyebrow-h role-caveat">
+                    <span className="sonar-card__icon" aria-hidden="true">
+                      <i className="bi bi-exclamation-triangle" />
+                    </span>
+                    <span className="sonar-card__eyebrow">Material risks to watch</span>
+                  </h2>
                   <ul className="srb-risks-list">
                     {supportingRisks.map((r) => (
                       <li key={r.id}>
@@ -1982,8 +2031,11 @@ export default function ResearchBoard({
           ) : null}
           {suggestions.length && (onRun || onAskFollowUp) ? (
             <section className="srb-card srb-suggest" aria-labelledby="srb-suggest-h">
-              <h2 id="srb-suggest-h" className="srb-eyebrow-h">
-                Suggested follow-ups
+              <h2 id="srb-suggest-h" className="srb-eyebrow-h role-explore">
+                <span className="sonar-card__icon" aria-hidden="true">
+                  <i className="bi bi-compass" />
+                </span>
+                <span className="sonar-card__eyebrow">Suggested follow-ups</span>
               </h2>
               <ul className="srb-suggest-list">
                 {suggestions.map((sug) => (

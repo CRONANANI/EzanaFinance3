@@ -380,11 +380,13 @@ test('desk summary helpers: mode labels, sources, takeaways, summary', () => {
   ]);
   assert.equal(rows.length, 3, 'first three rows');
   assert.deepEqual(
-    rows.map((r) => [r.name, r.initial, r.descriptor, r.external]),
+    rows.map((r) => [r.name, r.initial, r.type, r.descriptor, r.external]),
+    /* Dec 1 2026: the tile is the source-type badge (E Ezana, S filing, R research, I registry),
+       not the name's first letter. */
     [
-      ['reuters.com', 'R', 'Chip stocks slide', true],
-      ['Congressional trades', 'C', 'Ezana dataset', false],
-      ['U.S. EIA', 'U', 'eia.gov', false],
+      ['reuters.com', 'R', 'research', 'Chip stocks slide', true],
+      ['Congressional trades', 'E', 'ezana', 'Ezana dataset', false],
+      ['U.S. EIA', 'E', 'ezana', 'eia.gov', false],
     ],
   );
   assert.deepEqual(deskTakeaways(['a'], ['x', 'y']), ['x', 'y'], 'fallback when under two');
@@ -412,9 +414,16 @@ test('the Desk Summary is one shared component, borderless, tokens only, no em d
     const borders = [
       ...readSrc(f).matchAll(/(?:^|[\s;{])border(?:-(?!radius)[a-z-]+)?\s*:\s*([^;]+);/gm),
     ].map((m) => m[1].trim());
+    /* Dec 1 2026: the card colour system frames the Desk Summary with the answer role's frame;
+       any border is 0, none, or a canonical colour-system token. */
     assert.ok(
-      borders.every((v) => v === '0' || v === 'none'),
-      `${f}: no border on cards (${borders.join(', ')})`,
+      borders.every(
+        (v) =>
+          v === '0' ||
+          v === 'none' ||
+          /^[\d.]+px (?:solid|dashed) var\(--(?:role-|chart-|sonar-frame|status-)/.test(v),
+      ),
+      `${f}: borders are tokens only (${borders.join(', ')})`,
     );
   }
   for (const f of [

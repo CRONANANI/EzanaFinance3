@@ -33,24 +33,33 @@ const identity = (v) => String(Math.round(v * 100) / 100);
 
 function useFrame() {
   const ref = useRef(null);
-  const [frame, setFrame] = useState('wide');
+  const [box, setBox] = useState({ frame: 'wide', width: 0 });
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(([e]) =>
-      setFrame(e.contentRect.width < COMPACT_BELOW ? 'compact' : 'wide'),
-    );
+    const ro = new ResizeObserver(([e]) => {
+      const width = Math.round(e.contentRect.width);
+      setBox((b) => {
+        const frame = width < COMPACT_BELOW ? 'compact' : 'wide';
+        return b.frame === frame && b.width === width ? b : { frame, width };
+      });
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  return [ref, frame];
+  return [ref, box.frame, box.width];
 }
+
+/* Dec 1 2026: a primary chart beside a taller column of cards may take extra plot height
+   (growPx, CSS px), so the gap becomes plot area instead of empty canvas. It is converted to
+   frame units at the rendered width; the caller (ScreenDashboard's PairRow) caps it. */
 
 export default function SonarBubbleScatter({
   points = [],
   xLabel = 'x',
   yLabel = 'y',
   zLabel = null,
+  zFormat = null,
   xFormat = identity,
   yFormat = identity,
   xThreshold = null,
@@ -59,10 +68,14 @@ export default function SonarBubbleScatter({
   xLog = false,
   yDomain = null,
   evenRadius = EVEN_R,
+  growPx = 0,
   ariaLabel = null,
 }) {
-  const [ref, frameKey] = useFrame();
-  const F = FRAMES[frameKey];
+  const [ref, frameKey, boxWidth] = useFrame();
+  const base = FRAMES[frameKey];
+  /* Applied exactly (the caller caps it), so a measuring caller converges in one step. */
+  const grow = growPx > 0 && boxWidth > 0 ? Math.round((growPx * base.W) / boxWidth) : 0;
+  const F = useMemo(() => (grow ? { ...base, H: base.H + grow } : base), [base, grow]);
   const { W, H, PAD } = F;
 
   const model = useMemo(
@@ -75,8 +88,10 @@ export default function SonarBubbleScatter({
         yThreshold,
         zLabel,
         evenRadius,
+        zoneLabel,
+        sizeKeyWanted: typeof zFormat === 'function',
       }),
-    [points, F, xLog, yDomain, xThreshold, yThreshold, zLabel, evenRadius],
+    [points, F, xLog, yDomain, xThreshold, yThreshold, zLabel, evenRadius, zoneLabel, zFormat],
   );
 
   const { bubbles, labels, cloud, sx, sy, xTicks, yTicks, x0, x1, y0, y1, tx, count } = model;
@@ -89,25 +104,7 @@ export default function SonarBubbleScatter({
   const hasY = yThreshold != null && yThreshold >= y0 && yThreshold <= y1;
 
   /* The zone band (as Echo): beyond both thresholds, or the half-plane past the one given. */
-  let zone = null;
-  if (zoneLabel) {
-    if (hasX && hasY)
-      zone = {
-        x: sx(xThreshold),
-        y: plotTop,
-        w: plotRight - sx(xThreshold),
-        h: sy(yThreshold) - plotTop,
-      };
-    else if (hasY)
-      zone = { x: plotLeft, y: plotTop, w: plotRight - plotLeft, h: sy(yThreshold) - plotTop };
-    else if (hasX)
-      zone = {
-        x: sx(xThreshold),
-        y: plotTop,
-        w: plotRight - sx(xThreshold),
-        h: plotBottom - plotTop,
-      };
-  }
+  const { zone, zoneText, showKey } = model;
   const legend = [`x = ${xLabel}`, `y = ${yLabel}`, ...(model.hasZ ? [`size = ${zLabel}`] : [])];
 
   return (
@@ -124,12 +121,14 @@ export default function SonarBubbleScatter({
         role="img"
         aria-label={ariaLabel || `${yLabel} against ${xLabel}`}
       >
-        {zone && zone.w > 0 && zone.h > 0 ? (
+        {zone ? (
           <g>
             <rect className="sbs-zone" x={zone.x} y={zone.y} width={zone.w} height={zone.h} />
-            <text className="sbs-zone-l" x={zone.x + zone.w - 8} y={zone.y - 6} textAnchor="end">
-              {zoneLabel}
-            </text>
+            {zoneText ? (
+              <text className="sbs-zone-l" x={zoneText.x} y={zoneText.y} textAnchor="end">
+                {zoneLabel}
+              </text>
+            ) : null}
           </g>
         ) : null}
 
@@ -235,14 +234,46 @@ export default function SonarBubbleScatter({
           {yLabel}
         </text>
 
-        {legend.map((line, i) => (
+        {(showKey ? [...legend, `n = ${count}`] : legend).map((line, i) => (
           <text key={line} className="sbs-legend" x={plotLeft} y={PAD.t - 68 + i * 16}>
             {line}
           </text>
         ))}
-        <text className="sbs-legend" x={plotRight} y={PAD.t - 68} textAnchor="end">
-          {`n = ${count}`}
-        </text>
+        {showKey ? (
+          /* The size key (Dec 1 2026): reference bubbles at their true radius, bottom-aligned
+             above the plot's top right corner, each labelled with its value. */
+          <g className="sbs-sizekey" aria-hidden="true">
+            {model.sizeKey.map((k, i) => {
+              const big = model.sizeKey[0].r;
+              const cx = plotRight - big;
+              const cy = plotTop - 10 - k.r;
+              return (
+                <g key={k.value}>
+                  <circle className="sbs-key-ring" cx={cx} cy={cy} r={k.r} />
+                  <line
+                    className="sbs-key-tick"
+                    x1={cx}
+                    x2={cx - big - 8}
+                    y1={cy - k.r}
+                    y2={cy - k.r}
+                  />
+                  <text
+                    className="sbs-legend"
+                    x={cx - big - 12}
+                    y={cy - k.r + 4 + (i > 0 ? 2 : 0)}
+                    textAnchor="end"
+                  >
+                    {zFormat(k.value)}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        ) : (
+          <text className="sbs-legend" x={plotRight} y={PAD.t - 68} textAnchor="end">
+            {`n = ${count}`}
+          </text>
+        )}
       </svg>
     </div>
   );

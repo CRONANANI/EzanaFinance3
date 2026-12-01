@@ -30,7 +30,10 @@ export function SonarEvidenceList({ rows = [] }) {
       {rows.map((r) => {
         const inner = (
           <>
-            <span className="stl-ev-tile" aria-hidden="true">
+            <span
+              className={`stl-ev-tile source-badge source-badge--${r.type || 'ezana'}`}
+              aria-hidden="true"
+            >
               {r.initial}
             </span>
             <span className="stl-ev-text">

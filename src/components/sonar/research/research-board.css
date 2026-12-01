@@ -23,12 +23,12 @@
   container: srb / inline-size;
 }
 .force-dark-theme .srb {
-  /* Nov 29 2026 (approved dashboard): cards are 80% opaque on the dark globe ground. The
-     alpha is on the background colour only (never `opacity`), so text, axes and chart marks
-     stay fully opaque; the ground behind the board gets a darker scrim (below). */
-  --srb-panel: color-mix(in srgb, var(--sonar-surface) 80%, transparent);
-  --srb-row: var(--sonar-surface-2);
-  --srb-shadow: var(--sonar-shadow);
+  /* Dec 1 2026 (Sonar card colour system, sonar-card-colors.css): cards are the opaque
+     canonical card surface (--sonar-card on the --sonar-canvas page), separated by surface contrast and a
+     7% hairline, no shadow. Was an 80% translucent panel (Nov 29 2026). */
+  --srb-panel: var(--sonar-card, color-mix(in srgb, var(--sonar-surface) 80%, transparent));
+  --srb-row: var(--sonar-inset, var(--sonar-surface-2));
+  --srb-shadow: none;
 }
 
 /* Nov 27 2026: content that leads the answer, beside the contents menu (ResearchBoard lead). */
@@ -1564,4 +1564,87 @@
 }
 .srb .sxb-chart-tip .sxb-chart-tipdate {
   color: var(--sonar-tip-muted);
+}
+
+/* ══ Sonar card colour system (Dec 1 2026) ═══════════════════════════════════════════════
+   sonar-card-colors.css holds the canonical values; this section applies them to the board.
+   Every rule reads the canonical variable with the earlier look as its fallback, so a board on
+   a light app surface (a saved org report) is unchanged. */
+
+/* Cards: a neutral 7% hairline, 12% on hover; never a coloured frame. */
+.srb .srb-card {
+  border: 1px solid var(--sonar-frame, transparent);
+  transition: border-color 0.15s ease-out;
+}
+.srb .srb-card:hover {
+  border-color: var(--sonar-frame-hover, transparent);
+}
+/* A card inside a card is an inset panel (--sonar-inset), without its own frame. */
+.srb .srb-card .srb-card {
+  border-color: transparent;
+  background: var(--sonar-inset, var(--srb-row));
+}
+
+/* Role headers: the icon tile and the eyebrow carry the role (the tile from
+   sonar-card-colors.css); the eyebrow text is the role ink. */
+.srb .srb-eyebrow[class*='role-'],
+.srb .srb-eyebrow-h[class*='role-'] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+  color: var(--role-ink, var(--srb-accent)) !important;
+}
+.srb .srb-eyebrow-h[class*='role-'] {
+  margin-bottom: 12px;
+}
+
+/* KPI tiles: the value leads, its icon in a 28px tinted tile (answer emerald for a result,
+   method slate for a base population). */
+.srb .srb-kpi .srb-kpi-ico {
+  font-size: 15px;
+}
+.srb .srb-kpi-head {
+  gap: 10px;
+}
+.srb .srb-kpi-label {
+  color: var(--sonar-text-secondary, var(--text-primary));
+}
+.srb .srb-kpi-sub {
+  color: var(--sonar-text-faint, var(--text-muted));
+}
+
+/* Suggested follow-ups: the explore role (violet) on the header and each question's arrow;
+   each question an inset chip with the neutral hairline. */
+.srb .srb-suggest .srb-suggest-q {
+  border: 1px solid var(--sonar-frame, transparent);
+  background: var(--sonar-inset, var(--sonar-surface-2, var(--surface-tinted)));
+}
+.srb .srb-suggest .srb-suggest-q:hover {
+  border-color: var(--role-explore-border, transparent);
+}
+.srb .srb-suggest .srb-suggest-q .bi {
+  color: var(--role-explore-ink, var(--emerald-text));
+}
+
+/* Evidence strip: the evidence role on the header; each kind an inset chip with its
+   source-type badge. */
+.srb .srb-strip .srb-pill {
+  min-height: 36px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--sonar-frame, transparent);
+  border-radius: var(--radius-md);
+  background: var(--sonar-inset, var(--srb-row));
+}
+.srb .srb-strip .srb-pill:hover {
+  border-color: var(--role-evidence-border, transparent);
+  background: var(--sonar-inset, var(--srb-row));
+}
+.srb .srb-strip-counts {
+  color: var(--sonar-text-muted, var(--text-secondary));
+}
+
+/* A board block whose component rendered nothing draws no empty card. */
+.srb > .srb-block:empty {
+  display: none;
 }

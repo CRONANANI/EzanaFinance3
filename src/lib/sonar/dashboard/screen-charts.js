@@ -154,6 +154,8 @@ export function screenKpis(detail) {
       value: intText(detail.comparableFilers),
       label: 'Comparable 13F managers',
       sub: 'Filed for both quarters',
+      /* The population the breadth result is counted over (a base, not a result). */
+      kind: 'base',
       muted: detail.comparableFilers == null,
     });
   }
@@ -386,7 +388,9 @@ export function screenChecks(detail) {
       out.push({
         id: 'classification',
         label: 'Universe bounded while SEC industry codes load (see Coverage and data gaps)',
-        status: 'warn',
+        /* Dec 1 2026: classification in progress is a loading state (slate, dashed), not a
+           warning; the bound itself is disclosed in Coverage and data gaps. */
+        status: 'load',
         detail: 'Classification loading',
       });
   }
@@ -598,3 +602,122 @@ export function screenSources(detail) {
     });
   return out;
 }
+
+/* ── Content-aware layout (Dec 1 2026) ────────────────────────────────────────────────────
+
+   Each card has a layout contract: its role (sonar-card-colors.css), the columns it prefers
+   on the 12-column wide grid and an estimate of its natural height from its own data (rows,
+   steps, checks), in px at the reference width (a 1,156px board: 7 columns about 670px, 5
+   about 476px). A wide primary chart is placed beside a column of narrow cards, and the
+   column is the run of narrow cards whose stacked height comes closest to the primary's, so
+   no card is stretched to match its neighbour and no compact card sits alone in a tall slot.
+   Below the wide breakpoint every card takes the full width in the same order. */
+export const LAYOUT_ROW = 24; /* px per category row in the bar and flow charts */
+export const LAYOUT_GAP = 10; /* px between stacked cards */
+const HEAD = 64; /* card header: title and one line of subtitle */
+const FOOT = 36; /* source footer */
+const LEGEND = 30;
+
+/** Estimated lines of a label at a column width (13px text, mono-free prose). */
+function lines(text, chars) {
+  return Math.max(1, Math.ceil(String(text || '').length / chars));
+}
+
+/** -> [{ id, role, span, h, compact? }] for the cards this screen can draw, in reading order. */
+export function screenLayoutCards(bp, detail) {
+  if (!bp) return [];
+  const out = [];
+  if (bp.margin?.ok) {
+    const review = bp.margin.review?.length || 0;
+    out.push({
+      id: 'margin',
+      role: 'answer',
+      span: 7,
+      h:
+        HEAD +
+        bp.margin.rows.length * LAYOUT_ROW +
+        (review ? (review + 1) * LAYOUT_ROW : 0) +
+        32 +
+        LEGEND +
+        FOOT,
+    });
+  }
+  if ((detail?.conditions || []).some((c) => c.metric === BREADTH))
+    out.push({
+      id: 'flows',
+      role: 'answer',
+      span: 5,
+      h: HEAD + (bp.flows?.ok ? bp.flows.rows.length * LAYOUT_ROW + 28 + LEGEND : 56) + FOOT,
+    });
+  if (bp.scatter?.ok)
+    /* The bubble scatter keeps the Echo frame's 680 by 520 aspect at about 670px. */
+    out.push({
+      id: 'scatter',
+      role: 'answer',
+      span: 7,
+      h: HEAD + Math.round(670 * (520 / 680)) + FOOT,
+    });
+  if (bp.funnel?.ok)
+    out.push({
+      id: 'funnel',
+      role: 'method',
+      span: 5,
+      h: HEAD + bp.funnel.steps.length * 36 + FOOT,
+    });
+  if (bp.checks?.length)
+    out.push({
+      id: 'checks',
+      role: 'method',
+      span: 5,
+      h: 52 + bp.checks.reduce((n, c) => n + 18 * lines(c.label, 42) + 20, 0),
+    });
+  return out;
+}
+
+/**
+ * Rows for the wide grid. -> [{ kind: 'pair', primary, column: [ids] } |
+ *                             { kind: 'split', ids: [a, b] } | { kind: 'full', id }]
+ */
+export function screenLayout(cards) {
+  const wide = cards.filter((c) => c.span === 7);
+  let narrow = cards.filter((c) => c.span === 5);
+  const rows = [];
+  for (const p of wide) {
+    if (!narrow.length) {
+      rows.push({ kind: 'full', id: p.id });
+      continue;
+    }
+    /* The run of narrow cards (taken in order) whose stacked height is closest to the
+       primary's natural height. */
+    let best = 1;
+    let bestDiff = Infinity;
+    let acc = 0;
+    for (let k = 1; k <= narrow.length; k += 1) {
+      acc += narrow[k - 1].h + (k > 1 ? LAYOUT_GAP : 0);
+      const diff = Math.abs(acc - p.h);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = k;
+      }
+    }
+    rows.push({ kind: 'pair', primary: p.id, column: narrow.slice(0, best).map((c) => c.id) });
+    narrow = narrow.slice(best);
+  }
+  /* Narrow cards left over: two share a row, one takes the full width. */
+  while (narrow.length >= 2) {
+    rows.push({ kind: 'split', ids: [narrow[0].id, narrow[1].id] });
+    narrow = narrow.slice(2);
+  }
+  if (narrow.length) rows.push({ kind: 'full', id: narrow[0].id });
+  return rows;
+}
+
+/** Dec 1 2026: a screen check's status -> the canonical status chip (sonar-card-colors.css).
+ * Red (fail) is a genuine failure only; a dataset still loading is the slate dashed chip. */
+export const STATUS_CHIP = Object.freeze({
+  pass: 'pass',
+  warn: 'flag',
+  load: 'load',
+  fail: 'fail',
+  nodata: 'nodata',
+});

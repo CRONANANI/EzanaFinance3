@@ -16,7 +16,7 @@
 .sfu-label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   font-size: var(--type-body-size);
   font-weight: 600;
@@ -196,4 +196,24 @@
   .sfu-row {
     flex-direction: column;
   }
+}
+
+/* Dec 1 2026 (Sonar card colour system): the card surface with its neutral hairline; the field
+   an inset panel (--sonar-inset) whose frame lights on focus. Fallbacks keep the earlier look
+   outside the forced-dark answer. */
+.sfu {
+  border: 1px solid var(--sonar-frame, transparent);
+  border-radius: var(--sonar-radius, var(--radius-lg));
+  background: var(--sonar-card, var(--san-panel, var(--bg-secondary)));
+}
+.sfu-field {
+  border: 1px solid var(--sonar-frame, transparent);
+  border-radius: var(--radius-md);
+  background: var(
+    --sonar-inset,
+    color-mix(in srgb, var(--san-emerald, var(--emerald)) 7%, transparent)
+  );
+}
+.sfu-field:focus-within {
+  border-color: var(--role-answer-border, transparent);
 }

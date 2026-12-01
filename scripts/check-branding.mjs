@@ -60,6 +60,10 @@ const EXEMPT = [
   // root. The two brand hexes here are the gradient's lightest stop and the
   // emerald fill, which the band's contrast table is measured against.
   /sonar-band\.css$/,
+  // The Sonar card colour system (Dec 1 2026): the canonical palette from the Claude Design
+  // file (sonar-card-colors.zip), declared once and scoped to the Sonar answer surfaces inside
+  // a forced-dark container. Every other Sonar stylesheet reads its variables.
+  /[\\/]sonar[\\/]sonar-card-colors\.css$/,
   /dataset-type\.css$/,
   /dimension-scroll\.css$/,
   /hero-device-showcase\.css$/,

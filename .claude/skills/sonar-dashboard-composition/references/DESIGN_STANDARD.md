@@ -42,21 +42,23 @@ Desk Summary has the answer, its size and its main caveat.
 
 ## 3. Visual contract
 
-All values come from tokens (`src/app/theme-variables.css`, `src/components/sonar/sonar-tokens.css`).
+All values come from tokens (`src/app/theme-variables.css`, `src/components/sonar/sonar-tokens.css`, and,
+since Dec 1 2026, the authoritative card colour system `src/components/sonar/sonar-card-colors.css`,
+which wins inside the Sonar answer: five header roles, six status chips, four source badges, chart marks).
 Never hardcode hex in components; the hex below is only how the tokens resolve in dark mode.
 
 | Property      | Rule                                                                                                                           | Token, dark value                          |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
 | Ground        | One flat dark ground                                                                                                           | `--bg-primary` #0a0e13                     |
-| Card surface  | Solid dark charcoal, no border, no glow, no outline                                                                            | `--sonar-surface` (`--card-bg` #0f1519)    |
-| Inner tiles   | Tonal step, not a border                                                                                                       | `--sonar-surface-2`                        |
+| Card surface  | Opaque card #0f151c with a 7% white hairline (12% on hover), no glow; only the Desk Summary gets the emerald frame             | `--sonar-card`, `--sonar-frame`            |
+| Inner tiles   | Inset panel #141b23, no frame of its own                                                                                       | `--sonar-inset`                            |
 | Radius        | Cards 12 px, tiles 8 px, chips and pills full                                                                                  | `--sonar-radius`, `--sonar-radius-tile`    |
 | Gaps          | 10 px between cards, 8 px in dense groups and on phones                                                                        | `--sonar-gap`, `--sonar-gap-dense`         |
 | Card padding  | 16 px 18 px (12 px 14 px on phones)                                                                                            | `--sonar-pad`                              |
 | Text          | Fully opaque; primary #f0f6fc, body #e2e8f0, labels #8b949e                                                                    | `--sonar-text`, `-2`, `-3`                 |
 | Emerald       | Primary series, positive change, selected, primary button; never decoration                                                    | `--sonar-series-primary`, `--emerald-text` |
 | Comparison    | Muted grey (failed or prior) or blue (the opposing flow)                                                                       | `--sonar-series-benchmark`                 |
-| Threshold     | Gold dashed line with a label                                                                                                  | `--sonar-series-compare`                   |
+| Threshold     | Slate dashed line with a label                                                                                                 | `--chart-threshold` #475569                |
 | Negative      | Red-muted, always with a minus sign                                                                                            | `--sonar-neg`                              |
 | Type          | Plus Jakarta Sans for words; JetBrains Mono tabular for every number, ticker, date, axis tick and caps eyebrow                 | `--font-sans`, `--font-mono`               |
 | Sizes         | Headline 24 px/700; card title 16 px/700; body 14 to 15 px; caps eyebrow 11 px mono emerald; axis 11 px mono; table 13 px mono | `--type-*`                                 |
@@ -109,7 +111,7 @@ only floating surfaces: solid ground, border, shadow, mono values.
 - Are the charts readable at 1440 and at 390 (labels, ticks, legends)?
 - Does every visual carry source, period and basis?
 - Are there blank regions (oversized summary, half-empty cards)?
-- Are card styles consistent (one surface, one radius, no borders)?
+- Are card styles consistent (one surface, one radius, the 7% hairline; role colour only in the header tile and eyebrow)?
 - Is the page text-heavy anywhere a chart or table would be clearer?
 - Is the table placed after the charts and does it include near-misses?
 - Are the follow-ups specific to this answer?

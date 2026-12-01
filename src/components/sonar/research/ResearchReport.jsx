@@ -479,7 +479,10 @@ function Relationships({ data }) {
   );
   return (
     <section className="srr-section" aria-labelledby="srr-rel-h">
-      <h2 id="srr-rel-h" className="srr-h2">
+      <h2 id="srr-rel-h" className="srr-h2 role-evidence">
+        <span className="sonar-card__icon" aria-hidden="true">
+          <i className="bi bi-diagram-3" />
+        </span>
         Relationships
       </h2>
       {data.paths?.length ? (
@@ -548,7 +551,10 @@ function EvidenceExplorer({ evidence, focus, runId, cat: catProp, setCat: setCat
   };
   return (
     <section className="srr-section" aria-labelledby="srr-ev-h">
-      <h2 id="srr-ev-h" className="srr-h2">
+      <h2 id="srr-ev-h" className="srr-h2 role-evidence">
+        <span className="sonar-card__icon" aria-hidden="true">
+          <i className="bi bi-database" />
+        </span>
         Evidence
       </h2>
       <div className="srr-tabs" role="tablist">
@@ -740,7 +746,10 @@ export default function ResearchReport({
     <>
       {run ? (
         <section className="srr-section" aria-labelledby="srr-lim-h">
-          <h2 id="srr-lim-h" className="srr-h2">
+          <h2 id="srr-lim-h" className="srr-h2 role-method">
+            <span className="sonar-card__icon" aria-hidden="true">
+              <i className="bi bi-sliders" />
+            </span>
             Methodology and limitations
           </h2>
           {team ? (
@@ -1090,7 +1099,10 @@ export default function ResearchReport({
                 ) : null}
                 {!memo && report?.keyFindings?.length ? (
                   <section className="srr-section" aria-labelledby="srr-find-h">
-                    <h2 id="srr-find-h" className="srr-h2">
+                    <h2 id="srr-find-h" className="srr-h2 role-answer">
+                      <span className="sonar-card__icon" aria-hidden="true">
+                        <i className="bi bi-lightbulb" />
+                      </span>
                       Key findings
                     </h2>
                     {report.keyFindings.map((f) => (
@@ -1119,7 +1131,10 @@ export default function ResearchReport({
                 className="srr-charts"
                 aria-labelledby="srr-charts-h"
               >
-                <h2 id="srr-charts-h" className="srr-h2">
+                <h2 id="srr-charts-h" className="srr-h2 role-answer">
+                  <span className="sonar-card__icon" aria-hidden="true">
+                    <i className="bi bi-bar-chart" />
+                  </span>
                   Charts and data
                 </h2>
                 {vis.map((v) => (

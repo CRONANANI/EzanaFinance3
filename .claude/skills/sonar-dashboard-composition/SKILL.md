@@ -76,8 +76,10 @@ The composer (`compose.js`: `classifyTasks`, `grammarRejection`, scoring, budget
 | Geography             | A map only with sourced geographic attribution                 | A map because a country is named                                   |
 | Composition           | Allocation bar or donut only for exclusive parts of a whole    | Shares of overlapping categories                                   |
 
-Every chart: one primary series in emerald, comparisons grey or blue and dashed or muted,
-thresholds gold dashed with a label, axis ticks 11 px mono, a source footer with period and
+Every chart: one primary series in emerald (qualifies), misses slate (never red), held for
+review amber dashed with no fill, thresholds slate #475569 dashed with a label (the Dec 1 2026
+card colour system, `src/components/sonar/sonar-card-colors.css`; spec in
+`docs/sonar/card-colours/spec`), axis ticks 11 px mono, a source footer with period and
 basis. A missing value is a gap or a counted note, never a zero.
 
 ## 4. Query-family blueprints

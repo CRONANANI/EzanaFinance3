@@ -105,3 +105,43 @@
   stroke-width: 4px;
   stroke-linejoin: round;
 }
+
+/* ── Sonar card colour system (Dec 1 2026) ──────────────────────────────────────────────
+   Inside a Sonar answer the marks read the canonical chart tokens (sonar-card-colors.css):
+   qualifies emerald (fill 0.28, solid ring), missed one condition slate, held for review an
+   amber dashed ring with no fill, thresholds slate dashed, the zone a 5% emerald wash. The Echo
+   values are the fallbacks, so the chart looks as before outside the answer surfaces. */
+.sbs-dot.is-match {
+  fill: var(--chart-qualifies-stroke, var(--brand-ezana-green));
+  stroke: var(--chart-qualifies-stroke, var(--brand-ezana-green));
+}
+.sbs-dot.is-muted {
+  fill: var(--chart-missed-stroke, var(--text-muted));
+  fill-opacity: 0.22;
+  stroke: var(--chart-missed-stroke, var(--text-muted));
+}
+.sbs-dot.is-held {
+  fill: none;
+  stroke: var(--chart-held-stroke, var(--gold));
+  stroke-dasharray: 4 3;
+  opacity: 0.9;
+}
+.sbs-threshold {
+  stroke: var(--chart-threshold, var(--echo-chart-annotation));
+}
+.sbs-zone {
+  fill: var(--chart-zone, var(--emerald-bg-subtle));
+}
+.sbs-zone-l {
+  fill: var(--sonar-text-faint, var(--text-faint));
+}
+.sbs-key-ring {
+  fill: none;
+  stroke: var(--sonar-text-muted, var(--text-muted));
+  stroke-width: 1;
+}
+.sbs-key-tick {
+  stroke: var(--sonar-text-muted, var(--text-muted));
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}

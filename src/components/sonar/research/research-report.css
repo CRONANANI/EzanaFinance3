@@ -605,3 +605,11 @@
     transition: none;
   }
 }
+
+/* Dec 1 2026 (Sonar card colour system): a report section's heading carries its role tile
+   (answer, evidence or method; sonar-card-colors.css) before its title. */
+.srr-h2[class*='role-'] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

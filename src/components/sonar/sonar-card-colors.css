@@ -1,0 +1,276 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════
+   EZANA SONAR · CARD COLOUR SYSTEM (Dec 1 2026)
+
+   The one authoritative source of the Sonar research palette. Values are the canonical
+   design file (sonar-card-colors.zip: sonar-card-colors.json / .css, Claude Design), copied
+   exactly. docs/sonar/SONAR_CARD_COLOUR_SYSTEM_INTEGRATION.md maps every token and class.
+
+   Scope: the Sonar answer surfaces inside a forced-dark container (the full-page research
+   run is always .force-dark-theme, for light- and dark-mode accounts alike). Nothing here is
+   declared on :root, so the homepage and every other page keep the app theme. A Sonar board
+   rendered on a light app surface (a saved org report) keeps the theme's own colours.
+
+   Rules (README of the design file):
+     1. Emerald means the answer: findings, verified figures, passed checks. Never frames,
+        dividers or decoration (the Desk Summary frame is the one exception).
+     2. Role colour goes on the header only: the icon tile and the eyebrow carry the role;
+        the card frame stays a neutral hairline (white at 7%).
+     3. Status is its own layer: pass, flag, load, fail, no data, count. Loading is never amber.
+     4. Red only for a real failure. A company that missed a screen condition is slate.
+
+   Raw values are sanctioned in this one file (scripts/check-branding.mjs EXEMPT), the same
+   precedent as sonar-band.css and lc2-design-tokens.css: a scoped design system, not app
+   tokens. Every Sonar stylesheet reads these variables; none repeats a value.
+   ═══════════════════════════════════════════════════════════════════════════════════════ */
+
+.force-dark-theme :is(.san, .srb, .srr, .sfu),
+:is(.san, .srb, .srr, .sfu).force-dark-theme {
+  /* ── Surfaces ─────────────────────────────────────────────────────────── */
+  --sonar-canvas: #0a0e13; /* page */
+  --sonar-card: #0f151c; /* card body */
+  --sonar-inset: #141b23; /* nested panels, chips, buttons */
+  --sonar-plot: #0b1016; /* chart plot area */
+  --sonar-frame: rgba(255, 255, 255, 0.07); /* card border */
+  --sonar-frame-hover: rgba(255, 255, 255, 0.12);
+  --sonar-divider: rgba(255, 255, 255, 0.06);
+
+  /* ── Text (contrast on --sonar-card) ──────────────────────────────────── */
+  --sonar-text-primary: #f0f6fc; /* 16.9:1 headings, values */
+  --sonar-text-secondary: #c3ccd6; /* 11.3:1 body */
+  --sonar-text-muted: #8b949e; /* 6.0:1 labels, descriptions */
+  --sonar-text-faint: #7d8796; /* 5.0:1 captions (replaces #6b7280, 3.8:1) */
+
+  /* ── Roles: ink (text, icons), solid (marks), tint (tile), border (tile edge) ── */
+  --role-answer-ink: #34d399;
+  --role-answer-solid: #10b981;
+  --role-answer-tint: rgba(16, 185, 129, 0.12);
+  --role-answer-border: rgba(16, 185, 129, 0.28);
+  --role-answer-frame: rgba(16, 185, 129, 0.24); /* Desk Summary card only */
+
+  --role-evidence-ink: #60a5fa;
+  --role-evidence-solid: #3b82f6;
+  --role-evidence-tint: rgba(59, 130, 246, 0.12);
+  --role-evidence-border: rgba(59, 130, 246, 0.28);
+
+  --role-method-ink: #94a3b8;
+  --role-method-solid: #64748b;
+  --role-method-tint: rgba(148, 163, 184, 0.12);
+  --role-method-border: rgba(148, 163, 184, 0.28);
+
+  --role-caveat-ink: #fbbf24;
+  --role-caveat-solid: #f59e0b;
+  --role-caveat-tint: rgba(245, 158, 11, 0.12);
+  --role-caveat-border: rgba(245, 158, 11, 0.28);
+
+  --role-explore-ink: #a78bfa;
+  --role-explore-solid: #8b5cf6;
+  --role-explore-tint: rgba(167, 139, 250, 0.12);
+  --role-explore-border: rgba(167, 139, 250, 0.28);
+
+  /* ── Status (independent of card role) ────────────────────────────────── */
+  --status-pass-fg: #34d399;
+  --status-pass-bg: rgba(16, 185, 129, 0.12);
+  --status-pass-border: rgba(16, 185, 129, 0.3);
+  --status-flag-fg: #fbbf24;
+  --status-flag-bg: rgba(245, 158, 11, 0.12);
+  --status-flag-border: rgba(245, 158, 11, 0.32);
+  --status-load-fg: #94a3b8;
+  --status-load-bg: rgba(148, 163, 184, 0.08);
+  --status-load-border: rgba(148, 163, 184, 0.4); /* dashed */
+  --status-fail-fg: #f87171;
+  --status-fail-bg: rgba(239, 68, 68, 0.1);
+  --status-fail-border: rgba(239, 68, 68, 0.32);
+  --status-nodata-fg: #8b949e;
+  --status-nodata-bg: transparent;
+  --status-nodata-border: rgba(255, 255, 255, 0.18); /* dashed */
+  --status-count-fg: #c3ccd6;
+  --status-count-bg: rgba(148, 163, 184, 0.08);
+  --status-count-border: rgba(148, 163, 184, 0.22);
+
+  /* ── Source types (letter badge) ──────────────────────────────────────── */
+  --source-ezana-fg: #34d399;
+  --source-ezana-bg: rgba(16, 185, 129, 0.14);
+  --source-filing-fg: #60a5fa;
+  --source-filing-bg: rgba(59, 130, 246, 0.16);
+  --source-research-fg: #a78bfa;
+  --source-research-bg: rgba(167, 139, 250, 0.16);
+  --source-registry-fg: #94a3b8;
+  --source-registry-bg: rgba(148, 163, 184, 0.14);
+
+  /* ── Chart marks ──────────────────────────────────────────────────────── */
+  --chart-qualifies-fill: rgba(16, 185, 129, 0.28);
+  --chart-qualifies-stroke: #10b981;
+  --chart-missed-fill: rgba(100, 116, 139, 0.22);
+  --chart-missed-stroke: #64748b;
+  --chart-held-stroke: #f59e0b; /* dashed ring, no fill */
+  --chart-threshold: #475569; /* dashed line */
+  --chart-zone: rgba(16, 185, 129, 0.05);
+  --chart-funnel-step: #64748b;
+  --chart-funnel-result: #10b981; /* last step only */
+
+  /* ── The app theme, inside the Sonar answer, reads the canonical values ── */
+  --card-bg: var(--sonar-card);
+  --text-primary: var(--sonar-text-primary);
+  --text-secondary: var(--sonar-text-secondary);
+  --text-muted: var(--sonar-text-muted);
+  --text-faint: var(--sonar-text-faint);
+  --sonar-surface: var(--sonar-card);
+  --sonar-surface-2: var(--sonar-inset);
+  --sonar-surface-3: var(--sonar-inset);
+  --sonar-rule: var(--sonar-divider);
+  --sonar-grid: var(--sonar-divider);
+  --sonar-axis-text: var(--sonar-text-muted);
+  --sonar-body: var(--sonar-text-secondary);
+  --sonar-radius: var(--radius-xl);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════
+   COMPONENT CLASSES (the design file's classes, translated to the Ezana scale and fonts).
+   Declared inside the Sonar surfaces only.
+   ═══════════════════════════════════════════════════════════════════════════════════════ */
+
+/* A card's role: the header reads --role-ink / --role-tint / --role-border. */
+:is(.san, .srb, .srr, .sfu) .role-answer {
+  --role-ink: var(--role-answer-ink, var(--emerald-text));
+  --role-tint: var(--role-answer-tint, color-mix(in srgb, var(--emerald) 12%, transparent));
+  --role-border: var(--role-answer-border, color-mix(in srgb, var(--emerald) 28%, transparent));
+}
+:is(.san, .srb, .srr, .sfu) .role-evidence {
+  --role-ink: var(--role-evidence-ink, var(--blue));
+  --role-tint: var(--role-evidence-tint, color-mix(in srgb, var(--blue) 12%, transparent));
+  --role-border: var(--role-evidence-border, color-mix(in srgb, var(--blue) 28%, transparent));
+}
+:is(.san, .srb, .srr, .sfu) .role-method {
+  --role-ink: var(--role-method-ink, var(--text-muted));
+  --role-tint: var(--role-method-tint, color-mix(in srgb, var(--text-muted) 12%, transparent));
+  --role-border: var(--role-method-border, color-mix(in srgb, var(--text-muted) 28%, transparent));
+}
+:is(.san, .srb, .srr, .sfu) .role-caveat {
+  --role-ink: var(--role-caveat-ink, var(--gold));
+  --role-tint: var(--role-caveat-tint, color-mix(in srgb, var(--gold) 12%, transparent));
+  --role-border: var(--role-caveat-border, color-mix(in srgb, var(--gold) 28%, transparent));
+}
+:is(.san, .srb, .srr, .sfu) .role-explore {
+  --role-ink: var(--role-explore-ink, var(--purple));
+  --role-tint: var(--role-explore-tint, color-mix(in srgb, var(--purple) 12%, transparent));
+  --role-border: var(--role-explore-border, color-mix(in srgb, var(--purple) 28%, transparent));
+}
+
+/* The role icon tile: 28px, radius 8 (--radius-md), 16px glyph, role tint and edge. */
+:is(.san, .srb, .srr, .sfu) .sonar-card__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-md);
+  background: var(--role-tint);
+  border: 1px solid var(--role-border);
+  color: var(--role-ink);
+  font-size: 16px;
+  line-height: 1;
+}
+/* The role eyebrow: 11px mono caps in the role ink. */
+:is(.san, .srb, .srr, .sfu) .sonar-card__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--role-ink);
+}
+
+/* Status chips: one layer, independent of the card's role. The status class sets the chip
+   variables (--chip-fg, --chip-bg, --chip-border, --chip-style); .status and any existing chip
+   element (the screen checks' result chips) read them, whatever order the stylesheets load in.
+   Loading and no data are dashed; red is a real failure only. */
+:is(.san, .srb, .srr, .sfu) .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 12px;
+  border: 1px var(--chip-style, solid) var(--chip-border, transparent);
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--chip-fg);
+  background: var(--chip-bg);
+}
+.status--pass {
+  --chip-fg: var(--status-pass-fg, var(--emerald-text));
+  --chip-bg: var(--status-pass-bg, color-mix(in srgb, var(--emerald) 12%, transparent));
+  --chip-border: var(--status-pass-border, color-mix(in srgb, var(--emerald) 30%, transparent));
+  --chip-style: solid;
+}
+.status--flag {
+  --chip-fg: var(--status-flag-fg, var(--gold));
+  --chip-bg: var(--status-flag-bg, color-mix(in srgb, var(--gold) 12%, transparent));
+  --chip-border: var(--status-flag-border, color-mix(in srgb, var(--gold) 32%, transparent));
+  --chip-style: solid;
+}
+.status--load {
+  --chip-fg: var(--status-load-fg, var(--text-muted));
+  --chip-bg: var(--status-load-bg, color-mix(in srgb, var(--text-muted) 8%, transparent));
+  --chip-border: var(--status-load-border, color-mix(in srgb, var(--text-muted) 40%, transparent));
+  --chip-style: dashed;
+}
+.status--fail {
+  --chip-fg: var(--status-fail-fg, var(--negative));
+  --chip-bg: var(--status-fail-bg, color-mix(in srgb, var(--negative) 10%, transparent));
+  --chip-border: var(--status-fail-border, color-mix(in srgb, var(--negative) 32%, transparent));
+  --chip-style: solid;
+}
+.status--nodata {
+  --chip-fg: var(--status-nodata-fg, var(--text-muted));
+  --chip-bg: var(--status-nodata-bg, transparent);
+  --chip-border: var(
+    --status-nodata-border,
+    color-mix(in srgb, var(--text-primary) 18%, transparent)
+  );
+  --chip-style: dashed;
+}
+.status--count {
+  --chip-fg: var(--status-count-fg, var(--text-secondary));
+  --chip-bg: var(--status-count-bg, color-mix(in srgb, var(--text-muted) 8%, transparent));
+  --chip-border: var(--status-count-border, color-mix(in srgb, var(--text-muted) 22%, transparent));
+  --chip-style: solid;
+}
+
+/* Source badges: E Ezana datasets, S SEC and corporate filings, R supporting research,
+   I industry registry. The type class sets --badge-fg / --badge-bg; any tile that carries a
+   badge (the Desk Summary's and the tools row's source tiles) reads them, whatever order the
+   stylesheets load in. */
+:is(.san, .srb, .srr, .sfu) .source-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--badge-fg);
+  background: var(--badge-bg);
+}
+.source-badge--ezana {
+  --badge-fg: var(--source-ezana-fg, var(--emerald-text));
+  --badge-bg: var(--source-ezana-bg, color-mix(in srgb, var(--emerald) 14%, transparent));
+}
+.source-badge--filing {
+  --badge-fg: var(--source-filing-fg, var(--blue));
+  --badge-bg: var(--source-filing-bg, color-mix(in srgb, var(--blue) 16%, transparent));
+}
+.source-badge--research {
+  --badge-fg: var(--source-research-fg, var(--purple));
+  --badge-bg: var(--source-research-bg, color-mix(in srgb, var(--purple) 16%, transparent));
+}
+.source-badge--registry {
+  --badge-fg: var(--source-registry-fg, var(--text-muted));
+  --badge-bg: var(--source-registry-bg, color-mix(in srgb, var(--text-muted) 14%, transparent));
+}

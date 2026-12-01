@@ -113,8 +113,11 @@ export function SonarFollowUp({
         </div>
       ) : null}
       <form className="sfu-form" onSubmit={submit}>
-        <label id={`${id}-label`} htmlFor={`${id}-q`} className="sfu-label">
-          <i className="bi bi-chat-left-text" aria-hidden="true" />
+        {/* Dec 1 2026: research continuation is the explore role (violet tile). */}
+        <label id={`${id}-label`} htmlFor={`${id}-q`} className="sfu-label role-explore">
+          <span className="sonar-card__icon" aria-hidden="true">
+            <i className="bi bi-chat-left-text" />
+          </span>
           Ask a follow-up question
         </label>
         <div className="sfu-row">

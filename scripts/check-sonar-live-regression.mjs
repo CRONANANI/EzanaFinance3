@@ -271,14 +271,13 @@ test('every generic chart states its unit and format', () => {
   assert.equal(U.withUnits([{ id: 'x', rows: [{ label: 'a', value: 3 }] }])[0].unitUnknown, true);
 });
 
-test('the screen layout pairs cards on a 12-column grid (no stranded card)', () => {
+test('the screen layout pairs cards content-aware (no stranded card, no forced height)', () => {
   const jsx = read('src/components/sonar/research/ScreenDashboard.jsx');
   const css = read('src/components/sonar/research/screen-dashboard.css');
-  assert.match(
-    css,
-    /\.ssd-grid--paired \{\s*grid-template-columns: repeat\(12, minmax\(0, 1fr\)\);/,
-  );
-  for (const k of ['ssd-span-7', 'ssd-span-5', 'ssd-span-6']) assert.ok(jsx.includes(k));
+  /* Dec 1 2026: a 7/5 pair or a 1/1 split from screenLayout, top-aligned, never stretched. */
+  assert.match(css, /\.ssd-row \{[^}]*align-items: start;/);
+  assert.match(css, /grid-template-columns: minmax\(0, 7fr\) minmax\(0, 5fr\)/);
+  assert.match(jsx, /screenLayout\(screenLayoutCards\(bp, detail\)\)/);
   assert.match(jsx, /Pending data review \(not ranked\)/);
   const rbcss = read('src/components/sonar/research/research-board.css');
   assert.match(rbcss, /\.srb \.srb-kpi \{[^}]*align-items: flex-start;[^}]*text-align: left;/);

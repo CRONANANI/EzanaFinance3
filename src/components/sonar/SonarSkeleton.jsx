@@ -29,6 +29,7 @@ import { workspaceTools } from './SonarToolsRow';
 import { useSonarPlan } from './useSonarPlan';
 import { researchMenu, runnableSteps, runWorkspaceStep } from './workspace-rail-helpers';
 import { nextSteps } from '@/lib/sonar/workspace';
+import { SOURCE_BADGE, sourceType } from '@/lib/sonar/desk-summary';
 import { sectionAccess } from '@/lib/sonar/answer-sections';
 import { dayLabel } from './exemplary/SonarExemplaryChart';
 import './sonar-skeleton.css';
@@ -39,10 +40,17 @@ export function skeletonSourceRows(sources = []) {
     .filter((s) => s && s.title)
     .map((s, i) => {
       const name = String(s.publisher || s.title).trim();
+      /* Dec 1 2026: the source-type badge (E, S, R, I), as the Desk Summary's rows. */
+      const type = sourceType({
+        label: s.title,
+        sub: s.publisher,
+        kind: s.url && /^https?:/.test(s.url) ? 'web' : null,
+      });
       return {
         key: s.id || `src-${i}`,
         name,
-        initial: (name.match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase(),
+        type,
+        initial: SOURCE_BADGE[type],
         descriptor: [s.publisher ? s.title : s.detail || null, s.date ? dayLabel(s.date) : null]
           .filter(Boolean)
           .join(' · '),

@@ -31,6 +31,8 @@ export function bubbleScatterModel(
     yThreshold = null,
     zLabel = null,
     evenRadius = EVEN_R,
+    zoneLabel = null,
+    sizeKeyWanted = false,
   } = {},
 ) {
   const F = frame;
@@ -78,16 +80,78 @@ export function bubbleScatterModel(
      sit by their points instead of being pushed out with long leaders; a halo keeps them
      legible over the cloud. Otherwise every bubble is an obstacle, as in Echo. */
   const cloud = bubbles.some((b) => !b.showLabel);
+  /* The size key, the zone band and the zone's name (decided here so the label layout knows
+     where the zone's name sits). */
+  const niceDown = (v) => {
+    if (!(v > 0)) return null;
+    const mag = 10 ** Math.floor(Math.log10(v));
+    const f = v / mag;
+    return (f >= 5 ? 5 : f >= 2 ? 2 : 1) * mag;
+  };
+  const sizeKey = hasZ
+    ? [niceDown(maxZ), niceDown(maxZ / 8)]
+        .filter((v, i, a) => v != null && a.indexOf(v) === i)
+        .map((value) => ({ value, r: sr(value) }))
+    : [];
+  const showKey = sizeKeyWanted && sizeKey.length > 0 && sizeKey[0].r * 2 + 14 <= PAD.t - 6;
+  const plotLeft = PAD.l;
+  const plotRight = W - PAD.r;
+  const plotTop = PAD.t;
+  const plotBottom = H - PAD.b;
+  const inX = xThreshold != null && tx(xThreshold) >= x0 && tx(xThreshold) <= x1;
+  const inY = yThreshold != null && yThreshold >= y0 && yThreshold <= y1;
+  let zone = null;
+  if (zoneLabel) {
+    if (inX && inY)
+      zone = {
+        x: sx(xThreshold),
+        y: plotTop,
+        w: plotRight - sx(xThreshold),
+        h: sy(yThreshold) - plotTop,
+      };
+    else if (inY)
+      zone = { x: plotLeft, y: plotTop, w: plotRight - plotLeft, h: sy(yThreshold) - plotTop };
+    else if (inX)
+      zone = {
+        x: sx(xThreshold),
+        y: plotTop,
+        w: plotRight - sx(xThreshold),
+        h: plotBottom - plotTop,
+      };
+    if (zone && !(zone.w > 0 && zone.h > 0)) zone = null;
+  }
+  /* The zone is named on its top edge (Echo); just inside it when the size key holds the space
+     above the plot, and then its box is reserved from the point labels. */
+  const zoneText =
+    zone && zoneLabel
+      ? { x: zone.x + zone.w - 8, y: showKey ? zone.y + 18 : zone.y - 6, inside: showKey }
+      : null;
+  const zoneBox =
+    zoneText && zoneText.inside
+      ? {
+          x: zoneText.x - zoneLabel.length * 7.8 - 4,
+          y: zoneText.y - 14,
+          w: zoneLabel.length * 7.8 + 8,
+          h: 20,
+        }
+      : null;
   const labels = layoutLabels(
     bubbles,
     { l: PAD.l + 2, r: W - 4, t: PAD.t + 2, b: H - PAD.b - 2 },
-    { obstacles: cloud ? bubbles.filter((b) => b.showLabel) : bubbles },
+    {
+      obstacles: cloud ? bubbles.filter((b) => b.showLabel) : bubbles,
+      reserved: zoneBox ? [zoneBox] : [],
+    },
   );
   const mid = (a, b) => (a + b) / 2;
   const xTicks = [x0, mid(x0, x1), x1].map((v) => (xLog ? 10 ** v : v));
   const yTicks = [y0, mid(y0, y1), y1];
   return {
     hasZ,
+    sizeKey,
+    showKey,
+    zone,
+    zoneText,
     bubbles,
     labels,
     cloud,
