@@ -122,3 +122,34 @@ html body:has(.ds-shell--in-app):not(.sonar-ping-active) #mainNav.main-nav--sona
 html body:has(.ds-shell--in-app) .ds-shell--in-app {
   background: var(--nav-sonar-ground) fixed;
 }
+
+/* Dec 1 2026: the notification tray's mini cards. Light mode resolves --surface-card and
+   --bg-primary to white, which painted white cards on the dark Sonar nav; here they take the
+   dark ground and light ink like the other nav icons. */
+html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .ez-tray-sheet {
+  background: color-mix(in srgb, white 7%, color-mix(in srgb, var(--emerald) 6%, black));
+  box-shadow:
+    0 0 0 0.5px color-mix(in srgb, white 16%, transparent),
+    0 1px 2px color-mix(in srgb, black 40%, transparent);
+}
+html
+  :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
+  .ez-tray-trigger.has-unread
+  .ez-tray-sheet.is-front {
+  background: color-mix(in srgb, var(--emerald) 18%, color-mix(in srgb, white 6%, black));
+}
+html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .ez-tray-count {
+  color: var(--nav-sonar-ink);
+}
+html
+  :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
+  .ez-tray-trigger.has-unread
+  .ez-tray-count {
+  color: var(--nav-sonar-ink-hover);
+}
+html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .ez-tray-line {
+  background: color-mix(in srgb, white 22%, transparent);
+}
+html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .ez-tray-line.is-badge {
+  background: color-mix(in srgb, var(--brand-band-mint) 60%, transparent);
+}
