@@ -124,7 +124,9 @@
 }
 .sdc-chip.is-bad {
   background: color-mix(in srgb, var(--sdc-neg) 14%, transparent);
-  color: var(--sdc-neg);
+  /* Dec 1 2026: the canonical failure ink inside the Sonar answer (4.1:1 before, now above
+     4.5:1 on the translucent card). */
+  color: var(--status-fail-fg, var(--sdc-neg));
 }
 .sdc-note {
   margin: 0;

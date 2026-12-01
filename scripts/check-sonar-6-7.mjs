@@ -550,10 +550,12 @@ test('the inspector is development-only and the fixtures page is gated', () => {
 test('Sonar cards are opaque and the rhythm is compact', () => {
   const tokens = read('src/components/sonar/sonar-tokens.css');
   assert.match(tokens, /--sonar-surface: var\(--card-bg\);/);
-  assert.match(tokens, /--sonar-gap: 10px;/);
+  /* Dec 1 2026: the gap reads the one research card gap (10px). */
+  assert.match(tokens, /--sonar-research-card-gap: 10px;/);
+  assert.match(tokens, /--sonar-gap: var\(--sonar-research-card-gap\);/);
   const board = read('src/components/sonar/research/research-board.css');
   assert.doesNotMatch(board, /--srb-panel: color-mix\(in srgb, black 34%, transparent\)/);
-  assert.match(board, /gap: var\(--sonar-gap, 16px\);/);
+  assert.match(board, /gap: var\(--sonar-research-card-gap, 10px\);/);
   const frame = read('src/components/sonar/sonar-answer-frame.css');
   assert.match(frame, /--san-panel: var\(--snr-panel, var\(--sonar-surface\)\);/);
   assert.match(
@@ -1221,7 +1223,8 @@ test('height-aware bento: stacks two short cards beside a tall one, natural heig
     /data-rows='2'\][^}]*grid-row: span 2/.test(css) &&
       /data-natural='true'\][^}]*align-self: start/.test(css),
   );
-  assert.match(read('src/components/sonar/sonar-tokens.css'), /--sonar-gap: 10px/);
+  /* Dec 1 2026: the bento gap is the one research card gap, 10px. */
+  assert.match(read('src/components/sonar/sonar-tokens.css'), /--sonar-research-card-gap: 10px/);
 });
 
 test('technical evidence: candles and RSI only from validated bars, never synthesized', () => {

@@ -70,9 +70,25 @@ export default function SonarBubbleScatter({
   evenRadius = EVEN_R,
   growPx = 0,
   ariaLabel = null,
+  /* Dec 1 2026 (chart space refinement): the encodings, the size key and "n =" move to a key
+     row under the plot, so the space Echo keeps above its plot becomes plot area. The axis
+     titles already name x and y. Pass false for the Echo arrangement above the plot. */
+  keyBelow = true,
 }) {
   const [ref, frameKey, boxWidth] = useFrame();
-  const base = FRAMES[frameKey];
+  const echoBase = FRAMES[frameKey];
+  /* With the key below, the top pad only has to hold the zone's name and the top tick. */
+  const base = useMemo(
+    () =>
+      keyBelow
+        ? {
+            ...echoBase,
+            H: echoBase.H - KEY_TRIM[frameKey].h,
+            PAD: { ...echoBase.PAD, t: KEY_TRIM[frameKey].t },
+          }
+        : echoBase,
+    [echoBase, keyBelow, frameKey],
+  );
   /* Applied exactly (the caller caps it), so a measuring caller converges in one step. */
   const grow = growPx > 0 && boxWidth > 0 ? Math.round((growPx * base.W) / boxWidth) : 0;
   const F = useMemo(() => (grow ? { ...base, H: base.H + grow } : base), [base, grow]);
@@ -89,9 +105,21 @@ export default function SonarBubbleScatter({
         zLabel,
         evenRadius,
         zoneLabel,
-        sizeKeyWanted: typeof zFormat === 'function',
+        sizeKeyWanted: !keyBelow && typeof zFormat === 'function',
       }),
-    [points, F, xLog, yDomain, xThreshold, yThreshold, zLabel, evenRadius, zoneLabel, zFormat],
+    [
+      points,
+      F,
+      xLog,
+      yDomain,
+      xThreshold,
+      yThreshold,
+      zLabel,
+      evenRadius,
+      zoneLabel,
+      zFormat,
+      keyBelow,
+    ],
   );
 
   const { bubbles, labels, cloud, sx, sy, xTicks, yTicks, x0, x1, y0, y1, tx, count } = model;
@@ -234,12 +262,14 @@ export default function SonarBubbleScatter({
           {yLabel}
         </text>
 
-        {(showKey ? [...legend, `n = ${count}`] : legend).map((line, i) => (
-          <text key={line} className="sbs-legend" x={plotLeft} y={PAD.t - 68 + i * 16}>
-            {line}
-          </text>
-        ))}
-        {showKey ? (
+        {keyBelow
+          ? null
+          : (showKey ? [...legend, `n = ${count}`] : legend).map((line, i) => (
+              <text key={line} className="sbs-legend" x={plotLeft} y={PAD.t - 68 + i * 16}>
+                {line}
+              </text>
+            ))}
+        {keyBelow ? null : showKey ? (
           /* The size key (Dec 1 2026): reference bubbles at their true radius, bottom-aligned
              above the plot's top right corner, each labelled with its value. */
           <g className="sbs-sizekey" aria-hidden="true">
@@ -275,6 +305,43 @@ export default function SonarBubbleScatter({
           </text>
         )}
       </svg>
+      {keyBelow ? (
+        <KeyRow
+          sizeLabel={model.hasZ ? zLabel : null}
+          sizeKey={model.hasZ && typeof zFormat === 'function' ? model.sizeKeyCompact : []}
+          zFormat={zFormat}
+          count={count}
+          scale={boxWidth > 0 ? boxWidth / W : 1}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/* The trimmed top pad and height for the key-below arrangement, per frame (frame units). */
+const KEY_TRIM = { wide: { t: 34, h: 36 }, compact: { t: 30, h: 34 } };
+
+/* The key row under the plot: "size = <label>" with reference rings drawn at the chart's own
+   scale (so a ring is the size of a bubble of that value), then "n = N". */
+function KeyRow({ sizeLabel, sizeKey, zFormat, count, scale }) {
+  const rings = sizeKey.map((k) => ({ ...k, px: Math.max(2, k.r * scale) }));
+  const big = rings.length ? rings[0].px : 0;
+  return (
+    <div className="sbs-keyrow">
+      {sizeLabel ? <span className="sbs-keyrow-t">size = {sizeLabel}</span> : null}
+      {rings.length ? (
+        <span className="sbs-keyrow-rings" aria-hidden="true">
+          {rings.map((k) => (
+            <span key={k.value} className="sbs-keyrow-ring">
+              <svg width={Math.ceil(big * 2 + 2)} height={Math.ceil(k.px * 2 + 2)}>
+                <circle className="sbs-key-ring" cx={big + 1} cy={k.px + 1} r={k.px} />
+              </svg>
+              <span>{zFormat(k.value)}</span>
+            </span>
+          ))}
+        </span>
+      ) : null}
+      <span className="sbs-keyrow-n">n = {count}</span>
     </div>
   );
 }

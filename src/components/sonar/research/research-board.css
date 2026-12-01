@@ -15,7 +15,7 @@
   --srb-r: var(--sonar-radius, var(--radius-xl));
   display: flex;
   flex-direction: column;
-  gap: var(--sonar-section-gap, 16px);
+  gap: var(--sonar-research-card-gap, 10px);
   width: 100%;
   min-width: 0;
   font-family: var(--font-sans);
@@ -26,7 +26,10 @@
   /* Dec 1 2026 (Sonar card colour system, sonar-card-colors.css): cards are the opaque
      canonical card surface (--sonar-card on the --sonar-canvas page), separated by surface contrast and a
      7% hairline, no shadow. Was an 80% translucent panel (Nov 29 2026). */
-  --srb-panel: var(--sonar-card, color-mix(in srgb, var(--sonar-surface) 80%, transparent));
+  --srb-panel: var(
+    --sonar-card-surface,
+    var(--sonar-card, color-mix(in srgb, var(--sonar-surface) 80%, transparent))
+  );
   --srb-row: var(--sonar-inset, var(--sonar-surface-2));
   --srb-shadow: none;
 }
@@ -866,7 +869,9 @@
 }
 .srb .srb-conf-pill.is-medium {
   background: color-mix(in srgb, var(--info, var(--emerald)) 20%, transparent);
-  color: var(--info, var(--emerald-text));
+  /* Dec 1 2026: the evidence ink inside the Sonar answer (6:1 on the translucent card; the
+     theme's info blue measured 3.9:1 there). */
+  color: var(--role-evidence-ink, var(--info, var(--emerald-text)));
 }
 .srb .srb-conf-pill.is-low {
   background: color-mix(in srgb, var(--warning) 20%, transparent);
@@ -1525,6 +1530,13 @@
   gap: 6px;
   color: var(--text-muted);
 }
+/* Dec 1 2026: the Read As lines sit on the board's scrim, not a card, so over the brightest
+   part of the Sonar ground the muted grey fell to 4.5:1. The label and the explanatory line
+   take the secondary text colour (7:1 or better there); the subject and instruction keep the
+   primary colour, so the hierarchy holds. */
+.force-dark-theme .srb :is(.srb-readas-k, .srb-readas-note) {
+  color: var(--sonar-text-secondary, var(--text-secondary));
+}
 .srb .srb-readas-edit {
   padding: 6px 0;
   border: 0;
@@ -1573,11 +1585,11 @@
 
 /* Cards: a neutral 7% hairline, 12% on hover; never a coloured frame. */
 .srb .srb-card {
-  border: 1px solid var(--sonar-frame, transparent);
+  border: 1px solid var(--sonar-card-outline, var(--sonar-frame, transparent));
   transition: border-color 0.15s ease-out;
 }
 .srb .srb-card:hover {
-  border-color: var(--sonar-frame-hover, transparent);
+  border-color: var(--sonar-card-outline-hover, var(--sonar-frame-hover, transparent));
 }
 /* A card inside a card is an inset panel (--sonar-inset), without its own frame. */
 .srb .srb-card .srb-card {
@@ -1647,4 +1659,67 @@
 /* A board block whose component rendered nothing draws no empty card. */
 .srb > .srb-block:empty {
   display: none;
+}
+
+/* ══ Dec 1 2026: one external card rhythm (--sonar-research-card-gap) ═══════════════════
+   The board is a flex column whose gap is the research card gap; its direct children carry
+   no margins of their own, so a margin can never compound the gap (it was 22px under the KPI
+   row, the follow-ups and each deep block, and 100px around the follow-up composer). The KPI
+   tiles sit the same gap apart as every other pair of cards. */
+.srb > :is(.srb-readas, .srb-kpi-row, .srb-suggest, .sdash-inspector, .sfu, .srb-block) {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.srb .srb-kpi-row .srb-kpis {
+  gap: var(--sonar-research-card-gap, 10px);
+}
+/* A grid cell that holds two cards (the technical chart over its price levels) spaces them
+   the same gap apart; they touched before. */
+.srb .srb-cell {
+  gap: var(--sonar-research-card-gap, 10px);
+}
+
+/* ══ Dec 1 2026: research card material (sonar-card-colors.css holds the values) ═════════
+   One treatment for every top-level card on the board, whatever family drew it: the KPI
+   tiles, the Desk Summary, the board's cards, the screen, valuation and adaptive-library
+   cards, the deep blocks and the follow-up composer. Translucent canonical card, restrained
+   white outline (brighter on hover), a one-pixel top highlight, a faint drop and a light
+   backdrop blur. A card inside a card is an opaque inset with no outline, shadow or blur,
+   so a chart never sits on two layers of glass. Outside the forced-dark answer the
+   variables are undefined and the earlier surfaces stay. */
+.force-dark-theme .srb :is(.srb-card, .ssd-card, .vsn-card, .srl, .sds, .sdash-inspector),
+.force-dark-theme .srb > .srb-block,
+.force-dark-theme .srb .sfu {
+  border: 1px solid var(--sonar-card-outline, var(--sonar-frame, transparent));
+  background: var(--sonar-card-surface, var(--srb-panel));
+  box-shadow: var(--sonar-card-shadow, none);
+  -webkit-backdrop-filter: var(--sonar-card-blur, none);
+  backdrop-filter: var(--sonar-card-blur, none);
+  transition: border-color 0.15s ease-out;
+}
+.force-dark-theme .srb :is(.srb-card, .ssd-card, .vsn-card, .srl, .sds, .sdash-inspector):hover,
+.force-dark-theme .srb > .srb-block:hover,
+.force-dark-theme .srb .sfu:hover {
+  border-color: var(--sonar-card-outline-hover, var(--sonar-frame-hover, transparent));
+}
+.force-dark-theme
+  .srb
+  :is(.srb-card, .ssd-card, .vsn-card, .srl, .sds, .srb-block)
+  :is(.srb-card, .ssd-card, .vsn-card) {
+  border-color: transparent;
+  background: var(--sonar-inset, var(--srb-row));
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.force-dark-theme
+  .srb
+  :is(.srb-card, .ssd-card, .vsn-card, .srl, .sds, .srb-block)
+  :is(.srb-card, .ssd-card, .vsn-card):hover {
+  border-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .force-dark-theme .srb :is(.srb-card, .ssd-card, .vsn-card, .srl, .sds, .srb-block, .sfu) {
+    transition: none;
+  }
 }

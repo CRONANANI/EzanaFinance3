@@ -251,11 +251,13 @@ test('wiring: the report renders the board, the run passes deep research inline,
   assert.match(run, /placement="inline"/);
   assert.match(run, /estimate && onDeep && !onBoard \?/);
   const css = read('src/components/sonar/research/research-board.css');
-  /* Dec 1 2026 (card colour system): a card frame is the canonical hairline token only, never a
-     raw colour outline. */
+  /* Dec 1 2026 (card colour system, then the glass card refinement): a card outline is the
+     research card outline token (or the inset frame), never a raw colour outline. */
   const outlines = [...css.matchAll(/border(?:-[a-z]+)?:\s*[\d.]+px (?:solid|dashed)\s+([^;]+);/g)];
   assert.ok(
-    outlines.every((m) => /^var\(--(?:sonar-frame|role-|chart-|status-)/.test(m[1].trim())),
+    outlines.every((m) =>
+      /^var\(--(?:sonar-card-outline|sonar-frame|role-|chart-|status-)/.test(m[1].trim()),
+    ),
     'outlines use the canonical frame tokens only',
   );
   assert.ok(!/#[0-9a-f]{3,8}\b/i.test(css), 'no hex');

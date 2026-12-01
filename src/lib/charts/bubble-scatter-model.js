@@ -93,6 +93,13 @@ export function bubbleScatterModel(
         .filter((v, i, a) => v != null && a.indexOf(v) === i)
         .map((value) => ({ value, r: sr(value) }))
     : [];
+  /* A compact key for a key row under the plot (Sonar): smaller round values, still drawn at
+     the chart's true scale, so a ring never needs the space the largest bubble does. */
+  const sizeKeyCompact = hasZ
+    ? [niceDown(maxZ / 8), niceDown(maxZ / 80)]
+        .filter((v, i, a) => v != null && a.indexOf(v) === i)
+        .map((value) => ({ value, r: sr(value) }))
+    : [];
   const showKey = sizeKeyWanted && sizeKey.length > 0 && sizeKey[0].r * 2 + 14 <= PAD.t - 6;
   const plotLeft = PAD.l;
   const plotRight = W - PAD.r;
@@ -149,6 +156,7 @@ export function bubbleScatterModel(
   return {
     hasZ,
     sizeKey,
+    sizeKeyCompact,
     showKey,
     zone,
     zoneText,

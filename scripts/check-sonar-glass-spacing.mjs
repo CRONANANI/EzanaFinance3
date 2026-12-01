@@ -1,0 +1,215 @@
+/**
+ * Sonar glass cards, spacing and Desk Summary composition (Dec 1 2026). Pins the one external
+ * card gap, the translucent white-outline card material and its accessibility fallbacks, the
+ * Desk Summary layout (evidence top-right under the actions, takeaways in the summary, no
+ * separators), the Read As lines above the KPI row, and the chart space refinements.
+ * Deterministic, no network, no model calls.
+ *
+ *   node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-glass-spacing.mjs
+ */
+import { llmRequests } from './lib/no-llm-guard.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const SC = await import('../src/lib/sonar/dashboard/screen-charts.js');
+const M = await import('../src/lib/charts/bubble-scatter-model.js');
+const Fx = await import('../src/lib/sonar/dashboard/fixtures.js');
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+const TOKENS = read('src/components/sonar/sonar-tokens.css');
+const COLORS = read('src/components/sonar/sonar-card-colors.css');
+const BOARD = read('src/components/sonar/research/research-board.css');
+const DESK_CSS = read('src/components/sonar/sonar-desk-summary.css');
+const DESK = read('src/components/sonar/SonarDeskSummary.jsx');
+
+/* ── 1. one external card gap ──────────────────────────────────────────── */
+
+test('one research card gap (10px) drives every card-to-card gap, at every width', () => {
+  assert.match(TOKENS, /--sonar-research-card-gap: 10px;/);
+  assert.match(TOKENS, /--sonar-gap: var\(--sonar-research-card-gap\);/);
+  assert.match(TOKENS, /--sonar-section-gap: var\(--sonar-research-card-gap\);/);
+  /* Phones keep the same external gap; only the inner dense gap and padding tighten. */
+  assert.match(TOKENS, /--sonar-gap: var\(--sonar-research-card-gap, 10px\);/);
+  assert.doesNotMatch(strip(TOKENS), /--sonar-gap: 8px/);
+  /* The board column and the screen rows read it. */
+  assert.match(BOARD, /\.srb \{[^}]*gap: var\(--sonar-research-card-gap, 10px\);/);
+  const ssd = read('src/components/sonar/research/screen-dashboard.css');
+  for (const sel of ['.ssd {', '.ssd-row {', '.ssd-col {'])
+    assert.match(
+      ssd.slice(ssd.indexOf(sel), ssd.indexOf('}', ssd.indexOf(sel))),
+      /gap: var\(--sonar-research-card-gap, 10px\)/,
+      sel,
+    );
+  for (const f of [
+    'src/components/sonar/research/correlation-dashboard.css',
+    'src/components/sonar/research/ownership-report.css',
+    'src/components/sonar/charts/sonar-research-library.css',
+  ])
+    assert.match(read(f), /gap: var\(--sonar-research-card-gap, 10px\)/, f);
+});
+
+test('board children carry no margins that would compound the gap', () => {
+  assert.match(
+    BOARD,
+    /\.srb > :is\(\.srb-readas, \.srb-kpi-row, \.srb-suggest, \.sdash-inspector, \.sfu, \.srb-block\) \{\s*margin-top: 0;\s*margin-bottom: 0;/,
+  );
+  assert.match(
+    BOARD,
+    /\.srb \.srb-kpi-row \.srb-kpis \{\s*gap: var\(--sonar-research-card-gap, 10px\);/,
+  );
+  assert.match(BOARD, /\.srb \.srb-cell \{\s*gap: var\(--sonar-research-card-gap, 10px\);/);
+});
+
+/* ── 2. card material ──────────────────────────────────────────────────── */
+
+test('the research card material: translucent card, white outline, highlight, light blur', () => {
+  const decl = (name) => COLORS.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1].trim();
+  assert.equal(decl('--sonar-card-surface'), 'rgba(15, 21, 28, 0.78)');
+  assert.equal(decl('--sonar-card-outline'), 'rgba(255, 255, 255, 0.11)');
+  assert.equal(decl('--sonar-card-outline-hover'), 'rgba(255, 255, 255, 0.17)');
+  assert.equal(decl('--sonar-card-highlight'), 'inset 0 1px 0 rgba(255, 255, 255, 0.045)');
+  assert.equal(decl('--sonar-card-depth'), '0 6px 18px rgba(0, 0, 0, 0.08)');
+  assert.equal(decl('--sonar-card-blur'), 'blur(8px)');
+  /* The opaque card stays for everything that needs a solid surface (--card-bg). */
+  assert.match(COLORS, /--card-bg: var\(--sonar-card\);/);
+  assert.ok(!/:root/.test(strip(COLORS)), 'scoped, never :root');
+});
+
+test('fallbacks: reduced transparency, more contrast, forced colours, small screens', () => {
+  const css = strip(COLORS);
+  const block = (q) => css.slice(css.indexOf(q), css.indexOf('}\n}', css.indexOf(q)));
+  const rt = block('@media (prefers-reduced-transparency: reduce), (prefers-contrast: more)');
+  assert.match(rt, /--sonar-card-surface: var\(--sonar-card\);/);
+  assert.match(rt, /--sonar-card-blur: none;/);
+  assert.match(block('@media (max-width: 760px)'), /--sonar-card-blur: none;/);
+  const fc = block('@media (forced-colors: active)');
+  assert.match(fc, /--sonar-card-outline: CanvasText;/);
+  assert.match(fc, /--sonar-card-blur: none;/);
+  assert.match(BOARD, /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition: none;/);
+});
+
+test('every top-level card family wears the material; a card inside a card does not', () => {
+  const top = BOARD.indexOf(
+    '.force-dark-theme .srb :is(.srb-card, .ssd-card, .vsn-card, .srl, .sds',
+  );
+  assert.ok(top > 0, 'one rule for every family');
+  const rule = BOARD.slice(top, BOARD.indexOf('}', top));
+  assert.match(rule, /\.sdash-inspector/);
+  assert.match(rule, /\.srb > \.srb-block/);
+  assert.match(rule, /\.srb \.sfu/);
+  assert.match(rule, /border: 1px solid var\(--sonar-card-outline/);
+  assert.match(rule, /background: var\(--sonar-card-surface/);
+  assert.match(rule, /box-shadow: var\(--sonar-card-shadow/);
+  assert.match(rule, /backdrop-filter: var\(--sonar-card-blur/);
+  const nested = BOARD.slice(
+    BOARD.indexOf(':is(.srb-card, .ssd-card, .vsn-card, .srl, .sds, .srb-block)'),
+  );
+  assert.match(nested.slice(0, 400), /border-color: transparent;[\s\S]*backdrop-filter: none;/);
+  /* No new dependency for the look: Manrope and its font package are not installed, and the
+     component's GSAP animations are not used by Sonar (GSAP itself predates this change). */
+  const pkg = JSON.parse(read('package.json'));
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  assert.ok(!('@fontsource-variable/manrope' in deps));
+  for (const f of [
+    'src/components/sonar/research/research-board.css',
+    'src/components/sonar/sonar-card-colors.css',
+    'src/components/sonar/sonar-desk-summary.css',
+  ])
+    assert.doesNotMatch(read(f), /Manrope/, f);
+  for (const f of [
+    'src/components/sonar/SonarDeskSummary.jsx',
+    'src/components/sonar/research/ScreenDashboard.jsx',
+    'src/components/sonar/charts/SonarBubbleScatter.jsx',
+  ])
+    assert.doesNotMatch(read(f), /from ['"]gsap|@gsap\/react/, f);
+});
+
+test('the Desk Summary wears the white outline; emerald stays in its header, not a frame', () => {
+  assert.doesNotMatch(strip(DESK_CSS), /var\(--role-answer-frame/);
+  assert.match(
+    DESK_CSS,
+    /\.sds \{[^}]*border: 1px solid var\(--sonar-card-outline, transparent\);/,
+  );
+  assert.match(DESK_CSS, /\.sds \.sds-tile \{[^}]*var\(--role-answer-tint/);
+  assert.match(DESK_CSS, /\.sds \.sds-eyebrow \{[^}]*var\(--role-answer-ink/);
+});
+
+/* ── 3. Desk Summary composition ───────────────────────────────────────── */
+
+test('evidence sits top-right under Save / Share / More; takeaways stay in the summary', () => {
+  const at = (s) => DESK.indexOf(s);
+  assert.ok(at('className="sds-head"') < at('className="sds-actions"'));
+  assert.ok(at('className="sds-actions"') < at('className="sds-main"'));
+  assert.ok(at('className="sds-main"') < at('<Takeaways'));
+  assert.ok(at('<Takeaways') < at('className="sds-side"'));
+  assert.ok(at('className="sds-side"') < at('<Sources'));
+  assert.equal((DESK.match(/<Sources /g) || []).length, 1, 'the evidence list is not duplicated');
+  assert.match(DESK_CSS, /grid-template-columns: minmax\(0, 1fr\) minmax\(260px, 32%\);/);
+  assert.match(DESK_CSS, /grid-template-columns: minmax\(0, 1fr\) minmax\(230px, 38%\);/);
+  assert.match(DESK_CSS, /'head actions'\s*'main main'\s*'side side';/);
+  assert.match(DESK_CSS, /\.sds \.sds-body \{[^}]*align-items: start;/);
+});
+
+test('no separators around Key takeaways; unrelated table dividers untouched', () => {
+  assert.match(DESK_CSS, /\.sds \.sds-card \{[^}]*box-shadow: none;/);
+  assert.doesNotMatch(DESK_CSS, /\.sds \.sds-takeaways li \{[^}]*box-shadow/);
+  assert.doesNotMatch(DESK_CSS, /\.sds \.sds-takeaways li:last-child/);
+  /* The matches table keeps its row rules. */
+  assert.match(
+    read('src/components/sonar/research/screen-dashboard.css'),
+    /border-bottom|box-shadow: inset 0 -1px/,
+  );
+});
+
+test('the two Read As lines stay visible, above the KPI row, with Edit', () => {
+  const jsx = read('src/components/sonar/research/ResearchBoard.jsx');
+  const ra = jsx.indexOf('className="srb-readas"');
+  assert.ok(ra > 0 && ra < jsx.indexOf('className="srb-kpi-row"'));
+  assert.match(jsx, /srb-readas-note/);
+  assert.match(jsx, /srb-readas-edit/);
+  assert.doesNotMatch(strip(BOARD), /\.srb-readas \{[^}]*display: none/);
+});
+
+/* ── 4. chart space ────────────────────────────────────────────────────── */
+
+test('scatter: the key moves under the plot, so the top pad becomes plot area', () => {
+  const sbs = read('src/components/sonar/charts/SonarBubbleScatter.jsx');
+  assert.match(sbs, /keyBelow = true,/);
+  assert.match(
+    sbs,
+    /const KEY_TRIM = \{ wide: \{ t: 34, h: 36 \}, compact: \{ t: 30, h: 34 \} \};/,
+  );
+  const pts = [
+    { label: 'A', x: 30, y: 2, z: 200 },
+    { label: 'B', x: 60, y: 5, z: 20 },
+    { label: 'C', x: 40, y: -3, z: 2 },
+  ];
+  const m = M.bubbleScatterModel(pts, { frame: M.BUBBLE_FRAMES.wide, zLabel: 'Revenue' });
+  assert.ok(m.sizeKeyCompact.length >= 1);
+  assert.ok(m.sizeKeyCompact[0].value < m.sizeKey[0].value, 'the compact key uses smaller values');
+  assert.ok(m.sizeKeyCompact.every((k) => k.r > 0 && k.r < M.BUBBLE_FRAMES.wide.MAX_R));
+  /* Echo's frame is unchanged. */
+  assert.deepEqual(M.BUBBLE_FRAMES.wide.PAD, { l: 92, r: 28, t: 100, b: 62 });
+});
+
+test('screen layout: the scatter estimate follows the trimmed frame; a shorter column grows', () => {
+  const st = Fx.fixtureByKey('live-semis-screen').build();
+  const detail = (st.composition?.analyses || []).find((a) => a.screenDetail)?.screenDetail;
+  const cards = SC.screenLayoutCards(SC.screenBlueprint(detail), detail);
+  const sc = cards.find((c) => c.id === 'scatter');
+  assert.ok(sc && sc.h < 64 + Math.round(670 * (520 / 680)) + 60, 'shorter than the Echo frame');
+  const jsx = read('src/components/sonar/research/ScreenDashboard.jsx');
+  assert.match(
+    jsx,
+    /function PairRow\(\{ primary, renderColumn, renderPrimary, columnGrows = false \}\)/,
+  );
+  assert.match(jsx, /Math\.round\(pb \* 0\.35\)/);
+  assert.match(jsx, /function FlowsChart\(\{ f, growPx = 0 \}\)/);
+  assert.match(jsx, /LAYOUT_ROW \+ Math\.min\(6, /);
+});
+
+test('no model or network calls', () => {
+  assert.equal(llmRequests.length, 0);
+});

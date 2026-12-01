@@ -7,7 +7,7 @@
    no outlines, tokens only; mono for numbers, tickers, CIKs and dates. */
 
 .sio.srb {
-  gap: 16px;
+  gap: var(--sonar-research-card-gap, 10px);
 }
 
 /* Answer text inside the exec card's tinted box. */
@@ -53,7 +53,7 @@
 .sio .sio-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--sonar-research-card-gap, 10px);
 }
 @container srb (min-width: 680px) {
   .sio .sio-grid {

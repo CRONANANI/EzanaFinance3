@@ -233,12 +233,14 @@ function MarginChart({ m }) {
    position to the left of the centre line (slate), those that opened one to the right
    (emerald), the net change at the row's end. Gross flows stay visible; companies that are not
    matches are drawn at reduced weight. */
-function FlowsChart({ f }) {
+function FlowsChart({ f, growPx = 0 }) {
   const [ref, width] = useBoxWidth(440);
   const W = Math.max(260, width);
   const L = 50;
   const R = 42;
-  const ROW = LAYOUT_ROW;
+  /* Dec 1 2026: beside a taller primary chart the rows take up to 6px more each, so the card
+     ends with its neighbour instead of leaving an empty band under it. */
+  const ROW = LAYOUT_ROW + Math.min(6, Math.floor(growPx / Math.max(1, f.rows.length)));
   const BAR = 11;
   const TOP = 20;
   const H = TOP + f.rows.length * ROW + 8;
@@ -504,10 +506,11 @@ function MatchesTable({ detail }) {
    and the column is taller, a primary that can grow (the bubble scatter) is given the
    difference as plot height (growPx), so the row ends together without stretching any card's
    data; when they stack (narrow boards), nothing grows. Re-measured on every resize. */
-function PairRow({ primary, column, renderPrimary }) {
+function PairRow({ primary, renderColumn, renderPrimary, columnGrows = false }) {
   const primRef = useRef(null);
   const stackRef = useRef(null);
-  const [grow, setGrow] = useState(0);
+  /* g: extra height for the primary chart; k: for the first growable card in the column. */
+  const [grow, setGrow] = useState({ g: 0, k: 0 });
   useEffect(() => {
     const prim = primRef.current;
     const stack = stackRef.current;
@@ -516,30 +519,31 @@ function PairRow({ primary, column, renderPrimary }) {
       const a = prim.getBoundingClientRect();
       const b = stack.getBoundingClientRect();
       const side = b.left > a.left + 24;
-      setGrow((g) => {
-        if (!side) return 0;
-        /* The primary's natural height is its height less the growth it was given; growth is
-           at most 35% of that, so a chart never becomes a tall strip. */
-        const natural = a.height - g;
-        const next = Math.max(
-          0,
-          Math.min(Math.round(b.height - natural), Math.round(natural * 0.35)),
-        );
-        return Math.abs(next - g) > 4 ? next : g;
+      setGrow((cur) => {
+        if (!side) return cur.g || cur.k ? { g: 0, k: 0 } : cur;
+        /* Natural heights are the heights less the growth already given; either side grows by
+           at most 35% of its natural height, so a chart never becomes a tall strip. */
+        const pa = a.height - cur.g;
+        const pb = b.height - cur.k;
+        const g = Math.max(0, Math.min(Math.round(pb - pa), Math.round(pa * 0.35)));
+        const k = columnGrows
+          ? Math.max(0, Math.min(Math.round(pa - pb), Math.round(pb * 0.35)))
+          : 0;
+        return Math.abs(g - cur.g) > 4 || Math.abs(k - cur.k) > 4 ? { g, k } : cur;
       });
     };
     const ro = new ResizeObserver(measure);
     ro.observe(prim);
     ro.observe(stack);
     return () => ro.disconnect();
-  }, []);
+  }, [columnGrows]);
   return (
     <div className="ssd-row" data-layout="pair" data-primary={primary}>
       <div className="ssd-col is-primary" ref={primRef}>
-        {renderPrimary(grow)}
+        {renderPrimary(grow.g)}
       </div>
       <div className="ssd-col is-stack" ref={stackRef}>
-        {column}
+        {renderColumn(grow.k)}
       </div>
     </div>
   );
@@ -591,37 +595,39 @@ export default function ScreenDashboard({ analysis }) {
         </ul>
       </Card>
     ) : null,
-    flows: detail.conditions.some((c) => c.metric === 'institutional_breadth_change') ? (
-      <Card
-        key="flows"
-        role="answer"
-        icon="bi-people"
-        title="Who added and who left"
-        sub={`13F managers that opened or closed a position${q ? `, ${q}` : ''}`}
-        source={
-          detail.comparableFilers != null
-            ? `Source: SEC Form 13F, ${int(detail.comparableFilers)} managers that filed both quarters. Matched by CUSIP.`
-            : 'Source: SEC Form 13F, managers that filed both quarters. Matched by CUSIP.'
-        }
-      >
-        {bp.flows.ok ? (
-          <>
-            <FlowsChart f={bp.flows} />
-            <ul className="ssd-legend">
-              <li>
-                <i className="ssd-key is-closed" /> Closed a position
-              </li>
-              <li>
-                <i className="ssd-key is-fill" /> Opened a position
-              </li>
-              <li>Net change at the end of each row</li>
-            </ul>
-          </>
-        ) : (
-          <Missing reason={bp.flows.reason} />
-        )}
-      </Card>
-    ) : null,
+    flows: detail.conditions.some((c) => c.metric === 'institutional_breadth_change')
+      ? (grow = 0) => (
+          <Card
+            key="flows"
+            role="answer"
+            icon="bi-people"
+            title="Who added and who left"
+            sub={`13F managers that opened or closed a position${q ? `, ${q}` : ''}`}
+            source={
+              detail.comparableFilers != null
+                ? `Source: SEC Form 13F, ${int(detail.comparableFilers)} managers that filed both quarters. Matched by CUSIP.`
+                : 'Source: SEC Form 13F, managers that filed both quarters. Matched by CUSIP.'
+            }
+          >
+            {bp.flows.ok ? (
+              <>
+                <FlowsChart f={bp.flows} growPx={grow} />
+                <ul className="ssd-legend">
+                  <li>
+                    <i className="ssd-key is-closed" /> Closed a position
+                  </li>
+                  <li>
+                    <i className="ssd-key is-fill" /> Opened a position
+                  </li>
+                  <li>Net change at the end of each row</li>
+                </ul>
+              </>
+            ) : (
+              <Missing reason={bp.flows.reason} />
+            )}
+          </Card>
+        )
+      : null,
     scatter: bp.scatter.ok
       ? (grow = 0) => (
           <Card
@@ -687,7 +693,8 @@ export default function ScreenDashboard({ analysis }) {
           <PairRow
             key={`pair-${r.primary}`}
             primary={r.primary}
-            column={r.column.map((id) => card(id))}
+            columnGrows={typeof cards[r.column[0]] === 'function'}
+            renderColumn={(grow) => r.column.map((id, i) => card(id, i === 0 ? grow : 0))}
             renderPrimary={(grow) => card(r.primary, grow)}
           />
         ) : r.kind === 'split' ? (

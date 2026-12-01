@@ -722,7 +722,7 @@
   container: srlg / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--sonar-research-card-gap, 10px);
 }
 @container srlg (min-width: 720px) {
   .srl-grid {

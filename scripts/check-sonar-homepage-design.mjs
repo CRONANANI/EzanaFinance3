@@ -124,7 +124,10 @@ test('Desk Summary and follow-ups use the For You editorial language', () => {
   const ds = read('src/components/sonar/sonar-desk-summary.css');
   assert.match(ds, /\.sds \.sds-headline \{[^}]*font-family: var\(--font-serif\);/);
   assert.match(ds, /\.sds \.sds-card \{[^}]*background: transparent;/);
-  assert.match(ds, /\.sds \.sds-takeaways li \{[^}]*box-shadow: inset 0 -1px 0/);
+  /* Dec 1 2026: Key takeaways flow on from the summary: no rule above the block, none
+     between the items. */
+  assert.doesNotMatch(ds, /\.sds \.sds-takeaways li \{[^}]*box-shadow/);
+  assert.match(ds, /\.sds \.sds-card \{[^}]*box-shadow: none;/);
   const rb = read('src/components/sonar/research/research-board.css');
   assert.match(
     rb,

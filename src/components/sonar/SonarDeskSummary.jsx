@@ -10,17 +10,17 @@
  *            separate item when the data has its own date. `actions` is the slot for Save,
  *            Share and More.
  *   left     the notice, the headline, the summary (citation markers jump to the sources),
- *            the board's actions (deep research, remaining pings), then Market Context for
- *            one listed company.
- *   right    Key takeaways (two or more, else no card) and Evidence and sources (the true
- *            count, the first three rows, "View all sources").
+ *            Key takeaways (two or more, else none), the board's actions (deep research,
+ *            remaining pings), then Market Context for one listed company.
+ *   right    Save, Share and More, with Evidence and sources directly beneath them (the true
+ *            count, the first three rows, "View all sources"), top-aligned (Dec 1 2026).
  *
- * The two columns stack below about 800px of card width (container query). Also exports the
- * "Explore related questions" row and the loading skeleton. Sonar card rule: no outlines and
- * no borders; surface tint only. Styles: sonar-desk-summary.css (sds-).
+ * The right column narrows with the card and stacks under the left below about 600px of card
+ * width (container query). Also exports the "Explore related questions" row and the loading
+ * skeleton. Styles: sonar-desk-summary.css (sds-).
  */
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId } from 'react';
 import dynamic from 'next/dynamic';
 import { VisuallyHidden } from '@/components/ds';
 import { splitCitations } from '@/lib/sonar/ping-board';
@@ -176,22 +176,25 @@ export function SonarDeskSummary({
   const id = useId();
   const asOf = dayLabel(dataAsOf);
   const title = headline || question || 'Research answer';
-  const railBelow = useRailPlacement();
   return (
     <article className="sds" aria-labelledby={id}>
-      <header className="sds-head">
-        <span className="sds-tile" aria-hidden="true">
-          <i className="bi bi-broadcast" />
-        </span>
-        <span className="sds-eyebrow">Desk summary</span>
-        {/* Nov 21: no "Quick ping, date, pings left" line on any answer. */}
-        <div className="sds-meta">
-          {asOf ? <span className="sds-asof">Data as of {asOf}</span> : null}
-        </div>
+      {/* Dec 1 2026 (Desk Summary composition): one grid. Left: the heading, the provenance
+          line, the conclusion, its interpretation and the key takeaways. Right: Save, Share
+          and More at the top, Evidence and sources directly beneath them, aligned to the top
+          so the summary's length never pushes the evidence down. Stacks on narrow cards. */}
+      <div className="sds-body">
+        <header className="sds-head">
+          <span className="sds-tile" aria-hidden="true">
+            <i className="bi bi-broadcast" />
+          </span>
+          <span className="sds-eyebrow">Desk summary</span>
+          {/* Nov 21: no "Quick ping, date, pings left" line on any answer. */}
+          <div className="sds-meta">
+            {asOf ? <span className="sds-asof">Data as of {asOf}</span> : null}
+          </div>
+        </header>
         {actions ? <div className="sds-actions">{actions}</div> : null}
-      </header>
-      <div className={`sds-body${railBelow.below ? ' is-rail-below' : ''}`} ref={railBelow.bodyRef}>
-        <div className="sds-main" ref={railBelow.mainRef}>
+        <div className="sds-main">
           {notice}
           {subhead ? <div className="sds-subhead">{subhead}</div> : null}
           <h2 id={id} className={`sds-headline${headline ? '' : ' sds-headline--q'}`}>
@@ -218,6 +221,7 @@ export function SonarDeskSummary({
             </details>
           ) : null}
           {after}
+          <Takeaways items={takeaways} />
           {footer ? <div className="sds-footer">{footer}</div> : null}
           {market?.symbol ? (
             <div className="sds-mc-slot">
@@ -225,62 +229,12 @@ export function SonarDeskSummary({
             </div>
           ) : null}
         </div>
-        <aside className="sds-side" aria-label="Takeaways and sources" ref={railBelow.sideRef}>
-          <Takeaways items={takeaways} />
+        <aside className="sds-side" aria-label="Evidence and sources">
           <Sources rows={sources} count={sourceCount} />
         </aside>
       </div>
     </article>
   );
-}
-
-/* P1 (Nov 30 2026), the Desk Summary whitespace fix. The body is a two-column grid (answer,
-   270px rail) aligned to the top, so when the rail (takeaways plus sources) is taller than
-   the answer, the row takes the rail's height and the answer column ends in an empty band
-   (the approved artifact showed it under a short conclusion). Content-aware placement: when
-   the rail is clearly taller than the answer, it moves under the answer as a two-column
-   strip, so the card is as tall as its content for any question. The decision is re-made
-   from the side-by-side layout whenever the card's width changes, so it cannot oscillate. */
-const RAIL_SLACK = 40;
-function useRailPlacement() {
-  const bodyRef = useRef(null);
-  const mainRef = useRef(null);
-  const sideRef = useRef(null);
-  const [below, setBelow] = useState(false);
-  const widthRef = useRef(0);
-  const belowRef = useRef(false);
-  useEffect(() => {
-    const body = bodyRef.current;
-    if (!body || typeof ResizeObserver === 'undefined') return undefined;
-    const decide = () => {
-      const main = mainRef.current;
-      const side = sideRef.current;
-      if (!main || !side) return;
-      /* Only a side-by-side layout can leave the band (a stacked one has none). */
-      const sideBySide = side.getBoundingClientRect().left > main.getBoundingClientRect().left + 40;
-      if (!sideBySide) return;
-      const next = side.scrollHeight > main.scrollHeight + RAIL_SLACK;
-      belowRef.current = next;
-      setBelow(next);
-    };
-    const ro = new ResizeObserver(() => {
-      const w = Math.round(body.getBoundingClientRect().width);
-      if (w !== widthRef.current) {
-        widthRef.current = w;
-        belowRef.current = false;
-        setBelow(false);
-        requestAnimationFrame(decide);
-      } else if (!belowRef.current) {
-        /* Content grew (a streamed answer): decide again from the side-by-side layout. */
-        decide();
-      }
-    });
-    ro.observe(body);
-    if (mainRef.current) ro.observe(mainRef.current);
-    if (sideRef.current) ro.observe(sideRef.current);
-    return () => ro.disconnect();
-  }, []);
-  return { bodyRef, mainRef, sideRef, below };
 }
 
 /**
@@ -324,11 +278,11 @@ export function SonarRelatedQuestions({ questions = [], onAsk = null }) {
 export function SonarDeskSummarySkeleton() {
   return (
     <div className="sds sds--wait" role="status" aria-label="Loading the answer">
-      <div className="sds-head">
-        <span className="sds-tile" aria-hidden="true" />
-        <span className="sds-bone sds-bone--eyebrow" />
-      </div>
       <div className="sds-body">
+        <div className="sds-head">
+          <span className="sds-tile" aria-hidden="true" />
+          <span className="sds-bone sds-bone--eyebrow" />
+        </div>
         <div className="sds-main">
           <span className="sds-bone sds-bone--headline" />
           <span className="sds-bone sds-bone--headline sds-bone--short" />
@@ -338,7 +292,6 @@ export function SonarDeskSummarySkeleton() {
           <span className="sds-bone sds-bone--chart" />
         </div>
         <div className="sds-side">
-          <span className="sds-bone sds-bone--card" />
           <span className="sds-bone sds-bone--card" />
         </div>
       </div>

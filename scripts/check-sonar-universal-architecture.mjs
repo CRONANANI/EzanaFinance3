@@ -252,16 +252,20 @@ test('board: screen quartet, Read as strip, screening dashboard in the compositi
   assert.doesNotMatch(d, /Math\.random/);
 });
 
-test('Desk Summary: a rail taller than the answer moves under it (no empty band)', () => {
+test('Desk Summary: evidence top-right under the actions, takeaways in the summary', () => {
+  /* Dec 1 2026 (Desk Summary composition): the rail of takeaways and sources is gone. The key
+     takeaways follow the summary in the left column; Evidence and sources sit directly under
+     Save, Share and More, top-aligned, so no rail can leave an empty band. */
   const d = read('src/components/sonar/SonarDeskSummary.jsx');
-  assert.match(d, /function useRailPlacement\(\)/);
-  assert.match(d, /side\.scrollHeight > main\.scrollHeight \+ RAIL_SLACK/);
-  assert.match(d, /is-rail-below/);
+  assert.doesNotMatch(d, /useRailPlacement|is-rail-below/);
+  const main = d.slice(d.indexOf('className="sds-main"'), d.indexOf('className="sds-side"'));
+  assert.ok(main.includes('<Takeaways'), 'takeaways in the left column');
+  const side = d.slice(d.indexOf('className="sds-side"'), d.indexOf('</aside>'));
+  assert.ok(side.includes('<Sources') && !side.includes('<Takeaways'), 'only sources on the right');
+  assert.ok(d.indexOf('className="sds-actions"') < d.indexOf('className="sds-side"'));
   const css = read('src/components/sonar/sonar-desk-summary.css');
-  assert.match(
-    css,
-    /\.sds \.sds-body\.is-rail-below \{\s*grid-template-columns: minmax\(0, 1fr\);/,
-  );
+  assert.match(css, /grid-template-areas:\s*'head actions'\s*'main side';/);
+  assert.match(css, /@container sds \(max-width: 600px\)/);
   /* The grid stays top-aligned: no stretch or min-height pads the answer column. */
   assert.match(css, /\.sds \.sds-body \{[^}]*align-items: start;/);
 });

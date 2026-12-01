@@ -650,12 +650,14 @@ export function screenLayoutCards(bp, detail) {
       h: HEAD + (bp.flows?.ok ? bp.flows.rows.length * LAYOUT_ROW + 28 + LEGEND : 56) + FOOT,
     });
   if (bp.scatter?.ok)
-    /* The bubble scatter keeps the Echo frame's 680 by 520 aspect at about 670px. */
+    /* The bubble scatter: the Echo frame's width, its height less the top pad the key row
+       under the plot releases (Dec 1 2026: 520 - 36 = 484 units), at about 670px, plus the
+       key row (24px). */
     out.push({
       id: 'scatter',
       role: 'answer',
       span: 7,
-      h: HEAD + Math.round(670 * (520 / 680)) + FOOT,
+      h: HEAD + Math.round(670 * (484 / 680)) + 24 + FOOT,
     });
   if (bp.funnel?.ok)
     out.push({

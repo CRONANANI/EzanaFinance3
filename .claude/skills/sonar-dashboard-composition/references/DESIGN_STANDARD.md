@@ -50,10 +50,10 @@ Never hardcode hex in components; the hex below is only how the tokens resolve i
 | Property      | Rule                                                                                                                           | Token, dark value                          |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
 | Ground        | One flat dark ground                                                                                                           | `--bg-primary` #0a0e13                     |
-| Card surface  | Opaque card #0f151c with a 7% white hairline (12% on hover), no glow; only the Desk Summary gets the emerald frame             | `--sonar-card`, `--sonar-frame`            |
+| Card surface  | Translucent card (#0f151c at 78%), 11% white outline (17% on hover), 1px top highlight, faint drop, 8px blur; Desk Summary too | `--sonar-card-surface`, `--sonar-card-outline` |
 | Inner tiles   | Inset panel #141b23, no frame of its own                                                                                       | `--sonar-inset`                            |
 | Radius        | Cards 12 px, tiles 8 px, chips and pills full                                                                                  | `--sonar-radius`, `--sonar-radius-tile`    |
-| Gaps          | 10 px between cards, 8 px in dense groups and on phones                                                                        | `--sonar-gap`, `--sonar-gap-dense`         |
+| Gaps          | 10 px between every pair of cards at every width (no margins that add to it); 8 px inside dense groups                         | `--sonar-research-card-gap`                |
 | Card padding  | 16 px 18 px (12 px 14 px on phones)                                                                                            | `--sonar-pad`                              |
 | Text          | Fully opaque; primary #f0f6fc, body #e2e8f0, labels #8b949e                                                                    | `--sonar-text`, `-2`, `-3`                 |
 | Emerald       | Primary series, positive change, selected, primary button; never decoration                                                    | `--sonar-series-primary`, `--emerald-text` |

@@ -173,13 +173,13 @@
    widening the row on narrow screens. */
 [data-visual='correlation-dashboard'] {
   display: grid;
-  gap: 16px;
+  gap: var(--sonar-research-card-gap, 10px);
   min-width: 0;
 }
 .scd-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--sonar-research-card-gap, 10px);
   min-width: 0;
 }
 .scd-row > *,

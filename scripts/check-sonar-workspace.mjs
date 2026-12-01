@@ -414,14 +414,16 @@ test('the Desk Summary is one shared component, borderless, tokens only, no em d
     const borders = [
       ...readSrc(f).matchAll(/(?:^|[\s;{])border(?:-(?!radius)[a-z-]+)?\s*:\s*([^;]+);/gm),
     ].map((m) => m[1].trim());
-    /* Dec 1 2026: the card colour system frames the Desk Summary with the answer role's frame;
-       any border is 0, none, or a canonical colour-system token. */
+    /* Dec 1 2026: the Desk Summary wears the research card outline like every card (the glass
+       card refinement); any border is 0, none, or a canonical colour-system token. */
     assert.ok(
       borders.every(
         (v) =>
           v === '0' ||
           v === 'none' ||
-          /^[\d.]+px (?:solid|dashed) var\(--(?:role-|chart-|sonar-frame|status-)/.test(v),
+          /^[\d.]+px (?:solid|dashed) var\(--(?:sonar-card-outline|role-|chart-|sonar-frame|status-)/.test(
+            v,
+          ),
       ),
       `${f}: borders are tokens only (${borders.join(', ')})`,
     );

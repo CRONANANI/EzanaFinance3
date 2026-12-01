@@ -26,13 +26,19 @@
   --sonar-text-2: var(--text-secondary);
   --sonar-text-3: color-mix(in srgb, var(--text-muted) 80%, var(--text-secondary));
 
+  /* Dec 1 2026 (spacing refinement): ONE external card-to-card gap for every Sonar research
+     card, measured from the reference (Desk Summary to the first chart row, and the margin
+     chart beside "Who added and who left": 10px). Grid, row and column gaps between cards
+     read it; internal card padding does not. The same value at every width. */
+  --sonar-research-card-gap: 10px;
+
   /* Compact bento rhythm (desktop). */
-  --sonar-gap: 10px;
+  --sonar-gap: var(--sonar-research-card-gap);
   --sonar-gap-dense: 8px;
   --sonar-pad: 16px 18px;
   --sonar-pad-chart: 16px 18px;
   --sonar-title-gap: 10px;
-  --sonar-section-gap: 12px;
+  --sonar-section-gap: var(--sonar-research-card-gap);
 
   /* Chart palette: semantic, restrained, consistent within an answer. */
   --sonar-series-primary: var(--emerald);
@@ -172,7 +178,9 @@
   .srb .srb-kpis,
   .srb .srb-stack,
   .srb .vsn-card {
-    --sonar-gap: 8px;
+    /* Dec 1 2026: the external card gap stays the research card gap at every width; only the
+       dense inner gap and the padding tighten on phones. */
+    --sonar-gap: var(--sonar-research-card-gap, 10px);
     --sonar-gap-dense: 8px;
     --sonar-pad: 12px 14px;
     --sonar-pad-chart: 12px 14px;
@@ -190,7 +198,7 @@
 .sdash-inspector {
   /* Nov 29 repair: wide trace tables scroll inside the inspector, never the page. */
   overflow-x: auto;
-  margin-top: var(--sonar-section-gap, 12px);
+  margin-top: var(--sonar-section-gap, 10px);
   padding: var(--sonar-pad, 16px 18px);
   border-radius: var(--sonar-radius, var(--radius-lg));
   background: var(--sonar-surface-2, var(--card-bg));

@@ -77,7 +77,7 @@ test('the palette is scoped to the Sonar answer, never :root', () => {
 
 /* ── 3. roles, status chips, source badges ────────────────────────────── */
 
-test('five roles, each with an icon tile and an eyebrow; only the Desk Summary is framed', () => {
+test('five roles, each with an icon tile and an eyebrow; no card wears a role frame', () => {
   for (const r of ['answer', 'evidence', 'method', 'caveat', 'explore'])
     assert.match(TOKENS, new RegExp(`\\.role-${r}\\s*\\{`), r);
   assert.match(TOKENS, /\.sonar-card__icon\s*\{[^}]*width: 28px/);
@@ -90,7 +90,9 @@ test('five roles, each with an icon tile and an eyebrow; only the Desk Summary i
     'src/components/sonar/sonar-desk-summary.css',
   ])
     if (/var\(--role-answer-frame/.test(read(f))) uses.push(f);
-  assert.deepEqual(uses, ['src/components/sonar/sonar-desk-summary.css']);
+  /* Dec 1 2026 (glass card refinement): the Desk Summary wears the same white outline as every
+     card; emerald stays its header accent. The token stays declared (spec), unused. */
+  assert.deepEqual(uses, []);
 });
 
 test('six status chips; a dataset still loading is slate dashed, never red', () => {

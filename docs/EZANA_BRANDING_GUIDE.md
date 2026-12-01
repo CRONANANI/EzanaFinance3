@@ -337,15 +337,15 @@ Number rules:
   Context points are neutral, and the subject of the question is emphasised. Both components share one label engine (`src/lib/charts/bubble-labels.js`).
 - **No chart, sparkline or statistic without real data behind it.** If the product has no series for it, leave it out and say so in the handoff.
 - **Sonar answer cards use the Sonar card colour system** (Dec 1 2026; one token file, `src/components/sonar/sonar-card-colors.css`, scoped to the forced-dark Sonar answer, never `:root`; the canonical spec is `docs/sonar/card-colours/spec`). In short:
-  - opaque card surface with a 7% white hairline, inset panels one step lighter, no shadow;
-  - the card's role colour lives only in its header: a 28px icon tile and a mono eyebrow (answer emerald, evidence blue, method slate, caveat amber, explore violet);
-  - only the Desk Summary carries the emerald frame;
+  - every top-level card is the same subtly translucent panel (the canonical card at 78%) with a restrained 11% white outline, a one-pixel top highlight, a faint drop and a light blur; nested panels are opaque insets; the opaque card returns for reduced transparency, more contrast and forced colours;
+  - cards sit one gap apart, `--sonar-research-card-gap` (10px), at every width;
+  - the card's role colour lives only in its header: a 28px icon tile and a mono eyebrow (answer emerald, evidence blue, method slate, caveat amber, explore violet); the Desk Summary keeps emerald there, not as a frame;
   - status chips are separate from roles: pass, flag, load (slate dashed), fail (red, a genuine failure only), no data (dashed), count;
   - source badges: E Ezana, S filing, R research, I registry;
   - chart marks: qualifies emerald, missed slate (never red), held for review amber dashed with no fill, threshold slate dashed;
   - cards in a row are paired by their content height and never stretched to match a neighbour.
 
-  See `docs/sonar/SONAR_CARD_COLOUR_SYSTEM_INTEGRATION.md`.
+  See `docs/sonar/SONAR_CARD_COLOUR_SYSTEM_INTEGRATION.md` and `docs/sonar/SONAR_GLASS_CARD_DESIGN_INTEGRATION.md`.
 
 ---
 

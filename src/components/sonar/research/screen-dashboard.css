@@ -7,13 +7,13 @@
    fallbacks on a light surface. */
 .ssd {
   display: grid;
-  gap: 10px;
+  gap: var(--sonar-research-card-gap, 10px);
   min-width: 0;
 }
 .ssd-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 10px;
+  gap: var(--sonar-research-card-gap, 10px);
 }
 /* Dec 1 2026: content-aware rows (screen-charts.js screenLayout). A pair is a wide primary
    chart (7 of 12) beside a column of narrow cards (5 of 12) stacked at their natural heights;
@@ -23,14 +23,14 @@
 .ssd-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--sonar-research-card-gap, 10px);
   align-items: start;
   min-width: 0;
 }
 .ssd-col {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sonar-research-card-gap, 10px);
   min-width: 0;
 }
 @container srb (min-width: 900px) {
@@ -46,14 +46,14 @@
   flex-direction: column;
   min-width: 0;
   padding: 16px 18px;
-  border: 1px solid var(--sonar-frame, transparent);
+  border: 1px solid var(--sonar-card-outline, var(--sonar-frame, transparent));
   border-radius: var(--sonar-radius, var(--radius-lg));
   background: var(--srb-panel, var(--bg-secondary));
   color: var(--text-primary);
   transition: border-color 0.15s ease-out;
 }
 .ssd-card:hover {
-  border-color: var(--sonar-frame-hover, transparent);
+  border-color: var(--sonar-card-outline-hover, var(--sonar-frame-hover, transparent));
 }
 .ssd-head {
   display: flex;

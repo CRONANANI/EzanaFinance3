@@ -282,11 +282,11 @@ test('visibility audit: mounted, open, sized and carrying data', () => {
 
 test('cards are 80% opaque on their background; text and charts stay opaque', () => {
   const css = read('src/components/sonar/research/research-board.css');
-  /* Dec 1 2026 (card colour system): the canonical opaque card surface leads; the 80% panel
-     stays as the fallback outside the Sonar scope. */
+  /* Dec 1 2026 (glass card refinement): the translucent research card surface leads, then the
+     opaque canonical card, then the 80% panel outside the Sonar scope. */
   assert.match(
     css,
-    /--srb-panel: var\(--sonar-card, color-mix\(in srgb, var\(--sonar-surface\) 80%, transparent\)\);/,
+    /--srb-panel: var\(\s*--sonar-card-surface,\s*var\(--sonar-card, color-mix\(in srgb, var\(--sonar-surface\) 80%, transparent\)\)\s*\);/,
   );
   assert.ok(!/\.srb-card\s*\{[^}]*\bopacity\s*:/.test(css), 'never opacity on a whole card');
   assert.match(
