@@ -2,6 +2,31 @@
 
 This file holds the latest acceptance report first. The earlier report from the same day (card colour system, commit `2df5bf0`) follows it unchanged.
 
+# Revision: cards match the company-research board (Dec 1 2026, afternoon)
+
+**Why.** Noah found the cards still grey on the live answer (the 78% #0f151c card). He named the NVIDIA risks company-research board as the look every Sonar card must have.
+
+**What changed.**
+- Every card is now that board's `--san-card`: a 5% emerald veil, with no outline, shadow or blur.
+- Panels inside a card are one more 5% veil.
+- The board scrim is gone.
+- The radius is 12px.
+
+**Measured on the production ground (8, 16, 13).**
+
+| Surface | Colour |
+| --- | --- |
+| Card, this change | (8, 24, 19) |
+| Reference card | (8, 25, 19) |
+| Grey card before | (14, 20, 26) |
+
+**Checks.**
+- No opaque grey surface is left on a card in the five fixtures.
+- 0 of 1,603 text nodes are below 4.5:1, in both account modes.
+- All Sonar suites pass, and the build passes.
+
+**Ship.** The commit and deployment are listed in the commit that adds this section (`git log`). This is local fixture testing only; the signed-in production page has not been inspected.
+
 # Glass cards, spacing and Desk Summary composition (Dec 1 2026)
 
 Reference ping: "Which semiconductor companies have operating margins above 25% and increasing institutional ownership breadth?"
@@ -57,7 +82,7 @@ All visual results come from the local browser harness (Chrome, Playwright) rend
 - **Desk Summary:** emerald stays in its header, not as a frame.
 - **Rendered on two grounds:**
   - the dark answer ground;
-  - the brightest Sonar band ground (`after/live-semis-screen-1440-on-band-ground.jpg`).
+  - the brightest Sonar band ground (that render was superseded by the revision above; the after screenshots are now on the production ground).
 
   On both, a trace of the ground shows through and numbers, axes and tables stay crisp.
 
@@ -144,7 +169,7 @@ All checks passed, with no console errors and no network requests:
 
 ## 15. Screenshots
 
-- **After:** `docs/sonar/glass-cards/after/<case>-<width>.jpg`, for five cases at 1440, 1024 and 390, plus the band-ground render.
+- **After:** `docs/sonar/glass-cards/after/<case>-<width>.jpg`, for five cases at 1440, 1024 and 390, rendered on the production Sonar ground (revision above).
 - **Before:** `docs/sonar/card-colours/after/`, the previous state, at the same cases and widths.
 - **Decision:** accepted for production on the local evidence above. The next step is to open the semis ping on ezana.world, signed in, in both account themes.
 

@@ -50,7 +50,7 @@ Never hardcode hex in components; the hex below is only how the tokens resolve i
 | Property      | Rule                                                                                                                           | Token, dark value                          |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
 | Ground        | One flat dark ground                                                                                                           | `--bg-primary` #0a0e13                     |
-| Card surface  | Translucent card (#0f151c at 78%), 11% white outline (17% on hover), 1px top highlight, faint drop, 8px blur; Desk Summary too | `--sonar-card-surface`, `--sonar-card-outline` |
+| Card surface  | 5% emerald veil (`--san-card`) over the Sonar ground; no outline, shadow, blur or grey panel; 12px radius | `--sonar-card-surface` |
 | Inner tiles   | Inset panel #141b23, no frame of its own                                                                                       | `--sonar-inset`                            |
 | Radius        | Cards 12 px, tiles 8 px, chips and pills full                                                                                  | `--sonar-radius`, `--sonar-radius-tile`    |
 | Gaps          | 10 px between every pair of cards at every width (no margins that add to it); 8 px inside dense groups                         | `--sonar-research-card-gap`                |

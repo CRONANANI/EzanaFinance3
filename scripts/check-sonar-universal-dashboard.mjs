@@ -282,18 +282,15 @@ test('visibility audit: mounted, open, sized and carrying data', () => {
 
 test('cards are 80% opaque on their background; text and charts stay opaque', () => {
   const css = read('src/components/sonar/research/research-board.css');
-  /* Dec 1 2026 (glass card refinement): the translucent research card surface leads, then the
+  /* Dec 1 2026 (glass card refinement): the transparent research card veil leads, then the
      opaque canonical card, then the 80% panel outside the Sonar scope. */
   assert.match(
     css,
     /--srb-panel: var\(\s*--sonar-card-surface,\s*var\(--sonar-card, color-mix\(in srgb, var\(--sonar-surface\) 80%, transparent\)\)\s*\);/,
   );
   assert.ok(!/\.srb-card\s*\{[^}]*\bopacity\s*:/.test(css), 'never opacity on a whole card');
-  assert.match(
-    css,
-    /background: color-mix\(in srgb, var\(--bg-primary\) 55%, transparent\);/,
-    'a scrim under the board',
-  );
+  /* Dec 1 2026: no board scrim; the cards are transparent veils over the Sonar ground. */
+  assert.match(css, /\.force-dark-theme \.srb \{[^}]*background: transparent;/, 'no scrim');
   const v = read('src/components/sonar/valuation/valuation.css');
   assert.match(
     v,

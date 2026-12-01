@@ -331,7 +331,7 @@
 .ssd-ftrack {
   height: 6px;
   border-radius: var(--radius-sm);
-  background: var(--sonar-inset, color-mix(in srgb, var(--text-primary) 5%, transparent));
+  background: var(--sonar-inset-surface, color-mix(in srgb, var(--text-primary) 5%, transparent));
 }
 .ssd-fbar {
   display: block;

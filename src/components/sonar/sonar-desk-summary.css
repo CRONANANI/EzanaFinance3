@@ -541,7 +541,7 @@
 .sds .sds-card--sources {
   padding: 14px 16px;
   border-radius: var(--radius-lg);
-  background: var(--sonar-inset, transparent);
+  background: var(--sonar-inset-surface, transparent);
   box-shadow: none;
 }
 .sds .sds-card--sources .sds-label,

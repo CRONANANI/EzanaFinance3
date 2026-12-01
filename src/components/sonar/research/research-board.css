@@ -30,7 +30,7 @@
     --sonar-card-surface,
     var(--sonar-card, color-mix(in srgb, var(--sonar-surface) 80%, transparent))
   );
-  --srb-row: var(--sonar-inset, var(--sonar-surface-2));
+  --srb-row: var(--sonar-inset-surface, var(--sonar-surface-2));
   --srb-shadow: none;
 }
 
@@ -1478,8 +1478,10 @@
   color: var(--emerald-text);
 }
 .force-dark-theme .srb {
-  /* A scrim between the dotted globe and the board, so 80% cards never sit on busy dots. */
-  background: color-mix(in srgb, var(--bg-primary) 55%, transparent);
+  /* Dec 1 2026: no scrim. The cards are transparent veils over the Sonar ground (their blur
+     softens anything busy behind them), so a board-wide wash would only tint them grey.
+     Was a 55% --bg-primary scrim (Nov 29 2026). */
+  background: transparent;
   border-radius: var(--srb-r);
 }
 
@@ -1594,7 +1596,7 @@
 /* A card inside a card is an inset panel (--sonar-inset), without its own frame. */
 .srb .srb-card .srb-card {
   border-color: transparent;
-  background: var(--sonar-inset, var(--srb-row));
+  background: var(--sonar-inset-surface, var(--srb-row));
 }
 
 /* Role headers: the icon tile and the eyebrow carry the role (the tile from
@@ -1630,7 +1632,7 @@
    each question an inset chip with the neutral hairline. */
 .srb .srb-suggest .srb-suggest-q {
   border: 1px solid var(--sonar-frame, transparent);
-  background: var(--sonar-inset, var(--sonar-surface-2, var(--surface-tinted)));
+  background: var(--sonar-inset-surface, var(--sonar-surface-2, var(--surface-tinted)));
 }
 .srb .srb-suggest .srb-suggest-q:hover {
   border-color: var(--role-explore-border, transparent);
@@ -1646,11 +1648,11 @@
   padding: 6px 12px 6px 8px;
   border: 1px solid var(--sonar-frame, transparent);
   border-radius: var(--radius-md);
-  background: var(--sonar-inset, var(--srb-row));
+  background: var(--sonar-inset-surface, var(--srb-row));
 }
 .srb .srb-strip .srb-pill:hover {
   border-color: var(--role-evidence-border, transparent);
-  background: var(--sonar-inset, var(--srb-row));
+  background: var(--sonar-inset-surface, var(--srb-row));
 }
 .srb .srb-strip-counts {
   color: var(--sonar-text-muted, var(--text-secondary));
@@ -1707,7 +1709,7 @@
   :is(.srb-card, .ssd-card, .vsn-card, .srl, .sds, .srb-block)
   :is(.srb-card, .ssd-card, .vsn-card) {
   border-color: transparent;
-  background: var(--sonar-inset, var(--srb-row));
+  background: var(--sonar-inset-surface, var(--srb-row));
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;

@@ -2,6 +2,43 @@
 
 Date: Dec 1 2026. Brief: "Sonar 6.7 final UI refinement: consistent spacing, glass card surfaces and Desk Summary composition". The visual reference was the 21st.dev glass dashboard component Noah supplied.
 
+## Revision, Dec 1 2026 (afternoon): the cards match the company-research board
+
+**What Noah flagged.** On the live semiconductor answer, the cards still looked grey. The first version used the canonical #0f151c card at 78%. Over the Sonar ground, (8, 16, 13), that renders as (14, 20, 26), a blue-grey panel.
+
+**The reference he named.** The company-research board for "What are the three biggest risks to NVIDIA's growth over the next three years?". Its cards are the answer frame's `--san-card`:
+
+- a 5% emerald veil over the ground;
+- no outline, no shadow and no blur, so the dotted globe shows through.
+
+Measured on that screenshot, the ground is (7, 17, 14) and a card is (8, 25, 19).
+
+**What every Sonar card now uses:**
+- `--sonar-card-surface: color-mix(in srgb, var(--emerald) 5%, transparent)`, the same formula as `--san-card`.
+- Panels inside a card (the evidence list, tiles, insets) add one more 5% veil (`--sonar-inset-surface`). The opaque #141b23 inset is no longer used for them.
+- Outline, highlight, drop shadow and blur are all off. The radius is the reference's 12px (`--radius-lg`).
+- The board's 55% scrim is removed. It tinted everything grey, and the reference has none.
+- The query pill and the follow-up field take the same veil.
+
+**Result.** Rendered on the production ground, a card measures (8, 24, 19), the reference's colour within one unit. A scan of all five fixtures finds no opaque grey surface larger than 160 by 60px left on a card.
+
+**Fallbacks.** Reduced transparency and more contrast restore the opaque card with the 7% frame; forced colours draw a CanvasText outline.
+
+**Contrast**, measured on the production ground (`--dsi-ground-deep`, the same in light-mode and dark-mode accounts): 0 of 1,603 text nodes are below 4.5:1 in either account mode.
+
+| Element | Ratio |
+| --- | --- |
+| Faint zone label | 5.00 |
+| Source badge | 5.25 |
+| Card title in muted grey | 5.52 |
+| Muted subtitles and axis text | 5.91 |
+| Status chip | 6.31 |
+| Role eyebrow | 6.68 |
+| Body | 10.45 |
+| Headline | 16.70 |
+
+The sections below describe the first version and are kept for the record. Where they give the 78% card, the white outline or the blur, this revision replaces them.
+
 ## What was taken from the reference, and what was not
 
 **Taken (principles only):**

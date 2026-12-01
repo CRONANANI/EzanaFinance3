@@ -64,14 +64,21 @@ test('board children carry no margins that would compound the gap', () => {
 
 /* ── 2. card material ──────────────────────────────────────────────────── */
 
-test('the research card material: translucent card, white outline, highlight, light blur', () => {
+test('the research card material: the reference board 5% emerald veil, no grey, no frame', () => {
+  /* Noah's reference (Dec 1 2026): the company-research board, whose cards are --san-card. */
   const decl = (name) => COLORS.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1].trim();
-  assert.equal(decl('--sonar-card-surface'), 'rgba(15, 21, 28, 0.78)');
-  assert.equal(decl('--sonar-card-outline'), 'rgba(255, 255, 255, 0.11)');
-  assert.equal(decl('--sonar-card-outline-hover'), 'rgba(255, 255, 255, 0.17)');
-  assert.equal(decl('--sonar-card-highlight'), 'inset 0 1px 0 rgba(255, 255, 255, 0.045)');
-  assert.equal(decl('--sonar-card-depth'), '0 6px 18px rgba(0, 0, 0, 0.08)');
-  assert.equal(decl('--sonar-card-blur'), 'blur(8px)');
+  const veil = 'color-mix(in srgb, var(--emerald) 5%, transparent)';
+  assert.equal(decl('--sonar-card-surface'), veil);
+  assert.equal(decl('--sonar-inset-surface'), veil);
+  assert.match(
+    read('src/components/sonar/sonar-answer-frame.css'),
+    /--san-card: color-mix\(in srgb, var\(--san-emerald\) 5%, transparent\);/,
+  );
+  assert.equal(decl('--sonar-card-outline'), 'transparent');
+  assert.equal(decl('--sonar-card-shadow'), 'none');
+  assert.equal(decl('--sonar-card-blur'), 'none');
+  assert.equal(decl('--sonar-radius'), 'var(--radius-lg)');
+  assert.doesNotMatch(decl('--sonar-card-surface'), /15, 21, 28|#0f151c/, 'not the grey card');
   /* The opaque card stays for everything that needs a solid surface (--card-bg). */
   assert.match(COLORS, /--card-bg: var\(--sonar-card\);/);
   assert.ok(!/:root/.test(strip(COLORS)), 'scoped, never :root');
@@ -82,11 +89,10 @@ test('fallbacks: reduced transparency, more contrast, forced colours, small scre
   const block = (q) => css.slice(css.indexOf(q), css.indexOf('}\n}', css.indexOf(q)));
   const rt = block('@media (prefers-reduced-transparency: reduce), (prefers-contrast: more)');
   assert.match(rt, /--sonar-card-surface: var\(--sonar-card\);/);
-  assert.match(rt, /--sonar-card-blur: none;/);
-  assert.match(block('@media (max-width: 760px)'), /--sonar-card-blur: none;/);
+  assert.match(rt, /--sonar-inset-surface: var\(--sonar-inset\);/);
+  assert.match(rt, /--sonar-card-outline: var\(--sonar-frame\);/);
   const fc = block('@media (forced-colors: active)');
   assert.match(fc, /--sonar-card-outline: CanvasText;/);
-  assert.match(fc, /--sonar-card-blur: none;/);
   assert.match(BOARD, /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition: none;/);
 });
 
@@ -212,4 +218,18 @@ test('screen layout: the scatter estimate follows the trimmed frame; a shorter c
 
 test('no model or network calls', () => {
   assert.equal(llmRequests.length, 0);
+});
+
+test('no opaque grey surface left on a Sonar card: every inset reads the veil', () => {
+  for (const f of [
+    'src/components/sonar/research/research-board.css',
+    'src/components/sonar/research/screen-dashboard.css',
+    'src/components/sonar/sonar-desk-summary.css',
+    'src/components/sonar/sonar-follow-up.css',
+  ])
+    assert.doesNotMatch(strip(read(f)), /var\(--sonar-inset[,)]/, f);
+  assert.match(
+    read('src/components/sonar/sonar-answer-query-bar.css'),
+    /background: var\(--sonar-card-surface, var\(--san-panel/,
+  );
 });

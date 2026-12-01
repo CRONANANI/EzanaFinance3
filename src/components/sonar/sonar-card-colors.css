@@ -115,51 +115,46 @@
   --text-muted: var(--sonar-text-muted);
   --text-faint: var(--sonar-text-faint);
   --sonar-surface: var(--sonar-card);
-  --sonar-surface-2: var(--sonar-inset);
-  --sonar-surface-3: var(--sonar-inset);
+  --sonar-surface-2: var(--sonar-inset-surface, var(--sonar-inset));
+  --sonar-surface-3: var(--sonar-inset-surface, var(--sonar-inset));
   --sonar-rule: var(--sonar-divider);
   --sonar-grid: var(--sonar-divider);
   --sonar-axis-text: var(--sonar-text-muted);
   --sonar-body: var(--sonar-text-secondary);
-  --sonar-radius: var(--radius-xl);
+  /* The reference board's card radius (12px). */
+  --sonar-radius: var(--radius-lg);
 
-  /* ── Research card material (Dec 1 2026, glass card refinement) ──────────────────────
-     Every top-level research card is a subtly translucent panel with a restrained white
-     outline, a one-pixel inner highlight on its top edge and a faint drop, after the dark
-     material of the 21st.dev glass dashboard (principles only; none of its code, fonts or
-     dependencies). The card colour stays the canonical #0f151c, at 78% so a trace of the
-     Sonar ground shows through; text and charts keep their contrast (measured, see
-     docs/sonar/SONAR_GLASS_CARD_DESIGN_INTEGRATION.md). Nested panels stay opaque insets.
-     The outline replaces the 7% frame on cards; --sonar-frame remains for inset controls. */
-  --sonar-card-surface: rgba(15, 21, 28, 0.78);
-  --sonar-card-outline: rgba(255, 255, 255, 0.11);
-  --sonar-card-outline-hover: rgba(255, 255, 255, 0.17);
-  --sonar-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.045);
-  --sonar-card-depth: 0 6px 18px rgba(0, 0, 0, 0.08);
-  --sonar-card-shadow: var(--sonar-card-highlight), var(--sonar-card-depth);
-  --sonar-card-blur: blur(8px);
+  /* ── Research card material (Dec 1 2026) ─────────────────────────────────────────────
+     Noah's reference: the company-research board ("What are the three biggest risks to
+     NVIDIA's growth over the next three years?"), whose cards are the answer frame's
+     --san-card: a 5% emerald veil over the Sonar ground, no outline, no shadow, no blur, so
+     the ground and its dotted globe show through and the card reads as a tint, not a grey
+     panel. Every Sonar card now uses exactly that; a panel inside a card adds one more 5%
+     veil. Replaces the grey #0f151c card (opaque, then 78%) and its white outline. */
+  --sonar-card-surface: color-mix(in srgb, var(--emerald) 5%, transparent);
+  --sonar-inset-surface: color-mix(in srgb, var(--emerald) 5%, transparent);
+  --sonar-card-outline: transparent;
+  --sonar-card-outline-hover: transparent;
+  --sonar-card-highlight: inset 0 0 0 transparent;
+  --sonar-card-depth: 0 0 0 transparent;
+  --sonar-card-shadow: none;
+  --sonar-card-blur: none;
 }
 
-/* Reduced transparency or more contrast: the opaque canonical card and no blur. Phones and
-   small tablets also drop the blur (cost on low-power GPUs); the translucency stays. */
+/* Reduced transparency or more contrast: the opaque canonical card, framed. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .force-dark-theme :is(.san, .srb, .srr, .sfu),
   :is(.san, .srb, .srr, .sfu).force-dark-theme {
     --sonar-card-surface: var(--sonar-card);
-    --sonar-card-blur: none;
-    --sonar-card-highlight: inset 0 0 0 transparent;
-  }
-}
-@media (max-width: 760px) {
-  .force-dark-theme :is(.san, .srb, .srr, .sfu),
-  :is(.san, .srb, .srr, .sfu).force-dark-theme {
-    --sonar-card-blur: none;
+    --sonar-inset-surface: var(--sonar-inset);
+    --sonar-card-outline: var(--sonar-frame);
   }
 }
 @media (forced-colors: active) {
   .force-dark-theme :is(.san, .srb, .srr, .sfu),
   :is(.san, .srb, .srr, .sfu).force-dark-theme {
     --sonar-card-surface: Canvas;
+    --sonar-inset-surface: Canvas;
     --sonar-card-outline: CanvasText;
     --sonar-card-outline-hover: Highlight;
     --sonar-card-shadow: none;

@@ -24,7 +24,8 @@
   padding: 3px 4px 3px 14px;
   border: 1px solid color-mix(in srgb, var(--sqb-emerald) 55%, transparent);
   border-radius: var(--radius-lg);
-  background: var(--san-panel, var(--bg-secondary));
+  /* Dec 1 2026: the transparent research card veil inside the Sonar answer, like every card. */
+  background: var(--sonar-card-surface, var(--san-panel, var(--bg-secondary)));
   box-shadow:
     0 0 0 3px color-mix(in srgb, var(--sqb-emerald) 8%, transparent),
     0 8px 24px color-mix(in srgb, var(--sqb-emerald) 10%, transparent);
