@@ -157,8 +157,15 @@ export function StrategyComparisonCard() {
                 stroke={CHART.gridStroke}
                 vertical={false}
               />
-              <XAxis dataKey="label" tick={CHART.tick} axisLine={false} tickLine={false} />
+              <XAxis
+                tickMargin={CHART.xTickMargin}
+                dataKey="label"
+                tick={CHART.tick}
+                axisLine={false}
+                tickLine={false}
+              />
               <YAxis
+                tickMargin={CHART.yTickMargin}
                 tick={CHART.tick}
                 axisLine={false}
                 tickLine={false}

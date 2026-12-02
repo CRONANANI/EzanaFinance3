@@ -163,6 +163,7 @@ export function SeriesChart({
             vertical={false}
           />
           <XAxis
+            tickMargin={CHART.xTickMargin}
             dataKey={xKey}
             tick={CHART.tick}
             axisLine={CHART.xAxisLine}
@@ -171,6 +172,7 @@ export function SeriesChart({
             minTickGap={48}
           />
           <YAxis
+            tickMargin={CHART.yTickMargin}
             tick={CHART.tick}
             axisLine={false}
             tickLine={false}

@@ -52,12 +52,14 @@ function MiniChart({ title, data, dataKey, fmt }) {
               vertical={false}
             />
             <XAxis
+              tickMargin={CHART.xTickMargin}
               dataKey="fiscalYear"
               tick={CHART.tick}
               axisLine={CHART.xAxisLine}
               tickLine={false}
             />
             <YAxis
+              tickMargin={CHART.yTickMargin}
               tick={CHART.tick}
               axisLine={false}
               tickLine={false}

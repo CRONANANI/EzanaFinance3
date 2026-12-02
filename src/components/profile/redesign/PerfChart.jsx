@@ -149,6 +149,7 @@ export function PerfChart({ performance, range, onRangeChange, isLive = false, s
               </defs>
               <CartesianGrid stroke={CHART.gridStroke} vertical={false} />
               <XAxis
+                tickMargin={CHART.xTickMargin}
                 dataKey="label"
                 tick={CHART.tick}
                 axisLine={false}
@@ -157,6 +158,7 @@ export function PerfChart({ performance, range, onRangeChange, isLive = false, s
                 minTickGap={50}
               />
               <YAxis
+                tickMargin={CHART.yTickMargin}
                 tick={CHART.tick}
                 axisLine={false}
                 tickLine={false}

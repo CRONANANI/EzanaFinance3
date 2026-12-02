@@ -169,12 +169,14 @@ export function EarningsAnalysisCard({ symbol, onClose }) {
                       strokeDasharray={CHART.gridDash}
                     />
                     <XAxis
+                      tickMargin={CHART.xTickMargin}
                       dataKey="period"
                       tick={CHART.tick}
                       axisLine={CHART.xAxisLine}
                       tickLine={false}
                     />
                     <YAxis
+                      tickMargin={CHART.yTickMargin}
                       domain={[0, 100]}
                       tick={CHART.tick}
                       width={32}

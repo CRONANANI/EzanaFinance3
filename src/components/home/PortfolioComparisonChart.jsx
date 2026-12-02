@@ -39,12 +39,16 @@ function lastReading(rows, key) {
   return null;
 }
 
-/** Pill on the right edge at the lead line's latest value. */
+/** Width of the end pill for a value (the chart reserves it as a right gutter). */
+const endTagWidth = (value) => formatSignedPct(value).length * 6.6 + 12;
+
+/** Pill at the lead line's latest value, in the gutter right of the plot (Dec 2 2026: it sat
+    inside the plot, where the lines were drawn over it). */
 function EndTag({ viewBox, value, color }) {
   if (!viewBox || !isNum(value)) return null;
   const text = formatSignedPct(value);
-  const w = text.length * 6.6 + 12;
-  const x = viewBox.x + viewBox.width - w;
+  const w = endTagWidth(value);
+  const x = viewBox.x + viewBox.width + 6;
   const y = viewBox.y - 9;
   return (
     <g aria-hidden="true">
@@ -282,7 +286,12 @@ export function PortfolioComparisonChart({
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={data}
-                margin={{ top: 12, right: 4, left: 0, bottom: 0 }}
+                margin={{
+                  top: 12,
+                  right: isNum(leadLast) ? Math.ceil(endTagWidth(leadLast)) + 10 : 4,
+                  left: 0,
+                  bottom: 0,
+                }}
                 onMouseDown={onDown}
                 onMouseMove={onMove}
                 onMouseUp={finish}
@@ -309,6 +318,7 @@ export function PortfolioComparisonChart({
                   vertical={false}
                 />
                 <XAxis
+                  tickMargin={CHART.xTickMargin}
                   dataKey="at"
                   tick={CHART.tick}
                   axisLine={false}
@@ -318,6 +328,7 @@ export function PortfolioComparisonChart({
                   tickFormatter={formatTick}
                 />
                 <YAxis
+                  tickMargin={CHART.yTickMargin}
                   tick={CHART.tick}
                   axisLine={false}
                   tickLine={false}

@@ -270,6 +270,7 @@ export function PriceChartCard({ marketId, movers, onLoad, universeState }) {
                 margin={{ top: TOP, right, bottom: 0, left: 0 }}
               >
                 <XAxis
+                  tickMargin={CHART.xTickMargin}
                   type="number"
                   dataKey="t"
                   domain={[t0, t1]}
@@ -282,6 +283,7 @@ export function PriceChartCard({ marketId, movers, onLoad, universeState }) {
                   allowDataOverflow
                 />
                 <YAxis
+                  tickMargin={CHART.yTickMargin}
                   type="number"
                   domain={[0, 100]}
                   ticks={[0, 25, 50, 75, 100]}

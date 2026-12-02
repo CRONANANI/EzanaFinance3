@@ -197,6 +197,7 @@ export function TopPerformingPoliticiansCard({ onOpenPolitician }) {
                 margin={{ top: 4, right: 16, left: 4, bottom: 4 }}
               >
                 <XAxis
+                  tickMargin={CHART.xTickMargin}
                   type="number"
                   tick={CHART.tick}
                   tickFormatter={(v) => formatCurrency(v)}
@@ -206,6 +207,7 @@ export function TopPerformingPoliticiansCard({ onOpenPolitician }) {
                   interval="preserveStartEnd"
                 />
                 <YAxis
+                  tickMargin={CHART.yTickMargin}
                   type="category"
                   dataKey="name"
                   tick={CHART.tick}

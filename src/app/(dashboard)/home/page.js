@@ -892,8 +892,8 @@ export default function HomePage() {
       <section className="bs-band bs-band--light bs-band--activity">
         <div className="bs-page-inner">
           {/* Masthead (Nov 19 2026): no greeting or date line, so the page
-              starts higher. The heading stays for screen readers, and one
-              emerald rule opens the page above the activity card. */}
+              starts higher. The heading stays for screen readers; the emerald
+              rule that opened the page was removed on Dec 2 2026. */}
           <header className="bs-masthead">
             <h1 className="sr-only">Home</h1>
           </header>

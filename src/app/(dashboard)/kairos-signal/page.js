@@ -196,6 +196,7 @@ function TemperatureAnomalyCard({ weatherData, region }) {
               vertical={false}
             />
             <XAxis
+              tickMargin={CHART.xTickMargin}
               dataKey="date"
               tick={CHART.tick}
               axisLine={false}
@@ -203,6 +204,7 @@ function TemperatureAnomalyCard({ weatherData, region }) {
               interval="preserveStartEnd"
             />
             <YAxis
+              tickMargin={CHART.yTickMargin}
               tick={CHART.tick}
               axisLine={false}
               tickLine={false}
@@ -286,6 +288,7 @@ function PrecipitationCard({ weatherData, region }) {
               vertical={false}
             />
             <XAxis
+              tickMargin={CHART.xTickMargin}
               dataKey="date"
               tick={CHART.tick}
               axisLine={false}
@@ -293,6 +296,7 @@ function PrecipitationCard({ weatherData, region }) {
               interval="preserveStartEnd"
             />
             <YAxis
+              tickMargin={CHART.yTickMargin}
               tick={CHART.tick}
               axisLine={false}
               tickLine={false}
@@ -371,13 +375,20 @@ function GrowingDegreeDaysCard({ weatherData }) {
               vertical={false}
             />
             <XAxis
+              tickMargin={CHART.xTickMargin}
               dataKey="date"
               tick={CHART.tick}
               axisLine={false}
               tickLine={false}
               interval="preserveStartEnd"
             />
-            <YAxis tick={CHART.tick} axisLine={false} tickLine={false} width={40} />
+            <YAxis
+              tickMargin={CHART.yTickMargin}
+              tick={CHART.tick}
+              axisLine={false}
+              tickLine={false}
+              width={40}
+            />
             <Tooltip contentStyle={chartTooltipStyle} />
             <Area
               type="monotone"
@@ -445,14 +456,23 @@ function WindSolarCard({ weatherData }) {
               vertical={false}
             />
             <XAxis
+              tickMargin={CHART.xTickMargin}
               dataKey="date"
               tick={CHART.tick}
               axisLine={false}
               tickLine={false}
               interval="preserveStartEnd"
             />
-            <YAxis yAxisId="wind" tick={CHART.tick} axisLine={false} tickLine={false} width={32} />
             <YAxis
+              tickMargin={CHART.yTickMargin}
+              yAxisId="wind"
+              tick={CHART.tick}
+              axisLine={false}
+              tickLine={false}
+              width={32}
+            />
+            <YAxis
+              tickMargin={CHART.yTickMargin}
               yAxisId="solar"
               orientation="right"
               tick={CHART.tick}

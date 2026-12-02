@@ -330,6 +330,7 @@ export default function MockPortfolioChart({
                 </defs>
                 <CartesianGrid stroke={CHART.gridStroke} vertical={false} />
                 <XAxis
+                  tickMargin={CHART.xTickMargin}
                   dataKey="label"
                   tick={CHART.tick}
                   axisLine={false}
@@ -338,6 +339,7 @@ export default function MockPortfolioChart({
                   minTickGap={50}
                 />
                 <YAxis
+                  tickMargin={CHART.yTickMargin}
                   tick={CHART.tick}
                   axisLine={false}
                   tickLine={false}

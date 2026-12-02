@@ -542,6 +542,7 @@ export function CommunityFeedPost({
                           margin={{ top: 6, right: 8, left: 0, bottom: 0 }}
                         >
                           <XAxis
+                            tickMargin={CHART.xTickMargin}
                             dataKey="t"
                             tick={CHART.tick}
                             tickLine={false}
@@ -550,6 +551,7 @@ export function CommunityFeedPost({
                             minTickGap={16}
                           />
                           <YAxis
+                            tickMargin={CHART.yTickMargin}
                             domain={[minP - pad, maxP + pad]}
                             tick={CHART.tick}
                             tickLine={false}

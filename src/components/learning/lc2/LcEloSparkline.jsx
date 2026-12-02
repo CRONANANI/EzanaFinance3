@@ -10,6 +10,7 @@ import {
   YAxis,
   Tooltip,
 } from 'recharts';
+import { CHART } from '@/lib/chart-theme';
 
 /**
  * Learning ELO chart. Replaces the hand-drawn sparkline with the same
@@ -54,6 +55,7 @@ export function LcEloChart({ data }) {
         </defs>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--lc3-chart-grid)" vertical={false} />
         <XAxis
+          tickMargin={CHART.xTickMargin}
           dataKey="label"
           tick={{ fill: 'var(--lc3-text-label)', fontSize: 11 }}
           axisLine={{ stroke: 'var(--lc3-border-rule)' }}
@@ -61,6 +63,7 @@ export function LcEloChart({ data }) {
           interval="preserveStartEnd"
         />
         <YAxis
+          tickMargin={CHART.yTickMargin}
           tick={{ fill: 'var(--lc3-text-label)', fontSize: 11 }}
           axisLine={false}
           tickLine={false}

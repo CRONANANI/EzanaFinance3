@@ -391,12 +391,14 @@ export function ThreeStatementWorkspace({ symbol, onAiCommentary }) {
                     vertical={false}
                   />
                   <XAxis
+                    tickMargin={CHART.xTickMargin}
                     dataKey="label"
                     tick={CHART.tick}
                     axisLine={CHART.xAxisLine}
                     tickLine={false}
                   />
                   <YAxis
+                    tickMargin={CHART.yTickMargin}
                     tick={CHART.tick}
                     axisLine={false}
                     tickLine={false}

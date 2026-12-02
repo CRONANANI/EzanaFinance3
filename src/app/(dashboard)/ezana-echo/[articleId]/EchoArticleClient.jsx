@@ -96,6 +96,7 @@ import '@/components/echo/echo-article-layout.css';
 import '@/components/echo/figures/echo-figures.css';
 import '@/components/echo/echo-article-dark.css';
 import { markChecklistView } from '@/lib/onboarding/markView';
+import { CHART } from '@/lib/chart-theme';
 
 function getEraForYear(year) {
   return (
@@ -880,6 +881,7 @@ function FredPpiChart({ title, caption }) {
           <LineChart data={FRED_PPI_DATA} margin={{ top: 10, right: 15, left: 0, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
             <XAxis
+              tickMargin={CHART.xTickMargin}
               dataKey="date"
               tick={{ fill: 'var(--echo-axis-tick, #8b949e)', fontSize: 9 }}
               tickLine={false}
@@ -892,6 +894,7 @@ function FredPpiChart({ title, caption }) {
               minTickGap={30}
             />
             <YAxis
+              tickMargin={CHART.yTickMargin}
               domain={[78, 102]}
               tick={{ fill: 'var(--echo-axis-tick, #8b949e)', fontSize: 9 }}
               tickLine={false}
@@ -966,6 +969,7 @@ function MarketForecastChart({ title, caption, yLabel }) {
           <BarChart data={MARKET_FORECAST_DATA} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
             <XAxis
+              tickMargin={CHART.xTickMargin}
               dataKey="year"
               tick={{ fill: 'var(--echo-axis-tick, #8b949e)', fontSize: 9 }}
               tickLine={false}
@@ -974,6 +978,7 @@ function MarketForecastChart({ title, caption, yLabel }) {
               tickFormatter={(v) => `'${String(v).slice(2)}`}
             />
             <YAxis
+              tickMargin={CHART.yTickMargin}
               tick={{ fill: 'var(--echo-axis-tick, #8b949e)', fontSize: 9 }}
               tickLine={false}
               axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
@@ -1124,6 +1129,7 @@ function MaturityWallChart({ title, caption, yLabel }) {
           >
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
             <XAxis
+              tickMargin={CHART.xTickMargin}
               dataKey="year"
               tick={{ fill: 'var(--echo-axis-tick, #8b949e)', fontSize: 9 }}
               tickLine={false}
@@ -1132,6 +1138,7 @@ function MaturityWallChart({ title, caption, yLabel }) {
               tickFormatter={(v) => `'${String(v).slice(2)}`}
             />
             <YAxis
+              tickMargin={CHART.yTickMargin}
               tick={{ fill: 'var(--echo-axis-tick, #8b949e)', fontSize: 9 }}
               tickLine={false}
               axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
@@ -1601,13 +1608,19 @@ function HantavirusYearlyChart({ title, caption }) {
           <BarChart data={HANTAVIRUS_YEARLY_DATA} barCategoryGap="15%">
             <CartesianGrid strokeDasharray="3 3" stroke={t.grid} />
             <XAxis
+              tickMargin={CHART.xTickMargin}
               dataKey="year"
               tick={{ fill: t.text, fontSize: 9 }}
               interval={2}
               axisLine={false}
               tickLine={false}
             />
-            <YAxis tick={{ fill: t.text, fontSize: 10 }} axisLine={false} tickLine={false} />
+            <YAxis
+              tickMargin={CHART.yTickMargin}
+              tick={{ fill: t.text, fontSize: 10 }}
+              axisLine={false}
+              tickLine={false}
+            />
             <Tooltip
               contentStyle={{
                 background: isDark ? '#161b22' : '#fff',
@@ -2570,6 +2583,7 @@ function SectorDominanceChart({ title, caption, yLabel }) {
 
             <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} strokeDasharray="2 4" />
             <XAxis
+              tickMargin={CHART.xTickMargin}
               dataKey="year"
               tick={{ fill: 'var(--echo-axis-tick, #8b949e)', fontSize: 11 }}
               axisLine={false}
@@ -2579,6 +2593,7 @@ function SectorDominanceChart({ title, caption, yLabel }) {
               domain={[1800, 2025]}
             />
             <YAxis
+              tickMargin={CHART.yTickMargin}
               tick={{ fill: 'var(--echo-axis-tick, #8b949e)', fontSize: 11 }}
               axisLine={false}
               tickLine={false}

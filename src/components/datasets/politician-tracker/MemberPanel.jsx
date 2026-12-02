@@ -237,6 +237,7 @@ export default function MemberPanel({ member, members, contractors, onClose, onS
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthly} barGap={1} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
                 <XAxis
+                  tickMargin={CHART.xTickMargin}
                   dataKey="month"
                   tick={CHART.tick}
                   axisLine={CHART.xAxisLine}

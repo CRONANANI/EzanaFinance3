@@ -146,7 +146,14 @@ body:not(.light-mode) .bs-shell {
 /* ── Your activity band (Nov 2026): the first band under the top nav,
    replacing the ticker marquee. No rule between it and the brief below. ── */
 .bs-band--activity .bs-page-inner {
-  padding: 14px 0 2px;
+  padding: 0 0 2px;
+}
+/* Dec 2 2026: /home sits closer to the navigation bar. The shell's usual 1.5rem (1rem on
+   phones) under the fixed bar drops to 8px on this page only. */
+.dashboard-main.dashboard-main-content:not(.dashboard-main-content--fullscreen):has(
+    > .dashboard-container .bs-shell
+  ) {
+  padding-top: calc(var(--navbar-height, 64px) + 8px);
 }
 /* Nov 11 2026: the top of /home is compacted so the portfolio chart's
    range buttons and first rows show without scrolling on a laptop. The
@@ -1564,10 +1571,10 @@ body.light-mode .bs-band + .bs-band {
   flex-wrap: wrap;
   gap: 4px 24px;
   padding-bottom: 0;
-  margin-bottom: 10px;
-  /* Nov 19 2026: the greeting and date are gone; the rule that sat under
-     them stays as the page's opening line, in emerald. */
-  border-bottom: 1px solid var(--emerald);
+  /* Dec 2 2026: the emerald opening rule is removed and the masthead (a screen-reader heading
+     only) takes no space, so the activity card starts right under the navigation bar. */
+  margin-bottom: 0;
+  border-bottom: 0;
 }
 .bs-masthead .bs-hero-greet {
   margin: 0;

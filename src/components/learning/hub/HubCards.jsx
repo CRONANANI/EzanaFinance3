@@ -459,6 +459,7 @@ export function RatingHistory({ status, points, range, onRange, tier, next, netw
                     vertical={false}
                   />
                   <XAxis
+                    tickMargin={CHART.xTickMargin}
                     dataKey="t"
                     type="number"
                     scale="time"
@@ -472,6 +473,7 @@ export function RatingHistory({ status, points, range, onRange, tier, next, netw
                     tickFormatter={axis.fmt}
                   />
                   <YAxis
+                    tickMargin={CHART.yTickMargin}
                     tick={CHART.tick}
                     axisLine={false}
                     tickLine={false}

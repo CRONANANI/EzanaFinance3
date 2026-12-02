@@ -1012,11 +1012,12 @@ export function Navbar() {
       data-tutorial="main-nav"
     >
       <div className="nav-container">
-        {/* ── LEFT ZONE: checklist, then the notification tray
-            (components/nav/NotificationTray.jsx), a small notification card with the count. ── */}
+        {/* ── LEFT ZONE: the notification tray (components/nav/NotificationTray.jsx), a small
+            notification card with the count, then the checklist (Dec 2 2026: swapped, so the
+            notifications come first). ── */}
         <div className="nav-left-zone">
-          {isAuthenticated && <GettingStartedChecklist />}
           <NotificationTray />
+          {isAuthenticated && <GettingStartedChecklist />}
         </div>
 
         {/* ── CENTRE: the Ezana mark. It opens the navigation dial, whose hub

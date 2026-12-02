@@ -17,6 +17,9 @@ const S = await import('../src/lib/sonar/chart-system.js');
 test('the platform chart theme the homepage reads is unchanged', () => {
   assert.deepEqual(CHART, {
     tick: { fill: 'var(--text-muted)', fontSize: 11 },
+    /* Dec 2 2026: axis label spacing, so the axes' first labels never crowd at the origin. */
+    xTickMargin: 8,
+    yTickMargin: 4,
     gridDash: '3 3',
     gridStroke: 'var(--border-secondary)',
     xAxisLine: { stroke: 'var(--border-primary)' },

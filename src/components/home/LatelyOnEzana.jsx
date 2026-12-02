@@ -392,6 +392,7 @@ function MarketPerformanceTab({
                   strokeDasharray={CHART.gridDash}
                 />
                 <XAxis
+                  tickMargin={CHART.xTickMargin}
                   dataKey="day"
                   interval={chartData.length > 16 ? 'preserveStartEnd' : 0}
                   padding={{
@@ -403,6 +404,7 @@ function MarketPerformanceTab({
                   tickLine={false}
                 />
                 <YAxis
+                  tickMargin={CHART.yTickMargin}
                   domain={yDomain}
                   ticks={yTicks}
                   tickFormatter={(v) => `${v > 0 ? '+' : ''}${v.toFixed(2)}%`}

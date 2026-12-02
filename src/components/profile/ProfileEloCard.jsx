@@ -5,6 +5,7 @@ import { useEloLiveRefetch } from '@/hooks/useEloLiveRefetch';
 import Link from 'next/link';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, YAxis } from 'recharts';
 import './profile-elo-card.css';
+import { CHART } from '@/lib/chart-theme';
 
 const TIER_DISPLAY = {
   novice: { label: 'Novice', color: '#94a3b8', range: [0, 999] },
@@ -123,7 +124,7 @@ function HistorySparkline({ transactions, lineColor }) {
               <stop offset="100%" stopColor={lineColor} stopOpacity={0} />
             </linearGradient>
           </defs>
-          <YAxis hide domain={['dataMin - 50', 'dataMax + 50']} />
+          <YAxis tickMargin={CHART.yTickMargin} hide domain={['dataMin - 50', 'dataMax + 50']} />
           <Tooltip
             content={({ active, payload }) => {
               if (!active || !payload?.length) return null;

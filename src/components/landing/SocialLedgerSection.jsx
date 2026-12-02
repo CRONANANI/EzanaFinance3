@@ -371,6 +371,7 @@ const RatingChart = memo(function RatingChart({ cohort, day, start }) {
           vertical={false}
         />
         <XAxis
+          tickMargin={CHART.xTickMargin}
           type="number"
           dataKey="day"
           domain={[0, DAYS]}
@@ -383,6 +384,7 @@ const RatingChart = memo(function RatingChart({ cohort, day, start }) {
           minTickGap={10}
         />
         <YAxis
+          tickMargin={CHART.yTickMargin}
           tick={CHART.tick}
           axisLine={false}
           tickLine={false}

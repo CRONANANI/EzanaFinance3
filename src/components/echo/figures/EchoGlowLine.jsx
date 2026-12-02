@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { EchoFigureShell } from './EchoFigureShell';
+import { CHART } from '@/lib/chart-theme';
 
 const PALETTE = [
   'var(--echo-chart-green)',
@@ -151,6 +152,7 @@ export function EchoGlowLine({
                 tickFormatter={xFormat ? (v) => xFormat(v) : undefined}
               />
               <YAxis
+                tickMargin={CHART.yTickMargin}
                 domain={[yLow, 'auto']}
                 tickLine={false}
                 axisLine={false}

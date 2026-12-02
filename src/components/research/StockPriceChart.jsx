@@ -580,6 +580,7 @@ export default function StockPriceChart({
                   vertical={false}
                 />
                 <XAxis
+                  tickMargin={CHART.xTickMargin}
                   dataKey="label"
                   tick={CHART.tick}
                   axisLine={false}
@@ -588,6 +589,7 @@ export default function StockPriceChart({
                   minTickGap={50}
                 />
                 <YAxis
+                  tickMargin={CHART.yTickMargin}
                   domain={[minPrice, maxPrice]}
                   tick={CHART.tick}
                   axisLine={false}

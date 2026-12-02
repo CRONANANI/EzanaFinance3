@@ -122,11 +122,15 @@ function readingNear(rows, key, i, forward) {
   return null;
 }
 
+/** Width of the end pill (the chart reserves it as a right gutter). */
+const endTagWidth = (value, unit) => formatValue(value, unit).length * 6.6 + 12;
+
+/* Dec 2 2026: in the gutter right of the plot, so no line is ever drawn over the value. */
 function EndTag({ viewBox, value, unit, color = 'var(--emerald)' }) {
   if (!viewBox || !isNum(value)) return null;
   const text = formatValue(value, unit);
-  const w = text.length * 6.6 + 12;
-  const x = viewBox.x + viewBox.width - w;
+  const w = endTagWidth(value, unit);
+  const x = viewBox.x + viewBox.width + 6;
   const y = viewBox.y - 9;
   return (
     <g aria-hidden="true">
@@ -326,7 +330,12 @@ export function SonarResearchChart({
                 data={rows}
                 syncId={syncId}
                 syncMethod="value"
-                margin={{ top: 14, right: 4, left: 0, bottom: 0 }}
+                margin={{
+                  top: 14,
+                  right: isNum(leadLast) ? Math.ceil(endTagWidth(leadLast, unit)) + 10 : 4,
+                  left: 0,
+                  bottom: 0,
+                }}
                 onMouseDown={onDown}
                 onMouseMove={onMove}
                 onMouseUp={finish}
@@ -353,6 +362,7 @@ export function SonarResearchChart({
                   vertical={false}
                 />
                 <XAxis
+                  tickMargin={CHART.xTickMargin}
                   dataKey="at"
                   tick={CHART.tick}
                   axisLine={false}
@@ -362,6 +372,7 @@ export function SonarResearchChart({
                   tickFormatter={periodTick}
                 />
                 <YAxis
+                  tickMargin={CHART.yTickMargin}
                   tick={CHART.tick}
                   axisLine={false}
                   tickLine={false}

@@ -161,8 +161,17 @@ export function SentinelReportModal({ open, onClose, report }) {
                       stroke={CHART.gridStroke}
                       vertical={false}
                     />
-                    <XAxis dataKey="w" tick={CHART.tick} axisLine={false} />
-                    <YAxis hide domain={['dataMin - 2', 'dataMax + 2']} />
+                    <XAxis
+                      tickMargin={CHART.xTickMargin}
+                      dataKey="w"
+                      tick={CHART.tick}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      tickMargin={CHART.yTickMargin}
+                      hide
+                      domain={['dataMin - 2', 'dataMax + 2']}
+                    />
                     <Tooltip
                       contentStyle={{
                         background: '#111827',
@@ -199,8 +208,19 @@ export function SentinelReportModal({ open, onClose, report }) {
                       horizontal={false}
                       vertical={false}
                     />
-                    <XAxis type="number" domain={[0, 100]} tick={CHART.tick} />
-                    <YAxis type="category" dataKey="name" width={72} tick={CHART.tick} />
+                    <XAxis
+                      tickMargin={CHART.xTickMargin}
+                      type="number"
+                      domain={[0, 100]}
+                      tick={CHART.tick}
+                    />
+                    <YAxis
+                      tickMargin={CHART.yTickMargin}
+                      type="category"
+                      dataKey="name"
+                      width={72}
+                      tick={CHART.tick}
+                    />
                     <Tooltip
                       cursor={{ fill: 'rgba(212,175,55,0.06)' }}
                       contentStyle={{

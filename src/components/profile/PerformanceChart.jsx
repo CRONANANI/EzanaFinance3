@@ -133,6 +133,7 @@ export function PerformanceChart({ userSeriesFull = null, userSeries = null }) {
               vertical={false}
             />
             <XAxis
+              tickMargin={CHART.xTickMargin}
               dataKey="date"
               tick={CHART.tick}
               tickLine={false}
@@ -141,6 +142,7 @@ export function PerformanceChart({ userSeriesFull = null, userSeries = null }) {
               minTickGap={20}
             />
             <YAxis
+              tickMargin={CHART.yTickMargin}
               tickFormatter={(v) => `${Number(v).toFixed(0)}%`}
               tick={CHART.tick}
               tickLine={false}

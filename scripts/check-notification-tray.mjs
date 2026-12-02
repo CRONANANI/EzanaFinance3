@@ -36,12 +36,12 @@ test('tray replaces the left bell and warns before leaving', () => {
   const nav = fs.readFileSync('src/components/Layout/Navbar.js', 'utf8');
   assert.doesNotMatch(nav, /<NavNotifications \/>/);
   assert.match(nav, /<NotificationTray \/>/);
-  /* Dec 1 2026: on the left, right after the checklist. */
+  /* Dec 2 2026: on the left, first, with the checklist after it (swapped at Noah's request). */
   const left = nav.slice(
     nav.indexOf('className="nav-left-zone"'),
     nav.indexOf('className="nav-actions"'),
   );
-  assert.ok(left.indexOf('<GettingStartedChecklist />') < left.indexOf('<NotificationTray />'));
+  assert.ok(left.indexOf('<NotificationTray />') < left.indexOf('<GettingStartedChecklist />'));
   const tray = fs.readFileSync('src/components/nav/NotificationTray.jsx', 'utf8');
   for (const s of [
     'You are leaving Ezana',

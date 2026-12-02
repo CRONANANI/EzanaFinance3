@@ -209,6 +209,7 @@ function RankBars({ data, domainMax = 100, onPick, tokens }) {
             vertical={false}
           />
           <XAxis
+            tickMargin={CHART.xTickMargin}
             type="number"
             domain={[0, domainMax]}
             tick={CHART.tick}
@@ -216,6 +217,7 @@ function RankBars({ data, domainMax = 100, onPick, tokens }) {
             tickLine={false}
           />
           <YAxis
+            tickMargin={CHART.yTickMargin}
             type="category"
             dataKey="name"
             tick={{ fill: tokens.axisTickEmphasis, fontSize: 11, fontWeight: 600 }}

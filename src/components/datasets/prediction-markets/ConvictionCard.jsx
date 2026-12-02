@@ -216,6 +216,7 @@ export function ConvictionCard({ className, state, rows, win, filters, onLoad, o
                       />
                     ) : null}
                     <XAxis
+                      tickMargin={CHART.xTickMargin}
                       type="number"
                       dataKey="x"
                       scale="log"
@@ -229,6 +230,7 @@ export function ConvictionCard({ className, state, rows, win, filters, onLoad, o
                       height={X_AXIS_H}
                     />
                     <YAxis
+                      tickMargin={CHART.yTickMargin}
                       type="number"
                       dataKey="y"
                       scale="sqrt"

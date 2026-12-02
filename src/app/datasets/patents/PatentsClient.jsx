@@ -98,6 +98,7 @@ function Company({ row, onClose }) {
                       vertical={false}
                     />
                     <XAxis
+                      tickMargin={CHART.xTickMargin}
                       dataKey="month"
                       tick={CHART.tick}
                       axisLine={CHART.xAxisLine}
@@ -106,6 +107,7 @@ function Company({ row, onClose }) {
                       minTickGap={40}
                     />
                     <YAxis
+                      tickMargin={CHART.yTickMargin}
                       tick={CHART.tick}
                       axisLine={false}
                       tickLine={false}

@@ -72,12 +72,14 @@ export function GradientAreaChart({
         {showAxis && (
           <>
             <XAxis
+              tickMargin={CHART.xTickMargin}
               dataKey={xKey}
               tick={CHART.tick}
               tickLine={false}
               axisLine={{ stroke: 'var(--chart-axis, #4b5563)' }}
             />
             <YAxis
+              tickMargin={CHART.yTickMargin}
               tick={CHART.tick}
               tickLine={false}
               axisLine={{ stroke: 'var(--chart-axis, #4b5563)' }}
