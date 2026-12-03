@@ -1306,7 +1306,8 @@
 .holdings :global(:is(.ds-asset-row__names, .ds-asset-row__quote)) {
   gap: 0;
 }
-.holdings :global(:is(.ds-asset-row__sym, .ds-asset-row__px, .ds-asset-row__name, .ds-asset-row__chg)) {
+.holdings
+  :global(:is(.ds-asset-row__sym, .ds-asset-row__px, .ds-asset-row__name, .ds-asset-row__chg)) {
   line-height: 1.15;
 }
 .holdings :global(.ds-asset-row__buy) {
@@ -1328,4 +1329,129 @@
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+}
+
+/* ── Dec 3, 2026 (founder request): the top in two sections ──────────
+   Left: the greeting, the four metrics as a 2x2 grid, then Deposit funds,
+   Rebalance and Trade, all left-aligned. Right: a compact portfolio
+   snapshot (value and change, the three stats stacked below them, the
+   chart beside). A vertical rule splits them; below 1100px they stack and
+   the rule turns horizontal. Overrides the Nov 29 centring for this block. */
+.topSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: stretch;
+  gap: 0;
+}
+.topLeft {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  min-width: 0;
+  padding: 20px 40px 20px 0;
+}
+.topRight {
+  min-width: 0;
+  padding-left: 40px;
+  border-left: 1px solid var(--db-rule);
+}
+.topLeft .greetRow {
+  justify-content: flex-start;
+}
+.topLeft .greetText {
+  align-items: flex-start;
+  text-align: left;
+}
+.topLeft .kpis {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 0;
+  align-self: stretch;
+}
+.topLeft .kpi {
+  padding: 4px 16px;
+}
+.topLeft .kpi:nth-child(odd) {
+  padding-left: 0;
+  box-shadow: none;
+}
+.topLeft .kpi:nth-child(even) {
+  box-shadow: inset 1px 0 0 var(--db-rule);
+}
+.topLeft .actions {
+  justify-content: flex-start;
+}
+
+/* The compact snapshot: value block on the left, chart filling the rest. */
+.snapCompact {
+  flex-wrap: nowrap;
+  gap: 24px;
+}
+.snapCompact .snapLeft {
+  flex: 0 0 220px;
+  max-width: 220px;
+  gap: 8px;
+}
+.snapCompact .snapValue {
+  font-size: 28px;
+}
+.snapCompact .stats {
+  margin-top: 6px;
+  padding-top: 10px;
+}
+.snapCompact .statsRow {
+  flex-direction: column;
+  gap: 10px;
+}
+.snapCompact .stat {
+  width: 100%;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.snapCompact .stat + .stat {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+.snapCompact .statLabel {
+  font-size: 12px;
+}
+.snapCompact .statValue {
+  font-size: 14px;
+}
+.snapCompact > :last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .topSplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .topLeft {
+    padding-right: 0;
+  }
+  .topRight {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--db-rule);
+  }
+}
+@media (max-width: 640px) {
+  .snapCompact {
+    flex-wrap: wrap;
+  }
+  .snapCompact .snapLeft {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .topLeft .kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .topLeft .kpi:nth-child(even) {
+    box-shadow: none;
+    padding-left: 0;
+  }
 }

@@ -218,38 +218,46 @@ export default function DashboardPage() {
   return (
     <div className="ez-canvas">
       <div className={s.page}>
-        <Greeting
-          firstName={firstNameOf(user)}
-          greeting={now ? greetingFor(now) : null}
-          longDate={now ? fmtLongDate(now) : ''}
-          data={data}
-          mode={mode}
-          loading={loading}
-        />
-        <div className={s.kpiRow}>
-          <KpiStrip data={data} loading={holdingsLoading} />
-          <DashboardActions />
+        {/* Dec 3 2026 (founder request): the top is two sections side by side, split by a
+            rule. Left: greeting, the four metrics in a 2x2 grid, then the actions. Right: a
+            compact portfolio snapshot (value, change, the three stats stacked, chart beside). */}
+        <div className={s.topSplit}>
+          <div className={s.topLeft}>
+            <Greeting
+              firstName={firstNameOf(user)}
+              greeting={now ? greetingFor(now) : null}
+              longDate={now ? fmtLongDate(now) : ''}
+              data={data}
+              mode={mode}
+              loading={loading}
+            />
+            <KpiStrip data={data} loading={holdingsLoading} />
+            <DashboardActions />
+          </div>
+          <div className={s.topRight}>
+            <PortfolioSnapshot
+              compact
+              data={data}
+              loading={holdingsLoading}
+              range={range}
+              onRange={(r) => {
+                setRange(r);
+                setCustom(null);
+              }}
+              custom={custom}
+              onCustom={(r) => {
+                setCustom(r);
+                setRange('CUSTOM');
+              }}
+              rows={mode === 'none' ? [] : rows}
+              change={mode === 'none' ? null : change}
+              seriesLoading={series.isLoading}
+              seriesError={series.error}
+              onRetry={series.reload}
+              mode={mode}
+            />
+          </div>
         </div>
-        <PortfolioSnapshot
-          data={data}
-          loading={holdingsLoading}
-          range={range}
-          onRange={(r) => {
-            setRange(r);
-            setCustom(null);
-          }}
-          custom={custom}
-          onCustom={(r) => {
-            setCustom(r);
-            setRange('CUSTOM');
-          }}
-          rows={mode === 'none' ? [] : rows}
-          change={mode === 'none' ? null : change}
-          seriesLoading={series.isLoading}
-          seriesError={series.error}
-          onRetry={series.reload}
-          mode={mode}
-        />
         <div className={s.row2}>
           <HoldingsCard
             data={data}

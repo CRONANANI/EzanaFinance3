@@ -219,6 +219,7 @@ function rangeChipLabel(range, custom) {
 }
 
 export function PortfolioSnapshot({
+  compact = false,
   data,
   loading,
   range,
@@ -269,7 +270,7 @@ export function PortfolioSnapshot({
           onClose={() => setCalendar(false)}
         />
       ) : null}
-      <div className={s.snapBody}>
+      <div className={cx(s.snapBody, compact && s.snapCompact)}>
         <div className={s.snapLeft}>
           <span className={s.snapLabel}>Current value</span>
           {loading ? (
@@ -370,7 +371,10 @@ export function HoldingsCard({ data, loading, error, onRetry, range, onRange, mo
         {/* Nov 22, 2026: holdings as asset tiles (ds AssetRow), the same
             list style as the Watchlist. Value over the day's change; shares
             and price per share in the middle column. */}
-        <AssetList columns="minmax(0, 1fr) auto auto auto" aria-label="Your holdings, largest first">
+        <AssetList
+          columns="minmax(0, 1fr) auto auto auto"
+          aria-label="Your holdings, largest first"
+        >
           {rows.map((h) => (
             <AssetRow
               key={h.ticker}
