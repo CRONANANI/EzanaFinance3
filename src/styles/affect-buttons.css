@@ -84,6 +84,8 @@ body.light-mode .force-dark-theme {
     [class*='color-btn'],
     [class*='swatch'],
     [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand'],
     [role='switch'],
     [role='tab'],
     [role='slider']
@@ -109,6 +111,8 @@ body.light-mode .force-dark-theme {
     [class*='color-btn'],
     [class*='swatch'],
     [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand'],
     [role='switch'],
     [role='tab'],
     [role='slider']
@@ -131,6 +135,8 @@ body.light-mode .force-dark-theme {
     [class*='color-btn'],
     [class*='swatch'],
     [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand'],
     [role='switch'],
     [role='tab'],
     [role='slider']
@@ -162,6 +168,8 @@ body.light-mode .force-dark-theme {
     [class*='color-btn'],
     [class*='swatch'],
     [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand'],
     [role='switch'],
     [role='tab'],
     [role='slider']
@@ -193,6 +201,8 @@ body.light-mode .force-dark-theme {
     [class*='color-btn'],
     [class*='swatch'],
     [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand'],
     [role='switch'],
     [role='tab'],
     [role='slider']
@@ -209,7 +219,9 @@ body.light-mode .force-dark-theme {
     [class*='ui-'],
     [class*='color-btn'],
     [class*='swatch'],
-    [data-native-button]
+    [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand']
   ) {
   color: var(--emerald-text) !important;
 }
@@ -233,6 +245,8 @@ body.light-mode .force-dark-theme {
     [class*='color-btn'],
     [class*='swatch'],
     [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand'],
     [role='switch'],
     [role='tab'],
     [role='slider']
@@ -256,6 +270,8 @@ body.light-mode .force-dark-theme {
     [class*='color-btn'],
     [class*='swatch'],
     [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand'],
     [role='switch'],
     [role='slider']
   ) {
@@ -284,6 +300,8 @@ body.light-mode .force-dark-theme {
     [class*='color-btn'],
     [class*='swatch'],
     [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand'],
     [role='switch'],
     [role='tab'],
     [role='slider']
@@ -311,6 +329,8 @@ body.light-mode .force-dark-theme {
     [class*='color-btn'],
     [class*='swatch'],
     [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand'],
     [role='switch'],
     [role='tab'],
     [role='slider']
@@ -337,6 +357,8 @@ body.light-mode .force-dark-theme {
     [class*='color-btn'],
     [class*='swatch'],
     [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand'],
     [role='switch'],
     [role='tab'],
     [role='slider']
@@ -351,13 +373,27 @@ body.light-mode .force-dark-theme {
     [class*='Btn'],
     [class*='button'],
     [class*='Button']
-  ):not([class*='ui-'], [class*='color-btn'], [class*='swatch'], [data-native-button])::before,
+  ):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand']
+  )::before,
 :is(button, a, [role='button']):is(
     [class*='btn'],
     [class*='Btn'],
     [class*='button'],
     [class*='Button']
-  ):not([class*='ui-'], [class*='color-btn'], [class*='swatch'], [data-native-button])::after {
+  ):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand']
+  )::after {
   background-image: none !important;
   box-shadow: none !important;
 }
@@ -368,10 +404,14 @@ body.light-mode .force-dark-theme {
     [class*='Btn'],
     [class*='button'],
     [class*='Button']
-  ):not([class*='ui-'], [class*='color-btn'], [class*='swatch'], [data-native-button]):is(
-    :disabled,
-    [aria-disabled='true']
-  ) {
+  ):not(
+    [class*='ui-'],
+    [class*='color-btn'],
+    [class*='swatch'],
+    [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand']
+  ):is(:disabled, [aria-disabled='true']) {
   opacity: 0.4;
   cursor: default;
 }
@@ -381,7 +421,9 @@ body.light-mode .force-dark-theme {
     [class*='ui-'],
     [class*='color-btn'],
     [class*='swatch'],
-    [data-native-button]
+    [data-native-button],
+    [class*='logo'],
+    [class*='nav-brand']
   ) {
     transition-duration: 1ms;
   }
