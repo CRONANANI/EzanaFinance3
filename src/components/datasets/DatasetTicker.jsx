@@ -11,6 +11,7 @@ import './dataset-ticker.css';
  * else. Item shape:
  *   { id, lead, main, value, detail?, href? }
  *     lead   — small mono label on the left  (e.g. agency, fund, form type)
+ *     avatar — optional node shown just left of `main` (e.g. a member photo)
  *     main   — the entity name               (e.g. recipient, issuer, insider)
  *     value  — right-aligned mono figure      (e.g. $ amount, %, shares)
  *     detail — optional { label: value } map for the generic detail modal
@@ -56,6 +57,11 @@ export default function DatasetTicker({
             aria-label={`${it.main}${it.value != null ? `, ${it.value}` : ''}. Open detail.`}
           >
             {it.lead && <span className="dsx-tlead dsx-mono">{it.lead}</span>}
+            {it.avatar ? (
+              <span className="dsx-tavatar" aria-hidden="true">
+                {it.avatar}
+              </span>
+            ) : null}
             <span className="dsx-tmain">{it.main}</span>
             {it.value != null && <span className="dsx-tval dsx-mono">{it.value}</span>}
           </button>

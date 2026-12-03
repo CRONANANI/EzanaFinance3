@@ -704,7 +704,19 @@ export default function PoliticianTracker({
     () =>
       trades.slice(0, 12).map((t) => ({
         id: t.id,
-        lead: t.ticker || NONE,
+        /* Dec 3, 2026: the member's photo sits left of the name; the ticker
+           shows before it when there is one, never a placeholder dot. */
+        lead: t.ticker || null,
+        avatar: (
+          <Headshot
+            name={t.name}
+            bioguideId={t.bioguideId}
+            chamber={t.chamber}
+            photoUrl={t.photoUrl}
+            size={24}
+            ring={1}
+          />
+        ),
         main: t.name,
         value: SIDE_LABEL[t.side] || NONE,
       })),
@@ -858,18 +870,16 @@ export default function PoliticianTracker({
 
   return (
     <div className="dsc ptk">
-      <header className="dsc-head">
-        <p className="dsc-eyebrow">
-          DATASETS · CONGRESS
-          {status === 'sample' ? <span className="dsc-sample">SAMPLE DATA</span> : null}
-        </p>
-        <h1 className="dsc-title">Politician tracker</h1>
-        <p className="ptk-sub">
-          Every member of the House and Senate, ranked by their disclosed trades.
-        </p>
-      </header>
+      {/* Dec 3, 2026: no visible page header (eyebrow, title, subtitle); the
+          content starts at the top. The heading stays for screen readers. */}
+      <h1 className="ptk-sr">Politician tracker</h1>
 
       <div className="ptk-body">
+        {status === 'sample' ? (
+          <p className="ptk-sample-row">
+            <span className="dsc-sample">SAMPLE DATA</span>
+          </p>
+        ) : null}
         <HubQueryLink dimension="capitol" />
 
         {/* Two columns. Left (about 60%): the controls and the ranking

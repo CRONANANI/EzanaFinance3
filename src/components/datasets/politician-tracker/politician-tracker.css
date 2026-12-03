@@ -2389,3 +2389,54 @@ button.pts-row:focus-visible {
   margin-top: 12px;
   max-width: 520px;
 }
+
+/* ── Dec 3, 2026 (founder request) ───────────────────────────────────
+   No visible page header: the body starts at the top. Trades by state in
+   the rail: the title, its description and the window switch centred; the
+   Busiest states head and list right-aligned; "Jump to" and its select
+   centred as one row under the map, the select at the pills' height. */
+.ptk-sample-row {
+  margin: 0;
+}
+.ptk-right .cwh-sm--compact .cwh-mod-head {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.ptk-right .cwh-sm--compact .cwh-mod-head > div:first-child {
+  flex: 0 0 auto;
+  width: 100%;
+}
+.ptk-right .cwh-sm--compact .cwh-mod-head .cwh-caption {
+  max-width: 52ch;
+  margin-inline: auto;
+}
+.ptk-right .cwh-sm--compact .cwh-mod-head .cwh-pills {
+  justify-content: center;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-panel-head {
+  justify-content: flex-end;
+  text-align: right;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-row {
+  text-align: right;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-rank {
+  text-align: left;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-who {
+  align-items: flex-end;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-jump {
+  align-self: center;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-jump select {
+  min-width: 168px;
+  height: 30px;
+  padding: 0 28px 0 10px;
+  font-size: 12.5px;
+}

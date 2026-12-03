@@ -101,6 +101,12 @@
   outline: 2px solid var(--dsx-ink-value);
   outline-offset: -2px;
 }
+.dsx-tavatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-right: -2px;
+}
 .dsx-tlead {
   font-family: var(--font-mono);
   font-size: var(--ds-type-eyebrow-size);
