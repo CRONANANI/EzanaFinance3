@@ -173,14 +173,8 @@ export function WhaleMovesClient({ moves, burry = null }) {
     <div className="mkt-page">
       <main className="mkt-main">
         <div className="mkt-hero">
-          <p className="mkt-eyebrow">TITANS SHADOW · SEC EDGAR</p>
-          <h1 className="mkt-h1">Whale Moves</h1>
-          <p className="mkt-lead">
-            The institutional and activist bets that actually signal conviction, not just size.
-            Every move is scored by how much of the filer&apos;s own book it represents, how new it
-            is, and how concentrated the fund is, so a fresh 15%-of-portfolio bet outranks a
-            mega-fund&apos;s rounding-error rebalance.
-          </p>
+          {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+          <h1 className="mkt-h1 sr-only">Whale Moves</h1>
         </div>
 
         {/* EzanaQL lives on the dimension hub, scoped to its datasets. */}

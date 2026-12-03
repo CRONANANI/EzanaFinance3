@@ -173,13 +173,8 @@ export default function SanctionsClient({
   return (
     <div className="snx-page">
       <header className="snx-header">
-        <p className="snx-eyebrow">Datasets · US Treasury OFAC</p>
-        <h1 className="snx-title">Sanctions &amp; trade policy</h1>
-        <p className="snx-lead">
-          Every individual, company, vessel and aircraft on the US Specially Designated Nationals
-          list: where they are based, the programs behind each listing, how listing activity is
-          changing, and the record behind every name.
-        </p>
+        {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+        <h1 className="snx-title sr-only">Sanctions &amp; trade policy</h1>
       </header>
 
       <HubQueryLink dimension="lighthouse" />

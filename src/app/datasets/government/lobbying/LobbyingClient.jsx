@@ -247,12 +247,8 @@ export default function LobbyingClient({ initialViews = null }) {
     <div className="lbx-page">
       <header className="lbx-header">
         <div className="lbx-header-main">
-          <p className="lbx-kicker">Datasets · Lobbying activity</p>
-          <h1 className="lbx-h1">Lobbying activity</h1>
-          <p className="lbx-lead">
-            Who pays to influence Washington, on which issues, through which firms, and how that
-            reaches public companies and the members they fund.
-          </p>
+          {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+          <h1 className="lbx-h1 sr-only">Lobbying activity</h1>
         </div>
         <p className="lbx-asof lbx-mono">
           {asOf ? (

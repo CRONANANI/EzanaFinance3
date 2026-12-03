@@ -124,12 +124,8 @@ export default function SupplyChainClient({ data, error }) {
   return (
     <div className="scm-page">
       <header className="scm-header">
-        <p className="scm-eyebrow">DATASETS · EYES ABOVE</p>
-        <h1 className="scm-title">Supply Chain Monitoring</h1>
-        <p className="scm-sub">
-          Ship traffic through the world&apos;s maritime chokepoints and busiest ports, measured
-          against the year before, with the pressure and freight indexes that frame it.
-        </p>
+        {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+        <h1 className="scm-title sr-only">Supply Chain Monitoring</h1>
         {data?.through ? (
           <p className="scm-through">
             Data through <strong>{fmtDate(data.through)}</strong>

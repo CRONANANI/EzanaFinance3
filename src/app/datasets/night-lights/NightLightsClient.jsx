@@ -177,12 +177,8 @@ export default function NightLightsClient({ data, error, landPath }) {
   return (
     <div className="ntl-page">
       <header className="ntl-header">
-        <p className="ntl-eyebrow">DATASETS · EYES ABOVE</p>
-        <h1 className="ntl-title">Satellite Imagery: Night Lights</h1>
-        <p className="ntl-sub">
-          How bright ports, industrial areas, energy basins and cities glow at night, month by
-          month, as seen by NASA&apos;s VIIRS satellites.
-        </p>
+        {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+        <h1 className="ntl-title sr-only">Satellite Imagery: Night Lights</h1>
         {data?.through ? (
           <p className="ntl-through">
             Data through <strong>{fmtMonth(data.through)}</strong>

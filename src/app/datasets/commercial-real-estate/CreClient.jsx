@@ -106,12 +106,8 @@ export default function CreClient({ data, error }) {
   return (
     <div className="cre-page">
       <header className="cre-header">
-        <p className="cre-eyebrow">DATASETS · EYES ABOVE</p>
-        <h1 className="cre-title">Commercial Real Estate Activity</h1>
-        <p className="cre-sub">
-          Prices, bank credit, loan delinquency and construction spending for U.S. commercial real
-          estate as a whole.
-        </p>
+        {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+        <h1 className="cre-title sr-only">Commercial Real Estate Activity</h1>
         {data?.through ? (
           <p className="cre-through">
             Data through <strong>{fmtDate(data.through)}</strong>

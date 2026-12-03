@@ -97,12 +97,8 @@ export default function ConflictClient({ overview, initialMap, world, initialCou
   return (
     <div className="cfx-page">
       <header className="cfx-header">
-        <p className="cfx-eyebrow">Datasets · Uppsala Conflict Data Program</p>
-        <h1 className="cfx-title">Armed conflict tracker</h1>
-        <p className="cfx-lead">
-          Every recorded event of organized violence worldwide: where people are being killed, by
-          whom, in which conflicts, and how that is changing month by month.
-        </p>
+        {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+        <h1 className="cfx-title sr-only">Armed conflict tracker</h1>
       </header>
 
       <HubQueryLink dimension="lighthouse" />

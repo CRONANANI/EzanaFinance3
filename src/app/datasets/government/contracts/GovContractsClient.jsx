@@ -385,8 +385,8 @@ export default function GovContractsClient({
   return (
     <div className="gcx-page">
       <header className="gcx-header">
-        <p className="gcx-eyebrow">DATASETS · USASPENDING.GOV</p>
-        <h1 className="gcx-title">Government contracts</h1>
+        {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+        <h1 className="gcx-title sr-only">Government contracts</h1>
       </header>
 
       {/* EzanaQL lives on the Capitol Watch hub, scoped to its datasets. */}

@@ -315,12 +315,8 @@ export default function EtfHoldingsClient({ funds, notCovered }) {
   return (
     <div className="etfx-page">
       <header className="etfx-header">
-        <p className="etfx-eyebrow">DATASETS · TITANS SHADOW</p>
-        <h1 className="etfx-title">ETF holdings</h1>
-        <p className="etfx-sub">
-          What the largest US-listed ETFs hold, which ETFs hold a given stock, and how much two ETFs
-          overlap. N-PORT holdings are published about 60 days after each quarter ends.
-        </p>
+        {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+        <h1 className="etfx-title sr-only">ETF holdings</h1>
         <dl className="etfx-stats">
           <div className="etfx-stat">
             <dt>ETFs tracked</dt>

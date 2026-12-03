@@ -1224,3 +1224,9 @@ body.light-mode .mkt-ds-table-wrap {
 .mkt-ds-source-note {
   margin-top: 10px;
 }
+
+/* Dec 3, 2026: Whale Moves' hero now holds only the screen-reader heading,
+   so it takes no room; the page starts with its content. */
+.mkt-hero:not(:has(> :not(.sr-only))) {
+  margin-bottom: 0;
+}

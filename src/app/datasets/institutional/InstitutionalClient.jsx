@@ -36,9 +36,6 @@ import { GroupedToolbarSearch } from './Toolbar';
 import '@/components/datasets/disclosures/disclosures.css';
 import './institutional.css';
 
-const LEDE =
-  'Every 13F-HR on EDGAR, from every manager above $100M in US equities. What they held at quarter end, what changed against the prior quarter, and who is filing for the quarter now underway.';
-
 export default function InstitutionalClient({
   overview,
   openOverview,
@@ -211,13 +208,15 @@ export default function InstitutionalClient({
         chipPartial={chipPartial}
       />
 
+      {/* Dec 3, 2026: no visible page title or description; the heading stays for
+          screen readers, and the SAMPLE DATA chip still shows when it applies. */}
       <header className="inst-header">
-        <p className="inst-eyebrow inst-eyebrow--page">
-          DATASETS · SEC EDGAR FORM 13F-HR
-          {sampled ? <span className="inst-sample-chip">SAMPLE DATA</span> : null}
-        </p>
-        <h1 className="inst-h1">Institutional Holdings</h1>
-        <p className="inst-lede">{LEDE}</p>
+        {sampled ? (
+          <p className="inst-eyebrow inst-eyebrow--page">
+            <span className="inst-sample-chip">SAMPLE DATA</span>
+          </p>
+        ) : null}
+        <h1 className="inst-h1 sr-only">Institutional Holdings</h1>
       </header>
 
       <HubQueryLink dimension="titans" />

@@ -594,3 +594,9 @@
     transition: none;
   }
 }
+
+/* Dec 3, 2026: the header now holds only the screen-reader heading, so it
+   takes no room; the page starts with its content. */
+.cfx-header {
+  padding: 0;
+}

@@ -25,12 +25,8 @@ export function CFPageHeader({ data, cycle, cycles, onCycle, onExport, exportDis
 
       <div className="cfi-header-row">
         <div className="cfi-header-copy">
-          <h1 className="cfi-title">Campaign Finance Intelligence</h1>
-          <p className="cfi-lead">
-            Receipts, spending, cash, debt and outside money for every member of Congress, with the
-            organizations, advertising, committees and elections around them. Figures cover the two
-            year reporting cycle.
-          </p>
+          {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+          <h1 className="cfi-title sr-only">Campaign Finance Intelligence</h1>
         </div>
 
         <div className="cfi-header-side">

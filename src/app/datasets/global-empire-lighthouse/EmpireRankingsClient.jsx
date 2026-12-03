@@ -766,7 +766,6 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
 
   const liveCount = model?.liveDims.length ?? 0;
   const totalCount = model?.totalDims ?? 18;
-  const rankedCount = compositeRows.filter((r) => r.rank != null).length;
   const radarA = compositeRows[0]?.iso || model?.countries[0]?.iso || null;
   const radarB = compositeRows[1]?.iso || model?.countries[1]?.iso || radarA;
 
@@ -781,21 +780,9 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
             <Link href="/market-analysis" className="er-back-link">
               <i className="bi bi-arrow-left" aria-hidden="true" /> Back to Global Market Analysis
             </Link>
-            <div className="er-hero-title-row">
-              <div className="er-hero-icon">
-                <i className="bi bi-globe-americas" aria-hidden="true" />
-              </div>
-              <div>
-                <h1>Global Empire Rankings</h1>
-                <p className="er-hero-sub">
-                  Quantitative empire scoring inspired by Ray Dalio&apos;s{' '}
-                  <em>Changing World Order</em> framework.{' '}
-                  {available
-                    ? `Power measured across ${liveCount} of ${totalCount} dimensions for ${rankedCount} ranked countries, built only from sourced data.`
-                    : 'Built only from sourced data.'}
-                </p>
-              </div>
-            </div>
+            {/* Dec 3, 2026: no visible page title or description; the heading
+                stays for screen readers. */}
+            <h1 className="sr-only">Global Empire Rankings</h1>
           </div>
           <div className="er-hero-badge">
             {available

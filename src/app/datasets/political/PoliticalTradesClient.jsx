@@ -271,12 +271,8 @@ export default function PoliticalTradesClient({ devSampleTrades = null }) {
       <TradeTicker members={members} />
 
       <header className="ptx-header">
-        <p className="ptx-eyebrow">DATASETS · HOUSE &amp; SENATE DISCLOSURES</p>
-        <h1 className="ptx-title">Congressional trading data</h1>
-        <p className="ptx-sub">
-          Every stock transaction disclosed by members of Congress under the STOCK Act, enriched
-          with party, chamber, and excess-return context.
-        </p>
+        {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+        <h1 className="ptx-title sr-only">Congressional trading data</h1>
       </header>
 
       {/* EzanaQL lives on the dimension hub, scoped to its datasets. */}

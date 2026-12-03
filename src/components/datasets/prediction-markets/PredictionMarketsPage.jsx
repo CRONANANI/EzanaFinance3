@@ -164,12 +164,8 @@ export default function PredictionMarketsPage() {
       <div className="pmk-wrap">
         <header className="pmk-header">
           <div className="pmk-header-main">
-            <p className="pmk-eyebrow">Datasets · Prediction markets</p>
-            <h1 className="pmk-h1">Prediction markets</h1>
-            <p className="pmk-lead">
-              What the crowd is pricing, what is moving, and how much money stands behind each
-              price, across Polymarket and Kalshi.
-            </p>
+            {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+            <h1 className="pmk-h1 sr-only">Prediction markets</h1>
           </div>
           <div className="pmk-header-side">
             <p className="pmk-asof pmk-num">

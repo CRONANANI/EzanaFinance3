@@ -228,7 +228,8 @@ function ExplorerInner({ latest, empire, empireMatrix }) {
     <div className="oecd-page">
       <header className="oecd-header">
         <div className="oecd-header-strip">
-          <h1 className="oecd-title">OECD Economic Outlook</h1>
+          {/* Dec 3, 2026: the page title is for screen readers only. */}
+          <h1 className="oecd-title sr-only">OECD Economic Outlook</h1>
           <span className="oecd-header-stats oecd-num">
             {model.countries.length} COUNTRIES · {OECD_CURATED_SLUGS.length} INDICATORS · 1961–2025
           </span>

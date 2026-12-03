@@ -187,13 +187,8 @@ export default function InsiderClient({ overview }) {
   return (
     <div className="insx-page">
       <header className="insx-header">
-        <p className="insx-eyebrow">DATASETS · TITANS SHADOW</p>
-        <h1 className="insx-title">Insider trading</h1>
-        <p className="insx-sub">
-          Buys and sales by company officers, directors and 10% owners, parsed from every SEC Form
-          4. Open-market trades (codes P and S) are the ones most people watch; awards and exercises
-          are listed but de-emphasised.
-        </p>
+        {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+        <h1 className="insx-title sr-only">Insider trading</h1>
         <dl className="insx-stats">
           <div className="insx-stat">
             <dt>Open-market buys, 30 days</dt>

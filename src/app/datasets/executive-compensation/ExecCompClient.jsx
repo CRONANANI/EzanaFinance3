@@ -268,13 +268,8 @@ export default function ExecCompClient({ rows }) {
   return (
     <div className="ecx-page">
       <header className="ecx-header">
-        <p className="ecx-eyebrow">DATASETS · TITANS SHADOW</p>
-        <h1 className="ecx-title">Executive compensation</h1>
-        <p className="ecx-sub">
-          &ldquo;Total pay&rdquo; is what the summary compensation table reports.
-          &ldquo;Compensation actually paid&rdquo; is the SEC&apos;s adjusted figure, which moves
-          with the share price.
-        </p>
+        {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+        <h1 className="ecx-title sr-only">Executive compensation</h1>
         <dl className="ecx-stats">
           <div className="ecx-stat">
             <dt>Companies</dt>

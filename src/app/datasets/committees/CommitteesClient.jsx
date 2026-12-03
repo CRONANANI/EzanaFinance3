@@ -35,9 +35,6 @@ import './committees.css';
 const DEFAULT_COMMITTEE = 'HSIF';
 const SOURCE_LINE =
   'Source: House Clerk and Senate records via the congress-legislators project; Periodic Transaction Reports. For educational purposes only. Not financial advice.';
-const LEAD =
-  'Who sits on each committee in Congress, who holds the gavel, which markets each committee oversees, and where members trade in the sectors they oversee.';
-
 const DEFAULTS = { view: 'committees', chamber: 'all', party: 'all', sector: 'all', q: '' };
 
 function parseUrl(sp) {
@@ -289,9 +286,8 @@ export default function CommitteesClient() {
     <div className="cmx-page">
       <header className="cmx-header">
         <div className="cmx-header-main">
-          <p className="cmx-eyebrow">DATASETS · COMMITTEE ASSIGNMENTS</p>
-          <h1 className="cmx-pagetitle">Committee assignments</h1>
-          <p className="cmx-lead">{LEAD}</p>
+          {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+          <h1 className="cmx-pagetitle sr-only">Committee assignments</h1>
         </div>
         {synced ? <p className="cmx-asof cmx-mono">Rosters as of {synced}</p> : null}
       </header>

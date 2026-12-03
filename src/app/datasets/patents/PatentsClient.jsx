@@ -217,12 +217,8 @@ export default function PatentsClient({ data, error }) {
   return (
     <div className="pat-page">
       <header className="pat-header">
-        <p className="pat-eyebrow">DATASETS · EYES ABOVE</p>
-        <h1 className="pat-title">Patent Activity</h1>
-        <p className="pat-sub">
-          Which public companies are being granted more U.S. patents than a year ago, and in which
-          fields.
-        </p>
+        {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
+        <h1 className="pat-title sr-only">Patent Activity</h1>
         {data?.through ? (
           <p className="pat-through">
             Data through <strong>{fmtDate(data.through)}</strong>
