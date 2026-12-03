@@ -1,53 +1,37 @@
+/* Dataset page action row (Dec 3, 2026): "Query in EzanaQL" (popup) on the
+   left, "Share this page" on the right, both text only, no outlines. */
 .hql {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 4px 0 16px;
+  gap: 8px 16px;
+  margin: 0 0 12px;
   font-family: var(--font-sans);
   font-size: 13px;
   color: var(--text-secondary);
-}
-.hql .bi {
-  color: var(--emerald-text);
-}
-.hql-link {
-  color: var(--emerald-text);
-  font-weight: 600;
-  text-decoration: none;
-}
-.hql-link:hover {
-  text-decoration: underline;
-}
-.hql-link:focus-visible {
-  outline: 2px solid var(--emerald);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
-}
-.hql-meta {
-  color: var(--text-muted);
 }
 
 .hql-share {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   margin-left: auto;
   min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  color: var(--text-secondary);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: var(--type-caption-size);
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
+  transition: color 0.15s ease;
 }
 .hql-share:hover {
-  border-color: var(--emerald);
+  color: var(--emerald-text);
 }
 .hql-share:focus-visible {
   outline: 2px solid var(--emerald);
   outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }

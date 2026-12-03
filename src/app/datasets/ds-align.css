@@ -144,3 +144,21 @@
 .ds-shell .wm-highlights {
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 }
+
+/* ── Dec 3, 2026: one top rhythm on every dataset page ────────────────
+   With the page titles gone, every page starts its content 20px under the
+   green bar (the bar's own margin). Wrappers that still carried a hero's top
+   padding drop it. Scoped to the datasets layout (not the in-app Sonar shell,
+   which shares data-nav-theme). */
+.ds-shell:not(.ds-shell--in-app) :is(.mkt-main, .dsx-main, .dsc.inst) {
+  padding-top: 0;
+}
+.ds-shell:not(.ds-shell--in-app) .pmk-header {
+  padding-top: 0;
+}
+.ds-shell:not(.ds-shell--in-app) .lbx-header {
+  padding: 0 0 8px;
+}
+.ds-shell:not(.ds-shell--in-app) .er-hero {
+  padding-top: 0;
+}

@@ -38,6 +38,7 @@ import { MethodNote } from './MethodNote';
 import { VenueChip } from './parts';
 import { VENUE_SHORT, dateTimeEt, pct, pts } from './format';
 import './prediction-markets.css';
+import HubQueryLink from '@/components/datasets/HubQueryLink';
 
 const VENUES = new Set(['polymarket', 'kalshi']);
 const WINDOWS = new Set(['24h', '7d', '30d']);
@@ -181,6 +182,8 @@ export default function PredictionMarketsPage() {
             </div>
           </div>
         </header>
+
+        <HubQueryLink dimension="hive" />
 
         {/* Oct 21: Market pulse leads, the filter card sits directly under it,
             then the grid. Both are full width of the shared dataset canvas. */}

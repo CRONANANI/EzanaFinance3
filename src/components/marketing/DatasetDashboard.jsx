@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { usePublishTicker } from '@/components/datasets/ticker-slot';
 import HubQueryLink from '@/components/datasets/HubQueryLink';
+import { dimensionForPath } from '@/components/datasets/ezanaql-popup/EzanaQLPopup';
 import { DatasetTable } from './DatasetTable';
 
 /**
@@ -18,9 +20,7 @@ import { DatasetTable } from './DatasetTable';
  */
 export function DatasetDashboard({ config, children }) {
   const {
-    eyebrow = 'Datasets',
     title,
-    lead,
     searches = [],
     highlight,
     table,
@@ -56,6 +56,8 @@ export function DatasetDashboard({ config, children }) {
   }, [table, searches, terms]);
 
   const HighlightIcon = highlight?.icon;
+  const pathname = usePathname();
+  const queryDimension = activeCategory || dimensionForPath(pathname);
 
   /* The strip is drawn by the layout chrome, so it and the category bar are one
      green block; this shell only forwards whatever its config supplies. The
@@ -70,14 +72,14 @@ export function DatasetDashboard({ config, children }) {
   return (
     <div className="dsx-page">
       <div className="dsx-main">
+        {/* Dec 3, 2026: no visible eyebrow, title or description (the title stays
+            for screen readers); the action row opens EzanaQL in a popup scoped to
+            this page's dimension, named by the config or found from the path. */}
         <div className="mkt-hero">
-          <p className="mkt-eyebrow">{eyebrow}</p>
-          <h1 className="mkt-h1">{title}</h1>
-          <p className="mkt-lead">{lead}</p>
+          <h1 className="mkt-h1 sr-only">{title}</h1>
         </div>
 
-        {/* EzanaQL lives on the dimension hub, scoped to its datasets. */}
-        {activeCategory ? <HubQueryLink dimension={activeCategory} href={queryHref} /> : null}
+        {queryDimension ? <HubQueryLink dimension={queryDimension} href={queryHref} /> : null}
 
         {searches.length > 0 && (
           <div className="mkt-ds-search-row" role="search">

@@ -176,6 +176,7 @@ export function FinancialLeaderboard({ data, onOpen, onOrder, updated }) {
         <button
           type="button"
           className="cfi-btn cfi-lb-filter-toggle"
+          data-native-button
           aria-expanded={filtersOpen}
           onClick={() => setFiltersOpen((v) => !v)}
         >

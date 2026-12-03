@@ -1,26 +1,23 @@
-import Link from 'next/link';
 import ShareButton from '@/components/native/ShareButton';
-import { hubHref } from '@/lib/datasets/hubs';
+import { EzanaQLButton } from '@/components/datasets/ezanaql-popup/EzanaQLPopup';
 import { DATASET_TAXONOMY } from '@/lib/datasets/taxonomy';
 import './hub-query-link.css';
 
 /**
- * The slim row that replaces the EzanaQL bar on dataset pages: EzanaQL lives
- * on the dimension hubs, scoped to that dimension's datasets. `href` overrides
- * the target for a page that carries the hub's bar itself (Global Empire
- * Rankings is the lighthouse hub, so it points at its own #hub-ezanaql).
+ * The slim row at the top of a dataset page. Dec 3, 2026: "Query in EzanaQL"
+ * opens EzanaQL in a popup centred over the page, scoped to this dimension
+ * (it used to link away to the dimension hub), beside "Share this page". Both
+ * are text-only controls. `href` is no longer used and is kept so existing
+ * callers need no change.
  */
+// eslint-disable-next-line no-unused-vars
 export default function HubQueryLink({ dimension, href = null }) {
   const dim = DATASET_TAXONOMY.find((d) => d.id === dimension);
   if (!dim) return null;
   return (
-    <p className="hql">
-      <i className="bi bi-terminal" aria-hidden="true" />
-      <Link className="hql-link" href={href || hubHref(dimension)}>
-        Query this data with EzanaQL
-      </Link>
-      <span className="hql-meta">on the {dim.label} hub</span>
+    <div className="hql">
+      <EzanaQLButton dimension={dimension} />
       <ShareButton className="hql-share" title="Ezana dataset" label="Share this page" />
-    </p>
+    </div>
   );
 }

@@ -15,7 +15,8 @@ export function DatasetNotConnected({ name, dimension, compact = false }) {
     <section className="dsp-empty" aria-labelledby="dsp-empty-title">
       <h2 id="dsp-empty-title" className="dsp-empty-line">
         <i className="bi bi-plug" aria-hidden="true" />
-        This dataset&apos;s source is not connected yet.
+        {name ? <>{name}: this dataset&apos;s</> : <>This dataset&apos;s</>} source is not connected
+        yet.
       </h2>
       <Link href="/datasets" className="dsp-link">
         Back to datasets
@@ -32,13 +33,15 @@ export function DatasetNotConnected({ name, dimension, compact = false }) {
   );
 }
 
-/** The compact identity row every dataset page carries: eyebrow and name. */
+/** The compact identity row every dataset page carries. Dec 3, 2026: the
+    eyebrow and name are no longer shown (the name stays as the page heading
+    for screen readers); only the meta (sample label, extras) is visible. */
+// eslint-disable-next-line no-unused-vars
 export function DatasetIdentity({ name, dimension, meta = null, sample = false }) {
   return (
     <header className="dsp-identity">
       <div className="dsp-identity-text">
-        <p className="dsp-eyebrow">{dimension ? `Datasets · ${dimension}` : 'Datasets'}</p>
-        <h1 className="dsp-title">{name}</h1>
+        <h1 className="dsp-title sr-only">{name}</h1>
       </div>
       <div className="dsp-identity-meta">
         {sample ? <SampleContentLabel /> : null}

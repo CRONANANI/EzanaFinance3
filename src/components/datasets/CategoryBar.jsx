@@ -394,16 +394,19 @@ export default function CategoryBar({ active, activeItem, showDimensions = true,
 
       {showDimensions ? (
         <div className="dscat-side dscat-side--end">
+          {/* Dec 3, 2026: data-native-button keeps the global button styles
+              (which painted these labels dark) off them, so they read white on
+              the green bar like the dimension labels. */}
           {isAuthenticated ? (
-            <Link href="/home" className="dscat-btn dscat-btn--text">
+            <Link href="/home" className="dscat-btn dscat-btn--text" data-native-button>
               Dashboard
             </Link>
           ) : (
             <>
-              <Link href={signInHref} className="dscat-btn dscat-btn--text">
+              <Link href={signInHref} className="dscat-btn dscat-btn--text" data-native-button>
                 Log in
               </Link>
-              <Link href="/auth/signup" className="dscat-btn dscat-btn--text">
+              <Link href="/auth/signup" className="dscat-btn dscat-btn--text" data-native-button>
                 Join the waitlist
               </Link>
             </>

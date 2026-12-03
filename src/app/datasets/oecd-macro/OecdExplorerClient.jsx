@@ -32,6 +32,7 @@ import OecdDimensionPills from './OecdDimensionPills';
 import { buildEmpireModel } from './oecd-empire-model';
 import { buildEmpireMatrixModel } from './oecd-empire-matrix-model';
 import './oecd-explorer.css';
+import HubQueryLink from '@/components/datasets/HubQueryLink';
 
 const DEFAULTS = {
   lens: 'all',
@@ -250,6 +251,8 @@ function ExplorerInner({ latest, empire, empireMatrix }) {
         </div>
         <OecdAggregates model={model} slug={ind} />
       </header>
+
+      <HubQueryLink dimension="lighthouse" />
 
       {/* Page pills: 18 empire dimensions when the live matrix payload exists,
           otherwise the six OECD lenses (the fallback drives the OECD matrix). */}

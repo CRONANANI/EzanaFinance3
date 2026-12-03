@@ -587,9 +587,6 @@
 .cfi-party.is-unk {
   color: var(--cfi-ind);
 }
-.cfi-pill.is-on .cfi-dot {
-  color: var(--bg-primary);
-}
 
 /* ── kpis and bars ──────────────────────────────────────────────────── */
 .cfi-kpis {
@@ -1868,4 +1865,66 @@ th[aria-sort='descending'] .cfi-sort {
   .cfi-btn {
     transition: none;
   }
+}
+
+/* ── Dec 3, 2026 (founder request): no outlines on buttons ────────────
+   Query in EzanaQL, Export and the filter toggle are text buttons (icon and
+   label, emerald on hover), and the pill groups (sort, party, chamber) are
+   text-only toggles: selected reads as bold emerald text, the rest grey
+   (Branding guide 6.2, 6.3). The party dots keep their colours. */
+.cfi-btn,
+.cfi-btn:hover:not(:disabled),
+.cfi-header a.cfi-btn {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cfi-ink);
+  transition: color 0.15s ease;
+}
+.cfi-btn:hover:not(:disabled) {
+  color: var(--emerald-text);
+}
+.cfi-pill,
+.cfi-pill:hover:not(:disabled),
+.cfi-pill.is-on {
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  box-shadow: none;
+}
+.cfi-pill {
+  padding: 0 8px;
+  color: var(--text-muted);
+}
+.cfi-pill:hover:not(:disabled) {
+  color: var(--cfi-ink);
+}
+.cfi-pill.is-on {
+  color: var(--emerald-text);
+  font-weight: 600;
+}
+.cfi-pills > .cfi-pill:first-child {
+  padding-left: 0;
+}
+
+/* ── Dec 3, 2026: tighter top of the page ────────────────────────────
+   With the title and lead gone, the breadcrumb and the cycle / EzanaQL /
+   Export controls share one row instead of stacking, and the first section
+   starts closer to the tabs. */
+.cfi-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 32px;
+  padding: 14px 0 12px;
+}
+.cfi-header-row {
+  flex: 0 1 auto;
+  margin-top: 0;
+}
+.cfi-sections {
+  padding-top: 20px;
 }

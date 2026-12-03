@@ -69,6 +69,7 @@ import {
   resolveEmpireQuery,
 } from './empire-rankings-model';
 import '@/components/empire-ranking/er-cards.css';
+import HubQueryLink from '@/components/datasets/HubQueryLink';
 
 const DASH = '–';
 
@@ -790,6 +791,8 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
               : 'REFRESHING'}
           </div>
         </header>
+
+        <HubQueryLink dimension="lighthouse" />
 
         <Suspense fallback={null}>
           <LayersBanner />

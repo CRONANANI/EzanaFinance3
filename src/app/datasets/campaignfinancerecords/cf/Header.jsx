@@ -6,6 +6,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { hubHref } from '@/lib/datasets/hubs';
+import { EzanaQLButton } from '@/components/datasets/ezanaql-popup/EzanaQLPopup';
 import { cycleLabel, easternTime, longDate } from './format';
 import { MemberPicker } from './ui';
 
@@ -46,11 +47,15 @@ export function CFPageHeader({ data, cycle, cycles, onCycle, onExport, exportDis
                 ))}
               </select>
             </label>
-            <Link className="cfi-btn" href={hubHref('capitol')}>
-              <i className="bi bi-terminal" aria-hidden="true" />
-              Query in EzanaQL
-            </Link>
-            <button type="button" className="cfi-btn" onClick={onExport} disabled={exportDisabled}>
+            {/* Dec 3, 2026: opens EzanaQL in a popup over the page. */}
+            <EzanaQLButton dimension="capitol" className="cfi-btn" />
+            <button
+              type="button"
+              className="cfi-btn"
+              data-native-button
+              onClick={onExport}
+              disabled={exportDisabled}
+            >
               <i className="bi bi-download" aria-hidden="true" />
               Export
             </button>
