@@ -557,20 +557,6 @@ function CompanyResearchPageInner() {
             <div className="cr-heatmap-main">
               <PinnableCard cardId="stock-heatmap" section="research">
                 <div className="cr-db-card cr-pinnable-inner">
-                  <header className="rhm-head">
-                    <div className="rhm-head-id">
-                      <span className="rhm-icon" aria-hidden="true">
-                        <i className="bi bi-grid-3x3-gap" />
-                      </span>
-                      <div className="rhm-head-text">
-                        <h2 className="rhm-title">Stock Market Heatmap</h2>
-                        <span className="rhm-desc">
-                          S&amp;P 500 leaders · Performance over the selected period · Tile size by
-                          return magnitude
-                        </span>
-                      </div>
-                    </div>
-                  </header>
                   <div
                     className="heatmap-container"
                     id="heatmapContainer"
@@ -580,6 +566,22 @@ function CompanyResearchPageInner() {
                       onSelectStock={handleSelectStock}
                       sectors={filters.company.sectors}
                       movers={filters.company.movers}
+                      header={
+                        <header className="rhm-head">
+                          <div className="rhm-head-id">
+                            <span className="rhm-icon" aria-hidden="true">
+                              <i className="bi bi-grid-3x3-gap" />
+                            </span>
+                            <div className="rhm-head-text">
+                              <h2 className="rhm-title">Stock Market Heatmap</h2>
+                              <span className="rhm-desc">
+                                S&amp;P 500 leaders · Performance over the selected period · Tile
+                                size by return magnitude
+                              </span>
+                            </div>
+                          </div>
+                        </header>
+                      }
                     />
                   </div>
                 </div>

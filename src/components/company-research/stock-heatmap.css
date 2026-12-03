@@ -12,6 +12,20 @@
   display: flex;
   justify-content: flex-end;
 }
+/* Dec 3 2026: with the card header in the bar, the header sits left and the period selector
+   right, and the caption's last line shares a baseline with the selector's labels. */
+.shm-bar--head {
+  justify-content: space-between;
+  align-items: flex-end;
+  align-items: last baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.shm-bar--head > .rhm-head {
+  margin-bottom: 0;
+  min-width: 0;
+}
 .shm-periods {
   display: flex;
   flex-wrap: wrap;

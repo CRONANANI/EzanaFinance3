@@ -63,7 +63,9 @@ function place(t, h, W, H) {
  * `sectors` (names, empty for all) and `movers` ('all', 'gainers' or
  * 'decliners') come from the research page's filter menu.
  */
-export function StockHeatmap({ onSelectStock, sectors = [], movers = 'all' }) {
+/* Dec 3 2026: `header` (the card's icon, title and caption) renders in the same row as the
+   period selector, so the caption's last line and the selector text share one baseline. */
+export function StockHeatmap({ onSelectStock, sectors = [], movers = 'all', header = null }) {
   const reduced = useReducedMotion();
   const [period, setPeriod] = useState(HEATMAP_DEFAULT_PERIOD);
   const [returns, setReturns] = useState(null);
@@ -153,7 +155,8 @@ export function StockHeatmap({ onSelectStock, sectors = [], movers = 'all' }) {
 
   return (
     <div className="heatmap-container shm">
-      <div className="shm-bar">
+      <div className={`shm-bar${header ? ' shm-bar--head' : ''}`}>
+        {header}
         <div className="shm-periods" role="group" aria-label="Return period">
           {HEATMAP_PERIODS.map((p) => (
             <button
