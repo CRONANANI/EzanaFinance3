@@ -42,6 +42,15 @@ export const DISPATCH_JOBS = [
      US close). Off until SONAR_PRICE_SYNC is set: about 6,000 quotes a trading day is an
      FMP budget decision for the owner. */
   {
+    /* Consumer Whispers: daily Wikipedia article views for the curated,
+       verified topics (Dec 3 2026). At most 25 articles a run, one request
+       each, sequential; re-reads the last 119 complete days for corrections. */
+    id: 'whispers-wikipedia',
+    path: '/api/cron/whispers-wikipedia',
+    schedule: '37 6 * * *',
+    retries: 1,
+  },
+  {
     id: 'sync-screen-prices',
     path: '/api/cron/sync-screen-prices?max=1500',
     schedule: '15,45 21,22,23 * * 1-5',

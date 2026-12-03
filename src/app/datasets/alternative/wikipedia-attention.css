@@ -1,0 +1,272 @@
+/* Wikipedia attention panel (Consumer Whispers, /datasets/alternative).
+   Flat cards on the canvas, tokens only, text-only toggles (selected option in
+   emerald text), per docs/EZANA_BRANDING_GUIDE.md. */
+.wa-page {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 20px 28px 40px;
+  color: var(--text-primary);
+}
+.wa-topline {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--text-muted);
+  font-size: var(--type-caption-size);
+  margin-bottom: 12px;
+}
+
+.wa-overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 10px;
+}
+.wa-metric,
+.wa-card,
+.wa-message {
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.wa-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+}
+.wa-metric > span,
+.wa-metric > small {
+  color: var(--text-secondary);
+  font-size: var(--type-caption-size);
+}
+.wa-metric > strong {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.wa-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 10px;
+}
+.wa-card {
+  padding: 18px 18px 14px;
+  min-width: 0;
+}
+.wa-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.wa-card-head h2 {
+  font-size: var(--type-card-title-size);
+  font-weight: var(--type-card-title-weight);
+  line-height: 1.25;
+  margin: 3px 0 5px;
+}
+.wa-card-head p {
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+  margin: 0;
+}
+.wa-eyebrow {
+  font-size: var(--type-eyebrow-size);
+  letter-spacing: var(--type-eyebrow-tracking);
+  font-weight: var(--type-eyebrow-weight);
+  color: var(--emerald);
+}
+.wa-eyebrow.wa-muted {
+  color: var(--text-muted);
+}
+.wa-tag {
+  font-family: var(--font-mono);
+  color: var(--emerald);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+}
+
+.wa-main-stats {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 0 0 10px;
+}
+.wa-main-stats strong {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.wa-main-stats span {
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+}
+.wa-main-stats .wa-positive {
+  color: var(--emerald);
+}
+.wa-main-stats .wa-negative {
+  color: var(--danger);
+}
+
+.wa-chart-scroll {
+  width: 100%;
+  overflow: hidden;
+}
+.wa-chart-scroll svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  color: var(--text-muted);
+}
+.wa-caption,
+.wa-footer,
+.wa-note {
+  font-size: var(--type-caption-size);
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+.wa-caption {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  margin-top: 4px;
+}
+
+.wa-search {
+  width: 100%;
+  background: var(--surface-input);
+  color: inherit;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 13px;
+}
+.wa-search::placeholder {
+  color: var(--text-muted);
+}
+.wa-search:focus-visible,
+.wa-filter button:focus-visible,
+.wa-rank-row:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+
+.wa-filter {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 10px 0 12px;
+}
+.wa-filter button {
+  color: var(--text-secondary);
+  border: 0;
+  background: transparent;
+  font-size: var(--type-caption-size);
+  padding: 4px 0;
+  cursor: pointer;
+}
+.wa-filter button.active {
+  color: var(--emerald);
+  font-weight: 600;
+}
+
+.wa-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.wa-rank-row {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 9px 8px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.wa-rank-row:hover,
+.wa-rank-row.active {
+  background: var(--surface-tinted);
+}
+.wa-rank-index {
+  font-family: var(--font-mono);
+  font-size: var(--type-caption-size);
+  color: var(--text-muted);
+}
+.wa-rank-name {
+  font-size: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wa-rank-name small,
+.wa-rank-num small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+.wa-rank-num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wa-grid + .wa-card {
+  margin-top: 10px;
+}
+.wa-method {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+}
+.wa-method p {
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+  line-height: 1.55;
+  margin: 0;
+}
+.wa-method strong {
+  color: var(--text-primary);
+}
+.wa-footer {
+  margin-top: 16px;
+}
+.wa-footer a {
+  color: var(--emerald);
+}
+.wa-message {
+  padding: 24px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 1024px) {
+  .wa-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wa-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .wa-page {
+    padding: 16px 16px 32px;
+  }
+  .wa-overview,
+  .wa-method {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
