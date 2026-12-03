@@ -15,11 +15,38 @@
   margin-bottom: 12px;
 }
 
+.wa-view {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 14px 0 0;
+}
+.wa-view button {
+  color: var(--text-secondary);
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.wa-view button.active {
+  color: var(--emerald);
+  font-weight: 600;
+}
+.wa-view button:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+.wa-view-note {
+  margin: 8px 0 0;
+  font-size: var(--type-caption-size);
+  color: var(--text-muted);
+}
 .wa-overview {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
-  margin: 16px 0 10px;
+  margin: 12px 0 10px;
 }
 .wa-metric,
 .wa-card,

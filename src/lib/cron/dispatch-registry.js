@@ -51,6 +51,17 @@ export const DISPATCH_JOBS = [
     retries: 1,
   },
   {
+    /* One-off backfill (Dec 3 2026) for topics added after the first run:
+       Comcast, Roblox Corporation and the Netflix streaming-service brand topic.
+       Same protected route and lock; the ingest is an idempotent upsert, so the
+       second slot is only a retry. Expires tonight; delete afterwards. */
+    id: 'whispers-wikipedia-backfill-2',
+    path: '/api/cron/whispers-wikipedia',
+    schedule: '40,55 22 3 12 *',
+    until: '2026-12-03T23:15:00Z',
+    retries: 1,
+  },
+  {
     id: 'sync-screen-prices',
     path: '/api/cron/sync-screen-prices?max=1500',
     schedule: '15,45 21,22,23 * * 1-5',

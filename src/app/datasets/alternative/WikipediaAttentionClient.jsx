@@ -16,6 +16,22 @@ const pct = (v) => {
   if (r === 0) return '0.0%';
   return `${r > 0 ? '+' : ''}${r.toFixed(1)}%`;
 };
+const VIEWS = {
+  company: {
+    tab: 'Company attention',
+    eyebrow: 'COMPANY ATTENTION',
+    countLabel: 'Companies tracked',
+    rankTitle: 'Public companies',
+    note: "Views of each publicly traded company's own Wikipedia article.",
+  },
+  brand: {
+    tab: 'Brand & service attention',
+    eyebrow: 'BRAND & SERVICE ATTENTION',
+    countLabel: 'Brands & services tracked',
+    rankTitle: 'Brands & services',
+    note: 'Views of product and service articles owned by tracked companies, kept separate from company articles.',
+  },
+};
 const CATEGORY_ORDER = [
   'Technology',
   'Entertainment',
@@ -125,10 +141,20 @@ function AttentionChart({ points, title }) {
 }
 
 export default function WikipediaAttentionClient({ data, error = false }) {
-  const topics = useMemo(() => data?.topics || [], [data]);
+  const all = useMemo(() => data?.topics || [], [data]);
+  const hasBrands = all.some((t) => t.attention_type === 'brand');
+  const [view, setView] = useState('company');
   const [id, setId] = useState(null);
   const [category, setCategory] = useState('All');
   const [filter, setFilter] = useState('');
+  const viewInfo = VIEWS[view] || VIEWS.company;
+  // Company and brand series are separate entities; one view never mixes them.
+  const topics = all.filter((t) => (t.attention_type || 'company') === view);
+  const switchView = (next) => {
+    setView(next);
+    setId(null);
+    setCategory('All');
+  };
   const categories = [
     'All',
     ...[...new Set(topics.map((t) => t.category))].sort(
@@ -153,11 +179,28 @@ export default function WikipediaAttentionClient({ data, error = false }) {
         <span>{data?.through ? `Data through ${data.through} UTC` : 'No data received'}</span>
       </div>
       <HubQueryLink dimension="whispers" />
+      {hasBrands ? (
+        <div className="wa-view" role="group" aria-label="Attention type">
+          {Object.entries(VIEWS).map(([key, v]) => (
+            <button
+              type="button"
+              data-native-button
+              key={key}
+              aria-pressed={view === key}
+              className={view === key ? 'active' : ''}
+              onClick={() => switchView(key)}
+            >
+              {v.tab}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <p className="wa-view-note">{viewInfo.note}</p>
       <section className="wa-overview" aria-label="Attention overview">
         <div className="wa-metric">
-          <span>Tracked articles</span>
+          <span>{viewInfo.countLabel}</span>
           <strong>{integer(topics.length)}</strong>
-          <small>Verified mapped pages</small>
+          <small>Verified Wikipedia articles</small>
         </div>
         <div className="wa-metric">
           <span>28-day article views</span>
@@ -190,9 +233,12 @@ export default function WikipediaAttentionClient({ data, error = false }) {
             <section className="wa-card wa-main" aria-label="Article attention trend">
               <div className="wa-card-head">
                 <div>
-                  <span className="wa-eyebrow">ATTENTION TREND</span>
+                  <span className="wa-eyebrow">{viewInfo.eyebrow}</span>
                   <h2>{active?.label || 'Select an article'}</h2>
-                  <p>Daily article views · English Wikipedia · human-classified user traffic</p>
+                  <p>
+                    {active ? `Article: ${active.article_title} · ` : ''}Daily views · English
+                    Wikipedia · human-classified user traffic
+                  </p>
                 </div>
                 {active?.ticker && active?.verified_mapping ? (
                   <span className="wa-tag">{active.ticker}</span>
@@ -221,7 +267,7 @@ export default function WikipediaAttentionClient({ data, error = false }) {
               <div className="wa-card-head">
                 <div>
                   <span className="wa-eyebrow">ATTENTION RANKING</span>
-                  <h2>Tracked subjects</h2>
+                  <h2>{viewInfo.rankTitle}</h2>
                   <p>Observed views, not company revenue</p>
                 </div>
               </div>
@@ -260,7 +306,11 @@ export default function WikipediaAttentionClient({ data, error = false }) {
                       <span className="wa-rank-index">{i + 1}</span>
                       <span className="wa-rank-name">
                         {topic.label}
-                        <small>{topic.ticker || topic.project}</small>
+                        <small>
+                          {view === 'brand' && topic.company_name
+                            ? `${topic.ticker} · ${topic.company_name}`
+                            : topic.ticker || topic.project}
+                        </small>
                       </span>
                       <span className="wa-rank-num">
                         {st?.recentViews == null ? 'N/A' : num(st.recentViews)}
@@ -291,6 +341,12 @@ export default function WikipediaAttentionClient({ data, error = false }) {
               <p>
                 <strong>Mapping:</strong> A Wikipedia page is not automatically a listed company.
                 Ticker links require explicit identity review.
+              </p>
+              <p>
+                <strong>Company vs brand:</strong> Company attention follows the company&apos;s own
+                article (for example Netflix, Inc.). Brand and service attention follows a product
+                or service article owned by a tracked company (for example Netflix, the streaming
+                service). They are separate series and are never combined.
               </p>
               <p>
                 <strong>Limitations:</strong> Article views reflect interest or awareness; breaking

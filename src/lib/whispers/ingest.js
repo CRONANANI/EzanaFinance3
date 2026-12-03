@@ -1,15 +1,14 @@
 /** Bounded sequential ingestion; never user-triggered. */
 import 'server-only';
 import { fetchArticleDaily, utcDay } from './wikimedia';
+import { loadActiveTopics } from './topics';
 
 export async function ingestWikiAttention(admin) {
-  const { data: topics, error } = await admin
-    .from('whispers_wiki_topics')
-    .select('id,label,article_title,project,verified_mapping')
-    .eq('enabled', true)
-    .eq('verified_mapping', true)
-    .order('id')
-    .limit(25);
+  // Up to 25 company topics and up to 25 brand topics (see ./topics.js).
+  const { data: topics, error } = await loadActiveTopics(
+    admin,
+    'id,label,article_title,project,verified_mapping',
+  );
   if (error) {
     // Migration not applied yet: nothing to ingest, not a failure.
     if (error.code === '42P01' || /does not exist|schema cache/i.test(error.message || '')) {
@@ -25,7 +24,14 @@ export async function ingestWikiAttention(admin) {
     }
     throw error;
   }
-  const out = { topics: topics?.length || 0, insertedOrUpdated: 0, errors: [], missing: [] };
+  const out = {
+    topics: topics?.length || 0,
+    companies: (topics || []).filter((t) => t.attention_type === 'company').length,
+    brands: (topics || []).filter((t) => t.attention_type === 'brand').length,
+    insertedOrUpdated: 0,
+    errors: [],
+    missing: [],
+  };
   // Do not request today's unfinished day; fetch recent history again for corrections.
   const start = utcDay(-119),
     end = utcDay(-1);

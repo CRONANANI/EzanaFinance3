@@ -8,6 +8,7 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { getAdminClient } from '@/lib/supabase';
+import { loadActiveTopics } from './topics';
 
 const SOURCE = 'Wikimedia Analytics API';
 const EMPTY = { topics: [], through: null, source: SOURCE, project: 'en.wikipedia.org' };
@@ -16,13 +17,10 @@ const missingTable = (e) =>
 
 async function load() {
   const db = getAdminClient();
-  const { data: topics, error: e1 } = await db
-    .from('whispers_wiki_topics')
-    .select('id,label,category,article_title,project,ticker,company_name,verified_mapping')
-    .eq('enabled', true)
-    .eq('verified_mapping', true)
-    .order('label')
-    .limit(25);
+  const { data: topics, error: e1 } = await loadActiveTopics(
+    db,
+    'id,label,category,article_title,project,ticker,company_name,verified_mapping',
+  );
   if (e1) {
     if (missingTable(e1)) return EMPTY;
     throw e1;
@@ -60,7 +58,7 @@ async function load() {
   return { ...EMPTY, topics: mapped, through };
 }
 
-export const getWikiAttention = unstable_cache(load, ['whispers-wikipedia-v1'], {
+export const getWikiAttention = unstable_cache(load, ['whispers-wikipedia-v2'], {
   revalidate: 3600,
   tags: ['whispers-wikipedia'],
 });
