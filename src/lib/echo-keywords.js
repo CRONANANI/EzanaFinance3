@@ -3939,6 +3939,146 @@ export const KEYWORDS = {
     realWorld:
       "Jon Ossoff raised $84.5 million under $200 in the 2026 cycle, 75.3% of his sized contributions. His campaign's 474,000 second-quarter donations come from its own statement, not from FEC donor counts.",
   },
+
+  'post-quantum-cryptography': {
+    id: 'post-quantum-cryptography',
+    term: 'Post-Quantum Cryptography',
+    definition:
+      'Encryption and digital-signature methods designed to stay secure against both ordinary computers and future quantum computers. They replace RSA and elliptic-curve cryptography, which a large enough quantum computer could break. NIST published the first three standards in August 2024.',
+    template: 'comparison',
+    templateData: {
+      title: 'Today’s public-key cryptography vs the replacements',
+      headers: ['Job', 'Today (quantum-vulnerable)', 'NIST replacement'],
+      rows: [
+        { label: 'Key exchange', cells: ['RSA, Diffie-Hellman, ECDH', 'ML-KEM (FIPS 203)'] },
+        {
+          label: 'Signatures',
+          cells: ['RSA, ECDSA, EdDSA', 'ML-DSA (FIPS 204), SLH-DSA (FIPS 205)'],
+        },
+      ],
+      footnote:
+        'NIST deprecates the old algorithms after 2030 and disallows them after 2035 (IR 8547, October 2026).',
+    },
+    realWorld:
+      'On December 2nd, 2026, Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle backed U.S. guidance urging organizations to move to these standards as soon as possible.',
+  },
+
+  'harvest-now-decrypt-later': {
+    id: 'harvest-now-decrypt-later',
+    term: 'Harvest Now, Decrypt Later',
+    definition:
+      'An attack in which encrypted data is stolen or recorded today and stored until a future quantum computer can decrypt it. It makes the quantum threat a present-day problem for any secret that must stay private for years.',
+    template: 'timeline',
+    templateData: {
+      events: [
+        { date: 'Today', label: 'Encrypted traffic is recorded and stored' },
+        {
+          date: 'Years pass',
+          label: 'The data keeps its value: health, legal, trade, state secrets',
+        },
+        { date: 'Q-Day', label: 'A quantum computer breaks the old key exchange' },
+        { date: 'After', label: 'Everything recorded under the old algorithms can be read' },
+      ],
+    },
+    realWorld:
+      'It is the main reason governments set deadlines before a quantum computer exists: U.S. federal high-value systems must use post-quantum key exchange by December 31st, 2030.',
+  },
+
+  'shors-algorithm': {
+    id: 'shors-algorithm',
+    term: 'Shor’s Algorithm',
+    definition:
+      'A quantum algorithm published by Peter Shor in 1994 that can factor large numbers and solve discrete logarithms exponentially faster than any known classical method. Those two problems are what keep RSA and elliptic-curve cryptography secure.',
+    template: 'timeline',
+    templateData: {
+      events: [
+        { date: '1994', label: 'Peter Shor publishes the algorithm' },
+        { date: '2012', label: 'Estimates: about 1 billion physical qubits for RSA-2048' },
+        { date: '2019', label: 'About 20 million qubits' },
+        { date: '2025', label: 'Google Quantum AI: under 1 million qubits for about a week' },
+        { date: '2026', label: 'Neutral-atom designs: about 102,000 qubits for about 97 days' },
+      ],
+    },
+    realWorld:
+      'No quantum computer has yet run Shor’s algorithm on a real-size key; the largest machines of 2026 have about 1,000 to 1,500 physical qubits.',
+  },
+
+  'q-day': {
+    id: 'q-day',
+    term: 'Q-Day',
+    definition:
+      'The day a quantum computer becomes powerful enough to break the public-key cryptography in wide use today. Nobody knows the date; the term is used to plan migrations that must finish before it arrives.',
+    template: 'comparison',
+    templateData: {
+      title: 'Published post-quantum targets',
+      headers: ['Who', 'Target'],
+      rows: [
+        { label: 'Google, Cloudflare, Microsoft', cells: ['Full migration by 2029'] },
+        { label: 'U.S. federal systems', cells: ['Key exchange 2030, signatures 2031'] },
+        { label: 'NIST standards', cells: ['Old algorithms disallowed after 2035'] },
+      ],
+      footnote: 'Targets set in 2026; none depends on a known Q-Day.',
+    },
+    realWorld:
+      'Microsoft, Google and Cloudflare moved their own deadlines to 2029 in 2026, citing research that cut the qubits needed to break encryption.',
+  },
+
+  'ml-kem': {
+    id: 'ml-kem',
+    term: 'ML-KEM',
+    definition:
+      'Module-Lattice-Based Key-Encapsulation Mechanism, the NIST standard (FIPS 203) that replaces RSA and elliptic-curve Diffie-Hellman for agreeing on encryption keys. Its security rests on hard problems over structured mathematical lattices.',
+    template: 'comparison',
+    templateData: {
+      title: 'ML-KEM parameter sets',
+      headers: ['Set', 'Security category'],
+      rows: [
+        { label: 'ML-KEM-512', cells: ['Category 1'] },
+        { label: 'ML-KEM-768', cells: ['Category 3, NIST’s recommended default'] },
+        { label: 'ML-KEM-1024', cells: ['Category 5'] },
+      ],
+      footnote: 'NIST IR 8547 (October 2026) names ML-KEM-768 the default.',
+    },
+    realWorld:
+      'Anthropic’s November 30th, 2026 papers described a faster theoretical attack on the mathematics behind ML-KEM, but only at key sizes far larger than those used in practice; reviewers recommended continuing the migration.',
+  },
+
+  'soft-fork': {
+    id: 'soft-fork',
+    term: 'Soft Fork',
+    definition:
+      'A backward-compatible change to a blockchain’s rules: upgraded nodes enforce the new rules while older nodes still accept the blocks. It needs broad support from miners and users to activate, which is why major Bitcoin upgrades take years.',
+    template: 'timeline',
+    templateData: {
+      events: [
+        { date: '2017', label: 'SegWit activates as a Bitcoin soft fork' },
+        { date: '2021', label: 'Taproot activates as a soft fork' },
+        { date: 'Feb 2026', label: 'BIP-360 enters the proposals repository' },
+        { date: 'Apr 2026', label: 'BIP-361 proposes phasing out current signatures' },
+      ],
+    },
+    realWorld:
+      'Bernstein estimated in April 2026 that a BIP-360 soft fork would still leave about 8% of Bitcoin’s supply in inactive addresses exposed to a future quantum attack.',
+  },
+
+  'crypto-agility': {
+    id: 'crypto-agility',
+    term: 'Crypto-Agility',
+    definition:
+      'Designing software and hardware so the cryptographic algorithm can be replaced without rebuilding the system. It turns a future algorithm change from a multi-year project into a configuration update.',
+    template: 'comparison',
+    templateData: {
+      title: 'Hard-wired vs agile cryptography',
+      headers: ['Approach', 'What a new algorithm costs'],
+      rows: [
+        { label: 'Hard-wired', cells: ['Code rewrites, hardware swaps, re-certification'] },
+        { label: 'Agile', cells: ['A tested configuration change'] },
+      ],
+      footnote: 'Agility starts with an inventory of where cryptography is used.',
+    },
+    realWorld:
+      'After Anthropic’s November 2026 lattice papers, cryptographers urged organizations to keep migrating and to make algorithms easier to replace if weaknesses emerge.',
+  },
 };
 
 export function getKeywordById(id) {

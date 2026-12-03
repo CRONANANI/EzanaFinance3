@@ -19,6 +19,8 @@
  */
 
 export const EDITORS_PICKS = [
+  /* Dec 3 2026: first in the rail at Noah's request. */
+  'post-quantum-portfolios-2026',
   'bitcoin-institutional-holders-13f-2026',
   'the-ai-stack-is-upside-down-what-market-caps-say',
   'stablecoin-settlement-layer-2026',
@@ -62,6 +64,20 @@ export function pickEditorsPicks(stories, opts = {}) {
  * published stories with a photo, excluding the hero. Deterministic (hub
  * order is newest first), no popularity signal.
  */
+/**
+ * The Editors' Picks rail: the first pick, then the hero teasers, then the remaining picks,
+ * with the lead editors' pick (EDITORS_PICKS[0]) always first even when it is also one of
+ * the two newest stories shown as a teaser (Dec 3 2026: a new lead pick is usually the
+ * newest story, so it was landing second). Never a duplicate.
+ */
+export function railOrder(picks, teasers, lead = EDITORS_PICKS[0]) {
+  const rail = [...picks.slice(0, 1), ...teasers, ...picks.slice(1)];
+  const seen = new Set();
+  const unique = rail.filter((s) => s && !seen.has(s.id) && seen.add(s.id));
+  const at = unique.findIndex((s) => s.id === lead);
+  return at > 0 ? [unique[at], ...unique.slice(0, at), ...unique.slice(at + 1)] : unique;
+}
+
 export function pickHeroTeasers(stories, heroId, n = 2) {
   return stories.filter((s) => s.id !== heroId && s.image).slice(0, n);
 }

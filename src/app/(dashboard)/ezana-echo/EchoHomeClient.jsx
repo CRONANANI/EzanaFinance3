@@ -46,7 +46,7 @@ import {
   toStory,
 } from '@/lib/echo/home-feed';
 import { AOTM_HISTORY } from '@/lib/echo/aotm';
-import { pickEditorsPicks, pickHeroTeasers } from '@/lib/echo/editors-picks';
+import { pickEditorsPicks, pickHeroTeasers, railOrder } from '@/lib/echo/editors-picks';
 import { withHomeImage } from '@/lib/echo/home-card-images';
 
 import './ezana-echo.css';
@@ -216,14 +216,14 @@ export default function EchoHomeClient({ initialHub = null, initialFilters = nul
   // Two teasers, then the rest of Editors' Picks. Both key off `hero`
   // (the current pick), so browsing past months never reshuffles them.
   const teasers = useMemo(() => pickHeroTeasers(stories, hero?.id), [stories, hero]);
-  /* The first editors' pick leads the rail (Nov 19: the Bitcoin holders
-     piece), then the two former hero teasers, then the remaining picks. */
+  /* The first editors' pick leads the rail, then the two former hero teasers, then the
+     remaining picks (railOrder keeps the lead pick first even when it is a teaser). */
   const editorsPicks = useMemo(() => {
     const picks = pickEditorsPicks(stories, {
       exclude: new Set([hero?.id, ...teasers.map((t) => t.id)].filter(Boolean)),
       history: AOTM_HISTORY,
     });
-    return [...picks.slice(0, 1), ...teasers, ...picks.slice(1)];
+    return railOrder(picks, teasers);
   }, [stories, hero, teasers]);
 
   const shownFilters = councilReady ? filters : { ...filters, ours: false };

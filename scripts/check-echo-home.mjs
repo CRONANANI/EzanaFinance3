@@ -346,3 +346,29 @@ test('the configured pick resolves from its article by FIG. prefix', () => {
   assert.equal(buildChartOfTheWeek(CHART_OF_THE_WEEK, { ...article, slug: 'other' }), null);
   assert.equal(buildChartOfTheWeek(CHART_OF_THE_WEEK, { ...article, contentBlocks: [] }), null);
 });
+
+/* ── Editors' Picks lead (Dec 3 2026) ───────────────────────────────────── */
+
+const EP = await import('../src/lib/echo/editors-picks.js');
+
+test('the post-quantum article leads the Editors’ Picks list', () => {
+  assert.equal(EP.EDITORS_PICKS[0], 'post-quantum-portfolios-2026');
+});
+
+test('railOrder keeps the lead pick first even when it is a hero teaser', () => {
+  const s = (id) => ({ id, image: '/x.png' });
+  const picks = [s('bitcoin'), s('ai-stack'), s('stablecoin')];
+  const teasers = [s('post-quantum-portfolios-2026'), s('tariffs')];
+  const rail = EP.railOrder(picks, teasers);
+  assert.deepEqual(
+    rail.map((r) => r.id),
+    ['post-quantum-portfolios-2026', 'bitcoin', 'tariffs', 'ai-stack', 'stablecoin'],
+  );
+  /* Without a lead among the teasers, the order is unchanged: first pick, teasers, rest. */
+  assert.deepEqual(
+    EP.railOrder(picks, [s('tariffs')], 'not-present').map((r) => r.id),
+    ['bitcoin', 'tariffs', 'ai-stack', 'stablecoin'],
+  );
+  /* Never a duplicate. */
+  assert.equal(EP.railOrder([s('a')], [s('a'), s('b')], 'b').length, 2);
+});

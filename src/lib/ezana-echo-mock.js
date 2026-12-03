@@ -44,6 +44,7 @@ import { empireRankings2026 } from './ezana-echo-article-empire-rankings-2026.js
 // public rendering.
 import { bitcoinInstitutionalHolders2026 } from './ezana-echo-article-bitcoin-institutional-holders-13f-2026.js';
 import { stablecoinSettlementLayer2026 } from './ezana-echo-article-stablecoin-settlement-layer-2026.js';
+import { postQuantumPortfolios2026 } from './ezana-echo-article-post-quantum-portfolios-2026.js';
 import { cryptoLegislationPredictionMarkets2026 } from './ezana-echo-article-crypto-legislation-prediction-markets-2026.js';
 import { gulfSovereignFundsUsEquities2026 } from './ezana-echo-article-gulf-sovereign-funds-us-equities-2026.js';
 import { yenCarryTradeUnwind2026 } from './ezana-echo-article-yen-carry-trade-unwind-2026.js';
@@ -87,6 +88,7 @@ const ARTICLES = [
   // Published in the August 2026 batch (previously drafts):
   bitcoinInstitutionalHolders2026,
   stablecoinSettlementLayer2026,
+  postQuantumPortfolios2026,
   cryptoLegislationPredictionMarkets2026,
   gulfSovereignFundsUsEquities2026,
   yenCarryTradeUnwind2026,
