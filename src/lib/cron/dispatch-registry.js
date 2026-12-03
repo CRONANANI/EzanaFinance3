@@ -51,17 +51,6 @@ export const DISPATCH_JOBS = [
     retries: 1,
   },
   {
-    /* One-off initial backfill for the 24 verified topics seeded Dec 3 2026, so
-       the page does not wait for the next 06:37 run. Same route, same
-       CRON_SECRET check and lock (the ingest is an idempotent upsert, so the
-       second slot is only a retry). Expires tonight; delete afterwards. */
-    id: 'whispers-wikipedia-backfill',
-    path: '/api/cron/whispers-wikipedia',
-    schedule: '15,45 20 3 12 *',
-    until: '2026-12-03T21:00:00Z',
-    retries: 1,
-  },
-  {
     id: 'sync-screen-prices',
     path: '/api/cron/sync-screen-prices?max=1500',
     schedule: '15,45 21,22,23 * * 1-5',

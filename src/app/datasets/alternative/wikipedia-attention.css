@@ -45,6 +45,10 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.wa-metric > strong.wa-metric-text {
+  font-family: inherit;
+  font-size: 20px;
+}
 
 .wa-grid {
   display: grid;
@@ -265,8 +269,16 @@
   .wa-page {
     padding: 16px 16px 32px;
   }
-  .wa-overview,
   .wa-method {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .wa-metric {
+    padding: 12px 14px;
+  }
+  .wa-metric > strong {
+    font-size: 20px;
+  }
+  .wa-metric > strong.wa-metric-text {
+    font-size: 17px;
   }
 }

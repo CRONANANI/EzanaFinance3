@@ -85,6 +85,8 @@ export const EXCLUDED = {
   'global-empire-lighthouse':
     'Composite country rankings, reached via macro rank; dedicated adapter tracked.',
   'crowd-forecasts': 'Play-money crowd forecasts; relevance model and adapter tracked.',
+  alternative:
+    'Wikipedia article attention (public-attention proxy, not demand or sentiment); Sonar adapter tracked.',
 };
 
 /**

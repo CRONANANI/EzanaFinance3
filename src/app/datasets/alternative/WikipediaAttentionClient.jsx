@@ -10,7 +10,23 @@ import './wikipedia-attention.css';
 const num = (v) =>
   new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
 const integer = (v) => new Intl.NumberFormat('en-US').format(v);
-const pct = (v) => (v == null ? 'Not comparable' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`);
+const pct = (v) => {
+  if (v == null) return 'Not comparable';
+  const r = Math.round(v * 10) / 10;
+  if (r === 0) return '0.0%';
+  return `${r > 0 ? '+' : ''}${r.toFixed(1)}%`;
+};
+const CATEGORY_ORDER = [
+  'Technology',
+  'Entertainment',
+  'Retail',
+  'Consumer Brands',
+  'Mobility & Travel',
+];
+const categoryRank = (c) => {
+  const i = CATEGORY_ORDER.indexOf(c);
+  return i === -1 ? CATEGORY_ORDER.length : i;
+};
 const sum = (a) => a.reduce((v, p) => v + p.views, 0);
 function analysis(topic) {
   const ps = topic.points;
@@ -113,7 +129,12 @@ export default function WikipediaAttentionClient({ data, error = false }) {
   const [id, setId] = useState(null);
   const [category, setCategory] = useState('All');
   const [filter, setFilter] = useState('');
-  const categories = ['All', ...new Set(topics.map((t) => t.category))];
+  const categories = [
+    'All',
+    ...[...new Set(topics.map((t) => t.category))].sort(
+      (a, b) => categoryRank(a) - categoryRank(b) || a.localeCompare(b),
+    ),
+  ];
   const shown = topics.filter(
     (t) =>
       (category === 'All' || t.category === category) &&
@@ -145,12 +166,12 @@ export default function WikipediaAttentionClient({ data, error = false }) {
         </div>
         <div className="wa-metric">
           <span>Source</span>
-          <strong>Wikipedia</strong>
+          <strong className="wa-metric-text">Wikipedia</strong>
           <small>English-language article page views</small>
         </div>
         <div className="wa-metric">
           <span>Update frequency</span>
-          <strong>Daily</strong>
+          <strong className="wa-metric-text">Daily</strong>
           <small>Latest complete observed date</small>
         </div>
       </section>
