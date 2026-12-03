@@ -5,7 +5,8 @@ import { Fragment } from 'react';
    sign-in animation" portal, recoloured in the Ezana emerald, mint and gold.
    Nov 23: steady by design. No fading pulses, no pointer parallax and no
    hover brightening; only the arcs turn, slowly and evenly. Radii are in the
-   2000-unit viewBox. */
+   2000-unit viewBox. Dec 3 2026: the grey track circles under the arcs were removed;
+   only the moving green arcs are drawn. */
 const RING_RADII = [300, 372, 452, 542, 644, 758, 884, 1000];
 
 export default function AuthRings() {
@@ -32,7 +33,6 @@ export default function AuthRings() {
           const len = 9 + (i % 3) * 5;
           return (
             <Fragment key={r}>
-              <circle className="as-ring-base" cx="1000" cy="1000" r={r} />
               <circle
                 className={`as-ring-arc${i % 2 ? ' as-ring-arc--reverse' : ''}`}
                 cx="1000"

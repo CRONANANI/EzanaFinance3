@@ -578,16 +578,10 @@
   height: max(1200px, 135vmax);
   overflow: visible;
 }
-.as-ring-base,
 .as-ring-arc {
   fill: none;
 }
-/* The base rings are static, so their hairline can stay one screen pixel. */
-.as-ring-base {
-  stroke: color-mix(in srgb, var(--as-hue) 15%, transparent);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
+/* Dec 3 2026: the grey base rings (the arcs' tracks) are gone; only the green arcs show. */
 /* The arcs turn. Their stroke is in viewBox units (about 2px on screen)
    rather than non-scaling: a non-scaling stroke on a rotating shape is
    re-tessellated every frame and flickers in Chromium. */
