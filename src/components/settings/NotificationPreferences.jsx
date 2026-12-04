@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase-browser';
 import { enableNativePush } from '@/lib/native-push-client';
 import { useIsNativeApp } from '@/components/native/useIsNativeApp';
+import { CityNewsSubscriptions } from './CityNewsSubscriptions';
 
 const PREFS = [
   {
@@ -45,6 +46,11 @@ const PREFS = [
     key: 'breaking_news',
     label: 'Breaking News',
     desc: 'Critical market events (wars, crashes, emergency Fed actions)',
+  },
+  {
+    key: 'city_news',
+    label: 'City News',
+    desc: 'Breaking news and digests for the financial centres you follow (manage them below)',
   },
   {
     key: 'message_notifications',
@@ -194,6 +200,8 @@ export function NotificationPreferences() {
           />
         </div>
       ))}
+
+      <CityNewsSubscriptions />
     </div>
   );
 }

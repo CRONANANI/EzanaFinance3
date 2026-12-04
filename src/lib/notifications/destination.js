@@ -97,6 +97,8 @@ export function notificationDestination(n) {
       return ticker ? research(ticker) : { href: '/watchlist', label: 'Watchlist' };
     case 'portfolio_alerts':
       return ticker ? research(ticker) : { href: '/home-dashboard', label: 'Dashboard' };
+    case 'city_news':
+      return { href: '/market-analysis', label: 'Market analysis' };
     case 'market_news':
     case 'inside-the-capitol':
       return ticker ? research(ticker) : { href: '/market-analysis', label: 'Market analysis' };

@@ -197,13 +197,15 @@ export function mapDbNotification(row) {
         ? 'Portfolio'
         : t === 'market_news'
           ? 'Market'
-          : t === 'inside-the-capitol'
-            ? 'Inside the Capitol'
-            : t === 'watchlist'
-              ? 'Watchlist'
-              : t === 'learning'
-                ? 'Learning'
-                : 'Notification';
+          : t === 'city_news'
+            ? 'City news'
+            : t === 'inside-the-capitol'
+              ? 'Inside the Capitol'
+              : t === 'watchlist'
+                ? 'Watchlist'
+                : t === 'learning'
+                  ? 'Learning'
+                  : 'Notification';
   const icon =
     t === 'community'
       ? 'bi-people'
@@ -211,13 +213,15 @@ export function mapDbNotification(row) {
         ? 'bi-graph-up'
         : t === 'market_news'
           ? 'bi-graph-up'
-          : t === 'inside-the-capitol'
-            ? 'bi-bank'
-            : t === 'watchlist'
-              ? 'bi-star'
-              : t === 'learning'
-                ? 'bi-mortarboard'
-                : 'bi-bell';
+          : t === 'city_news'
+            ? 'bi-geo-alt'
+            : t === 'inside-the-capitol'
+              ? 'bi-bank'
+              : t === 'watchlist'
+                ? 'bi-star'
+                : t === 'learning'
+                  ? 'bi-mortarboard'
+                  : 'bi-bell';
   let priority = 'medium';
   if (/\u{1F534}/u.test(row.title || '')) priority = 'critical';
   else if (/\u{1F7E1}/u.test(row.title || '')) priority = 'high';

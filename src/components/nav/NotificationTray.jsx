@@ -20,7 +20,12 @@ import { NotificationStack } from '@/components/ui/notification-stack-clean';
 import { notificationDestination, notificationSummary } from '@/lib/notifications/destination';
 import './notification-tray.css';
 
-const PATTERNS = { market_news: 'rays', 'inside-the-capitol': 'grid', watchlist: 'grid' };
+const PATTERNS = {
+  market_news: 'rays',
+  city_news: 'rays',
+  'inside-the-capitol': 'grid',
+  watchlist: 'grid',
+};
 
 function cleanTitle(title) {
   return String(title || '')

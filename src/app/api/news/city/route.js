@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
-import { CITY_NEWS_SOURCES } from '@/config/cityNewsSources';
+import { getCityById } from '@/config/cityNewsSources';
+import { resolveCityId } from '@/lib/city-news/subscriptions';
 import { hasMarketaux, fetchCityNews, normalizeMarketauxArticle } from '@/lib/marketaux/client';
 
 export const dynamic = 'force-dynamic';
@@ -12,8 +13,9 @@ const LIMIT = 5;
  * GET /api/news/city
  *
  * Two modes:
- *   ?city=<key>  the curated source list for a CITY_NEWS_SOURCES city (as
- *                before; articles stay empty).
+ *   ?city=<id>   the curated publication list for a registry city (hyphenated id,
+ *                legacy snake_case key or map panel id). Articles stay empty: the
+ *                classified city feed is /api/market-data/city-news (Dec 4 2026).
  *   ?q=<text>    recent news matching free text, newest first, via the
  *                Marketaux client the market-data routes already use. Used by
  *                the Echo globe rail's city news card, whose cities are
@@ -54,17 +56,16 @@ export const GET = withApiGuard(
       }
     }
 
-    const cityKey = searchParams.get('city');
-    if (!cityKey || !CITY_NEWS_SOURCES[cityKey]) {
+    const cityId = resolveCityId(searchParams.get('city'));
+    const city = cityId ? getCityById(cityId) : null;
+    if (!city) {
       return NextResponse.json({ error: 'Invalid city' }, { status: 400 });
     }
 
-    const cityData = CITY_NEWS_SOURCES[cityKey];
-
     return NextResponse.json({
-      city: cityData.city,
-      region: cityData.region,
-      sources: cityData.sources,
+      city: city.name,
+      region: city.region,
+      sources: city.sources,
       articles: [],
     });
   },

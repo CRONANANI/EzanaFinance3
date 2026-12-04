@@ -22,6 +22,7 @@
     "test:sonar-deep-dialog": "node --no-warnings --test scripts/check-sonar-deep-dialog.mjs",
     "test:rag-latency": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-rag-latency.mjs",
     "test:sonar-insight": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sonar-insight.mjs",
+    "test:city-news": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-city-news.mjs",
     "test:getting-started": "node --no-warnings --test scripts/check-getting-started.mjs",
     "test:dashboard-redesign": "node --no-warnings --test scripts/check-dashboard-redesign.mjs",
     "test:community-redesign": "node --no-warnings --test scripts/check-community-redesign.mjs",

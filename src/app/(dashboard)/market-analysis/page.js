@@ -55,7 +55,9 @@ const OrgSendToTeamModal = dynamic(
     import('@/components/org/OrgSendToTeamModal').then((m) => ({ default: m.OrgSendToTeamModal })),
   { ssr: false, loading: () => null },
 );
-import { PANEL_ID_TO_CITY_KEY, PANEL_ID_TO_FINHUB_CITY_ID } from '@/config/cityNewsSources';
+import { PANEL_ID_TO_CITY_ID } from '@/config/cityNewsSources';
+import { CityNewsDrawer } from '@/components/market-analysis/city-news/CityNewsDrawer';
+import { panelIdForCity, resolveCityId } from '@/lib/city-news/subscriptions';
 import {
   MARKETS_DATA,
   CENTRAL_BANKS_DATA,
@@ -770,39 +772,11 @@ function SettingsPanel({ onClose }) {
   );
 }
 
-function CityNewsPanel({ panelId, powerCountry, selectedLayers, countryScores, onClose }) {
-  const finhubCityId = panelId ? PANEL_ID_TO_FINHUB_CITY_ID[panelId] : null;
-  const cityKey = panelId ? PANEL_ID_TO_CITY_KEY[panelId] : null;
-  const city = finhubCityId ? FINANCIAL_CITIES.find((c) => c.id === finhubCityId) : null;
-
-  const [regional, setRegional] = useState(null);
+/* Dec 4 2026: this panel now serves the Global Power Map's country clicks only. A financial
+   centre marker opens CityNewsDrawer (src/components/market-analysis/city-news). */
+function CityNewsPanel({ powerCountry, selectedLayers, countryScores, onClose }) {
   const [news, setNews] = useState([]);
-  const [loadingRegional, setLoadingRegional] = useState(true);
   const [loadingNews, setLoadingNews] = useState(true);
-
-  useEffect(() => {
-    if (powerCountry) {
-      setRegional(null);
-      setLoadingRegional(false);
-      return;
-    }
-    if (!cityKey) {
-      setRegional(null);
-      setLoadingRegional(false);
-      return;
-    }
-    setLoadingRegional(true);
-    fetch(`/api/news/city?city=${encodeURIComponent(cityKey)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        setRegional(data);
-        setLoadingRegional(false);
-      })
-      .catch(() => {
-        setRegional(null);
-        setLoadingRegional(false);
-      });
-  }, [cityKey, powerCountry]);
 
   useEffect(() => {
     if (powerCountry) {
@@ -820,20 +794,9 @@ function CityNewsPanel({ panelId, powerCountry, selectedLayers, countryScores, o
         .catch(() => setLoadingNews(false));
       return;
     }
-    if (!finhubCityId) {
-      setNews([]);
-      setLoadingNews(false);
-      return;
-    }
-    setLoadingNews(true);
-    fetch(`/api/market-data/city-news?city=${encodeURIComponent(finhubCityId)}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setNews(data.news || []);
-        setLoadingNews(false);
-      })
-      .catch(() => setLoadingNews(false));
-  }, [finhubCityId, powerCountry, selectedLayers]);
+    setNews([]);
+    setLoadingNews(false);
+  }, [powerCountry, selectedLayers]);
 
   const timeAgo = (unixOrIso) => {
     const ms =
@@ -1027,116 +990,7 @@ function CityNewsPanel({ panelId, powerCountry, selectedLayers, countryScores, o
     );
   }
 
-  if (!city || !cityKey) return null;
-
-  const displayName = regional?.city || city.name;
-  const displayRegion = regional?.region;
-
-  return (
-    <div className="ma-city-panel">
-      <div className="ma-city-panel-header">
-        <div>
-          <h3 className="ma-city-panel-name">{displayName}</h3>
-          <span className="ma-city-panel-meta">
-            {displayRegion ? `${displayRegion} · ` : ''}
-            {city.country} · {city.exchange} · {city.timezone}
-          </span>
-        </div>
-        <button type="button" className="ma-city-panel-close" onClick={onClose} aria-label="Close">
-          <i className="bi bi-x-lg" />
-        </button>
-      </div>
-
-      <div className="ma-city-panel-body">
-        <div className="ma-city-panel-section-label">Regional financial news sources</div>
-        {loadingRegional ? (
-          <div
-            style={{
-              padding: '1rem',
-              textAlign: 'center',
-              color: '#4b5563',
-              fontSize: '0.625rem',
-              fontFamily: 'var(--font-mono, monospace)',
-            }}
-          >
-            Loading sources…
-          </div>
-        ) : regional?.sources?.length ? (
-          <div className="ma-city-sources">
-            {regional.sources.map((source, i) => (
-              <div key={`${source.name}-${i}`} className="ma-city-source-card">
-                <a
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ma-city-source-link"
-                >
-                  {source.name} <span aria-hidden>↗</span>
-                </a>
-                <p className="ma-city-source-focus">{source.focus}</p>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div style={{ padding: '0.75rem', color: '#6b7280', fontSize: '0.65rem' }}>
-            No curated sources for this hub.
-          </div>
-        )}
-
-        <div className="ma-city-panel-section-label ma-city-panel-section-label--mt">
-          Latest headlines
-        </div>
-        <div className="ma-city-panel-count">
-          {loadingNews ? 'LOADING…' : `${news.length} ARTICLES (AGGREGATED)`}
-        </div>
-
-        <div className="ma-city-panel-list">
-          {loadingNews ? (
-            <div
-              style={{
-                padding: '2rem',
-                textAlign: 'center',
-                color: '#4b5563',
-                fontSize: '0.625rem',
-                fontFamily: 'var(--font-mono, monospace)',
-              }}
-            >
-              Fetching latest news…
-            </div>
-          ) : news.length === 0 ? (
-            <div
-              style={{
-                padding: '1rem',
-                textAlign: 'center',
-                color: '#4b5563',
-                fontSize: '0.625rem',
-                fontFamily: 'var(--font-mono, monospace)',
-              }}
-            >
-              No recent headlines. Open a regional source above for live coverage.
-            </div>
-          ) : (
-            news.map((item) => (
-              <a
-                key={item.id}
-                href={item.url || '#'}
-                className="ma-city-news-item"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <div className="ma-city-news-top">
-                  <span className="ma-city-news-badge">{item.category}</span>
-                  <span className="ma-city-news-time">{timeAgo(item.time)}</span>
-                </div>
-                <p className="ma-city-news-title">{item.title}</p>
-                <span className="ma-city-news-source">{item.source || 'Finnhub'} →</span>
-              </a>
-            ))
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  return null;
 }
 
 /** Same paragraph splitting as Sentinel report modal body */
@@ -2060,6 +1914,34 @@ export default function MarketAnalysisPage() {
     return () => clearInterval(interval);
   }, []);
 
+  /* Dec 4 2026: /market-analysis?city=<id> opens that city's drawer (city news notifications
+     link here), and the open drawer keeps the address in step so it can be shared. */
+  useEffect(() => {
+    try {
+      const id = resolveCityId(new URLSearchParams(window.location.search).get('city'));
+      const pid = id ? panelIdForCity(id) : null;
+      if (pid) setSelectedDot(pid);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      const id = selectedDot ? PANEL_ID_TO_CITY_ID[selectedDot] : null;
+      if ((url.searchParams.get('city') || null) === id) return;
+      if (id) url.searchParams.set('city', id);
+      else url.searchParams.delete('city');
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${url.pathname}${url.search}${url.hash}`,
+      );
+    } catch {
+      /* ignore */
+    }
+  }, [selectedDot]);
+
   const handleCenterClick = (center) => {
     setSelectedPowerCountry(null);
     setSelectedDot((prev) => (prev === center.panelId ? null : center.panelId));
@@ -2091,6 +1973,8 @@ export default function MarketAnalysisPage() {
 
   useEffect(() => {
     const onKeyDown = (e) => {
+      /* An open Follow City popover takes Escape first. */
+      if (e.key === 'Escape' && document.querySelector('.cnd-popover')) return;
       if (e.key === 'Escape') {
         setSelectedDot(null);
         setSelectedPowerCountry(null);
@@ -2658,9 +2542,18 @@ export default function MarketAnalysisPage() {
           {filterOpen && <FilterPanel onClose={() => setFilterOpen(false)} />}
           {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
 
-          {(selectedDot || selectedPowerCountry) && (
+          {selectedDot && !selectedPowerCountry && PANEL_ID_TO_CITY_ID[selectedDot] ? (
+            <CityNewsDrawer
+              key={PANEL_ID_TO_CITY_ID[selectedDot]}
+              cityId={PANEL_ID_TO_CITY_ID[selectedDot]}
+              onClose={() => {
+                setSelectedDot(null);
+                setClickedCountry(null);
+              }}
+            />
+          ) : null}
+          {selectedPowerCountry && (
             <CityNewsPanel
-              panelId={selectedDot}
               powerCountry={selectedPowerCountry}
               selectedLayers={selectedLayers}
               countryScores={countryScores}

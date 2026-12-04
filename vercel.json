@@ -7,6 +7,14 @@
   "regions": ["pdx1"],
   "crons": [
     {
+      "path": "/api/cron/city-news-ingest",
+      "schedule": "4,19,34,49 * * * *"
+    },
+    {
+      "path": "/api/cron/city-news-digest",
+      "schedule": "41 12 * * *"
+    },
+    {
       "path": "/api/cron/sync-quant-universe",
       "schedule": "37 2 * * 2-6"
     },
