@@ -359,7 +359,7 @@ test('official releases are regional only for their own countries', () => {
 test('evidence and reason are stored with every match', () => {
   const r = classifyArticle(art('Toronto Stock Exchange halts trading'), 'toronto', { now: NOW });
   assert.ok(r.evidence.length >= 1);
-  assert.equal(r.version, 'cn-1.2');
+  assert.equal(r.version, 'cn-1.3');
   assert.match(r.reason, /toronto stock exchange/i);
   assert.ok(r.score > 0 && r.score <= 100);
 });
@@ -814,6 +814,48 @@ test('no template-built regexes with escapes in the engine (the production minif
       `${f} builds an escaped regex from a template`,
     );
   }
+});
+
+test('city names inside company or institution names are not city evidence (observed live)', () => {
+  /* Real headlines from production (Finnhub, Bank of England), Dec 4 2026. */
+  assert.equal(
+    rel(art('What Toronto Dominion Bank (TD) Said on Its Q4 Earnings Call'), 'toronto'),
+    'company',
+  );
+  assert.equal(rel(art('Toronto-Dominion: Fiscal Q4 Earnings Snapshot'), 'toronto'), 'company');
+  const mas = normalizeRssItem(
+    {
+      title:
+        'The Bank of England, the Monetary Authority of Singapore, and the Bank of Thailand: Project update',
+      link: 'https://www.bankofengland.co.uk/news/2026/x',
+      date: hoursAgo(2),
+    },
+    OFFICIAL_FEEDS.find((f) => f.id === 'bank-of-england-news'),
+    { now },
+  );
+  assert.equal(rel(mas, 'singapore'), 'regional');
+  assert.equal(rel(art('Bank of Montreal profit beats estimates'), 'montreal'), null);
+  /* The city itself, and its own exchange, still count. */
+  assert.equal(
+    rel(art('Toronto Stock Exchange halts trading in a listed miner'), 'toronto'),
+    'city',
+  );
+  assert.equal(rel(art('Toronto housing market slows as rates bite'), 'toronto'), 'city');
+});
+
+test('multi-exchange listing clauses are stripped (observed live)', () => {
+  const brookfield = art(
+    'Brookfield Announces Listing of New Security',
+    'The notes will be listed on the New York Stock Exchange and the Toronto Stock Exchange under the symbol BNJ.',
+  );
+  assert.notEqual(rel(brookfield, 'new-york'), 'city');
+  assert.notEqual(rel(brookfield, 'toronto'), 'city');
+  const vz = art(
+    'Verizon declares quarterly dividend',
+    'Verizon Communications Inc. (NYSE, Nasdaq: VZ) declared a dividend.',
+    { tickers: ['VZ'] },
+  );
+  assert.equal(rel(vz, 'new-york'), 'company');
 });
 
 /* ── subscriptions ──────────────────────────────────────────────────── */

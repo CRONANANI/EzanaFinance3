@@ -242,7 +242,7 @@ export const CITY_EVIDENCE = {
       'ontario securities commission',
     ],
     companies: [
-      co('TD Bank', ['TD'], { aliases: ['toronto-dominion', 'td bank group'] }),
+      co('TD Bank', ['TD'], { aliases: ['toronto-dominion', 'toronto dominion', 'td bank group'] }),
       co('Scotiabank', ['BNS'], { aliases: ['bank of nova scotia'] }),
       co('CIBC', ['CM']),
       co('Brookfield', ['BN'], {

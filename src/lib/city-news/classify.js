@@ -22,9 +22,10 @@ import { CITY_EVIDENCE, nationalTerms } from './evidence.js';
 
 /* cn-1.1 (Dec 4 2026): listing notation stripped, 'Wall Street' national, analyst terms. Stored
    matches from an older version are reclassified by the ingest (store.js reclassifyStale). */
-/* cn-1.2: same rules as cn-1.1, with the listing-notation regex that actually works in the
-   production bundle. Bumped so the cn-1.1 rows (stripping silently off) are reclassified. */
-export const CLASSIFIER_VERSION = 'cn-1.2';
+/* cn-1.2: the listing-notation regex that works in the production bundle.
+   cn-1.3: city names inside company or national-institution names are not city evidence;
+   multi-exchange listing clauses are stripped. Older rows are reclassified by the ingest. */
+export const CLASSIFIER_VERSION = 'cn-1.3';
 
 export { TOPICS, TOPIC_LABELS, RELATIONSHIP_LABELS } from './labels.js';
 
@@ -231,6 +232,24 @@ function compile(term) {
   return { term, test: (t) => re.test(t.folded) };
 }
 
+/* Every company name and alias in the lexicon, plus well-known names that embed a city name. */
+const ALL_COMPANY_NAMES = Object.values(CITY_EVIDENCE).flatMap((e) =>
+  (e.companies || []).flatMap((c) => [c.name, ...(c.aliases || [])]),
+);
+const EXTRA_SHADOWS = [
+  'bank of montreal',
+  'toronto-dominion',
+  'toronto dominion',
+  'new york times',
+  'new york life',
+  'new york community bank',
+  'singapore airlines',
+  'singapore telecommunications',
+  'hong kong monetary authority',
+  'paris club',
+  'london metal exchange',
+];
+
 const compiled = new Map();
 function profileFor(cityId) {
   if (compiled.has(cityId)) return compiled.get(cityId);
@@ -243,8 +262,28 @@ function profileFor(cityId) {
     tickers: (c.tickers || []).map((t) => t.toUpperCase()),
     matchers: [c.name, ...(c.aliases || [])].map(compile),
   }));
+  /* Names that contain the city's own name but are not the city: companies anywhere in the
+     lexicon ("Toronto-Dominion Bank", "Bank of Montreal") and national institutions ("Monetary
+     Authority of Singapore"). They are blanked before the city-name check only (observed in
+     production, Dec 4 2026). Local exchanges are evidence and are never shadows. */
+  const aliasFolds = (ev.aliases || []).map(fold);
+  const institutionFolds = new Set((ev.institutions || []).map(fold));
+  const candidates = [...ALL_COMPANY_NAMES, ...nationalTerms(city.countryCode), ...EXTRA_SHADOWS];
+  const shadows = [
+    ...new Set(
+      candidates
+        .map(fold)
+        .filter(
+          (f) =>
+            !institutionFolds.has(f) &&
+            !aliasFolds.includes(f) &&
+            aliasFolds.some((a) => f.includes(a)),
+        ),
+    ),
+  ].sort((a, b) => b.length - a.length);
   const p = {
     city,
+    shadows,
     ambiguous: !!ev.ambiguous,
     aliases: (ev.aliases || []).map(compile),
     exclude: (ev.exclude || []).map(compile),
@@ -271,9 +310,11 @@ const textOf = (s) => ({ raw: String(s || ''), folded: fold(s) });
 /* A regex literal, not new RegExp(`...${codes}`): the production bundle mishandled the
    template-built version (observed Dec 4 2026: "(NYSE:BLK)" still matched in production). */
 const TICKER_NOTATION =
-  /\(?\b(?:NYSE|NASDAQ|Nasdaq|NYSEARCA|NYSEAMERICAN|AMEX|OTC|OTCMKTS|TSX|TSXV|CVE|NEO|CSE|LSE|LON|AIM|ASX|NZX|NZE|HKEX|HKG|SEHK|SGX|BSE|NSE|JSE|NGX|NSENG|TYO|TSE|JPX|FRA|ETR|XETRA|EPA|AMS|EBR|ELI|BIT|SIX|SWX|STO|CPH|OSL|HEL|VIE|WSE|IST|B3|BVMF|BMV|TASE|DFM|ADX|TADAWUL|KRX|KOSDAQ|KOSPI|SHA|SHE|SSE|SZSE|MOEX|BVL|BCS|TWSE|TPE|IDX|SET|KLSE|PSE|EGX|NSEKE)\s*:\s*[A-Z][A-Z0-9.-]{0,9}\b\)?/g;
+  /\(?\b(?:NYSE|NASDAQ|Nasdaq|NYSEARCA|NYSEAMERICAN|AMEX|OTC|OTCMKTS|TSX|TSXV|CVE|NEO|CSE|LSE|LON|AIM|ASX|NZX|NZE|HKEX|HKG|SEHK|SGX|BSE|NSE|JSE|NGX|NSENG|TYO|TSE|JPX|FRA|ETR|XETRA|EPA|AMS|EBR|ELI|BIT|SIX|SWX|STO|CPH|OSL|HEL|VIE|WSE|IST|B3|BVMF|BMV|TASE|DFM|ADX|TADAWUL|KRX|KOSDAQ|KOSPI|SHA|SHE|SSE|SZSE|MOEX|BVL|BCS|TWSE|TPE|IDX|SET|KLSE|PSE|EGX|NSEKE)(?:\s*(?:,|\/|and)\s*(?:NYSE|NASDAQ|Nasdaq|NYSEARCA|NYSEAMERICAN|AMEX|OTC|OTCMKTS|TSX|TSXV|CVE|NEO|CSE|LSE|LON|AIM|ASX|NZX|NZE|HKEX|HKG|SEHK|SGX|BSE|NSE|JSE|NGX|NSENG|TYO|TSE|JPX|FRA|ETR|XETRA|EPA|AMS|EBR|ELI|BIT|SIX|SWX|STO|CPH|OSL|HEL|VIE|WSE|IST|B3|BVMF|BMV|TASE|DFM|ADX|TADAWUL|KRX|KOSDAQ|KOSPI|SHA|SHE|SSE|SZSE|MOEX|BVL|BCS|TWSE|TPE|IDX|SET|KLSE|PSE|EGX|NSEKE))*\s*:\s*[A-Z][A-Z0-9.-]{0,9}\b\)?/g;
+/* A listing clause runs to the end of its sentence part: "listed on the NYSE and the TSX under
+   the symbol BN". */
 const LISTING_PHRASE =
-  /\b(?:(?:dual[- ])?listed|trades?|traded|trading|quoted)\s+(?:on|in)\s+(?:the\s+)?[A-Z][\w&.-]*(?:\s+[A-Z][\w&.-]*){0,4}/g;
+  /\b(?:(?:dual[- ])?listed|list(?:s|ing)?|trades?|traded|trading|quoted)\s+(?:on|in)\s+(?:the\s+)?[A-Z][^.;:\n]*/g;
 const LISTED_ADJ = /\b[A-Z][A-Za-z&]{1,9}[- ]listed\b/g;
 export function stripListingNotation(raw) {
   return String(raw || '')
@@ -373,8 +414,15 @@ export function classifyArticle(article, cityId, { now = Date.now() } = {}) {
 
   let cityPts = 0;
   const halve = p.ambiguous && nationalPts === 0;
+  const unshadow = (t) => {
+    let f = t.folded;
+    for (const sh of p.shadows) if (f.includes(sh)) f = f.split(sh).join(' ');
+    return { raw: t.raw, folded: f };
+  };
+  const titleN = unshadow(title);
+  const descN = unshadow(desc);
   for (const m of p.aliases) {
-    if (m.test(title)) {
+    if (m.test(titleN)) {
       const pts = halve ? 20 : 40;
       add('city', m.term, 'title', pts);
       cityPts += pts;
@@ -383,7 +431,7 @@ export function classifyArticle(article, cityId, { now = Date.now() } = {}) {
   }
   if (!evidence.some((e) => e.kind === 'city')) {
     for (const m of p.aliases) {
-      if (m.test(desc)) {
+      if (m.test(descN)) {
         const pts = halve ? 10 : 20;
         add('city', m.term, 'description', pts);
         cityPts += pts;
