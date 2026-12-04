@@ -132,6 +132,8 @@ GDELT requests from the ingestion cron on Dec 4 2026 (from `market_city_news_pro
 | 15:41     | pdx1                   | 4        | `rate_limited` through the full ladder                                                                                 |
 | 15:56     | sfo1 (route pinned)    | 3        | `rate_limited` through the full ladder                                                                                 |
 
+Correction (Dec 4, later the same day): the region column above is wrong. Runtime logs show every one of these runs executing in `iad1`, including the runs after the route was pinned to `sfo1`. The runs at 17:29 and 17:44 UTC then got through (132 and 24 articles), and 8 GDELT articles were stored, one of them city-specific. See `GDELT_INGESTION_OPTIONS.md` for the follow-up evaluation.
+
 In total, **3 of 31** GDELT requests got through. They returned 15 articles, and the classifier, working as designed, placed none of them. From the 16:56 run on, the ingest logs the headlines GDELT returned that it didn't place (`[city-news] gdelt unplaced`), so those decisions can be audited.
 
 **Conclusion:**
