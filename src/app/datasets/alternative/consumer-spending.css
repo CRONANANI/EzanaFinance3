@@ -333,8 +333,14 @@
   .csp-chart {
     height: 240px;
   }
+  .csp-controls {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
   .csp-select {
     flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
   }
   .csp-input {
     flex: 1 1 100%;
