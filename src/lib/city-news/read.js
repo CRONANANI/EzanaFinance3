@@ -59,7 +59,8 @@ export async function liveCityNews(cityId, { now = new Date(), fetchImpl } = {})
   const errors = [];
   const q = buildGdeltQuery({ kind: 'city', id: cityId });
   if (q) {
-    const r = await fetchGdelt(q, { now, fetchImpl, timespan: '3d' });
+    /* A drawer is waiting: short timeout (the cron uses 20 s). */
+    const r = await fetchGdelt(q, { now, fetchImpl, timespan: '3d', timeoutMs: 8000 });
     if (r.error) errors.push(`gdelt ${r.error}`);
     results.push(...r.articles);
   }

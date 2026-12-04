@@ -54,14 +54,18 @@ export async function getText(url, { timeoutMs = 10000, headers = {}, fetchImpl 
       const text = await res.text();
       return { ok: res.ok, status: res.status, text, error: res.ok ? null : `http_${res.status}` };
     } catch (e) {
-      if (attempt === 0 && e?.name === 'TimeoutError') {
-        await sleep(1000);
+      /* GDELT in particular drops connections now and then (the macro sync retries it too):
+         any network error gets one retry after a short pause. */
+      if (attempt === 0) {
+        await sleep(2000);
         continue;
       }
+      const cause = e?.cause?.code || e?.cause?.name || null;
       return {
         ok: false,
         status: 0,
-        error: e?.name === 'TimeoutError' ? 'timeout' : 'fetch_failed',
+        error:
+          e?.name === 'TimeoutError' ? 'timeout' : cause ? `fetch_failed:${cause}` : 'fetch_failed',
       };
     }
   }
@@ -82,8 +86,8 @@ export function parseGdeltArtList(text) {
   return { articles: Array.isArray(json?.articles) ? json.articles : [] };
 }
 
-export async function fetchGdelt(query, { timespan = '1d', now, fetchImpl } = {}) {
-  const r = await getText(gdeltUrl(query, { timespan }), { fetchImpl, timeoutMs: 15000 });
+export async function fetchGdelt(query, { timespan = '1d', now, fetchImpl, timeoutMs = 20000 } = {}) {
+  const r = await getText(gdeltUrl(query, { timespan }), { fetchImpl, timeoutMs });
   if (!r.ok) return { articles: [], error: r.error, calls: 1 };
   const parsed = parseGdeltArtList(r.text);
   const articles = parsed.articles
