@@ -261,7 +261,7 @@ export const HUB_LINKAGES = {
 
 /** Planned source for each dataset without live data (docs/DATASETS_ROADMAP.md). */
 export const PLANNED_SOURCE = {
-  'Search Interest Data': 'Google Trends API (by application), Wikipedia pageviews',
+  'Search Interest & Attention': 'Wikimedia Analytics API (live); Google Trends (not connected)',
   'Web Traffic Analytics': 'Cloudflare Radar, Tranco ranking',
   'App Download Velocity': 'Apple top-chart rankings',
   'Consumer Spending Trends': 'FRED, Census Monthly Retail Trade, BEA, Opportunity Insights',
@@ -288,7 +288,7 @@ export const HUB_WILL_SHOW = {
       signal: 'Turns in retail sales and personal consumption, by category.',
     },
     {
-      dataset: 'Search Interest Data',
+      dataset: 'Search Interest & Attention',
       signal: 'Attention spikes for companies and products from pageview momentum.',
     },
   ],

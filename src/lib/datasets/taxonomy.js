@@ -201,24 +201,19 @@ export const DATASET_TAXONOMY = [
       'Alternative demand signals, search interest, web traffic, app installs, and card-spend trends. On the roadmap.',
     items: [
       // the old nav "Alternative Signals" bucket folds into these orbital sources
-      /* Live Dec 3 2026: 24 verified company articles, 119 days backfilled and
-         checked against the Wikimedia API before this was switched on. */
+      /* One item, one page (Dec 4 2026): Wikipedia attention and search interest
+         were two entries for the same /datasets/alternative page. The live data is
+         Wikipedia article views (a public-attention proxy, never presented as
+         search volume); Google Trends is not connected. Live since Dec 3 2026
+         after the backfill was checked against the Wikimedia API. */
       {
-        label: 'Wikipedia Attention (Page Views)',
+        label: 'Search Interest & Attention',
         description:
-          'Daily Wikipedia article views for curated companies, a public-attention proxy',
+          'Daily Wikipedia article views for curated companies and brands, a public-attention proxy. Google Trends search data is not connected yet.',
         href: '/datasets/alternative',
         live: true,
         source: 'Wikimedia Analytics API (CC0)',
         sourceType: 'public',
-      },
-      {
-        label: 'Search Interest Data',
-        description: 'Google Trends demand signals and keyword-volume tracking',
-        href: '/datasets/alternative',
-        live: 'preview',
-        source: 'Google Trends (unofficial)',
-        sourceType: 'none',
       },
       {
         label: 'Web Traffic Analytics',
