@@ -359,7 +359,7 @@ test('official releases are regional only for their own countries', () => {
 test('evidence and reason are stored with every match', () => {
   const r = classifyArticle(art('Toronto Stock Exchange halts trading'), 'toronto', { now: NOW });
   assert.ok(r.evidence.length >= 1);
-  assert.equal(r.version, 'cn-1.0');
+  assert.equal(r.version, 'cn-1.1');
   assert.match(r.reason, /toronto stock exchange/i);
   assert.ok(r.score > 0 && r.score <= 100);
 });

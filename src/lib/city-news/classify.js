@@ -20,7 +20,9 @@
 import { CITIES } from '@/config/cityNewsSources';
 import { CITY_EVIDENCE, nationalTerms } from './evidence.js';
 
-export const CLASSIFIER_VERSION = 'cn-1.0';
+/* cn-1.1 (Dec 4 2026): listing notation stripped, 'Wall Street' national, analyst terms. Stored
+   matches from an older version are reclassified by the ingest (store.js reclassifyStale). */
+export const CLASSIFIER_VERSION = 'cn-1.1';
 
 export { TOPICS, TOPIC_LABELS, RELATIONSHIP_LABELS } from './labels.js';
 

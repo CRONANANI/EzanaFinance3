@@ -45,7 +45,13 @@ import {
   fetchOfficialFeed,
   readNewsCache,
 } from './providers.js';
-import { readProviderStates, storeMatched, writeProviderState, isMissingTable } from './store.js';
+import {
+  readProviderStates,
+  storeMatched,
+  writeProviderState,
+  isMissingTable,
+  reclassifyStale,
+} from './store.js';
 import { deliverBreaking } from './notify.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -349,6 +355,16 @@ export async function runCityNewsIngest(
     await writeProviderState(admin, provider, patch); // eslint-disable-line no-await-in-loop
   }
 
+  /* Matches stored by an older classifier version are re-run under the current rules. */
+  let reclassified = null;
+  if (!storeError) {
+    try {
+      reclassified = await reclassifyStale(admin, { now: now.getTime() });
+    } catch (e) {
+      reclassified = { error: e.message };
+    }
+  }
+
   let evicted = null;
   if (now.getUTCMinutes() < 15 && now.getUTCHours() === 3) {
     const { data } = await admin.rpc('evict_old_city_news');
@@ -382,6 +398,7 @@ export async function runCityNewsIngest(
       ? []
       : [...new Set(items.flatMap((i) => i.matches.map((m) => m.cityId)))],
     alerts,
+    reclassified,
     evicted,
     errors,
     statuses,

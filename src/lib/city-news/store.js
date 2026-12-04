@@ -3,7 +3,8 @@
  * passes the service-role client from getAdminClient() (ingestion, notifications, the public
  * read route) or a user client (subscriptions, under RLS).
  */
-import { RELATIONSHIP_RANK } from './classify.js';
+import { OFFICIAL_FEEDS } from '@/config/cityNewsFeeds';
+import { RELATIONSHIP_RANK, classifyForAllCities, CLASSIFIER_VERSION } from './classify.js';
 import { displayTime } from './normalize.js';
 
 export const MISSING_TABLE = new Set(['42P01', 'PGRST205', 'PGRST202']);
@@ -182,4 +183,75 @@ export function sortForDigest(rows) {
       b.score - a.score ||
       String(b.time || '').localeCompare(String(a.time || '')),
   );
+}
+
+const OFFICIAL_COUNTRIES = Object.fromEntries(
+  OFFICIAL_FEEDS.map((f) => [`rss:${f.id}`, f.countries]),
+);
+
+/**
+ * Re-run the current classifier over articles whose stored matches came from an older version.
+ * Matches that no longer hold are deleted, the rest are rewritten with the new evidence. Bounded
+ * per run; no provider call. Returns { articles, removed, rewritten }.
+ */
+export async function reclassifyStale(admin, { limit = 300, now = Date.now() } = {}) {
+  const { data: stale, error } = await admin
+    .from('market_city_news_matches')
+    .select('article_id')
+    .neq('classifier_version', CLASSIFIER_VERSION)
+    .limit(limit * 4);
+  if (error || !stale?.length) return { articles: 0, removed: 0, rewritten: 0 };
+  const ids = [...new Set(stale.map((r) => r.article_id))].slice(0, limit);
+  const { data: rows } = await admin
+    .from('market_city_news_articles')
+    .select(
+      'id, canonical_url, title, description, publisher, published_at, seen_at, tickers, official, source_provider',
+    )
+    .in('id', ids);
+  let removed = 0;
+  let rewritten = 0;
+  for (const r of rows || []) {
+    const article = {
+      id: r.id,
+      canonicalUrl: r.canonical_url,
+      title: r.title,
+      description: r.description,
+      publisher: r.publisher,
+      publishedAt: r.published_at,
+      seenAt: r.seen_at,
+      tickers: r.tickers || [],
+      official: !!r.official,
+      officialCountries: OFFICIAL_COUNTRIES[r.source_provider] || [],
+    };
+    const matches = classifyForAllCities(article, { now });
+    const keep = new Set(matches.map((m) => m.cityId));
+    // eslint-disable-next-line no-await-in-loop
+    const { data: del } = await admin
+      .from('market_city_news_matches')
+      .delete()
+      .eq('article_id', r.id)
+      .select('city_id');
+    removed += (del || []).filter((d) => !keep.has(d.city_id)).length;
+    if (!matches.length) continue;
+    const at = displayTime(article).at;
+    // eslint-disable-next-line no-await-in-loop
+    const { error: upErr } = await admin.from('market_city_news_matches').upsert(
+      matches.map((m) => ({
+        article_id: r.id,
+        city_id: m.cityId,
+        relationship: m.relationship,
+        topic: m.topic,
+        topics: m.topics,
+        score: m.score,
+        evidence: m.evidence,
+        reason: m.reason,
+        classifier_version: m.version,
+        article_time: at,
+        updated_at: new Date().toISOString(),
+      })),
+      { onConflict: 'article_id,city_id' },
+    );
+    if (!upErr) rewritten += matches.length;
+  }
+  return { articles: (rows || []).length, removed, rewritten };
 }
