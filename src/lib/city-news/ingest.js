@@ -25,6 +25,7 @@ import { dedupeArticles } from './normalize.js';
 import {
   GDELT_COOLDOWN_MS,
   GDELT_THROTTLE_BACKOFF_MS,
+  GDELT_BATCH_MAX_RECORDS,
   GDELT_UNITS_AFTER_BACKOFF,
   GDELT_SPACING_MS,
   GDELT_UNITS_PER_RUN,
@@ -167,14 +168,18 @@ export async function runCityNewsIngest(
       let budget = units.length;
       for (let i = 0; i < units.length && i < budget && Date.now() < gdeltDeadline; i++) {
         const u = units[i];
-        const label = `${u.kind}:${u.id}:${u.family}`;
+        const label =
+          u.kind === 'batch'
+            ? `${u.family}#${u.part}[${u.cities.slice(0, 3).join(',')}${u.cities.length > 3 ? ',…' : ''}]`
+            : `${u.kind}:${u.id}:${u.family}`;
+        const maxRecords = u.kind === 'batch' ? GDELT_BATCH_MAX_RECORDS : undefined;
         const q = buildGdeltQuery(u);
         if (!q) {
           advanced = i + 1;
           continue;
         }
         if (calls > 0) await sleep(GDELT_SPACING_MS); // eslint-disable-line no-await-in-loop
-        let r = await fetchGdelt(q, { now }); // eslint-disable-line no-await-in-loop
+        let r = await fetchGdelt(q, { now, maxRecords }); // eslint-disable-line no-await-in-loop
         calls += r.calls;
         if (r.status === 'rate_limited') {
           /* First throttle of the run: walk the whole backoff ladder. Later throttle: one step. */
@@ -184,7 +189,7 @@ export async function runCityNewsIngest(
           for (const wait of ladder) {
             if (Date.now() + wait > gdeltDeadline) break;
             await sleep(wait); // eslint-disable-line no-await-in-loop
-            r = await fetchGdelt(q, { now }); // eslint-disable-line no-await-in-loop
+            r = await fetchGdelt(q, { now, maxRecords }); // eslint-disable-line no-await-in-loop
             calls += r.calls;
             if (r.status !== 'rate_limited') break;
           }

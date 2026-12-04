@@ -359,7 +359,7 @@ test('official releases are regional only for their own countries', () => {
 test('evidence and reason are stored with every match', () => {
   const r = classifyArticle(art('Toronto Stock Exchange halts trading'), 'toronto', { now: NOW });
   assert.ok(r.evidence.length >= 1);
-  assert.equal(r.version, 'cn-1.1');
+  assert.equal(r.version, 'cn-1.2');
   assert.match(r.reason, /toronto stock exchange/i);
   assert.ok(r.score > 0 && r.score <= 100);
 });
@@ -387,32 +387,25 @@ test('every map marker maps to a registry city', () => {
   );
 });
 
-test('GDELT queries: every family builds a bounded, quoted, financial query', () => {
+test('GDELT queries: every unit is bounded, quoted and financial', () => {
   const schedule = gdeltSchedule();
-  const seen = new Set();
-  for (const base of schedule) {
-    const units =
-      base.kind === 'country' ? COUNTRY_FAMILIES.map((f) => ({ ...base, family: f })) : [base];
-    for (const u of units) {
-      const q = buildGdeltQuery(u);
-      if (!q) {
-        assert.equal(u.kind, 'country', `${u.id}:${u.family} has no query`);
-        continue;
-      }
-      seen.add(u.family);
-      assert.match(q, /sourcelang:english$/);
-      assert.ok(q.length < 500, `${u.id}:${u.family} query too long`);
-      /* OR groups are parenthesized; acronyms and very short words are never searched alone. */
-      assert.doesNotMatch(
-        q.replace(/ OR /g, ' '),
-        /(^|[\s(])[A-Z]{2,5}([\s)]|$)/,
-        `${u.id}: bare acronym in ${q}`,
-      );
-      const words = q.replace(/"[^"]*"/g, '').match(/[\p{L}]+/gu) || [];
-      for (const w of words)
-        if (!['or', 'sourcelang', 'english'].includes(w.toLowerCase()))
-          assert.ok(w.length >= 3, `${w} in ${q}`);
-    }
+  const check = (q, where) => {
+    assert.match(q, /sourcelang:english$/, where);
+    assert.ok(q.length < 420, `${where} query too long (${q.length})`);
+    assert.doesNotMatch(
+      q.replace(/ OR /g, ' '),
+      /(^|[\s(])[A-Z]{2,5}([\s)]|$)/,
+      `${where}: bare acronym in ${q}`,
+    );
+    const words = q.replace(/"[^"]*"/g, '').match(/[\p{L}]+/gu) || [];
+    for (const w of words)
+      if (!['or', 'sourcelang', 'english'].includes(w.toLowerCase()))
+        assert.ok(w.length >= 3, `${w} in ${q}`);
+  };
+  const families = new Set();
+  for (const u of schedule) {
+    check(buildGdeltQuery(u), `${u.family}#${u.part}`);
+    families.add(u.family);
   }
   for (const f of [
     'exchange',
@@ -425,17 +418,16 @@ test('GDELT queries: every family builds a bounded, quoted, financial query', ()
     'debt-currency',
     'regulation',
   ]) {
-    assert.ok(seen.has(f), `family ${f} never used`);
+    assert.ok(families.has(f), `family ${f} never used`);
   }
+  /* Single-city and single-country builders stay valid too. */
+  for (const id of Object.keys(CITIES))
+    for (const f of cityFamilies(id))
+      check(buildGdeltQuery({ kind: 'city', id, family: f }), `${id}:${f}`);
   assert.match(
     buildGdeltQuery({ kind: 'city', id: 'toronto', family: 'exchange' }),
     /"toronto stock exchange"/,
   );
-  assert.match(
-    buildGdeltQuery({ kind: 'city', id: 'tokyo', family: 'markets' }),
-    /^tokyo \(stocks OR/,
-  );
-  /* Ambiguous names are only searched with their country. */
   assert.match(
     buildGdeltQuery({ kind: 'city', id: 'lagos', family: 'markets' }),
     /^lagos "nigeria"/,
@@ -460,32 +452,48 @@ test('GDELT URL uses the DOC 2.0 ArtList parameters', () => {
   );
 });
 
-test('GDELT schedule is fair: tier-1 cities every family each cycle, others two, countries rotate', () => {
+test('GDELT schedule is fair and batched: every marker city covered, tier-1 most often', () => {
   const schedule = gdeltSchedule();
-  for (const id of TIER1_CITIES) {
-    const fams = schedule.filter((u) => u.kind === 'city' && u.id === id).map((u) => u.family);
-    assert.deepEqual(fams, cityFamilies(id), id);
+  for (const id of Object.keys(CITIES)) {
+    const n = schedule.filter((u) => u.cities.includes(id)).length;
+    if (CITIES_WITHOUT_MARKER.includes(id)) assert.equal(n, 0, id);
+    else assert.ok(n >= (TIER1_CITIES.includes(id) ? 4 : 2), `${id} in ${n} units`);
   }
-  for (const id of Object.keys(CITIES).filter(
-    (x) => !TIER1_CITIES.includes(x) && !CITIES_WITHOUT_MARKER.includes(x),
+  /* Ambiguous names are never OR'd into a name batch: they get their own unit with the country. */
+  for (const u of schedule.filter((x) => x.family === 'markets' || x.family === 'banking')) {
+    if (u.cities.length > 1)
+      for (const id of u.cities)
+        assert.ok(
+          ![
+            'london',
+            'paris',
+            'sydney',
+            'lagos',
+            'dublin',
+            'melbourne',
+            'santiago',
+            'lima',
+          ].includes(id),
+          `${id} batched`,
+        );
+  }
+  /* Every country with a marker city is in a central-bank batch. */
+  const cb = new Set(schedule.filter((u) => u.family === 'central-bank').flatMap((u) => u.cities));
+  for (const cc of new Set(
+    Object.keys(CITIES)
+      .filter((id) => !CITIES_WITHOUT_MARKER.includes(id))
+      .map((id) => CITIES[id].countryCode),
   )) {
-    const n = schedule.filter((u) => u.kind === 'city' && u.id === id).length;
-    assert.equal(n, Math.min(2, cityFamilies(id).length), id);
+    assert.ok(cb.has(`country:${cc}`), `no central bank batch for ${cc}`);
   }
-  const countries = schedule.filter((u) => u.kind === 'country');
-  assert.equal(new Set(countries.map((u) => u.id)).size, countries.length);
   const L = schedule.length;
-  const ca = schedule.findIndex((u) => u.kind === 'country' && u.id === 'CA');
-  assert.deepEqual(
-    [0, 1, 2, 3, 4].map((c) => unitAt(schedule, ca + c * L).family),
-    ['central-bank', 'macro', 'debt-currency', 'regulation', 'central-bank'],
-  );
   const a = nextGdeltUnits(L - 2, 4, schedule);
   assert.equal(a.cursor, L + 2);
   assert.deepEqual(a.units[2], unitAt(schedule, L));
+  assert.deepEqual(unitAt(schedule, L + 3), schedule[3]);
   const cad = gdeltCadence(15);
   assert.ok(cad.tier1EveryMinutes <= 60, `tier-1 every ${cad.tier1EveryMinutes} min`);
-  assert.ok(cad.cycleMinutes <= 180, `cycle ${cad.cycleMinutes} min`);
+  assert.ok(cad.cycleMinutes <= 120, `cycle ${cad.cycleMinutes} min`);
 });
 
 test('rotation wraps and daily budgets are respected', () => {
@@ -783,6 +791,28 @@ test('a GDELT body mention of a city is not city-specific (observed live)', () =
       { now },
     );
     assert.notEqual(rel(a, 'london'), 'city', t);
+  }
+});
+
+test('no template-built regexes with escapes in the engine (the production minifier breaks them)', () => {
+  /* Observed Dec 4 2026: new RegExp(`\\(?\\b...`) compiled to a string holding a backspace
+     character, so "(NYSE:BLK)" was never stripped in production. Use regex literals. */
+  for (const f of [
+    'classify.js',
+    'normalize.js',
+    'queries.js',
+    'providers.js',
+    'ingest.js',
+    'read.js',
+    'notify.js',
+    'store.js',
+  ]) {
+    const src = readFileSync(new URL(`../src/lib/city-news/${f}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(
+      src,
+      /new RegExp\(\s*`[^`]*\\\\[bdswBDSW]/,
+      `${f} builds an escaped regex from a template`,
+    );
   }
 });
 

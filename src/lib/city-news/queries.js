@@ -174,6 +174,7 @@ function countryName(cc) {
 
 /** GDELT query for one unit { kind: 'city'|'country', id, family }, or null. */
 export function buildGdeltQuery(unit) {
+  if (unit?.kind === 'batch') return unit.query || null;
   let q = null;
   if (unit.kind === 'city') {
     const ev = CITY_EVIDENCE[unit.id];
@@ -197,7 +198,7 @@ export function buildGdeltQuery(unit) {
     const family = unit.family || 'central-bank';
     if (family === 'central-bank') {
       const banks = nationalTerms(cc).filter((t) =>
-        /bank|reserve|monetary|riksbank|bundesbank|copom/i.test(t),
+        /bank|banco|banque|reserve|monetary|riksbank|bundesbank|copom/i.test(t),
       );
       const group = orGroup(banks.length ? banks : [countryName(cc)].filter(Boolean));
       q = group ? `${group} ${orGroup(FAMILY_TERMS['central-bank'])}` : null;
@@ -235,45 +236,158 @@ function countryCodes() {
     .sort();
 }
 
+/* Batched discovery. GDELT's per-IP throttle on Vercel's shared egress allows only a few requests
+   per run (observed in production, Dec 4 2026), and the classifier assigns every article to every
+   city anyway, so one request covers a family for several cities at once: an OR group of up to
+   BATCH_TERMS phrases with maxrecords=250. */
+export const GDELT_BATCH_MAX_RECORDS = 250;
+const BATCH_TERMS = 9;
+
+const chunk = (list, n) => {
+  const out = [];
+  for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
+  return out;
+};
+
+function markerCityIds() {
+  const ids = Object.keys(CITY_EVIDENCE).filter(
+    (id) => CITIES[id] && !CITIES_WITHOUT_MARKER.includes(id),
+  );
+  /* Tier-1 centres first so their terms lead each family's first batches. */
+  return [
+    ...TIER1_CITIES.filter((id) => ids.includes(id)),
+    ...ids.filter((id) => !TIER1_CITIES.includes(id)).sort(),
+  ];
+}
+
+/** Batch units for a family: [{ kind: 'batch', family, cities, terms, query }]. */
+function batchFamily(family, pairs, words, size = BATCH_TERMS) {
+  /* pairs: [{ cityId, term }] in priority order; one term per (city, term) */
+  const seen = new Set();
+  const uniq = pairs.filter(
+    (p) => usable(p.term) && !seen.has(p.term.toLowerCase()) && seen.add(p.term.toLowerCase()),
+  );
+  return chunk(uniq, size).map((group, i) => {
+    const terms = group.map((g) => g.term);
+    const head = orGroup(terms, size);
+    const query = `${words ? `${head} ${orGroup(words)}` : head} sourcelang:english`;
+    return {
+      kind: 'batch',
+      family,
+      part: i + 1,
+      cities: [...new Set(group.map((g) => g.cityId))],
+      terms,
+      query,
+    };
+  });
+}
+
 /**
- * The fair GDELT schedule (one cycle). Round r: family r of every tier-1 city, family r of the
- * other cities for r < 2, then a slice of the countries. Tier-1 cities get every family each
- * cycle, the others two, each country one (its family rotates by cycle, see unitAt).
+ * The GDELT schedule (one cycle), as batched families. Order puts the families that most often
+ * yield city-specific evidence first: exchanges, then equity markets, then corporate, then the
+ * national families, then banking and commodities, then ambiguous-name cities one by one (their
+ * name only counts next to the country, which cannot be expressed inside a batch).
  */
 export function gdeltSchedule() {
-  const ids = Object.keys(CITY_EVIDENCE)
-    .filter((id) => CITIES[id] && !CITIES_WITHOUT_MARKER.includes(id))
-    .sort();
-  const tier1 = TIER1_CITIES.filter((id) => ids.includes(id));
-  const rest = ids.filter((id) => !tier1.includes(id));
-  const countries = countryCodes();
-  const rounds = Math.max(...tier1.map((id) => cityFamilies(id).length));
-  const perRound = Math.ceil(countries.length / rounds);
+  const ids = markerCityIds();
+  const plain = ids.filter((id) => !CITY_EVIDENCE[id].ambiguous);
+  const ambiguous = ids.filter((id) => CITY_EVIDENCE[id].ambiguous);
+  const countries = countryCodes().filter((cc) => ids.some((id) => CITIES[id].countryCode === cc));
+
+  const exchange = batchFamily(
+    'exchange',
+    ids.flatMap((id) => CITY_EVIDENCE[id].institutions.map((term) => ({ cityId: id, term }))),
+  );
+  const nameTerms = (list) =>
+    list.flatMap((id) =>
+      CITY_EVIDENCE[id].aliases.slice(0, 2).map((term) => ({ cityId: id, term })),
+    );
+  const markets = batchFamily('markets', nameTerms(plain), FAMILY_TERMS.markets);
+  const corporate = batchFamily(
+    'corporate',
+    ids.flatMap((id) =>
+      CITY_EVIDENCE[id].companies
+        .filter((c) => usable(c.name))
+        .slice(0, TIER1_CITIES.includes(id) ? 4 : 2)
+        .map((c) => ({ cityId: id, term: c.name })),
+    ),
+    FAMILY_TERMS.corporate,
+    7,
+  );
+  const banking = batchFamily('banking', nameTerms(plain), FAMILY_TERMS.banking);
+  const commodities = batchFamily(
+    'commodities',
+    nameTerms(plain.filter((id) => COMMODITY_CITIES.has(id))),
+    FAMILY_TERMS.commodities,
+  );
+  const ccPairs = (fn) =>
+    countries.flatMap((cc) => fn(cc).map((term) => ({ cityId: `country:${cc}`, term })));
+  const centralBanks = batchFamily(
+    'central-bank',
+    ccPairs((cc) =>
+      nationalTerms(cc)
+        .filter((t) => /bank|banco|banque|reserve|monetary|riksbank|bundesbank|copom/i.test(t))
+        .slice(0, 2),
+    ),
+    FAMILY_TERMS['central-bank'],
+    8,
+  );
+  const macro = batchFamily(
+    'macro',
+    ccPairs((cc) => [countryName(cc)].filter(Boolean)),
+    FAMILY_TERMS.macro,
+  );
+  const debt = batchFamily(
+    'debt-currency',
+    ccPairs((cc) => [countryName(cc)].filter(Boolean)),
+    FAMILY_TERMS['debt-currency'],
+  );
+  const regulation = batchFamily(
+    'regulation',
+    ccPairs((cc) => (REGULATORS[cc] || []).slice(0, 1)),
+    FAMILY_TERMS.regulation,
+    6,
+  );
+  /* Ambiguous-name cities: markets for all of them, plus banking (and commodities where it
+     applies) for the tier-1 ones, each in its own unit with the country. */
+  const single = (id, family) => ({
+    kind: 'batch',
+    family,
+    part: 1,
+    cities: [id],
+    terms: CITY_EVIDENCE[id].aliases.slice(0, 1),
+    query: buildGdeltQuery({ kind: 'city', id, family }),
+  });
+  const singles = ambiguous.flatMap((id) => {
+    const fams = ['markets'];
+    if (TIER1_CITIES.includes(id)) fams.push('banking');
+    if (TIER1_CITIES.includes(id) && COMMODITY_CITIES.has(id)) fams.push('commodities');
+    return fams.map((f) => single(id, f));
+  });
+
+  /* Interleave so a throttled day still reaches every family early in the cycle. */
+  const lanes = [
+    exchange,
+    markets,
+    corporate,
+    centralBanks,
+    banking,
+    macro,
+    singles,
+    commodities,
+    debt,
+    regulation,
+  ];
   const out = [];
-  for (let r = 0; r < rounds; r++) {
-    for (const id of tier1) {
-      const f = cityFamilies(id)[r];
-      if (f) out.push({ kind: 'city', id, family: f });
-    }
-    if (r < 2) {
-      for (const id of rest) {
-        const f = cityFamilies(id)[r];
-        if (f) out.push({ kind: 'city', id, family: f });
-      }
-    }
-    for (const cc of countries.slice(r * perRound, (r + 1) * perRound))
-      out.push({ kind: 'country', id: cc });
-  }
+  for (let r = 0; lanes.some((l) => l.length > r); r++)
+    for (const l of lanes) if (l[r]) out.push(l[r]);
   return out;
 }
 
-/** Unit at an ever-increasing cursor: position in the cycle, country family by cycle number. */
+/** Unit at an ever-increasing cursor (position in the cycle). */
 export function unitAt(schedule, cursor) {
-  const n = schedule.length;
   const c = Math.max(0, Math.floor(Number(cursor) || 0));
-  const u = schedule[c % n];
-  if (u.kind !== 'country') return u;
-  return { ...u, family: COUNTRY_FAMILIES[Math.floor(c / n) % COUNTRY_FAMILIES.length] };
+  return schedule[c % schedule.length];
 }
 
 /** The next `n` units from the cursor and the cursor after them (the cursor only grows). */
@@ -284,12 +398,20 @@ export function nextGdeltUnits(cursor, n = GDELT_UNITS_PER_RUN, schedule = gdelt
   return { units, cursor: start + n };
 }
 
-/** Cadence at a cron interval: cycle length, and minutes between queries for a tier-1 city. */
-export function gdeltCadence(cronMinutes = 15) {
-  const units = gdeltSchedule().length;
-  const cycleMinutes = Math.ceil(units / GDELT_UNITS_PER_RUN) * cronMinutes;
-  const tier1Families = Math.max(...TIER1_CITIES.map((id) => cityFamilies(id).length));
-  return { units, cycleMinutes, tier1EveryMinutes: Math.round(cycleMinutes / tier1Families) };
+/**
+ * Cadence at a cron interval when nothing is throttled: cycle length, and the longest gap between
+ * two queries that cover any one tier-1 city.
+ */
+export function gdeltCadence(cronMinutes = 15, perRun = GDELT_UNITS_PER_RUN) {
+  const schedule = gdeltSchedule();
+  const units = schedule.length;
+  const cycleMinutes = Math.ceil(units / perRun) * cronMinutes;
+  let worst = 0;
+  for (const id of TIER1_CITIES) {
+    const hits = schedule.filter((u) => u.cities.includes(id)).length;
+    worst = Math.max(worst, hits ? cycleMinutes / hits : Infinity);
+  }
+  return { units, cycleMinutes, tier1EveryMinutes: Math.round(worst) };
 }
 
 /* ── Marketaux / Finnhub rotation ──────────────────────────────────────── */

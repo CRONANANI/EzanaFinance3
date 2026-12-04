@@ -111,9 +111,9 @@ export function parseGdeltArtList(text) {
 
 export async function fetchGdelt(
   query,
-  { timespan = '1d', now, fetchImpl, timeoutMs = 20000 } = {},
+  { timespan = '1d', now, fetchImpl, timeoutMs = 20000, maxRecords } = {},
 ) {
-  const r = await getText(gdeltUrl(query, { timespan }), { fetchImpl, timeoutMs });
+  const r = await getText(gdeltUrl(query, { timespan, maxRecords }), { fetchImpl, timeoutMs });
   if (!r.ok) {
     if (r.status === 429 || r.error === 'rate_limited') {
       return { articles: [], status: 'rate_limited', error: 'rate_limited', calls: 1 };

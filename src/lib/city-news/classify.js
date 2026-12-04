@@ -22,7 +22,9 @@ import { CITY_EVIDENCE, nationalTerms } from './evidence.js';
 
 /* cn-1.1 (Dec 4 2026): listing notation stripped, 'Wall Street' national, analyst terms. Stored
    matches from an older version are reclassified by the ingest (store.js reclassifyStale). */
-export const CLASSIFIER_VERSION = 'cn-1.1';
+/* cn-1.2: same rules as cn-1.1, with the listing-notation regex that actually works in the
+   production bundle. Bumped so the cn-1.1 rows (stripping silently off) are reclassified. */
+export const CLASSIFIER_VERSION = 'cn-1.2';
 
 export { TOPICS, TOPIC_LABELS, RELATIONSHIP_LABELS } from './labels.js';
 
@@ -266,12 +268,10 @@ const textOf = (s) => ({ raw: String(s || ''), folded: fold(s) });
  * at the exchange or in its city. Such mentions are removed before matching (observed in live
  * Finnhub data, Dec 4 2026).
  */
-const EXCHANGE_CODES =
-  'NYSE|NASDAQ|Nasdaq|NYSEARCA|NYSEAMERICAN|AMEX|OTC|OTCMKTS|TSX|TSXV|CVE|NEO|CSE|LSE|LON|AIM|ASX|NZX|NZE|HKEX|HKG|SEHK|SGX|BSE|NSE|JSE|NGX|NSENG|TYO|TSE|JPX|FRA|ETR|XETRA|EPA|AMS|EBR|ELI|BIT|SIX|SWX|STO|CPH|OSL|HEL|VIE|WSE|IST|B3|BVMF|BMV|TASE|DFM|ADX|TADAWUL|KRX|KOSDAQ|KOSPI|SHA|SHE|SSE|SZSE|MOEX|BVL|BCS|TWSE|TPE|IDX|SET|KLSE|PSE|EGX|NSEKE';
-const TICKER_NOTATION = new RegExp(
-  `\\(?\\b(?:${EXCHANGE_CODES})\\s*:\\s*[A-Z][A-Z0-9.-]{0,9}\\b\\)?`,
-  'g',
-);
+/* A regex literal, not new RegExp(`...${codes}`): the production bundle mishandled the
+   template-built version (observed Dec 4 2026: "(NYSE:BLK)" still matched in production). */
+const TICKER_NOTATION =
+  /\(?\b(?:NYSE|NASDAQ|Nasdaq|NYSEARCA|NYSEAMERICAN|AMEX|OTC|OTCMKTS|TSX|TSXV|CVE|NEO|CSE|LSE|LON|AIM|ASX|NZX|NZE|HKEX|HKG|SEHK|SGX|BSE|NSE|JSE|NGX|NSENG|TYO|TSE|JPX|FRA|ETR|XETRA|EPA|AMS|EBR|ELI|BIT|SIX|SWX|STO|CPH|OSL|HEL|VIE|WSE|IST|B3|BVMF|BMV|TASE|DFM|ADX|TADAWUL|KRX|KOSDAQ|KOSPI|SHA|SHE|SSE|SZSE|MOEX|BVL|BCS|TWSE|TPE|IDX|SET|KLSE|PSE|EGX|NSEKE)\s*:\s*[A-Z][A-Z0-9.-]{0,9}\b\)?/g;
 const LISTING_PHRASE =
   /\b(?:(?:dual[- ])?listed|trades?|traded|trading|quoted)\s+(?:on|in)\s+(?:the\s+)?[A-Z][\w&.-]*(?:\s+[A-Z][\w&.-]*){0,4}/g;
 const LISTED_ADJ = /\b[A-Z][A-Za-z&]{1,9}[- ]listed\b/g;
