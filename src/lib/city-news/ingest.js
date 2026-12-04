@@ -24,7 +24,8 @@ import { classifyForAllCities, CLASSIFIER_VERSION } from './classify.js';
 import { dedupeArticles } from './normalize.js';
 import {
   GDELT_COOLDOWN_MS,
-  GDELT_THROTTLE_RETRY_MS,
+  GDELT_THROTTLE_BACKOFF_MS,
+  GDELT_UNITS_AFTER_BACKOFF,
   GDELT_SPACING_MS,
   GDELT_UNITS_PER_RUN,
   MARKETAUX_CALLS_PER_RUN,
@@ -160,8 +161,11 @@ export async function runCityNewsIngest(
       let got = [];
       let calls = 0;
       let advanced = 0;
-      let retried = false;
-      for (let i = 0; i < units.length; i++) {
+      /* Leave the rest of the 300 s run for the other providers and the store step. */
+      const gdeltDeadline = Date.now() + 200000;
+      let backedOff = false;
+      let budget = units.length;
+      for (let i = 0; i < units.length && i < budget && Date.now() < gdeltDeadline; i++) {
         const u = units[i];
         const label = `${u.kind}:${u.id}:${u.family}`;
         const q = buildGdeltQuery(u);
@@ -172,13 +176,22 @@ export async function runCityNewsIngest(
         if (calls > 0) await sleep(GDELT_SPACING_MS); // eslint-disable-line no-await-in-loop
         let r = await fetchGdelt(q, { now }); // eslint-disable-line no-await-in-loop
         calls += r.calls;
-        if (r.status === 'rate_limited' && !retried) {
-          /* Vercel's outbound IPs are shared, so GDELT's per-IP limit can be spent by others
-             (observed: the first request of a run throttled). One patient retry, then stop. */
-          retried = true;
-          await sleep(GDELT_THROTTLE_RETRY_MS); // eslint-disable-line no-await-in-loop
-          r = await fetchGdelt(q, { now }); // eslint-disable-line no-await-in-loop
-          calls += r.calls;
+        if (r.status === 'rate_limited') {
+          /* First throttle of the run: walk the whole backoff ladder. Later throttle: one step. */
+          const ladder = backedOff
+            ? GDELT_THROTTLE_BACKOFF_MS.slice(0, 1)
+            : GDELT_THROTTLE_BACKOFF_MS;
+          for (const wait of ladder) {
+            if (Date.now() + wait > gdeltDeadline) break;
+            await sleep(wait); // eslint-disable-line no-await-in-loop
+            r = await fetchGdelt(q, { now }); // eslint-disable-line no-await-in-loop
+            calls += r.calls;
+            if (r.status !== 'rate_limited') break;
+          }
+          if (!backedOff) {
+            backedOff = true;
+            budget = Math.min(budget, i + GDELT_UNITS_AFTER_BACKOFF);
+          }
         }
         outcomes.push({ status: r.status, unit: label });
         gdeltRun.push({ unit: label, status: r.status, raw: r.raw ?? 0, kept: r.articles.length });

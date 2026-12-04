@@ -627,7 +627,7 @@ test('provider status roll-up and GDELT cooldown', () => {
   assert.equal(providerStatus([{ status: 'ok' }, { status: 'rate_limited' }]), 'partial');
   assert.equal(providerStatus([{ status: 'rate_limited' }]), 'rate_limited');
   assert.equal(providerStatus([{ status: 'invalid_query' }]), 'invalid_query');
-  assert.ok(inCooldown({ last_error: 'rate_limited: x', last_error_at: hoursAgo(0.1) }, NOW));
+  assert.ok(inCooldown({ last_error: 'rate_limited: x', last_error_at: hoursAgo(0.05) }, NOW));
   assert.ok(!inCooldown({ last_error: 'rate_limited: x', last_error_at: hoursAgo(1) }, NOW));
   assert.ok(
     !inCooldown({ last_error: 'provider_error: timeout', last_error_at: hoursAgo(0.1) }, NOW),

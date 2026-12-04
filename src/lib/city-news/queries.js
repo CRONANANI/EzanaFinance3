@@ -14,14 +14,20 @@ import { CITY_EVIDENCE, NATIONAL, nationalTerms } from './evidence.js';
 
 export const GDELT_ENDPOINT = 'https://api.gdeltproject.org/api/v2/doc/doc';
 export const GDELT_SPACING_MS = 8000;
-/* GDELT work units per ingestion run (one request each). 12 x (8 s + latency) fits a 300 s run. */
+/* GDELT work units per ingestion run (one request each). 12 x (8 s + latency) fits a 300 s run
+   when nothing is throttled. */
 export const GDELT_UNITS_PER_RUN = 12;
 export const GDELT_MAX_RECORDS = 50;
-/* A throttled request is retried once after this pause (GDELT's throttle outlasts 5 s). */
-export const GDELT_THROTTLE_RETRY_MS = 20000;
-/* After a second throttle, GDELT is left alone for this long (less than one cron interval, so
-   the next run tries again; it stops overlapping runs from piling on). */
-export const GDELT_COOLDOWN_MS = 10 * 60 * 1000;
+/* Backoff ladder for a throttled request. Observed in production: Vercel's shared egress is often
+   throttled before Ezana sends anything, and a 20 s retry was refused too; Ezana's macro sync,
+   which backs off for up to a minute, does get through. The first throttle of a run walks the
+   whole ladder (3 minutes at most); a later one gets only the first step. */
+export const GDELT_THROTTLE_BACKOFF_MS = [30000, 60000, 90000];
+/* After the ladder is exhausted, GDELT is left alone for this long (less than one cron interval,
+   so the next run tries again; it only stops overlapping runs from piling on). */
+export const GDELT_COOLDOWN_MS = 6 * 60 * 1000;
+/* GDELT units per run once the backoff ladder has been used (keeps the run under 300 s). */
+export const GDELT_UNITS_AFTER_BACKOFF = 6;
 
 /* Marketaux free plan: 100 requests a day shared with every other Ezana feature that uses it.
    City news takes a bounded slice, overridable with CITY_NEWS_MARKETAUX_DAILY_CALLS. */
