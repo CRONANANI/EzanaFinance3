@@ -359,7 +359,7 @@ test('official releases are regional only for their own countries', () => {
 test('evidence and reason are stored with every match', () => {
   const r = classifyArticle(art('Toronto Stock Exchange halts trading'), 'toronto', { now: NOW });
   assert.ok(r.evidence.length >= 1);
-  assert.equal(r.version, 'cn-1.3');
+  assert.equal(r.version, 'cn-1.4');
   assert.match(r.reason, /toronto stock exchange/i);
   assert.ok(r.score > 0 && r.score <= 100);
 });
@@ -856,6 +856,25 @@ test('multi-exchange listing clauses are stripped (observed live)', () => {
     { tickers: ['VZ'] },
   );
   assert.equal(rel(vz, 'new-york'), 'company');
+});
+
+test('benchmark indices naming an exchange are regional; BOVESPA notation is a listing (observed live)', () => {
+  assert.equal(
+    rel(
+      art('S&P/TSX Composite Index Edges up Mid-Morning As Base Metals And Utilities Rally'),
+      'toronto',
+    ),
+    'regional',
+  );
+  assert.equal(
+    rel(
+      art('Embraer (BOVESPA:EMBR3) Stock Gets Fair Value Boost On Higher Pricing Assumptions'),
+      'sao-paulo',
+    ),
+    null,
+  );
+  assert.equal(rel(art('TSX ends higher as bank stocks rally'), 'toronto'), 'city');
+  assert.equal(rel(art('Ibovespa climbs as São Paulo stocks rally'), 'sao-paulo'), 'city');
 });
 
 /* ── subscriptions ──────────────────────────────────────────────────── */

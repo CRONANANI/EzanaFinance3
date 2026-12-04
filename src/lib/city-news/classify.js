@@ -24,8 +24,10 @@ import { CITY_EVIDENCE, nationalTerms } from './evidence.js';
    matches from an older version are reclassified by the ingest (store.js reclassifyStale). */
 /* cn-1.2: the listing-notation regex that works in the production bundle.
    cn-1.3: city names inside company or national-institution names are not city evidence;
-   multi-exchange listing clauses are stripped. Older rows are reclassified by the ingest. */
-export const CLASSIFIER_VERSION = 'cn-1.3';
+   multi-exchange listing clauses are stripped.
+   cn-1.4: a benchmark index naming a local exchange (S&P/TSX) is national, not exchange evidence;
+   BOVESPA listing notation. Older rows are reclassified by the ingest. */
+export const CLASSIFIER_VERSION = 'cn-1.4';
 
 export { TOPICS, TOPIC_LABELS, RELATIONSHIP_LABELS } from './labels.js';
 
@@ -281,9 +283,16 @@ function profileFor(cityId) {
         ),
     ),
   ].sort((a, b) => b.length - a.length);
+  /* National benchmark names that embed a local exchange's name or acronym ("S&P/TSX composite")
+     describe the national market: blanked before the institution check (cn-1.4). */
+  const instTerms = ev.institutions || [];
+  const indexShadows = nationalTerms(city.countryCode).filter((n) =>
+    instTerms.some((t) => n !== t && fold(n).includes(fold(t))),
+  );
   const p = {
     city,
     shadows,
+    indexShadows,
     ambiguous: !!ev.ambiguous,
     aliases: (ev.aliases || []).map(compile),
     exclude: (ev.exclude || []).map(compile),
@@ -310,7 +319,7 @@ const textOf = (s) => ({ raw: String(s || ''), folded: fold(s) });
 /* A regex literal, not new RegExp(`...${codes}`): the production bundle mishandled the
    template-built version (observed Dec 4 2026: "(NYSE:BLK)" still matched in production). */
 const TICKER_NOTATION =
-  /\(?\b(?:NYSE|NASDAQ|Nasdaq|NYSEARCA|NYSEAMERICAN|AMEX|OTC|OTCMKTS|TSX|TSXV|CVE|NEO|CSE|LSE|LON|AIM|ASX|NZX|NZE|HKEX|HKG|SEHK|SGX|BSE|NSE|JSE|NGX|NSENG|TYO|TSE|JPX|FRA|ETR|XETRA|EPA|AMS|EBR|ELI|BIT|SIX|SWX|STO|CPH|OSL|HEL|VIE|WSE|IST|B3|BVMF|BMV|TASE|DFM|ADX|TADAWUL|KRX|KOSDAQ|KOSPI|SHA|SHE|SSE|SZSE|MOEX|BVL|BCS|TWSE|TPE|IDX|SET|KLSE|PSE|EGX|NSEKE)(?:\s*(?:,|\/|and)\s*(?:NYSE|NASDAQ|Nasdaq|NYSEARCA|NYSEAMERICAN|AMEX|OTC|OTCMKTS|TSX|TSXV|CVE|NEO|CSE|LSE|LON|AIM|ASX|NZX|NZE|HKEX|HKG|SEHK|SGX|BSE|NSE|JSE|NGX|NSENG|TYO|TSE|JPX|FRA|ETR|XETRA|EPA|AMS|EBR|ELI|BIT|SIX|SWX|STO|CPH|OSL|HEL|VIE|WSE|IST|B3|BVMF|BMV|TASE|DFM|ADX|TADAWUL|KRX|KOSDAQ|KOSPI|SHA|SHE|SSE|SZSE|MOEX|BVL|BCS|TWSE|TPE|IDX|SET|KLSE|PSE|EGX|NSEKE))*\s*:\s*[A-Z][A-Z0-9.-]{0,9}\b\)?/g;
+  /\(?\b(?:NYSE|NASDAQ|Nasdaq|BOVESPA|BMFBOVESPA|NYSEARCA|NYSEAMERICAN|AMEX|OTC|OTCMKTS|TSX|TSXV|CVE|NEO|CSE|LSE|LON|AIM|ASX|NZX|NZE|HKEX|HKG|SEHK|SGX|BSE|NSE|JSE|NGX|NSENG|TYO|TSE|JPX|FRA|ETR|XETRA|EPA|AMS|EBR|ELI|BIT|SIX|SWX|STO|CPH|OSL|HEL|VIE|WSE|IST|B3|BVMF|BMV|TASE|DFM|ADX|TADAWUL|KRX|KOSDAQ|KOSPI|SHA|SHE|SSE|SZSE|MOEX|BVL|BCS|TWSE|TPE|IDX|SET|KLSE|PSE|EGX|NSEKE)(?:\s*(?:,|\/|and)\s*(?:NYSE|NASDAQ|Nasdaq|BOVESPA|BMFBOVESPA|BOVESPA|BMFBOVESPA|NYSEARCA|NYSEAMERICAN|AMEX|OTC|OTCMKTS|TSX|TSXV|CVE|NEO|CSE|LSE|LON|AIM|ASX|NZX|NZE|HKEX|HKG|SEHK|SGX|BSE|NSE|JSE|NGX|NSENG|TYO|TSE|JPX|FRA|ETR|XETRA|EPA|AMS|EBR|ELI|BIT|SIX|SWX|STO|CPH|OSL|HEL|VIE|WSE|IST|B3|BVMF|BMV|TASE|DFM|ADX|TADAWUL|KRX|KOSDAQ|KOSPI|SHA|SHE|SSE|SZSE|MOEX|BVL|BCS|TWSE|TPE|IDX|SET|KLSE|PSE|EGX|NSEKE))*\s*:\s*[A-Z][A-Z0-9.-]{0,9}\b\)?/g;
 /* A listing clause runs to the end of its sentence part: "listed on the NYSE and the TSX under
    the symbol BN". */
 const LISTING_PHRASE =
@@ -440,12 +449,22 @@ export function classifyArticle(article, cityId, { now = Date.now() } = {}) {
     }
   }
   let institutionHit = false;
+  const unindex = (t) => {
+    let { raw, folded } = t;
+    for (const n of p.indexShadows) {
+      raw = raw.replace(new RegExp(esc(n), 'gi'), ' ');
+      folded = folded.split(fold(n)).join(' ');
+    }
+    return { raw, folded };
+  };
+  const titleI = unindex(title);
+  const descI = unindex(desc);
   for (const m of p.institutions) {
-    if (m.test(title)) {
+    if (m.test(titleI)) {
       add('institution', m.term, 'title', 50);
       cityPts += 50;
       institutionHit = true;
-    } else if (m.test(desc)) {
+    } else if (m.test(descI)) {
       add('institution', m.term, 'description', 30);
       cityPts += 30;
       institutionHit = true;
