@@ -53,99 +53,120 @@ export function SignalExplainer({ item, rule, event, explain, note, onNote, onEd
       <div className="wlm-explain__body" aria-live="polite">
         {!item ? (
           <p className="wlm-empty">Pick a row to see why it is on this list.</p>
-        ) : smartAdded ? (
-          <>
-            <p className="wlm-explain__lead">
-              <i className="bi bi-lightning-charge" aria-hidden="true" />{' '}
-              <span className="wlm-strong">{label}</span> was added automatically
-              {rule ? (
-                <>
-                  {' '}
-                  by <span className="wlm-strong">{rule.label}</span>
-                </>
-              ) : null}
-              .
-            </p>
-            {item.addedReason ? <p className="wlm-sm wlm-soft">{item.addedReason}</p> : null}
-            {details?.conditions?.length ? (
-              <ul className="wlm-explain__conds">
-                {details.conditions.map((c) => (
-                  <li key={c.description}>
-                    <i className="bi bi-check-lg" aria-hidden="true" />
-                    <span>
-                      {c.description}
-                      {c.observed ? <span className="wlm-muted">: {c.observed}</span> : null}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <p className="wlm-xs wlm-muted">
-              {details?.evaluatedAt
-                ? `Matched ${fmtTime(details.evaluatedAt)}`
-                : item.createdAt && fmtDate(item.createdAt)
-                  ? `Added ${fmtDate(item.createdAt)}`
-                  : null}
-            </p>
-            {explain?.status === 'ready' && explain.matchesNow === true ? (
-              <p className="wlm-explain__now is-yes">
-                <i className="bi bi-check-lg" aria-hidden="true" /> Still matches
-                {explain.evaluatedAt ? ` as of ${fmtTime(explain.evaluatedAt)}` : ''}
-              </p>
-            ) : null}
-            {explain?.status === 'ready' && explain.matchesNow === false ? (
-              <ul className="wlm-explain__now is-no">
-                {(unmet.length ? unmet : [{ description: 'the rule', observed: null }]).map((c) => (
-                  <li key={c.description}>
-                    <i className="bi bi-exclamation-triangle" aria-hidden="true" /> No longer
-                    matches: {c.description}
-                    {c.observed ? ` is now ${c.observed}` : ''}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </>
         ) : (
-          <>
+          <div className="wlm-explain__box">
             <p className="wlm-explain__lead">
-              <span className="wlm-strong">{label}</span> was added manually.
+              <span className="wlm-tick wlm-tick--plain">{label}</span>
+              <span className="wlm-explain__headline">
+                {smartAdded ? 'Added automatically because\u2026' : 'Added manually'}
+              </span>
             </p>
-            {note ? (
-              <p className="wlm-sm wlm-soft wlm-clamp2">{noteHeadline(note)}</p>
+            {smartAdded ? (
+              <>
+                <p className="wlm-explain__text">
+                  {item.name && item.type !== 'politician' ? `${item.name} (${label})` : label}{' '}
+                  matched
+                  {rule ? (
+                    <>
+                      {' '}
+                      your <span className="wlm-strong">{rule.label}</span> rule
+                    </>
+                  ) : (
+                    ' a smart rule'
+                  )}
+                  {item.addedReason ? `: ${item.addedReason}.` : '.'}
+                </p>
+                {details?.conditions?.length ? (
+                  <ul className="wlm-explain__conds">
+                    {details.conditions.map((c) => (
+                      <li key={c.description}>
+                        <i className="bi bi-check-lg" aria-hidden="true" />
+                        <span className="wlm-explain__cond">{c.description}</span>
+                        {c.observed ? (
+                          <span className="wlm-num wlm-explain__obs">{c.observed} at match</span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {explain?.status === 'ready' && explain.matchesNow === true ? (
+                  <p className="wlm-explain__now is-yes">
+                    <i className="bi bi-check-lg" aria-hidden="true" /> Still matches
+                    {explain.evaluatedAt ? ` as of ${fmtTime(explain.evaluatedAt)}` : ''}
+                  </p>
+                ) : null}
+                {explain?.status === 'ready' && explain.matchesNow === false ? (
+                  <ul className="wlm-explain__now is-no">
+                    {(unmet.length ? unmet : [{ description: 'the rule', observed: null }]).map(
+                      (c) => (
+                        <li key={c.description}>
+                          <i className="bi bi-exclamation-triangle" aria-hidden="true" /> Historical
+                          match. No longer matches: {c.description}
+                          {c.observed ? ` is now ${c.observed}` : ''}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                ) : null}
+                <p className="wlm-num wlm-explain__when">
+                  {details?.evaluatedAt
+                    ? `Evaluated ${fmtTime(details.evaluatedAt)}. Source: hourly rule scan`
+                    : item.createdAt && fmtDate(item.createdAt)
+                      ? `Added ${fmtDate(item.createdAt)}`
+                      : null}
+                </p>
+              </>
             ) : (
-              <p className="wlm-sm wlm-muted">
-                No monitoring note yet.{' '}
-                <button type="button" className="wlm-link" onClick={onNote}>
-                  Add note
-                </button>
-              </p>
+              <>
+                <p className="wlm-explain__text">
+                  You added {label} to this list yourself, so no rule or signal put it here.
+                </p>
+                {note ? (
+                  <p className="wlm-explain__text wlm-clamp2">{noteHeadline(note)}</p>
+                ) : (
+                  <p className="wlm-explain__text wlm-muted">
+                    No monitoring note yet.{' '}
+                    <button type="button" className="wlm-link" onClick={onNote}>
+                      Add note
+                    </button>
+                  </p>
+                )}
+                {item.createdAt && fmtDate(item.createdAt) ? (
+                  <p className="wlm-num wlm-explain__when">Added {fmtDate(item.createdAt)}</p>
+                ) : null}
+              </>
             )}
-          </>
+            <div className="wlm-explain__actions">
+              <Link
+                data-native-button
+                href={`/sonar?q=${encodeURIComponent(sonarPrompt(item))}`}
+                className="wlm-btn wlm-btn--accent wlm-btn--sm"
+              >
+                Review in Sonar <i className="bi bi-arrow-right" aria-hidden="true" />
+              </Link>
+              {smartAdded && rule ? (
+                <button
+                  data-native-button
+                  type="button"
+                  className="wlm-btn wlm-btn--outline wlm-btn--sm"
+                  onClick={() => onEditRule(rule)}
+                >
+                  View Matching Rule
+                </button>
+              ) : (
+                <button
+                  data-native-button
+                  type="button"
+                  className="wlm-btn wlm-btn--outline wlm-btn--sm"
+                  onClick={onNote}
+                >
+                  {note ? 'Edit monitoring note' : 'Add monitoring note'}
+                </button>
+              )}
+            </div>
+          </div>
         )}
       </div>
-      {item ? (
-        <div className="wlm-explain__actions">
-          <Link
-            href={`/sonar?q=${encodeURIComponent(sonarPrompt(item))}`}
-            className="wlm-btn wlm-btn--text wlm-btn--sm"
-          >
-            <i className="bi bi-activity" aria-hidden="true" /> Review in Sonar
-          </Link>
-          {smartAdded && rule ? (
-            <button
-              type="button"
-              className="wlm-btn wlm-btn--text wlm-btn--sm"
-              onClick={() => onEditRule(rule)}
-            >
-              <i className="bi bi-lightning-charge" aria-hidden="true" /> View matching rule
-            </button>
-          ) : null}
-          <button type="button" className="wlm-btn wlm-btn--text wlm-btn--sm" onClick={onNote}>
-            <i className="bi bi-journal-text" aria-hidden="true" />{' '}
-            {note ? 'Edit monitoring note' : 'Add monitoring note'}
-          </button>
-        </div>
-      ) : null}
     </section>
   );
 }

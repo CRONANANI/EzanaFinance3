@@ -21,17 +21,18 @@ import {
 import {
   RANGES,
   capBucket,
+  fmtSignedPct,
   fmtSignedUSD,
-  fmtTime,
   fmtUSD,
   signOf,
   sonarPrompt,
 } from '@/lib/watchlist/watchlist-view';
-import { AssetAvatar, Change } from './MonitorParts';
+import { AssetAvatar } from './MonitorParts';
 import { canPaperTrade } from './SecuritiesTable';
 
-const StockPriceChart = dynamic(() => import('@/components/research/StockPriceChart'), {
+const WatchlistChart = dynamic(() => import('./WatchlistChart'), {
   ssr: false,
+  loading: () => <span className="wlm-skel wlc-skel wlc-skel--boot" aria-hidden="true" />,
 });
 
 const slugify = (s) =>
@@ -58,40 +59,110 @@ const amountRange = (t) =>
 /* Asset detail                                                        */
 /* ------------------------------------------------------------------ */
 
-function Holders({ inst }) {
-  if (inst.status === 'loading') {
+const fmtFiled = (v) => {
+  const d = new Date(v);
+  return Number.isNaN(d.getTime())
+    ? null
+    : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+/** "2026-09-30" -> "Q3 2026": the 13F reporting period, not a holding date. */
+const quarterOf = (period) => {
+  const d = new Date(`${String(period).slice(0, 10)}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return period;
+  return `Q${Math.floor(d.getUTCMonth() / 3) + 1} ${d.getUTCFullYear()}`;
+};
+/* Filer names arrive as filed ("VANGUARD GROUP INC", "BLACKROCK, INC."). The
+   strip shows a short form ("Vanguard", "BlackRock" stays as filed in title
+   case); the full filed name is the tooltip. Vowel-less words (FMR) stay caps. */
+const SUFFIX =
+  /[\s,.]+(INC|INCORPORATED|CORP|CORPORATION|LLC|L\.?L\.?C|LP|L\.?P|LTD|LIMITED|PLC|CO|COMPANY|N\.?A|GROUP|HOLDINGS?|& CO|SA|AG)\.?$/i;
+const shortFiler = (name) => {
+  let s = String(name || '').trim();
+  for (let i = 0; i < 4 && SUFFIX.test(s); i++) s = s.replace(SUFFIX, '').trim();
+  return (s || String(name || ''))
+    .toLowerCase()
+    .replace(/[a-z0-9&'.]+/g, (w) =>
+      /[aeiouy]/.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : w.toUpperCase(),
+    );
+};
+
+/**
+ * Institutional holders (13F): the largest reported positions in the latest
+ * quarter, the reported value of each, and when the filer filed. Quarterly
+ * disclosures, labelled as such: never current ownership.
+ */
+function Holders({ inst, ticker }) {
+  const head = (
+    <div className="wlm-holders__head">
+      <span className="wlm-caps">
+        <i className="bi bi-bank" aria-hidden="true" /> Institutional holders (13F)
+      </span>
+      <span className="wlm-holders__period">
+        {inst.period
+          ? `Reported for ${quarterOf(inst.period)}, not current ownership`
+          : 'Quarterly filings, not current ownership'}
+      </span>
+    </div>
+  );
+  if (inst.status === 'loading' || inst.status === 'idle') {
     return (
-      <div className="wlm-holders" aria-hidden="true">
-        <span className="wlm-skel wlm-skel--chip" />
-        <span className="wlm-skel wlm-skel--chip" />
+      <div className="wlm-holders" aria-busy="true">
+        {head}
+        <span className="wlm-skel wlm-skel--chip" aria-hidden="true" />
+        <span className="wlm-skel wlm-skel--chip" aria-hidden="true" />
       </div>
     );
   }
-  if (!inst.holders.length) return null;
+  if (inst.status === 'error' || !inst.holders.length) {
+    return (
+      <div className="wlm-holders">
+        {head}
+        <span className="wlm-holders__empty">
+          {inst.status === 'error'
+            ? '13F holders could not load.'
+            : `No 13F positions on record for ${ticker}.`}
+        </span>
+      </div>
+    );
+  }
   const shown = inst.holders.slice(0, 4);
   const more = Math.max(0, inst.total - shown.length);
   return (
     <div className="wlm-holders">
-      <span className="wlm-holders__title">
-        <i className="bi bi-bank" aria-hidden="true" /> Top institutional holders
-      </span>
+      {head}
       <ul className="wlm-holders__list">
-        {shown.map((h) => (
-          <li key={h.id || h.name} className="wlm-holder" title={h.name}>
-            <span className="wlm-avatar wlm-avatar--xs" aria-hidden="true">
-              {(h.name || '?').charAt(0)}
-            </span>
-            <span className="wlm-ellipsis wlm-xs">{h.name}</span>
-            {Number.isFinite(h.valueUsd) ? (
-              <span className="wlm-num wlm-xs wlm-muted">{usdShort(h.valueUsd)}</span>
-            ) : null}
+        {shown.map((h) => {
+          const name = shortFiler(h.name);
+          return (
+            <li key={h.id || h.name} className="wlm-holder">
+              <span className="wlm-holder__top">
+                <span className="wlm-ellipsis" title={h.name}>
+                  {name}
+                </span>
+                {Number.isFinite(h.valueUsd) ? (
+                  <span className="wlm-num">{usdShort(h.valueUsd)}</span>
+                ) : null}
+              </span>
+              <span className="wlm-holder__sub">
+                {h.filedAt && fmtFiled(h.filedAt)
+                  ? `Filed ${fmtFiled(h.filedAt)}`
+                  : 'Filing date N/A'}
+              </span>
+            </li>
+          );
+        })}
+        {more > 0 ? (
+          <li className="wlm-holder wlm-holder--more">
+            <Link
+              href={`/company-research?ticker=${encodeURIComponent(ticker)}`}
+              className="wlm-holders__more"
+              aria-label={`${more} more institutional holders of ${ticker} in research`}
+            >
+              +{more} more
+            </Link>
           </li>
-        ))}
-        {more > 0 ? <li className="wlm-xs wlm-muted">+{more} more</li> : null}
+        ) : null}
       </ul>
-      <span className="wlm-caption">
-        {inst.period ? `Reported for ${inst.period}. ` : ''}Not current ownership.
-      </span>
     </div>
   );
 }
@@ -160,7 +231,6 @@ function PoliticianDetail({ item, politician }) {
 
 export function AssetDetail({
   item,
-  listLabel,
   politician,
   inst,
   range,
@@ -200,160 +270,145 @@ export function AssetDetail({
         bucket,
       ].filter(Boolean);
 
+  const display = isPol ? item.name : displayTicker(item.ticker);
+  const quoteTime =
+    updatedAt != null
+      ? new Date(updatedAt).toLocaleTimeString('en-US', {
+          hour: 'numeric',
+          minute: '2-digit',
+          second: '2-digit',
+          timeZoneName: 'short',
+        })
+      : null;
+
   return (
     <section className="wl-chart-panel wlm-detail" aria-labelledby="wlm-detail-h">
-      <nav className="wlm-crumbs wlm-xs" aria-label="Breadcrumb">
-        <span>{listLabel}</span>
-        <i className="bi bi-chevron-right" aria-hidden="true" />
-        <span>{cls.label}</span>
-        <i className="bi bi-chevron-right" aria-hidden="true" />
-        <span aria-current="page" className="wlm-soft">
-          {isPol ? item.name : displayTicker(item.ticker)}
-        </span>
-      </nav>
-
       <header className="wlm-detail__head">
+        <AssetAvatar item={item} size={48} />
         <div className="wlm-detail__id">
-          <AssetAvatar item={item} size={48} />
-          <div>
-            <h1 id="wlm-detail-h" className="wlm-detail__name">
+          <h1 id="wlm-detail-h" className="wlm-detail__name">
+            <span className="wlm-ellipsis" title={item.name || item.ticker}>
               {item.name || item.ticker}
-              {item.addedBy === 'smart' ? (
-                <span
-                  className="wlm-badge"
-                  title={item.addedReason || 'Added by a smart watchlist'}
-                >
-                  <i className="bi bi-lightning-charge" aria-hidden="true" /> Smart
-                </span>
-              ) : null}
-            </h1>
-            <div className="wlm-detail__sub">
-              {!isPol ? (
-                <span className="wlm-num wlm-soft">{displayTicker(item.ticker)}</span>
-              ) : null}
-              {chips.map((c) => (
-                <span key={c} className="wlm-chip wlm-chip--static">
-                  {c}
-                </span>
-              ))}
-            </div>
+            </span>
+            {!isPol ? <span className="wlm-detail__sym wlm-num">{display}</span> : null}
+          </h1>
+          <div className="wlm-detail__sub">
+            {chips.map((c, i) => (
+              <span key={c} className={`wlm-chip-tag${i === 0 ? ' is-type' : ''}`}>
+                {c}
+              </span>
+            ))}
+            {item.addedBy === 'smart' ? (
+              <span className="wlm-chip-tag is-type" title={item.addedReason || 'Smart match'}>
+                <i className="bi bi-lightning-charge-fill" aria-hidden="true" /> Smart match
+              </span>
+            ) : null}
           </div>
         </div>
-        <div className="wlm-detail__right">
-          {!isPol ? (
-            <div className="wlm-detail__px">
+        {!isPol ? (
+          <div className="wlm-detail__px">
+            <span className="wlm-detail__line">
               <span className="wlm-num wlm-detail__price">{fmtUSD(item.price)}</span>
-              <span className="wlm-detail__chg">
-                {item.change != null ? (
-                  <span className={`wlm-num wlm-sm wlm-tone is-${signOf(item.change)}`}>
-                    {fmtSignedUSD(item.change)}
-                  </span>
-                ) : null}
-                <Change value={item.changePct} className="wlm-sm" />
-              </span>
-              {updatedAt ? (
-                <span className="wlm-xs wlm-muted">Updated {fmtTime(updatedAt)}</span>
-              ) : null}
-            </div>
-          ) : null}
-          <div className="wlm-detail__actions">
-            <button
-              type="button"
-              className="wlm-icon-btn"
-              aria-pressed={!!item.starredAt}
-              aria-label={item.starredAt ? `Unstar ${label}` : `Star ${label}`}
-              onClick={() => onStar(item, !item.starredAt)}
-            >
-              <i
-                className={`bi ${item.starredAt ? 'bi-star-fill' : 'bi-star'}`}
-                aria-hidden="true"
-              />
-            </button>
-            {item.type === 'stock' ? (
-              <Link
-                href={`/company-research?ticker=${encodeURIComponent(item.ticker)}`}
-                className="wlm-btn wlm-btn--text wlm-btn--sm"
-              >
-                <i className="bi bi-box-arrow-up-right" aria-hidden="true" /> Open research
-              </Link>
-            ) : null}
-            <Link
-              href={`/sonar?q=${encodeURIComponent(sonarPrompt(item))}`}
-              className="wlm-btn wlm-btn--text wlm-btn--sm"
-            >
-              <i className="bi bi-activity" aria-hidden="true" /> Ping Sonar
-            </Link>
-            {onSendToTeam && item.type === 'stock' ? (
-              <button
-                type="button"
-                className="wlm-btn wlm-btn--text wlm-btn--sm"
-                onClick={() => onSendToTeam(item)}
-              >
-                <i className="bi bi-send" aria-hidden="true" /> Send to team
-              </button>
-            ) : null}
-            <Dropdown
-              align="right"
-              trigger={
-                <span className="wlm-icon-btn" aria-label={`More actions for ${label}`}>
-                  <i className="bi bi-three-dots" aria-hidden="true" />
+              {item.changePct != null ? (
+                <span className={`wlm-num wlm-detail__chg wlm-tone is-${signOf(item.changePct)}`}>
+                  {fmtSignedPct(item.changePct)}
+                  {item.change != null ? ` (${fmtSignedUSD(item.change)})` : ''}
                 </span>
-              }
-            >
-              {canPaperTrade(item) ? (
-                <MenuItem
-                  icon="bi-graph-up-arrow"
-                  onClick={() =>
-                    window.location.assign(
-                      `/trading/mock?symbol=${encodeURIComponent(item.ticker)}`,
-                    )
-                  }
-                >
-                  Open in mock trading
-                </MenuItem>
               ) : null}
-              {others.length ? <MenuDivider /> : null}
-              {others.map((l) => (
-                <MenuItem key={l.id} icon="bi-arrow-left-right" onClick={() => onMove(item, l.id)}>
-                  Move to {l.label}
-                </MenuItem>
-              ))}
-              <MenuDivider />
-              <MenuItem icon="bi-trash3" danger onClick={() => onRemove(item)}>
-                Remove
-              </MenuItem>
-            </Dropdown>
+            </span>
+            {quoteTime ? (
+              <span className="wlm-num wlm-detail__asof">Quote as of {quoteTime}</span>
+            ) : null}
           </div>
+        ) : null}
+        <span className="wlm-detail__spacer" />
+        <div className="wlm-detail__actions">
+          {item.type === 'stock' ? (
+            <Link
+              data-native-button
+              href={`/company-research?ticker=${encodeURIComponent(item.ticker)}`}
+              className="wlm-btn wlm-btn--outline wlm-btn--sm"
+            >
+              <i className="bi bi-box-arrow-up-right" aria-hidden="true" /> Open Research
+            </Link>
+          ) : null}
+          <Link
+            data-native-button
+            href={`/sonar?q=${encodeURIComponent(sonarPrompt(item))}`}
+            className="wlm-btn wlm-btn--tint wlm-btn--sm"
+          >
+            <i className="bi bi-activity" aria-hidden="true" /> Ping Sonar
+          </Link>
+          <button
+            data-native-button
+            type="button"
+            className="wlm-icon-btn wlm-icon-btn--box"
+            aria-pressed={!!item.starredAt}
+            aria-label={item.starredAt ? `Unstar ${label}` : `Star ${label}`}
+            onClick={() => onStar(item, !item.starredAt)}
+          >
+            <i className={`bi ${item.starredAt ? 'bi-star-fill' : 'bi-star'}`} aria-hidden="true" />
+          </button>
+          <Dropdown
+            align="right"
+            trigger={
+              <span
+                className="wlm-icon-btn wlm-icon-btn--box"
+                aria-label={`More actions for ${label}`}
+              >
+                <i className="bi bi-three-dots" aria-hidden="true" />
+              </span>
+            }
+          >
+            {onSendToTeam && item.type === 'stock' ? (
+              <MenuItem icon="bi-send" onClick={() => onSendToTeam(item)}>
+                Send to team
+              </MenuItem>
+            ) : null}
+            {canPaperTrade(item) ? (
+              <MenuItem
+                icon="bi-graph-up-arrow"
+                onClick={() =>
+                  window.location.assign(`/trading/mock?symbol=${encodeURIComponent(item.ticker)}`)
+                }
+              >
+                Buy in mock trading
+              </MenuItem>
+            ) : null}
+            {others.length ? <MenuDivider /> : null}
+            {others.map((l) => (
+              <MenuItem key={l.id} icon="bi-arrow-left-right" onClick={() => onMove(item, l.id)}>
+                Move to {l.label}
+              </MenuItem>
+            ))}
+            <MenuDivider />
+            <MenuItem icon="bi-trash3" danger onClick={() => onRemove(item)}>
+              Remove
+            </MenuItem>
+          </Dropdown>
         </div>
       </header>
-
-      {item.addedBy === 'smart' && item.addedReason ? (
-        <p className="wlm-xs wlm-muted wlm-detail__why">
-          <i className="bi bi-lightning-charge" aria-hidden="true" /> Added automatically:{' '}
-          {item.addedReason}
-        </p>
-      ) : null}
-
-      {item.type === 'stock' ? <Holders inst={inst} /> : null}
 
       {isPol ? (
         <PoliticianDetail item={item} politician={politician} />
       ) : (
         <div className="wlm-chart">
-          <StockPriceChart
+          <WatchlistChart
             key={item.ticker}
             symbol={item.ticker}
-            livePrice={item.price}
-            initialRange={range}
+            label={display}
+            range={range}
             ranges={RANGES}
-            onRangeChange={onRange}
-            hideSymbol
-            compact
+            onRange={onRange}
+            benchmark={item.type === 'stock' || item.type === 'bond_etf'}
           />
         </div>
       )}
 
-      {children}
+      <div className={`wlm-band${item.type === 'stock' ? '' : ' wlm-band--single'}`}>
+        {item.type === 'stock' ? <Holders inst={inst} ticker={display} /> : null}
+        {children}
+      </div>
     </section>
   );
 }
@@ -505,8 +560,13 @@ export function MyWatchlistsCard({
         <h2 id="wlm-my-h" className="wlm-card__title">
           My watchlists
         </h2>
-        <button type="button" className="wlm-btn wlm-btn--text wlm-btn--sm" onClick={onNewList}>
-          <i className="bi bi-plus-lg" aria-hidden="true" /> New list
+        <button
+          data-native-button
+          type="button"
+          className="wlm-btn wlm-btn--outline wlm-btn--sm"
+          onClick={onNewList}
+        >
+          <i className="bi bi-plus-lg" aria-hidden="true" /> New List
         </button>
       </header>
 
@@ -530,29 +590,32 @@ export function MyWatchlistsCard({
             return (
               <li key={l.id} className={`wlm-mylists__row${on ? ' is-on' : ''}`}>
                 <button
+                  data-native-button
                   type="button"
                   className="wlm-rowbtn"
                   onClick={() => onListChange(l.id)}
                   aria-current={on || undefined}
                 >
-                  <span className="wlm-strong wlm-ellipsis">{l.label}</span>
-                  {smart ? (
-                    <i
-                      className="bi bi-lightning-charge wlm-mylists__smart"
-                      role="img"
-                      aria-label="Smart list"
-                    />
-                  ) : null}
-                  <span className="wlm-num wlm-xs wlm-muted wlm-mylists__count">
-                    {l.stocks?.length || 0}
+                  <i
+                    className={`bi ${smart ? 'bi-lightning-charge' : 'bi-collection'} wlm-mylists__icon`}
+                    aria-hidden="true"
+                  />
+                  <span className="wlm-strong wlm-ellipsis" title={l.label}>
+                    {l.label}
                   </span>
+                  {smart ? (
+                    <span className="wlm-pill wlm-pill--smart wlm-pill--xs">
+                      Smart<span className="wlm-sr"> list</span>
+                    </span>
+                  ) : null}
+                  <span className="wlm-num wlm-mylists__count">{l.stocks?.length || 0}</span>
                 </button>
                 <Dropdown
                   align="right"
                   trigger={
                     <span
                       className="wlm-icon-btn wlm-icon-btn--sm"
-                      aria-label={`Actions for ${l.label}`}
+                      aria-label={`${l.label} options: rename, settings, delete`}
                     >
                       <i className="bi bi-three-dots-vertical" aria-hidden="true" />
                     </span>

@@ -604,6 +604,8 @@ const COMPONENTS = [
     'MonitoringNote.jsx',
     'SignalExplainer.jsx',
     'CatalystPanel.jsx',
+    'WatchlistChart.jsx',
+    'WatchlistInsights.jsx',
   ].map((f) => `src/components/watchlist/monitor/${f}`),
   'src/components/watchlist/NewWatchlistDialog.jsx',
 ];
@@ -698,17 +700,51 @@ test('migration: notes are owner-only, smart events carry match details', () => 
   );
 });
 
-test('selection never sits on text; the side column rule is emerald; no bottom cards', () => {
+/* Dec 2026: the approved Market Monitor wireframe replaced the flat-canvas
+   layout on this page (outlined panels, no side-column rule, Signals, Recent
+   alerts and the learning link under the table and in the side column). */
+test('wireframe layout: outlined panels scoped to the page, padded selection, lower panels', () => {
   const css = read(CSS);
   assert.doesNotMatch(
     css,
     /box-shadow:\s*inset\s+-?\d+px\s+0\s+0/,
     'no left or right bar drawn over a flush row (it overlaps the text)',
   );
-  assert.match(css, /\.wlm-mylists__row\.is-on \.wlm-strong \{\s*color: var\(--emerald-text\)/);
-  assert.match(css, /\.ez-canvas \.wl-side\.wlm-side \{\s*border-left-color: var\(--emerald\)/);
+  assert.match(css, /\.wlm-mylists__row\.is-on \{\s*border-color: var\(--wl-line-active\)/);
+  assert.match(
+    css,
+    /\.wlm-mylists__row \.wlm-rowbtn \{[^}]*padding: 0 12px/,
+    'text sits inside the outline',
+  );
+  assert.match(css, /\.ez-canvas\.wlm-page \.wl-side\.wlm-side \{\s*border-left: 0 !important/);
+  assert.match(css, /\.ez-canvas\.wlm-page \.wlm-card \{[^}]*border: 1px solid var\(--wl-line\)/);
+  assert.doesNotMatch(
+    css,
+    /^\.ez-canvas \.wl-/m,
+    'every override is scoped to .ez-canvas.wlm-page',
+  );
   const all = [PAGE, ...COMPONENTS].map(read).join('\n');
-  assert.doesNotMatch(all, /SignalsCard|RecentAlertsCard|LearnRow|wlm-duo/);
+  for (const s of ['WatchlistSignals', 'RecentAlerts', 'LearnLink', 'Tracked names, not holdings'])
+    assert.ok(all.includes(s), s);
+  const ins = read('src/components/watchlist/monitor/WatchlistInsights.jsx');
+  assert.match(ins, /computeInsights\(/, 'signals come from the rows on screen');
+  assert.match(ins, /alerts\?\.items/, 'alerts come from the stored notifications');
+});
+
+test('chart: real candles, rebased benchmark, honest error state', () => {
+  const chart = read('src/components/watchlist/monitor/WatchlistChart.jsx');
+  assert.match(chart, /\/api\/market-data\/stock-candles/);
+  assert.match(chart, /from 'recharts'/);
+  assert.match(chart, /\(benchClose \/ bench0\) \* base/, 'benchmark rebased to the first close');
+  assert.match(chart, /Retry/);
+  assert.doesNotMatch(chart, /Math\.random|sample/i);
+  const hook = read('src/hooks/useWatchlistMonitor.js');
+  assert.match(hook, /d\.rateLimited/, 'a rate-limited sparkline is not cached as empty');
+  assert.match(
+    read('src/lib/watchlist/institutions.js'),
+    /\.eq\('put_call', ''\)/,
+    'share positions are stored with an empty put_call, never NULL',
+  );
 });
 
 test('styles: tokens only, no root max-width, reduced motion', () => {
@@ -727,7 +763,7 @@ test('components: Bootstrap Icons only, no em dashes, no raw colours', () => {
   }
 });
 
-test('stage B: layout wiring, text-only tabs, one list selector', () => {
+test('stage B: layout wiring, segmented tabs, one list selector', () => {
   const all = [PAGE, ...COMPONENTS].map(read).join('\n');
   for (const s of [
     'data-task-target="watchlist-add-button"',
@@ -756,7 +792,7 @@ test('stage B: layout wiring, text-only tabs, one list selector', () => {
   assert.match(dialog, /BOND_ETFS/);
   const css = read(CSS).replace(/\/\*[\s\S]*?\*\//g, '');
   const onTab = css.match(/\.wlm-tab\.is-on \{[^}]*\}/g).pop();
-  assert.doesNotMatch(onTab, /border|background/, 'tabs are text only');
+  assert.match(onTab, /background: var\(--wl-tint\)/, 'tabs are the wireframe segmented controls');
   assert.match(css, /\.wlm-table :is\(th, td\):first-child \{\s*padding-left: 0;/);
   const tbl = read('src/components/watchlist/monitor/SecuritiesTable.jsx');
   assert.match(

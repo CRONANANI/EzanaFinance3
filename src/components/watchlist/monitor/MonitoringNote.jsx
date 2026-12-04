@@ -30,38 +30,46 @@ const todayYmd = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-/** The panel strip inside the asset panel. */
+/** The band beside the 13F holders inside the asset panel (Dec 2026 wireframe). */
 export function MonitoringNote({ note, status, onEdit }) {
   const headline = noteHeadline(note);
   return (
     <div className="wlm-note" aria-labelledby="wlm-note-h">
-      <div className="wlm-note__head">
-        <h3 id="wlm-note-h" className="wlm-note__title">
+      <div className="wlm-note__body">
+        <h3 id="wlm-note-h" className="wlm-caps">
           <i className="bi bi-journal-text" aria-hidden="true" /> Why I&apos;m watching
         </h3>
-        {status !== 'error' ? (
-          <button type="button" className="wlm-btn wlm-btn--text wlm-btn--sm" onClick={onEdit}>
-            <i className={`bi ${note ? 'bi-pencil' : 'bi-plus-lg'}`} aria-hidden="true" />{' '}
-            {note ? 'Edit note' : 'Add note'}
-          </button>
-        ) : null}
+        {status === 'loading' ? (
+          <span className="wlm-skel wlm-skel--line" aria-hidden="true" />
+        ) : status === 'error' ? (
+          <p className="wlm-note__text wlm-muted">
+            Notes could not load. The rest of the page still works.
+          </p>
+        ) : note ? (
+          <>
+            <p className="wlm-note__text wlm-clamp2" title={headline}>
+              {headline}
+            </p>
+            {note.reviewOn ? (
+              <span className="wlm-note__meta">Review by {fmtReview(note.reviewOn)}</span>
+            ) : null}
+          </>
+        ) : (
+          <p className="wlm-note__text wlm-muted">
+            No note yet. Write down why this is on your list and what would change your mind.
+          </p>
+        )}
       </div>
-      {status === 'loading' ? (
-        <span className="wlm-skel wlm-skel--line" aria-hidden="true" />
-      ) : status === 'error' ? (
-        <p className="wlm-xs wlm-muted">Notes could not load. The rest of the page still works.</p>
-      ) : note ? (
-        <>
-          <p className="wlm-note__text wlm-clamp2">{headline}</p>
-          {note.reviewOn ? (
-            <span className="wlm-xs wlm-muted">Review by {fmtReview(note.reviewOn)}</span>
-          ) : null}
-        </>
-      ) : (
-        <p className="wlm-xs wlm-muted">
-          No note yet. Write down why this is on your list and what would change your mind.
-        </p>
-      )}
+      {status !== 'error' && status !== 'loading' ? (
+        <button
+          data-native-button
+          type="button"
+          className="wlm-btn wlm-btn--outline-accent wlm-btn--sm"
+          onClick={onEdit}
+        >
+          {note ? 'Edit Note' : 'Add Note'}
+        </button>
+      ) : null}
     </div>
   );
 }

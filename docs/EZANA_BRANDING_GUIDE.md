@@ -95,6 +95,18 @@ A page with a side column (an order ticket, a watchlist rail) splits it from the
 - Reading columns: an Echo article body is set to a reading width, not the full canvas.
 - Sonar, which is a full-bleed dark surface. Its results still align to the logo and the logout icon.
 
+### 3.7 Approved exception: the Watchlist Market Monitor (Dec 2026)
+
+The owner approved a Claude Design wireframe for `/watchlist` (the dark "Market Monitor") that departs from sections 4 and 6 on purpose. On that page only:
+
+- Panels are outlined: a 1px emerald hairline at 14% (22% in light mode), `var(--radius-lg)` corners, transparent ground. No shadow, no glow.
+- The asset-class tabs are compact segmented controls with an icon and a count; the selected one carries a 12% emerald wash and a 60% emerald outline.
+- Secondary buttons carry a 26% emerald outline; Add Asset stays the one solid emerald primary. The chart range group is a single outlined group with the selected range filled emerald.
+- There is no vertical rule before the side column; the columns sit 16px apart (main about 71%, side about 29%).
+- The page's on-canvas buttons opt out of the app-wide button skin (`affect-buttons.css`) with `data-native-button`, so the wireframe's emerald primary and outlined buttons render as drawn. Modals keep the app-wide look.
+
+Everything is scoped to `.ez-canvas.wlm-page` in `src/app/(dashboard)/watchlist/watchlist.css` and guarded by `scripts/check-watchlist-monitor.mjs`. Every other page keeps the flat canvas. Do not copy this treatment to another page without the owner's approval.
+
 ---
 
 ## 4. Component cards
@@ -335,6 +347,7 @@ Number rules:
   - serif axis titles, and the "x = / y = / size =" legend with "n =".
 
   Context points are neutral, and the subject of the question is emphasised. Both components share one label engine (`src/lib/charts/bubble-labels.js`).
+
 - **No chart, sparkline or statistic without real data behind it.** If the product has no series for it, leave it out and say so in the handoff.
 - **Sonar answer cards use the Sonar card colour system** (Dec 1 2026; one token file, `src/components/sonar/sonar-card-colors.css`, scoped to the forced-dark Sonar answer, never `:root`; the canonical spec is `docs/sonar/card-colours/spec`). In short:
   - every card is the company-research board's surface (`--san-card`): a 5% emerald veil over the Sonar ground, no outline, no shadow, no blur, 12px radius, so the ground shows through and no card is ever a grey panel; a panel inside a card is one more 5% veil; the opaque card returns for reduced transparency, more contrast and forced colours;

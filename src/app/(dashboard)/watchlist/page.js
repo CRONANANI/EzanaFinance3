@@ -19,6 +19,11 @@
  * Flat home canvas: root keeps `ez-canvas`, home-canvas.css stays the last
  * CSS import, and the shells check-home-canvas expects (.wl-chart-panel,
  * .wl-side, .wl-strip-card) stay in place.
+ *
+ * Dec 2026: the approved Market Monitor wireframe is the one sanctioned
+ * exception to the flat-card rule. watchlist.css draws its outlined panels,
+ * scoped to `.ez-canvas.wlm-page` so no other page changes (see
+ * docs/EZANA_BRANDING_GUIDE.md section 3.7).
  */
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -63,6 +68,11 @@ import {
   SmartWatchlistCard,
   SmartWatchlistDialog,
 } from '@/components/watchlist/monitor/SmartWatchlist';
+import {
+  LearnLink,
+  RecentAlerts,
+  WatchlistSignals,
+} from '@/components/watchlist/monitor/WatchlistInsights';
 import './watchlist.css';
 import '@/styles/home-canvas.css';
 import { markChecklistView } from '@/lib/onboarding/markView';
@@ -467,7 +477,6 @@ function WatchlistMonitor() {
           {selected ? (
             <AssetDetail
               item={selected}
-              listLabel={activeList?.label || 'Watchlist'}
               politician={selected.type === 'politician' ? politicians[selected.ticker] : null}
               inst={inst}
               range={url.range}
@@ -518,6 +527,13 @@ function WatchlistMonitor() {
             onAdd={() => setAddOpen(true)}
             onCreateRule={() => setSmartDialog({ open: true, rule: null })}
           />
+
+          {!loading && items.length ? (
+            <div className="wlm-lower">
+              <WatchlistSignals items={items} classId={classId} />
+              <RecentAlerts alerts={alerts} />
+            </div>
+          ) : null}
         </div>
 
         <aside className="wl-side wlm-side" aria-label="Watchlists">
@@ -578,6 +594,7 @@ function WatchlistMonitor() {
               })
             }
           />
+          <LearnLink />
         </aside>
       </div>
 

@@ -10,7 +10,7 @@
 import Link from 'next/link';
 import { fmtTime } from '@/lib/watchlist/watchlist-view';
 
-function Cell({ icon, label, value, sub, children }) {
+function Cell({ icon, label, value, unit, sub, children }) {
   return (
     <div className="wl-strip-card wlm-pulse__cell">
       <span className="wlm-pulse__icon" aria-hidden="true">
@@ -18,7 +18,10 @@ function Cell({ icon, label, value, sub, children }) {
       </span>
       <span className="wlm-pulse__text">
         <span className="wlm-pulse__label">{label}</span>
-        <span className="wlm-num wlm-pulse__value">{value}</span>
+        <span className="wlm-num wlm-pulse__value">
+          {value}
+          {unit ? <span className="wlm-pulse__unit"> {unit}</span> : null}
+        </span>
         {sub ? <span className="wlm-pulse__sub">{sub}</span> : null}
         {children}
       </span>
@@ -49,15 +52,16 @@ export function PulseRow({ pulse, loading, smartOnly, onSmartOnly }) {
     <section className="wlm-pulse" aria-label="Watchlist pulse">
       <Cell
         icon="bi-bookmark"
-        label="Tracked assets"
+        label="Tracked Assets"
         value={tracked.total}
-        sub={`${tracked.inClass} in ${tracked.classLabel.toLowerCase()}`}
+        sub={`${tracked.inClass} in ${tracked.classLabel}`}
       />
       {breadth ? (
         <Cell
           icon="bi-graph-up"
-          label="Market breadth"
+          label="Market Breadth"
           value={`${breadth.up} / ${breadth.priced}`}
+          unit="advancing"
           sub={`${Math.round(breadth.pct)}% up, ${breadth.down} down today`}
         />
       ) : disclosures ? (
@@ -68,17 +72,17 @@ export function PulseRow({ pulse, loading, smartOnly, onSmartOnly }) {
           sub="From the latest filings loaded"
         />
       ) : null}
-      <Cell icon="bi-layers" label="New smart matches" value={smartMatches.count}>
+      <Cell icon="bi-layers" label="New Smart Matches" value={smartMatches.count}>
         <button
           type="button"
           className="wlm-link wlm-pulse__link"
           aria-pressed={smartOnly}
           onClick={() => onSmartOnly(!smartOnly)}
         >
-          {smartOnly ? 'Show all rows' : `Last ${smartMatches.days} days, show in table`}
+          {smartOnly ? 'Show all rows' : `Added in the last ${smartMatches.days} days`}
         </button>
       </Cell>
-      <Cell icon="bi-bell" label="Watchlist alerts" value={alerts.unread}>
+      <Cell icon="bi-bell" label="Watchlist Alerts" value={alerts.unread} unit="unread">
         <Link href="/settings?tab=notifications" className="wlm-link wlm-pulse__link">
           {alerts.latestAt
             ? `Latest ${fmtTime(alerts.latestAt)}${alerts.scoped ? '' : ', all lists'}`

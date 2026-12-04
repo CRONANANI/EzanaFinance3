@@ -37,18 +37,22 @@ import { fmtSignedPct, fmtTime, fmtUSD, signOf } from '@/lib/watchlist/watchlist
  */
 function RuleRow({ rule, busy, recent, onToggle, onRun, onEdit, onOpen, onViewMatches }) {
   const cls = CLASS_BY_TYPE[rule.assetClass];
-  const runText = !rule.enabled
-    ? 'Paused'
-    : rule.lastRunAt
-      ? `Last run ${fmtTime(rule.lastRunAt)}, ${rule.lastRunAdded || 0} added`
-      : 'Not run yet';
   return (
     <li className="wlm-smart__rule">
       <div className="wlm-smart__rule-top">
-        <button type="button" className="wlm-smart__name" onClick={() => onOpen(rule)}>
-          <i className="bi bi-lightning-charge" aria-hidden="true" />
-          <span className="wlm-ellipsis">{rule.label}</span>
-        </button>
+        <span className="wlm-smart__tile" aria-hidden="true">
+          <i className="bi bi-layers" />
+        </span>
+        <span className="wlm-smart__titles">
+          <button type="button" className="wlm-smart__name" onClick={() => onOpen(rule)}>
+            <span className="wlm-ellipsis" title={rule.label}>
+              {rule.label}
+            </span>
+          </button>
+          <span className="wlm-smart__desc wlm-clamp">
+            {cls?.label}: {describeRule({ match: rule.match, conditions: rule.conditions })}
+          </span>
+        </span>
         <label className="wlm-switch">
           <input
             type="checkbox"
@@ -61,49 +65,73 @@ function RuleRow({ rule, busy, recent, onToggle, onRun, onEdit, onOpen, onViewMa
           <span className="wlm-sr">{`${rule.label} enabled`}</span>
         </label>
       </div>
-      <span className="wlm-xs wlm-soft wlm-clamp">
-        {cls?.label}: {describeRule({ match: rule.match, conditions: rule.conditions })}
-      </span>
-      <span className="wlm-xs wlm-muted">
-        {rule.enabled ? 'Checks hourly. ' : ''}
-        {runText}
-      </span>
+      <dl className="wlm-smart__stats">
+        <div>
+          <dt>Schedule</dt>
+          <dd>{rule.enabled ? 'Checks hourly' : 'Paused'}</dd>
+        </div>
+        <div>
+          <dt>Last Scan</dt>
+          {rule.lastRunAt ? (
+            <>
+              <dd>
+                {rule.lastRunAdded || 0} {(rule.lastRunAdded || 0) === 1 ? 'match' : 'matches'}
+              </dd>
+              <dd className="wlm-smart__when wlm-num">
+                {fmtTime(rule.lastRunAt)}
+                {rule.lastError ? ', with an error' : ', no errors'}
+              </dd>
+            </>
+          ) : (
+            <dd>Not run yet</dd>
+          )}
+        </div>
+        <div>
+          <dt>Recently Added</dt>
+          {recent.length ? (
+            <dd>
+              <ul className="wlm-smart__chips" aria-label={`Recently added to ${rule.label}`}>
+                {recent.slice(0, 3).map((e) => (
+                  <li key={e.id} className="wlm-tick">
+                    {e.type === 'politician' ? e.name : displayTicker(e.ticker)}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          ) : (
+            <dd className="wlm-muted">None yet</dd>
+          )}
+        </div>
+      </dl>
       {rule.lastError ? (
         <Alert tone="warning" className="wlm-smart__error">
           The last run did not finish: {rule.lastError}
         </Alert>
       ) : null}
-      {recent.length ? (
-        <ul className="wlm-smart__chips" aria-label={`Recently added to ${rule.label}`}>
-          {recent.map((e) => (
-            <li key={e.id} className="wlm-chip wlm-chip--static wlm-num">
-              {e.type === 'politician' ? e.name : displayTicker(e.ticker)}
-            </li>
-          ))}
-        </ul>
-      ) : null}
       <div className="wlm-smart__rule-actions">
         <button
+          data-native-button
           type="button"
-          className="wlm-btn wlm-btn--text wlm-btn--sm"
+          className="wlm-btn wlm-btn--outline wlm-btn--sm"
           onClick={() => onEdit(rule)}
         >
           <i className="bi bi-pencil" aria-hidden="true" /> Edit rule
         </button>
         <button
+          data-native-button
           type="button"
-          className="wlm-btn wlm-btn--text wlm-btn--sm"
+          className="wlm-btn wlm-btn--outline wlm-btn--sm"
           disabled={busy || !rule.enabled}
           aria-busy={busy || undefined}
           onClick={() => onRun(rule)}
         >
-          <i className={`bi ${busy ? 'bi-hourglass-split' : 'bi-play'}`} aria-hidden="true" /> Run
-          now
+          <i className={`bi ${busy ? 'bi-hourglass-split' : 'bi-play-fill'}`} aria-hidden="true" />{' '}
+          Run now
         </button>
         <Dropdown
           align="right"
           trigger={
-            <span className="wlm-icon-btn wlm-icon-btn--sm" aria-label={`More for ${rule.label}`}>
+            <span className="wlm-icon-btn wlm-icon-btn--box" aria-label={`More for ${rule.label}`}>
               <i className="bi bi-three-dots" aria-hidden="true" />
             </span>
           }
@@ -173,8 +201,13 @@ export function SmartWatchlistCard({
         <h2 id="wlm-smart-h" className="wlm-card__title">
           Smart watchlists
         </h2>
-        <button type="button" className="wlm-btn wlm-btn--text wlm-btn--sm" onClick={onCreate}>
-          <i className="bi bi-plus-lg" aria-hidden="true" /> New rule
+        <button
+          data-native-button
+          type="button"
+          className="wlm-btn wlm-btn--outline wlm-btn--sm"
+          onClick={onCreate}
+        >
+          <i className="bi bi-plus-lg" aria-hidden="true" /> New Rule
         </button>
       </header>
 
@@ -197,6 +230,14 @@ export function SmartWatchlistCard({
             senators who bought NVDA this quarter, gold under a price.
           </p>
           <p className="wlm-xs wlm-muted">New matches show up here and in your notifications.</p>
+          <button
+            data-native-button
+            type="button"
+            className="wlm-btn wlm-btn--outline wlm-btn--sm"
+            onClick={onCreate}
+          >
+            <i className="bi bi-layers" aria-hidden="true" /> Create Rule
+          </button>
         </div>
       ) : (
         <ul className="wlm-smart__rules">

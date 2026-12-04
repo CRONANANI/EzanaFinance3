@@ -2,8 +2,9 @@
 
 /**
  * Watchlist Market Monitor building blocks (Nov 2026; Market Monitor 2.0):
- * asset avatar, sparkline, the day-change label and the text-only
- * asset-class tabs. Presentational: the page passes in the active list's
+ * asset avatar, sparkline, the day-change label and the asset-class
+ * tabs (Dec 2026: compact segmented controls with an icon and the class count,
+ * per the approved Market Monitor wireframe). Presentational: the page passes in the active list's
  * items with live quotes.
  */
 import { useRef } from 'react';
@@ -15,7 +16,10 @@ import { fmtSignedPct, signOf } from '@/lib/watchlist/watchlist-view';
 export function AssetAvatar({ item, size = 30 }) {
   const label = item?.type === 'politician' ? item.name : displayTicker(item?.ticker || '');
   return (
-    <span className={`wlm-avatar wlm-avatar--${size >= 48 ? 'lg' : 'sm'}`} aria-hidden="true">
+    <span
+      className={`wlm-avatar wlm-avatar--${size >= 48 ? 'lg' : 'sm'}${size >= 48 ? ' wlm-avatar--tile' : ''}`}
+      aria-hidden="true"
+    >
       {(label || '?').charAt(0).toUpperCase()}
     </span>
   );
@@ -97,8 +101,9 @@ export function ClassTabs({ value, counts, onChange }) {
             className={`wlm-tab${on ? ' is-on' : ''}`}
             onClick={() => onChange(c.id)}
           >
+            <i className={`bi ${c.icon} wlm-tab__icon`} aria-hidden="true" />
             {c.label}
-            {counts?.[c.id] ? <span className="wlm-tab__count wlm-num">{counts[c.id]}</span> : null}
+            <span className="wlm-tab__count wlm-num">{counts?.[c.id] || 0}</span>
           </button>
         );
       })}
