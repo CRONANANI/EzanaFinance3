@@ -353,9 +353,15 @@ export async function runCityNewsIngest(
   const fetched = batches.reduce((n, b) => n + b.length, 0);
   const unique = dedupeArticles(batches.flat());
   const items = [];
+  const gdeltUnplaced = [];
   for (const article of unique) {
     const matches = classifyForAllCities(article, { now: now.getTime() });
-    if (!matches.length) continue;
+    if (!matches.length) {
+      /* Kept for diagnosis: GDELT matches the body, so many hits carry no headline evidence. */
+      if (article.sourceProvider === 'gdelt' && gdeltUnplaced.length < 12)
+        gdeltUnplaced.push(article.title);
+      continue;
+    }
     article.financialTopics = [...new Set(matches.flatMap((m) => m.topics))];
     items.push({ article, matches });
   }
@@ -421,5 +427,6 @@ export async function runCityNewsIngest(
     errors,
     statuses,
     gdelt: gdeltRun,
+    gdeltUnplaced,
   };
 }

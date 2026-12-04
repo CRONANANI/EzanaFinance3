@@ -25,6 +25,9 @@ async function run() {
   const result = await runCityNewsIngest(getAdminClient(), {
     log: (provider, info) => console.log('[city-news]', provider, JSON.stringify(info)),
   });
+  if (result.gdeltUnplaced?.length) {
+    console.log('[city-news] gdelt unplaced', JSON.stringify(result.gdeltUnplaced));
+  }
   /* Drop the cached drawer payload of every city whose stored news changed. */
   for (const cityId of result.citiesTouched || []) {
     try {
