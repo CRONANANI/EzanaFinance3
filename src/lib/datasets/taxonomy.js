@@ -234,7 +234,7 @@ export const DATASET_TAXONOMY = [
       {
         label: 'Consumer Spending Trends',
         description: 'Card and transaction data and consumer-behaviour patterns',
-        href: '/datasets/alternative',
+        href: '/datasets/alternative?dataset=spending',
         live: 'preview',
         source: 'Census MARTS · BEA (aggregate)',
         sourceType: 'gov',

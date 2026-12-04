@@ -1,20 +1,46 @@
 import DatasetPreviewPage from '@/components/datasets/DatasetPreviewPage';
 import { getWikiAttention } from '@/lib/whispers/store';
+import { getConsumerSpending } from '@/lib/census-retail/store';
 import WikipediaAttentionClient from './WikipediaAttentionClient';
+import ConsumerSpendingClient from './ConsumerSpendingClient';
 
-/* Consumer Whispers (Dec 3 2026). Wikipedia article attention from the
-   Wikimedia Analytics API, ingested daily by /api/cron/whispers-wikipedia for
-   curated, verified topics only. Until real observations exist the page keeps
-   the preview (labelled samples for admin and demo accounts, an honest empty
-   state for everyone else); it never shows invented data. */
+/* Consumer Whispers shares this route between its datasets.
+   Default view (Dec 3 2026): Wikipedia article attention from the Wikimedia Analytics
+   API, ingested daily for curated, verified topics only. Until real observations exist it
+   keeps the preview; it never shows invented data.
+   ?dataset=spending (Dec 4 2026): Consumer Spending Trends, U.S. Census Bureau retail
+   sales (MARTS file, keyless), stored by the macro-sync engine and read from Supabase. */
 export const dynamic = 'force-dynamic';
-export const metadata = {
-  title: 'Consumer Attention | Ezana Finance',
-  description:
-    'Observed Wikipedia article views for curated companies and consumer topics. Data from Wikimedia Analytics.',
-};
 
-export default async function AlternativeDatasetPage() {
+const isSpending = async (searchParams) => ((await searchParams) || {}).dataset === 'spending';
+
+export async function generateMetadata({ searchParams }) {
+  if (await isSpending(searchParams)) {
+    return {
+      title: 'Consumer Spending Trends | Ezana Finance',
+      description:
+        'U.S. retail and food services sales by category from the Census Bureau, with month-over-month, year-over-year and three-month momentum.',
+    };
+  }
+  return {
+    title: 'Consumer Attention | Ezana Finance',
+    description:
+      'Observed Wikipedia article views for curated companies and consumer topics. Data from Wikimedia Analytics.',
+  };
+}
+
+async function SpendingView() {
+  try {
+    const data = await getConsumerSpending();
+    return <ConsumerSpendingClient data={data} />;
+  } catch (error) {
+    console.error('[census-retail]', error?.message || error);
+    return <ConsumerSpendingClient data={null} error />;
+  }
+}
+
+export default async function AlternativeDatasetPage({ searchParams }) {
+  if (await isSpending(searchParams)) return <SpendingView />;
   let data;
   try {
     data = await getWikiAttention();
