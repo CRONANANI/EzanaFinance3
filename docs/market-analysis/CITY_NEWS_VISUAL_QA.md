@@ -19,6 +19,20 @@ These screenshots check layout and behaviour only. They are **not** production a
 | `screenshots/1440-empty-stale.png`              | 1440 x 900 | Empty city ("No recent financial news found for this city."), stale coverage warning, regional publications |
 | `screenshots/1440-loading.png`                  | 1440 x 900 | Skeleton rows, no spinner                                                                                   |
 
+### Real production data (GDELT integration pass, Dec 4 2026)
+
+These are real `/api/market-data/city-news` payloads, captured from production at 16:50 UTC and rendered by the same harness. The page itself needs a sign-in, so it could not be screenshotted directly.
+
+| Screenshot                                | Viewport   | City                                                                                                                      |
+| ----------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `screenshots/real-london-1440.png`        | 1440 x 900 | London: no city-specific stories, Bank of England releases under Regional, Diageo, GSK and others under Related companies |
+| `screenshots/real-newyork-1280.png`       | 1280 x 860 | New York: Verizon New York subway stories under City-specific, S&P 500 and Fed stories under Regional                     |
+| `screenshots/real-newyork-1024-light.png` | 1024 x 768 | New York, light mode                                                                                                      |
+| `screenshots/real-london-844x390.png`     | 844 x 390  | London, phone landscape                                                                                                   |
+| `screenshots/real-addis-1440-empty.png`   | 1440 x 900 | Addis Ababa: the real empty state, with regional publications and GDELT attribution                                       |
+
+No page errors, and no horizontal overflow at any size.
+
 ### Notes on phone portrait (390 and 320 wide)
 
 The Market Analysis page already replaces the whole page with its "rotate your device" prompt on phones held upright (`.ma-rotate-prompt` in the world-monitor CSS, at 900px wide and below in portrait). The drawer is therefore checked in landscape on phones. Tablets at 768px and wider in portrait show the page, and were checked.
@@ -40,7 +54,7 @@ The Market Analysis page already replaces the whole page with its "rotate your d
 
 ## Automated tests
 
-`npm run test:city-news` (`scripts/check-city-news.mjs`): **32 tests, 32 passing.** They cover:
+`npm run test:city-news` (`scripts/check-city-news.mjs`): **46 tests, 46 passing** after the GDELT integration pass. That pass added real GDELT behaviour, batching, marker mapping, listing notation, company-name shadows and the minifier guard. They cover:
 
 - **Registry and feeds:** every registry city has an evidence profile; official feeds are https and dated, and are attached by country.
 - **Normalization:**

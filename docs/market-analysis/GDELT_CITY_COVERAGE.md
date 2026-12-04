@@ -132,6 +132,8 @@ GDELT requests from the ingestion cron on Dec 4 2026 (from `market_city_news_pro
 | 15:41     | pdx1                   | 4        | `rate_limited` through the full ladder                                                                                 |
 | 15:56     | sfo1 (route pinned)    | 3        | `rate_limited` through the full ladder                                                                                 |
 
+In total, **3 of 31** GDELT requests got through. They returned 15 articles, and the classifier, working as designed, placed none of them. From the 16:56 run on, the ingest logs the headlines GDELT returned that it didn't place (`[city-news] gdelt unplaced`), so those decisions can be audited.
+
 **Conclusion:**
 
 - GDELT limits by IP. Vercel's shared egress, in both pdx1 and sfo1, is throttled almost all of the time, often before Ezana has sent any request.
