@@ -1,0 +1,172 @@
+{
+  "captured_at": "2026-12-04T15:03:19.614Z",
+  "note": "Real Federal Register API responses (GET /api/v1/documents.json, abstracts trimmed to 400 chars, agency objects reduced to name/raw_name/slug/parent_id/id). Used by scripts/check-federal-register.mjs.",
+  "results": [
+    {
+      "title": "Medical Devices; Hematology and Pathology Devices; Classification of the Automated Cell-Locating Device for Bone Marrow Aspirate",
+      "abstract": "The Food and Drug Administration (FDA) is classifying the automated cell-locating device for bone marrow aspirate into class II (special controls). The special controls that apply to the device type are identified in this order and will be part of the codified language for classification of the automated cell-locating device for bone marrow aspirate. We are taking this action because we have deter",
+      "agencies": [
+        { "name": "Health and Human Services Department", "raw_name": "DEPARTMENT OF HEALTH AND HUMAN SERVICES", "slug": "health-and-human-services-department", "parent_id": null, "id": 221 },
+        { "name": "Food and Drug Administration", "raw_name": "Food and Drug Administration", "slug": "food-and-drug-administration", "parent_id": 221, "id": 199 }
+      ],
+      "type": "Rule",
+      "publication_date": "2026-12-04",
+      "effective_on": "2026-12-04",
+      "docket_ids": ["Docket No. FDA-2026-N-14392"],
+      "document_number": "2026-24604",
+      "html_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24604/medical-devices-hematology-and-pathology-devices-classification-of-the-automated-cell-locating",
+      "action": "Final amendment; final order.",
+      "significant": null,
+      "comments_close_on": null
+    },
+    {
+      "title": "AstraZeneca AB: Determination That the License for ANDEXXA (Coagulation Factor Xa (Recombinant), Inactivated-zhzo) Was Revoked for Reasons of Safety, Purity or Potency",
+      "abstract": "The Food and Drug Administration (FDA or Agency) is announcing the revocation of the biologics license for ANDEXXA (coagulation factor Xa (recombinant), inactivated-zhzo) (a recombinant modified human factor Xa (FXa) protein). AstraZeneca AB requested revocation of the biologics license and has waived its opportunity for a hearing. FDA has determined that the biologics license for ANDEXXA was revo",
+      "agencies": [
+        { "name": "Health and Human Services Department", "raw_name": "DEPARTMENT OF HEALTH AND HUMAN SERVICES", "slug": "health-and-human-services-department", "parent_id": null, "id": 221 },
+        { "name": "Food and Drug Administration", "raw_name": "Food and Drug Administration", "slug": "food-and-drug-administration", "parent_id": 221, "id": 199 }
+      ],
+      "type": "Notice",
+      "publication_date": "2026-12-04",
+      "effective_on": null,
+      "docket_ids": ["Docket No. FDA-2026-N-14724"],
+      "document_number": "2026-24603",
+      "html_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24603/astrazeneca-ab-determination-that-the-license-for-andexxa-coagulation-factor-xa-recombinant",
+      "action": "Notice.",
+      "significant": null,
+      "comments_close_on": null
+    },
+    {
+      "title": "Restructuring the Governance and Funding Model of the Consolidated Audit Trail",
+      "abstract": "Although the consolidated audit trail (the \"CAT\") continues to be a necessary regulatory tool, its decentralized governance has presented certain challenges to administering the CAT. To address those shortcomings, the Securities and Exchange Commission (the \"Commission\" or the \"SEC\") proposes to assume direct control of the CAT. Specifically, the Commission is proposing amendments to Regulation NM",
+      "agencies": [
+        { "name": "Securities and Exchange Commission", "raw_name": "SECURITIES AND EXCHANGE COMMISSION", "slug": "securities-and-exchange-commission", "parent_id": null, "id": 466 }
+      ],
+      "type": "Proposed Rule",
+      "publication_date": "2026-11-24",
+      "effective_on": "2026-11-24",
+      "docket_ids": ["Release No. 34-106950", "File No. S7-2026-40"],
+      "document_number": "2026-23951",
+      "html_url": "https://www.federalregister.gov/documents/2026/11/24/2026-23951/restructuring-the-governance-and-funding-model-of-the-consolidated-audit-trail",
+      "action": "Proposed rule.",
+      "significant": true,
+      "comments_close_on": "2027-01-25"
+    },
+    {
+      "title": "Collection of Checks and Other Items by Federal Reserve Banks and Funds Transfers Through the Fedwire Funds Service and the FedNow Service; Regulation J",
+      "abstract": "The Board of Governors of the Federal Reserve System (Board) is publishing final amendments to subpart C of Regulation J. The amendments permit FedNow Service participants to use intermediary banks other than Reserve Banks to send funds transfers through the FedNow Service. The amendments align the FedNow Service with the Fedwire Funds Service and will support private-sector innovation by allowing",
+      "agencies": [
+        { "name": "Federal Reserve System", "raw_name": "FEDERAL RESERVE SYSTEM", "slug": "federal-reserve-system", "parent_id": null, "id": 188 }
+      ],
+      "type": "Rule",
+      "publication_date": "2026-12-04",
+      "effective_on": "2027-01-04",
+      "docket_ids": ["Docket No. R-1891"],
+      "document_number": "2026-24595",
+      "html_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24595/collection-of-checks-and-other-items-by-federal-reserve-banks-and-funds-transfers-through-the",
+      "action": "Final rule.",
+      "significant": null,
+      "comments_close_on": null
+    },
+    {
+      "title": "Additions to the Entity List",
+      "abstract": "In this rule, the Bureau of Industry and Security (BIS) amends the Export Administration Regulations (EAR) by adding 7 entities to the Entity List, under the destinations of Malaysia, Singapore, and Thailand. These entities have been determined by the U.S. Government to be acting contrary to the national security or foreign policy interests of the United States.",
+      "agencies": [
+        { "name": "Commerce Department", "raw_name": "DEPARTMENT OF COMMERCE", "slug": "commerce-department", "parent_id": null, "id": 54 },
+        { "name": "Industry and Security Bureau", "raw_name": "Bureau of Industry and Security", "slug": "industry-and-security-bureau", "parent_id": 54, "id": 241 }
+      ],
+      "type": "Rule",
+      "publication_date": "2026-11-25",
+      "effective_on": "2026-11-23",
+      "docket_ids": ["Docket No. 261123-0006"],
+      "document_number": "2026-23999",
+      "html_url": "https://www.federalregister.gov/documents/2026/11/25/2026-23999/additions-to-the-entity-list",
+      "action": "Final rule.",
+      "significant": null,
+      "comments_close_on": null
+    },
+    {
+      "title": "Connect America Fund; A National Broadband Plan for Our Future High-Cost Universal Support, Reforming the High-Cost Program for an All-IP Future, Safeguarding Universal Service Funding Through Effective Applicant Vetting",
+      "abstract": "In this document, the Federal Communications Commission (FCC or Commission) initiates a rulemaking to establish a vetting process for applicants for, and other recipients of, certain new funding awards of high-cost Universal Service Fund (USF) support.",
+      "agencies": [
+        { "name": "Federal Communications Commission", "raw_name": "FEDERAL COMMUNICATIONS COMMISSION", "slug": "federal-communications-commission", "parent_id": null, "id": 161 }
+      ],
+      "type": "Proposed Rule",
+      "publication_date": "2026-11-23",
+      "effective_on": null,
+      "docket_ids": ["WC Docket Nos. 10-90, 26-96, 26-288", "FCC No. 26-75", "FR ID 378440"],
+      "document_number": "2026-23830",
+      "html_url": "https://www.federalregister.gov/documents/2026/11/23/2026-23830/connect-america-fund-a-national-broadband-plan-for-our-future-high-cost-universal-support-reforming",
+      "action": "Proposed rule.",
+      "significant": null,
+      "comments_close_on": "2026-12-23"
+    },
+    {
+      "title": "New Source Performance Standards Review for Stationary Combustion Turbines and Stationary Gas Turbines: Final Action",
+      "abstract": "The U.S. Environmental Protection Agency (EPA) is announcing the Agency's decision to deny one petition for reconsideration in full and to partially deny another petition for reconsideration of a final action under Clean Air Act (CAA) section 111: New Source Performance Standards Review for Stationary Combustion Turbines and Stationary Gas Turbines (published in the Federal Register on January 15,",
+      "agencies": [
+        { "name": "Environmental Protection Agency", "raw_name": "ENVIRONMENTAL PROTECTION AGENCY", "slug": "environmental-protection-agency", "parent_id": null, "id": 145 }
+      ],
+      "type": "Rule",
+      "publication_date": "2026-12-04",
+      "effective_on": null,
+      "docket_ids": ["EPA-HQ-OAR-2024-0419", "FRL-11542.2-01-OAR"],
+      "document_number": "2026-24693",
+      "html_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24693/new-source-performance-standards-review-for-stationary-combustion-turbines-and-stationary-gas",
+      "action": "Notice of final action on petitions for reconsideration.",
+      "significant": null,
+      "comments_close_on": null
+    },
+    {
+      "title": "Airworthiness Directives; Airbus Canada Limited Partnership (Type Certificate Previously Held by C Series Aircraft Limited Partnership (CSALP); Bombardier, Inc.) Airplanes",
+      "abstract": "The FAA is adopting a new airworthiness directive (AD) for all Airbus Canada Limited Partnership Model BD-500-1A10 and BD-500-1A11 airplanes. This AD was prompted by reports of an in-service event where the left throttle lever could not be retarded from a high N1 setting in flight due to detachment of the thrust reverser lockout cam inside the throttle quadrant assembly (TQA). This AD requires rep",
+      "agencies": [
+        { "name": "Transportation Department", "raw_name": "DEPARTMENT OF TRANSPORTATION", "slug": "transportation-department", "parent_id": null, "id": 492 },
+        { "name": "Federal Aviation Administration", "raw_name": "Federal Aviation Administration", "slug": "federal-aviation-administration", "parent_id": 492, "id": 159 }
+      ],
+      "type": "Rule",
+      "publication_date": "2026-12-04",
+      "effective_on": "2026-12-21",
+      "docket_ids": ["Docket No. FAA-2026-15287", "Project Identifier MCAI-2026-01120-T", "Amendment 39-23532", "AD 2026-24-08"],
+      "document_number": "2026-24641",
+      "html_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24641/airworthiness-directives-airbus-canada-limited-partnership-type-certificate-previously-held-by-c",
+      "action": "Final rule; request for comments.",
+      "significant": false,
+      "comments_close_on": null
+    },
+    {
+      "title": "Proposal of Special Measure Regarding United Bank Limited UAE as a Financial Institution Operating Outside of the United States of Primary Money Laundering Concern",
+      "abstract": "FinCEN is issuing a notice of proposed rulemaking (NPRM), pursuant to section 311 of the USA PATRIOT Act, that finds the United Arab Emirates-based branches of United Bank Limited (collectively, United Bank Limited UAE) to be a financial institution operating outside the United States of primary money laundering concern. On the basis of that finding, the NPRM proposes imposing a special measure to",
+      "agencies": [
+        { "name": "Treasury Department", "raw_name": "DEPARTMENT OF THE TREASURY", "slug": "treasury-department", "parent_id": null, "id": 497 },
+        { "name": "Financial Crimes Enforcement Network", "raw_name": "Financial Crimes Enforcement Network", "slug": "financial-crimes-enforcement-network", "parent_id": 497, "id": 194 }
+      ],
+      "type": "Proposed Rule",
+      "publication_date": "2026-12-04",
+      "effective_on": null,
+      "docket_ids": [],
+      "document_number": "2026-24633",
+      "html_url": "https://www.federalregister.gov/documents/2026/12/04/2026-24633/proposal-of-special-measure-regarding-united-bank-limited-uae-as-a-financial-institution-operating",
+      "action": "Notice of proposed rulemaking.",
+      "significant": null,
+      "comments_close_on": "2027-01-04"
+    },
+    {
+      "title": "Agency Information Collection Activities: Proposed Collection; Comment Request",
+      "abstract": "The Centers for Medicare & Medicaid Services (CMS) is announcing an opportunity for the public to comment on CMS' intention to collect information from the public. Under the Paperwork Reduction Act of 1995 (PRA), federal agencies are required to publish notice in the Federal Register concerning each proposed collection of information (including each proposed extension or reinstatement of an existi",
+      "agencies": [
+        { "name": "Health and Human Services Department", "raw_name": "DEPARTMENT OF HEALTH AND HUMAN SERVICES", "slug": "health-and-human-services-department", "parent_id": null, "id": 221 },
+        { "name": "Centers for Medicare & Medicaid Services", "raw_name": "Centers for Medicare & Medicaid Services", "slug": "centers-for-medicare-medicaid-services", "parent_id": 221, "id": 45 }
+      ],
+      "type": "Notice",
+      "publication_date": "2026-11-27",
+      "effective_on": null,
+      "docket_ids": ["Document Identifier: CMS-10993, CMS-R-262, CMS-10549, CMS-102, CMS-10995"],
+      "document_number": "2026-24026",
+      "html_url": "https://www.federalregister.gov/documents/2026/11/27/2026-24026/agency-information-collection-activities-proposed-collection-comment-request",
+      "action": "Notice.",
+      "significant": null,
+      "comments_close_on": "2027-01-25"
+    }
+  ]
+}
