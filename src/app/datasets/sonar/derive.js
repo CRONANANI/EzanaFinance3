@@ -34,12 +34,9 @@ export function plain(text) {
  * when World Bank, GPR and OFAC did.)
  *   regulatory  New Laws & Legislation is live:false, yet "legislation tracking today".
  */
-export const HONEST_BLURBS = {
-  regulatory: {
-    whenLive: 0,
-    text: 'Legal and policy catalysts: legislation, litigation, enforcement and agency rulings. On the roadmap.',
-  },
-};
+/* Dec 4 2026: the regulatory override retired when Government Agency Rulings &
+   Decisions went live; its taxonomy blurb now states what is live. */
+export const HONEST_BLURBS = {};
 
 export function honestBlurb(dim, liveCount) {
   const o = HONEST_BLURBS[dim.id];

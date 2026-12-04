@@ -367,7 +367,7 @@ export const DATASET_TAXONOMY = [
     corner: 'REGULATORY WINDS',
     tagline: 'Anticipate regulatory and legal catalysts before they hit',
     blurb:
-      'Legal and policy catalysts, legislation tracking today, with litigation, enforcement, and agency rulings on the roadmap.',
+      'Legal and policy catalysts: agency rulings from the Federal Register today, with legislation, litigation and enforcement on the roadmap.',
     items: [
       {
         label: 'New Laws & Policy Legislation',
@@ -394,11 +394,15 @@ export const DATASET_TAXONOMY = [
         sourceType: 'gov',
       },
       {
+        /* Live Dec 4 2026, after real Federal Register documents were verified on
+           the production page. Covers what the Federal Register publishes, not every
+           approval, denial or enforcement action. */
         label: 'Government Agency Rulings & Decisions',
-        description: 'FDA approvals/denials, EPA rulings, and major agency decisions',
+        description:
+          'Federal Register rules, proposed rules and notices from financial, health, technology, energy and transportation regulators',
         href: '/datasets/agency-rulings',
-        live: 'preview',
-        source: 'Federal Register API',
+        live: true,
+        source: 'Federal Register API (federalregister.gov)',
         sourceType: 'gov',
       },
     ],
