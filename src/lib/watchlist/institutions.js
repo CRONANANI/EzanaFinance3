@@ -28,7 +28,10 @@ export async function topInstitutions(admin, ticker, { limit = 10 } = {}) {
     .select('cik, shares, value_usd', { count: 'exact' })
     .eq('period', latest.period)
     .eq('ticker', sym)
-    .is('put_call', null)
+    /* Share positions are stored with put_call = '' (the column is NOT NULL,
+       options carry 'Put' / 'Call'). An IS NULL filter matched no rows, so the
+       holders strip was always empty. */
+    .eq('put_call', '')
     .order('value_usd', { ascending: false })
     .limit(limit);
   if (error) throw error;
@@ -37,12 +40,13 @@ export async function topInstitutions(admin, ticker, { limit = 10 } = {}) {
   const { data: filers, error: fErr } = ciks.length
     ? await admin
         .from('titans_13f_filers')
-        .select('cik, filer_name')
+        .select('cik, filer_name, filed_at')
         .eq('period', latest.period)
         .in('cik', ciks)
     : { data: [], error: null };
   if (fErr) throw fErr;
   const names = new Map((filers || []).map((f) => [f.cik, f.filer_name]));
+  const filed = new Map((filers || []).map((f) => [f.cik, f.filed_at || null]));
 
   return {
     period: latest.period,
@@ -52,6 +56,7 @@ export async function topInstitutions(admin, ticker, { limit = 10 } = {}) {
       name: names.get(r.cik) || `CIK ${r.cik}`,
       shares: r.shares != null ? Number(r.shares) : null,
       valueUsd: r.value_usd != null ? Number(r.value_usd) : null,
+      filedAt: filed.get(r.cik) || null,
     })),
   };
 }

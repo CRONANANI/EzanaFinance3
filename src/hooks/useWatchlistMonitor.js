@@ -62,8 +62,15 @@ export function useQuotes(symbols) {
   return state;
 }
 
-/* Sparklines change slowly: one module-level cache per page session. */
+/* Sparklines change slowly: one module-level cache per page session.
+   Dec 2026: only real answers are cached. A rate-limited or failed response
+   used to be stored as an empty series for the whole session, so one busy
+   minute left every sparkline blank until a full reload. The requests also
+   start after the selected asset's chart has had its turn and run two at a
+   time, so they do not compete with the chart for the same quota. */
 const SPARK_CACHE = new Map();
+const SPARK_START_DELAY_MS = 1200;
+const SPARK_RETRY_MS = 15_000;
 
 export function useSparklines(symbols) {
   const key = keyOf(symbols);
@@ -71,38 +78,55 @@ export function useSparklines(symbols) {
   useEffect(() => {
     if (!key) return undefined;
     let cancelled = false;
+    const timers = [];
     const list = key.split(',');
     const fromCache = {};
     for (const s of list) if (SPARK_CACHE.has(s)) fromCache[s] = SPARK_CACHE.get(s);
     setMap(fromCache);
-    const todo = list.filter((s) => !SPARK_CACHE.has(s));
-    let i = 0;
-    const worker = async () => {
-      while (i < todo.length && !cancelled) {
-        const sym = todo[i++];
-        try {
-          // eslint-disable-next-line no-await-in-loop
-          const r = await fetch(
-            `/api/market-data/stock-candles?symbol=${encodeURIComponent(sym)}&range=1M`,
-            {
-              credentials: 'include',
-            },
-          );
-          // eslint-disable-next-line no-await-in-loop
-          const d = r.ok ? await r.json() : { candles: [] };
-          const closes = (d.candles || [])
-            .map((c) => Number(c.price ?? c.close))
-            .filter((v) => Number.isFinite(v));
-          SPARK_CACHE.set(sym, closes.slice(-24));
-        } catch {
-          SPARK_CACHE.set(sym, []);
-        }
-        if (!cancelled) setMap((m) => ({ ...m, [sym]: SPARK_CACHE.get(sym) }));
+
+    const fetchOne = async (sym) => {
+      try {
+        const r = await fetch(
+          `/api/market-data/stock-candles?symbol=${encodeURIComponent(sym)}&range=1M`,
+          { credentials: 'include' },
+        );
+        const d = r.ok ? await r.json() : null;
+        if (!d || d.rateLimited || (d.error && !d.candles?.length)) return 'retry';
+        const closes = (d.candles || [])
+          .map((c) => Number(c.price ?? c.close))
+          .filter((v) => Number.isFinite(v));
+        SPARK_CACHE.set(sym, closes.slice(-24));
+        return 'ok';
+      } catch {
+        return 'retry';
       }
     };
-    Promise.all([worker(), worker(), worker(), worker()]);
+
+    const runQueue = (todo, allowRetry) => {
+      let i = 0;
+      const retry = [];
+      const worker = async () => {
+        while (i < todo.length && !cancelled) {
+          const sym = todo[i++];
+          // eslint-disable-next-line no-await-in-loop
+          const out = await fetchOne(sym);
+          if (cancelled) return;
+          if (out === 'ok') setMap((m) => ({ ...m, [sym]: SPARK_CACHE.get(sym) }));
+          else retry.push(sym);
+        }
+      };
+      Promise.all([worker(), worker()]).then(() => {
+        if (!cancelled && allowRetry && retry.length) {
+          timers.push(setTimeout(() => runQueue(retry, false), SPARK_RETRY_MS));
+        }
+      });
+    };
+
+    const todo = list.filter((s) => !SPARK_CACHE.has(s));
+    if (todo.length) timers.push(setTimeout(() => runQueue(todo, true), SPARK_START_DELAY_MS));
     return () => {
       cancelled = true;
+      timers.forEach(clearTimeout);
     };
   }, [key]);
   return map;
