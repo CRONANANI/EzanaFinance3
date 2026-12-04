@@ -16,6 +16,10 @@ import { runCityNewsIngest } from '@/lib/city-news/ingest';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const maxDuration = 300;
+/* Dec 4 2026: GDELT throttles by IP, and the shared pdx1 egress the rest of the app uses was
+   throttled on almost every request (often before Ezana sent one). This route runs from sfo1,
+   a different egress pool about 20 ms from the us-west-2 database. */
+export const preferredRegion = 'sfo1';
 
 async function run() {
   const result = await runCityNewsIngest(getAdminClient(), {
