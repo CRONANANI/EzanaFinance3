@@ -232,11 +232,15 @@ export const DATASET_TAXONOMY = [
         sourceType: 'none',
       },
       {
+        /* Live Dec 4 2026, after real Census observations were verified on the
+           production page. Survey estimates of business sales, not card or
+           transaction data. */
         label: 'Consumer Spending Trends',
-        description: 'Card and transaction data and consumer-behaviour patterns',
+        description:
+          'U.S. retail and food services sales by category, monthly from 1992 (Census survey estimates, nominal)',
         href: '/datasets/alternative?dataset=spending',
-        live: 'preview',
-        source: 'Census MARTS · BEA (aggregate)',
+        live: true,
+        source: 'U.S. Census Bureau MARTS (census.gov)',
         sourceType: 'gov',
       },
     ],

@@ -51,16 +51,6 @@ export const DISPATCH_JOBS = [
     retries: 1,
   },
   {
-    /* One-off first ingest of the Census MARTS file (Dec 4 2026) through the macro-sync
-       route, Census adapter only. The hourly rotator takes over from here (daily
-       refresh). Expires tonight; delete afterwards. */
-    id: 'census-marts-initial',
-    path: '/api/cron/macro-sync?only=census-marts',
-    schedule: '20,35 18 4 12 *',
-    until: '2026-12-04T18:45:00Z',
-    retries: 1,
-  },
-  {
     id: 'sync-screen-prices',
     path: '/api/cron/sync-screen-prices?max=1500',
     schedule: '15,45 21,22,23 * * 1-5',

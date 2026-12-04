@@ -6,7 +6,7 @@
  * Every figure is computed from the stored Census observations; a comparison without the
  * months it needs shows N/A, and gaps are never filled.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -124,6 +124,16 @@ export default function ConsumerSpendingClient({ data, error = false }) {
   const [range, setRange] = useState('3Y');
   const [q, setQ] = useState('');
   const [sort, setSort] = useState({ key: 'yoy', desc: true });
+  /* Narrow screens: a slimmer label column so the bars keep room (labels shortened). */
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 640px)');
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, []);
 
   const sel = CATEGORIES.find((c) => c.code === selected) || CATEGORIES[0];
   const selRow = rows.find((r) => r.code === sel.code);
@@ -502,7 +512,7 @@ export default function ConsumerSpendingClient({ data, error = false }) {
                   <BarChart
                     data={yoyBars}
                     layout="vertical"
-                    margin={{ top: 4, right: 40, bottom: 0, left: 0 }}
+                    margin={{ top: 4, right: narrow ? 12 : 40, bottom: 0, left: 0 }}
                   >
                     <CartesianGrid
                       strokeDasharray={CHART.gridDash}
@@ -526,11 +536,15 @@ export default function ConsumerSpendingClient({ data, error = false }) {
                       tick={CHART.tick}
                       axisLine={false}
                       tickLine={false}
-                      width={190}
+                      width={narrow ? 112 : 190}
                       interval={0}
+                      tickFormatter={(l) =>
+                        narrow && l.length > 17 ? `${l.slice(0, 16)}\u2026` : l
+                      }
                     />
                     <ReferenceLine x={0} stroke="var(--text-muted)" />
                     <Tooltip
+                      labelFormatter={(l) => l}
                       formatter={(v) => [fmtPct(v), 'YoY']}
                       cursor={{ fill: 'var(--border-secondary)' }}
                       contentStyle={{

@@ -89,6 +89,12 @@ export const EXCLUDED = {
     'Federal Register documents read live through a 30-minute cache, not stored; Sonar adapter tracked.',
   alternative:
     'Wikipedia article attention (public-attention proxy, not demand or sentiment); Sonar adapter tracked.',
+  /* Consumer Spending Trends (/datasets/alternative?dataset=spending; the coverage check
+     keys datasets by their menu link). Census retail sales rows land in
+     macro_series_values, so macro_series_latest has them, but the Sonar macro catalogue
+     has no retail-sales family, so no answer cites them yet. */
+  'alternative?dataset=spending':
+    'Census retail sales stored in macro_series_values; no Sonar macro catalogue family yet, adapter tracked.',
 };
 
 /**

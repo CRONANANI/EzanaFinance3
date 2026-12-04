@@ -2,6 +2,13 @@
 
 Status Oct 2026. Capitol Watch and Titans Shadow are live or in final build. This file lists, for every remaining dataset, the source to build from, the GitHub project or API to use, what it costs, and the order to build in for go-to-market.
 
+**Dec 2026 status.** Live from free, keyless official sources: Search Interest & Attention
+(Wikimedia pageviews, `/datasets/alternative`), Government Agency Rulings & Decisions
+(Federal Register API, `/datasets/agency-rulings`, see `docs/datasets/FEDERAL_REGISTER_INTEGRATION.md`)
+and Consumer Spending Trends (Census MARTS machine-readable file, `/datasets/alternative?dataset=spending`,
+see `docs/datasets/CONSUMER_SPENDING_INTEGRATION.md`). The Census time-series API and FRED both
+need keys, so retail sales come from the keyless Census file instead.
+
 Rules for every source: public or licensed for commercial display, attributed on the page, ingested by cron into our database (never fetched live per request), no invented numbers.
 
 ## Build order (go-to-market first)
