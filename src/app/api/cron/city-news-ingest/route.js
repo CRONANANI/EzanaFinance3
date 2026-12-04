@@ -8,6 +8,7 @@
  * Auth and single-flight come from cronRoute (Bearer $CRON_SECRET + lock).
  */
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { getAdminClient } from '@/lib/supabase';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
 import { runCityNewsIngest } from '@/lib/city-news/ingest';
@@ -20,6 +21,14 @@ async function run() {
   const result = await runCityNewsIngest(getAdminClient(), {
     log: (provider, info) => console.log('[city-news]', provider, JSON.stringify(info)),
   });
+  /* Drop the cached drawer payload of every city whose stored news changed. */
+  for (const cityId of result.citiesTouched || []) {
+    try {
+      revalidateTag(`city-news:${cityId}`);
+    } catch {
+      /* ignore */
+    }
+  }
   return NextResponse.json(result, {
     status: result.ok || result.reason === 'not_provisioned' ? 200 : 500,
   });

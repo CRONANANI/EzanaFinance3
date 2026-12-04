@@ -170,6 +170,17 @@ export function CityNewsDrawerView({
           </div>
         </div>
 
+        {!loading && coverage?.unavailable ? (
+          <p className="cnd-alert" role="status">
+            News sources are not responding right now. These are the last stored stories.
+          </p>
+        ) : null}
+        {!loading && data?.mode === 'live' ? (
+          <p className="cnd-alert" role="status">
+            Showing official central-bank releases only while the news store is unavailable.
+          </p>
+        ) : null}
+
         <div className="cnd-topics" role="group" aria-label="Filter by topic">
           {['all', ...TOPICS].map((t) => (
             <button

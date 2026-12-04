@@ -93,7 +93,8 @@ function finish(base, { now = new Date() } = {}) {
     sourceProvider: base.provider,
     providerIds: base.providerId ? { [base.provider]: String(base.providerId) } : {},
     language: base.language || null,
-    imageUrl: base.imageUrl && /^https:\/\//.test(base.imageUrl) ? base.imageUrl : null,
+    /* Article images are not assumed to be licensed for reuse: never stored or shown. */
+    imageUrl: null,
     tickers: [
       ...new Set((base.tickers || []).map((t) => String(t).trim().toUpperCase()).filter(Boolean)),
     ],
@@ -102,6 +103,8 @@ function finish(base, { now = new Date() } = {}) {
     sourceRights: base.rights || null,
     official: !!base.official,
     officialCountries: base.officialCountries || [],
+    /* The publisher's country as GDELT reports it. Metadata only: never used to place a story. */
+    sourceCountry: base.sourceCountry || null,
   };
 }
 
@@ -111,21 +114,39 @@ export function parseGdeltDate(s) {
   return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z` : null;
 }
 
+/**
+ * GDELT tokenizes headlines and returns them with spaces around punctuation
+ * ("U . S . stocks end Mixed Thursday , Dow drops", "decades - long", "( COIN )"). This restores
+ * the publisher's spacing only; no word is added, removed or reordered.
+ */
+export function cleanGdeltTitle(t) {
+  if (!t) return t;
+  return String(t)
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,.;:?!%)\]’'])/g, '$1')
+    .replace(/([(\[‘])\s+/g, '$1')
+    .replace(/\b([A-Z])\.\s(?=[A-Z]\.)/g, '$1.')
+    .replace(/(\w) - (\w)/g, '$1-$2')
+    .replace(/(\d) (?=%)/g, '$1')
+    .trim();
+}
+
 export function normalizeGdelt(a, opts) {
   if (!a) return null;
   return finish(
     {
       provider: 'gdelt',
       url: a.url,
-      title: a.title,
+      title: cleanGdeltTitle(a.title),
       description: null,
       publisher: a.domain || null,
       publisherUrl: a.domain ? `https://${a.domain}` : null,
       publishedAt: null,
       seenAt: parseGdeltDate(a.seendate),
       language: a.language ? String(a.language).toLowerCase() : null,
-      imageUrl: a.socialimage || null,
-      rights: 'Discovered via the GDELT Project. Headline and link only.',
+      sourceCountry: a.sourcecountry || null,
+      rights:
+        'Discovered via the GDELT Project. Headline and link only; the publisher holds the rights.',
     },
     opts,
   );
@@ -249,8 +270,13 @@ function merge(a, b) {
 }
 
 /**
- * Collapse duplicates: the same canonical URL (any provider), or the same publisher with the
- * same headline (syndicated copies at two URLs). Two publishers covering one event both stay.
+ * Collapse duplicates:
+ *   1. the same canonical URL from any provider (or the same provider on another run);
+ *   2. the same publisher with the same headline (one story at two URLs);
+ *   3. the same long headline from different publishers: syndicated copies (observed in GDELT:
+ *      one wire story on a dozen sister sites). The copy kept is the earliest-published one; the
+ *      others are counted in `syndicatedCopies`.
+ * Different publishers reporting one event under their own headlines all stay.
  */
 export function dedupeArticles(list) {
   const byId = new Map();
@@ -259,17 +285,32 @@ export function dedupeArticles(list) {
     byId.set(a.id, byId.has(a.id) ? merge(byId.get(a.id), a) : a);
   }
   const byPubTitle = new Map();
-  const out = [];
+  const step2 = [];
   for (const a of byId.values()) {
     const host = (a.publisher || hostOf(a.canonicalUrl) || '').toLowerCase();
     const key = `${host}|${titleKey(a.title)}`;
     const hit = byPubTitle.get(key);
     if (hit != null) {
-      out[hit] = merge(out[hit], a);
+      step2[hit] = merge(step2[hit], a);
       continue;
     }
-    byPubTitle.set(key, out.length);
-    out.push(a);
+    byPubTitle.set(key, step2.length);
+    step2.push(a);
+  }
+  const byTitle = new Map();
+  const out = [];
+  const t = (a) => displayTime(a).at || '9999';
+  for (const a of step2) {
+    const key = titleKey(a.title);
+    const hit = key.length >= 30 ? byTitle.get(key) : undefined;
+    if (hit == null) {
+      if (key.length >= 30) byTitle.set(key, out.length);
+      out.push({ ...a, syndicatedCopies: a.syndicatedCopies || 0 });
+      continue;
+    }
+    const kept = out[hit];
+    const winner = t(a) < t(kept) ? a : kept;
+    out[hit] = { ...winner, syndicatedCopies: (kept.syndicatedCopies || 0) + 1 };
   }
   return out;
 }

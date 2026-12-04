@@ -261,6 +261,12 @@
   color: var(--warning);
 }
 
+.cnd-alert {
+  margin: 0.625rem 0 0;
+  font-size: var(--type-caption-size);
+  color: var(--warning);
+}
+
 .cnd-topics {
   display: flex;
   flex-wrap: wrap;

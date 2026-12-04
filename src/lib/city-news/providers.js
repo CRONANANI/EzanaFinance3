@@ -74,27 +74,68 @@ export async function getText(url, { timeoutMs = 10000, headers = {}, fetchImpl 
 
 /* ── GDELT ─────────────────────────────────────────────────────────────── */
 
-/** Parse a GDELT ArtList body. GDELT answers a throttle with HTTP 200 and plain text. */
+/**
+ * Parse a GDELT ArtList body into { articles, status }.
+ * Observed live (Dec 4 2026): a throttle is plain text "Please limit requests to one every 5
+ * seconds ..." (HTTP 429, and HTTP 200 on some paths); a query GDELT cannot run is plain text
+ * too; a search with no hits is `{}` or an empty `articles` array, which is a successful empty
+ * result, not a failure.
+ */
 export function parseGdeltArtList(text) {
+  const body = String(text || '').trim();
   let json;
   try {
-    json = JSON.parse(text);
+    json = JSON.parse(body);
   } catch {
-    const throttled = /limit|please|slow|too many/i.test(String(text || ''));
-    return { articles: [], error: throttled ? 'rate_limited' : 'bad_response' };
+    if (/limit requests|one every \d+ seconds|too many requests/i.test(body)) {
+      return { articles: [], status: 'rate_limited', error: 'rate_limited' };
+    }
+    if (
+      /query|keyword|phrase|too short|too long|invalid|illegal|parenthes/i.test(body) &&
+      body.length < 600
+    ) {
+      return {
+        articles: [],
+        status: 'invalid_query',
+        error: `invalid_query: ${body.slice(0, 120)}`,
+      };
+    }
+    return { articles: [], status: 'invalid_response', error: 'invalid_response' };
   }
-  return { articles: Array.isArray(json?.articles) ? json.articles : [] };
+  if (!json || typeof json !== 'object' || Array.isArray(json)) {
+    return { articles: [], status: 'invalid_response', error: 'invalid_response' };
+  }
+  const list = Array.isArray(json.articles) ? json.articles : [];
+  return { articles: list, status: list.length ? 'ok' : 'empty' };
 }
 
-export async function fetchGdelt(query, { timespan = '1d', now, fetchImpl, timeoutMs = 20000 } = {}) {
+export async function fetchGdelt(
+  query,
+  { timespan = '1d', now, fetchImpl, timeoutMs = 20000 } = {},
+) {
   const r = await getText(gdeltUrl(query, { timespan }), { fetchImpl, timeoutMs });
-  if (!r.ok) return { articles: [], error: r.error, calls: 1 };
+  if (!r.ok) {
+    if (r.status === 429 || r.error === 'rate_limited') {
+      return { articles: [], status: 'rate_limited', error: 'rate_limited', calls: 1 };
+    }
+    /* GDELT sometimes answers its throttle with a non-2xx and the same text. */
+    if (r.text && /limit requests/i.test(r.text)) {
+      return { articles: [], status: 'rate_limited', error: 'rate_limited', calls: 1 };
+    }
+    return { articles: [], status: 'provider_error', error: r.error, calls: 1 };
+  }
   const parsed = parseGdeltArtList(r.text);
   const articles = parsed.articles
-    .filter((a) => !a.language || /english/i.test(a.language))
+    .filter((a) => a && typeof a === 'object' && (!a.language || /english/i.test(a.language)))
     .map((a) => normalizeGdelt(a, { now }))
     .filter(Boolean);
-  return { articles, error: parsed.error || null, calls: 1 };
+  return {
+    articles,
+    status: parsed.status,
+    error: parsed.error || null,
+    calls: 1,
+    raw: parsed.articles.length,
+  };
 }
 
 /* ── Marketaux ─────────────────────────────────────────────────────────── */

@@ -18,6 +18,9 @@
  * National terms (central bank, currency, benchmark index, national regulator, country names)
  * live in NATIONAL by ISO country code. A hit there is regional market evidence.
  *
+ * "Wall Street" is a national term (Dec 4 2026): in live data it is used for the US market and
+ * analyst consensus ("Wall Street's top analyst calls"), not for events in New York.
+ *
  * Terms written in CAPITALS are matched case-sensitively (acronyms: TSX, JSE, LME), everything
  * else case- and accent-insensitively on word boundaries. Broad words ("tech", "finance", "AI",
  * "energy", "American") are deliberately absent: on their own they never place a story.
@@ -25,6 +28,7 @@
 
 export const NATIONAL = {
   US: [
+    'wall street',
     'united states',
     'u.s. economy',
     'us economy',
@@ -141,7 +145,6 @@ export const CITY_EVIDENCE = {
       'new york jets',
     ],
     institutions: [
-      'wall street',
       'new york stock exchange',
       'NYSE',
       'nasdaq stock market',
@@ -151,7 +154,7 @@ export const CITY_EVIDENCE = {
     ],
     companies: [
       co('JPMorgan', ['JPM'], { aliases: ['jpmorgan chase', 'j.p. morgan'] }),
-      co('Goldman Sachs', ['GS']),
+      co('Goldman Sachs', ['GS'], { aliases: ['goldman'] }),
       co('Morgan Stanley', ['MS']),
       co('Citigroup', ['C'], { aliases: ['citibank'] }),
       co('BlackRock', ['BLK']),

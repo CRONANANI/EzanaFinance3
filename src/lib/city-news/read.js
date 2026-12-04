@@ -1,18 +1,16 @@
 /**
  * Drawer payload for one city (Dec 4 2026).
  *
- * Normal path: stored matches written by the ingestion cron (no provider call per drawer open).
- * Until the migration is applied the tables do not exist; then the route falls back to a live,
- * keyless path for that one city (one GDELT request plus the country's official feeds),
- * classified the same way and cached at the CDN for 15 minutes so drawer opens stay bounded.
- * Marketaux and Finnhub are never called from a drawer open.
+ * Normal path: stored matches written by the ingestion cron. A drawer open never calls GDELT,
+ * Marketaux or Finnhub; GDELT is queried only by the scheduled ingest and its results are
+ * shared by every visitor and follower. If the tables are missing (a fresh environment), the
+ * fallback reads only the country's official central-bank feeds.
  */
 import { CITIES, getCityById } from '@/config/cityNewsSources';
 import { feedsForCountry } from '@/config/cityNewsFeeds';
 import { classifyArticle, RELATIONSHIP_LABELS, TOPIC_LABELS } from './classify.js';
 import { dedupeArticles, displayTime } from './normalize.js';
-import { buildGdeltQuery } from './queries.js';
-import { fetchGdelt, fetchOfficialFeed } from './providers.js';
+import { fetchOfficialFeed } from './providers.js';
 import { readCityNews, readProviderStates, isMissingTable } from './store.js';
 
 export const STALE_AFTER_MS = 3 * 3600000;
@@ -52,18 +50,11 @@ function attributionFor(sections) {
   return [...seen.values()];
 }
 
-/** Live single-city fallback. Exported for tests with an injected fetch. */
+/** Fallback when the tables are missing: official feeds only. Exported for tests. */
 export async function liveCityNews(cityId, { now = new Date(), fetchImpl } = {}) {
   const city = CITIES[cityId];
   const results = [];
   const errors = [];
-  const q = buildGdeltQuery({ kind: 'city', id: cityId });
-  if (q) {
-    /* A drawer is waiting: short timeout (the cron uses 20 s). */
-    const r = await fetchGdelt(q, { now, fetchImpl, timespan: '3d', timeoutMs: 8000 });
-    if (r.error) errors.push(`gdelt ${r.error}`);
-    results.push(...r.articles);
-  }
   for (const feed of feedsForCountry(city.countryCode)) {
     // eslint-disable-next-line no-await-in-loop
     const r = await fetchOfficialFeed(feed, { now, fetchImpl });
@@ -141,17 +132,48 @@ export async function cityNewsPayload(admin, cityId, { now = new Date() } = {}) 
   }
 
   const { states } = await readProviderStates(admin);
-  const successes = Object.values(states || {})
-    .map((s) => s.last_success_at)
+  const coverage = coverageFrom(states || {}, now);
+  const attribution = attributionFor(stored.sections);
+  /* GDELT is the discovery layer for every city: always credited while it is in use. */
+  if (states?.gdelt && !attribution.some((a) => a.label === ATTRIBUTION.gdelt.label)) {
+    attribution.unshift(ATTRIBUTION.gdelt);
+  }
+  return { ...base, mode: 'stored', sections: stored.sections, coverage, attribution };
+}
+
+/**
+ * Freshness and source health for the drawer.
+ *   updatedAt    the latest successful provider run
+ *   stale        no successful run within STALE_AFTER_MS
+ *   unavailable  every provider that ran in the last hour failed (sources are down, not empty)
+ *   gdelt        GDELT's own state: ok | empty | partial | cooldown | rate_limited | error
+ */
+export function coverageFrom(states, now = new Date()) {
+  const list = Object.entries(states);
+  const successes = list
+    .map(([, s]) => s.last_success_at)
     .filter(Boolean)
     .sort();
   const updatedAt = successes.at(-1) || null;
   const stale = !updatedAt || now.getTime() - new Date(updatedAt).getTime() > STALE_AFTER_MS;
-  return {
-    ...base,
-    mode: 'stored',
-    sections: stored.sections,
-    coverage: { updatedAt, stale },
-    attribution: attributionFor(stored.sections),
-  };
+  const recent = list.filter(
+    ([, s]) => s.last_run_at && now.getTime() - new Date(s.last_run_at).getTime() < 3600000,
+  );
+  const unavailable =
+    recent.length > 0 && recent.every(([, s]) => (s.consecutive_failures || 0) > 0);
+  const g = states.gdelt;
+  let gdelt = null;
+  if (g) {
+    const err = String(g.last_error || '');
+    gdelt = /rate_limited/.test(err)
+      ? 'cooldown'
+      : err.startsWith('partial')
+        ? 'partial'
+        : err
+          ? 'error'
+          : (g.last_count || 0) > 0
+            ? 'ok'
+            : 'empty';
+  }
+  return { updatedAt, stale, unavailable, gdelt };
 }

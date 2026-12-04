@@ -1,15 +1,27 @@
 /**
- * Pure query construction and quota planning for city news ingestion (Dec 4 2026).
+ * Pure query construction and quota planning for city news ingestion.
  * No I/O: scripts/check-city-news.mjs tests every function here.
+ *
+ * Dec 4 2026 (GDELT integration pass): GDELT discovery runs as curated query families per city
+ * and per country on a fair, persistent schedule. Observed against the live API: every match is
+ * full-text (a city named anywhere in the body counts), throttling comes back as HTTP 429 or
+ * HTTP 200 plain text ("Please limit requests to one every 5 seconds"), and the throttle stays
+ * in force for a while after a violation. Hence one request every 8 s, a stop on the first
+ * throttle, and a cooldown before the next GDELT attempt (ingest.js).
  */
 import { CITIES } from '@/config/cityNewsSources';
-import { CITY_EVIDENCE, NATIONAL } from './evidence.js';
+import { CITY_EVIDENCE, NATIONAL, nationalTerms } from './evidence.js';
 
-/* GDELT asks for at most one request every 5 seconds per IP. */
-export const GDELT_SPACING_MS = 6000;
-/* Units of GDELT work per ingestion run (one request each). 10 x 6 s = 60 s of a 300 s run. */
-export const GDELT_UNITS_PER_RUN = 10;
-export const GDELT_MAX_RECORDS = 75;
+export const GDELT_ENDPOINT = 'https://api.gdeltproject.org/api/v2/doc/doc';
+export const GDELT_SPACING_MS = 8000;
+/* GDELT work units per ingestion run (one request each). 12 x (8 s + latency) fits a 300 s run. */
+export const GDELT_UNITS_PER_RUN = 12;
+export const GDELT_MAX_RECORDS = 50;
+/* A throttled request is retried once after this pause (GDELT's throttle outlasts 5 s). */
+export const GDELT_THROTTLE_RETRY_MS = 20000;
+/* After a second throttle, GDELT is left alone for this long (less than one cron interval, so
+   the next run tries again; it stops overlapping runs from piling on). */
+export const GDELT_COOLDOWN_MS = 10 * 60 * 1000;
 
 /* Marketaux free plan: 100 requests a day shared with every other Ezana feature that uses it.
    City news takes a bounded slice, overridable with CITY_NEWS_MARKETAUX_DAILY_CALLS. */
@@ -20,71 +32,269 @@ export const FINNHUB_CALLS_PER_RUN = 6;
 /* Official feeds are fetched at most once an hour each. */
 export const RSS_MIN_INTERVAL_MS = 60 * 60 * 1000;
 
-const FIN_GROUP =
-  '(stocks OR shares OR market OR markets OR bank OR banks OR economy OR investors OR inflation OR earnings OR exchange OR bonds)';
+/* Prioritized financial centres: every family each cycle. The rest get two families a cycle. */
+export const TIER1_CITIES = [
+  'new-york',
+  'london',
+  'tokyo',
+  'hong-kong',
+  'singapore',
+  'frankfurt',
+  'toronto',
+  'paris',
+  'shanghai',
+  'mumbai',
+  'sydney',
+  'dubai',
+];
 
-const quote = (t) => `"${String(t).replace(/"/g, '')}"`;
-/* GDELT rejects very short phrases and needs OR groups in parentheses. */
-const gdeltTerm = (t) => (String(t).length >= 4 ? quote(t) : null);
-const orGroup = (terms) => {
-  const list = [...new Set(terms.map(gdeltTerm).filter(Boolean))].slice(0, 8);
-  if (!list.length) return null;
-  return list.length === 1 ? list[0] : `(${list.join(' OR ')})`;
+/* Registry cities with no marker on the world map (src/components/ui/world-map.tsx). Their
+   drawer cannot be opened, so they get no GDELT queries; a test keeps this list in step with the
+   map. Matches for them can still be stored from other providers' articles. */
+export const CITIES_WITHOUT_MARKER = ['hamilton'];
+
+/* Topic words that scope each family. */
+const FAMILY_TERMS = {
+  markets: ['stocks', 'shares', 'equities', 'index', 'trading', 'investors'],
+  banking: ['bank', 'banks', 'banking', 'lender', 'lenders', 'asset manager'],
+  commodities: ['commodities', 'oil', 'metals', 'gold', 'copper', 'natural gas'],
+  corporate: ['shares', 'earnings', 'profit', 'revenue', 'acquisition', 'merger', 'deal'],
+  'central-bank': ['interest rate', 'rates', 'inflation', 'monetary policy', 'rate decision'],
+  macro: ['inflation', 'gdp', 'economy', 'unemployment', 'recession', 'retail sales'],
+  'debt-currency': ['bond yields', 'government bonds', 'bonds', 'currency', 'exchange rate'],
+  regulation: ['regulator', 'regulation', 'rules', 'fine', 'probe', 'watchdog'],
+};
+export const COUNTRY_FAMILIES = ['central-bank', 'macro', 'debt-currency', 'regulation'];
+export const FAMILY_LABELS = {
+  exchange: 'Stock exchanges and market bodies',
+  markets: 'Equity markets',
+  banking: 'Banking and financial institutions',
+  commodities: 'Commodities and energy',
+  corporate: 'Significant corporate developments',
+  'central-bank': 'Central banks',
+  macro: 'Macroeconomic announcements',
+  'debt-currency': 'Sovereign debt and currency markets',
+  regulation: 'Financial regulation',
 };
 
-/** Work units: one per city (city-level discovery) and one per country (regional discovery). */
-export function gdeltUnits() {
-  const cities = Object.keys(CITY_EVIDENCE)
-    .filter((id) => CITIES[id])
-    .sort()
-    .map((id) => ({ kind: 'city', id }));
-  const countries = [...new Set(Object.values(CITIES).map((c) => c.countryCode))]
-    .filter((cc) => NATIONAL[cc])
-    .sort()
-    .map((cc) => ({ kind: 'country', id: cc }));
-  return [...cities, ...countries];
+/* Centres with a commodities specialty get that family. */
+const COMMODITY_CITIES = new Set([
+  'chicago',
+  'london',
+  'dubai',
+  'singapore',
+  'geneva',
+  'johannesburg',
+  'shanghai',
+  'moscow',
+  'lagos',
+  'sao-paulo',
+]);
+
+/* National regulators for the regulation family (names long enough for GDELT). */
+export const REGULATORS = {
+  US: ['securities and exchange commission', 'commodity futures trading commission'],
+  CA: [
+    'canadian securities administrators',
+    'office of the superintendent of financial institutions',
+  ],
+  GB: ['financial conduct authority', 'prudential regulation authority'],
+  DE: ['bafin'],
+  FR: ['autorité des marchés financiers'],
+  CH: ['finma'],
+  IE: ['central bank of ireland'],
+  SE: ['finansinspektionen'],
+  AE: ['securities and commodities authority'],
+  IL: ['israel securities authority'],
+  IN: ['securities and exchange board of india'],
+  SG: ['monetary authority of singapore'],
+  HK: ['securities and futures commission'],
+  CN: ['china securities regulatory commission'],
+  JP: ['financial services agency'],
+  KR: ['financial supervisory service'],
+  AU: ['australian securities and investments commission'],
+  NZ: ['financial markets authority'],
+  ZA: ['financial sector conduct authority'],
+  NG: ['securities and exchange commission'],
+  KE: ['capital markets authority'],
+  BR: ['comissão de valores mobiliários'],
+  CL: ['comisión para el mercado financiero'],
+  PE: ['superintendencia del mercado de valores'],
+  CO: ['superintendencia financiera'],
+  AR: ['comisión nacional de valores'],
+  RU: ['bank of russia'],
+  ET: ['ethiopian capital market authority'],
+  BM: ['bermuda monetary authority'],
+};
+
+const quote = (t) => `"${String(t).replace(/"/g, '').toLowerCase()}"`;
+/* GDELT rejects short phrases and wants OR groups in parentheses. Acronyms are left out: they are
+   short and, in full text, ambiguous. */
+const usable = (t) => String(t).length >= 4 && !/^[A-Z0-9&/. -]+$/.test(String(t));
+/* Phrases, and names with an apostrophe, ampersand, dot or hyphen, are quoted. */
+const term = (t) => (/[\s'’&.-]/.test(t) ? quote(t) : String(t).toLowerCase());
+export function orGroup(terms, max = 8) {
+  const list = [...new Set(terms.filter(usable).map(term))].slice(0, max);
+  if (!list.length) return null;
+  return list.length === 1 ? list[0] : `(${list.join(' OR ')})`;
 }
 
-/** GDELT DOC query for a unit, or null when there is nothing safe to search for. */
+/** The city phrase GDELT searches on: the name, plus the country when the name is ambiguous. */
+function cityAnchor(cityId) {
+  const ev = CITY_EVIDENCE[cityId];
+  const city = CITIES[cityId];
+  if (!ev || !city) return null;
+  const names = orGroup(ev.aliases, 3);
+  if (!names) return null;
+  return ev.ambiguous ? `${names} ${quote(city.country)}` : names;
+}
+
+/** Families for a city, in schedule order. */
+export function cityFamilies(cityId) {
+  const ev = CITY_EVIDENCE[cityId];
+  if (!ev) return [];
+  const fam = [];
+  if (ev.institutions.some(usable)) fam.push('exchange');
+  fam.push('markets');
+  if (ev.companies.filter((c) => c.name.length >= 4).length >= 2) fam.push('corporate');
+  fam.push('banking');
+  if (COMMODITY_CITIES.has(cityId)) fam.push('commodities');
+  return fam;
+}
+
+function countryName(cc) {
+  return Object.values(CITIES).find((c) => c.countryCode === cc)?.country || null;
+}
+
+/** GDELT query for one unit { kind: 'city'|'country', id, family }, or null. */
 export function buildGdeltQuery(unit) {
-  let group = null;
+  let q = null;
   if (unit.kind === 'city') {
     const ev = CITY_EVIDENCE[unit.id];
     if (!ev) return null;
-    const names = ev.ambiguous ? [] : ev.aliases;
-    group = orGroup([...names, ...ev.institutions.filter((t) => t.length >= 4)]);
-    if (!group && ev.ambiguous) {
-      /* Ambiguous names are searched only together with their country. */
-      const city = CITIES[unit.id];
-      group = `${quote(ev.aliases[0])} ${quote(city.country)}`;
+    const family = unit.family || cityFamilies(unit.id)[0];
+    if (family === 'exchange') {
+      q = orGroup(ev.institutions);
+    } else if (family === 'corporate') {
+      const names = orGroup(
+        ev.companies.map((c) => c.name),
+        6,
+      );
+      q = names ? `${names} ${orGroup(FAMILY_TERMS.corporate)}` : null;
+    } else {
+      const anchor = cityAnchor(unit.id);
+      const words = FAMILY_TERMS[family];
+      q = anchor && words ? `${anchor} ${orGroup(words)}` : null;
     }
-  } else {
-    const terms = (NATIONAL[unit.id] || []).filter((t) => !/^[A-Z0-9&/. -]+$/.test(t));
-    group = orGroup(terms);
+  } else if (unit.kind === 'country') {
+    const cc = unit.id;
+    const family = unit.family || 'central-bank';
+    if (family === 'central-bank') {
+      const banks = nationalTerms(cc).filter((t) =>
+        /bank|reserve|monetary|riksbank|bundesbank|copom/i.test(t),
+      );
+      const group = orGroup(banks.length ? banks : [countryName(cc)].filter(Boolean));
+      q = group ? `${group} ${orGroup(FAMILY_TERMS['central-bank'])}` : null;
+    } else if (family === 'regulation') {
+      const regs = REGULATORS[cc];
+      q = regs ? `${orGroup(regs)} ${orGroup(FAMILY_TERMS.regulation)}` : null;
+    } else {
+      const names = orGroup(
+        (NATIONAL[cc] || []).filter((t) => !/bank|reserve|monetary/i.test(t)),
+        4,
+      );
+      q = names ? `${names} ${orGroup(FAMILY_TERMS[family])}` : null;
+    }
   }
-  if (!group) return null;
-  return `${group} ${FIN_GROUP} sourcelang:english`;
+  if (!q) return null;
+  return `${q} sourcelang:english`;
 }
 
+/** GDELT DOC 2.0 ArtList URL, built with URLSearchParams. */
 export function gdeltUrl(query, { timespan = '1d', maxRecords = GDELT_MAX_RECORDS } = {}) {
   const p = new URLSearchParams({
     query,
-    mode: 'ArtList',
+    mode: 'artlist',
     format: 'json',
-    sort: 'DateDesc',
-    timespan,
     maxrecords: String(maxRecords),
+    sort: 'datedesc',
+    timespan,
   });
-  return `https://api.gdeltproject.org/api/v2/doc/doc?${p.toString()}`;
+  return `${GDELT_ENDPOINT}?${p.toString()}`;
 }
 
-/** The next `n` units after `cursor`, wrapping around. */
-export function nextSlice(units, cursor, n) {
-  if (!units.length) return { slice: [], cursor: 0 };
-  const start = (((Number(cursor) || 0) % units.length) + units.length) % units.length;
+function countryCodes() {
+  return [...new Set(Object.values(CITIES).map((c) => c.countryCode))]
+    .filter((cc) => NATIONAL[cc])
+    .sort();
+}
+
+/**
+ * The fair GDELT schedule (one cycle). Round r: family r of every tier-1 city, family r of the
+ * other cities for r < 2, then a slice of the countries. Tier-1 cities get every family each
+ * cycle, the others two, each country one (its family rotates by cycle, see unitAt).
+ */
+export function gdeltSchedule() {
+  const ids = Object.keys(CITY_EVIDENCE)
+    .filter((id) => CITIES[id] && !CITIES_WITHOUT_MARKER.includes(id))
+    .sort();
+  const tier1 = TIER1_CITIES.filter((id) => ids.includes(id));
+  const rest = ids.filter((id) => !tier1.includes(id));
+  const countries = countryCodes();
+  const rounds = Math.max(...tier1.map((id) => cityFamilies(id).length));
+  const perRound = Math.ceil(countries.length / rounds);
+  const out = [];
+  for (let r = 0; r < rounds; r++) {
+    for (const id of tier1) {
+      const f = cityFamilies(id)[r];
+      if (f) out.push({ kind: 'city', id, family: f });
+    }
+    if (r < 2) {
+      for (const id of rest) {
+        const f = cityFamilies(id)[r];
+        if (f) out.push({ kind: 'city', id, family: f });
+      }
+    }
+    for (const cc of countries.slice(r * perRound, (r + 1) * perRound))
+      out.push({ kind: 'country', id: cc });
+  }
+  return out;
+}
+
+/** Unit at an ever-increasing cursor: position in the cycle, country family by cycle number. */
+export function unitAt(schedule, cursor) {
+  const n = schedule.length;
+  const c = Math.max(0, Math.floor(Number(cursor) || 0));
+  const u = schedule[c % n];
+  if (u.kind !== 'country') return u;
+  return { ...u, family: COUNTRY_FAMILIES[Math.floor(c / n) % COUNTRY_FAMILIES.length] };
+}
+
+/** The next `n` units from the cursor and the cursor after them (the cursor only grows). */
+export function nextGdeltUnits(cursor, n = GDELT_UNITS_PER_RUN, schedule = gdeltSchedule()) {
+  const start = Math.max(0, Math.floor(Number(cursor) || 0));
+  const units = [];
+  for (let i = 0; i < n; i++) units.push(unitAt(schedule, start + i));
+  return { units, cursor: start + n };
+}
+
+/** Cadence at a cron interval: cycle length, and minutes between queries for a tier-1 city. */
+export function gdeltCadence(cronMinutes = 15) {
+  const units = gdeltSchedule().length;
+  const cycleMinutes = Math.ceil(units / GDELT_UNITS_PER_RUN) * cronMinutes;
+  const tier1Families = Math.max(...TIER1_CITIES.map((id) => cityFamilies(id).length));
+  return { units, cycleMinutes, tier1EveryMinutes: Math.round(cycleMinutes / tier1Families) };
+}
+
+/* ── Marketaux / Finnhub rotation ──────────────────────────────────────── */
+
+/** The next `n` items after `cursor`, wrapping around. */
+export function nextSlice(items, cursor, n) {
+  if (!items.length) return { slice: [], cursor: 0 };
+  const start = (((Number(cursor) || 0) % items.length) + items.length) % items.length;
   const slice = [];
-  for (let i = 0; i < Math.min(n, units.length); i++) slice.push(units[(start + i) % units.length]);
-  return { slice, cursor: (start + slice.length) % units.length };
+  for (let i = 0; i < Math.min(n, items.length); i++) slice.push(items[(start + i) % items.length]);
+  return { slice, cursor: (start + slice.length) % items.length };
 }
 
 /** Calls allowed now under a daily budget. */
@@ -93,11 +303,9 @@ export function callsAllowed({ day, callsToday }, { today, dailyBudget, perRun }
   return Math.max(0, Math.min(perRun, dailyBudget - used));
 }
 
-/** Marketaux units: one per country with a registered city (search narrows to market terms). */
+/** Marketaux units: one per country with a registered city. */
 export function marketauxUnits() {
-  return [...new Set(Object.values(CITIES).map((c) => c.countryCode))]
-    .filter((cc) => NATIONAL[cc])
-    .sort();
+  return countryCodes();
 }
 
 export function marketauxSearch(countryCode) {
@@ -128,10 +336,4 @@ export function finnhubTickers() {
   }
   const seen = new Set();
   return out.filter((x) => (seen.has(x.ticker) ? false : seen.add(x.ticker)));
-}
-
-/** Minutes needed to cycle every GDELT unit at the given cron cadence. */
-export function gdeltCycleMinutes(cronMinutes = 15) {
-  const runs = Math.ceil(gdeltUnits().length / GDELT_UNITS_PER_RUN);
-  return runs * cronMinutes;
 }

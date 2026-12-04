@@ -107,6 +107,13 @@ const TOPIC_TERMS = {
     'oil prices',
     'gold prices',
     'etf',
+    'analyst',
+    'analysts',
+    'upgrade',
+    'upgraded',
+    'downgrade',
+    'downgraded',
+    'price target',
   ],
   economy: [
     'inflation',
@@ -251,10 +258,33 @@ const TOPIC_MATCHERS = Object.fromEntries(
 
 const textOf = (s) => ({ raw: String(s || ''), folded: fold(s) });
 
+/*
+ * Listing notation is not exchange evidence. Provider summaries routinely carry "(NYSE: AXP)",
+ * "TSX:RY" or "listed on the NYSE": that says where a share trades, not that anything happened
+ * at the exchange or in its city. Such mentions are removed before matching (observed in live
+ * Finnhub data, Dec 4 2026).
+ */
+const EXCHANGE_CODES =
+  'NYSE|NASDAQ|Nasdaq|NYSEARCA|NYSEAMERICAN|AMEX|OTC|OTCMKTS|TSX|TSXV|CVE|NEO|CSE|LSE|LON|AIM|ASX|NZX|NZE|HKEX|HKG|SEHK|SGX|BSE|NSE|JSE|NGX|NSENG|TYO|TSE|JPX|FRA|ETR|XETRA|EPA|AMS|EBR|ELI|BIT|SIX|SWX|STO|CPH|OSL|HEL|VIE|WSE|IST|B3|BVMF|BMV|TASE|DFM|ADX|TADAWUL|KRX|KOSDAQ|KOSPI|SHA|SHE|SSE|SZSE|MOEX|BVL|BCS|TWSE|TPE|IDX|SET|KLSE|PSE|EGX|NSEKE';
+const TICKER_NOTATION = new RegExp(
+  `\\(?\\b(?:${EXCHANGE_CODES})\\s*:\\s*[A-Z][A-Z0-9.-]{0,9}\\b\\)?`,
+  'g',
+);
+const LISTING_PHRASE =
+  /\b(?:(?:dual[- ])?listed|trades?|traded|trading|quoted)\s+(?:on|in)\s+(?:the\s+)?[A-Z][\w&.-]*(?:\s+[A-Z][\w&.-]*){0,4}/g;
+const LISTED_ADJ = /\b[A-Z][A-Za-z&]{1,9}[- ]listed\b/g;
+export function stripListingNotation(raw) {
+  return String(raw || '')
+    .replace(TICKER_NOTATION, ' ')
+    .replace(LISTING_PHRASE, ' ')
+    .replace(LISTED_ADJ, ' ');
+}
+
 /** Remove excluded phrases so "London, Ontario" cannot count as London. */
 function stripExcluded(text, exclude) {
-  let folded = text.folded;
-  let raw = text.raw;
+  const cleaned = stripListingNotation(text.raw);
+  let folded = fold(cleaned);
+  let raw = cleaned;
   for (const m of exclude) {
     const f = fold(m.term);
     if (folded.includes(f)) {
