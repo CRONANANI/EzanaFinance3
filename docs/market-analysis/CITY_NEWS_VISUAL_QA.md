@@ -135,10 +135,29 @@ The table shows the evidence each city can be matched on. Every city also gets G
 - **Auckland:** NZX is headquartered in Wellington, so Auckland has no exchange evidence.
 - **Cities without local exchange terms** (Auckland, Geneva, Medellín, Melbourne, Miami, Seoul): these can get city-specific matches only from the city's name in a headline.
 
-## Production verification
+## Production verification (Dec 4 2026)
 
-See the commit and deployment notes at the end of the release report that accompanies this change. Live behaviour depends on applying `supabase/migrations/20261204090000_market_city_news.sql`. Until it is applied:
+Commits `8691536` (feature) and `debeabf` (provider retry and timeout) are on `main`. Vercel production deployments `dpl_dCE2Hn6N5NpX7kdkejuzEyUxwusT` and `dpl_2XE5Wxz6B3vq81TJqmh4Jek48LFT` are both READY.
 
-- the drawer uses the keyless live fallback;
-- Follow City shows "not available yet";
-- the ingestion cron returns `not_provisioned`.
+Checked against the live route `GET https://ezana.world/api/market-data/city-news?city=<id>` (public; the page itself needs sign-in):
+
+- **The migration is not applied yet.** Every response has `mode: "live"`, the keyless fallback.
+- **Official feeds work in production.**
+  - Toronto: 1 regional item from the Bank of Canada.
+  - London: 2 from the Bank of England.
+  - Tokyo: 7 from the Bank of Japan, with statistical spreadsheets filtered out.
+  - Frankfurt: 11 from the ECB.
+  - New York: 1 from the Federal Reserve.
+  - Each item has a real publisher, publication time, link and the reason "Official release from ...".
+- **GDELT does not answer within the drawer's 8 second budget.** Responses report `coverage.degraded: ["gdelt timeout"]`. An earlier deployment, without a retry, reported `fetch_failed`.
+  - Ezana's macro sync does reach GDELT from Vercel: `macro_series_values` has GDELT rows to Dec 2 2026. That job allows long waits and several retries.
+  - The ingestion cron allows 20 seconds per request, sends one request at a time, and retries a dropped connection once.
+  - **Whether GDELT ArtList queries succeed inside the cron has not been verified.** The cron cannot run until the migration exists.
+- **Lagos and Mumbai:** empty sections and the correct empty state, with no placeholder articles.
+- **Not yet verifiable in production:** Follow City, the subscriptions API, stored matches, breaking alerts and digests all need the migration. They are covered here only by the automated tests and the local render.
+
+**Next step:** apply `docs/market-analysis/SQL_city_news_engine.md` in Supabase. Then check, in this order:
+
+1. the next `city-news-ingest` run in `ingest_runs` and `market_city_news_provider_state` (especially GDELT's `last_error`);
+2. that the drawer reports `mode: "stored"`;
+3. a test follow from a signed-in account.
