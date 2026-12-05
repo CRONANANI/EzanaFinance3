@@ -94,6 +94,12 @@
   color: var(--emerald-text);
 }
 
+/* The dropdown label is body sans (guide 6.7); a global [class*="value"] rule would
+   set .ezdd-value in mono. Scoped here; the global rule affects other pages too. */
+.csp-page .ezdd-value {
+  font-family: var(--font-sans);
+}
+
 /* ── KPI strip ─────────────────────────────────────────────────── */
 .csp-kpis {
   display: grid;
