@@ -312,6 +312,32 @@
   border-top: 2px dotted var(--text-muted);
 }
 
+/* Row labels are <th scope="row">: home-canvas.css styles every canvas th as a caps
+   column header, so row headers are set back to body text here. */
+.csp-page.ez-canvas tbody th,
+.csp-page.ez-canvas tfoot th {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text-primary);
+}
+.csp-page.ez-canvas tbody th {
+  border-bottom: 1px solid var(--ez-rule-subtle);
+}
+.csp-page.ez-canvas tfoot th {
+  border-bottom: 0;
+}
+.csp-page.ez-canvas table tbody tr {
+  border-bottom: 0;
+}
+.csp-page.ez-canvas .csp-mx :is(th, td) {
+  border-bottom: 0;
+}
+.csp-page.ez-canvas .csp-mx tbody th {
+  font-size: 12px;
+}
+
 /* ── Demand signals ────────────────────────────────────────────── */
 .csp-sig,
 .csp-recent,
@@ -375,13 +401,13 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(188px + 12px);
+  left: calc(232px + 12px);
   right: calc(64px + 12px);
   pointer-events: none;
 }
 .csp-rank-row {
   display: grid;
-  grid-template-columns: 188px minmax(0, 1fr) 64px;
+  grid-template-columns: 232px minmax(0, 1fr) 64px;
   align-items: center;
   gap: 12px;
   min-height: 24px;
@@ -458,7 +484,7 @@
   overflow-x: auto;
 }
 .csp-mx {
-  min-width: 560px;
+  min-width: 620px;
   border-collapse: separate;
   border-spacing: 2px;
   table-layout: fixed;
@@ -471,7 +497,7 @@
   padding: 0 0 4px;
 }
 .csp-mx th.csp-mx-cat {
-  width: 168px;
+  width: 212px;
   text-align: left;
   padding: 0 8px 0 0;
 }

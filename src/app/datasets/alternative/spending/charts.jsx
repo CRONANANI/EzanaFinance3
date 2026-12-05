@@ -1,5 +1,7 @@
 'use client';
 
+/* ComposedChart, not AreaChart: an AreaChart does not draw a Line child, so the
+   year-earlier comparison needs the composed chart (found in production QA). */
 /**
  * Consumer Spending charts (Dec 5 2026): the retail sales momentum chart, the
  * selected-category chart and the table sparklines. Every point is a stored Census
@@ -8,8 +10,8 @@
 import { useId } from 'react';
 import {
   Area,
-  AreaChart,
   CartesianGrid,
+  ComposedChart,
   Line,
   ResponsiveContainer,
   Tooltip,
@@ -85,7 +87,7 @@ export function SalesChart({ rows, showPrior = false, height = 280, advancePerio
   return (
     <div className="csp-chart" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+        <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--emerald)" stopOpacity={0.28} />
@@ -156,7 +158,7 @@ export function SalesChart({ rows, showPrior = false, height = 280, advancePerio
             dot={(props) => <LatestDot key={props.index} {...props} count={count} />}
             activeDot={{ r: 4, fill: 'var(--emerald)', stroke: 'var(--bg-primary)' }}
           />
-        </AreaChart>
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );
