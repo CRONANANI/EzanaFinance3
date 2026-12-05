@@ -1,8 +1,11 @@
+import { Suspense } from 'react';
 import DatasetPreviewPage from '@/components/datasets/DatasetPreviewPage';
 import { getWikiAttention } from '@/lib/whispers/store';
 import { getConsumerSpending } from '@/lib/census-retail/store';
+import { analyze } from '@/lib/census-retail/analysis';
 import WikipediaAttentionClient from './WikipediaAttentionClient';
 import ConsumerSpendingClient from './ConsumerSpendingClient';
+import SpendingSkeleton from './spending/SpendingSkeleton';
 
 /* Consumer Whispers shares this route between its datasets.
    Default view (Dec 3 2026): Wikipedia article attention from the Wikimedia Analytics
@@ -32,7 +35,9 @@ export async function generateMetadata({ searchParams }) {
 async function SpendingView() {
   try {
     const data = await getConsumerSpending();
-    return <ConsumerSpendingClient data={data} />;
+    /* Every derived figure, computed once here (Dec 5 2026 redesign). */
+    const model = analyze({ series: data.series, cpi: data.cpi });
+    return <ConsumerSpendingClient data={data} model={model} />;
   } catch (error) {
     console.error('[census-retail]', error?.message || error);
     return <ConsumerSpendingClient data={null} error />;
@@ -40,7 +45,13 @@ async function SpendingView() {
 }
 
 export default async function AlternativeDatasetPage({ searchParams }) {
-  if (await isSpending(searchParams)) return <SpendingView />;
+  if (await isSpending(searchParams)) {
+    return (
+      <Suspense fallback={<SpendingSkeleton />}>
+        <SpendingView />
+      </Suspense>
+    );
+  }
   let data;
   try {
     data = await getWikiAttention();

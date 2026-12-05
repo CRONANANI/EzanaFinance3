@@ -66,3 +66,42 @@ export function parseSeriesKey(key) {
   const m = /^MARTS\.SM:([0-9A-Z]+):(SA|NSA)$/.exec(String(key || ''));
   return m ? { code: m[1], adj: m[2] } : null;
 }
+
+/**
+ * Supporting series for the Demand signals (Dec 5 2026). 44W72 is an official Census
+ * aggregate (retail and food services excluding motor vehicles and gasoline). 451 is
+ * only used inside the derived discretionary grouping.
+ */
+export const CORE_CODE = '44W72';
+export const SUPPORT_SERIES = [
+  { code: CORE_CODE, label: 'Retail and food services excluding motor vehicles and gasoline' },
+  { code: '451', label: 'Sporting goods, hobby, musical instrument and book stores' },
+];
+
+/**
+ * Derived groupings (not Census aggregates). Each sums distinct NAICS subsectors, so
+ * no sale is counted twice, and a month is used only when every member reported.
+ */
+export const GROUPS = [
+  {
+    id: 'discretionary',
+    label: 'Discretionary-related categories',
+    members: ['442', '443', '444', '448', '451'],
+    note: 'Derived: furniture, electronics and appliances, building materials, clothing, and sporting goods, hobby and book stores (NAICS 442, 443, 444, 448, 451), summed.',
+  },
+  {
+    id: 'essentials',
+    label: 'Essential categories',
+    members: ['445', '446'],
+    note: 'Derived: food and beverage stores plus health and personal care stores (NAICS 445, 446), summed.',
+  },
+];
+
+/** Every seasonally adjusted series the page reads. */
+export const PAGE_CODES = [
+  ...new Set([...CATEGORIES.map((c) => c.code), ...SUPPORT_SERIES.map((s) => s.code)]),
+];
+
+/** The U.S. consumer price index already stored by the macro sync (context only). */
+export const CPI_SOURCE = 'imf';
+export const CPI_SERIES_KEY = 'IMF.CPI:dataflow.USA.CPI._T.IX.M';

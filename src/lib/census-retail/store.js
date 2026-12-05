@@ -1,7 +1,8 @@
 /**
  * Consumer Spending Trends reads (Dec 4 2026). Server only.
  *
- * Reads the Census MARTS observations the macro-sync engine stored in
+ * Reads the Census MARTS observations (the 12 page categories plus the official core
+ * aggregate 44W72 and 451 for the derived discretionary grouping) the macro-sync engine stored in
  * public.macro_series_values (source 'census-marts'), seasonally adjusted, for the
  * categories in CATEGORIES, plus the file metadata in dataset_snapshots
  * ('census:marts:meta'). Cached for an hour under the `census-retail` tag (the ingest
@@ -14,13 +15,20 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { getAdminClient } from '@/lib/supabase';
-import { CATEGORIES, SOURCE_ID, parseSeriesKey, seriesKey } from './categories';
+import {
+  CPI_SERIES_KEY,
+  CPI_SOURCE,
+  PAGE_CODES,
+  SOURCE_ID,
+  parseSeriesKey,
+  seriesKey,
+} from './categories';
 
 const PAGE = 1000;
 const MAX_PAGES = 12;
 
 async function loadRows(db) {
-  const keys = CATEGORIES.map((c) => seriesKey(c.code, 'SA'));
+  const keys = PAGE_CODES.map((code) => seriesKey(code, 'SA'));
   const rows = [];
   for (let page = 0; page < MAX_PAGES; page++) {
     // eslint-disable-next-line no-await-in-loop
@@ -39,6 +47,36 @@ async function loadRows(db) {
   return rows;
 }
 
+/* The stored U.S. consumer price index (context only; year-over-year comparisons). */
+async function loadCpi(db) {
+  const { data, error } = await db
+    .from('macro_series_values')
+    .select('period,value')
+    .eq('source', CPI_SOURCE)
+    .eq('series_key', CPI_SERIES_KEY)
+    .order('period')
+    .limit(1000);
+  if (error) return [];
+  return (data || [])
+    .map((r) => ({ period: r.period, value: Number(r.value) }))
+    .filter((r) => Number.isFinite(r.value));
+}
+
+/* The sync's own record: a failed refresh shows here while the last good rows stay. */
+async function loadIngest(db) {
+  const { data, error } = await db
+    .from('macro_ingest_state')
+    .select('last_error, pass_completed_at, updated_at')
+    .eq('source', SOURCE_ID)
+    .maybeSingle();
+  if (error || !data) return null;
+  return {
+    lastError: data.last_error ? String(data.last_error).slice(0, 200) : null,
+    passCompletedAt: data.pass_completed_at || null,
+    updatedAt: data.updated_at || null,
+  };
+}
+
 async function loadMeta(db) {
   const { data, error } = await db
     .from('dataset_snapshots')
@@ -51,8 +89,13 @@ async function loadMeta(db) {
 
 async function load() {
   const db = getAdminClient();
-  const [rows, meta] = await Promise.all([loadRows(db), loadMeta(db)]);
-  const series = Object.fromEntries(CATEGORIES.map((c) => [c.code, []]));
+  const [rows, meta, cpi, ingest] = await Promise.all([
+    loadRows(db),
+    loadMeta(db),
+    loadCpi(db),
+    loadIngest(db),
+  ]);
+  const series = Object.fromEntries(PAGE_CODES.map((code) => [code, []]));
   for (const r of rows) {
     const k = parseSeriesKey(r.series_key);
     const v = r.value == null ? null : Number(r.value);
@@ -73,10 +116,12 @@ async function load() {
         }
       : null,
     observations: rows.length,
+    cpi,
+    ingest,
   };
 }
 
-export const getConsumerSpending = unstable_cache(load, ['census-retail-v1'], {
+export const getConsumerSpending = unstable_cache(load, ['census-retail-v2'], {
   revalidate: 3600,
   tags: ['census-retail'],
 });
