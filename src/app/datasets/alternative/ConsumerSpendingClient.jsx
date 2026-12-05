@@ -11,7 +11,6 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { EzDropdown } from '@/components/ui/ez-dropdown';
 import { EzanaQLButton } from '@/components/datasets/ezanaql-popup/EzanaQLPopup';
 import ShareButton from '@/components/native/ShareButton';
 import { CATEGORIES, TOTAL_CODE } from '@/lib/census-retail/categories';
@@ -37,14 +36,6 @@ import '@/components/ds/ds.css';
 import './consumer-spending.css';
 import '@/styles/home-canvas.css';
 
-const DATASETS = [
-  {
-    value: 'spending',
-    label: 'Consumer spending trends',
-    href: '/datasets/alternative?dataset=spending',
-  },
-  { value: 'attention', label: 'Search interest and attention', href: '/datasets/alternative' },
-];
 const labelFor = (code) => CATEGORIES.find((c) => c.code === code)?.label || code;
 
 function exportCsv(rows, period) {
@@ -87,24 +78,10 @@ function exportCsv(rows, period) {
 }
 
 function Controls({ model, meta, ingest, onExport }) {
-  const router = useRouter();
   const status = dataStatus(meta, ingest);
   const fetched = stamp(meta?.fetchedAt);
   return (
     <div className="csp-controls" role="toolbar" aria-label="Dataset controls">
-      <div className="csp-ctrl-group">
-        <span className="csp-cap">Dataset</span>
-        <EzDropdown
-          size="sm"
-          label="Dataset"
-          value="spending"
-          options={DATASETS}
-          onChange={(v) => {
-            const d = DATASETS.find((x) => x.value === v);
-            if (d && v !== 'spending') router.push(d.href);
-          }}
-        />
-      </div>
       <span className="csp-ctrl-item">
         <i className="bi bi-geo-alt" aria-hidden="true" />
         United States
@@ -187,7 +164,7 @@ function Momentum({ points, advancePeriod }) {
   const disabled = RANGES.filter(([, n]) => n && n > avail).map(([k]) => k);
   const gaps = rows.filter((r) => r.value == null).length;
   return (
-    <section className="csp-sec" aria-labelledby="csp-mom-h">
+    <section className="csp-sec csp-sec--fill" aria-labelledby="csp-mom-h">
       <Head
         id="csp-mom-h"
         title="Retail sales momentum"
@@ -216,7 +193,9 @@ function Momentum({ points, advancePeriod }) {
         />
       </Head>
       {rows.length ? (
-        <SalesChart rows={rows} showPrior={prior} height={300} advancePeriod={advancePeriod} />
+        <div className="csp-chart-fill">
+          <SalesChart rows={rows} showPrior={prior} height="100%" advancePeriod={advancePeriod} />
+        </div>
       ) : (
         <p className="csp-empty">No observations yet.</p>
       )}
@@ -319,7 +298,10 @@ export default function ConsumerSpendingClient({ data, model, error = false }) {
         <MomentumMatrix series={series} period={period} selected={selected} onSelect={select} />
       </div>
       <div className="csp-row csp-row--c">
-        <CategoryTable rows={model.table} period={period} selected={selected} onSelect={select} />
+        <div className="csp-stack">
+          <CategoryTable rows={model.table} period={period} selected={selected} onSelect={select} />
+          <Findings items={model.findings} period={period} onSelect={select} labelFor={labelFor} />
+        </div>
         {detail ? (
           <SelectedPanel
             key={selected}
@@ -331,16 +313,13 @@ export default function ConsumerSpendingClient({ data, model, error = false }) {
           />
         ) : null}
       </div>
-      <div className="csp-row csp-row--d">
-        <Findings items={model.findings} period={period} onSelect={select} labelFor={labelFor} />
-        <Methodology
-          released={day(meta?.releaseDate)}
-          fetched={stamp(meta?.fetchedAt)}
-          firstPeriod={model.firstPeriod}
-          period={period}
-          advancePeriod={meta?.advancePeriod || period}
-        />
-      </div>
+      <Methodology
+        released={day(meta?.releaseDate)}
+        fetched={stamp(meta?.fetchedAt)}
+        firstPeriod={model.firstPeriod}
+        period={period}
+        advancePeriod={meta?.advancePeriod || period}
+      />
       <p className="csp-foot">
         Source: U.S. Census Bureau, Advance Monthly Retail Trade Survey (public domain). Seasonally
         adjusted, nominal. Descriptive only; not investment advice.

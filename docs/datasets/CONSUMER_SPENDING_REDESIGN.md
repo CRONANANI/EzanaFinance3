@@ -92,6 +92,15 @@ month.
   93,183); essentials +0.3% and +0.9% (125,384 vs 124,949 and 124,224); total $748.2B,
   +0.2%, +6.8%.
 
+### Compact layout (Dec 5 follow-up)
+
+The dataset selector and its label were removed from the control row, along with the
+hairlines under the controls and the KPI strip. The momentum chart now stretches to the
+height of Demand signals. What changed this month sits under the category table, beside
+the selected-category panel (stacked order on narrow screens: table, panel, findings).
+Coverage and methodology runs full width in three columns. Section padding is 16px, the
+top padding 12px, the panel chart 160px, and the panel shows the last four observations.
+
 ## 4. Deferred
 
 - Inflation-adjusted sales: the stored price index is all items and not seasonally

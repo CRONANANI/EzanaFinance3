@@ -2,13 +2,13 @@
    Flat canvas per docs/EZANA_BRANDING_GUIDE.md: no card surfaces, borders, radii or
    shadows; hairlines (--ez-rule from home-canvas.css) and whitespace separate sections.
    Envelope: the app's 1600px maximum with the 32px dataset gutter (16px on phones), no
-   inner max-width. 64px between side-by-side sections, 20px between stacked rows.
+   inner max-width. 64px between side-by-side sections.
    Tokens only; --emerald follows the partner (gold) scope automatically. */
 
 .csp-page {
   max-width: 1600px;
   margin: 0 auto;
-  padding: 24px var(--ds-gutter, 32px) 48px;
+  padding: 12px var(--ds-gutter, 32px) 28px;
   min-width: 0;
   overflow-x: clip;
   color: var(--ez-ink, var(--text-primary));
@@ -46,8 +46,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px 24px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--ez-rule);
+  padding-bottom: 2px;
   font-size: 13px;
 }
 .csp-ctrl-group,
@@ -94,19 +93,12 @@
   color: var(--emerald-text);
 }
 
-/* The dropdown label is body sans (guide 6.7); a global [class*="value"] rule would
-   set .ezdd-value in mono. Scoped here; the global rule affects other pages too. */
-.csp-page .ezdd-value {
-  font-family: var(--font-sans);
-}
-
 /* ── KPI strip ─────────────────────────────────────────────────── */
 .csp-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--ez-rule);
+  padding: 12px 0 4px;
 }
 .csp-kpi {
   min-width: 0;
@@ -169,13 +161,38 @@
 .csp-row--c {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
 }
-.csp-row--d {
-  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
-}
 .csp-sec {
   min-width: 0;
-  padding: 20px 0;
+  padding: 16px 0;
   border-bottom: 1px solid var(--ez-rule);
+}
+/* Momentum fills its row so the chart ends with Demand signals: no gap below it. */
+.csp-row--a {
+  align-items: stretch;
+}
+.csp-sec--fill {
+  display: flex;
+  flex-direction: column;
+}
+.csp-chart-fill {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 280px;
+}
+.csp-chart-fill > .csp-chart {
+  position: absolute;
+  inset: 0;
+}
+/* Table and findings share the left column beside the selected-category panel. */
+.csp-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* Methodology runs full width in three columns. */
+.csp-sec--meth .csp-meth {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 48px;
 }
 .csp-head {
   display: flex;
@@ -183,7 +200,7 @@
   justify-content: space-between;
   gap: 8px 16px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 .csp-head-text {
   min-width: 0;
@@ -207,7 +224,7 @@
   gap: 8px 18px;
 }
 .csp-h3 {
-  margin: 16px 0 6px;
+  margin: 12px 0 4px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -244,7 +261,7 @@
   color: var(--warning);
 }
 .csp-foot {
-  margin: 16px 0 0;
+  margin: 12px 0 0;
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -840,11 +857,21 @@
   .csp-row--c {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Stacked order: table, panel, findings. */
+  .csp-stack {
+    display: contents;
+  }
+  .csp-row--c > .csp-panel {
+    order: 1;
+  }
+  .csp-stack > :last-child {
+    order: 2;
+  }
+  .csp-sec--meth .csp-meth {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 1023px) {
-  .csp-row--d {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .csp-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px 0;
@@ -891,6 +918,9 @@
   .csp-meth div {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
+  }
+  .csp-sec--meth .csp-meth {
+    grid-template-columns: minmax(0, 1fr);
   }
   .csp-search input {
     width: 100%;

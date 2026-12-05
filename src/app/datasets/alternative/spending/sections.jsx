@@ -582,7 +582,7 @@ export function SelectedPanel({ detail, points, advancePeriod, sector, context }
         </div>
       </dl>
       {rows.length ? (
-        <SalesChart rows={rows} height={200} advancePeriod={advancePeriod} />
+        <SalesChart rows={rows} height={160} advancePeriod={advancePeriod} />
       ) : (
         <Empty>No observations for this category.</Empty>
       )}
@@ -601,7 +601,7 @@ export function SelectedPanel({ detail, points, advancePeriod, sector, context }
           </tr>
         </thead>
         <tbody>
-          {detail.recent.map((r) => (
+          {detail.recent.slice(0, 4).map((r) => (
             <tr key={r.period}>
               <td className="ds-num">
                 {month(r.period)}
@@ -706,7 +706,7 @@ export function Methodology({ released, fetched, firstPeriod, period, advancePer
     ],
   ];
   return (
-    <section className="csp-sec" aria-labelledby="csp-meth-h">
+    <section className="csp-sec csp-sec--meth" aria-labelledby="csp-meth-h">
       <Head id="csp-meth-h" title="Coverage and methodology" />
       <dl className="csp-meth">
         {items.map(([k, v]) => (
