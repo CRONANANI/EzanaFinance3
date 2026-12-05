@@ -601,20 +601,20 @@
   font-size: var(--type-value-sm-size);
 }
 
-/* ══ Market Monitor wireframe (Dec 2026) ═══════════════════════════════
-   The approved Claude Design wireframe (ezana-watchlist-wireframe.html) is
-   the one sanctioned exception to the flat-card rule (branding guide 3.7):
-   outlined panels at 12px, segmented asset-class tabs, outlined secondary
-   buttons and a filled range group. Everything is scoped to
-   `.ez-canvas.wlm-page`, so no other page changes, and every colour is a
-   token or a colour-mix of one, so light mode tracks the theme.
+/* ══ Market Monitor layout (Dec 2026) ══════════════════════════════════
+   The approved Market Monitor wireframe's structure and density, on the
+   flat canvas: Dec 5 2026, the owner removed every outline around the
+   component cards (panels, pulse cells, inner boxes, the learn link). The
+   page shells (.wl-chart-panel, .wl-strip-card) are flattened again by
+   home-canvas.css like every other page; cards sit on the ground with no
+   border and no inset, and sections are separated by space. Controls keep
+   their outlines: buttons, inputs, the segmented asset-class tabs, the
+   range group, the selected table row and the open list. Everything is
+   scoped to .ez-canvas.wlm-page, tokens and colour-mixes only.
 
-   Why the few !important declarations below: home-canvas.css flattens the
-   page shells it guards (.wl-chart-panel, .wl-strip-card, .wl-side) with
-   !important so the flat canvas wins on every other page. Its :is() list
-   carries a (0,3,0) member, so these selectors name three root classes
-   (.ez-canvas.wlm-page.wl-page) to stay strictly more specific, and they only
-   reach the Watchlist.
+   The one !important: home-canvas.css draws a vertical rule before .wl-side
+   with !important; the Watchlist has no rule, so the override names three
+   root classes (.ez-canvas.wlm-page.wl-page) to stay strictly more specific.
    ═══════════════════════════════════════════════════════════════════════ */
 
 .ez-canvas.wlm-page {
@@ -629,7 +629,7 @@
   --wl-chip-line: color-mix(in srgb, var(--text-primary) 25%, transparent);
   --wl-soft: var(--text-secondary);
 
-  gap: 12px;
+  gap: 16px;
   font-size: 13px;
   line-height: 1.4;
 }
@@ -781,20 +781,6 @@ body.light-mode .ez-canvas.wlm-page {
   gap: 8px 14px;
   min-width: 0;
 }
-.wlm-cmd__eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--wl-soft);
-  white-space: nowrap;
-}
-.wlm-cmd__sep {
-  width: 1px;
-  height: 22px;
-  background: color-mix(in srgb, var(--text-primary) 20%, transparent);
-}
 .wlm-cmd__trigger {
   display: inline-flex;
   align-items: center;
@@ -835,10 +821,10 @@ body.light-mode .ez-canvas.wlm-page {
 .wlm-side {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 24px;
   min-width: 0;
 }
-.ez-canvas.wlm-page .wl-side.wlm-side {
+.ez-canvas.wlm-page.wl-page .wl-side.wlm-side {
   border-left: 0 !important;
   border-top: 0 !important;
   padding: 0;
@@ -847,13 +833,10 @@ body.light-mode .ez-canvas.wlm-page {
 /* ── Cards ───────────────────────────────────────────────────────────── */
 .ez-canvas.wlm-page .wlm-card {
   min-width: 0;
-  padding: 10px 14px;
-  border: 1px solid var(--wl-line);
-  border-radius: var(--radius-lg) !important;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
   background: transparent;
-}
-.wlm-side .wlm-card {
-  padding: 10px 12px 12px;
 }
 .wlm-card__head {
   display: flex;
@@ -861,7 +844,6 @@ body.light-mode .ez-canvas.wlm-page {
   align-items: center;
   gap: 8px 10px;
   margin-bottom: 8px;
-  padding: 0 2px;
 }
 .wlm-card__icon {
   font-size: 16px;
@@ -951,17 +933,20 @@ body.light-mode .ez-canvas.wlm-page {
 .wlm-pulse {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px 0;
 }
-.ez-canvas.wlm-page.wl-page .wl-strip-card.wlm-pulse__cell {
+/* Flat cells: home-canvas.css flattens .wl-strip-card and draws the hairline
+   between neighbours. */
+.wlm-pulse__cell {
   flex: 1 1 190px;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--emerald) 12%, transparent) !important;
-  border-radius: var(--radius-lg) !important;
+  padding: 4px 16px;
+}
+.wlm-pulse__cell:first-child {
+  padding-left: 0;
 }
 .wlm-pulse__icon {
   flex: none;
@@ -1003,14 +988,11 @@ body.light-mode .ez-canvas.wlm-page {
 }
 
 /* ── Asset intelligence panel ────────────────────────────────────────── */
-.ez-canvas.wlm-page.wl-page .wl-chart-panel.wlm-detail {
+.wlm-detail {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
-  padding: 14px 18px;
-  border: 1px solid var(--wl-line) !important;
-  border-radius: var(--radius-lg) !important;
 }
 .wlm-detail--empty {
   align-items: center;
@@ -1277,8 +1259,7 @@ body.light-mode .ez-canvas.wlm-page {
 .wlm-band {
   display: flex;
   flex-wrap: wrap;
-  border: 1px solid color-mix(in srgb, var(--emerald) 12%, transparent);
-  border-radius: var(--radius-md);
+  gap: 8px 0;
 }
 .wlm-holders {
   flex: 2.2 1 480px;
@@ -1287,7 +1268,7 @@ body.light-mode .ez-canvas.wlm-page {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 0;
-  padding: 10px 14px;
+  padding: 0 16px 0 0;
 }
 .wlm-holders__head {
   flex: 0 0 160px;
@@ -1362,10 +1343,11 @@ body.light-mode .ez-canvas.wlm-page {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
-  border-left: 1px solid color-mix(in srgb, var(--emerald) 12%, transparent);
+  padding: 0 0 0 16px;
+  border-left: 1px solid var(--wl-sep);
 }
 .wlm-band--single .wlm-note {
+  padding-left: 0;
   border-left: 0;
 }
 .wlm-note__body {
@@ -1667,15 +1649,13 @@ body.light-mode .ez-canvas.wlm-page {
 .wlm-lower {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 24px 32px;
 }
 .ez-canvas.wlm-page .wlm-signals {
   flex: 1.1 1 400px;
-  padding: 10px 16px 12px;
 }
 .ez-canvas.wlm-page .wlm-alerts {
   flex: 1 1 400px;
-  padding: 10px 16px 8px;
 }
 .wlm-signals__grid {
   display: grid;
@@ -1833,9 +1813,6 @@ body.light-mode .ez-canvas.wlm-page {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--wl-line);
-  border-radius: var(--radius-md);
 }
 .wlm-smart__empty p {
   margin: 0;
@@ -1853,9 +1830,10 @@ body.light-mode .ez-canvas.wlm-page {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--wl-line);
-  border-radius: var(--radius-md);
+}
+.wlm-smart__rule + .wlm-smart__rule {
+  padding-top: 12px;
+  border-top: 1px solid var(--wl-row-sep);
 }
 .wlm-smart__rule-top {
   display: flex;
@@ -1973,9 +1951,6 @@ body.light-mode .ez-canvas.wlm-page {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--wl-line);
-  border-radius: var(--radius-md);
 }
 .wlm-explain__box p {
   margin: 0;
@@ -2055,7 +2030,7 @@ body.light-mode .ez-canvas.wlm-page {
   align-items: center;
   gap: 12px;
   min-height: 44px;
-  padding: 4px 2px;
+  padding: 4px 0;
   border-top: 1px solid var(--wl-row-sep);
 }
 .wlm-cat__icon {
@@ -2083,17 +2058,13 @@ body.light-mode .ez-canvas.wlm-page {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--wl-line);
-  border-radius: var(--radius-lg);
+  min-height: 44px;
   color: var(--text-primary);
   font-weight: 600;
   text-decoration: none;
 }
 .wlm-learn:hover {
-  border-color: var(--wl-line-strong);
-  color: var(--text-primary);
+  color: var(--emerald-text);
 }
 .wlm-learn__icon,
 .wlm-learn__go {
@@ -2166,14 +2137,14 @@ body.light-mode .ez-canvas.wlm-page {
   .wlm-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ez-canvas.wlm-page .wl-side.wlm-side {
+  .ez-canvas.wlm-page.wl-page .wl-side.wlm-side {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
 }
 @media (max-width: 768px) {
-  .ez-canvas.wlm-page .wl-side.wlm-side {
+  .ez-canvas.wlm-page.wl-page .wl-side.wlm-side {
     display: flex;
     align-items: stretch;
   }
@@ -2187,11 +2158,11 @@ body.light-mode .ez-canvas.wlm-page {
   .wlm-tab {
     flex-basis: calc(33.33% - 8px);
   }
-  .ez-canvas.wlm-page.wl-page .wl-strip-card.wlm-pulse__cell {
-    flex-basis: calc(50% - 5px);
+  .wlm-pulse__cell {
+    flex-basis: 50%;
   }
-  .ez-canvas.wlm-page.wl-page .wl-chart-panel.wlm-detail {
-    padding: 12px;
+  .wlm-pulse__cell:nth-child(3) {
+    padding-left: 0;
   }
   .wlm-detail__px {
     width: 100%;
@@ -2214,9 +2185,13 @@ body.light-mode .ez-canvas.wlm-page {
     padding-left: 0;
     border-left: 0;
   }
+  .wlm-holders {
+    padding-right: 0;
+  }
   .wlm-note {
+    padding: 12px 0 0;
     border-left: 0;
-    border-top: 1px solid color-mix(in srgb, var(--emerald) 12%, transparent);
+    border-top: 1px solid var(--wl-sep);
   }
   .wlm-sec__tools {
     width: 100%;
@@ -2241,9 +2216,6 @@ body.light-mode .ez-canvas.wlm-page {
   }
 }
 @media (max-width: 480px) {
-  .wlm-cmd__sep {
-    display: none;
-  }
   .wlm-cmd__name {
     font-size: 18px;
   }
@@ -2255,10 +2227,6 @@ body.light-mode .ez-canvas.wlm-page {
   }
   .wlc-range {
     padding: 0 7px;
-  }
-  .wlm-holders,
-  .wlm-note {
-    padding: 10px 12px;
   }
   .wlm-holders__list {
     flex-basis: 100%;
@@ -2272,8 +2240,9 @@ body.light-mode .ez-canvas.wlm-page {
   }
 }
 @media (max-width: 360px) {
-  .ez-canvas.wlm-page.wl-page .wl-strip-card.wlm-pulse__cell {
+  .wlm-pulse__cell {
     flex-basis: 100%;
+    padding-left: 0;
   }
   .wlm-detail__actions .wlm-btn {
     flex: 1 1 auto;

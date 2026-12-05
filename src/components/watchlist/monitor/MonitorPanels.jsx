@@ -27,6 +27,7 @@ import {
   signOf,
   sonarPrompt,
 } from '@/lib/watchlist/watchlist-view';
+import { useAskSonar } from './useAskSonar';
 import { AssetAvatar } from './MonitorParts';
 import { canPaperTrade } from './SecuritiesTable';
 
@@ -244,6 +245,7 @@ export function AssetDetail({
   onSendToTeam,
   children,
 }) {
+  const askSonar = useAskSonar();
   const others = lists.filter((l) => l.id !== activeListId);
   const label = item.type === 'politician' ? item.name : displayTicker(item.ticker);
   const cls = CLASS_BY_ID[classIdOfType(item.type)];
@@ -332,13 +334,15 @@ export function AssetDetail({
               <i className="bi bi-box-arrow-up-right" aria-hidden="true" /> Open Research
             </Link>
           ) : null}
-          <Link
+          <button
             data-native-button
-            href={`/sonar?q=${encodeURIComponent(sonarPrompt(item))}`}
+            type="button"
             className="wlm-btn wlm-btn--tint wlm-btn--sm"
+            aria-haspopup="dialog"
+            onClick={() => askSonar(sonarPrompt(item))}
           >
             <i className="bi bi-activity" aria-hidden="true" /> Ping Sonar
-          </Link>
+          </button>
           <button
             data-native-button
             type="button"

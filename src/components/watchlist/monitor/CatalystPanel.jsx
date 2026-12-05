@@ -7,6 +7,7 @@
  * /api/watchlist/catalysts. Real records only: zero items or an error show
  * one line of empty-state copy, never placeholder rows.
  */
+import { useAskSonar } from './useAskSonar';
 import { Dropdown, MenuItem } from '@/components/ds';
 import { displayTicker } from '@/lib/watchlist/asset-classes';
 
@@ -33,6 +34,7 @@ export const catalystLine = (c) => `${c.title}, ${fmtDay(c.date)}${c.estimated ?
  * onAddToNote(catalyst) opens the note with the catalyst appended
  */
 export function CatalystPanel({ item, catalysts, onAddToNote }) {
+  const askSonar = useAskSonar();
   const label = item ? (item.type === 'politician' ? item.name : displayTicker(item.ticker)) : '';
   return (
     <section className="wlm-card wlm-cat" aria-labelledby="wlm-cat-h">
@@ -96,11 +98,7 @@ export function CatalystPanel({ item, catalysts, onAddToNote }) {
                 <MenuItem
                   icon="bi-activity"
                   onClick={() =>
-                    window.location.assign(
-                      `/sonar?q=${encodeURIComponent(
-                        `What could ${c.title} (${fmtDay(c.date)}) mean for ${label}?`,
-                      )}`,
-                    )
+                    askSonar(`What could ${c.title} (${fmtDay(c.date)}) mean for ${label}?`)
                   }
                 >
                   Research with Sonar

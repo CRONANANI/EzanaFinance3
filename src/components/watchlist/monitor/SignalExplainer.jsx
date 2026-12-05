@@ -20,6 +20,7 @@
 import Link from 'next/link';
 import { noteHeadline } from '@/lib/watchlist/notes';
 import { displayTicker } from '@/lib/watchlist/asset-classes';
+import { useAskSonar } from './useAskSonar';
 import { fmtTime, sonarPrompt } from '@/lib/watchlist/watchlist-view';
 
 const fmtDate = (v) => {
@@ -37,6 +38,7 @@ const fmtDate = (v) => {
  * note     the item's monitoring note, or null
  */
 export function SignalExplainer({ item, rule, event, explain, note, onNote, onEditRule }) {
+  const askSonar = useAskSonar();
   const label = item ? (item.type === 'politician' ? item.name : displayTicker(item.ticker)) : '';
   const smartAdded = item?.addedBy === 'smart';
   const details = event?.details || null;
@@ -137,13 +139,15 @@ export function SignalExplainer({ item, rule, event, explain, note, onNote, onEd
               </>
             )}
             <div className="wlm-explain__actions">
-              <Link
+              <button
                 data-native-button
-                href={`/sonar?q=${encodeURIComponent(sonarPrompt(item))}`}
+                type="button"
                 className="wlm-btn wlm-btn--accent wlm-btn--sm"
+                aria-haspopup="dialog"
+                onClick={() => askSonar(sonarPrompt(item))}
               >
                 Review in Sonar <i className="bi bi-arrow-right" aria-hidden="true" />
-              </Link>
+              </button>
               {smartAdded && rule ? (
                 <button
                   data-native-button

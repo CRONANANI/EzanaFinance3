@@ -28,6 +28,7 @@ import {
   sonarPrompt,
   sortItems,
 } from '@/lib/watchlist/watchlist-view';
+import { useAskSonar } from './useAskSonar';
 import { Change, Sparkline } from './MonitorParts';
 
 /** Rows shown before "Show all" (the wireframe's compact view). */
@@ -68,6 +69,7 @@ function SortHead({ col, sort, onSort }) {
 }
 
 function RowActions({ item, lists, activeListId, onMove, onStar, onRemove }) {
+  const askSonar = useAskSonar();
   const label = item.type === 'politician' ? item.name : displayTicker(item.ticker);
   const others = lists.filter((l) => l.id !== activeListId);
   return (
@@ -111,12 +113,7 @@ function RowActions({ item, lists, activeListId, onMove, onStar, onRemove }) {
           </span>
         }
       >
-        <MenuItem
-          icon="bi-activity"
-          onClick={() => {
-            window.location.assign(`/sonar?q=${encodeURIComponent(sonarPrompt(item))}`);
-          }}
-        >
+        <MenuItem icon="bi-activity" onClick={() => askSonar(sonarPrompt(item))}>
           Ping Sonar
         </MenuItem>
         {canPaperTrade(item) ? (

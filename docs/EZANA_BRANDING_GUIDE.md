@@ -97,13 +97,14 @@ A page with a side column (an order ticket, a watchlist rail) splits it from the
 
 ### 3.7 Approved exception: the Watchlist Market Monitor (Dec 2026)
 
-The owner approved a Claude Design wireframe for `/watchlist` (the dark "Market Monitor") that departs from sections 4 and 6 on purpose. On that page only:
+The owner approved a Claude Design wireframe for `/watchlist` (the dark "Market Monitor"). Its structure and density stand. On Dec 5 2026 the owner removed every outline around the component cards, so the cards follow section 4 like every other page. What still differs on that page:
 
-- Panels are outlined: a 1px emerald hairline at 14% (22% in light mode), `var(--radius-lg)` corners, transparent ground. No shadow, no glow.
-- The asset-class tabs are compact segmented controls with an icon and a count; the selected one carries a 12% emerald wash and a 60% emerald outline.
-- Secondary buttons carry a 26% emerald outline; Add Asset stays the one solid emerald primary. The chart range group is a single outlined group with the selected range filled emerald.
+- Component cards (the asset panel, pulse cells, side cards, the 13F band, the smart rule, the explainer, the learning link) have no border, no fill and no inset. Sections are separated by space (16px in the main column, 24px between cards), and a hairline only where two things sit side by side (pulse cells, holders, the note).
+- The asset-class tabs are compact segmented controls with an icon and a count. The selected tab carries a 12% emerald wash and a 60% emerald outline. Controls keep their outlines: secondary buttons (a 26% emerald outline), inputs, the chart range group (selected range filled emerald), the selected table row and the open list.
+- Add Asset is the one solid emerald primary. There is no MARKET MONITOR label; the list name is the page heading control.
 - There is no vertical rule before the side column; the columns sit 16px apart (main about 71%, side about 29%).
-- The page's on-canvas buttons opt out of the app-wide button skin (`affect-buttons.css`) with `data-native-button`, so the wireframe's emerald primary and outlined buttons render as drawn. Modals keep the app-wide look.
+- The page's on-canvas buttons opt out of the app-wide button skin (`affect-buttons.css`) with `data-native-button`, so the emerald primary and outlined secondary buttons render as drawn. Modals keep the app-wide look.
+- Every Sonar button on the page opens the Sonar Companion in the bottom-right corner with the question; its expand control opens the full report on the Sonar page.
 
 Everything is scoped to `.ez-canvas.wlm-page` in `src/app/(dashboard)/watchlist/watchlist.css` and guarded by `scripts/check-watchlist-monitor.mjs`. Every other page keeps the flat canvas. Do not copy this treatment to another page without the owner's approval.
 

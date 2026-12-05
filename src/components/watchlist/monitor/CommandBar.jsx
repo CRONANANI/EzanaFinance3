@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * Watchlist command bar (Dec 2026, approved Market Monitor wireframe): the
- * MARKET MONITOR label, the one list selector (the active list's name as a
+ * Watchlist command bar (Dec 2026, approved Market Monitor wireframe; the
+ * MARKET MONITOR label was removed Dec 5 at the owner's request): the one
+ * list selector (the active list's name as a
  * Dropdown trigger), the Smart pill when an enabled rule fills the list, and
  * the page actions (Create List, Add Asset as the one primary, Create Smart
  * Rule). Styles: watchlist.css (wlm-cmd).
@@ -26,8 +27,6 @@ export function CommandBar({
   return (
     <div className="wlm-cmd">
       <div className="wlm-cmd__list">
-        <span className="wlm-cmd__eyebrow">Market monitor</span>
-        <span className="wlm-cmd__sep" aria-hidden="true" />
         <Dropdown
           trigger={
             <span

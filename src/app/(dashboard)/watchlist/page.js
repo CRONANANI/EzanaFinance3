@@ -27,7 +27,7 @@
  */
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useChecklist } from '@/hooks/useChecklist';
 import { EducationTip } from '@/components/beginner/EducationTip';
 import { useOrg } from '@/contexts/OrgContext';
@@ -68,6 +68,7 @@ import {
   SmartWatchlistCard,
   SmartWatchlistDialog,
 } from '@/components/watchlist/monitor/SmartWatchlist';
+import { useSonarPageContext } from '@/components/sonar/companion/SonarCompanionContext';
 import {
   LearnLink,
   RecentAlerts,
@@ -121,10 +122,26 @@ function useToast() {
 }
 
 function WatchlistMonitor() {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const url = useMemo(() => readUrlState(searchParams), [searchParams]);
+  /* Dec 5 2026: the page's own copy of the query string. A tab, row, range or
+     list change sets it first (so the table re-renders on the click) and then
+     mirrors it to the address bar. Reading only useSearchParams left the
+     table on the previous class: the URL changed, the rows did not. Real
+     navigations (a link to ?class=..., back and forward) are adopted below. */
+  const [query, setQuery] = useState(() => searchParams?.toString() || '');
+  /* The address bar is the truth: Next can re-emit an older searchParams
+     object (a refresh) that never saw the replaceState writes. */
+  useEffect(() => {
+    setQuery(window.location.search.replace(/^\?/, ''));
+  }, [searchParams]);
+  useEffect(() => {
+    const onPop = () => setQuery(window.location.search.replace(/^\?/, ''));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const params = useMemo(() => new URLSearchParams(query), [query]);
+  const url = useMemo(() => readUrlState(params), [params]);
 
   const { completeTask } = useChecklist();
   const { isOrgUser, hasPermission, isLoading: orgLoading, orgData } = useOrg();
@@ -159,13 +176,17 @@ function WatchlistMonitor() {
   const [prefs, setPrefs] = useState({});
   useEffect(() => setPrefs(readPrefs()), []);
 
-  /* ---------------- URL state ---------------- */
+  /* ---------------- URL state ----------------
+     Dec 5 2026: state first, then the address bar with history.replaceState
+     (no router.replace: that sent every click through the server and the
+     route's loading.js boundary). */
   const setUrl = useCallback(
     (patch) => {
-      const qs = writeUrlState(searchParams, { ...url, ...patch });
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      const qs = writeUrlState(params, { ...url, ...patch });
+      setQuery(qs);
+      window.history.replaceState(window.history.state, '', qs ? `${pathname}?${qs}` : pathname);
     },
-    [router, pathname, searchParams, url],
+    [pathname, params, url],
   );
 
   const activeList = useMemo(
@@ -225,6 +246,17 @@ function WatchlistMonitor() {
     [items, url.symbol],
   );
   const selectedKey = selected ? itemKey(selected) : null;
+  /* The Sonar Companion follows the selected row (its context chip and the
+     question prefix), not the symbol the page was first opened with. A
+     politician is not a security, so it carries no symbol. */
+  const sonarTicker = selected ? String(selected.ticker).toUpperCase() : null;
+  useSonarPageContext(
+    selected
+      ? selected.type === 'politician'
+        ? { entity: { type: 'politician', id: String(selected.ticker) } }
+        : { entity: { type: 'security', id: sonarTicker, symbol: sonarTicker } }
+      : null,
+  );
   const inst = useInstitutions(selected?.type === 'stock' ? selected.ticker : null);
 
   /* Research features for the selected row: its note, the smart rule and the

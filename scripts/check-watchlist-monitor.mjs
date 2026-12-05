@@ -606,6 +606,7 @@ const COMPONENTS = [
     'CatalystPanel.jsx',
     'WatchlistChart.jsx',
     'WatchlistInsights.jsx',
+    'useAskSonar.js',
   ].map((f) => `src/components/watchlist/monitor/${f}`),
   'src/components/watchlist/NewWatchlistDialog.jsx',
 ];
@@ -700,10 +701,11 @@ test('migration: notes are owner-only, smart events carry match details', () => 
   );
 });
 
-/* Dec 2026: the approved Market Monitor wireframe replaced the flat-canvas
-   layout on this page (outlined panels, no side-column rule, Signals, Recent
-   alerts and the learning link under the table and in the side column). */
-test('wireframe layout: outlined panels scoped to the page, padded selection, lower panels', () => {
+/* Dec 2026: the approved Market Monitor wireframe's structure (signals,
+   recent alerts and the learning link under the table and in the side
+   column). Dec 5 2026: no outline around any component card; controls keep
+   theirs. */
+test('market monitor layout: borderless cards, padded selection, lower panels', () => {
   const css = read(CSS);
   assert.doesNotMatch(
     css,
@@ -716,8 +718,32 @@ test('wireframe layout: outlined panels scoped to the page, padded selection, lo
     /\.wlm-mylists__row \.wlm-rowbtn \{[^}]*padding: 0 12px/,
     'text sits inside the outline',
   );
-  assert.match(css, /\.ez-canvas\.wlm-page \.wl-side\.wlm-side \{\s*border-left: 0 !important/);
-  assert.match(css, /\.ez-canvas\.wlm-page \.wlm-card \{[^}]*border: 1px solid var\(--wl-line\)/);
+  assert.match(
+    css,
+    /\.ez-canvas\.wlm-page\.wl-page \.wl-side\.wlm-side \{\s*border-left: 0 !important/,
+  );
+  assert.match(
+    css,
+    /\.ez-canvas\.wlm-page \.wlm-card \{[^}]*border: 0;/,
+    'component cards carry no outline',
+  );
+  for (const sel of [
+    '.wlm-band',
+    '.wlm-smart__rule',
+    '.wlm-explain__box',
+    '.wlm-learn',
+    '.wlm-detail',
+  ]) {
+    const esc = sel.replace(/[.]/g, '\\.');
+    const blocks = css.match(new RegExp(`(^|\\n)${esc} \\{[^}]*\\}`, 'g')) || [];
+    assert.ok(blocks.length, `${sel} is styled`);
+    for (const b of blocks) assert.doesNotMatch(b, /\bborder:\s*1px/, `${sel} has no outline`);
+  }
+  assert.doesNotMatch(
+    css,
+    /wl-chart-panel\.wlm-detail|wl-strip-card\.wlm-pulse__cell/,
+    'the asset panel and pulse cells are flattened by home-canvas.css, not re-outlined',
+  );
   assert.doesNotMatch(
     css,
     /^\.ez-canvas \.wl-/m,
@@ -726,9 +752,45 @@ test('wireframe layout: outlined panels scoped to the page, padded selection, lo
   const all = [PAGE, ...COMPONENTS].map(read).join('\n');
   for (const s of ['WatchlistSignals', 'RecentAlerts', 'LearnLink', 'Tracked names, not holdings'])
     assert.ok(all.includes(s), s);
+  assert.doesNotMatch(all, /wlm-cmd__eyebrow|>\s*Market monitor\s*</i, 'no MARKET MONITOR label');
   const ins = read('src/components/watchlist/monitor/WatchlistInsights.jsx');
   assert.match(ins, /computeInsights\(/, 'signals come from the rows on screen');
   assert.match(ins, /alerts\?\.items/, 'alerts come from the stored notifications');
+});
+
+test('asset-class tabs switch the table in place', () => {
+  const page = read(PAGE);
+  assert.match(
+    page,
+    /itemsForClass\(activeList, classId, quotes\)/,
+    'the table rows follow the tab',
+  );
+  assert.match(page, /items=\{items\}/);
+  assert.match(page, /window\.history\.replaceState\(/, 'URL state updates in place');
+  assert.doesNotMatch(page, /router\.replace\(/, 'no server round trip per tab click');
+});
+
+test('Sonar buttons open the Sonar Companion', () => {
+  const hook = read('src/components/watchlist/monitor/useAskSonar.js');
+  assert.match(hook, /useSonarCompanion\(\)/);
+  assert.match(hook, /sonar\.open\(\)/);
+  assert.match(hook, /sonar\.ask\(q\)/);
+  const comps = COMPONENTS.filter((f) => !f.endsWith('useAskSonar.js'))
+    .map(read)
+    .join('\n');
+  assert.doesNotMatch(
+    comps,
+    /\/sonar\?q=/,
+    'no Sonar button leaves the page; the hook owns the fallback',
+  );
+  for (const f of [
+    'MonitorPanels.jsx',
+    'SignalExplainer.jsx',
+    'CatalystPanel.jsx',
+    'SecuritiesTable.jsx',
+  ])
+    assert.match(read(`src/components/watchlist/monitor/${f}`), /askSonar\(/, f);
+  assert.match(read(PAGE), /useSonarPageContext\(/, 'the Companion follows the selected row');
 });
 
 test('chart: real candles, rebased benchmark, honest error state', () => {
