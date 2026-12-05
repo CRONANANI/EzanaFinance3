@@ -57,6 +57,12 @@ export function contracts(v) {
   return `${compact(v)} ct`;
 }
 
+/** Shares, compact: 9916427 -> '9.9M sh' (Polymarket leaderboard volume). */
+export function shares(v) {
+  if (!isNum(v)) return 'n/a';
+  return `${compact(v)} sh`;
+}
+
 /** Volume in the venue's own unit. */
 export function venueVolume(v, venue) {
   return venue === 'kalshi' ? contracts(v) : usd(v);

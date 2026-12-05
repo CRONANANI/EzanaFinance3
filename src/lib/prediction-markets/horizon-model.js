@@ -170,3 +170,33 @@ export function daysUntil(v, now) {
   if (t == null) return null;
   return Math.max(0, Math.ceil((t - t0) / DAY));
 }
+
+/**
+ * Probability axis that fits the markets: whole 10-point bounds with a
+ * half-step of headroom, at least 30 points tall, evenly spaced ticks
+ * (every 10 points up to 40, every 20 up to 80, else quarters of 0 to 100%).
+ */
+export function probFrame(ps) {
+  const vals = (ps || []).filter((v) => Number.isFinite(v));
+  if (!vals.length) return { lo: 0, hi: 1, ticks: [0, 0.25, 0.5, 0.75, 1] };
+  let lo = Math.max(0, Math.floor(Math.min(...vals) * 10 - 0.5));
+  let hi = Math.min(10, Math.ceil(Math.max(...vals) * 10 + 0.5));
+  while (hi - lo < 3) {
+    if (hi < 10) hi += 1;
+    else lo -= 1;
+  }
+  let step = 1;
+  if (hi - lo > 4) {
+    step = 2;
+    if ((hi - lo) % 2) {
+      if (hi < 10) hi += 1;
+      else lo -= 1;
+    }
+  }
+  if (hi - lo > 8) {
+    return { lo: 0, hi: 1, ticks: [0, 0.25, 0.5, 0.75, 1] };
+  }
+  const ticks = [];
+  for (let t = lo; t <= hi; t += step) ticks.push(t / 10);
+  return { lo: lo / 10, hi: hi / 10, ticks };
+}

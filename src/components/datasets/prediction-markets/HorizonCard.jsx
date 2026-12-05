@@ -12,6 +12,12 @@
  * Every mark is a real row: markets from the page's universe, events from
  * /api/prediction-markets/horizon-events. Links between a market and an event
  * come from its category and shared words, and the modal says which.
+ *
+ * Dec 5 2026: less empty space and no hidden dots. The plot and lanes are
+ * shorter, the probability axis fits the markets on screen (in 10-point
+ * steps, at least 30 points tall), dots are smaller, and dots that would
+ * cover each other are nudged apart by at most a few pixels (dodge.js). The
+ * tooltip and the explainer always give the exact date and probability.
  */
 import { useCallback, useMemo, useState } from 'react';
 import { Modal } from '@/components/ds';
@@ -24,6 +30,7 @@ import {
   horizonEvents,
   horizonMarkets,
   monthTicks,
+  probFrame,
   relatedEvents,
   relatedMarkets,
 } from '@/lib/prediction-markets/horizon-model';
@@ -39,6 +46,7 @@ import {
   VenueDot,
   cx,
 } from './parts';
+import { dodge } from '@/lib/prediction-markets/dodge';
 import { useJson } from './use-json';
 import { useSize } from './use-size';
 import { VENUE_LABEL, date, int, monthDay, pct, usd, venueVolume } from './format';
@@ -46,17 +54,20 @@ import { VENUE_LABEL, date, int, monthDay, pct, usd, venueVolume } from './forma
 const LANE_KINDS = ['macro', 'earnings', 'congress'];
 const LEFT = 76;
 const RIGHT = 18;
-const TOP = 18;
-const PLOT_H = 240;
-const LANE_H = 30;
-const AXIS_H = 26;
-const HEIGHT = TOP + PLOT_H + 12 + LANE_KINDS.length * LANE_H + AXIS_H;
-const R_MIN = 4;
-const R_MAX = 11;
+const TOP = 16;
+const PLOT_H = 172;
+const LANE_GAP = 10;
+const LANE_H = 24;
+const AXIS_H = 24;
+const HEIGHT = TOP + PLOT_H + LANE_GAP + LANE_KINDS.length * LANE_H + AXIS_H;
+const R_MIN = 3;
+const R_MAX = 8;
+/* Largest nudge for a dot that would cover another, in px. */
+const DODGE = { maxDx: 22, maxDy: 14, pad: 1.5, step: 2, overflow: 'least' };
 const F_MON = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
 
 function laneY(i) {
-  return TOP + PLOT_H + 12 + i * LANE_H + LANE_H / 2;
+  return TOP + PLOT_H + LANE_GAP + i * LANE_H + LANE_H / 2;
 }
 
 function EventMark({ kind, x, y }) {
@@ -226,8 +237,27 @@ export function HorizonCard({ className, state, rows, filters, onLoad, onRetry }
   const W = box.w;
   const innerW = Math.max(1, W - LEFT - RIGHT);
   const x = useCallback((t) => LEFT + ((t - t0) / Math.max(1, t1 - t0)) * innerW, [t0, t1, innerW]);
-  const y = (p) => TOP + (1 - p) * PLOT_H;
-  const r = (v) => R_MIN + Math.sqrt((v || 0) / maxVol) * (R_MAX - R_MIN);
+  const pf = useMemo(() => probFrame(markets.map((m) => m.p)), [markets]);
+  const y = useCallback(
+    (p) => TOP + (1 - (p - pf.lo) / Math.max(0.01, pf.hi - pf.lo)) * PLOT_H,
+    [pf],
+  );
+  const r = useCallback((v) => R_MIN + Math.sqrt((v || 0) / maxVol) * (R_MAX - R_MIN), [maxVol]);
+  /* Drawn positions: true date and probability, nudged apart where dots
+     would otherwise cover each other. */
+  const placed = useMemo(() => {
+    if (!(W > 0)) return new Map();
+    const out = dodge(
+      markets.map((m) => ({
+        id: m.id,
+        x: x(new Date(m.closes).getTime()),
+        y: y(m.p),
+        r: r(m.vol),
+      })),
+      DODGE,
+    );
+    return new Map(out.map((d) => [d.id, d]));
+  }, [markets, W, x, y, r]);
 
   const open = openId
     ? markets.find((m) => m.id === openId) || rows.find((m) => m.id === openId)
@@ -239,10 +269,15 @@ export function HorizonCard({ className, state, rows, filters, onLoad, onRetry }
         ? evs.find((e) => e.id === hover.id)
         : null;
   const hoverT = hovered ? new Date(hovered.closes || hovered.date).getTime() : null;
-  const hoverX = hoverT != null ? x(hoverT) : null;
+  const hoverX =
+    hover?.type === 'market' && placed.get(hover.id)
+      ? placed.get(hover.id).px
+      : hoverT != null
+        ? x(hoverT)
+        : null;
   const hoverY = hovered
     ? hover.type === 'market'
-      ? y(hovered.p)
+      ? (placed.get(hover.id)?.py ?? y(hovered.p))
       : laneY(LANE_KINDS.indexOf(hovered.kind))
     : null;
 
@@ -279,7 +314,7 @@ export function HorizonCard({ className, state, rows, filters, onLoad, onRetry }
             aria-label={`${markets.length} markets resolving and ${evs.length} scheduled events in the next ${h.months} months. Select a market to open its explainer.`}
           >
             {/* probability grid */}
-            {[0, 0.25, 0.5, 0.75, 1].map((p) => (
+            {pf.ticks.map((p) => (
               <g key={p} aria-hidden="true">
                 <line className="pmk-hz-grid" x1={LEFT} x2={W - RIGHT} y1={y(p)} y2={y(p)} />
                 <text className="pmk-hz-tick" x={LEFT - 8} y={y(p) + 4} textAnchor="end">
@@ -361,8 +396,9 @@ export function HorizonCard({ className, state, rows, filters, onLoad, onRetry }
             ) : null}
             {/* markets */}
             {markets.map((m) => {
-              const cx0 = x(new Date(m.closes).getTime());
-              const cy0 = y(m.p);
+              const d = placed.get(m.id);
+              const cx0 = d ? d.px : x(new Date(m.closes).getTime());
+              const cy0 = d ? d.py : y(m.p);
               return (
                 <g
                   key={m.id}
@@ -382,7 +418,7 @@ export function HorizonCard({ className, state, rows, filters, onLoad, onRetry }
                   onFocus={() => setHover({ type: 'market', id: m.id })}
                   onBlur={() => setHover(null)}
                 >
-                  <circle className="pmk-hz-hit" cx={cx0} cy={cy0} r={Math.max(12, r(m.vol))} />
+                  <circle className="pmk-hz-hit" cx={cx0} cy={cy0} r={Math.max(9, r(m.vol) + 2)} />
                   <circle
                     className={cx('pmk-cdot', `is-${convictionGroup(m)}`)}
                     cx={cx0}

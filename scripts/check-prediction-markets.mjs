@@ -687,3 +687,209 @@ test('relatedMarkets, keywords, monthTicks and daysUntil', () => {
   assert.equal(daysUntil(hzDay(3), HZ_NOW), 3);
   assert.equal(daysUntil(hzDay(-3), HZ_NOW), 0);
 });
+
+/* ── Dec 5 2026: Polymarket Data API v2, chart overlap, chart frames ── */
+import {
+  polymarketLeaderboard,
+  polymarketPositions,
+} from '../src/lib/prediction-markets/providers.js';
+import { dodge } from '../src/lib/prediction-markets/dodge.js';
+import { probFrame as probFrameDec } from '../src/lib/prediction-markets/horizon-model.js';
+import {
+  liquidityFrame as liquidityFrameDec,
+  spreadBand as spreadBandDec,
+} from '../src/lib/prediction-markets/page-model.js';
+import { readFileSync } from 'node:fs';
+
+function stubFetch(handler) {
+  const calls = [];
+  const orig = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    const { status = 200, body = {} } = handler(String(url), calls.length);
+    return { ok: status >= 200 && status < 300, status, json: async () => body };
+  };
+  return { calls, restore: () => (globalThis.fetch = orig) };
+}
+
+test('Polymarket leaderboard reads Data API v2 (v1 was retired)', async () => {
+  const f = stubFetch(() => ({
+    body: {
+      data: [
+        {
+          rank: 1,
+          user_id: '0xabc',
+          pnl: 1581558.17,
+          volume: 9916427.67,
+          user_name: 'joseph',
+          profile_image: '',
+          x_username: '@jo',
+          verified: true,
+        },
+        {
+          rank: 2,
+          user_id: '0xdef',
+          pnl: -5,
+          volume: 10,
+          user_name: '0xdef',
+          profile_image: 'https://x/y.png',
+          x_username: '',
+          verified: false,
+        },
+      ],
+      pagination: { has_more: true, limit: 2, offset: 0, next_cursor: 'c' },
+    },
+  }));
+  try {
+    const out = await polymarketLeaderboard({ window: 'week', by: 'vol', limit: 2 });
+    assert.match(f.calls[0], /\/v2\/leaderboard\?/);
+    assert.match(f.calls[0], /time_period=week/);
+    assert.match(f.calls[0], /sort_by=VOLUME/);
+    assert.equal(out.category, null);
+    assert.equal(out.rows.length, 2);
+    assert.deepEqual(out.rows[0], {
+      rank: 1,
+      wallet: '0xabc',
+      name: 'joseph',
+      xHandle: 'jo',
+      verified: true,
+      image: null,
+      pnl: 1581558.17,
+      volumeShares: 9916427.67,
+    });
+    assert.equal(out.rows[1].name, null, 'a user name that is the wallet is not a name');
+    assert.equal(out.rows[1].image, 'https://x/y.png');
+  } finally {
+    f.restore();
+  }
+});
+
+test('Polymarket leaderboard falls back to the overall board when a category is rejected', async () => {
+  const f = stubFetch((url) =>
+    /category=/.test(url) ? { status: 400, body: {} } : { body: { data: [] } },
+  );
+  try {
+    const out = await polymarketLeaderboard({ window: 'day', category: 'ECONOMICS' });
+    assert.match(f.calls[0], /category=economics/);
+    assert.doesNotMatch(f.calls[1], /category=/);
+    assert.deepEqual(out, { rows: [], category: null });
+  } finally {
+    f.restore();
+  }
+  const g = stubFetch(() => ({ status: 503, body: {} }));
+  try {
+    assert.equal(await polymarketLeaderboard({}), null, 'an outage is null, not an empty board');
+  } finally {
+    g.restore();
+  }
+});
+
+test('Polymarket positions read Data API v2 rows', async () => {
+  const f = stubFetch(() => ({
+    body: {
+      data: [
+        {
+          title: 'Will X?',
+          outcome: 'No',
+          current_size: 1200.4,
+          avg_price: 0.31,
+          current_price: 0.4,
+          current_value: 480,
+          token_id: 't1',
+          opposite_token_id: 't0',
+          outcome_index: 1,
+        },
+      ],
+      pagination: { has_more: false },
+    },
+  }));
+  try {
+    const rows = await polymarketPositions('0xabc', 3);
+    assert.match(f.calls[0], /\/v2\/positions\?/);
+    assert.match(f.calls[0], /sort_by=CURRENT_VALUE/);
+    assert.match(f.calls[0], /filter_amount=1/);
+    assert.deepEqual(rows[0], {
+      title: 'Will X?',
+      side: 'No',
+      size: 1200.4,
+      avgPrice: 0.31,
+      curPrice: 0.4,
+      value: 480,
+      asset: 't1',
+      oppositeAsset: 't0',
+      outcomeIndex: 1,
+    });
+  } finally {
+    f.restore();
+  }
+});
+
+test('Top Traders: shares are not dollars, and no PnL / volume ratio', () => {
+  const card = readFileSync(
+    'src/components/datasets/prediction-markets/TopTradersCard.jsx',
+    'utf8',
+  );
+  assert.match(card, /Volume, shares/);
+  assert.match(card, /shares\(r\.volumeShares\)/);
+  assert.doesNotMatch(card, /efficiency\(/);
+});
+
+test('dodge separates overlapping dots within its box and is deterministic', () => {
+  const overlaps = (list) => {
+    let n = 0;
+    for (let i = 0; i < list.length; i += 1)
+      for (let j = i + 1; j < list.length; j += 1)
+        if (
+          Math.hypot(list[i].px - list[j].px, list[i].py - list[j].py) <
+          list[i].r + list[j].r - 1e-9
+        )
+          n += 1;
+    return n;
+  };
+  const pts = Array.from({ length: 10 }, (_, i) => ({ id: i, x: 100 + (i % 3), y: 50, r: 4 }));
+  const opts = { maxDx: 8, maxDy: 30, pad: 1, step: 2 };
+  const a = dodge(pts, opts);
+  assert.deepEqual(a, dodge(pts, opts), 'same data, same picture');
+  assert.equal(overlaps(a), 0, 'with room in the box, no dot covers another');
+  for (const p of a) assert.ok(Math.abs(p.dx) <= 8 && Math.abs(p.dy) <= 30);
+  /* Too many for the box: the overflow keeps its true position. */
+  const crowd = dodge(
+    Array.from({ length: 40 }, () => ({ x: 0, y: 0, r: 4 })),
+    { maxDx: 2, maxDy: 2 },
+  );
+  assert.ok(crowd.some((p) => p.dx === 0 && p.dy === 0));
+  assert.ok(crowd.every((p) => Math.abs(p.dx) <= 2 && Math.abs(p.dy) <= 2));
+  const lone = dodge([{ x: 5, y: 5, r: 3 }]);
+  assert.equal(lone[0].dx, 0);
+  assert.equal(lone[0].dy, 0);
+});
+
+test('probFrame fits the axis in even steps, at least 30 points tall', () => {
+  assert.deepEqual(probFrameDec([0.05, 0.3]), { lo: 0, hi: 0.4, ticks: [0, 0.1, 0.2, 0.3, 0.4] });
+  assert.deepEqual(probFrameDec([0.4, 0.45]), { lo: 0.3, hi: 0.6, ticks: [0.3, 0.4, 0.5, 0.6] });
+  assert.deepEqual(probFrameDec([0.02, 0.97]).ticks, [0, 0.25, 0.5, 0.75, 1]);
+  assert.deepEqual(probFrameDec([]).ticks, [0, 0.25, 0.5, 0.75, 1]);
+});
+
+test('spread bands and the fitted liquidity axis', () => {
+  assert.equal(spreadBandDec(0.1), 0);
+  assert.equal(spreadBandDec(0.2), 1);
+  assert.equal(spreadBandDec(1), 2);
+  assert.equal(spreadBandDec(1.5), 3);
+  assert.equal(spreadBandDec(12), 5);
+  const f = liquidityFrameDec([120_000, 3_400_000]);
+  assert.ok(f.lo < 120_000 && f.lo > 90_000, 'starts just under the thinnest market');
+  assert.ok(f.hi > 3_400_000 && f.hi < 4_500_000);
+  assert.ok(f.ticks.length >= 2 && f.ticks.length <= 7);
+  for (const t of f.ticks) assert.ok(t >= f.lo && t <= f.hi);
+});
+
+test('dodge overflow: default keeps true position, least spreads the pile', async () => {
+  const { dodge } = await import('../src/lib/prediction-markets/dodge.js');
+  const pile = Array.from({ length: 30 }, () => ({ x: 100, y: 100, r: 6 }));
+  const atCentre = (ps) => ps.filter((p) => p.px === 100 && p.py === 100).length;
+  assert.ok(atCentre(dodge(pile, { maxDx: 6, maxDy: 6 })) > 1);
+  const least = dodge(pile, { maxDx: 6, maxDy: 6, overflow: 'least' });
+  assert.equal(atCentre(least), 1);
+  assert.ok(least.every((p) => Math.abs(p.dx) <= 6 && Math.abs(p.dy) <= 6));
+});

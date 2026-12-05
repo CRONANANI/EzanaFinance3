@@ -5,12 +5,17 @@
  * Rankings are shown, not endorsed; past performance does not predict future
  * results. Kalshi values carry no currency symbol: the unit of its
  * leaderboard is not documented.
+ *
+ * Dec 2026: Polymarket retired Data API v1 and the Polymarket tab went empty.
+ * The route reads v2, whose leaderboard volume is shares traded, not dollars:
+ * the column says so, and the PnL / volume bar is gone (it divided dollars by
+ * shares). The category chip shows the board Polymarket actually returned.
  */
 import { useState } from 'react';
-import { efficiency, efficiencyBar, identicon } from '@/lib/prediction-markets/page-model';
+import { identicon } from '@/lib/prediction-markets/page-model';
 import { Card, CardHead, Gate, Seg, SkelRows, StateBox, Tabs, cx } from './parts';
 import { useJson } from './use-json';
-import { pct, plain1, pctNumber, shortWallet, signedUsd, usd } from './format';
+import { plain1, pctNumber, shares, shortWallet, signedUsd } from './format';
 
 const PM_WINDOWS = [
   { value: 'day', label: 'Day' },
@@ -170,7 +175,7 @@ export function TopTradersCard({ className, category, signedIn, onLoad }) {
   const [open, setOpen] = useState(null);
   const [announce, setAnnounce] = useState('');
 
-  const lb = PAGE_TO_LB[category] || null;
+  const requestedLb = PAGE_TO_LB[category] || null;
   const url =
     venue === 'kalshi'
       ? `/api/prediction-markets/leaderboard?venue=kalshi&by=${by}`
@@ -180,6 +185,14 @@ export function TopTradersCard({ className, category, signedIn, onLoad }) {
   const { data, error, loading, retry } = useJson(url);
   const rows = data?.rows || [];
   const winLabel = PM_WINDOWS.find((w) => w.value === win)?.label;
+  /* The board Polymarket returned: the page filter when it has one, else the
+     overall board (then no chip claims a filter that was not applied). */
+  const lb =
+    venue === 'polymarket' && data
+      ? data.category && LB_LABEL[data.category]
+        ? data.category
+        : null
+      : requestedLb;
 
   return (
     <Card className={cx('pmk-card--traders', className)} label="Top traders">
@@ -231,7 +244,7 @@ export function TopTradersCard({ className, category, signedIn, onLoad }) {
           <StateBox title="No ranked traders for this view" minHeight={530}>
             {venue === 'kalshi'
               ? 'Kalshi has not published a leaderboard for the last 30 days. Try again later.'
-              : `Polymarket has not published a ${winLabel} leaderboard${lb ? ` for ${LB_LABEL[lb]}` : ''} yet. Switch to Week or All categories.`}
+              : `Polymarket has not published a ${winLabel} leaderboard${requestedLb ? ` for ${LB_LABEL[requestedLb]}` : ''} yet. Switch to Week or All categories.`}
           </StateBox>
         ) : (
           <>
@@ -246,8 +259,7 @@ export function TopTradersCard({ className, category, signedIn, onLoad }) {
               ) : (
                 <>
                   <span className="pmk-th-num">PnL</span>
-                  <span className="pmk-th-num pmk-hide-sm">Volume</span>
-                  <span className="pmk-th-eff pmk-hide-sm">PnL / volume</span>
+                  <span className="pmk-th-num pmk-hide-sm">Volume, shares</span>
                   <span className="pmk-th-exp" />
                 </>
               )}
@@ -256,7 +268,6 @@ export function TopTradersCard({ className, category, signedIn, onLoad }) {
               {rows.map((r) => {
                 const key = r.wallet || `${r.rank}-${r.name}`;
                 const isOpen = open === key;
-                const eff = efficiency(r.pnl, r.volume);
                 return (
                   <li key={key} className="pmk-trader-item">
                     <div className="pmk-trader">
@@ -301,22 +312,11 @@ export function TopTradersCard({ className, category, signedIn, onLoad }) {
                           >
                             {signedUsd(r.pnl)}
                           </span>
-                          <span className="pmk-trader-num pmk-num pmk-mute pmk-hide-sm">
-                            {usd(r.volume)}
-                          </span>
                           <span
-                            className="pmk-eff pmk-hide-sm"
-                            role="img"
-                            aria-label={
-                              eff != null
-                                ? `PnL is ${pct(eff)} of volume`
-                                : 'PnL to volume not available'
-                            }
+                            className="pmk-trader-num pmk-num pmk-mute pmk-hide-sm"
+                            aria-label={`${shares(r.volumeShares)} traded`}
                           >
-                            <span className="pmk-eff-track">
-                              <span style={{ width: `${efficiencyBar(eff) * 100}%` }} />
-                            </span>
-                            <span className="pmk-num">{eff != null ? pct(eff) : 'n/a'}</span>
+                            {shares(r.volumeShares)}
                           </span>
                           <span className="pmk-th-exp">
                             {r.wallet ? (

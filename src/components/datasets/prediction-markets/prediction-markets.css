@@ -217,7 +217,7 @@
   width: 100%;
   max-width: var(--ds-canvas-max, 1400px);
   margin: 0 auto;
-  padding: 0 var(--pmk-gutter) 64px;
+  padding: 20px var(--pmk-gutter) 64px;
   min-width: 0;
   overflow-x: clip;
 }
@@ -269,12 +269,9 @@
 
 /* ── header ────────────────────────────────────────────────────────── */
 .pmk-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px 32px;
-  padding: 28px 0 20px;
+  /* Dec 5 2026: the page no longer renders a visible header (the as-of
+     line and the venue chips are gone). Kept for any older markup. */
+  display: contents;
 }
 .pmk-header-main {
   flex: 999 1 520px;
@@ -297,28 +294,6 @@
   line-height: 1.6;
   color: var(--pmk-mute);
 }
-.pmk-header-side {
-  flex: 1 1 260px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-}
-.pmk-asof {
-  font-size: 12px;
-  color: var(--pmk-mute);
-}
-.pmk-asof-time {
-  color: var(--pmk-ink);
-}
-.pmk-asof-stale {
-  color: var(--pmk-hot);
-}
-.pmk-legend {
-  display: flex;
-  gap: 8px;
-}
-
 /* ── primitives ────────────────────────────────────────────────────── */
 .pmk-dot {
   display: inline-block;
@@ -958,7 +933,7 @@
 .pmk-pulse {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 10px 0;
 }
 .pmk-card--pulse .pmk-value {
   font-size: 1.375rem;
@@ -994,21 +969,39 @@
   gap: 4px;
   min-height: 0;
   min-width: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--pmk-card-rule);
-  border-radius: var(--pmk-r-input);
+  padding: 4px 20px;
+  border: 0;
+  border-radius: 0;
   background: transparent;
   text-align: left;
 }
+/* Dec 5 2026: no outline around the four pulse tiles; a hairline between
+   neighbours instead. The first tile in each row sits flush left. */
+.pmk-pulse > .pmk-tile + .pmk-tile {
+  border-left: 1px solid var(--pmk-card-rule);
+}
+.pmk-pulse > .pmk-tile:first-child {
+  padding-left: 0;
+}
 .pmk-tile--btn {
   width: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
   align-items: stretch;
   justify-content: flex-start;
   font: inherit;
-  transition: border-color var(--pmk-t-hover) ease;
+  cursor: pointer;
 }
-.pmk-tile--btn:hover:not(:disabled) {
-  border-color: var(--pmk-card-border-hover);
+.pmk-tile--btn:hover:not(:disabled) .pmk-value,
+.pmk-tile--btn:hover:not(:disabled) .pmk-value-md {
+  color: var(--emerald-text);
+}
+.pmk-tile--btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 .pmk-value {
   font-family: var(--pmk-mono);
@@ -1098,6 +1091,10 @@
 @media (max-width: 899px) {
   .pmk-pulse {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pmk-pulse > .pmk-tile:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
   }
 }
 
@@ -1775,7 +1772,7 @@
 }
 .pmk-th-num,
 .pmk-trader-num {
-  flex: 0 0 92px;
+  flex: 0 0 112px;
   text-align: right;
 }
 .pmk-th-eff,
@@ -2325,34 +2322,34 @@ button.pmk-pos-q:hover {
   flex: 1 1 auto;
   flex-direction: column;
 }
-/* Fills the card; the canvas is absolute so the chart never props the row. */
 .pmk-conv-plot {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 320px;
+  width: 100%;
 }
-.pmk-conv-canvas {
-  position: absolute;
-  inset: 0;
+.pmk-conv-svg {
+  display: block;
+  overflow: visible;
 }
-.pmk-conv-label {
-  position: absolute;
-  z-index: 2;
+.pmk-conv-zone {
+  fill: var(--pmk-trust-zone);
+}
+.pmk-conv-axis {
+  stroke: var(--pmk-card-border);
+  stroke-width: 1;
+}
+.pmk-conv-axis-title,
+.pmk-conv-thin-label,
+.pmk-conv-zone-label {
+  font-family: var(--pmk-sans);
   font-size: 11px;
   font-weight: 600;
-  pointer-events: none;
 }
-.pmk-conv-label--thin {
-  top: 2px;
-  left: 52px;
-  color: var(--pmk-mute);
+.pmk-conv-axis-title,
+.pmk-conv-thin-label {
+  fill: var(--pmk-mute);
 }
-.pmk-conv-label--deep {
-  right: 14px;
-  /* Bottom-right of the plot, just above the x axis, where the deep and
-     tight zone is drawn: no fixed-height arithmetic. */
-  bottom: calc(22px + 8px);
-  color: var(--pmk-accent-text);
+.pmk-conv-zone-label {
+  fill: var(--pmk-accent-text);
 }
 .pmk-cdot {
   stroke-width: 1.25;
@@ -2378,14 +2375,23 @@ button.pmk-pos-q:hover {
 .pmk-cdot.is-hollow {
   fill-opacity: 0;
 }
-.pmk-cdot:hover {
-  stroke-width: 3;
+.pmk-cdot:hover,
+.pmk-cdot.is-on {
+  stroke-width: 2.5;
+  fill-opacity: 0.85;
 }
 .pmk-conv-axes {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  padding-left: 44px;
-  margin-top: 6px;
+  gap: 4px 16px;
+  padding-left: 64px;
+  margin-top: 4px;
+}
+@media (max-width: 560px) {
+  .pmk-conv-axes {
+    padding-left: 0;
+  }
 }
 .pmk-conv-table-toggle {
   margin-top: 8px;
@@ -2585,9 +2591,6 @@ button.pmk-pos-q:hover {
   }
   .pmk-h1 {
     font-size: 1.5rem;
-  }
-  .pmk-header-side {
-    align-items: flex-start;
   }
   .pmk-bar-inner {
     flex-wrap: nowrap;

@@ -6,7 +6,12 @@
  *
  * Upstreams, all public and keyless:
  *   Polymarket CLOB   clob.polymarket.com/prices-history
- *   Polymarket data   data-api.polymarket.com/v1/leaderboard, /positions
+ *   Polymarket data   data-api.polymarket.com/v2/leaderboard, /v2/positions
+ *                     (Dec 2026: Polymarket retired Data API v1, which
+ *                     answered 4xx and emptied the Top Traders card; v2
+ *                     wraps rows in { data, pagination } and uses
+ *                     snake_case fields. v2 leaderboard volume is in
+ *                     shares, not USDC.)
  *   Kalshi trade API  external-api.kalshi.com/trade-api/v2/.../candlesticks
  *   Kalshi social     api.elections.kalshi.com/v1/social/leaderboard
  *                     (undocumented; values are returned raw, unit unconfirmed)
@@ -110,37 +115,60 @@ export async function kalshiHistory(marketId, range = '1w', now = Date.now()) {
   return { points, volume };
 }
 
-export const PM_WINDOWS = { day: 'DAY', week: 'WEEK', month: 'MONTH', all: 'ALL' };
+export const PM_WINDOWS = { day: 'day', week: 'week', month: 'month', all: 'all' };
 
-/** Polymarket leaderboard rows, or null when unreachable. */
+const pmRows = (data) => (Array.isArray(data?.data) ? data.data : []);
+
+/**
+ * Polymarket leaderboard rows (Data API v2), or null when unreachable.
+ * `category` is a lower-case Polymarket category ('politics', 'sports', ...).
+ * A category Polymarket rejects (400) falls back to the overall board, and
+ * the result says so (`category: null`), so the page never claims a filter
+ * it could not apply. pnl is USDC over the window; volume is shares traded
+ * (both sides), as v2 publishes it.
+ */
 export async function polymarketLeaderboard({
   window = 'week',
   by = 'pnl',
   category = null,
   limit = 10,
 } = {}) {
-  const qs = new URLSearchParams({
-    timePeriod: PM_WINDOWS[window] || 'WEEK',
-    orderBy: by === 'vol' ? 'VOL' : 'PNL',
-    limit: String(limit),
-  });
-  if (category) qs.set('category', category);
-  const res = await getJson(`${PM_DATA}/v1/leaderboard?${qs}`);
+  const ask = async (cat) => {
+    const qs = new URLSearchParams({
+      time_period: PM_WINDOWS[window] || 'week',
+      sort_by: by === 'vol' ? 'VOLUME' : 'PNL',
+      limit: String(limit),
+    });
+    if (cat) qs.set('category', cat);
+    return getJson(`${PM_DATA}/v2/leaderboard?${qs}`);
+  };
+  let applied = category ? String(category).toLowerCase() : null;
+  let res = await ask(applied);
+  if (!res.ok && applied && res.status === 400) {
+    applied = null;
+    res = await ask(null);
+  }
   if (!res.ok) return null;
-  const list = Array.isArray(res.data) ? res.data : [];
-  return list.slice(0, limit).map((r, i) => ({
-    rank: num(r.rank) ?? i + 1,
-    wallet: typeof r.proxyWallet === 'string' ? r.proxyWallet : null,
-    name: r.userName && r.userName !== r.proxyWallet ? String(r.userName) : null,
-    xHandle: r.xUsername ? String(r.xUsername).replace(/^@/, '') : null,
-    verified: Boolean(r.verifiedBadge),
-    image:
-      typeof r.profileImage === 'string' && /^https:\/\//.test(r.profileImage)
-        ? r.profileImage
-        : null,
-    pnl: num(r.pnl),
-    volume: num(r.vol),
-  }));
+  const rows = pmRows(res.data)
+    .slice(0, limit)
+    .map((r, i) => {
+      const wallet = typeof r.user_id === 'string' ? r.user_id : null;
+      const name = typeof r.user_name === 'string' ? r.user_name.trim() : '';
+      return {
+        rank: num(r.rank) || i + 1,
+        wallet,
+        name: name && name.toLowerCase() !== String(wallet).toLowerCase() ? name : null,
+        xHandle: r.x_username ? String(r.x_username).replace(/^@/, '') : null,
+        verified: Boolean(r.verified),
+        image:
+          typeof r.profile_image === 'string' && /^https:\/\//.test(r.profile_image)
+            ? r.profile_image
+            : null,
+        pnl: num(r.pnl),
+        volumeShares: num(r.volume),
+      };
+    });
+  return { rows, category: applied };
 }
 
 /**
@@ -163,27 +191,33 @@ export async function kalshiLeaderboard({ by = 'pnl', limit = 10 } = {}) {
   }));
 }
 
-/** A trader's largest open Polymarket positions, or null when unreachable. */
+/**
+ * A trader's largest open Polymarket positions (Data API v2, by current
+ * value, at least one share held), or null when unreachable.
+ */
 export async function polymarketPositions(wallet, limit = 3) {
   const qs = new URLSearchParams({
     user: wallet,
-    sortBy: 'CURRENT',
-    sortDirection: 'DESC',
-    sizeThreshold: '1',
+    status: 'OPEN',
+    sort_by: 'CURRENT_VALUE',
+    sort_direction: 'DESC',
+    filter_type: 'TOKENS',
+    filter_amount: '1',
     limit: String(limit),
   });
-  const res = await getJson(`${PM_DATA}/positions?${qs}`);
+  const res = await getJson(`${PM_DATA}/v2/positions?${qs}`);
   if (!res.ok) return null;
-  const list = Array.isArray(res.data) ? res.data : [];
-  return list.slice(0, limit).map((p) => ({
-    title: String(p.title || ''),
-    side: String(p.outcome || ''),
-    size: num(p.size),
-    avgPrice: unit(p.avgPrice),
-    curPrice: unit(p.curPrice),
-    value: num(p.currentValue),
-    asset: p.asset ? String(p.asset) : null,
-    oppositeAsset: p.oppositeAsset ? String(p.oppositeAsset) : null,
-    outcomeIndex: num(p.outcomeIndex),
-  }));
+  return pmRows(res.data)
+    .slice(0, limit)
+    .map((p) => ({
+      title: String(p.title || ''),
+      side: String(p.outcome || ''),
+      size: num(p.current_size),
+      avgPrice: unit(p.avg_price),
+      curPrice: unit(p.current_price),
+      value: num(p.current_value),
+      asset: p.token_id ? String(p.token_id) : null,
+      oppositeAsset: p.opposite_token_id ? String(p.opposite_token_id) : null,
+      outcomeIndex: num(p.outcome_index),
+    }));
 }

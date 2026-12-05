@@ -35,8 +35,7 @@ import { ConvictionCard } from './ConvictionCard';
 import { OpenMarketsCard } from './OpenMarketsCard';
 import { SignupBand } from './SignupBand';
 import { MethodNote } from './MethodNote';
-import { VenueChip } from './parts';
-import { VENUE_SHORT, dateTimeEt, pct, pts } from './format';
+import { VENUE_SHORT, pct, pts } from './format';
 import './prediction-markets.css';
 import HubQueryLink from '@/components/datasets/HubQueryLink';
 
@@ -163,25 +162,11 @@ export default function PredictionMarketsPage() {
   return (
     <div className="pmk-page">
       <div className="pmk-wrap">
-        <header className="pmk-header">
-          <div className="pmk-header-main">
-            {/* Dec 3, 2026: no visible page title or description; the heading stays for screen readers. */}
-            <h1 className="pmk-h1 sr-only">Prediction markets</h1>
-          </div>
-          <div className="pmk-header-side">
-            <p className="pmk-asof pmk-num">
-              Odds as of{' '}
-              <span className="pmk-asof-time">
-                {universe.data?.updatedAt ? dateTimeEt(universe.data.updatedAt) : 'loading'}
-              </span>
-              {stale ? <span className="pmk-asof-stale"> · Odds delayed</span> : null}
-            </p>
-            <div className="pmk-legend" aria-label="Venues">
-              <VenueChip venue="polymarket" />
-              <VenueChip venue="kalshi" />
-            </div>
-          </div>
-        </header>
+        {/* Dec 3, 2026: no visible page title or description; the heading stays
+            for screen readers. Dec 5: the as-of line and the venue chips are
+            gone too (Market pulse already says when the odds updated), so the
+            page opens straight on the cards. */}
+        <h1 className="pmk-h1 sr-only">Prediction markets</h1>
 
         <HubQueryLink dimension="hive" />
 

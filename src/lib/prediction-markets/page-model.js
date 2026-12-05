@@ -628,6 +628,12 @@ export const CONVICTION = {
  * Plot positions for the Conviction scatter, 0..1 on both axes (y up), and a
  * radius from a sqrt scale on window volume. Points outside the axes clamp to
  * the edge and are flagged.
+ *
+ * Dec 5 2026: the sample is the `limit` most-traded quoted markets in the
+ * window (then the deepest), not the `limit` deepest. Keeping only the
+ * deepest cut every market below about $250K, so the plot started at a hard
+ * edge and nearly all of it sat inside the trust zone, which then said
+ * nothing.
  */
 export function convictionLayout(rows, window = '24h', limit = 300) {
   const pts = [];
@@ -635,7 +641,7 @@ export function convictionLayout(rows, window = '24h', limit = 300) {
     const c = convictionPoint(r, window);
     if (c) pts.push({ row: r, ...c });
   }
-  pts.sort((a, b) => b.x - a.x || cmpId(a.row, b.row));
+  pts.sort((a, b) => b.size - a.size || b.x - a.x || cmpId(a.row, b.row));
   const kept = pts.slice(0, limit);
   const maxSize = Math.max(1, ...kept.map((p) => p.size));
   const lx0 = Math.log10(CONVICTION.xMin);
@@ -655,6 +661,44 @@ export function convictionLayout(rows, window = '24h', limit = 300) {
         p.spreadPts <= CONVICTION.trustSpreadPts,
     };
   });
+}
+
+/** Spread bands in points, tight first. */
+export const SPREAD_BANDS = [
+  { max: 0.1, label: '0.1 or less' },
+  { max: 0.5, label: '0.2 to 0.5' },
+  { max: 1, label: '0.6 to 1' },
+  { max: 2, label: '1.1 to 2' },
+  { max: 5, label: '2.1 to 5' },
+  { max: Infinity, label: 'Over 5' },
+];
+export function spreadBand(pts) {
+  const v = Math.round(pts * 1000) / 1000;
+  const i = SPREAD_BANDS.findIndex((b) => v <= b.max);
+  return i === -1 ? SPREAD_BANDS.length - 1 : i;
+}
+
+/** Log liquidity axis fitted to the data, with 1-2-5 ticks inside it. */
+export function liquidityFrame(xs) {
+  const vals = (xs || []).filter((v) => v > 0);
+  if (!vals.length) return { lo: CONVICTION.xMin, hi: CONVICTION.xMax, ticks: [] };
+  const l0 = Math.log10(Math.min(...vals));
+  const l1 = Math.log10(Math.max(...vals));
+  const pad = Math.max(0.06, (l1 - l0) * 0.04);
+  const lo = 10 ** (l0 - pad);
+  const hi = 10 ** (l1 + pad);
+  const ticks = [];
+  for (let d = Math.floor(l0 - pad); d <= Math.ceil(l1 + pad); d += 1) {
+    for (const m of [1, 2, 5]) {
+      const t = m * 10 ** d;
+      if (t >= lo && t <= hi) ticks.push(t);
+    }
+  }
+  /* Thin to at most 7 labels: keep the decades first. */
+  const decades = ticks.filter((t) => Math.abs(Math.log10(t) % 1) < 1e-9);
+  let out = ticks;
+  if (ticks.length > 7) out = decades.length >= 2 ? decades : ticks.filter((_, i) => i % 2 === 0);
+  return { lo, hi, ticks: out };
 }
 
 /** Category group colour key for a Conviction dot. */

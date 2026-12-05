@@ -145,6 +145,7 @@ export function PulseCard({
 
           <button
             type="button"
+            data-native-button
             className="pmk-tile pmk-tile--btn"
             disabled={!mover}
             onClick={() => mover && onLoad(mover.id)}
