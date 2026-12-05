@@ -120,7 +120,7 @@ month.
 | `src/lib/census-retail/categories.js`                        | Core code, support series, derived groups, page codes, price series key. |
 | `src/lib/census-retail/store.js`                             | Loads 44W72, 451, the price index and the sync state.                    |
 | `scripts/check-consumer-spending-analysis.mjs`               | New: 13 tests.                                                           |
-| `docs/datasets/consumer-spending-redesign/*.png`             | Production screenshots.                                                  |
+| `docs/datasets/consumer-spending-redesign/*.jpg`             | Production screenshots.                                                  |
 
 ## 6. Production validation (ezana.world)
 
@@ -139,6 +139,9 @@ month.
   census.gov. Export was not clicked on production (it saves a file).
 - Widths with no page overflow: 1440, 1280 (matrix scrolls inside its section), 1024,
   768, 390, 320.
+
+Screenshots (`docs/datasets/consumer-spending-redesign/`): `desktop-1440-dark.jpg`,
+`desktop-1440-light.jpg` (taken on `4ef3b55b`, before the QA fixes above), `mobile-390.jpg`.
 
 ## 7. Known limitations
 
