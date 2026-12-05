@@ -99,7 +99,7 @@ hairlines under the controls and the KPI strip. The momentum chart now stretches
 height of Demand signals. What changed this month sits under the category table, beside
 the selected-category panel (stacked order on narrow screens: table, panel, findings).
 Coverage and methodology runs full width in three columns. Section padding is 16px, the
-top padding 12px, the panel chart 160px, and the panel shows the last four observations.
+top padding 12px, the panel chart 250px so the panel ends with the left column.
 
 ## 4. Deferred
 

@@ -582,7 +582,7 @@ export function SelectedPanel({ detail, points, advancePeriod, sector, context }
         </div>
       </dl>
       {rows.length ? (
-        <SalesChart rows={rows} height={160} advancePeriod={advancePeriod} />
+        <SalesChart rows={rows} height={250} advancePeriod={advancePeriod} />
       ) : (
         <Empty>No observations for this category.</Empty>
       )}
@@ -601,7 +601,7 @@ export function SelectedPanel({ detail, points, advancePeriod, sector, context }
           </tr>
         </thead>
         <tbody>
-          {detail.recent.slice(0, 4).map((r) => (
+          {detail.recent.map((r) => (
             <tr key={r.period}>
               <td className="ds-num">
                 {month(r.period)}
