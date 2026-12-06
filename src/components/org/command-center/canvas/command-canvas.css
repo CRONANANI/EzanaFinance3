@@ -74,6 +74,11 @@
 .occ-empty--canvas[data-tall] {
   min-height: calc(100svh - 220px);
 }
+/* The empty Command Center sits on the page canvas itself: no tinted frame, no border. */
+.occ-empty.occ-empty--canvas {
+  background: transparent;
+  box-shadow: none;
+}
 .occ-empty__icon {
   display: grid;
   place-items: center;
