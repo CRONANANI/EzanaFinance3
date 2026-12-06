@@ -40,6 +40,8 @@ import { useAuth } from '@/components/auth-context';
 import { SonarSignupCta } from './SonarSignupCta';
 import { parseSseBlock } from '@/lib/sonar/research-state';
 import { addSessionEntry } from './session-thread';
+import { SonarMessageActions } from './message-actions/SonarMessageActions';
+import { adaptiveText } from '@/lib/sonar/message-actions';
 
 /* Nov 16: the evidence-led response page for an exemplary brief, loaded only when one is
    served. */
@@ -882,6 +884,23 @@ export function SonarExperience({
       },
     });
   }
+  /* Dec 6: Regenerate on a deep answer asks first, through the same offer as any deep run
+     (entitlement, quota and consent unchanged): a deep run is never re-spent on one press. */
+  function regenerateDeep(query) {
+    setDeepRun(null);
+    setRestored(null);
+    setDeepOffer({
+      query,
+      deep: {
+        reasons: ['A new deep research answer to the same question.'],
+        domains: [],
+        format: 'report',
+        estimate: { label: 'about 1 to 4 minutes' },
+        guestNeedsAccount: !signedIn,
+        meta: null,
+      },
+    });
+  }
   /* Nov 22: a Research Composer composition with three or more valid resources qualifies
      for Deep research. It goes through the same offer (entitlement, quota and consent are
      unchanged); the composition's results ride along as the run's attached material, and
@@ -944,6 +963,7 @@ export function SonarExperience({
               onBack={closeDeep}
               onFollowUp={followUpRun}
               onRestore={restoreEntry}
+              onRegenerate={() => regenerateDeep(deepRun.query)}
             />
           ) : null}
           {standardRun && !deepRun ? (
@@ -962,6 +982,7 @@ export function SonarExperience({
               extra={standardRun.extra || null}
               onFollowUp={followUpRun}
               onRestore={restoreEntry}
+              onRegenerate={() => startStandard(standardRun.query, { extra: standardRun.extra })}
             />
           ) : null}
           {exemplary && !adaptive && !deepRun && !standardRun && !restored ? (
@@ -978,7 +999,7 @@ export function SonarExperience({
             </div>
           ) : null}
           {adaptive && !deepRun && !standardRun && !restored ? (
-            <div className="sdr-run force-dark-theme">
+            <div className="sdr-run force-dark-theme" data-ui-message="">
               <SonarAdaptiveReport
                 key={adaptive.nonce}
                 report={adaptive.report}
@@ -995,6 +1016,19 @@ export function SonarExperience({
                   })
                 }
               />
+              {/* Dec 6: the message actions bar, once the streamed report has landed. */}
+              {!adaptive.streaming && adaptive.sessionId ? (
+                <div className="san-message-actions">
+                  <SonarMessageActions
+                    key={adaptive.sessionId}
+                    question={adaptive.report.resolvedQuestion || adaptive.query}
+                    entryId={adaptive.sessionId}
+                    text={adaptiveText(adaptive.report)}
+                    onRegenerate={() => pingFromRun(adaptive.query)}
+                    onShow={restoreEntry}
+                  />
+                </div>
+              ) : null}
             </div>
           ) : null}
           {restored && !deepRun && !standardRun ? (
@@ -1013,6 +1047,12 @@ export function SonarExperience({
                   onRun={pingFromRun}
                   onAskFollowUp={followUpRun}
                   onRestore={restoreEntry}
+                  question={restored.question}
+                  onRegenerate={() =>
+                    restored.mode === 'deep'
+                      ? regenerateDeep(restored.question)
+                      : startStandard(restored.question)
+                  }
                 />
               </div>
             </div>

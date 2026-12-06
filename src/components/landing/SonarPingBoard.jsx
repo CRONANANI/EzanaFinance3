@@ -363,6 +363,8 @@ export function SonarPingBoard({
   onFollowUp = null,
   onRestore = null,
   sessionId = null,
+  /* Dec 6: the message actions bar for this answer (SonarMessageActions), or null. */
+  messageActions = null,
 }) {
   /* Nov 13: who is reading (the Research menu and Save), and their own saved research on
      this subject for the right rail. Hooks before the early return. */
@@ -534,6 +536,7 @@ export function SonarPingBoard({
       present={present}
       access={access}
       onDeep={onDeep}
+      actions={messageActions}
       equity={equity}
       tools={tools}
       deepNote={deepNote}

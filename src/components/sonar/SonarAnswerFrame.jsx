@@ -69,6 +69,9 @@ export function SonarAnswerFrame({
      ([{ key, parent, label, id }], coverage.js subNavFor): a valuation answer lists Cash flow,
      Sensitivities, Assumptions; a technical answer its price and momentum card. */
   subnav = [],
+  /* Dec 6: the message actions bar (SonarMessageActions), the answer's last row. The host
+     passes it only once the answer is complete. */
+  actions = null,
   children,
   className = '',
 }) {
@@ -334,7 +337,7 @@ export function SonarAnswerFrame({
             </div>
           ) : null}
         </div>
-        <div className="san-body">
+        <div className="san-body" data-ui-message={actions ? '' : undefined}>
           {queryBar || tools?.length || followUps || top ? (
             <div className="san-lead">
               {queryBar || tools?.length ? (
@@ -352,6 +355,7 @@ export function SonarAnswerFrame({
             </div>
           ) : null}
           {children}
+          {actions ? <div className="san-message-actions">{actions}</div> : null}
           {rail ? (
             <aside className="san-rail" aria-label="Research tools">
               {rail}

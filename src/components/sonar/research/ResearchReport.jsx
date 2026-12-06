@@ -23,6 +23,8 @@ import { EVIDENCE_CATEGORIES } from '@/lib/sonar/engine/domains';
 import { selectTeam, teamProgress } from '@/lib/sonar/research-state';
 import { VisuallyHidden } from '@/components/ds';
 import { sendFeedback } from './useResearchStream';
+import { SonarMessageActions } from '../message-actions/SonarMessageActions';
+import { researchText } from '@/lib/sonar/message-actions';
 import { Cites, calcAnchor } from './Cites';
 import ResearchTeamPanel from './ResearchTeamPanel';
 import MethodologySection from './MethodologySection';
@@ -675,6 +677,10 @@ export default function ResearchReport({
      the session thread's restore. */
   onAskFollowUp = null,
   onRestore = null,
+  /* Dec 6: Regenerate in the message actions bar (the host asks the same question again) and
+     the question as asked, for the bar's versions. Without onRegenerate there is no bar. */
+  onRegenerate = null,
+  question = null,
 }) {
   const rootRef = useRef(null);
   const sonarPlan = useSonarPlan();
@@ -684,6 +690,20 @@ export default function ResearchReport({
   const report = state.report;
   const run = state.run;
   const runId = run?.runId || plan?.runId;
+  /* Dec 6: the message actions bar, the answer's last row once the run is complete. */
+  const actionQuestion = run?.researchQuestion || question || '';
+  const messageActions =
+    onRegenerate && state.status === 'done' && report && actionQuestion ? (
+      <SonarMessageActions
+        key={runId || actionQuestion}
+        question={actionQuestion}
+        entryId={runId ? `research:${runId}` : null}
+        text={researchText(state)}
+        runId={runId}
+        onRegenerate={onRegenerate}
+        onShow={onRestore}
+      />
+    ) : null;
   const evidence = run?.evidence || [];
   const metrics = state.analysis?.metrics || [];
   const vis = state.analysis?.visualizations || [];
@@ -805,7 +825,7 @@ export default function ResearchReport({
               ))}
             </div>
           ) : null}
-          <RunFeedback runId={runId} />
+          {messageActions ? null : <RunFeedback runId={runId} />}
           <p className="srr-disclaimer">
             Findings only, never financial advice. Every claim carries its source.
           </p>
@@ -923,6 +943,7 @@ export default function ResearchReport({
             saveable={saveable}
             onAskFollowUp={onAskFollowUp}
             onRestore={onRestore}
+            messageActions={messageActions}
           />
           {state.status === 'running' ? <Progress state={state} /> : null}
           {!unlocked && run ? (
@@ -941,7 +962,7 @@ export default function ResearchReport({
                   ))}
                 </div>
               ) : null}
-              <RunFeedback runId={runId} />
+              {messageActions ? null : <RunFeedback runId={runId} />}
               <p className="srr-disclaimer">
                 Findings only, never financial advice. Every claim carries its source.
               </p>
@@ -980,6 +1001,7 @@ export default function ResearchReport({
     <div className="srr-frame">
       <div className="srr" ref={rootRef}>
         <SonarAnswerFrame
+          actions={messageActions}
           present={present}
           open={openDeep}
           access={access}

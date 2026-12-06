@@ -96,6 +96,8 @@ import { answerCharts } from '@/lib/sonar/answer-charts';
 import { SonarAnswerQueryBar, composerExtra } from '@/components/sonar/SonarAnswerQueryBar';
 import { controlsNeedResearch, readControls } from '@/components/sonar/research-controls-store';
 import { addSessionEntry } from '@/components/sonar/session-thread';
+import { SonarMessageActions } from '@/components/sonar/message-actions/SonarMessageActions';
+import { pingText } from '@/lib/sonar/message-actions';
 import { deepNoteFrom } from '@/components/sonar/workspace-rail-helpers';
 import { SonarCongressActivityStack } from './SonarCongressActivityStack';
 import { SonarInsiderBuyingStack } from './SonarInsiderBuyingStack';
@@ -3172,6 +3174,23 @@ export function SonarSection({
     } else if (typeof onRestoreResearch === 'function') onRestoreResearch(entry);
   };
 
+  /* Dec 6: the message actions bar under a finished quick ping or country answer (Copy,
+     Regenerate with the session's versions, Read aloud). Not while the answer is still typing
+     or a new ping is running; a quick ping has no stored run, so it is not rated. */
+  const pingQuestion = live?.rawQuery || live?.query || '';
+  const pingActions =
+    answerReady && typed < 0 && pingQuestion ? (
+      <SonarMessageActions
+        key={sessionId || pingQuestion}
+        question={live?.query || pingQuestion}
+        entryId={sessionId}
+        text={pingText(live)}
+        onRegenerate={() => runPing(pingQuestion)}
+        regenerating={pinging}
+        onShow={restoreEntry}
+      />
+    ) : null;
+
   const runDeep = () => {
     const q = live?.rawQuery || live?.query;
     if (q && typeof onDeepOffer === 'function') onDeepOffer(q, live?.goDeeper?.deep || null);
@@ -4523,6 +4542,7 @@ export function SonarSection({
                   onFollowUp={followUp}
                   onRestore={restoreEntry}
                   sessionId={sessionId}
+                  messageActions={pingActions}
                   deepAction={deepAction || afterAnswer}
                   news={railNews}
                   extra={stackTop}
@@ -4557,6 +4577,7 @@ export function SonarSection({
                   onFollowUp={followUp}
                   onRestore={restoreEntry}
                   sessionId={sessionId}
+                  messageActions={pingActions}
                   deepAction={deepAction || afterAnswer}
                   notice={
                     live?.understood && !pinging ? (

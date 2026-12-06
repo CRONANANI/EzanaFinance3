@@ -254,6 +254,8 @@ export function DeepResearchRun({
      session thread's restore. */
   onFollowUp = null,
   onRestore = null,
+  /* Dec 6: Regenerate in the message actions bar (the host runs this question again). */
+  onRegenerate = null,
 }) {
   const { state, run, cancel } = useResearchStream();
   useSessionEntry(state, query, 'deep');
@@ -394,6 +396,8 @@ export function DeepResearchRun({
             saveable
             onAskFollowUp={boardUp ? onFollowUp : null}
             onRestore={onRestore}
+            onRegenerate={onRegenerate}
+            question={query}
           />
         </div>
       ) : null}
@@ -456,6 +460,8 @@ export function StandardResearchRun({
   extra = null,
   onFollowUp = null,
   onRestore = null,
+  /* Dec 6: Regenerate in the message actions bar (the host runs this question again). */
+  onRegenerate = null,
 }) {
   const { state, run, cancel } = useResearchStream();
   useSessionEntry(state, query, 'standard');
@@ -574,6 +580,8 @@ export function StandardResearchRun({
             saveable
             onAskFollowUp={boardUp ? onFollowUp : null}
             onRestore={onRestore}
+            onRegenerate={onRegenerate}
+            question={query}
             deepNote={estimate && onDeep ? deepNoteFrom(deepEstimate) : null}
             /* Nov 30 2026: the sidebar's Run deep research button no longer waits for an
                estimate. The estimate (POST /api/sonar/estimate) is keyed to the exact text

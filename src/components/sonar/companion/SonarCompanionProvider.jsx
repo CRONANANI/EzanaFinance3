@@ -280,10 +280,9 @@ export function SonarCompanionProvider({ children, enabled = true }) {
       openEntry(activeId);
   }, [ui.open, activeId, entries, openEntry]);
 
-  /** An explicit question: the only thing that starts research. */
-  const ask = useCallback(
-    (text) => {
-      const q = composeQuestion(text, ctx, removed);
+  /** Start a research run for a question already composed with its page context. */
+  const start = useCallback(
+    (q) => {
       if (!q) return { ok: false };
       if (streamEntry.current) {
         setNotice('A research run is already in progress. It continues while you browse.');
@@ -310,8 +309,23 @@ export function SonarCompanionProvider({ children, enabled = true }) {
       run(q, { mode: 'standard' });
       return { ok: true };
     },
-    [ctx, removed, scope, run],
+    [scope, run],
   );
+
+  /** An explicit question: the only thing that starts research. */
+  const ask = useCallback(
+    (text) => start(composeQuestion(text, ctx, removed)),
+    [ctx, removed, start],
+  );
+
+  /* Dec 6: Regenerate in the message actions bar. The active answer's question is asked again
+     exactly as it was stored (already composed, so the page context is not added twice); the
+     new answer joins the earlier ones as a version. Research answers only. */
+  const regenerate = useCallback(() => {
+    const e = entries.find((x) => x.id === activeId);
+    if (!e || e.kind !== 'research' || !e.question) return { ok: false };
+    return start(e.question);
+  }, [entries, activeId, start]);
 
   /** A council capability (deterministic; organization resolved on the server). */
   const askCouncil = useCallback(
@@ -385,6 +399,7 @@ export function SonarCompanionProvider({ children, enabled = true }) {
       stream,
       cancel,
       ask,
+      regenerate,
       askCouncil,
       orgMember,
       permissions: org?.permissions || [],
@@ -407,6 +422,7 @@ export function SonarCompanionProvider({ children, enabled = true }) {
       view,
       stream,
       ask,
+      regenerate,
       askCouncil,
       orgMember,
       removed,

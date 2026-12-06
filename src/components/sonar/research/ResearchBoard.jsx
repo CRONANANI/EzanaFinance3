@@ -1186,6 +1186,8 @@ export default function ResearchBoard({
   /* Nov 13: the follow-up composer under the board, and the session thread's restore. */
   onAskFollowUp = null,
   onRestore = null,
+  /* Dec 6: the message actions bar (ResearchReport builds it), the answer's last row. */
+  messageActions = null,
   /* Nov 29 repair: an investment memo's own body (financial statements, ranked risks, the
      analysis by angle) as supporting detail under the dashboard. `supportingRisks` are the
      high-priority risks that stay visible above the disclosure. */
@@ -1922,6 +1924,7 @@ export default function ResearchBoard({
       present={present}
       access={access}
       onDeep={onDeep}
+      actions={messageActions}
       navTop={navTop}
       equity={equity}
       tools={tools}

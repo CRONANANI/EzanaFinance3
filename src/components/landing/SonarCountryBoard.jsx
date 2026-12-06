@@ -525,6 +525,8 @@ export function SonarCountryBoard({
   onFollowUp = null,
   onRestore = null,
   sessionId = null,
+  /* Dec 6: the message actions bar for this answer (SonarMessageActions), or null. */
+  messageActions = null,
 }) {
   const mapId = useId();
   const naId = useId();
@@ -779,6 +781,7 @@ export function SonarCountryBoard({
       present={present}
       access={access}
       onDeep={onDeep}
+      actions={messageActions}
       tools={tools}
       deepNote={deepNote}
       research={researchMenu({ signedIn })}

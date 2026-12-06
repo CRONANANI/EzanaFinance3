@@ -18,6 +18,8 @@ import { planPresentation } from '@/lib/sonar/presentation/planner';
 import { SonarAdaptiveVisual } from '@/components/sonar/layout/SonarAdaptiveVisual';
 import Link from 'next/link';
 import { ThinkingLoader } from '@/components/ui/ThinkingLoader';
+import { SonarMessageActions } from '@/components/sonar/message-actions/SonarMessageActions';
+import { companionText } from '@/lib/sonar/message-actions';
 
 export function SonarCompanionRenderer({ mode = 'compact' }) {
   const c = useSonarCompanion();
@@ -53,9 +55,16 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
       ? planPresentation(v.visuals, { depth: 'standard' })
       : null;
   const running = v.status === 'running';
+  /* Dec 6: the message actions bar. Versions are this scope's finished research answers to
+     the same question, in the order they were asked; picking one opens it from memory. */
+  const active = c.entries.find((e) => e.id === c.activeId) || null;
+  const question = active?.question || v.question || '';
+  const versionPool = c.entries
+    .map((e, i) => ({ ...e, at: i }))
+    .filter((e) => e.kind === 'research' && (e.status === 'done' || e.id === c.activeId));
 
   return (
-    <article className="scc-answer" aria-busy={running}>
+    <article className="scc-answer" aria-busy={running} data-ui-message="">
       {v.error && v.status !== 'running' ? (
         <p className="scc-error" role="alert">
           <i className="bi bi-exclamation-triangle" aria-hidden="true" /> {v.error}
@@ -197,6 +206,30 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
             ) : null,
           )}
         </p>
+      ) : null}
+      {running && c.streaming && v.kind !== 'council' ? (
+        <button
+          type="button"
+          data-native-button
+          className="ui-mac-stop"
+          onClick={c.cancel}
+          aria-label="Stop this research run"
+        >
+          <i className="bi bi-stop-fill" aria-hidden="true" /> Stop
+        </button>
+      ) : null}
+      {!running && question ? (
+        <SonarMessageActions
+          key={c.activeId || question}
+          question={question}
+          entryId={c.activeId}
+          text={companionText(v)}
+          runId={v.kind === 'council' ? null : v.runId}
+          entries={versionPool}
+          onRegenerate={v.kind === 'research' ? c.regenerate : null}
+          regenerating={c.streaming}
+          onShow={(e) => c.openEntry(e.id)}
+        />
       ) : null}
     </article>
   );

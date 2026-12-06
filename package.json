@@ -90,6 +90,7 @@
     "test:campaign-finance": "node --no-warnings --test scripts/check-campaign-finance.mjs",
     "test:legislation-edge": "node --no-warnings --test scripts/check-legislation-edge.mjs",
     "test:prediction-markets": "node --no-warnings --test scripts/check-prediction-markets.mjs",
+    "test:sonar-message-actions": "node --no-warnings --test scripts/check-sonar-message-actions.mjs",
     "test:lobbying-contributions": "node --no-warnings --test scripts/check-lobbying-contributions.mjs",
     "test:lobbying-page": "node --no-warnings --test scripts/check-lobbying-page.mjs",
     "test:committees-page": "node --no-warnings --test scripts/check-committees-page.mjs",
