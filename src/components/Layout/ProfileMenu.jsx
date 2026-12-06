@@ -177,6 +177,7 @@ export function ProfileMenu({ user, onLogout }) {
       <button
         ref={triggerRef}
         type="button"
+        data-native-button
         className="nav-action-tap nav-account-btn"
         aria-haspopup="menu"
         aria-expanded={open}
