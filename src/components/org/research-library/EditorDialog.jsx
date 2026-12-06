@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Input, Modal, Select, Textarea } from '@/components/ds';
+import { Button, Input, Modal, ResearchTagInput, Select, Textarea } from '@/components/ds';
+import { libraryTagRoom, libraryTags } from '@/lib/tag-input';
 import {
   DOC_TYPES,
   SECTORS,
@@ -19,7 +20,7 @@ const EMPTY = {
   ticker: '',
   sector: '',
   term: '',
-  tags: '',
+  tags: [],
   visibility: 'org',
   citations: '',
   pitch_id: '',
@@ -35,7 +36,7 @@ function fromNote(note) {
     ticker: note.ticker || '',
     sector: note.sector || '',
     term: note.term || '',
-    tags: (note.tags || []).join(', '),
+    tags: Array.isArray(note.tags) ? note.tags.filter((t) => typeof t === 'string') : [],
     visibility: note.visibility || 'org',
     citations: note.citations || '',
     pitch_id: note.pitch_id || '',
@@ -43,13 +44,8 @@ function fromNote(note) {
 }
 
 function payload(f) {
-  const tags = f.tags
-    .split(',')
-    .map((t) => t.trim())
-    .filter(Boolean);
-  /* The ticker is also kept as a tag, so it is found by tag search. */
-  const tk = f.ticker.trim().toLowerCase();
-  if (tk && !tags.map((t) => t.toLowerCase()).includes(tk)) tags.push(tk);
+  /* The ticker is also kept as a tag, so it is found by tag search (once, at most twelve). */
+  const tags = libraryTags(f.tags, f.ticker);
   return {
     doc_type: f.doc_type,
     title: f.title.trim(),
@@ -58,7 +54,7 @@ function payload(f) {
     ticker: f.ticker.trim().toUpperCase() || null,
     sector: f.sector || null,
     term: f.term.trim() || null,
-    tags: tags.slice(0, 12),
+    tags,
     visibility: f.visibility,
     citations: f.citations.trim() || null,
     pitch_id: f.pitch_id || null,
@@ -140,15 +136,18 @@ export function EditorDialog({ note, viewer, sample, knownTickers, data, onClose
     return Object.keys(e).length === 0;
   };
 
+  const tagsRef = useRef(null);
   const save = async (publish) => {
     if (!validate(publish)) return;
+    /* A tag still being typed is added before saving, never lost. */
+    const tags = tagsRef.current?.commit?.() ?? form.tags;
     setBusy(publish ? 'publish' : 'save');
     setMsg(null);
     setBlockers(null);
     const out = await data.act(
       savedId
-        ? { type: 'edit', id: savedId, form: payload(form) }
-        : { type: 'create', form: payload(form) },
+        ? { type: 'edit', id: savedId, form: payload({ ...form, tags }) }
+        : { type: 'create', form: payload({ ...form, tags }) },
     );
     if (!alive.current) return;
     if (!out.ok) {
@@ -360,12 +359,19 @@ export function EditorDialog({ note, viewer, sample, knownTickers, data, onClose
           </p>
         </fieldset>
         <div className="orl-form__pair">
-          <Input
+          <ResearchTagInput
+            ref={tagsRef}
             id="orl-f-tags"
-            label="Tags (comma separated)"
+            label="Tags"
             value={form.tags}
-            onChange={set('tags')}
-            placeholder="banks, handoff"
+            onChange={(tags) => setForm((f) => ({ ...f, tags }))}
+            max={libraryTagRoom(form.tags, form.ticker)}
+            placeholder="banks, rate cuts"
+            hint={
+              form.ticker.trim()
+                ? `The ticker ${form.ticker.trim().toUpperCase()} is saved as a tag too.`
+                : 'Press Enter or comma after each tag.'
+            }
           />
           <Select
             id="orl-f-pitch"

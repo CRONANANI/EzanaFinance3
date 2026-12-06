@@ -21,6 +21,18 @@ const ROLE_LABELS = {
   analyst: 'Analyst',
 };
 
+/**
+ * Who may create invites (Dec 6 2026: shared by the single and batch routes). Executives
+ * manage every invite ('all'); an active member whose invite granted can_invite may invite
+ * non-executive roles and sees only their own ('own'); anyone else, nobody (null). Only
+ * executives can pass the invite right on. `isRole` is assertOrgRole from org-trading-server.
+ */
+export function inviterScope(member, isRole) {
+  if (isRole?.(member, ['executive'])) return 'all';
+  if (member?.is_active && member?.can_invite === true) return 'own';
+  return null;
+}
+
 export function inviteLink(token, siteUrl = process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL) {
   return `${String(siteUrl).replace(/\/+$/, '')}/auth/org-login?invite=${encodeURIComponent(token)}`;
 }

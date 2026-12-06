@@ -37,4 +37,6 @@ export { VisuallyHidden } from './VisuallyHidden';
 export { AssetRow, AssetList, AssetLogo } from './AssetRow';
 export { MetricCard } from './MetricCard';
 export { Avatar, AvatarGroup, MemberAvatar, OrganizationAvatar, AgentAvatar } from './Avatar';
+export { TagInput, TagList } from './TagInput';
+export { EmailTagInput, ResearchTagInput, TickerTagInput, MemberChips } from './TagInputVariants';
 export { token, cx } from './tokens';

@@ -1314,3 +1314,11 @@ body.light-mode .ftq-expl-ticker {
 .ftq-vb-logic-toggle:active {
   transform: scale(0.97);
 }
+
+/* Dec 6: ticker lists are the shared tag field (ds TickerTagInput): it takes the input's
+   place in the run bar and grows with its chips. */
+.ftq-tag-field {
+  flex: 1 1 18rem;
+  min-width: 0;
+  max-width: 32rem;
+}

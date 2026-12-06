@@ -1,8 +1,22 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 
 import { PERMISSION_TIERS } from '@/lib/org-permissions-config';
+import { EmailTagInput } from '@/components/ds/TagInputVariants';
+import { INVITE_BATCH_MAX, INVITE_RESULT_LABEL } from '@/lib/org-invite-batch';
+
+/* Dec 6: results that need attention are listed first; created invites carry their link. */
+const RESULT_TONE = {
+  invited: 'ok',
+  delivery_failed: 'warn',
+  already_invited: 'muted',
+  already_member: 'muted',
+  invalid: 'err',
+  unauthorized: 'err',
+  duplicate: 'muted',
+  failed: 'err',
+};
 
 const ROLES = [
   { v: 'analyst', l: 'Analyst' },
@@ -17,7 +31,7 @@ export function InviteOnboarding() {
   const [emailDomain, setEmailDomain] = useState(null);
   const [loading, setLoading] = useState(true);
   const EMPTY = {
-    email: '',
+    emails: [],
     role: 'analyst',
     sub_role: '',
     team_id: '',
@@ -31,6 +45,8 @@ export function InviteOnboarding() {
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState(null);
   const [copied, setCopied] = useState(null);
+  const [results, setResults] = useState(null);
+  const emailsRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -59,16 +75,30 @@ export function InviteOnboarding() {
     load();
   }, [load]);
 
+  /* Dec 6: one bounded, authorized batch request (POST /api/org/invites/batch); each address
+     gets its own result, so a partial failure is shown exactly as it happened. */
   const submit = async (e) => {
     e.preventDefault();
+    /* An address still being typed is added (and checked) before sending. */
+    const flushed = emailsRef.current?.flush?.() ?? { items: form.emails, draft: '' };
+    const emails = flushed.items;
+    if (flushed.draft.trim()) {
+      setMsg({ err: 'Fix or remove the address left in the field before sending.' });
+      return;
+    }
+    if (!emails.length) {
+      setMsg({ err: 'Add at least one email address.' });
+      return;
+    }
     setSubmitting(true);
     setMsg(null);
+    setResults(null);
     try {
-      const res = await fetch('/api/org/invites', {
+      const res = await fetch('/api/org/invites/batch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: form.email,
+          emails,
           role: form.role,
           sub_role: form.sub_role || null,
           team_id: form.team_id || null,
@@ -77,17 +107,35 @@ export function InviteOnboarding() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || 'Invite failed');
-      setInvites((prev) => [data.invite, ...prev]);
-      setForm(EMPTY);
+      if (!res.ok) throw new Error(data?.error || 'Invites failed');
+      const list = Array.isArray(data.results) ? data.results : [];
+      const created = list.filter((r) => r.invite).map((r) => r.invite);
+      if (created.length) setInvites((prev) => [...created, ...prev]);
+      setResults(list);
+      /* Addresses that were not invited stay in the field to correct or remove. */
+      const keep = list
+        .filter((r) => ['invalid', 'unauthorized', 'failed'].includes(r.status))
+        .map((r) => r.email);
+      setForm((f) => ({
+        ...EMPTY,
+        role: f.role,
+        sub_role: f.sub_role,
+        team_id: f.team_id,
+        cohort_id: f.cohort_id,
+        emails: [...new Set(keep)],
+      }));
+      const sent = list.filter((r) => r.status === 'invited').length;
+      const unsent = list.filter((r) => r.status === 'delivery_failed').length;
+      const other = list.length - sent - unsent;
+      const parts = [
+        sent ? `${sent} invited` : null,
+        unsent ? `${unsent} created but not emailed (copy the link)` : null,
+        other ? `${other} not invited` : null,
+      ].filter(Boolean);
       setMsg(
-        data.emailSent === false
-          ? {
-              err: "Invite created, but the email couldn't be sent. Copy the link below and share it.",
-            }
-          : {
-              ok: `Invite emailed to ${data.invite?.email || 'the invitee'}. You can also copy the link below.`,
-            },
+        sent && !unsent && !other
+          ? { ok: `${parts.join(', ')}.` }
+          : { err: `${parts.join(', ') || 'Nothing was sent'}. See each address below.` },
       );
     } catch (err) {
       setMsg({ err: err.message });
@@ -149,17 +197,15 @@ export function InviteOnboarding() {
         <form onSubmit={submit}>
           <div className="settings-row">
             <div className="settings-field">
-              <label className="settings-label" htmlFor="invite-email">
-                Email
-              </label>
-              <input
+              <EmailTagInput
+                ref={emailsRef}
                 id="invite-email"
-                className="settings-input"
-                type="email"
-                required
-                value={form.email}
-                placeholder={emailDomain ? `name@${emailDomain}` : 'name@university.edu'}
-                onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                label="Emails"
+                value={form.emails}
+                onChange={(emails) => setForm((f) => ({ ...f, emails }))}
+                domain={emailDomain}
+                max={INVITE_BATCH_MAX}
+                hint="Paste a list or press Enter after each address. Everyone gets the role and options below."
               />
             </div>
             <div className="settings-field">
@@ -276,11 +322,39 @@ export function InviteOnboarding() {
               disabled={submitting}
               style={{ opacity: submitting ? 0.7 : 1 }}
             >
-              {submitting ? 'Creating…' : 'Create invite'}
+              {submitting
+                ? 'Sending…'
+                : form.emails.length > 1
+                  ? `Send ${form.emails.length} invites`
+                  : 'Send invite'}
             </button>
             {msg?.ok && <span className="sorg-msg-ok">✓ {msg.ok}</span>}
             {msg?.err && <span className="sorg-msg-err">{msg.err}</span>}
           </div>
+          {results?.length ? (
+            <ul className="sorg-invite-results" aria-label="Invite results">
+              {results.map((r, i) => (
+                <li key={`${r.email}-${i}`} data-tone={RESULT_TONE[r.status] || 'muted'}>
+                  <span className="sorg-invite-results__email" title={r.email}>
+                    {r.email}
+                  </span>
+                  <span className="sorg-invite-results__status">
+                    {INVITE_RESULT_LABEL[r.status] || r.status}
+                    {r.message ? `: ${r.message}` : ''}
+                  </span>
+                  {r.invite?.token ? (
+                    <button
+                      type="button"
+                      onClick={() => copy(r.invite.token)}
+                      className="sorg-pill sorg-pill--emerald"
+                    >
+                      {copied === r.invite.token ? 'Copied!' : 'Copy link'}
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </form>
       </div>
 

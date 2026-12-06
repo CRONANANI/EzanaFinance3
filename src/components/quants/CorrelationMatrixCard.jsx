@@ -1,5 +1,6 @@
 'use client';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
+import { TickerTagInput } from '@/components/ds/TagInputVariants';
 
 function corrColor(v) {
   if (v === null) return '#1f2937';
@@ -13,22 +14,21 @@ function corrColor(v) {
 }
 
 export function CorrelationMatrixCard() {
-  const [input, setInput] = useState('AAPL, MSFT, NVDA, GOOG, AMZN');
+  /* Dec 6: the tickers as chips (ds TickerTagInput); the route caps the list at ten. */
+  const [tickers, setTickers] = useState(['AAPL', 'MSFT', 'NVDA', 'GOOG', 'AMZN']);
+  const tickersRef = useRef(null);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const compute = useCallback(async () => {
-    const tickers = input
-      .split(/[,\s]+/)
-      .map((t) => t.trim().toUpperCase())
-      .filter(Boolean);
-    if (tickers.length < 2) return;
+    const list = tickersRef.current?.commit?.() ?? tickers;
+    if (list.length < 2) return;
     setLoading(true);
     try {
       const res = await fetch('/api/quants/correlation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tickers, days: 90 }),
+        body: JSON.stringify({ tickers: list, days: 90 }),
       });
       const json = await res.json();
       if (res.ok) setData(json);
@@ -37,7 +37,7 @@ export function CorrelationMatrixCard() {
     } finally {
       setLoading(false);
     }
-  }, [input]);
+  }, [tickers]);
 
   return (
     <div className="db-card">
@@ -47,13 +47,16 @@ export function CorrelationMatrixCard() {
         </h3>
       </div>
       <div className="ftq-card-body-pad">
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-          <input
-            className="ftq-pm-input"
-            placeholder="AAPL, MSFT, NVDA, GOOG, AMZN"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && compute()}
+        <div
+          style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '1rem' }}
+        >
+          <TickerTagInput
+            ref={tickersRef}
+            aria-label="Tickers to compare, 2 to 10"
+            value={tickers}
+            onChange={setTickers}
+            max={10}
+            className="ftq-tag-field"
           />
           <button type="button" className="ftq-btn-primary" onClick={compute} disabled={loading}>
             {loading ? 'Computing...' : 'Compute'}

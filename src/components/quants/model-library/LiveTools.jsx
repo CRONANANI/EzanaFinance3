@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { TickerTagInput } from '@/components/ds/TagInputVariants';
 
 const pct = (v, digits = 1) => (Number.isFinite(v) ? `${(v * 100).toFixed(digits)}%` : 'n/a');
 const num = (v, digits = 2) => (Number.isFinite(v) ? v.toFixed(digits) : 'n/a');
@@ -244,26 +245,30 @@ export function MarkovTool() {
 /* ------------------------------- PCA ------------------------------- */
 
 export function PcaTool() {
-  const [input, setInput] = useState('AAPL, MSFT, NVDA, JPM, XOM, JNJ');
+  /* Dec 6: the tickers as chips (ds TickerTagInput), 3 to 10 like the route. */
+  const [tickers, setTickers] = useState(['AAPL', 'MSFT', 'NVDA', 'JPM', 'XOM', 'JNJ']);
+  const tickersRef = useRef(null);
   const [{ loading, error, data }, run] = useModelRun('/api/quants/models/pca');
   const go = () => {
-    const tickers = input
-      .split(/[,\s]+/)
-      .map((t) => t.trim().toUpperCase())
-      .filter(Boolean);
-    if (tickers.length >= 3) run({ tickers });
+    const list = tickersRef.current?.commit?.() ?? tickers;
+    if (list.length >= 3) run({ tickers: list });
   };
 
   return (
     <div>
-      <RunBar
-        value={input}
-        onChange={setInput}
-        onRun={go}
-        loading={loading}
-        placeholder="AAPL, MSFT, NVDA, JPM, XOM, JNJ"
-        label="Tickers, 3 to 10"
-      />
+      <div className="ftqm-runbar">
+        <TickerTagInput
+          ref={tickersRef}
+          aria-label="Tickers, 3 to 10"
+          value={tickers}
+          onChange={setTickers}
+          max={10}
+          className="ftq-tag-field"
+        />
+        <button type="button" className="ftq-btn-ghost" onClick={go} disabled={loading}>
+          {loading ? 'Running...' : 'Run'}
+        </button>
+      </div>
       {error ? <p className="ftqm-error">{error}</p> : null}
       {data ? (
         <>

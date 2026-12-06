@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { libraryTags } from '@/lib/tag-input';
 import { withApiGuard } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
 import { getCurrentOrgMember, assertOrgRole } from '@/lib/org-trading-server';
@@ -115,10 +116,7 @@ export const PATCH = withApiGuard(
         update.citations = body.citations ? String(body.citations).slice(0, 4000) : null;
       if ('doc_type' in body) update.doc_type = sanitizeDocType(body.doc_type);
       if ('tags' in body && Array.isArray(body.tags))
-        update.tags = body.tags
-          .map((t) => String(t).trim())
-          .filter(Boolean)
-          .slice(0, 12);
+        update.tags = libraryTags(body.tags.map((t) => String(t)));
       if ('visibility' in body && ['org', 'team', 'private'].includes(body.visibility))
         update.visibility = body.visibility;
       // Linked pitch: only a pitch of the same council (read with the member's

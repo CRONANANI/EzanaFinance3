@@ -1,0 +1,286 @@
+/*
+ * TagInput (Dec 6 2026), the one stylesheet for TagInput and TagList
+ * (src/components/ds/TagInput.jsx). The box is the ds Input: --surface-input ground, a 1px
+ * --border-input edge, --radius-md, the emerald focus ring, --danger-border when invalid.
+ * Chips are a subtle wash of the text colour with a hairline. Tokens only, no shadows beyond
+ * the ds focus ring, dark default and body.light-mode through the tokens themselves.
+ */
+.ds-tag-input {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-primary);
+}
+.ds-tag-input__head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.ds-tag-input__optional {
+  flex: none;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.ds-tag-input__box {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-height: 36px;
+  min-width: 0;
+  max-height: 160px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--surface-input);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  cursor: text;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.ds-tag-input__box:hover {
+  border-color: var(--border-hover);
+}
+.ds-tag-input__box:focus-within {
+  background: var(--surface-input-focus);
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--emerald-glow);
+}
+.ds-tag-input[data-invalid] .ds-tag-input__box {
+  border-color: var(--danger-border);
+}
+.ds-tag-input[data-invalid] .ds-tag-input__box:focus-within {
+  box-shadow: 0 0 0 3px var(--danger-bg);
+}
+.ds-tag-input[data-disabled] {
+  opacity: 0.55;
+}
+.ds-tag-input[data-disabled] .ds-tag-input__box {
+  cursor: not-allowed;
+}
+
+/* A chip: a subtle wash with a hairline, the label and a small remove control. */
+.ds-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 0 2px 0 8px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 8%, transparent);
+  font-size: 12.5px;
+  color: var(--text-primary);
+  outline: none;
+  animation: ds-tag-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: background-color 140ms ease;
+}
+.ds-tag:not(:has(.ds-tag__remove)) {
+  padding-right: 8px;
+}
+.ds-tag:has(.ds-tag__lead) {
+  padding-left: 3px;
+}
+.ds-tag:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+.ds-tag[data-armed] {
+  background: color-mix(in srgb, var(--negative) 14%, transparent);
+}
+.ds-tag[data-flash] {
+  animation: ds-tag-flash 700ms ease;
+}
+.ds-tag__lead {
+  display: inline-flex;
+  flex: none;
+}
+.ds-tag__text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ds-tag .ds-tag__remove {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  box-shadow: none;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.ds-tag .ds-tag__remove::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.ds-tag .ds-tag__remove:hover,
+.ds-tag .ds-tag__remove:focus-visible {
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.ds-tag-input__input {
+  flex: 1 0 96px;
+  min-width: 96px;
+  height: 26px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+.ds-tag-input__input::placeholder {
+  color: var(--text-ghost);
+  opacity: 1;
+}
+.ds-tag-input__input:disabled {
+  cursor: not-allowed;
+}
+.ds-tag-input__spin {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: 13px;
+  color: var(--text-muted);
+  animation: ds-tag-spin 900ms linear infinite;
+}
+
+.ds-tag-input__foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.ds-tag-input__message {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-faint);
+  overflow-wrap: anywhere;
+}
+.ds-tag-input__message[data-tone='error'] {
+  color: var(--danger);
+}
+.ds-tag-input__message[data-tone='notice'] {
+  color: var(--text-secondary);
+}
+.ds-tag-input__count {
+  flex: none;
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+.ds-tag-input__count[data-full] {
+  color: var(--text-secondary);
+}
+.ds-tag-input__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A selection summary outside a field: the same chips, wrapping. */
+.ds-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Touch screens: taller chips, a bigger remove target, 16px text so iOS does not zoom. */
+@media (pointer: coarse) {
+  .ds-tag-input__box {
+    min-height: 44px;
+  }
+  .ds-tag {
+    height: 32px;
+    font-size: 14px;
+  }
+  .ds-tag .ds-tag__remove {
+    width: 28px;
+    height: 28px;
+  }
+  .ds-tag-input__input {
+    height: 32px;
+    font-size: 16px;
+  }
+}
+
+@keyframes ds-tag-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes ds-tag-flash {
+  20%,
+  60% {
+    background: color-mix(in srgb, var(--emerald) 22%, transparent);
+  }
+}
+@keyframes ds-tag-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-tag,
+  .ds-tag[data-flash],
+  .ds-tag-input__spin {
+    animation: none;
+  }
+  .ds-tag-input__box,
+  .ds-tag,
+  .ds-tag .ds-tag__remove {
+    transition: none;
+  }
+}

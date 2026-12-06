@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
 import { getCurrentOrgMember } from '@/lib/org-trading-server';
+import { libraryTags } from '@/lib/tag-input';
 import { embedViaSupabase, supaEmbedConfigured } from '@/lib/embeddings-gte';
 import { librarySearch, buildEmbedText, sanitizeDocType, sanitizeStatus } from './_shared';
 
@@ -75,12 +76,9 @@ export const POST = withApiGuard(
     const visibility = ['org', 'team', 'private'].includes(body?.visibility)
       ? body.visibility
       : 'org';
-    const tags = Array.isArray(body?.tags)
-      ? body.tags
-          .map((t) => String(t).trim())
-          .filter(Boolean)
-          .slice(0, 12)
-      : [];
+    /* Dec 6: the same rule as the editor's tag field: trimmed, bounded, no markup,
+       case-insensitive duplicates dropped, at most twelve. */
+    const tags = Array.isArray(body?.tags) ? libraryTags(body.tags.map((t) => String(t))) : [];
     const abstract = body?.abstract ? String(body.abstract).trim().slice(0, 800) : null;
     const status = sanitizeStatus(body?.status || 'draft');
     const docType = sanitizeDocType(body?.doc_type);

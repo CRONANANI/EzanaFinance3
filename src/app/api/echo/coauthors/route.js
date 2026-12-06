@@ -45,6 +45,13 @@ export async function POST(request) {
     if (!articleId || !username) {
       return NextResponse.json({ error: 'articleId and username are required' }, { status: 400 });
     }
+    /* Dec 6: an exact, case-insensitive username match only. ilike treats % and _ as
+       wildcards, so a pattern like "%" would have matched an arbitrary account: the name must
+       look like a username and its wildcard characters are escaped. */
+    if (!/^[A-Za-z0-9_.-]{1,40}$/.test(username)) {
+      return NextResponse.json({ error: `No member @${username}` }, { status: 404 });
+    }
+    const exact = username.replace(/[\\%_]/g, (c) => `\\${c}`);
 
     if (!(await ownsArticle(articleId, user.id))) {
       return NextResponse.json({ error: 'Only the author can add co-authors' }, { status: 403 });
@@ -53,7 +60,7 @@ export async function POST(request) {
     const { data: prof } = await admin
       .from('profiles')
       .select('id')
-      .ilike('username', username)
+      .ilike('username', exact)
       .maybeSingle();
     if (!prof) return NextResponse.json({ error: `No member @${username}` }, { status: 404 });
     if (prof.id === user.id) {

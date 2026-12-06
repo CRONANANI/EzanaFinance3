@@ -1,5 +1,7 @@
 'use client';
 
+import { TagList } from '@/components/ds/TagInput';
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useMemo, useState } from 'react';
 import { Button, Checkbox, Input, Modal, Select, Textarea } from '@/components/ds';
 import { stripDemoLabel } from '@/lib/org-display';
@@ -12,6 +14,14 @@ import {
   typeMeta,
   validateForm,
 } from '@/lib/org-assignments-model';
+
+/* Dec 6: the icon a group target's chip carries. */
+const GROUP_ICON = {
+  team: 'bi-diagram-3',
+  cohort: 'bi-mortarboard',
+  role: 'bi-person-badge',
+  org: 'bi-building',
+};
 
 const MODES = [
   { key: 'member', label: 'Members' },
@@ -344,23 +354,26 @@ export function NewAssignmentDialog({ open, template, board, sample, act, onClos
             </ul>
           )}
 
-          {targets.length > 0 && (
-            <ul className="oas-tokens" aria-label="Assigned to">
-              {targets.map((t) => (
-                <li key={`${t.target_type}-${t.target_id}-${t.target_role}`}>
-                  {t.label}
-                  <button
-                    type="button"
-                    className="tcc-textbtn oas-token__x"
-                    onClick={() => flip(t)}
-                    aria-label={`Remove ${t.label}`}
-                  >
-                    <i className="bi bi-x-lg" aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          {/* Dec 6: the chosen targets as the shared chips; a member carries the shared avatar,
+              a team, cohort, role or the whole council its group icon. Picking stays above. */}
+          <TagList
+            label="Assigned to"
+            items={targets}
+            getKey={(t) => `${t.target_type}-${t.target_id}-${t.target_role}`}
+            getLabel={(t) => t.label}
+            renderLead={(t) =>
+              t.target_type === 'member' ? (
+                <MemberAvatar member={{ member_id: t.target_id, name: t.label }} size={20} />
+              ) : (
+                <i
+                  className={`bi ${GROUP_ICON[t.target_type] || 'bi-people'}`}
+                  aria-hidden="true"
+                />
+              )
+            }
+            onRemove={(t) => flip(t)}
+            className="oas-tokens"
+          />
           {errors.targets && (
             <p className="oas-fielderror" role="alert">
               {errors.targets}

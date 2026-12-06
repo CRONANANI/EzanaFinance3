@@ -1034,27 +1034,11 @@ button.oas-cal__num {
   color: var(--text-muted);
 }
 .oas-tokens {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
+  /* Dec 6: the shared chips (ds TagList); this keeps the rule above them and the spacing. */
   margin: 0;
   padding: 8px 0 0;
   border-top: 1px solid var(--border-primary);
-  list-style: none;
-  font-size: 13px;
-  color: var(--text-primary);
-}
-.oas-tokens li {
-  display: inline-flex;
-  align-items: center;
   gap: 6px;
-}
-.oas-token__x {
-  justify-content: center;
-  min-width: 20px;
-  min-height: 20px;
-  font-size: var(--type-micro-size);
-  color: var(--text-muted);
 }
 .oas-options {
   display: flex;
@@ -1226,8 +1210,7 @@ button.oas-cal__num {
     align-items: center;
     gap: 6px;
   }
-  .oas-iconbtn,
-  .oas-token__x {
+  .oas-iconbtn {
     min-width: 44px;
     min-height: 44px;
   }

@@ -494,6 +494,7 @@ Interface elements come from `src/components/ds` (`import { Button, Modal } from
 | Loading                 | `Skeleton`, `SkeletonText`, `SkeletonTable`, `SkeletonChart`, `SkeletonStatStrip` | Match the final layout. `Spinner` is not used on pages.                                                                                             |
 | Screen-reader-only text | `VisuallyHidden`                                                                  | For the hidden page heading and icon-only controls.                                                                                                 |
 | Person, council, agent  | `MemberAvatar`, `AvatarGroup`, `OrganizationAvatar`, `AgentAvatar`                | Sizes 20, 24, 32, 40. Colour from a stable id, initials fallback, no presence dot. Rules: `docs/org/ORG_AVATAR_SYSTEM_INTEGRATION.md`.              |
+| Several values in one field | `TagInput`, `EmailTagInput`, `ResearchTagInput`, `TickerTagInput`, `TagList`, `MemberChips` | Chips for emails, tags, tickers or verified people. Not for single values or pick-one lists. Rules: `docs/ui/EZANA_TAG_INPUT_SYSTEM.md`. |
 
 `Card`, `CardHeader`, `PageHeader` and `Eyebrow` exist in the library for overlays and legacy pages. **Do not use them on a canvas page**: cards there are flat sections (section 22) and there is no page header block (section 13).
 

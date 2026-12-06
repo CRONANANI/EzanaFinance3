@@ -1,5 +1,7 @@
 'use client';
 
+import { TagInput } from '@/components/ds/TagInput';
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useState, useEffect } from 'react';
 
 const CATEGORIES = [
@@ -29,7 +31,6 @@ export function ArticleEditor({ getToken, onSaved, editingArticle }) {
   const [creatingSeries, setCreatingSeries] = useState(false);
 
   const [coAuthors, setCoAuthors] = useState([]);
-  const [coAuthorInput, setCoAuthorInput] = useState('');
   const [coAuthorBusy, setCoAuthorBusy] = useState(false);
 
   useEffect(() => {
@@ -89,28 +90,36 @@ export function ArticleEditor({ getToken, onSaved, editingArticle }) {
     }
   };
 
-  const addCoAuthor = async () => {
-    const username = coAuthorInput.trim().replace(/^@/, '');
-    if (!username || !editingArticle?.id) return;
+  /* Dec 6: co-authors in the shared tag field (resolved mode). Each typed @username goes to the
+     existing endpoint, which checks the article is the caller's and resolves the exact account;
+     only the verified list it returns becomes chips. A name it cannot resolve stays in the
+     field with the server's message. */
+  const addCoAuthors = async (names) => {
+    if (!editingArticle?.id) return { rejected: names };
     setCoAuthorBusy(true);
     setError(null);
+    const rejected = [];
+    let message = '';
     try {
       const token = await getToken();
-      const res = await fetch('/api/echo/coauthors', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ articleId: editingArticle.id, username }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setCoAuthors(data.coAuthors || []);
-        setCoAuthorInput('');
-      } else {
-        setError(data.error || 'Could not add co-author');
+      for (const raw of names) {
+        const username = raw.replace(/^@/, '');
+        const res = await fetch('/api/echo/coauthors', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ articleId: editingArticle.id, username }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) setCoAuthors(data.coAuthors || []);
+        else {
+          rejected.push(raw);
+          message ||= data.error || 'Could not add co-author';
+        }
       }
     } finally {
       setCoAuthorBusy(false);
     }
+    return { rejected, message };
   };
 
   const removeCoAuthor = async (userId) => {
@@ -293,73 +302,32 @@ export function ArticleEditor({ getToken, onSaved, editingArticle }) {
         </div>
 
         <div className="echo-field">
-          <label>Co-authors</label>
+          <label htmlFor={editingArticle?.id ? 'echo-coauthors' : undefined}>Co-authors</label>
           {!editingArticle?.id ? (
             <p className="echo-field-hint" style={{ fontSize: 13, color: 'var(--text-muted)' }}>
               Save a draft first, then credit co-authors here.
             </p>
           ) : (
             <>
-              {coAuthors.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-                  {coAuthors.map((c) => (
-                    <span
-                      key={c.id}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        padding: '4px 10px',
-                        borderRadius: 999,
-                        background: 'var(--bg-tertiary)',
-                        border: '1px solid transparent',
-                        fontSize: 13,
-                      }}
-                    >
-                      {c.name}
-                      {c.username ? ` · @${c.username}` : ''}
-                      <button
-                        type="button"
-                        onClick={() => removeCoAuthor(c.id)}
-                        disabled={coAuthorBusy}
-                        aria-label={`Remove ${c.name}`}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                          color: 'var(--text-muted)',
-                          fontSize: 16,
-                          lineHeight: 1,
-                        }}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input
-                  className="echo-input"
-                  placeholder="Add by @username…"
-                  value={coAuthorInput}
-                  onChange={(e) => setCoAuthorInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      addCoAuthor();
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  className="echo-btn-secondary"
-                  onClick={addCoAuthor}
-                  disabled={coAuthorBusy || !coAuthorInput.trim()}
-                >
-                  Add
-                </button>
-              </div>
+              <TagInput
+                id="echo-coauthors"
+                value={coAuthors}
+                getKey={(c) => c.id}
+                getLabel={(c) => (c.username ? `${c.name} (@${c.username})` : c.name)}
+                renderLead={(c) => (
+                  <MemberAvatar member={{ author_id: c.id, author_name: c.name }} size={20} />
+                )}
+                normalize={(t) => t.trim().replace(/^@+/, '@')}
+                validate={(t) =>
+                  /^@?[A-Za-z0-9_.-]{1,40}$/.test(t) ? true : `${t} is not a username.`
+                }
+                onAdd={addCoAuthors}
+                onRemove={(c) => removeCoAuthor(c.id)}
+                busy={coAuthorBusy}
+                splitOnSpace
+                placeholder="Add by @username"
+                hint="Press Enter after each @username. Only accounts Ezana can verify are added."
+              />
             </>
           )}
         </div>

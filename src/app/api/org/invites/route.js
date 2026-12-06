@@ -6,7 +6,12 @@ import { getCurrentOrgMember, assertOrgRole } from '@/lib/org-trading-server';
 import { normalizeSubRole } from '@/lib/org-permissions-config';
 import { logOrgAction } from '@/lib/org-audit';
 import { resend } from '@/lib/services/resend';
-import { inviteLink, sendOrgInviteEmail, validateInviteScope } from '@/lib/org-invites';
+import {
+  inviteLink,
+  inviterScope as resolveInviterScope,
+  sendOrgInviteEmail,
+  validateInviteScope,
+} from '@/lib/org-invites';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -15,14 +20,9 @@ const ROLES = ['executive', 'portfolio_manager', 'analyst'];
 const INVITE_COLS =
   'id, email, role, sub_role, team_id, cohort_id, token, status, created_at, expires_at, can_invite, invited_by';
 
-/* Executives manage every invite. A member whose invite granted can_invite
-   may create invites for non-executive roles and sees only their own. Only
-   executives can pass the invite right on. */
-function inviterScope(member) {
-  if (assertOrgRole(member, ['executive'])) return 'all';
-  if (member?.is_active && member?.can_invite === true) return 'own';
-  return null;
-}
+/* Who may invite (lib/org-invites inviterScope): executives manage every invite; a member
+   granted can_invite invites non-executive roles and sees only their own. */
+const inviterScope = (member) => resolveInviterScope(member, assertOrgRole);
 
 /* GET /api/org/invites: invites for the caller's org: all of them for an
    executive, the caller's own for a delegated inviter. */

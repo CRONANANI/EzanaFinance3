@@ -1,5 +1,6 @@
 'use client';
 
+import { TagInput } from '@/components/ds/TagInput';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { CompanySearch } from '@/components/research/CompanySearch';
@@ -90,7 +91,6 @@ export function NewWatchlistDialog({ open, onOpenChange, onCreated, createList, 
   const [alertsOn, setAlertsOn] = useState(false);
   const [tickers, setTickers] = useState([]);
   const [kind, setKind] = useState('stock');
-  const [manualInput, setManualInput] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -180,7 +180,6 @@ export function NewWatchlistDialog({ open, onOpenChange, onCreated, createList, 
     setAlertsOn(false);
     setTickers([]);
     setKind('stock');
-    setManualInput('');
     setSuggestions([]);
     setSubmitting(false);
     setSubmitError(null);
@@ -429,7 +428,6 @@ export function NewWatchlistDialog({ open, onOpenChange, onCreated, createList, 
                     className={`nwd-kind-chip${isActive ? ' is-active' : ''}`}
                     onClick={() => {
                       setKind(k.key);
-                      setManualInput('');
                     }}
                   >
                     <Bi name={k.icon} className="nwd-bi--sm" />
@@ -464,34 +462,34 @@ export function NewWatchlistDialog({ open, onOpenChange, onCreated, createList, 
                         ? 'Add a bond ETF by symbol'
                         : 'Add a commodity by symbol'}
                 </label>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <input
-                    type="text"
-                    className="nwd-input"
-                    placeholder={ITEM_KINDS.find((k) => k.key === kind)?.placeholder}
-                    value={manualInput}
-                    onChange={(e) => setManualInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        if (addManual(manualInput)) setManualInput('');
-                      }
-                    }}
-                    maxLength={kind === 'politician' ? 80 : 12}
-                    autoComplete="off"
-                    style={{ flex: 1 }}
-                  />
-                  <button
-                    type="button"
-                    className="nwd-btn nwd-btn-ghost"
-                    onClick={() => {
-                      if (addManual(manualInput)) setManualInput('');
-                    }}
-                    disabled={!manualInput.trim()}
-                  >
-                    <Bi name="plus-lg" className="nwd-bi--sm" /> Add
-                  </button>
-                </div>
+                {/* Dec 6: the shared tag field in entry mode: several symbols (or names, one per
+                    comma) at once, each checked by this dialog's own rules. What was added
+                    shows in Added items below, with its kind and name. */}
+                <TagInput
+                  key={kind}
+                  aria-label={ITEM_KINDS.find((k) => k.key === kind)?.placeholder}
+                  value={[]}
+                  showChips={false}
+                  splitOnSpace={kind !== 'politician'}
+                  normalize={(t) => t.trim().slice(0, kind === 'politician' ? 80 : 12)}
+                  placeholder={ITEM_KINDS.find((k) => k.key === kind)?.placeholder}
+                  hint={
+                    kind === 'politician'
+                      ? 'Separate names with a comma. Press Enter to add.'
+                      : 'Paste or type several symbols. Press Enter to add.'
+                  }
+                  onAdd={(values) => {
+                    const rejected = values.filter((v) => !addManual(v));
+                    return {
+                      rejected,
+                      message: rejected.length
+                        ? kind === 'bond_etf'
+                          ? `${rejected.join(', ')}: not in the supported bond ETF list.`
+                          : `${rejected.join(', ')} could not be added.`
+                        : '',
+                    };
+                  }}
+                />
 
                 {/* Quick-pick suggestions for each non-stock kind */}
                 {kind === 'politician' && (

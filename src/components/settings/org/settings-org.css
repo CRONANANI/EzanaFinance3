@@ -269,3 +269,50 @@
     margin-bottom: 8px;
   }
 }
+
+/* Dec 6: bulk invite results, one row per address (POST /api/org/invites/batch). Text names the
+   outcome; colour only reinforces it. */
+.sorg-invite-results {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sorg-invite-results li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.sorg-invite-results__email {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-primary);
+}
+.sorg-invite-results__status {
+  flex: none;
+  color: var(--text-muted);
+}
+.sorg-invite-results li[data-tone='ok'] .sorg-invite-results__status {
+  color: var(--emerald-text);
+}
+.sorg-invite-results li[data-tone='warn'] .sorg-invite-results__status {
+  color: var(--warning);
+}
+.sorg-invite-results li[data-tone='err'] .sorg-invite-results__status {
+  color: var(--danger);
+}
+@media (max-width: 560px) {
+  .sorg-invite-results li {
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+}
