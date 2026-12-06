@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Checkbox, Input, Modal, Select } from '@/components/ds';
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { NA, fmtSignedPct, toneOf } from '@/lib/org-command-center';
 import {
   GICS_SECTORS,
@@ -9,7 +10,6 @@ import {
   customTitle,
   directReportsOf,
   fmtDay,
-  initialsOf,
   isCommittee,
   memberEditBody,
   memberName,
@@ -263,9 +263,7 @@ export function MemberPanel({
     >
       <div className="ooc-panel">
         <div className="ooc-panel__id">
-          <span className="ooc-avatar ooc-avatar--xl" aria-hidden="true">
-            {initialsOf(name)}
-          </span>
+          <MemberAvatar member={member} size={40} />
           <div>
             <p className="ooc-panel__rank">
               {rankLabel(member)}

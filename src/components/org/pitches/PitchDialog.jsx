@@ -1,5 +1,6 @@
 'use client';
 
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useCallback, useEffect, useState } from 'react';
 import { Modal, Textarea } from '@/components/ds';
 import { Skel } from '@/components/org/command-center/parts';
@@ -192,7 +193,15 @@ export function PitchDialog({
         )}
         <li>Next: {g.next_stage ? stageName(g.next_stage) : 'End of the pipeline'}</li>
         <li>{row.team_name || 'No desk'}</li>
-        <li>{row.analyst_name || NA}</li>
+        <li className="opp-who">
+          {row.analyst_member_id ? (
+            <MemberAvatar
+              member={{ member_id: row.analyst_member_id, name: row.analyst_name }}
+              size={24}
+            />
+          ) : null}
+          {row.analyst_name || NA}
+        </li>
         <li>
           {row.pitch_type
             ? `${row.pitch_type.charAt(0).toUpperCase()}${row.pitch_type.slice(1)}`

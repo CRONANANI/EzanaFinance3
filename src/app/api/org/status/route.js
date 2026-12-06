@@ -54,6 +54,17 @@ export const GET = withApiGuard(
       current: m.org_id === member.org_id,
     }));
 
+    // Dec 6 2026 (org avatars): the caller's OWN profile photo, read with the caller's client
+    // (profiles RLS: own row only), for the Team Hub sidebar. Never another member's photo.
+    const { data: ownProfile } = await supabase
+      .from('profiles')
+      .select('avatar_url')
+      .eq('id', user.id)
+      .maybeSingle();
+    const ownAvatar = /^https:\/\//.test(ownProfile?.avatar_url || '')
+      ? ownProfile.avatar_url
+      : null;
+
     // 2) the member's own team (if assigned)
     let team = null;
     if (member.team_id) {
@@ -98,7 +109,7 @@ export const GET = withApiGuard(
       orgRole: member.role,
       orgData: {
         org: member.organizations,
-        member: { ...member, email: user.email },
+        member: { ...member, email: user.email, avatar_url: ownAvatar },
         team,
         teams: teams || [],
       },

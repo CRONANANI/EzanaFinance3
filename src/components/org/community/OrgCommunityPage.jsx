@@ -26,6 +26,7 @@
  * Every section loads and fails on its own. No Team Hub sidebar: this is a
  * top navigation page like Learning Center.
  */
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -46,7 +47,6 @@ import {
   fmtSignedPct,
   fmtStamp,
   fmtWhen,
-  initials,
   isAdvisor,
   pinnedOf,
   viewerRights,
@@ -321,14 +321,23 @@ function ReplyBox({ postId, onReply }) {
   );
 }
 
+/* Dec 6: author identity (ds/Avatar). Posts, replies and mentions name their author by user
+   id, messages by sender member id; the two are never mixed. The server's "Member"
+   placeholder (a former or unknown member) is not a name, so it shows the person icon. */
+const realName = (name) => (name && name !== 'Member' ? name : null);
+const authorOf = (p) => ({
+  author_id: p.authorId,
+  author_name: p.authorRole === 'Former member' ? null : realName(p.authorName),
+});
+
 function PostRow({ post, caps, onReact, onReply, onAsk, pinned = false }) {
   const [open, setOpen] = useState(false);
   const n = post.replies.length;
   const titleId = `ocm-post-${post.id}`;
   return (
     <article className="ocm-post" aria-labelledby={titleId}>
-      <span className="ocm-post__initials tcc-mono" aria-hidden="true">
-        {post.authorInitials}
+      <span className="ocm-post__avatar">
+        <MemberAvatar member={authorOf(post)} size={32} />
       </span>
       <div className="ocm-post__body">
         <div className="ocm-post__top">
@@ -422,9 +431,7 @@ function PostRow({ post, caps, onReact, onReply, onAsk, pinned = false }) {
           <div className="ocm-replies">
             {post.replies.map((r) => (
               <div key={r.id} className="ocm-replyrow">
-                <span className="ocm-replyrow__initials tcc-mono" aria-hidden="true">
-                  {r.authorInitials}
-                </span>
+                <MemberAvatar member={authorOf(r)} size={24} />
                 <div>
                   <p className="ocm-replyrow__who">
                     <span className="ocm-post__name">{r.authorName}</span>
@@ -626,9 +633,10 @@ function MentionRows({ rows, now, compact }) {
         const inner = (
           <>
             <span className={`ocm-unread${m.seen ? '' : ' is-on'}`} aria-hidden="true" />
-            <span className={`ocm-initials tcc-mono${m.seen ? '' : ' is-on'}`} aria-hidden="true">
-              {initials(m.author_name)}
-            </span>
+            <MemberAvatar
+              member={{ author_id: m.author_id, author_name: realName(m.author_name) }}
+              size={24}
+            />
             <span className="ocm-mrow__text">
               <span className="ocm-mrow__line">
                 <strong>{m.author_name}</strong> mentioned you
@@ -674,12 +682,10 @@ function InboxRows({ rows, now, onOpen, openId, compact }) {
               onClick={() => onOpen(m)}
             >
               <span className={`ocm-unread${m.is_read ? '' : ' is-on'}`} aria-hidden="true" />
-              <span
-                className={`ocm-initials tcc-mono${m.is_read ? '' : ' is-on'}`}
-                aria-hidden="true"
-              >
-                {initials(m.sender_name)}
-              </span>
+              <MemberAvatar
+                member={{ member_id: m.sender_member_id, name: realName(m.sender_name) }}
+                size={24}
+              />
               <span className="ocm-mrow__text">
                 <span className="ocm-mrow__line">
                   <strong>{m.sender_name}</strong>

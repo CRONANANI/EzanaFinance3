@@ -1384,3 +1384,8 @@
     transition: none;
   }
 }
+
+/* Dec 6: a competing team's mark (ds/Avatar, rounded square). Judges stay counts only. */
+.pcx-teammark {
+  margin-inline-end: 8px;
+}

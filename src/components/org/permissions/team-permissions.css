@@ -508,3 +508,14 @@ button.tpm-cell:focus-visible {
     transition: none;
   }
 }
+
+/* Dec 6: member identity (ds/Avatar). Presentation only, never a permission control. */
+.tpm-table__name .ds-avatar {
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+.tpm-dl__who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

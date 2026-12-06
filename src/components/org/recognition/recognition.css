@@ -315,18 +315,7 @@
   gap: 14px;
   min-width: 0;
 }
-.orc-avatar {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--emerald-bg);
-  color: var(--emerald-text);
-  font-size: 15px;
-  font-weight: 600;
-}
+
 .orc-hero__text {
   min-width: 0;
 }
@@ -697,4 +686,11 @@
   .orc-print-hide {
     display: none !important;
   }
+}
+
+/* Dec 6: member identity (ds/Avatar) beside ranked names, award recipients and the
+   scorecard. Inline, so the rows keep their height and the ratings stay prominent. */
+.orc-namebtn .ds-avatar {
+  margin-inline-end: 6px;
+  vertical-align: middle;
 }

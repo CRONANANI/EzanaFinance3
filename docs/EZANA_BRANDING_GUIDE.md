@@ -493,6 +493,7 @@ Interface elements come from `src/components/ds` (`import { Button, Modal } from
 | Empty and error states  | `EmptyState`, `ErrorState`                                                        | `title`, `description`, `action`. One line and one action.                                                                                          |
 | Loading                 | `Skeleton`, `SkeletonText`, `SkeletonTable`, `SkeletonChart`, `SkeletonStatStrip` | Match the final layout. `Spinner` is not used on pages.                                                                                             |
 | Screen-reader-only text | `VisuallyHidden`                                                                  | For the hidden page heading and icon-only controls.                                                                                                 |
+| Person, council, agent  | `MemberAvatar`, `AvatarGroup`, `OrganizationAvatar`, `AgentAvatar`                | Sizes 20, 24, 32, 40. Colour from a stable id, initials fallback, no presence dot. Rules: `docs/org/ORG_AVATAR_SYSTEM_INTEGRATION.md`.              |
 
 `Card`, `CardHeader`, `PageHeader` and `Eyebrow` exist in the library for overlays and legacy pages. **Do not use them on a canvas page**: cards there are flat sections (section 22) and there is no page header block (section 13).
 

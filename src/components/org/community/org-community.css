@@ -318,11 +318,8 @@
 .ocm-pinned .ocm-post:last-child {
   border-bottom: 0;
 }
-.ocm-post__initials {
+.ocm-post__avatar {
   padding-top: 2px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--emerald-text);
 }
 .ocm-post__top {
   display: flex;
@@ -427,11 +424,7 @@
   column-gap: 12px;
   padding: 12px 0 0;
 }
-.ocm-replyrow__initials {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
+
 .ocm-replyrow__who {
   display: flex;
   flex-wrap: wrap;
@@ -640,15 +633,7 @@ div.ocm-mrow__link {
 .ocm-unread.is-on {
   background: var(--emerald);
 }
-.ocm-initials {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 20px;
-  color: var(--text-muted);
-}
-.ocm-initials.is-on {
-  color: var(--emerald-text);
-}
+
 .ocm-mrow__text {
   display: flex;
   flex-direction: column;

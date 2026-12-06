@@ -1,5 +1,6 @@
 'use client';
 
+import { MemberAvatar } from '@/components/ds/Avatar';
 import {
   FILTER_KEYS,
   FILTER_LABEL,
@@ -17,6 +18,18 @@ import { DocumentBody } from './DocumentBody';
 import { FilterMenu, Flags, Mono, OpenTitle, PinSlot, StatusText } from './parts';
 
 const updatedOf = (n) => n.updated_at || n.created_at;
+
+/* Dec 6: the author's identity (ds/Avatar), from the note's own author fields only
+   (author_id is the author's user id). Decorative: the name follows it. */
+export function AuthorAvatar({ note, size = 20 }) {
+  if (!note?.author_id && !note?.author_name) return null;
+  return (
+    <MemberAvatar
+      member={{ author_id: note.author_id, author_name: note.author_name }}
+      size={size}
+    />
+  );
+}
 
 function optionsFor(key, facets, selected, authorNames) {
   const counts = facets?.[key] || {};
@@ -171,7 +184,14 @@ export function ReviewShelf({ status, shelves, isManager, onOpen, onRetry, onNew
                   </span>
                 </span>
                 <span role="cell" className="orl-clip">
-                  {isManager ? n.author_name || NA : <StatusText status={n.status} />}
+                  {isManager ? (
+                    <span className="orl-author">
+                      <AuthorAvatar note={n} />
+                      {n.author_name || NA}
+                    </span>
+                  ) : (
+                    <StatusText status={n.status} />
+                  )}
                 </span>
                 <span role="cell" className="orl-num">
                   <Mono>v{n.version || 1}</Mono>
@@ -293,7 +313,10 @@ export function LibraryTable({
                     <span className="orl-docsub">
                       <span>{docTypeLabel(n.doc_type)}</span>
                       {n.ticker && <Mono className="orl-ticker">{n.ticker}</Mono>}
-                      <span className="orl-clip">{n.author_name || NA}</span>
+                      <span className="orl-clip orl-author">
+                        <AuthorAvatar note={n} />
+                        {n.author_name || NA}
+                      </span>
                       <Flags note={n} />
                     </span>
                   </span>
@@ -438,7 +461,10 @@ export function Exemplars({ status, rows, canMark, onOpen, onRetry }) {
                   <span className="orl-doc__text">
                     <OpenTitle note={n} onOpen={onOpen} />
                     <span className="orl-docsub">
-                      <span className="orl-clip">{n.author_name || NA}</span>
+                      <span className="orl-clip orl-author">
+                        <AuthorAvatar note={n} />
+                        {n.author_name || NA}
+                      </span>
                     </span>
                   </span>
                 </span>

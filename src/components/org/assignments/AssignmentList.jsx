@@ -1,5 +1,6 @@
 'use client';
 
+import { AvatarGroup, MemberAvatar } from '@/components/ds/Avatar';
 import { useId } from 'react';
 import { stripDemoLabel } from '@/lib/org-display';
 import {
@@ -52,6 +53,26 @@ export function DueText({ a }) {
   );
 }
 
+/**
+ * Dec 6: who the work is for, as identity. One member: their avatar. Several named members:
+ * an avatar group with the exact count. Work given to a team, a role or a cohort keeps the
+ * group icon (no specific members to show). Decorative: the names are in the text beside it.
+ */
+export function AssigneeMark({ a, who, size = 24, max = 3 }) {
+  const people = a?.assignees || [];
+  const toGroup = (a?.assignee_targets || []).some((t) => t.target_type !== 'member');
+  if (toGroup || people.length === 0)
+    return <i className={`bi ${who?.group ? 'bi-people' : 'bi-person'}`} aria-hidden="true" />;
+  if (people.length === 1) return <MemberAvatar member={people[0]} size={size} />;
+  return (
+    <AvatarGroup size={size} max={max} decorative>
+      {people.map((p) => (
+        <MemberAvatar key={p.member_id || p.user_id || p.name} member={p} />
+      ))}
+    </AvatarGroup>
+  );
+}
+
 function Row({ a, viewer, refs, busy, onOpen, onAction }) {
   const who = assigneeSummary(a, refs);
   const action = nextAction(a, viewer);
@@ -74,7 +95,7 @@ function Row({ a, viewer, refs, busy, onOpen, onAction }) {
         </span>
       </span>
       <span className="oas-row__who" role="cell" title={who.full}>
-        <i className={`bi ${who.group ? 'bi-people' : 'bi-person'}`} aria-hidden="true" />
+        <AssigneeMark a={a} who={who} size={24} />
         <span className="oas-clip">{who.text}</span>
       </span>
       <span className="oas-row__due" role="cell">

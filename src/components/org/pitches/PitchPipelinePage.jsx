@@ -16,6 +16,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { VisuallyHidden } from '@/components/ds';
@@ -233,9 +234,17 @@ function PitchTable({ rows, onOpen }) {
             <tr key={p.id} onClick={() => onOpen(p)}>
               <PitchCell p={p} onOpen={onOpen} />
               <td>
-                <span className="opp-two">
-                  <span>{p.analyst_name || NA}</span>
-                  <span className="opp-sub">{p.team_name || 'No desk'}</span>
+                <span className="opp-who">
+                  {p.analyst_member_id ? (
+                    <MemberAvatar
+                      member={{ member_id: p.analyst_member_id, name: p.analyst_name }}
+                      size={24}
+                    />
+                  ) : null}
+                  <span className="opp-two">
+                    <span>{p.analyst_name || NA}</span>
+                    <span className="opp-sub">{p.team_name || 'No desk'}</span>
+                  </span>
                 </span>
               </td>
               <td>{stageName(p.stage)}</td>

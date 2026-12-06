@@ -23,6 +23,7 @@
  * permission again on the server.
  */
 
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -32,7 +33,6 @@ import {
   resolveTeamHubSelected,
   teamHubCompactName,
   teamHubCount,
-  teamHubInitials,
   teamHubMemberLine,
   teamHubNavFor,
 } from './team-hub-nav';
@@ -97,9 +97,11 @@ export function TeamHubSidebar({ selected, role, member, loading, counts: counts
         </div>
       ) : (
         <div className="thub-member">
-          <span className="thub-avatar" aria-hidden="true">
-            {teamHubInitials(name) || 'EZ'}
-          </span>
+          <MemberAvatar
+            member={{ ...ctxMember, display_name: name || null }}
+            orgId={ctxMember?.org_id}
+            size={32}
+          />
           <span className="thub-member__text">
             <span className="thub-member__name" title={name || undefined}>
               {teamHubCompactName(name)}

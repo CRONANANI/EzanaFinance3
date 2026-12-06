@@ -19,6 +19,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { VisuallyHidden } from '@/components/ds';
@@ -221,6 +222,10 @@ function GradeTable({ rows, cohortName, selectedMember, selectedEntry, onPick, m
                         onPick(g);
                       }}
                     >
+                      <MemberAvatar
+                        member={{ user_id: g.student_id, name: g.student_name }}
+                        size={20}
+                      />
                       {g.student_name}
                       {g.student_former && <span className="ogr-former"> (former)</span>}
                     </button>
@@ -927,6 +932,10 @@ export function GradesPage({ initialData = null, sampleViewer = false, initialMe
                                 chooseMember(m.user_id);
                               }}
                             >
+                              <MemberAvatar
+                                member={{ user_id: m.user_id, name: m.display_name }}
+                                size={20}
+                              />
                               {m.display_name}
                             </button>
                           </td>
@@ -1003,6 +1012,10 @@ export function GradesPage({ initialData = null, sampleViewer = false, initialMe
                       className="ogr-rowbtn"
                       onClick={() => chooseMember(m.user_id)}
                     >
+                      <MemberAvatar
+                        member={{ user_id: m.user_id, name: m.display_name }}
+                        size={20}
+                      />
                       {m.display_name}
                     </button>
                   </td>

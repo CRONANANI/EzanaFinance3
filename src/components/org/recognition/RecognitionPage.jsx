@@ -17,6 +17,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { VisuallyHidden } from '@/components/ds';
@@ -256,6 +257,10 @@ function Rankings({
                         onClick={() => onOpen(r.member_id)}
                         title={r.is_provisional ? 'Provisional: fewer than 10 scored pitches' : ''}
                       >
+                        <MemberAvatar
+                          member={{ member_id: r.member_id, name: stripDemoLabel(r.name) }}
+                          size={20}
+                        />
                         {stripDemoLabel(r.name)}
                         {r.member_id === viewerId && <span className="orc-you">You</span>}
                       </button>
@@ -362,6 +367,10 @@ function HonourRoll({ status, recognitions, members, teams, onOpen, onRetry }) {
                       className="orc-namebtn"
                       onClick={() => onOpen(r.member_id)}
                     >
+                      <MemberAvatar
+                        member={{ member_id: r.member_id, name: stripDemoLabel(r.name) }}
+                        size={20}
+                      />
                       {stripDemoLabel(r.name)}
                     </button>
                   ) : (

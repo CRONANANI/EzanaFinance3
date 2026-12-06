@@ -15,6 +15,7 @@
  * ResearchReport unchanged, full width. Under it: comments on the whole
  * report or one part, with replies, scoped to the version being read.
  */
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -40,7 +41,6 @@ import {
   fmtDate,
   fmtTime,
   fmtVersion,
-  initials,
   isReturned,
   statusLabel,
 } from '@/lib/org-sonar-research-model';
@@ -336,9 +336,13 @@ function Comment({ c, labels, viewer, rights, onResolve, onReply, reply = false 
     <div
       className={`osp-comment${reply ? ' osp-comment--reply' : ''}${c.resolved ? ' is-resolved' : ''}`}
     >
-      <span className="osp-avatar tcc-mono" aria-hidden="true">
-        {initials(c.author_name)}
-      </span>
+      <MemberAvatar
+        member={{
+          author_id: c.author_id,
+          author_name: c.author_name && c.author_name !== 'Member' ? c.author_name : null,
+        }}
+        size={24}
+      />
       <div className="osp-comment__body">
         <p className="osp-comment__meta">
           <span className="osp-comment__name">{c.author_name || 'Member'}</span>

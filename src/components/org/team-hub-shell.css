@@ -79,18 +79,6 @@ body:not(.light-mode) .thub-shell {
   padding: 1.5rem 0 20px;
   border-bottom: 1px solid var(--thub-rule);
 }
-.thub-avatar {
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--emerald-bg-hover);
-  color: var(--emerald-text);
-  font-size: 14px;
-  font-weight: 600;
-}
 .thub-member__text {
   min-width: 0;
   display: flex;
@@ -198,9 +186,9 @@ body:not(.light-mode) .thub-shell {
   animation: thub-pulse 1.4s ease-in-out infinite;
 }
 .thub-skel--avatar {
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
 }
 .thub-skel--name {

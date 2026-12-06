@@ -283,6 +283,16 @@
   color: var(--text-muted);
   text-overflow: ellipsis;
 }
+/* Dec 6: a person with their avatar (ds/Avatar), the name beside it. */
+.opp-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.opp-msghead {
+  align-items: center;
+}
 .opp-two {
   display: inline-flex;
   flex-direction: column;

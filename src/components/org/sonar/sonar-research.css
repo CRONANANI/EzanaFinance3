@@ -839,17 +839,7 @@
 .osp-comment.is-resolved .osp-comment__text {
   color: var(--text-muted);
 }
-.osp-avatar {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-xl);
-  background: var(--emerald-bg);
-  color: var(--emerald-text);
-  font-size: var(--type-micro-size);
-  font-weight: 700;
-}
+
 .osp-comment__body > p {
   margin: 0;
 }

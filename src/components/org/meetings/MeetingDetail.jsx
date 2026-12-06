@@ -1,5 +1,6 @@
 'use client';
 
+import { AvatarGroup, MemberAvatar } from '@/components/ds/Avatar';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { LinkedDossiersPanel } from '@/components/org/dossiers/LinkedDossiersPanel';
@@ -261,7 +262,14 @@ function Attendees({ detail, viewer, completed, now, busy, onAdd, onAttended }) 
         title="Attendees and replies"
         aside={
           attendees.length > 0 ? (
-            <span className="tcc-meta tcc-mono">{attendees.length} invited</span>
+            <span className="omt-attn__summary">
+              <AvatarGroup size={24} max={5} decorative>
+                {attendees.map((a) => (
+                  <MemberAvatar key={a.id || a.member_id} member={a} />
+                ))}
+              </AvatarGroup>
+              <span className="tcc-meta tcc-mono">{attendees.length} invited</span>
+            </span>
           ) : null
         }
       >
@@ -292,6 +300,7 @@ function Attendees({ detail, viewer, completed, now, busy, onAdd, onAttended }) 
               {attendees.map((a) => (
                 <tr key={a.id || a.member_id}>
                   <td className="omt-attn__name">
+                    <MemberAvatar member={a} size={24} />
                     {a.display_name}
                     {a.member_id === viewer.memberId && <span className="tcc-meta"> (you)</span>}
                   </td>

@@ -1,5 +1,6 @@
 'use client';
 
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useEffect, useMemo, useState } from 'react';
 import { Input, Select, Textarea } from '@/components/ds';
 import { ArrowLink, Skel, TextToggle } from '@/components/org/command-center/parts';
@@ -824,6 +825,10 @@ export function DiscussionTab({ detail, run }) {
           {list.map((m) => (
             <li key={m.id}>
               <span className="opp-msghead">
+                <MemberAvatar
+                  member={{ member_id: m.author_member_id, name: m.author_name }}
+                  size={24}
+                />
                 <strong>{m.author_name}</strong>{' '}
                 <span className="tcc-mono opp-sub">{fmtShortDate(m.created_at)}</span>
               </span>
@@ -905,7 +910,8 @@ function Signoffs({ row, s, run }) {
         <ul className="opp-list">
           {s.members.map((m) => (
             <li key={m.member_id} className="opp-line opp-wrap">
-              <span className="opp-grow">
+              <span className="opp-grow opp-who">
+                <MemberAvatar member={m} size={24} />
                 {m.display_name}
                 <span className="opp-sub"> {m.in_desk ? 'Pitching desk' : 'Other desk'}</span>
               </span>

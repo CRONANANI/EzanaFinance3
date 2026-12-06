@@ -925,3 +925,10 @@ tr.is-on .ogr-rowbtn {
     transition: none;
   }
 }
+
+/* Dec 6: student identity (ds/Avatar), executive views only (the member view lists no one
+   else). Inline, so rows keep their height. */
+.ogr-rowbtn .ds-avatar {
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}

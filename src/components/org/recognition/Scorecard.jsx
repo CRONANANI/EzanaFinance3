@@ -1,5 +1,6 @@
 'use client';
 
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { stripDemoLabel } from '@/lib/org-display';
@@ -12,7 +13,6 @@ import {
   fmtDate,
   fmtInt,
   historyWindow,
-  initials,
   signed,
   signedPct,
 } from '@/lib/org-recognition-model';
@@ -164,9 +164,10 @@ export function Scorecard({ state, isViewer, onRetry, sample }) {
     <div className="orc-card" aria-busy={state.status === 'loading' || undefined}>
       <div className="orc-hero">
         <div className="orc-hero__who">
-          <span className="orc-avatar tcc-mono" aria-hidden="true">
-            {initials(m.name)}
-          </span>
+          <MemberAvatar
+            member={{ member_id: m.member_id, user_id: m.user_id, name: stripDemoLabel(m.name) }}
+            size={40}
+          />
           <div className="orc-hero__text">
             <h2 className="orc-hero__name" id="orc-scorecard-title">
               {stripDemoLabel(m.name)}
@@ -417,6 +418,13 @@ export function AwardRow({ r, onOpenMember }) {
                 className="orc-namebtn"
                 onClick={() => onOpenMember(r.recipient_member_id)}
               >
+                <MemberAvatar
+                  member={{
+                    member_id: r.recipient_member_id,
+                    name: stripDemoLabel(r.recipient_name),
+                  }}
+                  size={20}
+                />
                 {stripDemoLabel(r.recipient_name)}
               </button>
             ) : (

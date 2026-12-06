@@ -2,13 +2,7 @@
 
 import { Dropdown, MenuItem } from '@/components/ds';
 import { Skel } from '@/components/org/command-center/parts';
-import {
-  LIFECYCLE_ICON,
-  LIFECYCLE_LABEL,
-  LIFECYCLE_TONE,
-  NA,
-  initialsOf,
-} from '@/lib/org-cohorts-model';
+import { LIFECYCLE_ICON, LIFECYCLE_LABEL, LIFECYCLE_TONE, NA } from '@/lib/org-cohorts-model';
 
 /** A text-only menu trigger (label and chevron) over a ds Dropdown. */
 export function TextMenu({ label, value, options, onChange, align = 'left', ariaLabel }) {
@@ -46,14 +40,6 @@ export function Lifecycle({ status }) {
     <span className={`coh-status coh-tone--${tone}`}>
       {icon && <i className={`bi ${icon}`} aria-hidden="true" />}
       {LIFECYCLE_LABEL[status] || status || NA}
-    </span>
-  );
-}
-
-export function Initials({ name, size = 'sm' }) {
-  return (
-    <span className={`coh-initials coh-initials--${size}`} aria-hidden="true">
-      {initialsOf(name) || '?'}
     </span>
   );
 }

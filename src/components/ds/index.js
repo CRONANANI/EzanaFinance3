@@ -35,4 +35,5 @@ export { IconButton } from './IconButton';
 export { VisuallyHidden } from './VisuallyHidden';
 export { AssetRow, AssetList, AssetLogo } from './AssetRow';
 export { MetricCard } from './MetricCard';
+export { Avatar, AvatarGroup, MemberAvatar, OrganizationAvatar, AgentAvatar } from './Avatar';
 export { token, cx } from './tokens';

@@ -1,5 +1,6 @@
 'use client';
 
+import { OrganizationAvatar } from '@/components/ds/Avatar';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { orgRequest } from '@/lib/org-request';
@@ -171,7 +172,14 @@ export function ScoreboardClient({ competition }) {
               {rows.map((r, i) => (
                 <tr key={r.id}>
                   <td className="pcx-num tcc-mono">{r.mean != null ? i + 1 : NA}</td>
-                  <td className="pcx-strong">{r.team_name}</td>
+                  <td className="pcx-strong">
+                    <OrganizationAvatar
+                      org={{ id: `team:${r.id}`, name: r.team_name }}
+                      size={20}
+                      className="pcx-teammark"
+                    />
+                    {r.team_name}
+                  </td>
                   <td className="tcc-mono">{r.ticker || NA}</td>
                   <td className="pcx-num tcc-mono">{r.judgeCount}</td>
                   <td className="pcx-num tcc-mono">{r.submittedCount}</td>

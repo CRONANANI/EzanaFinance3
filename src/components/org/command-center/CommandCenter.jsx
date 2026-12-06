@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Dropdown, MenuItem, VisuallyHidden } from '@/components/ds';
+import { OrganizationAvatar } from '@/components/ds/Avatar';
 import { useOrg } from '@/contexts/OrgContext';
 import { useCommandCenterData } from './useCommandCenterData';
 import { FundPerformance } from './FundPerformance';
@@ -70,11 +71,16 @@ function CouncilSwitcher() {
         {memberships.map((m) => (
           <MenuItem
             key={m.orgId}
-            icon={m.orgId === current.orgId ? 'bi-check-lg' : 'bi-building'}
+            className="tcc-switch__item"
             aria-current={m.orgId === current.orgId ? 'true' : undefined}
             onClick={() => choose(m.orgId)}
           >
-            {m.name}
+            {/* Dec 6: the council's own mark (ds/Avatar), from the server-verified membership. */}
+            <OrganizationAvatar org={{ id: m.orgId, name: m.name }} size={20} />
+            <span className="tcc-switch__name">{m.name}</span>
+            {m.orgId === current.orgId ? (
+              <i className="bi bi-check-lg tcc-switch__check" aria-hidden="true" />
+            ) : null}
           </MenuItem>
         ))}
       </Dropdown>

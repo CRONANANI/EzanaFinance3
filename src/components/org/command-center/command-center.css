@@ -1012,3 +1012,15 @@
     transition: none;
   }
 }
+
+/* Dec 6: organization switcher rows: the council's mark, its name, a check on the current one. */
+.tcc-switch__item {
+  gap: 8px;
+}
+.tcc-switch__name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tcc-switch__check {
+  color: var(--emerald-text);
+}

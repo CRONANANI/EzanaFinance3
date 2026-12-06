@@ -14,6 +14,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useMemo, useState } from 'react';
 import { Button, Modal, VisuallyHidden } from '@/components/ds';
 import { ArrowLink, Skel, SectionError, TextToggle } from '@/components/org/command-center/parts';
@@ -187,7 +188,13 @@ function Matrix({ payload, saving, onGrant, onRevoke }) {
               </th>
               {reports.map((m) => (
                 <th key={m.id} scope="col" className="tpm-table__member">
-                  <span className="tpm-table__name">{m.name}</span>
+                  <span className="tpm-table__name">
+                    <MemberAvatar
+                      member={{ member_id: m.id, name: m.name === NA ? null : m.name }}
+                      size={20}
+                    />
+                    {m.name}
+                  </span>
                   <span className="tpm-table__role">{m.roleLabel}</span>
                 </th>
               ))}
@@ -360,7 +367,13 @@ function MemberDetails({ payload, selectedId, onSelect }) {
         )}
         <dl className="tpm-dl">
           <dt>Name</dt>
-          <dd>{m.name}</dd>
+          <dd className="tpm-dl__who">
+            <MemberAvatar
+              member={{ member_id: m.id, name: m.name === NA ? null : m.name }}
+              size={32}
+            />
+            {m.name}
+          </dd>
           <dt>Role</dt>
           <dd>{m.roleLabel}</dd>
           <dt>

@@ -1218,3 +1218,12 @@
     transition: none;
   }
 }
+
+/* Dec 6: author identity (ds/Avatar). Inline, so a long name still ends in an ellipsis. */
+.orl-author .ds-avatar {
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+.orl-thread__icon .ds-avatar {
+  display: block;
+}

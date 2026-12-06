@@ -1,5 +1,6 @@
 'use client';
 
+import { AuthorAvatar } from './LibraryView';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button, Checkbox, Modal, Textarea } from '@/components/ds';
@@ -733,7 +734,8 @@ export function DocumentPanel({
                   <dl className="orl-facts">
                     <div>
                       <dt>Author</dt>
-                      <dd>
+                      <dd className="orl-author">
+                        <AuthorAvatar note={note} size={24} />
                         {note.author_name || NA}
                         {note.author_role ? (
                           <span className="orl-muted">
@@ -993,7 +995,9 @@ export function DocumentPanel({
                         const canResolve = isManager || c.author_id === viewer?.userId;
                         return (
                           <li key={c.id}>
-                            <i className="bi bi-chat-left orl-thread__icon" aria-hidden="true" />
+                            <span className="orl-thread__icon">
+                              <AuthorAvatar note={c} size={24} />
+                            </span>
                             <div className="orl-thread__main">
                               <p className="orl-thread__head">
                                 <span className="orl-thread__who">{c.author_name || NA}</span>

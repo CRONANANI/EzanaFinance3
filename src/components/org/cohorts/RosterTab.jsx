@@ -1,5 +1,6 @@
 'use client';
 
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -16,7 +17,6 @@ import {
 import { TextToggle } from '@/components/org/command-center/parts';
 import {
   EmptyLine,
-  Initials,
   Lifecycle,
   Pairs,
   SectionError,
@@ -177,7 +177,7 @@ export function RosterTab({
               aria-pressed={selected?.id === m.id}
               onClick={() => setPicked(m.id)}
             >
-              <Initials name={m.display_name} />
+              <MemberAvatar member={m} size={32} />
               <span className="coh-gridcell__main">
                 <span className="coh-gridcell__name">{m.display_name}</span>
                 <span className="coh-gridcell__sub">
@@ -227,7 +227,7 @@ export function RosterTab({
                         setPicked(m.id);
                       }}
                     >
-                      <Initials name={m.display_name} />
+                      <MemberAvatar member={m} size={24} />
                       <span className="coh-ellipsis">{m.display_name}</span>
                     </button>
                   </td>
@@ -255,7 +255,7 @@ export function RosterTab({
     <div className="coh-member">
       <h3 className="coh-sidehead">Selected member</h3>
       <div className="coh-member__who">
-        <Initials name={selected.display_name} size="lg" />
+        <MemberAvatar member={selected} size={40} />
         <div>
           <p className="coh-member__name">{selected.display_name}</p>
           <p className="coh-member__sub">

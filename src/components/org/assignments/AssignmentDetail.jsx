@@ -14,7 +14,7 @@ import {
   gradeText,
 } from '@/lib/org-assignments-model';
 import { Skel } from '@/components/org/command-center/parts';
-import { TypeMark } from './AssignmentList';
+import { AssigneeMark, TypeMark } from './AssignmentList';
 
 const FILE_TYPES = '.pdf,.xlsx,.xls,.docx,.doc,.csv,.png,.jpg,.jpeg,.pptx';
 const digits = (v) => String(v).replace(/[^0-9]/g, '');
@@ -418,7 +418,7 @@ export function AssignmentDetail({ id, initialTab, row, refs, sample, loadDetail
               )}
             </li>
             <li title={who.full}>
-              <i className={`bi ${who.group ? 'bi-people' : 'bi-person'}`} aria-hidden="true" />
+              <AssigneeMark a={a} who={who} size={32} max={4} />
               <span className="tcc-mono">{names.length}</span>{' '}
               {names.length === 1 ? 'assignee' : 'assignees'}
             </li>

@@ -1,5 +1,6 @@
 'use client';
 
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { useCallback, useEffect, useState } from 'react';
 import { useDialogA11y } from '@/hooks/useDialogA11y';
 import { useToast } from '@/contexts/ToastContext';
@@ -10,42 +11,6 @@ import { CompetitionTrophies } from '@/components/org/competitions/CompetitionTr
 import { NA } from '@/lib/org-display';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
-
-function roleColor(role) {
-  if (role === 'executive') return 'var(--emerald)';
-  if (role === 'portfolio_manager') return 'var(--warning)';
-  return 'var(--text-muted)';
-}
-
-function AvatarCircle({ name, role, size = 48 }) {
-  const initials = name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-  const c = roleColor(role);
-  return (
-    <div
-      style={{
-        width: size,
-        height: size,
-        borderRadius: '50%',
-        background: `linear-gradient(135deg, color-mix(in srgb, ${c} 20%, transparent), color-mix(in srgb, ${c} 53%, transparent))`,
-        border: `2px solid color-mix(in srgb, ${c} 40%, transparent)`,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: size * 0.32,
-        fontWeight: 700,
-        color: c,
-        flexShrink: 0,
-      }}
-    >
-      {initials}
-    </div>
-  );
-}
 
 function SectionTitle({ children }) {
   return (
@@ -204,7 +169,10 @@ export function OrgMemberProfileModal({ member, isOpen, onClose, viewerMemberId,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <AvatarCircle name={member.name} role={member.role} size={52} />
+            <MemberAvatar
+              member={{ member_id: member.id, user_id: member.user_id, name: member.name }}
+              size={40}
+            />
             <div>
               <h2
                 id="org-member-profile-title"

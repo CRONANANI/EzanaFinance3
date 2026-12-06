@@ -1,5 +1,6 @@
 'use client';
 
+import { MemberAvatar } from '@/components/ds/Avatar';
 import { NA, fmtMoney, fmtSignedPct, toneOf } from '@/lib/org-command-center';
 import {
   ROLE_GROUP_LABEL,
@@ -7,7 +8,6 @@ import {
   customTitle,
   fmtDateTime,
   fmtDay,
-  initialsOf,
   isCommittee,
   memberName,
   rankLabel,
@@ -33,7 +33,11 @@ function SkelRows({ n = 4 }) {
   );
 }
 
-/** A member as a button: initials, name and, in words, rank and committee seat. */
+/* Dec 6: the shared avatar (ds/Avatar) at the spec's sizes: detail 40, leadership 32,
+   sector team members 24. Decorative: the button already announces the name. */
+const AVATAR_SIZE = { lg: 40, md: 32, sm: 24 };
+
+/** A member as a button: avatar, name and, in words, rank and committee seat. */
 export function Person({ member, onOpen, size = 'md', isSelf = false, sub, showRank = true }) {
   const name = memberName(member);
   const title = customTitle(member);
@@ -44,9 +48,7 @@ export function Person({ member, onOpen, size = 'md', isSelf = false, sub, showR
       onClick={() => onOpen(member.id)}
       aria-label={`Open ${name}, ${rankLabel(member)}`}
     >
-      <span className="ooc-avatar" aria-hidden="true">
-        {initialsOf(name)}
-      </span>
+      <MemberAvatar member={member} size={AVATAR_SIZE[size] || 32} />
       <span className="ooc-person__text">
         <span className="ooc-person__name">
           {name}

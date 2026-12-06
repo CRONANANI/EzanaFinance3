@@ -621,26 +621,7 @@
 tr.is-on .coh-prov {
   color: var(--warning);
 }
-.coh-initials {
-  display: inline-grid;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--emerald-bg-subtle);
-  color: var(--emerald-text);
-  font-family: var(--font-mono);
-  font-weight: 600;
-}
-.coh-initials--sm {
-  width: 26px;
-  height: 26px;
-  font-size: var(--type-micro-size);
-}
-.coh-initials--lg {
-  width: 40px;
-  height: 40px;
-  font-size: 13px;
-}
+
 .coh-ready td {
   height: 44px;
 }

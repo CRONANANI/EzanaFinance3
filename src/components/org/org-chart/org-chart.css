@@ -101,12 +101,13 @@
 }
 
 /* ── A person: initials, name, rank in words ─────────────────────────────── */
+/* Dec 6: only the vacant-role mark uses this now; members use ds/Avatar. */
 .ooc-avatar {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: var(--emerald-bg);
   color: var(--emerald-text);
@@ -114,11 +115,7 @@
   font-weight: 600;
   letter-spacing: 0.02em;
 }
-.ooc-avatar--xl {
-  width: 44px;
-  height: 44px;
-  font-size: 14px;
-}
+
 .ooc-avatar--vacant {
   background: transparent;
   border: 1px dashed var(--text-muted);
@@ -169,19 +166,11 @@
 .ooc-person.is-self .ooc-person__name {
   color: var(--emerald-text);
 }
-.ooc-person--lg .ooc-avatar {
-  width: 36px;
-  height: 36px;
-  font-size: 12px;
-}
+
 .ooc-person--lg .ooc-person__name {
   font-size: 14px;
 }
-.ooc-person--sm .ooc-avatar {
-  width: 20px;
-  height: 20px;
-  font-size: var(--type-micro-size);
-}
+
 .ooc-person--sm {
   gap: 8px;
 }
