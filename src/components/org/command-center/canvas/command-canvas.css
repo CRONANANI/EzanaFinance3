@@ -1,0 +1,298 @@
+/* Command Center canvas (org Team Hub home). Prefix occ-. The grid and card
+   chrome come from the dataset hub canvas (hub-canvas.css, prefix hcv-); this
+   file adds the page toolbar, the empty state and the card picker. Theme
+   tokens only, so both themes work. */
+
+.occ-root {
+  --hcv-gap: 32px;
+  --hcv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* ── Toolbar ─────────────────────────────────────────────────────────────── */
+.occ-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 20px;
+  min-height: 32px;
+}
+.occ-toolbar .tcc-actions__context {
+  margin-right: auto;
+}
+
+/* ── Grid ────────────────────────────────────────────────────────────────── */
+.occ-grid {
+  row-gap: 36px;
+  column-gap: 40px;
+}
+/* Cards are flat (branding guide 4.1): a hairline above each one separates
+   neighbours, the grid gap does the rest. */
+.occ-item .hcv-body {
+  padding-top: 20px;
+  border-top: 1px solid var(--ez-rule, var(--border-primary));
+}
+.occ-item.has-h .hcv-body {
+  border-radius: 0;
+}
+
+/* ── Empty state (adapted from the Affect UI Empty State, clean style) ──── */
+.occ-empty {
+  --occ-empty-title: var(--text-primary);
+  --occ-empty-text: var(--text-muted);
+  --occ-empty-icon: var(--text-muted);
+  --occ-empty-tile: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  --occ-empty-frame: color-mix(in srgb, var(--text-primary) 2%, transparent);
+  --occ-empty-line: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 48px 24px 52px;
+  border-radius: var(--radius-lg);
+  background: var(--occ-empty-frame);
+  box-shadow: inset 0 0 0 0.5px var(--occ-empty-line);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+.occ-empty[data-bare] {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.occ-empty[data-tall] {
+  justify-content: center;
+}
+.occ-empty--canvas[data-tall] {
+  min-height: calc(100svh - 220px);
+}
+.occ-empty__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-lg);
+  background: var(--occ-empty-tile);
+  color: var(--occ-empty-icon);
+  font-size: 18px;
+}
+.occ-empty__title {
+  max-width: 100%;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--occ-empty-title);
+  overflow-wrap: anywhere;
+}
+.occ-empty__icon + .occ-empty__title {
+  margin-top: 16px;
+}
+.occ-empty__text {
+  max-width: 430px;
+  margin: 4px 0 0;
+  color: var(--occ-empty-text);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.occ-empty__action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+@media (max-width: 560px) {
+  .occ-empty:not([data-bare]) {
+    padding: 36px 18px 40px;
+  }
+}
+
+/* ── Card picker ─────────────────────────────────────────────────────────── */
+.occ-picker .ds-modal-body {
+  padding: 0;
+}
+.occ-picker .ds-modal-footer {
+  align-items: center;
+}
+.occ-picker__count {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.occ-picker__body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 420px;
+}
+
+/* Pages: text-only list, the selected page in emerald (branding guide 6.2,
+   6.6). A hairline separates the list from the cards. */
+.occ-picker__pages {
+  padding: 14px 10px;
+  border-right: 1px solid var(--border-primary);
+}
+.occ-picker__pages ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.occ-picker__page {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.occ-picker__page:hover {
+  color: var(--text-primary);
+}
+.occ-picker__page[aria-current='true'] {
+  color: var(--emerald);
+  font-weight: 600;
+}
+.occ-picker__page:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+.occ-picker__page-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.occ-picker__page-count {
+  flex: none;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.occ-picker__cards {
+  min-width: 0;
+  padding: 14px 18px 18px;
+}
+.occ-picker__lede {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.occ-picker__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.occ-picker__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-primary);
+}
+.occ-picker__item:last-child {
+  border-bottom: 0;
+}
+.occ-picker__ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--emerald) 12%, transparent);
+  color: var(--emerald);
+  font-size: 13px;
+}
+.occ-picker__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.occ-picker__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.occ-picker__blurb {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.occ-picker__placed {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+.occ-picker__added {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--emerald);
+}
+.occ-picker__remove {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.occ-picker__remove:hover {
+  color: var(--text-primary);
+}
+.occ-picker__remove:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+@media (max-width: 680px) {
+  .occ-picker__body {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .occ-picker__pages {
+    padding: 8px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-primary);
+    overflow-x: auto;
+  }
+  .occ-picker__pages ul {
+    flex-direction: row;
+  }
+  .occ-picker__page {
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  .occ-picker__item {
+    flex-wrap: wrap;
+  }
+}

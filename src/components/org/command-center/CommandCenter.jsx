@@ -3,36 +3,33 @@
 /**
  * Command Center: the Team Hub home (/org-team-hub).
  *
- * One layout for every role, built from the same sections. What a member sees
- * follows the existing permission checks: fund data health needs analytics
- * access, the breach figures and the New task button need a manager role, and
- * the attention list is scoped to the member's role. The server checks every
- * request again.
+ * Dec 2026: the Command Center is a canvas each member builds. It opens blank
+ * with one empty-state card; the plus button opens a picker of component cards
+ * grouped by Team Hub page (Command Center, Fund Analytics, Assignments, Org
+ * Chart). Placed cards can be moved and resized, and the layout is kept per
+ * council and per member. See canvas/CommandCanvas.jsx.
+ *
+ * Roles and permissions decide what each member gets, as before: the picker
+ * lists only the cards the member's role may place (fund data health and the
+ * team attention map need analytics access, the workload board a manager
+ * role), and every card reads the same server routes as its page, which scope
+ * the data to the member. The server checks every request again.
  *
  * The page renders inside TeamHubShell (the shared sidebar), which the layout
  * provides. It never draws the sidebar itself.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Dropdown, MenuItem, VisuallyHidden } from '@/components/ds';
 import { OrganizationAvatar } from '@/components/ds/Avatar';
 import { useOrg } from '@/contexts/OrgContext';
-import { useCommandCenterData } from './useCommandCenterData';
-import { FundPerformance } from './FundPerformance';
-import { AttentionList } from './AttentionList';
-import { NewTaskDialog } from './NewTaskDialog';
-import {
-  CouncilSnapshot,
-  FundDataHealth,
-  KpiStrips,
-  SectorTeams,
-  SetupChecklist,
-  SevenDayDigest,
-  UpcomingDates,
-} from './Sections';
-import { RelevantResearchSection } from '@/components/org/dossiers/RelevantResearchSection';
+import { CommandCanvas } from './canvas/CommandCanvas';
+import { allowedCards } from './canvas/cards';
 import './command-center.css';
+import '@/components/org/fund-analytics/fund-analytics.css';
+import '@/components/org/assignments/assignments.css';
+import '@/components/org/org-chart/org-chart.css';
 import '@/styles/home-canvas.css';
 
 /** Council switcher: only for members of two or more councils. Choosing one
@@ -93,16 +90,11 @@ function CouncilSwitcher() {
   );
 }
 
-export function CommandCenter() {
-  const { isOrgUser, orgRole, orgData, isLoading, canManage, hasPermission } = useOrg();
+export function CommandCenter({ sampleViewer = false }) {
+  const { isOrgUser, orgRole, orgData, isLoading, canManage, hasPermission, memberships } =
+    useOrg();
   const member = orgData?.member || null;
-  const canSeeHealth = orgRole === 'executive' || hasPermission('view_analytics');
-
-  const data = useCommandCenterData({
-    enabled: Boolean(isOrgUser && !isLoading),
-    wantHealth: canSeeHealth,
-  });
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const canSeeAnalytics = orgRole === 'executive' || Boolean(hasPermission?.('view_analytics'));
 
   /* Never leave a member on a silent wait: after 10 seconds, say so and
      offer a retry. */
@@ -112,17 +104,17 @@ export function CommandCenter() {
     return () => clearTimeout(t);
   }, []);
 
-  const { resource, retry, loadRoster } = data;
-  const summary = resource('summary');
-  const tasks = resource('tasks');
-  const meetings = resource('meetings');
-  const assignments = resource('assignments');
-  const digest = resource('digest');
-  const setup = resource('setup');
-  const health = resource('health');
-
-  const retrySummary = useCallback(() => retry('summary'), [retry]);
-  const retryDates = useCallback(() => retry('tasks', 'meetings', 'assignments'), [retry]);
+  const cards = useMemo(
+    () => allowedCards({ orgRole, canManage, canSeeAnalytics }),
+    [orgRole, canManage, canSeeAnalytics],
+  );
+  const currentOrgId =
+    (Array.isArray(memberships) && memberships.find((m) => m.current)?.orgId) ||
+    member?.org_id ||
+    null;
+  const layoutId =
+    member?.user_id || currentOrgId ? `${currentOrgId || 'org'}:${member?.user_id || 'me'}` : null;
+  const multiCouncil = Array.isArray(memberships) && memberships.length > 1;
 
   if (isLoading) {
     return (
@@ -155,135 +147,19 @@ export function CommandCenter() {
     );
   }
 
-  const cohort = summary.data?.statStrip?.cohort || null;
-  const setupDone = setup.status === 'ready' && setup.data?.complete;
-  const showSetup = !setupDone;
-  const showHealth = canSeeHealth && health.status !== 'forbidden';
-  const viewerId = tasks.data?.viewer?.userId || member?.user_id || null;
-  const mayCreate = canManage && (tasks.data?.viewer?.canManage ?? true);
-
-  const snapshot = <CouncilSnapshot summary={summary} role={orgRole} onRetry={retrySummary} />;
-
   return (
-    <div className="dashboard-page-inset ez-canvas tcc-page">
+    <div className="dashboard-page-inset ez-canvas tcc-page occ-page">
       <VisuallyHidden>
         <h1>Command Center</h1>
       </VisuallyHidden>
-
-      {/* Row 1: KPI strips and the page actions */}
-      <div className="tcc-top">
-        <KpiStrips
-          summary={summary}
-          tasks={tasks}
-          meetings={meetings}
-          assignments={assignments}
-          showBreaches={canManage}
-        />
-        <div className="tcc-actions">
-          <div className="tcc-actions__context">
-            {cohort && <span className="tcc-cohort">{cohort}</span>}
-            {data.sampleActive && <span className="tcc-sample">Sample content</span>}
-            {data.sampleAvailable && (
-              <button
-                type="button"
-                className="tcc-textbtn"
-                onClick={() => data.setShowSample((v) => !v)}
-              >
-                {data.sampleActive ? 'Show council data' : 'Show sample content'}
-              </button>
-            )}
-          </div>
-          <CouncilSwitcher />
-          <Link href="/org-team-hub/meetings" className="tcc-link">
-            Fund calendar
-          </Link>
-          {mayCreate && (
-            <button type="button" className="tcc-btn" onClick={() => setDialogOpen(true)}>
-              <i className="bi bi-plus-lg" aria-hidden="true" />
-              New task
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Row 2 */}
-      <div className="tcc-row tcc-row--wide">
-        <FundPerformance summary={summary} onRetry={retrySummary} />
-        <span className="tcc-vrule" aria-hidden="true" />
-        <AttentionList
-          role={orgRole}
-          userId={viewerId}
-          teamId={member?.team_id || null}
-          canManage={canManage}
-          tasks={tasks}
-          assignments={assignments}
-          meetings={meetings}
-          summary={summary}
-          onRetry={() => retry('tasks')}
-          onStatusChange={data.changeTaskStatus}
-          taskError={data.taskError}
-          onDismissError={data.clearTaskError}
-        />
-      </div>
-
-      {/* Row 3 */}
-      <div className="tcc-row tcc-row--wide">
-        <UpcomingDates
-          summary={summary}
-          tasks={tasks}
-          meetings={meetings}
-          assignments={assignments}
-          onRetry={retryDates}
-        />
-        <span className="tcc-vrule" aria-hidden="true" />
-        <SevenDayDigest digest={digest} onRetry={() => retry('digest')} />
-      </div>
-
-      {/* Research dossiers that need this member, compact rows only. */}
-      {!data.sampleActive && (
-        <div className="tcc-row tcc-row--single">
-          <RelevantResearchSection />
-        </div>
-      )}
-
-      {/* Row 4: the checklist leaves once every step is done, and the council
-          snapshot takes its place. */}
-      <div className="tcc-row tcc-row--wide">
-        <SectorTeams summary={summary} onRetry={retrySummary} />
-        <span className="tcc-vrule" aria-hidden="true" />
-        {showSetup ? (
-          <SetupChecklist setup={setup} canAct={canManage} onRetry={() => retry('setup')} />
-        ) : (
-          snapshot
-        )}
-      </div>
-
-      {/* Row 5 */}
-      {showHealth && showSetup && (
-        <div className="tcc-row tcc-row--narrow">
-          <FundDataHealth health={health} onRetry={() => retry('health')} />
-          <span className="tcc-vrule" aria-hidden="true" />
-          {snapshot}
-        </div>
-      )}
-      {showHealth && !showSetup && (
-        <div className="tcc-row tcc-row--single">
-          <FundDataHealth health={health} onRetry={() => retry('health')} />
-        </div>
-      )}
-      {!showHealth && showSetup && <div className="tcc-row tcc-row--single">{snapshot}</div>}
-
-      {mayCreate && (
-        <NewTaskDialog
-          open={dialogOpen}
-          onClose={() => setDialogOpen(false)}
-          onCreate={data.createTask}
-          roster={data.roster}
-          onLoadRoster={loadRoster}
-          viewerId={viewerId}
-          sample={data.sampleActive}
-        />
-      )}
+      <CommandCanvas
+        cards={cards}
+        layoutId={layoutId}
+        enabled={Boolean(isOrgUser && !isLoading)}
+        wantHealth={canSeeAnalytics}
+        sampleViewer={sampleViewer}
+        switcher={multiCouncil ? <CouncilSwitcher /> : null}
+      />
     </div>
   );
 }
