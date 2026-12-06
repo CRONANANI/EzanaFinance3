@@ -40,7 +40,14 @@ export function PartnerNavbar() {
       title: 'Dashboard',
       url: '/partner-dashboard',
       icon: 'bi-speedometer2',
-      isActive: pathname?.includes('partner-dashboard'),
+      isActive: pathname?.includes('partner-dashboard') && !pathname?.includes('/competitions') && !pathname?.includes('/welcome'),
+    },
+    {
+      id: 5,
+      title: 'Competitions',
+      url: '/partner-dashboard/competitions',
+      icon: 'bi-trophy',
+      isActive: pathname?.includes('/partner-dashboard/competitions') || pathname?.includes('/partner-dashboard/welcome'),
     },
     {
       id: 3,

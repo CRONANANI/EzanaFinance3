@@ -14,7 +14,10 @@
 /**
  * @param {import('@supabase/supabase-js').SupabaseClient} db service-role client
  * @param {{ userId: string, partnerType?: string|null, displayName?: string|null,
- *           username?: string|null, profileUpdates?: object, markApproved?: boolean }} opts
+ *           username?: string|null, profileUpdates?: object, markApproved?: boolean,
+ *           canHost?: boolean }} opts
+ *   canHost: set the hosting permission for retail competitions in the same
+ *   write. Left out = unchanged (callers that predate hosting keep working).
  * @returns {Promise<{ error: string|null, partner?: object }>}
  */
 export async function grantPartnerAccess(
@@ -26,6 +29,7 @@ export async function grantPartnerAccess(
     username = null,
     profileUpdates = {},
     markApproved = false,
+    canHost,
   },
 ) {
   const now = new Date().toISOString();
@@ -34,6 +38,10 @@ export async function grantPartnerAccess(
   if (partnerType) row.partner_type = partnerType;
   if (displayName) row.display_name = displayName;
   if (username) row.username = username;
+  if (typeof canHost === 'boolean') {
+    row.can_host_competitions = canHost;
+    if (canHost) row.host_enabled_at = now;
+  }
 
   const { data: partner, error: pErr } = await db
     .from('partners')

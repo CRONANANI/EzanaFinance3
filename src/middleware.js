@@ -19,6 +19,12 @@ import {
   signLoginOtpCookie,
 } from '@/lib/auth/login-otp';
 import { logger } from '@/lib/logger';
+import {
+  COMPETITION_FULL_ACCESS_PAGE,
+  competitionApiAllowed,
+  competitionPageAllowed,
+  isCompetitionScoped,
+} from '@/lib/auth/competition-scope';
 
 const ALLOWED_ORIGINS = ['https://ezana.world', 'http://localhost:3000', 'http://127.0.0.1:3000'];
 
@@ -265,14 +271,29 @@ async function handle(request, requestId) {
   const authUnknown = !authRes.ok;
   if (authUnknown) warnTimeout(authRes, pathname, requestId);
   let user = null;
+  /* app_metadata of the verified session, for the competition-only scope. */
+  let scopeMeta = null;
   if (authRes.ok) {
     if (isApiRequest) {
-      const sub = authRes.value?.data?.claims?.sub;
+      const claims = authRes.value?.data?.claims;
+      const sub = claims?.sub;
       user = typeof sub === 'string' && sub ? { id: sub } : null;
+      scopeMeta = claims?.app_metadata || null;
     } else {
       user = authRes.value?.data?.user ?? null;
+      scopeMeta = user?.app_metadata || null;
     }
   }
+  /* Routes also accept a Bearer token, so the scope is read from it too:
+     a competition-only account can't step around the cookie check. */
+  if (isApiRequest && !user) {
+    const bearer = (request.headers.get('authorization') || '').match(/^Bearer\s+(.+)$/i)?.[1];
+    if (bearer) {
+      const bearerRes = await withTimeout(supabase.auth.getClaims(bearer), T_AUTH_API_MS, 'auth.getClaims.bearer');
+      if (bearerRes.ok) scopeMeta = bearerRes.value?.data?.claims?.app_metadata || null;
+    }
+  }
+  const competitionOnly = isCompetitionScoped(scopeMeta);
 
   /** OAuth / PKCE callback — session is established client-side; do not gate */
   if (pathname === '/auth/callback' || pathname.startsWith('/auth/callback/')) {
@@ -280,6 +301,17 @@ async function handle(request, requestId) {
   }
 
   if (pathname.startsWith('/api/')) {
+    /* Competition-only accounts (access_scope === 'competition') reach only
+       the APIs a player needs (src/lib/auth/competition-scope.js). */
+    if (competitionOnly && !competitionApiAllowed(pathname)) {
+      return NextResponse.json(
+        {
+          error: 'This account can use competitions only. Join the waitlist for full access.',
+          code: 'COMPETITION_SCOPE',
+        },
+        { status: 403 },
+      );
+    }
     const origin = request.headers.get('origin') || '';
     if (ALLOWED_ORIGINS.some((o) => origin === o)) {
       response.headers.set('Access-Control-Allow-Origin', origin);
@@ -459,6 +491,20 @@ async function handle(request, requestId) {
 
   /** Trading landing + paper trading — public (no sign-in required to view CTA / mock) */
   const isTradingPublicPath = pathname === '/trading' || pathname === '/trading/mock';
+
+  /* Competition-only accounts never enter the rest of the app: every
+     protected page sends them to the full-access explainer. */
+  if (
+    user &&
+    competitionOnly &&
+    (onUserProtectedRoute || onPartnerProtectedRoute || isTradingPublicPath) &&
+    !competitionPageAllowed(pathname)
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = COMPETITION_FULL_ACCESS_PAGE;
+    url.search = '';
+    return NextResponse.redirect(url);
+  }
 
   /** Disabled users land here; may arrive logged out after middleware sign-out + redirect. */
   if (pathname === '/account-locked') {

@@ -17,6 +17,7 @@ import {
   newInviteToken,
   senderAddress,
 } from '@/lib/waitlist/invite';
+import { upgradeCompetitionAccount } from '@/lib/competitions/retail/scope-upgrade';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,9 +62,18 @@ export async function POST(request, { params }) {
     return NextResponse.json({ ok: false, error: 'Could not approve.' }, { status: 500 });
   }
 
+  /* A player who already has a competition-only account (joined a hosted
+     game) gets full access now; the invite email still goes out. */
+  let upgraded = false;
+  try {
+    upgraded = await upgradeCompetitionAccount(admin, row.email);
+  } catch (err) {
+    console.error('[admin/waitlist approve] competition upgrade failed:', err?.message || err);
+  }
+
   const url = inviteUrl(token);
   if (!process.env.RESEND_API_KEY) {
-    return NextResponse.json({ ok: true, emailed: false, inviteUrl: url });
+    return NextResponse.json({ ok: true, emailed: false, inviteUrl: url, upgraded });
   }
   try {
     const { firstName } = inviteNames(row);
@@ -79,7 +89,7 @@ export async function POST(request, { params }) {
     console.error('[admin/waitlist approve] email failed:', err?.message || err);
     return NextResponse.json({ ok: true, emailed: false, inviteUrl: url });
   }
-  return NextResponse.json({ ok: true, emailed: true });
+  return NextResponse.json({ ok: true, emailed: true, upgraded });
 }
 
 function inviteEmail(firstName, url) {

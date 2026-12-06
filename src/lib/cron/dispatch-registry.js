@@ -30,6 +30,17 @@
    dispatch.js, ops_evaluate_gate in the database) stays for future staged jobs. */
 
 export const DISPATCH_JOBS = [
+  /* Hosted (retail) competitions, Dec 2026: lifecycle, resting orders during
+     market hours, and the after-close valuations and standings. Idempotent;
+     answers quickly when there is nothing to do. */
+  {
+    id: 'retail-competitions',
+    path: '/api/cron/retail-competitions',
+    schedule: '*/5 * * * *',
+    group: 'retail-competitions',
+    groupLimit: 1,
+    retries: 0,
+  },
   {
     id: 'sync-company-industry',
     path: '/api/cron/sync-company-industry?max=1200',

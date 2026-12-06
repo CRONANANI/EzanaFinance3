@@ -28,6 +28,10 @@ function normalizeFmpRow(q, fallbackSym) {
     changesPercentage: Number(q.changePercentage ?? q.changesPercentage ?? 0),
     previousClose: Number(q.previousClose) || null,
     open: Number(q.open) || null,
+    /* Listing exchange and quote time (unix seconds), used by hosted
+       competitions to check the allowed market and a stale quote. */
+    exchange: q.exchange ? String(q.exchange).toUpperCase() : null,
+    timestamp: Number(q.timestamp) || null,
     _source: 'fmp',
   };
 }
