@@ -61,7 +61,17 @@ function Tab({ id, tab, onTab, count, children }) {
  * plain text. Returning work always needs written feedback, which has its
  * own field and is sent with the return.
  */
-export function AssignmentDetail({ id, initialTab, row, refs, sample, loadDetail, act, onClose }) {
+export function AssignmentDetail({
+  id,
+  initialTab,
+  row,
+  refs,
+  sample,
+  loadDetail,
+  act,
+  onClose,
+  layout = 'dialog',
+}) {
   const [res, setRes] = useState({ status: 'loading', data: null });
   const [tab, setTab] = useState(initialTab || 'overview');
   const [note, setNote] = useState('');
@@ -291,8 +301,9 @@ export function AssignmentDetail({ id, initialTab, row, refs, sample, loadDetail
       open
       onClose={working ? undefined : onClose}
       title={title}
-      size={760}
-      className="oas-dialog"
+      size={layout === 'drawer' ? 420 : 760}
+      placement={layout === 'drawer' ? 'side' : 'center'}
+      className={layout === 'drawer' ? 'oas-dialog oas-dialog--drawer' : 'oas-dialog'}
       footer={
         a ? (
           <div className="oas-dfoot">

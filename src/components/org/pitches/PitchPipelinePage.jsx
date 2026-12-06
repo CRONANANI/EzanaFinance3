@@ -59,6 +59,7 @@ import { ScheduleMeetingDialog } from './ScheduleMeetingDialog';
 import '@/components/org/command-center/command-center.css';
 import './pitch-pipeline.css';
 import '@/styles/home-canvas.css';
+import { PitchBoard } from './PitchBoard';
 
 function Kpi({ icon, label, loading, tone, title, children }) {
   return (
@@ -286,6 +287,7 @@ export function PitchPipelinePage({
   const [stage, setStage] = useState(() => cleanStage(initialStage));
   const [open, setOpen] = useState(() => (initialPitch ? { id: initialPitch, tab: null } : null));
   const [query, setQuery] = useState('');
+  const [layout, setLayout] = useState('table'); // 'table' | 'board' (Dec 6 2026)
   const [agingOnly, setAgingOnly] = useState(false);
   /* ?new=pitch opens the submit flow on arrival (Alternative Markets' Start a
      pitch), prefilled with ?ticker= when it is a plain ticker. */
@@ -565,6 +567,16 @@ export function PitchPipelinePage({
                 <i className="bi bi-hourglass-split" aria-hidden="true" />
                 Aging only
               </TextToggle>
+              <span className="opp-layout" role="group" aria-label="Layout">
+                <TextToggle pressed={layout === 'table'} onClick={() => setLayout('table')}>
+                  <i className="bi bi-table" aria-hidden="true" />
+                  Table
+                </TextToggle>
+                <TextToggle pressed={layout === 'board'} onClick={() => setLayout('board')}>
+                  <i className="bi bi-kanban" aria-hidden="true" />
+                  Board
+                </TextToggle>
+              </span>
             </div>
             {loading ? (
               <TableSkeleton rows={7} />
@@ -585,6 +597,8 @@ export function PitchPipelinePage({
               >
                 No pitches match.
               </Empty>
+            ) : layout === 'board' ? (
+              <PitchBoard rows={shown} onOpen={openPitch} status="ready" onRetry={data.retry} />
             ) : (
               <PitchTable rows={shown} onOpen={openPitch} />
             )}

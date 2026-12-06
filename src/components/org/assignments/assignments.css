@@ -1225,3 +1225,25 @@ button.oas-cal__num {
     transition: none;
   }
 }
+
+/* Detail as a right-hand drawer (Board view, Dec 6 2026): the same AssignmentDetail, one
+   column so it fits the 420px panel. */
+.oas-dialog--drawer .oas-cols {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 16px;
+}
+.oas-dialog--drawer .oas-colrule {
+  display: none;
+}
+.oas-dialog--drawer .oas-history li {
+  grid-template-columns: 32px minmax(0, 1fr);
+}
+.oas-dialog--drawer .oas-history li > :nth-child(3),
+.oas-dialog--drawer .oas-history__note {
+  grid-column: 2;
+}
+.oas-dialog--drawer .ds-modal-footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg-secondary);
+}

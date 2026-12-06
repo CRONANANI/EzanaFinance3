@@ -12,6 +12,7 @@ import {
 } from '@/lib/org-cohorts-model';
 import { TextToggle } from '@/components/org/command-center/parts';
 import { useResource } from './useCohortsSource';
+import { RecruitmentBoard } from './RecruitmentBoard';
 import { EmptyLine, SectionError, TableSkeleton } from './parts';
 import {
   AddApplicantDialog,
@@ -37,6 +38,7 @@ export function RecruitmentTab({
   const funnel = useResource(request, `/api/org/applicants/funnel?cohort_id=${cohort.id}`, version);
   const forms = useResource(request, `/api/org/cohorts/${cohort.id}/forms`, version);
   const [lane, setLane] = useState('active');
+  const [layout, setLayout] = useState('table'); // 'table' | 'board' (Dec 6 2026)
   const [openId, setOpenId] = useState(null);
   const [provisionId, setProvisionId] = useState(null);
   const [adding, setAdding] = useState(false);
@@ -237,6 +239,22 @@ export function RecruitmentTab({
 
         <div className="coh-head coh-head--sub">
           <h3 className="coh-subtitle">Candidate pipeline</h3>
+          <div className="tcc-toggles" role="group" aria-label="Pipeline layout">
+            <TextToggle pressed={layout === 'table'} onClick={() => setLayout('table')}>
+              <i className="bi bi-table" aria-hidden="true" />
+              Table
+            </TextToggle>
+            <TextToggle
+              pressed={layout === 'board'}
+              onClick={() => {
+                setLayout('board');
+                setLane('active');
+              }}
+            >
+              <i className="bi bi-kanban" aria-hidden="true" />
+              Board
+            </TextToggle>
+          </div>
           <div className="tcc-toggles" role="group" aria-label="Pipeline view">
             {LANES.map((l) => (
               <TextToggle key={l.key} pressed={lane === l.key} onClick={() => setLane(l.key)}>
@@ -248,7 +266,11 @@ export function RecruitmentTab({
             ))}
           </div>
         </div>
-        {pipeline}
+        {layout === 'board' && lane === 'active' && rows.length ? (
+          <RecruitmentBoard rows={rows} onOpen={(a) => setOpenId(a.id)} />
+        ) : (
+          pipeline
+        )}
         {blind && list.some((a) => a.blinded) && (
           <p className="coh-hint">
             Blind screening is on: applied and screened applicants show an ID instead of a name, for

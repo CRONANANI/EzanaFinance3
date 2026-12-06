@@ -32,6 +32,7 @@ import {
 import { Skel, TextToggle } from '@/components/org/command-center/parts';
 import { useAssignmentsData } from './useAssignmentsData';
 import { AssignmentList } from './AssignmentList';
+import { AssignmentBoard } from './AssignmentBoard';
 import { FullCalendar } from './Calendars';
 import { SideColumn } from './SideColumn';
 import { Workload } from './Workload';
@@ -68,14 +69,14 @@ function Notice({ children }) {
 }
 
 const cleanTab = (t) => (TAB_KEYS.includes(t) ? t : 'all');
-const cleanView = (v) => (v === 'calendar' ? 'calendar' : 'list');
+const cleanView = (v) => (v === 'calendar' || v === 'board' ? v : 'list');
 
 /** Keep view, tab and the open assignment in the page address, so one can be linked. */
 function writeAddress({ view, tab, openId }) {
   if (typeof window === 'undefined') return;
   const url = new URL(window.location.href);
   const set = (k, v) => (v ? url.searchParams.set(k, v) : url.searchParams.delete(k));
-  set('view', view === 'calendar' ? 'calendar' : null);
+  set('view', view === 'calendar' || view === 'board' ? view : null);
   set('tab', tab === 'all' ? null : tab);
   set('a', openId || null);
   const next = `${url.pathname}${url.search}${url.hash}`;
@@ -278,6 +279,10 @@ export function AssignmentsPage({
               <i className="bi bi-list-ul" aria-hidden="true" />
               List
             </TextToggle>
+            <TextToggle pressed={view === 'board'} onClick={() => setView('board')}>
+              <i className="bi bi-kanban" aria-hidden="true" />
+              Board
+            </TextToggle>
             <TextToggle pressed={view === 'calendar'} onClick={() => setView('calendar')}>
               <i className="bi bi-calendar3" aria-hidden="true" />
               Calendar
@@ -309,65 +314,84 @@ export function AssignmentsPage({
         </p>
       )}
 
+      {/* Board view (Dec 6 2026): the same records on the shared task board, full width. */}
+      {view === 'board' ? (
+        <AssignmentBoard
+          status={board.status}
+          items={all}
+          viewer={viewer}
+          refs={refs}
+          sample={sampleActive}
+          act={act}
+          onOpen={openDetail}
+          onRetry={data.retry}
+          onNew={canAssign ? () => setForm({ template: null }) : null}
+          scopeLabel={d?.scope_label || null}
+        />
+      ) : null}
+
       {/* Row 2: the work, beside the calendar, the review queue and templates */}
-      <div className="oas-body">
-        <div className="oas-main">
-          <AssignmentList
+      {view !== 'board' && (
+        <div className="oas-body">
+          <div className="oas-main">
+            <AssignmentList
+              status={board.status}
+              view={view}
+              all={all}
+              shown={shown}
+              inTabCount={inTab.length}
+              tab={tab}
+              onTab={setTab}
+              query={query}
+              onQuery={setQuery}
+              viewer={viewer}
+              refs={refs}
+              scopeLabel={d?.scope_label || null}
+              busyRow={busyRow}
+              onOpen={openDetail}
+              onAction={onRowAction}
+              onRetry={data.retry}
+              onNew={canAssign ? () => setForm({ template: null }) : null}
+            >
+              {view === 'calendar' && (
+                <FullCalendar
+                  assignments={shown}
+                  cursor={cursor}
+                  onCursor={setCursor}
+                  onOpen={openDetail}
+                />
+              )}
+            </AssignmentList>
+
+            {canAssign && board.status === 'ready' && <Workload assignments={all} refs={refs} />}
+          </div>
+          <span className="tcc-vrule oas-vrule" aria-hidden="true" />
+          <SideColumn
             status={board.status}
             view={view}
+            assignments={shown}
             all={all}
-            shown={shown}
-            inTabCount={inTab.length}
-            tab={tab}
-            onTab={setTab}
-            query={query}
-            onQuery={setQuery}
-            viewer={viewer}
-            refs={refs}
-            scopeLabel={d?.scope_label || null}
-            busyRow={busyRow}
+            templates={d?.templates || []}
+            canAssign={canAssign}
+            cursor={cursor}
+            onCursor={setCursor}
             onOpen={openDetail}
-            onAction={onRowAction}
+            onUseTemplate={(template) => setForm({ template })}
+            onNew={() => setForm({ template: null })}
             onRetry={data.retry}
-            onNew={canAssign ? () => setForm({ template: null }) : null}
-          >
-            {view === 'calendar' && (
-              <FullCalendar
-                assignments={shown}
-                cursor={cursor}
-                onCursor={setCursor}
-                onOpen={openDetail}
-              />
-            )}
-          </AssignmentList>
-
-          {canAssign && board.status === 'ready' && <Workload assignments={all} refs={refs} />}
+            onShowQueue={() => {
+              setView('list');
+              setTab('all');
+              setQuery('');
+            }}
+          />
         </div>
-        <span className="tcc-vrule oas-vrule" aria-hidden="true" />
-        <SideColumn
-          status={board.status}
-          view={view}
-          assignments={shown}
-          all={all}
-          templates={d?.templates || []}
-          canAssign={canAssign}
-          cursor={cursor}
-          onCursor={setCursor}
-          onOpen={openDetail}
-          onUseTemplate={(template) => setForm({ template })}
-          onNew={() => setForm({ template: null })}
-          onRetry={data.retry}
-          onShowQueue={() => {
-            setView('list');
-            setTab('all');
-            setQuery('');
-          }}
-        />
-      </div>
+      )}
 
       {open && board.status !== 'loading' && (
         <AssignmentDetail
           key={`${open.id}:${sampleActive ? 's' : 'l'}`}
+          layout={view === 'board' ? 'drawer' : 'dialog'}
           id={open.id}
           initialTab={open.tab}
           row={openRow}

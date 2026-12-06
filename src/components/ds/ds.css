@@ -518,6 +518,32 @@
   box-shadow: var(--shadow-xl);
   animation: ds-pop 0.16s ease;
 }
+/* Side placement (Dec 6 2026): a right-hand drawer, full height; a full-screen sheet on
+   phones. Used by the task board's detail panel. */
+.ds-modal-overlay--side {
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 0;
+}
+.ds-modal-overlay--side .ds-modal {
+  max-height: none;
+  height: 100%;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+  animation: ds-slide-in 0.18s ease;
+}
+@keyframes ds-slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@media (max-width: 639px) {
+  .ds-modal-overlay--side .ds-modal {
+    max-width: none !important;
+    border-left: 0;
+  }
+}
 .ds-modal:focus {
   outline: none;
 }
@@ -976,7 +1002,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ds-skeleton {
+  .ds-skeleton,
+  .ds-modal-overlay--side .ds-modal {
     animation: none;
   }
   /* The spinner keeps turning, slowly: it is the only sign that work goes on. */

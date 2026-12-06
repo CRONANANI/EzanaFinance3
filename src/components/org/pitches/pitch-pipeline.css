@@ -933,3 +933,10 @@ button.opp-line {
     transition: none;
   }
 }
+
+/* Table / Board layout toggle (Dec 6 2026). */
+.opp-layout {
+  display: inline-flex;
+  gap: 12px;
+  margin-left: auto;
+}

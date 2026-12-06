@@ -15,7 +15,16 @@ import { Button } from './Button';
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ open, onClose, title, children, footer, size, className }) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  footer,
+  size,
+  className,
+  placement = 'center',
+}) {
   const titleId = useId();
   const dialogRef = useRef(null);
   /* Held in a ref so a parent passing a fresh onClose each render does not re-run the
@@ -68,7 +77,7 @@ export function Modal({ open, onClose, title, children, footer, size, className 
 
   return createPortal(
     <div
-      className="ds-modal-overlay"
+      className={cx('ds-modal-overlay', placement === 'side' && 'ds-modal-overlay--side')}
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose?.();
