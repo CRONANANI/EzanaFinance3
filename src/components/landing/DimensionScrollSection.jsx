@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DATASET_TAXONOMY, isFullyLive } from '@/lib/datasets/taxonomy';
 import { PortfolioSignalCard } from './PortfolioSignalCard';
 import { DimensionVisual } from './dimension-visuals';
+import { DimensionLayerStack } from './DimensionLayerStack';
 import './dimension-scroll.css';
 import './portfolio-signal-card.css';
 
@@ -15,6 +16,9 @@ import './portfolio-signal-card.css';
  * progress across the track maps to an active index 0..6, and the right column
  * shows exactly ONE dimension card at a time (previous lifts out, next rises
  * in). The left column — heading + the "Your portfolio" card — never moves.
+ * Between them, an isometric layer stack (DimensionLayerStack) lifts the active
+ * dimension's layer and runs flow lines from the portfolio card into the
+ * dimension card; its list replaces the vertical rail while pinned.
  *
  * MOBILE (<1024px) and prefers-reduced-motion: pinning is dropped entirely and
  * the same content renders as a normal stacked list. Scroll-jacking on a phone
@@ -210,24 +214,35 @@ export function DimensionScrollSection() {
               />
             </div>
 
+            {/* ── Centre (pinned only): the layer stack that links the portfolio
+                card to the dimension card, with the dimension list under it.
+                Stacked mode keeps the horizontal rail strip instead. ── */}
+            {unpinned ? null : (
+              <div className="dscroll-center">
+                <DimensionLayerStack dims={dims} active={active} onPick={goTo} />
+              </div>
+            )}
+
             {/* ── Right: one dimension at a time ── */}
             <div className="dscroll-right">
-              <ol className="dscroll-rail" aria-label="Seven dataset dimensions">
-                {dims.map((d, i) => (
-                  <li key={d.id}>
-                    <button
-                      type="button"
-                      className={`dscroll-rail-btn${i === active ? ' is-active' : ''}`}
-                      style={{ '--dscroll-accent': d.color }}
-                      aria-current={i === active ? 'true' : undefined}
-                      onClick={() => goTo(i)}
-                    >
-                      <span className="dscroll-rail-num">{String(i + 1).padStart(2, '0')}</span>
-                      <span className="dscroll-rail-label">{d.label}</span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
+              {unpinned ? (
+                <ol className="dscroll-rail" aria-label="Seven dataset dimensions">
+                  {dims.map((d, i) => (
+                    <li key={d.id}>
+                      <button
+                        type="button"
+                        className={`dscroll-rail-btn${i === active ? ' is-active' : ''}`}
+                        style={{ '--dscroll-accent': d.color }}
+                        aria-current={i === active ? 'true' : undefined}
+                        onClick={() => goTo(i)}
+                      >
+                        <span className="dscroll-rail-num">{String(i + 1).padStart(2, '0')}</span>
+                        <span className="dscroll-rail-label">{d.label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
 
               <div className="dscroll-viewport">
                 {dims.map((d, i) => {
