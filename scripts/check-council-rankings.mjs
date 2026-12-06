@@ -105,7 +105,7 @@ test('sample bundle follows the real rating rules and uses invented names', () =
   const s = buildCouncilRankingsSample({ now: NOW });
   assert.equal(s.rows.length, 12);
   assert.equal(s.myOrgId, SAMPLE_SELF_ID);
-  assert.equal(s.rows.find((r) => r.orgId === SAMPLE_SELF_ID).name, 'Sample council');
+  assert.equal(s.rows.find((r) => r.orgId === SAMPLE_SELF_ID).name, 'Ezana Demonstration Investment Council');
   const real =
     /toronto|waterloo|mcgill|queen|british columbia|western|mcmaster|calgary|university/i;
   for (const r of s.rows) {

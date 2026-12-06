@@ -8,6 +8,7 @@
  * follow the server's routing, the sample council is the other org pages'
  * council, and the page only offers what the server routes accept.
  */
+import { DEMO_MEMBERS } from '../src/lib/org-demo/people.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -401,14 +402,21 @@ test('the sample is the other org pages council', () => {
     Math.abs(t.total.roiPct - b.summary.performance.return_pct) < 1e-6,
     'team total equals the fund return',
   );
-  assert.equal(b.chart.members.filter((x) => x.editable).length, 9);
+  /* An executive president may re-rank everyone else in the 25-member
+     demonstration council. */
+  assert.equal(b.chart.members.length, DEMO_MEMBERS.length + 1);
+  assert.equal(b.chart.members.filter((x) => x.editable).length, DEMO_MEMBERS.length);
   for (const c of b.chart.changes) assert.notEqual(c.target_member_id, c.changed_by_member_id);
 
-  /* An analyst keeps their rights: nothing to edit, nobody to re-rank. */
+  /* An analyst keeps their rights: no manager controls, and the only rows
+     the hierarchy rule opens are junior analysts on the analyst's own desk. */
   const a = buildOrgChartSample(who('analyst', 'analyst'));
   assert.equal(a.chart.viewer.canManage, false);
-  assert.equal(a.chart.members.filter((x) => x.editable).length, 0);
-  assert.equal(a.chart.members.length, 10);
+  for (const x of a.chart.members.filter((m) => m.editable)) {
+    assert.equal(x.tier, 'junior_analyst', x.display_name);
+    assert.equal(x.team_id, 'sample-team-003', x.display_name);
+  }
+  assert.equal(a.chart.members.length, DEMO_MEMBERS.length + 1);
 
   /* No real people in sample content. */
   const src = read('src/lib/org-chart-sample.js') + read('src/lib/org-trading-desk-sample.js');

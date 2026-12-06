@@ -30,6 +30,8 @@ import {
   tabCounts,
   targetMatches,
 } from './org-assignments-model.js';
+import { DEMO_MEMBERS } from './org-demo/people.js';
+import { DEMO_COUNCIL } from './org-demo/council.js';
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
@@ -38,18 +40,10 @@ const teamOf = (n) => id('team', n);
 const memberOf = (n) => id('member', n);
 const userOf = (n) => id('user', n);
 
-/* The people the other three org samples name. */
-const PEOPLE = {
-  tesfaye: { n: 1, name: 'Amara Tesfaye', role: 'analyst', sub: 'Senior Analyst', team: 1 },
-  bekele: { n: 2, name: 'Mikael Bekele', role: 'analyst', sub: 'Analyst', team: 2 },
-  haile: { n: 3, name: 'Selam Haile', role: 'portfolio_manager', sub: 'Senior PM', team: 3 },
-  okoye: { n: 4, name: 'Chidi Okoye', role: 'portfolio_manager', sub: 'PM', team: 1 },
-  lindqvist: { n: 5, name: 'Ingrid Lindqvist', role: 'portfolio_manager', sub: 'PM', team: 2 },
-  park: { n: 6, name: 'Daniel Park', role: 'portfolio_manager', sub: 'PM', team: 4 },
-  rossi: { n: 7, name: 'Elena Rossi', role: 'analyst', sub: 'Senior Analyst', team: 3 },
-  weber: { n: 8, name: 'Jonas Weber', role: 'analyst', sub: 'Analyst', team: 4 },
-  alvarez: { n: 9, name: 'Tomas Alvarez', role: 'analyst', sub: 'Junior Analyst', team: 2 },
-};
+/* The demonstration council's people (src/lib/org-demo/people.js). */
+const PEOPLE = Object.fromEntries(
+  DEMO_MEMBERS.map((p) => [p.key, { n: p.n, name: p.name, role: p.role, sub: p.sub, team: p.team }]),
+);
 const TEAMS = [
   { n: 1, name: 'Financials' },
   { n: 2, name: 'Healthcare' },
@@ -385,6 +379,106 @@ const WORK = [
     subs: [['weber', 184, null]],
     comments: [['park', 4300, 'Segment margins do not tie to the filing. Please rework.', true]],
   },
+  /* Work for the members added in December 2026. */
+  {
+    n: 24,
+    type: 'coverage',
+    title: 'Take coverage of HON',
+    sector: 'Industrials',
+    to: ['nwosu'],
+    by: 'park',
+    due: 9,
+    status: 'in_progress',
+    progress: 30,
+    instructions: 'HON came into the book with no pitch and no coverage. Write the first note and propose a thesis.',
+    comments: [['nwosu', 50, 'First draft is in the Research Library for review.']],
+  },
+  {
+    n: 25,
+    type: 'research',
+    title: 'Utilities: coverage gap memo',
+    sector: 'Utilities',
+    to: ['mehta', 'qureshi'],
+    by: 'okoye',
+    due: 14,
+    instructions: 'Utilities has no covering analyst. One page on whether the fund should hold the sector at all.',
+  },
+  {
+    n: 26,
+    type: 'model',
+    title: 'Fund factor exposure refresh',
+    to: ['fischer'],
+    by: 'marchetti',
+    due: 5,
+    status: 'submitted',
+    upload: true,
+    instructions: 'Re-run the factor regression with the latest daily records for the term report.',
+    subs: [['fischer', 1, 'Updated regression attached. Beta is still above target.']],
+    files: [['fund_factor_regression.pdf', 412000, 'fischer', 1]],
+  },
+  {
+    n: 27,
+    type: 'reading',
+    title: 'Onboarding: investment policy statement',
+    to: ['okonkwo', 'ruiz'],
+    by: 'mensah',
+    due: 2,
+    instructions: 'Read the IPS and answer the five questions in the onboarding checklist.',
+  },
+  {
+    n: 28,
+    type: 'research',
+    title: 'Staples screen: abstract and sources',
+    sector: 'Consumer Staples',
+    to: ['tanabe'],
+    by: 'lindqvist',
+    due: -1,
+    instructions: 'Add an abstract and sources so the screen can be published.',
+  },
+  {
+    n: 29,
+    type: 'meeting_prep',
+    title: 'COST committee: questions list',
+    to: ['petrov', 'tanabe'],
+    by: 'lindqvist',
+    due: 4,
+    instructions: 'Prepare three questions each for the COST vote.',
+  },
+  {
+    n: 30,
+    type: 'coverage',
+    title: 'Materials coverage starter',
+    sector: 'Materials',
+    to: ['romero'],
+    by: 'park',
+    due: -16,
+    status: 'complete',
+    instructions: 'Publish a primer for the newly covered Materials sector.',
+    subs: [['romero', 18, 'Primer published.']],
+  },
+  {
+    n: 31,
+    type: 'research',
+    title: 'AAPL services mix note',
+    sector: 'Technology',
+    to: ['adeyemi'],
+    by: 'haile',
+    due: -20,
+    status: 'complete',
+    instructions: 'Short note on the services share of revenue and the margin effect.',
+    subs: [['adeyemi', 21, null]],
+  },
+  {
+    n: 32,
+    type: 'other',
+    title: 'Competition deck: final slides',
+    to: ['gordon', 'adeyemi'],
+    by: 'asante',
+    due: 6,
+    status: 'in_progress',
+    progress: 60,
+    instructions: 'Finish the deck for the North Shore Spring Invitational submission.',
+  },
 ];
 
 const TEMPLATES = [
@@ -463,7 +557,7 @@ export function buildAssignmentsSample({
       role: p.role,
       title: p.sub,
       sub_role: p.sub,
-      team_id: teamOf(p.team),
+      team_id: p.team ? teamOf(p.team) : null,
       cohort_id: p.role === 'analyst' ? cohorts[0].id : null,
     })),
   ];
@@ -603,7 +697,7 @@ export function buildAssignmentsSample({
   return {
     now,
     board: {
-      orgName: 'Sample council',
+      orgName: DEMO_COUNCIL.name,
       assignments,
       metrics: computeAssignmentMetrics(assignments, cohorts),
       tab_counts: tabCounts(assignments),

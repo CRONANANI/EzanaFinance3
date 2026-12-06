@@ -16,6 +16,7 @@ import { DeskNotice, useSlowFlag } from './TradingDesk';
 import '@/components/org/command-center/command-center.css';
 import './trading-desk.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 export function FlagInboxPage() {
   const { isOrgUser, orgRole, orgData, isLoading, canManage, canFlagPositions } = useOrg();
@@ -74,7 +75,7 @@ export function FlagInboxPage() {
         {(data.sampleActive || data.sampleAvailable) && (
           <div className="tcc-actions">
             <div className="tcc-actions__context">
-              {data.sampleActive && <span className="tcc-sample">Sample content</span>}
+              {data.sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
               <button
                 type="button"
                 className="tcc-textbtn"

@@ -42,6 +42,7 @@ import { NewAssignmentDialog } from './NewAssignmentDialog';
 import '@/components/org/command-center/command-center.css';
 import './assignments.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 function Kpi({ icon, label, loading, tone, title, children }) {
   return (
@@ -266,7 +267,7 @@ export function AssignmentsPage({
         <div className="tcc-actions oas-actions">
           {(sampleActive || data.sampleAvailable) && (
             <div className="tcc-actions__context">
-              {sampleActive && <span className="tcc-sample">Sample content</span>}
+              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
               {data.sampleAvailable && (
                 <button type="button" className="tcc-textbtn oas-action" onClick={toggleSample}>
                   {sampleActive ? 'Show council data' : 'Show sample content'}

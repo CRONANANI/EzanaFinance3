@@ -25,6 +25,7 @@ import {
   ThesisTab,
   VotingTab,
 } from './PitchTabs';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 /* Gates that report the committee's result: nothing for a member to fix. */
 const RESULT_GATES = new Set(['quorum_met', 'vote_closed', 'vote_passed', 'conflicts_recused']);
@@ -176,7 +177,7 @@ export function PitchDialog({
         <span className="opp-dtitle">
           <span className="tcc-mono">{row.ticker}</span>
           <span>{row.company_name}</span>
-          {sample && <span className="tcc-sample">Sample content</span>}
+          {sample && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
         </span>
       }
       size={1180}

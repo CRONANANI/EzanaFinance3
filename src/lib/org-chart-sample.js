@@ -27,38 +27,17 @@ import { ORG_TIERS, tierOf } from './org-hierarchy.js';
 import { GICS_SECTORS, withEditRights } from './org-chart-model.js';
 import { buildFundAnalyticsSample } from './org-fund-analytics-sample.js';
 import { buildTradingDeskSample } from './org-trading-desk-sample.js';
+import { personByN } from './org-demo/people.js';
 
 const DAY = 86400000;
 const id = (prefix, n) => `sample-${prefix}-${String(n).padStart(3, '0')}`;
 const memberOf = (n) => id('member', n);
 const teamOf = (n) => id('team', n);
 
-/* Member numbers and teams as the other org samples assign them, with the
-   rank each member's label there stands for. */
-const RANKS = {
-  1: ['senior_analyst', 1], // Amara Tesfaye
-  2: ['analyst', 2], // Mikael Bekele
-  3: ['senior_portfolio_manager', 3], // Selam Haile
-  4: ['portfolio_manager', 1], // Chidi Okoye
-  5: ['portfolio_manager', 2], // Ingrid Lindqvist
-  6: ['portfolio_manager', 4], // Daniel Park
-  7: ['senior_analyst', 3], // Elena Rossi
-  8: ['analyst', 4], // Jonas Weber
-  9: ['junior_analyst', 2], // Tomas Alvarez
-};
-/* The team each sample portfolio manager heads. */
+/* Rank, team, sector coverage, graduation and term come from the
+   demonstration council's people (src/lib/org-demo/people.js), so the chart
+   agrees with every other org page. */
 const PM_OF_TEAM = { 1: 4, 2: 5, 3: 3, 4: 6 };
-/* Sector coverage on file: four of the eleven sectors, one analyst each. */
-const COVERAGE = {
-  1: ['Financials'],
-  2: ['Health Care'],
-  7: ['Information Technology'],
-  8: ['Industrials'],
-};
-/* Members finishing this academic year. */
-const GRADUATING = new Set([1, 3]);
-/* Term end on file without the graduating marker. */
-const TERM_ONLY = new Set([4, 7]);
 
 const DEFAULT_TIER = {
   executive: 'executive',
@@ -98,8 +77,18 @@ export function buildOrgChartSample({
 
   const person = (m) => {
     const n = Number(String(m.id).slice(-3));
-    const [rank, team] = RANKS[n];
-    const isPm = tierOf({ tier: rank }).role === 'portfolio_manager';
+    const p = personByN(n);
+    const rank = p.tier;
+    const team = p.team;
+    const tierRole = tierOf({ tier: rank }).role;
+    /* Analysts report to their team's portfolio manager. Portfolio managers
+       report to the viewer when the viewer is an executive, otherwise to the
+       senior portfolio manager. Executives report to an executive viewer
+       and otherwise to no one; the faculty advisor reports to no one. */
+    let reportsTo;
+    if (tierRole === 'executive') reportsTo = isExec && p.sub !== 'Faculty Advisor' ? me : null;
+    else if (tierRole === 'portfolio_manager') reportsTo = isExec ? me : n === 3 ? null : memberOf(3);
+    else reportsTo = memberOf(PM_OF_TEAM[team]);
     return {
       id: m.id,
       user_id: m.user_id,
@@ -108,15 +97,12 @@ export function buildOrgChartSample({
       role: m.role,
       sub_role: m.sub_role || null,
       tier: rank,
-      team_id: teamOf(team),
-      /* Analysts report to their team's portfolio manager. Portfolio managers
-         report to the viewer when the viewer is an executive, otherwise to
-         the senior portfolio manager. */
-      reports_to: isPm ? (isExec ? me : n === 3 ? null : memberOf(3)) : memberOf(PM_OF_TEAM[team]),
-      term_start: n === 9 ? `${startYear}-10-01` : termStart,
-      term_end: GRADUATING.has(n) || TERM_ONLY.has(n) ? termEnd : null,
-      is_graduating: GRADUATING.has(n),
-      sectors: (COVERAGE[n] || [])
+      team_id: team ? teamOf(team) : null,
+      reports_to: reportsTo,
+      term_start: p.lateJoin ? `${startYear}-10-01` : termStart,
+      term_end: p.graduating || p.termOnly ? termEnd : null,
+      is_graduating: p.graduating,
+      sectors: p.coverage
         .filter((s) => GICS_SECTORS.includes(s))
         .map((sector) => ({ sector, isPrimary: true })),
       is_demo: true,
@@ -142,7 +128,7 @@ export function buildOrgChartSample({
     is_demo: true,
   };
   /* Join order: an executive viewer founded the council; anyone else joined
-     after the nine. */
+     after the rest of the council. */
   const ordered = isExec ? [viewerRow, ...people] : [...people, viewerRow];
   const rights = withEditRights(ordered, me);
 

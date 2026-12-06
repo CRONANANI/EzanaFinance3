@@ -50,6 +50,7 @@ import { ReportRatiosDialog } from './ReportRatiosDialog';
 import { SelfReported, Signed, Tier } from './CouncilParts';
 import '@/components/org/command-center/command-center.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const SAMPLE_URL = '/api/org/council-rankings/sample';
 
@@ -410,7 +411,7 @@ export function RankingsPage({
   const actions = (
     <div className="crx-actions">
       <div className="crx-actions__context">
-        {sampleActive && <span className="tcc-sample">Sample content</span>}
+        {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
         {sampleAvailable && (
           <button
             type="button"

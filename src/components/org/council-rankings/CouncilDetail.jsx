@@ -14,6 +14,7 @@ import {
   toneOf,
 } from '@/lib/council-rankings-model';
 import { SelfReported, Signed, Tier } from './CouncilParts';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 /**
  * One council's page (/council-rankings/[orgId]): how its rating is earned,
@@ -91,7 +92,7 @@ export function CouncilDetail({ council, mine = false, sample = false }) {
             <i className="bi bi-arrow-left" aria-hidden="true" />
             All councils
           </Link>
-          {sample && <span className="tcc-sample">Sample content</span>}
+          {sample && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
         </div>
 
         <header className="crx-dhead">

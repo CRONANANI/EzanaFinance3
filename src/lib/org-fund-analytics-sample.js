@@ -30,6 +30,7 @@ import {
   scopeFundSeries,
   sectorRows,
 } from './org-fund-analytics-model.js';
+import { DEMO_COUNCIL } from './org-demo/council.js';
 
 const DAY = 86400000;
 const id = (prefix, n) => `sample-${prefix}-${String(n).padStart(3, '0')}`;
@@ -50,6 +51,12 @@ const PARTICIPATION = {
   rossi: [15, 11],
   weber: [9, 4],
   alvarez: [8, 5],
+  /* Analysts who joined the demonstration council this term. */
+  qureshi: [4, 2],
+  tanabe: [6, 3],
+  adeyemi: [5, 3],
+  romero: [7, 4],
+  nwosu: [5, 3],
 };
 
 /* More than 5 points either way is a clear result; inside that is in line. */
@@ -234,7 +241,7 @@ export function buildFundAnalyticsSample({
       });
     const done = calls.filter((c) => c.has_outcome);
     const mean = (k) => (done.length ? done.reduce((s, c) => s + c[k], 0) / done.length : null);
-    const [votes, notes] = key ? PARTICIPATION[key] : [0, 0];
+    const [votes, notes] = (key && PARTICIPATION[key]) || [0, 0];
     scorecards[m.id] = {
       member_id: m.id,
       name: resolveMemberName(m),
@@ -330,7 +337,7 @@ export function buildFundAnalyticsSample({
 
   return {
     is_demo: true,
-    fundName: 'Sample council fund',
+    fundName: DEMO_COUNCIL.fundName,
     fund,
     byPeriod,
     scorecards,

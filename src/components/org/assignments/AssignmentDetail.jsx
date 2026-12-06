@@ -15,6 +15,7 @@ import {
 } from '@/lib/org-assignments-model';
 import { Skel } from '@/components/org/command-center/parts';
 import { AssigneeMark, TypeMark } from './AssignmentList';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const FILE_TYPES = '.pdf,.xlsx,.xls,.docx,.doc,.csv,.png,.jpg,.jpeg,.pptx';
 const digits = (v) => String(v).replace(/[^0-9]/g, '');
@@ -445,7 +446,7 @@ export function AssignmentDetail({
                 File upload requested
               </li>
             )}
-            {sample && <li className="tcc-na">Sample content</li>}
+            {sample && <li className="tcc-na">{DEMO_COUNCIL_LABEL}</li>}
           </ul>
 
           <div className="tcc-toggles oas-dtabs" role="tablist" aria-label="Assignment sections">

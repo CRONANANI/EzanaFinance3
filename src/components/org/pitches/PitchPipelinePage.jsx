@@ -60,6 +60,7 @@ import '@/components/org/command-center/command-center.css';
 import './pitch-pipeline.css';
 import '@/styles/home-canvas.css';
 import { PitchBoard } from './PitchBoard';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 function Kpi({ icon, label, loading, tone, title, children }) {
   return (
@@ -435,7 +436,7 @@ export function PitchPipelinePage({
         <div className="tcc-actions opp-actions">
           {(sampleActive || data.sampleAvailable) && (
             <div className="tcc-actions__context">
-              {sampleActive && <span className="tcc-sample">Sample content</span>}
+              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
               {data.sampleAvailable && (
                 <button type="button" className="tcc-textbtn opp-action" onClick={toggleSample}>
                   {sampleActive ? 'Show council data' : 'Show sample content'}

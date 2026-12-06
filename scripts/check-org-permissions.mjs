@@ -341,7 +341,8 @@ test('sample: same council, reporting lines by team, flagged, all five states', 
     const ingrid = s.payloads['sample-member-005'];
     assert.deepEqual(
       ingrid.reports.map((m) => m.name),
-      ['Mikael Bekele', 'Tomas Alvarez'],
+      /* Every analyst on the Health Care desk reports to its PM. */
+      ['Mikael Bekele', 'Nikolai Petrov', 'Tomas Alvarez', 'Yuki Tanabe'],
     );
     assert.equal(ingrid.viewer.grantable.includes('view_analytics'), false);
     assert.equal(s.payloads['sample-member-002'].viewer.canGrant, false);

@@ -13,8 +13,8 @@
  * (the nine people of the Trading Desk bundle, same ids and roles; the
  * analysts are the current analyst class, the portfolio managers last
  * year's). Graders are executives only: an invented faculty advisor, Hana
- * Girma, and the viewer when the viewer is an executive (otherwise an
- * invented council president, Rahel Mensah). Names are invented.
+ * Girma, and the viewer when the viewer is an executive (otherwise the
+ * council's vice president, Rahel Mensah). Names are invented.
  *
  * Grades are sensitive. A viewer who is not an executive receives ONLY their
  * own sample grades, in the member shape (`memberGradeView`): no roster, no
@@ -23,26 +23,73 @@
  * Pure: no React, no fetch, no server imports. Every row carries is_demo.
  */
 import { memberGradeView } from './org-grades-model.js';
+import { DEMO_MEMBERS, DEMO_PEOPLE } from './org-demo/people.js';
 
 const DAY = 86400000;
 const id = (prefix, n) => `sample-${prefix}-${String(n).padStart(3, '0')}`;
 const userOf = (n) => id('user', n);
 
-/* The Trading Desk sample's people (same numbers, so the ids match). */
-const PEOPLE = {
-  tesfaye: { n: 1, name: 'Amara Tesfaye', role: 'analyst' },
-  bekele: { n: 2, name: 'Mikael Bekele', role: 'analyst' },
-  haile: { n: 3, name: 'Selam Haile', role: 'portfolio_manager' },
-  okoye: { n: 4, name: 'Chidi Okoye', role: 'portfolio_manager' },
-  lindqvist: { n: 5, name: 'Ingrid Lindqvist', role: 'portfolio_manager' },
-  park: { n: 6, name: 'Daniel Park', role: 'portfolio_manager' },
-  rossi: { n: 7, name: 'Elena Rossi', role: 'analyst' },
-  weber: { n: 8, name: 'Jonas Weber', role: 'analyst' },
-  alvarez: { n: 9, name: 'Tomas Alvarez', role: 'analyst' },
-};
+/* Everyone in the demonstration council who receives grades: the student
+   members (analysts and portfolio managers), not the executive bench
+   (src/lib/org-demo/people.js). Same numbers, so the ids match every page. */
+const PEOPLE = Object.fromEntries(
+  DEMO_MEMBERS.filter((p) => p.role !== 'executive').map((p) => [
+    p.key,
+    { n: p.n, name: p.name, role: p.role },
+  ]),
+);
 
-const ADVISOR = { user_id: 'sample-user-advisor', name: 'Hana Girma' };
-const PRESIDENT = { user_id: 'sample-user-president', name: 'Rahel Mensah' };
+/* Grades for the analysts added in December 2026, so the gradebook has the
+   size of a real council: [key, [pitch, research note, coverage,
+   participation] scores (null = not graded yet), feedback given]. Two new
+   joiners (Leah Okonkwo and Mateo Ruiz) have nothing on file yet. */
+const BENCH_GRADES = [
+  ['mehta', [86, 84, null, 88], true],
+  ['tanabe', [null, 90, 87, 91], true],
+  ['adeyemi', [82, null, 85, 84], false],
+  ['romero', [93, 91, 90, 92], true],
+  ['fischer', [89, 94, null, 86], true],
+  ['qureshi', [null, 81, null, 87], false],
+  ['petrov', [78, null, 80, null], false],
+  ['nwosu', [88, 86, 89, 90], true],
+  ['gordon', [84, 87, 83, null], true],
+];
+const KINDS = ['pitch', 'research_note', 'coverage', 'participation'];
+const letterOf = (x) =>
+  x >= 93 ? 'A' : x >= 90 ? 'A-' : x >= 87 ? 'B+' : x >= 83 ? 'B' : x >= 80 ? 'B-' : 'C+';
+const NOTE = {
+  pitch: 'Thesis is clear; tighten the valuation range.',
+  research_note: 'Well sourced and easy to follow.',
+  coverage: 'Coverage is current; add one more comparable.',
+  participation: 'Prepared and engaged in committee.',
+};
+function benchRows() {
+  const rows = [];
+  BENCH_GRADES.forEach(([who, scores, feedback], i) => {
+    scores.forEach((score, k) => {
+      if (score == null) return;
+      const kind = KINDS[k];
+      rows.push([
+        who,
+        kind,
+        score,
+        100,
+        letterOf(score),
+        (i + k) % 2 ? 'exec' : 'adv',
+        20 + i * 3 + k,
+        null,
+        feedback ? NOTE[kind] : '',
+        kind === 'pitch' ? PITCH_RUBRIC : null,
+      ]);
+    });
+  });
+  return rows;
+}
+
+/* Both graders are members of the demonstration council
+   (src/lib/org-demo/people.js), with the same ids the roster gives them. */
+const ADVISOR = { user_id: userOf(DEMO_PEOPLE.girma.n), name: DEMO_PEOPLE.girma.name };
+const PRESIDENT = { user_id: userOf(DEMO_PEOPLE.mensah.n), name: DEMO_PEOPLE.mensah.name };
 
 const PITCH_RUBRIC = [
   { name: 'Thesis clarity', points: 18, max: 20 },
@@ -332,7 +379,7 @@ export function buildGradesSample({ userId, role, displayName, now = Date.now() 
     cohort_id: cohortFor(p.role),
     is_demo: true,
   }));
-  const grades = GRADES.map(
+  const grades = [...GRADES, ...benchRows()].map(
     ([who, kind, score, max, letter, by, days, changed, feedback, rubric], i) => {
       const p = PEOPLE[who];
       const g = graderOf(by);

@@ -48,6 +48,7 @@ import {
 import '@/components/org/command-center/command-center.css';
 import './cohorts.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 function writeAddress(cohortId, tab) {
   if (typeof window === 'undefined') return;
@@ -215,7 +216,7 @@ export function CohortsPage({ initialData = null, sampleViewer = false, initialA
       <div className="coh-control__left">
         {(sampleActive || src.sampleAvailable) && (
           <span className="coh-samplebox">
-            {sampleActive && <span className="tcc-sample coh-samplelabel">Sample content</span>}
+            {sampleActive && <span className="tcc-sample coh-samplelabel">{DEMO_COUNCIL_LABEL}</span>}
             {src.sampleAvailable && (
               <button
                 type="button"

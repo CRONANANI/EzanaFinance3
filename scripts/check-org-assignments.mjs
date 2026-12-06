@@ -368,7 +368,7 @@ test('sample content is gated and labelled; the page keeps the shell and the can
   assert.match(route, /sample: null/);
   assert.doesNotMatch(route, /getAdminClient/);
   const page = read('src/components/org/assignments/AssignmentsPage.jsx');
-  assert.match(page, /Sample content/);
+  assert.match(page, /\{DEMO_COUNCIL_LABEL\}/);
   assert.match(page, /Show council data/);
   assert.match(page, /dashboard-page-inset ez-canvas tcc-page oas-page/);
   assert.doesNotMatch(page, /TeamHubSidebar|TeamHubShell[^ (]/);

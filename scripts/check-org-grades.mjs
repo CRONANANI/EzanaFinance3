@@ -8,6 +8,7 @@
  * Overall is left out of averages, scores are checked, there is no
  * score-to-letter fill, only executives write, and the dialog is the ds Modal.
  */
+import { DEMO_MEMBERS } from '../src/lib/org-demo/people.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -83,37 +84,32 @@ test('rubric rows accept the stored free-form shapes', () => {
 test('executive sample: shared council, executive graders, consistent counts', () => {
   const b = buildGradesSample({ userId: 'me', role: 'executive', displayName: 'Exec', now: NOW });
   assert.equal(b.viewer.canGrade, true);
-  assert.equal(b.roster.length, 9);
+  /* Every student member of the demonstration council: analysts and
+     portfolio managers, not the executive bench. */
+  const students = DEMO_MEMBERS.filter((p) => p.role !== 'executive');
+  assert.equal(b.roster.length, students.length);
+  assert.equal(b.roster.length, 20);
   const names = b.roster.map((m) => m.display_name).sort();
-  assert.deepEqual(names, [
-    'Amara Tesfaye',
-    'Chidi Okoye',
-    'Daniel Park',
-    'Elena Rossi',
-    'Ingrid Lindqvist',
-    'Jonas Weber',
-    'Mikael Bekele',
-    'Selam Haile',
-    'Tomas Alvarez',
-  ]);
+  assert.deepEqual(names, students.map((p) => p.name).sort());
+  assert.ok(!names.includes('Hana Girma'), 'the faculty advisor grades, she is not graded');
   const graders = new Set(b.grades.map((g) => g.grader_name));
   assert.deepEqual([...graders].sort(), ['Exec', 'Hana Girma']);
   const m = councilMetrics(b.roster, b.grades);
-  assert.equal(m.gradedMembers, 7);
-  assert.equal(m.noGrade, 2);
+  assert.equal(m.gradedMembers, 16);
+  assert.equal(m.noGrade, 4);
   assert.deepEqual(
     membersWithoutGrades(b.roster, b.grades)
       .map((x) => x.display_name)
       .sort(),
-    ['Daniel Park', 'Tomas Alvarez'],
+    ['Daniel Park', 'Leah Okonkwo', 'Mateo Ruiz', 'Tomas Alvarez'],
   );
   const cs = cohortSummary(b.roster, b.grades, b.cohorts);
   assert.deepEqual(
     cs.map((c) => `${c.graded}/${c.size}`),
-    ['4/5', '3/4'],
+    ['13/16', '3/4'],
   );
   assert.ok(b.grades.every((g) => g.is_demo));
-  assert.equal(filterGrades(b.grades, { tab: 'feedback', now: NOW }).length, 2);
+  assert.equal(filterGrades(b.grades, { tab: 'feedback', now: NOW }).length, 9);
   const rec = memberRecord(b.grades.filter((g) => g.student_name === 'Amara Tesfaye'));
   assert.equal(rec.entries.length, 6);
   assert.ok(rec.byKind.some((k) => k.key === 'overall'));

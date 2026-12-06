@@ -23,6 +23,7 @@ import { buildAssignmentsSample } from './org-assignments-sample.js';
 import { buildGradesSample } from './org-grades-sample.js';
 import { sampleLearningScores } from './org-recognition-sample.js';
 import { MANAGER_ROLES } from './org-learning-model.js';
+import { DEMO_COUNCIL } from './org-demo/council.js';
 
 const DAY = 86400000;
 
@@ -122,7 +123,7 @@ export function buildLearningCouncilSample({
       subRole: subRole || title || null,
       canManage: manager,
     },
-    council: { name: 'Sample council', university: null },
+    council: { name: DEMO_COUNCIL.name, university: DEMO_COUNCIL.university },
     assignments: visible,
     roster: manager
       ? board.roster.map((m) => ({

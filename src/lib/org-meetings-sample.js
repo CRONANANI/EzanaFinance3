@@ -22,6 +22,7 @@
  *
  * Pure: no React, no fetch, no server imports. Every row carries is_demo.
  */
+import { DEMO_MEMBERS } from './org-demo/people.js';
 import { buildPitchPipelineSample } from './org-pitch-pipeline-sample.js';
 import {
   agendaMinutes,
@@ -36,17 +37,9 @@ const id = (prefix, n) => `sample-${prefix}-${String(n).padStart(3, '0')}`;
 const memberOf = (n) => id('member', n);
 
 /* Sample people by surname, as numbered in the Trading Desk bundle. */
-const M = {
-  tesfaye: 1,
-  bekele: 2,
-  haile: 3,
-  okoye: 4,
-  lindqvist: 5,
-  park: 6,
-  rossi: 7,
-  weber: 8,
-  alvarez: 9,
-};
+/* Member numbers by surname key: the demonstration council's
+   (src/lib/org-demo/people.js). */
+const M = Object.fromEntries(DEMO_MEMBERS.map((p) => [p.key, p.n]));
 
 /*
  * One entry per meeting. `days` is from today and `at` the local time.
@@ -73,6 +66,9 @@ const MEETINGS = [
       ['okoye', 'yes'],
       ['lindqvist', 'maybe'],
       ['park', 'pending'],
+      ['mensah', 'yes'],
+      ['asante', 'yes'],
+      ['marchetti', 'maybe'],
     ],
   },
   {
@@ -101,6 +97,12 @@ const MEETINGS = [
       ['bekele', 'yes'],
       ['rossi', 'maybe'],
       ['alvarez', 'no'],
+      ['mensah', 'yes'],
+      ['asante', 'yes'],
+      ['marchetti', 'yes'],
+      ['girma', 'maybe'],
+      ['fischer', 'yes'],
+      ['romero', 'yes'],
     ],
     received: 2,
   },
@@ -177,6 +179,12 @@ const MEETINGS = [
       ['tesfaye', 'yes', true],
       ['bekele', 'yes', true],
       ['rossi', 'no', false],
+      ['mensah', 'yes'],
+      ['asante', 'yes'],
+      ['marchetti', 'yes'],
+      ['girma', 'maybe'],
+      ['fischer', 'yes'],
+      ['romero', 'yes'],
     ],
     tally: { buy: 4, pass: 1, abstain: 0 },
     documents: [
@@ -206,6 +214,9 @@ const MEETINGS = [
       ['haile', 'yes', true],
       ['okoye', 'yes', true],
       ['lindqvist', 'yes', false],
+      ['mensah', 'yes'],
+      ['asante', 'yes'],
+      ['marchetti', 'maybe'],
     ],
     documents: [['report', 'Weekly fund report']],
   },
@@ -252,6 +263,12 @@ const MEETINGS = [
       ['park', 'yes', true],
       ['lindqvist', 'no', false],
       ['weber', 'yes', true],
+      ['mensah', 'yes'],
+      ['asante', 'yes'],
+      ['marchetti', 'yes'],
+      ['girma', 'maybe'],
+      ['fischer', 'yes'],
+      ['romero', 'yes'],
     ],
     tally: { buy: 1, pass: 3, abstain: 1 },
   },
@@ -302,6 +319,9 @@ const MEETINGS = [
       ['me', 'yes', true],
       ['lindqvist', 'yes', true],
       ['park', 'yes', true],
+      ['mensah', 'yes'],
+      ['asante', 'yes'],
+      ['marchetti', 'maybe'],
     ],
   },
 ];

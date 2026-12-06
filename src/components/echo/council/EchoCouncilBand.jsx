@@ -34,6 +34,7 @@ import {
   stripFigures,
 } from '@/lib/org-ezana-echo-model';
 import './echo-council.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const storeKey = (userId) => `echo.council.collapsed.${userId || 'viewer'}`;
 
@@ -176,7 +177,7 @@ export default function EchoCouncilBand({
           </span>
         </div>
         <div className="ecc-head__actions">
-          {sampleActive ? <span className="ecc-faint">Sample content</span> : null}
+          {sampleActive ? <span className="ecc-faint">{DEMO_COUNCIL_LABEL}</span> : null}
           {sampleAvailable ? (
             <button
               type="button"

@@ -58,6 +58,7 @@ import { ConfirmPostDialog, EventDialog, PostDialog } from './OrgCommunityDialog
 import '@/components/org/command-center/command-center.css';
 import './org-community.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const OrgSendToTeamModal = dynamic(
   () => import('@/components/org/OrgSendToTeamModal').then((m) => m.OrgSendToTeamModal),
@@ -1266,7 +1267,7 @@ export function OrgCommunityPage() {
         <div className="ocm-bar__actions">
           {sampleActive || data.sampleAvailable ? (
             <span className="ocm-sample">
-              {sampleActive ? <span className="ocm-sample__label">Sample content</span> : null}
+              {sampleActive ? <span className="ocm-sample__label">{DEMO_COUNCIL_LABEL}</span> : null}
               {data.sampleAvailable ? (
                 <button
                   type="button"

@@ -20,9 +20,10 @@
  */
 import { buildTradingDeskSample } from './org-trading-desk-sample.js';
 import { assembleReport } from './org-reports-model.js';
+import { DEMO_COUNCIL } from './org-demo/council.js';
 
 const DAY = 86400000;
-const COUNCIL = 'Sample council';
+const COUNCIL = DEMO_COUNCIL.name;
 
 /* [period label, days before now, author, gain scale, SPY over the same dates,
     include roster, include analyst names] */

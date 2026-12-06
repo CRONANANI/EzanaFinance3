@@ -50,6 +50,7 @@ import { useSonarReport } from './useSonarResearchData';
 import '@/components/org/command-center/command-center.css';
 import './sonar-research.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 function writeVersion(v, current) {
   if (typeof window === 'undefined') return;
@@ -741,7 +742,7 @@ export function SonarReportPage({ reportId, sampleViewer = false, initialVersion
     <Shell label={report.title}>
       <div className="osp-rtop">
         <BackLink />
-        {isSample ? <span className="tcc-sample">Sample content</span> : null}
+        {isSample ? <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span> : null}
       </div>
 
       <header className="osp-rhead">

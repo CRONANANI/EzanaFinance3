@@ -203,7 +203,7 @@ test('sample: same council, own grades only, managers-only parts, labelled rows'
   assert.equal(exec.assignments.length, board.assignments.length);
   const titles = new Set(board.assignments.map((a) => a.title));
   assert.ok(exec.assignments.every((a) => titles.has(a.title)));
-  assert.equal(exec.council.name, 'Sample council');
+  assert.equal(exec.council.name, 'Ezana Demonstration Investment Council');
   const onb = onboardingView(exec.onboarding);
   assert.deepEqual([onb.done, onb.remaining, onb.gateMissing, onb.ready], [1, 3, 2, false]);
   assert.equal(pathItems(exec.content).length, 4);
@@ -242,7 +242,7 @@ test('page gating: hub unchanged for everyone else; band for council members onl
   assert.doesNotMatch(hook, /method: '(POST|PATCH|DELETE)'/);
   const ui = read('src/components/learning/council/CouncilLearning.jsx');
   assert.doesNotMatch(ui, /lh-primary|fetch\(/);
-  assert.match(ui, /Sample content/);
+  assert.match(ui, /\{DEMO_COUNCIL_LABEL\}/);
   assert.match(ui, /Private course progress is not shown/);
   const css = read('src/components/learning/council/council-learning.css').replace(
     /\/\*[\s\S]*?\*\//g,

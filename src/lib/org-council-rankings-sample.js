@@ -23,6 +23,7 @@
  * Pure: no React, no fetch, no server imports. Every row carries is_demo.
  */
 import { blendRating, computeFundRatings, tierForRating, WEIGHTS } from './council-elo/model.js';
+import { DEMO_COUNCIL } from './org-demo/council.js';
 
 const DAY = 86400000;
 export const SAMPLE_PREFIX = 'sample-council-';
@@ -37,7 +38,7 @@ export const isSampleCouncilId = (id) =>
 const COUNCILS = [
   ['Northshore Investment Council', 1138, [22.6, 2.03, 7.4, 7.1, 10.2, 'FY2026 Q2']],
   ['Westbridge Capital Forum', 1092, [19.4, 1.78, 6.0, 8.8, 11.6, 'FY2026 Q2']],
-  ['Sample council', 1062, [17.8, 1.71, 6.1, 8.2, 11.0, 'FY2026 Q2'], true],
+  [DEMO_COUNCIL.name, 1062, [17.8, 1.71, 6.1, 8.2, 11.0, 'FY2026 Q2'], true],
   ['Cedar Point Equity Society', 1048, [15.9, 1.52, 4.2, 9.4, 12.1, 'FY2026 Q2']],
   ['Aurora Student Fund', 1051, [15.1, 1.48, 3.6, 10.2, 12.8, 'CY2025']],
   ['Ridgeview Capital Collective', 1036, [14.7, 1.46, 3.1, 9.9, 12.4, 'FY2026 Q1']],

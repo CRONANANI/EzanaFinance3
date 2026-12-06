@@ -37,6 +37,7 @@ import { CanvasEmptyState } from './CanvasEmptyState';
 import { CardPickerModal } from './CardPickerModal';
 import '@/components/datasets/hub/canvas/hub-canvas.css';
 import './command-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const FLIP_MS = 240;
 const VERSION = 1;
@@ -77,7 +78,7 @@ function CanvasToolbar({ onAdd, showSample, onToggleSample, switcher }) {
   return (
     <div className="occ-toolbar">
       <div className="tcc-actions__context">
-        {sampleActive && <span className="tcc-sample">Sample content</span>}
+        {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
         {sampleAvailable && (
           <button type="button" className="tcc-textbtn" onClick={onToggleSample}>
             {showSample ? 'Show council data' : 'Show sample content'}

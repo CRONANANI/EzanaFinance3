@@ -18,6 +18,7 @@
  */
 import { buildCommandCenterSample } from './org-command-center-sample.js';
 import { aggregateFlagAccuracy } from './org-trading-desk.js';
+import { DEMO_MEMBERS } from './org-demo/people.js';
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
@@ -26,18 +27,12 @@ const teamOf = (n) => id('team', n);
 const memberOf = (n) => id('member', n);
 const userOf = (n) => id('user', n);
 
-/* The same people the Command Center sample names, plus two more analysts. */
-const PEOPLE = {
-  tesfaye: { n: 1, name: 'Amara Tesfaye', role: 'analyst', sub: 'Senior Analyst', team: 1 },
-  bekele: { n: 2, name: 'Mikael Bekele', role: 'analyst', sub: 'Analyst', team: 2 },
-  haile: { n: 3, name: 'Selam Haile', role: 'portfolio_manager', sub: 'Senior PM', team: 3 },
-  okoye: { n: 4, name: 'Chidi Okoye', role: 'portfolio_manager', sub: 'PM', team: 1 },
-  lindqvist: { n: 5, name: 'Ingrid Lindqvist', role: 'portfolio_manager', sub: 'PM', team: 2 },
-  park: { n: 6, name: 'Daniel Park', role: 'portfolio_manager', sub: 'PM', team: 4 },
-  rossi: { n: 7, name: 'Elena Rossi', role: 'analyst', sub: 'Senior Analyst', team: 3 },
-  weber: { n: 8, name: 'Jonas Weber', role: 'analyst', sub: 'Analyst', team: 4 },
-  alvarez: { n: 9, name: 'Tomas Alvarez', role: 'analyst', sub: 'Junior Analyst', team: 2 },
-};
+/* The demonstration council's people (src/lib/org-demo/people.js): the
+   original nine plus the executive bench and the analysts added in December
+   2026. Keyed by surname, as before. */
+const PEOPLE = Object.fromEntries(
+  DEMO_MEMBERS.map((p) => [p.key, { n: p.n, name: p.name, role: p.role, sub: p.sub, team: p.team }]),
+);
 
 /*
  * The book. [ticker, name, team, sector, shares, average cost, last close or
@@ -194,7 +189,7 @@ export function buildTradingDeskSample({
       display_name: p.name,
       role: p.role,
       sub_role: p.sub,
-      team_id: teamOf(p.team),
+      team_id: p.team ? teamOf(p.team) : null,
       is_active: true,
       is_demo: true,
     };

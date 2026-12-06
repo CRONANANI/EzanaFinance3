@@ -234,6 +234,7 @@ export function buildPitchPipelineSample({
   title,
   subRole,
   now = Date.now(),
+  revealAll = false,
 }) {
   const desk = buildTradingDeskSample({ userId, memberId, role, displayName, title, subRole, now });
   const iso = (days) => new Date(now + days * DAY).toISOString();
@@ -553,7 +554,11 @@ export function buildPitchPipelineSample({
       meetings,
       pitches,
       facts,
-      ballots,
+      /* Blind ballots leave the server sealed, as the live routes send them:
+         while a blind meeting is open, only the viewer's own ballot keeps
+         its choice and rationale; every other ballot is counted but carries
+         no voter, no choice and no rationale. */
+      ballots: revealAll ? ballots : sealOpenBlindBallots(ballots, pitches, meetings, me),
       discussion,
       history,
       deliverables,
@@ -578,6 +583,46 @@ function emptyFacts() {
 // ── Reading the sample, with the server's rules ─────────────────────────────
 const voters = (raw) => raw.members.filter((m) => isVoter(m) && m.is_active !== false);
 const meetingOf = (raw, p) => raw.meetings.find((m) => m.id === p.ic_meeting_id) || null;
+
+/**
+ * The ballots of one meeting, unsealed: what closing it reveals. Only the
+ * sample route calls this, for an executive demo viewer closing the meeting.
+ * The viewer's own ballot is never included (the page already has it).
+ */
+export function revealSampleBallots(viewer, meetingId) {
+  const unsealed = buildPitchPipelineSample({ ...viewer, revealAll: true }).raw;
+  const out = {};
+  for (const p of unsealed.pitches.filter((q) => q.ic_meeting_id === meetingId)) {
+    out[p.id] = (unsealed.ballots[p.id] || []).filter(
+      (b) => b.voter_member_id !== unsealed.viewer.id,
+    );
+  }
+  return out;
+}
+
+/** The ballots map with every open blind ballot but the viewer's own
+ *  reduced to a sealed placeholder (counted, anonymous, no choice). */
+export function sealOpenBlindBallots(ballots, pitches, meetings, viewerMemberId) {
+  const out = { ...ballots };
+  for (const p of pitches) {
+    const meeting = meetings.find((m) => m.id === p.ic_meeting_id) || null;
+    if (!isBlindOpen(meeting) || !out[p.id]) continue;
+    out[p.id] = out[p.id].map((v) =>
+      v.voter_member_id === viewerMemberId
+        ? v
+        : {
+            id: v.id,
+            voter_member_id: null,
+            vote: null,
+            rationale: null,
+            recused: false,
+            created_at: v.created_at,
+            sealed: true,
+          },
+    );
+  }
+  return out;
+}
 
 function enrich(raw, p) {
   const analyst = raw.members.find((m) => m.id === p.analyst_member_id);
@@ -954,6 +999,16 @@ export function applySampleAction(input, action) {
         return fail(`Cannot move a ${m.status} meeting to ${action.status}`);
       m.status = action.status;
       if (m.status === 'closed') {
+        /* The sample payload carries open blind ballots sealed. Closing
+           brings the revealed ballots from the server (GET
+           /api/org/pitches/sample?reveal=<meeting id>), passed in here. */
+        for (const [pitchId, list] of Object.entries(action.revealed || {})) {
+          if (!raw.pitches.some((q) => q.id === pitchId && q.ic_meeting_id === m.id)) continue;
+          const own = (raw.ballots[pitchId] || []).find((b) => b.voter_member_id === me.id);
+          raw.ballots[pitchId] = (Array.isArray(list) ? list : [])
+            .filter((b) => !own || b.voter_member_id !== me.id)
+            .concat(own ? [own] : []);
+        }
         for (const x of raw.pitches.filter((q) => q.ic_meeting_id === m.id)) {
           const act = (raw.ballots[x.id] || []).filter((b) => !b.recused);
           x.vote_yes_count = act.filter((b) => b.vote === 'yes').length;

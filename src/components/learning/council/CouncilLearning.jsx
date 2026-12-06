@@ -42,6 +42,7 @@ import {
   teamRows,
 } from '@/lib/org-learning-model';
 import './council-learning.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 /* ── Atoms and states ───────────────────────────────────────────────────── */
 
@@ -601,7 +602,7 @@ export default function CouncilLearning({ council, pathCounts, onOpenLevel }) {
             </button>
           ))}
         </nav>
-        {sampleActive ? <span className="lcc-faint lcc-sample">Sample content</span> : null}
+        {sampleActive ? <span className="lcc-faint lcc-sample">{DEMO_COUNCIL_LABEL}</span> : null}
       </div>
 
       <Strip state={st} figs={figs} onRetry={retry} />

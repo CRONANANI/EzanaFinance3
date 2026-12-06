@@ -16,6 +16,8 @@
  *
  * Pure: no React, no fetch, no server imports. Every row carries is_demo.
  */
+import { DEMO_MEMBERS, DEMO_PEOPLE } from './org-demo/people.js';
+import { DEMO_COUNCIL } from './org-demo/council.js';
 
 const DAY = 86400000;
 const iso = (now, days) => new Date(now + days * DAY).toISOString();
@@ -32,15 +34,14 @@ const SLEEVES = [
 ];
 const BENCHMARK = { symbol: 'SPY', returnPct: 10.08 };
 
-const PEOPLE = {
-  tesfaye: { n: 1, name: 'Amara Tesfaye', role: 'analyst', team: 1 },
-  bekele: { n: 2, name: 'Mikael Bekele', role: 'analyst', team: 2 },
-  haile: { n: 3, name: 'Selam Haile', role: 'portfolio_manager', team: 3 },
-  okoye: { n: 4, name: 'Chidi Okoye', role: 'portfolio_manager', team: 1 },
-  lindqvist: { n: 5, name: 'Ingrid Lindqvist', role: 'portfolio_manager', team: 2 },
-  park: { n: 6, name: 'Daniel Park', role: 'portfolio_manager', team: 4 },
-  rossi: { n: 7, name: 'Elena Rossi', role: 'analyst', team: 3 },
-};
+/* The seven people this page's own tasks, meetings and assignments name,
+   taken from the demonstration council (src/lib/org-demo/people.js). */
+const PEOPLE = Object.fromEntries(
+  ['tesfaye', 'bekele', 'haile', 'okoye', 'lindqvist', 'park', 'rossi'].map((k) => {
+    const p = DEMO_PEOPLE[k];
+    return [k, { n: p.n, name: p.name, role: p.role, team: p.team }];
+  }),
+);
 const userOf = (key) => id('user', PEOPLE[key].n);
 const teamOf = (n) => id('team', n);
 
@@ -307,7 +308,7 @@ export function buildCommandCenterSample({
 
   const openViolations = 2;
   const summary = {
-    org: { name: 'Sample council' },
+    org: { name: DEMO_COUNCIL.name },
     viewer: { userId: me, role, displayName, title: title || null },
     performance: {
       total_value: totalValue,
@@ -410,10 +411,11 @@ export function buildCommandCenterSample({
     /* The members a sample task can be given to (the New task dialog). */
     roster: [
       { user_id: me, display_name: displayName || 'You', team_id: myTeam },
-      ...Object.values(P).map((p) => ({
+      /* Anyone in the demonstration council can be given a task. */
+      ...DEMO_MEMBERS.map((p) => ({
         user_id: id('user', p.n),
         display_name: p.name,
-        team_id: teamOf(p.team),
+        team_id: p.team ? teamOf(p.team) : null,
       })),
     ],
   };

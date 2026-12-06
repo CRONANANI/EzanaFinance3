@@ -392,7 +392,7 @@ test('source guards', () => {
   /* Sample content only for master admin and demo accounts who are members. */
   assert.match(route, /isCommunityDemoViewer\(user\)/);
   assert.match(route, /getCurrentOrgMember/);
-  assert.match(page, /Sample content/);
+  assert.match(page, /\{DEMO_COUNCIL_LABEL\}/);
   assert.match(page, /Show council data/);
   /* Nothing is written anywhere but the existing report export. */
   const writes = all.join('\n').match(/method: '(POST|PATCH|PUT|DELETE)'/g) || [];

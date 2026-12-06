@@ -33,6 +33,7 @@ import { ConfirmDialog, NewCompetitionDialog, SampleJoinDialog } from './Dialogs
 import '@/components/org/command-center/command-center.css';
 import './landing.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const CIRCUIT_HREF = '/org-competitions/circuit';
 const RANKINGS_HREF = '/council-rankings';
@@ -797,7 +798,7 @@ export function CompetitionsPage({ initialData, sampleViewer, initialTab, todayI
         <div className="tcc-actions">
           {(sampleActive || data.sampleAvailable) && (
             <div className="tcc-actions__context">
-              {sampleActive && <span className="tcc-sample">Sample content</span>}
+              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
               {data.sampleAvailable && (
                 <button
                   type="button"

@@ -37,6 +37,7 @@ import { useTeamPermissions } from './useTeamPermissions';
 import '@/components/org/command-center/command-center.css';
 import './team-permissions.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const ORG_CHART_HREF = '/org-team-hub/org-chart';
 const COMPLIANCE_HREF = '/org-team-hub/compliance';
@@ -573,7 +574,7 @@ export function TeamPermissionsPage({ initialData, sampleViewer }) {
       <div className="tcc-actions">
         {(sampleActive || data.sampleAvailable) && (
           <div className="tcc-actions__context">
-            {sampleActive && <span className="tcc-sample">Sample content</span>}
+            {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
             {data.sampleAvailable && (
               <button
                 type="button"

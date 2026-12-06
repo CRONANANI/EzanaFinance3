@@ -41,6 +41,7 @@ import {
 } from '@/lib/org-alternative-markets-model';
 import '@/app/(dashboard)/org-trading/org-trading.css';
 import './council-alt.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const OrgSendToTeamModal = dynamic(
   () =>
@@ -110,7 +111,7 @@ function BandHead({ council, councilName }) {
       <span className="amc-faint">Council workspace, visible to {name} members</span>
       {sampleActive || sampleAvailable ? (
         <span className="amc-band__sample">
-          {sampleActive ? <span className="amc-faint">Sample content</span> : null}
+          {sampleActive ? <span className="amc-faint">{DEMO_COUNCIL_LABEL}</span> : null}
           {sampleAvailable ? (
             <button
               type="button"

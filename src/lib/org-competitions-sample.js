@@ -29,6 +29,7 @@ import { buildFundAnalyticsSample } from './org-fund-analytics-sample.js';
 import { weightedTotal } from './competitions/scoring.js';
 import { badgeForRank } from './competitions/badges.js';
 import { readinessOf } from './org-competitions-model.js';
+import { DEMO_COUNCIL } from './org-demo/council.js';
 
 const DAY = 86400000;
 const id = (prefix, n) => `sample-${prefix}-${String(n).padStart(3, '0')}`;
@@ -78,7 +79,7 @@ function board(field, rank, myReturn, step) {
     rows.push({
       org_id: mine ? 'sample-org-self' : id('org', i),
       rank: i,
-      university: mine ? 'Sample council' : COUNCILS[(i - 1) % COUNCILS.length],
+      university: mine ? DEMO_COUNCIL.university : COUNCILS[(i - 1) % COUNCILS.length],
       return_pct: mine ? myReturn : myReturn + (rank - i) * step,
       isMine: mine,
       is_demo: true,
@@ -152,7 +153,7 @@ export function buildCompetitionsSample({
       submittedKinds: ['thesis'],
       files: { thesis: 'SampleCouncil_NorthShore_Thesis.pdf' },
       slot: { room: 'Room B', starts_at: iso(16, 14, 30) },
-      team: { team_name: 'Sample council', ticker: 'LLY', side: 'long' },
+      team: { team_name: DEMO_COUNCIL.shortName, ticker: 'LLY', side: 'long' },
       members: team(['Amara', 'Elena', 'Jonas', 'Mikael']),
       result: null,
       is_demo: true,
@@ -176,7 +177,7 @@ export function buildCompetitionsSample({
       submittedKinds: [],
       files: {},
       slot: null,
-      team: { team_name: 'Sample council', ticker: 'COST', side: 'long' },
+      team: { team_name: DEMO_COUNCIL.shortName, ticker: 'COST', side: 'long' },
       members: team(['Tomas', 'Mikael', 'Elena']),
       result: null,
       is_demo: true,
@@ -194,7 +195,7 @@ export function buildCompetitionsSample({
       submittedKinds: ['deck'],
       files: { deck: 'SampleCouncil_CedarPoint_Deck.pdf' },
       slot: { room: 'Room A', starts_at: iso(18, 10, 0) },
-      team: { team_name: 'Sample council', ticker: 'JPM', side: 'long' },
+      team: { team_name: DEMO_COUNCIL.shortName, ticker: 'JPM', side: 'long' },
       members: team(['Jonas', 'Tomas']),
       result: null,
       is_demo: true,
@@ -246,7 +247,7 @@ export function buildCompetitionsSample({
     submittedKinds: ['deck'],
     files: { deck: `SampleCouncil_${p.ticker}_Deck.pdf` },
     slot: null,
-    team: { team_name: 'Sample council', ticker: p.ticker, side: 'long' },
+    team: { team_name: DEMO_COUNCIL.shortName, ticker: p.ticker, side: 'long' },
     members: team(p.names),
     result: {
       rank: p.rank,
@@ -317,7 +318,7 @@ export function buildCompetitionsSample({
     {
       id: id('hosted', 1),
       slug: 'sample-council-investment-summit',
-      name: 'Sample council investment summit',
+      name: 'Northbridge Investment Summit',
       status: 'judging',
       format: 'single_elim',
       theme: 'Long-only, large cap',
@@ -344,7 +345,7 @@ export function buildCompetitionsSample({
     {
       id: id('hosted', 2),
       slug: 'sample-council-spring-pitch',
-      name: 'Sample council spring pitch',
+      name: 'Northbridge Spring Pitch',
       status: 'draft',
       format: 'showcase',
       theme: 'Small and mid cap',

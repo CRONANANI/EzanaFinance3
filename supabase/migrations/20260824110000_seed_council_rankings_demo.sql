@@ -1,3 +1,9 @@
+-- !!! SUPERSEDED (Dec 2026): DO NOT RE-RUN. This seed attaches fictitious
+-- !!! standings to eight REAL university councils, which the demo-council work
+-- !!! forbids. Remove what it wrote with the guarded teardown in
+-- !!! docs/org/SQL_council_rankings_demo_teardown.md. The demo council's
+-- !!! rankings are served from src/lib/org-council-rankings-sample.js instead,
+-- !!! and recompute ignores any fund row whose period is labelled "Demo...".
 -- =============================================================================
 -- DEMO seed: University Council Rankings leaderboard
 -- =============================================================================

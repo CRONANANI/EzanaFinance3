@@ -26,6 +26,7 @@
  * Pure: no React, no fetch, no server imports.
  */
 import { buildRecognitionSample } from './org-recognition-sample.js';
+import { DEMO_PEOPLE } from './org-demo/people.js';
 import { buildPitchPipelineSample, sampleBoard } from './org-pitch-pipeline-sample.js';
 import { buildResearchLibrarySample } from './org-research-library-sample.js';
 import { buildMeetingsSample } from './org-meetings-sample.js';
@@ -41,7 +42,10 @@ const DAY = 24 * HOUR;
 const userOf = (n) => `sample-user-${String(n).padStart(3, '0')}`;
 const memberOf = (n) => `sample-member-${String(n).padStart(3, '0')}`;
 const teamOf = (n) => `sample-team-${String(n).padStart(3, '0')}`;
-const ADVISOR = { id: 'sample-member-advisor', user_id: 'sample-user-advisor' };
+/* The faculty advisor is a member of the demonstration council
+   (src/lib/org-demo/people.js), so she has the roster's ids. */
+const ADVISOR_N = String(DEMO_PEOPLE.girma.n).padStart(3, '0');
+const ADVISOR = { id: `sample-member-${ADVISOR_N}`, user_id: `sample-user-${ADVISOR_N}` };
 const LIKE = REACTIONS[0].stored;
 const IDEA = REACTIONS[1].stored;
 
@@ -207,7 +211,7 @@ export function buildCommunitySample(viewer) {
   if (!members.some((m) => m.id === ADVISOR.id)) {
     members.push({
       ...ADVISOR,
-      display_name: 'Hana Girma',
+      display_name: DEMO_PEOPLE.girma.name,
       role: 'executive',
       sub_role: null,
       title: 'Faculty Advisor',

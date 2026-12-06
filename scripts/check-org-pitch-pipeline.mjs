@@ -33,6 +33,7 @@ import {
 import {
   applySampleAction,
   buildPitchPipelineSample,
+  revealSampleBallots,
   sampleBoard,
   sampleDetail,
 } from '../src/lib/org-pitch-pipeline-sample.js';
@@ -488,10 +489,20 @@ test('sample: a ballot cast stays sealed; closing the vote reveals the results',
   assert.equal(d.votes.length, 1);
   assert.equal(d.ballot.own.vote, 'yes');
   assert.equal(d.ballot.tally, null);
+  /* The bundle carries the other ballots sealed: counted, anonymous, no choice. */
+  const sealed = raw.ballots[cost.id].filter((b) => b.sealed);
+  assert.equal(sealed.length, 3);
+  assert.ok(sealed.every((b) => b.voter_member_id === null && b.vote === null && b.rationale === null));
+  /* Closing brings the revealed ballots from the server (?reveal=). */
+  const revealed = revealSampleBallots(
+    { userId: 'u', memberId: 'me', role: 'executive', now: NOW },
+    cost.ic_meeting_id,
+  );
   r = applySampleAction(raw, {
     type: 'meetingStatus',
     meetingId: cost.ic_meeting_id,
     status: 'closed',
+    revealed,
   });
   assert.equal(r.ok, true);
   d = sampleDetail(r.raw, cost.id);

@@ -49,6 +49,7 @@ import { MeetingFormDialog, RecordersDialog } from './Dialogs';
 import '@/components/org/command-center/command-center.css';
 import './meetings.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const PAGE_SIZE = 5;
 
@@ -495,7 +496,7 @@ export function MeetingsPage({
         <div className="tcc-actions">
           {(sampleActive || data.sampleAvailable) && (
             <div className="tcc-actions__context">
-              {sampleActive && <span className="tcc-sample">Sample content</span>}
+              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
               {data.sampleAvailable && (
                 <button type="button" className="tcc-textbtn" onClick={toggleSample}>
                   {sampleActive ? 'Show council data' : 'Show sample content'}

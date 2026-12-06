@@ -455,7 +455,7 @@ test('sample: the shared sample council, every row flagged, nothing typed twice'
   ])
     assert.ok(names.includes(n), n);
   assert.equal(b.posts.filter((p) => p.pinned_at && !p.parent_id).length <= MAX_PINS, true);
-  assert.ok(b.across.rows.some((r) => r.name === 'Sample council'));
+  assert.ok(b.across.rows.some((r) => r.name === 'Ezana Demonstration Investment Council'));
   assert.ok(
     b.across.rows.every((r) => !('roi' in r)),
     'other councils show rating and tier, not a return',

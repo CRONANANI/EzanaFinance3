@@ -33,10 +33,13 @@ export async function recomputeCouncilElo(admin) {
 
   const { data: metrics } = await admin
     .from('council_fund_metrics')
-    .select('org_id, roi_pct, sharpe, max_drawdown_pct, benchmark_alpha_pct');
+    .select('org_id, roi_pct, sharpe, max_drawdown_pct, benchmark_alpha_pct, period_label');
 
   const compMap = computeCompetitionRatings(competitions);
-  const fundMap = computeFundRatings(metrics || []);
+  /* Demonstration rows never score: a fund-metrics row whose period is labelled
+     "Demo..." (the 20260824 rankings seed wrote these) is ignored, so
+     fictitious ratios cannot move a council's rating. */
+  const fundMap = computeFundRatings((metrics || []).filter((m) => !isDemoMetricsRow(m)));
 
   // Union of orgs that have any signal, plus any already-rated council.
   const { data: existing } = await admin
@@ -89,6 +92,11 @@ export async function recomputeCouncilElo(admin) {
   }
 
   return { councils: orgIds.size, updated };
+}
+
+/** True for a fund-metrics row written as demonstration data. */
+export function isDemoMetricsRow(row) {
+  return /^\s*demo\b/i.test(String(row?.period_label || ''));
 }
 
 function clamp(n) {

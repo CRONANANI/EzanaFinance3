@@ -44,6 +44,7 @@ import {
 import './dossiers.css';
 import { ActionMenuButton, ContextMenu } from '@/components/ui/context-menu';
 import { dossierDeliverableActions } from '@/lib/ui/resource-actions';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const ResearchDossierFolder = dynamic(
   () => import('@/components/ui/research-dossier-folder').then((m) => m.ResearchDossierFolder),
@@ -244,7 +245,7 @@ export function DossierWorkspace({ api, dossierId, onBack, onChanged, addPreset 
         )}
         <div className="dsr-ws__barright">
           {data.sample ? (
-            <span className="dsr-tag">Sample content</span>
+            <span className="dsr-tag">{DEMO_COUNCIL_LABEL}</span>
           ) : (
             <button
               type="button"

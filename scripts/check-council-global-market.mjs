@@ -117,7 +117,7 @@ test('return series rebase to 0% and alpha is fund minus benchmark', () => {
 test('council versus council shows rating and tier only', () => {
   const st = standingRows(extras.standing.rows, extras.standing.myOrgId);
   assert.equal(st.status, 'ready');
-  assert.ok(st.rows.some((r) => r.mine && r.name === 'Sample council'));
+  assert.ok(st.rows.some((r) => r.mine && r.name === 'Ezana Demonstration Investment Council'));
   for (const r of st.rows)
     assert.deepEqual(Object.keys(r).sort(), ['mine', 'name', 'orgId', 'rank', 'rating', 'tier']);
   assert.equal(standingRows(extras.standing.rows, 'not-rated').status, 'unrated');

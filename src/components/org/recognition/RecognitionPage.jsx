@@ -45,6 +45,7 @@ import { AwardDialog, ConfirmDialog, WeightsDialog } from './Dialogs';
 import '@/components/org/command-center/command-center.css';
 import './recognition.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const FEED_STEP = 5;
 const RANK_STEP = 10;
@@ -655,7 +656,7 @@ export function RecognitionPage({
         <div className="tcc-actions">
           {(data.sampleActive || data.sampleAvailable) && (
             <div className="tcc-actions__context">
-              {data.sampleActive && <span className="tcc-sample">Sample content</span>}
+              {data.sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
               <button type="button" className="tcc-textbtn" onClick={data.toggleSample}>
                 {data.sampleActive ? 'Show council data' : 'Show sample content'}
               </button>

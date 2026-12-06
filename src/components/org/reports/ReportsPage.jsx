@@ -42,6 +42,7 @@ import { DeleteDialog, GenerateDialog, YesNo } from './ReportDialogs';
 import '@/components/org/command-center/command-center.css';
 import './reports.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const pdfHref = (id) => `/api/org/reports/${encodeURIComponent(id)}/pdf`;
 const toneClass = (v) => {
@@ -512,7 +513,7 @@ export function ReportsPage({ sampleViewer = false }) {
       <div className="tcc-actions">
         {(sampleActive || data.sampleAvailable) && (
           <div className="tcc-actions__context">
-            {sampleActive && <span className="tcc-sample">Sample content</span>}
+            {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
             {data.sampleAvailable && (
               <button
                 type="button"

@@ -45,6 +45,7 @@ import { CoverageGaps, MemberAccuracy } from './Accountability';
 import '@/components/org/command-center/command-center.css';
 import './trading-desk.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 /* The composer only mounts while a flag is being written. */
 const FlagComposerModal = dynamic(
@@ -354,7 +355,7 @@ export function TradingDesk() {
         <div className="tcc-actions">
           {(data.sampleActive || data.sampleAvailable) && (
             <div className="tcc-actions__context">
-              {data.sampleActive && <span className="tcc-sample">Sample content</span>}
+              {data.sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
               <button
                 type="button"
                 className="tcc-textbtn"

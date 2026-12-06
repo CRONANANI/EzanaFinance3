@@ -25,6 +25,7 @@
  * Pure: no React, no fetch, no server imports. Every row carries is_demo.
  */
 import { buildRecognitionSample } from './org-recognition-sample.js';
+import { DEMO_MEMBERS, DEMO_PEOPLE, personByN } from './org-demo/people.js';
 import { SAMPLE_PITCHES, SAMPLE_PITCH_AUTHORS } from './org-sample-pitches.js';
 import {
   ATS_STAGES,
@@ -46,32 +47,23 @@ const userOf = (n) => id('user', n);
    reads like a real one. */
 const applicantId = (n) => `00000000-0000-4000-a000-${String(n).padStart(12, '0')}`;
 
-/* Org Chart sample: sector coverage and the graduation flag. */
-const COVERAGE = {
-  1: 'Financials',
-  2: 'Health Care',
-  7: 'Information Technology',
-  8: 'Industrials',
-};
-const GRADUATING = new Set([1, 3]);
-const TITLES = {
-  1: 'Senior Analyst',
-  2: 'Analyst',
-  3: 'Senior Portfolio Manager',
-  4: 'Portfolio Manager',
-  5: 'Portfolio Manager',
-  6: 'Portfolio Manager',
-  7: 'Senior Analyst',
-  8: 'Analyst',
-  9: 'Junior Analyst',
-};
-const MENTOR = { 1: 4, 2: 5, 7: 3, 8: 6, 9: 5 };
+/* Sector coverage, the graduation flag, titles and mentors: the
+   demonstration council's own (src/lib/org-demo/people.js), so Cohorts agrees
+   with the Org Chart and every other page. */
+const COVERAGE = Object.fromEntries(
+  DEMO_MEMBERS.filter((p) => p.coverage.length).map((p) => [p.n, p.coverage[0]]),
+);
+const GRADUATING = new Set(DEMO_MEMBERS.filter((p) => p.graduating).map((p) => p.n));
+const TITLES = Object.fromEntries(DEMO_MEMBERS.map((p) => [p.n, p.title]));
+const MENTOR = Object.fromEntries(DEMO_MEMBERS.filter((p) => p.mentor).map((p) => [p.n, p.mentor]));
+/* This term's joiners have their own cohort (the incoming class). */
+const NEW_N = new Set(DEMO_MEMBERS.filter((p) => p.cohort === 'new').map((p) => p.n));
 
 /* Next year's class: [n, name, program, year, source, stage, reason,
    email, [interviewer member n, [tech, comm, culture, prior], submitted, notes][]]. */
 const APPLICANTS = [
-  [1, 'Leah Okonkwo', 'Economics', 'Second year', 'Campus events', 'accepted', null, true, []],
-  [2, 'Mateo Ruiz', 'Finance', 'Second year', 'Referrals', 'accepted', null, true, []],
+  [1, DEMO_PEOPLE.okonkwo.name, 'Economics', 'Second year', 'Campus events', 'accepted', null, true, []],
+  [2, DEMO_PEOPLE.ruiz.name, 'Finance', 'Second year', 'Referrals', 'accepted', null, true, []],
   [
     3,
     'Priya Natarajan',
@@ -200,15 +192,15 @@ const APPLICANTS = [
 ];
 /* The two accepted applicants, provisioned into next year's class. */
 const NEW_MEMBERS = [
-  [21, 'Leah Okonkwo', 1, 7],
-  [22, 'Mateo Ruiz', 2, null],
+  [21, DEMO_PEOPLE.okonkwo.name, 1, DEMO_PEOPLE.okonkwo.mentor],
+  [22, DEMO_PEOPLE.ruiz.name, 2, DEMO_PEOPLE.ruiz.mentor],
 ];
 /* Two years ago: [n, name, former title, final rating, final pitches,
    employer, industry, role, placed within 6 months, flags]. Invented. */
 const ALUMNI = [
   [
     101,
-    'Ria Kapoor',
+    DEMO_PEOPLE.kapoor.name,
     'Portfolio Manager',
     1490,
     11,
@@ -220,7 +212,7 @@ const ALUMNI = [
   ],
   [
     102,
-    'Jordan Vale',
+    DEMO_PEOPLE.vale.name,
     'Senior Analyst',
     1347,
     12,
@@ -232,7 +224,7 @@ const ALUMNI = [
   ],
   [
     103,
-    'Avery Park',
+    DEMO_PEOPLE.apark.name,
     'Analyst',
     1402,
     10,
@@ -242,7 +234,7 @@ const ALUMNI = [
     true,
     ['recruiter'],
   ],
-  [104, 'Noor Rahman', 'Analyst', null, 3, null, null, null, null, []],
+  [104, DEMO_PEOPLE.rahman.name, 'Analyst', null, 3, null, null, null, null, []],
 ];
 const FINANCIALS_OF = { 101: 'Financials', 102: 'Industrials', 103: 'Health Care' };
 
@@ -362,7 +354,7 @@ export function buildCohortsSample({
   /* ── Members ── */
   const ratingOf = new Map(rec.ratings.map((r) => [r.member_id, r]));
   const council = rec.members
-    .filter((m) => m.id !== me)
+    .filter((m) => m.id !== me && !NEW_N.has(Number(String(m.id).slice(-3))))
     .map((m) => {
       const n = Number(String(m.id).slice(-3));
       return {
@@ -372,10 +364,10 @@ export function buildCohortsSample({
         role: m.role,
         title: TITLES[n] || null,
         cohort_id: cohortOfRole(m.role),
-        lifecycle_status: n === 9 ? 'onboarding' : 'active',
+        lifecycle_status: personByN(n)?.status === 'onboarding' ? 'onboarding' : 'active',
         is_active: true,
         is_graduating: GRADUATING.has(n),
-        joined_at: n === 9 ? `${startYear}-10-01T15:00:00.000Z` : termStart,
+        joined_at: personByN(n)?.lateJoin ? `${startYear}-10-01T15:00:00.000Z` : termStart,
         mentor_member_id: MENTOR[n] ? memberOf(MENTOR[n]) : null,
         departed_at: null,
         departure_reason: null,

@@ -50,6 +50,7 @@ import {
 import { useCouncilMarket, useSectorMoves } from './useCouncilMarket';
 import './council-market.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const toneOf = (v) =>
   v == null || !Number.isFinite(Number(v)) ? 'na' : v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
@@ -1187,7 +1188,7 @@ export function CouncilView({
         <div className="gmc-band">
           {sampleActive || sampleAvailable ? (
             <div className="gmc-band__sample">
-              {sampleActive ? <span className="gmc-sample">Sample content</span> : null}
+              {sampleActive ? <span className="gmc-sample">{DEMO_COUNCIL_LABEL}</span> : null}
               {sampleAvailable ? (
                 <button
                   type="button"

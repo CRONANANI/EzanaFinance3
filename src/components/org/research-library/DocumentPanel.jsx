@@ -29,6 +29,7 @@ import { DocumentBody } from './DocumentBody';
 import { openDocument } from './export-document';
 import { ActionMessage, Mono, StatusText, say } from './parts';
 import { Spinner } from '@/components/ds/Spinner';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 /* Download links from the server last five minutes; refresh them after four. */
 const LINK_TTL_MS = 4 * 60 * 1000;
@@ -584,7 +585,7 @@ export function DocumentPanel({
                     Pinned
                   </li>
                 )}
-                {sample && <li className="orl-muted">Sample content</li>}
+                {sample && <li className="orl-muted">{DEMO_COUNCIL_LABEL}</li>}
               </ul>
               {pre && (
                 <>

@@ -264,7 +264,21 @@ export function usePipelineData({ enabled, initialData, sampleViewer }) {
   const act = useCallback(
     async (action) => {
       if (sampleActive) {
-        const res = applySampleAction(sampleRef.current.raw, action);
+        let next = action;
+        /* Open blind ballots arrive sealed; closing the meeting asks the
+           server for that meeting's revealed ballots, as the live vote does. */
+        if (action?.type === 'meetingStatus' && action.status === 'closed') {
+          try {
+            const r = await fetch(`${SAMPLE_URL}?reveal=${encodeURIComponent(action.meetingId)}`, {
+              cache: 'no-store',
+            });
+            const j = r.ok ? await r.json() : null;
+            next = { ...action, revealed: j?.revealed || {} };
+          } catch {
+            return { ok: false, error: 'Could not connect. Nothing was changed.' };
+          }
+        }
+        const res = applySampleAction(sampleRef.current.raw, next);
         if (res.ok) {
           sampleRef.current = { status: 'ready', raw: res.raw };
           setSample(sampleRef.current);

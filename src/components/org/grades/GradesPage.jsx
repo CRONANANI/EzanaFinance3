@@ -55,6 +55,7 @@ import { GradeDialog } from './GradeDialog';
 import '@/components/org/command-center/command-center.css';
 import './grades.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const SETTINGS_HREF = '/settings?tab=organization';
 const ASSIGNMENTS_HREF = '/org-team-hub/assignments';
@@ -538,7 +539,7 @@ export function GradesPage({ initialData = null, sampleViewer = false, initialMe
       <div className="tcc-actions">
         {(sampleActive || data.sampleAvailable) && (
           <div className="tcc-actions__context">
-            {sampleActive && <span className="tcc-sample">Sample content</span>}
+            {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
             {data.sampleAvailable && (
               <button
                 type="button"

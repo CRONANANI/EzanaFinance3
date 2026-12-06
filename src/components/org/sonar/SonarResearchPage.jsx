@@ -37,6 +37,7 @@ import { BudgetSettingsDialog } from './BudgetSettingsDialog';
 import '@/components/org/command-center/command-center.css';
 import './sonar-research.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 /** Keep the tab, filters and window in the page address. */
 function writeAddress({ tab, filters, windowDays }) {
@@ -272,7 +273,7 @@ export function SonarResearchPage({ sampleViewer = false, initial = {} }) {
         <div className="tcc-actions osp-actions">
           {data.sampleActive || data.sampleAvailable ? (
             <div className="tcc-actions__context">
-              {data.sampleActive ? <span className="tcc-sample">Sample content</span> : null}
+              {data.sampleActive ? <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span> : null}
               {data.sampleAvailable ? (
                 <button type="button" className="tcc-textbtn" onClick={toggleSample}>
                   {data.sampleActive ? 'Show council data' : 'Show sample content'}

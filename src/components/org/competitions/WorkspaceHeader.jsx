@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Dropdown, MenuItem } from '@/components/ds';
 import { stageOf } from '@/lib/org-competitions-model';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 /**
  * The head of one event's workspace, shared by every sub-page: a link back to
@@ -43,7 +44,7 @@ export function WorkspaceHeader({
               {stage.label}
             </span>
             {roleLabel && <span>{roleLabel}</span>}
-            {sample && <span className="pcx-ws__sample">Sample content</span>}
+            {sample && <span className="pcx-ws__sample">{DEMO_COUNCIL_LABEL}</span>}
           </span>
         </div>
         <div className="pcx-ws__aside">

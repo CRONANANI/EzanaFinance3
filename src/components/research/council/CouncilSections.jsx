@@ -39,6 +39,7 @@ import {
   toneOf,
 } from '@/lib/org-company-research-model';
 import './council-research.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const DOCS_SHOWN = 6;
 
@@ -111,7 +112,7 @@ export function CouncilBand({ council }) {
   const sampleSwitch =
     sampleActive || sampleAvailable ? (
       <div className="cue-band__sample">
-        {sampleActive ? <span className="cue-sample">Sample content</span> : null}
+        {sampleActive ? <span className="cue-sample">{DEMO_COUNCIL_LABEL}</span> : null}
         {sampleAvailable ? (
           <button
             type="button"
@@ -284,7 +285,7 @@ export function CouncilOnThisName({ council, ticker, research }) {
         <h3 id="cue-name-title" className="cue-sec__title">
           Council on this name
         </h3>
-        {council.sampleActive ? <span className="cue-sample">Sample content</span> : null}
+        {council.sampleActive ? <span className="cue-sample">{DEMO_COUNCIL_LABEL}</span> : null}
       </header>
       {body}
     </section>

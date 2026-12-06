@@ -47,6 +47,7 @@ import { ActivityLog } from './ActivityLog';
 import '@/components/org/command-center/command-center.css';
 import './compliance.css';
 import '@/styles/home-canvas.css';
+import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const PITCHES_HREF = '/org-team-hub/pitches';
 const ROLES = [
@@ -835,7 +836,7 @@ export function CompliancePage({ initialData = null, sampleViewer = false, viewe
       <div className="tcc-actions">
         {(sampleActive || data.sampleAvailable) && (
           <div className="tcc-actions__context">
-            {sampleActive && <span className="tcc-sample">Sample content</span>}
+            {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
             {data.sampleAvailable && (
               <button
                 type="button"
