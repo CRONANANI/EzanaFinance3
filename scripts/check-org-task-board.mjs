@@ -261,3 +261,74 @@ test('recruitment board keeps blind screening', () => {
   assert.doesNotMatch(s, /full_name|email|initials|Avatar/);
   assert.match(s, /const moves = useCallback\(\(\) => NO_MOVES/);
 });
+
+/* ── Command Center work summary ──────────────────────────────────── */
+
+test('work summary: member scope is their own open work; counts match the records', () => {
+  const now = Date.parse('2026-12-06T12:00:00Z');
+  const list = [
+    A('assigned', { id: 'm1', mine: true, due_date: '2026-12-01' }), // overdue
+    A('in_progress', { id: 'm2', mine: true, due_date: '2026-12-09' }), // upcoming
+    A('submitted', { id: 'm3', mine: true, due_date: '2026-12-30' }), // awaiting review
+    A('graded', { id: 'm4', mine: true, due_date: '2026-11-01', archived: true }),
+    A('assigned', { id: 'o1', mine: false, due_date: '2026-12-02' }), // someone else's
+    A('under_review', { id: 'o2', mine: false, due_date: '2026-12-07' }),
+  ];
+  const s = B.workSummary(list, { canAssign: false }, { now });
+  assert.equal(s.reviewer, false);
+  assert.deepEqual(
+    s.assigned.map((a) => a.id),
+    ['m1', 'm2', 'm3'],
+  );
+  assert.deepEqual(
+    s.review.map((a) => a.id),
+    ['m3'],
+  );
+  assert.deepEqual(
+    s.overdue.map((a) => a.id),
+    ['m1'],
+  );
+  assert.deepEqual(
+    s.upcoming.map((a) => a.id),
+    ['m2'],
+  );
+  assert.deepEqual(
+    s.next.map((a) => a.id),
+    ['m1', 'm2'],
+  );
+});
+
+test('work summary: reviewers see the council queue; terminal work never counts', () => {
+  const now = Date.parse('2026-12-06T12:00:00Z');
+  const list = [
+    A('submitted', { id: 'r2', due_date: '2026-12-20' }),
+    A('under_review', { id: 'r1', due_date: '2026-12-08' }),
+    A('assigned', { id: 'late', due_date: '2026-12-03' }),
+    A('complete', { id: 'done', due_date: '2026-12-01' }),
+    A('graded', { id: 'g', due_date: '2026-12-07' }),
+  ];
+  const s = B.workSummary(list, { canAssign: true }, { now, limit: 2 });
+  assert.deepEqual(
+    s.review.map((a) => a.id),
+    ['r1', 'r2'],
+  );
+  assert.deepEqual(
+    s.overdue.map((a) => a.id),
+    ['late'],
+  );
+  assert.deepEqual(
+    s.upcoming.map((a) => a.id),
+    ['r1'],
+  );
+  assert.equal(s.next.length, 2);
+  assert.equal(B.workSummary(null, null).assigned.length, 0);
+});
+
+test('command center: My work card reads the assignments source and links into the Board', () => {
+  const src = read('src/components/org/command-center/canvas/cards.jsx');
+  assert.match(src, /id: 'as-work-summary'[\s\S]*?source: 'assignments'[\s\S]*?allow: everyone/);
+  assert.match(src, /workSummary\(board\?\.assignments/);
+  assert.match(src, /'\/org-team-hub\/assignments\?view=board'/);
+  assert.match(src, /Open Task Board/);
+  assert.doesNotMatch(src.slice(src.indexOf('function AssignmentsWorkSummary')), /fetch\(/);
+});

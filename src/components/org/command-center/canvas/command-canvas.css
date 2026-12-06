@@ -301,3 +301,108 @@
     flex-wrap: wrap;
   }
 }
+
+/* My work (assignments summary). Counts are links into the Assignments board. */
+.occ-work__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.occ-work__open:hover {
+  color: var(--text-primary);
+}
+.occ-work__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.occ-work__tile {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.occ-work__tile:hover {
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+}
+.occ-work__tile > .bi {
+  grid-row: 1 / 3;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+.occ-work__label {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.occ-work__count {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.occ-work__count.tcc-neg,
+.occ-work__due.tcc-neg {
+  color: var(--negative);
+}
+.occ-work__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.occ-work__list > li + li {
+  border-top: 1px solid var(--ez-rule, var(--border-primary));
+}
+.occ-work__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: baseline;
+  padding: 8px 0;
+  font-size: 13px;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.occ-work__row:hover .occ-work__title {
+  text-decoration: underline;
+}
+.occ-work__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.occ-work__status,
+.occ-work__due {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.occ-work__open:focus-visible,
+.occ-work__tile:focus-visible,
+.occ-work__row:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+@media (max-width: 480px) {
+  .occ-work__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .occ-work__status {
+    display: none;
+  }
+}

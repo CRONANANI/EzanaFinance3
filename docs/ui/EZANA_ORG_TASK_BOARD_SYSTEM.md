@@ -7,15 +7,15 @@ It is not a project-management product: it stores nothing and owns no business l
 
 ## 1. Audit and integration matrix
 
-| Workflow           | Statuses                                                                                        | Transitions and rights                                                                                                                                                                                | Detail UI          | Board?                                                                                                                     |
-| ------------------ | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Assignments        | assigned, in_progress, submitted, under_review, returned, complete, graded                      | `ALLOWED_FROM` in `org-assignments-model.js`, enforced by `PATCH /api/org/assignments`; assignees start and submit, executives and PMs review, return (comment required), complete and grade (rubric) | `AssignmentDetail` | Yes: full, with moves                                                                                                      |
-| Pitch Pipeline     | `WORKING_STAGES` (idea to in_portfolio), rejected, exited                                       | Server stage machine with gates, sign-offs, meetings, IC ballots                                                                                                                                      | `PitchDialog`      | Yes: read-only (stage changes stay in the pitch)                                                                           |
-| Cohort recruitment | `BOARD_STAGES` (applied to accepted), rejected, declined; blind screening redacts on the server | Advancing needs scores, interviews, offers                                                                                                                                                            | Applicant panel    | Yes: read-only, blind-safe                                                                                                 |
-| Research Library   | Draft, review and published states                                                              | Publishing permission-gated                                                                                                                                                                           | Document panel     | Deferred: the library's table, lineage and review queue already cover it                                                   |
-| Command Center     | Member-built canvas (Dec 6)                                                                     |                                                                                                                                                                                                       |                    | Deferred: the new canvas is assembled from Team Hub cards; an assignments summary card is the right follow-up, not a board |
-| Meetings           | Calendar, RSVP, IC votes                                                                        |                                                                                                                                                                                                       |                    | Not a board: preparation work is already assignments (type Meeting prep)                                                   |
-| Dossiers           | Document manifests                                                                              |                                                                                                                                                                                                       |                    | Not a board: a collection of documents, not a workflow                                                                     |
+| Workflow           | Statuses                                                                                        | Transitions and rights                                                                                                                                                                                | Detail UI          | Board?                                                                                    |
+| ------------------ | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------- |
+| Assignments        | assigned, in_progress, submitted, under_review, returned, complete, graded                      | `ALLOWED_FROM` in `org-assignments-model.js`, enforced by `PATCH /api/org/assignments`; assignees start and submit, executives and PMs review, return (comment required), complete and grade (rubric) | `AssignmentDetail` | Yes: full, with moves                                                                     |
+| Pitch Pipeline     | `WORKING_STAGES` (idea to in_portfolio), rejected, exited                                       | Server stage machine with gates, sign-offs, meetings, IC ballots                                                                                                                                      | `PitchDialog`      | Yes: read-only (stage changes stay in the pitch)                                          |
+| Cohort recruitment | `BOARD_STAGES` (applied to accepted), rejected, declined; blind screening redacts on the server | Advancing needs scores, interviews, offers                                                                                                                                                            | Applicant panel    | Yes: read-only, blind-safe                                                                |
+| Research Library   | Draft, review and published states                                                              | Publishing permission-gated                                                                                                                                                                           | Document panel     | Deferred: the library's table, lineage and review queue already cover it                  |
+| Command Center     | Member-built canvas (Dec 6)                                                                     | Read-only summary of the viewer's assignments                                                                                                                                                         | Links into Board   | Yes: "My work" card (counts and deadlines, links into the Assignments Board), not a board |
+| Meetings           | Calendar, RSVP, IC votes                                                                        |                                                                                                                                                                                                       |                    | Not a board: preparation work is already assignments (type Meeting prep)                  |
+| Dossiers           | Document manifests                                                                              |                                                                                                                                                                                                       |                    | Not a board: a collection of documents, not a workflow                                    |
 
 ## 2. Component API
 
@@ -90,7 +90,23 @@ A Table / Board toggle in Candidate pipeline (active applicants). Columns are
 email, initials or avatar; a blinded applicant's program is neither shown nor searchable.
 No drag and no move: cards open the existing applicant panel, where advancing is checked.
 
-## 6. Rules for new adapters
+## 6. Command Center: My work
+
+A placeable canvas card (`as-work-summary`, Assignments group, every role). It reads the
+canvas's existing assignments source (`useAssignmentsData`, the same records as List,
+Board and Calendar) and computes `workSummary` in `src/lib/org-assignments-board.js`:
+
+- Assigned: the viewer's open work.
+- In review (members) or To review (reviewers): submitted and under-review work, the
+  viewer's own or the council's queue.
+- Overdue and Due in 7 days: the viewer's open work, or for a reviewer every open
+  assignment they can see. Complete, graded and archived work never counts.
+
+Each count, each listed deadline (overdue first, at most four) and the "Open Task Board"
+link go to `/org-team-hub/assignments?view=board` (with `tab=mine` or `a=<id>` where it
+applies). The card stores nothing and makes no request of its own.
+
+## 7. Rules for new adapters
 
 - Pass the page's own records; never a second dataset or a task table.
 - `moves` must come from the same rules the server enforces; the server still decides.
@@ -98,14 +114,14 @@ No drag and no move: cards open the existing applicant panel, where advancing is
 - Workflows with gates or committee decisions start read-only.
 - Never put a hidden identity in `title`, `searchText`, labels or menus.
 
-## 7. Tests and QA
+## 8. Tests and QA
 
-`npm run test:org-task-board` (12 tests): column grouping, assignee and reviewer moves
+`npm run test:org-task-board` (15 tests): column grouping, assignee and reviewer moves
 against `ALLOWED_FROM`, form-opening moves, drop selection, board rendering (columns,
 counts, empty columns, states, filters, draggable only with moves, action buttons), no
 network calls and no local card state in the board, the Assignments integration (same
-data, existing act, refusal reload, drawer), the read-only pitch board and the blind-safe
-recruitment board. The assignments, pitch pipeline, cohorts, org-a, org-b, context menu,
+data, existing act, refusal reload, drawer), the read-only pitch board, the blind-safe
+recruitment board, and the Command Center work summary (member and reviewer scope, card wiring). The assignments, pitch pipeline, cohorts, org-a, org-b, context menu,
 avatar and loading-system suites still pass.
 
 Screenshots (`docs/ui/task-board/`): the Assignments board in dark and light at 1440px,

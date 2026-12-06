@@ -13,13 +13,15 @@
  * so instead of showing an empty council.
  */
 import { useCallback, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useOrg } from '@/contexts/OrgContext';
 import { TEAM_HUB_NAV } from '@/components/org/team-hub-nav';
 import { benchmarkInfo, fmtDate } from '@/lib/org-command-center';
 import { headlineOf } from '@/lib/org-fund-analytics-model';
 import { changeRows, flagRoutingRows, buildStructure, successionRows } from '@/lib/org-chart-model';
-import { todayOf } from '@/lib/org-assignments-model';
+import { STATUS_LABEL, fmtDay, todayOf } from '@/lib/org-assignments-model';
+import { workSummary } from '@/lib/org-assignments-board';
 import { Section, SectionError, Skel } from '../parts';
 import { FundPerformance } from '../FundPerformance';
 import { AttentionList } from '../AttentionList';
@@ -324,6 +326,114 @@ function AssignmentsCalendar() {
         onCursor={setCursor}
         onOpen={open}
       />
+    </Section>
+  );
+}
+
+/* The Command Center's work summary: counts from the same assignment records the
+   Assignments page shows, and a way into its Board. No tasks of its own. */
+const BOARD_HREF = '/org-team-hub/assignments?view=board';
+
+function AssignmentsWorkSummary() {
+  const title = 'My work';
+  const { node, board } = useBoard(title);
+  const sum = useMemo(() => workSummary(board?.assignments || [], board?.viewer || {}), [board]);
+  if (node) return node;
+  const tiles = [
+    {
+      key: 'assigned',
+      label: 'Assigned',
+      full: 'Assigned to you',
+      icon: 'bi-person-check',
+      count: sum.assigned.length,
+      href: `${BOARD_HREF}&tab=mine`,
+    },
+    {
+      key: 'review',
+      label: sum.reviewer ? 'To review' : 'In review',
+      full: sum.reviewer ? 'Awaiting your review' : 'Your work awaiting review',
+      icon: 'bi-eye',
+      count: sum.review.length,
+      href: sum.reviewer ? BOARD_HREF : `${BOARD_HREF}&tab=mine`,
+    },
+    {
+      key: 'overdue',
+      label: 'Overdue',
+      full: 'Overdue',
+      icon: 'bi-exclamation-circle',
+      count: sum.overdue.length,
+      href: sum.reviewer ? BOARD_HREF : `${BOARD_HREF}&tab=mine`,
+      tone: sum.overdue.length ? 'neg' : null,
+    },
+    {
+      key: 'upcoming',
+      label: 'Due in 7 days',
+      full: 'Due in the next 7 days',
+      icon: 'bi-calendar-event',
+      count: sum.upcoming.length,
+      href: sum.reviewer ? BOARD_HREF : `${BOARD_HREF}&tab=mine`,
+    },
+  ];
+  const overdueIds = new Set(sum.overdue.map((a) => a.id));
+  return (
+    <Section
+      id="occ-work-summary"
+      title={title}
+      aside={
+        <Link href={BOARD_HREF} className="occ-work__open">
+          Open Task Board
+          <i className="bi bi-arrow-right" aria-hidden="true" />
+        </Link>
+      }
+    >
+      <ul className="occ-work__tiles">
+        {tiles.map((t) => (
+          <li key={t.key}>
+            <Link
+              href={t.href}
+              className="occ-work__tile"
+              aria-label={`${t.full}: ${t.count}. Open in the task board`}
+            >
+              <i className={`bi ${t.icon}`} aria-hidden="true" />
+              <span className="occ-work__label">{t.label}</span>
+              <span className={`occ-work__count${t.tone ? ` tcc-${t.tone}` : ''}`}>{t.count}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {sum.next.length ? (
+        <ul className="occ-work__list" aria-label="Overdue and upcoming deadlines">
+          {sum.next.map((a) => {
+            const late = overdueIds.has(a.id);
+            return (
+              <li key={a.id}>
+                <Link
+                  href={`${BOARD_HREF}&a=${encodeURIComponent(a.id)}`}
+                  className="occ-work__row"
+                >
+                  <span className="occ-work__title">{a.title}</span>
+                  <span className="occ-work__status">{STATUS_LABEL[a.status] || a.status}</span>
+                  <span className={`occ-work__due${late ? ' tcc-neg' : ''}`}>
+                    {late ? (
+                      <>
+                        <i className="bi bi-exclamation-circle" aria-hidden="true" /> Overdue,{' '}
+                      </>
+                    ) : (
+                      'Due '
+                    )}
+                    {fmtDay(a.due_date)}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="tcc-state">
+          <i className="bi bi-check2-circle" aria-hidden="true" />
+          <span>Nothing overdue or due in the next 7 days.</span>
+        </p>
+      )}
     </Section>
   );
 }
@@ -665,6 +775,18 @@ export const CANVAS_CARDS = [
     Card: fundCard(SinceLastMeeting, 'Since last meeting'),
   },
   // Assignments
+  {
+    id: 'as-work-summary',
+    page: 'assignments',
+    source: 'assignments',
+    title: 'My work',
+    blurb: 'Your assigned, in-review, overdue and upcoming work, with a link to the task board.',
+    icon: 'bi-list-check',
+    w: 6,
+    minW: 4,
+    allow: everyone,
+    Card: AssignmentsWorkSummary,
+  },
   {
     id: 'as-calendar',
     page: 'assignments',

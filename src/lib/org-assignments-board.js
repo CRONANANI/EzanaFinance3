@@ -9,7 +9,14 @@
  * tab instead of changing anything; only start, start review and mark complete run
  * directly, through the existing act() path. The server remains the authority.
  */
-import { STATUS_ICON, STATUS_LABEL, canMove, gradeText } from '@/lib/org-assignments-model';
+import {
+  STATUS_ICON,
+  STATUS_LABEL,
+  TERMINAL_STATUSES,
+  canMove,
+  deriveOverdue,
+  gradeText,
+} from '@/lib/org-assignments-model';
 
 export const ASSIGNMENT_COLUMNS = [
   { id: 'todo', label: 'Not started', statuses: ['assigned'] },
@@ -117,5 +124,52 @@ export function assignmentCard(a) {
       icon: STATUS_ICON[a.status] || 'bi-circle',
       tone: STATUS_TONE[a.status] || 'default',
     },
+  };
+}
+
+const DAY_MS = 86400000;
+const dueTime = (a) => {
+  if (!a?.due_date) return null;
+  const v = String(a.due_date);
+  const t = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00:00Z` : v);
+  return Number.isFinite(t) ? t : null;
+};
+const byDueTime = (x, y) => (dueTime(x) ?? Infinity) - (dueTime(y) ?? Infinity);
+
+/**
+ * The Command Center's work summary (Phase 10), computed from the same records the
+ * Assignments page and its Board show, so counts never disagree with them.
+ *
+ * - assigned: open work the viewer is an assignee on (any targeting).
+ * - review: for reviewers, the council's submitted and under-review work; for members,
+ *   their own work waiting on a reviewer.
+ * - overdue and upcoming (due within `days`): the viewer's own open work, or for a
+ *   reviewer every open assignment they can see.
+ * - next: overdue first, then upcoming, at most `limit` rows to list.
+ * Nothing is stored and nothing is fetched here.
+ */
+export function workSummary(assignments, viewer, { now = Date.now(), days = 7, limit = 4 } = {}) {
+  const reviewer = Boolean(viewer?.canAssign ?? viewer?.canReview);
+  const open = (assignments || []).filter(
+    (a) => a && !a.archived && !TERMINAL_STATUSES.includes(a.status),
+  );
+  const assigned = open.filter((a) => a.mine);
+  const inReview = (a) => ['submitted', 'under_review'].includes(a.status);
+  const review = (reviewer ? open : assigned).filter(inReview).sort(byDueTime);
+  const scope = reviewer ? open : assigned;
+  const overdue = scope.filter((a) => deriveOverdue(a, now)).sort(byDueTime);
+  const upcoming = scope
+    .filter((a) => {
+      const t = dueTime(a);
+      return t != null && t >= now && t <= now + days * DAY_MS;
+    })
+    .sort(byDueTime);
+  return {
+    reviewer,
+    assigned,
+    review,
+    overdue,
+    upcoming,
+    next: [...overdue, ...upcoming].slice(0, limit),
   };
 }
