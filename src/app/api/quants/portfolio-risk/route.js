@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireFeature } from '@/lib/billing/feature-access';
 import { withApiGuard, safeErrorResponse } from '@/lib/api-guard';
-import { getUserClient } from '@/lib/supabase';
+import { getAdminClient, getUserClient } from '@/lib/supabase';
 import { getDailyBars } from '@/lib/prices/daily-bars';
 import { MAX_PORTFOLIO_HOLDINGS, portfolioRisk, sectorExposure } from '@/lib/quants/risk';
 import { FmpAPI } from '@/lib/services/fmp';
@@ -20,9 +20,9 @@ const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 /**
  * GET /api/quants/portfolio-risk
- * Risk of the caller's mock portfolio at today's weights, replayed over about
- * a year of daily returns. Reads the portfolio through RLS, so a user can only
- * ever see their own. Nothing is written.
+ * Risk of the caller's mock portfolio (default) or, with ?source=connected, their
+ * connected brokerage holdings, at today's weights replayed over about a year of daily
+ * returns. A user can only ever see their own. Nothing is written.
  */
 export const GET = withApiGuard(
   async (request, user) => {
@@ -31,21 +31,47 @@ export const GET = withApiGuard(
     const denied = await requireFeature(user, 'quant-lab');
     if (denied) return denied;
     try {
-      const { data, error } = await getUserClient()
-        .from('mock_portfolios')
-        .select('portfolio')
-        .eq('user_id', user.id)
-        .maybeSingle();
-      if (error) return safeErrorResponse(error, { context: 'quants/portfolio-risk read' });
-
-      const raw = data?.portfolio?.positions;
+      /* Dec 6: ?source=connected reads the caller's brokerage holdings (plaid_holdings,
+         filtered by their own user id, as GET /api/portfolio does). Default stays the mock
+         portfolio, read through RLS. Holdings from the two sources are never combined. */
+      const source =
+        request.nextUrl.searchParams.get('source') === 'connected' ? 'connected' : 'mock';
       const all = [];
-      if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-        for (const [sym, p] of Object.entries(raw)) {
-          const ticker = cleanTicker(p?.symbol || sym);
-          const quantity = num(p?.qty);
-          if (ticker && quantity > 0) {
-            all.push({ ticker, quantity, rough: quantity * num(p?.currentPrice || p?.avgCost) });
+      let cash = 0;
+      if (source === 'connected') {
+        const { data: rows, error: hErr } = await getAdminClient()
+          .from('plaid_holdings')
+          .select('ticker_symbol, quantity, price_per_share, total_value, security_type')
+          .eq('user_id', user.id);
+        if (hErr)
+          return safeErrorResponse(hErr, { context: 'quants/portfolio-risk connected read' });
+        const byTicker = new Map();
+        for (const h of rows || []) {
+          const ticker = cleanTicker(h.ticker_symbol);
+          const quantity = num(h.quantity);
+          if (!ticker || !(quantity > 0)) continue;
+          const prev = byTicker.get(ticker) || { ticker, quantity: 0, rough: 0 };
+          prev.quantity += quantity;
+          prev.rough += num(h.total_value) || quantity * num(h.price_per_share);
+          byTicker.set(ticker, prev);
+        }
+        all.push(...byTicker.values());
+      } else {
+        const { data, error } = await getUserClient()
+          .from('mock_portfolios')
+          .select('portfolio')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (error) return safeErrorResponse(error, { context: 'quants/portfolio-risk read' });
+        cash = num(data?.portfolio?.cash);
+        const raw = data?.portfolio?.positions;
+        if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+          for (const [sym, p] of Object.entries(raw)) {
+            const ticker = cleanTicker(p?.symbol || sym);
+            const quantity = num(p?.qty);
+            if (ticker && quantity > 0) {
+              all.push({ ticker, quantity, rough: quantity * num(p?.currentPrice || p?.avgCost) });
+            }
           }
         }
       }
@@ -76,7 +102,7 @@ export const GET = withApiGuard(
 
       const report = portfolioRisk({
         holdings: holdings.map(({ ticker, quantity }) => ({ ticker, quantity })),
-        cash: num(data?.portfolio?.cash),
+        cash,
         series,
         benchmark,
       });
@@ -101,7 +127,10 @@ export const GET = withApiGuard(
         }),
       );
       const sectors = Object.keys(sectorOf).length ? sectorExposure(report.holdings, sectorOf) : [];
-      return NextResponse.json({ ...report, sectors, benchmark: BENCHMARK, beyondCap }, NO_STORE);
+      return NextResponse.json(
+        { ...report, sectors, sectorOf, source, benchmark: BENCHMARK, beyondCap },
+        NO_STORE,
+      );
     } catch (err) {
       return safeErrorResponse(err, { context: 'quants/portfolio-risk' });
     }

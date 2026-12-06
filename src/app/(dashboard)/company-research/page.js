@@ -524,7 +524,7 @@ function CompanyResearchPageInner() {
         <div className="crx-canvas">
           {searchPill}
           {councilReady && <CouncilBand council={council} />}
-          <MarketPortfolioView section={view} filters={filters} />
+          <MarketPortfolioView section={view} filters={filters} onOpenCompany={handleSelectStock} />
           {councilReady && <CouncilSleeves council={council} />}
         </div>
       </div>
