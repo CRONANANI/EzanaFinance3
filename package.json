@@ -92,6 +92,7 @@
     "test:prediction-markets": "node --no-warnings --test scripts/check-prediction-markets.mjs",
     "test:sonar-message-actions": "node --no-warnings --test scripts/check-sonar-message-actions.mjs",
     "test:org-avatars": "node --no-warnings --test scripts/check-org-avatars.mjs",
+    "test:profile-menu": "node --no-warnings --test scripts/check-profile-menu.mjs",
     "test:lobbying-contributions": "node --no-warnings --test scripts/check-lobbying-contributions.mjs",
     "test:lobbying-page": "node --no-warnings --test scripts/check-lobbying-page.mjs",
     "test:committees-page": "node --no-warnings --test scripts/check-committees-page.mjs",

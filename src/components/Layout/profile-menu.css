@@ -1,0 +1,245 @@
+/*
+ * ProfileMenu (Dec 6 2026): the account card under the profile icon in the top navigation.
+ * The app's standard menu surface (branding guide 6.7, the same as the EzDropdown menu): a
+ * hairline border at 14% of the text colour, a 92% opaque ground with a 20px blur,
+ * var(--shadow-lg), var(--radius-lg) corners and 4px inner padding. Tokens only.
+ */
+.pmn {
+  position: relative;
+  display: inline-flex;
+}
+/* The canvas ends on the right edge of the last glyph in the nav (branding guide 3.1): the
+   account icon now ends the row, so it takes the overhang the log out icon used to carry. */
+@media (min-width: 769px) {
+  #mainNav.main-nav .nav-actions > .pmn {
+    margin-right: calc((var(--nav-icon-glyph) - var(--nav-icon-box)) / 2);
+  }
+}
+@media (max-width: 768px) {
+  #mainNav.main-nav .nav-actions > .pmn {
+    display: none;
+  }
+}
+#mainNav.main-nav .nav-account-btn {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+#mainNav.main-nav .nav-account-btn[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--emerald) 10%, transparent);
+}
+#mainNav.main-nav .nav-account-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.pmn-card {
+  --pmn-border: color-mix(in srgb, var(--text-primary) 14%, transparent);
+  --pmn-hover: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1100;
+  box-sizing: border-box;
+  width: 264px;
+  max-width: calc(100vw - 24px);
+  padding: 4px;
+  border: 1px solid var(--pmn-border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg-primary) 92%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-sans);
+  font-size: var(--type-body-size);
+  line-height: 20px;
+  color: var(--text-primary);
+  text-align: left;
+  animation: pmn-in 140ms ease-out both;
+}
+@keyframes pmn-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+/* The signed-in user, separated from the actions by a hairline. */
+.pmn-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -4px 4px;
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--pmn-border);
+}
+.pmn-who {
+  display: grid;
+  min-width: 0;
+}
+.pmn-name {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pmn-email {
+  overflow: hidden;
+  font-size: var(--type-caption-size);
+  line-height: 16px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Actions: quiet rows with a wash on hover and keyboard focus. */
+.pmn-items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pmn-card .pmn-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  color: var(--text-primary);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+.pmn-card .pmn-item:hover,
+.pmn-card .pmn-item:focus-visible {
+  background: var(--pmn-hover);
+  color: var(--text-primary);
+  outline: none;
+}
+.pmn-item__icon {
+  flex: none;
+  width: 16px;
+  font-size: 15px;
+  line-height: 1;
+  text-align: center;
+  color: var(--text-muted);
+}
+.pmn-item:hover .pmn-item__icon,
+.pmn-item:focus-visible .pmn-item__icon {
+  color: var(--text-primary);
+}
+.pmn-item__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Log out keeps the colour the log out icon had. */
+.pmn-card .pmn-item--danger,
+.pmn-card .pmn-item--danger:hover,
+.pmn-card .pmn-item--danger:focus-visible,
+.pmn-item--danger .pmn-item__icon {
+  color: var(--negative);
+}
+.pmn-card .pmn-item--danger:hover,
+.pmn-card .pmn-item--danger:focus-visible {
+  background: color-mix(in srgb, var(--negative) 8%, transparent);
+}
+
+/* Getting started: the last row of the card, under a hairline. */
+.pmn-setup {
+  margin: 4px -4px -4px;
+  padding: 10px 12px 8px;
+  border-top: 1px solid var(--pmn-border);
+}
+.pmn-setup__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--type-caption-size);
+  line-height: 16px;
+}
+.pmn-setup__title {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.pmn-setup__count {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.pmn-track {
+  display: block;
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+.pmn-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--emerald);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1) 150ms;
+}
+.pmn-setup[data-filled] .pmn-fill {
+  transform: scaleX(var(--pmn-ratio, 0));
+}
+.pmn-card .pmn-next {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin: 6px -8px 0;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--type-caption-size);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+.pmn-card .pmn-next:hover,
+.pmn-card .pmn-next:focus-visible {
+  background: var(--pmn-hover);
+  outline: none;
+}
+.pmn-next__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pmn-next__hint {
+  color: var(--text-muted);
+}
+.pmn-next .bi {
+  color: var(--emerald-text);
+  transition: transform 200ms ease;
+}
+.pmn-next:hover .bi {
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pmn-card,
+  .pmn-item,
+  .pmn-fill,
+  .pmn-next,
+  .pmn-next .bi {
+    animation: none;
+    transition: none;
+  }
+}

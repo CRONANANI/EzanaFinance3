@@ -15,8 +15,8 @@ The template for how the whole app looks is the `/home` page. The Dashboard (`/h
 Wireframes drawn from generic dashboard habits get these wrong. Check every artboard and every build against this list.
 
 1. **Cards are flat.** A component card has a transparent background and no border, no outline, no shadow, no rounded panel and no glow. Not in dark mode, not in light mode.
-2. **The canvas runs from the Ezana logo to the logout icon.** Page content starts on the left edge of the logo and ends on the right edge of the logout icon in the top navigation bar.
-3. **Card text sits on those two lines.** It is the text inside the cards that aligns to the logo and the logout icon, not an inset box around the text. Cards have no side padding at the page's outer edges.
+2. **The canvas runs from the Ezana logo to the account icon.** Page content starts on the left edge of the logo and ends on the right edge of the account (profile) icon, the last icon in the top navigation bar.
+3. **Card text sits on those two lines.** It is the text inside the cards that aligns to the logo and the account icon, not an inset box around the text. Cards have no side padding at the page's outer edges.
 4. **Toggles, tabs and time selectors are text only.** No track, no border, no fill. The selected option is emerald text. The others are grey text.
 5. **Buttons have no outlines.** A secondary button is plain text. A primary button is a solid emerald fill with no border.
 6. **Search pills have no border.** Transparent, no outline, no focus ring.
@@ -59,7 +59,7 @@ This is the rule with the least tolerance. Draw guides for it on every artboard.
 ### 3.2 The two alignment lines
 
 - **Left line:** the left edge of the navigation bar's envelope, where the Ezana logo sat until it moved to the centre of the bar (Nov 18, 2026). Page content did not move. Wherever this guide says "the left edge of the logo", read this line.
-- **Right line:** the right edge of the logout icon. This is the edge of the icon glyph itself, not of its 44px tap area. The glyph is about 22px wide and sits flush on the right line.
+- **Right line:** the right edge of the account icon (the log out icon until Dec 2026). This is the edge of the icon glyph itself, not of its 44px tap area. The glyph is about 22px wide and sits flush on the right line.
 
 Everything on the page lives between these two lines, in the retail, partner and organizational versions.
 
@@ -93,7 +93,7 @@ A page with a side column (an order ticket, a watchlist rail) splits it from the
 - Modals, drawers, menus, tooltips and popovers.
 - The inside of a chart (axis labels keep their own small inset).
 - Reading columns: an Echo article body is set to a reading width, not the full canvas.
-- Sonar, which is a full-bleed dark surface. Its results still align to the logo and the logout icon.
+- Sonar, which is a full-bleed dark surface. Its results still align to the logo and the account icon.
 
 ### 3.7 Approved exception: the Watchlist Market Monitor (Dec 2026)
 
@@ -282,7 +282,7 @@ Emerald means two things only: positive or growing, and interactive (selected, h
 | ------------------------ | --------- | --------------------- | ------------------------------------------------------------ |
 | `--gold` / `--gold-text` | `#d4a853` | `#b8922f` / `#92731d` | Partner accent and selected states, the "Paper account" pill |
 | `--positive`             | `#10b981` | `#059669`             | Gains                                                        |
-| `--negative`             | `#ef4444` | `#dc2626`             | Losses, logout icon, destructive text                        |
+| `--negative`             | `#ef4444` | `#dc2626`             | Losses, Log out, destructive text                            |
 | `--warning`              | `#fbbf24` | `#d97706`             | Cautions, caps being approached                              |
 | `--cyan`                 | `#06b6d4` | same                  | Live data indicator                                          |
 | `--purple`               | `#a78bfa` | same                  | Tertiary chart series                                        |
@@ -379,7 +379,7 @@ Draw it as it is. Do not redesign it inside a page wireframe.
 
 - **Left:** the notifications bell and the checklist icon.
 - **Centre:** the Ezana logo, on the bar's centre line. There are no section buttons in the bar. The logo opens the navigation dial (`NavDial`, `src/components/Layout/NavDial.jsx`): a radial menu with the logo at its hub and one wedge per section (Dashboard, Research, Trading, Sonar, Watchlist, Community, Learning Center). Research and Trading swap the ring for their own pages, and the hub then steps back. The dial is an overlay, so it keeps a solid ground, a hairline and a shadow.
-- **Right:** profile, settings, logout (in the negative colour). The logout glyph's right edge is the right alignment line.
+- **Right:** the account icon. It opens the account card (`ProfileMenu`): the user, My profile, Settings, Help Center, Log out (in the negative colour) and the Getting started progress. Its glyph's right edge is the right alignment line. On phones, Settings and Log out stay in the menu drawer.
 - 64px tall, on the same ground as the page, with one hairline beneath it.
 
 ---
@@ -437,7 +437,7 @@ Every card needs these drawn or described, and built:
 
 ## 18. What a wireframe handoff must contain
 
-1. A full-page artboard at 1440px wide with the real navigation bar and two vertical guides: logo left edge and logout icon right edge.
+1. A full-page artboard at 1440px wide with the real navigation bar and two vertical guides: logo left edge and account icon right edge.
 2. Dark mode at minimum. Light mode for any new component.
 3. A token and icon map: every colour named as a token from section 7, every icon as a Bootstrap Icon name.
 4. A list of what is sample content. Flag any figure that is internally inconsistent.

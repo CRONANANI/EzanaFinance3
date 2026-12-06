@@ -46,6 +46,6 @@ test('the framed rules outrank the page band padding and use tokens only', () =>
   assert.match(css, /\.snr-band\.snr-composed\[data-nav-framed='on'\] \{/);
   assert.match(css, /padding-right: var\(--snr-gutter-r, var\(--snr-gutter\)\)/);
   const jsx = readFileSync('src/components/landing/SonarSection.jsx', 'utf8');
-  assert.match(jsx, /#mainNav \.nav-logout-btn i/);
+  assert.match(jsx, /#mainNav \.nav-account-btn i/);
   assert.match(jsx, /px\('--snr-gutter-r', g\.gutterR\)/);
 });

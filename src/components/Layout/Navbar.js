@@ -10,6 +10,7 @@ import { useOrg } from '@/contexts/OrgContext';
 import { clearLocalAuth } from '@/lib/clear-auth';
 import { NotificationTray } from '@/components/nav/NotificationTray';
 import GettingStartedChecklist from '@/components/onboarding/GettingStartedChecklist';
+import { ProfileMenu } from './ProfileMenu';
 import { NavDial } from '@/components/Layout/NavDial';
 import { MobileAuthNavDrawer } from '@/components/Layout/MobileAuthNavDrawer';
 import { useActivityTracker } from '@/hooks/useActivityTracker';
@@ -1032,41 +1033,13 @@ export function Navbar() {
           sonar={isSonarRoute}
         />
 
-        {/* ── RIGHT ZONE: profile + gear + logout (desktop) | hamburger (mobile) ── */}
+        {/* ── RIGHT ZONE: account menu (desktop) | hamburger (mobile) ──
+            Dec 6 2026: the profile icon opens one account card (ProfileMenu) with
+            My profile, Settings, Help Center, Log out and the Getting started
+            progress; the separate gear and log out icons are gone. On phones the
+            menu drawer keeps Settings and Log out. */}
         <div className="nav-actions">
-          {user?.id && (
-            <Link
-              href={`/profile/${user.id}`}
-              className="nav-action-tap nav-action-tap--desktop-only"
-              title="My profile"
-              aria-label="My profile"
-            >
-              <span className="nav-action-inner nav-profile-icon">
-                <i className="bi bi-person-circle" aria-hidden="true" />
-              </span>
-            </Link>
-          )}
-          <Link
-            href="/settings"
-            className="nav-action-tap nav-action-tap--desktop-only"
-            title="Settings"
-            aria-label="Settings"
-          >
-            <span className="nav-action-inner nav-settings-gear">
-              <i className="bi bi-gear-fill" aria-hidden="true" />
-            </span>
-          </Link>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="nav-action-tap nav-action-tap--desktop-only"
-            title="Log out"
-            aria-label="Log out"
-          >
-            <span className="nav-action-inner nav-logout-btn">
-              <i className="bi bi-box-arrow-right" aria-hidden="true" />
-            </span>
-          </button>
+          <ProfileMenu user={user} onLogout={handleLogout} />
 
           <button
             className="mobile-hamburger"

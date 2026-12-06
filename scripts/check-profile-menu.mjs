@@ -1,0 +1,57 @@
+/**
+ * Account menu (Dec 6 2026): the top navigation's profile icon opens ProfileMenu in place of
+ * the separate settings and log out icons. Run: npm run test:profile-menu
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+test('the nav renders the account menu, not separate settings and log out icons', () => {
+  const nav = read('src/components/Layout/Navbar.js');
+  assert.match(nav, /<ProfileMenu user=\{user\} onLogout=\{handleLogout\} \/>/);
+  assert.doesNotMatch(nav, /nav-settings-gear|nav-logout-btn/);
+  assert.match(
+    nav,
+    /<MobileAuthNavDrawer[\s\S]{0,200}onLogout=\{handleLogout\}/,
+    'phones keep log out',
+  );
+});
+
+test('the menu offers real routes and the real log out, with menu semantics', () => {
+  const src = read('src/components/Layout/ProfileMenu.jsx');
+  for (const href of ['/settings', '/help-center', '`/profile/${userId}`'])
+    assert.ok(src.includes(href), href);
+  assert.match(src, /onLogout\?\.\(\)/);
+  assert.match(src, /aria-haspopup="menu"/);
+  assert.match(src, /aria-expanded=\{open\}/);
+  assert.match(src, /role="menu"/);
+  assert.match(src, /e\.key === 'Escape'/);
+  assert.match(src, /ArrowDown|ArrowUp/);
+  assert.match(src, /triggerRef\.current\?\.focus\(\)/, 'focus returns to the trigger');
+  assert.doesNotMatch(src, /<style|<svg/, 'one stylesheet, Bootstrap Icons only');
+  assert.doesNotMatch(src, /badge: 'New'|Apps/, 'no invented items');
+});
+
+test('progress is the real Getting started checklist, hidden when done or unavailable', () => {
+  const src = read('src/components/Layout/ProfileMenu.jsx');
+  assert.match(src, /useChecklistProgress\(\)/);
+  assert.match(src, /if \(p\.loading \|\| p\.error \|\| p\.allDone\) return null;/);
+});
+
+test('the profile route reads only the caller’s own row', () => {
+  const r = read('src/app/api/profile/me/route.js');
+  assert.match(r, /requireUser\(request\)/);
+  assert.match(r, /\.eq\('id', user\.id\)/);
+  assert.match(r, /safeImage\(/);
+  assert.doesNotMatch(r, /getAdminClient/);
+});
+
+test('the account icon ends the row: it carries the canvas overhang, and Sonar aligns to it', () => {
+  assert.match(
+    read('src/components/Layout/profile-menu.css'),
+    /\.nav-actions > \.pmn \{\s*margin-right: calc/,
+  );
+  assert.match(read('src/components/landing/SonarSection.jsx'), /#mainNav \.nav-account-btn i/);
+});

@@ -120,11 +120,8 @@
    lands on the envelope edge, where every page's content ends. The whole
    right-hand cluster moves with it; the centre links do not. Desktop only:
    below 769px log out is hidden and the menu button ends the row. */
-@media (min-width: 769px) {
-  #mainNav.main-nav .nav-actions > .nav-action-tap:has(.nav-logout-btn) {
-    margin-right: calc((var(--nav-icon-glyph) - var(--nav-icon-box)) / 2);
-  }
-}
+/* Dec 6: the account menu (ProfileMenu, profile-menu.css) now ends the row and carries
+   this overhang. */
 
 /* Badges: anchored to the 44px box, same inset and size for notifications and progress. */
 #mainNav.main-nav .nn-badge,

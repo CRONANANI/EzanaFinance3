@@ -2237,7 +2237,10 @@ export function SonarSection({
         const appLogo = document.querySelector(
           '#mainNav .nav-brand .nav-logo-img, #mainNav .nav-brand img',
         );
-        const logout = document.querySelector('#mainNav .nav-logout-btn i');
+        /* Dec 6: the account icon now ends the nav row (the log out icon moved into it). */
+        const logout = document.querySelector(
+          '#mainNav .nav-account-btn i, #mainNav .nav-logout-btn i',
+        );
         if (appLogo && logout) {
           return { l: appLogo.getBoundingClientRect(), r: logout.getBoundingClientRect() };
         }
