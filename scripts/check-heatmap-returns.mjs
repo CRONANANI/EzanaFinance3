@@ -17,29 +17,55 @@ globalThis.fetch = async (url) => {
   if (sym.includes(',')) {
     if (listMode === 'refused') return new Response('{}', { status: 402 });
     return new Response(
-      JSON.stringify(sym.split(',').map((s) => ({ symbol: s, '1D': 1, '5D': 2, '1M': 3, '3M': 4, '6M': 5, ytd: 6, '1Y': 7 }))),
+      JSON.stringify(
+        sym.split(',').map((s) => ({
+          symbol: s,
+          '1D': 1,
+          '5D': 2,
+          '1M': 3,
+          '3M': 4,
+          '6M': 5,
+          ytd: 6,
+          '1Y': 7,
+        })),
+      ),
       { status: 200 },
     );
   }
   if (sym === 'AMD') return new Response('[]', { status: 200 });
-  const row = { symbol: sym, '1D': -1.5, '5D': 2, '1M': 3, '3M': 4, '6M': 5, ytd: 12.25, '1Y': null };
+  const row = {
+    symbol: sym,
+    '1D': -1.5,
+    '5D': 2,
+    '1M': 3,
+    '3M': 4,
+    '6M': 5,
+    ytd: 12.25,
+    '1Y': null,
+  };
   return new Response(JSON.stringify([row]), { status: 200 });
 };
 
 const { shapeReturns, getHeatmapReturns } = await import('../src/lib/research/heatmap-returns.js');
-const { HEATMAP_SYMBOLS, HEATMAP_PERIODS } = await import('../src/lib/research/heatmap-universe.js');
+const { HEATMAP_PRICED_SYMBOLS, HEATMAP_PERIODS } =
+  await import('../src/lib/research/heatmap-universe.js');
 
 test('periods map from the provider fields; missing figures are left out', () => {
-  const out = shapeReturns([{ symbol: 'BRK-B', '1D': 0.5, '5D': 1, ytd: 9, '1Y': null, '3M': 'x' }]);
+  const out = shapeReturns([
+    { symbol: 'BRK-B', '1D': 0.5, '5D': 1, ytd: 9, '1Y': null, '3M': 'x' },
+  ]);
   assert.deepEqual(out, { 'BRK.B': { '1D': 0.5, '1W': 1, YTD: 9 } });
-  assert.deepEqual(HEATMAP_PERIODS.map((p) => p.id), ['1D', '1W', '1M', '3M', '6M', 'YTD', '1Y']);
+  assert.deepEqual(
+    HEATMAP_PERIODS.map((p) => p.id),
+    ['1D', '1W', '1M', '3M', '6M', 'YTD', '1Y'],
+  );
 });
 
 test('a refused comma list falls back to one read per symbol', async () => {
   const d = await getHeatmapReturns({ now: 1_000 });
   assert.equal(d.ok, true);
   assert.ok(calls[0].includes(','), 'list tried first');
-  assert.equal(calls.length, 1 + HEATMAP_SYMBOLS.length);
+  assert.equal(calls.length, 1 + HEATMAP_PRICED_SYMBOLS.length);
   assert.ok(calls.includes('BRK-B'), 'provider spelling for class shares');
   assert.equal(d.returns.NVDA.YTD, 12.25);
   assert.equal(d.returns.NVDA['1Y'], undefined, 'null stays absent');

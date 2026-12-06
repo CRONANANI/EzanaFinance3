@@ -21,12 +21,12 @@ import {
   sanitizeFilters,
 } from '../src/lib/research/research-filters.js';
 
-
 test('each view of the pill has its own options', () => {
   assert.deepEqual(FILTER_VIEWS, ['company', 'industry', 'portfolio']);
   const ids = (view) => FILTER_GROUPS[view].map((g) => g.id);
   assert.deepEqual(ids('company'), ['results', 'sectors', 'movers']);
-  assert.deepEqual(ids('industry'), ['direction', 'sort']);
+  /* Dec 6 2026: the Sector view is a treemap, so it has no Order filter. */
+  assert.deepEqual(ids('industry'), ['direction']);
   assert.deepEqual(ids('portfolio'), ['models']);
 });
 
@@ -68,9 +68,9 @@ test('a multi-choice group toggles, and all selected is the same as none', () =>
 
 test('choosing never mutates the previous state and never touches another view', () => {
   const before = defaultFilters();
-  const after = chooseFilter(before, 'industry', 'sort', 'worst');
-  assert.equal(before.industry.sort, 'best');
-  assert.equal(after.industry.sort, 'worst');
+  const after = chooseFilter(before, 'industry', 'direction', 'advancing');
+  assert.equal(before.industry.direction, 'all');
+  assert.equal(after.industry.direction, 'advancing');
   assert.deepEqual(after.company, before.company);
   assert.equal(countActive(after, 'industry'), 1);
   assert.equal(countActive(after, 'company'), 0);

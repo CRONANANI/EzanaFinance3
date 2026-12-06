@@ -1,7 +1,8 @@
 /**
  * Heatmap returns (Nov 30, 2026). Server only.
  *
- * One read of the price-change endpoint for the heatmap universe returns every
+ * One read of the price-change endpoint for the heatmap universe (the company map's stocks and,
+ * since Dec 6 2026, the eleven sector ETFs for the sector map) returns every
  * period the card offers (1D, 1W, 1M, 3M, 6M, YTD, 1Y), so switching periods
  * never calls the provider again. The comma list is tried first (one call when
  * the plan accepts it), then one symbol at a time, 8 in flight, the same way
@@ -9,7 +10,7 @@
  * provider has no figure for is left out of that period, never filled in.
  */
 import { fetchWithTimeout } from '@/lib/http/fetch-json';
-import { HEATMAP_PERIOD_FIELD, HEATMAP_SYMBOLS } from '@/lib/research/heatmap-universe';
+import { HEATMAP_PERIOD_FIELD, HEATMAP_PRICED_SYMBOLS } from '@/lib/research/heatmap-universe';
 
 const FMP_BASE = 'https://financialmodelingprep.com/stable';
 const POOL = 8;
@@ -70,7 +71,7 @@ export async function getHeatmapReturns({ now = Date.now() } = {}) {
   const key = process.env.FMP_API_KEY || '';
   if (!key) return { ok: false, reason: 'provider_unconfigured', returns: {} };
 
-  const symbols = HEATMAP_SYMBOLS.map(toProvider);
+  const symbols = HEATMAP_PRICED_SYMBOLS.map(toProvider);
   let rows = [];
   const listed = await read(symbols.join(','), key);
   if (listed.rows.length > 1) rows = listed.rows;

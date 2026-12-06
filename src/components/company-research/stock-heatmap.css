@@ -180,3 +180,8 @@
   font-size: 0.625rem;
   color: var(--text-faint);
 }
+
+/* Dec 6 2026: the sector map's third line, the sector's ETF, quieter than the return. */
+.shm-etf {
+  opacity: 0.72;
+}

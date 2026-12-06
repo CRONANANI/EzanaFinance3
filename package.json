@@ -94,6 +94,7 @@
     "test:org-avatars": "node --no-warnings --test scripts/check-org-avatars.mjs",
     "test:profile-menu": "node --no-warnings --test scripts/check-profile-menu.mjs",
     "test:loading-system": "node --no-warnings --test scripts/check-loading-system.mjs",
+    "test:sector-heatmap": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sector-heatmap.mjs",
     "test:tag-input": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-tag-input.mjs",
     "test:lobbying-contributions": "node --no-warnings --test scripts/check-lobbying-contributions.mjs",
     "test:lobbying-page": "node --no-warnings --test scripts/check-lobbying-page.mjs",

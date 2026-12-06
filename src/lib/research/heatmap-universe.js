@@ -29,6 +29,31 @@ export const HEATMAP_UNIVERSE = Object.freeze({
 
 export const HEATMAP_SYMBOLS = Object.freeze(Object.values(HEATMAP_UNIVERSE).flat());
 
+/**
+ * Sector heatmap (Dec 6 2026): each of the eleven GICS sectors, priced through its Select
+ * Sector SPDR ETF, the standard listed proxy for the sector. Keyed by the provider's canonical
+ * sector name (lib/fmp/sector-performance.js), so a tile opens the existing sector panel.
+ */
+export const HEATMAP_SECTOR_ETFS = Object.freeze({
+  Technology: 'XLK',
+  'Financial Services': 'XLF',
+  Healthcare: 'XLV',
+  'Consumer Cyclical': 'XLY',
+  'Consumer Defensive': 'XLP',
+  'Communication Services': 'XLC',
+  Industrials: 'XLI',
+  Energy: 'XLE',
+  Utilities: 'XLU',
+  'Real Estate': 'XLRE',
+  'Basic Materials': 'XLB',
+});
+
+/** Every symbol the returns route prices: the company map's stocks, then the sector ETFs. */
+export const HEATMAP_PRICED_SYMBOLS = Object.freeze([
+  ...HEATMAP_SYMBOLS,
+  ...Object.values(HEATMAP_SECTOR_ETFS),
+]);
+
 /** The periods the card offers, in order, with the label each one reads as. */
 export const HEATMAP_PERIODS = Object.freeze([
   { id: '1D', label: '1D', phrase: 'today' },

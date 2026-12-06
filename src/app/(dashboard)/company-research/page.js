@@ -108,7 +108,7 @@ function CompanyResearchPageInner() {
   const [sendChartTicker, setSendChartTicker] = useState(null);
   const rawView = searchParams.get('view');
   const view =
-    rawView === 'industry' || rawView === 'market'
+    rawView === 'sector' || rawView === 'industry' || rawView === 'market'
       ? 'industry'
       : rawView === 'portfolio'
         ? 'portfolio'
@@ -119,7 +119,8 @@ function CompanyResearchPageInner() {
       if (next === 'company') {
         sp.delete('view');
       } else {
-        sp.set('view', next);
+        /* Dec 6 2026: the Sector view reads ?view=sector (old ?view=industry links still work). */
+        sp.set('view', next === 'industry' ? 'sector' : next);
       }
       const qs = sp.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
@@ -483,7 +484,7 @@ function CompanyResearchPageInner() {
   };
 
   /* Search pill (Nov 10 2026): the page title and subtitle are gone; the
-     Company / Industry / Portfolio toggle sits inside the pill, left of the
+     Company / Sector / Portfolio toggle sits inside the pill, left of the
      filter icon, on every view. The h1 stays for screen readers only. */
   const searchPill = (
     <>

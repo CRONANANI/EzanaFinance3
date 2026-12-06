@@ -4,7 +4,8 @@ import { useRef } from 'react';
 
 const VIEWS = [
   { id: 'company', label: 'Company', icon: 'bi-building' },
-  { id: 'industry', label: 'Industry', icon: 'bi-grid-3x3-gap' },
+  /* Dec 6 2026: the Sector view (its id stays 'industry' for links and filters). */
+  { id: 'industry', label: 'Sector', icon: 'bi-grid-3x3-gap' },
   { id: 'portfolio', label: 'Portfolio', icon: 'bi-pie-chart' },
 ];
 

@@ -74,16 +74,7 @@ export const FILTER_GROUPS = {
         { id: 'declining', label: 'Declining' },
       ],
     },
-    {
-      id: 'sort',
-      label: 'Order',
-      kind: 'single',
-      options: [
-        { id: 'best', label: 'Best first' },
-        { id: 'worst', label: 'Worst first' },
-        { id: 'name', label: 'A to Z' },
-      ],
-    },
+    /* Dec 6 2026: "Order" is gone with the sector list; a treemap has no order. */
   ],
   portfolio: [
     {

@@ -11,7 +11,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { FILTER_GROUPS, countActive } from '@/lib/research/research-filters';
 
-const VIEW_NAME = { company: 'Company', industry: 'Industry', portfolio: 'Portfolio' };
+const VIEW_NAME = { company: 'Company', industry: 'Sector', portfolio: 'Portfolio' };
 
 export function ResearchFilterMenu({ view, filters, onChoose, onReset }) {
   const [open, setOpen] = useState(false);

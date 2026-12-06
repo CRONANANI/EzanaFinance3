@@ -49,8 +49,8 @@ export function IndustryResearchCard({ profile, peers }) {
 
   const industry = profile.industry || profile.sector;
   const href = profile.sector
-    ? `/company-research?view=industry&sector=${encodeURIComponent(profile.sector)}`
-    : '/company-research?view=industry';
+    ? `/company-research?view=sector&sector=${encodeURIComponent(profile.sector)}`
+    : '/company-research?view=sector';
   const summary = tiles
     .map(
       (t) =>
