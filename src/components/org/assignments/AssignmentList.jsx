@@ -3,6 +3,8 @@
 import { AvatarGroup, MemberAvatar } from '@/components/ds/Avatar';
 import { useId } from 'react';
 import { stripDemoLabel } from '@/lib/org-display';
+import { ActionMenuButton, ContextMenu } from '@/components/ui/context-menu';
+import { assignmentActions } from '@/lib/ui/resource-actions';
 import {
   NA,
   TABS,
@@ -79,71 +81,88 @@ function Row({ a, viewer, refs, busy, onOpen, onAction }) {
   const grade = gradeText(a);
   const title = stripDemoLabel(a.title) || 'Untitled';
   const type = typeMeta(typeOf(a)).label;
+  /* Dec 6 2026: one action list for right-click, long press, Shift+F10 and the overflow
+     button. The step is the row's own nextAction; forms open in the detail. */
+  const actions = () =>
+    assignmentActions(a, {
+      next: action,
+      canGrade: Boolean(viewer?.canAssign ?? viewer?.canReview),
+      onOpen,
+      onNext: onAction,
+    });
   return (
-    <div className="oas-row" role="row">
-      <span className="oas-row__icon" role="cell">
-        <TypeMark a={a} label={false} />
-      </span>
-      <span className="oas-row__title" role="cell">
-        <button type="button" className="oas-open" onClick={() => onOpen(a)} title={title}>
-          {title}
-        </button>
-        <span className="oas-row__sub">
-          <span>{type}</span>
-          {a.ticker && <span className="tcc-mono oas-ticker">{a.ticker}</span>}
-          {a.sector && <span>{a.sector}</span>}
+    <ContextMenu label={`Actions for ${title}`} items={actions}>
+      <div className="oas-row" role="row">
+        <span className="oas-row__icon" role="cell">
+          <TypeMark a={a} label={false} />
         </span>
-      </span>
-      <span className="oas-row__who" role="cell" title={who.full}>
-        <AssigneeMark a={a} who={who} size={24} />
-        <span className="oas-clip">{who.text}</span>
-      </span>
-      <span className="oas-row__due" role="cell">
-        <DueText a={a} />
-      </span>
-      <span className="oas-row__progress" role="cell">
-        {progressText(a)}
-      </span>
-      <span
-        className="oas-row__count tcc-mono"
-        role="cell"
-        title={`${a.attachment_count || 0} files`}
-      >
-        <i className="bi bi-paperclip" aria-hidden="true" />
-        <span className="tcc-sr">Files </span>
-        {a.attachment_count || 0}
-      </span>
-      <span
-        className="oas-row__count tcc-mono"
-        role="cell"
-        title={`${a.comment_count || 0} comments`}
-      >
-        <i className="bi bi-chat" aria-hidden="true" />
-        <span className="tcc-sr">Comments </span>
-        {a.comment_count || 0}
-      </span>
-      <span className="oas-row__next" role="cell">
-        {action ? (
-          <button
-            type="button"
-            className="tcc-textbtn tcc-textbtn--accent oas-next"
-            disabled={busy}
-            onClick={() => onAction(a, action)}
-            aria-label={`${action.label}: ${title}`}
-          >
-            {action.label}
+        <span className="oas-row__title" role="cell">
+          <button type="button" className="oas-open" onClick={() => onOpen(a)} title={title}>
+            {title}
           </button>
-        ) : grade ? (
-          <span className="oas-grade tcc-mono" title="Score out of maximum">
-            {grade}
+          <span className="oas-row__sub">
+            <span>{type}</span>
+            {a.ticker && <span className="tcc-mono oas-ticker">{a.ticker}</span>}
+            {a.sector && <span>{a.sector}</span>}
           </span>
-        ) : a.status === 'returned' ? (
-          <span className="tcc-na">Awaiting revision</span>
-        ) : (
-          <span className="tcc-sr">No step is open to you</span>
-        )}
-      </span>
-    </div>
+        </span>
+        <span className="oas-row__who" role="cell" title={who.full}>
+          <AssigneeMark a={a} who={who} size={24} />
+          <span className="oas-clip">{who.text}</span>
+        </span>
+        <span className="oas-row__due" role="cell">
+          <DueText a={a} />
+        </span>
+        <span className="oas-row__progress" role="cell">
+          {progressText(a)}
+        </span>
+        <span
+          className="oas-row__count tcc-mono"
+          role="cell"
+          title={`${a.attachment_count || 0} files`}
+        >
+          <i className="bi bi-paperclip" aria-hidden="true" />
+          <span className="tcc-sr">Files </span>
+          {a.attachment_count || 0}
+        </span>
+        <span
+          className="oas-row__count tcc-mono"
+          role="cell"
+          title={`${a.comment_count || 0} comments`}
+        >
+          <i className="bi bi-chat" aria-hidden="true" />
+          <span className="tcc-sr">Comments </span>
+          {a.comment_count || 0}
+        </span>
+        <span className="oas-row__next" role="cell">
+          {action ? (
+            <button
+              type="button"
+              className="tcc-textbtn tcc-textbtn--accent oas-next"
+              disabled={busy}
+              onClick={() => onAction(a, action)}
+              aria-label={`${action.label}: ${title}`}
+            >
+              {action.label}
+            </button>
+          ) : grade ? (
+            <span className="oas-grade tcc-mono" title="Score out of maximum">
+              {grade}
+            </span>
+          ) : a.status === 'returned' ? (
+            <span className="tcc-na">Awaiting revision</span>
+          ) : (
+            <span className="tcc-sr">No step is open to you</span>
+          )}
+          <ActionMenuButton
+            className="oas-more"
+            label={`More actions for ${title}`}
+            items={actions()}
+            disabled={busy}
+          />
+        </span>
+      </div>
+    </ContextMenu>
   );
 }
 

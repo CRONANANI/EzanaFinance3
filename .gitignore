@@ -60,3 +60,4 @@ public/app-legacy/
 GoogleService-Info.plist
 google-services.json
 /validation/
+.context-menu-harness/

@@ -154,7 +154,7 @@
 }
 .oas-row {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) 124px 76px 104px 34px 34px 92px;
+  grid-template-columns: 18px minmax(0, 1fr) 124px 76px 104px 34px 34px 124px;
   column-gap: 12px;
   align-items: center;
   min-height: 46px;
@@ -216,6 +216,10 @@
   color: var(--text-muted);
 }
 .oas-row__next {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
   text-align: right;
   white-space: nowrap;
 }

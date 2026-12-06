@@ -12,10 +12,13 @@ import {
   fmtInt,
   hasFilters,
   statusLabel,
+  noteRights,
 } from '@/lib/org-research-library-model';
 import { Section, SectionError, Skel } from '@/components/org/command-center/parts';
 import { DocumentBody } from './DocumentBody';
 import { FilterMenu, Flags, Mono, OpenTitle, PinSlot, StatusText } from './parts';
+import { ActionMenuButton, ContextMenu } from '@/components/ui/context-menu';
+import { libraryDocumentActions } from '@/lib/ui/resource-actions';
 
 const updatedOf = (n) => n.updated_at || n.created_at;
 
@@ -241,8 +244,16 @@ export function LibraryTable({
   onNew,
   onClear,
   summary,
+  viewer = null,
+  isManager = false,
+  onPin = null,
 }) {
   const id = 'orl-library';
+  /* Dec 6 2026: right-click, long press, Shift+F10 and the row's overflow button share
+     one action list. Rights come from noteRights, which mirrors the routes; delete,
+     archive and publish stay in the document panel with their confirmations. */
+  const actionsFor = (n) =>
+    libraryDocumentActions(n, { rights: noteRights(n, viewer), isManager, onOpen, onPin });
   return (
     <Section
       id={id}
@@ -305,44 +316,55 @@ export function LibraryTable({
             )
           ) : (
             notes.map((n) => (
-              <div key={n.id} className="orl-row orl-row--lib" role="row">
-                <span role="cell" className="orl-doc orl-doc--pin">
-                  <PinSlot pinned={n.pinned} />
-                  <span className="orl-doc__text">
-                    <OpenTitle note={n} onOpen={onOpen} />
-                    <span className="orl-docsub">
-                      <span>{docTypeLabel(n.doc_type)}</span>
-                      {n.ticker && <Mono className="orl-ticker">{n.ticker}</Mono>}
-                      <span className="orl-clip orl-author">
-                        <AuthorAvatar note={n} />
-                        {n.author_name || NA}
+              <ContextMenu
+                key={n.id}
+                label={`Actions for ${n.title || 'this document'}`}
+                items={() => actionsFor(n)}
+              >
+                <div className="orl-row orl-row--lib" role="row">
+                  <span role="cell" className="orl-doc orl-doc--pin">
+                    <PinSlot pinned={n.pinned} />
+                    <span className="orl-doc__text">
+                      <OpenTitle note={n} onOpen={onOpen} />
+                      <span className="orl-docsub">
+                        <span>{docTypeLabel(n.doc_type)}</span>
+                        {n.ticker && <Mono className="orl-ticker">{n.ticker}</Mono>}
+                        <span className="orl-clip orl-author">
+                          <AuthorAvatar note={n} />
+                          {n.author_name || NA}
+                        </span>
+                        <Flags note={n} />
                       </span>
-                      <Flags note={n} />
                     </span>
                   </span>
-                </span>
-                <span role="cell">
-                  <StatusText status={n.status} />
-                </span>
-                <span role="cell" className="orl-clip">
-                  {VISIBILITY_LABEL[n.visibility] || NA}
-                </span>
-                <span role="cell" className="orl-clip">
-                  <Mono>{n.term || NA}</Mono>
-                </span>
-                <span role="cell" className="orl-num">
-                  <Mono>v{n.version || 1}</Mono>
-                </span>
-                <span role="cell" className="orl-num">
-                  <Mono>{n.file_count ?? 0}</Mono>
-                </span>
-                <span role="cell" className="orl-num">
-                  <Mono>{n.comment_count ?? 0}</Mono>
-                </span>
-                <span role="cell" className="orl-num">
-                  <Mono>{fmtDate(updatedOf(n))}</Mono>
-                </span>
-              </div>
+                  <span role="cell">
+                    <StatusText status={n.status} />
+                  </span>
+                  <span role="cell" className="orl-clip">
+                    {VISIBILITY_LABEL[n.visibility] || NA}
+                  </span>
+                  <span role="cell" className="orl-clip">
+                    <Mono>{n.term || NA}</Mono>
+                  </span>
+                  <span role="cell" className="orl-num">
+                    <Mono>v{n.version || 1}</Mono>
+                  </span>
+                  <span role="cell" className="orl-num">
+                    <Mono>{n.file_count ?? 0}</Mono>
+                  </span>
+                  <span role="cell" className="orl-num">
+                    <Mono>{n.comment_count ?? 0}</Mono>
+                  </span>
+                  <span role="cell" className="orl-num orl-updated">
+                    <Mono>{fmtDate(updatedOf(n))}</Mono>
+                    <ActionMenuButton
+                      className="orl-more"
+                      label={`More actions for ${n.title || 'this document'}`}
+                      items={actionsFor(n)}
+                    />
+                  </span>
+                </div>
+              </ContextMenu>
             ))
           )}
         </div>

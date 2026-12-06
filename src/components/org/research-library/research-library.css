@@ -368,8 +368,18 @@
   white-space: nowrap;
 }
 .orl-row--lib {
-  grid-template-columns: minmax(0, 1fr) 100px 86px 86px 28px 34px 66px 86px;
+  grid-template-columns: minmax(0, 1fr) 100px 86px 86px 28px 34px 66px 118px;
   column-gap: 10px;
+}
+/* Dec 6 2026: the Updated cell also holds the row's overflow button (shared context menu). */
+.orl-updated {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.orl-row--lib.orl-row--head .orl-num:last-child {
+  padding-right: 34px;
 }
 .orl-row--review {
   grid-template-columns: minmax(0, 1fr) 124px 34px 92px 76px 72px;
@@ -1077,7 +1087,7 @@
     border-left: 0;
   }
   .orl-row--lib {
-    grid-template-columns: minmax(0, 1fr) 104px 34px 36px 68px 90px;
+    grid-template-columns: minmax(0, 1fr) 104px 34px 36px 68px 122px;
   }
   .orl-row--lib > :nth-child(3),
   .orl-row--lib > :nth-child(4) {

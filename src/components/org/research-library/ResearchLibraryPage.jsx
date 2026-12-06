@@ -452,6 +452,20 @@ export function ResearchLibraryPage({ initialData = null, sampleViewer = false, 
                 onRetry={() => data.retryLibrary()}
                 onNew={newNote}
                 onClear={clearAll}
+                viewer={viewer}
+                isManager={isManager}
+                onPin={async (n) => {
+                  /* The same PATCH the document panel sends; the route checks author or manager. */
+                  const out = await data.act({ type: 'pin', id: n.id, value: !n.pinned });
+                  setNotice(
+                    out.ok
+                      ? {
+                          tone: 'ok',
+                          text: `${n.pinned ? 'Unpinned' : 'Pinned'} "${n.title}".${sampleActive ? ' Sample content: this is not saved.' : ''}`,
+                        }
+                      : { tone: 'error', text: 'Could not change the pin. Nothing was changed.' },
+                  );
+                }}
                 summary={
                   library.status === 'ready' ? (
                     <SetSummary

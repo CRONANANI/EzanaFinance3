@@ -1,0 +1,286 @@
+/* ══════════════════════════════════════════════════════════════════════
+   Ezana context menu (Dec 6 2026). src/components/ui/context-menu.jsx,
+   docs/ui/EZANA_CONTEXT_MENU_SYSTEM.md. Loaded once from the root layout.
+
+   A transient overlay, so it takes the standard dropdown menu's surface
+   (branding guide 6.7): frosted ground, 1px border at 14% of the text
+   colour, var(--radius-lg) corners, var(--shadow-lg), 4px inner padding.
+   Rows match .ezdd-option. Tokens only; fonts are inherited. Every
+   selector is scoped to .ezcm, so no other dropdown or button changes.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.ezcm {
+  --ezcm-bg: color-mix(in srgb, var(--bg-primary) 92%, transparent);
+  --ezcm-border: color-mix(in srgb, var(--text-primary) 14%, transparent);
+  --ezcm-text: var(--text-primary);
+  --ezcm-muted: var(--text-muted);
+  --ezcm-hover: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  --ezcm-accent: var(--emerald-text);
+  --ezcm-danger: var(--negative);
+  --ezcm-danger-hover: color-mix(in srgb, var(--negative) 10%, transparent);
+  --ezcm-line: color-mix(in srgb, var(--text-primary) 9%, transparent);
+  --ezcm-ring: var(--emerald);
+}
+
+/* Sonar's search shell paints its own dark ground in every theme. */
+.ds-shell--search .ezcm,
+.ezcm.ezcm--dark {
+  --ezcm-bg: color-mix(in srgb, var(--dsi-base, var(--bg-primary)) 95%, transparent);
+  --ezcm-text: var(--dsi-ink, var(--text-primary));
+  --ezcm-muted: var(--dsi-ink-muted, var(--text-muted));
+  color-scheme: dark;
+}
+
+.ezcm__panel {
+  position: fixed;
+  inset: auto;
+  z-index: 2100;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 192px;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: 4px;
+  overflow: visible;
+  border: 1px solid var(--ezcm-border);
+  border-radius: var(--radius-lg);
+  background: var(--ezcm-bg);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-lg);
+  color: var(--ezcm-text);
+  /* The panel is portalled to <body>, so it takes the interface family token
+     explicitly (branding guide 8: all interface text is --font-sans). */
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: start;
+  animation: ezcm-in 0.14s ease both;
+}
+.ezcm__panel::backdrop {
+  display: none;
+}
+
+.ezcm__title {
+  display: block;
+  flex: none;
+  padding: 6px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ezcm-muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ezcm__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.ezcm__list:focus {
+  outline: none;
+}
+
+.ezcm__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--ezcm-text);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.12s ease;
+}
+.ezcm__item[data-rich] {
+  min-height: 44px;
+  padding: 6px 10px;
+}
+.ezcm__item:focus,
+.ezcm__item[data-open] {
+  outline: none;
+  background: var(--ezcm-hover);
+}
+.ezcm__item:focus-visible {
+  outline: 2px solid var(--ezcm-ring);
+  outline-offset: -2px;
+}
+.ezcm__item[aria-checked='true'] {
+  font-weight: 600;
+  color: var(--ezcm-accent);
+}
+.ezcm__item[data-danger] {
+  color: var(--ezcm-danger);
+}
+.ezcm__item[data-danger]:focus {
+  background: var(--ezcm-danger-hover);
+}
+.ezcm__item[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ezcm__item[aria-disabled='true']:focus {
+  background: transparent;
+}
+
+.ezcm__icon {
+  flex: none;
+  width: 16px;
+  font-size: 15px;
+  line-height: 1;
+  text-align: center;
+  color: var(--ezcm-muted);
+}
+.ezcm__item:focus .ezcm__icon {
+  color: var(--ezcm-text);
+}
+.ezcm__item[data-danger] .ezcm__icon {
+  color: var(--ezcm-danger);
+}
+
+.ezcm__label {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.ezcm__text,
+.ezcm__desc {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ezcm__desc {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ezcm-muted);
+}
+.ezcm__kbd {
+  flex: none;
+  padding-left: 16px;
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ezcm-muted);
+}
+.ezcm__more,
+.ezcm__check {
+  flex: none;
+  width: 14px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--ezcm-muted);
+}
+.ezcm__check {
+  color: var(--ezcm-accent);
+}
+.ezcm__sep {
+  display: block;
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--ezcm-line);
+}
+
+/* Bottom sheet: a long press on a phone. Submenus drill in. */
+.ezcm__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 2099;
+  background: color-mix(in srgb, var(--bg-primary) 40%, transparent);
+}
+.ezcm__panel.ezcm__panel--sheet {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  max-height: 70vh;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  animation-name: ezcm-sheet-in;
+  animation-duration: 0.18s;
+}
+.ezcm__panel--sheet .ezcm__item {
+  min-height: 48px;
+  font-size: 16px;
+}
+
+/* The visible overflow trigger: a plain icon button (branding guide 6.3). */
+.ezcm-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.ezcm-trigger:hover,
+.ezcm-trigger[aria-expanded='true'] {
+  color: var(--text-primary);
+}
+.ezcm-trigger:focus-visible {
+  outline: 2px solid var(--border-focus, var(--emerald));
+  outline-offset: 2px;
+}
+.ezcm-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@keyframes ezcm-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+@keyframes ezcm-sheet-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .ezcm__item {
+    min-height: 44px;
+  }
+  .ezcm-trigger {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ezcm__panel,
+  .ezcm__panel--sheet {
+    animation: none;
+  }
+  .ezcm__item {
+    transition: none;
+  }
+}

@@ -19,6 +19,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Dropdown, EmptyState, MenuItem } from '@/components/ds';
+import { ActionMenuButton, ContextMenu } from '@/components/ui/context-menu';
+import { watchlistItemActions } from '@/lib/ui/resource-actions';
 import { displayTicker } from '@/lib/watchlist/asset-classes';
 import {
   addedLabel,
@@ -68,8 +70,29 @@ function SortHead({ col, sort, onSort }) {
   );
 }
 
-function RowActions({ item, lists, activeListId, onMove, onStar, onRemove }) {
+/**
+ * The row's actions, one definition for the overflow button and the right-click menu
+ * (Dec 6 2026, shared context menu). Removing keeps the page's Undo toast.
+ */
+function useRowActionItems({ lists, activeListId, onMove, onStar, onRemove }) {
   const askSonar = useAskSonar();
+  return (item) =>
+    watchlistItemActions(item, {
+      lists,
+      activeListId,
+      canPaperTrade,
+      onOpenResearch: (it) =>
+        window.location.assign(`/company-research?ticker=${encodeURIComponent(it.ticker)}`),
+      onPingSonar: (it) => askSonar(sonarPrompt(it)),
+      onMockTrade: (it) =>
+        window.location.assign(`/trading/mock?symbol=${encodeURIComponent(it.ticker)}`),
+      onStar,
+      onMove,
+      onRemove,
+    });
+}
+
+function RowActions({ item, lists, activeListId, onMove, actionsFor }) {
   const label = item.type === 'politician' ? item.name : displayTicker(item.ticker);
   const others = lists.filter((l) => l.id !== activeListId);
   return (
@@ -105,37 +128,11 @@ function RowActions({ item, lists, activeListId, onMove, onStar, onRemove }) {
           ))}
         </Dropdown>
       ) : null}
-      <Dropdown
-        align="right"
-        trigger={
-          <span className="wlm-icon-btn wlm-icon-btn--sm" aria-label={`More actions for ${label}`}>
-            <i className="bi bi-three-dots" aria-hidden="true" />
-          </span>
-        }
-      >
-        <MenuItem icon="bi-activity" onClick={() => askSonar(sonarPrompt(item))}>
-          Ping Sonar
-        </MenuItem>
-        {canPaperTrade(item) ? (
-          <MenuItem
-            icon="bi-graph-up-arrow"
-            onClick={() => {
-              window.location.assign(`/trading/mock?symbol=${encodeURIComponent(item.ticker)}`);
-            }}
-          >
-            Buy in mock trading
-          </MenuItem>
-        ) : null}
-        <MenuItem
-          icon={item.starredAt ? 'bi-star-fill' : 'bi-star'}
-          onClick={() => onStar(item, !item.starredAt)}
-        >
-          {item.starredAt ? 'Unstar' : 'Star'}
-        </MenuItem>
-        <MenuItem icon="bi-trash3" danger onClick={() => onRemove(item)}>
-          Remove
-        </MenuItem>
-      </Dropdown>
+      <ActionMenuButton
+        className="wlm-icon-btn wlm-icon-btn--sm"
+        label={`More actions for ${label}`}
+        items={actionsFor(item)}
+      />
     </div>
   );
 }
@@ -170,6 +167,7 @@ export function SecuritiesTable({
   const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState(false);
   const isPol = cls.id === 'politicians';
+  const actionsFor = useRowActionItems({ lists, activeListId, onMove, onStar, onRemove });
 
   useEffect(() => setPage(1), [q, starredOnly, smartOnly, sort, cls.id, activeListId]);
   useEffect(() => {
@@ -291,107 +289,122 @@ export function SecuritiesTable({
                 <th scope="col">Actions</th>
               </tr>
             </thead>
-            <tbody>
-              {rows.map((it) => {
-                const key = `${it.type}:${it.ticker}`;
-                const on = key === selectedKey;
-                const added = addedLabel(it);
-                const pol = politicians?.[it.ticker];
-                const last = pol?.trades?.[0];
-                const label = it.type === 'politician' ? it.name : displayTicker(it.ticker);
-                return (
-                  <tr key={key} aria-selected={on} className={on ? 'is-selected' : undefined}>
-                    {isPol ? (
-                      <>
-                        <th scope="row" className="is-left">
-                          <button
-                            data-native-button
-                            type="button"
-                            className="wlm-rowbtn wlm-rowbtn--name"
-                            onClick={() => onSelect(it)}
-                            aria-label={`Select ${label}`}
-                          >
-                            <span className="wlm-ellipsis" title={it.name}>
-                              {it.name}
-                            </span>
-                          </button>
-                        </th>
-                        <td className="is-left">{partyName(pol?.party)}</td>
-                        <td className="is-left">{chamberName(pol?.chamber)}</td>
-                        <td className="is-left wlm-num">
-                          {last ? `${last.disclosed || last.date}` : 'None on record'}
-                        </td>
-                      </>
-                    ) : (
-                      <>
-                        <th scope="row" className="is-left">
-                          <button
-                            data-native-button
-                            type="button"
-                            className="wlm-rowbtn wlm-rowbtn--ticker"
-                            onClick={() => onSelect(it)}
-                            aria-label={`Select ${label}${it.name ? `, ${it.name}` : ''}`}
-                          >
-                            {label}
-                          </button>
-                        </th>
-                        <td className="is-left">
-                          <span className="wlm-ellipsis wlm-sec__name" title={it.name || ''}>
-                            {it.name || 'N/A'}
-                          </span>
-                        </td>
-                        <td className="wlm-num">{fmtUSD(it.price)}</td>
-                        <td>
-                          <Change value={it.changePct} />
-                        </td>
-                        <td className="is-center">
-                          <Sparkline points={sparks?.[it.ticker]} width={60} height={18} />
-                        </td>
-                      </>
-                    )}
-                    <td className="is-center">
-                      <button
-                        data-native-button
-                        type="button"
-                        className="wlm-icon-btn wlm-icon-btn--star"
-                        aria-pressed={!!it.starredAt}
-                        aria-label={it.starredAt ? `Unstar ${label}` : `Star ${label}`}
-                        onClick={() => onStar(it, !it.starredAt)}
-                      >
-                        <i
-                          className={`bi ${it.starredAt ? 'bi-star-fill is-starred' : 'bi-star'}`}
-                          aria-hidden="true"
-                        />
-                      </button>
-                    </td>
-                    <td className="is-left">
-                      {added.smart ? (
-                        <span className="wlm-added is-smart" title={added.text}>
-                          <i
-                            className="bi bi-lightning-charge-fill"
-                            role="img"
-                            aria-label="Added by a smart rule"
-                          />
-                          <span className="wlm-ellipsis">Smart: {added.text}</span>
-                        </span>
+            <ContextMenu
+              label="Watchlist row actions"
+              items={(target) => {
+                /* One delegated menu for the table: the row is found by its stable key,
+                   so sorting, filtering and paging never target the wrong item. */
+                const key = target.closest?.('tr[data-key]')?.getAttribute('data-key');
+                const it = key ? rows.find((r) => `${r.type}:${r.ticker}` === key) : null;
+                return it ? actionsFor(it) : [];
+              }}
+            >
+              <tbody>
+                {rows.map((it) => {
+                  const key = `${it.type}:${it.ticker}`;
+                  const on = key === selectedKey;
+                  const added = addedLabel(it);
+                  const pol = politicians?.[it.ticker];
+                  const last = pol?.trades?.[0];
+                  const label = it.type === 'politician' ? it.name : displayTicker(it.ticker);
+                  return (
+                    <tr
+                      key={key}
+                      data-key={key}
+                      aria-selected={on}
+                      className={on ? 'is-selected' : undefined}
+                    >
+                      {isPol ? (
+                        <>
+                          <th scope="row" className="is-left">
+                            <button
+                              data-native-button
+                              type="button"
+                              className="wlm-rowbtn wlm-rowbtn--name"
+                              onClick={() => onSelect(it)}
+                              aria-label={`Select ${label}`}
+                            >
+                              <span className="wlm-ellipsis" title={it.name}>
+                                {it.name}
+                              </span>
+                            </button>
+                          </th>
+                          <td className="is-left">{partyName(pol?.party)}</td>
+                          <td className="is-left">{chamberName(pol?.chamber)}</td>
+                          <td className="is-left wlm-num">
+                            {last ? `${last.disclosed || last.date}` : 'None on record'}
+                          </td>
+                        </>
                       ) : (
-                        <span className="wlm-added">{added.text}</span>
+                        <>
+                          <th scope="row" className="is-left">
+                            <button
+                              data-native-button
+                              type="button"
+                              className="wlm-rowbtn wlm-rowbtn--ticker"
+                              onClick={() => onSelect(it)}
+                              aria-label={`Select ${label}${it.name ? `, ${it.name}` : ''}`}
+                            >
+                              {label}
+                            </button>
+                          </th>
+                          <td className="is-left">
+                            <span className="wlm-ellipsis wlm-sec__name" title={it.name || ''}>
+                              {it.name || 'N/A'}
+                            </span>
+                          </td>
+                          <td className="wlm-num">{fmtUSD(it.price)}</td>
+                          <td>
+                            <Change value={it.changePct} />
+                          </td>
+                          <td className="is-center">
+                            <Sparkline points={sparks?.[it.ticker]} width={60} height={18} />
+                          </td>
+                        </>
                       )}
-                    </td>
-                    <td>
-                      <RowActions
-                        item={it}
-                        lists={lists}
-                        activeListId={activeListId}
-                        onMove={onMove}
-                        onStar={onStar}
-                        onRemove={onRemove}
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
+                      <td className="is-center">
+                        <button
+                          data-native-button
+                          type="button"
+                          className="wlm-icon-btn wlm-icon-btn--star"
+                          aria-pressed={!!it.starredAt}
+                          aria-label={it.starredAt ? `Unstar ${label}` : `Star ${label}`}
+                          onClick={() => onStar(it, !it.starredAt)}
+                        >
+                          <i
+                            className={`bi ${it.starredAt ? 'bi-star-fill is-starred' : 'bi-star'}`}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </td>
+                      <td className="is-left">
+                        {added.smart ? (
+                          <span className="wlm-added is-smart" title={added.text}>
+                            <i
+                              className="bi bi-lightning-charge-fill"
+                              role="img"
+                              aria-label="Added by a smart rule"
+                            />
+                            <span className="wlm-ellipsis">Smart: {added.text}</span>
+                          </span>
+                        ) : (
+                          <span className="wlm-added">{added.text}</span>
+                        )}
+                      </td>
+                      <td>
+                        <RowActions
+                          item={it}
+                          lists={lists}
+                          activeListId={activeListId}
+                          onMove={onMove}
+                          actionsFor={actionsFor}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </ContextMenu>
           </table>
         </div>
         {collapsible ? (

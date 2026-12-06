@@ -4,6 +4,7 @@ import './globals.css';
 // After globals.css on purpose: it has to land after Tailwind Preflight.
 import './app-typography.css';
 import '@/styles/ez-dropdown.css';
+import '@/styles/context-menu.css';
 import '@/styles/charts-glow.css';
 /* Nov 30 2026: every button in the affectUI clean style (look only, never size or font). */
 import '@/styles/affect-buttons.css';

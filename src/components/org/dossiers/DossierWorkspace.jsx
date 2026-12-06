@@ -42,6 +42,8 @@ import {
   sheetOf,
 } from './DossierParts';
 import './dossiers.css';
+import { ActionMenuButton, ContextMenu } from '@/components/ui/context-menu';
+import { dossierDeliverableActions } from '@/lib/ui/resource-actions';
 
 const ResearchDossierFolder = dynamic(
   () => import('@/components/ui/research-dossier-folder').then((m) => m.ResearchDossierFolder),
@@ -140,6 +142,52 @@ export function DossierWorkspace({ api, dossierId, onBack, onChanged, addPreset 
   const workflow = (action, okText) =>
     run(() => api.workflow(dossierId, action, note || undefined), okText).then((res) => {
       if (res.ok) setNote('');
+    });
+
+  /* Dec 6 2026: deliverable actions, one definition for the row buttons, the right-click
+     menu and the overflow button (dossierDeliverableActions). Same API calls as before. */
+  const markComplete = (x) =>
+    run(
+      () => api.patchDeliverable(d.id, x.id, { completion_status: 'complete' }),
+      'Marked complete. It still needs review.',
+    );
+  const newVersion = (x) => {
+    versionTarget.current = x.id;
+    versionInput.current?.click();
+  };
+  const markReviewed = (x) =>
+    run(() => api.patchDeliverable(d.id, x.id, { review_status: 'reviewed' }), 'Marked reviewed.');
+  const needsRevision = (x) =>
+    run(
+      () =>
+        api.patchDeliverable(d.id, x.id, {
+          review_status: 'changes_requested',
+          note: note || undefined,
+        }),
+      'Revision requested on this deliverable.',
+    );
+  const removeFromManifest = (x) => {
+    if (
+      window.confirm(
+        `Remove "${x.title}" from the dossier? It leaves the manifest; its history is kept and the stored file is not deleted.`,
+      )
+    )
+      run(() => api.removeDeliverable(d.id, x.id), 'Removed from the manifest.');
+  };
+  const deliverableActions = (x, i) =>
+    dossierDeliverableActions(x, {
+      index: i,
+      count: items.length,
+      caps,
+      personal,
+      busy,
+      onOpen: setViewing,
+      onMove: move,
+      onMarkComplete: markComplete,
+      onNewVersion: newVersion,
+      onReviewed: markReviewed,
+      onNeedsRevision: needsRevision,
+      onRemove: removeFromManifest,
     });
 
   if (state.status === 'loading') {
@@ -321,146 +369,125 @@ export function DossierWorkspace({ api, dossierId, onBack, onChanged, addPreset 
                 const t = deliverableTypeOf(x.deliverable_type);
                 const stale = provenanceIsStale(x.provenance, d.strategyLatestVersion);
                 return (
-                  <li key={x.id} className="dsr-mrow">
-                    <span className="dsr-mrow__n dsr-mono">{String(i + 1).padStart(2, '0')}</span>
-                    <i
-                      className={`bi ${x.format?.icon || t.icon} dsr-mrow__icon`}
-                      aria-hidden="true"
-                    />
-                    <div className="dsr-mrow__body">
-                      <button type="button" className="dsr-rowlink" onClick={() => setViewing(x)}>
-                        {x.title}
-                      </button>
-                      <span className="dsr-mrow__meta">
-                        {t.label}
-                        {' · '}
-                        <span className="dsr-mono">{x.format?.label}</span>
-                        {x.version ? <span className="dsr-mono">{` · v${x.version}`}</span> : null}
-                        {fmtBytes(x.file_size) ? ` · ${fmtBytes(x.file_size)}` : ''}
-                        {` · ${fmtShortDate(x.updated_at)}`}
-                        {x.contributorName ? ` · ${x.contributorName}` : ''}
-                        {x.visibility === 'restricted' ? ' · Restricted' : ''}
-                      </span>
-                      {stale ? (
-                        <span className="dsr-mrow__flag">
-                          <i className="bi bi-exclamation-triangle" aria-hidden="true" /> Strategy
-                          changed since this was frozen
-                        </span>
-                      ) : null}
-                    </div>
-                    <span className={`dsr-pill dsr-pill--${reviewTone(x)}`}>{reviewLabel(x)}</span>
-                    <div className="dsr-mrow__ctl">
-                      {caps.canEdit ? (
-                        <>
-                          <button
-                            type="button"
-                            className="dsr-iconbtn"
-                            aria-label={`Move ${x.title} up`}
-                            disabled={busy || i === 0}
-                            onClick={() => move(i, -1)}
-                          >
-                            <i className="bi bi-arrow-up" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            className="dsr-iconbtn"
-                            aria-label={`Move ${x.title} down`}
-                            disabled={busy || i === items.length - 1}
-                            onClick={() => move(i, 1)}
-                          >
-                            <i className="bi bi-arrow-down" aria-hidden="true" />
-                          </button>
-                          {x.completion_status !== 'complete' ? (
-                            <button
-                              type="button"
-                              className="dsr-btn"
-                              disabled={busy}
-                              onClick={() =>
-                                run(
-                                  () =>
-                                    api.patchDeliverable(d.id, x.id, {
-                                      completion_status: 'complete',
-                                    }),
-                                  'Marked complete. It still needs review.',
-                                )
-                              }
-                            >
-                              Mark complete
-                            </button>
-                          ) : null}
-                          {x.source_kind === 'file' && caps.canUpload ? (
-                            <button
-                              type="button"
-                              className="dsr-btn"
-                              disabled={busy}
-                              onClick={() => {
-                                versionTarget.current = x.id;
-                                versionInput.current?.click();
-                              }}
-                            >
-                              New version
-                            </button>
-                          ) : null}
-                        </>
-                      ) : null}
-                      {(caps.canReview || caps.canApprove) && !personal ? (
-                        <>
-                          <button
-                            type="button"
-                            className="dsr-btn"
-                            disabled={busy}
-                            onClick={() =>
-                              run(
-                                () =>
-                                  api.patchDeliverable(d.id, x.id, { review_status: 'reviewed' }),
-                                'Marked reviewed.',
-                              )
-                            }
-                          >
-                            Reviewed
-                          </button>
-                          <button
-                            type="button"
-                            className="dsr-btn"
-                            disabled={busy}
-                            onClick={() =>
-                              run(
-                                () =>
-                                  api.patchDeliverable(d.id, x.id, {
-                                    review_status: 'changes_requested',
-                                    note: note || undefined,
-                                  }),
-                                'Revision requested on this deliverable.',
-                              )
-                            }
-                          >
-                            Needs revision
-                          </button>
-                        </>
-                      ) : null}
-                      {caps.canEdit ? (
-                        <button
-                          type="button"
-                          className="dsr-iconbtn dsr-iconbtn--danger"
-                          aria-label={`Remove ${x.title} from the dossier`}
-                          disabled={busy}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                `Remove "${x.title}" from the manifest? Its history is kept.`,
-                              )
-                            )
-                              run(
-                                () => api.removeDeliverable(d.id, x.id),
-                                'Removed from the manifest.',
-                              );
-                          }}
-                        >
-                          <i className="bi bi-trash" aria-hidden="true" />
+                  <ContextMenu
+                    key={x.id}
+                    label={`Actions for ${x.title}`}
+                    items={() => deliverableActions(x, i)}
+                  >
+                    <li className="dsr-mrow">
+                      <span className="dsr-mrow__n dsr-mono">{String(i + 1).padStart(2, '0')}</span>
+                      <i
+                        className={`bi ${x.format?.icon || t.icon} dsr-mrow__icon`}
+                        aria-hidden="true"
+                      />
+                      <div className="dsr-mrow__body">
+                        <button type="button" className="dsr-rowlink" onClick={() => setViewing(x)}>
+                          {x.title}
                         </button>
-                      ) : null}
-                    </div>
-                  </li>
+                        <span className="dsr-mrow__meta">
+                          {t.label}
+                          {' · '}
+                          <span className="dsr-mono">{x.format?.label}</span>
+                          {x.version ? (
+                            <span className="dsr-mono">{` · v${x.version}`}</span>
+                          ) : null}
+                          {fmtBytes(x.file_size) ? ` · ${fmtBytes(x.file_size)}` : ''}
+                          {` · ${fmtShortDate(x.updated_at)}`}
+                          {x.contributorName ? ` · ${x.contributorName}` : ''}
+                          {x.visibility === 'restricted' ? ' · Restricted' : ''}
+                        </span>
+                        {stale ? (
+                          <span className="dsr-mrow__flag">
+                            <i className="bi bi-exclamation-triangle" aria-hidden="true" /> Strategy
+                            changed since this was frozen
+                          </span>
+                        ) : null}
+                      </div>
+                      <span className={`dsr-pill dsr-pill--${reviewTone(x)}`}>
+                        {reviewLabel(x)}
+                      </span>
+                      <div className="dsr-mrow__ctl">
+                        {caps.canEdit ? (
+                          <>
+                            <button
+                              type="button"
+                              className="dsr-iconbtn"
+                              aria-label={`Move ${x.title} up`}
+                              disabled={busy || i === 0}
+                              onClick={() => move(i, -1)}
+                            >
+                              <i className="bi bi-arrow-up" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className="dsr-iconbtn"
+                              aria-label={`Move ${x.title} down`}
+                              disabled={busy || i === items.length - 1}
+                              onClick={() => move(i, 1)}
+                            >
+                              <i className="bi bi-arrow-down" aria-hidden="true" />
+                            </button>
+                            {x.completion_status !== 'complete' ? (
+                              <button
+                                type="button"
+                                className="dsr-btn"
+                                disabled={busy}
+                                onClick={() => markComplete(x)}
+                              >
+                                Mark complete
+                              </button>
+                            ) : null}
+                            {x.source_kind === 'file' && caps.canUpload ? (
+                              <button
+                                type="button"
+                                className="dsr-btn"
+                                disabled={busy}
+                                onClick={() => newVersion(x)}
+                              >
+                                New version
+                              </button>
+                            ) : null}
+                          </>
+                        ) : null}
+                        {(caps.canReview || caps.canApprove) && !personal ? (
+                          <>
+                            <button
+                              type="button"
+                              className="dsr-btn"
+                              disabled={busy}
+                              onClick={() => markReviewed(x)}
+                            >
+                              Reviewed
+                            </button>
+                            <button
+                              type="button"
+                              className="dsr-btn"
+                              disabled={busy}
+                              onClick={() => needsRevision(x)}
+                            >
+                              Needs revision
+                            </button>
+                          </>
+                        ) : null}
+                        {caps.canEdit ? (
+                          <button
+                            type="button"
+                            className="dsr-iconbtn dsr-iconbtn--danger"
+                            aria-label={`Remove ${x.title} from the dossier`}
+                            disabled={busy}
+                            onClick={() => removeFromManifest(x)}
+                          >
+                            <i className="bi bi-trash" aria-hidden="true" />
+                          </button>
+                        ) : null}
+                        <ActionMenuButton
+                          className="dsr-iconbtn"
+                          label={`More actions for ${x.title}`}
+                          items={deliverableActions(x, i)}
+                        />
+                      </div>
+                    </li>
+                  </ContextMenu>
                 );
               })}
               {Array.from({ length: data.restrictedCount || 0 }).map((_, i) => (
