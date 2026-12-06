@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import './competitions.css';
+import { Spinner } from '@/components/ds/Spinner';
 
 const ADMISSION = [
   {
@@ -350,12 +351,8 @@ export function ConfigClient({ competition, initialConfig, canManage }) {
       {canManage ? (
         <div className="pcx-rubric-actions">
           <button type="button" className="pcx-btn pcx-btn--primary" onClick={save} disabled={busy}>
-            {busy ? (
-              <i className="bi bi-arrow-repeat pcx-spin" aria-hidden="true" />
-            ) : (
-              <i className="bi bi-floppy" aria-hidden="true" />
-            )}{' '}
-            Save configuration
+            {busy ? <Spinner size={14} /> : <i className="bi bi-floppy" aria-hidden="true" />} Save
+            configuration
           </button>
           {saved ? <span className="pcx-saved">Saved</span> : null}
         </div>
@@ -474,8 +471,7 @@ function PublicSponsorsSection({ competition, canManage }) {
             onClick={savePublic}
             disabled={busy}
           >
-            {busy ? <i className="bi bi-arrow-repeat pcx-spin" aria-hidden="true" /> : null} Save
-            public page
+            {busy ? <Spinner size={14} /> : null} Save public page
           </button>
           {saved ? <span className="pcx-saved">Saved</span> : null}
         </div>

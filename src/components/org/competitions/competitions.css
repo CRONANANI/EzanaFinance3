@@ -551,14 +551,6 @@
 .pcx-link:hover {
   color: var(--text-primary);
 }
-.pcx-spin {
-  animation: pcx-spin 0.8s linear infinite;
-}
-@keyframes pcx-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 .pcx-saved {
   font-size: 13px;
   font-weight: 600;
@@ -1375,9 +1367,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pcx-spin {
-    animation: none;
-  }
   .pcx-btn,
   .pcx-ws__tab,
   .pcx-standing {

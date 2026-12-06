@@ -11,6 +11,7 @@ import {
 import { Section, SectionError, Skel } from '@/components/org/command-center/parts';
 import { DocumentBody } from './DocumentBody';
 import { Flags, Mono, OpenTitle, StatusText } from './parts';
+import { Spinner } from '@/components/ds/Spinner';
 
 function Stat({ icon, label, children, loading, tone }) {
   return (
@@ -196,7 +197,7 @@ export function TickerView({
 
           {summary.status === 'loading' && (
             <p className="tcc-state" role="status">
-              <i className="bi bi-arrow-repeat orl-spin" aria-hidden="true" />
+              <Spinner size={14} />
               <span>Writing a summary of {symbol} coverage</span>
             </p>
           )}

@@ -68,15 +68,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.orl-spin {
-  display: inline-block;
-  animation: orl-spin 1s linear infinite;
-}
-@keyframes orl-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 
 /* ── Row 1: five figures and the page actions ────────────────────────────── */
 .orl-top {
@@ -1221,9 +1212,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .orl-spin {
-    animation: none;
-  }
   .orl-open {
     transition: none;
   }

@@ -14,6 +14,7 @@ import {
 } from '@/lib/org-competitions-model';
 import { DeliverableList, EntryRules, KeyValues, ReadinessList } from './WorkspaceParts';
 import './competitions.css';
+import { Spinner } from '@/components/ds/Spinner';
 
 const HOST_TABS = ['structure', 'invitations', 'rubric'];
 const dayOf = (v) => (v ? String(v).slice(0, 10) : '');
@@ -1086,9 +1087,7 @@ function InvitationsTab({ structure, canManage, busy, act, compId }) {
                       onClick={() => manageToken(j.id, 'generate')}
                       disabled={tokenBusy === j.id}
                     >
-                      {tokenBusy === j.id ? (
-                        <i className="bi bi-arrow-repeat pcx-spin" aria-hidden="true" />
-                      ) : null}{' '}
+                      {tokenBusy === j.id ? <Spinner size={14} /> : null}{' '}
                       {links[j.id] && links[j.id] !== '__revoked__'
                         ? 'Regenerate'
                         : 'Generate link'}
@@ -1271,8 +1270,7 @@ function RubricTab({ compId, rubric, canManage, onSaved }) {
               onClick={save}
               disabled={busy}
             >
-              {busy ? <i className="bi bi-arrow-repeat pcx-spin" aria-hidden="true" /> : null} Save
-              rubric
+              {busy ? <Spinner size={14} /> : null} Save rubric
             </button>
             {saved ? <span className="pcx-saved">Saved</span> : null}
           </div>

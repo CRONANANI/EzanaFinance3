@@ -1,0 +1,37 @@
+/* VideoUploader (Creator Video Studio). Tokens only. */
+.lvu-uploader {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+}
+.lvu-file {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.lvu-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lvu-reset {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--emerald-text);
+  cursor: pointer;
+}
+.lvu-reset:focus-visible {
+  outline: 2px solid var(--border-focus, var(--emerald));
+  outline-offset: 2px;
+}
+.lvu-error {
+  font-size: 13px;
+  color: var(--negative);
+}

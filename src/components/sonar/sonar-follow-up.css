@@ -179,18 +179,7 @@
   font-size: var(--type-caption-size);
   color: var(--negative);
 }
-.sfu-spin {
-  animation: sfu-spin 0.9s linear infinite;
-}
-@keyframes sfu-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .sfu-spin {
-    animation: none;
-  }
 }
 @media (max-width: 480px) {
   .sfu-row {

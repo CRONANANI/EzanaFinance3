@@ -11,6 +11,7 @@
  * without changing its size; use this component for new buttons.
  */
 import { forwardRef, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Spinner as DsSpinner } from '@/components/ds/Spinner';
 export const Button = forwardRef(function Button(
   {
     variant = 'primary',
@@ -142,20 +143,8 @@ const SIZES = ['sm', 'md', 'lg'];
 const hideBroken = (event) => {
   if (event.target instanceof HTMLImageElement) event.target.style.visibility = 'hidden';
 };
-/** Shown in place of the left icon while loading */
-const Spinner = () => (
-  <svg
-    className="ui-buttonc__spinner"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-  >
-    <circle cx="12" cy="12" r="8.5" opacity={0.2} />
-    <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" />
-  </svg>
-);
+/** Shown in place of the left icon while loading: the shared ds Spinner (one primitive). */
+const Spinner = () => <DsSpinner size={14} className="ui-buttonc__spinner" />;
 /** A stable id per icon component, so swapping e.g. <CopyIcon /> for <CheckIcon /> counts as a change */
 const ids = new WeakMap();
 let nextId = 1;
@@ -393,9 +382,7 @@ const css = /* css */ `
   opacity: 1;
   animation: ui-buttonc-sweep calc(var(--ui-btnc-load) * 1.6) linear infinite;
 }
-.ui-buttonc__spinner {
-  animation: ui-buttonc-spin 900ms linear infinite;
-}
+/* The loading mark is the shared ds Spinner; its turn comes from ds.css (.ds-spinner). */
 
 @keyframes ui-buttonc-label-in {
   from {
@@ -409,12 +396,6 @@ const css = /* css */ `
     opacity: 0;
     filter: blur(2px);
     transform: scale(0.7);
-  }
-}
-
-@keyframes ui-buttonc-spin {
-  to {
-    transform: rotate(1turn);
   }
 }
 

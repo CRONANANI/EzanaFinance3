@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { NA } from '@/lib/org-competitions-model';
 import { EntryRules } from './WorkspaceParts';
 import './competitions.css';
+import { Spinner } from '@/components/ds/Spinner';
 
 const MODE_COPY = {
   open_signup: { title: 'Join this competition', cta: 'Join competition' },
@@ -245,7 +246,7 @@ export function JoinClient({ competition, config, isHost, alreadyEntered, hasPen
             className="pcx-btn pcx-btn--primary"
             disabled={busy || !form.team_name.trim()}
           >
-            {busy ? <i className="bi bi-arrow-repeat pcx-spin" aria-hidden="true" /> : null}
+            {busy ? <Spinner size={14} /> : null}
             {copy.cta}
           </button>
         </div>

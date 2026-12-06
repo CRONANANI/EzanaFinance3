@@ -14,6 +14,7 @@ import { checkAttachment, FOLLOWUP_MAX_CHARS } from '@/lib/sonar/workspace';
 import { useSonarPlan } from './useSonarPlan';
 import { useSessionThread } from './session-thread';
 import './sonar-follow-up.css';
+import { Spinner } from '@/components/ds/Spinner';
 
 const MODE = { quick: 'Quick ping', standard: 'Standard research', deep: 'Deep research' };
 const time = (t) =>
@@ -161,10 +162,11 @@ export function SonarFollowUp({
             disabled={!q.trim() || state === 'sending' || file?.status === 'reading'}
             aria-busy={state === 'sending' || undefined}
           >
-            <i
-              className={`bi ${state === 'sending' ? 'bi-arrow-repeat sfu-spin' : 'bi-send'}`}
-              aria-hidden="true"
-            />
+            {state === 'sending' ? (
+              <Spinner size={14} />
+            ) : (
+              <i className="bi bi-send" aria-hidden="true" />
+            )}
             Ask
           </button>
         </div>

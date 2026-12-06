@@ -37,6 +37,7 @@ import { EVIDENCE_OPS, queryRelationOptions } from '@/lib/sonar/composer/context
 import { saveComposerDraft, loadComposerDraft } from './composer-draft';
 import { useResearchControls } from './research-controls-store';
 import './sonar-answer-query-bar.css';
+import { Spinner } from '@/components/ds/Spinner';
 
 const MAX_CONTEXT = 6;
 const HINTS = [
@@ -559,10 +560,11 @@ export function SonarAnswerQueryBar({
           }
           title="Ping"
         >
-          <i
-            className={`bi ${pending || running ? 'bi-arrow-repeat sqb-spin' : 'bi-arrow-right'}`}
-            aria-hidden="true"
-          />
+          {pending || running ? (
+            <Spinner size={14} />
+          ) : (
+            <i className="bi bi-arrow-right" aria-hidden="true" />
+          )}
         </button>
       </div>
       {error ? (

@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useAuth } from '@/components/auth-context';
 import { Input, Select, Textarea } from '@/components/ds';
 import { FEEDBACK_AREAS, FEEDBACK_PRODUCTS } from '@/lib/help-center/feedback-routing';
+import { Spinner } from '@/components/ds/Spinner';
 
 const MAX = 2000;
 
@@ -185,10 +186,7 @@ function Feedback() {
         disabled={sending || tooShort || (area === 'product' && !product)}
       >
         {sending ? 'Sending' : 'Send feedback'}
-        <i
-          className={`bi ${sending ? 'bi-arrow-repeat hcs-spin' : 'bi-send'}`}
-          aria-hidden="true"
-        />
+        {sending ? <Spinner size={14} /> : <i className="bi bi-send" aria-hidden="true" />}
       </button>
     </form>
   );

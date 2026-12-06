@@ -1,6 +1,7 @@
 'use client';
 
 import { cx } from './tokens';
+import { Spinner } from './Spinner';
 
 const VARIANTS = {
   primary: 'ds-btn--primary',
@@ -46,7 +47,9 @@ export function Button({
       )}
       {...rest}
     >
-      {loading && <span className="ds-btn-spinner" aria-hidden="true" />}
+      {/* The shared Spinner takes the icon's slot, so the width barely moves; it is silent
+          because aria-busy and the button's own text carry the meaning. */}
+      {loading && <Spinner size={13} />}
       {!loading && icon && <i className={`bi ${icon}`} aria-hidden="true" />}
       {children}
     </button>

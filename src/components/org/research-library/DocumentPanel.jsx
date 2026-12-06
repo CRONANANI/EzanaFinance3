@@ -28,6 +28,7 @@ import { Skel } from '@/components/org/command-center/parts';
 import { DocumentBody } from './DocumentBody';
 import { openDocument } from './export-document';
 import { ActionMessage, Mono, StatusText, say } from './parts';
+import { Spinner } from '@/components/ds/Spinner';
 
 /* Download links from the server last five minutes; refresh them after four. */
 const LINK_TTL_MS = 4 * 60 * 1000;
@@ -690,7 +691,7 @@ export function DocumentPanel({
                       )}
                       {summary.status === 'loading' && (
                         <p className="tcc-state" role="status">
-                          <i className="bi bi-arrow-repeat orl-spin" aria-hidden="true" />
+                          <Spinner size={14} />
                           <span>Writing a summary</span>
                         </p>
                       )}

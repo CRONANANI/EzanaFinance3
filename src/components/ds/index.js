@@ -29,6 +29,7 @@ export {
   SkeletonNavRail,
 } from './Skeleton';
 export { Spinner } from './Spinner';
+export { TaskProgress } from './TaskProgress';
 export { Alert } from './Alert';
 export { EmptyState, ErrorState } from './EmptyState';
 export { IconButton } from './IconButton';

@@ -33,6 +33,7 @@ import {
 } from '@/lib/sonar/composer/context';
 import { portfolioGap } from '@/lib/sonar/composer/schema';
 import { scope13FQuery } from '@/lib/sonar/composer/thirteen-f';
+import { Spinner } from '@/components/ds/Spinner';
 
 export const KIND_LABEL = {
   analysis: 'Analysis',
@@ -671,8 +672,7 @@ export function SonarComposerRows({
       ) : null}
       {running ? (
         <p className="scr-running" role="status">
-          <i className="bi bi-arrow-repeat sqb-spin" aria-hidden="true" /> Running the attached
-          analyses
+          <Spinner size={14} /> Running the attached analyses
         </p>
       ) : null}
     </div>

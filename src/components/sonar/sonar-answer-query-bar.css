@@ -358,15 +358,9 @@
   font-size: var(--type-micro-size);
   color: color-mix(in srgb, var(--negative) 60%, var(--sqb-text));
 }
-.sqb .sqb-spin {
-  animation: sqb-spin 0.9s linear infinite;
-  /* The live band pauses animations; the loading spinner keeps turning. */
+.sqb .ds-spinner {
+  /* The live band pauses animations; the shared loading spinner keeps turning. */
   animation-play-state: running !important;
-}
-@keyframes sqb-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .sqb,
@@ -378,9 +372,6 @@
   }
   .sqb .sqb-ping:hover:not(:disabled) {
     transform: none;
-  }
-  .sqb .sqb-spin {
-    animation: none;
   }
 }
 @media (max-width: 480px) {

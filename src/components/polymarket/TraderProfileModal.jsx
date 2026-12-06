@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import './trader-profile-modal.css';
+import { Spinner } from '@/components/ds/Spinner';
 
 /**
  * In-app trader profile. Data: /api/polymarket/profile?wallet=
@@ -101,7 +102,7 @@ export default function TraderProfileModal({ wallet, displayName, profileImage, 
 
         {loading && (
           <div className="tpm-loading">
-            <div className="tpm-spin"><i className="bi bi-arrow-repeat" /></div>
+            <Spinner size={20} />
             <p>Loading trader data…</p>
           </div>
         )}

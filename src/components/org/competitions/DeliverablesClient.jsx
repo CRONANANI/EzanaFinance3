@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase-browser';
 import { requiredDeliverableKinds } from '@/lib/competitions/onboarding';
 import './competitions.css';
+import { Spinner } from '@/components/ds/Spinner';
 
 const KIND_LABEL = {
   deck: 'Pitch deck',
@@ -165,7 +166,7 @@ export function DeliverablesClient({ competition, team, config, initialDeliverab
                     disabled={busyKind === 'thesis' || pastDue || !thesis.trim()}
                   >
                     {busyKind === 'thesis' ? (
-                      <i className="bi bi-arrow-repeat pcx-spin" aria-hidden="true" />
+                      <Spinner size={14} />
                     ) : (
                       <i className="bi bi-file-earmark-text" aria-hidden="true" />
                     )}{' '}
@@ -192,7 +193,7 @@ export function DeliverablesClient({ competition, team, config, initialDeliverab
                     disabled={busyKind === kind || pastDue}
                   >
                     {busyKind === kind ? (
-                      <i className="bi bi-arrow-repeat pcx-spin" aria-hidden="true" />
+                      <Spinner size={14} />
                     ) : (
                       <i className="bi bi-upload" aria-hidden="true" />
                     )}{' '}

@@ -120,18 +120,9 @@
   box-shadow: 0 4px 12px var(--danger-bg);
 }
 
-.ds-btn-spinner {
-  width: 13px;
-  height: 13px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 999px;
-  animation: ds-spin 0.6s linear infinite;
-}
-@keyframes ds-spin {
-  to {
-    transform: rotate(360deg);
-  }
+/* The button's loading mark is the shared Spinner (Button.jsx). */
+.ds-btn .ds-spinner {
+  margin: 0 1px;
 }
 
 /* ═══ Input / Select / Textarea ════════════════════════════════ */
@@ -729,23 +720,174 @@
 }
 
 /* ═══ Spinner ══════════════════════════════════════════════════ */
+/* Spinner (ds/Spinner.jsx, Dec 6 2026): a quarter arc on a faint ring, in currentColor.
+   One turn every --ds-spinner-speed; reduced motion slows it (see the media block below). */
 .ds-spinner {
+  --ds-spinner-speed: 800ms;
   display: inline-block;
-  width: 18px;
+  flex: none;
+  vertical-align: middle;
+  animation: ds-spinner-turn var(--ds-spinner-speed) linear infinite;
+}
+@keyframes ds-spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* TaskProgress (ds/TaskProgress.jsx): compact checklist for observable multi-step work. */
+.ds-taskp {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  background: var(--card-bg, var(--bg-primary));
+  color: var(--text-primary);
+  font-size: 13px;
+}
+.ds-taskp__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-primary);
+}
+.ds-taskp__title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 600;
+}
+.ds-taskp__count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.ds-taskp__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.ds-taskp.is-completed .ds-taskp__state {
+  color: var(--emerald-text);
+}
+.ds-taskp.is-failed .ds-taskp__state {
+  color: var(--negative);
+}
+.ds-taskp.is-timed_out .ds-taskp__state {
+  color: var(--warning);
+}
+.ds-taskp__steps {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+.ds-taskp__step {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 6px 12px;
+}
+.ds-taskp__step + .ds-taskp__step {
+  border-top: 1px solid var(--border-secondary, var(--border-primary));
+}
+.ds-taskp__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 18px;
-  border: 2px solid var(--border-input);
-  border-top-color: var(--emerald);
-  border-radius: 999px;
-  animation: ds-spin 0.65s linear infinite;
+  color: var(--text-muted);
+  font-size: 13px;
 }
-.ds-spinner--sm {
-  width: 14px;
-  height: 14px;
+.ds-taskp__step.is-running .ds-taskp__icon {
+  color: var(--text-primary);
 }
-.ds-spinner--lg {
-  width: 26px;
-  height: 26px;
-  border-width: 3px;
+.ds-taskp__step.is-completed .ds-taskp__icon {
+  color: var(--emerald);
+}
+.ds-taskp__step.is-failed .ds-taskp__icon {
+  color: var(--negative);
+}
+.ds-taskp__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ds-taskp__label {
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.ds-taskp__step.is-pending .ds-taskp__label,
+.ds-taskp__step.is-skipped .ds-taskp__label,
+.ds-taskp__step.is-cancelled .ds-taskp__label {
+  color: var(--text-muted);
+}
+.ds-taskp__desc {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ds-taskp__error {
+  font-size: 12px;
+  color: var(--negative);
+}
+.ds-taskp__time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.ds-taskp__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-primary);
+}
+.ds-taskp__note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.ds-taskp > .ds-taskp__note {
+  padding: 10px 12px;
+}
+.ds-taskp__retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--emerald-text);
+  cursor: pointer;
+}
+.ds-taskp__retry:focus-visible {
+  outline: 2px solid var(--border-focus, var(--emerald));
+  outline-offset: 2px;
+}
+.ds-taskp__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* ═══ Alert / status message ═══════════════════════════════════ */
@@ -834,10 +976,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ds-skeleton,
-  .ds-btn-spinner,
-  .ds-spinner {
+  .ds-skeleton {
     animation: none;
+  }
+  /* The spinner keeps turning, slowly: it is the only sign that work goes on. */
+  .ds-spinner {
+    --ds-spinner-speed: 2400ms;
   }
 }
 

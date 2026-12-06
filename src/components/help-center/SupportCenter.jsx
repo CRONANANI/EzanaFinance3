@@ -46,6 +46,7 @@ import StartHerePath from './StartHerePath';
 import HelpHomeExtras from './HelpHomeExtras';
 import PlatformChangelog from './PlatformChangelog';
 import './support-center.css';
+import { Spinner } from '@/components/ds/Spinner';
 
 const MIN_Q = 3;
 const RELATED_VISIBLE = 6;
@@ -418,7 +419,7 @@ export default function SupportCenter({ audience = 'user', initialQuestion = '' 
         >
           {phase === 'asking' ? (
             <>
-              <i className="bi bi-arrow-repeat hcs-spin" aria-hidden="true" />
+              <Spinner size={14} />
               <span className="hcs-ask-label">Asking</span>
             </>
           ) : (

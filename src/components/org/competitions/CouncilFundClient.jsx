@@ -6,6 +6,7 @@ import { orgRequest } from '@/lib/org-request';
 import '@/components/org/command-center/command-center.css';
 import './competitions.css';
 import '@/styles/home-canvas.css';
+import { Spinner } from '@/components/ds/Spinner';
 
 const FIELDS = [
   { key: 'roi_pct', label: 'ROI %', hint: 'Period return' },
@@ -195,8 +196,7 @@ export function CouncilFundClient() {
               onClick={save}
               disabled={busy}
             >
-              {busy ? <i className="bi bi-arrow-repeat pcx-spin" aria-hidden="true" /> : null} Save
-              fund ratios
+              {busy ? <Spinner size={14} /> : null} Save fund ratios
             </button>
             {saved ? (
               <span className="pcx-saved">Saved. The ranking recomputes on the next cycle.</span>

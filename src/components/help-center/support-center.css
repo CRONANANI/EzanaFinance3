@@ -272,15 +272,6 @@
 .hcs-ask.is-solid:disabled {
   opacity: 0.85;
 }
-.hcs-spin {
-  display: inline-block;
-  animation: hcs-spin 0.9s linear infinite;
-}
-@keyframes hcs-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 /* Quick-ask cards: the common questions as one tap each, full width under
    the pill. Same tile, hairline and hover language as the rail rows. */
 /* The eight document cards: a 4 x 2 grid with no gap, so neighbouring cards

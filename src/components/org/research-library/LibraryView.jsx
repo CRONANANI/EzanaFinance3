@@ -19,6 +19,7 @@ import { DocumentBody } from './DocumentBody';
 import { FilterMenu, Flags, Mono, OpenTitle, PinSlot, StatusText } from './parts';
 import { ActionMenuButton, ContextMenu } from '@/components/ui/context-menu';
 import { libraryDocumentActions } from '@/lib/ui/resource-actions';
+import { Spinner } from '@/components/ds/Spinner';
 
 const updatedOf = (n) => n.updated_at || n.created_at;
 
@@ -394,7 +395,7 @@ export function SetSummary({ state, count, onRun, onClose }) {
         </button>
       ) : state.status === 'loading' ? (
         <p className="tcc-state" role="status">
-          <i className="bi bi-arrow-repeat orl-spin" aria-hidden="true" />
+          <Spinner size={14} />
           <span>Writing a summary of the listed documents</span>
         </p>
       ) : state.status === 'error' ? (
