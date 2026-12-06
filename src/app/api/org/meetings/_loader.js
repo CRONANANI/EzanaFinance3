@@ -156,6 +156,16 @@ export async function loadMeetingsList(supabase, member) {
       sessions,
       pitches,
       recordersConnected: Boolean(recorders && (recorders.count || 0) > 0),
+      /* Who can be invited when a meeting is scheduled: only for members who
+         may schedule (the create form's member picker). */
+      roster: canCreateEvents
+        ? roster.map((r) => ({
+            id: r.id,
+            display_name: r.display_name,
+            role: r.role,
+            sub_role: r.sub_role || null,
+          }))
+        : [],
       viewer: {
         userId: member.user_id,
         memberId: member.id,

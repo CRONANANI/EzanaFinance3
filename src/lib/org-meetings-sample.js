@@ -23,6 +23,7 @@
  * Pure: no React, no fetch, no server imports. Every row carries is_demo.
  */
 import { DEMO_MEMBERS } from './org-demo/people.js';
+import { DEMO_COUNCIL } from './org-demo/council.js';
 import { buildPitchPipelineSample } from './org-pitch-pipeline-sample.js';
 import {
   agendaMinutes,
@@ -40,11 +41,19 @@ const memberOf = (n) => id('member', n);
 /* Member numbers by surname key: the demonstration council's
    (src/lib/org-demo/people.js). */
 const M = Object.fromEntries(DEMO_MEMBERS.map((p) => [p.key, p.n]));
+/* Sector team name by member id, for the attendee table. */
+const TEAM_OF = new Map(
+  DEMO_MEMBERS.filter((p) => p.team).map((p) => [
+    memberOf(p.n),
+    DEMO_COUNCIL.teams[p.team] || null,
+  ]),
+);
 
 /*
  * One entry per meeting. `days` is from today and `at` the local time.
- * Agenda rows: [label, type, owner, minutes]. Attendees: [who, reply,
- * attended]; `me` is the viewer. `received` is the number of ballots on an
+ * Agenda rows: [label, type, owner, minutes, ticker?]; pitch and vote rows
+ * link the meeting's pitch unless a ticker is given. Documents: [kind, label,
+ * research library doc id?]. Attendees: [who, reply, attended]; `me` is the viewer. `received` is the number of ballots on an
  * open committee vote; `tally` the final count of a completed one.
  */
 const MEETINGS = [
@@ -105,6 +114,11 @@ const MEETINGS = [
       ['romero', 'yes'],
     ],
     received: 2,
+    documents: [
+      ['memo', 'Committee minutes: COST vote preparation', 'sample-doc-037'],
+      ['model', 'COST membership and margin model'],
+      ['deck', 'COST pitch deck'],
+    ],
   },
   {
     n: 3,
@@ -128,7 +142,7 @@ const MEETINGS = [
     n: 4,
     title: 'Valuation workshop: DCF basics',
     category: 'education',
-    days: 18,
+    days: 8,
     at: [18, 30],
     location: 'Hall B, room 112',
     agenda: [],
@@ -137,6 +151,84 @@ const MEETINGS = [
       ['weber', 'pending'],
       ['bekele', 'maybe'],
     ],
+  },
+  {
+    n: 13,
+    title: 'Industrials team review',
+    category: 'sector',
+    days: 13,
+    at: [16, 0],
+    location: 'Library, group room 3',
+    team: 4,
+    pitch: 'ETN',
+    agenda: [
+      ['ETN: data center power backlog screen', 'review', 'Adaeze Nwosu', 25, 'ETN'],
+      ['LIN committee rehearsal', 'pitch', 'Lucia Romero', 20, 'LIN'],
+      ['Coverage refresh: CAT and GE', 'update', 'Jonas Weber', 15],
+    ],
+    attendees: [
+      ['park', 'yes'],
+      ['weber', 'yes'],
+      ['romero', 'yes'],
+      ['nwosu', 'pending'],
+      ['me', 'maybe'],
+    ],
+  },
+  {
+    n: 14,
+    title: 'Term wrap-up and spring planning',
+    category: 'general',
+    days: 15,
+    at: [18, 0],
+    location: 'Hall B, room 204',
+    agenda: [
+      ['Fall fund performance and attribution', 'review', 'Ingrid Lindqvist', 20],
+      ['Spring coverage plan by team', 'discussion', 'Selam Haile', 20],
+      ['Recognition and graduating members', 'other', 'Rahel Mensah', 10],
+    ],
+    attendees: [
+      ['me', 'yes'],
+      ['haile', 'yes'],
+      ['okoye', 'maybe'],
+      ['lindqvist', 'yes'],
+      ['park', 'yes'],
+      ['tesfaye', 'yes'],
+      ['bekele', 'pending'],
+      ['rossi', 'yes'],
+      ['weber', 'maybe'],
+      ['alvarez', 'pending'],
+      ['mensah', 'yes'],
+    ],
+  },
+  {
+    n: 15,
+    title: 'Council meeting',
+    category: 'ic',
+    days: 9,
+    at: [18, 0],
+    location: 'Hall B, room 204',
+    quorum: 60,
+    pitch: 'LIN',
+    agenda: [
+      ['LIN: industrial gases pricing case', 'pitch', 'Lucia Romero', 20],
+      ['Questions and risks', 'discussion', 'Daniel Park', 15],
+      ['Committee vote on LIN', 'vote', 'Chidi Okoye', 10],
+    ],
+    /* Exam week: few voting members have confirmed, so quorum is at risk. */
+    attendees: [
+      ['me', 'pending'],
+      ['haile', 'maybe'],
+      ['okoye', 'yes'],
+      ['lindqvist', 'no'],
+      ['park', 'yes'],
+      ['mensah', 'pending'],
+      ['asante', 'maybe'],
+      ['marchetti', 'yes'],
+      ['girma', 'no'],
+      ['romero', 'yes'],
+      ['weber', 'yes'],
+    ],
+    received: 0,
   },
   {
     n: 5,
@@ -163,7 +255,6 @@ const MEETINGS = [
     status: 'closed',
     quorum: 60,
     pitch: 'V',
-    recording: 'https://media.example.edu/council/2026-fall-week-10',
     agenda: [
       ['V: payments network pitch', 'pitch', 'Amara Tesfaye', 20],
       ['Questions and risks', 'discussion', 'Chidi Okoye', 15],
@@ -419,15 +510,22 @@ export function buildMeetingsSample({
       recording_url: s.recording || null,
       recording_source: s.recording ? 'upload' : null,
       pitch_id: pitch?.id || null,
-      agenda: (s.agenda || []).map(([label, kind, owner, minutes], i) => ({
-        id: `${mid}-agenda-${i + 1}`,
-        n: i + 1,
-        label,
-        kind,
-        owner,
-        minutes,
-        pitch_id: null,
-      })),
+      agenda: (s.agenda || []).map(([label, kind, owner, minutes, ticker], i) => {
+        const linked = ticker
+          ? pitchByTicker.get(ticker)
+          : ['pitch', 'vote'].includes(kind)
+            ? pitch
+            : null;
+        return {
+          id: `${mid}-agenda-${i + 1}`,
+          n: i + 1,
+          label,
+          kind,
+          owner,
+          minutes,
+          pitch_id: linked?.id || null,
+        };
+      }),
       minutes: (s.notes || []).map((note) => ({ note })),
       created_at: new Date(now + (s.days - 9) * DAY).toISOString(),
       is_demo: true,
@@ -442,6 +540,7 @@ export function buildMeetingsSample({
           display_name: r?.display_name || 'Member',
           role: r?.role || null,
           sub_role: r?.sub_role || null,
+          team_name: TEAM_OF.get(who(k)) || null,
           rsvp,
           attended: attended ?? null,
           is_demo: true,
@@ -484,10 +583,11 @@ export function buildMeetingsSample({
     details[mid] = {
       meeting,
       attendees,
-      deliverables: (s.documents || []).map(([kind, label], i) => ({
+      deliverables: (s.documents || []).map(([kind, label, noteId], i) => ({
         id: `${mid}-doc-${i + 1}`,
         kind,
         label,
+        note_id: noteId || null,
         is_demo: true,
       })),
       votes,
@@ -542,6 +642,7 @@ export function buildMeetingsSample({
       sessions,
       pitches,
       recordersConnected: false,
+      roster: canManage ? roster : [],
       viewer: {
         userId,
         memberId: me,

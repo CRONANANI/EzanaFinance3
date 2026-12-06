@@ -75,10 +75,21 @@ export const POST = withApiGuard(
     const { data, error } = await supabase.from('org_meetings').insert(insert).select('*').single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-    // Seed attendees if provided (member_ids from the org chart).
-    const memberIds = Array.isArray(body?.attendee_member_ids)
-      ? [...new Set(body.attendee_member_ids.filter(Boolean))]
+    // Seed attendees if provided (member_ids from the org chart). Only active
+    // members of this council can be invited: anything else is dropped.
+    const requested = Array.isArray(body?.attendee_member_ids)
+      ? [...new Set(body.attendee_member_ids.filter(Boolean).map(String))].slice(0, 200)
       : [];
+    let memberIds = [];
+    if (requested.length > 0) {
+      const { data: valid } = await supabase
+        .from('org_members')
+        .select('id')
+        .eq('org_id', member.org_id)
+        .eq('is_active', true)
+        .in('id', requested);
+      memberIds = (valid || []).map((r) => r.id);
+    }
     if (memberIds.length > 0) {
       await supabase.from('org_meeting_attendees').insert(
         memberIds.map((mid) => ({

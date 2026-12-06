@@ -2,10 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { Button, Input, Modal, Select } from '@/components/ds';
+import { MemberAvatar } from '@/components/ds/Avatar';
+import { TagList } from '@/components/ds/TagInput';
 import { stripDemoLabel } from '@/lib/org-display';
 import {
   CATEGORIES,
   DEFAULT_QUORUM_PCT,
+  roleLabel,
   toLocalInput,
   validateMeetingForm,
 } from '@/lib/org-meetings-model';
@@ -21,11 +24,67 @@ function initialForm(mode, meeting) {
       pitch_id: meeting.pitch_id || '',
     };
   }
-  return { title: '', category: 'general', scheduled_at: '', location: '', quorum_pct: '' };
+  return {
+    title: '',
+    category: 'general',
+    scheduled_at: '',
+    location: '',
+    quorum_pct: '',
+    pitch_id: '',
+    attendee_member_ids: [],
+  };
+}
+
+/* Invite members when a meeting is scheduled: pick from the council's roster
+   (stable member ids), shown as removable chips with the shared avatar. */
+function MemberPicker({ roster, value, onChange }) {
+  const byId = new Map(roster.map((r) => [r.id, r]));
+  const chosen = value.map((id) => byId.get(id)).filter(Boolean);
+  const left = roster.filter((r) => !value.includes(r.id));
+  return (
+    <div className="omt-picker">
+      <Select
+        id="omt-form-invite"
+        label="Invite members (optional)"
+        value=""
+        options={[
+          {
+            value: '',
+            label: left.length ? 'Add a member' : 'Everyone is invited',
+          },
+          ...left.map((r) => ({
+            value: r.id,
+            label: `${r.display_name} (${roleLabel(r.role, r.sub_role)})`,
+          })),
+        ]}
+        disabled={!left.length}
+        onChange={(e) => e.target.value && onChange([...value, e.target.value])}
+      />
+      {chosen.length > 0 && (
+        <TagList
+          items={chosen}
+          label="Invited members"
+          getKey={(r) => r.id}
+          getLabel={(r) => r.display_name}
+          renderLead={(r) => <MemberAvatar member={r} size={18} />}
+          onRemove={(r) => onChange(value.filter((id) => id !== r.id))}
+        />
+      )}
+    </div>
+  );
 }
 
 /** New meeting and Edit details. Title is required; everything else is optional. */
-export function MeetingFormDialog({ mode, meeting, pitches, sample, act, onClose, onSaved }) {
+export function MeetingFormDialog({
+  mode,
+  meeting,
+  pitches,
+  roster = [],
+  sample,
+  act,
+  onClose,
+  onSaved,
+}) {
   const [form, setForm] = useState(() => initialForm(mode, meeting));
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
@@ -131,38 +190,21 @@ export function MeetingFormDialog({ mode, meeting, pitches, sample, act, onClose
           onChange={(e) => set({ location: e.target.value })}
         />
         {ic && (
-          <div className="tcc-form__pair">
-            <Input
-              id="omt-form-quorum"
-              label="Quorum, % of voting members (optional)"
-              type="number"
-              min={1}
-              max={100}
-              className="tcc-mono"
-              placeholder={String(DEFAULT_QUORUM_PCT)}
-              value={form.quorum_pct}
-              error={errors.quorum_pct}
-              hint={`${DEFAULT_QUORUM_PCT}% when left empty.`}
-              onChange={(e) => set({ quorum_pct: e.target.value })}
-            />
-            {isEdit && (
-              <Select
-                id="omt-form-pitch"
-                label="Linked pitch (optional)"
-                value={form.pitch_id}
-                options={[
-                  { value: '', label: 'None' },
-                  ...pitches.map((p) => ({
-                    value: p.id,
-                    label: `${p.ticker}${p.company_name ? `: ${p.company_name}` : ''}`,
-                  })),
-                ]}
-                onChange={(e) => set({ pitch_id: e.target.value })}
-              />
-            )}
-          </div>
+          <Input
+            id="omt-form-quorum"
+            label="Quorum, % of voting members (optional)"
+            type="number"
+            min={1}
+            max={100}
+            className="tcc-mono"
+            placeholder={String(DEFAULT_QUORUM_PCT)}
+            value={form.quorum_pct}
+            error={errors.quorum_pct}
+            hint={`${DEFAULT_QUORUM_PCT}% when left empty.`}
+            onChange={(e) => set({ quorum_pct: e.target.value })}
+          />
         )}
-        {!ic && isEdit && (
+        {pitches.length > 0 && (
           <Select
             id="omt-form-pitch"
             label="Linked pitch (optional)"
@@ -177,9 +219,17 @@ export function MeetingFormDialog({ mode, meeting, pitches, sample, act, onClose
             onChange={(e) => set({ pitch_id: e.target.value })}
           />
         )}
+        {!isEdit && roster.length > 0 && (
+          <MemberPicker
+            roster={roster}
+            value={form.attendee_member_ids}
+            onChange={(ids) => set({ attendee_member_ids: ids })}
+          />
+        )}
         {!isEdit && (
           <p className="tcc-form__note">
-            Invite members and build the agenda from the meeting once it is created.
+            Invited members start as not replied. Build the agenda and invite more members from the
+            meeting once it is created.
           </p>
         )}
         {error && (

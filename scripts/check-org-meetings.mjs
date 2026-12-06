@@ -331,3 +331,126 @@ test('source guards', () => {
     !/started_at/.test(fa.slice(fa.indexOf('sinceLastMeeting'), fa.indexOf('positions_closed'))),
   );
 });
+
+/* ── Dec 6 2026: the dense demo workspace (docs/redesigns/org-meetings) ─── */
+import { DEMO_MEMBERS } from '../src/lib/org-demo/people.js';
+import { buildPitchPipelineSample } from '../src/lib/org-pitch-pipeline-sample.js';
+import { buildResearchLibrarySample } from '../src/lib/org-research-library-sample.js';
+
+const VIEWER = { userId: 'u-1', memberId: 'm-1', role: 'executive', displayName: 'Viewer' };
+const demo = (now = NOW) => buildMeetingsSample({ ...VIEWER, now });
+
+test('demo council: enough upcoming and completed meetings in every category', () => {
+  const s = demo();
+  const rows = s.list.meetings;
+  const future = rows.filter((m) => m.status !== 'closed' && Date.parse(m.scheduled_at) >= NOW);
+  const done = rows.filter((m) => m.status === 'closed');
+  assert.ok(future.length >= 5 && future.length <= 9, `upcoming ${future.length}`);
+  assert.ok(done.length >= 4, `completed ${done.length}`);
+  for (const c of ['ic', 'sector', 'general', 'exec', 'education']) {
+    assert.ok(
+      rows.some((m) => m.category === c),
+      c,
+    );
+  }
+  for (const m of rows) assert.ok(!Number.isNaN(Date.parse(m.scheduled_at)), m.id);
+  const replies = new Set(Object.values(s.details).flatMap((d) => d.attendees.map((a) => a.rsvp)));
+  for (const r of ['yes', 'maybe', 'no', 'pending']) assert.ok(replies.has(r), r);
+  const m = metricsOf(rows, { now: NOW, eligible: s.list.eligible_voters });
+  assert.ok(m.quorumAtRisk >= 1, 'an IC meeting with quorum at risk');
+  assert.equal(m.icOpen, future.filter((x) => x.category === 'ic').length);
+  assert.ok(m.next && m.next.scheduled_at, 'next meeting has a time');
+  /* A completed IC meeting carries its final count. */
+  assert.ok(
+    done.some((x) => x.category === 'ic' && s.details[x.id].votes?.tally),
+    'completed IC history',
+  );
+});
+
+test('demo council: open ballots stay sealed; no invented media links', () => {
+  const s = demo();
+  for (const [id, d] of Object.entries(s.details)) {
+    if (d.votes && d.meeting.status !== 'closed') {
+      assert.equal(d.votes.tally, null, id);
+      assert.ok(!('votes' in d.votes) && !JSON.stringify(d.votes).includes('voter'), id);
+    }
+    assert.equal(d.meeting.recording_url, null, `${id} recording`);
+  }
+});
+
+test('demo council: meeting, pitch, research and member ids agree across pages', () => {
+  const s = demo();
+  const pipe = buildPitchPipelineSample({ ...VIEWER, now: NOW }).raw;
+  const pitchIds = new Set(pipe.pitches.map((p) => p.id));
+  const memberIds = new Set([
+    ...DEMO_MEMBERS.map((p) => `sample-member-${String(p.n).padStart(3, '0')}`),
+    pipe.viewer?.memberId || VIEWER.memberId,
+  ]);
+  const lib = buildResearchLibrarySample({ ...VIEWER, now: NOW });
+  const docIds = new Set(lib.notes.map((n) => n.id));
+  let linkedDocs = 0;
+  for (const d of Object.values(s.details)) {
+    if (d.meeting.pitch_id) assert.ok(pitchIds.has(d.meeting.pitch_id), d.meeting.pitch_id);
+    for (const a of d.meeting.agenda) if (a.pitch_id) assert.ok(pitchIds.has(a.pitch_id));
+    for (const a of d.attendees) assert.ok(memberIds.has(a.member_id), a.member_id);
+    for (const x of d.deliverables) {
+      if (x.note_id) {
+        assert.ok(docIds.has(x.note_id), x.note_id);
+        linkedDocs += 1;
+      }
+    }
+  }
+  assert.ok(linkedDocs >= 1, 'a pre-read links into the Research Library');
+  /* The committee meeting on the COST pitch is the one the pipeline sends to IC. */
+  const cost = pipe.pitches.find((p) => p.ticker === 'COST');
+  assert.ok(Object.values(s.details).some((d) => d.meeting.pitch_id === cost.id));
+});
+
+test('create: pitch and invited members kept, unknown ids dropped; update ignores invites', () => {
+  const s = demo();
+  const pitch = s.list.pitches[0];
+  const [a, b] = s.list.roster;
+  const res = applySampleAction(s, {
+    type: 'create',
+    form: {
+      title: 'Desk review',
+      category: 'general',
+      pitch_id: pitch.id,
+      attendee_member_ids: [a.id, b.id, a.id, 'not-a-member'],
+    },
+  });
+  assert.ok(res.ok);
+  const d = res.bundle.details[res.id];
+  assert.equal(d.meeting.pitch_id, pitch.id);
+  assert.deepEqual(
+    d.attendees.map((x) => x.member_id),
+    [a.id, b.id],
+  );
+  assert.ok(d.attendees.every((x) => x.rsvp === 'pending'));
+  assert.equal(d.preRead[0].id, pitch.id);
+  const up = applySampleAction(res.bundle, {
+    type: 'update',
+    id: res.id,
+    form: { title: 'Desk review', category: 'general', attendee_member_ids: ['x'] },
+  });
+  assert.ok(up.ok && !('attendee_member_ids' in up.bundle.details[res.id].meeting));
+  assert.deepEqual(
+    meetingBody({ title: 't', attendee_member_ids: ['a', 'a', ''] }).attendee_member_ids,
+    ['a'],
+  );
+});
+
+test('server: invites limited to the council, roster only for schedulers, sample gated', () => {
+  const route = read('src/app/api/org/meetings/route.js');
+  assert.match(
+    route,
+    /from\('org_members'\)[\s\S]*eq\('org_id', member\.org_id\)[\s\S]*in\('id', requested\)/,
+  );
+  const loader = read('src/app/api/org/meetings/_loader.js');
+  assert.match(loader, /roster: canCreateEvents/);
+  const sample = read('src/app/api/org/meetings/sample/route.js');
+  assert.match(sample, /isCommunityDemoViewer\(user\)/);
+  assert.ok(!/raymondleigh|@[a-z]+\.(com|org)/i.test(sample + loader + route));
+  const page = read('src/components/org/meetings/MeetingsPage.jsx');
+  assert.match(page, /DEMO_COUNCIL_LABEL/);
+});

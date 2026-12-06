@@ -8,6 +8,7 @@ import {
   fmtDay,
   fmtTime,
   isCompleted,
+  repliesByRole,
   sessionStatusLabel,
   sessionsToShow,
   sortPast,
@@ -15,6 +16,7 @@ import {
 import { Skel, SectionError } from '@/components/org/command-center/parts';
 
 const PIPELINE = '/org-team-hub/pitches';
+const LIBRARY = '/org-team-hub/research-library';
 
 function Side({ id, title, aside, children }) {
   return (
@@ -45,6 +47,7 @@ export function SideColumn({
   data,
   meetings,
   next,
+  nextDetail,
   now,
   canCreate,
   onOpen,
@@ -66,6 +69,9 @@ export function SideColumn({
     .sort((a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at));
   const recent = sortPast(meetings.filter(isCompleted)).slice(0, 3);
   const sessions = sessionsToShow(data?.sessions || []);
+  const nextPitch = next?.pitch_id ? pitchesById.get(next.pitch_id) : null;
+  const nextAttendees = nextDetail?.status === 'ready' ? nextDetail.data?.attendees || [] : null;
+  const byRole = nextAttendees ? repliesByRole(nextAttendees) : [];
 
   return (
     <aside className="omt-side" aria-label="Next meeting, replies and committee sessions">
@@ -93,44 +99,75 @@ export function SideColumn({
                 {s}
               </p>
             ))}
+            <span className="omt-brief__links">
+              <button
+                type="button"
+                className="tcc-textbtn tcc-textbtn--accent"
+                onClick={() => onOpen(next.id)}
+              >
+                Open meeting <i className="bi bi-arrow-right" aria-hidden="true" />
+              </button>
+              {nextPitch && (
+                <>
+                  <Link
+                    className="tcc-link"
+                    href={`${PIPELINE}?pitch=${encodeURIComponent(nextPitch.id)}`}
+                  >
+                    {nextPitch.ticker} pitch
+                  </Link>
+                  <Link
+                    className="tcc-link"
+                    href={`${LIBRARY}?view=ticker&symbol=${encodeURIComponent(nextPitch.ticker)}`}
+                  >
+                    Research
+                  </Link>
+                </>
+              )}
+            </span>
           </div>
         )}
       </Side>
 
-      <Side
-        id="omt-waiting"
-        title="Waiting on your reply"
-        aside={
-          !loading && !failed && waiting.length > 0 ? (
-            <span className="tcc-mono tcc-meta">{waiting.length}</span>
-          ) : null
-        }
-      >
-        {loading ? (
-          <Lines n={3} />
-        ) : failed ? (
-          <p className="tcc-state">
-            <span>Not available.</span>
-          </p>
-        ) : waiting.length === 0 ? (
-          <p className="tcc-state">
-            <span>Nothing waiting on you.</span>
-          </p>
-        ) : (
-          <ul className="omt-siderows">
-            {waiting.slice(0, 4).map((m) => (
-              <li key={m.id}>
-                <button type="button" className="omt-siderow" onClick={() => onOpen(m.id)}>
-                  <span className="omt-siderow__title">{stripDemoLabel(m.title)}</span>
-                  <span className="omt-siderow__meta tcc-mono">
-                    {fmtDay(m.scheduled_at)} {fmtTime(m.scheduled_at)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Side>
+      {next && !loading && !failed && (
+        <Side id="omt-roles" title="Replies by role">
+          <p className="omt-foot omt-foot--top">For the next meeting.</p>
+          {!nextAttendees ? (
+            <Lines n={3} />
+          ) : byRole.length === 0 ? (
+            <p className="tcc-state">
+              <span>Nobody has been invited yet.</span>
+            </p>
+          ) : (
+            <table className="omt-table omt-roles">
+              <thead>
+                <tr>
+                  <th scope="col">Role</th>
+                  <th scope="col" className="omt-num">
+                    Yes / invited
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {byRole.map((g) => (
+                  <tr key={g.key}>
+                    <td>{g.label}</td>
+                    <td className="omt-num tcc-mono">
+                      {g.yes}/{g.invited}
+                    </td>
+                  </tr>
+                ))}
+                <tr className="omt-roles__total">
+                  <td>Overall</td>
+                  <td className="omt-num tcc-mono">
+                    {byRole.reduce((n, g) => n + g.yes, 0)}/
+                    {byRole.reduce((n, g) => n + g.invited, 0)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          )}
+        </Side>
+      )}
 
       <Side id="omt-sessions" title="Committee sessions">
         <p className="omt-foot omt-foot--top">From the Pitch Pipeline. Read only here.</p>
@@ -233,6 +270,40 @@ export function SideColumn({
               All completed meetings <i className="bi bi-arrow-right" aria-hidden="true" />
             </button>
           </>
+        )}
+      </Side>
+      <Side
+        id="omt-waiting"
+        title="Waiting on your reply"
+        aside={
+          !loading && !failed && waiting.length > 0 ? (
+            <span className="tcc-mono tcc-meta">{waiting.length}</span>
+          ) : null
+        }
+      >
+        {loading ? (
+          <Lines n={3} />
+        ) : failed ? (
+          <p className="tcc-state">
+            <span>Not available.</span>
+          </p>
+        ) : waiting.length === 0 ? (
+          <p className="tcc-state">
+            <span>Nothing waiting on you.</span>
+          </p>
+        ) : (
+          <ul className="omt-siderows">
+            {waiting.slice(0, 4).map((m) => (
+              <li key={m.id}>
+                <button type="button" className="omt-siderow" onClick={() => onOpen(m.id)}>
+                  <span className="omt-siderow__title">{stripDemoLabel(m.title)}</span>
+                  <span className="omt-siderow__meta tcc-mono">
+                    {fmtDay(m.scheduled_at)} {fmtTime(m.scheduled_at)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
       </Side>
     </aside>

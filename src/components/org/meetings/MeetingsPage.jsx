@@ -17,7 +17,7 @@
  * provides. It never draws the sidebar itself.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { VisuallyHidden } from '@/components/ds';
 import { useOrg } from '@/contexts/OrgContext';
@@ -49,18 +49,17 @@ import { MeetingFormDialog, RecordersDialog } from './Dialogs';
 import '@/components/org/command-center/command-center.css';
 import './meetings.css';
 import '@/styles/home-canvas.css';
-import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { DEMO_COUNCIL, DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
-const PAGE_SIZE = 5;
-
-function Kpi({ icon, label, loading, tone, title, children }) {
+/* One figure of the strip: label, value and an optional line under it. */
+function Kpi({ label, loading, tone, title, sub, children }) {
   return (
-    <div className="tcc-kpi" role="listitem" title={title}>
-      <i className={`bi ${icon} tcc-kpi__icon${tone ? ` tcc-${tone}` : ''}`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${tone ? ` tcc-${tone}` : ''}`}>
+    <div className="omt-kpi" title={title}>
+      <dt className="omt-kpi__label">{label}</dt>
+      <dd className={`omt-kpi__value tcc-mono${tone ? ` tcc-${tone}` : ''}`}>
         {loading ? <Skel w={48} h={16} /> : children}
-      </span>
+      </dd>
+      {sub && !loading ? <dd className="omt-kpi__sub">{sub}</dd> : null}
     </div>
   );
 }
@@ -134,7 +133,7 @@ function Rail({ tab, onTab, category, onCategory, counts, term, onTerm, loading 
       </div>
 
       <div className="omt-railsec">
-        <h2 className="omt-railhead">Term</h2>
+        <h2 className="omt-railhead">Term navigator</h2>
         <div className="omt-term">
           <button
             type="button"
@@ -170,78 +169,51 @@ function Rail({ tab, onTab, category, onCategory, counts, term, onTerm, loading 
   );
 }
 
-/* ── Meeting strip (Upcoming and Past) ──────────────────────────────────── */
+/* ── Meeting strip (Upcoming and Past): one scrolling row of meetings ───── */
 function Strip({ meetings, selectedId, onSelect, tab, now }) {
-  const selIndex = meetings.findIndex((m) => m.id === selectedId);
-  const [start, setStart] = useState(() =>
-    selIndex >= 0 ? Math.floor(selIndex / PAGE_SIZE) * PAGE_SIZE : 0,
-  );
+  const listRef = useRef(null);
+  /* Keep the open meeting in view when it changes from elsewhere. */
   useEffect(() => {
-    if (selIndex >= 0 && (selIndex < start || selIndex >= start + PAGE_SIZE)) {
-      setStart(Math.floor(selIndex / PAGE_SIZE) * PAGE_SIZE);
+    const el = listRef.current?.querySelector('[aria-current="true"]');
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
-  }, [selIndex, start]);
-  const shown = meetings.slice(start, start + PAGE_SIZE);
-  const label = tab === 'past' ? 'Completed meetings, latest first' : 'Upcoming, soonest first';
+  }, [selectedId]);
+  const title = tab === 'past' ? 'Completed meetings' : 'Upcoming meetings';
 
   return (
     <section className="omt-strip" aria-labelledby="omt-strip-title">
       <div className="omt-strip__head">
         <h2 className="omt-strip__title" id="omt-strip-title">
-          {label}
-          <span className="tcc-mono omt-count">{meetings.length}</span>
+          {title}
         </h2>
-        {meetings.length > PAGE_SIZE && (
-          <div className="omt-strip__nav">
-            <span className="tcc-mono tcc-meta">
-              {start + 1} to {Math.min(start + PAGE_SIZE, meetings.length)} of {meetings.length}
-            </span>
-            <button
-              type="button"
-              className="tcc-textbtn"
-              aria-label="Previous meetings"
-              disabled={start === 0}
-              onClick={() => setStart(Math.max(0, start - PAGE_SIZE))}
-            >
-              <i className="bi bi-chevron-left" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="tcc-textbtn"
-              aria-label="More meetings"
-              disabled={start + PAGE_SIZE >= meetings.length}
-              onClick={() => setStart(start + PAGE_SIZE)}
-            >
-              <i className="bi bi-chevron-right" aria-hidden="true" />
-            </button>
-          </div>
-        )}
+        <span className="tcc-mono omt-strip__count">
+          {meetings.length} {meetings.length === 1 ? 'meeting' : 'meetings'}
+          {tab === 'past' ? ', latest first' : ', soonest first'}
+        </span>
       </div>
-      <ul className="omt-strip__list">
-        {shown.map((m) => {
+      <ul className="omt-strip__list" ref={listRef}>
+        {meetings.map((m) => {
           const notClosed = isNotClosed(m, now);
+          const on = m.id === selectedId;
           return (
             <li key={m.id}>
               <button
                 type="button"
-                className={`omt-pick${m.id === selectedId ? ' is-on' : ''}`}
-                aria-current={m.id === selectedId ? 'true' : undefined}
+                className={`omt-pick${on ? ' is-on' : ''}`}
+                aria-current={on ? 'true' : undefined}
                 onClick={() => onSelect(m.id)}
               >
                 <span className="omt-pick__title">{stripDemoLabel(m.title)}</span>
-                <span className="omt-pick__meta">
-                  <span className="tcc-mono">
-                    {m.scheduled_at
-                      ? `${fmtDay(m.scheduled_at)} ${fmtTime(m.scheduled_at)}`
-                      : 'No time set'}
-                  </span>
-                  <span>{categoryLabel(m.category)}</span>
+                <span className="omt-pick__when tcc-mono">
+                  {m.scheduled_at
+                    ? `${fmtDay(m.scheduled_at)}, ${fmtTime(m.scheduled_at)}`
+                    : 'No time set'}
                 </span>
-                {notClosed && (
-                  <span className="omt-pick__flag tcc-warn">
-                    <i className="bi bi-exclamation-triangle" aria-hidden="true" /> Not closed
-                  </span>
-                )}
+                <span className={`omt-pick__meta${notClosed ? ' tcc-warn' : ''}`}>
+                  {notClosed && <i className="bi bi-exclamation-triangle" aria-hidden="true" />}
+                  {categoryLabel(m.category)} · {statusLabel(m, now)}
+                </span>
               </button>
             </li>
           );
@@ -374,6 +346,13 @@ export function MeetingsPage({
   useEffect(() => {
     if (!sampleActive && selectedId && list.status === 'ready') loadDetail(selectedId);
   }, [sampleActive, selectedId, list.status, loadDetail]);
+  /* The side column's replies by role read the next meeting's attendees. */
+  const nextId = metrics.next?.id || null;
+  useEffect(() => {
+    if (!sampleActive && nextId && nextId !== selectedId && list.status === 'ready') {
+      loadDetail(nextId, { quiet: true });
+    }
+  }, [sampleActive, nextId, selectedId, list.status, loadDetail]);
 
   const toggleSample = () => {
     setNotice(null);
@@ -427,96 +406,115 @@ export function MeetingsPage({
         <h1>Meetings</h1>
       </VisuallyHidden>
 
-      {/* Row 1: the figures and the page actions */}
-      <div className="tcc-top">
-        <div className="tcc-kpis" aria-busy={loading || undefined}>
-          <div className="tcc-kpistrip omt-kpistrip" role="list" aria-label="Meeting figures">
-            <Kpi
-              icon="bi-calendar3"
-              label="Next meeting"
-              loading={loading}
-              tone={failed || !next ? 'na' : undefined}
-              title="The earliest scheduled meeting from now on"
-            >
-              {failed || !next ? (
-                NA
-              ) : (
-                <button
-                  type="button"
-                  className="omt-kpilink tcc-mono"
-                  onClick={() => {
-                    setTab('upcoming');
-                    setCategory('all');
-                    choose(next.id);
-                  }}
-                >
-                  {fmtDay(next.scheduled_at)} {fmtTime(next.scheduled_at)}
-                </button>
-              )}
-            </Kpi>
-            <Kpi
-              icon="bi-calendar-event"
-              label="Upcoming this term"
-              loading={loading}
-              tone={failed ? 'na' : undefined}
-              title={`Scheduled meetings in ${currentTerm.label} that are not completed`}
-            >
-              {num(metrics.upcomingTerm)}
-            </Kpi>
-            <Kpi
-              icon="bi-reply"
-              label="Awaiting your reply"
-              loading={loading}
-              tone={failed ? 'na' : metrics.awaitingReply > 0 ? 'warn' : undefined}
-              title="Meetings you are invited to and have not replied to"
-            >
-              {num(metrics.awaitingReply)}
-            </Kpi>
-            <Kpi
-              icon="bi-exclamation-triangle"
-              label="Quorum at risk"
-              loading={loading}
-              tone={failed ? 'na' : metrics.quorumAtRisk > 0 ? 'warn' : undefined}
-              title="Upcoming IC meetings where fewer voting members have confirmed than quorum needs"
-            >
-              {num(metrics.quorumAtRisk)}
-            </Kpi>
-            <Kpi
-              icon="bi-check2-circle"
-              label="Completed this term"
-              loading={loading}
-              tone={failed ? 'na' : undefined}
-              title={`Meetings in ${currentTerm.label} marked completed`}
-            >
-              {num(metrics.completedTerm)}
-            </Kpi>
-          </div>
+      {/* The demonstration council is always labelled while it shows. */}
+      {data.sampleAvailable && (
+        <div className={`omt-demobar${sampleActive ? ' is-on' : ''}`} role="note">
+          {sampleActive ? (
+            <span className="omt-demobar__text">
+              <strong className="omt-demobar__label">{DEMO_COUNCIL_LABEL}</strong>
+              <span>
+                {DEMO_COUNCIL.name}. Invented members and votes; changes reset when you reload.
+              </span>
+            </span>
+          ) : (
+            <span className="omt-demobar__text">Your council&apos;s own meetings are showing.</span>
+          )}
+          <button type="button" className="tcc-textbtn omt-demobar__toggle" onClick={toggleSample}>
+            <i
+              className={`bi ${sampleActive ? 'bi-toggle-on' : 'bi-toggle-off'}`}
+              aria-hidden="true"
+            />
+            {sampleActive ? 'Show council data' : 'Show demo council'}
+          </button>
         </div>
+      )}
 
-        <div className="tcc-actions">
-          {(sampleActive || data.sampleAvailable) && (
-            <div className="tcc-actions__context">
-              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
-              {data.sampleAvailable && (
-                <button type="button" className="tcc-textbtn" onClick={toggleSample}>
-                  {sampleActive ? 'Show council data' : 'Show sample content'}
-                </button>
-              )}
-            </div>
-          )}
-          {viewer.canManage && (
-            <button type="button" className="tcc-textbtn" onClick={() => setRecordersOpen(true)}>
-              <i className="bi bi-gear" aria-hidden="true" />
-              Recorders
-            </button>
-          )}
-          {canCreate && (
-            <button type="button" className="tcc-btn" onClick={openNew}>
-              <i className="bi bi-plus-lg" aria-hidden="true" />
-              New meeting
-            </button>
-          )}
-        </div>
+      {/* Row 1: the figures and the page actions */}
+      <div className="omt-top">
+        <dl className="omt-kpis" aria-label="Meeting figures" aria-busy={loading || undefined}>
+          <Kpi
+            label="Next meeting"
+            loading={loading}
+            tone={failed || !next ? 'na' : undefined}
+            title="The earliest scheduled meeting from now on"
+            sub={!failed && next ? stripDemoLabel(next.title) : null}
+          >
+            {failed || !next ? (
+              NA
+            ) : (
+              <button
+                type="button"
+                className="omt-kpilink tcc-mono"
+                onClick={() => {
+                  setTab('upcoming');
+                  setCategory('all');
+                  choose(next.id);
+                }}
+              >
+                {fmtDay(next.scheduled_at)}, {fmtTime(next.scheduled_at)}
+              </button>
+            )}
+          </Kpi>
+          <Kpi
+            label="Upcoming"
+            loading={loading}
+            tone={failed ? 'na' : undefined}
+            title={`Scheduled meetings in ${currentTerm.label} that are not completed`}
+            sub={`${currentTerm.label}`}
+          >
+            {num(metrics.upcomingTerm)}
+          </Kpi>
+          <Kpi
+            label="IC open"
+            loading={loading}
+            tone={failed ? 'na' : undefined}
+            title="Investment committee meetings still to be held"
+          >
+            {num(metrics.icOpen)}
+          </Kpi>
+          <Kpi
+            label="Quorum at risk"
+            loading={loading}
+            tone={failed ? 'na' : metrics.quorumAtRisk > 0 ? 'warn' : undefined}
+            title="Upcoming IC meetings where fewer voting members have confirmed than quorum needs"
+          >
+            {num(metrics.quorumAtRisk)}
+          </Kpi>
+          <Kpi
+            label="Completed"
+            loading={loading}
+            tone={failed ? 'na' : metrics.completedTerm > 0 ? 'pos' : undefined}
+            title={`Meetings in ${currentTerm.label} marked completed`}
+            sub="This term"
+          >
+            {num(metrics.completedTerm)}
+          </Kpi>
+          <Kpi
+            label="Awaiting reply"
+            loading={loading}
+            tone={failed ? 'na' : metrics.awaitingReply > 0 ? 'warn' : undefined}
+            title="Meetings you are invited to and have not replied to"
+          >
+            {num(metrics.awaitingReply)}
+          </Kpi>
+        </dl>
+
+        {(viewer.canManage || canCreate) && (
+          <div className="omt-top__actions">
+            {viewer.canManage && (
+              <button type="button" className="tcc-textbtn" onClick={() => setRecordersOpen(true)}>
+                <i className="bi bi-gear" aria-hidden="true" />
+                Recorders
+              </button>
+            )}
+            {canCreate && (
+              <button type="button" className="tcc-btn" onClick={openNew}>
+                <i className="bi bi-plus-lg" aria-hidden="true" />
+                New meeting
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Row 2: filters, the open meeting, and the side column */}
@@ -667,6 +665,7 @@ export function MeetingsPage({
           data={d}
           meetings={meetings}
           next={next}
+          nextDetail={next ? data.detailOf(next.id) : null}
           now={now}
           canCreate={canCreate}
           onOpen={(id) => {
@@ -690,6 +689,7 @@ export function MeetingsPage({
           mode={form.mode}
           meeting={form.meeting || null}
           pitches={d?.pitches || []}
+          roster={d?.roster || []}
           sample={sampleActive}
           act={act}
           onClose={() => setForm(null)}

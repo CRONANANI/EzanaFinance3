@@ -334,6 +334,7 @@ export function metricsOf(meetings, { now = Date.now(), eligible = 0 } = {}) {
     next: nextMeeting(all, now),
     upcomingTerm: open.filter((m) => !m.scheduled_at || inTerm(m, term)).length,
     awaitingReply: future.filter((m) => m.replies?.mine === 'pending').length,
+    icOpen: future.filter((m) => m.category === 'ic').length,
     quorumAtRisk: future.filter(
       (m) =>
         m.category === 'ic' &&
@@ -465,6 +466,10 @@ export function meetingBody(form) {
         : Math.round(Number(form.quorum_pct)),
   };
   if ('pitch_id' in form) body.pitch_id = form.pitch_id || null;
+  /* New meetings only: the members invited when it is scheduled (stable ids). */
+  if (Array.isArray(form.attendee_member_ids)) {
+    body.attendee_member_ids = [...new Set(form.attendee_member_ids.filter(Boolean).map(String))];
+  }
   return body;
 }
 
@@ -527,14 +532,17 @@ export function applySampleAction(input, action, now = Date.now()) {
       const body = meetingBody(action.form);
       if (!body.title) return deny('Title required');
       const id = `sample-meeting-new-${bundle.next_id++}`;
+      const { attendee_member_ids: invitedIds = [], ...fields } = body;
+      const pitch = (bundle.list.pitches || []).find((x) => x.id === fields.pitch_id) || null;
+      const rosterById = new Map((bundle.roster || []).map((r) => [r.id, r]));
       const meeting = {
         id,
-        ...body,
+        ...fields,
         status: 'scheduled',
         ended_at: null,
         team_id: null,
         recording_url: null,
-        pitch_id: null,
+        pitch_id: pitch?.id || null,
         agenda: [],
         minutes: [],
         created_at: new Date(now).toISOString(),
@@ -542,7 +550,22 @@ export function applySampleAction(input, action, now = Date.now()) {
       };
       bundle.details[id] = {
         meeting,
-        attendees: [],
+        /* Only members of the council can be invited, as on the server. */
+        attendees: invitedIds
+          .filter((mid) => rosterById.has(mid))
+          .map((mid, i) => {
+            const r = rosterById.get(mid);
+            return {
+              id: `${id}-att-${i + 1}`,
+              member_id: mid,
+              display_name: r.display_name,
+              role: r.role,
+              sub_role: r.sub_role || null,
+              rsvp: 'pending',
+              attended: null,
+              is_demo: true,
+            };
+          }),
         deliverables: [],
         votes:
           meeting.category === 'ic'
@@ -552,7 +575,16 @@ export function applySampleAction(input, action, now = Date.now()) {
                 quorumPct: meeting.quorum_pct,
               })
             : null,
-        preRead: [],
+        preRead: pitch
+          ? [
+              {
+                kind: 'pitch',
+                id: pitch.id,
+                label: `${pitch.ticker}${pitch.company_name ? `: ${pitch.company_name}` : ''}`,
+                note: pitch.thesis_short || null,
+              },
+            ]
+          : [],
         roster: bundle.roster,
         viewer: { ...viewer, isICVoter: meeting.category === 'ic' && isVoterRole(viewer.role) },
       };
@@ -562,7 +594,7 @@ export function applySampleAction(input, action, now = Date.now()) {
     }
     case 'update': {
       if (!viewer.canManage) return deny('Manager role required');
-      const body = meetingBody(action.form);
+      const { attendee_member_ids: _ignored, ...body } = meetingBody(action.form);
       Object.assign(m, body);
       if ('pitch_id' in body) {
         const p = (bundle.list.pitches || []).find((x) => x.id === body.pitch_id);

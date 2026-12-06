@@ -17,6 +17,7 @@ import {
   agendaMinutes,
   categoryLabel,
   fmtDateTime,
+  fmtTime,
   isCompleted,
   isNotClosed,
   isVoterRole,
@@ -29,6 +30,16 @@ import {
 import { Skel, SectionError } from '@/components/org/command-center/parts';
 
 const PIPELINE = '/org-team-hub/pitches';
+const LIBRARY = '/org-team-hub/research-library';
+const pitchHref = (id) => `${PIPELINE}?pitch=${encodeURIComponent(id)}`;
+
+/* When the meeting ends: the recorded end, else the start plus the agenda. */
+function endOf(m) {
+  if (m.ended_at) return m.ended_at;
+  const minutes = agendaMinutes(m.agenda);
+  if (!m.scheduled_at || !minutes) return null;
+  return new Date(Date.parse(m.scheduled_at) + minutes * 60000).toISOString();
+}
 
 function Sec({ id, title, aside, children, className = '' }) {
   return (
@@ -65,7 +76,7 @@ function Reply({ rsvp }) {
 /* ── Agenda ─────────────────────────────────────────────────────────────── */
 const EMPTY_ITEM = { label: '', kind: 'discussion', owner: '', minutes: '' };
 
-function Agenda({ meeting, canEdit, busy, onSave }) {
+function Agenda({ meeting, pitchesById, canEdit, busy, onSave }) {
   const items = Array.isArray(meeting.agenda) ? meeting.agenda : [];
   const [draft, setDraft] = useState(EMPTY_ITEM);
   const total = agendaMinutes(items);
@@ -123,12 +134,13 @@ function Agenda({ meeting, canEdit, busy, onSave }) {
               <th scope="col" className="omt-num">
                 #
               </th>
-              <th scope="col">Item</th>
+              <th scope="col">Topic</th>
               <th scope="col">Type</th>
               <th scope="col">Owner</th>
               <th scope="col" className="omt-num">
                 Min
               </th>
+              <th scope="col">Pitch</th>
               {canEdit && (
                 <th scope="col">
                   <span className="tcc-sr">Order and remove</span>
@@ -144,6 +156,15 @@ function Agenda({ meeting, canEdit, busy, onSave }) {
                 <td>{kindLabel(it.kind)}</td>
                 <td>{it.owner || NA}</td>
                 <td className="omt-num tcc-mono">{it.minutes ?? NA}</td>
+                <td>
+                  {it.pitch_id && pitchesById.get(it.pitch_id) ? (
+                    <Link className="tcc-rowlink tcc-mono tcc-ticker" href={pitchHref(it.pitch_id)}>
+                      {pitchesById.get(it.pitch_id).ticker}
+                    </Link>
+                  ) : (
+                    <span className="tcc-na">None</span>
+                  )}
+                </td>
                 {canEdit && (
                   <td className="omt-rowctl">
                     <button
@@ -254,6 +275,8 @@ function Attendees({ detail, viewer, completed, now, busy, onAdd, onAttended }) 
   const showAttended =
     completed || isNotClosed(detail.meeting, now) || attendees.some((a) => a.attended != null);
   const canMark = viewer.canManage && showAttended;
+  /* Team is left out once the attendance column needs the room. */
+  const showTeam = !(showAttended || canMark) && attendees.some((a) => a.team_name);
 
   return (
     <div className="omt-people">
@@ -292,6 +315,11 @@ function Attendees({ detail, viewer, completed, now, busy, onAdd, onAttended }) 
               <tr>
                 <th scope="col">Member</th>
                 <th scope="col">Role</th>
+                {showTeam && (
+                  <th scope="col" className="omt-attn__team">
+                    Team
+                  </th>
+                )}
                 <th scope="col">Reply</th>
                 {(showAttended || canMark) && <th scope="col">Attended</th>}
               </tr>
@@ -310,6 +338,7 @@ function Attendees({ detail, viewer, completed, now, busy, onAdd, onAttended }) 
                       <span className="tcc-sr">, voting member</span>
                     )}
                   </td>
+                  {showTeam && <td className="omt-attn__team">{a.team_name || 'None'}</td>}
                   <td>
                     <Reply rsvp={a.rsvp} />
                   </td>
@@ -392,7 +421,7 @@ function Attendees({ detail, viewer, completed, now, busy, onAdd, onAttended }) 
 
       <span className="tcc-vrule omt-people__rule" aria-hidden="true" />
 
-      <Sec id="omt-quorum" title={detail.votes ? 'Quorum' : 'Replies by role'}>
+      <Sec id="omt-quorum" title={detail.votes ? 'Quorum tracker' : 'Replies by role'}>
         {detail.votes ? (
           <dl className="omt-dl">
             <div>
@@ -602,15 +631,19 @@ function Recording({ meeting, canEdit, busy, onLink }) {
   );
 }
 
-function Documents({ detail, canAdd, canRemove, busy, onAdd, onRemove }) {
+/* ── Pre-read and research materials: the linked pitch, its research and the
+   documents recorded for the meeting. Links go only where a record exists. ── */
+function Materials({ detail, canAdd, canRemove, busy, onAdd, onRemove }) {
   const [kind, setKind] = useState('memo');
   const [label, setLabel] = useState('');
   const items = detail.deliverables || [];
+  const pre = detail.preRead || [];
+  const empty = items.length === 0 && pre.length === 0;
   return (
-    <Sec id="omt-docs" title="Documents discussed">
-      {items.length === 0 ? (
+    <Sec id="omt-docs" title="Pre-read and research materials">
+      {empty ? (
         <p className="tcc-state">
-          <span>No documents recorded.</span>
+          <span>No pitch or document is attached to this meeting.</span>
           {canAdd && (
             <button
               type="button"
@@ -625,8 +658,9 @@ function Documents({ detail, canAdd, canRemove, busy, onAdd, onRemove }) {
         <table className="omt-table omt-docs">
           <thead>
             <tr>
+              <th scope="col">Deliverable</th>
               <th scope="col">Type</th>
-              <th scope="col">Document</th>
+              <th scope="col">Open</th>
               {canRemove && (
                 <th scope="col">
                   <span className="tcc-sr">Remove</span>
@@ -635,10 +669,48 @@ function Documents({ detail, canAdd, canRemove, busy, onAdd, onRemove }) {
             </tr>
           </thead>
           <tbody>
+            {pre.map((p) => {
+              const ticker = p.label.split(':')[0];
+              return (
+                <tr key={`pre-${p.id}`}>
+                  <td>
+                    <span className="omt-docs__label">{p.label}</span>
+                    {p.note && <span className="omt-docs__note">{p.note}</span>}
+                  </td>
+                  <td className="omt-docs__kind">Pitch</td>
+                  <td className="omt-docs__open">
+                    <Link className="tcc-link" href={pitchHref(p.id)}>
+                      Pitch Pipeline <i className="bi bi-arrow-up-right" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      className="tcc-link"
+                      href={`${LIBRARY}?view=ticker&symbol=${encodeURIComponent(ticker)}`}
+                    >
+                      {ticker} research <i className="bi bi-arrow-up-right" aria-hidden="true" />
+                    </Link>
+                  </td>
+                  {canRemove && <td />}
+                </tr>
+              );
+            })}
             {items.map((x) => (
               <tr key={x.id}>
+                <td>
+                  <span className="omt-docs__label">{x.label}</span>
+                </td>
                 <td className="omt-docs__kind">{kindLabel(x.kind)}</td>
-                <td>{x.label}</td>
+                <td className="omt-docs__open">
+                  {x.note_id ? (
+                    <Link
+                      className="tcc-link"
+                      href={`${LIBRARY}?d=${encodeURIComponent(x.note_id)}`}
+                    >
+                      Research Library <i className="bi bi-arrow-up-right" aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <span className="tcc-na">No file linked</span>
+                  )}
+                </td>
                 {canRemove && (
                   <td className="omt-rowctl">
                     <button
@@ -685,7 +757,7 @@ function Documents({ detail, canAdd, canRemove, busy, onAdd, onRemove }) {
             <input
               id="omt-doc-label"
               className="omt-input"
-              placeholder="Document name"
+              placeholder="Record a document by name"
               maxLength={200}
               value={label}
               onChange={(e) => setLabel(e.target.value)}
@@ -711,6 +783,7 @@ export function MeetingDetail({
   row,
   state,
   listViewer,
+  pitches = [],
   sample,
   now,
   act,
@@ -756,6 +829,13 @@ export function MeetingDetail({
   const canEdit = Boolean(viewer.canManage);
   const mine = (detail.attendees || []).find((a) => a.member_id === viewer.memberId) || null;
   const title = stripDemoLabel(m.title || row?.title || '');
+  const end = endOf(m);
+  const pitchesById = new Map(
+    [
+      ...pitches,
+      ...(detail.preRead || []).map((p) => ({ id: p.id, ticker: p.label.split(':')[0] })),
+    ].map((p) => [p.id, p]),
+  );
 
   /* Run one action. Shows what happened and returns whether it went through. */
   const run = async (action, failText, okText = null) => {
@@ -794,56 +874,69 @@ export function MeetingDetail({
           <h2 className="omt-dhead__title" id="omt-detail-title">
             {title}
           </h2>
+          <span
+            className={`omt-tag${isNotClosed(m, now) ? ' omt-tag--warn' : completed ? ' omt-tag--done' : ''}`}
+          >
+            {statusLabel(m, now)}
+            {sample ? ' · Demo' : ''}
+          </span>
+        </div>
+        <p className="omt-dhead__meta">
+          <span className="tcc-mono">
+            <i className="bi bi-calendar3" aria-hidden="true" /> {fmtDateTime(m.scheduled_at)}
+            {end ? ` to ${fmtTime(end)}` : ''}
+          </span>
+          <span>
+            <i className="bi bi-geo-alt" aria-hidden="true" /> {m.location || 'No location set'}
+          </span>
+          <span>{categoryLabel(m.category)}</span>
+          {m.category === 'ic' && (
+            <span className="tcc-mono">Quorum {detail.votes?.quorum_pct ?? NA}%</span>
+          )}
+        </p>
+        <div className="omt-dhead__actions">
+          {canEdit && (
+            <button type="button" className="tcc-textbtn" onClick={() => onEdit(m)}>
+              <i className="bi bi-pencil" aria-hidden="true" />
+              Edit details
+            </button>
+          )}
           <button
             type="button"
-            className="tcc-textbtn omt-copy"
+            className="tcc-textbtn"
             onClick={copyLink}
             aria-label="Copy a link to this meeting"
           >
             <i className={`bi ${copied ? 'bi-check2' : 'bi-link-45deg'}`} aria-hidden="true" />
             <span>{copied ? 'Link copied' : 'Copy link'}</span>
           </button>
-        </div>
-        <p className="omt-dhead__meta">
-          <span className="tcc-mono">
-            <i className="bi bi-calendar3" aria-hidden="true" /> {fmtDateTime(m.scheduled_at)}
-          </span>
-          <span>
-            <i className="bi bi-geo-alt" aria-hidden="true" /> {m.location || NA}
-          </span>
-          <span>{categoryLabel(m.category)}</span>
-          <span className={isNotClosed(m, now) ? 'tcc-warn' : completed ? 'tcc-pos' : ''}>
-            {isNotClosed(m, now) && <i className="bi bi-exclamation-triangle" aria-hidden="true" />}{' '}
-            {statusLabel(m, now)}
-          </span>
-          {m.category === 'ic' && (
-            <span className="tcc-mono">Quorum {detail.votes?.quorum_pct ?? NA}%</span>
-          )}
-        </p>
-        {isNotClosed(m, now) && (
-          <p className="omt-foot">
-            This meeting&apos;s date has passed and it was not marked completed.
-          </p>
-        )}
-        {canEdit && (
-          <div className="omt-dhead__actions">
-            <button type="button" className="tcc-textbtn" onClick={() => onEdit(m)}>
-              <i className="bi bi-pencil" aria-hidden="true" />
-              Edit details
+          {canEdit && !completed && (
+            <button
+              type="button"
+              className="tcc-textbtn"
+              disabled={busy}
+              onClick={() => setConfirming(true)}
+            >
+              <i className="bi bi-check2-circle" aria-hidden="true" />
+              Mark completed
             </button>
-            {!completed && (
-              <button
-                type="button"
-                className="tcc-textbtn"
-                disabled={busy}
-                onClick={() => setConfirming(true)}
-              >
-                <i className="bi bi-check2-circle" aria-hidden="true" />
-                Mark completed
-              </button>
-            )}
-          </div>
-        )}
+          )}
+          {detail.votes && isVoterRole(viewer.role) && (
+            <a className="tcc-textbtn" href="#omt-vote">
+              <i className="bi bi-check2-square" aria-hidden="true" />
+              {completed ? 'Committee result' : 'Your IC vote'}
+            </a>
+          )}
+        </div>
+        <p className="omt-help">
+          {isNotClosed(m, now)
+            ? "This meeting's date has passed and it was not marked completed."
+            : completed
+              ? 'Completed meeting record. Attendance, documents and the final count are kept here.'
+              : canEdit
+                ? 'You can change the schedule, agenda and invitations. The server checks every change again.'
+                : 'Portfolio managers and executives change schedules and invitations. You can reply and read the pre-read.'}
+        </p>
       </header>
 
       {!completed && mine && (
@@ -871,6 +964,7 @@ export function MeetingDetail({
 
       <Agenda
         meeting={m}
+        pitchesById={pitchesById}
         canEdit={canEdit && !completed}
         busy={busy}
         onSave={(agenda) => run({ type: 'agenda', agenda }, 'The agenda was not saved.')}
@@ -888,50 +982,29 @@ export function MeetingDetail({
         }
       />
 
-      {(detail.preRead || []).length > 0 ? (
-        <Sec id="omt-preread" title="Pre-read pack">
-          <ul className="omt-preread">
-            {detail.preRead.map((p) => (
-              <li key={p.id}>
-                <i className="bi bi-file-earmark-text" aria-hidden="true" />
-                <div>
-                  <Link
-                    className="tcc-rowlink omt-preread__label"
-                    href={`${PIPELINE}?pitch=${encodeURIComponent(p.id)}`}
-                  >
-                    <span className="tcc-mono tcc-ticker">{p.label.split(':')[0]}</span>
-                    {p.label.includes(':') ? `:${p.label.split(':').slice(1).join(':')}` : ''}
-                  </Link>
-                  {p.note && <p className="omt-preread__note">{p.note}</p>}
-                </div>
-                <Link
-                  className="tcc-link"
-                  href={`${PIPELINE}?pitch=${encodeURIComponent(p.id)}`}
-                  aria-label={`Open ${p.label} in the Pitch Pipeline`}
-                >
-                  Pitch <i className="bi bi-arrow-up-right" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Sec>
-      ) : (
-        m.category === 'ic' &&
-        canEdit &&
-        !completed && (
-          <Sec id="omt-preread" title="Pre-read pack">
-            <p className="tcc-state">
-              <span>No pitch is linked to this meeting.</span>
-              <button
-                type="button"
-                className="tcc-textbtn tcc-textbtn--accent"
-                onClick={() => onEdit(m)}
-              >
-                Link a pitch
-              </button>
-            </p>
-          </Sec>
-        )
+      <Materials
+        detail={detail}
+        canAdd={Boolean(viewer.canRecordDocuments)}
+        canRemove={canEdit}
+        busy={busy}
+        onAdd={(kind, label) =>
+          run({ type: 'addDocument', kind, label }, 'The document was not recorded.')
+        }
+        onRemove={(docId) =>
+          run({ type: 'removeDocument', docId }, 'The document was not removed.')
+        }
+      />
+      {m.category === 'ic' && canEdit && !completed && !(detail.preRead || []).length && (
+        <p className="omt-foot">
+          No pitch is linked to this committee meeting.{' '}
+          <button
+            type="button"
+            className="tcc-textbtn tcc-textbtn--accent"
+            onClick={() => onEdit(m)}
+          >
+            Link a pitch
+          </button>
+        </p>
       )}
 
       {!sample && m.id ? (
@@ -957,6 +1030,17 @@ export function MeetingDetail({
 
       {completed && (
         <>
+          {Array.isArray(m.minutes) && m.minutes.some((x) => x?.note) && (
+            <Sec id="omt-notes" title="Completed meeting record">
+              <ul className="omt-notes">
+                {m.minutes
+                  .filter((x) => x?.note)
+                  .map((x, i) => (
+                    <li key={i}>{x.note}</li>
+                  ))}
+              </ul>
+            </Sec>
+          )}
           <Recording
             meeting={m}
             canEdit={canEdit}
@@ -969,29 +1053,6 @@ export function MeetingDetail({
               )
             }
           />
-          <Documents
-            detail={detail}
-            canAdd={Boolean(viewer.canRecordDocuments)}
-            canRemove={canEdit}
-            busy={busy}
-            onAdd={(kind, label) =>
-              run({ type: 'addDocument', kind, label }, 'The document was not recorded.')
-            }
-            onRemove={(docId) =>
-              run({ type: 'removeDocument', docId }, 'The document was not removed.')
-            }
-          />
-          {Array.isArray(m.minutes) && m.minutes.some((x) => x?.note) && (
-            <Sec id="omt-notes" title="Notes">
-              <ul className="omt-notes">
-                {m.minutes
-                  .filter((x) => x?.note)
-                  .map((x, i) => (
-                    <li key={i}>{x.note}</li>
-                  ))}
-              </ul>
-            </Sec>
-          )}
         </>
       )}
 
