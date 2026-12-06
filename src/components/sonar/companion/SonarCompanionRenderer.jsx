@@ -17,6 +17,7 @@ import { availableActions } from '@/lib/sonar/companion/actions';
 import { planPresentation } from '@/lib/sonar/presentation/planner';
 import { SonarAdaptiveVisual } from '@/components/sonar/layout/SonarAdaptiveVisual';
 import Link from 'next/link';
+import { ThinkingLoader } from '@/components/ui/ThinkingLoader';
 
 export function SonarCompanionRenderer({ mode = 'compact' }) {
   const c = useSonarCompanion();
@@ -35,7 +36,10 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
         </p>
       );
     return c?.streaming ? (
-      <p className="scc-muted">Researching. You can keep browsing; the answer will be here.</p>
+      <div className="scc-loading">
+        <LoadingStages stage={null} catalyst={wantsCatalysts(c?.view?.question)} />
+        <p className="scc-muted">You can keep browsing; the answer will be here.</p>
+      </div>
     ) : null;
   }
   const catalysts = v.catalysts?.status === 'ok' ? v.catalysts : null;
@@ -198,9 +202,10 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
   );
 }
 
-/* The run's real stages, from the stream (engine stage events), not a timer. */
+/* The run's real stages, from the stream (engine stage events), not a timer: the loader is
+   driven by `phase`, so its label only changes when the engine moves to the next stage. */
 const STAGES = [
-  ['understanding', 'Reading the question and page context'],
+  ['understanding', 'Reading the question'],
   ['retrieving', 'Loading prices, filings and news'],
   ['verifying_evidence', 'Checking the evidence'],
   ['analyzing', 'Measuring the move and ranking events'],
@@ -211,18 +216,13 @@ function LoadingStages({ stage, catalyst }) {
     0,
     STAGES.findIndex(([k]) => k === stage),
   );
+  const phases = STAGES.map(([, label], i) =>
+    i === 1 && catalyst ? 'Loading closes, earnings, 8-Ks and news' : label,
+  );
   return (
-    <ol className="scc-stages" aria-label="Research progress">
-      {STAGES.map(([k, label], i) => (
-        <li key={k} className={i < at ? 'is-done' : i === at ? 'is-active' : ''}>
-          <i
-            className={`bi ${i < at ? 'bi-check2' : i === at ? 'bi-arrow-repeat' : 'bi-dot'}`}
-            aria-hidden="true"
-          />
-          {i === 1 && catalyst ? 'Loading closes, earnings, 8-Ks and dated news' : label}
-        </li>
-      ))}
-    </ol>
+    <div className="scc-thinking">
+      <ThinkingLoader phases={phases} phase={at} size="sm" />
+    </div>
   );
 }
 

@@ -774,42 +774,6 @@ a.scc-cat-cite:hover {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
-.scc-stages {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 12px;
-  color: var(--scc-muted);
-}
-.scc-stages li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.scc-stages li.is-done {
-  color: var(--text-secondary);
-}
-.scc-stages li.is-done .bi {
-  color: var(--emerald-text);
-}
-.scc-stages li.is-active {
-  color: var(--scc-text);
-  font-weight: 600;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .scc-stages li.is-active .bi {
-    display: inline-block;
-    animation: scc-spin 1.2s linear infinite;
-  }
-}
-@keyframes scc-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @media (max-width: 380px) {
   .scc-cat-head {
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -820,4 +784,19 @@ a.scc-cat-cite:hover {
   .scc-cat-body {
     padding-left: 0;
   }
+}
+
+/* Loading: the ThinkingLoader chip (src/components/ui/ThinkingLoader.jsx), driven by the
+   run's real stage events. */
+.scc-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.scc-thinking {
+  display: flex;
+  min-width: 0;
+}
+.scc-loading .scc-muted {
+  margin: 0;
 }
