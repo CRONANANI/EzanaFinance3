@@ -385,6 +385,14 @@ test('pages exist and follow the flat canvas', () => {
   /* The ticket never sends a price for a market order. */
   const desk = read('src/components/competitions/retail/Desk.jsx');
   assert.doesNotMatch(desk, /\bprice:\s*quote/);
+  /* Global affect-button styles (affect-buttons.css) would repaint hc buttons, e.g. a
+     red fill behind the plain red Revoke text: every hc-btn opts out. */
+  for (const p of [...pages, 'src/components/competitions/retail/HostConsole.jsx', 'src/components/competitions/retail/Desk.jsx', 'src/components/competitions/retail/Studio.jsx']) {
+    for (const line of read(p).split('\n')) {
+      if (/className=["{`]+hc-btn/.test(line)) assert.match(line, /data-native-button/, `${p}: ${line.trim()}`);
+    }
+  }
+  assert.match(css, /\.hc-standalone \{[^}]*--navbar-height/, 'standalone pages clear the fixed navbar');
   /* Invite success lands on the onboarding walkthrough. */
   assert.match(read('src/app/partner/join/PartnerJoinClient.jsx'), /\/partner-dashboard\/welcome/);
 });

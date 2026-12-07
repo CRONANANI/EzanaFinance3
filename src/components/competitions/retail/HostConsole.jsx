@@ -57,10 +57,10 @@ function Players({ data, gameId, reload }) {
           onChange={setFilter}
         />
         <div className="hc-actions">
-          <button type="button" className="hc-btn hc-btn--text" disabled={!pendingSelected.length} onClick={() => decide('reject', pendingSelected)}>
+          <button type="button" data-native-button className="hc-btn hc-btn--text" disabled={!pendingSelected.length} onClick={() => decide('reject', pendingSelected)}>
             Decline selected
           </button>
-          <button type="button" className="hc-btn" disabled={!pendingSelected.length} onClick={() => decide('approve', pendingSelected)}>
+          <button type="button" data-native-button className="hc-btn" disabled={!pendingSelected.length} onClick={() => decide('approve', pendingSelected)}>
             Approve selected ({pendingSelected.length})
           </button>
         </div>
@@ -107,12 +107,12 @@ function Players({ data, gameId, reload }) {
                   <td>{when(p.joinedAt)}</td>
                   <td className="hc-num">
                     {p.status === 'pending' ? (
-                      <button type="button" className="hc-btn hc-btn--text" onClick={() => decide('approve', [p.id])}>
+                      <button type="button" data-native-button className="hc-btn hc-btn--text" onClick={() => decide('approve', [p.id])}>
                         Approve
                       </button>
                     ) : null}
                     {p.status === 'approved' ? (
-                      <button type="button" className="hc-btn hc-btn--danger" onClick={() => setRemoveFor(p)}>
+                      <button type="button" data-native-button className="hc-btn hc-btn--danger" onClick={() => setRemoveFor(p)}>
                         Remove
                       </button>
                     ) : null}
@@ -131,12 +131,12 @@ function Players({ data, gameId, reload }) {
         title={`Remove ${removeFor?.displayName || 'player'}?`}
         footer={
           <div className="hc-actions" style={{ justifyContent: 'flex-end' }}>
-            <button type="button" className="hc-btn hc-btn--text" onClick={() => setRemoveFor(null)}>
+            <button type="button" data-native-button className="hc-btn hc-btn--text" onClick={() => setRemoveFor(null)}>
               Cancel
             </button>
             <button
               type="button"
-              className="hc-btn"
+              data-native-button className="hc-btn"
               disabled={!reason.trim()}
               onClick={() => {
                 decide('remove', [removeFor.id], reason.trim());
@@ -189,7 +189,7 @@ function Invites({ data, gameId, reload }) {
         <Input id="iv-days" label="Expires after (days)" type="number" min="1" value={days} onChange={(e) => setDays(e.target.value)} hint="Optional." />
         <Checkbox label="Approve players who use this link automatically" checked={autoApprove} onChange={(e) => setAutoApprove(e.target.checked)} />
         <div className="hc-wide hc-actions">
-          <button type="submit" className="hc-btn">
+          <button type="submit" data-native-button className="hc-btn">
             Create invite link
           </button>
         </div>
@@ -227,7 +227,7 @@ function Invites({ data, gameId, reload }) {
                 <td>{i.revoked_at ? 'Revoked' : 'Active'}</td>
                 <td className="hc-num">
                   {!i.revoked_at ? (
-                    <button type="button" className="hc-btn hc-btn--danger" onClick={() => revoke(i.id)}>
+                    <button type="button" data-native-button className="hc-btn hc-btn--danger" onClick={() => revoke(i.id)}>
                       Revoke
                     </button>
                   ) : null}
@@ -284,7 +284,7 @@ function Messages({ data, gameId, reload }) {
           />
           <Textarea id="an-body" label="Message to players" rows={5} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} />
           <div className="hc-actions">
-            <button type="submit" className="hc-btn" disabled={!text.trim()}>
+            <button type="submit" data-native-button className="hc-btn" disabled={!text.trim()}>
               Post
             </button>
           </div>
@@ -326,7 +326,7 @@ function Cohosts({ data, gameId, reload }) {
         <form onSubmit={add} className="hc-form" style={{ marginTop: 12 }}>
           <Input id="ch-email" label="Partner email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <div className="hc-actions" style={{ alignSelf: 'end' }}>
-            <button type="submit" className="hc-btn">
+            <button type="submit" data-native-button className="hc-btn">
               Add co-host
             </button>
           </div>
@@ -435,18 +435,18 @@ export function HostConsole({ gameId }) {
             </Link>
           ) : null}
           {g.status === 'draft' ? (
-            <button type="button" className="hc-btn" onClick={() => status('publish')}>
+            <button type="button" data-native-button className="hc-btn" onClick={() => status('publish')}>
               Publish
             </button>
           ) : null}
           {['published', 'active'].includes(g.status) && data.isOwner ? (
             <>
               {g.phase === 'trading' ? (
-                <button type="button" className="hc-btn hc-btn--text" onClick={() => setConfirm('end')}>
+                <button type="button" data-native-button className="hc-btn hc-btn--text" onClick={() => setConfirm('end')}>
                   End trading now
                 </button>
               ) : null}
-              <button type="button" className="hc-btn hc-btn--danger" onClick={() => setConfirm('cancel')}>
+              <button type="button" data-native-button className="hc-btn hc-btn--danger" onClick={() => setConfirm('cancel')}>
                 Cancel game
               </button>
             </>
@@ -604,10 +604,10 @@ export function HostConsole({ gameId }) {
         title={confirm === 'cancel' ? 'Cancel this game?' : 'End trading now?'}
         footer={
           <div className="hc-actions" style={{ justifyContent: 'flex-end' }}>
-            <button type="button" className="hc-btn hc-btn--text" onClick={() => setConfirm(null)}>
+            <button type="button" data-native-button className="hc-btn hc-btn--text" onClick={() => setConfirm(null)}>
               Keep it running
             </button>
-            <button type="button" className="hc-btn" onClick={() => status(confirm)}>
+            <button type="button" data-native-button className="hc-btn" onClick={() => status(confirm)}>
               {confirm === 'cancel' ? 'Cancel game' : 'End trading'}
             </button>
           </div>

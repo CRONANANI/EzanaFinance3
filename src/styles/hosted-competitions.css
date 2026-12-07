@@ -21,7 +21,8 @@
 .hc-standalone {
   max-width: 1600px;
   margin: 0 auto;
-  padding: 24px 32px 64px;
+  /* Standalone pages sit outside the dashboard layout, under the fixed app navbar. */
+  padding: calc(var(--navbar-height, 64px) + 24px) 32px 64px;
 }
 
 .hc-topbar {
@@ -427,7 +428,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .hc-standalone {
-    padding: 16px 16px 48px;
+    padding: calc(var(--navbar-height, 64px) + 16px) 16px 48px;
   }
   .hc-kpi {
     padding: 4px 14px;

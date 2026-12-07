@@ -180,7 +180,7 @@ function Ticket({ desk, onDone }) {
           <Textarea id="hc-thesis" label="Thesis note (optional)" hint="Your host can read it." rows={2} maxLength={1000} value={thesis} onChange={(e) => setThesis(e.target.value)} />
           {estimate ? <p className="hc-muted">Estimated value {money(estimate)} at the last price, before commission.</p> : null}
           <div className="hc-actions">
-            <button type="submit" className="hc-btn" disabled={busy || !symbol || !size}>
+            <button type="submit" data-native-button className="hc-btn" disabled={busy || !symbol || !size}>
               Review order
             </button>
           </div>
@@ -193,10 +193,10 @@ function Ticket({ desk, onDone }) {
         title="Confirm order"
         footer={
           <div className="hc-actions" style={{ justifyContent: 'flex-end' }}>
-            <button type="button" className="hc-btn hc-btn--text" onClick={() => setConfirm(false)}>
+            <button type="button" data-native-button className="hc-btn hc-btn--text" onClick={() => setConfirm(false)}>
               Cancel
             </button>
-            <button type="button" className="hc-btn" onClick={submit} disabled={busy}>
+            <button type="button" data-native-button className="hc-btn" onClick={submit} disabled={busy}>
               {busy ? 'Placing' : 'Place order'}
             </button>
           </div>
@@ -347,7 +347,7 @@ export function Desk({ gameId }) {
                         </td>
                         <td className="hc-num">
                           {o.status === 'open' ? (
-                            <button type="button" className="hc-btn hc-btn--text" onClick={() => cancel(o.id)}>
+                            <button type="button" data-native-button className="hc-btn hc-btn--text" onClick={() => cancel(o.id)}>
                               Cancel
                             </button>
                           ) : null}
@@ -422,7 +422,7 @@ export function Desk({ gameId }) {
         </div>
         {rules.resets ? (
           <div className="hc-actions">
-            <button type="button" className="hc-btn hc-btn--danger" onClick={() => setResetOpen(true)} disabled={a.resetsUsed >= rules.maxResets}>
+            <button type="button" data-native-button className="hc-btn hc-btn--danger" onClick={() => setResetOpen(true)} disabled={a.resetsUsed >= rules.maxResets}>
               Reset portfolio ({rules.maxResets - a.resetsUsed} left)
             </button>
           </div>
@@ -433,10 +433,10 @@ export function Desk({ gameId }) {
           title="Reset your portfolio?"
           footer={
             <div className="hc-actions" style={{ justifyContent: 'flex-end' }}>
-              <button type="button" className="hc-btn hc-btn--text" onClick={() => setResetOpen(false)}>
+              <button type="button" data-native-button className="hc-btn hc-btn--text" onClick={() => setResetOpen(false)}>
                 Cancel
               </button>
-              <button type="button" className="hc-btn" onClick={reset}>
+              <button type="button" data-native-button className="hc-btn" onClick={reset}>
                 Reset
               </button>
             </div>

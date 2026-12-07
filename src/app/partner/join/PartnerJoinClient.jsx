@@ -122,7 +122,7 @@ export function PartnerJoinClient({ token }) {
             />
           </div>
           <div className="hc-wide hc-actions">
-            <button type="submit" className="hc-btn" disabled={busy || !age || !terms}>
+            <button type="submit" data-native-button className="hc-btn" disabled={busy || !age || !terms}>
               {busy ? 'Setting up' : 'Create my partner account'}
             </button>
           </div>

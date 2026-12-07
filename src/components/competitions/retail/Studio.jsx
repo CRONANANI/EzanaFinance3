@@ -442,28 +442,28 @@ export function Studio({ gameId }) {
       <div className="hc-actions" style={{ justifyContent: 'space-between', marginTop: 16 }}>
         <div className="hc-actions">
           {step > 0 ? (
-            <button type="button" className="hc-btn hc-btn--text" onClick={() => setStep(step - 1)}>
+            <button type="button" data-native-button className="hc-btn hc-btn--text" onClick={() => setStep(step - 1)}>
               Back
             </button>
           ) : null}
           {step < STEPS.length - 1 ? (
-            <button type="button" className="hc-btn hc-btn--text" onClick={() => setStep(step + 1)}>
+            <button type="button" data-native-button className="hc-btn hc-btn--text" onClick={() => setStep(step + 1)}>
               Next: {STEPS[step + 1]}
             </button>
           ) : null}
         </div>
         <div className="hc-actions">
           {!gameId || game?.status === 'draft' ? (
-            <button type="button" className="hc-btn hc-btn--text" onClick={() => save(false)} disabled={busy}>
+            <button type="button" data-native-button className="hc-btn hc-btn--text" onClick={() => save(false)} disabled={busy}>
               Save draft
             </button>
           ) : null}
           {!gameId || game?.status === 'draft' ? (
-            <button type="button" className="hc-btn" onClick={() => save(true)} disabled={busy || step !== STEPS.length - 1}>
+            <button type="button" data-native-button className="hc-btn" onClick={() => save(true)} disabled={busy || step !== STEPS.length - 1}>
               Publish
             </button>
           ) : (
-            <button type="button" className="hc-btn" onClick={() => save(false)} disabled={busy}>
+            <button type="button" data-native-button className="hc-btn" onClick={() => save(false)} disabled={busy}>
               Save changes
             </button>
           )}

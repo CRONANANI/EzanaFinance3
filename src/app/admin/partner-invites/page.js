@@ -95,7 +95,7 @@ export default function PartnerInvitesAdminPage() {
             <Checkbox label="Email the link now (otherwise copy it below)" checked={form.sendEmail} onChange={set('sendEmail')} />
           </div>
           <div className="hc-wide hc-actions">
-            <button type="submit" className="hc-btn">
+            <button type="submit" data-native-button className="hc-btn">
               Create invite
             </button>
           </div>
@@ -134,7 +134,7 @@ export default function PartnerInvitesAdminPage() {
                     <td>{inviteStatus(i)}</td>
                     <td className="hc-num">
                       {!i.used_at && !i.revoked_at ? (
-                        <button type="button" className="hc-btn hc-btn--danger" onClick={() => revoke(i.id)}>
+                        <button type="button" data-native-button className="hc-btn hc-btn--danger" onClick={() => revoke(i.id)}>
                           Revoke
                         </button>
                       ) : null}
