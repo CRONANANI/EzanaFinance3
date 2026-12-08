@@ -61,7 +61,7 @@ export function HostedCompetitionsList() {
         </div>
         {canHost ? (
           <div className="hc-actions">
-            <Link href="/partner-dashboard/welcome" className="hc-link">
+            <Link href="/partner-dashboard/welcome?replay=1" className="hc-link">
               Replay the tour
             </Link>
             <Link href="/partner-dashboard/competitions/new" className="hc-btn hc-btn--primary">
