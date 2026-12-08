@@ -1,8 +1,5 @@
-/* Landing referral bar (rsb-). Phones only; tokens only. */
-.rsb-bar {
-  display: none;
-}
-@media (max-width: 767px) {
+/* Landing referral bar (rsb-). Every screen size since Dec 8 2026; tokens only. */
+@media all {
   .rsb-bar {
     position: fixed;
     left: 0;
@@ -82,5 +79,31 @@
   }
   to {
     transform: translateY(0);
+  }
+}
+
+/* Wider screens: the same bar, its content centred in a readable column. */
+@media (min-width: 768px) {
+  .rsb-bar {
+    justify-content: center;
+    gap: 20px;
+    padding: 12px 24px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .rsb-copy {
+    flex: 0 1 auto;
+    max-width: 560px;
+  }
+  .rsb-title {
+    font-size: 15px;
+  }
+  .rsb-sub {
+    font-size: 13px;
+  }
+  .rsb-close {
+    margin-right: 0;
+  }
+  body.rsb-open {
+    padding-bottom: 76px;
   }
 }

@@ -308,3 +308,79 @@
     font-size: 16px;
   }
 }
+
+/* Referral notice (Dec 8 2026): shown when the visitor came from "Get my code". */
+.wl-refnote {
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--emerald) 35%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--emerald) 6%, transparent);
+}
+.wl-refnote-title {
+  margin: 0 0 8px;
+  font-weight: 700;
+  font-size: var(--type-body-size);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wl-refnote-title i {
+  color: var(--emerald-text);
+}
+.wl-refnote ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: var(--type-caption-size);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* The share code on the done screen. */
+.wl-code {
+  margin: 20px 0 4px;
+  padding: 16px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+.wl-code-label {
+  margin: 0;
+  font-size: var(--type-caption-size);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.wl-code-value {
+  margin: 6px 0 10px;
+  font-family: var(--font-mono);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--text-primary);
+}
+.wl-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.wl-code-url {
+  font-family: var(--font-mono);
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+  word-break: break-all;
+}
+.wl-code-copy {
+  font-weight: 600;
+}
+.wl-code-note {
+  margin: 12px 0 0;
+  font-size: var(--type-caption-size);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}

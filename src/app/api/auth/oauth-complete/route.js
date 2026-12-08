@@ -22,6 +22,7 @@ import { classifyOAuthAccount } from '@/lib/auth/oauth-gate';
 import { inviteNames } from '@/lib/waitlist/invite';
 import { USERNAME_RE, RESERVED_USERNAME_RE } from '@/lib/auth/password-rules';
 import { isTrue } from '@/lib/legal/consent';
+import { creditWaitlistJoin } from '@/lib/waitlist/referrals';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -121,6 +122,8 @@ export async function POST(request) {
       })
       .eq('id', invite.id);
     if (wlErr) console.error('[oauth-complete] waitlist update failed:', invite.id, wlErr.message);
+  /* Waitlist referrals: credit whoever's code this person joined with. */
+  if (!wlErr) await creditWaitlistJoin(admin, invite.id);
 
     return NextResponse.json({
       ok: true,

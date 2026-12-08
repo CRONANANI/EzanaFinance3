@@ -42,6 +42,7 @@ export default async function ContinuePage({ searchParams }) {
     if (next) params.set('redirect', next);
     if (intent === 'signup') {
       if (ref) params.set('ref', ref);
+      if (searchParams?.from === 'referral') params.set('from', 'referral');
       redirect(`/auth/signup${params.size ? `?${params}` : ''}`);
     }
     redirect(next ? `/auth/signin?${params}` : '/auth/login');

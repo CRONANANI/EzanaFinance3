@@ -34,6 +34,12 @@ import { AGE_CONFIRM_TEXT, WAITLIST_MARKETING_CONSENT_TEXT, isTrue } from '@/lib
 import { emailFooterHtml } from '@/lib/email/footer';
 import { notifyWaitlistJoined } from '@/lib/notify/owner-push';
 import { getClientIp } from '@/lib/client-ip';
+import {
+  assignWaitlistCodes,
+  codeEmailBlock,
+  findWaitlistReferrer,
+  notifyReferrerOfWaitlistJoin,
+} from '@/lib/waitlist/referrals';
 
 export const dynamic = 'force-dynamic';
 
@@ -104,13 +110,17 @@ export const POST = withApiGuard(
       const paid = PAID_PLANS.includes(plan);
       const checkoutToken = paid ? randomBytes(32).toString('base64url') : null;
 
-      /* Already listed: same answer as a new entry, and no second email. */
+      /* Already listed: same answer as a new entry (the page never learns whether the
+         email was on the list). Their share code goes to the inbox instead, once. */
       const { data: existing } = await supabase
         .from('waitlist')
         .select('id')
         .eq('email', email)
         .maybeSingle();
-      if (existing) return NextResponse.json(SUCCESS, { status: 200 });
+      if (existing) {
+        await emailExistingCode(supabase, existing.id, email, firstName);
+        return NextResponse.json(SUCCESS, { status: 200 });
+      }
 
       const { data, error: insertError } = await supabase
         .from('waitlist')
@@ -150,7 +160,7 @@ export const POST = withApiGuard(
             marketing_consent_at: marketingConsent ? consentAt : null,
           },
         })
-        .select('legacy_user, legacy_number')
+        .select('id, legacy_user, legacy_number')
         .single();
 
       if (insertError) {
@@ -162,6 +172,14 @@ export const POST = withApiGuard(
           { status: 500 },
         );
       }
+
+      /* Waitlist referrals: this entry's own share code, and the link to whoever's
+         code it used (self-referral by the same email identity is ignored). */
+      const referrer = referralCode ? await findWaitlistReferrer(supabase, referralCode, email) : null;
+      const ownCode = data?.id
+        ? await assignWaitlistCodes(supabase, data.id, { referredByCode: referrer?.referral_code })
+        : null;
+      if (referrer) await notifyReferrerOfWaitlistJoin(supabase, referrer, email);
 
       /* Founder's phone (lib/notify/owner-push): new entries only. */
       await notifyWaitlistJoined({
@@ -180,14 +198,15 @@ export const POST = withApiGuard(
             from: senderAddress(),
             to: email,
             subject: "You're on the Ezana waitlist",
-            html: waitlistEmail(firstName, data?.legacy_user, data?.legacy_number),
+            html: waitlistEmail(firstName, data?.legacy_user, data?.legacy_number, ownCode),
           });
         } catch (emailError) {
           console.error('[waitlist] email send error:', emailError);
         }
       }
 
-      return NextResponse.json(checkoutToken ? { ...SUCCESS, checkoutToken } : SUCCESS, {
+      const ok = { ...SUCCESS, ...(ownCode ? { referralCode: ownCode } : {}) };
+      return NextResponse.json(checkoutToken ? { ...ok, checkoutToken } : ok, {
         status: 200,
       });
     } catch (error) {
@@ -201,7 +220,28 @@ export const POST = withApiGuard(
   { requireAuth: false, strict: true },
 );
 
-function waitlistEmail(firstName, isLegacy, legacyNumber) {
+/** An entry that signs up again gets its share code by email, at most once. */
+async function emailExistingCode(supabase, id, email, firstName) {
+  try {
+    const { data } = await supabase.from('waitlist').select('referral_code, metadata').eq('id', id).maybeSingle();
+    if (!data?.referral_code || data.metadata?.referral_code_emailed_at || !process.env.RESEND_API_KEY) return;
+    await supabase
+      .from('waitlist')
+      .update({ metadata: { ...(data.metadata || {}), referral_code_emailed_at: new Date().toISOString() } })
+      .eq('id', id);
+    // email-category: transactional (the recipient's own waitlist share code)
+    await new Resend(process.env.RESEND_API_KEY).emails.send({
+      from: senderAddress(),
+      to: email,
+      subject: 'Your Ezana waitlist share code',
+      html: waitlistEmail(firstName, false, null, data.referral_code, true),
+    });
+  } catch (e) {
+    console.error('[waitlist] existing code email failed:', e?.message || e);
+  }
+}
+
+function waitlistEmail(firstName, isLegacy, legacyNumber, shareCode = null, codeOnly = false) {
   const name = escapeHtml(firstName || 'there');
   const legacyBadge = isLegacy
     ? `
@@ -218,14 +258,19 @@ function waitlistEmail(firstName, isLegacy, legacyNumber) {
   <div style="max-width:560px;margin:0 auto;padding:40px 20px;">
     <p style="color:#047857;font-size:20px;font-weight:700;margin:0 0 28px;text-align:center;">Ezana Finance</p>
     <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;padding:36px;">
-      <h1 style="color:#111827;font-size:22px;margin:0 0 14px;">You're on the list, ${name}.</h1>
+      <h1 style="color:#111827;font-size:22px;margin:0 0 14px;">${codeOnly ? `You're already on the list, ${name}.` : `You're on the list, ${name}.`}</h1>
       ${legacyBadge}
-      <p style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 14px;">
+      ${
+        codeOnly
+          ? ''
+          : `<p style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 14px;">
         Thanks for joining the Ezana waitlist. We are opening access in waves so every new member gets a working account and real support.
       </p>
       <p style="color:#374151;font-size:15px;line-height:1.6;margin:0;">
         When your wave opens we will email you a personal invite link. It is good for 14 days and lets you create your account in under a minute.
-      </p>
+      </p>`
+      }
+      ${codeEmailBlock(shareCode)}
     </div>
     <p style="color:#6b7280;font-size:12px;text-align:center;margin:28px 0 0;">
       You received this email because you joined the Ezana Finance waitlist.

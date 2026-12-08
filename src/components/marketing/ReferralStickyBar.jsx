@@ -3,14 +3,14 @@
 import { useEffect, useState } from 'react';
 import './referral-sticky-bar.css';
 
-/* Landing-page referral bar, phones only (<768px, gated in CSS). It replaces
-   the generic "Get started" bar on the landing page (the hero already carries
-   that CTA): it appears once the hero has scrolled out of view, can be
-   dismissed for the session, and routes through /auth/continue so a signed-out
-   visitor signs up (and lands on their code) while a signed-in one chooses an
-   account first. An account is all it takes to get a code; no purchase. */
+/* Landing-page referral bar, on every screen size since Dec 8 2026 (phones only
+   before). On phones it replaces the generic "Get started" bar (the hero already
+   carries that CTA). It appears once the hero has scrolled out of view, can be
+   dismissed for the session, and routes through /auth/continue: a signed-out
+   visitor lands on the waitlist form with the referral notice (from=referral) and
+   gets their share code on the next screen; a signed-in one chooses an account. */
 const DISMISS_KEY = 'ezana.referralBar.dismissed.v1';
-const TARGET = `/auth/continue?intent=signup&next=${encodeURIComponent('/settings?tab=referrals')}`;
+const TARGET = `/auth/continue?intent=signup&from=referral&next=${encodeURIComponent('/settings?tab=referrals')}`;
 
 export default function ReferralStickyBar({ heroSelector = '.lp-hero' }) {
   const [pastHero, setPastHero] = useState(false);
@@ -73,7 +73,7 @@ export default function ReferralStickyBar({ heroSelector = '.lp-hero' }) {
     <div className="rsb-bar" role="complementary" aria-label="Referral program">
       <div className="rsb-copy">
         <p className="rsb-title">Get 5 friends on Ezana, get a year of Personal Advanced free.</p>
-        <p className="rsb-sub">Sign up, grab your code, share it.</p>
+        <p className="rsb-sub">Join the waitlist, get your code, share it.</p>
       </div>
       <a className="rsb-btn" href={TARGET}>
         Get my code

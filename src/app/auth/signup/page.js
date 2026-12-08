@@ -19,7 +19,20 @@ import { SpiralPasswordField } from '@/components/ui/spiral-password-field';
 import ReferralCodeField from '@/components/auth/ReferralCodeField';
 import OAuthButtons from '@/components/auth/OAuthButtons';
 import '@/components/auth/auth-shell.css';
-import { isValidCodeFormat, normalizeCode } from '@/lib/referrals';
+import {
+  isValidCodeFormat,
+  normalizeCode,
+  REFERRAL_THRESHOLD,
+  REFERRER_REWARD,
+  shareUrl,
+} from '@/lib/referrals';
+
+/* The referral promise in plain words, shown before and after joining. */
+const REFERRAL_STEPS = {
+  code: 'Join the waitlist and your share code appears on the very next screen.',
+  share: 'Share it. We email you each time someone you invite joins the waitlist.',
+  reward: `The reward, ${REFERRER_REWARD.months === 12 ? 'a year' : `${REFERRER_REWARD.months} months`} of ${REFERRER_REWARD.planName} free, unlocks only once ${REFERRAL_THRESHOLD} of the people you invited are off the waitlist and have joined Ezana.`,
+};
 import { safeInternalPath } from '@/lib/sanitize';
 import { EMAIL_RE, validatePassword } from '@/lib/auth/password-rules';
 import { AGE_CONFIRM_TEXT, WAITLIST_MARKETING_CONSENT_TEXT } from '@/lib/legal/consent';
@@ -44,6 +57,8 @@ function readParams() {
     /* Back from Stripe's card step: card-saved or card-skipped. */
     waitlist: (p.get('waitlist') || '').slice(0, 20),
     ref: p.get('ref') ? normalizeCode(p.get('ref')).slice(0, 8) : '',
+    /* Came from the landing page's "Get my code" referral bar. */
+    fromReferral: p.get('from') === 'referral',
     error,
   };
 }
@@ -225,6 +240,8 @@ function WaitlistForm({ params }) {
   const [error, setError] = useState(params.error);
   const [busy, setBusy] = useState(false);
   const [doneEmail, setDoneEmail] = useState('');
+  const [shareCode, setShareCode] = useState('');
+  const [copied, setCopied] = useState(false);
 
   const paidPlan = PAID_PLAN_NAMES[params.plan] ? params.plan : '';
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
@@ -277,6 +294,7 @@ function WaitlistForm({ params }) {
           if (!msg) return;
           setError(`You're on the waitlist, but ${msg.charAt(0).toLowerCase()}${msg.slice(1)}`);
         }
+        setShareCode(d.referralCode || '');
         setDoneEmail(f.email.trim());
         return;
       }
@@ -301,6 +319,38 @@ function WaitlistForm({ params }) {
         </span>
         <h1 className="wl-title">You&apos;re on the list.</h1>
         <p className="wl-sub">We&apos;ll email {doneEmail} when your invite is ready.</p>
+        {shareCode ? (
+          <div className="wl-code" aria-labelledby="wl-code-label">
+            <p id="wl-code-label" className="wl-code-label">
+              Your share code
+            </p>
+            <p className="wl-code-value">{shareCode}</p>
+            <div className="wl-code-row">
+              <span className="wl-code-url">{shareUrl(shareCode)}</span>
+              <button
+                type="button"
+                className="wl-code-copy"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(shareUrl(shareCode));
+                    setCopied(true);
+                  } catch {
+                    setCopied(false);
+                  }
+                }}
+              >
+                {copied ? 'Copied' : 'Copy link'}
+              </button>
+            </div>
+            <p className="wl-code-note" aria-live="polite">
+              {REFERRAL_STEPS.share} {REFERRAL_STEPS.reward}
+            </p>
+          </div>
+        ) : (
+          <p className="wl-sub">
+            Already on the list? We&apos;ve emailed your share code to that address.
+          </p>
+        )}
         {error ? (
           <div className="wl-alert" role="alert">
             {error}
@@ -323,6 +373,18 @@ function WaitlistForm({ params }) {
 
   return (
     <>
+      {params.fromReferral ? (
+        <div className="wl-refnote" role="note" aria-label="How the referral reward works">
+          <p className="wl-refnote-title">
+            <i className="bi bi-gift" aria-hidden="true" /> Get your code in one step
+          </p>
+          <ul>
+            <li>{REFERRAL_STEPS.code}</li>
+            <li>{REFERRAL_STEPS.share}</li>
+            <li>{REFERRAL_STEPS.reward}</li>
+          </ul>
+        </div>
+      ) : null}
       <h1 className="wl-title">Join the Ezana waitlist</h1>
       {paidPlan ? (
         <p className="wl-sub">

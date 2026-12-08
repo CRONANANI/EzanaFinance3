@@ -18,6 +18,7 @@ import { USERNAME_RE, RESERVED_USERNAME_RE, validatePassword } from '@/lib/auth/
 import { isTrue } from '@/lib/legal/consent';
 import { stripe } from '@/lib/services/stripe';
 import { startWaitlistTrial } from '@/lib/billing/waitlist-trial';
+import { creditWaitlistJoin } from '@/lib/waitlist/referrals';
 
 export const dynamic = 'force-dynamic';
 
@@ -139,6 +140,8 @@ export async function POST(request) {
     })
     .eq('id', invite.id);
   if (wlErr) console.error('[accept-invite] waitlist update failed:', invite.id, wlErr.message);
+  /* Waitlist referrals: credit whoever's code this person joined with. */
+  if (!wlErr) await creditWaitlistJoin(admin, invite.id);
 
   const trial = await startWaitlistTrial({ stripe, admin, invite, userId });
   if (!trial.started && trial.reason !== 'no_card_step') {
