@@ -108,12 +108,21 @@ export async function previewPartnerInvite(db, token) {
   if (!looksLikeToken(token)) return DEAD;
   const { data, error } = await db
     .from('partner_invites')
-    .select('full_name, email, note, used_at, revoked_at, expires_at')
+    .select('id, full_name, email, note, used_at, revoked_at, expires_at')
     .eq('token_hash', hashToken(token))
     .maybeSingle();
   if (error && isMissingSchema(error)) return DEAD;
   if (!data || data.used_at || data.revoked_at || Date.parse(data.expires_at) < Date.now()) return DEAD;
-  return { status: 200, body: { ok: true, fullName: data.full_name, email: data.email, note: data.note } };
+  /* An existing account (not one this invite created on an earlier, failed try) is
+     upgraded only while signed in as it, so the page offers sign-in, not a password.
+     Only the holder of this email's invite learns that the account exists. */
+  let accountExists = false;
+  const existing = await findAuthUserIdByEmail(db, data.email);
+  if (existing.id) {
+    const { data: u } = await db.auth.admin.getUserById(existing.id);
+    accountExists = u?.user?.user_metadata?.partner_invite_id !== data.id;
+  }
+  return { status: 200, body: { ok: true, fullName: data.full_name, email: data.email, note: data.note, accountExists } };
 }
 
 async function uniqueUsername(db, fullName) {
