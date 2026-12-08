@@ -64,7 +64,7 @@ function SignUp({ slug, onSignedIn }) {
         </p>
       </div>
       <div className="hc-wide hc-actions">
-        <button type="submit" data-native-button className="hc-btn" disabled={busy}>
+        <button type="submit" className="hc-btn hc-btn--primary" disabled={busy}>
           {busy ? 'Creating account' : 'Create account'}
         </button>
       </div>
@@ -95,7 +95,7 @@ function SignIn({ onSignedIn }) {
       <Input id="si-email" label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
       <Input id="si-pass" label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
       <div className="hc-wide hc-actions">
-        <button type="submit" data-native-button className="hc-btn" disabled={busy}>
+        <button type="submit" className="hc-btn hc-btn--primary" disabled={busy}>
           {busy ? 'Signing in' : 'Sign in'}
         </button>
         <a href="/auth/forgot-password" className="hc-link">
@@ -136,7 +136,7 @@ function VerifyEmail({ onVerified }) {
       <p className="hc-body">Confirm your email before you join. We send a six-digit code.</p>
       {!sent ? (
         <div className="hc-actions" style={{ marginTop: 12 }}>
-          <button type="button" data-native-button className="hc-btn" onClick={send}>
+          <button type="button" className="hc-btn hc-btn--primary" onClick={send}>
             Email me a code
           </button>
         </div>
@@ -144,10 +144,10 @@ function VerifyEmail({ onVerified }) {
         <form onSubmit={verify} className="hc-form" style={{ marginTop: 12 }}>
           <Input id="vc-code" label="Code" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" required />
           <div className="hc-wide hc-actions">
-            <button type="submit" data-native-button className="hc-btn" disabled={busy || code.trim().length < 6}>
+            <button type="submit" className="hc-btn hc-btn--primary" disabled={busy || code.trim().length < 6}>
               Confirm email
             </button>
-            <button type="button" data-native-button className="hc-btn hc-btn--text" onClick={send}>
+            <button type="button" className="hc-btn hc-btn--text" onClick={send}>
               Send a new code
             </button>
           </div>
@@ -198,7 +198,7 @@ function JoinForm({ game, invite, onJoined }) {
         <Checkbox label="I have read the game rules" checked={ack} onChange={(e) => setAck(e.target.checked)} />
       </div>
       <div className="hc-wide hc-actions">
-        <button type="submit" data-native-button className="hc-btn" disabled={busy || !ack}>
+        <button type="submit" className="hc-btn hc-btn--primary" disabled={busy || !ack}>
           {game.joinMode === 'request' ? 'Ask to join' : 'Join game'}
         </button>
       </div>

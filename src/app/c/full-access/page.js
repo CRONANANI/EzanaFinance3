@@ -24,10 +24,10 @@ export default function FullAccessPage() {
           Your email is on the Ezana waitlist. When your full account is approved, the same sign-in opens everything and your game history stays.
         </p>
         <div className="hc-actions" style={{ marginTop: 16 }}>
-          <Link href="/c" data-native-button className="hc-btn">
+          <Link href="/c" className="hc-btn hc-btn--primary">
             Back to games
           </Link>
-          <Link href="/pricing" data-native-button className="hc-btn hc-btn--text">
+          <Link href="/pricing" className="hc-btn hc-btn--text">
             See Ezana plans
           </Link>
         </div>

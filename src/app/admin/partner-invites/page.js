@@ -95,7 +95,7 @@ export default function PartnerInvitesAdminPage() {
             <Checkbox label="Email the link now (otherwise copy it below)" checked={form.sendEmail} onChange={set('sendEmail')} />
           </div>
           <div className="hc-wide hc-actions">
-            <button type="submit" data-native-button className="hc-btn">
+            <button type="submit" className="hc-btn hc-btn--primary">
               Create invite
             </button>
           </div>

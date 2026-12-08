@@ -183,7 +183,10 @@
   color: var(--text-muted);
 }
 
-/* Buttons: one solid primary per group; secondary is plain text. */
+/* Buttons wear the app-wide affectUI skin (src/styles/affect-buttons.css): .hc-btn--primary is
+   the primary chip, .hc-btn--text the ghost button. The rules below give their size and
+   layout only; affectUI owns colour, edge, radius, hover, press and focus. The one opt-out
+   is .hc-btn--danger (data-native-button): plain red text, by founder direction. */
 .hc-btn {
   appearance: none;
   border: 0;
@@ -210,7 +213,7 @@
 .hc-btn--text {
   background: none;
   color: var(--text-secondary);
-  padding: 9px 0;
+  padding: 9px 12px;
 }
 .hc-btn--text:hover {
   background: none;
@@ -220,10 +223,16 @@
   background: none;
   color: var(--negative);
   padding: 9px 0;
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
 }
-.hc-btn--danger:hover {
+.hc-btn--danger:hover:not(:disabled) {
   background: none;
-  text-decoration: underline;
+  opacity: 0.8;
+}
+.hc-btn--danger:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .hc-link {
   color: var(--hc-accent);
@@ -322,6 +331,19 @@
 .hc-disabled-rule {
   color: var(--text-muted);
   font-size: var(--type-caption-size);
+}
+/* Checkboxes and toggles stack, one per line, with room between box and label. */
+.hc-page .ds-checkbox,
+.hc-page .ds-toggle {
+  display: flex;
+  width: fit-content;
+  gap: 12px;
+}
+.hc-page .ds-checkbox + .ds-checkbox,
+.hc-page .ds-checkbox + .ds-toggle,
+.hc-page .ds-toggle + .ds-checkbox,
+.hc-page .ds-toggle + .ds-toggle {
+  margin-top: 12px;
 }
 .hc-radio-group {
   display: grid;
@@ -437,7 +459,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hc-btn {
+  .hc-btn,
+  .hc-btn--danger {
     transition: none;
   }
 }

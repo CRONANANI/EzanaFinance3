@@ -74,7 +74,7 @@ export function PartnerWelcome() {
           </span>
           <h1 className="hc-title">{step.title}</h1>
         </div>
-        <button type="button" data-native-button className="hc-btn hc-btn--text" onClick={() => finish('/partner-dashboard/competitions')}>
+        <button type="button" className="hc-btn hc-btn--text" onClick={() => finish('/partner-dashboard/competitions')}>
           Skip the tour
         </button>
       </div>
@@ -93,15 +93,15 @@ export function PartnerWelcome() {
         ) : null}
       </section>
       <div className="hc-actions" style={{ justifyContent: 'space-between' }}>
-        <button type="button" data-native-button className="hc-btn hc-btn--text" onClick={() => setI(i - 1)} disabled={i === 0}>
+        <button type="button" className="hc-btn hc-btn--text" onClick={() => setI(i - 1)} disabled={i === 0}>
           Back
         </button>
         {last ? (
-          <button type="button" data-native-button className="hc-btn" onClick={() => finish('/partner-dashboard/competitions/new?preset=casual')}>
+          <button type="button" className="hc-btn hc-btn--primary" onClick={() => finish('/partner-dashboard/competitions/new?preset=casual')}>
             Create your first competition
           </button>
         ) : (
-          <button type="button" data-native-button className="hc-btn" onClick={() => setI(i + 1)}>
+          <button type="button" className="hc-btn hc-btn--primary" onClick={() => setI(i + 1)}>
             Next
           </button>
         )}

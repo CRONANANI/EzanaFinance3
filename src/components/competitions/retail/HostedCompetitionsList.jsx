@@ -64,7 +64,7 @@ export function HostedCompetitionsList() {
             <Link href="/partner-dashboard/welcome" className="hc-link">
               Replay the tour
             </Link>
-            <Link href="/partner-dashboard/competitions/new" data-native-button className="hc-btn">
+            <Link href="/partner-dashboard/competitions/new" className="hc-btn hc-btn--primary">
               <i className="bi bi-plus-lg" aria-hidden /> Create a competition
             </Link>
           </div>
@@ -85,7 +85,7 @@ export function HostedCompetitionsList() {
             title="No competitions yet"
             description="Start from the Casual preset and publish when the dates are set."
             action={
-              <Link href="/partner-dashboard/competitions/new?preset=casual" data-native-button className="hc-btn">
+              <Link href="/partner-dashboard/competitions/new?preset=casual" className="hc-btn hc-btn--primary">
                 Create your first competition
               </Link>
             }
