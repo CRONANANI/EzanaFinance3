@@ -12,6 +12,41 @@ import {
   readSummary,
 } from '@/lib/politicians/congress-store';
 import { periodMeta } from '@/lib/politicians/tracker-model';
+import { getIndexableMembers, getSlugIndex } from '@/lib/politicians/public-profile-store';
+import Link from 'next/link';
+
+/* Crawlable links to the public member profiles (/politicians/[slug]),
+   in the server HTML under the interactive tracker. Empty when the
+   database is unreachable. */
+async function ProfileLinks() {
+  try {
+    const [members, index] = await Promise.all([getIndexableMembers(), getSlugIndex()]);
+    const list = (members || [])
+      .filter((m) => index?.byBioguide.get(m.bioguideId))
+      .sort((a, b) => b.trades - a.trades)
+      .slice(0, 16);
+    if (!list.length) return null;
+    return (
+      <nav className="ptk-profiles" aria-label="Member disclosure profiles">
+        <h2 className="ptk-profiles__title">Member disclosure profiles</h2>
+        <ul>
+          {list.map((m) => (
+            <li key={m.bioguideId}>
+              <Link href={`/politicians/${index.byBioguide.get(m.bioguideId)}`}>
+                {m.name} stock trades
+              </Link>
+            </li>
+          ))}
+          <li>
+            <Link href="/politicians">All member profiles</Link>
+          </li>
+        </ul>
+      </nav>
+    );
+  } catch {
+    return null;
+  }
+}
 
 export const metadata = {
   title: 'Politician tracker | Ezana',
@@ -115,6 +150,9 @@ export default async function Page({ searchParams }) {
     timed('/datasets/politician-tracker', getStateTrades, 'getStateTrades')(),
   ]);
   return (
-    <PoliticianTracker {...initial} initialSummary={initialSummary} stateTrades={stateTrades} />
+    <>
+      <PoliticianTracker {...initial} initialSummary={initialSummary} stateTrades={stateTrades} />
+      <ProfileLinks />
+    </>
   );
 }

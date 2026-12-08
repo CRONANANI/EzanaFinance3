@@ -2,6 +2,11 @@ import { getPublishedArticles, getUnverifiedArticleSlugs } from '@/lib/echo-data
 import { getArchivedArticleIds } from '@/lib/echo-article-status';
 import { PUBLISHED_CURATED_SLUGS } from '@/lib/echo/curated-seed';
 import {
+  getIndexableMembers,
+  getLastChanged,
+  getSlugIndex,
+} from '@/lib/politicians/public-profile-store';
+import {
   USER_CATEGORIES,
   USER_ARTICLES,
   PARTNER_CATEGORIES,
@@ -123,5 +128,33 @@ export default async function sitemap() {
     );
   }
 
-  return [...core, ...articleEntries];
+  return [...core, ...(await politicianEntries()), ...articleEntries];
+}
+
+/* Public politician profiles (Dec 2026): only members past the profile
+   threshold, the same set the pages mark indexable, dated by when their
+   record last changed (never "now"). Nothing is listed when the database is
+   unreachable, rather than guessing. */
+async function politicianEntries() {
+  try {
+    const [members, index] = await Promise.all([getIndexableMembers(), getSlugIndex()]);
+    if (!members?.length || !index) return [];
+    const listed = members.filter((m) => index.byBioguide.get(m.bioguideId));
+    const changed = await getLastChanged(
+      listed
+        .map((m) => m.bioguideId)
+        .sort()
+        .join(','),
+    );
+    const newest = Object.values(changed).sort().pop();
+    return [
+      ...(newest ? [{ url: `${SITE_URL}/politicians`, lastModified: new Date(newest) }] : []),
+      ...listed.map((m) => ({
+        url: `${SITE_URL}/politicians/${index.byBioguide.get(m.bioguideId)}`,
+        ...(changed[m.bioguideId] ? { lastModified: new Date(changed[m.bioguideId]) } : {}),
+      })),
+    ];
+  } catch {
+    return [];
+  }
 }

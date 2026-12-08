@@ -123,6 +123,13 @@ const PUBLIC_CONTRACTOR_TICKERS = [
   ['insight public sector', 'NSIT'],
 ];
 
+/** The recipient-name needles that map to one ticker (for a bounded
+    lookup in the recipient rollup). Empty when the ticker is not mapped. */
+export function recipientNeedlesForTicker(ticker) {
+  const t = String(ticker || '').toUpperCase();
+  return PUBLIC_CONTRACTOR_TICKERS.filter(([, sym]) => sym === t).map(([needle]) => needle);
+}
+
 export function tickerForRecipient(name) {
   const n = String(name || '').toLowerCase();
   for (const [needle, sym] of PUBLIC_CONTRACTOR_TICKERS) {

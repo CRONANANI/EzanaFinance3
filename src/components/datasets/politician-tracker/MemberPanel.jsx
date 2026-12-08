@@ -214,6 +214,16 @@ export default function MemberPanel({ member, members, contractors, onClose, onS
                 <span className="dsc-mn ptk-id-place">{seat}</span>
               </span>
             </p>
+            {member.bioguideId ? (
+              /* The member's public profile: every filing, server-rendered.
+                 A bioguide link redirects to the canonical name slug. */
+              <Link
+                className="dsc-p-profile"
+                href={`/politicians/${String(member.bioguideId).toLowerCase()}`}
+              >
+                Full disclosure history <i className="bi bi-arrow-right" aria-hidden="true" />
+              </Link>
+            ) : null}
           </div>
         </div>
 

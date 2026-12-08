@@ -2440,3 +2440,56 @@ button.pts-row:focus-visible {
   padding: 0 28px 0 10px;
   font-size: 12.5px;
 }
+
+/* Dec 2026: link from the member panel to the public profile page. */
+.dsc-p-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--emerald-text);
+  text-decoration: none;
+}
+.dsc-p-profile:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Dec 2026: crawlable list of public member profiles under the tracker. */
+.ptk-profiles {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 24px 32px 48px;
+  border-top: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.ptk-profiles__title {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.ptk-profiles ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.ptk-profiles a {
+  color: var(--emerald-text);
+  text-decoration: none;
+}
+.ptk-profiles a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 640px) {
+  .ptk-profiles {
+    padding: 20px 16px 40px;
+  }
+}
