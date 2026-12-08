@@ -219,6 +219,14 @@
   background: none;
   color: var(--hc-accent);
 }
+/* A text button's label lines up with the content edge: at the start or end of a row its
+   padding hangs outside the column instead of indenting the label. */
+.hc-btn--text:first-child {
+  margin-left: -12px;
+}
+.hc-btn--text:last-child {
+  margin-right: -12px;
+}
 .hc-btn--danger {
   background: none;
   color: var(--negative);

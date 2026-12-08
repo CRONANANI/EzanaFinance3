@@ -14,9 +14,14 @@
   #mainNav.main-nav .nav-actions > .pmn {
     margin-right: calc((var(--nav-icon-glyph) - var(--nav-icon-box)) / 2);
   }
+  /* The partner navbar (Dec 7) uses the same menu; its icon is 1.35rem in a 44px box. */
+  #partnerNav.main-nav .nav-actions > .pmn {
+    margin-right: calc((1.35rem - 44px) / 2);
+  }
 }
 @media (max-width: 768px) {
-  #mainNav.main-nav .nav-actions > .pmn {
+  #mainNav.main-nav .nav-actions > .pmn,
+  #partnerNav.main-nav .nav-actions > .pmn {
     display: none;
   }
 }
@@ -26,14 +31,24 @@
 #mainNav.main-nav .nav-account-btn,
 #mainNav.main-nav .nav-account-btn:hover,
 #mainNav.main-nav .nav-account-btn:active,
-#mainNav.main-nav .nav-account-btn[aria-expanded='true'] {
+#mainNav.main-nav .nav-account-btn[aria-expanded='true'],
+#partnerNav.main-nav .nav-account-btn,
+#partnerNav.main-nav .nav-account-btn:hover,
+#partnerNav.main-nav .nav-account-btn:active,
+#partnerNav.main-nav .nav-account-btn[aria-expanded='true'] {
   border: 0;
   outline: 0;
   background: transparent;
   box-shadow: none;
   cursor: pointer;
 }
-#mainNav.main-nav .nav-account-btn:focus-visible {
+/* Partner chrome is gold where the member app is emerald. */
+#partnerNav.main-nav .nav-action-inner.nav-profile-icon,
+#partnerNav.main-nav .nav-action-inner.nav-profile-icon i {
+  color: var(--gold-text) !important;
+}
+#mainNav.main-nav .nav-account-btn:focus-visible,
+#partnerNav.main-nav .nav-account-btn:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }

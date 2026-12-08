@@ -10,9 +10,12 @@ import '@/components/ui/animated-nav.css';
 import '@/app/(dashboard)/partner.css';
 import { MobileAuthNavDrawer } from '@/components/Layout/MobileAuthNavDrawer';
 import GettingStartedChecklist from '@/components/onboarding/GettingStartedChecklist';
+import { ProfileMenu } from '@/components/Layout/ProfileMenu';
+import { useAuth } from '@/components/AuthProvider';
 
 export function PartnerNavbar() {
   const pathname = usePathname();
+  const { user } = useAuth() || {};
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLogout = () => {
@@ -90,27 +93,10 @@ export function PartnerNavbar() {
         <AnimatedNav items={partnerNavItems} accentColor="#d4a853" />
 
         <div className="nav-actions">
-          <Link
-            href="/settings"
-            className="nav-action-tap nav-action-tap--desktop-only"
-            title="Settings"
-            aria-label="Settings"
-          >
-            <span className="nav-action-inner nav-settings-gear">
-              <i className="bi bi-gear" aria-hidden="true" />
-            </span>
-          </Link>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="nav-action-tap nav-action-tap--desktop-only"
-            title="Log out"
-            aria-label="Log out"
-          >
-            <span className="nav-action-inner nav-logout-btn">
-              <i className="bi bi-box-arrow-right" aria-hidden="true" />
-            </span>
-          </button>
+          {/* Dec 7 2026: the same account menu as the member navbar (ProfileMenu): one
+              profile icon opening My profile, Settings, Help Center and Log out, in place
+              of the separate gear and log out icons. Phones keep them in the drawer. */}
+          <ProfileMenu user={user} onLogout={handleLogout} />
           <button
             className="mobile-hamburger"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
