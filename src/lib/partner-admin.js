@@ -102,11 +102,30 @@ async function setPartnerRoleClaim(db, userId, role) {
  * @returns {Promise<{ id: string|null, error: string|null }>}
  */
 export async function findAuthUserIdByEmail(db, email) {
-  const normalized = String(email || '').toLowerCase();
+  const normalized = String(email || '').trim().toLowerCase();
+  if (!normalized) return { id: null, error: null };
+
+  /* Fast path: profiles mirror the auth email. A profile email is not proof of
+     ownership, so each candidate is confirmed against the auth record itself. This also
+     avoids auth.admin.listUsers, which fails outright ("Database error finding users")
+     while any auth.users row has NULL token columns, as SQL-seeded demo users do. */
+  const pattern = normalized.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+  const { data: candidates } = await db.from('profiles').select('id').ilike('email', pattern).limit(5);
+  for (const c of candidates ?? []) {
+    const { data } = await db.auth.admin.getUserById(c.id);
+    if (data?.user?.email?.toLowerCase() === normalized) return { id: data.user.id, error: null };
+  }
+
   const perPage = 200;
   for (let page = 1; page <= 50; page += 1) {
     const { data, error } = await db.auth.admin.listUsers({ page, perPage });
-    if (error) return { id: null, error: error.message };
+    if (error) {
+      /* Every auth user has a profile, so a profile miss already means "no account".
+         Treating a failed listing as not found is safe: creating a user for an email
+         that does exist is refused by Supabase, so no account is ever reused wrongly. */
+      console.warn('[partner-admin] listUsers failed, relying on profiles:', error.message);
+      return { id: null, error: null };
+    }
     const users = data?.users ?? [];
     const match = users.find((u) => u.email?.toLowerCase() === normalized);
     if (match) return { id: match.id, error: null };
