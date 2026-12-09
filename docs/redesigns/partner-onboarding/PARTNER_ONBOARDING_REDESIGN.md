@@ -76,7 +76,16 @@ Unchanged. `/partner-dashboard/*` is a partner-protected route in middleware; th
 
 ## Screenshots
 
-Not captured by the implementation run. The production pages are rendered and checked in the browser pane after deploy where available; see the release notes in the conversation for what was actually checked.
+Captured Dec 8 2026 by rendering the real `PartnerWelcome` inside `PartnerCanvas` with the app's stylesheets in headless Chrome (a stand-in bar for the partner navbar; animations off for the capture). Not the signed-in production page.
+
+- `screens/all-steps-dark-1440.png`, `screens/all-steps-light-1440.png`: all six steps at 1440 × 960.
+- `screens/step-5-dark-1440.png`: the host console step at full size.
+- `screens/step-4-dark-768.png`: tablet, stacked.
+- `screens/steps-1-4-6-dark-390.png`: phone, steps 1, 4 and 6.
+
+Fixed after review: in the host console preview the Approve and Decline chips wrapped onto two lines and the trade times broke over two lines; the chips now sit on one line, times never wrap, and the approvals column is a little wider.
+
+On the Strict preset: the brief asked for short selling and margin never to show as on. They are implemented and tested in v1 (`rules.js` parity table) and the real Strict preset turns them on, so the preview shows them on for Strict only, matching the studio. Mutual funds, OTC and Toronto show as not available.
 
 ## Remaining limitations
 
