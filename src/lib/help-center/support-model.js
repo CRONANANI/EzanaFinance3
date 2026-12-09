@@ -41,6 +41,7 @@ export const BI_ICON = {
   LayoutDashboard: 'bi-grid-1x2',
   Code2: 'bi-code-slash',
   LifeBuoy: 'bi-life-preserver',
+  Trophy: 'bi-trophy',
 };
 
 export const AUDIENCES = {

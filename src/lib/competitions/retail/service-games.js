@@ -249,6 +249,10 @@ export async function changeGameStatus(db, user, id, action, now = new Date()) {
   const got = await requireHostedGame(db, user, id);
   if (!got.game) return got;
   const game = got.game;
+  /* Ending or cancelling a game cannot be undone: the owner only, as the console shows. */
+  if ((action === 'cancel' || action === 'end') && game.host_user_id !== user.id) {
+    return { status: 403, body: { error: 'Only the game owner can end or cancel this game.' } };
+  }
   const patch = { updated_at: now.toISOString() };
   if (action === 'publish') {
     if (game.status !== 'draft') return { status: 409, body: { error: 'Only a draft can be published.' } };

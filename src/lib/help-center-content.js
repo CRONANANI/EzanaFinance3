@@ -54,6 +54,13 @@
  * ──────────────────────────────────────────────────────────────────────
  */
 
+import {
+  COMPETITION_PARTNER_ARTICLES,
+  COMPETITION_PARTNER_CATEGORY,
+  COMPETITION_USER_ARTICLES,
+  COMPETITION_USER_CATEGORY,
+} from './help-center/competitions-content.js';
+
 function p(text) {
   return `<p>${text}</p>`;
 }
@@ -341,25 +348,31 @@ export const USER_ARTICLES = {
   'creating-your-account': {
     title: 'Creating Your Ezana Finance Account',
     category: 'Getting Started',
-    keywords: ['sign up', 'register', 'new account', 'verification code', 'email confirmation'],
+    keywords: ['sign up', 'register', 'new account', 'waitlist', 'invite link', 'sign-in code', 'username'],
     content: wrap([
-      'Creating an Ezana account is free and takes a couple of minutes. You need an email address you can open, a username, and a password. You do not need a bank account or a brokerage connection to sign up, and you can explore research, congressional data, and <a href="/help-center/user/article/paper-trading">paper trading</a> right away.',
-      '<h3>Step-by-step</h3>',
-      '<ol><li>Go to <strong>ezana.world</strong>, click <strong>Login</strong>, then choose <strong>Sign up</strong>.</li><li>Enter your first name, last name, a username, and your email address.</li><li>Create a password, then type it again in <strong>Confirm password</strong>.</li><li>Submit the form. Ezana emails a <strong>6-digit verification code</strong> to the address you entered.</li><li>Type the code on the <strong>Verify email</strong> screen. Once it is accepted, you land on your Home page.</li></ol>',
-      '<h3>Password requirements</h3>',
-      '<ul><li>At least 8 characters.</li><li>At least one uppercase letter, one lowercase letter, and one number.</li><li>At least one special character (for example ! @ # or $).</li></ul>',
-      'The password field shows a strength indicator as you type. Use a password you do not reuse on other sites; a password manager makes this easy.',
+      'Ezana is opening access in waves. You join the waitlist first; when your wave opens, Ezana emails you a personal invite link, and you create your account from it in under a minute. Joining the waitlist is free and needs only your name, email and a few details about how you plan to use Ezana.',
+      'While you wait, you get a share code for the <a href="/help-center/user/article/referral-program">referral programme</a>. If a host invited you to a stock market game, you can also create a game account straight away; see <a href="/help-center/user/article/competition-only-accounts">Competition-Only Accounts and Platform Access</a>.',
+      '<h3>Before you begin</h3>',
+      '<ul><li>You must be 18 or older.</li><li>Use an email address you can open and plan to keep: it receives your invite and sign-in codes, and it cannot be changed from Settings later.</li><li>You do not need a bank or brokerage account to sign up.</li></ul>',
+      '<h3>Step 1: join the waitlist</h3>',
+      '<ol><li>On ezana.world, select <strong>Login</strong>, then the waitlist link (or open <code>ezana.world/auth/signup</code>).</li><li>Enter your first name, last name and email, and choose what describes you in <strong>I am a</strong>: Retail investor, Student or SMIF member, Finance professional, Creator or partner, or Other.</li><li>Optionally add your organization or university, what you want to use Ezana for, how you heard about Ezana, and a referral code if a friend gave you one.</li><li>Confirm you are 18 or older and submit.</li></ol>',
+      'The next screen says <em>You&rsquo;re on the list</em> and shows your share code. A confirmation email follows.',
+      '<h3>Step 2: create your account from the invite</h3>',
+      '<ol><li>When your wave opens, open the invite email and select its link. Invite links work once and last 14 days.</li><li>The page says <em>You&rsquo;re in. Create your account</em>, with your email filled in.</li><li>Choose a <strong>Username</strong>: 3 to 30 lowercase letters, numbers or underscores.</li><li>Create a password and type it again. It needs at least 8 characters with an uppercase letter, a lowercase letter, a number and a special character.</li><li>Confirm you are 18 or older and select <strong>Create account</strong>. You can instead finish with Google or GitHub using the same invited email.</li></ol>',
+      '<h3>Step 3: your first sign-in code</h3>',
+      'The first time your new account signs in, Ezana emails a <strong>six-digit sign-in code</strong> to confirm the address. Type it on the sign-in code screen. A code lasts 10 minutes, allows 5 attempts, and you can request a new one after 30 seconds. You can also turn on <strong>Email me a 6-digit code every time I log in</strong> in Settings.',
       '<h3>What you&rsquo;ll see</h3>',
-      'After verification you arrive on the Home page. The top navigation gives you Dashboard, Research, Trading, Watchlist, Community, and the Learning Center. Your mock portfolio starts with $100,000 in virtual cash, so you can practice trades before you connect anything real.',
+      'You land on your Home page. The Ezana mark in the centre of the navigation bar opens the navigation dial, described in <a href="/help-center/user/article/understanding-the-navbar">Understanding the Navigation Bar</a>. Your mock portfolio starts with $100,000 in virtual cash, so you can practise before connecting anything real.',
       '<h3>Troubleshooting</h3>',
-      '<ul><li><strong>No verification code?</strong> Check your spam or promotions folder and confirm you typed the address correctly. Use <strong>Resend code</strong> on the verification screen; there is a short cooldown between resends.</li><li><strong>Code rejected?</strong> Make sure you entered the most recent code. Requesting a new one replaces the old one.</li><li><strong>&ldquo;Email already in use&rdquo;?</strong> You may already have an account. Use <a href="/help-center/user/article/resetting-your-password">Resetting Your Password</a> instead of signing up again.</li><li><strong>Password rejected?</strong> The error message lists exactly which requirements are missing.</li><li><strong>&ldquo;Passwords do not match&rdquo;?</strong> Retype the confirmation carefully.</li></ul>',
-      'Still stuck? See <a href="/help-center/user/article/troubleshooting-login-issues">Troubleshooting Login Issues</a>.',
+      '<ul><li><strong>No invite yet?</strong> Invites go out in waves, by email. Keep the confirmation email; it tells you your place is saved.</li><li><strong>&ldquo;This invite link is invalid or has expired.&rdquo;</strong> Invite links work once and last 14 days. If you already created your account, sign in instead; otherwise contact support for a fresh invite.</li><li><strong>Username rejected?</strong> Use 3 to 30 lowercase letters, numbers or underscores, with no spaces.</li><li><strong>Password rejected?</strong> The message lists exactly which requirements are missing.</li><li><strong>No sign-in code?</strong> Check spam or promotions, wait 30 seconds and request a new one. Use the newest code: requesting one replaces the last.</li><li><strong>&ldquo;Email already in use&rdquo; or already on the list?</strong> You may already have an account; use <a href="/help-center/user/article/resetting-your-password">Resetting Your Password</a>.</li></ul>',
+      'Still stuck signing in? See <a href="/help-center/user/article/troubleshooting-login-issues">Troubleshooting Login Issues</a>.',
+      stillStuck('user'),
       '<h3>Related articles</h3>',
       '<ul><li><a href="/help-center/user/article/what-to-know-before-you-sign-up">What to Know Before You Sign Up</a></li><li><a href="/help-center/user/article/first-steps">Your First 5 Steps on Ezana</a></li><li><a href="/help-center/user/article/onboarding-walkthrough">The In-App Onboarding Walkthrough</a></li><li><a href="/help-center/user/article/two-factor-auth">Enabling Two-Factor Authentication</a></li></ul>',
       '<h3>FAQ</h3>',
-      '<p><strong>Q:</strong> Does creating an account cost anything?</p><p>A: No. Sign-up is free. Paid plans include a 1-month free trial the first time you subscribe. See <a href="/help-center/user/article/free-trial-explained">The Free Trial Explained</a>.</p>',
+      '<p><strong>Q:</strong> Does joining the waitlist cost anything?</p><p>A: No. Paid plans include a 1-month free trial the first time you subscribe. See <a href="/help-center/user/article/free-trial-explained">The Free Trial Explained</a>.</p>',
       '<p><strong>Q:</strong> Can I change my email later?</p><p>A: Not from Settings today. The Email field under Settings, then My details, is shown read-only, so pick an address you plan to keep.</p>',
-      '<p><strong>Q:</strong> Do I need to connect a bank or brokerage to sign up?</p><p>A: No. You can use research tools and mock trading without connecting anything.</p>',
+      '<p><strong>Q:</strong> Can I skip the waitlist?</p><p>A: Only with an invite. Players invited to a host&rsquo;s stock market game can create a game account from the game page.</p>',
     ]),
   },
   'navigating-the-dashboard': {
@@ -386,22 +399,26 @@ export const USER_ARTICLES = {
   'understanding-the-navbar': {
     title: 'Understanding the Navigation Bar',
     category: 'Getting Started',
+    keywords: ['navigation', 'nav dial', 'menu', 'profile menu', 'settings', 'log out', 'notifications'],
     content: wrap([
-      'The navigation bar runs across the top of every signed-in page and gets you to any part of Ezana in one or two clicks. This guide walks through each item from left to right so you know where everything lives.',
-      '<h3>How it works</h3>',
-      '<ul><li><strong>Ezana logo:</strong> takes you to your Home page.</li><li><strong>Bell:</strong> opens your notifications. A badge appears when you have unread items.</li><li><strong>Checklist icon:</strong> shows your progress through the Getting Started checklist.</li><li><strong>Dashboard:</strong> your portfolio overview. University (organization) members see <strong>Team Hub</strong> here instead.</li><li><strong>Research:</strong> a dropdown of research tools (listed below).</li><li><strong>Trading:</strong> a dropdown with <strong>Brokerage Account</strong> and <strong>Mock Portfolio</strong>.</li><li><strong>Sonar, Watchlist, Community, and Learning Center:</strong> direct links.</li><li><strong>Profile icon, gear, and log out:</strong> on the right. The gear opens Settings.</li></ul>',
-      '<h3>The Research dropdown</h3>',
-      '<ul><li><strong>Ezana Sonar:</strong> search across Ezana&rsquo;s datasets.</li><li><strong>US Equities:</strong> ticker-level research. See <a href="/help-center/user/article/company-research">Using US Equities</a>.</li><li><strong>Global Market Analysis:</strong> a world map of economic and demographic data. See <a href="/help-center/user/article/market-analysis">Market Analysis Tools</a>.</li><li><strong>Ezana Echo:</strong> Ezana&rsquo;s articles.</li><li><strong>Alternative Markets</strong> and <strong>Real Estate Marketplace</strong>.</li><li><strong>Centaur Intelligence</strong> and <strong>Kairos Signal</strong>.</li><li><strong>Betting Markets:</strong> Polymarket and Kalshi prediction data.</li><li><strong>Quant Lab:</strong> quantitative tools.</li><li><strong>Inside The Capitol:</strong> congressional trades and politician profiles.</li></ul>',
-      '<h3>Step-by-step</h3>',
-      '<ol><li>Hover or tap <strong>Research</strong> or <strong>Trading</strong> to open its dropdown.</li><li>Choose a destination; the active section stays highlighted.</li><li>Click the gear to open Settings, where you can change theme under Appearance.</li></ol>',
+      'The navigation bar runs across the top of every signed-in page. It has three parts: your notifications and Getting Started checklist on the left, the Ezana mark in the centre, which opens the navigation dial, and your profile menu on the right. This guide explains each part and where every section lives.',
+      '<h3>Before you begin</h3>',
+      'You need to be signed in. Signed-out visitors see a different, public navigation with Sonar, Datasets, API &amp; AI Tools, Pricing, Ezana Echo, FAQ, Help Center, Login and Become a Partner.',
+      '<h3>The three parts of the bar</h3>',
+      '<ul><li><strong>Left: notifications and checklist.</strong> The notification card shows your unread count; select it to open your notifications. Next to it, the checklist icon shows your progress through Getting Started.</li><li><strong>Centre: the Ezana mark.</strong> Select it to open the navigation dial, a ring of sections around the mark. The section you are in is highlighted.</li><li><strong>Right: the profile icon.</strong> It opens your account menu with <strong>My profile</strong>, <strong>Settings</strong>, <strong>Help Center</strong> and <strong>Log out</strong>, plus your Getting Started progress.</li></ul>',
+      '<h3>Step-by-step: get anywhere from the dial</h3>',
+      '<ol><li>Select the Ezana mark in the centre of the bar. The dial opens.</li><li>Choose a section: <strong>Dashboard</strong> (or <strong>Team Hub</strong> for university members), <strong>Research</strong>, <strong>Trading</strong>, <strong>Sonar</strong>, <strong>Watchlist</strong>, <strong>Community</strong> or <strong>Learning Center</strong>.</li><li><strong>Research</strong> and <strong>Trading</strong> open a second ring with their pages; choose one. The dial stays open with your choice marked until the page loads.</li><li>To go to your Home page, choose the mark at the centre of the dial.</li><li>Press Escape to close the dial without going anywhere. Inside Research or Trading, Escape first goes back to all sections.</li></ol>',
+      '<h3>What is inside Research and Trading</h3>',
+      '<ul><li><strong>Research:</strong> US Equities, Global Market Analysis, Ezana Echo, Alternative Markets, Real Estate Marketplace, Centaur Intelligence, Kairos Signal, Betting Markets, Quant Lab and Inside The Capitol. See <a href="/help-center/user/article/company-research">Using US Equities</a> and <a href="/help-center/user/article/market-analysis">Market Analysis Tools</a>.</li><li><strong>Trading:</strong> <strong>Brokerage Account</strong> (real-money trading) and <strong>Mock Portfolio</strong> ($100,000 paper trading). See <a href="/help-center/user/article/paper-trading-vs-live">Paper Trading vs Live Trading</a>.</li></ul>',
       '<h3>Troubleshooting</h3>',
-      '<ul><li><strong>Dropdown won&rsquo;t open?</strong> Click the item directly; on touch screens a tap expands it.</li><li><strong>An item looks locked or missing?</strong> Some tools depend on your plan or beta access. See <a href="/help-center/user/article/plans-overview">Understanding Ezana Plans</a>.</li><li><strong>Looking for the theme switch?</strong> It lives in Settings. See <a href="/help-center/user/article/appearance-theme">Appearance: Light and Dark Mode</a>.</li></ul>',
+      '<ul><li><strong>The dial does not open?</strong> Select the Ezana mark itself, in the centre of the bar. If nothing happens, reload the page and try again.</li><li><strong>A section looks locked?</strong> Some tools depend on your plan or beta access. See <a href="/help-center/user/article/plans-overview">Understanding Ezana Plans</a>.</li><li><strong>Looking for Settings or Log out?</strong> Select the profile icon at the right of the bar. On a phone, open the menu button and choose them there.</li><li><strong>Looking for the theme switch?</strong> Open Settings from the profile menu, then Appearance. See <a href="/help-center/user/article/appearance-theme">Appearance: Light and Dark Mode</a>.</li></ul>',
       stillStuck('user'),
       '<h3>Related articles</h3>',
-      '<ul><li><a href="/help-center/user/article/navigating-the-dashboard">Navigating Your Dashboard</a></li><li><a href="/help-center/user/article/keyboard-shortcuts-and-search">Keyboard Shortcuts and Search</a></li><li><a href="/help-center/user/article/using-the-terminal">Using the Power-User Terminal</a></li></ul>',
+      '<ul><li><a href="/help-center/user/article/navigating-the-dashboard">Navigating Your Dashboard</a></li><li><a href="/help-center/user/article/keyboard-shortcuts-and-search">Keyboard Shortcuts and Search</a></li><li><a href="/help-center/user/article/first-steps">Your First 5 Steps on Ezana</a></li><li><a href="/help-center/user/article/using-the-terminal">Using the Power-User Terminal</a></li></ul>',
       '<h3>FAQ</h3>',
-      '<p><strong>Q:</strong> Where did the navigation go on my phone?</p><p>A: On small screens it collapses behind a menu button. Tap it to reveal the same items.</p>',
-      '<p><strong>Q:</strong> How do I get back to the Home page quickly?</p><p>A: Click the Ezana logo at the far left of the bar.</p><p><strong>Q:</strong> Where do I change my password or plan?</p><p>A: Click the gear to open Settings, then choose Password or Plan from the list of sections.</p>',
+      '<p><strong>Q:</strong> Where did the navigation go on my phone?</p><p>A: On small screens the profile menu is replaced by a menu button at the right of the bar. Tap it for the same sections, Settings and Log out.</p>',
+      '<p><strong>Q:</strong> How do I get back to the Home page quickly?</p><p>A: Open the dial and choose the Ezana mark at its centre.</p>',
+      '<p><strong>Q:</strong> Where do I change my password or plan?</p><p>A: Select the profile icon, choose Settings, then the Password or Plan section.</p>',
     ]),
   },
   'setting-up-alerts': {
@@ -409,10 +426,11 @@ export const USER_ARTICLES = {
     category: 'Getting Started',
     content: wrap([
       'Ezana can tell you about congressional trades, big price moves, earnings, community activity, and more. You control what reaches you from <strong>Settings, then Notifications</strong>. Notifications arrive in three places: the in-app bell, email, and desktop push in your browser.',
+      'Related guides: <a href="/help-center/user/article/price-alerts">Setting Up Price Alerts (±5%)</a> covers price moves on a single stock; <a href="/help-center/user/article/notifications-and-email">Notification Preferences</a> covers every email and in-app notification type.',
       '<h3>How it works</h3>',
       '<ul><li><strong>Desktop:</strong> one switch turns on browser push notifications. Your browser asks for permission only when you flip it on; Ezana never asks at sign-up or login.</li><li><strong>Email:</strong> switches for Trade confirmations, Price alerts, Community replies and mentions, and the Weekly newsletter. Click <strong>Save changes</strong> to keep them.</li><li><strong>In-app bell:</strong> choose which signals can add items to your bell: Earnings Alerts, Macro Events, Watchlist Movers, Portfolio Alerts, Sector Shifts, Congressional Trades, Price Target Changes, Breaking News, Direct Messages, Community Interactions, Lobbying Disclosures, Patent Activity, Learning Milestones, and a Sunday Weekly Digest. These switches save as soon as you change them.</li><li><strong>Minimum severity:</strong> all notifications, noteworthy and critical only, or critical only.</li></ul>',
       '<h3>Step-by-step</h3>',
-      '<ol><li>Click the gear in the navigation bar, then choose <strong>Notifications</strong>.</li><li>Turn on <strong>Desktop notifications</strong> if you want push, and allow the browser prompt.</li><li>Pick the email types you want, then click <strong>Save changes</strong>.</li><li>Under <strong>In-app bell</strong>, switch categories on or off and set a minimum severity.</li><li>For watchlist price moves, create a watchlist and tick <strong>Notify me on major price moves (&plusmn;5%)</strong>.</li></ol>',
+      '<ol><li>Select the profile icon at the right of the navigation bar, choose <strong>Settings</strong>, then <strong>Notifications</strong>.</li><li>Turn on <strong>Desktop notifications</strong> if you want push, and allow the browser prompt.</li><li>Pick the email types you want, then click <strong>Save changes</strong>.</li><li>Under <strong>In-app bell</strong>, switch categories on or off and set a minimum severity.</li><li>For watchlist price moves, create a watchlist and tick <strong>Notify me on major price moves (&plusmn;5%)</strong>.</li></ol>',
       '<h3>What you&rsquo;ll see</h3>',
       'New items show a badge on the bell in the navigation bar. Open it to read and clear them. Email and push arrive on the channels you enabled.',
       '<h3>Troubleshooting</h3>',
@@ -491,7 +509,7 @@ export const USER_ARTICLES = {
       '<h3>Troubleshooting</h3>',
       '<ul><li><strong>Broker not listed?</strong> Try another spelling in the search box, or see <a href="/help-center/user/article/supported-brokerages">Which Brokerages We Support</a>.</li><li><strong>Stuck in the login screen?</strong> Complete any two-factor prompt from your broker; the flow cannot finish until it is cleared.</li><li><strong>Holdings look stale?</strong> Plaid data is end-of-day, so intraday changes appear the next day.</li><li><strong>Want to disconnect?</strong> A disconnect button is not currently available in the app. Revoke access at your brokerage, or email contact@ezana.world.</li><li><strong>Error after Continue?</strong> Go back and try the other provider if one is offered.</li></ul>',
       '<h3>Related articles</h3>',
-      '<ul><li><a href="/help-center/user/article/managing-brokerage-connections">Managing External Brokerage Connections</a></li><li><a href="/help-center/user/article/importing-your-portfolio-from-a-brokerage">Importing Your Portfolio From a Brokerage</a></li><li><a href="/help-center/user/article/data-security">How Your Data Is Protected</a></li></ul>',
+      '<ul><li><a href="/help-center/user/article/supported-institutions">Supported Banks and Brokerages</a></li><li><a href="/help-center/user/article/managing-brokerage-connections">Managing External Brokerage Connections</a></li><li><a href="/help-center/user/article/importing-your-portfolio-from-a-brokerage">Importing Your Portfolio From a Brokerage</a></li><li><a href="/help-center/user/article/data-security">How Your Data Is Protected</a></li></ul>',
       '<h3>FAQ</h3>',
       '<p><strong>Q:</strong> Can Ezana trade on my linked brokerage?</p><p>A: Not today. Order entry inside Ezana has not launched, so connections are used for analysis. Plaid connections are always read-only; SnapTrade may request trading access where your brokerage allows it. See <a href="/help-center/user/article/brokerage-access-levels">Brokerage Access Levels: Read-Only vs Read &amp; Write</a> and <a href="/help-center/user/article/executing-trades-from-ezana">Executing Trades From Ezana</a>.</p>',
       '<p><strong>Q:</strong> Does Ezana see my password?</p><p>A: No. You sign in inside SnapTrade or Plaid; Ezana only receives a token for the access you approve.</p>',
@@ -514,7 +532,7 @@ export const USER_ARTICLES = {
       '<ul><li><strong>Button is disabled?</strong> Open the checklist icon in the navigation bar and finish the remaining tasks.</li><li><strong>Status still pending?</strong> Identity checks sometimes need a manual review; watch your email.</li><li><strong>Details rejected?</strong> Make sure your legal name and address match your government ID exactly.</li><li><strong>Not eligible?</strong> Alpaca has residency and age requirements. You can still use mock trading and all research tools.</li></ul>',
       stillStuck('user'),
       '<h3>Related articles</h3>',
-      '<ul><li><a href="/help-center/user/article/brokerage-access-levels">Brokerage Access Levels: Read-Only vs Read &amp; Write</a></li><li><a href="/help-center/user/article/connecting-your-brokerage">Connecting Your External Brokerage Account</a></li><li><a href="/help-center/user/article/paper-trading-vs-live">Paper Trading vs Live Trading</a></li></ul>',
+      '<ul><li><a href="/help-center/user/article/funding-your-account">Funding Your Account</a></li><li><a href="/help-center/user/article/brokerage-access-levels">Brokerage Access Levels: Read-Only vs Read &amp; Write</a></li><li><a href="/help-center/user/article/connecting-your-brokerage">Connecting Your External Brokerage Account</a></li><li><a href="/help-center/user/article/paper-trading-vs-live">Paper Trading vs Live Trading</a></li></ul>',
       '<h3>FAQ</h3>',
       '<p><strong>Q:</strong> Why do you need my SSN?</p><p>A: Broker-dealers must verify identity and report tax information by law. Your application goes to Alpaca, the broker that holds the account.</p>',
       '<p><strong>Q:</strong> Is my money insured?</p><p>A: Alpaca is a SIPC member. SIPC protects securities customers up to $500,000 (including $250,000 for cash) if a member broker fails. It does not protect against market losses.</p>',
@@ -525,6 +543,7 @@ export const USER_ARTICLES = {
     category: 'Research Tools',
     content: wrap([
       'Under the STOCK Act of 2012, members of Congress must publicly report stock, bond, and other securities transactions over $1,000 within 45 days. Ezana collects these public filings, turns them into structured, searchable data, and shows them on the <strong>Inside The Capitol</strong> page.',
+      'Related guides: <a href="/help-center/user/article/understanding-disclosures">Understanding Congressional Disclosures</a> covers what a disclosure does and does not tell you; <a href="/help-center/user/article/interpreting-trade-data">Interpreting Congressional Trade Data</a> covers reading the amounts and dates on each trade.',
       '<h3>How it works</h3>',
       '<ol><li>A member files a Periodic Transaction Report with the House Clerk or the Secretary of the Senate.</li><li>The filing is published as a public record, often as a PDF.</li><li>Ezana checks for new House disclosures every day and parses new reports throughout the day.</li><li>Ezana normalizes tickers, party, chamber, and amount ranges so trades can be filtered and compared.</li><li>The trade appears on Inside The Capitol and on the member&rsquo;s profile page.</li></ol>',
       '<h3>What you&rsquo;ll see</h3>',
@@ -546,6 +565,7 @@ export const USER_ARTICLES = {
     category: 'Research Tools',
     content: wrap([
       'Every member of Congress who files trades has a profile on Ezana. You can open any profile from Inside The Capitol, and you can keep the members you care about on a watchlist so they are easy to find again.',
+      'Related guides: <a href="/help-center/user/article/trade-alerts">Congressional Trade Alert System</a> covers alerts when someone you follow files a trade; <a href="/help-center/user/article/top-performing-politicians-methodology">Top Performing Politicians Methodology</a> covers how performance rankings are calculated.',
       '<h3>Step-by-step</h3>',
       '<ol><li>Open <strong>Research &rarr; Inside The Capitol</strong>.</li><li>Click a member&rsquo;s name in <strong>Latest Trades</strong>, or a politician in the <strong>Top Performing Politicians</strong> card, to open their profile.</li><li>To track them, go to the <strong>Watchlist</strong> page and create a new watchlist.</li><li>Choose the <strong>Politician</strong> type, type the member&rsquo;s full name (or pick a suggestion), and save.</li><li>Return to that watchlist whenever you want to check on them.</li></ol>',
       '<h3>What you&rsquo;ll see on a profile</h3>',
@@ -567,6 +587,7 @@ export const USER_ARTICLES = {
     category: 'Research Tools',
     content: wrap([
       'Congressional disclosures are useful, but they are not a trading signal on their own. This guide explains what each field means, what it cannot tell you, and how to look for patterns worth researching further.',
+      'Related guides: <a href="/help-center/user/article/understanding-disclosures">Understanding Congressional Disclosures</a> covers the rules behind each filing; <a href="/help-center/user/article/using-filters">Filtering and Searching Congressional Trades</a> covers narrowing the trade list.',
       '<h3>How it works</h3>',
       '<ul><li><strong>Amount range:</strong> disclosures report ranges (for example $15,001 to $50,000), not exact amounts. Treat the midpoint as a rough size.</li><li><strong>Transaction date and filing date:</strong> the transaction date is when the trade happened; the filing date is when it became public. The gap between them is the reporting delay.</li><li><strong>Type:</strong> purchase or sale.</li><li><strong>Who traded:</strong> disclosures can cover trades by a spouse or dependent child as well as the member.</li></ul>',
       '<h3>Step-by-step</h3>',
@@ -587,6 +608,7 @@ export const USER_ARTICLES = {
     category: 'Research Tools',
     content: wrap([
       'The <strong>Latest Trades</strong> card on Inside The Capitol shows the newest congressional trades. A few quick filters help you narrow it down to the activity you care about, and the Top Performing Politicians card lets you jump straight to a member&rsquo;s profile.',
+      'Related guides: <a href="/help-center/user/article/interpreting-trade-data">Interpreting Congressional Trade Data</a> covers what each column means; <a href="/help-center/user/article/following-politicians">Following Specific Politicians</a> covers keeping track of specific members.',
       '<h3>Step-by-step</h3>',
       '<ol><li>Open <strong>Research &rarr; Inside The Capitol</strong>.</li><li>In Latest Trades, choose <strong>All</strong>, <strong>Buy</strong>, or <strong>Sell</strong>.</li><li>Next to <strong>Party</strong>, choose Republican or Democrat to show only that party&rsquo;s trades.</li><li>Clear the party filter with the chip that appears above the list.</li><li>Click a ticker to open it in US Equities, or a member to open their profile.</li></ol>',
       '<h3>How it works</h3>',
@@ -609,10 +631,11 @@ export const USER_ARTICLES = {
     category: 'Research Tools',
     content: wrap([
       'Ezana can drop new congressional trade disclosures into your notification bell, focused on the tickers you care about. Alerts are on by default, and you can switch them off at any time from <strong>Settings, then Notifications</strong>.',
+      'Related guides: <a href="/help-center/user/article/following-politicians">Following Specific Politicians</a> covers choosing whose trades to follow; <a href="/help-center/user/article/notifications-and-email">Notification Preferences</a> covers where alerts arrive and how to control them.',
       '<h3>How it works</h3>',
       '<ol><li>On weekdays, twice a day, Ezana checks the newest House and Senate trade disclosures.</li><li>Each new trade is matched against your interest profile: the tickers your activity on Ezana shows you follow.</li><li>When a trade matches, you get an in-app notification with the member, the transaction type, and the ticker.</li><li>Each trade is sent to you only once, so you will not see duplicates.</li><li>Open the notification and head to Inside The Capitol for the full details.</li></ol>',
       '<h3>Step-by-step</h3>',
-      '<ol><li>Click the gear in the navigation bar and open <strong>Notifications</strong>.</li><li>Under <strong>In-app bell</strong>, make sure <strong>Congressional Trades</strong> is switched on.</li><li>Optionally, set <strong>Minimum severity</strong> to reduce low-priority items.</li><li>Add tickers you care about to a watchlist and research them, so your interest profile reflects them.</li></ol>',
+      '<ol><li>Select the profile icon at the right of the navigation bar, choose <strong>Settings</strong>, then open <strong>Notifications</strong>.</li><li>Under <strong>In-app bell</strong>, make sure <strong>Congressional Trades</strong> is switched on.</li><li>Optionally, set <strong>Minimum severity</strong> to reduce low-priority items.</li><li>Add tickers you care about to a watchlist and research them, so your interest profile reflects them.</li></ol>',
       '<h3>Things to know</h3>',
       '<ul><li>Congressional trade alerts arrive in the in-app bell. Email and push delivery for them is not currently available.</li><li>Alerts for a specific politician, party, or chamber, and a minimum trade size filter, are not currently available.</li><li>Alerts follow the public record, so they arrive when a filing is published, which can be weeks after the trade.</li></ul>',
       '<h3>Troubleshooting</h3>',
@@ -630,6 +653,7 @@ export const USER_ARTICLES = {
     category: 'Portfolio & Trading',
     content: wrap([
       'Your portfolio Dashboard summarizes how your investments are doing. The <strong>Portfolio Snapshot</strong> card at the top shows your total value, your gain or loss in dollars and percent, and a chart, and the cards below break that down by holding, profit, and sector.',
+      'Related guides: <a href="/help-center/user/article/performance-metrics">Tracking Your Performance Metrics</a> covers the performance measures in detail; <a href="/help-center/user/article/reading-recent-transactions">Reading Your Recent Transactions</a> covers your latest trades.',
       '<h3>How it works</h3>',
       '<ol><li>Open <strong>Dashboard</strong> from the navigation bar.</li><li>Choose a timeframe (1D, 1W, 1M, 3M, 6M, 1Y, 3Y, 5Y, 10Y, or ALL) from the selector on the Portfolio Snapshot or My Holdings card.</li><li>Scan <strong>My Holdings</strong> for your positions; page through them with the arrows.</li><li>Look for the <strong>Underperforming</strong> badge on any position that is down on the day.</li><li>Use <strong>Total Profits</strong> and <strong>Sector Distribution</strong> to see where your gains and exposure sit.</li></ol>',
       '<h3>Which portfolio you&rsquo;re looking at</h3>',
@@ -651,6 +675,7 @@ export const USER_ARTICLES = {
     category: 'Portfolio & Trading',
     content: wrap([
       'You can place practice trades in your mock portfolio today. Mock trades use $100,000 in virtual cash, fill at the latest available price, and let you learn the flow with no real money at risk. This guide covers how to place one and what to expect.',
+      'Related guides: <a href="/help-center/user/article/order-types">Understanding Order Types</a> covers market, limit and stop orders; <a href="/help-center/user/article/fractional-shares">Fractional Share Investing</a> covers buying part of a share.',
       '<h3>Step-by-step</h3>',
       '<ol><li>Open <strong>Trading &rarr; Mock Portfolio</strong>.</li><li>In <strong>Place Order</strong>, search for a company or ticker and select it. The current price appears once it loads.</li><li>Choose <strong>Buy</strong> or <strong>Sell</strong>. Sell is only available for stocks you already hold.</li><li>Enter an <strong>Amount (USD)</strong>, or tap a quick amount: $100, $500, $1,000, or $5,000.</li><li>Check the summary (estimated shares, price per share, cash after, and order total), then submit.</li></ol>',
       '<h3>What you&rsquo;ll see</h3>',
@@ -673,6 +698,7 @@ export const USER_ARTICLES = {
     category: 'Portfolio & Trading',
     content: wrap([
       'Fractional shares let you invest a set dollar amount in a stock regardless of its share price. Instead of needing thousands of dollars to buy one share of a high-priced stock, you can invest a smaller amount and own part of a share. In Ezana&rsquo;s mock portfolio, every order works this way.',
+      'Related guides: <a href="/help-center/user/article/placing-trades">How to Place a Trade</a> covers the full order flow; <a href="/help-center/user/article/order-types">Understanding Order Types</a> covers which order types apply.',
       '<h3>How it works</h3>',
       'When you enter a dollar amount, Ezana divides it by the current price to work out how many shares you get. If the amount is not an exact multiple of the price, you end up with a fraction. The position&rsquo;s value then moves in step with the full share price.',
       '<h3>Step-by-step</h3>',
@@ -717,6 +743,7 @@ export const USER_ARTICLES = {
     category: 'Portfolio & Trading',
     content: wrap([
       'A watchlist tracks investments you are interested in but may not own. Ezana lets you build several watchlists, each organized around an idea, and they can hold stocks, crypto, commodities, and even members of Congress. Your Dashboard shows one of them at a glance.',
+      'Related guides: <a href="/help-center/user/article/creating-watchlists">Creating and Organizing Watchlists</a> covers making a new list; <a href="/help-center/user/article/price-alerts">Setting Up Price Alerts (±5%)</a> covers alerts on big price moves.',
       '<h3>Step-by-step</h3>',
       '<ol><li>Open <strong>Watchlist</strong> from the navigation bar.</li><li>Click the button next to <strong>My Watchlist</strong> to create a new watchlist.</li><li>Give it a name, and optionally a color and description.</li><li>Add items: pick the type (stock, crypto, commodity, or politician) and search or type each one.</li><li>Tick <strong>Notify me on major price moves (&plusmn;5%)</strong> if you want alerts, then save.</li></ol>',
       '<h3>How it works</h3>',
@@ -738,6 +765,7 @@ export const USER_ARTICLES = {
     category: 'Portfolio & Trading',
     content: wrap([
       'An order type tells a broker how to fill your trade. Knowing the basics helps you read your broker&rsquo;s order screen and understand why a trade filled where it did. This article explains the common types and which ones you can use in Ezana today.',
+      'Related guides: <a href="/help-center/user/article/placing-trades">How to Place a Trade</a> covers placing an order step by step; <a href="/help-center/user/article/mock-trading-deep-dive">Mock Trading: Practicing With Virtual Cash</a> covers practising with virtual cash first.',
       '<h3>How it works</h3>',
       '<ul><li><strong>Market order:</strong> fills right away at the best available price. You get speed and certainty of execution, but not an exact price.</li><li><strong>Limit order:</strong> fills only at your chosen price or better. You control price, but the order may never fill.</li><li><strong>Day:</strong> an order that expires at the end of the trading day if it has not filled.</li><li><strong>Good til canceled (GTC):</strong> an order that stays open across sessions until it fills or you cancel it. Brokers usually cap how long a GTC order can live.</li></ul>',
       '<h3>Which order types you can use in Ezana</h3>',
@@ -758,6 +786,7 @@ export const USER_ARTICLES = {
     category: 'Research Tools',
     content: wrap([
       'US Equities brings a public company&rsquo;s price, fundamentals, news, and analysis onto one page. Open it from <strong>Research</strong>, then <strong>US Equities</strong>, search for a company or ticker, and the page loads everything for that symbol.',
+      'Related guides: <a href="/help-center/user/article/research-workflow">Researching a Stock End-to-End</a> covers a research routine that ties the tools together; <a href="/help-center/user/article/using-ezana-sonar">Researching With Ezana Sonar</a> covers asking research questions in plain language.',
       '<h3>Step-by-step</h3>',
       '<ol><li>Open <strong>Research &rarr; US Equities</strong>.</li><li>Type a company name or ticker in the search bar and select a result.</li><li>Review the price chart, then scroll to the analysis panel.</li><li>Switch between analysis models in the carousel to see different views of the company.</li><li>Read the cards below for key metrics, analyst recommendations, news, earnings, and competitors.</li></ol>',
       '<h3>What you&rsquo;ll see</h3>',
@@ -779,6 +808,7 @@ export const USER_ARTICLES = {
     category: 'Research Tools',
     content: wrap([
       'Global Market Analysis gives you a top-down view of the world before you drill into individual stocks. Open it from <strong>Research</strong>, then <strong>Global Market Analysis</strong>. It opens full screen with two views, <strong>The Map</strong> and <strong>The Chain</strong>, plus a link to Empire Ranking &amp; Analysis.',
+      'Related guides: <a href="/help-center/user/article/economic-indicators">Economic Indicators Dashboard</a> covers macro data series; <a href="/help-center/user/article/empire-rankings-overview">Empire Rankings Overview</a> covers country-level power rankings.',
       '<h3>How it works</h3>',
       '<ul><li><strong>The Map:</strong> an interactive world map. Turn on data layers to shade countries by economic measures (GDP, debt, wealth, billionaires) or demographic ones (population, births).</li><li><strong>City panels:</strong> click a financial center such as Stockholm or Montreal to see its exchange, time zone, and latest headlines.</li><li><strong>The Chain:</strong> a timeline of upcoming and recent economic calendar events. Open an event to request an analysis of its likely effects, and to see related prediction markets.</li><li><strong>ISR feed:</strong> an intelligence, surveillance, and reconnaissance sidebar of market-moving events.</li></ul>',
       '<h3>Step-by-step</h3>',
@@ -882,9 +912,9 @@ export const USER_ARTICLES = {
     title: 'Managing Your Account Settings',
     category: 'Account & Security',
     content: wrap([
-      'Settings is where you manage your identity, security, subscription, preferences, and developer access. Open it with the gear icon in the top-right of the navbar on desktop, or from the menu on mobile. Panels are grouped down the left side so you can jump straight to what you need.',
+      'Settings is where you manage your identity, security, subscription, preferences, and developer access. Open it from the profile icon at the right of the navigation bar (choose <strong>Settings</strong>) on desktop, or from the menu on mobile. Panels are grouped down the left side so you can jump straight to what you need.',
       '<h3>Step-by-step</h3>',
-      '<ol><li>Click the <strong>gear icon</strong> in the navbar (on mobile, open the menu and tap <strong>Settings</strong>).</li><li>Choose a panel from the left-hand list.</li><li>Make your changes.</li><li>Click <strong>Save</strong>. My details, Appearance, and Billing have their own save or action buttons; the other panels use the save bar at the bottom of the page.</li></ol>',
+      '<ol><li>Select the <strong>profile icon</strong> at the right of the navigation bar and choose <strong>Settings</strong> (on mobile, open the menu and tap <strong>Settings</strong>).</li><li>Choose a panel from the left-hand list.</li><li>Make your changes.</li><li>Click <strong>Save</strong>. My details, Appearance, and Billing have their own save or action buttons; the other panels use the save bar at the bottom of the page.</li></ol>',
       '<h3>The panels at a glance</h3>',
       '<ul><li><strong>Account:</strong> My details (name, phone, date of birth, country, city, time zone, and the delete-account danger zone), Appearance (theme and language), Profile (public bio and links), and Password (password changes and two-factor authentication).</li><li><strong>Workspace:</strong> Family (sharing your plan), Plan (subscription and upgrades), Billing (payment method and invoice history), and Referrals (your invite code and rewards).</li><li><strong>Preferences:</strong> Email (transactional and marketing), Notifications (push and in-app alerts), and Integrations.</li><li><strong>Developer:</strong> API (keys and usage), Privacy &amp; data (data requests), and Platform changelog (recent updates).</li></ul>',
       'Some accounts see extra panels. Verified partners get Payouts, and members of a university organization get My role &amp; access, plus Organization for administrators.',
@@ -1092,6 +1122,7 @@ export const USER_ARTICLES = {
     ],
     content: wrap([
       'You change or cancel an existing Ezana subscription yourself, in the secure Stripe billing portal that opens from Settings. Ezana never starts a second subscription when you change plans: your current one is switched to the new plan, and the portal or checkout shows what the change costs before you confirm.',
+      'Related guides: <a href="/help-center/user/article/plans-overview">Understanding Ezana Plans</a> covers what each plan includes; <a href="/help-center/user/article/billing-history">Viewing Invoices and Billing History</a> covers past invoices and charges.',
       '<h3>Before you begin</h3>',
       '<ul><li>You need a paid subscription. Settings, then Plan shows <strong>Current plan</strong> when you have one.</li><li>In a Team Hub organization, only executives see Plan and Billing; other members&rsquo; access comes from the organization.</li><li>If you subscribed in the Ezana app on iPhone or Android, that subscription is managed in your App Store or Google Play account, not in the Stripe portal.</li></ul>',
       '<h3>Step-by-step</h3>',
@@ -1194,6 +1225,7 @@ export const USER_ARTICLES = {
     keywords: ["can't post", 'post failed', "post won't publish", 'create post', 'choose a topic'],
     content: wrap([
       'Be respectful and constructive. Share research, analysis and insight, not hype or pump-and-dump schemes, and do not present specific buy or sell calls as financial advice. Cite your sources, and never post personal financial information such as account numbers or a Social Security number. Spam, harassment and hate speech can lead to removal of your content and suspension of your account.',
+      'Related guides: <a href="/help-center/user/article/reporting-and-blocking">Reporting and Blocking</a> covers what to do when someone breaks the rules; <a href="/help-center/user/article/community-overview">Using the Ezana Community</a> covers how the community is organised.',
       '<h3>Create a post</h3>',
       '<ol><li>On the Community page, click <strong>Create Post</strong>, or the arrow beside it to choose a type: Discussion, Research Analysis, Investment Thesis, Research Question, Data Insight, Sonar Research Share or Ezana Echo Discussion. Partners also see Market Insight types.</li><li><strong>Title:</strong> 3 to 160 characters. It is optional for a Discussion, a Sonar share and an Echo discussion, and required for every research type.</li><li><strong>Body:</strong> up to 4,000 characters. Research types start with a short template; replace each heading&rsquo;s blank with your own text. <strong>Preview</strong> shows how it will read.</li><li><strong>Topic:</strong> required. Pick the closest one.</li><li>Optionally add a ticker chart, an image, a poll, and supporting source links (one per line; they are added to the end of your post).</li><li>Click <strong>Publish</strong>. The first time you post, you are asked to accept the Community terms.</li></ol>',
       '<p>What you type is kept as a draft in this browser for each post type until you publish, so closing the dialog does not lose it.</p>',
@@ -1217,6 +1249,7 @@ export const USER_ARTICLES = {
     category: 'Community',
     content: wrap([
       'Ezana has zero tolerance for objectionable content and abusive members. Every community post, Echo comment, direct message and public profile has a menu that lets you report it to our team or block the member who wrote it.',
+      'Related guides: <a href="/help-center/user/article/posting-rules">Community Guidelines and Posting Rules</a> covers what is allowed; <a href="/help-center/user/article/privacy-on-profile">Privacy on Your Public Profile</a> covers controlling what others see about you.',
       '<h3>Report something</h3>',
       '<ol><li>Open the <strong>…</strong> menu on the post, comment, message or profile.</li><li>Choose <strong>Report</strong>.</li><li>Pick the reason that fits best: spam, harassment or bullying, hate speech, sexual content, violence or threats, misleading information, illegal activity, or something else.</li><li>Add any detail that helps us understand the problem (optional, up to 1,000 characters).</li><li>Choose <strong>Send report</strong>.</li></ol>',
       '<p>Our team reviews every report. Content that several members report is hidden while we review it. We do not tell the author who reported them.</p>',
@@ -1639,6 +1672,7 @@ export const USER_ARTICLES = {
     category: 'Billing & Subscriptions',
     content: wrap([
       'You can cancel a paid Ezana plan yourself at any time, without contacting support. Cancellation is handled in the secure Stripe billing portal, which you open from Settings. The same portal is where you update your card and download invoices.',
+      'Related guides: <a href="/help-center/user/article/managing-subscription">Upgrading, Downgrading, or Canceling</a> covers changing plans instead of cancelling; <a href="/help-center/user/article/billing-history">Viewing Invoices and Billing History</a> covers checking past charges.',
       '<h3>Step-by-step</h3>',
       '<ol><li>Open Settings and choose <strong>Plan</strong>.</li><li>Click <strong>Manage subscription</strong>. Ezana opens the Stripe billing portal for your account.</li><li>In the portal, choose to cancel your plan and confirm.</li><li>Return to Ezana. The portal sends you back to Settings when you are done.</li></ol>',
       'You can also reach the same portal from Settings, then Billing, using <strong>Manage billing</strong>.',
@@ -2053,6 +2087,7 @@ export const USER_ARTICLES = {
     keywords: ['onboarding', 'questionnaire', 'guided tour', 'risk profile', 'skill level'],
     content: wrap([
       'The first time you sign in, Ezana asks a short set of questions to build your investor profile, then gives you a one-time guided tour of the app. Both take a few minutes, and neither connects an account or charges you.',
+      'Related guides: <a href="/help-center/user/article/first-steps">Your First 5 Steps on Ezana</a> covers what to do after the walkthrough; <a href="/help-center/user/article/understanding-the-navbar">Understanding the Navigation Bar</a> covers finding every section from the navigation bar.',
       '<h3>Step-by-step</h3>',
       '<ol><li>Sign in. Until onboarding is finished, Ezana sends you to the onboarding page.</li><li>Answer seven questions: how long you have invested, what you have traded or held, how you would react to a 20% drop in a week, your main goal, how confident you are reading financial statements, what share of savings you would invest, and which parts of Ezana interest you most.</li><li>Use <strong>Back</strong> to change an earlier answer, and <strong>Continue</strong> on questions where you can select more than one option.</li><li>Review <strong>Your Investor Profile</strong>, then click <strong>Continue to Ezana</strong>.</li><li>On Home, follow the guided tour, or click <strong>Skip tour</strong>.</li></ol>',
       '<h3>What you&rsquo;ll see</h3>',
@@ -2177,6 +2212,7 @@ export const USER_ARTICLES = {
     keywords: ['trial', '30-day trial', 'free trial', 'trial ends'],
     content: wrap([
       'Your first paid Ezana subscription starts with a <strong>30-day free trial</strong>. You get the plan&rsquo;s features straight away and nothing is charged until the trial ends. Today the trial is offered on <strong>Advanced</strong>, the plan that is open to everyone. If you do not want a paid plan, the Free plan does not expire.',
+      'Related guides: <a href="/help-center/user/article/plans-overview">Understanding Ezana Plans</a> covers what each plan includes; <a href="/help-center/user/article/canceling-subscription">Canceling Your Subscription</a> covers cancelling before the trial ends.',
       '<h3>Step-by-step</h3>',
       '<ol><li>Open <strong>Choose your plan</strong> (Settings, then Plan, then View plans &amp; checkout).</li><li>Pick <strong>Quarterly</strong> or <strong>Yearly</strong>, then click <strong>Start free trial</strong> on Advanced.</li><li>Enter a card on the secure Stripe checkout. It is needed to start, and it is not charged during the trial.</li><li>Use the plan for 30 days. Settings, then Plan shows <strong>Trial ends</strong> with the date.</li><li>To avoid any charge, cancel before that date in Settings. Otherwise the plan you chose is charged when the trial ends and renews every quarter or every year until you cancel.</li></ol>',
       '<h3>How it works</h3>',
@@ -2679,6 +2715,7 @@ export const USER_ARTICLES = {
     category: 'Getting Started',
     content: wrap([
       'Home is where you land after signing in. It is laid out like a financial broadsheet: a greeting and portfolio summary at the top, followed by numbered bands for performance, positions, markets, the event calendar, and market intelligence.',
+      'Related guides: <a href="/help-center/user/article/navigating-the-dashboard">Navigating Your Dashboard</a> covers the portfolio Dashboard; <a href="/help-center/user/article/using-the-terminal">Using the Power-User Terminal</a> covers the power-user terminal.',
       '<h3>What Home shows</h3>',
       '<ul><li><strong>The hero</strong>: a greeting, your portfolio value and change, your Day streak out of 30 (with &ldquo;1.5&times; ELO active&rdquo; once the <a href="/help-center/user/article/login-streak-and-rewards">streak multiplier</a> is on), and your ELO rating and tier.</li><li><strong>I. Lately on Ezana</strong>: your performance over the selected period.</li><li><strong>II. Positions &amp; progress</strong>: Holdings, a Sector breakdown, Position P&amp;L, and your Watchlist.</li><li><strong>III. Markets pulse</strong>: S&amp;P 500 sectors over the selected period.</li><li><strong>IV. The schedule</strong>: upcoming events you can filter by Earnings, Dividends, IPOs, Economic, Capitol, Crypto, and Commodities.</li><li><strong>V. Intelligence</strong>: Market opportunities, the Congressional tracker, and top movers today or this week.</li></ul>',
       '<h3>Step-by-step</h3>',
@@ -2738,6 +2775,7 @@ export const USER_ARTICLES = {
     ],
     content: wrap([
       'CSV import is available today on the organization (university fund) surface only. Members with permission to manage positions can bulk-load holdings into a team portfolio from a spreadsheet. Individual retail accounts do not have CSV import: to bring in your own holdings, link your broker as described in <a href="/help-center/user/article/importing-your-portfolio-from-a-brokerage">Importing Your Portfolio From a Brokerage</a>.',
+      'Related guides: <a href="/help-center/user/article/importing-your-portfolio-from-a-brokerage">Importing Your Portfolio From a Brokerage</a> covers importing straight from a brokerage instead; <a href="/help-center/user/article/portfolio-overview">Understanding Your Portfolio Dashboard</a> covers where imported positions appear.',
       '<h3>Step-by-step</h3>',
       '<ol><li>Open your organization&rsquo;s trading page and click <strong>Add position</strong>.</li><li>In the <strong>Add Position</strong> window, choose the <strong>Upload CSV</strong> tab.</li><li>Click <strong>Download template</strong> to get <code>positions-template.csv</code> with the correct headers and two sample rows.</li><li>Fill in one row per holding and save the file as CSV.</li><li>Choose your file and click <strong>Import CSV</strong>.</li><li>Read the result: Ezana reports how many rows were imported and how many were skipped, with the reason for each skipped row.</li></ol>',
       '<h3>How it works</h3>',
@@ -2790,7 +2828,7 @@ export const USER_ARTICLES = {
       '<h3>Step-by-step: deleting your account later</h3>',
       '<ol><li>Go to <strong>Settings &rarr; My details</strong> and click <strong>Delete account</strong>.</li><li>Type <code>DELETE</code> to confirm.</li><li>Ezana cancels your subscription at the end of the current billing period, signs you out, and emails you a reactivation link.</li><li>Your account is scheduled for permanent deletion at the end of your paid period, or 14 days from the request if there is no paid period remaining.</li><li>Use the reactivation link any time before that date to restore everything. After it, your data is permanently removed and cannot be recovered.</li></ol>',
       '<h3>Related articles</h3>',
-      '<ul><li><a href="/help-center/user/article/creating-your-account">Creating Your Ezana Finance Account</a></li><li><a href="/help-center/user/article/data-security">How Your Data Is Protected</a></li><li><a href="/help-center/user/article/deleting-account">Deleting Your Account</a></li><li><a href="/help-center/user/article/brokerage-access-levels">Brokerage Access Levels: Read-Only vs Read &amp; Write</a></li></ul>',
+      '<ul><li><a href="/help-center/user/article/referral-program">Earn a Free Year of Personal Advanced With the Ezana Referral Program</a></li><li><a href="/help-center/user/article/creating-your-account">Creating Your Ezana Finance Account</a></li><li><a href="/help-center/user/article/data-security">How Your Data Is Protected</a></li><li><a href="/help-center/user/article/deleting-account">Deleting Your Account</a></li><li><a href="/help-center/user/article/brokerage-access-levels">Brokerage Access Levels: Read-Only vs Read &amp; Write</a></li></ul>',
       '<h3>FAQ</h3>',
       '<p><strong>Q:</strong> Will I be charged after I delete my account?</p><p>A: No. Deletion sets your subscription to cancel at the end of the current period, with no further charges.</p>',
       '<p><strong>Q:</strong> Can other members see my holdings?</p><p>A: Not by default. Holdings, trades, portfolio and watchlist stay hidden unless you turn them on in Settings.</p>',
@@ -2800,35 +2838,26 @@ export const USER_ARTICLES = {
   'referral-program': {
     title: 'Earn a Free Year of Personal Advanced With the Ezana Referral Program',
     category: 'Billing & Subscriptions',
-    keywords: [
-      'referral',
-      'refer a friend',
-      'invite',
-      'referral code',
-      'free year',
-      'Personal Advanced',
-      'share link',
-    ],
+    keywords: ['referral', 'share code', 'get my code', 'invite friends', 'waitlist', 'reward', 'personal advanced'],
     content: wrap([
-      'Every Ezana account has a referral code. Share it with friends: when 5 people create accounts with your code and verify their email, you get the Personal Advanced plan free for 12 months. Each friend who signs up with your code gets a free month of the Personal plan once they verify their email.',
-      '<h3>How it works</h3>',
-      '<ol><li>Open <strong>Settings</strong>, then <strong>Referrals</strong>. Your code is shown in large type at the top, with a share link underneath.</li><li>Copy the code, copy the link, or on a phone use <strong>Share</strong> to send it from your messaging apps. The link looks like <strong>ezana.world/auth/signup?ref=YOURCODE</strong> and fills the code in for your friend.</li><li>Your friend creates an account and enters the code in the <strong>Have a referral code?</strong> field on the sign-up form. The form checks the code as soon as they leave the field.</li><li>Your friend verifies their email with the 6-digit code Ezana sends. That is the moment the referral counts.</li><li>When your fifth referral verifies, the reward is applied automatically.</li></ol>',
-      '<h3>What your friend gets</h3>',
-      'Entering a valid code at sign-up gives your friend 1 free month of the Personal plan. It starts when they verify their email, not when they sign up.',
-      '<h3>Checking your progress</h3>',
-      'Settings, then Referrals shows a five-step progress bar of confirmed referrals, how many are still pending, and a list of everyone who used your code. Emails are masked (for example j***@gmail.com). <strong>Pending</strong> means the person signed up but has not verified their email yet; <strong>Confirmed</strong> means they have.',
-      '<h3>When the reward is applied</h3>',
-      'The moment the fifth referral verifies, your account gets 12 months of Personal Advanced, and the Referrals page shows the date it runs until. The reward works whether or not you have a paid subscription. If you already pay for a plan, your billing is not changed automatically: contact support if you would like your subscription paused for the free year.',
+      'Ezana is opening access in waves through a waitlist, and everyone on the waitlist gets a personal share code. Share it: you get an email each time someone joins the waitlist with your code, and once <strong>5 of the people you invited are off the waitlist and have joined Ezana</strong>, you earn 12 months of the Personal Advanced plan free.',
+      'Sign-ups alone do not earn the reward: it counts people who actually join Ezana from their waitlist invite. Plan names are explained in <a href="/help-center/user/article/plans-overview">Understanding Ezana Plans</a>, and how waitlist invites work is covered in <a href="/help-center/user/article/what-to-know-before-you-sign-up">What to Know Before You Sign Up</a>.',
+      '<h3>Before you begin</h3>',
+      '<ul><li>You need an email address you can open: your code and progress emails go there.</li><li>Codes are given to waitlist entries. Referral codes for accounts that already exist are not available yet.</li></ul>',
+      '<h3>Step-by-step: get your code</h3>',
+      '<ol><li>On the Ezana home page, select <strong>Get my code</strong> in the bar at the bottom of the screen, or go straight to the waitlist form.</li><li>The form explains the referral reward at the top. Fill in your details and join the waitlist.</li><li>Your <strong>share code</strong> appears on the very next screen, with a share link and a <strong>Copy link</strong> button. The same code is in your waitlist confirmation email.</li><li>Send the link to friends. It looks like <code>ezana.world/auth/signup?ref=YOURCODE</code> and fills your code in for them.</li></ol>',
+      '<h3>What happens next</h3>',
+      '<ul><li><strong>Each time someone joins the waitlist with your code,</strong> you get an email with their address partly hidden (for example j***@gmail.com) and your progress: how many have joined the waitlist, and how many of 5 are on Ezana.</li><li><strong>Each time one of them joins Ezana</strong> from their waitlist invite, you get another progress email.</li><li><strong>At the fifth,</strong> you get an email confirming you earned 12 months of Personal Advanced. The Ezana team adds it to your account and emails you when it is active; if you have not joined Ezana yet yourself, it is added when you do.</li></ul>',
       '<h3>Things to know</h3>',
-      '<ul><li>One code per new account, entered at sign-up only. A code cannot be added to an account that already exists.</li><li>You cannot use your own code, and codes between accounts that share an email address (including Gmail addresses that differ only by dots or a +tag) do not count.</li><li>Only distinct, verified accounts count toward the 5.</li><li>The referrer reward is granted once per account.</li><li>Ezana may reverse rewards earned through abuse, such as duplicate accounts.</li></ul>',
+      '<ul><li>Using your own code does not count, including addresses that differ only by dots or a +tag in Gmail.</li><li>If you fill in the waitlist form again with an email already on the list, the code is not shown on screen. It is emailed to that address once instead, so nobody can look up someone else&rsquo;s code.</li><li>Ezana may reverse rewards earned through abuse, such as duplicate entries.</li></ul>',
       '<h3>Troubleshooting</h3>',
-      '<ul><li><strong>A referral is stuck on Pending:</strong> ask your friend to verify their email with the 6-digit code. It counts as soon as they do.</li><li><strong>The code is rejected:</strong> check it is 8 characters. Codes never use 0, O, 1 or I, so a character that looks like one of those is a different letter or digit.</li><li><strong>Still stuck:</strong> contact support at contact@ezana.world with your code.</li></ul>',
+      '<ul><li><strong>No code on the screen after joining?</strong> If the address was already on the waitlist, check that inbox for an email titled &ldquo;Your Ezana waitlist share code&rdquo;, including the spam folder.</li><li><strong>A friend joined but you got no email?</strong> Make sure they used your link or typed your code in the referral code field. Codes added after joining do not count.</li><li><strong>Your count stays at the same number?</strong> The 5 counts people who are off the waitlist and have joined Ezana, which happens as invites go out in waves.</li></ul>',
+      stillStuck('user'),
       '<h3>Related articles</h3>',
-      '<ul><li><a href="/help-center/user/article/plans-overview">Understanding Ezana Plans</a></li><li><a href="/help-center/user/article/creating-your-account">Creating Your Ezana Finance Account</a></li><li><a href="/help-center/user/article/managing-subscription">Upgrading, Downgrading, or Canceling</a></li></ul>',
+      '<ul><li><a href="/help-center/user/article/what-to-know-before-you-sign-up">What to Know Before You Sign Up</a></li><li><a href="/help-center/user/article/plans-overview">Understanding Ezana Plans</a></li><li><a href="/help-center/user/article/creating-your-account">Creating Your Ezana Finance Account</a></li></ul>',
       '<h3>FAQ</h3>',
-      '<p><strong>Q:</strong> Do I need to buy a plan to get a referral code?</p><p>A: No. Every account has a code, including free accounts. Find it in Settings, then Referrals.</p>',
-      '<p><strong>Q:</strong> Can my friend add my code after they have signed up?</p><p>A: No. The code has to be entered on the sign-up form when the account is created.</p>',
-      '<p><strong>Q:</strong> What happens after my free year ends?</p><p>A: Your account returns to whatever plan you pay for, or to the free plan if you have no subscription.</p>',
+      '<p><strong>Q:</strong> Do my friends get anything?</p><p>A: Not in the waitlist programme. The reward described here is for the person who shares the code.</p>',
+      '<p><strong>Q:</strong> Can I see my progress in the app?</p><p>A: Not yet. Your progress arrives by email each time someone joins the waitlist or Ezana with your code.</p>',
     ]),
   },
   'using-ezana-sonar': {
@@ -2875,6 +2904,7 @@ export const USER_ARTICLES = {
     ],
     content: wrap([
       'Sonar keeps every answer you save, exactly as you saw it, so you can return to it later, file it in folders, and (on personal accounts) share it with a public link. Saving removes private details such as your plan, quota, organization and any attached file before the answer is stored.',
+      'Related guides: <a href="/help-center/user/article/using-ezana-sonar">Researching With Ezana Sonar</a> covers running a Sonar question; <a href="/help-center/user/article/sonar-troubleshooting">Fix Sonar Research That Fails or Won’t Save</a> covers fixing a slow or failed run.',
       '<h3>Save an answer</h3>',
       '<ol><li>On any answer, click <strong>Save</strong> in the Desk Summary header.</li><li>Find it later under <strong>Saved research</strong> in Sonar&rsquo;s left rail.</li><li>To file it, open <strong>More</strong> and choose <strong>Add to library</strong>, then pick or create a folder. Folders are listed under <strong>Research library</strong>.</li></ol>',
       '<p>You can keep up to 500 saved items and 50 folders. A folder name needs 1 to 60 characters, and two folders cannot share a name.</p>',
@@ -3047,6 +3077,8 @@ export const PARTNER_ARTICLES = {
       '<h3>Eligibility</h3>',
       '<ul><li>At least 2 years of investing or trading experience, with a demonstrable track record.</li><li>A valid government-issued ID (passport, driver&rsquo;s license, or national ID).</li><li>Proof of financial activity: a brokerage statement, a CFA, CFP, or FRM credential, or other professional credentials.</li><li>Willingness to publish strategies, courses, or articles.</li><li>A clean regulatory history: no SEC, FINRA, or equivalent actions or sanctions.</li></ul>',
       'Work through <a href="/help-center/partner/article/before-you-apply-checklist">Before You Apply: Partner Checklist</a> first. Once approved, read <a href="/help-center/partner/article/how-copiers-are-attributed-to-you">How Copiers Are Attributed to You</a> and add a bank account in Settings, then Payouts, as described in <a href="/help-center/partner/article/payout-accounts-and-tax-forms">Payout Accounts and Tax Forms</a>.',
+      '<h3>Invited by Ezana instead</h3>',
+      'Some partners, such as competition hosts, are invited directly. An invite is a private link that skips the application: no LinkedIn, documents or screening form. It works once and expires after 14 days. If you are new to Ezana you choose a password; if you already have an account with that email, you sign in first and the invite adds partner access to it. See <a href="/help-center/partner/article/getting-hosting-access">Getting Competition Hosting Access</a> for the full steps.',
       '<h3>Troubleshooting</h3>',
       '<ul><li><strong>&ldquo;An application for this email is already in progress&rdquo;?</strong> Finish the existing one from your verification email.</li><li><strong>&ldquo;Token expired&rdquo;?</strong> The link is older than 72 hours. Resubmit the form.</li><li><strong>Document rejected?</strong> Upload a PDF, JPG, PNG, WEBP, or HEIC file of 10MB or less.</li><li><strong>No verification email?</strong> Check spam, then resubmit or email contact@ezana.world.</li></ul>',
       '<p>Next in Partner Onboarding: <a href="/help-center/partner/article/partner-program-overview">The Ezana Partner Program: Overview</a> and <a href="/help-center/partner/article/verification-and-approval">Partner Verification & Approval Timeline</a>.</p>',
@@ -3110,18 +3142,20 @@ export const PARTNER_ARTICLES = {
     title: 'Partner Account vs Regular User Account',
     category: 'Partner Onboarding',
     content: wrap([
-      'A partner account is your regular Ezana account with a partner layer added on top. Once you are approved, you get a gold-themed Partner Hub with its own navigation (Home, Dashboard, Community, and Content Studio) alongside everything you already had as a user.',
+      'A partner account is your regular Ezana account with a partner layer added on top. Once you are approved or invited, you get a gold-themed Partner Hub with its own navigation (Home, Dashboard, Competitions, Community, and Content Studio) and a profile menu for Settings and Log out, alongside everything you already had as a user.',
       '<h3>How it works</h3>',
       '<ol><li>You apply and are approved as a partner. Your existing login, subscription, and data stay the same.</li><li>After approval, the Partner Hub pages become available: Partner Home, the Partner Dashboard, the Community Hub, and Content Studio.</li><li>Settings gains a <strong>Payouts</strong> tab where you connect a bank account and see payout history.</li><li>Your Platform Username field appears in Settings, then Profile, and your verified badge shows on your Partner Home hero card.</li></ol>',
       '<h3>Key differences at a glance</h3>',
       '<ul><li><strong>Interface:</strong> a gold-themed Partner Hub instead of the standard dashboard as your home base.</li><li><strong>Earnings:</strong> the Partner Dashboard lays out the partner revenue streams, and Settings, then Payouts, holds your real payout records.</li><li><strong>Audience tools:</strong> a Community Hub with Feed, Messages, Analytics, and Badges tabs.</li><li><strong>Content:</strong> <a href="/help-center/partner/article/content-studio-overview">Content Studio</a> for courses and, once you are an approved Echo Writer, Ezana Echo articles.</li><li><strong>Badges:</strong> a partner badge catalogue that tracks what you have earned.</li></ul>',
       '<p><strong>Note on copy trading:</strong> copy trading and its 10% profit commission are a roadmap feature (coming soon). Where you see copy-trading figures such as copiers or AUM, treat them as a preview until the feature goes live. See the <a href="/help-center/partner/article/copy-trading-roadmap">Copy Trading Roadmap</a>.</p>',
+      '<h3>Competition hosting</h3>',
+      'Hosting stock market games is a separate permission on a partner account, turned on by Ezana. With it, <strong>Competitions</strong> in the partner navigation lets you create and run games; without it, the page explains that hosting is not turned on. Hosting never gives administrator access. See <a href="/help-center/partner/article/hosting-competitions-introduction">Introduction to Hosting Competitions on Ezana</a>.',
       '<h3>Troubleshooting</h3>',
       '<ul><li><strong>Still see the regular dashboard?</strong> Log out and back in after approval to load the partner interface.</li><li><strong>No Payouts tab in Settings?</strong> It only appears for active partners. If your approval is recent, sign out and back in.</li><li><strong>Can&rsquo;t write Echo articles?</strong> Echo Writer is a separate approval. Apply from Content Studio, then the Ezana Echo tab.</li><li><strong>Want your normal view?</strong> Your regular user pages remain available; the Partner Hub is added, not swapped in permanently.</li></ul>',
       '<p>Next in Partner Onboarding: <a href="/help-center/partner/article/verification-and-approval">Partner Verification &amp; Approval Timeline</a> and <a href="/help-center/partner/article/setting-up-profile">Setting Up Your Partner Profile</a>.</p>',
       stillStuck('partner'),
       '<h3>Related articles</h3>',
-      '<ul><li><a href="/help-center/partner/article/dashboard-overview">Partner Dashboard Overview</a></li><li><a href="/help-center/partner/article/copy-trading-roadmap">Copy Trading Roadmap (Coming Soon)</a></li><li><a href="/help-center/partner/article/commission-structure">Understanding Partner Commissions</a></li><li><a href="/help-center/partner/article/before-you-apply-checklist">Before You Apply: Checklist</a></li></ul>',
+      '<ul><li><a href="/help-center/partner/article/partner-brokerage-access">Brokerage Access for Partner Accounts</a></li><li><a href="/help-center/partner/article/dashboard-overview">Partner Dashboard Overview</a></li><li><a href="/help-center/partner/article/copy-trading-roadmap">Copy Trading Roadmap (Coming Soon)</a></li><li><a href="/help-center/partner/article/commission-structure">Understanding Partner Commissions</a></li><li><a href="/help-center/partner/article/before-you-apply-checklist">Before You Apply: Checklist</a></li></ul>',
       '<h3>FAQ</h3>',
       '<p><strong>Q:</strong> Do I lose my personal account?</p><p>A: No. Partner features are added on top of your existing account, and your portfolio, watchlists, and settings stay where they were.</p>',
       '<p><strong>Q:</strong> Is copy trading earning me money today?</p><p>A: Not yet. It is on the roadmap, so copier and AUM figures are previews until launch.</p>',
@@ -3134,7 +3168,7 @@ export const PARTNER_ARTICLES = {
     content: wrap([
       'Your partner profile is how readers, followers, and future copiers recognize you. It is built from a few fields in Settings: your Platform Username, avatar, display name, bio, links, and investor type. A complete profile takes about five minutes and makes every post and article you publish look more credible.',
       '<h3>Step-by-step</h3>',
-      '<ol><li>Open <strong>Settings</strong> from the Settings card on Partner Home or the gear icon.</li><li>Go to <strong>Profile</strong> and set your Platform Username. It must be 3 to 24 characters using lowercase letters, numbers, and underscores, and it has to be unique.</li><li>On the same tab, fill in your display name, bio, and investor type, plus your Website, Twitter, and LinkedIn links.</li><li>Turn on <strong>Public profile</strong> if you want others to be able to view your profile and activity.</li><li>Go to <strong>My Details</strong> to upload a profile avatar.</li><li>Save. Your verified badge appears on your Partner Home hero card once your account is approved.</li></ol>',
+      '<ol><li>Open <strong>Settings</strong> from the Settings card on Partner Home, or from the profile icon at the right of the partner navigation.</li><li>Go to <strong>Profile</strong> and set your Platform Username. It must be 3 to 24 characters using lowercase letters, numbers, and underscores, and it has to be unique.</li><li>On the same tab, fill in your display name, bio, and investor type, plus your Website, Twitter, and LinkedIn links.</li><li>Turn on <strong>Public profile</strong> if you want others to be able to view your profile and activity.</li><li>Go to <strong>My Details</strong> to upload a profile avatar.</li><li>Save. Your verified badge appears on your Partner Home hero card once your account is approved.</li></ol>',
       '<h3>Where your profile appears</h3>',
       '<ul><li><strong>Partner Home hero card:</strong> your avatar, username, and verified badge (shown as Verified Partner, Creator, or Trader depending on your partner role).</li><li><strong>Public profile:</strong> visible to others when Public profile is on.</li><li><strong>Ezana Echo:</strong> your display name and avatar appear on articles you publish.</li><li><strong>Community:</strong> your name and badges appear alongside your posts.</li></ul>',
       '<h3>Privacy controls</h3>',
@@ -3800,6 +3834,8 @@ export const PARTNER_ARTICLES = {
       '<ol><li><strong>Sign in to the partner interface.</strong> Once your partner account is active, you land in the Partner Hub with links to the Dashboard, Community, Content Studio, and Settings. If you still see the regular dashboard, sign out and back in.</li><li><strong>Complete your profile.</strong> Add your display name, avatar, and bio so readers recognize you everywhere your name appears.</li><li><strong>Apply for Echo Writer</strong> in Content Studio &rarr; Ezana Echo if you plan to publish. Review time varies; the Ezana Echo tab shows your status.</li><li><strong>Connect a payout account</strong> in Settings &rarr; Payouts, using Plaid or manual bank details.</li><li><strong>Publish something.</strong> Save a first Echo draft, then submit it for review once it passes 100 words.</li><li><strong>Upload a lesson video</strong> in the Content Studio Videos tab if video hosting is enabled for you.</li></ol>',
       '<h3>What you&rsquo;ll see</h3>',
       'The Partner Hub greets you by name. The Partner Dashboard shows earnings, copier, strategy, and payout panels, but these currently display illustrative sample figures, not your data. Your real payout balance and history are in Settings, then Payouts.',
+      '<h3>If you joined through an invite</h3>',
+      'Partners who set up their account from a private invite start on the <strong>Ezana Partner Launch</strong> tour: six short steps covering your workspace, competitions, the creation studio and the host console, ending on <strong>Create your first competition</strong>. You can skip it and replay it from Competitions with <strong>Replay the tour</strong>. Then continue with <a href="/help-center/partner/article/creating-your-first-competition">Creating Your First Competition</a>.',
       '<h3>Things to know</h3>',
       '<ul><li><strong>Copy trading</strong> has not launched, so strategy and copier panels are previews.</li><li><strong>Referral links</strong> are not currently available in the app.</li><li><strong>Course publishing</strong> through a self-serve builder is not currently available.</li><li><strong>Echo Writer</strong> is a separate approval from partner status.</li></ul>',
       '<h3>Troubleshooting</h3>',
@@ -3889,6 +3925,7 @@ export const PARTNER_ARTICLES = {
     category: 'Copy Trading & Commissions',
     content: wrap([
       'Money you earn as an Ezana partner is generally income, and you are responsible for any taxes on it. This article explains where to find your real earnings records in the app and how to keep them organized at year end. It is not tax advice.',
+      'Related guides: <a href="/help-center/partner/article/payout-accounts-and-tax-forms">Payout Accounts and Tax Forms</a> covers adding a payout account and tax forms; <a href="/help-center/partner/article/payout-schedule">How and When You Get Paid</a> covers when payouts are made.',
       '<h3>Where to find your earnings</h3>',
       '<ul><li><strong>Settings, then Payouts</strong> is the source of truth. It shows your Pending balance, your Lifetime paid total, and a Payout history table with the date, earning period, status, and amount of each payout.</li><li>The <a href="/help-center/partner/article/dashboard-overview">Partner Dashboard</a> has Commission Breakdown and Payout History panels, but these currently show sample figures. Do not use them for your records.</li></ul>',
       '<h3>Step-by-step</h3>',
@@ -3990,6 +4027,7 @@ export const PARTNER_ARTICLES = {
     category: 'Partner Onboarding',
     content: wrap([
       'The partner application takes about five minutes to fill in, but it has three stages and asks for documents you may need to find first. Use this checklist to confirm you are eligible, gather what the form and the review team need, and know what to expect after you submit.',
+      'Related guides: <a href="/help-center/partner/article/becoming-a-partner">How to Become an Ezana Partner</a> covers the application itself; <a href="/help-center/partner/article/verification-and-approval">Partner Verification & Approval Timeline</a> covers what happens after you apply.',
       '<h3>Eligibility</h3>',
       '<ul><li>At least 2 years of investing or trading experience, with a track record you can show.</li><li>A valid government-issued ID: passport, driver&rsquo;s license or national ID.</li><li>Proof of financial activity: a brokerage statement, a CFA, CFP or FRM certification, or other professional credentials.</li><li>Willingness to publish strategies, courses or articles on Ezana.</li><li>A clean regulatory history, with no SEC, FINRA or equivalent actions or sanctions.</li></ul>',
       '<h3>Step-by-step</h3>',
@@ -4011,6 +4049,7 @@ export const PARTNER_ARTICLES = {
     category: 'Copy Trading & Commissions',
     content: wrap([
       'A copier is attributed to you through a copy request that you approve. Every copy relationship on Ezana starts when another member sends a request from your profile, and it only counts as an active copier once you accept it. Today these relationships record who is following your strategy and feed your reputation score; they do not replicate trades into the copier&rsquo;s account.',
+      'Related guides: <a href="/help-center/partner/article/copy-trading-roadmap">Copy Trading Roadmap (Coming Soon)</a> covers the current status of copy trading; <a href="/help-center/partner/article/commission-structure">Understanding Partner Commissions</a> covers how commissions are described.',
       '<h3>How it works</h3>',
       '<ol><li>A member opens your profile and clicks <strong>Request to Copy</strong>, optionally with a short message. The button then shows <strong>Request Pending</strong> for them.</li><li>You get a notification that they want to copy your portfolio, and the request appears in your copy-request inbox in Community.</li><li>You approve or reject it. The requester can also withdraw it while it is pending.</li><li>On approval, an active copy relationship is created between you and that member, and they are notified.</li><li>Either of you can stop the relationship later. It then stops counting toward your active copiers.</li></ol>',
       '<h3>What counts toward you</h3>',
@@ -4030,6 +4069,7 @@ export const PARTNER_ARTICLES = {
     category: 'Copy Trading & Commissions',
     content: wrap([
       'Verified partners have a <strong>Payouts</strong> tab in Settings, next to Billing. It holds the one bank account your partner earnings are deposited into, your pending and lifetime totals, and a history of every payout. This article covers how to add, replace and remove that account, and what Ezana does and does not handle for taxes.',
+      'Related guides: <a href="/help-center/partner/article/payout-schedule">How and When You Get Paid</a> covers when payouts are made; <a href="/help-center/partner/article/partner-payouts-troubleshooting">Payout Problems and How to Fix Them</a> covers fixing payout problems.',
       '<h3>Step-by-step</h3>',
       '<ol><li>Go to <strong>Settings &rarr; Payouts</strong>.</li><li>Under <strong>Payout account</strong>, choose <strong>Connect with Plaid</strong> for instant verification, or <strong>Enter details manually</strong>.</li><li><strong>Plaid:</strong> sign in to your bank and pick the account. It is saved as <strong>Active</strong> straight away.</li><li><strong>Manual:</strong> enter your bank name, account holder name, 9-digit ABA routing number and account number, then click <strong>Save account</strong>. It is saved as <strong>Pending verification</strong> until the team confirms it.</li><li>To change accounts, click <strong>Remove</strong> and add the new one.</li></ol>',
       '<h3>How it works</h3>',
@@ -4047,3 +4087,11 @@ export const PARTNER_ARTICLES = {
     ]),
   },
 };
+
+/* ── Stock market competitions (Dec 2026): the player and host categories live in
+   src/lib/help-center/competitions-content.js and join the registries here, after
+   Portfolio & Trading (user) and Partner Onboarding (partner). ── */
+USER_CATEGORIES.splice(USER_CATEGORIES.findIndex((c) => c.id === 'portfolio') + 1, 0, COMPETITION_USER_CATEGORY);
+Object.assign(USER_ARTICLES, COMPETITION_USER_ARTICLES);
+PARTNER_CATEGORIES.splice(PARTNER_CATEGORIES.findIndex((c) => c.id === 'onboarding') + 1, 0, COMPETITION_PARTNER_CATEGORY);
+Object.assign(PARTNER_ARTICLES, COMPETITION_PARTNER_ARTICLES);

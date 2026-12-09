@@ -177,7 +177,7 @@ function Ticket({ desk, onDone }) {
           {orderType === 'stop' ? (
             <Input id="hc-stop" label="Stop price" type="number" min="0" step="any" value={stopPrice} onChange={(e) => setStopPrice(e.target.value)} required />
           ) : null}
-          <Textarea id="hc-thesis" label="Thesis note (optional)" hint="Your host can read it." rows={2} maxLength={1000} value={thesis} onChange={(e) => setThesis(e.target.value)} />
+          <Textarea id="hc-thesis" label="Thesis note (optional)" hint="Saved with your order, for your own record." rows={2} maxLength={1000} value={thesis} onChange={(e) => setThesis(e.target.value)} />
           {estimate ? <p className="hc-muted">Estimated value {money(estimate)} at the last price, before commission.</p> : null}
           <div className="hc-actions">
             <button type="submit" className="hc-btn hc-btn--primary" disabled={busy || !symbol || !size}>

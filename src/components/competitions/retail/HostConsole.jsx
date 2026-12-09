@@ -310,7 +310,7 @@ function Cohosts({ data, gameId, reload }) {
   }
   return (
     <div>
-      <p className="hc-body">A co-host must be an Ezana partner with hosting turned on. They can manage players and messages for this game only.</p>
+      <p className="hc-body">A co-host must be an Ezana partner with hosting turned on. For this game only, they can edit settings, publish, manage players and invite links, and post messages. Only the owner can add co-hosts, end trading early or cancel the game.</p>
       {data.cohosts.length ? (
         <ul className="hc-list">
           {data.cohosts.map((c) => (
