@@ -7,9 +7,23 @@
 }
 
 .nl-signup-row {
+  /* Dec 10 2026: one joined control (icon, field, button inside a single
+     bordered box) instead of two separate boxes of unequal height. */
   display: flex;
-  gap: 8px;
-  align-items: stretch;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 4px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--surface-input);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.nl-signup-row:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--border-focus) 18%, transparent);
 }
 
 .nl-signup-field {
@@ -21,57 +35,51 @@
 }
 .nl-signup-field-icon {
   position: absolute;
-  left: 11px;
+  left: 10px;
+  z-index: 1;
   color: var(--text-muted);
   pointer-events: none;
 }
-/* 16px font and a 44px box: anything under 16px makes iOS Safari zoom the
-   page on focus and never zoom back out. */
+/* 16px font: anything smaller makes iOS Safari zoom the page on focus and
+   never zoom back out. The 48px row is the touch target. */
 .nl-signup-input {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 12px 10px 30px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-input);
-  background: var(--surface-input);
+  min-height: 40px;
+  padding: 0 8px 0 34px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-primary);
   font-size: 16px;
+  line-height: 1.25;
   font-family: var(--font-sans);
 }
 .nl-signup-input::placeholder {
   color: var(--text-muted);
+  opacity: 1;
 }
 .nl-signup-input:focus {
   outline: none;
-  border-color: var(--border-focus);
 }
 
+/* Colour, edge, hover, press and disabled come from the app-wide affectUI
+   skin (affect-buttons.css, primary chip); this sets size only. */
 .nl-signup-btn {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
   gap: 6px;
-  padding: 9px 16px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--emerald);
-  background: var(--emerald);
-  color: #ffffff;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
   font-size: 14px;
   font-weight: 600;
   font-family: var(--font-sans);
+  white-space: nowrap;
   cursor: pointer;
-  transition:
-    background 0.15s ease,
-    opacity 0.15s ease;
-}
-.nl-signup-btn:hover:not(:disabled) {
-  background: var(--emerald-hover);
-  border-color: var(--emerald-hover);
 }
 .nl-signup-btn:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
 }
 .nl-signup-spin {
@@ -96,7 +104,7 @@
   align-items: flex-start;
   min-height: 44px;
   padding: 6px 0;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--text-muted);
   cursor: pointer;
@@ -146,12 +154,13 @@
   border: 0;
 }
 
-@media (max-width: 640px) {
-  .nl-signup-row {
-    flex-direction: column;
-  }
+@media (max-width: 340px) {
   .nl-signup-btn {
-    justify-content: center;
-    padding: 11px 16px;
+    padding: 0 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nl-signup-row {
+    transition: none;
   }
 }

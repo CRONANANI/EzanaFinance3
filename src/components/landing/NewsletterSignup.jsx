@@ -86,7 +86,7 @@ export function NewsletterSignup({ source = 'landing_footer' }) {
             required
           />
         </div>
-        <button type="submit" className="nl-signup-btn" disabled={!canSubmit}>
+        <button type="submit" className="nl-signup-btn nl-signup-btn--primary" disabled={!canSubmit}>
           {status === 'submitting' ? (
             <>
               <Loader2 className="nl-signup-spin" size={14} aria-hidden />
