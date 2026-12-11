@@ -12,11 +12,11 @@ import '@/components/partner/partner-research-ribbon.css';
  */
 export function PartnerChromeEffects() {
   const pathname = usePathname();
-  const { isPartner, isLoading } = usePartner();
+  const { partnerMode, isLoading } = usePartner();
 
-  const experience = isPartnerAppExperience(pathname ?? '', isPartner);
+  const experience = isPartnerAppExperience(pathname ?? '', partnerMode);
   const showResearchRibbon =
-    !isLoading && isPartner && isPartnerResearchRoute(pathname ?? '');
+    !isLoading && partnerMode && isPartnerResearchRoute(pathname ?? '');
 
   useEffect(() => {
     if (experience) {

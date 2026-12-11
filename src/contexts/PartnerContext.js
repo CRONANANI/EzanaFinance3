@@ -2,7 +2,9 @@
 
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/components/AuthProvider';
+import { usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase-browser';
+import { partnerModeFor, portalForPath, setPortal, usePortal } from '@/lib/auth/portal';
 
 const PartnerContext = createContext(null);
 
@@ -13,6 +15,14 @@ export function PartnerProvider({ children }) {
   const [verified, setVerified] = useState(false);
   const [partnerData, setPartnerData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const pathname = usePathname();
+  const portal = usePortal();
+
+  /* Walking into a portal's own routes (/partner-*, /org-*) switches to that portal. */
+  useEffect(() => {
+    const p = portalForPath(pathname);
+    if (p && isAuthenticated) setPortal(p);
+  }, [pathname, isAuthenticated]);
 
   const checkPartnerStatus = useCallback(async () => {
     if (!isAuthenticated || !user) {
@@ -63,6 +73,9 @@ export function PartnerProvider({ children }) {
 
   const value = {
     isPartner,
+    /* Partner chrome on shared routes: partner AND the session came in the partner door. */
+    partnerMode: partnerModeFor(isPartner, portal),
+    portal,
     partnerRole,
     verified,
     partnerData,

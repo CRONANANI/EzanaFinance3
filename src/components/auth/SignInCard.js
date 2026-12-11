@@ -5,6 +5,7 @@ import { safeInternalPath } from '@/lib/sanitize';
 import Link from 'next/link';
 import OAuthButtons from './OAuthButtons';
 import { supabase } from '@/lib/supabase-browser';
+import { portalForSignIn, setPortal } from '@/lib/auth/portal';
 
 /**
  * Bound a promise so a hung backend call can never stick the sign-in button.
@@ -70,11 +71,11 @@ const SignInCard = ({ variant = 'user', redirectTo, oauthErrorMessage }) => {
       return { reject: true };
     }
 
-    // Partners always land in the partner experience — even when they sign in
-    // through the standard login form — so they're never dropped into the
-    // consumer dashboard. First-login partners (onboarding unfinished) see the
-    // partner onboarding questionnaire first.
-    if (isPartner) {
+    // Dec 10 2026: the door decides (src/lib/auth/portal.js). The regular form opens
+    // the member app even for partners (a super admin is both); only the partner
+    // form opens the partner app. First-login partners (onboarding unfinished) see
+    // the partner onboarding questionnaire first.
+    if (isPartner && variant === 'partner') {
       let onboarded = false;
       if (user?.id) {
         try {
@@ -151,6 +152,7 @@ const SignInCard = ({ variant = 'user', redirectTo, oauthErrorMessage }) => {
       // where the dedicated step-up page handles it on a fresh page load. Doing
       // the challenge/verify in this same page session deadlocks the shared
       // Supabase auth Web Lock and hangs the button on "Signing in…".
+      setPortal(portalForSignIn(variant, dest.path));
       navigating = true;
       window.location.assign(dest.path);
     } catch {

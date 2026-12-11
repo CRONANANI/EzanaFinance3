@@ -601,7 +601,7 @@ function AnalystHomeCards({ summary, tasks, meetings, orgData }) {
    MAIN EXPORT
    ═══════════════════════════════════════════ */
 export function OrgHomeCards() {
-  const { isOrgUser, orgRole, orgData, isLoading } = useOrg();
+  const { orgMode: isOrgUser, orgRole, orgData, isLoading } = useOrg();
   const [state, setState] = useState({ summary: null, tasks: null, meetings: null, loading: true });
 
   useEffect(() => {

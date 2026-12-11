@@ -29,10 +29,10 @@ const HOLD_MS = 550;
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { user } = useAuth();
-  const { isPartner, isLoading } = usePartner();
+  const { partnerMode, isLoading } = usePartner();
   const isPartnerRoute = pathname?.startsWith('/partner-');
   const isSharedPartner =
-    !isLoading && isPartner && matchesPartnerRouteList(pathname ?? '', PARTNER_SHARED_APP_ROUTES);
+    !isLoading && partnerMode && matchesPartnerRouteList(pathname ?? '', PARTNER_SHARED_APP_ROUTES);
   const isPartnerExperience = isPartnerRoute || isSharedPartner;
 
   const profileHandle =

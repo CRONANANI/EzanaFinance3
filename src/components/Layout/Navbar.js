@@ -44,7 +44,8 @@ export function Navbar() {
   const pathname = usePathname();
   const { isAuthenticated, user, loading: authLoading } = useAuth();
   const hasFullBetaAccess = hasBetaFullAccess(user);
-  const { isOrgUser } = useOrg();
+  /* orgMode: an org member who did not come in the member or partner door (lib/auth/portal). */
+  const { orgMode: isOrgUser } = useOrg();
   useActivityTracker();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileDatasetsOpen, setMobileDatasetsOpen] = useState(false);

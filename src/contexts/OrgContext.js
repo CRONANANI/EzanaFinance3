@@ -1,5 +1,6 @@
 'use client';
 
+import { orgModeFor, usePortal } from '@/lib/auth/portal';
 import {
   createContext,
   useContext,
@@ -28,6 +29,7 @@ function applyNonOrg(set) {
 
 export function OrgProvider({ children }) {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const portal = usePortal();
   const [isOrgUser, setIsOrgUser] = useState(false);
   const [orgRole, setOrgRole] = useState(null);
   const [orgData, setOrgData] = useState(null);
@@ -155,6 +157,9 @@ export function OrgProvider({ children }) {
 
   const value = {
     isOrgUser,
+    /* Org chrome (Team Hub in the member navigation): org member, unless the session came in
+       through the member or partner door (src/lib/auth/portal.js). */
+    orgMode: orgModeFor(isOrgUser, portal),
     orgRole,
     orgData,
     isLoading,

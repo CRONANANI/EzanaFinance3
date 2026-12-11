@@ -1,5 +1,6 @@
 'use client';
 
+import { setPortal } from '@/lib/auth/portal';
 import React, { useState } from 'react';
 import { safeInternalPath } from '@/lib/sanitize';
 import { isInviteReturnPath } from '@/lib/org-invites';
@@ -56,6 +57,7 @@ const OrgSignInCard = ({ redirectTo = '/org-team-hub' }) => {
       // Returning to an invite: skip the "not a member" sign-outs and go back
       // to the accept screen, which joins them to the org.
       if (isInviteReturnPath(redirectTo)) {
+        setPortal('org');
         router.replace(safeInternalPath(redirectTo, '/org-team-hub'));
         return;
       }
@@ -114,6 +116,7 @@ const OrgSignInCard = ({ redirectTo = '/org-team-hub' }) => {
         return;
       }
 
+      setPortal('org');
       router.push(safeInternalPath(redirectTo, '/org-team-hub'));
     } catch (err) {
       setError('An unexpected error occurred. Please try again.');

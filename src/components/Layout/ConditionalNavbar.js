@@ -12,7 +12,8 @@ import { matchesPartnerRouteList, PARTNER_SHARED_APP_ROUTES } from '@/lib/partne
  */
 export function ConditionalNavbar() {
   const pathname = usePathname();
-  const { isPartner, isLoading } = usePartner();
+  /* partnerMode: a partner who came in the partner door (src/lib/auth/portal.js). */
+  const { partnerMode, isLoading } = usePartner();
 
   if (pathname === '/account-locked') {
     return null;
@@ -27,7 +28,7 @@ export function ConditionalNavbar() {
 
   const isPartnerRoute = pathname?.startsWith('/partner-');
   const isSharedPartner =
-    !isLoading && isPartner && matchesPartnerRouteList(pathname ?? '', PARTNER_SHARED_APP_ROUTES);
+    !isLoading && partnerMode && matchesPartnerRouteList(pathname ?? '', PARTNER_SHARED_APP_ROUTES);
 
   if (isPartnerRoute || isSharedPartner) {
     return <PartnerNavbar />;

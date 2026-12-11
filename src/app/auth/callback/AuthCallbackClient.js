@@ -12,6 +12,7 @@ import { safeInternalPath } from '@/lib/sanitize';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase-browser';
 import { isActivePartner } from '@/lib/partner-access';
+import { portalForSignIn, setPortal } from '@/lib/auth/portal';
 import AuthShell from '@/components/auth/AuthShell';
 import { OAUTH_INTENT_KEY } from '@/components/auth/OAuthButtons';
 import { isValidCodeFormat } from '@/lib/referrals';
@@ -86,12 +87,16 @@ async function routeAfterSession(supabase, router, type, redirectParam) {
     return;
   }
 
-  if (isPartner) {
+  /* Dec 10 2026: the door decides (src/lib/auth/portal.js). Only the partner door opens
+     the partner app; a partner who signs in at the regular or org door gets that app. */
+  if (isPartner && type === 'partner') {
+    setPortal('partner');
     router.replace(profile.onboarding_completed === true ? '/partner-home' : '/onboarding');
     return;
   }
 
   const dest = safeInternalPath(redirectParam);
+  setPortal(portalForSignIn(type, dest));
   router.replace(dest);
 }
 

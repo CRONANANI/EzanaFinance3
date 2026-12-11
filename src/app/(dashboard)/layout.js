@@ -36,7 +36,7 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
 export default function DashboardLayout({ children }) {
   const pathname = usePathname();
   const { isAuthenticated } = useAuth();
-  const { isPartner, isLoading } = usePartner();
+  const { partnerMode, isLoading } = usePartner();
 
   // Track the previous route in sessionStorage so the Settings page's
   // "Back to {Page}" button knows where the user actually came from.
@@ -69,7 +69,7 @@ export default function DashboardLayout({ children }) {
     !pathname.startsWith('/ezana-echo/author/');
   const isPartnerRoute = pathname?.startsWith('/partner-');
   const isSharedPartner =
-    !isLoading && isPartner && matchesPartnerRouteList(pathname ?? '', PARTNER_SHARED_APP_ROUTES);
+    !isLoading && partnerMode && matchesPartnerRouteList(pathname ?? '', PARTNER_SHARED_APP_ROUTES);
   const isPartnerExperience = isPartnerRoute || isSharedPartner;
 
   /* Body classes (`dashboard-page`, `route-regular-dashboard`,
