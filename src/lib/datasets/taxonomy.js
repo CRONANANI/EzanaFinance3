@@ -339,7 +339,7 @@ export const DATASET_TAXONOMY = [
       {
         label: 'Geopolitical Risk Indices',
         description:
-          'Newspaper-based geopolitical risk index, global and for 44 countries, monthly and daily',
+          'Newspaper-based geopolitical risk index, global and for 44 countries, monthly since 1985',
         href: '/datasets/geopolitical-risk',
         live: true,
         source: 'Caldara and Iacoviello GPR index (CC BY)',

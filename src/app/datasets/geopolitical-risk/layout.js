@@ -1,7 +1,7 @@
 export const metadata = {
   title: 'Geopolitical risk index | Ezana',
   description:
-    'The Caldara and Iacoviello geopolitical risk index: the global index and 44 country indexes, measured from newspaper coverage of geopolitical tensions.',
+    'The Caldara and Iacoviello geopolitical risk index since 1985: the global index with its threats and acts sub-indexes, and 44 country indexes compared with their own history.',
 };
 
 export default function Layout({ children }) {

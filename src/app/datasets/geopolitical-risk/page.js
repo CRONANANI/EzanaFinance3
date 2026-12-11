@@ -1,55 +1,43 @@
 import { timed } from '@/lib/perf/timed';
-import { lighthouseLatest } from '@/lib/lighthouse/store';
-import GeopoliticalRiskClient from './GeopoliticalRiskClient';
+import { getGprBundle } from '@/lib/lighthouse/gpr';
+import GeoRiskClient from './GeoRiskClient';
 
 /**
- * Geopolitical Risk Indices dataset page. The latest monthly country indexes
- * (GPRC) with the month before, and the global index (GPR) as the headline.
- * Caldara and Iacoviello (2022), loaded weekly into lighthouse_observations.
+ * Geopolitical Risk Indices (Dec 2026 redesign). The Caldara and Iacoviello
+ * index: the global index with its threats and acts sub-indexes since 1985,
+ * and 44 country indexes, each compared with its own history.
+ *
+ * The read service returns an explicit status (ok, partial, empty, error),
+ * so a failed read is never shown as "no data". The client gets the full
+ * global history and the last ten years of each country; a country's full
+ * history since 1985 loads from /api/datasets/gpr when its panel asks.
  */
 export const dynamic = 'force-dynamic';
 
-const monthLabel = (iso) => {
-  const m = /^(\d{4})-(\d{2})/.exec(String(iso || ''));
-  if (!m) return null;
-  return new Date(Date.UTC(+m[1], +m[2] - 1, 1)).toLocaleDateString('en-US', {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-};
-const fix = (v, d = 2) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v).toFixed(d));
+const CLIENT_MONTHS = 120;
 
-export default async function GeopoliticalRiskPage() {
-  const obs = await timed(
-    '/datasets/geopolitical-risk',
-    lighthouseLatest,
-    'lighthouseLatest',
-  )('gpr', ['GPR', 'GPRC']);
-  const global = obs.find((o) => o.indicator === 'GPR' && o.ref_area === 'WLD') || null;
-  const rows = obs
-    .filter((o) => o.indicator === 'GPRC' && o.latest_value != null)
-    .map((o) => {
-      const change = o.prior_value != null ? Number(o.latest_value) - Number(o.prior_value) : null;
-      return {
-        id: o.ref_area,
-        country: o.ref_area_name || o.ref_area,
-        index: fix(o.latest_value),
-        prior: fix(o.prior_value),
-        change: change == null ? null : `${change >= 0 ? '+' : ''}${change.toFixed(2)}`,
-        month: monthLabel(o.latest_period),
-        indexRaw: Number(o.latest_value),
-      };
-    })
-    .sort((a, b) => b.indexRaw - a.indexRaw);
+export default async function GeopoliticalRiskPage({ searchParams }) {
+  const sp = (await searchParams) || {};
+  const bundle = await timed('/datasets/geopolitical-risk', getGprBundle, 'getGprBundle')();
+  const ok = bundle.status === 'ok' || bundle.status === 'partial';
+  const months = ok ? bundle.months : [];
+  const cut = Math.max(0, months.length - CLIENT_MONTHS);
+  const countries = ok
+    ? bundle.countries.map(({ values, ...c }) => ({ ...c, recent: values.slice(cut) }))
+    : [];
+  const initialCountry =
+    typeof sp.country === 'string' && /^[A-Z]{3}$/.test(sp.country) ? sp.country : null;
+
   return (
-    <GeopoliticalRiskClient
-      rows={rows}
-      global={
-        global
-          ? { value: fix(global.latest_value, 1), month: monthLabel(global.latest_period) }
-          : null
-      }
+    <GeoRiskClient
+      status={bundle.status}
+      error={bundle.error || null}
+      months={months}
+      recentFrom={cut}
+      syncedAt={ok ? bundle.syncedAt : null}
+      global={ok ? bundle.global : null}
+      countries={countries}
+      initialCountry={initialCountry}
     />
   );
 }
