@@ -586,7 +586,10 @@
    rather than non-scaling: a non-scaling stroke on a rotating shape is
    re-tessellated every frame and flickers in Chromium. */
 .as-ring-arc {
-  stroke: url(#as-arc-gradient);
+  /* Dec 12 2026: every arc is one solid colour, the one the innermost arc
+     (closest to the card) showed under the old diagonal gradient. Each
+     shell sets --as-arc: emerald (member), gold (partner), purple (org). */
+  stroke: var(--as-arc, var(--emerald));
   stroke-width: 2.4;
   stroke-linecap: round;
   opacity: 0.8;
@@ -636,7 +639,8 @@
   border-radius: var(--radius-lg);
 }
 .as-scope .as-btn--primary::before {
-  border-radius: var(--radius-lg) var(--radius-lg) 40% 40% / var(--radius-lg) var(--radius-lg) 100% 100%;
+  border-radius: var(--radius-lg) var(--radius-lg) 40% 40% / var(--radius-lg) var(--radius-lg) 100%
+    100%;
 }
 
 /* Provider buttons: full width, stacked, the provider's own mark. */
@@ -663,7 +667,6 @@
   gap: 10px;
 }
 
-
 @media (max-width: 480px) {
   /* Smaller on phones, so the outer rings frame the card instead of
      falling off the screen. */
@@ -681,7 +684,6 @@
   }
 }
 
-
 /* ══ Nov 29th, 2026: partner and organizational tones ═══════════════
    The partner and organizational sign-ins use the same form as the user
    sign-in (SignInCard / OrgSignInCard on AuthShell). Only the accent moves:
@@ -693,9 +695,7 @@
   --as-hue: var(--gold);
   --as-ground: color-mix(in srgb, var(--gold) 4%, white);
   --as-accent-strong: color-mix(in srgb, var(--gold) 58%, black);
-  --as-arc-a: color-mix(in srgb, var(--gold) 55%, white);
-  --as-arc-b: var(--gold);
-  --as-arc-c: color-mix(in srgb, var(--gold) 70%, black);
+  --as-arc: var(--gold);
   --as-btn-top: color-mix(in srgb, var(--gold) 92%, white);
   --as-btn-mid: color-mix(in srgb, var(--gold) 80%, black);
   --as-btn-low: color-mix(in srgb, var(--gold) 58%, black);
@@ -705,9 +705,7 @@
   --as-hue: color-mix(in srgb, var(--purple) 82%, black);
   --as-ground: color-mix(in srgb, var(--purple) 3%, white);
   --as-accent-strong: color-mix(in srgb, var(--purple) 56%, black);
-  --as-arc-a: color-mix(in srgb, var(--purple) 55%, white);
-  --as-arc-b: var(--purple);
-  --as-arc-c: color-mix(in srgb, var(--purple) 66%, black);
+  --as-arc: var(--purple);
   --as-btn-top: color-mix(in srgb, var(--purple) 86%, black);
   --as-btn-mid: color-mix(in srgb, var(--purple) 66%, black);
   --as-btn-low: color-mix(in srgb, var(--purple) 46%, black);

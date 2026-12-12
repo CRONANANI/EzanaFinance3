@@ -6,7 +6,9 @@ import { Fragment } from 'react';
    Nov 23: steady by design. No fading pulses, no pointer parallax and no
    hover brightening; only the arcs turn, slowly and evenly. Radii are in the
    2000-unit viewBox. Dec 3 2026: the grey track circles under the arcs were removed;
-   only the moving green arcs are drawn. */
+   only the moving green arcs are drawn. Dec 12 2026: the diagonal gradient
+   is gone; every arc is one solid colour (--as-arc, set per shell in
+   auth-shell.css), so outer arcs no longer drift to mint or gold. */
 const RING_RADII = [300, 372, 452, 542, 644, 758, 884, 1000];
 
 export default function AuthRings() {
@@ -14,21 +16,6 @@ export default function AuthRings() {
     <div className="as-rings" aria-hidden="true">
       <div className="as-rings-glow" />
       <svg className="as-rings-svg" viewBox="0 0 2000 2000" focusable="false">
-        <defs>
-          <linearGradient
-            id="as-arc-gradient"
-            gradientUnits="userSpaceOnUse"
-            x1="300"
-            y1="300"
-            x2="1700"
-            y2="1700"
-          >
-            <stop offset="0" style={{ stopColor: 'var(--as-arc-a, var(--brand-band-mint))' }} />
-            <stop offset="0.55" style={{ stopColor: 'var(--as-arc-b, var(--emerald))' }} />
-            <stop offset="1" style={{ stopColor: 'var(--as-arc-c, var(--gold))' }} />
-          </linearGradient>
-        </defs>
-
         {RING_RADII.map((r, i) => {
           const len = 9 + (i % 3) * 5;
           return (
