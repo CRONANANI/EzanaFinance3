@@ -143,7 +143,13 @@ function Plot({ kind, categories, series, fmt }) {
       </svg>
       <div className="sarc-xaxis" aria-hidden="true">
         {categories.map((c, i) => (
-          <span key={`${i}-${c}`}>{i % every === 0 ? c : ''}</span>
+          /* Dec 13 2026: every other label is dropped on phones so long series stay legible. */
+          <span
+            key={`${i}-${c}`}
+            className={i % every === 0 && (i / every) % 2 === 1 ? 'sarc-x-alt' : undefined}
+          >
+            {i % every === 0 ? c : ''}
+          </span>
         ))}
       </div>
     </div>

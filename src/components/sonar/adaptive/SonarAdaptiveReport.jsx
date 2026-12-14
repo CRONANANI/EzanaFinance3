@@ -58,7 +58,10 @@ import {
   FxConclusion,
   FxPair,
 } from './SonarFxSections';
+import { BottleneckAssessment, SupplyChainFlow, MarginModel } from './SonarIndustrySections';
 import { SonarSaveActions } from '../SonarSaveActions';
+import { SonarDeskSummary } from '../SonarDeskSummary';
+import { deskSourceRows } from '@/lib/sonar/desk-summary';
 import { useSessionThread } from '../session-thread';
 import '../exemplary/sonar-exemplary-brief.css';
 import './sonar-adaptive.css';
@@ -66,6 +69,9 @@ import './sonar-adaptive.css';
 const pad2 = (n) => String(n).padStart(2, '0');
 
 const ANCHOR_LABELS = {
+  bottleneck_assessment: 'Bottlenecks',
+  supply_chain_flow: 'Supply chain',
+  margin_model: 'Margin model',
   verified_event_status: 'Status',
   ohlcv_technical: 'Chart',
   key_findings: 'Takeaways',
@@ -117,6 +123,8 @@ const ANCHOR_LABELS = {
 /* Sections that span the canvas: never squeezed into the top zone beside the controls. */
 const WIDE = new Set([
   'kpi_strip',
+  'supply_chain_flow',
+  'margin_model',
   'market_comparison',
   'hormuz_flows',
   'economic_transmission',
@@ -145,6 +153,9 @@ const WIDE = new Set([
 ]);
 /* Neighbours drawn side by side, whichever comes first; `wide` gives the first more room. */
 const PAIR_OF = {
+  /* Dec 13 2026: the primary chart (about 62%) beside the bottleneck assessment. */
+  series_chart: 'bottleneck_assessment',
+  bottleneck_assessment: 'series_chart',
   us_impact: 'gold_markets',
   gold_markets: 'us_impact',
   fx_drivers: 'fx_risk_scope',
@@ -156,11 +167,14 @@ const PAIR_OF = {
   ex_measures: 'ex_diagram',
   ex_diagram: 'ex_measures',
 };
-const PAIR_WIDE = new Set(['fx_drivers', 'fx_monitor']);
+const PAIR_WIDE = new Set(['fx_drivers', 'fx_monitor', 'series_chart']);
 
 /* Nov 21: which answer section (lib/sonar/answer-sections) each section type belongs to,
    for the skeleton's contents menu. Only the five open sections are mapped. */
 const SKELETON_KEY = {
+  bottleneck_assessment: 'findings',
+  supply_chain_flow: 'charts',
+  margin_model: 'charts',
   kpi_strip: 'metrics',
   metric_table: 'metrics',
   fx_overview: 'metrics',
@@ -754,6 +768,16 @@ export default function SonarAdaptiveReport({
     firstOf.set(k, s.type);
   }
   const present = ['answer', ...firstOf.keys()];
+  /* The Desk Summary's evidence rows: the report's own deduplicated source registry. */
+  const deskResources = sources.map((src) => ({
+    key: src.id,
+    kind: src.url ? (src.sourceClass === 'dataset' ? 'publisher' : 'web') : 'dataset',
+    label: src.title,
+    sub: src.publisher || null,
+    href: src.url || null,
+    external: Boolean(src.url),
+    date: src.date || null,
+  }));
   const [followUp, setFollowUp] = useState('');
   const rootRef = useRef(null);
   const fId = useId();
@@ -848,6 +872,12 @@ export default function SonarAdaptiveReport({
         return <Baseline s={s} sources={sources} />;
       case 'watchpoints':
         return <ListBlock title={s.title} items={s.items} />;
+      case 'bottleneck_assessment':
+        return <BottleneckAssessment s={s} sources={sources} Cites={Cites} />;
+      case 'supply_chain_flow':
+        return <SupplyChainFlow s={s} />;
+      case 'margin_model':
+        return <MarginModel s={s} />;
       case 'limitations':
         return (
           <>
@@ -962,76 +992,87 @@ export default function SonarAdaptiveReport({
         <div className="sxb-top sxb-top--solo">
           <div className="sxb-top-main">
             <span id="sa-answer" className="sar-sa" aria-hidden="true" />
-            <header className="sxb-hero" id="sar-overview" data-anchor="overview">
-              {lead.kicker || lead.asOf || report.presentation?.familyLabel ? (
-                <div className="sar-kicker-row">
-                  {lead.kicker || report.presentation?.familyLabel ? (
-                    <p className="sxb-kicker">{lead.kicker || report.presentation.familyLabel}</p>
-                  ) : (
-                    <span />
-                  )}
-                  {lead.asOf ? <p className="sar-asof">{lead.asOf}</p> : null}
-                </div>
-              ) : null}
-              <h1>{lead.headline}</h1>
-              {lead.verdict ? <p className="sar-verdict">{lead.verdict}</p> : null}
-              <p className="sxb-deck">
-                {lead.text}
-                <Cites ids={lead.cites} sources={sources} />
-              </p>
-              <FxLeadBrief lead={lead} />
-              {/* The lead's own links: to the findings and to the sources, when they exist. */}
-              {findingsAnchor || sources.length ? (
-                <p className="sar-leadlinks">
-                  {findingsAnchor ? <a href={`#sar-${findingsAnchor}`}>View key findings</a> : null}
-                  {sources.length ? <a href="#sar-sources">View sources</a> : null}
-                </p>
-              ) : null}
-              {lead.core ? (
-                <p className="sgeo-core">
-                  <span>Core finding</span>
-                  {lead.core}
-                </p>
-              ) : null}
-              <p className="sxb-provenance">
-                <span>
-                  <i className="sxb-dot" aria-hidden="true" />
-                  {report.scenario.label}
-                </span>
-                <span>Research as of {dayLabel(report.asOf)}</span>
-                {report.org ? (
-                  <span>From your organization’s records, visible to you as a member</span>
-                ) : null}
-                {streaming ? (
-                  <span className="sar-streaming" role="status">
-                    Adding verified sections
-                  </span>
-                ) : null}
-                {lead.computed ? <span>Figures computed from the records cited</span> : null}
-                {report.degraded?.includes('live_research') ? (
-                  <span>Verification did not complete</span>
-                ) : null}
-                {report.controls?.labels?.length ? (
-                  <span>Controls: {report.controls.labels.join(', ')}</span>
-                ) : null}
-                {sources.length ? (
-                  <a href="#sar-sources" className="sxb-provenance-sources">
-                    {sources.length} {sources.length === 1 ? 'source' : 'sources'} cited
-                  </a>
-                ) : null}
-              </p>
-              <div className="sar-actions">
-                {/* Organization research is not offered for saving to personal research. */}
-                {report.org || streaming
-                  ? null
-                  : actions || (
-                      <SonarSaveActions
-                        getSave={getSave}
-                        question={report.resolvedQuestion || report.question}
-                      />
-                    )}
-              </div>
-            </header>
+            {/* Dec 13 2026 (universal Desk Summary): the adaptive report opens with the same
+                full-width Desk Summary as every other Sonar answer. The lead's text and its
+                citations are the summary; the provenance line sits under it; the evidence
+                control and the deep research action are the card's footer. */}
+            <div id="sar-overview" data-anchor="overview" className="sar-desk">
+              <SonarDeskSummary
+                mode="standard"
+                answeredAt={report.asOf}
+                headline={lead.headline}
+                subhead={lead.kicker || report.presentation?.familyLabel || null}
+                body={
+                  <div className="sds-summary">
+                    {lead.verdict ? <p className="sar-verdict">{lead.verdict}</p> : null}
+                    <p>
+                      {lead.text}
+                      <Cites ids={lead.cites} sources={sources} />
+                    </p>
+                    <FxLeadBrief lead={lead} />
+                    {lead.core ? (
+                      <p className="sgeo-core">
+                        <span>Core finding</span>
+                        {lead.core}
+                      </p>
+                    ) : null}
+                  </div>
+                }
+                after={
+                  <p className="sxb-provenance">
+                    <span>
+                      <i className="sxb-dot" aria-hidden="true" />
+                      {report.scenario.label}
+                    </span>
+                    {lead.asOf ? <span>{lead.asOf}</span> : null}
+                    <span>Research as of {dayLabel(report.asOf)}</span>
+                    {report.org ? (
+                      <span>From your organization’s records, visible to you as a member</span>
+                    ) : null}
+                    {streaming ? (
+                      <span className="sar-streaming" role="status">
+                        Adding verified sections
+                      </span>
+                    ) : null}
+                    {lead.computed ? <span>Figures computed from the records cited</span> : null}
+                    {report.degraded?.includes('live_research') ? (
+                      <span>Verification did not complete</span>
+                    ) : null}
+                    {report.controls?.labels?.length ? (
+                      <span>Controls: {report.controls.labels.join(', ')}</span>
+                    ) : null}
+                  </p>
+                }
+                actions={
+                  /* Organization research is not offered for saving to personal research. */
+                  report.org || streaming
+                    ? null
+                    : actions || (
+                        <SonarSaveActions
+                          getSave={getSave}
+                          question={report.resolvedQuestion || report.question}
+                        />
+                      )
+                }
+                footer={
+                  findingsAnchor || onDeep ? (
+                    <p className="sar-leadlinks">
+                      {findingsAnchor ? (
+                        <a href={`#sar-${findingsAnchor}`}>View key findings</a>
+                      ) : null}
+                      {onDeep ? (
+                        <button type="button" className="sar-deeplink" onClick={onDeep}>
+                          Run deep research
+                          <i className="bi bi-arrow-right" aria-hidden="true" />
+                        </button>
+                      ) : null}
+                    </p>
+                  ) : null
+                }
+                sources={deskSourceRows(deskResources, 8)}
+                sourceCount={sources.length}
+              />
+            </div>
             {topSections.map((t) => block(t))}
           </div>
         </div>
@@ -1042,7 +1083,9 @@ export default function SonarAdaptiveReport({
           const prev = rest[i - 1];
           if (next && PAIR_OF[sec.type] === next.type) {
             const Pair =
-              sec.type.startsWith('fx_') || sec.type.startsWith('ex_') ? FxPair : GeoPair;
+              sec.type.startsWith('fx_') || sec.type.startsWith('ex_') || PAIR_WIDE.has(sec.type)
+                ? FxPair
+                : GeoPair;
             return (
               <Pair key={`pair-${sec.type}`} wide={PAIR_WIDE.has(sec.type)}>
                 {block(sec)}

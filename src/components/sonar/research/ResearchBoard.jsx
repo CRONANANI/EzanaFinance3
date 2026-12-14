@@ -270,7 +270,7 @@ function Executive({
               bullets.map((b) => b.text),
             )
       }
-      sources={deskSourceRows(sources)}
+      sources={deskSourceRows(sources, 8)}
       sourceCount={sources.length}
       market={market}
     />

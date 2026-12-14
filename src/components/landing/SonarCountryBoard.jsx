@@ -196,7 +196,7 @@ function ExecutiveAnswer({ live, intel, deepAction, notice, saveable = false }) 
         </div>
       }
       takeaways={takeaways}
-      sources={deskSourceRows(sources)}
+      sources={deskSourceRows(sources, 8)}
       sourceCount={sources.length}
     />
   );

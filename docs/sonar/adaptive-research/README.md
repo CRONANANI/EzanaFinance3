@@ -68,6 +68,15 @@ what to monitor, sources, limits, follow-ups. Once a successor is named the
 "who will" markets are dropped. With the model unavailable it says
 verification did not complete and lists cached coverage only.
 
+**C10, industry supply chain** (Dec 13 2026: "What are the major bottlenecks the
+fashion supply industry is facing?", "What is limiting EV production?"). No ticker needed:
+`industryIntent` (industry-supply.js) recognises the industry and the supply intent. Reads
+Pink Sheet input prices and the policy uncertainty proxy from Ezana datasets, runs one live
+research call (at most 5 searches) validated by `validateIndustryReply`, and the news cache.
+Sections: lead, key intelligence, input prices (rebased), bottleneck assessment, supply chain
+stages, findings, public market implications, a hypothetical margin model, indicators to
+monitor. See `docs/sonar/industry-supply/IMPLEMENTATION.md`.
+
 ## Budgets
 
 | Scenario | Budget from request start                                | Model calls                  | Provider calls                         |

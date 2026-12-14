@@ -39,7 +39,7 @@ export function ReportDeskSummary({ state, resources = [], actions = null }) {
       summary={s.paragraphs}
       meta={s.period ? [s.period] : []}
       actions={actions}
-      sources={deskSourceRows(resources)}
+      sources={deskSourceRows(resources, 8)}
       sourceCount={resources.length}
     />
   );

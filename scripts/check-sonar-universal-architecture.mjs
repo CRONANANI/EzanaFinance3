@@ -252,20 +252,22 @@ test('board: screen quartet, Read as strip, screening dashboard in the compositi
   assert.doesNotMatch(d, /Math\.random/);
 });
 
-test('Desk Summary: evidence top-right under the actions, takeaways in the summary', () => {
-  /* Dec 1 2026 (Desk Summary composition): the rail of takeaways and sources is gone. The key
-     takeaways follow the summary in the left column; Evidence and sources sit directly under
-     Save, Share and More, top-aligned, so no rail can leave an empty band. */
+test('Desk Summary: one full-width column, evidence control in the footer', () => {
+  /* Dec 13 2026 (universal Desk Summary): no right-hand evidence column on any viewport.
+     The headline, summary and takeaways span the card; "Evidence & sources (N)" sits in the
+     footer and opens the list on demand. */
   const d = read('src/components/sonar/SonarDeskSummary.jsx');
-  assert.doesNotMatch(d, /useRailPlacement|is-rail-below/);
-  const main = d.slice(d.indexOf('className="sds-main"'), d.indexOf('className="sds-side"'));
-  assert.ok(main.includes('<Takeaways'), 'takeaways in the left column');
-  const side = d.slice(d.indexOf('className="sds-side"'), d.indexOf('</aside>'));
-  assert.ok(side.includes('<Sources') && !side.includes('<Takeaways'), 'only sources on the right');
-  assert.ok(d.indexOf('className="sds-actions"') < d.indexOf('className="sds-side"'));
+  assert.doesNotMatch(d, /useRailPlacement|is-rail-below|sds-side|<aside/);
+  const main = d.slice(d.indexOf('className="sds-main"'), d.indexOf('className="sds-foot"'));
+  assert.ok(main.includes('<Takeaways'), 'takeaways under the summary');
+  assert.ok(d.includes('Evidence &amp; sources'), 'compact evidence control');
+  assert.ok(d.indexOf('className="sds-actions"') < d.indexOf('className="sds-main"'));
   const css = read('src/components/sonar/sonar-desk-summary.css');
-  assert.match(css, /grid-template-areas:\s*'head actions'\s*'main side';/);
-  assert.match(css, /@container sds \(max-width: 600px\)/);
+  assert.match(
+    css,
+    /grid-template-areas:\s*'head actions'\s*'main main'\s*'foot foot'\s*'panel panel';/,
+  );
+  assert.doesNotMatch(css, /minmax\(260px, 32%\)/);
   /* The grid stays top-aligned: no stretch or min-height pads the answer column. */
   assert.match(css, /\.sds \.sds-body \{[^}]*align-items: start;/);
 });

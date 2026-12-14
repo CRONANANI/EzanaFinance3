@@ -98,6 +98,13 @@ const RULES = {
   risk: (s) => (s.items?.length ? null : 'no items'),
   fundamentals: (s) => (s.items?.length ? null : 'no figures'),
   watchpoints: (s) => (s.items?.length ? null : 'no items'),
+  /* Dec 13 2026: industry supply-chain research. */
+  bottleneck_assessment: (s) => (s.rows?.length ? null : 'no assessed constraint'),
+  supply_chain_flow: (s) =>
+    s.stages?.length >= 3 && s.stages.every((st) => text(st.label))
+      ? null
+      : 'fewer than three stages',
+  margin_model: (s) => (s.defaults && typeof s.defaults === 'object' ? null : 'no assumptions'),
   limitations: (s) => (s.items?.length ? null : 'no items'),
   followups: (s) => (s.related?.length ? null : 'no questions'),
   sources: () => null,
@@ -301,6 +308,13 @@ export function validateReport(input) {
             : r,
         )
         .filter((r) => text(r.name) && text(r.channel));
+    }
+    /* An assessed constraint keeps only real citations; one with none says it is a reading. */
+    if (s.type === 'bottleneck_assessment') {
+      s.rows = (s.rows || [])
+        .map((r) => ({ ...r, cites: keepCites(r.cites) }))
+        .map((r) => (r.cites.length ? r : { ...r, interpretation: true }))
+        .filter((r) => text(r.constraint) && text(r.evidence));
     }
     if (s.type === 'news_timeline') {
       s.items = (s.items || []).filter((i) => {

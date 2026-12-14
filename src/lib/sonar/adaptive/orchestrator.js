@@ -44,6 +44,7 @@ import {
   tooSimilar,
 } from './kit';
 import { runLeadershipImpact, runMoveAttribution } from './executors-events';
+import { runIndustrySupply } from './industry-supply';
 import { runValuation, runFundamentals, runCompetition } from './executors-company';
 import { runInstitutional, runCongressTrades, runCountryRanking } from './executors-disclosures';
 import {
@@ -556,7 +557,11 @@ const EXECUTORS = {
   A08: (plan, ...rest) =>
     plan.geo ? runGeoEconomic(plan, ...rest) : runSourcedBrief(plan, ...rest),
   A10: runSourcedBrief,
-  C10: runSourcedBrief,
+  /* Dec 13 2026: an industry-wide supply question (plan.industry, set by the router) gets the
+     industry supply-chain research; a company or chokepoint question keeps the brief. */
+  C10: async (plan, ...rest) =>
+    (plan.industry ? await runIndustrySupply(plan, ...rest) : null) ||
+    runSourcedBrief(plan, ...rest),
   A01: runVerification,
   A06: runSourcedBrief,
   A09: runCatalysts,

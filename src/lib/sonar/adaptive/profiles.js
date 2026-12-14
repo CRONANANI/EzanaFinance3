@@ -50,6 +50,10 @@ export const SECTION_TYPES = [
   'portfolio_attribution',
   'risk',
   'watchpoints',
+  /* Dec 13 2026: industry supply-chain research (industry-supply.js). */
+  'bottleneck_assessment',
+  'supply_chain_flow',
+  'margin_model',
   /* Nov 17: currency pressure, view model fx-pressure-v3 (fx-pressure.js). */
   'fx_overview',
   'fx_findings',

@@ -113,7 +113,7 @@ function Executive({ live, answer, deepAction, notice, sources, actions = null }
         </div>
       }
       takeaways={deskTakeaways(live?.takeaways)}
-      sources={deskSourceRows(sources)}
+      sources={deskSourceRows(sources, 8)}
       sourceCount={sources.length}
     />
   );
@@ -168,7 +168,7 @@ function CompanyExecutive({ live, identity, deepAction, notice, sources, market,
         live?.takeaways,
         brief.takeaways.map((t) => `${t.label}: ${t.text}`),
       )}
-      sources={deskSourceRows(sources)}
+      sources={deskSourceRows(sources, 8)}
       sourceCount={sources.length}
       market={market}
     />

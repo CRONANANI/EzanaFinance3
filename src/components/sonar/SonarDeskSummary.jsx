@@ -5,22 +5,24 @@
  * board opens with (the ping board, the country board, the research board), so the three
  * stay identical. Each board feeds it its own answer; nothing here invents a field.
  *
- *   header   icon tile, "Desk summary", then the research mode and when the answer was
- *            produced (the answer's own timestamp, the reader's locale); "Data as of" is a
- *            separate item when the data has its own date. `actions` is the slot for Save,
- *            Share and More.
- *   left     the notice, the headline, the summary (citation markers jump to the sources),
- *            Key takeaways (two or more, else none), the board's actions (deep research,
- *            remaining pings), then Market Context for one listed company.
- *   right    Save, Share and More, with Evidence and sources directly beneath them (the true
- *            count, the first three rows, "View all sources"), top-aligned (Dec 1 2026).
+ *   header   icon tile, "Desk summary", "Data as of" when the data has its own date, and
+ *            `actions` (Save, Share and More) in a compact area on the same row.
+ *   body     one full-width column (Dec 13 2026): the notice, the headline, the summary
+ *            (citation markers jump to the sources), a short Key takeaways list (two or more,
+ *            else none), anything the board keeps under it, then Market Context for one
+ *            listed company.
+ *   footer   the "Evidence & sources (N)" control (N is the deduplicated count the board
+ *            passes) and the board's own actions (deep research, remaining pings). The
+ *            control opens the evidence list on demand, under the footer; "View all sources"
+ *            jumps to the full section. With no sources the footer says so in one line.
  *
- * The right column narrows with the card and stacks under the left below about 600px of card
- * width (container query). Also exports the "Explore related questions" row and the loading
+ * Dec 13 2026 (universal Desk Summary): the persistent right-hand evidence column (32% of
+ * the card) is gone on every viewport, so the headline and the summary span the card. Also
+ * exports the suggested follow-ups row and the loading
  * skeleton. Styles: sonar-desk-summary.css (sds-).
  */
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { VisuallyHidden } from '@/components/ds';
 import { splitCitations } from '@/lib/sonar/ping-board';
@@ -74,63 +76,79 @@ function Takeaways({ items }) {
   );
 }
 
-function Sources({ rows, count }) {
-  const id = useId();
+function SourceList({ rows }) {
   return (
-    <section className="sds-card sds-card--sources" aria-labelledby={id}>
-      <h3 id={id} className="sds-label">
+    <ul className="sds-sources">
+      {rows.map((r) => {
+        const inner = (
+          <>
+            <span
+              className={`sds-src-tile source-badge source-badge--${r.type || 'ezana'}`}
+              aria-hidden="true"
+            >
+              {r.initial}
+            </span>
+            <span className="sds-src-text">
+              <span className="sds-src-name">{r.name}</span>
+              {r.descriptor ? <span className="sds-src-desc">{r.descriptor}</span> : null}
+            </span>
+            {r.date ? <span className="sds-src-date">{r.date}</span> : null}
+            {r.href && r.external ? (
+              <i className="bi bi-box-arrow-up-right sds-src-out" aria-hidden="true" />
+            ) : null}
+          </>
+        );
+        return (
+          <li key={r.key}>
+            {r.href ? (
+              <a
+                className="sds-src"
+                href={r.href}
+                {...(r.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
+                {inner}
+                {r.external ? <VisuallyHidden> (opens in a new tab)</VisuallyHidden> : null}
+              </a>
+            ) : (
+              <span className="sds-src">{inner}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/* Dec 13 2026: evidence on demand. A compact control in the footer with the true count; the
+   list opens under the footer (no reserved column), and "View all sources" jumps to the
+   full Evidence and sources section. With nothing cited the control is a plain statement. */
+function EvidenceControl({ rows, count, open, onToggle, panelId }) {
+  if (!count)
+    return (
+      <span className="sds-ev sds-ev--none">
+        <i className="bi bi-journal-x" aria-hidden="true" />
+        No supporting source was returned for this answer
+      </span>
+    );
+  if (!rows.length)
+    return (
+      <a className="sds-ev" href="#sa-sources" onClick={scrollToSources}>
         <i className="bi bi-journal-text" aria-hidden="true" />
-        Evidence and sources <span className="sds-count">({count})</span>
-      </h3>
-      {count ? (
-        <>
-          <ul className="sds-sources">
-            {rows.map((r) => {
-              const inner = (
-                <>
-                  <span
-                    className={`sds-src-tile source-badge source-badge--${r.type || 'ezana'}`}
-                    aria-hidden="true"
-                  >
-                    {r.initial}
-                  </span>
-                  <span className="sds-src-text">
-                    <span className="sds-src-name">{r.name}</span>
-                    {r.descriptor ? <span className="sds-src-desc">{r.descriptor}</span> : null}
-                    {r.date ? <span className="sds-src-date">{r.date}</span> : null}
-                  </span>
-                  {r.href && r.external ? (
-                    <i className="bi bi-box-arrow-up-right sds-src-out" aria-hidden="true" />
-                  ) : null}
-                </>
-              );
-              return (
-                <li key={r.key}>
-                  {r.href ? (
-                    <a
-                      className="sds-src"
-                      href={r.href}
-                      {...(r.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                    >
-                      {inner}
-                      {r.external ? <VisuallyHidden> (opens in a new tab)</VisuallyHidden> : null}
-                    </a>
-                  ) : (
-                    <span className="sds-src">{inner}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <a className="sds-all" href="#sa-sources" onClick={scrollToSources}>
-            View all sources
-            <i className="bi bi-arrow-down-short" aria-hidden="true" />
-          </a>
-        </>
-      ) : (
-        <p className="sds-empty">No supporting source was returned for this answer.</p>
-      )}
-    </section>
+        Evidence &amp; sources <span className="sds-count">({count})</span>
+      </a>
+    );
+  return (
+    <button
+      type="button"
+      className="sds-ev"
+      aria-expanded={open}
+      aria-controls={panelId}
+      onClick={onToggle}
+    >
+      <i className="bi bi-journal-text" aria-hidden="true" />
+      Evidence &amp; sources <span className="sds-count">({count})</span>
+      <i className={`bi bi-chevron-${open ? 'up' : 'down'} sds-ev-caret`} aria-hidden="true" />
+    </button>
   );
 }
 
@@ -149,7 +167,7 @@ function Sources({ rows, count }) {
  * after       anything the board keeps under the summary (limits, a details block)
  * footer      the board's actions row (deep research, charts link, remaining pings)
  * takeaways   strings; fewer than two renders no card
- * sources     rows from deskSourceRows(); sourceCount the true total
+ * sources     rows from deskSourceRows(); sourceCount the true (deduplicated) total
  * market      { symbol, benchmark: { symbol, label } } for one listed company, else null
  */
 export function SonarDeskSummary({
@@ -174,14 +192,16 @@ export function SonarDeskSummary({
   market = null,
 }) {
   const id = useId();
+  const panelId = useId();
+  const [evOpen, setEvOpen] = useState(false);
   const asOf = dayLabel(dataAsOf);
   const title = headline || question || 'Research answer';
   return (
     <article className="sds" aria-labelledby={id}>
-      {/* Dec 1 2026 (Desk Summary composition): one grid. Left: the heading, the provenance
-          line, the conclusion, its interpretation and the key takeaways. Right: Save, Share
-          and More at the top, Evidence and sources directly beneath them, aligned to the top
-          so the summary's length never pushes the evidence down. Stacks on narrow cards. */}
+      {/* Dec 13 2026 (universal Desk Summary): one full-width column. Header row (label,
+          data date, Save / Share / More), then the headline, the summary and the takeaways
+          across the whole card, then a compact footer with the evidence control and the
+          board's actions. Evidence opens on demand; no column is reserved for it. */}
       <div className="sds-body">
         <header className="sds-head">
           <span className="sds-tile" aria-hidden="true">
@@ -222,16 +242,38 @@ export function SonarDeskSummary({
           ) : null}
           {after}
           <Takeaways items={takeaways} />
-          {footer ? <div className="sds-footer">{footer}</div> : null}
           {market?.symbol ? (
             <div className="sds-mc-slot">
               <SonarMarketContext symbol={market.symbol} benchmark={market.benchmark} />
             </div>
           ) : null}
         </div>
-        <aside className="sds-side" aria-label="Evidence and sources">
-          <Sources rows={sources} count={sourceCount} />
-        </aside>
+        <div className="sds-foot">
+          <EvidenceControl
+            rows={sources}
+            count={sourceCount}
+            open={evOpen}
+            onToggle={() => setEvOpen((v) => !v)}
+            panelId={panelId}
+          />
+          {footer ? <div className="sds-footer">{footer}</div> : null}
+        </div>
+        {sourceCount && sources.length ? (
+          <section
+            id={panelId}
+            className="sds-evpanel"
+            hidden={!evOpen}
+            aria-label="Evidence and sources"
+          >
+            <SourceList rows={sources} />
+            <a className="sds-all" href="#sa-sources" onClick={scrollToSources}>
+              {sourceCount > sources.length
+                ? `View all ${sourceCount} sources`
+                : 'Go to Evidence and sources'}
+              <i className="bi bi-arrow-down-short" aria-hidden="true" />
+            </a>
+          </section>
+        ) : null}
       </div>
     </article>
   );
@@ -274,7 +316,8 @@ export function SonarRelatedQuestions({ questions = [], onAsk = null }) {
   );
 }
 
-/** The card's loading state: blocks sized like the headline, paragraph, takeaways, sources. */
+/** The card's loading state, shaped like the full-width card: header, headline, three lines
+ * of summary and the footer row (Dec 13 2026: no evidence column). */
 export function SonarDeskSummarySkeleton() {
   return (
     <div className="sds sds--wait" role="status" aria-label="Loading the answer">
@@ -285,14 +328,13 @@ export function SonarDeskSummarySkeleton() {
         </div>
         <div className="sds-main">
           <span className="sds-bone sds-bone--headline" />
-          <span className="sds-bone sds-bone--headline sds-bone--short" />
           <span className="sds-bone sds-bone--line" />
           <span className="sds-bone sds-bone--line" />
           <span className="sds-bone sds-bone--line sds-bone--short" />
-          <span className="sds-bone sds-bone--chart" />
         </div>
-        <div className="sds-side">
-          <span className="sds-bone sds-bone--card" />
+        <div className="sds-foot">
+          <span className="sds-bone sds-bone--control" />
+          <span className="sds-bone sds-bone--control sds-bone--narrow" />
         </div>
       </div>
     </div>

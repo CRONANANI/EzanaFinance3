@@ -16,7 +16,7 @@
   --sds-mono: var(--san-mono, var(--font-mono));
   container: sds / inline-size;
   min-width: 0;
-  padding: 20px 22px 22px;
+  padding: 16px 20px 16px;
   border-radius: var(--radius-lg);
   background: var(--sds-panel);
   box-shadow: var(--snr-soft, var(--shadow-sm));
@@ -73,42 +73,27 @@
   gap: 6px;
 }
 
-/* ── Dec 1 2026: one grid. Left: heading, provenance, conclusion, interpretation, key
-   takeaways. Right: Save / Share / More, then Evidence and sources directly beneath them,
-   top-aligned so the summary's length never pushes the evidence down. The right column
-   narrows with the card (never below 230px) and stacks under the summary below 600px of
-   card width, where the actions stay on the heading row. ─────────────────────────────── */
+/* ── Dec 13 2026 (universal Desk Summary): one full-width column. The header row carries
+   the label, the data date and the actions; the headline, summary and takeaways span the
+   card; a compact footer holds the evidence control and the board's actions. The former
+   right-hand evidence column is removed from the grid on every viewport, not hidden. ─────────────────────────────────────────────────────────────── */
 .sds .sds-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 32%);
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     'head actions'
-    'main side';
-  column-gap: 24px;
-  row-gap: 12px;
+    'main main'
+    'foot foot'
+    'panel panel';
+  column-gap: 16px;
+  row-gap: 10px;
   align-items: start;
-}
-@container sds (max-width: 960px) {
-  .sds .sds-body {
-    grid-template-columns: minmax(0, 1fr) minmax(230px, 38%);
-    column-gap: 18px;
-  }
-}
-@container sds (max-width: 600px) {
-  .sds .sds-body {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'head actions'
-      'main main'
-      'side side';
-    row-gap: 14px;
-  }
 }
 .sds .sds-main {
   grid-area: main;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 .sds .sds-subhead {
@@ -136,14 +121,15 @@
 .sds .sds-summary {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-width: 680px;
+  gap: 8px;
+  /* Spans the card; a measure cap keeps very wide screens readable. */
+  max-width: 1100px;
 }
 .sds .sds-summary p,
 .sds .sds-more p {
   margin: 0;
-  font-size: 15.5px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.55;
   /* For You dek: body ink, one step below the headline, not the muted label grey. */
   color: var(--sonar-body, var(--sds-muted));
 }
@@ -185,13 +171,75 @@
   gap: 8px 14px;
 }
 
-/* ── right column cards ─────────────────────────────────────────────── */
-.sds .sds-side {
-  grid-area: side;
+/* ── footer: evidence control and the board's actions ───────────── */
+.sds .sds-foot {
+  grid-area: foot;
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
   min-width: 0;
+  padding-top: 2px;
+}
+.sds .sds-foot > .sds-footer {
+  padding-left: 16px;
+  border-left: 1px solid var(--sonar-card-outline, transparent);
+}
+.sds .sds-ev {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--role-answer-border, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--sds-emerald) 8%, transparent);
+  color: var(--sds-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sds .sds-ev .bi {
+  color: var(--sds-accent);
+}
+.sds .sds-ev:hover {
+  background: color-mix(in srgb, var(--sds-emerald) 14%, transparent);
+}
+.sds .sds-ev:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.sds .sds-ev-caret {
+  font-size: 11px;
+}
+.sds .sds-ev--none {
+  border: 0;
+  background: transparent;
+  padding-left: 0;
+  font-weight: 400;
+  font-size: 12.5px;
+  color: var(--sds-muted);
+  cursor: default;
+}
+.sds .sds-ev--none .bi {
+  color: var(--sds-faint);
+}
+.sds .sds-evpanel {
+  grid-area: panel;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--sonar-inset-surface, color-mix(in srgb, var(--sds-emerald) 5%, transparent));
+}
+.sds .sds-evpanel[hidden] {
+  display: none;
+}
+.sds .sds-evpanel .sds-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  column-gap: 16px;
 }
 .sds .sds-card {
   /* Dec 1 2026: no rule above a block; spacing and the label separate it. */
@@ -287,6 +335,8 @@
 .sds .sds-src-text {
   display: flex;
   flex-direction: column;
+  min-height: 24px;
+  justify-content: center;
   min-width: 0;
   flex: 1 1 auto;
 }
@@ -474,13 +524,13 @@
 .sds--wait .sds-bone--short {
   width: 62%;
 }
-.sds--wait .sds-bone--chart {
-  height: 220px;
-  margin-top: 6px;
-}
-.sds--wait .sds-bone--card {
-  height: 150px;
+.sds--wait .sds-bone--control {
+  width: 170px;
+  height: 32px;
   border-radius: var(--radius-md);
+}
+.sds--wait .sds-bone--narrow {
+  width: 140px;
 }
 @keyframes sds-pulse {
   50% {
@@ -498,18 +548,28 @@
 
 @media (max-width: 640px) {
   .sds {
-    padding: 16px 14px 18px;
+    padding: 14px 14px 16px;
   }
   .sds .sds-meta {
     margin-left: 0;
     width: 100%;
   }
 }
+/* Narrow cards: the board's actions drop under the evidence control without a divider. */
+@container sds (max-width: 600px) {
+  .sds .sds-foot > .sds-footer {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .sds .sds-evpanel .sds-sources {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 /* ══ Sonar card colour system (Dec 1 2026) ═══════════════════════════════════════════════
    sonar-card-colors.css holds the values. The Desk Summary is the one card with the emerald
    answer frame; its header tile is the 28px answer tile; Evidence and sources is an inset
-   panel under the evidence (blue) label; each takeaway's marker states its status. Outside
+   control in the footer (Dec 13 2026, was an inset panel); each takeaway's marker states its status. Outside
    the forced-dark answer the variables are undefined and the earlier look stays. */
 /* Dec 1 2026 (glass card refinement): the Desk Summary wears the same white outline and
    translucent material as every other card (research-board.css); emerald stays its semantic
@@ -538,15 +598,8 @@
 .sds .sds-card--takeaways .sds-label {
   color: var(--sonar-text-muted, var(--sonar-label-caps, var(--sds-faint)));
 }
-.sds .sds-card--sources {
-  padding: 14px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--sonar-inset-surface, transparent);
-  box-shadow: none;
-}
-.sds .sds-card--sources .sds-label,
-.sds .sds-card--sources .sds-label .bi {
-  color: var(--role-evidence-ink, var(--sonar-label-caps, var(--sds-faint)));
+.sds .sds-ev .bi-journal-text {
+  color: var(--role-evidence-ink, var(--sds-accent));
 }
 .sds .sds-takeaways li[data-status='missed']::before {
   background: var(--chart-missed-stroke, var(--text-muted));

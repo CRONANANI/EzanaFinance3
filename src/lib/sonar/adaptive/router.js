@@ -22,6 +22,7 @@
 import { geoIntent } from './geo-economic';
 import { fxIntent } from './fx-pressure';
 import { explainerIntent } from './explainer';
+import { industryIntent } from './industry-supply';
 import { planPresentation } from './presentation-families';
 import { mentionedCompanies } from '@/lib/sonar/company-mentions';
 import { timeHorizonOf } from '@/lib/sonar/engine/research-spec';
@@ -242,6 +243,29 @@ export function planAdaptive(question, opts = {}) {
       );
   }
 
+  /* Dec 13 2026: a question about an industry's supply side as a whole ("What are the major
+     bottlenecks in the semiconductor industry?", "How dependent is the apparel industry on
+     China?") is C10's industry supply-chain research (industry-supply.js). It needs no
+     ticker; a named company keeps its own route. */
+  const industry =
+    geo || fx || explainer
+      ? null
+      : industryIntent(text, { hasCompany: entities.some((e) => e.type === 'company') });
+  if (industry && scored[0]?.profile.id !== 'C10') {
+    const c10 = SCENARIOS.find((s) => s.id === 'C10');
+    const rest = scored.filter((s) => s.profile.id !== 'C10');
+    scored.splice(
+      0,
+      scored.length,
+      {
+        profile: c10,
+        score: (rest[0]?.score || 0) + 2,
+        reasons: [`C10: industry supply chain (${industry.industry}, ${industry.intent})`],
+      },
+      ...rest,
+    );
+  }
+
   const top = scored[0] || null;
   const second = scored[1] || null;
   const confidence = top
@@ -387,6 +411,7 @@ export function planAdaptive(question, opts = {}) {
     geo: primary?.id === 'A08' && geo ? geo : null,
     fx: primary?.id === 'C01' && fx ? fx : null,
     explainer: explainer && primary?.id === explainer.scenario ? explainer : null,
+    industry: primary?.id === 'C10' && industry ? industry : null,
     primaryKey: primary?.key || null,
     supportingScenarios: supporting,
     depth,

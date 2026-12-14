@@ -144,17 +144,22 @@ test('the Desk Summary wears the white outline; emerald stays in its header, not
 
 /* ── 3. Desk Summary composition ───────────────────────────────────────── */
 
-test('evidence sits top-right under Save / Share / More; takeaways stay in the summary', () => {
+test('Desk Summary is full width: no evidence column; evidence opens from the footer', () => {
+  /* Dec 13 2026 (universal Desk Summary): the minmax(260px, 32%) evidence column is gone. */
   const at = (s) => DESK.indexOf(s);
   assert.ok(at('className="sds-head"') < at('className="sds-actions"'));
   assert.ok(at('className="sds-actions"') < at('className="sds-main"'));
   assert.ok(at('className="sds-main"') < at('<Takeaways'));
-  assert.ok(at('<Takeaways') < at('className="sds-side"'));
-  assert.ok(at('className="sds-side"') < at('<Sources'));
-  assert.equal((DESK.match(/<Sources /g) || []).length, 1, 'the evidence list is not duplicated');
-  assert.match(DESK_CSS, /grid-template-columns: minmax\(0, 1fr\) minmax\(260px, 32%\);/);
-  assert.match(DESK_CSS, /grid-template-columns: minmax\(0, 1fr\) minmax\(230px, 38%\);/);
-  assert.match(DESK_CSS, /'head actions'\s*'main main'\s*'side side';/);
+  assert.ok(at('<Takeaways') < at('className="sds-foot"'));
+  assert.ok(at('className="sds-foot"') < at('className="sds-evpanel"'));
+  assert.equal(
+    (DESK.match(/<SourceList /g) || []).length,
+    1,
+    'the evidence list is not duplicated',
+  );
+  assert.doesNotMatch(DESK, /sds-side/);
+  assert.doesNotMatch(DESK_CSS, /minmax\(260px, 32%\)|minmax\(230px, 38%\)|sds-side/);
+  assert.match(DESK_CSS, /'head actions'\s*'main main'\s*'foot foot'\s*'panel panel';/);
   assert.match(DESK_CSS, /\.sds \.sds-body \{[^}]*align-items: start;/);
 });
 
