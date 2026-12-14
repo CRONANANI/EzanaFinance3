@@ -1,0 +1,38 @@
+.scle-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+}
+.scle-h2 {
+  margin: 28px 0 8px;
+  font-size: var(--type-section-size);
+  font-weight: var(--type-section-weight);
+}
+.scle-note {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font-size: var(--type-body-size);
+}
+.scle-kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  margin: 8px 0 4px;
+}
+.scle-kpi-label {
+  color: var(--text-secondary);
+  font-size: var(--type-caption-size);
+}
+.scle-kpi-value {
+  font-family: var(--font-mono);
+  font-size: var(--type-value-sm-size);
+}
+.scle-table-wrap {
+  overflow-x: auto;
+}
+.scle-small {
+  color: var(--text-secondary);
+  font-size: var(--type-caption-size);
+}

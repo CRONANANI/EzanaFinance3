@@ -522,6 +522,9 @@ export async function runIndustrySupply(plan, deps, now, telemetry, deadlineAt) 
               intent: intent.intent,
               question: plan.resolvedQuestion,
               country: intent.country,
+              /* The reviewed SCLE checklist and guards for this plan (src/lib/sonar/learning):
+                 method only, never facts to repeat. */
+              context: plan.learning?.context || null,
               now,
               deadlineAt: deadlineAt ? deadlineAt - reserve : undefined,
             },

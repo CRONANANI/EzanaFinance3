@@ -77,7 +77,7 @@ import { MACRO_LENS, frameworkPrompt } from '@/lib/sonar/macro/playbook';
 import { RUNNERS, MEMO_MACRO_FAMILIES, MEMO_MACRO_LABEL } from './sources';
 import { toEvidence, scoreEvidence, packEvidence, withMarkers } from './evidence';
 import { analyze } from './analysis';
-import { SOURCES, DEFAULT_CONFIG, weightOf } from './domains';
+import { SOURCES, DEFAULT_CONFIG, weightOf, DOMAINS } from './domains';
 import { discoverRelationships, paths } from './relationships';
 import {
   SYNTHESIS_SYSTEM,
@@ -102,6 +102,8 @@ import {
   renderMemoBrief,
 } from './investment-memo';
 import { loadActiveConfig } from './config-store';
+import { learningForSpec, boostDomains, learningBoostsEnabled } from '@/lib/sonar/learning/apply';
+import { INDUSTRIES as SUPPLY_INDUSTRIES } from '@/lib/sonar/adaptive/industry-supply';
 import { challengeAddendum, validateChallenge, CHALLENGE_PROMPT_SUFFIX } from './challenge';
 import { recallEvidence } from './memory';
 import { setCacheClient } from './cache';
@@ -520,11 +522,30 @@ export async function runResearch(query, opts = {}) {
   /* A config override is for evaluation only (the recalibration gate runs
      candidates against the benchmarks); production reads the active row. */
   const config = opts.config || (await loadActiveConfig(admin).catch(() => null));
+  /* Dec 13 (SCLE): reviewed lessons for this question. Their checklist and guards go into
+     the synthesis prompt below. Domain lifts are off unless SONAR_LEARNING_BOOSTS=on: they
+     change which sources run, so they wait for a live benchmark of the candidate. */
+  const learning = learningForSpec(spec, {
+    industry: SUPPLY_INDUSTRIES.find((i) => i.re.test(spec.rawQuery || ''))?.key || null,
+  });
+  if (learning && learningBoostsEnabled()) {
+    const boosted = boostDomains(spec.domains, learning.domainHints, new Set(Object.keys(DOMAINS)));
+    spec.domains = boosted.domains;
+    learning.domainChanges = boosted.changes;
+  }
   const plan = planResearch(spec, resolution, {
     config: config || undefined,
     depth,
     entitledDatasets,
   });
+  /* Recorded on the plan (sonar_research_runs.plan), so every run says which lessons it used
+     and why. */
+  if (learning)
+    plan.learning = {
+      snapshotVersion: learning.snapshotVersion,
+      lessons: learning.lessons,
+      domainChanges: learning.domainChanges || [],
+    };
   /* Nov 13: Research Controls' data sources. A narrowing that would leave this plan empty
      keeps the plan and says so, rather than writing a report from nothing. */
   if (allowed) {
@@ -674,6 +695,7 @@ export async function runResearch(query, opts = {}) {
       })),
       excluded: plan.excluded,
       visualizations: plan.visualizations,
+      learning: plan.learning || null,
     },
     phase1Ms: Date.now() - startedAt,
     team: {
@@ -1122,7 +1144,8 @@ export async function runResearch(query, opts = {}) {
             }) +
             (withTeam ? directorBlock(specialists) : '') +
             methodologyBlock(methodology) +
-            (memo ? '' : intentBlock(intent)),
+            (memo ? '' : intentBlock(intent)) +
+            (learning?.context ? `\n\n${learning.context}` : ''),
           /* A positioning memo writes sections per angle as well as risks. */
           maxTokens: Math.round(
             outputScale *
@@ -1535,7 +1558,9 @@ export async function runResearch(query, opts = {}) {
             ? POSITIONING_PROMPT_VERSION
             : MEMO_PROMPT_VERSION
         : SYNTHESIS_PROMPT_VERSION
-    }${spec.challenge ? `+${CHALLENGE_PROMPT_SUFFIX}` : ''}`,
+    }${spec.challenge ? `+${CHALLENGE_PROMPT_SUFFIX}` : ''}${
+      learning ? `+${learning.snapshotVersion}` : ''
+    }`,
     format: memo ? 'investment_memo' : 'report',
     memo: memo
       ? {

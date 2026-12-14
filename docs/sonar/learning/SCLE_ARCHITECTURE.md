@@ -1,0 +1,73 @@
+# Sonar Continuous Learning Engine (SCLE)
+
+Version 1, Dec 13 2026. Read `SCLE_AUDIT.md` first for what existed and the baseline.
+
+## What "learning" means here
+
+Sonar does not retrain a model. No training pipeline exists in this repository, and nothing here sends data to a model provider for training. The SCLE turns reviewed corrections into versioned research method (lessons) and, where the need is deterministic, into code. A lesson reaches a research run only after a person approves it and a deterministic champion-challenger gate passes, and only through a compiled snapshot committed to git.
+
+## Flow
+
+```
+correction / benchmark failure / regression
+        |  npm run learning:new  (captured)
+        v
+sonar-learning/artifacts/<id>.json  -- generalised lessons written or reviewed by a person
+        |  schema.js: privacy, injection, facts, case-term leakage, lifecycle checks
+        |  gate.js: champion (without) vs challenger (with) on train/dev/held-out/control
+        v
+npm run learning:compile  -> snapshot.generated.js + evaluations/<id>.json  (committed)
+        |                     -> optional registry SQL (sonar_learning_* tables)
+        v
+runtime: retrieve.js (deterministic, capped, explained) -> apply.js
+   adaptive router: plan.learning -> C10 industry research call (industry-supply.js)
+   engine v3:       synthesis prompt block; domain lifts behind SONAR_LEARNING_BOOSTS
+   telemetry:       plan.learning on sonar_research_runs; snapshot in promptVersion
+```
+
+## Knowledge layers
+
+| Layer                  | Where                                 | Rules                                                                                                    |
+| ---------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 1 Universal principles | `learning/principles.js`              | Protected. Code only; an artifact cannot add or change one.                                              |
+| 2 Scenario             | artifacts, `layer: scenario`          | Method for a kind of question. No figures, no case-specific terms.                                       |
+| 3 Industry             | artifacts, `layer: industry`          | Method for named industries only (`applies.industries`, no wildcard).                                    |
+| 4 Entity               | artifacts, `layer: entity`            | Must carry source and observation date; dropped after 120 days.                                          |
+| 5 Exemplars            | existing `exemplars.js`, `exemplary/` | Unchanged; curated answers remain their own store.                                                       |
+| 6 Error prevention     | artifacts, `layer: error_prevention`  | Guards. Placed first in the prompt block so truncation never drops one.                                  |
+| 7 Private              | never in the snapshot                 | Org methodology stays in `org-sonar/research-methodology`; private sources are refused by the validator. |
+
+## Lifecycle
+
+`captured -> extracted -> pending_validation -> under_evaluation -> approved -> staged -> active`, with `rejected` reachable before activation, `superseded` and `rolled_back` after it, and `rolled_back -> staged` to bring a lesson back. Other transitions are refused. `active` requires `promotion.approvedBy` and a passed evaluation, and the compile step re-runs the gate every time.
+
+## Bounds
+
+At most 6 lessons per run, a 2,400-character prompt block, domain lifts of at most +0.15 per lesson and +0.2 per domain, at most two added domains scored at most 0.45 and never above the strongest routed domain. Retrieval reads the snapshot only (no database, no model call). `SONAR_LEARNING=off` disables the layer.
+
+## Status of the brief, part by part
+
+| Brief section                                                                | Status                               | Notes                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Audit of existing learning architecture                                      | Implemented                          | `SCLE_AUDIT.md`, with production baseline.                                                                                                                                                                                                                                                                                             |
+| Structured learning events and lifecycle                                     | Implemented and tested               | Artifacts plus `schema.js`; idempotent registry upserts keyed by content hash.                                                                                                                                                                                                                                                         |
+| Registry tables (events, lessons, evaluations, snapshots, append-only audit) | Written; not yet applied             | Migration `20261213100000_sonar_learning_engine.sql`; `SQL_01` and `SQL_02` to run. The runtime does not need them.                                                                                                                                                                                                                    |
+| Response comparison and model-based lesson extraction                        | Proposed                             | Lessons in this release are written by a person. A model extractor would emit `extracted` candidates validated by the same schema; not built.                                                                                                                                                                                          |
+| Generalisation of the fashion correction (lessons A to F)                    | Implemented and tested               | 6 generalised lessons plus one apparel-only lesson.                                                                                                                                                                                                                                                                                    |
+| Lesson B made deterministic                                                  | Implemented and tested               | Landed in parallel as commit 9f233ec (`adaptive/industry-supply.js`, `industryIntent`, C10 industry route). The learning layer reads its `plan.industry` and passes the checklist into its research call.                                                                                                                              |
+| Deterministic retrieval, bounded and explained                               | Implemented and tested               | `retrieve.js`.                                                                                                                                                                                                                                                                                                                         |
+| Semantic (embedding) retrieval                                               | Proposed                             | Would only add candidates; the same rules and caps decide.                                                                                                                                                                                                                                                                             |
+| Integration into research planning                                           | Implemented                          | Adaptive plans and engine v3 synthesis. Engine domain lifts are built and tested but off by default until a live benchmark passes.                                                                                                                                                                                                     |
+| Dataset relevance learning, outage-aware                                     | Implemented and tested               | `relevance.js`, used by `scripts/sonar-recalibrate.mjs --propose`. Promotion stays manual.                                                                                                                                                                                                                                             |
+| Adaptive chart intelligence                                                  | Partly implemented                   | Chart hints with required data are recorded on the plan. No renderer draws them yet; nothing is drawn without rows.                                                                                                                                                                                                                    |
+| Versioned quality evaluator with hard fails                                  | Implemented and tested               | `quality.js`; padding, chart count and confident wording cannot raise a score. Not yet run over production answers.                                                                                                                                                                                                                    |
+| Champion-challenger gate with train/dev/held-out/control                     | Implemented and tested               | Plan-level and deterministic. Answer-level comparison needs live model runs (paid): needs approval.                                                                                                                                                                                                                                    |
+| Benchmark library                                                            | Implemented                          | `sonar-learning/benchmarks/`, one suite (10 cases). Known held-out gap: "What is limiting global fertilizer and grain supply for agriculture?" routes correctly but misses the bottleneck-method lesson, because its wording matches none of the lesson's topic terms. Left visible, not tuned: held-out cases are never used to tune. |
+| Mandatory capture in the developer workflow                                  | Implemented                          | `CLAUDE.md`, `AGENTS.md`, `learning:new`, `learning:policy`, CI job.                                                                                                                                                                                                                                                                   |
+| Promotion, audit trail, rollback                                             | Implemented                          | Git history plus artifact history; registry audit table is append-only once applied.                                                                                                                                                                                                                                                   |
+| Conflict resolution                                                          | Implemented (basic)                  | Compile refuses two active lessons with one id; supersession by version. Semantic conflict detection between different lessons is proposed.                                                                                                                                                                                            |
+| Feedback as signals                                                          | Unchanged, already correct           | `sonar_research_feedback` stays `pending_review`; nothing auto-promotes.                                                                                                                                                                                                                                                               |
+| Restricted admin dashboard                                                   | Implemented (read-only)              | `/admin/sonar-learning`, admin-gated API. Not rendered in a browser in this session.                                                                                                                                                                                                                                                   |
+| Cron jobs                                                                    | Not added                            | Compile and gate run in CI on every push; a scheduled drift report over production runs is proposed.                                                                                                                                                                                                                                   |
+| Staged ML: retrieval tuning, ranking models                                  | Proposed                             |                                                                                                                                                                                                                                                                                                                                        |
+| Stage 4 fine-tuning                                                          | Not started; needs explicit approval | Paid training jobs and sending datasets to a provider require approval first.                                                                                                                                                                                                                                                          |

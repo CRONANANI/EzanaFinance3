@@ -21,8 +21,9 @@ const val = (k) => {
 
 const { getAdminClient } = await import('@/lib/supabase');
 const { DEFAULT_CONFIG } = await import('@/lib/sonar/engine/domains');
-const { sourceUtility, proposeConfig, gate } = await import('@/lib/sonar/engine/recalibrate');
+const { proposeConfig, gate } = await import('@/lib/sonar/engine/recalibrate');
 const { isValidConfig } = await import('@/lib/sonar/engine/config-store');
+const { outageAwareUtility } = await import('@/lib/sonar/learning/relevance');
 const { runSuite } = await import('@/lib/sonar/engine/eval/run-suite');
 const admin = getAdminClient();
 const by = process.env.USER || 'cli';
@@ -51,7 +52,20 @@ if (args.includes('--propose')) {
     .eq('status', 'accepted')
     .gte('created_at', since);
   const current = await activeConfig();
-  const utility = sourceUtility(runs || [], feedback || []);
+  /* Dec 13 (SCLE): a source's timed-out tasks are outages, not irrelevance, so they are
+     removed before scoring (src/lib/sonar/learning/relevance.js). */
+  const runIds = (runs || []).map((r) => r.id);
+  const events = [];
+  for (let i = 0; i < runIds.length; i += 200) {
+    const { data } = await admin
+      .from('sonar_research_events')
+      .select('run_id, leg, ok')
+      .in('run_id', runIds.slice(i, i + 200))
+      .like('leg', 'task:%')
+      .eq('ok', false);
+    events.push(...(data || []));
+  }
+  const utility = outageAwareUtility(runs || [], feedback || [], events);
   const { config, changes } = proposeConfig(current, utility);
   if (!changes.length) {
     console.log('No weight has enough data to move. Nothing proposed.');

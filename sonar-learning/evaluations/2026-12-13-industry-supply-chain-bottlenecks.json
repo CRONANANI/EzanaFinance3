@@ -1,0 +1,156 @@
+{
+  "artifact": "2026-12-13-industry-supply-chain-bottlenecks",
+  "benchmark": "supply-chain-generalization@v1",
+  "version": "scle-gate-v1",
+  "passed": true,
+  "reasons": [],
+  "champion": {
+    "snapshot": "scle-d8f03a0cef5f-without-2026-12-13-industry-supply-chain-bottlenecks",
+    "splits": {
+      "train": { "cases": 1, "mean": 0.176, "hardFails": [] },
+      "dev": { "cases": 2, "mean": 0.669, "hardFails": [] },
+      "heldout": { "cases": 3, "mean": 0.747, "hardFails": [] },
+      "control": { "cases": 4, "mean": 1, "hardFails": [] }
+    }
+  },
+  "challenger": {
+    "snapshot": "scle-d8f03a0cef5f",
+    "splits": {
+      "train": { "cases": 1, "mean": 1, "hardFails": [] },
+      "dev": { "cases": 2, "mean": 1, "hardFails": [] },
+      "heldout": { "cases": 3, "mean": 0.979, "hardFails": [] },
+      "control": { "cases": 4, "mean": 1, "hardFails": [] }
+    }
+  },
+  "cases": [
+    {
+      "id": "train-fashion",
+      "split": "train",
+      "champion": 0.176,
+      "challenger": 1,
+      "scenario": "C10",
+      "lessons": [
+        "industry-bottleneck-method",
+        "bottleneck-financial-relevance",
+        "supply-chain-visuals-follow-data",
+        "apparel-chain-stages",
+        "industry-question-needs-no-ticker",
+        "no-unsourced-numeric-scores"
+      ],
+      "failed": []
+    },
+    {
+      "id": "dev-semiconductors",
+      "split": "dev",
+      "champion": 0.625,
+      "challenger": 1,
+      "scenario": "C10",
+      "lessons": [
+        "industry-bottleneck-method",
+        "bottleneck-financial-relevance",
+        "supply-chain-visuals-follow-data",
+        "industry-question-needs-no-ticker",
+        "no-unsourced-numeric-scores",
+        "research-before-asking"
+      ],
+      "failed": []
+    },
+    {
+      "id": "dev-automotive",
+      "split": "dev",
+      "champion": 0.714,
+      "challenger": 1,
+      "scenario": "C10",
+      "lessons": [
+        "industry-bottleneck-method",
+        "bottleneck-financial-relevance",
+        "supply-chain-visuals-follow-data",
+        "industry-question-needs-no-ticker",
+        "no-unsourced-numeric-scores",
+        "research-before-asking"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-aerospace",
+      "split": "heldout",
+      "champion": 0.652,
+      "challenger": 1,
+      "scenario": "C10",
+      "lessons": [
+        "industry-bottleneck-method",
+        "bottleneck-financial-relevance",
+        "supply-chain-visuals-follow-data",
+        "industry-question-needs-no-ticker",
+        "no-unsourced-numeric-scores",
+        "research-before-asking"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-pharma",
+      "split": "heldout",
+      "champion": 0.652,
+      "challenger": 1,
+      "scenario": "C10",
+      "lessons": [
+        "industry-bottleneck-method",
+        "bottleneck-financial-relevance",
+        "supply-chain-visuals-follow-data",
+        "industry-question-needs-no-ticker",
+        "no-unsourced-numeric-scores",
+        "research-before-asking"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-agriculture",
+      "split": "heldout",
+      "champion": 0.938,
+      "challenger": 0.938,
+      "scenario": "C10",
+      "lessons": [
+        "industry-question-needs-no-ticker",
+        "no-unsourced-numeric-scores",
+        "research-before-asking"
+      ],
+      "failed": ["lesson:industry-bottleneck-method"]
+    },
+    {
+      "id": "control-pe",
+      "split": "control",
+      "champion": 1,
+      "challenger": 1,
+      "scenario": "B03",
+      "lessons": [],
+      "failed": []
+    },
+    {
+      "id": "control-pelosi",
+      "split": "control",
+      "champion": 1,
+      "challenger": 1,
+      "scenario": "B07",
+      "lessons": [],
+      "failed": []
+    },
+    {
+      "id": "control-rates",
+      "split": "control",
+      "champion": 1,
+      "challenger": 1,
+      "scenario": "C04",
+      "lessons": [],
+      "failed": []
+    },
+    {
+      "id": "control-nvda-week",
+      "split": "control",
+      "champion": 1,
+      "challenger": 1,
+      "scenario": "A09",
+      "lessons": [],
+      "failed": []
+    }
+  ]
+}

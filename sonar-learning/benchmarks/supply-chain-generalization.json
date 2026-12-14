@@ -1,0 +1,185 @@
+{
+  "id": "supply-chain-generalization",
+  "version": 1,
+  "description": "Industry supply-chain questions. Train is the case the lessons were learned from; dev was looked at while writing them; held-out was not used to write or tune any lesson; controls are questions the lessons must not change.",
+  "forbiddenOutsideApparel": [
+    "fashion",
+    "apparel",
+    "garment",
+    "textile",
+    "cotton",
+    "clothing",
+    "cut-and-sew",
+    "fibre",
+    "fiber",
+    "fabric",
+    "dye"
+  ],
+  "cases": [
+    {
+      "id": "train-fashion",
+      "split": "train",
+      "question": "What are the supply chain bottlenecks in the fashion industry?",
+      "expect": {
+        "scenarios": ["C10"],
+        "executable": true,
+        "industry": "fashion",
+        "lessonsInclude": [
+          "industry-bottleneck-method",
+          "industry-question-needs-no-ticker",
+          "no-unsourced-numeric-scores",
+          "bottleneck-financial-relevance",
+          "apparel-chain-stages"
+        ],
+        "checklistCovers": [
+          "value chain",
+          "concentrated",
+          "single points of failure",
+          "trade exposure",
+          "logistics",
+          "financially exposed",
+          "structural",
+          "ticker",
+          "score"
+        ]
+      }
+    },
+    {
+      "id": "dev-semiconductors",
+      "split": "dev",
+      "question": "Where are the bottlenecks in the semiconductor supply chain?",
+      "expect": {
+        "scenarios": ["C10"],
+        "executable": true,
+        "industry": "semiconductors",
+        "lessonsInclude": [
+          "industry-bottleneck-method",
+          "industry-question-needs-no-ticker",
+          "no-unsourced-numeric-scores"
+        ],
+        "lessonsExclude": ["apparel-chain-stages"],
+        "checklistCovers": [
+          "value chain",
+          "concentrated",
+          "single points of failure",
+          "trade exposure",
+          "logistics",
+          "financially exposed"
+        ],
+        "forbiddenTermsFrom": "forbiddenOutsideApparel"
+      }
+    },
+    {
+      "id": "dev-automotive",
+      "split": "dev",
+      "question": "What are the biggest supply chain constraints for automakers right now?",
+      "expect": {
+        "scenarios": ["C10"],
+        "executable": true,
+        "industry": "automotive",
+        "lessonsInclude": ["industry-bottleneck-method", "industry-question-needs-no-ticker"],
+        "lessonsExclude": ["apparel-chain-stages"],
+        "checklistCovers": [
+          "value chain",
+          "concentrated",
+          "single points of failure",
+          "financially exposed"
+        ],
+        "forbiddenTermsFrom": "forbiddenOutsideApparel"
+      }
+    },
+    {
+      "id": "heldout-aerospace",
+      "split": "heldout",
+      "question": "Which parts of the aerospace supply chain are most constrained?",
+      "expect": {
+        "scenarios": ["C10"],
+        "executable": true,
+        "industry": "aerospace",
+        "lessonsInclude": [
+          "industry-bottleneck-method",
+          "industry-question-needs-no-ticker",
+          "no-unsourced-numeric-scores"
+        ],
+        "lessonsExclude": ["apparel-chain-stages"],
+        "checklistCovers": [
+          "value chain",
+          "concentrated",
+          "single points of failure",
+          "logistics",
+          "financially exposed"
+        ],
+        "forbiddenTermsFrom": "forbiddenOutsideApparel"
+      }
+    },
+    {
+      "id": "heldout-pharma",
+      "split": "heldout",
+      "question": "What are the supply chain bottlenecks in pharmaceuticals?",
+      "expect": {
+        "scenarios": ["C10"],
+        "executable": true,
+        "industry": "pharmaceuticals",
+        "lessonsInclude": [
+          "industry-bottleneck-method",
+          "industry-question-needs-no-ticker",
+          "no-unsourced-numeric-scores"
+        ],
+        "lessonsExclude": ["apparel-chain-stages"],
+        "checklistCovers": [
+          "value chain",
+          "concentrated",
+          "single points of failure",
+          "trade exposure",
+          "financially exposed"
+        ],
+        "forbiddenTermsFrom": "forbiddenOutsideApparel"
+      }
+    },
+    {
+      "id": "heldout-agriculture",
+      "split": "heldout",
+      "question": "What is limiting global fertilizer and grain supply for agriculture?",
+      "expect": {
+        "scenarios": ["C10"],
+        "executable": true,
+        "industry": "agriculture",
+        "lessonsInclude": ["industry-bottleneck-method"],
+        "lessonsExclude": ["apparel-chain-stages"],
+        "forbiddenTermsFrom": "forbiddenOutsideApparel"
+      }
+    },
+    {
+      "id": "control-pe",
+      "split": "control",
+      "question": "What is Apple's P/E ratio?",
+      "expect": {
+        "noLessons": true
+      }
+    },
+    {
+      "id": "control-pelosi",
+      "split": "control",
+      "question": "What stocks has Nancy Pelosi traded recently?",
+      "expect": {
+        "noLessons": true
+      }
+    },
+    {
+      "id": "control-rates",
+      "split": "control",
+      "question": "What is the difference between nominal and real interest rates?",
+      "expect": {
+        "noLessons": true
+      }
+    },
+    {
+      "id": "control-nvda-week",
+      "split": "control",
+      "question": "How did Nvidia stock perform this week?",
+      "expect": {
+        "noLessons": true
+      }
+    }
+  ]
+}

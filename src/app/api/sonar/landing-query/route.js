@@ -396,6 +396,13 @@ async function handlePing(request, body, emit, preAuthUser = null) {
         confidence: adaptivePlan.confidence,
         executable: runsAdaptive,
         missing: adaptivePlan.audit.missing,
+        /* Dec 13 (SCLE): which reviewed lessons the plan carries, and the snapshot. */
+        learning: adaptivePlan.learning
+          ? {
+              snapshot: adaptivePlan.learning.snapshotVersion,
+              lessons: adaptivePlan.learning.lessons.map((l) => l.id),
+            }
+          : null,
       });
     }
     /* A follow-up, or a question asked with non-default Research Controls, that no executor

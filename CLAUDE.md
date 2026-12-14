@@ -51,6 +51,21 @@
   4 figures, do not trim). Six branded figure types beyond the originals are
   documented in `docs/ECHO_FIGURES_V2.md`.
 
+## Sonar learning capture (mandatory)
+
+- Any pull request or commit that materially changes Sonar's research behavior, response
+  quality, analytical methodology, dataset selection, evidence retrieval, chart selection or
+  response composition must include a corresponding learning artifact and regression
+  evaluation, or an explicit documented explanation of why no learning event is applicable.
+- In practice: add or update `sonar-learning/artifacts/*.json` with benchmark cases in
+  `sonar-learning/benchmarks/`, run `npm run learning:compile`, and commit the regenerated
+  snapshot and evaluation; or add the commit trailer
+  `Sonar-Learning: n/a <reason>`. CI (`npm run learning:policy`) enforces this for
+  `src/lib/sonar/**`, `src/app/api/sonar/**` and `sonar-skills/**`.
+- Never put private user, organisation, council or credential data in an artifact, never
+  promote an unreviewed correction, and never describe this as model retraining: no training
+  pipeline exists. See `sonar-learning/README.md` and `docs/sonar/learning/`.
+
 ## Org (university) surface
 
 - `src/lib/orgMockData.js` was deleted in the QA remediation (ORG-6): the Team

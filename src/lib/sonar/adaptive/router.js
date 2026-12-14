@@ -33,6 +33,7 @@ import { planControls, sourcesAllow, FOCUS_BIAS } from './controls-plan';
 import { rankingOf } from './company-metrics';
 import { commodityIdOf } from './series-metrics';
 import { resolveReferences, personFromText } from './thread-context';
+import { learningForPlan } from '@/lib/sonar/learning/apply';
 
 const PLAN_VERSION = 'arie-plan-v1';
 
@@ -154,6 +155,7 @@ export function planAdaptive(question, opts = {}) {
     orgId = null,
     audience = 'retail',
     controls: rawControls = null,
+    learningSnapshot,
   } = opts;
   const controls = planControls(rawControls);
   const lean = new Set(controls ? FOCUS_BIAS[controls.focus] || [] : []);
@@ -437,5 +439,9 @@ export function planAdaptive(question, opts = {}) {
   /* Nov 18: the presentation family the plan proposes (presentation-families.js); the report
      confirms it against the sections that came back. */
   planned.presentation = planPresentation(planned, text);
+  /* Dec 13: the Sonar Continuous Learning Engine's reviewed lessons that apply to this plan
+     (src/lib/sonar/learning). Retrieval is deterministic and reads the compiled snapshot,
+     never the database, so a plan is the same with or without a network. */
+  planned.learning = learningForPlan(planned, text, { snapshot: learningSnapshot });
   return planned;
 }

@@ -1,0 +1,73 @@
+import { NextResponse } from 'next/server';
+import { getAdminClient, requireUser } from '@/lib/supabase';
+import { isAdminUser } from '@/lib/admin-helpers';
+import { SNAPSHOT, EVALUATIONS } from '@/lib/sonar/learning/snapshot.generated';
+import { UNIVERSAL_PRINCIPLES } from '@/lib/sonar/learning/principles';
+import { learningEnabled, learningBoostsEnabled } from '@/lib/sonar/learning/apply';
+import { QUALITY_EVALUATOR_VERSION } from '@/lib/sonar/learning/quality';
+
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
+/**
+ * Sonar Continuous Learning Engine, admin read-only view. Shows the active snapshot (what
+ * research runs actually use), the committed gate results, the registry tables when they
+ * exist, and how many recent runs carried lessons. Nothing here changes a lesson: lessons
+ * change only through a reviewed artifact commit (sonar-learning/README.md).
+ */
+export async function GET(request) {
+  let user;
+  try {
+    ({ user } = await requireUser(request));
+  } catch {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!isAdminUser(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+
+  const admin = getAdminClient();
+  const registry = {};
+  for (const t of [
+    'sonar_learning_events',
+    'sonar_learning_lessons',
+    'sonar_learning_evaluations',
+    'sonar_learning_audit',
+  ]) {
+    const { count, error } = await admin.from(t).select('*', { count: 'exact', head: true });
+    registry[t] = error ? null : count;
+  }
+  const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  const { count: runs } = await admin
+    .from('sonar_research_runs')
+    .select('id', { count: 'exact', head: true })
+    .gte('created_at', since);
+  const { count: withLearning } = await admin
+    .from('sonar_research_runs')
+    .select('id', { count: 'exact', head: true })
+    .gte('created_at', since)
+    .not('plan->learning', 'is', null);
+
+  return NextResponse.json({
+    enabled: learningEnabled(),
+    boosts: learningBoostsEnabled(),
+    qualityVersion: QUALITY_EVALUATOR_VERSION,
+    snapshot: {
+      version: SNAPSHOT.version,
+      lessons: SNAPSHOT.lessons.map((l) => ({
+        id: l.id,
+        version: l.version,
+        layer: l.layer,
+        title: l.title,
+        principle: l.principle,
+        confidence: l.confidence,
+        artifact: l.provenance?.artifact,
+        scenarios: l.applies?.scenarios || [],
+        domains: l.applies?.domains || [],
+        industries: l.applies?.industries || [],
+      })),
+    },
+    principles: UNIVERSAL_PRINCIPLES,
+    evaluations: EVALUATIONS,
+    registry,
+    runs30d: { total: runs ?? null, withLearning: withLearning ?? null },
+  });
+}

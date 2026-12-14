@@ -1,0 +1,568 @@
+{
+  "schema": "scle-artifact-v1",
+  "id": "2026-12-13-industry-supply-chain-bottlenecks",
+  "kind": "correction",
+  "createdAt": "2026-12-13",
+  "source": {
+    "type": "founder_correction",
+    "visibility": "public",
+    "containsPrivateData": false,
+    "note": "Correction written by the founder in the SCLE brief of 2026-12-13. No user conversation, portfolio or organisation data is involved."
+  },
+  "trigger": {
+    "question": "What are the supply chain bottlenecks in the fashion industry?",
+    "observedFailure": "Sonar routed the question to the one-company peer pipeline (B05), marked it not executable and asked for a listed company, so an industry question got no research. Where an answer was produced, it risked invented bottleneck scores, generic charts and no link to who is financially exposed.",
+    "expected": "Research the industry itself: map the value chain, find where capacity is concentrated and where single points of failure sit, check trade, logistics, labour, energy and regulation, separate structural from temporary constraints, connect each bottleneck to the listed companies exposed, draw charts only from retrieved rows, and never assign a numeric score without a documented computation.",
+    "specificTerms": [
+      "fashion",
+      "apparel",
+      "garment",
+      "textile",
+      "cotton",
+      "clothing",
+      "cut-and-sew",
+      "fibre",
+      "fiber",
+      "fabric",
+      "dye"
+    ]
+  },
+  "event": {
+    "state": "active",
+    "history": [
+      {
+        "state": "captured",
+        "at": "2026-12-13",
+        "by": "founder brief"
+      },
+      {
+        "state": "extracted",
+        "at": "2026-12-13",
+        "by": "claude (engineering session)",
+        "note": "Lessons A to F written by hand from the brief, generalised, plus one industry-layer lesson."
+      },
+      {
+        "state": "pending_validation",
+        "at": "2026-12-13",
+        "by": "scle-schema-v1"
+      },
+      {
+        "state": "under_evaluation",
+        "at": "2026-12-13",
+        "by": "scle-gate-v1"
+      },
+      {
+        "state": "approved",
+        "at": "2026-12-13",
+        "by": "noah (founder brief)"
+      },
+      {
+        "state": "staged",
+        "at": "2026-12-13",
+        "by": "scle-compile"
+      },
+      {
+        "state": "active",
+        "at": "2026-12-13",
+        "by": "noah (founder brief)"
+      }
+    ]
+  },
+  "regression": {
+    "benchmark": "supply-chain-generalization",
+    "codeChange": "Lesson B is deterministic in code: industryIntent (src/lib/sonar/adaptive/industry-supply.js) and the C10 industry route in router.js (commit 9f233ec) route an industry supply-chain question with no company to C10 industry research, executable with no ticker."
+  },
+  "lessons": [
+    {
+      "id": "industry-bottleneck-method",
+      "layer": "scenario",
+      "version": 1,
+      "status": "active",
+      "confidence": 0.9,
+      "title": "Industry bottleneck research method (lesson A)",
+      "principle": "A bottleneck question about an industry is answered by tracing its value chain and testing each stage for concentration, single points of failure and external constraints.",
+      "applies": {
+        "scenarios": ["C10", "B05"],
+        "domains": ["industry"],
+        "industries": ["*"],
+        "keywordsAny": [
+          "supply[- ]chains?",
+          "value[- ]chains?",
+          "bottlenecks?",
+          "chokepoints?",
+          "constrain(ed|ts?)",
+          "shortages?",
+          "sourcing"
+        ]
+      },
+      "directives": {
+        "checklist": [
+          "Map the value chain stage by stage, from raw inputs to the end customer.",
+          "At each stage, find where production or capacity is concentrated, by country and by company, from sourced data.",
+          "Identify single points of failure: inputs with few suppliers, long lead times or no near substitute.",
+          "Check trade exposure along the chain: tariffs, export controls, sanctions and import rules.",
+          "Check logistics: the shipping routes, ports and transit chokepoints the chain depends on.",
+          "Check labour, energy and regulatory constraints at the most concentrated stages.",
+          "Separate structural bottlenecks from temporary disruptions, and date each one."
+        ],
+        "evidenceHints": [
+          "industry registry value chain",
+          "trade statistics",
+          "company filings: supplier and customer disclosures",
+          "news from established organisations"
+        ],
+        "domainHints": {
+          "industry": 0.1,
+          "geopolitics": 0.1,
+          "commodity": 0.05
+        }
+      },
+      "provenance": {
+        "artifact": "2026-12-13-industry-supply-chain-bottlenecks"
+      },
+      "history": [
+        {
+          "state": "extracted",
+          "at": "2026-12-13",
+          "by": "claude (engineering session)"
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-13",
+          "by": "scle-schema-v1"
+        },
+        {
+          "state": "under_evaluation",
+          "at": "2026-12-13",
+          "by": "scle-gate-v1"
+        },
+        {
+          "state": "approved",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        },
+        {
+          "state": "staged",
+          "at": "2026-12-13",
+          "by": "scle-compile"
+        },
+        {
+          "state": "active",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        }
+      ],
+      "promotion": {
+        "approvedBy": "noah (founder brief 2026-12-13)",
+        "evaluation": {
+          "gate": "scle-gate-v1",
+          "benchmark": "supply-chain-generalization",
+          "passed": true
+        }
+      }
+    },
+    {
+      "id": "industry-question-needs-no-ticker",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "active",
+      "confidence": 0.95,
+      "title": "An industry question needs no ticker (lesson B)",
+      "principle": "A question about an industry is researched as an industry; Sonar does not ask for a ticker or a company before it can start.",
+      "applies": {
+        "scenarios": ["C10", "B05"],
+        "domains": ["industry"],
+        "industries": ["*"]
+      },
+      "directives": {
+        "guards": [
+          "Do not ask the user for a ticker or a company when the question is about an industry; research the industry itself and name companies only where a source ties them to it."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-13-industry-supply-chain-bottlenecks"
+      },
+      "history": [
+        {
+          "state": "extracted",
+          "at": "2026-12-13",
+          "by": "claude (engineering session)"
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-13",
+          "by": "scle-schema-v1"
+        },
+        {
+          "state": "under_evaluation",
+          "at": "2026-12-13",
+          "by": "scle-gate-v1"
+        },
+        {
+          "state": "approved",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        },
+        {
+          "state": "staged",
+          "at": "2026-12-13",
+          "by": "scle-compile"
+        },
+        {
+          "state": "active",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        }
+      ],
+      "promotion": {
+        "approvedBy": "noah (founder brief 2026-12-13)",
+        "evaluation": {
+          "gate": "scle-gate-v1",
+          "benchmark": "supply-chain-generalization",
+          "passed": true
+        }
+      }
+    },
+    {
+      "id": "research-before-asking",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "active",
+      "confidence": 0.9,
+      "title": "Use the providers before asking the user for data (lesson C)",
+      "principle": "Sonar retrieves what its providers and web research can supply before it asks the user for anything.",
+      "applies": {
+        "scenarios": ["C10", "B05", "A08", "C03"],
+        "domains": ["industry", "commodity", "geopolitics", "sector"]
+      },
+      "directives": {
+        "guards": [
+          "Retrieve what Sonar's providers and web research can supply before asking the user for anything; ask only for what no source can provide, such as the user's own holdings."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-13-industry-supply-chain-bottlenecks"
+      },
+      "history": [
+        {
+          "state": "extracted",
+          "at": "2026-12-13",
+          "by": "claude (engineering session)"
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-13",
+          "by": "scle-schema-v1"
+        },
+        {
+          "state": "under_evaluation",
+          "at": "2026-12-13",
+          "by": "scle-gate-v1"
+        },
+        {
+          "state": "approved",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        },
+        {
+          "state": "staged",
+          "at": "2026-12-13",
+          "by": "scle-compile"
+        },
+        {
+          "state": "active",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        }
+      ],
+      "promotion": {
+        "approvedBy": "noah (founder brief 2026-12-13)",
+        "evaluation": {
+          "gate": "scle-gate-v1",
+          "benchmark": "supply-chain-generalization",
+          "passed": true
+        }
+      }
+    },
+    {
+      "id": "supply-chain-visuals-follow-data",
+      "layer": "scenario",
+      "version": 1,
+      "status": "active",
+      "confidence": 0.8,
+      "title": "Adaptive visuals for supply-chain answers (lesson D)",
+      "principle": "A supply-chain answer is clearest as a value-chain map, a concentration comparison or a dated disruption timeline, each drawn only when the rows it needs were retrieved.",
+      "applies": {
+        "scenarios": ["C10", "B05"],
+        "domains": ["industry"],
+        "keywordsAny": [
+          "supply[- ]chains?",
+          "value[- ]chains?",
+          "bottlenecks?",
+          "chokepoints?",
+          "constrain(ed|ts?)",
+          "shortages?"
+        ]
+      },
+      "directives": {
+        "chartHints": [
+          {
+            "family": "value_chain_map",
+            "requires": "the stages of the chain and the countries or companies at each, from a retrieved source",
+            "when": "three or more sourced stages"
+          },
+          {
+            "family": "concentration_bar",
+            "requires": "shares of production or capacity by country or supplier, each with its source",
+            "when": "a sourced concentration figure exists"
+          },
+          {
+            "family": "disruption_timeline",
+            "requires": "dated events from retrieved reporting",
+            "when": "two or more dated disruptions"
+          }
+        ],
+        "guards": [
+          "Draw a chart only from retrieved or computed rows; if the rows are missing, say what is missing instead of drawing it."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-13-industry-supply-chain-bottlenecks"
+      },
+      "history": [
+        {
+          "state": "extracted",
+          "at": "2026-12-13",
+          "by": "claude (engineering session)"
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-13",
+          "by": "scle-schema-v1"
+        },
+        {
+          "state": "under_evaluation",
+          "at": "2026-12-13",
+          "by": "scle-gate-v1"
+        },
+        {
+          "state": "approved",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        },
+        {
+          "state": "staged",
+          "at": "2026-12-13",
+          "by": "scle-compile"
+        },
+        {
+          "state": "active",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        }
+      ],
+      "promotion": {
+        "approvedBy": "noah (founder brief 2026-12-13)",
+        "evaluation": {
+          "gate": "scle-gate-v1",
+          "benchmark": "supply-chain-generalization",
+          "passed": true
+        }
+      }
+    },
+    {
+      "id": "bottleneck-financial-relevance",
+      "layer": "scenario",
+      "version": 1,
+      "status": "active",
+      "confidence": 0.85,
+      "title": "Connect each bottleneck to who is financially exposed (lesson E)",
+      "principle": "A bottleneck matters to an investor through the companies whose costs, margins, inventory, capacity or pricing power it reaches.",
+      "applies": {
+        "scenarios": ["C10", "B05"],
+        "domains": ["industry"],
+        "keywordsAny": [
+          "supply[- ]chains?",
+          "value[- ]chains?",
+          "bottlenecks?",
+          "chokepoints?",
+          "constrain(ed|ts?)",
+          "shortages?"
+        ]
+      },
+      "directives": {
+        "checklist": [
+          "For each bottleneck, say who is financially exposed: input costs, margins, inventory, capex or pricing power.",
+          "Name the listed companies most exposed, each with the source that ties them to that stage."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-13-industry-supply-chain-bottlenecks"
+      },
+      "history": [
+        {
+          "state": "extracted",
+          "at": "2026-12-13",
+          "by": "claude (engineering session)"
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-13",
+          "by": "scle-schema-v1"
+        },
+        {
+          "state": "under_evaluation",
+          "at": "2026-12-13",
+          "by": "scle-gate-v1"
+        },
+        {
+          "state": "approved",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        },
+        {
+          "state": "staged",
+          "at": "2026-12-13",
+          "by": "scle-compile"
+        },
+        {
+          "state": "active",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        }
+      ],
+      "promotion": {
+        "approvedBy": "noah (founder brief 2026-12-13)",
+        "evaluation": {
+          "gate": "scle-gate-v1",
+          "benchmark": "supply-chain-generalization",
+          "passed": true
+        }
+      }
+    },
+    {
+      "id": "no-unsourced-numeric-scores",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "active",
+      "confidence": 0.95,
+      "title": "Never fabricate numeric scores (lesson F)",
+      "principle": "Severity, risk or bottleneck scores, ranks and ratings exist only when a documented method computes them from retrieved data.",
+      "applies": {
+        "scenarios": ["C10", "B05", "A08", "C03", "C06"],
+        "domains": ["industry", "sector", "geopolitics", "commodity", "competition"]
+      },
+      "directives": {
+        "guards": [
+          "Never assign a severity, risk or bottleneck score, rank or rating unless a documented method computes it from retrieved data; describe severity in words, with the evidence, instead."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-13-industry-supply-chain-bottlenecks"
+      },
+      "history": [
+        {
+          "state": "extracted",
+          "at": "2026-12-13",
+          "by": "claude (engineering session)"
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-13",
+          "by": "scle-schema-v1"
+        },
+        {
+          "state": "under_evaluation",
+          "at": "2026-12-13",
+          "by": "scle-gate-v1"
+        },
+        {
+          "state": "approved",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        },
+        {
+          "state": "staged",
+          "at": "2026-12-13",
+          "by": "scle-compile"
+        },
+        {
+          "state": "active",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        }
+      ],
+      "promotion": {
+        "approvedBy": "noah (founder brief 2026-12-13)",
+        "evaluation": {
+          "gate": "scle-gate-v1",
+          "benchmark": "supply-chain-generalization",
+          "passed": true
+        }
+      }
+    },
+    {
+      "id": "apparel-chain-stages",
+      "layer": "industry",
+      "version": 1,
+      "status": "active",
+      "confidence": 0.75,
+      "title": "Apparel value chain stages to check",
+      "principle": "The apparel chain runs from fibre through fabric, assembly and finishing to logistics and retail; each stage is checked separately.",
+      "applies": {
+        "scenarios": ["C10", "B05"],
+        "domains": ["industry"],
+        "industries": ["fashion"]
+      },
+      "directives": {
+        "checklist": [
+          "Check fibre and fabric inputs, textile mills, cut-and-sew assembly, dyeing and finishing, and logistics to retail as separate stages.",
+          "Check import rules on forced labour and country-of-origin requirements that apply to the chain."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-13-industry-supply-chain-bottlenecks"
+      },
+      "history": [
+        {
+          "state": "extracted",
+          "at": "2026-12-13",
+          "by": "claude (engineering session)"
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-13",
+          "by": "scle-schema-v1"
+        },
+        {
+          "state": "under_evaluation",
+          "at": "2026-12-13",
+          "by": "scle-gate-v1"
+        },
+        {
+          "state": "approved",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        },
+        {
+          "state": "staged",
+          "at": "2026-12-13",
+          "by": "scle-compile"
+        },
+        {
+          "state": "active",
+          "at": "2026-12-13",
+          "by": "noah (founder brief)"
+        }
+      ],
+      "promotion": {
+        "approvedBy": "noah (founder brief 2026-12-13)",
+        "evaluation": {
+          "gate": "scle-gate-v1",
+          "benchmark": "supply-chain-generalization",
+          "passed": true
+        }
+      }
+    }
+  ]
+}
