@@ -156,11 +156,11 @@ test('/sonar and /datasets render the same Sonar', async () => {
   assert.equal((exp.match(/stage === 'app'/g) || []).length, 1);
 });
 
-test('the research view is dark and unfilled in light mode too', async () => {
+test('the research view is the white Sonar identity and unfilled in both themes', async () => {
   const { readFileSync } = await import('node:fs');
   const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
   const jsx = read('src/components/sonar/DeepResearch.jsx');
-  assert.equal((jsx.match(/className="sdr-run force-dark-theme"/g) || []).length, 2);
+  assert.equal((jsx.match(/className="sdr-run sonar-theme"/g) || []).length, 2);
   const css = read('src/components/sonar/deep-research.css');
   for (const sel of ['.sdr-run-bar {', '.sdr-gate {', '.sdr-report {']) {
     const block = css.slice(css.indexOf(sel), css.indexOf('}', css.indexOf(sel)));

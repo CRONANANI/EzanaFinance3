@@ -15,16 +15,16 @@
   margin: 8px clamp(16px, 3vw, 56px) 12px;
   padding: 14px 20px;
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, black 46%, transparent);
+  background: var(--sonar-overlay-background);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid color-mix(in srgb, var(--brand-band-mint) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sonar-accent-text) 20%, transparent);
   box-shadow: 0 8px 28px color-mix(in srgb, black 30%, transparent);
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
   gap: 8px 28px;
   align-items: center;
-  color: white;
+  color: var(--sonar-text-primary);
   font-family: var(--font-sans);
 }
 
@@ -37,7 +37,7 @@
   font-size: var(--type-eyebrow-size);
   letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 
 .ssc .ssc-title {
@@ -45,18 +45,18 @@
   font-size: clamp(16px, 1.3vw, 19px);
   font-weight: 700;
   line-height: 1.25;
-  color: white;
+  color: var(--sonar-text-primary);
 }
 
 .ssc .ssc-query {
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 
 .ssc .ssc-sub {
   margin: 0;
   font-size: 13px;
   line-height: 1.45;
-  color: color-mix(in srgb, white 78%, transparent);
+  color: var(--sonar-text-secondary);
 }
 
 .ssc-list {
@@ -74,13 +74,13 @@
   gap: 8px;
   font-size: 13px;
   line-height: 1.35;
-  color: color-mix(in srgb, white 88%, transparent);
+  color: var(--sonar-text-primary);
 }
 
 .ssc .ssc-item i {
   flex-shrink: 0;
   font-size: 14px;
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 
 .ssc-actions {
@@ -131,24 +131,24 @@
 
 .ssc-btn--ghost {
   background: transparent;
-  color: white;
-  border: 1px solid color-mix(in srgb, white 30%, transparent);
+  color: var(--sonar-text-primary);
+  border: 1px solid var(--sonar-border);
 }
 
 .ssc-btn--ghost:hover {
   border-color: var(--emerald);
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 
 .ssc-btn:focus-visible {
-  outline: 2px solid var(--brand-band-mint);
+  outline: 2px solid var(--sonar-accent-text);
   outline-offset: 2px;
 }
 
 .ssc .ssc-note {
   font-family: var(--font-mono);
   font-size: var(--type-micro-size);
-  color: color-mix(in srgb, white 62%, transparent);
+  color: var(--sonar-text-muted);
 }
 
 /* Mid widths: the benefits give way first, copy and actions stay one row. */
@@ -226,12 +226,12 @@
   align-items: stretch;
   gap: 18px;
   text-align: left;
-  background: color-mix(in srgb, black 62%, transparent);
-  border-color: color-mix(in srgb, var(--brand-band-mint) 26%, transparent);
+  background: var(--sonar-overlay-background);
+  border-color: color-mix(in srgb, var(--sonar-accent-text) 26%, transparent);
   box-shadow: 0 24px 64px color-mix(in srgb, black 45%, transparent);
 }
 .ssc.ssc--popup:focus-visible {
-  outline: 2px solid var(--brand-band-mint);
+  outline: 2px solid var(--sonar-accent-text);
   outline-offset: 3px;
 }
 .ssc-min {
@@ -243,9 +243,9 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, white 22%, transparent);
+  border: 1px solid var(--sonar-border);
   background: transparent;
-  color: white;
+  color: var(--sonar-text-primary);
   cursor: pointer;
   transition:
     border-color 0.15s,
@@ -253,10 +253,10 @@
 }
 .ssc-min:hover {
   border-color: var(--emerald);
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 .ssc-min:focus-visible {
-  outline: 2px solid var(--brand-band-mint);
+  outline: 2px solid var(--sonar-accent-text);
   outline-offset: 2px;
 }
 .ssc.ssc--popup .ssc-copy {
@@ -274,7 +274,7 @@
   display: grid;
   gap: 10px;
   padding-top: 16px;
-  border-top: 1px solid color-mix(in srgb, var(--brand-band-mint) 18%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--sonar-accent-text) 18%, transparent);
 }
 .ssc.ssc--popup .ssc-item {
   align-items: flex-start;
@@ -300,10 +300,10 @@
   font-family: var(--font-sans);
   font-size: 12px;
   line-height: 1.45;
-  color: color-mix(in srgb, white 85%, transparent) !important;
+  color: var(--sonar-text-primary) !important;
 }
 .ssc.ssc--popup .ssc-plan-note > span {
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
   font-weight: 700;
 }
 /* The popup always shows the benefits, whatever the bar's breakpoints say. */
@@ -337,12 +337,12 @@
   gap: 10px;
   padding: 10px 14px 10px 12px;
   border-radius: var(--radius-lg);
-  border: 1px solid color-mix(in srgb, var(--brand-band-mint) 30%, transparent);
-  background: color-mix(in srgb, black 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sonar-accent-text) 30%, transparent);
+  background: var(--sonar-overlay-background);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 10px 28px color-mix(in srgb, black 35%, transparent);
-  color: white;
+  color: var(--sonar-text-primary);
   font-family: var(--font-sans);
   text-align: left;
   cursor: pointer;
@@ -355,7 +355,7 @@
   transform: translateY(-1px);
 }
 .sscw:focus-visible {
-  outline: 2px solid var(--brand-band-mint);
+  outline: 2px solid var(--sonar-accent-text);
   outline-offset: 2px;
 }
 .sscw-dot {
@@ -375,16 +375,16 @@
   font-size: var(--type-eyebrow-size);
   letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 .sscw-label {
   font-size: 13.5px;
   font-weight: 600;
-  color: white;
+  color: var(--sonar-text-primary);
 }
 .sscw-icon {
   font-size: 13px;
-  color: color-mix(in srgb, white 80%, transparent);
+  color: var(--sonar-text-secondary);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -21,20 +21,20 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   /* The results stage is dark whatever the theme: ink and rule in white mixes. */
-  color: color-mix(in srgb, white 92%, transparent);
+  color: var(--sonar-text-primary);
   white-space: nowrap;
 }
 .dcm-rule {
   flex: 1 1 auto;
   height: 1px;
-  background: color-mix(in srgb, white 14%, transparent);
+  background: var(--sonar-surface-secondary);
 }
 .dcm-meta {
   font-family: var(--font-mono);
   font-size: var(--type-micro-size);
   letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
-  color: color-mix(in srgb, white 55%, transparent);
+  color: var(--sonar-text-muted);
   white-space: nowrap;
 }
 .dcm-grid {
@@ -59,13 +59,13 @@
   text-transform: uppercase;
 }
 .dcm-from-label {
-  color: color-mix(in srgb, white 55%, transparent);
+  color: var(--sonar-text-muted);
 }
 .dcm-from-link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
   text-decoration: none;
 }
 .dcm-from-link:hover {
@@ -133,10 +133,10 @@
 }
 .dcm.dcm--rail .dcm-meta,
 .dcm.dcm--rail .dcm-from-label {
-  color: color-mix(in srgb, white 85%, transparent);
+  color: var(--sonar-text-primary);
 }
 .dcm.dcm--rail .dcm-rule {
-  background: color-mix(in srgb, var(--brand-band-mint) 24%, transparent);
+  background: color-mix(in srgb, var(--sonar-accent-text) 24%, transparent);
 }
 /* Nov 3: transparent, as the header above promises. The fill was
    --card-bg, which is near-white in light mode, and the /datasets and /sonar
@@ -146,47 +146,47 @@
 .dcm.dcm--rail .hdc.hub-card {
   background: transparent;
   box-shadow: none;
-  border: 1px solid color-mix(in srgb, var(--brand-band-mint) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sonar-accent-text) 22%, transparent);
   border-radius: var(--radius-lg);
   padding: 16px 18px;
-  color: white;
+  color: var(--sonar-text-primary);
 }
 .dcm.dcm--rail .hdc .hub-card-title {
-  color: white !important;
+  color: var(--sonar-text-primary) !important;
   font-size: 15px;
 }
 .dcm.dcm--rail .hdc .hub-card-desc,
 .dcm.dcm--rail .hdc .hub-card-src,
 .dcm.dcm--rail .hdc .hub-empty {
-  color: color-mix(in srgb, white 85%, transparent) !important;
+  color: var(--sonar-text-primary) !important;
 }
 .dcm.dcm--rail .hdc-row {
-  border-top-color: color-mix(in srgb, var(--brand-band-mint) 20%, transparent);
+  border-top-color: color-mix(in srgb, var(--sonar-accent-text) 20%, transparent);
   padding: 7px 0;
 }
 .dcm.dcm--rail .hdc-rank {
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 .dcm.dcm--rail .hdc-name {
-  color: white;
+  color: var(--sonar-text-primary);
 }
 .dcm.dcm--rail .hdc-name a:hover {
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 .dcm.dcm--rail .hdc-meta {
-  color: color-mix(in srgb, white 85%, transparent);
+  color: var(--sonar-text-primary);
 }
 .dcm.dcm--rail .hdc-value {
-  color: white;
+  color: var(--sonar-text-primary);
 }
 .dcm.dcm--rail .hdc-row.is-searched {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--brand-band-mint) 13%, transparent) 0%,
-    color-mix(in srgb, var(--brand-band-mint) 5%, transparent) 55%,
+    color-mix(in srgb, var(--sonar-accent-text) 13%, transparent) 0%,
+    color-mix(in srgb, var(--sonar-accent-text) 5%, transparent) 55%,
     transparent 100%
   );
-  box-shadow: inset 2px 0 0 var(--brand-band-mint);
+  box-shadow: inset 2px 0 0 var(--sonar-accent-text);
   /* The rail's rows are 7px 0; the searched row keeps its side padding so
      the rank clears the accent bar. */
   padding-left: 10px;
@@ -195,8 +195,8 @@
 .dcm.dcm--rail .hdc-row.is-searched .hdc-rank,
 .dcm.dcm--rail .hdc-row.is-searched .hdc-value,
 .dcm.dcm--rail .hdc-you {
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 .dcm.dcm--rail .hdc-row.has-gap::before {
-  border-top-color: color-mix(in srgb, white 22%, transparent);
+  border-top-color: var(--sonar-border);
 }

@@ -3719,6 +3719,17 @@ a.sind-km-card:focus-visible {
   text-transform: uppercase;
   color: var(--sxb-muted);
 }
+/* Dec 14: a long severity ("Insufficient evidence") wraps inside its 118px column instead
+   of running into the trend beside it. */
+.sind-rm-row > span {
+  min-width: 0;
+}
+.sind-rm-row .sind-sev {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.35;
+}
 .sind-rm-rowwrap + .sind-rm-rowwrap {
   border-top: 1px solid var(--sxb-rule);
 }

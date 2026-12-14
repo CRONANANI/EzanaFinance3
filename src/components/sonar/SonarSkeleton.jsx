@@ -33,6 +33,7 @@ import { SOURCE_BADGE, sourceType } from '@/lib/sonar/desk-summary';
 import { sectionAccess } from '@/lib/sonar/answer-sections';
 import { dayLabel } from './exemplary/SonarExemplaryChart';
 import './sonar-skeleton.css';
+import './sonar-white.css';
 
 /** The tools row's evidence rows from an answer's numbered sources. */
 export function skeletonSourceRows(sources = []) {

@@ -10,53 +10,51 @@
    keywords. Raw colour values: none (the sonar test forbids hex in this
    folder). */
 
-/* ── Tokens ────────────────────────────────────────────────────────────── */
+/* ── Tokens ────────────────────────────────────────────────────────────
+   Dec 14 2026: Sonar's permanent white identity. The page was a dark evergreen ground with
+   light ink; it is now the white Sonar page (the .sonar-theme palette in
+   theme-variables.css, which .ds-shell--search also carries) with near-black ink, translucent
+   white cards and the dotted backdrop kept as the signature. The --dsi-* names stay so every
+   rule that reads them follows; their values come from the --sonar-* palette. */
 .ds-shell--search {
-  --dsi-base: color-mix(in srgb, white 3%, black);
-  --dsi-ink: color-mix(in srgb, white 94%, var(--emerald));
-  --dsi-ink-2: color-mix(in srgb, white 84%, var(--emerald));
-  --dsi-ink-muted: color-mix(in srgb, white 56%, black);
-  --dsi-focus: color-mix(in srgb, var(--emerald) 70%, white);
+  --dsi-base: var(--sonar-page-background);
+  --dsi-ink: var(--sonar-text-primary);
+  --dsi-ink-2: var(--sonar-text-secondary);
+  --dsi-ink-muted: var(--sonar-text-muted);
+  --dsi-focus: var(--sonar-accent);
 
-  --dsi-ground: color-mix(in srgb, var(--emerald) 9%, var(--dsi-base));
-  --dsi-ground-deep: color-mix(in srgb, var(--emerald) 5%, var(--dsi-base));
-  --dsi-map: color-mix(in srgb, var(--emerald) 26%, transparent);
-  --dsi-glow: color-mix(in srgb, var(--emerald) 22%, transparent);
-  --dsi-line: color-mix(in srgb, var(--emerald) 45%, transparent);
-  --dsi-line-faint: color-mix(in srgb, var(--emerald) 22%, transparent);
-  --dsi-beam: var(--emerald);
-  --dsi-ring: var(--emerald);
-  --dsi-slab-top: color-mix(in srgb, var(--emerald) 7%, var(--dsi-base));
-  --dsi-slab-side: color-mix(in srgb, var(--emerald) 4%, var(--dsi-base));
-  --dsi-slab-screen: color-mix(in srgb, var(--emerald) 10%, var(--dsi-base));
-  --dsi-slab-edge: color-mix(in srgb, var(--emerald) 35%, transparent);
-  --dsi-panel: color-mix(in srgb, var(--emerald) 10%, var(--dsi-base));
-  --dsi-panel-border: color-mix(in srgb, var(--emerald) 35%, transparent);
-  --dsi-card: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--emerald) 11%, var(--dsi-base)),
-    color-mix(in srgb, var(--emerald) 6%, var(--dsi-base))
-  );
+  --dsi-ground: var(--sonar-page-background);
+  --dsi-ground-deep: var(--sonar-page-background);
+  --dsi-map: color-mix(in srgb, var(--sonar-accent) 30%, transparent);
+  /* No glow on white. */
+  --dsi-glow: transparent;
+  --dsi-line: color-mix(in srgb, var(--sonar-accent) 45%, transparent);
+  --dsi-line-faint: color-mix(in srgb, var(--sonar-accent) 16%, transparent);
+  --dsi-beam: var(--sonar-accent);
+  --dsi-ring: var(--sonar-accent);
+  --dsi-slab-top: color-mix(in srgb, var(--sonar-accent) 4%, var(--sonar-page-background));
+  --dsi-slab-side: color-mix(in srgb, var(--sonar-accent) 9%, var(--sonar-page-background));
+  --dsi-slab-screen: color-mix(in srgb, var(--sonar-accent) 2%, var(--sonar-page-background));
+  --dsi-slab-edge: color-mix(in srgb, var(--sonar-accent) 32%, transparent);
+  --dsi-panel: var(--sonar-card-background);
+  --dsi-panel-border: var(--sonar-border);
+  --dsi-card: linear-gradient(180deg, var(--sonar-card-background), var(--sonar-card-background));
   --dsi-card-hover: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--emerald) 14%, var(--dsi-base)),
-    color-mix(in srgb, var(--emerald) 8%, var(--dsi-base))
+    var(--sonar-card-background-hover),
+    var(--sonar-card-background-hover)
   );
   --dsi-card-selected: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--emerald) 20%, var(--dsi-base)),
-    color-mix(in srgb, var(--emerald) 10%, var(--dsi-base))
+    var(--sonar-accent-subtle),
+    var(--sonar-accent-subtle)
   );
-  --dsi-field: color-mix(in srgb, var(--emerald) 5%, var(--dsi-base));
-  --dsi-ping-bg: color-mix(in srgb, var(--emerald) 16%, var(--dsi-base));
-  --dsi-ping-text: color-mix(in srgb, var(--emerald) 35%, var(--dsi-ink));
-  --dsi-skeleton: color-mix(in srgb, var(--emerald) 10%, transparent);
+  --dsi-field: var(--sonar-overlay-background);
+  --dsi-ping-bg: var(--sonar-accent);
+  --dsi-ping-text: var(--sonar-overlay-background);
+  --dsi-skeleton: color-mix(in srgb, var(--sonar-accent) 8%, transparent);
 
-  background: radial-gradient(
-    ellipse 90% 70% at 50% 30%,
-    var(--dsi-ground),
-    var(--dsi-ground-deep) 80%
-  );
+  background: var(--sonar-page-background);
   color: var(--dsi-ink);
 }
 
@@ -95,15 +93,19 @@
   right: 0;
   top: 250px;
   height: 720px;
-  background-image: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--emerald) 70%, transparent) 1.2px,
-    transparent 1.7px
-  );
+  /* Dec 14: the white identity. Full-strength dots, then one opacity for the whole layer
+     (--sonar-wave-opacity), softer still behind a research run. Decorative only. */
+  background-image: radial-gradient(circle, var(--sonar-wave-dot) 1.2px, transparent 1.7px);
+  opacity: var(--sonar-wave-opacity);
   background-size: 7px 7px;
   background-position: center top;
   -webkit-mask: url('/images/datasets/mountains-bg.svg') center bottom / 100% 100% no-repeat;
   mask: url('/images/datasets/mountains-bg.svg') center bottom / 100% 100% no-repeat;
+}
+/* Behind research the dots step back: the run's cards are translucent, so the waves stay
+   visible through them without competing with charts. */
+.dso-ground:has(.sdr-run) .dsi-mountains {
+  opacity: var(--sonar-wave-opacity-research);
 }
 .dsi-floor {
   position: absolute;
@@ -831,7 +833,7 @@
    the selects and Ping field drew white. The shell now declares a dark
    colour scheme (native controls draw dark) and its own ink wins outright. */
 .ds-shell.ds-shell--search {
-  color-scheme: dark;
+  color-scheme: light;
 }
 .ds-shell.ds-shell--search :is(.dsi-hero__title, .dsi-card__title, .dsi-card__name) {
   color: var(--dsi-ink) !important;
@@ -893,16 +895,17 @@
    selects, checkboxes, number fields) on their dark rendering. The pill's own
    focus glow marks focus, so the page-wide focus outline stays off its field. */
 .ds-shell--search .dsi-pingframe--composer .sqb {
-  --san-emerald: var(--emerald);
-  --san-accent: color-mix(in srgb, var(--emerald) 62%, white);
+  /* Dec 14: the white identity, a white pill with a green-grey border and dark ink. */
+  --san-emerald: var(--sonar-accent);
+  --san-accent: var(--sonar-accent-text);
   --san-text: var(--dsi-ink);
   --san-muted: var(--dsi-ink-2);
   --san-faint: var(--dsi-ink-muted);
-  --san-panel: var(--dsi-ping-bg);
-  --san-panel-solid: var(--dsi-base);
-  color-scheme: dark;
+  --san-panel: var(--sonar-overlay-background);
+  --san-panel-solid: var(--sonar-overlay-background);
+  color-scheme: light;
   color: var(--dsi-ink);
-  background: var(--dsi-ping-bg);
+  background: var(--sonar-overlay-background);
 }
 .ds-shell--search .dsi-pingframe--composer .sqb .sqb-input:focus-visible {
   outline: 0;

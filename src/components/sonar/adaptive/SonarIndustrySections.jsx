@@ -263,21 +263,24 @@ export function KeyMetrics({ s, sources, Cites }) {
               </span>
               <span className="sind-km-main">
                 <span className="sind-km-label">
-                  {m.label}
+                  <span className="sind-km-name">{m.label}</span>
                   {m.tip ? (
                     <span className="sind-km-tip" title={m.tip}>
                       <i className="bi bi-info-circle" aria-hidden="true" />
                       <span className="sxb-sr">{m.tip}</span>
                     </span>
                   ) : null}
+                  {/* Dec 14: the observation period sits on the title line, so a metric is
+                      two lines (title and period; value and change), not three. */}
+                  <span className="sind-km-period">
+                    {m.kind} · {m.date}
+                    {m.unit && m.unit.length > 6 ? ` · ${m.unit}` : ''}
+                  </span>
                 </span>
                 <span className="sind-km-row">
                   <span className={`sind-km-value sind-tone--${m.tone || 'neutral'}`}>
                     {m.value}
-                    {m.unit &&
-                    m.unit.length <= 6 &&
-                    !/[%$]|\/|σ/.test(m.value) &&
-                    m.unit !== 'index' ? (
+                    {m.unit && m.unit.length <= 6 && !/[%$]|\/|σ/.test(m.value) ? (
                       <span className="sind-km-unit"> {m.unit}</span>
                     ) : null}
                   </span>
@@ -293,10 +296,6 @@ export function KeyMetrics({ s, sources, Cites }) {
                       </span>
                     ) : null}
                     {m.secondary ? <span className="sind-km-sub">{m.secondary}</span> : null}
-                    <span className="sind-km-sub">
-                      {m.kind} · {m.date}
-                      {m.unit && (m.unit.length > 6 || m.unit === 'index') ? ` · ${m.unit}` : ''}
-                    </span>
                   </span>
                 </span>
               </span>

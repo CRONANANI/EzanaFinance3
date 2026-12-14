@@ -66,6 +66,16 @@
   promote an unreviewed correction, and never describe this as model retraining: no training
   pipeline exists. See `sonar-learning/README.md` and `docs/sonar/learning/`.
 
+## Sonar white identity (permanent)
+
+- Sonar is permanently white in light and dark accounts: every Sonar surface root carries
+  `.sonar-theme` (never `.force-dark-theme`). Colours come from the `--sonar-*` palette in
+  `src/app/theme-variables.css` (the only place its values live); the shared layout,
+  card material and metric density are in `src/components/sonar/sonar-white.css`. New Sonar
+  components inherit both; no scenario gets its own light stylesheet. Validate contrast on the
+  composited card. See `docs/sonar/design/SONAR_WHITE_THEME.md`;
+  `npm run test:sonar-white-theme` enforces it.
+
 ## Org (university) surface
 
 - `src/lib/orgMockData.js` was deleted in the QA remediation (ORG-6): the Team

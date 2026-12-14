@@ -40,6 +40,7 @@ import { GoDeeperBar } from './GoDeeperBar';
 import { DeepResearchCard, deepSignupHref } from './DeepResearchCard';
 import { deepNoteFrom } from '@/components/sonar/workspace-rail-helpers';
 import './deep-research.css';
+import './sonar-white.css';
 
 export { GoDeeperBar, DeepResearchCard, deepSignupHref };
 
@@ -105,7 +106,7 @@ export function DeepResearchPrompt({ query, deep, estimate = null, onDeep, onQui
 
   return (
     <div
-      className="sdr-overlay force-dark-theme"
+      className="sdr-overlay sonar-theme"
       role="presentation"
       onMouseDown={(e) => {
         /* A press on the scrim (not the card) closes, as on the free account popup. */
@@ -295,12 +296,7 @@ export function DeepResearchRun({
   const boardUp = isBoardReport(doneReport);
 
   return (
-    <div
-      className="sdr-run force-dark-theme"
-      ref={rootRef}
-      tabIndex={-1}
-      aria-label="Deep research"
-    >
+    <div className="sdr-run sonar-theme" ref={rootRef} tabIndex={-1} aria-label="Deep research">
       {boardUp ? null : (
         <div className="sdr-run-bar">
           <button type="button" className="sdr-link" onClick={onBack}>
@@ -507,7 +503,7 @@ export function StandardResearchRun({
   const boardUp = onBoard && state.status === 'done';
 
   return (
-    <div className="sdr-run force-dark-theme">
+    <div className="sdr-run sonar-theme">
       {boardUp ? null : (
         <div className="sdr-run-bar">
           <button type="button" className="sdr-link" onClick={onBack}>

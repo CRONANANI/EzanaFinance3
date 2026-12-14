@@ -45,25 +45,27 @@ Desk Summary has the answer, its size and its main caveat.
 All values come from tokens (`src/app/theme-variables.css`, `src/components/sonar/sonar-tokens.css`, and,
 since Dec 1 2026, the authoritative card colour system `src/components/sonar/sonar-card-colors.css`,
 which wins inside the Sonar answer: five header roles, six status chips, four source badges, chart marks).
-Never hardcode hex in components; the hex below is only how the tokens resolve in dark mode.
+Never hardcode hex in components.
 
-| Property      | Rule                                                                                                                           | Token, dark value                          |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| Ground        | One flat dark ground                                                                                                           | `--bg-primary` #0a0e13                     |
-| Card surface  | 5% emerald veil (`--san-card`) over the Sonar ground; no outline, shadow, blur or grey panel; 12px radius | `--sonar-card-surface` |
-| Inner tiles   | Inset panel #141b23, no frame of its own                                                                                       | `--sonar-inset`                            |
-| Radius        | Cards 12 px, tiles 8 px, chips and pills full                                                                                  | `--sonar-radius`, `--sonar-radius-tile`    |
-| Gaps          | 10 px between every pair of cards at every width (no margins that add to it); 8 px inside dense groups                         | `--sonar-research-card-gap`                |
-| Card padding  | 16 px 18 px (12 px 14 px on phones)                                                                                            | `--sonar-pad`                              |
-| Text          | Fully opaque; primary #f0f6fc, body #e2e8f0, labels #8b949e                                                                    | `--sonar-text`, `-2`, `-3`                 |
-| Emerald       | Primary series, positive change, selected, primary button; never decoration                                                    | `--sonar-series-primary`, `--emerald-text` |
-| Comparison    | Muted grey (failed or prior) or blue (the opposing flow)                                                                       | `--sonar-series-benchmark`                 |
-| Threshold     | Slate dashed line with a label                                                                                                 | `--chart-threshold` #475569                |
-| Negative      | Red-muted, always with a minus sign                                                                                            | `--sonar-neg`                              |
-| Type          | Plus Jakarta Sans for words; JetBrains Mono tabular for every number, ticker, date, axis tick and caps eyebrow                 | `--font-sans`, `--font-mono`               |
-| Sizes         | Headline 24 px/700; card title 16 px/700; body 14 to 15 px; caps eyebrow 11 px mono emerald; axis 11 px mono; table 13 px mono | `--type-*`                                 |
-| Source footer | Hairline above, 11.5 px faint: source, period, basis                                                                           |                                            |
-| Icons         | Bootstrap Icons only, stroke, 14 to 18 px                                                                                      |                                            |
+**Dec 14 2026: Sonar is permanently white** (`.sonar-theme`, `docs/sonar/design/SONAR_WHITE_THEME.md`). The table below is the white identity; the dark values it replaced are in git history.
+
+| Property      | Rule                                                                                                                           | Token, white value                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| Ground        | Pure white page with the green dotted backdrop (one layer, `--sonar-wave-opacity`)                                             | `--sonar-page-background` #ffffff              |
+| Card surface  | Translucent white (93%) with a green-grey hairline and the lightest shadow; chart cards 98%; 12px radius                       | `--sonar-card-background`, `--san-card`        |
+| Inner tiles   | Secondary surface #f5f9f7, no frame of its own                                                                                 | `--sonar-surface-secondary`                    |
+| Radius        | Cards 12 px, tiles 8 px, chips and pills full                                                                                  | `--sonar-radius`, `--sonar-radius-tile`        |
+| Gaps          | 10 px between every pair of cards at every width (no margins that add to it); 8 px inside dense groups                         | `--sonar-research-card-gap`                    |
+| Card padding  | 16 px 18 px (12 px 14 px on phones)                                                                                            | `--sonar-pad`                                  |
+| Text          | Fully opaque; primary #10251d, supporting #52645c, labels #65776d (AA on the composited card)                                  | `--sonar-text-primary`, `-secondary`, `-muted` |
+| Emerald       | Primary series, positive change, selected, primary button; never decoration                                                    | `--sonar-series-primary`, `--emerald-text`     |
+| Comparison    | Muted grey (failed or prior) or blue (the opposing flow)                                                                       | `--sonar-series-benchmark`                     |
+| Threshold     | Slate dashed line with a label                                                                                                 | `--chart-threshold` #52645c                    |
+| Negative      | Red-muted, always with a minus sign                                                                                            | `--sonar-neg`                                  |
+| Type          | Plus Jakarta Sans for words; JetBrains Mono tabular for every number, ticker, date, axis tick and caps eyebrow                 | `--font-sans`, `--font-mono`                   |
+| Sizes         | Headline 24 px/700; card title 16 px/700; body 14 to 15 px; caps eyebrow 11 px mono emerald; axis 11 px mono; table 13 px mono | `--type-*`                                     |
+| Source footer | Hairline above, 11.5 px faint: source, period, basis                                                                           |                                                |
+| Icons         | Bootstrap Icons only, stroke, 14 to 18 px                                                                                      |                                                |
 
 Surface opacity: the brief behind this skill asked for roughly 80%-opaque card surfaces.
 Sonar 6.7 deliberately made the surfaces opaque (`--sonar-surface` = `--card-bg`) because the

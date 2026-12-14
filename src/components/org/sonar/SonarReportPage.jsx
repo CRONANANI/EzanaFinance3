@@ -1005,7 +1005,7 @@ export function SonarReportPage({ reportId, sampleViewer = false, initialVersion
         {state ? (
           /* The saved answer keeps the dark ground it has always had: its own styles are
              built for it, and the answer is not changed here. */
-          <div className="osp-answer__ground force-dark-theme">
+          <div className="osp-answer__ground sonar-theme">
             <ResearchReport state={state} />
           </div>
         ) : (

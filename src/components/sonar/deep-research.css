@@ -33,13 +33,12 @@
   max-height: calc(100dvh - 48px);
   overflow-y: auto;
   padding: 26px 26px 22px;
-  border: 1px solid color-mix(in srgb, var(--brand-band-mint) 26%, transparent);
+  /* Dec 14: the white identity, an opaque white dialog (no blur over a solid surface). */
+  border: 1px solid var(--sonar-border);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, black 62%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 24px 64px color-mix(in srgb, black 45%, transparent);
-  color: white;
+  background: var(--sonar-overlay-background);
+  box-shadow: var(--sonar-overlay-shadow);
+  color: var(--sonar-text-primary);
   font-family: var(--font-sans);
   text-align: left;
 }
@@ -53,9 +52,9 @@
   height: 32px;
   display: grid;
   place-items: center;
-  border: 1px solid color-mix(in srgb, white 22%, transparent);
+  border: 1px solid var(--sonar-border);
   border-radius: var(--radius-md);
-  color: white;
+  color: var(--sonar-text-primary);
   cursor: pointer;
   transition:
     border-color 0.15s,
@@ -63,10 +62,10 @@
 }
 .sdr-close:hover {
   border-color: var(--emerald);
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 .sdr-close:focus-visible {
-  outline: 2px solid var(--brand-band-mint);
+  outline: 2px solid var(--sonar-accent-text);
   outline-offset: 2px;
 }
 .sdr-card .sdr-eyebrow {
@@ -79,7 +78,7 @@
   font-size: var(--type-eyebrow-size);
   letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 .sdr-card .sdr-title {
   margin: 8px 0 14px;
@@ -87,27 +86,27 @@
   font-size: 21px;
   font-weight: 700;
   line-height: 1.3;
-  color: white;
+  color: var(--sonar-text-primary);
 }
 .sdr-card .sdr-query {
   margin: 0 0 16px;
   padding: 0.75rem 0.9rem;
-  border-left: 2px solid var(--brand-band-mint);
+  border-left: 2px solid var(--sonar-accent-text);
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, white 6%, transparent);
+  background: var(--sonar-surface-secondary);
   font-size: 14px;
   line-height: 1.5;
-  color: color-mix(in srgb, white 88%, transparent);
+  color: var(--sonar-text-primary);
 }
 .sdr-card .sdr-body {
   padding-top: 4px;
-  border-top: 1px solid color-mix(in srgb, var(--brand-band-mint) 18%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--sonar-accent-text) 18%, transparent);
 }
 .sdr-card .sdr-body p {
   margin: 0 0 0.75rem;
   font-size: 14px;
   line-height: 1.6;
-  color: color-mix(in srgb, white 78%, transparent);
+  color: var(--sonar-text-secondary);
 }
 .sdr-angles {
   list-style: none;
@@ -117,7 +116,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem 1rem;
   font-size: 13px;
-  color: color-mix(in srgb, white 88%, transparent);
+  color: var(--sonar-text-primary);
 }
 .sdr-angles li {
   display: flex;
@@ -126,7 +125,7 @@
 }
 .sdr-angles .bi {
   flex-shrink: 0;
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 .sdr-actions {
   display: flex;
@@ -179,8 +178,8 @@
 .sdr-card .sdr-btn {
   min-height: 44px;
   padding: 0.5rem 1.1rem;
-  border-color: color-mix(in srgb, white 30%, transparent);
-  color: white;
+  border-color: var(--sonar-border);
+  color: var(--sonar-text-primary);
   font-size: 0.875rem;
   transition:
     background 0.15s,
@@ -192,7 +191,7 @@
 .sdr-card .sdr-btn:hover {
   border-color: var(--emerald);
   background: transparent;
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 .sdr-card .sdr-btn--primary {
   border-color: transparent;
@@ -207,7 +206,7 @@
   box-shadow: 0 4px 12px var(--emerald-glow);
 }
 .sdr-card .sdr-btn:focus-visible {
-  outline: 2px solid var(--brand-band-mint);
+  outline: 2px solid var(--sonar-accent-text);
   outline-offset: 2px;
 }
 .sdr-card .sdr-note {
@@ -215,7 +214,7 @@
   font-family: var(--font-mono);
   font-size: var(--type-micro-size);
   line-height: 1.5;
-  color: color-mix(in srgb, white 62%, transparent);
+  color: var(--sonar-text-muted);
 }
 
 /* The run view. Like the quick answer band, it sits on Sonar's dark globe
@@ -401,16 +400,16 @@
   font-weight: 600;
   letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
-  color: color-mix(in srgb, white 62%, transparent);
+  color: var(--sonar-text-muted);
 }
 .sdr-card .sdr-body .sdr-estimate {
   display: inline-flex;
   gap: 0.4rem;
   align-items: center;
-  color: color-mix(in srgb, white 88%, transparent);
+  color: var(--sonar-text-primary);
 }
 .sdr-estimate .bi {
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent-text);
 }
 .sdr-deeper {
   display: flex;
@@ -522,9 +521,9 @@
 }
 .sdr-card .sdr-btn.sdr-dcard-btn:disabled,
 .sdr-card .sdr-btn.sdr-dcard-btn[aria-disabled='true'] {
-  border-color: color-mix(in srgb, white 22%, transparent);
+  border-color: var(--sonar-border);
   background: transparent;
-  color: color-mix(in srgb, white 50%, transparent);
+  color: var(--sonar-text-muted);
   transform: none;
   box-shadow: none;
 }
@@ -539,7 +538,7 @@
   margin: 0.25rem 0 0;
   font-size: 13px;
   line-height: 1.5;
-  color: color-mix(in srgb, white 78%, transparent);
+  color: var(--sonar-text-secondary);
 }
 /* The run view takes focus when it starts from the card (tabIndex -1). */
 .sdr-run:focus:not(:focus-visible) {
@@ -577,7 +576,7 @@
   min-width: 0;
   padding: 4px 4px 4px 12px;
   border-radius: var(--radius-lg);
-  background: var(--sonar-surface-2, color-mix(in srgb, black 26%, transparent));
+  background: var(--sonar-surface-2, var(--sonar-overlay-background));
 }
 .sdr-ping:focus-within {
   box-shadow: 0 0 0 2px var(--border-focus);
@@ -647,7 +646,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--emerald) 7%, color-mix(in srgb, white 5%, transparent));
+  background: color-mix(in srgb, var(--emerald) 7%, var(--sonar-surface-secondary));
   color: var(--emerald-text);
   cursor: pointer;
 }
@@ -663,7 +662,7 @@
   gap: 6px;
   padding: 3px 3px 3px 10px;
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--emerald) 7%, color-mix(in srgb, white 5%, transparent));
+  background: color-mix(in srgb, var(--emerald) 7%, var(--sonar-surface-secondary));
 }
 .sdr-ping--nav .sdr-ping-input {
   width: 0;

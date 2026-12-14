@@ -93,7 +93,7 @@ A page with a side column (an order ticket, a watchlist rail) splits it from the
 - Modals, drawers, menus, tooltips and popovers.
 - The inside of a chart (axis labels keep their own small inset).
 - Reading columns: an Echo article body is set to a reading width, not the full canvas.
-- Sonar, which is a full-bleed dark surface. Its results still align to the logo and the account icon.
+- Sonar, which is a full-bleed white surface (section on the Sonar white identity below). Its research workspace has one shared outer gutter, equal on both sides.
 
 ### 3.7 Approved exception: the Watchlist Market Monitor (Dec 2026)
 
@@ -242,7 +242,7 @@ Every dropdown in the app (a field that picks one value from a list) uses one de
 - Options are 36px rows with `var(--radius-sm)` hover wash. The selected option is **bold emerald text with a check on the right**; nothing else marks it. An option may carry a grey hint line under its label.
 - Fades in over 0.14s with a 2px drop; no motion under reduced motion.
 
-**Colour adapts to the page, with no props.** The component resolves the page's own tokens on itself, so it is right on light pages, dark pages, and areas that stay dark in light mode (`.force-dark-theme`, and Sonar's search shell, which maps its own ground). Never pass colours in, and never hard-code a light or dark variant.
+**Colour adapts to the page, with no props.** The component resolves the page's own tokens on itself, so it is right on light pages, dark pages, areas that stay dark in light mode (`.force-dark-theme`) and Sonar, which is always white (`.sonar-theme`). Never pass colours in, and never hard-code a light or dark variant.
 
 **Behaviour.** Enter, Space or Down opens it; arrows, Home and End move; Enter or Space picks; typing a letter jumps to the next match; Escape or a tap outside closes it and focus returns to the trigger. It is announced as a combobox with a listbox.
 
@@ -350,8 +350,15 @@ Number rules:
   Context points are neutral, and the subject of the question is emphasised. Both components share one label engine (`src/lib/charts/bubble-labels.js`).
 
 - **No chart, sparkline or statistic without real data behind it.** If the product has no series for it, leave it out and say so in the handoff.
-- **Sonar answer cards use the Sonar card colour system** (Dec 1 2026; one token file, `src/components/sonar/sonar-card-colors.css`, scoped to the forced-dark Sonar answer, never `:root`; the canonical spec is `docs/sonar/card-colours/spec`). In short:
-  - every card is the company-research board's surface (`--san-card`): a 5% emerald veil over the Sonar ground, no outline, no shadow, no blur, 12px radius, so the ground shows through and no card is ever a grey panel; a panel inside a card is one more 5% veil; the opaque card returns for reduced transparency, more contrast and forced colours;
+- **Sonar is permanently white** (Dec 14 2026; `docs/sonar/design/SONAR_WHITE_THEME.md`). Every Sonar surface (the homepage, every research answer, Deep Research, saved research, loading, empty and error states) carries `.sonar-theme` and renders the same way in light and dark accounts:
+  - a pure white page; the green dotted backdrop kept as the signature, at one layer and one opacity (`--sonar-wave-opacity`, softer behind research), decorative, `aria-hidden`, `pointer-events: none`;
+  - translucent white cards (`--sonar-card-background`, 93% white) with a green-grey hairline and the lightest shadow; the background is translucent, never the element; chart cards, tables and overlays are more opaque;
+  - near-black ink for primary information, dark green-grey for support, dark emerald for active controls and classifications; values in ink, the change beside them carries the tone; no pale green, white or light grey text;
+  - the palette is the `--sonar-*` set in `theme-variables.css` (the only place its values live); never a literal in a component, and never `.force-dark-theme` on a Sonar surface;
+  - metric strips are dense: title, period and evidence reference on one line, value and change on the next;
+  - new Sonar components inherit all of this from the shared layer (`src/components/sonar/sonar-white.css`); no scenario gets its own light stylesheet.
+- **Sonar answer cards use the Sonar card colour system** (Dec 1 2026; one token file, `src/components/sonar/sonar-card-colors.css`, never `:root`; the canonical spec is `docs/sonar/card-colours/spec`). Since Dec 14 2026 the white block of that file is the one Sonar uses; the dark block remains for legacy hosts only. In short:
+  - every card is the translucent white surface (`--san-card`, `--sonar-card-background`) with a green-grey hairline, 12px radius; a panel inside a card is the secondary surface; the opaque card returns for reduced transparency, more contrast and forced colours;
   - cards sit one gap apart, `--sonar-research-card-gap` (10px), at every width;
   - the card's role colour lives only in its header: a 28px icon tile and a mono eyebrow (answer emerald, evidence blue, method slate, caveat amber, explore violet); the Desk Summary keeps emerald there, not as a frame;
   - status chips are separate from roles: pass, flag, load (slate dashed), fail (red, a genuine failure only), no data (dashed), count;
@@ -475,26 +482,26 @@ Part A says what a screen looks like. Part B says what to build it from. It appl
 
 Interface elements come from `src/components/ds` (`import { Button, Modal } from '@/components/ds'`). Do not hand-roll an element the library already has.
 
-| Need                    | Component                                                                         | Notes                                                                                                                                               |
-| ----------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Button                  | `Button`                                                                          | `variant`: primary, secondary, ghost, danger. `size`: sm, md, lg. `icon`, `loading`, `block`.                                                       |
-| Icon-only button        | `IconButton`                                                                      | `icon` and a required `label` (read by screen readers).                                                                                             |
-| Text field              | `Input`, `Textarea`                                                               | `label`, `hint`, `error`. The label is always present, visible or hidden.                                                                           |
-| Dropdown field          | `EzDropdown` (`@/components/ui/ez-dropdown`)                                      | `options`, `value`, `onChange`, `label`, `size`, `align`, `block`. The standard (6.7). `Select` remains for existing forms and takes the same look. |
-| Checkbox, on/off switch | `Checkbox`, `Toggle`                                                              | `label`, `checked`, `onChange`.                                                                                                                     |
-| Menu                    | `Dropdown`, `MenuItem`, `MenuDivider`                                             | `MenuItem` takes `icon` and `danger`. Use for row menus and "More".                                                                                 |
-| Dialog                  | `Modal`                                                                           | `title`, `footer`, `size`. Focus trap, Escape and focus return are built in.                                                                        |
-| Tabs                    | `Tabs`                                                                            | Arrow-key navigation built in. Style as text only on canvas pages (section 6.2).                                                                    |
-| Table                   | `Table`, `THead`, `TBody`, `TR`, `TH`, `TD`                                       | `numeric` on `TH` and `TD` right-aligns and sets the mono font.                                                                                     |
-| Number, ticker          | `NumericValue`, `Ticker`                                                          | `sign`, `decimals`, `colorize`. Use for every figure so formatting stays consistent.                                                                |
-| Tooltip                 | `Tooltip`                                                                         | Carries any explanation longer than a label.                                                                                                        |
-| Status label            | `Badge`                                                                           | `tone` and optional `icon`. Text plus colour, never colour alone.                                                                                   |
-| Inline message          | `Alert`                                                                           | `tone`: info, success, warning, danger. Use for inline errors with a Retry action.                                                                  |
-| Empty and error states  | `EmptyState`, `ErrorState`                                                        | `title`, `description`, `action`. One line and one action.                                                                                          |
-| Loading                 | `Skeleton`, `SkeletonText`, `SkeletonTable`, `SkeletonChart`, `SkeletonStatStrip` | Match the final layout. `Spinner` is not used on pages.                                                                                             |
-| Screen-reader-only text | `VisuallyHidden`                                                                  | For the hidden page heading and icon-only controls.                                                                                                 |
-| Person, council, agent  | `MemberAvatar`, `AvatarGroup`, `OrganizationAvatar`, `AgentAvatar`                | Sizes 20, 24, 32, 40. Colour from a stable id, initials fallback, no presence dot. Rules: `docs/org/ORG_AVATAR_SYSTEM_INTEGRATION.md`.              |
-| Several values in one field | `TagInput`, `EmailTagInput`, `ResearchTagInput`, `TickerTagInput`, `TagList`, `MemberChips` | Chips for emails, tags, tickers or verified people. Not for single values or pick-one lists. Rules: `docs/ui/EZANA_TAG_INPUT_SYSTEM.md`. |
+| Need                        | Component                                                                                   | Notes                                                                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button                      | `Button`                                                                                    | `variant`: primary, secondary, ghost, danger. `size`: sm, md, lg. `icon`, `loading`, `block`.                                                       |
+| Icon-only button            | `IconButton`                                                                                | `icon` and a required `label` (read by screen readers).                                                                                             |
+| Text field                  | `Input`, `Textarea`                                                                         | `label`, `hint`, `error`. The label is always present, visible or hidden.                                                                           |
+| Dropdown field              | `EzDropdown` (`@/components/ui/ez-dropdown`)                                                | `options`, `value`, `onChange`, `label`, `size`, `align`, `block`. The standard (6.7). `Select` remains for existing forms and takes the same look. |
+| Checkbox, on/off switch     | `Checkbox`, `Toggle`                                                                        | `label`, `checked`, `onChange`.                                                                                                                     |
+| Menu                        | `Dropdown`, `MenuItem`, `MenuDivider`                                                       | `MenuItem` takes `icon` and `danger`. Use for row menus and "More".                                                                                 |
+| Dialog                      | `Modal`                                                                                     | `title`, `footer`, `size`. Focus trap, Escape and focus return are built in.                                                                        |
+| Tabs                        | `Tabs`                                                                                      | Arrow-key navigation built in. Style as text only on canvas pages (section 6.2).                                                                    |
+| Table                       | `Table`, `THead`, `TBody`, `TR`, `TH`, `TD`                                                 | `numeric` on `TH` and `TD` right-aligns and sets the mono font.                                                                                     |
+| Number, ticker              | `NumericValue`, `Ticker`                                                                    | `sign`, `decimals`, `colorize`. Use for every figure so formatting stays consistent.                                                                |
+| Tooltip                     | `Tooltip`                                                                                   | Carries any explanation longer than a label.                                                                                                        |
+| Status label                | `Badge`                                                                                     | `tone` and optional `icon`. Text plus colour, never colour alone.                                                                                   |
+| Inline message              | `Alert`                                                                                     | `tone`: info, success, warning, danger. Use for inline errors with a Retry action.                                                                  |
+| Empty and error states      | `EmptyState`, `ErrorState`                                                                  | `title`, `description`, `action`. One line and one action.                                                                                          |
+| Loading                     | `Skeleton`, `SkeletonText`, `SkeletonTable`, `SkeletonChart`, `SkeletonStatStrip`           | Match the final layout. `Spinner` is not used on pages.                                                                                             |
+| Screen-reader-only text     | `VisuallyHidden`                                                                            | For the hidden page heading and icon-only controls.                                                                                                 |
+| Person, council, agent      | `MemberAvatar`, `AvatarGroup`, `OrganizationAvatar`, `AgentAvatar`                          | Sizes 20, 24, 32, 40. Colour from a stable id, initials fallback, no presence dot. Rules: `docs/org/ORG_AVATAR_SYSTEM_INTEGRATION.md`.              |
+| Several values in one field | `TagInput`, `EmailTagInput`, `ResearchTagInput`, `TickerTagInput`, `TagList`, `MemberChips` | Chips for emails, tags, tickers or verified people. Not for single values or pick-one lists. Rules: `docs/ui/EZANA_TAG_INPUT_SYSTEM.md`.            |
 
 `Card`, `CardHeader`, `PageHeader` and `Eyebrow` exist in the library for overlays and legacy pages. **Do not use them on a canvas page**: cards there are flat sections (section 22) and there is no page header block (section 13).
 

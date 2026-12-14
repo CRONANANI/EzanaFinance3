@@ -25,16 +25,16 @@
   --dso-tint-strong: color-mix(in srgb, var(--emerald) 14%, transparent);
 
   /* the sonar panel: a constant deep band, both themes */
-  --dso-radar-ground: var(--brand-band-green);
-  --dso-radar-shade: color-mix(in srgb, black 62%, transparent);
-  --dso-radar-green: var(--brand-band-mint);
-  --dso-radar-ink: color-mix(in srgb, var(--brand-band-mint) 10%, white);
-  --dso-radar-grid: color-mix(in srgb, var(--brand-band-mint) 14%, transparent);
-  --dso-radar-grid-strong: color-mix(in srgb, var(--brand-band-mint) 26%, transparent);
-  --dso-radar-sweep: color-mix(in srgb, var(--brand-band-mint) 30%, transparent);
-  --dso-radar-core: color-mix(in srgb, var(--brand-band-mint) 12%, black);
-  --dso-radar-flowdot: color-mix(in srgb, white 88%, var(--brand-band-mint));
-  --dso-road-stroke: color-mix(in srgb, var(--brand-band-mint) 50%, transparent);
+  --dso-radar-ground: var(--sonar-page-background);
+  --dso-radar-shade: color-mix(in srgb, var(--sonar-text-primary) 8%, transparent);
+  --dso-radar-green: var(--sonar-accent);
+  --dso-radar-ink: var(--sonar-text-primary);
+  --dso-radar-grid: color-mix(in srgb, var(--sonar-accent) 14%, transparent);
+  --dso-radar-grid-strong: color-mix(in srgb, var(--sonar-accent) 26%, transparent);
+  --dso-radar-sweep: color-mix(in srgb, var(--sonar-accent) 30%, transparent);
+  --dso-radar-core: var(--sonar-accent-subtle);
+  --dso-radar-flowdot: var(--sonar-accent);
+  --dso-road-stroke: color-mix(in srgb, var(--sonar-accent) 50%, transparent);
 
   /* roadmap treatment */
   --dso-road-opacity: 0.62;
@@ -159,7 +159,7 @@
 .dso-ground {
   /* The globe background sits outside .dso-page, so the one --dso-radar-*
      token its depth gradient needs is defined here too (same value). */
-  --dso-radar-core: color-mix(in srgb, var(--brand-band-mint) 12%, black);
+  --dso-radar-core: var(--sonar-accent-subtle);
   position: relative;
   isolation: isolate;
   min-height: calc(100vh - 60px);
@@ -215,7 +215,7 @@
   --snrl-deep: color-mix(in srgb, var(--emerald) 55%, var(--dso-radar-core));
   --snrl-mid: color-mix(in srgb, var(--emerald) 40%, var(--dso-radar-core));
   --snrl-top: color-mix(in srgb, var(--emerald) 72%, var(--dso-radar-core));
-  --snrl-bright: var(--brand-band-mint);
+  --snrl-bright: var(--sonar-accent);
 }
 @media (max-width: 720px) {
   .dso-page.dso-page--search {
@@ -254,7 +254,7 @@
   border: 0;
   box-shadow: none;
   outline: none;
-  background: color-mix(in srgb, black 22%, transparent);
+  background: var(--sonar-overlay-background);
 }
 .dso-page--search .sonar-qbar--ghost .sonar-qbar-input {
   color: var(--dso-radar-ink);
@@ -275,24 +275,24 @@
    copy near-white, state lines and placeholders at no less than 75% white,
    mint kept for accents that already contrast (eyebrow, live lines). */
 .dso-page--search .sonar-eyebrow {
-  color: var(--brand-band-mint);
+  color: var(--sonar-accent);
 }
 .dso-page--search .sonar-sub,
 .dso-page--search .sonar-quota {
-  color: color-mix(in srgb, white 88%, transparent);
+  color: var(--sonar-text-primary);
 }
 .dso-page--search .sonar-qbar--ghost .sonar-qbar-input,
 .dso-page--search .sonar-qbar--ghost .sonar-qbar-input::placeholder {
   /* !important: the legacy light-mode sheet forces input text and
      placeholders to near-black / slate with !important (see ds.css, Oct 26),
      which vanishes on the green ground. */
-  color: color-mix(in srgb, white 78%, transparent) !important;
+  color: var(--sonar-text-secondary) !important;
 }
 .dso-page--search .sonar-qbar--ghost .sonar-qbar-input {
-  color: white !important;
+  color: var(--sonar-text-primary) !important;
 }
 .dso-page--search .sonar-ds-loader .snrl-caption {
-  color: color-mix(in srgb, white 88%, transparent);
+  color: var(--sonar-text-primary);
 }
 .dso-page--search .sonar-qbar--ghost .sonar-ping-btn,
 .dso-page--search .sonar-qbar--ghost .sonar-ping-btn:disabled {
@@ -316,23 +316,23 @@
   opacity: 1;
   color: white;
   text-shadow:
-    0 0 6px color-mix(in srgb, var(--brand-band-mint) 85%, transparent),
-    0 0 16px color-mix(in srgb, var(--brand-band-mint) 45%, transparent);
+    0 0 6px color-mix(in srgb, var(--sonar-accent) 85%, transparent),
+    0 0 16px color-mix(in srgb, var(--sonar-accent) 45%, transparent);
   transition: text-shadow 0.2s ease;
 }
 .dso-page--search .sonar-qbar--ghost .sonar-ping-btn svg {
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--brand-band-mint) 85%, transparent));
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--sonar-accent) 85%, transparent));
 }
 .dso-page--search .sonar-qbar--ghost .sonar-ping-btn:hover:not(:disabled) {
   text-shadow:
-    0 0 8px var(--brand-band-mint),
-    0 0 22px color-mix(in srgb, var(--brand-band-mint) 65%, transparent);
+    0 0 8px var(--sonar-accent),
+    0 0 22px color-mix(in srgb, var(--sonar-accent) 65%, transparent);
 }
 .dso-page--search .sonar-qbar--ghost .sonar-ping-btn:disabled {
-  text-shadow: 0 0 8px color-mix(in srgb, var(--brand-band-mint) 45%, transparent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--sonar-accent) 45%, transparent);
 }
 .dso-page--search .sonar-qbar--ghost .sonar-ping-btn:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--brand-band-mint) 70%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--sonar-accent) 70%, transparent);
   outline-offset: 2px;
   border-radius: 9999px;
 }
@@ -517,10 +517,10 @@
 
 /* The sticky results bar's ghost pill on the dark ground (Oct 15). */
 .ds-shell--search .dso-page--search .sonar-qbar--ghost .sonar-qbar-input::placeholder {
-  color: color-mix(in srgb, white 72%, transparent);
+  color: var(--sonar-text-secondary);
 }
 .ds-shell--search .dso-page--search .sonar-qbar--ghost .sonar-qbar-input {
-  color: white;
+  color: var(--sonar-text-primary);
 }
 
 /* ── Oct 19: /datasets results on one page ───────────────────────────────

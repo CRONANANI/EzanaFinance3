@@ -986,7 +986,7 @@ export function SonarExperience({
             />
           ) : null}
           {exemplary && !adaptive && !deepRun && !standardRun && !restored ? (
-            <div className="sdr-run force-dark-theme">
+            <div className="sdr-run sonar-theme">
               <SonarExemplaryBrief
                 key={exemplary.brief.slug}
                 brief={exemplary.brief}
@@ -999,7 +999,7 @@ export function SonarExperience({
             </div>
           ) : null}
           {adaptive && !deepRun && !standardRun && !restored ? (
-            <div className="sdr-run force-dark-theme" data-ui-message="">
+            <div className="sdr-run sonar-theme" data-ui-message="">
               <SonarAdaptiveReport
                 key={adaptive.nonce}
                 report={adaptive.report}
@@ -1032,7 +1032,7 @@ export function SonarExperience({
             </div>
           ) : null}
           {restored && !deepRun && !standardRun ? (
-            <div className="sdr-run force-dark-theme">
+            <div className="sdr-run sonar-theme">
               <div className="sdr-report">
                 <ResearchReport
                   state={restored.state}

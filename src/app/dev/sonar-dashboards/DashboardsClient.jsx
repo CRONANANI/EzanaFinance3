@@ -57,7 +57,7 @@ export default function DashboardsClient() {
   );
   return (
     <div
-      className="sdr-run force-dark-theme"
+      className="sdr-run sonar-theme"
       /* As in production, where the run sits on the dark /sonar ground (dso-ground): the
          harness paints that ground itself, so a light-mode account is reproduced faithfully. */
       style={{ minHeight: '100vh', padding: '16px 24px', background: 'var(--bg-primary)' }}

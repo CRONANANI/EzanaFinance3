@@ -91,7 +91,7 @@ export default function SavedItemClient({ id }) {
       ) : adaptive ? (
         /* A saved adaptive answer reopens in the layout it was saved in. It is read-only:
            a new question or a follow-up leaves for Sonar and runs there as live research. */
-        <div className="sdr-run force-dark-theme">
+        <div className="sdr-run sonar-theme">
           <SonarAdaptiveReport
             report={adaptive}
             onPing={runInSonar}

@@ -1,36 +1,30 @@
-/* In-app Sonar nav (Oct 31). On /sonar the page paints its own dark
-   evergreen ground (orbital-map.css, .ds-shell--search), so the app nav
-   drops its white bar and takes the ground's edge colour; while the Sonar
-   ping loader is up (body.sonar-ping-active, set by SonarPingLoader) it
-   takes the loader's ground (--sonar-ping-bg) so the two read as one
-   screen. The icons and links switch to light ink so they stay visible on
-   either ground.
+/* In-app Sonar nav. (The file keeps its name; since Dec 14 2026 it is the white Sonar nav.)
 
-   Specificity: #mainNav beats layout.css's `body .main-nav` !important
-   background and the light-mode nav, link and icon rules, which use
-   classes only. Tokens only. */
+   Sonar's permanent identity is white (the .sonar-theme palette, theme-variables.css), in
+   light and dark accounts alike. On /sonar, and while a Sonar loader is up
+   (body.sonar-ping-active), the app nav joins the page: a white bar, a hairline green-grey
+   rule, dark ink, dark emerald for the active and hover states. The nav sits outside the
+   .sonar-theme scope, so it reads the --sonar-* palette, which is declared at :root.
+
+   Specificity: #mainNav beats layout.css's `body .main-nav` !important background and the
+   dark-mode nav, link and icon rules, which use classes only. Tokens only. */
 
 html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) {
-  --nav-sonar-ink: color-mix(in srgb, white 78%, transparent);
-  --nav-sonar-ink-hover: var(--brand-band-mint);
-  --nav-sonar-tint: color-mix(in srgb, var(--brand-band-mint) 10%, transparent);
-  background: color-mix(in srgb, var(--emerald) 6%, color-mix(in srgb, white 3%, black)) !important;
-  border-bottom: none !important;
+  --nav-sonar-ink: var(--sonar-text-secondary);
+  --nav-sonar-ink-hover: var(--sonar-accent-text);
+  --nav-sonar-tint: var(--sonar-accent-subtle);
+  color-scheme: light;
+  background: var(--sonar-page-background) !important;
+  border-bottom: 1px solid var(--sonar-border-subtle) !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-/* The ping loader's ground (SonarPingLoader). */
-html body.sonar-ping-active #mainNav {
-  background: var(--sonar-ping-bg) !important;
-}
-
-/* Logo: light mode blends it with `darken`, which would erase it on black;
-   lifted a touch so the dark green mark reads on the dark ground. */
+/* Logo: the standard mark reads on white; no blend or lift. */
 html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .nav-logo-img {
   mix-blend-mode: normal;
-  filter: brightness(1.55) saturate(1.1);
+  filter: none;
 }
 
 /* Centre links. */
@@ -65,7 +59,7 @@ html
   background: var(--nav-sonar-tint);
 }
 
-/* Right cluster: profile and settings in mint, log out in a light red. */
+/* Right cluster: profile and settings in dark emerald, log out in the Sonar red. */
 html
   :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
   .nav-action-inner.nav-profile-icon,
@@ -80,7 +74,7 @@ html
   :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
   .nav-action-inner.nav-settings-gear
   i {
-  color: var(--brand-band-mint) !important;
+  color: var(--sonar-accent-text) !important;
 }
 html
   :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
@@ -89,7 +83,7 @@ html
   :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
   .nav-action-inner.nav-logout-btn
   i {
-  color: color-mix(in srgb, var(--negative) 65%, white) !important;
+  color: var(--sonar-negative) !important;
 }
 html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .nav-action-tap {
   background: transparent;
@@ -99,44 +93,31 @@ html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .nav-ac
   background: var(--nav-sonar-tint);
 }
 html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .mobile-hamburger {
-  color: white;
+  color: var(--sonar-text-primary);
 }
 
-/* Nov 27 2026: on the in-app Sonar page the bar is the page's own ground, not a darker band.
-   The page paints its evergreen radial ground (orbital-map.css, .ds-shell--search); here both
-   the page shell and the bar paint that same gradient anchored to the viewport
-   (background-attachment: fixed), so the bar shows exactly the colour behind it at every
-   scroll position and the seam disappears. The loader state above still wins while a
-   loader is up. */
-html body:has(.ds-shell--in-app) {
-  --nav-sonar-ground-base: color-mix(in srgb, white 3%, black);
-  --nav-sonar-ground: radial-gradient(
-    ellipse 90% 70% at 50% 30%,
-    color-mix(in srgb, var(--emerald) 9%, var(--nav-sonar-ground-base)),
-    color-mix(in srgb, var(--emerald) 5%, var(--nav-sonar-ground-base)) 80%
-  );
-}
-html body:has(.ds-shell--in-app):not(.sonar-ping-active) #mainNav.main-nav--sonar {
-  background: var(--nav-sonar-ground) fixed !important;
+/* The in-app Sonar page: the shell and the viewport behind it are the white Sonar page, so
+   no dark band shows on overscroll or around a short page, in either account theme. */
+html:has(.ds-shell--search),
+html body:has(.ds-shell--search) {
+  background: var(--sonar-page-background) !important;
 }
 html body:has(.ds-shell--in-app) .ds-shell--in-app {
-  background: var(--nav-sonar-ground) fixed;
+  background: var(--sonar-page-background);
 }
 
-/* Dec 1 2026: the notification tray's mini cards. Light mode resolves --surface-card and
-   --bg-primary to white, which painted white cards on the dark Sonar nav; here they take the
-   dark ground and light ink like the other nav icons. */
+/* Notification tray mini cards on the white nav. */
 html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .ez-tray-sheet {
-  background: color-mix(in srgb, white 7%, color-mix(in srgb, var(--emerald) 6%, black));
+  background: var(--sonar-overlay-background);
   box-shadow:
-    0 0 0 0.5px color-mix(in srgb, white 16%, transparent),
-    0 1px 2px color-mix(in srgb, black 40%, transparent);
+    0 0 0 0.5px var(--sonar-border),
+    var(--sonar-card-shadow);
 }
 html
   :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
   .ez-tray-trigger.has-unread
   .ez-tray-sheet.is-front {
-  background: color-mix(in srgb, var(--emerald) 18%, color-mix(in srgb, white 6%, black));
+  background: var(--sonar-accent-subtle);
 }
 html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .ez-tray-count {
   color: var(--nav-sonar-ink);
@@ -148,8 +129,8 @@ html
   color: var(--nav-sonar-ink-hover);
 }
 html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .ez-tray-line {
-  background: color-mix(in srgb, white 22%, transparent);
+  background: var(--sonar-border);
 }
 html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .ez-tray-line.is-badge {
-  background: color-mix(in srgb, var(--brand-band-mint) 60%, transparent);
+  background: color-mix(in srgb, var(--sonar-accent) 55%, transparent);
 }

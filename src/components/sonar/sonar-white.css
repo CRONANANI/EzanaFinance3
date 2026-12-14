@@ -1,0 +1,238 @@
+/* Sonar white identity: the shared surface, layout and density layer (Dec 14 2026).
+
+   The tokens are in theme-variables.css (the --sonar-* palette at :root and the .sonar-theme
+   block that maps the app tokens onto it) and the role and status sets in
+   sonar-card-colors.css. This file holds the few rules that are layout or material rather
+   than colour, written once for every Sonar surface so no research scenario needs its own
+   light stylesheet:
+
+     1. the research workspace: one shared outer gutter, equal on both sides;
+     2. the dotted backdrop: one layer, quieter behind research than on the homepage;
+     3. card material: translucent white, plot areas and overlays more opaque;
+     4. the Key Intelligence Metrics strip at about half its former height;
+     5. controls that were tuned for the dark ground.
+
+   docs/sonar/design/SONAR_WHITE_THEME.md explains each choice and records the measurements.
+   Tokens only. */
+
+/* ── 1. Workspace: left gutter | research menu | gap | research | right gutter ──────────
+   The run used to be capped at the app envelope while the answer frame broke out of it
+   by a different amount on each side (the menu hung in the left margin, the canvas reached
+   a fifth further right), so the outer margins differed: 24px and 121px at 1920px wide.
+   Now the run itself carries one responsive gutter on both sides and the frame stays inside
+   it; the research column takes all the width between the menu and the right gutter. On an
+   ultrawide screen the workspace stops at --sonar-workspace-max and centres, so the two
+   gutters grow together. */
+html .sdr-run.sonar-theme {
+  --sonar-page-gutter: clamp(20px, 2.5vw, 48px);
+  --sonar-column-gap: 24px;
+  --sonar-workspace-max: 2200px;
+  width: 100%;
+  max-width: var(--sonar-workspace-max);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--sonar-page-gutter);
+  padding-right: var(--sonar-page-gutter);
+  box-sizing: border-box;
+}
+/* Inside a padded app page (not the fullscreen /sonar stage) the page already has its
+   gutter; the run fills it. */
+html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.sonar-theme {
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+@media (min-width: 1180px) {
+  .sonar-theme .san.san--wide {
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+.sonar-theme .san {
+  --san-nav-gap: var(--sonar-column-gap, 24px);
+}
+.sonar-theme .san .san-body {
+  min-width: 0;
+}
+
+/* ── 2. The dotted backdrop ────────────────────────────────────────────────────────────
+   One layer at a time. A research answer brings its own fixed backdrop (SonarSkeleton,
+   .ssk-backdrop) so the waves stay in view while the answer scrolls; the page's backdrop
+   behind it is put away, never stacked. The dots are the signature emerald at one opacity
+   for the whole layer, softer behind research than on the homepage; no glow. */
+.dso-ground:has(.ssk-backdrop) .dso-ground-bg {
+  display: none;
+}
+.sonar-theme .ssk-backdrop,
+.ssk-backdrop {
+  z-index: 0;
+  background: transparent;
+}
+.ssk-dots {
+  background-image: radial-gradient(circle, var(--sonar-wave-dot) 1.2px, transparent 1.7px);
+  opacity: var(--sonar-wave-opacity-research);
+}
+
+/* ── 3. Card material ─────────────────────────────────────────────────────────────────── */
+/* The answer frame's sections (adaptive reports, briefs): translucent white with a hairline
+   and the lightest shadow. The background is translucent, never the element: text, numbers
+   and chart lines stay at full strength. */
+.sonar-theme .san.ssk :is(.sxb-hero, .sxb-takeaways, .sxb-block),
+.sonar-theme .san .sxb-block {
+  background: var(--san-card);
+  box-shadow:
+    0 0 0 1px var(--sonar-border-subtle),
+    var(--sonar-card-shadow);
+}
+/* A card that draws a chart gets the plot surface: more opaque, so a backdrop dot can never
+   be read as an observation or confused with a gridline. */
+.sonar-theme .san .sxb-block:has(svg),
+.sonar-theme :is(.srb-card, .ssd-card, .vsn-card, .sds):has(svg) {
+  background: var(--sonar-plot-background);
+}
+/* Dense tables and overlays read on a solid surface. */
+.sonar-theme :is(.sxb-table-scroll, .srb-table-scroll) {
+  background: var(--sonar-overlay-background);
+}
+.sonar-theme :is([role='menu'], [role='listbox'], [role='dialog'], [role='tooltip'], .sonar-tip) {
+  background-color: var(--sonar-overlay-background);
+  color: var(--sonar-text-primary);
+}
+.sonar-theme .sonar-tip {
+  box-shadow: var(--sonar-overlay-shadow);
+  border: 1px solid var(--sonar-border);
+}
+
+/* ── 4. Key Intelligence Metrics: about half the height ────────────────────────────────
+   Was two stacked tiers per metric (label above a 26px value beside a three-line meta
+   column) in a block padded 12px top and bottom: 108px at 1440px wide. Now two lines: a
+   small icon, the title and the evidence reference; then the value with its change and
+   period on the same line, wrapping only when the column is too narrow. */
+.sar-block--key_metrics,
+.san.ssk .sxb-block.sar-block--key_metrics {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.sar-block--key_metrics .sind-km-item {
+  padding: 0 14px;
+}
+.sar-block--key_metrics .sind-km-card {
+  position: relative;
+  display: block;
+  padding-left: 22px;
+}
+/* A small contextual icon on the title line, not a column of its own. */
+.sar-block--key_metrics .sind-km-icon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: 13px;
+  line-height: 16px;
+}
+.sar-block--key_metrics .sind-km-main {
+  gap: 1px;
+}
+.sar-block--key_metrics .sind-km-label {
+  flex-wrap: wrap;
+  column-gap: 6px;
+  padding-right: 30px;
+  font-size: 12.5px;
+  line-height: 16px;
+}
+.sar-block--key_metrics .sind-km-period {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--sxb-muted, var(--text-muted));
+  white-space: nowrap;
+}
+.sar-block--key_metrics .sind-km-row {
+  align-items: baseline;
+  gap: 0 10px;
+}
+.sar-block--key_metrics .sind-km-value,
+.sar-block--key_metrics .sind-km-value[class*='sind-tone--'] {
+  font-size: 20px;
+  line-height: 24px;
+  /* Ink, not a signal colour: the change beside it carries the tone. */
+  color: var(--text-primary);
+}
+.sar-block--key_metrics .sind-km-unit {
+  font-size: 12px;
+}
+.sar-block--key_metrics .sind-km-meta {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  padding-left: 0;
+  border-left: 0;
+  line-height: 16px;
+}
+.sar-block--key_metrics .sind-km-change {
+  font-size: 11.5px;
+}
+.sar-block--key_metrics .sind-km-sub {
+  font-size: 11.5px;
+}
+.sar-block--key_metrics .sind-km-sub + .sind-km-sub::before,
+.sar-block--key_metrics .sind-km-change + .sind-km-sub::before {
+  content: '·';
+  margin-right: 8px;
+  color: var(--sxb-muted, var(--text-muted));
+}
+.sar-block--key_metrics .sar-block--key_metrics .sind-km-item > .sxb-cites {
+  top: 1px;
+}
+
+/* The research board's key measures strip (standard and deep research): the same density.
+   Was icon and value on one line with the label and scope stacked under them (90px at
+   1440px); now the value sits beside its label and scope, about half the height. */
+.srb .srb-kpi-row .srb-kpi.srb-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 0;
+  padding: 8px 12px;
+}
+.srb .srb-kpi-row .srb-kpi .srb-kpi-head {
+  grid-row: span 2;
+}
+.srb .srb-kpi-row .srb-kpi .srb-kpi-value {
+  font-size: 22px;
+  line-height: 26px;
+}
+.srb .srb-kpi-row .srb-kpi .srb-kpi-label {
+  margin: 0;
+  line-height: 16px;
+}
+.srb .srb-kpi-row .srb-kpi .srb-kpi-sub {
+  line-height: 15px;
+}
+.srb .srb-kpi-row .srb-kpi .srb-kpi-fail {
+  grid-column: 1 / -1;
+}
+
+/* ── 5. Controls tuned for the dark ground ───────────────────────────────────────────────
+   Buttons keep the app-wide affectUI skin (styles/affect-buttons.css), which now gives every
+   Sonar surface its light set in both account themes: the dark chip for primary actions and
+   white surfaces with a hairline for the rest. The deep research prompt sits on the pale
+   emerald surface. */
+.sonar-theme .san .san-cta {
+  background: var(--sonar-accent-subtle);
+  box-shadow: 0 0 0 1px var(--sonar-border-subtle);
+}
+/* Native controls (selects, range inputs, checkboxes) draw light. */
+.sonar-theme :is(input, select, textarea) {
+  color-scheme: light;
+}
+.sonar-theme :is(input, textarea)::placeholder {
+  color: var(--sonar-text-muted);
+  opacity: 1;
+}

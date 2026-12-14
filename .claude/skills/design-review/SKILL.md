@@ -47,6 +47,7 @@ node scripts/check-ds-hex.mjs <path>     # any migrated dir/file
 - [ ] No element hardcodes a color that only works in one mode (the token flip
       handles both; hardcoding breaks one).
 - [ ] Forced-dark scopes (`.force-dark-theme`, market-analysis, legal) still read.
+- [ ] Sonar surfaces carry `.sonar-theme` (never `.force-dark-theme`) and read the `--sonar-*` palette: white page, translucent white cards, near-black ink, AA contrast on the composited card (`docs/sonar/design/SONAR_WHITE_THEME.md`).
 
 ## 5. Guardrails (must NOT be touched by UI work)
 

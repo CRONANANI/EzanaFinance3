@@ -5,13 +5,13 @@
    shadow. --dim is the open signal's dimension hue (set inline). No hex. */
 
 .dpb-brief {
-  --dpb-glass: color-mix(in srgb, black 46%, transparent);
-  --dpb-glass-2: color-mix(in srgb, black 28%, transparent);
-  --dpb-ink: color-mix(in srgb, white 94%, transparent);
-  --dpb-soft: color-mix(in srgb, white 74%, transparent);
-  --dpb-mute: color-mix(in srgb, white 52%, transparent);
-  --dpb-hair: color-mix(in srgb, white 10%, transparent);
-  --dpb-mint: var(--brand-band-mint);
+  --dpb-glass: var(--sonar-overlay-background);
+  --dpb-glass-2: var(--sonar-overlay-background);
+  --dpb-ink: var(--sonar-text-primary);
+  --dpb-soft: var(--sonar-text-secondary);
+  --dpb-mute: var(--sonar-text-muted);
+  --dpb-hair: var(--sonar-border);
+  --dpb-mint: var(--sonar-accent-text);
   position: relative;
   display: grid;
   gap: 18px;
@@ -28,7 +28,7 @@
     var(--dpb-glass);
   box-shadow:
     0 24px 60px color-mix(in srgb, black 32%, transparent),
-    inset 0 1px 0 color-mix(in srgb, white 6%, transparent);
+    inset 0 0 0 1px var(--sonar-border-subtle);
   color: var(--dpb-ink);
   font-family: var(--font-sans);
   text-align: left;
@@ -253,7 +253,7 @@
   position: relative;
   height: 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, white 6%, transparent);
+  background: var(--sonar-surface-secondary);
 }
 .dpb-bar-track.is-diverging::after {
   content: '';

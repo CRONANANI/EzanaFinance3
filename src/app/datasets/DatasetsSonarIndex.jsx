@@ -11,6 +11,7 @@ import { readPulse } from '@/lib/datasets/pulse/read';
 import GlobeBackground from './sonar/GlobeBackground';
 import { SonarExperience } from '@/components/sonar/SonarExperience';
 import './sonar/sonar.css';
+import '@/components/sonar/sonar-white.css';
 
 /**
  * Datasets index (Oct 28 redesign, docs/design/datasets-index-handoff).

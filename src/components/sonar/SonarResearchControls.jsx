@@ -63,7 +63,7 @@ const SEGMENTS = [
 
 function InlineDock({ id, controls, set, guest, custom, onReset }) {
   return (
-    <section className="src src--dock force-dark-theme" aria-labelledby={`${id}-h`}>
+    <section className="src src--dock sonar-theme" aria-labelledby={`${id}-h`}>
       <h2 id={`${id}-h`} className="src-sr">
         Research controls
       </h2>
@@ -145,7 +145,7 @@ export function SonarResearchControls({ variant = 'card' }) {
       className={
         variant === 'card'
           ? 'san-card src'
-          : `src src--${variant}${variant === 'inline' ? ' force-dark-theme' : ''}`
+          : `src src--${variant}${variant === 'inline' ? ' sonar-theme' : ''}`
       }
       aria-labelledby={`${id}-h`}
     >

@@ -195,16 +195,11 @@
   display: flex;
   align-items: stretch;
   padding: 3px;
-  border: 1px solid color-mix(in srgb, var(--emerald) 22%, transparent);
+  /* Dec 14: the white identity, a white bar with a green-grey border, no glow. */
+  border: 1px solid var(--sonar-border);
   border-radius: var(--radius-xl);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--emerald) 9%, color-mix(in srgb, black 55%, transparent)),
-    color-mix(in srgb, var(--emerald) 4%, color-mix(in srgb, black 62%, transparent))
-  );
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 7%, transparent),
-    0 16px 40px -22px color-mix(in srgb, var(--emerald) 55%, transparent);
+  background: var(--sonar-card-background);
+  box-shadow: var(--sonar-card-shadow);
 }
 .src-dock__badge {
   display: inline-flex;
@@ -240,12 +235,12 @@
   top: 22%;
   bottom: 22%;
   width: 1px;
-  background: color-mix(in srgb, white 12%, transparent);
+  background: var(--sonar-border);
   transition: opacity 0.18s ease;
 }
 .src-seg:hover,
 .src-seg:has(.ezdd.is-open) {
-  background: color-mix(in srgb, white 6%, transparent);
+  background: var(--sonar-surface-secondary);
 }
 .src-seg:hover::before,
 .src-seg:hover + .src-seg::before,
@@ -259,7 +254,7 @@
   justify-content: center;
   gap: 6px;
   line-height: 1.2;
-  color: color-mix(in srgb, white 58%, transparent);
+  color: var(--sonar-text-muted);
   font-family: var(--font-mono);
   font-size: var(--type-micro-size);
   letter-spacing: var(--type-label-tracking);
@@ -293,7 +288,7 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: none;
-  color: white;
+  color: var(--sonar-text-primary);
   font-size: 0.9375rem;
   font-weight: var(--weight-medium);
 }
@@ -314,7 +309,7 @@
   background: transparent;
 }
 .src-seg .ezdd-chevron {
-  color: color-mix(in srgb, white 50%, transparent);
+  color: var(--sonar-text-muted);
   transition: transform 0.18s ease;
 }
 .src-seg .ezdd.is-open .ezdd-chevron {
@@ -376,7 +371,7 @@
 }
 .src-dock__note {
   margin: 10px 0 0;
-  color: color-mix(in srgb, white 50%, transparent);
+  color: var(--sonar-text-muted);
   font-size: var(--type-micro-size);
   text-align: center;
 }
@@ -414,7 +409,7 @@
     display: none;
   }
   .src-seg {
-    background: color-mix(in srgb, white 4%, transparent);
+    background: var(--sonar-surface-secondary);
   }
   /* No centering pad on phones: the value needs the room ("General research"). */
   .src-seg .ezdd-value {

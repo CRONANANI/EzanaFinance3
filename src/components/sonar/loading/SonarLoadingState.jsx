@@ -33,6 +33,7 @@ import SonarCube from './SonarCube';
 import { useSonarProgress } from './useSonarProgress';
 import { STATUS_LABELS, TICKER_PHRASES } from './dimensions';
 import './sonar-loading.css';
+import '../sonar-white.css';
 import { claimPingGround } from '@/lib/sonar/ping-ground';
 
 /**
@@ -89,7 +90,7 @@ export default function SonarLoadingState({
 
   return (
     <div
-      className={`sonar-loading force-dark-theme${phase === 'exiting' || phase === 'done' ? ' is-exiting' : ''}`}
+      className={`sonar-loading sonar-theme${phase === 'exiting' || phase === 'done' ? ' is-exiting' : ''}`}
       aria-busy={running}
     >
       <div className="sl-inner">

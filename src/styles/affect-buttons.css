@@ -39,7 +39,11 @@ body.light-mode .force-dark-theme {
   --abtn-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --abtn-radius: calc(var(--radius-sm) + 2px);
 }
-body.light-mode {
+/* Sonar is always white (Dec 14 2026): its surfaces take the light button set in both
+   account themes. */
+body.light-mode,
+.sonar-theme,
+.ds-shell.ds-shell--search {
   --abtn-solid: rgba(0, 0, 0, 0.88);
   --abtn-solid-hover: rgba(0, 0, 0, 0.8);
   --abtn-on-solid: rgba(252, 252, 252, 1);

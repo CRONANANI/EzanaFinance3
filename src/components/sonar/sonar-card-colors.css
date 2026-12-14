@@ -163,6 +163,138 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════════════
+   WHITE IDENTITY (Dec 14 2026). Sonar is now permanently white: every research run, Deep
+   Research, saved research and the homepage carry .sonar-theme (theme-variables.css) instead
+   of .force-dark-theme, so the dark block above no longer matches a Sonar surface (it stays
+   for any legacy host that still forces dark). This block is the same system on white: the
+   same roles, statuses, source badges and chart marks, each value darkened until it clears
+   WCAG AA on the composited card (a 93% white card over the densest backdrop dot:
+   docs/sonar/design/SONAR_WHITE_THEME.md). Text and surfaces come from the --sonar-*
+   palette at :root; only the role and status sets live here.
+   ═══════════════════════════════════════════════════════════════════════════════════════ */
+
+.sonar-theme :is(.san, .srb, .srr, .sfu),
+:is(.san, .srb, .srr, .sfu).sonar-theme {
+  --sonar-canvas: var(--sonar-page-background);
+  --sonar-card: var(--sonar-card-background);
+  --sonar-inset: var(--sonar-surface-secondary);
+  --sonar-plot: var(--sonar-plot-background);
+  --sonar-frame: var(--sonar-border-subtle);
+  --sonar-frame-hover: var(--sonar-border);
+  --sonar-text-faint: var(--sonar-text-muted);
+
+  --role-answer-ink: #066447;
+  --role-answer-solid: #087d59;
+  --role-answer-tint: rgba(8, 125, 89, 0.08);
+  --role-answer-border: rgba(8, 125, 89, 0.24);
+  --role-answer-frame: rgba(8, 125, 89, 0.22);
+
+  --role-evidence-ink: #2563a6;
+  --role-evidence-solid: #2563a6;
+  --role-evidence-tint: rgba(37, 99, 166, 0.08);
+  --role-evidence-border: rgba(37, 99, 166, 0.24);
+
+  --role-method-ink: #52645c;
+  --role-method-solid: #65776d;
+  --role-method-tint: rgba(82, 100, 92, 0.08);
+  --role-method-border: rgba(82, 100, 92, 0.24);
+
+  --role-caveat-ink: #93600f;
+  --role-caveat-solid: #b7791f;
+  --role-caveat-tint: rgba(183, 121, 31, 0.1);
+  --role-caveat-border: rgba(183, 121, 31, 0.28);
+
+  --role-explore-ink: #6d28d9;
+  --role-explore-solid: #6d28d9;
+  --role-explore-tint: rgba(109, 40, 217, 0.08);
+  --role-explore-border: rgba(109, 40, 217, 0.24);
+
+  --status-pass-fg: #066447;
+  --status-pass-bg: rgba(8, 125, 89, 0.09);
+  --status-pass-border: rgba(8, 125, 89, 0.28);
+  --status-flag-fg: #93600f;
+  --status-flag-bg: rgba(183, 121, 31, 0.1);
+  --status-flag-border: rgba(183, 121, 31, 0.3);
+  --status-load-fg: #52645c;
+  --status-load-bg: rgba(82, 100, 92, 0.06);
+  --status-load-border: rgba(82, 100, 92, 0.35);
+  --status-fail-fg: #b93838;
+  --status-fail-bg: rgba(185, 56, 56, 0.08);
+  --status-fail-border: rgba(185, 56, 56, 0.28);
+  --status-nodata-fg: #65776d;
+  --status-nodata-bg: transparent;
+  --status-nodata-border: rgba(16, 37, 29, 0.2);
+  --status-count-fg: #52645c;
+  --status-count-bg: rgba(82, 100, 92, 0.06);
+  --status-count-border: rgba(82, 100, 92, 0.2);
+
+  --source-ezana-fg: #066447;
+  --source-ezana-bg: rgba(8, 125, 89, 0.1);
+  --source-filing-fg: #2563a6;
+  --source-filing-bg: rgba(37, 99, 166, 0.1);
+  --source-research-fg: #6d28d9;
+  --source-research-bg: rgba(109, 40, 217, 0.09);
+  --source-registry-fg: #52645c;
+  --source-registry-bg: rgba(82, 100, 92, 0.1);
+
+  --chart-qualifies-fill: rgba(8, 125, 89, 0.22);
+  --chart-qualifies-stroke: #087d59;
+  --chart-missed-fill: rgba(101, 119, 109, 0.18);
+  --chart-missed-stroke: #65776d;
+  --chart-held-stroke: #b7791f;
+  --chart-threshold: #52645c;
+  --chart-zone: rgba(8, 125, 89, 0.05);
+  --chart-funnel-step: #65776d;
+  --chart-funnel-result: #087d59;
+
+  --card-bg: var(--sonar-card-background);
+  --sonar-surface: var(--sonar-card-background);
+  --sonar-surface-2: var(--sonar-surface-secondary);
+  --sonar-surface-3: var(--sonar-card-background-hover);
+  --sonar-rule: var(--sonar-divider);
+  --sonar-grid: var(--sonar-chart-grid);
+  --sonar-axis-text: var(--sonar-chart-axis);
+  --sonar-body: var(--sonar-text-secondary);
+  --sonar-radius: var(--radius-lg);
+
+  /* Card material: translucent white (the background, never the element, is translucent),
+     a green-grey hairline, the lightest shadow, no blur. Panels inside a card are the
+     secondary surface, opaque enough that the backdrop never shows through a table. */
+  --sonar-card-surface: var(--sonar-card-background);
+  --sonar-inset-surface: var(--sonar-surface-secondary);
+  --sonar-card-outline: var(--sonar-border-subtle);
+  --sonar-card-outline-hover: var(--sonar-border);
+  --sonar-card-highlight: inset 0 0 0 transparent;
+  --sonar-card-depth: var(--sonar-card-shadow);
+  --sonar-card-blur: none;
+
+  /* The answer frame (sonar-answer-frame.css) and the exemplary brief read these. */
+  --san-card: var(--sonar-card-background);
+  --san-row: var(--sonar-surface-secondary);
+  --san-panel: var(--sonar-overlay-background);
+  --san-panel-solid: var(--sonar-overlay-background);
+  --san-rule: var(--sonar-divider);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .sonar-theme :is(.san, .srb, .srr, .sfu),
+  :is(.san, .srb, .srr, .sfu).sonar-theme {
+    --sonar-card-surface: var(--sonar-overlay-background);
+    --san-card: var(--sonar-overlay-background);
+    --sonar-card-outline: var(--sonar-border);
+  }
+}
+@media (forced-colors: active) {
+  .sonar-theme :is(.san, .srb, .srr, .sfu),
+  :is(.san, .srb, .srr, .sfu).sonar-theme {
+    --sonar-card-surface: Canvas;
+    --sonar-inset-surface: Canvas;
+    --san-card: Canvas;
+    --sonar-card-outline: CanvasText;
+    --sonar-card-outline-hover: Highlight;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════
    COMPONENT CLASSES (the design file's classes, translated to the Ezana scale and fonts).
    Declared inside the Sonar surfaces only.
    ═══════════════════════════════════════════════════════════════════════════════════════ */

@@ -124,6 +124,7 @@ import { isActivityPanel } from '@/lib/sonar/congress-activity-board';
 import '@/components/sonar/sonar-tokens.css';
 import '@/components/sonar/sonar-card-colors.css';
 import './research-board.css';
+import '../sonar-white.css';
 
 /* Sonar 6.7 refinement: the price, volume and RSI chart loads only when a run carries a
    validated technical section and the composer selects it. */

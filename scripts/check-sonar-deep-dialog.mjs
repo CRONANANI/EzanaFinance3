@@ -17,8 +17,9 @@ const rule = (sel) => {
   return css.slice(i, css.indexOf('}', i));
 };
 
-test('the overlay stays dark in light mode and a press on the scrim closes', () => {
-  assert.match(jsx, /className="sdr-overlay force-dark-theme"/);
+test('the overlay carries the white Sonar identity and a press on the scrim closes', () => {
+  /* Dec 14 2026: Sonar is permanently white (.sonar-theme), in both account themes. */
+  assert.match(jsx, /className="sdr-overlay sonar-theme"/);
   assert.match(jsx, /if \(e\.target === e\.currentTarget\) onClose\?\.\(\);/);
 });
 
@@ -28,24 +29,21 @@ test('scrim and card match the free account popup', () => {
   const scrim = rule('.sdr-overlay::before');
   assert.match(scrim, /background: color-mix\(in srgb, black 38%, transparent\)/);
   const card = rule('.sdr-card');
-  assert.match(card, /background: color-mix\(in srgb, black 62%, transparent\)/);
-  assert.match(card, /backdrop-filter: blur\(12px\)/);
-  assert.match(
-    card,
-    /border: 1px solid color-mix\(in srgb, var\(--brand-band-mint\) 26%, transparent\)/,
-  );
-  assert.match(card, /color: white/);
-  assert.match(rule('.sdr-card .sdr-eyebrow'), /color: var\(--brand-band-mint\)/);
-  assert.match(rule('.sdr-card .sdr-title'), /color: white/);
+  assert.match(card, /background: var\(--sonar-overlay-background\)/);
+  assert.doesNotMatch(card, /backdrop-filter/, 'an opaque dialog needs no blur');
+  assert.match(card, /border: 1px solid var\(--sonar-border\)/);
+  assert.match(card, /color: var\(--sonar-text-primary\)/);
+  assert.match(rule('.sdr-card .sdr-eyebrow'), /color: var\(--sonar-accent-text\)/);
+  assert.match(rule('.sdr-card .sdr-title'), /color: var\(--sonar-text-primary\)/);
 });
 
-test('emerald primary, ghost secondary, mint focus, 44px targets', () => {
+test('emerald primary, ghost secondary, emerald focus, 44px targets', () => {
   assert.match(rule('.sdr-card .sdr-btn--primary'), /background: var\(--emerald\)/);
   assert.match(rule('.sdr-card .sdr-btn--primary:hover'), /var\(--emerald-glow\)/);
   const ghost = rule('.sdr-card .sdr-btn');
   assert.match(ghost, /min-height: 44px/);
-  assert.match(ghost, /border-color: color-mix\(in srgb, white 30%, transparent\)/);
-  assert.match(rule('.sdr-card .sdr-btn:focus-visible'), /var\(--brand-band-mint\)/);
+  assert.match(ghost, /border-color: var\(--sonar-border\)/);
+  assert.match(rule('.sdr-card .sdr-btn:focus-visible'), /var\(--sonar-accent-text\)/);
 });
 
 test('the run view gates keep the base buttons', () => {

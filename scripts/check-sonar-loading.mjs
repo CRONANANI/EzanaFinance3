@@ -139,7 +139,7 @@ test('the loading state follows the Ezana rules', () => {
     assert.doesNotMatch(src, /lucide-react|tailwind/i, `${f}: Bootstrap Icons and page CSS only`);
   }
   const jsx = fs.readFileSync(`${dir}/SonarLoadingState.jsx`, 'utf8');
-  assert.match(jsx, /sonar-loading force-dark-theme/);
+  assert.match(jsx, /sonar-loading sonar-theme/);
   assert.match(jsx, /aria-busy=\{running\}/);
   assert.match(jsx, /className="sl-ticker" aria-live="polite"/);
   assert.match(jsx, /e\.key === 'Escape'/);

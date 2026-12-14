@@ -864,3 +864,244 @@ body:has(.ez-404:not(.ez-404--inline)) {
   --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.1);
   --shadow-glow: 0 0 20px rgba(16, 185, 129, 0.08);
 }
+
+/* ═══════════════════════════════════════════════════════════
+   SONAR WHITE IDENTITY (Dec 14 2026) — the permanent theme of every Sonar surface: the
+   Sonar homepage (.ds-shell--search, /sonar and /datasets), every research run (.sdr-run),
+   Deep Research, saved and shared research, loading, empty and error states, and the
+   Sonar answer inside other workspaces. Put `.sonar-theme` on the surface's root.
+
+   Whatever the account's light/dark setting, a Sonar surface renders the light token set
+   (copied from body.light-mode above; scripts/check-sonar-white-theme.mjs fails if the two
+   drift) with Sonar's own palette on top: a pure white page, translucent white analytical
+   cards over the green dotted backdrop, near-black ink, dark emerald accents and a chart
+   palette chosen for white. Contrast (WCAG 2.2 AA) is measured against the composited card,
+   a 93% white surface over the densest backdrop dot, not against pure white:
+   docs/sonar/design/SONAR_WHITE_THEME.md has the table.
+
+   This is the one place these values live (branding guard: no raw hex elsewhere). Sonar
+   components read the --sonar-* names or the app tokens they map to; never a literal.
+   Selector weight matches `body.light-mode .force-light-theme` and the block is last in
+   the file, so it wins in both modes.
+   ═══════════════════════════════════════════════════════════ */
+:root {
+  /* Sonar's palette is declared once, at the root, so chrome outside a .sonar-theme scope (the
+     in-app nav on /sonar, portals) can read it too. Only --sonar-* names live here; the
+     .sonar-theme block below maps the app tokens onto them. */
+  --sonar-page-background: #ffffff;
+  --sonar-card-background: rgba(255, 255, 255, 0.93);
+  --sonar-card-background-hover: rgba(255, 255, 255, 0.97);
+  /* Plot areas, dense tables and overlays: more opaque, so the backdrop never reads as data. */
+  --sonar-plot-background: rgba(255, 255, 255, 0.98);
+  --sonar-overlay-background: #ffffff;
+  --sonar-surface-secondary: #f5f9f7;
+  --sonar-surface-tertiary: #edf5f0;
+
+  --sonar-text-primary: #10251d;
+  --sonar-text-secondary: #52645c;
+  --sonar-text-muted: #65776d;
+
+  --sonar-accent: #087d59;
+  --sonar-accent-hover: #066447;
+  --sonar-accent-text: #066447;
+  --sonar-accent-subtle: #eaf6ef;
+
+  --sonar-positive: #087d59;
+  --sonar-negative: #b93838;
+  /* Darker than the brief's #A36A15, which measured 4.44:1 on the composited card. */
+  --sonar-warning: #93600f;
+  --sonar-neutral: #52645c;
+
+  --sonar-border: #dce7e0;
+  --sonar-border-subtle: #e8efeb;
+  --sonar-border-strong: #c3d4ca;
+  --sonar-divider: #e1eae4;
+  --sonar-card-shadow: 0 1px 2px rgba(16, 37, 29, 0.04);
+  --sonar-overlay-shadow: 0 8px 24px rgba(16, 37, 29, 0.12);
+
+  /* Charts: emerald lead, then blue, amber, teal, violet, muted red. Distinct hues, so no
+     two series are told apart by shade of green alone. */
+  --sonar-chart-primary: #087d59;
+  --sonar-chart-secondary: #2563a6;
+  --sonar-chart-tertiary: #b7791f;
+  --sonar-chart-quaternary: #0f766e;
+  --sonar-chart-quinary: #6d28d9;
+  --sonar-chart-negative: #b93838;
+  --sonar-chart-grid: #dce6e0;
+  --sonar-chart-axis: #52645c;
+
+  /* The dotted backdrop: dot colour and strength in open page areas and behind research. */
+  --sonar-wave-dot: #087d59;
+  --sonar-wave-opacity: 0.2;
+  --sonar-wave-opacity-research: 0.14;
+}
+
+.sonar-theme,
+body .sonar-theme,
+body.light-mode .sonar-theme,
+.ds-shell.ds-shell--search {
+  color-scheme: light;
+
+  /* The app's light token set, so nothing from a dark-mode account leaks in. */
+  --bg-primary: #ffffff;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #f1f5f9;
+  --inset: #f7faf9;
+  --bg-overlay: rgba(0, 0, 0, 0.4);
+  --surface-card: #ffffff;
+  --surface-card-hover: #f3f4f6;
+  --surface-input: #f3f4f6;
+  --surface-input-focus: #ffffff;
+  --border-primary: rgba(0, 0, 0, 0.08);
+  --border-secondary: rgba(0, 0, 0, 0.05);
+  --border-hover: rgba(16, 185, 129, 0.25);
+  --border-focus: rgba(16, 185, 129, 0.5);
+  --border-input: rgba(0, 0, 0, 0.12);
+  --text-primary: #0f172a;
+  --text-secondary: #1e293b;
+  --text-muted: #64748b;
+  --text-faint: #94a3b8;
+  --text-ghost: #cbd5e1;
+  --text-body: #334155;
+  --emerald: #059669;
+  --emerald-hover: #047857;
+  --emerald-dark: #065f46;
+  --emerald-bg: rgba(16, 185, 129, 0.06);
+  --emerald-bg-hover: rgba(16, 185, 129, 0.1);
+  --emerald-bg-subtle: rgba(16, 185, 129, 0.03);
+  --map-dot-alpha: 0.7;
+  --map-dot-muted: #cfd8d4;
+  --map-power-bg: #eef3f1;
+  --emerald-border: rgba(16, 185, 129, 0.2);
+  --emerald-glow: rgba(16, 185, 129, 0.15);
+  --emerald-text: #047857;
+  --gold: #b8922f;
+  --chart-cat-3: #2563eb;
+  --chart-cat-4: #7c3aed;
+  --chart-cat-5: #d97706;
+  --chart-cat-6: #e11d48;
+  --chart-cat-7: #0d9488;
+  --chart-cat-8: #64748b;
+  --gold-hover: #9a7a24;
+  --gold-bg: rgba(184, 146, 47, 0.06);
+  --gold-bg-hover: rgba(184, 146, 47, 0.1);
+  --gold-border: rgba(184, 146, 47, 0.2);
+  --gold-text: #92731d;
+  --positive: #059669;
+  --positive-bg: rgba(5, 150, 105, 0.08);
+  --negative: #dc2626;
+  --negative-bg: rgba(220, 38, 38, 0.06);
+  --negative-border: rgba(220, 38, 38, 0.15);
+  --warning: #d97706;
+  --warning-bg: rgba(217, 119, 6, 0.08);
+  --info: #2563eb;
+  --info-bg: rgba(37, 99, 235, 0.08);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.1);
+  --shadow-glow: 0 0 20px rgba(16, 185, 129, 0.08);
+  --bg: #f6f8f7;
+  --bg-elev: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f9fbfa;
+  --surface-tinted: #ecfdf5;
+  --fg: #0c1916;
+  --fg-muted: #5c6b67;
+  --fg-dim: #9aa6a3;
+  --border: rgba(15, 32, 28, 0.08);
+  --border-strong: rgba(15, 32, 28, 0.14);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 8px rgba(15, 23, 42, 0.06);
+  --nav-bg: rgba(255, 255, 255, 0.92);
+  --nav-bg-solid: #ffffff;
+  --nav-border: rgba(0, 0, 0, 0.06);
+  --app-bg:
+    var(--nav-bg-solid) ` resolves at: root scope where --nav-bg-solid is dark. Without this
+      redeclaration,
+    consuming elements like `.dashboard-main` and `body.main-nav` resolve --app-bg to the dark color
+      even in light mode,
+    producing a visible seam between the white navbar and dark page surface. * / --app-bg: #ffffff;
+  --scrollbar-thumb: rgba(0, 0, 0, 0.12);
+  --chart-line: #059669;
+  --chart-fill-start: rgba(5, 150, 105, 0.15);
+  --chart-fill-end: rgba(5, 150, 105, 0);
+  --chart-axis: #94a3b8;
+  --badge-ring: #ffffff;
+  --echo-chart-red: #e85d4f;
+  --echo-chart-orange: #f59e0b;
+  --echo-chart-green: #10b981;
+  --echo-chart-blue: var(--blue);
+  --echo-chart-purple: var(--purple);
+  --echo-chart-grid: rgba(120, 120, 120, 0.15);
+  --echo-chart-annotation: rgba(120, 120, 120, 0.4);
+  --card-bg: #f3f6f5;
+  --card-bg-hover: #ecf1ef;
+  --card-border: transparent;
+
+  /* ── The app tokens Sonar components read, mapped onto the palette ── */
+  --bg-primary: var(--sonar-page-background);
+  --bg-secondary: var(--sonar-page-background);
+  --bg-tertiary: var(--sonar-surface-secondary);
+  --app-bg: var(--sonar-page-background);
+  --inset: var(--sonar-surface-secondary);
+  --surface-card: var(--sonar-overlay-background);
+  --surface-card-hover: var(--sonar-surface-secondary);
+  --surface-tinted: var(--sonar-accent-subtle);
+  --card-bg: var(--sonar-card-background);
+  --card-bg-hover: var(--sonar-card-background-hover);
+  --card-border: var(--sonar-border-subtle);
+
+  --text-primary: var(--sonar-text-primary);
+  --text-secondary: var(--sonar-text-secondary);
+  --text-body: var(--sonar-text-primary);
+  --text-muted: var(--sonar-text-muted);
+  /* No pale text on white: the faintest readable step is the muted ink. */
+  --text-faint: var(--sonar-text-muted);
+
+  --border-primary: var(--sonar-border);
+  --border-secondary: var(--sonar-border-subtle);
+  --border-strong: var(--sonar-border-strong);
+  --border-hover: color-mix(in srgb, var(--sonar-accent) 35%, transparent);
+  --border-focus: var(--sonar-accent);
+
+  --emerald: var(--sonar-accent);
+  --emerald-hover: var(--sonar-accent-hover);
+  --emerald-dark: #054e38;
+  --emerald-text: var(--sonar-accent-text);
+  --emerald-bg: var(--sonar-accent-subtle);
+  --emerald-bg-hover: #dff0e6;
+  --emerald-border: color-mix(in srgb, var(--sonar-accent) 25%, transparent);
+
+  --positive: var(--sonar-positive);
+  --positive-bg: color-mix(in srgb, var(--sonar-positive) 9%, transparent);
+  --negative: var(--sonar-negative);
+  --negative-bg: color-mix(in srgb, var(--sonar-negative) 8%, transparent);
+  --negative-border: color-mix(in srgb, var(--sonar-negative) 22%, transparent);
+  --warning: var(--sonar-warning);
+  --warning-bg: color-mix(in srgb, var(--sonar-warning) 9%, transparent);
+  --gold: var(--sonar-chart-tertiary);
+  --gold-text: var(--sonar-warning);
+
+  --chart-cat-3: var(--sonar-chart-secondary);
+  --chart-cat-4: var(--sonar-chart-quinary);
+  --chart-cat-5: var(--sonar-chart-tertiary);
+  --chart-cat-6: var(--sonar-chart-negative);
+  --chart-cat-7: var(--sonar-chart-quaternary);
+  --chart-cat-8: var(--sonar-text-muted);
+
+  --nav-bg: rgba(255, 255, 255, 0.92);
+  --nav-bg-solid: #ffffff;
+  --nav-border: var(--sonar-border-subtle);
+
+  /* The loader and Ping palettes, light. */
+  --sonar-ping-bg: var(--sonar-overlay-background);
+  --sonar-ping-ink: var(--sonar-text-primary);
+  --sonar-ping-muted: var(--sonar-text-secondary);
+  --sonar-ping-dot-idle: var(--sonar-border);
+  --sonar-ping-glow: transparent;
+  --sonar-cube-shell: #b9dccd;
+  --sonar-cube-core: #087d59;
+  --sonar-cube-spark: #066447;
+
+  color: var(--sonar-text-primary);
+}

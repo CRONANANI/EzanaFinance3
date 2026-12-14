@@ -119,7 +119,7 @@ export function DeepResearchCard({
 
   return (
     <section
-      className={`sdr-dcard sdr-dcard--${placement} force-dark-theme`}
+      className={`sdr-dcard sdr-dcard--${placement} sonar-theme`}
       aria-labelledby={titleId}
       aria-busy={pending ? 'true' : undefined}
     >
