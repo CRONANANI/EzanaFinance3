@@ -54,6 +54,17 @@ export const SECTION_TYPES = [
   'bottleneck_assessment',
   'supply_chain_flow',
   'margin_model',
+  /* Dec 14 2026: the reusable analytical components (component-registry.js). */
+  'key_metrics',
+  'ranked_bars',
+  'risk_matrix',
+  'change_compare',
+  'indicator_chart',
+  'input_trend',
+  'relationship_flow',
+  'company_exposure',
+  'monitor_list',
+  'analysis',
   /* Nov 17: currency pressure, view model fx-pressure-v3 (fx-pressure.js). */
   'fx_overview',
   'fx_findings',

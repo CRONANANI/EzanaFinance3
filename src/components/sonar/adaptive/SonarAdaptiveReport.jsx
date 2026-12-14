@@ -58,7 +58,21 @@ import {
   FxConclusion,
   FxPair,
 } from './SonarFxSections';
-import { BottleneckAssessment, SupplyChainFlow, MarginModel } from './SonarIndustrySections';
+import {
+  BottleneckAssessment,
+  SupplyChainFlow,
+  MarginModel,
+  KeyMetrics,
+  RankedBars,
+  RiskMatrix,
+  ChangeCompare,
+  IndicatorChart,
+  InputTrend,
+  RelationshipFlow,
+  CompanyExposure,
+  MonitorList,
+  Analysis,
+} from './SonarIndustrySections';
 import { SonarSaveActions } from '../SonarSaveActions';
 import { SonarDeskSummary } from '../SonarDeskSummary';
 import { deskSourceRows } from '@/lib/sonar/desk-summary';
@@ -69,6 +83,16 @@ import './sonar-adaptive.css';
 const pad2 = (n) => String(n).padStart(2, '0');
 
 const ANCHOR_LABELS = {
+  key_metrics: 'Key metrics',
+  ranked_bars: 'Concentration',
+  risk_matrix: 'Assessment',
+  change_compare: 'Change',
+  indicator_chart: 'Indicator',
+  input_trend: 'Input costs',
+  relationship_flow: 'Value chain',
+  company_exposure: 'Market implications',
+  monitor_list: 'What to monitor',
+  analysis: 'Analysis',
   bottleneck_assessment: 'Bottlenecks',
   supply_chain_flow: 'Supply chain',
   margin_model: 'Margin model',
@@ -123,6 +147,12 @@ const ANCHOR_LABELS = {
 /* Sections that span the canvas: never squeezed into the top zone beside the controls. */
 const WIDE = new Set([
   'kpi_strip',
+  'key_metrics',
+  'relationship_flow',
+  'analysis',
+  'ranked_bars',
+  'risk_matrix',
+  'company_exposure',
   'supply_chain_flow',
   'margin_model',
   'market_comparison',
@@ -172,6 +202,16 @@ const PAIR_WIDE = new Set(['fx_drivers', 'fx_monitor', 'series_chart']);
 /* Nov 21: which answer section (lib/sonar/answer-sections) each section type belongs to,
    for the skeleton's contents menu. Only the five open sections are mapped. */
 const SKELETON_KEY = {
+  key_metrics: 'metrics',
+  ranked_bars: 'charts',
+  risk_matrix: 'findings',
+  change_compare: 'charts',
+  indicator_chart: 'charts',
+  input_trend: 'charts',
+  relationship_flow: 'charts',
+  company_exposure: 'findings',
+  monitor_list: 'findings',
+  analysis: 'findings',
   bottleneck_assessment: 'findings',
   supply_chain_flow: 'charts',
   margin_model: 'charts',
@@ -878,6 +918,35 @@ export default function SonarAdaptiveReport({
         return <SupplyChainFlow s={s} />;
       case 'margin_model':
         return <MarginModel s={s} />;
+      /* Dec 14 2026: the reusable analytical components (component-registry.js). */
+      case 'key_metrics':
+        return <KeyMetrics s={s} sources={sources} Cites={Cites} />;
+      case 'ranked_bars':
+        return <RankedBars s={s} sources={sources} Cites={Cites} />;
+      case 'risk_matrix':
+        return <RiskMatrix s={s} sources={sources} Cites={Cites} />;
+      case 'change_compare':
+        return <ChangeCompare s={s} sources={sources} Cites={Cites} />;
+      case 'indicator_chart':
+        return <IndicatorChart s={s} sources={sources} Cites={Cites} />;
+      case 'input_trend':
+        return <InputTrend s={s} sources={sources} Cites={Cites} />;
+      case 'relationship_flow':
+        return <RelationshipFlow s={s} sources={sources} Cites={Cites} />;
+      case 'company_exposure':
+        return (
+          <CompanyExposure
+            s={s}
+            sources={sources}
+            Cites={Cites}
+            onAsk={streaming ? null : ask}
+            hasMargin={report.sections.some((x) => x.type === 'margin_model')}
+          />
+        );
+      case 'monitor_list':
+        return <MonitorList s={s} sources={sources} Cites={Cites} />;
+      case 'analysis':
+        return <Analysis s={s} sources={sources} Cites={Cites} />;
       case 'limitations':
         return (
           <>
@@ -1001,7 +1070,14 @@ export default function SonarAdaptiveReport({
                 mode="standard"
                 answeredAt={report.asOf}
                 headline={lead.headline}
-                subhead={lead.kicker || report.presentation?.familyLabel || null}
+                eyebrow={/·/.test(lead.kicker || '') ? lead.kicker : null}
+                dataAsOf={/·/.test(lead.kicker || '') ? String(report.asOf).slice(0, 10) : null}
+                keyTakeaway={lead.takeaway || null}
+                subhead={
+                  /·/.test(lead.kicker || '')
+                    ? null
+                    : lead.kicker || report.presentation?.familyLabel || null
+                }
                 body={
                   <div className="sds-summary">
                     {lead.verdict ? <p className="sar-verdict">{lead.verdict}</p> : null}
@@ -1078,9 +1154,31 @@ export default function SonarAdaptiveReport({
         </div>
 
         {rest.map((sec, i) => {
+          /* Dec 14 2026: the layout planner's rows (layout-planner.js planRows): members of
+             one row render together in a grid with their column weights. */
+          const prev = rest[i - 1];
+          if (sec.layout?.row) {
+            if (prev?.layout?.row === sec.layout.row) return null;
+            const members = rest
+              .slice(i)
+              .filter((x, j, arr) =>
+                arr.slice(0, j + 1).every((y) => y.layout?.row === sec.layout.row),
+              );
+            if (members.length > 1)
+              return (
+                <div
+                  key={`row-${sec.layout.row}`}
+                  className={`sar-row sar-row--${members.length}`}
+                  style={{
+                    '--sar-cols': members.map((m) => `minmax(0, ${m.layout.w}fr)`).join(' '),
+                  }}
+                >
+                  {members.map((m) => block(m))}
+                </div>
+              );
+          }
           /* The economy and gold side by side when they are neighbours. */
           const next = rest[i + 1];
-          const prev = rest[i - 1];
           if (next && PAIR_OF[sec.type] === next.type) {
             const Pair =
               sec.type.startsWith('fx_') || sec.type.startsWith('ex_') || PAIR_WIDE.has(sec.type)

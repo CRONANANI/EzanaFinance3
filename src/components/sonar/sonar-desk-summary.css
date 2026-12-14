@@ -181,9 +181,25 @@
   min-width: 0;
   padding-top: 2px;
 }
-.sds .sds-foot > .sds-footer {
-  padding-left: 16px;
-  border-left: 1px solid var(--sonar-card-outline, transparent);
+.sds .sds-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 14px;
+}
+/* Dec 14 2026: the key takeaway, set off by a restrained emerald rule. */
+.sds .sds-keytake {
+  margin: 2px 0 0;
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid var(--role-answer-ink, var(--sds-emerald));
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sds-text);
+}
+.sds .sds-keytake span {
+  font-weight: 700;
+  color: var(--sds-accent);
 }
 .sds .sds-ev {
   display: inline-flex;
@@ -196,6 +212,7 @@
   background: color-mix(in srgb, var(--sds-emerald) 8%, transparent);
   color: var(--sds-text);
   font: inherit;
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -557,10 +574,6 @@
 }
 /* Narrow cards: the board's actions drop under the evidence control without a divider. */
 @container sds (max-width: 600px) {
-  .sds .sds-foot > .sds-footer {
-    padding-left: 0;
-    border-left: 0;
-  }
   .sds .sds-evpanel .sds-sources {
     grid-template-columns: minmax(0, 1fr);
   }

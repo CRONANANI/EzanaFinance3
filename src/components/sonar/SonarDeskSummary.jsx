@@ -11,10 +11,11 @@
  *            (citation markers jump to the sources), a short Key takeaways list (two or more,
  *            else none), anything the board keeps under it, then Market Context for one
  *            listed company.
- *   footer   the "Evidence & sources (N)" control (N is the deduplicated count the board
- *            passes) and the board's own actions (deep research, remaining pings). The
- *            control opens the evidence list on demand, under the footer; "View all sources"
- *            jumps to the full section. With no sources the footer says so in one line.
+ *   footer   the board's own actions (deep research, remaining pings).
+ *   evidence the "Evidence & sources (N)" control sits in the header (Dec 14 2026; N is the
+ *            deduplicated count the board passes). It opens the evidence list on demand,
+ *            under the card; "View all sources" jumps to the full section. With no sources
+ *            the header says so in one line.
  *
  * Dec 13 2026 (universal Desk Summary): the persistent right-hand evidence column (32% of
  * the card) is gone on every viewport, so the headline and the summary span the card. Also
@@ -190,6 +191,8 @@ export function SonarDeskSummary({
   sources = [],
   sourceCount = 0,
   market = null,
+  eyebrow = null,
+  keyTakeaway = null,
 }) {
   const id = useId();
   const panelId = useId();
@@ -207,10 +210,25 @@ export function SonarDeskSummary({
           <span className="sds-tile" aria-hidden="true">
             <i className="bi bi-broadcast" />
           </span>
-          <span className="sds-eyebrow">Desk summary</span>
-          {/* Nov 21: no "Quick ping, date, pings left" line on any answer. */}
+          {/* Dec 14 2026: the research classification (for example "Industry research ·
+              Apparel and textiles") replaces the generic label when the board has one. */}
+          <span className="sds-eyebrow">
+            {eyebrow || 'Desk summary'}
+            {eyebrow ? <span className="sxb-sr"> (desk summary)</span> : null}
+          </span>
+          {/* Nov 21: no "Quick ping, date, pings left" line on any answer. Dec 14 2026: the
+              evidence control sits in the header beside the date and the actions. */}
           <div className="sds-meta">
-            {asOf ? <span className="sds-asof">Data as of {asOf}</span> : null}
+            {asOf ? (
+              <span className="sds-asof">{eyebrow ? asOf : `Data as of ${asOf}`}</span>
+            ) : null}
+            <EvidenceControl
+              rows={sources}
+              count={sourceCount}
+              open={evOpen}
+              onToggle={() => setEvOpen((v) => !v)}
+              panelId={panelId}
+            />
           </div>
         </header>
         {actions ? <div className="sds-actions">{actions}</div> : null}
@@ -240,6 +258,11 @@ export function SonarDeskSummary({
               ))}
             </details>
           ) : null}
+          {keyTakeaway ? (
+            <p className="sds-keytake">
+              <span>Key takeaway:</span> {keyTakeaway}
+            </p>
+          ) : null}
           {after}
           <Takeaways items={takeaways} />
           {market?.symbol ? (
@@ -248,16 +271,11 @@ export function SonarDeskSummary({
             </div>
           ) : null}
         </div>
-        <div className="sds-foot">
-          <EvidenceControl
-            rows={sources}
-            count={sourceCount}
-            open={evOpen}
-            onToggle={() => setEvOpen((v) => !v)}
-            panelId={panelId}
-          />
-          {footer ? <div className="sds-footer">{footer}</div> : null}
-        </div>
+        {footer ? (
+          <div className="sds-foot">
+            <div className="sds-footer">{footer}</div>
+          </div>
+        ) : null}
         {sourceCount && sources.length ? (
           <section
             id={panelId}

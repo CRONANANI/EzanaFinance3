@@ -5,16 +5,16 @@
   "passed": true,
   "reasons": [],
   "champion": {
-    "snapshot": "scle-d8f03a0cef5f-without-2026-12-13-industry-supply-chain-bottlenecks",
+    "snapshot": "scle-29353a2085df-without-2026-12-13-industry-supply-chain-bottlenecks",
     "splits": {
-      "train": { "cases": 1, "mean": 0.176, "hardFails": [] },
+      "train": { "cases": 1, "mean": 0.235, "hardFails": [] },
       "dev": { "cases": 2, "mean": 0.669, "hardFails": [] },
       "heldout": { "cases": 3, "mean": 0.747, "hardFails": [] },
       "control": { "cases": 4, "mean": 1, "hardFails": [] }
     }
   },
   "challenger": {
-    "snapshot": "scle-d8f03a0cef5f",
+    "snapshot": "scle-29353a2085df",
     "splits": {
       "train": { "cases": 1, "mean": 1, "hardFails": [] },
       "dev": { "cases": 2, "mean": 1, "hardFails": [] },
@@ -26,7 +26,7 @@
     {
       "id": "train-fashion",
       "split": "train",
-      "champion": 0.176,
+      "champion": 0.235,
       "challenger": 1,
       "scenario": "C10",
       "lessons": [

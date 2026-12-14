@@ -1,0 +1,187 @@
+{
+  "schema": "scle-artifact-v1",
+  "id": "2026-12-14-industry-report-components",
+  "kind": "correction",
+  "createdAt": "2026-12-14",
+  "source": {
+    "type": "founder_correction",
+    "visibility": "public",
+    "containsPrivateData": false,
+    "note": "Design and method brief written by the founder on 2026-12-14 with a reference image. No user conversation, portfolio or organisation data is involved."
+  },
+  "trigger": {
+    "question": "Tell me more about the major bottlenecks the supply industry in fashion is facing.",
+    "observedFailure": "The industry answer drew one generic chart and a short assessment. It had no concentration view, no link from constraints to value-chain stages or to listed companies, no indicators to monitor, a comparison that could blur percentage points and percent, and the Desk Summary carried detail the components should carry.",
+    "expected": "Compose the report from reusable components chosen by the evidence: key metrics with their kind and date, ranked concentration from one source and classification, a qualitative risk matrix tied to stages and companies by id, comparisons in percentage points where the unit is a percentage, input and indicator charts from stored or retrieved series, company exposure split into disclosed and inferred, indicators to monitor, and a short Desk Summary with a key takeaway.",
+    "specificTerms": [
+      "fashion",
+      "apparel",
+      "garment",
+      "textile",
+      "cotton",
+      "clothing",
+      "fibre",
+      "fiber",
+      "fabric",
+      "CAFTA",
+      "Vietnam",
+      "Bangladesh",
+      "nearshoring"
+    ]
+  },
+  "event": {
+    "state": "active",
+    "history": [
+      {
+        "state": "captured",
+        "at": "2026-12-14",
+        "by": "founder brief"
+      },
+      {
+        "state": "extracted",
+        "at": "2026-12-14",
+        "by": "claude (engineering session)",
+        "note": "Written from the lessons the founder listed in the brief, generalised."
+      },
+      {
+        "state": "pending_validation",
+        "at": "2026-12-14",
+        "by": "scle-schema-v1"
+      },
+      {
+        "state": "under_evaluation",
+        "at": "2026-12-14",
+        "by": "scle-gate-v1"
+      },
+      {
+        "state": "approved",
+        "at": "2026-12-14",
+        "by": "noah (founder brief 2026-12-14)"
+      },
+      {
+        "state": "staged",
+        "at": "2026-12-14",
+        "by": "scle-compile"
+      },
+      {
+        "state": "active",
+        "at": "2026-12-14",
+        "by": "noah (founder brief 2026-12-14)"
+      }
+    ]
+  },
+  "regression": {
+    "benchmark": "industry-report-components",
+    "codeChange": "Components are deterministic code: component-registry.js (contracts), industry-research.js (validated research data), industry-math.js (shares, HHI, point changes, tone), layout-planner.js planRows, SonarIndustrySections.jsx (renderers). Tested by scripts/check-sonar-industry-supply.mjs."
+  },
+  "lessons": [
+    {
+      "id": "supply-chain-visuals-follow-data",
+      "layer": "scenario",
+      "version": 2,
+      "status": "active",
+      "confidence": 0.8,
+      "title": "Adaptive analytical components for supply-chain answers (lesson D, v2)",
+      "principle": "A supply-chain answer is built from components chosen by the evidence: each constraint tied to a value-chain stage and the companies it reaches, concentration drawn only from one source's total, comparisons stated in the right unit, input costs and pressure indicators charted from stored or retrieved series, and the indicators that could change the conclusion named.",
+      "applies": {
+        "scenarios": ["C10", "B05"],
+        "domains": ["industry"],
+        "keywordsAny": [
+          "supply[- ]chains?",
+          "value[- ]chains?",
+          "bottlenecks?",
+          "chokepoints?",
+          "constrain(ed|ts?)",
+          "shortages?"
+        ]
+      },
+      "directives": {
+        "checklist": [
+          "Tie each constraint to a value-chain stage and to the listed companies it reaches.",
+          "Name the indicators that would change the conclusion.",
+          "State a change between two percentages in percentage points."
+        ],
+        "guards": [
+          "Draw a chart only from retrieved or computed rows; if the rows are missing, say what is missing instead of drawing it.",
+          "Compute shares, top-N or HHI only from one source's total for one classification and period."
+        ],
+        "chartHints": [
+          {
+            "family": "value_chain_map",
+            "requires": "the stages of the chain and the countries or companies at each, from a retrieved source",
+            "when": "three or more sourced stages"
+          },
+          {
+            "family": "concentration_bar",
+            "requires": "shares of production or capacity by country or supplier, each with its source",
+            "when": "a sourced concentration figure exists"
+          },
+          {
+            "family": "disruption_timeline",
+            "requires": "dated events from retrieved reporting",
+            "when": "two or more dated disruptions"
+          },
+          {
+            "family": "input_trend",
+            "requires": "a monthly input price series from a stored dataset",
+            "when": "the industry has a material input with a stored benchmark"
+          },
+          {
+            "family": "indicator_chart",
+            "requires": "a stored series or published observations with their unit",
+            "when": "a pressure or uncertainty indicator bears on the question"
+          },
+          {
+            "family": "change_compare",
+            "requires": "two dated observations of one measure from one source",
+            "when": "the question is about a shift"
+          }
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-14-industry-report-components"
+      },
+      "history": [
+        {
+          "state": "extracted",
+          "at": "2026-12-14",
+          "by": "claude (engineering session)",
+          "note": "Written from the lessons the founder listed in the brief, generalised."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-14",
+          "by": "scle-schema-v1"
+        },
+        {
+          "state": "under_evaluation",
+          "at": "2026-12-14",
+          "by": "scle-gate-v1"
+        },
+        {
+          "state": "approved",
+          "at": "2026-12-14",
+          "by": "noah (founder brief 2026-12-14)"
+        },
+        {
+          "state": "staged",
+          "at": "2026-12-14",
+          "by": "scle-compile"
+        },
+        {
+          "state": "active",
+          "at": "2026-12-14",
+          "by": "noah (founder brief 2026-12-14)"
+        }
+      ],
+      "promotion": {
+        "approvedBy": "noah (founder brief 2026-12-14)",
+        "evaluation": {
+          "gate": "scle-gate-v1",
+          "benchmark": "industry-report-components",
+          "passed": true
+        }
+      }
+    }
+  ]
+}

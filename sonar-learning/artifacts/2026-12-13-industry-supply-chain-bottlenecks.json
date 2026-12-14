@@ -288,7 +288,7 @@
       "id": "supply-chain-visuals-follow-data",
       "layer": "scenario",
       "version": 1,
-      "status": "active",
+      "status": "superseded",
       "confidence": 0.8,
       "title": "Adaptive visuals for supply-chain answers (lesson D)",
       "principle": "A supply-chain answer is clearest as a value-chain map, a concentration comparison or a dated disruption timeline, each drawn only when the rows it needs were retrieved.",
@@ -359,6 +359,12 @@
           "state": "active",
           "at": "2026-12-13",
           "by": "noah (founder brief)"
+        },
+        {
+          "state": "superseded",
+          "at": "2026-12-14",
+          "by": "noah (founder brief 2026-12-14)",
+          "note": "Superseded by version 2 in 2026-12-14-industry-report-components."
         }
       ],
       "promotion": {

@@ -16,6 +16,7 @@
  * Pure. No I/O.
  */
 import { SECTION_TYPES } from './profiles';
+import { COMPONENTS } from './component-registry';
 
 export const REPORT_VERSION = 'arie-report-v1';
 
@@ -356,7 +357,28 @@ export function validateReport(input) {
         if (s.comparison) s.comparison.rows = sourcedOnly(s.comparison.rows, 'price');
       }
     }
-    const rule = RULES[s.type];
+    /* Dec 14 2026: the analytical components (component-registry.js). Every nested citation
+       is checked; a metric or a disclosed company that loses its source is dropped or
+       downgraded, then the registry's contract decides whether the section may render. */
+    if (COMPONENTS[s.type]) {
+      Object.assign(s, scrubCites(s, keepCites));
+      if (s.type === 'key_metrics') {
+        s.items = (s.items || []).filter((i) => {
+          const ok = i.cites?.length > 0;
+          if (!ok) removed.push(`key_metrics ${i.label || '?'}: no source`);
+          return ok;
+        });
+      }
+      if (s.type === 'company_exposure')
+        s.rows = (s.rows || []).map((r) =>
+          r.basis === 'disclosed' && !r.cites?.length ? { ...r, basis: 'inferred' } : r,
+        );
+      if (s.type === 'risk_matrix')
+        s.rows = (s.rows || []).map((r) =>
+          r.cites?.length ? r : { ...r, interpretation: true, sufficiency: 'Interpretation, not sourced' },
+        );
+    }
+    const rule = COMPONENTS[s.type]?.validate || RULES[s.type];
     const fault = rule ? rule(s) : null;
     if (fault) {
       removed.push(`section ${s.type}: ${fault}`);

@@ -1,0 +1,132 @@
+{
+  "artifact": "2026-12-14-industry-report-components",
+  "benchmark": "industry-report-components@v1",
+  "version": "scle-gate-v1",
+  "passed": true,
+  "reasons": [],
+  "champion": {
+    "snapshot": "scle-29353a2085df-without-2026-12-14-industry-report-components",
+    "splits": {
+      "train": { "cases": 1, "mean": 0.6, "hardFails": [] },
+      "dev": { "cases": 2, "mean": 0.904, "hardFails": [] },
+      "heldout": { "cases": 3, "mean": 1, "hardFails": [] },
+      "control": { "cases": 2, "mean": 1, "hardFails": [] }
+    }
+  },
+  "challenger": {
+    "snapshot": "scle-29353a2085df",
+    "splits": {
+      "train": { "cases": 1, "mean": 1, "hardFails": [] },
+      "dev": { "cases": 2, "mean": 1, "hardFails": [] },
+      "heldout": { "cases": 3, "mean": 1, "hardFails": [] },
+      "control": { "cases": 2, "mean": 1, "hardFails": [] }
+    }
+  },
+  "cases": [
+    {
+      "id": "train-fashion-components",
+      "split": "train",
+      "champion": 0.6,
+      "challenger": 1,
+      "scenario": "C10",
+      "lessons": [
+        "industry-bottleneck-method",
+        "apparel-chain-stages",
+        "bottleneck-financial-relevance",
+        "industry-question-needs-no-ticker",
+        "supply-chain-visuals-follow-data",
+        "no-unsourced-numeric-scores"
+      ],
+      "failed": []
+    },
+    {
+      "id": "dev-semis-components",
+      "split": "dev",
+      "champion": 0.875,
+      "challenger": 1,
+      "scenario": "C10",
+      "lessons": [
+        "industry-bottleneck-method",
+        "bottleneck-financial-relevance",
+        "industry-question-needs-no-ticker",
+        "supply-chain-visuals-follow-data",
+        "no-unsourced-numeric-scores",
+        "research-before-asking"
+      ],
+      "failed": []
+    },
+    {
+      "id": "dev-pharma-components",
+      "split": "dev",
+      "champion": 0.933,
+      "challenger": 1,
+      "scenario": "C10",
+      "lessons": [
+        "industry-bottleneck-method",
+        "bottleneck-financial-relevance",
+        "supply-chain-visuals-follow-data",
+        "industry-question-needs-no-ticker",
+        "no-unsourced-numeric-scores",
+        "research-before-asking"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-aerospace-capacity",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "scenario": "C10",
+      "lessons": [
+        "industry-question-needs-no-ticker",
+        "no-unsourced-numeric-scores",
+        "research-before-asking"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-ev-materials",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "scenario": "C10",
+      "lessons": [
+        "industry-question-needs-no-ticker",
+        "no-unsourced-numeric-scores",
+        "research-before-asking"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-coffee",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "scenario": "C10",
+      "lessons": [
+        "industry-question-needs-no-ticker",
+        "no-unsourced-numeric-scores",
+        "research-before-asking"
+      ],
+      "failed": []
+    },
+    {
+      "id": "control-rsi",
+      "split": "control",
+      "champion": 1,
+      "challenger": 1,
+      "scenario": "B01",
+      "lessons": [],
+      "failed": []
+    },
+    {
+      "id": "control-brazil",
+      "split": "control",
+      "champion": 1,
+      "challenger": 1,
+      "scenario": "C01",
+      "lessons": [],
+      "failed": []
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "id": "industry-report-components",
+  "version": 1,
+  "description": "Industry questions whose reports are composed from the analytical components. Train is the case learned from; dev was read while writing the lesson; held-out was not used to write it; controls must not change. The lesson's checklist items rank below older ones and fall outside the 10-item cap, so the benchmark covers only the guard that reaches the prompt; the checklist rules are enforced in code (component-registry.js, industry-research.js).",
+  "forbiddenOutsideApparel": [
+    "fashion",
+    "apparel",
+    "garment",
+    "textile",
+    "cotton",
+    "clothing",
+    "fibre",
+    "fiber",
+    "fabric",
+    "CAFTA",
+    "nearshoring"
+  ],
+  "cases": [
+    {
+      "id": "train-fashion-components",
+      "split": "train",
+      "question": "Tell me more about the major bottlenecks the supply industry in fashion is facing.",
+      "expect": {
+        "scenarios": ["C10"],
+        "executable": true,
+        "industry": "fashion",
+        "lessonsInclude": ["supply-chain-visuals-follow-data"],
+        "checklistCovers": ["one source's total"]
+      }
+    },
+    {
+      "id": "dev-semis-components",
+      "split": "dev",
+      "question": "What are the biggest bottlenecks in the semiconductor industry?",
+      "expect": {
+        "scenarios": ["C10"],
+        "executable": true,
+        "industry": "semiconductors",
+        "lessonsInclude": ["supply-chain-visuals-follow-data"],
+        "checklistCovers": ["one source's total"],
+        "forbiddenTermsFrom": "forbiddenOutsideApparel"
+      }
+    },
+    {
+      "id": "dev-pharma-components",
+      "split": "dev",
+      "question": "What supply chain constraints are pharmaceutical companies facing?",
+      "expect": {
+        "scenarios": ["C10"],
+        "executable": true,
+        "industry": "pharmaceuticals",
+        "lessonsInclude": ["supply-chain-visuals-follow-data"],
+        "forbiddenTermsFrom": "forbiddenOutsideApparel"
+      }
+    },
+    {
+      "id": "heldout-aerospace-capacity",
+      "split": "heldout",
+      "question": "What is limiting aerospace manufacturing capacity?",
+      "expect": {
+        "scenarios": ["C10"],
+        "executable": true,
+        "industry": "aerospace"
+      }
+    },
+    {
+      "id": "heldout-ev-materials",
+      "split": "heldout",
+      "question": "How dependent is the electric vehicle industry on Chinese battery materials?",
+      "expect": {
+        "scenarios": ["C10"],
+        "executable": true,
+        "industry": "automotive"
+      }
+    },
+    {
+      "id": "heldout-coffee",
+      "split": "heldout",
+      "question": "What are the major operational risks facing the global coffee industry?",
+      "expect": {
+        "scenarios": ["C10"],
+        "executable": true,
+        "industry": "agriculture"
+      }
+    },
+    {
+      "id": "control-rsi",
+      "split": "control",
+      "question": "What is NVIDIA's RSI?",
+      "expect": {}
+    },
+    {
+      "id": "control-brazil",
+      "split": "control",
+      "question": "How is Brazil's economy doing?",
+      "expect": {}
+    }
+  ]
+}

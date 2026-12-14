@@ -69,3 +69,49 @@ function wasExpected(plan, type) {
   if (type === 'price_comparison') return plan.primaryScenario === 'A05';
   return false;
 }
+
+/**
+ * Dec 14 2026: rows of components. Given the section types an executor built (in reading
+ * order) and row rules ({ types, weights }), returns the order with each row's present
+ * members placed together at its first member's position, and a layout per member:
+ * { row, w } (w a relative column weight). A rule forms a row only when at least two of its
+ * types are present and not already placed; a component left alone is full width. Pure.
+ * @returns {{ order: string[], rows: Record<string, { row: string, w: number, of: number }> }}
+ */
+export function planRows(types, rules = []) {
+  const present = new Set(types);
+  const placed = new Set();
+  const rowOf = new Map();
+  const rows = {};
+  rules.forEach((rule, ri) => {
+    const members = rule.types
+      .map((t, i) => ({ t, w: rule.weights?.[i] ?? 1 }))
+      .filter((m) => present.has(m.t) && !placed.has(m.t));
+    if (members.length < 2) return;
+    const id = `r${ri + 1}`;
+    for (const m of members) {
+      placed.add(m.t);
+      rowOf.set(m.t, id);
+      rows[m.t] = { row: id, w: m.w, of: members.length };
+    }
+  });
+  const order = [];
+  const emitted = new Set();
+  for (const t of types) {
+    if (emitted.has(t)) continue;
+    const id = rowOf.get(t);
+    if (!id) {
+      order.push(t);
+      emitted.add(t);
+      continue;
+    }
+    /* The whole row at its first member's place, in the rule's own order. */
+    const rule = rules[Number(id.slice(1)) - 1];
+    for (const m of rule.types)
+      if (rowOf.get(m) === id && !emitted.has(m)) {
+        order.push(m);
+        emitted.add(m);
+      }
+  }
+  return { order, rows };
+}
