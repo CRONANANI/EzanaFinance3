@@ -16,6 +16,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { EzSentimentBar } from '@/components/charts/EzSentimentBar';
+import Segmented from './Segmented';
 import {
   BEAR_AT,
   BULL_AT,
@@ -163,8 +164,26 @@ const SECTOR_SORTS = [
   { value: 'change', label: 'Change' },
 ];
 
+/* Whose trades the card reads (Dec 16 2026): all of Congress, or one party's
+   members. Deep-linkable: ?lean=D or ?lean=R (with #congress-lean) opens on
+   that party, which is how the Sonar trading lean cards link here. */
+const LEAN_PARTIES = [
+  { value: 'all', label: 'All Congress' },
+  { value: 'D', label: 'Democrats' },
+  { value: 'R', label: 'Republicans' },
+];
+const PARTY_NOUN = { all: 'Congress', D: 'Democrats in Congress', R: 'Republicans in Congress' };
+
+function partyFromUrl() {
+  if (typeof window === 'undefined') return 'all';
+  const v = String(new URLSearchParams(window.location.search).get('lean') || '').toUpperCase();
+  return v === 'D' || v === 'R' ? v : 'all';
+}
+
 export default function PoliticianSentiment() {
   const [year, setYear] = useState(null);
+  const [party, setParty] = useState('all');
+  const [partyUnavailable, setPartyUnavailable] = useState(false);
   const [sectorSort, setSectorSort] = useState('trades');
   const [state, setState] = useState({
     status: 'loading',
@@ -175,12 +194,53 @@ export default function PoliticianSentiment() {
     year: null,
   });
 
+  /* Read ?lean= once on mount, and scroll to the card when linked to it. */
+  useEffect(() => {
+    const p = partyFromUrl();
+    if (p !== 'all') setParty(p);
+    if (window.location.hash === '#congress-lean') {
+      requestAnimationFrame(() =>
+        document.getElementById('congress-lean')?.scrollIntoView({ block: 'start' }),
+      );
+    }
+  }, []);
+
+  const pickParty = (p) => {
+    setParty(p);
+    setPartyUnavailable(false);
+    try {
+      const url = new URL(window.location.href);
+      if (p === 'all') url.searchParams.delete('lean');
+      else url.searchParams.set('lean', p);
+      window.history.replaceState(window.history.state, '', url);
+    } catch {
+      /* the URL is a convenience only */
+    }
+  };
+
   useEffect(() => {
     const ctrl = new AbortController();
-    const qs = year ? `?year=${year}` : '';
+    const load = (withParty) => {
+      const params = new URLSearchParams();
+      if (year) params.set('year', String(year));
+      if (withParty && party !== 'all') params.set('party', party);
+      const qs = params.toString() ? `?${params}` : '';
+      return fetch(`/api/politicians/sentiment${qs}`, { signal: ctrl.signal }).then((r) =>
+        r.json().catch(() => null),
+      );
+    };
     setState((s) => ({ ...s, status: s.years.length ? 'refreshing' : 'loading' }));
-    fetch(`/api/politicians/sentiment${qs}`, { signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : null))
+    load(true)
+      .then((d) => {
+        /* Party functions not installed yet: say so and show all of Congress
+           rather than an empty card or a mislabelled reading. */
+        if (d?.partyUnavailable) {
+          setPartyUnavailable(true);
+          return load(false);
+        }
+        setPartyUnavailable(false);
+        return d;
+      })
       .then((d) => {
         if (!d?.ok) {
           setState((s) => ({ ...s, status: 'error' }));
@@ -199,7 +259,7 @@ export default function PoliticianSentiment() {
         if (e?.name !== 'AbortError') setState((s) => ({ ...s, status: 'error' }));
       });
     return () => ctrl.abort();
-  }, [year]);
+  }, [year, party]);
 
   const { years, sectors, prevSectors, latestTrade, status } = state;
   const shownYear = state.year;
@@ -220,7 +280,7 @@ export default function PoliticianSentiment() {
   const ytd = cur && cur.year === thisYear;
 
   return (
-    <section className="pts" aria-labelledby="pts-title">
+    <section className="pts" id="congress-lean" aria-labelledby="pts-title">
       {/* The headline (reading, what it says, the signal bar) sits beside
           the tracker's rail under the table; the rest runs full width. */}
       <div className="pts-top">
@@ -233,6 +293,25 @@ export default function PoliticianSentiment() {
             Each year, the share of trading members who bought more than they sold, by disclosed
             dollars. {BULL_AT}% or more reads Bullish, {BEAR_AT}% or less reads Bearish.
           </p>
+          <div className="pts-party">
+            <Segmented
+              className="pts-party-seg"
+              label="Whose trades"
+              value={party}
+              options={LEAN_PARTIES}
+              onChange={pickParty}
+            />
+            <span className="pts-party-cap">
+              Reading {PARTY_NOUN[party]}
+              {party === 'all' ? ', every member who disclosed a trade' : ' only'}.
+            </span>
+          </div>
+          {partyUnavailable ? (
+            <p className="dsc-note" role="status">
+              The {party === 'D' ? 'Democrat' : 'Republican'} view is not available yet. Showing all
+              of Congress below.
+            </p>
+          ) : null}
         </div>
 
         {status === 'error' && !years.length ? (

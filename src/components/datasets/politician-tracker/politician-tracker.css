@@ -2493,3 +2493,20 @@ button.pts-row:focus-visible {
     padding: 20px 16px 40px;
   }
 }
+
+/* Party scope on the Congress sentiment card (Dec 16 2026): All Congress,
+   Democrats or Republicans. Deep-linked from Sonar's trading lean cards. */
+.pts-party {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+.pts-party-cap {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.pts-party + .dsc-note {
+  margin-top: 8px;
+}

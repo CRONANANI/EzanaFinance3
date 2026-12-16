@@ -5,7 +5,11 @@
  * routes can tell an outage from an empty answer.
  *
  * Upstreams, all public and keyless:
- *   Polymarket CLOB   clob.polymarket.com/prices-history
+ *   Polymarket data   data-api.polymarket.com/v2/prices-history (price history;
+ *                     Dec 16 2026: the CLOB prices-history endpoint began
+ *                     answering 4xx to every request and emptied the Price
+ *                     Chart and sparklines, so it is now only a fallback)
+ *   Polymarket CLOB   clob.polymarket.com/prices-history (fallback)
  *   Polymarket data   data-api.polymarket.com/v2/leaderboard, /v2/positions
  *                     (Dec 2026: Polymarket retired Data API v1, which
  *                     answered 4xx and emptied the Top Traders card; v2
@@ -26,10 +30,18 @@ const TIMEOUT = 10_000;
 /* Range → upstream resolution. Polymarket: interval + fidelity (minutes).
    Kalshi: lookback + period_interval (1, 60 or 1440 minutes). */
 export const RANGES = {
-  '1d': { ms: 86400000, poly: { interval: '1d', fidelity: 15 }, kalshi: 60 },
-  '1w': { ms: 7 * 86400000, poly: { interval: '1w', fidelity: 60 }, kalshi: 60 },
-  '1m': { ms: 30 * 86400000, poly: { interval: '1m', fidelity: 360 }, kalshi: 1440 },
-  all: { ms: 730 * 86400000, poly: { interval: 'max', fidelity: 1440 }, kalshi: 1440 },
+  '1d': { ms: 86400000, poly: { interval: '1d', fidelity: 15, bucket: 900 }, kalshi: 60 },
+  '1w': { ms: 7 * 86400000, poly: { interval: '1w', fidelity: 60, bucket: 3600 }, kalshi: 60 },
+  '1m': {
+    ms: 30 * 86400000,
+    poly: { interval: '1m', fidelity: 360, bucket: 21600 },
+    kalshi: 1440,
+  },
+  all: {
+    ms: 730 * 86400000,
+    poly: { interval: 'max', fidelity: 1440, bucket: 86400 },
+    kalshi: 1440,
+  },
 };
 
 const num = (v) => {
@@ -56,10 +68,38 @@ async function getJson(url) {
   }
 }
 
-/** Polymarket YES price history: [{ t (ms), p }] or null when unreachable. */
-export async function polymarketHistory(tokenId, range = '1w') {
-  if (!tokenId) return [];
-  const r = RANGES[range] || RANGES['1w'];
+/**
+ * Polymarket YES price history from Data API v2: [{ t (ms), p }], or null when
+ * the endpoint is unreachable. v2 pages oldest-first in a { data, pagination }
+ * envelope; at these bucket widths one page holds the whole range, and the
+ * cursor is followed for at most four pages as a guard.
+ */
+async function polymarketHistoryV2(tokenId, r) {
+  const out = [];
+  let cursor = null;
+  for (let page = 0; page < 4; page += 1) {
+    const qs = new URLSearchParams({
+      token_id: String(tokenId),
+      interval: r.poly.interval,
+      bucket_seconds: String(r.poly.bucket),
+    });
+    if (cursor) qs.set('cursor', cursor);
+    const res = await getJson(`${PM_DATA}/v2/prices-history?${qs}`);
+    if (!res.ok) return page === 0 ? null : out;
+    const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+    for (const h of rows) {
+      const t = num(h.timestamp);
+      const p = unit(h.price);
+      if (t != null && p != null) out.push({ t: Math.round(t * 1000), p });
+    }
+    cursor = res.data?.pagination?.has_more ? res.data.pagination.next_cursor : null;
+    if (!cursor) break;
+  }
+  return out;
+}
+
+/** Legacy CLOB price history, kept as a fallback for Data API v2. */
+async function polymarketHistoryClob(tokenId, r) {
   const qs = new URLSearchParams({
     market: String(tokenId),
     interval: r.poly.interval,
@@ -71,6 +111,17 @@ export async function polymarketHistory(tokenId, range = '1w') {
   return hist
     .map((h) => ({ t: Math.round(num(h.t) * 1000), p: unit(h.p) }))
     .filter((h) => Number.isFinite(h.t) && h.p != null);
+}
+
+/** Polymarket YES price history: [{ t (ms), p }] or null when unreachable. */
+export async function polymarketHistory(tokenId, range = '1w') {
+  if (!tokenId) return [];
+  const r = RANGES[range] || RANGES['1w'];
+  const v2 = await polymarketHistoryV2(tokenId, r);
+  if (v2 != null && v2.length) return v2;
+  const clob = await polymarketHistoryClob(tokenId, r);
+  if (clob != null) return clob;
+  return v2;
 }
 
 /** Kalshi ticker parts from an index market id ('kalshi:KXSB-27-GB'). */

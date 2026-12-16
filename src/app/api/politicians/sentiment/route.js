@@ -1,5 +1,12 @@
 /**
- * GET /api/politicians/sentiment?year=YYYY : congressional market sentiment.
+ * GET /api/politicians/sentiment?year=YYYY[&party=D|R] : congressional market sentiment.
+ *
+ *   party    optional (Dec 16 2026): D or R scopes every measure to that party's
+ *            members (by congress_members.party), through the *_party SQL
+ *            functions. Without it, all of Congress. If those functions are not
+ *            installed yet the response is { ok: false, partyUnavailable: true }
+ *            with 503, so the page can say the party view is not ready rather
+ *            than show all of Congress under a party label.
  *
  *   years    every transaction year on file, oldest first, each with its
  *            breadth (share of leaning members who were net buyers), buy
@@ -42,10 +49,23 @@ export async function GET(request) {
     return NextResponse.json({ ok: false, error: 'Sentiment unavailable.' }, { status: 503 });
   }
 
+  const sp = new URL(request.url).searchParams;
+  const partyRaw = String(sp.get('party') || '').toUpperCase();
+  const party = partyRaw === 'D' || partyRaw === 'R' ? partyRaw : null;
+  const rpc = (name, args = {}) =>
+    party ? client.rpc(`${name}_party`, { ...args, p_party: party }) : client.rpc(name, args);
+
   const [byYear, rot] = await Promise.all([
-    client.rpc('congress_sentiment_by_year'),
-    client.rpc('congress_rotation_by_year'),
+    rpc('congress_sentiment_by_year'),
+    rpc('congress_rotation_by_year'),
   ]);
+  if (party && byYear.error) {
+    console.warn(`[politicians/sentiment] party ${party}: ${byYear.error.message}`);
+    return NextResponse.json(
+      { ok: false, party, partyUnavailable: true, error: 'Party view unavailable.' },
+      { status: 503 },
+    );
+  }
   if (rot.error) console.warn(`[politicians/sentiment] rotation: ${rot.error.message}`);
   const rotByYear = new Map((rot.data || []).map((r) => [Number(r.yr), rotationFor(r)]));
   if (byYear.error) {
@@ -65,10 +85,10 @@ export async function GET(request) {
     })
     .filter((r) => Number.isInteger(r.year));
   if (!years.length) {
-    return NextResponse.json({ ok: true, years: [], year: null, sectors: [] });
+    return NextResponse.json({ ok: true, party, years: [], year: null, sectors: [] });
   }
 
-  const asked = Number.parseInt(new URL(request.url).searchParams.get('year') || '', 10);
+  const asked = Number.parseInt(sp.get('year') || '', 10);
   const year = years.some((y) => y.year === asked) ? asked : years[years.length - 1].year;
 
   /* The prior year's sectors too, by the same function and rules, so the
@@ -76,8 +96,8 @@ export async function GET(request) {
      newest trade date on file says how far the current year reaches. */
   const hasPrev = years.some((y) => y.year === year - 1);
   const [bySector, byPrev, latest] = await Promise.all([
-    client.rpc('congress_sector_sentiment', { p_year: year }),
-    hasPrev ? client.rpc('congress_sector_sentiment', { p_year: year - 1 }) : null,
+    rpc('congress_sector_sentiment', { p_year: year }),
+    hasPrev ? rpc('congress_sector_sentiment', { p_year: year - 1 }) : null,
     client
       .from('congress_trades')
       .select('transaction_date')
@@ -98,7 +118,7 @@ export async function GET(request) {
   const latestTrade = latest?.error ? null : latest?.data?.[0]?.transaction_date || null;
 
   return NextResponse.json(
-    { ok: true, years, year, sectors, prevSectors, latestTrade },
+    { ok: true, party, years, year, sectors, prevSectors, latestTrade },
     { headers: { 'Cache-Control': 'public, s-maxage=900, stale-while-revalidate=3600' } },
   );
 }

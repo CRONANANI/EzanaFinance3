@@ -1437,8 +1437,15 @@
 .pmk-mover:hover {
   background: var(--pmk-card-bg-hover);
 }
-.pmk-mover.is-on {
-  background: var(--pmk-selected-tint);
+/* Dec 16 2026: the mover loaded in the Price Chart has no green wash; its
+   question turns emerald instead (and stays so on hover). */
+.pmk-mover.is-on,
+.pmk-mover.is-on:hover {
+  background: transparent;
+}
+.pmk-mover.is-on .pmk-mover-q {
+  font-weight: 600;
+  color: var(--pmk-accent-text);
 }
 .pmk-mover-rank {
   font-size: 12px;

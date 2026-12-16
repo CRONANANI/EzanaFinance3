@@ -3,7 +3,7 @@
  *
  * Price history for the Price Chart, drawn by Ezana (no third-party iframe).
  * Response: { market, points: [{ t, p }], volume: [{ t, v }], series? }.
- *   Polymarket: CLOB prices-history on the stored YES token; volume per
+ *   Polymarket: Data API v2 prices-history (CLOB fallback) on the stored YES token; volume per
  *     period from the snapshot history (empty until it accrues).
  *   Kalshi: market candlesticks; volume in contracts per period.
  * outcomes=1 adds `series`: up to four outcomes of the same event, most likely

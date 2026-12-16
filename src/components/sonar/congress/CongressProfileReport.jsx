@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import CongressLeanCta from './CongressLeanCta';
 import { VisuallyHidden } from '@/components/ds';
 import { Cited } from '@/components/sonar/SonarDeskSummary';
 import { Face } from '@/components/sonar/SonarFace';
@@ -117,7 +118,7 @@ function DeskSummary({ headline, question, paragraphs, actions = null }) {
 }
 
 /* A half-circle gauge from net selling (left) to net buying (right). */
-function LeanGauge({ lean, last, bullets = [] }) {
+function LeanGauge({ lean, last, party = null, bullets = [] }) {
   const id = useId();
   const angle = Math.PI * (1 - (lean.score + 1) / 2);
   const cx = 100;
@@ -173,6 +174,8 @@ function LeanGauge({ lean, last, bullets = [] }) {
         <i className="bi bi-info-circle" aria-hidden="true" /> Disclosed ranges at their midpoints.
         A description of the filings, not a forecast.
       </p>
+      {/* Dec 16 2026: every member's lean leads on to Congress as a whole. */}
+      <CongressLeanCta party={party} />
     </section>
   );
 }
@@ -748,7 +751,12 @@ export function CongressProfileReport({
     portfolio: <Portfolio dossier={dossier} onTicker={onTicker} />,
     findings: findings.length >= 2 ? <Findings items={findings} /> : null,
     lean: lean ? (
-      <LeanGauge lean={lean} last={lastNameOf(dossier.name)} bullets={leanBullets(dossier, lean)} />
+      <LeanGauge
+        lean={lean}
+        last={lastNameOf(dossier.name)}
+        party={dossier.party}
+        bullets={leanBullets(dossier, lean)}
+      />
     ) : null,
     similar:
       Array.isArray(dossier.similar) && dossier.similar.length ? (

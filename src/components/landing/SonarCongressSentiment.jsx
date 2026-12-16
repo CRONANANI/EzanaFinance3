@@ -18,6 +18,7 @@
  */
 import { useMemo, useState } from 'react';
 import './sonar-congress-sentiment.css';
+import CongressLeanCta from '@/components/sonar/congress/CongressLeanCta';
 
 const PERIODS = [
   { id: '6M', months: 6, label: '6M' },
@@ -281,6 +282,8 @@ export function SonarCongressSentiment({ series, ticker, onGate }) {
         STOCK Act disclosures by transaction date. Est. $ uses the midpoint of each disclosed range.
         Lean: 60% or more purchases is net buying, 40% or less is net selling.
       </p>
+      {/* Dec 16 2026: Congress on one stock leads on to Congress on the market. */}
+      <CongressLeanCta lead={`Beyond ${ticker}: how is Congress leaning?`} />
     </div>
   );
 }

@@ -1,0 +1,85 @@
+/* Call to action on the trading lean cards (Dec 16 2026). Branding guide 6.3: one
+   primary button (solid emerald fill, no border, about 32px, 13px semibold) and a
+   plain text secondary. Inks come from the surface's tokens, nearest first: the
+   band's --snr-* inks (white on the dark landing band, Sonar inks on the Sonar
+   page), then the --sonar-* palette, then the app tokens. */
+.clc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--snr-divider, var(--sonar-divider, var(--border-primary)));
+}
+.clc-lead {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+}
+.clc-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--snr-text, var(--sonar-text-primary, var(--text-primary)));
+}
+.clc-sub {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--snr-text-muted, var(--sonar-text-secondary, var(--text-secondary)));
+}
+.clc-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 14px;
+}
+.clc .clc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--btn-primary-bg, var(--emerald));
+  color: var(--btn-primary-fg, white);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+.clc .clc-btn:hover {
+  background: var(--btn-primary-bg-hover, var(--emerald-hover));
+}
+.clc .clc-btn i {
+  transition: transform 0.15s ease;
+}
+.clc .clc-btn:hover i {
+  transform: translateX(2px);
+}
+.clc .clc-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--snr-mint, var(--sonar-accent-text, var(--emerald-text)));
+  text-decoration: none;
+  white-space: nowrap;
+}
+.clc .clc-text:hover {
+  text-decoration: underline;
+}
+.clc .clc-btn:focus-visible,
+.clc .clc-text:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .clc .clc-btn,
+  .clc .clc-btn i {
+    transition: none;
+  }
+}
