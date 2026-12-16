@@ -654,18 +654,19 @@ body.light-mode .theme-toggle-btn:hover {
 }
 
 /* ── Global text visibility fixes ──────────────────────────── */
-/* Nov 2026: never inside a .force-dark-theme subtree (Sonar's research view,
-   the landing hero), which keeps the dark tokens in light mode and would
-   otherwise get near-black text on a dark ground. :where() adds no
+/* Nov 2026: never inside a .force-dark-theme subtree (the landing hero), which keeps the
+   dark tokens in light mode and would otherwise get near-black text on a dark ground. Dec
+   2026: nor inside a .sonar-theme subtree, which sets its own ink and must look the same in
+   light and dark accounts. :where() adds no
    specificity, so every other light-mode rule ranks as before. */
-body.light-mode h1:where(:not(.force-dark-theme *)),
-body.light-mode h2:where(:not(.force-dark-theme *)),
-body.light-mode h3:where(:not(.force-dark-theme *)),
-body.light-mode h4:where(:not(.force-dark-theme *)) {
+body.light-mode h1:where(:not(.force-dark-theme *, .sonar-theme *)),
+body.light-mode h2:where(:not(.force-dark-theme *, .sonar-theme *)),
+body.light-mode h3:where(:not(.force-dark-theme *, .sonar-theme *)),
+body.light-mode h4:where(:not(.force-dark-theme *, .sonar-theme *)) {
   color: #111827;
 }
 
-body.light-mode p:where(:not(.force-dark-theme *)) {
+body.light-mode p:where(:not(.force-dark-theme *, .sonar-theme *)) {
   color: #374151;
 }
 

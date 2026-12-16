@@ -3,7 +3,11 @@
    sheet loads with Inside the Capitol and Learning Center courses and then
    stays for the rest of the visit, so its !important heading ink, grey
    paragraphs and white inputs used to repaint Sonar answers dark-on-dark and
-   turn the Sonar search field white. */
+   turn the Sonar search field white.
+   Dec 15 2026: Ezana Echo (.eth-root home, .echo-article-page articles) is excluded too.
+   Echo is now white for every reader and styles its own type, figures and tables; the
+   sheet's !important grey paragraphs and table cells were overriding Echo's readable
+   inks and the white labels on filled figure cells. */
 /* ============================================
    LIGHT MODE - PROFESSIONAL OVERHAUL
    Covers: nav, cards, tables, filters, alerts,
@@ -12,7 +16,7 @@
    ============================================ */
 
 /* ── Base layer ── */
-body.light-mode:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   --background: #f8f9fb;
   --foreground: #111827;
   --card: #ffffff;
@@ -54,13 +58,13 @@ body.light-mode:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page
 }
 
 /* ── Override Tailwind base dark defaults ── */
-body.light-mode:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background-color: #f8f9fb !important;
   color: #111827 !important;
 }
 
 /* ── Dashboard Navbar ── */
-body.light-mode .main-nav:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .main-nav:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: var(--nav-bg-solid, #ffffff) !important;
   border-bottom: 1px solid #e2e8f0 !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
@@ -68,526 +72,526 @@ body.light-mode .main-nav:where(:not(.force-dark-theme *, .ds-shell--search *, .
   -webkit-backdrop-filter: none !important;
 }
 
-body.light-mode .main-nav .nav-link:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .main-nav .nav-link span:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .main-nav .nav-link:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .main-nav .nav-link span:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #475569 !important;
 }
 
-body.light-mode .main-nav .nav-link:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .main-nav .nav-link:hover span:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .main-nav .nav-link.active:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .main-nav .nav-link.active span:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .main-nav .nav-link:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .main-nav .nav-link:hover span:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .main-nav .nav-link.active:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .main-nav .nav-link.active span:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
 }
 
-body.light-mode .main-nav .nav-link i:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .main-nav .nav-link i:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: inherit !important;
 }
 
-body.light-mode .main-nav .nav-action-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .main-nav .nav-action-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #475569 !important;
   border-color: #e2e8f0 !important;
 }
 
-body.light-mode .main-nav .nav-action-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .main-nav .nav-action-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
   background: rgba(5, 150, 105, 0.06) !important;
   border-color: #059669 !important;
 }
 
-body.light-mode .main-nav .nav-home-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .main-nav .nav-home-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
 }
 
-body.light-mode .main-nav .nav-home-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .main-nav .nav-home-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: rgba(5, 150, 105, 0.06) !important;
 }
 
-body.light-mode .dropdown-trigger:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .dropdown-trigger:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #475569 !important;
 }
 
-body.light-mode .dropdown-trigger:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .dropdown-trigger:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
 }
 
 /* ── Settings dropdown ── */
-body.light-mode .settings-dropdown-menu:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .settings-dropdown-menu:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   border-color: #e2e8f0 !important;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08) !important;
 }
 
-body.light-mode .settings-dropdown-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .settings-dropdown-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #374151 !important;
 }
 
-body.light-mode .settings-theme-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .settings-theme-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #475569 !important;
   background: #f1f5f9 !important;
   border-color: #e2e8f0 !important;
 }
 
-body.light-mode .settings-theme-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .settings-theme-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: rgba(5, 150, 105, 0.08) !important;
   color: #059669 !important;
 }
 
 /* ── Dropdown menus ── */
-body.light-mode .dropdown-menu:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .dropdown-menu:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   border-color: #e2e8f0 !important;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08) !important;
 }
 
-body.light-mode .dropdown-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .dropdown-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #374151 !important;
 }
 
-body.light-mode .dropdown-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .dropdown-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f1f5f9 !important;
   color: #059669 !important;
 }
 
-body.light-mode .item-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .item-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .item-desc:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .item-desc:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
 }
 
 /* ── Component cards ── */
-body.light-mode .component-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .metric-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .stat-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .post-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .course-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .skill-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .badge-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .resource-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .learning-opportunities:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .component-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .metric-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .stat-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .post-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .course-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .skill-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .badge-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .resource-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .learning-opportunities:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   border-color: #e2e8f0 !important;
   color: #111827 !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02) !important;
 }
 
-body.light-mode .component-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .metric-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .stat-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .component-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .metric-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .stat-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.03) !important;
   border-color: #cbd5e1 !important;
 }
 
 /* ── Card headers & body ── */
-body.light-mode .card-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .card-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-bottom-color: #f1f5f9 !important;
 }
 
-body.light-mode .card-header h3:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode h1:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode h2:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode h3:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode h4:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode h5:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .stat-value:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .member-name:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .alert-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .stock-item-symbol:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .stock-watchlist-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .feed-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .post-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .course-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .skill-name:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .watchlist-price:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .card-header h3:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode h1:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode h2:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode h3:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode h4:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode h5:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .stat-value:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .member-name:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .alert-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .stock-item-symbol:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .stock-watchlist-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .feed-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .post-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .course-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .skill-name:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .watchlist-price:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .card-header h3 i:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .card-header h3 i:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
 }
 
-body.light-mode p:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .stat-label:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .stat-change:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .member-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .alert-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .feed-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .post-text:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .metric-change:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .category-count:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode p:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .stat-label:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .stat-change:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .member-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .alert-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .feed-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .post-text:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .metric-change:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .category-count:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
 }
 
 /* ── Action buttons ── */
-body.light-mode .card-action-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .card-action-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f1f5f9 !important;
   color: #059669 !important;
   border: 1px solid #e2e8f0 !important;
 }
 
-body.light-mode .card-action-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .card-action-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #059669 !important;
   color: #ffffff !important;
   border-color: #059669 !important;
 }
 
-body.light-mode .quick-action-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .quick-action-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f1f5f9 !important;
   color: #059669 !important;
   border: 1px solid #e2e8f0 !important;
 }
 
-body.light-mode .quick-action-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .quick-action-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #059669 !important;
   color: #ffffff !important;
 }
 
-body.light-mode .btn-primary:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .btn-primary:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #059669 !important;
   color: #ffffff !important;
   border-color: #059669 !important;
 }
 
-body.light-mode .btn-primary:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .btn-primary:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #047857 !important;
 }
 
 /* ── Muted backgrounds (rows, items, inner panels) ── */
-body.light-mode .member-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .alert-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .watchlist-table tbody tr:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .data-table tbody tr:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .feed-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .news-insight:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .transaction-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .holding-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .perf-metric:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .news-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .table-row:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .member-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .alert-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .watchlist-table tbody tr:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .data-table tbody tr:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .feed-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .news-insight:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .transaction-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .holding-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .perf-metric:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .news-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .table-row:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
   border-color: #e2e8f0 !important;
   color: #111827 !important;
 }
 
-body.light-mode .member-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .alert-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .watchlist-table tbody tr:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .data-table tbody tr:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .feed-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .news-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .member-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .alert-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .watchlist-table tbody tr:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .data-table tbody tr:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .feed-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .news-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f1f5f9 !important;
   border-color: #059669 !important;
 }
 
 /* ── Stat cards ── */
-body.light-mode .stat-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .stat-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   border-color: #e2e8f0 !important;
 }
 
-body.light-mode .stat-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .stat-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #059669 !important;
 }
 
 /* ── Member avatars ── */
-body.light-mode .member-avatar:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .member-avatar:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #059669 !important;
   color: #ffffff !important;
 }
 
 /* ── Icon containers ── */
-body.light-mode .metric-icon:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .feed-icon:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .metric-icon:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .feed-icon:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: rgba(5, 150, 105, 0.08) !important;
   color: #059669 !important;
 }
 
 /* ── Filters sidebar ── */
-body.light-mode .filters-sidebar:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .filters-sidebar:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
   border-right-color: #e2e8f0 !important;
 }
 
-body.light-mode .filters-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .filters-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .filters-clear-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .filters-clear-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
 }
 
-body.light-mode .filters-clear-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .filters-clear-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: rgba(5, 150, 105, 0.08) !important;
 }
 
-body.light-mode .preset-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .preset-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   border-color: #e2e8f0 !important;
   color: #374151 !important;
 }
 
-body.light-mode .preset-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .preset-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #059669 !important;
   background: rgba(5, 150, 105, 0.04) !important;
   color: #059669 !important;
 }
 
-body.light-mode .filter-section:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .filter-section:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #e2e8f0 !important;
 }
 
-body.light-mode .filter-section-toggle:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .filter-section-toggle:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   color: #374151 !important;
 }
 
-body.light-mode .filter-section-toggle:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .filter-section-toggle:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
 }
 
-body.light-mode .filter-options:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .filter-options:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
 }
 
-body.light-mode .filter-options label:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .filter-options label:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #374151 !important;
 }
 
-body.light-mode .filter-count:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .filter-count:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f1f5f9 !important;
   color: #64748b !important;
 }
 
-body.light-mode .filter-chip:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .filter-chip:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: rgba(5, 150, 105, 0.08) !important;
   color: #059669 !important;
 }
 
 /* ── Inputs & selects ── */
-body.light-mode input:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode textarea:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .filter-select:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode input:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode textarea:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .filter-select:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   border-color: #cbd5e1 !important;
   color: #111827 !important;
 }
 
-body.light-mode input:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *))::placeholder,
-body.light-mode textarea:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *))::placeholder{
+body.light-mode input:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *))::placeholder,
+body.light-mode textarea:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *))::placeholder{
   color: #94a3b8 !important;
 }
 
-body.light-mode input:focus:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode textarea:focus:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode select:focus:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode input:focus:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode textarea:focus:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode select:focus:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #059669 !important;
   box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1) !important;
 }
 
 /* ── Watchlist card ── */
-body.light-mode .stock-watchlist-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .stock-watchlist-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   border-color: #e2e8f0 !important;
 }
 
-body.light-mode .stock-watchlist-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .stock-watchlist-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-bottom-color: #f1f5f9 !important;
 }
 
-body.light-mode .stock-watchlist-dropdown-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .stock-watchlist-dropdown-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f1f5f9 !important;
   border-color: #e2e8f0 !important;
   color: #374151 !important;
 }
 
-body.light-mode .stock-watchlist-dropdown-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .stock-watchlist-dropdown-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #059669 !important;
   color: #059669 !important;
 }
 
-body.light-mode .watchlist-dropdown-menu:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .watchlist-dropdown-menu:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   border-color: #e2e8f0 !important;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08) !important;
 }
 
-body.light-mode .watchlist-dropdown-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .watchlist-dropdown-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #374151 !important;
 }
 
-body.light-mode .watchlist-dropdown-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .watchlist-dropdown-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f1f5f9 !important;
 }
 
-body.light-mode .watchlist-dropdown-item.active:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .watchlist-dropdown-item.active:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: rgba(5, 150, 105, 0.08) !important;
   color: #059669 !important;
 }
 
-body.light-mode .stock-watchlist-info-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .stock-filters-toggle:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .stock-watchlist-info-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .stock-filters-toggle:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #e2e8f0 !important;
   color: #64748b !important;
 }
 
-body.light-mode .stock-watchlist-info-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .stock-filters-toggle:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .stock-watchlist-info-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .stock-filters-toggle:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #059669 !important;
   color: #059669 !important;
 }
 
-body.light-mode .watchlist-category:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .watchlist-category:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-bottom-color: #f1f5f9 !important;
 }
 
-body.light-mode .watchlist-category-toggle:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .watchlist-category-toggle:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #374151 !important;
 }
 
-body.light-mode .watchlist-category-toggle:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .watchlist-category-toggle:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
 }
 
-body.light-mode .category-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .category-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .watchlist-stock-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .watchlist-stock-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f1f5f9 !important;
 }
 
-body.light-mode .watchlist-create-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .watchlist-create-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: rgba(5, 150, 105, 0.06) !important;
   border-color: rgba(5, 150, 105, 0.15) !important;
   color: #059669 !important;
 }
 
-body.light-mode .watchlist-create-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .watchlist-create-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: rgba(5, 150, 105, 0.12) !important;
 }
 
-body.light-mode .watchlist-empty-hint:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .watchlist-empty-hint:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #94a3b8 !important;
 }
 
 /* ── Stock filters panel ── */
-body.light-mode .stock-watchlist-filters-panel:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .stock-watchlist-filters-panel:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
   border-bottom-color: #e2e8f0 !important;
 }
 
-body.light-mode .stock-filters-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .stock-filters-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-bottom-color: #e2e8f0 !important;
 }
 
 /* ── Tables ── */
-body.light-mode .watchlist-table thead th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .data-table thead th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .watchlist-table thead th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .data-table thead th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
   border-bottom-color: #e2e8f0 !important;
 }
 
-body.light-mode .watchlist-table tbody td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .data-table tbody td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .watchlist-table tbody td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .data-table tbody td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #374151 !important;
   border-bottom-color: #f1f5f9 !important;
 }
 
 /* ── Icon buttons ── */
-body.light-mode .icon-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .icon-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #e2e8f0 !important;
   color: #64748b !important;
 }
 
-body.light-mode .icon-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .icon-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #059669 !important;
   color: #ffffff !important;
   border-color: #059669 !important;
 }
 
 /* ── Alert dismiss/edit buttons ── */
-body.light-mode .alert-dismiss:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .alert-edit:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .alert-dismiss:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .alert-edit:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #e2e8f0 !important;
   color: #64748b !important;
 }
 
-body.light-mode .alert-dismiss:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .alert-edit:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .alert-dismiss:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .alert-edit:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #059669 !important;
   color: #ffffff !important;
   border-color: #059669 !important;
 }
 
 /* ── Badges ── */
-body.light-mode .badge.success:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){ background: rgba(5, 150, 105, 0.1) !important; color: #059669 !important; }
-body.light-mode .badge.warning:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){ background: rgba(217, 119, 6, 0.1) !important; color: #b45309 !important; }
-body.light-mode .badge.info:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){ background: rgba(37, 99, 235, 0.1) !important; color: #2563eb !important; }
-body.light-mode .badge.muted:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){ background: #f1f5f9 !important; color: #64748b !important; }
+body.light-mode .badge.success:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){ background: rgba(5, 150, 105, 0.1) !important; color: #059669 !important; }
+body.light-mode .badge.warning:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){ background: rgba(217, 119, 6, 0.1) !important; color: #b45309 !important; }
+body.light-mode .badge.info:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){ background: rgba(37, 99, 235, 0.1) !important; color: #2563eb !important; }
+body.light-mode .badge.muted:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){ background: #f1f5f9 !important; color: #64748b !important; }
 
 /* ── Notification badge ── */
-body.light-mode .notification-badge:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notification-badge:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
 }
 
 /* ── Scrollbars ── */
-body.light-mode :where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *))::-webkit-scrollbar{
+body.light-mode :where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *))::-webkit-scrollbar{
   width: 8px;
   height: 8px;
 }
 
-body.light-mode :where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *))::-webkit-scrollbar-track{
+body.light-mode :where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *))::-webkit-scrollbar-track{
   background: #f1f5f9;
   border-radius: 4px;
 }
 
-body.light-mode :where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *))::-webkit-scrollbar-thumb{
+body.light-mode :where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *))::-webkit-scrollbar-thumb{
   background: #cbd5e1;
   border-radius: 4px;
 }
 
-body.light-mode ::-webkit-scrollbar-thumb:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode ::-webkit-scrollbar-thumb:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #94a3b8;
 }
 
 /* ── Dashboard layout ── */
-body.light-mode .dashboard-container:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .watchlist-container:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .betting-markets-container:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .dashboard-container:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .watchlist-container:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .betting-markets-container:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
 /* ── Charts (canvas containers) ── */
-body.light-mode .chart-container:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .portfolio-chart-wrap:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode canvas:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .chart-container:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .portfolio-chart-wrap:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode canvas:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   filter: none !important;
 }
 
 /* ── Modal ── */
-body.light-mode .modal-content:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .modal-content:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   border-color: #e2e8f0 !important;
 }
 
-body.light-mode .modal-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .modal-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-bottom-color: #f1f5f9 !important;
 }
 
-body.light-mode .modal-header h3:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .modal-header h3:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .modal-close:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .modal-close:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #e2e8f0 !important;
   color: #64748b !important;
 }
 
-body.light-mode .modal-close:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .modal-close:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f1f5f9 !important;
   color: #059669 !important;
 }
@@ -595,411 +599,411 @@ body.light-mode .modal-close:hover:where(:not(.force-dark-theme *, .ds-shell--se
 /* ============================================
    NOTIFICATIONS SIDEBAR - LIGHT MODE
    ============================================ */
-body.light-mode .notifications-sidebar:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notifications-sidebar:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   border-right-color: #e2e8f0 !important;
   box-shadow: 4px 0 20px rgba(0, 0, 0, 0.04) !important;
 }
 
-body.light-mode .notifications-sidebar.collapsed:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notifications-sidebar.collapsed:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
 }
 
-body.light-mode .notifications-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notifications-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   border-bottom-color: #f1f5f9 !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
 }
 
-body.light-mode .notifications-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .notifications-title h3:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .notifications-title i:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notifications-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .notifications-title h3:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .notifications-title i:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
 }
 
-body.light-mode .notifications-actions button:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .notifications-collapse:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notifications-actions button:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .notifications-collapse:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f1f5f9 !important;
   border-color: #e2e8f0 !important;
   color: #059669 !important;
 }
 
-body.light-mode .notifications-actions button:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .notifications-collapse:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notifications-actions button:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .notifications-collapse:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #059669 !important;
   color: #ffffff !important;
 }
 
-body.light-mode .notification-count-badge:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notification-count-badge:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #ffffff !important;
 }
 
-body.light-mode .notifications-filters:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notifications-filters:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-bottom-color: #f1f5f9 !important;
 }
 
-body.light-mode .filter-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .filter-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f1f5f9 !important;
   border-color: #e2e8f0 !important;
   color: #64748b !important;
 }
 
-body.light-mode .filter-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .filter-btn.active:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .filter-btn:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .filter-btn.active:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
   border-color: #059669 !important;
 }
 
-body.light-mode .notifications-list:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notifications-list:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8f9fb !important;
 }
 
-body.light-mode .notification-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notification-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   border-color: #e2e8f0 !important;
 }
 
-body.light-mode .notification-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notification-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
   border-color: #059669 !important;
 }
 
-body.light-mode .notification-item.unread:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notification-item.unread:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: rgba(5, 150, 105, 0.04) !important;
   border-color: rgba(5, 150, 105, 0.2) !important;
 }
 
-body.light-mode .notification-item.read:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notification-item.read:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
   border-color: #e2e8f0 !important;
 }
 
-body.light-mode .notification-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notification-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
   text-shadow: none !important;
 }
 
-body.light-mode .notification-description:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notification-description:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
   text-shadow: none !important;
 }
 
-body.light-mode .notification-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .notification-time:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notification-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .notification-time:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #94a3b8 !important;
 }
 
-body.light-mode .action-link:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .action-link:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
 }
 
-body.light-mode .action-link:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .action-link:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
 }
 
-body.light-mode .ticker-link:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .ticker-link:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
 }
 
-body.light-mode .notification-type-badge:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notification-type-badge:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
 }
 
-body.light-mode .notifications-empty:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notifications-empty:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #94a3b8 !important;
 }
 
-body.light-mode .notifications-empty p:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .notifications-empty small:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .notifications-empty p:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .notifications-empty small:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #94a3b8 !important;
 }
 
 /* ============================================
    BETTING MARKETS - LIGHT MODE
    ============================================ */
-body.light-mode .bm-prediction-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-prediction-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
   border-color: #e2e8f0 !important;
 }
 
-body.light-mode .bm-prediction-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-prediction-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #059669 !important;
   background: rgba(5, 150, 105, 0.03) !important;
 }
 
-body.light-mode .bm-prediction-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-prediction-title:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .bm-prediction-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .bm-prediction-meta span:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-prediction-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .bm-prediction-meta span:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
 }
 
-body.light-mode .bm-prediction-volume:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-prediction-volume:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
 }
 
-body.light-mode .bm-odds-cell:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-odds-cell:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f1f5f9 !important;
   color: #374151 !important;
   border-color: transparent !important;
 }
 
-body.light-mode .bm-odds-cell:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-odds-cell:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #059669 !important;
   background: rgba(5, 150, 105, 0.08) !important;
 }
 
-body.light-mode .bm-sport-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-sport-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
   border-bottom-color: #f1f5f9 !important;
 }
 
-body.light-mode .bm-team:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-team:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .bm-team.away:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-team.away:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
 }
 
-body.light-mode .bm-game-time:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-game-time:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #94a3b8 !important;
 }
 
-body.light-mode .bm-game-row:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-game-row:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-bottom-color: #f1f5f9 !important;
 }
 
-body.light-mode .bm-game-row:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-game-row:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
 }
 
-body.light-mode .bm-pill:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-pill:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #e2e8f0 !important;
   color: #64748b !important;
 }
 
-body.light-mode .bm-pill:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-pill:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #059669 !important;
   color: #059669 !important;
 }
 
-body.light-mode .bm-pill.active:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-pill.active:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: rgba(5, 150, 105, 0.08) !important;
   border-color: #059669 !important;
   color: #059669 !important;
 }
 
-body.light-mode .bm-window-tab:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-window-tab:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
 }
 
-body.light-mode .bm-window-tab:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-window-tab:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #374151 !important;
 }
 
-body.light-mode .bm-window-tab.active:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-window-tab.active:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: rgba(5, 150, 105, 0.08) !important;
   border-color: #059669 !important;
   color: #059669 !important;
 }
 
-body.light-mode .bm-leaderboard-table th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .bm-positions-table th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .bm-line-table th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-leaderboard-table th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .bm-positions-table th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .bm-line-table th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
   border-bottom-color: #e2e8f0 !important;
 }
 
-body.light-mode .bm-leaderboard-table td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .bm-positions-table td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .bm-line-table td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-leaderboard-table td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .bm-positions-table td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .bm-line-table td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-bottom-color: #f1f5f9 !important;
 }
 
-body.light-mode .bm-leaderboard-table tr:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .bm-positions-table tr:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .bm-line-table tr:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-leaderboard-table tr:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .bm-positions-table tr:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .bm-line-table tr:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
 }
 
-body.light-mode .bm-leaderboard-username:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .bm-line-table .ticker:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-leaderboard-username:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .bm-line-table .ticker:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .bm-trader-search input:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-trader-search input:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
   border-color: #cbd5e1 !important;
   color: #111827 !important;
 }
 
-body.light-mode .bm-trader-search input:focus:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-trader-search input:focus:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #059669 !important;
 }
 
-body.light-mode .bm-trader-search button:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-trader-search button:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #059669 !important;
   color: #ffffff !important;
 }
 
-body.light-mode .bm-profile-name:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-profile-name:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .bm-profile-bio:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-profile-bio:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
 }
 
-body.light-mode .bm-profile-stat-value:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-profile-stat-value:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .bm-profile-stat-label:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-profile-stat-label:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
 }
 
-body.light-mode .bm-profile-tabs:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-profile-tabs:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-bottom-color: #e2e8f0 !important;
 }
 
-body.light-mode .bm-profile-tab:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-profile-tab:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
 }
 
-body.light-mode .bm-profile-tab:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-profile-tab:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #374151 !important;
 }
 
-body.light-mode .bm-profile-tab.active:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-profile-tab.active:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
   border-bottom-color: #059669 !important;
 }
 
-body.light-mode .bm-trade-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-trade-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
 }
 
-body.light-mode .bm-trade-market:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-trade-market:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .bm-empty-state:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-empty-state:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #94a3b8 !important;
 }
 
-body.light-mode .bm-skeleton:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-skeleton:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%) !important;
   background-size: 200% 100% !important;
 }
 
-body.light-mode .bm-resolved-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-resolved-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
 }
 
-body.light-mode .bm-resolved-text:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-resolved-text:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .bm-resolved-date:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-resolved-date:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #94a3b8 !important;
 }
 
-body.light-mode .bm-analytics-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-analytics-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
   border-color: #e2e8f0 !important;
 }
 
-body.light-mode .bm-analytics-card-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-analytics-card-header:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
   border-bottom-color: #e2e8f0 !important;
 }
 
-body.light-mode .bm-cat-label:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-cat-label:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .bm-cat-bar:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-cat-bar:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #e2e8f0 !important;
 }
 
-body.light-mode .bm-metric:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-metric:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
   border-color: #e2e8f0 !important;
 }
 
-body.light-mode .bm-metric-value:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-metric-value:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .bm-metric-label:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-metric-label:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
 }
 
-body.light-mode .bm-copy-feed-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-copy-feed-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-bottom-color: #f1f5f9 !important;
 }
 
-body.light-mode .bm-copy-feed-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-copy-feed-item:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
 }
 
-body.light-mode .bm-copy-feed-detail:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-copy-feed-detail:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #475569 !important;
 }
 
-body.light-mode .bm-copy-feed-detail strong:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-copy-feed-detail strong:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #111827 !important;
 }
 
-body.light-mode .bm-followed-chip:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-followed-chip:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: rgba(5, 150, 105, 0.06) !important;
   border-color: #e2e8f0 !important;
   color: #374151 !important;
 }
 
-body.light-mode .bm-followed-chip:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-followed-chip:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #059669 !important;
 }
 
-body.light-mode .bm-follow-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
-  border-color: #059669 !important;
-  color: #059669 !important;
-}
-
-body.light-mode .bm-follow-btn-sm:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
-  border-color: #e2e8f0 !important;
-  color: #64748b !important;
-}
-
-body.light-mode .bm-follow-btn-sm:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)),
-body.light-mode .bm-follow-btn-sm.following:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-follow-btn:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #059669 !important;
   color: #059669 !important;
 }
 
-body.light-mode .bm-refresh-feed:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-follow-btn-sm:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #e2e8f0 !important;
   color: #64748b !important;
 }
 
-body.light-mode .bm-refresh-feed:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-follow-btn-sm:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode .bm-follow-btn-sm.following:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
+  border-color: #059669 !important;
+  color: #059669 !important;
+}
+
+body.light-mode .bm-refresh-feed:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
+  border-color: #e2e8f0 !important;
+  color: #64748b !important;
+}
+
+body.light-mode .bm-refresh-feed:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-color: #059669 !important;
   color: #059669 !important;
 }
 
 /* ── Activity feed items in light mode ── */
-body.light-mode .bm-activity-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-activity-item:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   border-bottom-color: #f1f5f9 !important;
 }
 
-body.light-mode .bm-activity-text:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-activity-text:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #374151 !important;
 }
 
-body.light-mode .bm-activity-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .bm-activity-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #94a3b8 !important;
 }
 
@@ -1009,18 +1013,18 @@ body.light-mode .bm-activity-meta:where(:not(.force-dark-theme *, .ds-shell--sea
 
 body.light-mode [style*="background: rgba(17, 24, 39"],
 body.light-mode [style*="background:rgba(17,24,39"],
-body.light-mode [style*="background-color: rgba(17, 24, 39"]:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode [style*="background-color: rgba(17, 24, 39"]:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #f8fafc !important;
 }
 
-body.light-mode .t-green:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .t-green:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
 }
 
-body.light-mode .positive:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .positive:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #059669 !important;
 }
 
-body.light-mode .negative:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *)){
+body.light-mode .negative:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #dc2626 !important;
 }

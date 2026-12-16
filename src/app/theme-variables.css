@@ -899,7 +899,7 @@ body:has(.ez-404:not(.ez-404--inline)) {
 
   --sonar-text-primary: #10251d;
   --sonar-text-secondary: #52645c;
-  --sonar-text-muted: #65776d;
+  --sonar-text-muted: #5c6e65;
 
   --sonar-accent: #087d59;
   --sonar-accent-hover: #066447;
@@ -1072,7 +1072,9 @@ body.light-mode .sonar-theme,
   --emerald-bg-hover: #dff0e6;
   --emerald-border: color-mix(in srgb, var(--sonar-accent) 25%, transparent);
 
-  --positive: var(--sonar-positive);
+  /* Positive ink is the darker emerald, so a green figure on a green-tinted chip still
+     clears 4.5:1. */
+  --positive: var(--sonar-accent-text);
   --positive-bg: color-mix(in srgb, var(--sonar-positive) 9%, transparent);
   --negative: var(--sonar-negative);
   --negative-bg: color-mix(in srgb, var(--sonar-negative) 8%, transparent);
@@ -1088,6 +1090,17 @@ body.light-mode .sonar-theme,
   --chart-cat-6: var(--sonar-chart-negative);
   --chart-cat-7: var(--sonar-chart-quaternary);
   --chart-cat-8: var(--sonar-text-muted);
+  --chart-line: var(--sonar-chart-primary);
+  --chart-fill-start: color-mix(in srgb, var(--sonar-chart-primary) 14%, transparent);
+  --chart-fill-end: color-mix(in srgb, var(--sonar-chart-primary) 0%, transparent);
+  --chart-axis: var(--sonar-chart-axis);
+  --chart-grid: var(--sonar-chart-grid);
+
+  /* Primary buttons that read the app tokens (Ask, Ping): the dark emerald with a white
+     label, 5.1:1. */
+  --btn-primary-bg: var(--sonar-accent);
+  --btn-primary-bg-hover: var(--sonar-accent-hover);
+  --btn-primary-fg: var(--sonar-overlay-background);
 
   --nav-bg: rgba(255, 255, 255, 0.92);
   --nav-bg-solid: #ffffff;
@@ -1104,4 +1117,40 @@ body.light-mode .sonar-theme,
   --sonar-cube-spark: #066447;
 
   color: var(--sonar-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   EZANA ECHO ON WHITE (Dec 15 2026). Echo, the home and every article, is brand-locked
+   light for every reader (ThemeProvider and the root layout). The light theme was tuned
+   for app chrome, and several of its inks miss WCAG AA as editorial text on Echo's white
+   and pale-tinted surfaces (emerald #059669 at 3.8:1, the faint slate at 2.4:1, the
+   Echo accent at 3.3:1). On Echo routes only, those inks step down to values that clear
+   4.5:1 on every Echo surface, from white to the pale callout tints. The hero photo keeps
+   the bright brand green on its dark image (ezana-echo-home.css).
+   ═══════════════════════════════════════════════════════════ */
+body.echo-route,
+body.route-echo-article,
+body:has(.ech-page),
+body:has(.echo-article-page) {
+  --emerald: #047857;
+  --emerald-hover: #056a4c;
+  --emerald-text: #056a4c;
+  --brand-ezana-green: #047857;
+  --echo-accent: #047857;
+  --echo-accent-deep: #056a4c;
+  --text-muted: #4b5563;
+  --text-faint: #556170;
+  --orange: #c2410c;
+  /* Figure inks: the chart hues double as label text in Echo figures (scenario labels,
+     matrix cells, the kill-switch tag), so they step down to text-safe depths too. */
+  --echo-chart-blue: #1d4ed8;
+  --echo-chart-red: #c0392b;
+  --echo-chart-orange: #b45309;
+  --echo-chart-green: #047857;
+  --danger: #b91c1c;
+}
+/* The photo hero is a dark image: the bright brand green reads there. */
+body:has(.ech-page) .ech-hero--photo {
+  --brand-ezana-green: #10b981;
+  --emerald: #10b981;
 }

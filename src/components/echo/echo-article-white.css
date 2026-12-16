@@ -1,0 +1,114 @@
+/* Ezana Echo article pages on white (Dec 15 2026; they were black from Nov 20).
+
+   Echo is a white publication for every reader: /ezana-echo and every article are
+   brand-locked LIGHT (ThemeProvider, the root layout and its first-paint script), so every
+   token, chart and card resolves to its light value, and charts that read useTheme() get
+   'light'. The globe uses its default light tokens (white sphere, dark dots). This sheet
+   adds what the light theme alone does not:
+   1. Pure white for the page, the shell and the nav (the root script paints the ground
+      inline, hence !important).
+   2. Article surfaces: white page, a faint warm-grey card fill with a hairline.
+   3. The nav row on the article's own width, so the logo's left edge lands on the
+      headline's left edge.
+   4. The hero image running to the window's right edge, fading into the white on its left
+      so it never competes with the headline.
+   5. Reading ink: near-black body copy, dark emerald subheadings and author.
+   Loaded last by EchoArticleClient. Tokens only. */
+
+/* 1. White ground everywhere on the route. */
+html:has(.echo-article-page),
+html:has(body.route-echo-article),
+body.route-echo-article,
+body:has(.echo-article-page) {
+  --echo-canvas: var(--bg-primary) !important;
+  background-color: var(--bg-primary) !important;
+}
+
+/* 2. Article surfaces. */
+.echo-article-page {
+  --echo-page-bg: var(--bg-primary);
+  background: var(--bg-primary);
+  --card-bg: color-mix(in srgb, var(--text-primary) 3%, var(--bg-primary));
+  --card-bg-hover: color-mix(in srgb, var(--text-primary) 5%, var(--bg-primary));
+  --card-border: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  --chart-fill-start: color-mix(in srgb, var(--emerald) 16%, transparent);
+  --chart-fill-end: transparent;
+  color: var(--text-primary);
+}
+
+/* 3. Logo on the headline's left edge: EchoArticleHero publishes the header's
+   left content edge as --echo-head-left, and the nav row uses it as its side
+   padding (the header is centred, so the same value on the right keeps Login
+   and Become a Partner symmetric). The existing -6px pull removes the logo
+   PNG's transparent margin. Pages without the new header keep the default. */
+body:has(.eah) .navbar .nav-container-centered.nav-container--echo-article {
+  max-width: none;
+  padding-inline: var(--echo-head-left, var(--app-shell-pad));
+}
+
+/* 4. Hero image to the right edge. The app column (1600px, clipped sideways)
+   would cut the bleed, so its clip is lifted on this route; html and body
+   keep theirs, so nothing scrolls sideways. --eah-bleed (published by
+   EchoArticleHero) is the gap from the header's right edge to the window's.
+   Two-column layout only: below 1025px the image stacks under the headline
+   at column width. */
+body:has(.echo-article-page) .dashboard-main,
+body:has(.echo-article-page) .dashboard-main-content,
+body:has(.echo-article-page) .dashboard-container,
+body:has(.echo-article-page) .page-content,
+body:has(.echo-article-page) .page-wrapper {
+  overflow-x: visible !important;
+}
+@media (min-width: 1025px) {
+  .eah-media {
+    margin-right: calc(-1 * var(--eah-bleed, 0px));
+    border-radius: 0;
+    background: var(--bg-primary);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, black 30%);
+    mask-image: linear-gradient(90deg, transparent 0, black 30%);
+  }
+}
+
+/* 5. Reading ink. The author name ("Ezana Finance Editorial") and the section
+   subheadings are the dark Ezana emerald (the bright brand green fails contrast on
+   white); body copy is near-black. Inline keyword terms and source numbers keep their own
+   emerald styling. */
+.eah-byline strong,
+.echo-article-page .echo-article-byline-author strong {
+  color: var(--emerald-text);
+}
+.echo-article-page .echo-article-body,
+.echo-article-page .echo-article-body p,
+.echo-article-page .echo-article-body li {
+  color: var(--text-primary);
+}
+.echo-article-page .echo-article-body .echo-article-h2,
+.echo-article-page .echo-article-body .echo-article-h3 {
+  color: var(--emerald-text);
+}
+
+/* 6. Accent ink on white (Dec 15 2026). Several Echo rules were written for the black page
+   and paint the bright brand green as text (#10b981, 2.4:1 on white). On the white page
+   they take the dark emerald text token, which clears 4.5:1 on every Echo surface,
+   including the pale callout tint. Bright green stays for fills, bars and rules. */
+body.light-mode
+  .echo-article-page
+  :is(
+    .ekp-keyword-span,
+    .echo-callout-label,
+    .echo-back,
+    .echo-article-related-link,
+    .echo-related-card-kicker,
+    .echo-stat-change
+  ) {
+  color: var(--emerald-text);
+}
+body.light-mode .echo-article-page .ekp-keyword-span {
+  text-decoration-color: color-mix(in srgb, var(--emerald-text) 45%, transparent);
+}
+body.light-mode .echo-article-page :is(cite, .echo-callout-context, .echo-grail-card-impact) {
+  color: var(--text-muted);
+}
+body.light-mode .echo-article-page .echo-comments-post-btn:not(:disabled) {
+  background: var(--emerald-text);
+}

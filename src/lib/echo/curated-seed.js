@@ -237,6 +237,19 @@ function toContentRow(a) {
 // Bump when a metadata (or other content) change must force a re-sync even on
 // warm infra — the value is logged after each reconcile so the fired pass is
 // visible in Vercel logs post-deploy.
+/**
+ * Development only (Dec 15 2026): the curated articles as database rows, so the Echo pages
+ * can be rendered and audited without a database (ECHO_DEV_FIXTURES=1, never in
+ * production; lib/echo-data.js checks both). Every curated article, with a stable id.
+ */
+export function devFixtureRows() {
+  return SOURCE.filter((a) => a.status !== 'draft').map((a, i) => ({
+    id: `dev-${i}`,
+    created_at: a.publishedAt || null,
+    ...toRow(a),
+  }));
+}
+
 const SEED_VERSION = '2026-08-globe-rail-v2';
 
 let seedPromise = null;

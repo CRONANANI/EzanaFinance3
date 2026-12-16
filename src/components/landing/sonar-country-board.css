@@ -473,7 +473,9 @@
 }
 .snr-board .snr-bd-evrow {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1.25fr) minmax(0, 1fr) auto;
+  /* Dec 15: the dataset chip sizes to its words (up to 150px) so a long name such as
+     GOVERNMENT CONTRACTS wraps between words, not inside them. */
+  grid-template-columns: minmax(76px, max-content) minmax(0, 1.25fr) minmax(0, 1fr) auto;
   align-items: start;
   gap: 12px 16px;
   padding: 12px 14px;
@@ -851,4 +853,10 @@
   inset: 0;
   z-index: 60;
   border-radius: 0;
+}
+
+.snr-board .snr-bd-evrow > .snr-bd-tag {
+  max-width: 150px;
+  word-break: normal;
+  overflow-wrap: normal;
 }

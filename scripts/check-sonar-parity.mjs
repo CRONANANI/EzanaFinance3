@@ -167,6 +167,9 @@ test('the research view is the white Sonar identity and unfilled in both themes'
     assert.match(block, /background: transparent;/, sel);
   }
   const light = read('src/app/light-mode.css');
-  assert.match(light, /body\.light-mode p:where\(:not\(\.force-dark-theme \*\)\)/);
+  assert.match(
+    light,
+    /body\.light-mode p:where\(:not\(\.force-dark-theme \*, \.sonar-theme \*\)\)/,
+  );
   assert.doesNotMatch(light, /^body\.light-mode p \{/m);
 });

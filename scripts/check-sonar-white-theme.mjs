@@ -136,8 +136,12 @@ test('one shared outer gutter, equal on both sides; the frame no longer breaks o
 });
 
 test('card translucency is on the background, never the element', () => {
-  /* The only opacity in the layer is the decorative dots'. */
-  const opacities = [...white.matchAll(/([^{}]+)\{[^}]*\bopacity:/g)].map((m) => m[1].trim());
+  /* The only opacity in the layer is the decorative dots'. An `opacity: 1` reset is not
+     translucency (it cancels a base-sheet fade, e.g. locked section links), so it is
+     allowed. */
+  const opacities = [...white.matchAll(/([^{}]+)\{[^}]*\bopacity:(?!\s*1;)/g)].map((m) =>
+    m[1].trim(),
+  );
   assert.deepEqual(
     opacities.filter((s) => !/::placeholder$/.test(s)),
     ['.ssk-dots'],

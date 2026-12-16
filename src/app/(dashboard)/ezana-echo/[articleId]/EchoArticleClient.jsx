@@ -94,9 +94,10 @@ import '../../../../../app-legacy/pages/home-dashboard.css';
 import '../ezana-echo.css';
 import '@/components/echo/echo-article-layout.css';
 import '@/components/echo/figures/echo-figures.css';
-import '@/components/echo/echo-article-dark.css';
+import '@/components/echo/echo-article-white.css';
 import { markChecklistView } from '@/lib/onboarding/markView';
 import { CHART } from '@/lib/chart-theme';
+import { echoInk } from '@/lib/echo/ink';
 
 function getEraForYear(year) {
   return (
@@ -952,7 +953,7 @@ function MarketForecastChart({ title, caption, yLabel }) {
           <span className="echo-forecast-legend-swatch" style={{ background: k.color }} />
           <div>
             <div className="echo-forecast-legend-name">{k.key}</div>
-            <div className="echo-forecast-legend-cagr" style={{ color: k.color }}>
+            <div className="echo-forecast-legend-cagr" style={{ color: echoInk(k.color) }}>
               CAGR {cagrByKey[k.key]}%
             </div>
           </div>
@@ -1400,7 +1401,7 @@ function FiberCompanyProfileCard({ company, isDark, onClose }) {
                 style={{
                   fontSize: '0.8rem',
                   fontWeight: 700,
-                  color: isPositive ? '#10b981' : '#ef4444',
+                  color: echoInk(isPositive ? '#10b981' : '#ef4444', 72),
                 }}
               >
                 {isPositive ? '+' : ''}
@@ -1649,7 +1650,7 @@ function HantavirusYearlyChart({ title, caption }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <p style={{ fontSize: '0.6rem', color: t.text, marginTop: '0.5rem', opacity: 0.6 }}>
+      <p style={{ fontSize: '0.6rem', color: t.text, marginTop: '0.5rem' }}>
         {caption
           ? `Source: ${caption}. Cases met surveillance case definition at time of reporting.`
           : 'Source: CDC / NNDSS. Cases met surveillance case definition at time of reporting.'}
@@ -1780,9 +1781,7 @@ function HantavirusStateMap({ title, caption }) {
                 <div style={{ color: getColor(s.cases), fontWeight: 800, fontSize: '1rem' }}>
                   {s.cases} cases
                 </div>
-                <div style={{ fontSize: '0.6rem', color: t.text, opacity: 0.7 }}>
-                  1993–2023 cumulative
-                </div>
+                <div style={{ fontSize: '0.6rem', color: t.text }}>1993–2023 cumulative</div>
               </div>
             );
           })()}
@@ -1836,7 +1835,7 @@ function HantavirusStateMap({ title, caption }) {
           50+
         </span>
       </div>
-      <p style={{ fontSize: '0.6rem', color: t.text, marginTop: '0.5rem', opacity: 0.6 }}>
+      <p style={{ fontSize: '0.6rem', color: t.text, marginTop: '0.5rem' }}>
         {caption
           ? `Source: ${caption}. All cases confirmed 1993–2023, meeting NNDSS surveillance case definition.`
           : 'Source: CDC. All cases confirmed 1993–2023, meeting NNDSS surveillance case definition.'}
@@ -1970,9 +1969,7 @@ function SemiMarketCapChart({ title, caption }) {
         })}
       </div>
       {caption && (
-        <p style={{ fontSize: '0.6rem', color: t.text, marginTop: '0.5rem', opacity: 0.6 }}>
-          {caption}
-        </p>
+        <p style={{ fontSize: '0.6rem', color: t.text, marginTop: '0.5rem' }}>{caption}</p>
       )}
     </div>
   );
@@ -2094,7 +2091,10 @@ function SemiFinancialsTable({ title, caption }) {
                     style={{
                       padding: '8px 12px',
                       textAlign: c.align,
-                      color: c.key === 'netIncome' && row.netIncome < 0 ? '#ef4444' : t.heading,
+                      color:
+                        c.key === 'netIncome' && row.netIncome < 0
+                          ? echoInk('#ef4444', 72)
+                          : t.heading,
                       fontWeight: c.key === 'company' ? 700 : 500,
                       whiteSpace: 'nowrap',
                       fontFamily: c.align === 'right' ? 'var(--font-mono, monospace)' : 'inherit',
@@ -2109,9 +2109,7 @@ function SemiFinancialsTable({ title, caption }) {
         </table>
       </div>
       {caption && (
-        <p style={{ fontSize: '0.6rem', color: t.text, padding: '0.5rem 1rem', opacity: 0.6 }}>
-          {caption}
-        </p>
+        <p style={{ fontSize: '0.6rem', color: t.text, padding: '0.5rem 1rem' }}>{caption}</p>
       )}
     </div>
   );
@@ -2249,15 +2247,13 @@ function FoundryMarketShareChart({ title, caption }) {
               >
                 {d.share}%
               </span>
-              <span style={{ fontSize: '0.6rem', color: t.text, opacity: 0.6 }}>{d.region}</span>
+              <span style={{ fontSize: '0.6rem', color: t.text }}>{d.region}</span>
             </div>
           ))}
         </div>
       </div>
       {caption && (
-        <p style={{ fontSize: '0.6rem', color: t.text, marginTop: '0.75rem', opacity: 0.6 }}>
-          {caption}
-        </p>
+        <p style={{ fontSize: '0.6rem', color: t.text, marginTop: '0.75rem' }}>{caption}</p>
       )}
     </div>
   );
@@ -2403,7 +2399,7 @@ function FiberOpticWorldMap({ title, caption }) {
                   ? {
                       borderColor: industryColor(ind),
                       background: `${industryColor(ind)}22`,
-                      color: industryColor(ind),
+                      color: echoInk(industryColor(ind)),
                     }
                   : { borderColor: t.indBorderInactive, color: t.indColorInactive }
               }
@@ -3076,7 +3072,9 @@ export default function EchoArticleClient({
                       className="echo-article-tag-chip echo-article-tag-chip-compact"
                       style={{
                         background: t.color.bg,
-                        color: t.color.fg,
+                        /* Dec 15: Echo is white for every reader; the tag's own hue,
+                           darkened until it reads at 4.5:1 on its pale chip. */
+                        color: echoInk(t.color.fg, 60),
                         border: `1px solid ${t.color.border}`,
                       }}
                     >

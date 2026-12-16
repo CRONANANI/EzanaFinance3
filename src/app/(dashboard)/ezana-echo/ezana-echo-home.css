@@ -248,11 +248,10 @@ body.light-mode .eth-subscribe {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   Nov 20th, 2026: black Echo home, full-bleed Article of the Month.
-   1. Black end to end: the canvas is black on html, body and every shell
-      wrapper (the paint rules above read --echo-canvas), and the page sits
-      in .force-dark-theme so all tokens and text stay dark-theme in light
-      mode too.
+   Nov 20th, 2026 (Dec 15: white): Echo home, full-bleed Article of the Month.
+   1. White end to end (black from Nov 20 to Dec 14): the route is brand-locked light,
+      so the light Echo tokens (body.light-mode .ech-page) apply for every reader, and
+      the canvas is the white page on html, body and every shell wrapper.
    2. The masthead is the ibex mark only, laid over the top of the hero, so
       the hero art starts at the very top of the page.
    3. The hero breaks out of the 1600px app column to both viewport edges.
@@ -263,40 +262,18 @@ body.light-mode .eth-subscribe {
 html:has(.eth-root),
 html:has(.eth-root) > body,
 html.app-authed:has(.eth-root) > body.app-authed {
-  --echo-canvas: black !important;
-  background-color: black !important;
+  --echo-canvas: var(--bg-primary) !important;
+  background-color: var(--bg-primary) !important;
 }
 .eth-root {
-  --echo-canvas: black;
+  --echo-canvas: var(--bg-primary);
   position: relative;
-  background: black;
+  background: var(--bg-primary);
   color: var(--text-primary);
 }
 .eth-root .ech-page {
-  --ech-bg: black;
-  background: black;
-}
-/* The light-theme Echo tokens (body.light-mode .ech-page) must not apply on
-   the black page: restate the dark values. */
-body.light-mode .eth-root .ech-page {
-  --ech-tint: color-mix(in srgb, var(--emerald) 9%, transparent);
-  --ech-neutral: color-mix(in srgb, var(--text-primary) 6%, black);
-  --ech-deep: color-mix(in srgb, var(--emerald) 30%, black);
-  --ech-deep-border: color-mix(in srgb, var(--emerald) 45%, transparent);
-  --ech-hero-card-shadow: 0 30px 60px color-mix(in srgb, black 22%, transparent);
-  --ech-card-shadow: 0 1px 2px color-mix(in srgb, black 18%, transparent);
-  --ech-pop-shadow: 0 12px 32px color-mix(in srgb, black 30%, transparent);
-  --ech-rank-n: color-mix(in srgb, var(--text-primary) 18%, transparent);
-  --ech-emerald-display: var(--emerald);
-  --ech-chip-fg: black;
-  --ech-brief-bg: transparent;
-  --ech-brief-border: var(--ech-deep-border);
-  --ech-brief-fg: var(--ech-deep-fg);
-  --ech-brief-mute: var(--ech-deep-mute);
-  --ech-brief-faint: var(--ech-deep-faint);
-  --ech-brief-kicker: var(--ech-deep-accent);
-  --ech-brief-field: var(--ech-deep-field);
-  --ech-brief-field-border: var(--ech-deep-field-border);
+  --ech-bg: var(--bg-primary);
+  background: var(--bg-primary);
 }
 
 /* Let the hero leave the app column on this route only. */
@@ -549,14 +526,19 @@ body:has(.eth-root) .ezana-echo-container {
    ══════════════════════════════════════════════════════════════ */
 
 /* "Ezana Finance Editorial" (any author name in a byline) is always Ezana
-   emerald, on every card and at every width. */
+   emerald, on every card and at every width. Dec 15: on the white page that is the dark
+   emerald text token (the bright brand green is 2.5:1 on white); on the photo hero it
+   stays the bright brand green. */
 .eth-root .ech-byline strong {
+  color: var(--emerald-text);
+}
+.eth-root .ech-hero--photo .ech-byline strong {
   color: var(--brand-ezana-green);
 }
 
 /* Editors' picks heading in Ezana emerald. */
 .eth-root .ech-picks-rail__title {
-  color: var(--brand-ezana-green);
+  color: var(--emerald-text);
 }
 
 /* Region and time range share one line under the section filters and use
@@ -578,12 +560,12 @@ body:has(.eth-root) .ezana-echo-container {
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--brand-ezana-green);
+  color: var(--emerald-text);
   font-size: 13.5px;
   font-weight: 600;
 }
 .eth-root .ech-filterbar .ech-menu__btn .bi-chevron-down {
-  color: var(--brand-ezana-green);
+  color: var(--emerald-text);
 }
 .eth-root .ech-filterbar .ech-seg--mono {
   flex-wrap: nowrap;
@@ -684,7 +666,7 @@ body:has(.eth-root) .ezana-echo-container {
 /* Nov 20, 2026 (night): Most read heading in Ezana emerald, like Editors'
    picks. */
 .eth-root #ech-most-h {
-  color: var(--brand-ezana-green);
+  color: var(--emerald-text);
 }
 
 @media (max-width: 767px) {

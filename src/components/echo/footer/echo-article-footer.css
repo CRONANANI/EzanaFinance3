@@ -179,7 +179,8 @@
 }
 
 body.light-mode .echo-histogram-axis-noise {
-  color: #ea580c;
+  /* Dec 15: the Echo orange token (#c2410c on Echo routes), 5:1 on the footer panel. */
+  color: var(--orange);
 }
 
 /* ── Readout panel ────────────────────────────────────────────── */

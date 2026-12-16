@@ -3491,7 +3491,7 @@ export function SonarSection({
       <section
         ref={bandRef}
         id={isPage ? undefined : 'sonar'}
-        className={`snr-band${isPage ? ' snr-band--page' : ''}${inView ? '' : ' snr-paused'}${composed ? ' snr-composed' : ''}${
+        className={`snr-band${isPage ? ' snr-band--page sonar-theme' : ''}${inView ? '' : ' snr-paused'}${composed ? ' snr-composed' : ''}${
           lockedIn ? ' snr-frozen' : ''
         }${hasPinged ? ' snr-live' : ' snr-hold'}${stage2 ? ' snr-stage2' : ''}${
           live?.dossier?.fundamentals ? ' snr-has-fund' : ''

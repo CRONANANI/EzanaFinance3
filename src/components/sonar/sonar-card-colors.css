@@ -221,7 +221,7 @@
   --status-fail-fg: #b93838;
   --status-fail-bg: rgba(185, 56, 56, 0.08);
   --status-fail-border: rgba(185, 56, 56, 0.28);
-  --status-nodata-fg: #65776d;
+  --status-nodata-fg: #5c6e65;
   --status-nodata-bg: transparent;
   --status-nodata-border: rgba(16, 37, 29, 0.2);
   --status-count-fg: #52645c;

@@ -159,11 +159,13 @@ code,
 }
 
 /* Light mode adjustments */
-body.light-mode [class*='stat-label'],
-body.light-mode [class*='field'] label,
-body.light-mode table th,
-body.light-mode .table th,
-body.light-mode .lc-table th {
+/* Dec 2026: not inside Sonar (.sonar-theme), which sets its own ink in both account themes;
+   slate on white failed contrast there. :where() adds no specificity. */
+body.light-mode [class*='stat-label']:where(:not(.sonar-theme *, .echo-article-page *)),
+body.light-mode [class*='field'] label:where(:not(.sonar-theme *, .echo-article-page *)),
+body.light-mode table th:where(:not(.sonar-theme *, .echo-article-page *)),
+body.light-mode .table th:where(:not(.sonar-theme *, .echo-article-page *)),
+body.light-mode .lc-table th:where(:not(.sonar-theme *, .echo-article-page *)) {
   color: #94a3b8;
 }
 

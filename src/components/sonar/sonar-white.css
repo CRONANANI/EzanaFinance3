@@ -228,6 +228,40 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
   background: var(--sonar-accent-subtle);
   box-shadow: 0 0 0 1px var(--sonar-border-subtle);
 }
+/* Locked research sections: plainly locked, still readable. */
+.sonar-theme .san .san-link.is-locked {
+  color: var(--sonar-text-secondary);
+  opacity: 1;
+}
+.sonar-theme .san .san-status--locked {
+  color: var(--sonar-text-secondary);
+}
+/* The loading dimensions' status words take their colour, darkened toward the ink so a
+   light hue (orange, amber) still reads on white. */
+.sonar-theme.sonar-loading .sl-dim[data-focused='true'] .sl-dim__status {
+  color: color-mix(in srgb, var(--dim-color) 55%, var(--sonar-text-primary));
+}
+/* Severity chips: the tint stays, the word is the full-strength semantic ink. */
+.sonar-theme .sind-sev--critical {
+  color: color-mix(in srgb, var(--sonar-negative) 85%, var(--sonar-text-primary));
+}
+/* Labels on tinted panels use the supporting ink, not the muted one. */
+.sonar-theme .sind-mm-detail dt {
+  color: var(--sonar-text-secondary);
+}
+/* Ask under an answer: the white label on the dark emerald (the dark-ground design used
+   near-black ink on bright mint). */
+.sonar-theme .sfu .sfu-ask,
+.snr-band--page.sonar-theme .sfu .sfu-ask {
+  color: var(--sonar-overlay-background);
+}
+/* Small figures on tinted chips use the darker inks. */
+.sonar-theme :is(.srb-chip.is-up, .sdc-chip.is-good) {
+  color: var(--sonar-accent-text);
+}
+.sonar-theme .sdc-block-age {
+  color: var(--sonar-text-primary);
+}
 /* Native controls (selects, range inputs, checkboxes) draw light. */
 .sonar-theme :is(input, select, textarea) {
   color-scheme: light;

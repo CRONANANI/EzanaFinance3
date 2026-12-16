@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { EchoFigureShell } from './EchoFigureShell';
+import { echoInk } from '@/lib/echo/ink';
 
 /**
  * F28 · stage-boards — side-by-side power-cycle boards (one per power). Each is
@@ -18,7 +19,7 @@ export function EchoStageBoards({ figureLabel, kicker, hint, source, boards = []
       <div className="echo-boards">
         {boards.map((b) => (
           <div key={b.id} className="echo-board">
-            <h5 className="echo-board-title" style={{ color: b.color }}>
+            <h5 className="echo-board-title" style={{ color: echoInk(b.color) }}>
               {b.title}
             </h5>
             <div
@@ -40,7 +41,7 @@ export function EchoStageBoards({ figureLabel, kicker, hint, source, boards = []
                     className={`echo-board-stage${cur ? ' echo-board-stage-current' : ''}${
                       sel ? ' echo-board-stage-selected' : ''
                     }`}
-                    style={cur ? { background: b.color } : undefined}
+                    style={cur ? { background: echoInk(b.color, 70), color: 'white' } : undefined}
                     onClick={() => setOpen((o) => ({ ...o, [b.id]: sel ? undefined : i }))}
                   >
                     {s.label}
@@ -63,7 +64,10 @@ export function EchoStageBoards({ figureLabel, kicker, hint, source, boards = []
             <div className="echo-board-stats">
               {b.stats.map((st) => (
                 <div key={st.label} className="echo-board-stat">
-                  <span className="echo-board-stat-value echo-fig-mono" style={{ color: b.color }}>
+                  <span
+                    className="echo-board-stat-value echo-fig-mono"
+                    style={{ color: echoInk(b.color) }}
+                  >
                     {st.value}
                   </span>
                   <span className="echo-board-stat-label">{st.label}</span>

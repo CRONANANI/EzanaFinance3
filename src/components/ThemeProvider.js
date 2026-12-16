@@ -2,7 +2,6 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { isEchoArticleRoute } from '@/lib/route-shell';
 
 const ThemeContext = createContext(null);
 
@@ -109,32 +108,24 @@ export function ThemeProvider({ initialTheme = 'light', children }) {
   const [theme, setThemeState] = useState(safeInitial);
 
   // Keep <html>/<body> in sync whenever the theme or route changes.
-  /* Echo article pages are brand-locked DARK (Nov 20, 2026): a black reading
-     canvas for every reader. Visual only; the saved preference is untouched.
-     Checked before the marketing list, which covers the rest of /ezana-echo. */
-  const lockedDark = isEchoArticleRoute(pathname);
+  /* Dec 15, 2026: Echo is white for every reader, the home and every article; the
+     /ezana-echo prefix in the marketing list locks it LIGHT (articles were brand-locked
+     DARK from Nov 20). Charts on Echo read useTheme(), so the context reports 'light'
+     there too. */
+  const echoLight = Boolean(pathname?.startsWith('/ezana-echo'));
   /* Nov 21, 2026: setTheme / toggleTheme apply straight away, so they must
      respect the route lock too. Without this, the saved-preference sync in
-     SettingsContext (setTheme('light') for a light-mode account) put
-     light-mode back on Echo articles: dark text on the black canvas. */
+     SettingsContext could put the account's theme back on a locked route. */
   const routeLockRef = useRef(null);
-  routeLockRef.current = lockedDark
-    ? 'dark'
-    : isMarketingBrandLockedLightPath(pathname)
-      ? 'light'
-      : null;
+  routeLockRef.current = isMarketingBrandLockedLightPath(pathname) ? 'light' : null;
   const applyForRoute = useCallback((t) => applyTheme(routeLockRef.current || t), []);
   useEffect(() => {
-    if (lockedDark) {
-      applyTheme('dark');
-      return;
-    }
     if (isMarketingBrandLockedLightPath(pathname)) {
       applyTheme('light');
       return;
     }
     applyTheme(theme);
-  }, [theme, pathname, lockedDark]);
+  }, [theme, pathname]);
 
   useEffect(() => {
     if (theme !== 'system' || typeof window === 'undefined') return;
@@ -192,7 +183,7 @@ export function ThemeProvider({ initialTheme = 'light', children }) {
   }, [applyForRoute]);
 
   return (
-    <ThemeContext.Provider value={{ theme: lockedDark ? 'dark' : theme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme: echoLight ? 'light' : theme, setTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );

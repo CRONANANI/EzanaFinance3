@@ -290,7 +290,7 @@ export default function EchoHomeClient({ initialHub = null, initialFilters = nul
   };
 
   return (
-    <div className="eth-root force-dark-theme">
+    <div className="eth-root">
       {/* Nov 20th, 2026: the Echo home is black end to end (force-dark-theme
           keeps every token dark, also for light-mode readers). The masthead is
           the ibex mark alone, floating over the full-bleed Article of the

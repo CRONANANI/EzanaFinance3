@@ -1460,7 +1460,9 @@ export async function buildDossier({ ticker, name }, admin) {
      should still surface a Northrop munitions award or a Pentagon budget
      story. Fail-soft to an empty list. */
   const industry = industryProfile(profile?.industry);
-  const industryNews = industry ? await fetchIndustryNews(admin, industry, { limit: 3 }) : [];
+  /* Dec 15: up to five industry stories and four of the company's own (eight in all), so the
+     news column fills the band beside the sourced matches instead of stopping at four. */
+  const industryNews = industry ? await fetchIndustryNews(admin, industry, { limit: 5 }) : [];
 
   const rows = Array.isArray(eod) ? eod : [];
   /* FMP returns newest first; the chart reads left to right in time. No
@@ -1526,13 +1528,13 @@ export async function buildDossier({ ticker, name }, admin) {
     industry: industry ? { label: industry.label, name: industry.name } : null,
     newsTitle: industryNewsTitle(industry),
     /* Industry stories first, then the company's own, newest first within
-       each, four at most. Finnhub calls it headline/datetime, FMP calls it
+       each, eight at most. Finnhub calls it headline/datetime, FMP calls it
        title/publishedDate. */
     news: [
       ...industryNews,
       ...(Array.isArray(news) ? news : [])
         .filter((n) => (n?.headline || n?.title) && n?.url)
-        .slice(0, 2)
+        .slice(0, 4)
         .map((n) => ({
           title: String(n.headline || n.title),
           url: String(n.url),
@@ -1546,7 +1548,7 @@ export async function buildDossier({ ticker, name }, admin) {
         })),
     ]
       .filter((n, i, all) => all.findIndex((x) => x.url === n.url) === i)
-      .slice(0, 4),
+      .slice(0, 8),
     echo: (Array.isArray(echoRes?.data) ? echoRes.data : [])
       .filter((r) => r?.article_title && r?.article_slug)
       .map((r) => ({

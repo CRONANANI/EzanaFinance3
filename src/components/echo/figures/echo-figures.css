@@ -153,7 +153,9 @@
 }
 .echo-fig-cell-same {
   background: var(--echo-chart-blue);
-  color: var(--bg-primary);
+  /* Dec 15: white label on the filled cell (Echo is white, so --bg-primary no longer
+     guarantees a light ink, and a light-mode td colour was winning). */
+  color: white !important;
   font-weight: 700;
 }
 .echo-fig-cell-part {

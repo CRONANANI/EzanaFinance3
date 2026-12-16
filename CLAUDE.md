@@ -45,6 +45,9 @@
   `industries`, `institutions`, `geos`, `assetClasses`, `themes`), each value
   justified by the article's own text. The curated-seed warning in Vercel logs
   is the enforcement backstop.
+- **Echo is white (Dec 15 2026).** The Echo home and every article are brand-locked light for
+  every reader; there is no dark Echo any more. Label text in figures that uses a data hue goes
+  through `echoInk()` (`src/lib/echo/ink.js`). See the branding guide, section 10 (Charts).
 - **Figure standard: every Echo article carries EXACTLY 3 figures** (blocks with
   `figureLabel`, numbered `FIG. 1/2/3`). The one exception is
   `ezana-echo-article-peter-thiel-2026.js` (frozen SEO-canonical page — keeps its

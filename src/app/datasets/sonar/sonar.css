@@ -384,7 +384,7 @@
 }
 .dso-page--search .snr-band--page .snr-input {
   font-family: var(--font-sans);
-  color: white;
+  color: var(--sonar-text-primary);
 }
 
 /* Oct 18: the hero pill above the orbital map gets the same always-clear
@@ -412,8 +412,8 @@
 .dso-page--search .sonar-qbar-input:autofill,
 .dso-page--search .snr-band--page .snr-input:-webkit-autofill,
 .dso-page--search .snr-band--page .snr-input:autofill {
-  -webkit-text-fill-color: white;
-  caret-color: var(--brand-band-mint);
+  -webkit-text-fill-color: var(--sonar-text-primary);
+  caret-color: var(--sonar-accent);
   -webkit-background-clip: text;
   background-clip: text;
   box-shadow: none;
@@ -492,8 +492,8 @@
   opacity: 1;
   color: white;
   text-shadow:
-    0 0 6px color-mix(in srgb, var(--brand-band-mint) 85%, transparent),
-    0 0 16px color-mix(in srgb, var(--brand-band-mint) 45%, transparent);
+    0 0 6px color-mix(in srgb, var(--sonar-accent) 85%, transparent),
+    0 0 16px color-mix(in srgb, var(--sonar-accent) 45%, transparent);
 }
 
 /* ── Oct 12: the overview's nav and page are one surface ─────────────
@@ -646,14 +646,18 @@
   margin-left: auto;
 }
 
-/* 2. Contrast floor */
+/* 2. Contrast floor. Dec 15 2026: the Sonar page is white, so the floor is the white
+   identity's own inks (sonar-band.css carries the full white --snr-* set). */
 .dso-page--search .snr-band.snr-band--page {
-  --snr-text-muted: color-mix(in srgb, white 92%, transparent);
-  --snr-text-faint: color-mix(in srgb, white 85%, transparent);
+  --snr-text-muted: var(--sonar-text-secondary);
+  --snr-text-faint: var(--sonar-text-muted);
 }
-.dso-page--search .snr-band--page .snrx {
-  --snrx-dim: color-mix(in srgb, white 92%, transparent);
-  --snrx-faint: color-mix(in srgb, white 85%, transparent);
+.dso-page--search .snr-band--page .snrx,
+.dso-page--search .snrx {
+  --snrx-text: var(--sonar-text-primary);
+  --snrx-dim: var(--sonar-text-secondary);
+  --snrx-faint: var(--sonar-text-muted);
+  --snrx-mint: var(--sonar-accent-text);
 }
 .dso-page--search .snr-band--page .snr-inner .snr-src,
 .dso-page--search .snr-band--page .snr-inner .snr-news-meta {

@@ -697,7 +697,9 @@ export function Navbar() {
           {/* Desktop nav links — hidden on mobile via CSS */}
           <ul className="nav-menu nav-menu-desktop">
             <li className="nav-item">
-              <a href="/#sonar" className="nav-link">
+              {/* Dec 15: Sonar opens the Sonar home page (/datasets, the public Sonar search
+                  page), not the Sonar band further down the landing page. */}
+              <a href="/datasets" className="nav-link">
                 Sonar
               </a>
             </li>
@@ -873,7 +875,7 @@ export function Navbar() {
 
                   <nav className="mnav-body" aria-label="Main">
                     <a
-                      href="/#sonar"
+                      href="/datasets"
                       className="mnav-link"
                       onClick={() => setMobileMenuOpen(false)}
                     >

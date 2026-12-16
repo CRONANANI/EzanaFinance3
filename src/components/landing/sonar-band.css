@@ -4934,3 +4934,50 @@ html.snr-takeover body.snr-takeover .mobile-nav-menu .mobile-nav-divider {
     opacity: 0;
   }
 }
+
+/* Dec 15 2026: the Sonar white identity for the band ON the Sonar page. The quick-ping
+   answers (company, person, country, industry boards and the congress profile) render inside
+   this band when it is the Sonar page (.snr-band--page). Its tokens were the landing band's
+   dark ground with white ink, which left their text near-invisible on the white page. Here
+   the same tokens resolve to the --sonar-* palette (theme-variables.css). The landing page's
+   own band (no --page) keeps the dark ground. Three classes outrank the .snr-band.snr-band
+   declaration block. */
+.snr-band.snr-band--page.sonar-theme {
+  --snr-band-bg: transparent;
+  --snr-grid: color-mix(in srgb, var(--sonar-accent) 12%, transparent);
+
+  --snr-text: var(--sonar-text-primary);
+  --snr-text-muted: var(--sonar-text-secondary);
+  --snr-text-faint: var(--sonar-text-muted);
+  /* Ink on an accent-filled control: the accent is dark now, so the label is white. */
+  --snr-ink: var(--sonar-overlay-background);
+
+  --snr-emerald: var(--sonar-accent);
+  --snr-mint: var(--sonar-accent-text);
+  --snr-mint-soft: var(--sonar-accent-text);
+
+  --snr-hair: var(--sonar-border);
+  --snr-hair-strong: var(--sonar-border-strong);
+  --snr-divider: var(--sonar-divider);
+
+  --snr-panel: var(--sonar-card-background);
+  --snr-panel-solid: var(--sonar-overlay-background);
+  --snr-gate-scrim: color-mix(in srgb, var(--sonar-text-primary) 28%, transparent);
+  --snr-field: var(--sonar-overlay-background);
+  --snr-row: var(--sonar-surface-secondary);
+
+  --snr-glow: none;
+  --snr-lift: var(--sonar-overlay-shadow);
+  --snr-soft: var(--sonar-card-shadow);
+
+  --snr-ring: color-mix(in srgb, var(--sonar-accent) 18%, transparent);
+  --snr-ring-key: color-mix(in srgb, var(--sonar-accent) 36%, transparent);
+
+  /* Boards outside an answer frame (the congress profile, the company and country boards)
+     read the frame's names with a 5% emerald fallback; on white they are the white card. */
+  --san-card: var(--sonar-card-background);
+  --san-rule: var(--sonar-divider);
+  --san-panel: var(--sonar-overlay-background);
+
+  color: var(--sonar-text-primary);
+}

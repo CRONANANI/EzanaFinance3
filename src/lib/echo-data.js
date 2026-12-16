@@ -11,7 +11,7 @@
 import { getAdminClient } from '@/lib/supabase';
 import { usDateText, usDatesDeep } from '@/lib/echo-dates';
 import { citeVerifyBlocks, hasVerify, stripVerify, stripVerifyDeep } from '@/lib/echo-sources';
-import { CURATED_GLOBE_RAILS } from '@/lib/echo/curated-seed';
+import { CURATED_GLOBE_RAILS, devFixtureRows } from '@/lib/echo/curated-seed';
 import { CHART_OF_THE_WEEK, buildChartOfTheWeek } from '@/lib/echo/chart-of-the-week';
 
 const admin = getAdminClient();
@@ -75,8 +75,18 @@ function mapFull(row) {
   };
 }
 
+/* Development only: curated rows instead of the database (see devFixtureRows). */
+const DEV_FIXTURES =
+  process.env.NODE_ENV !== 'production' && process.env.ECHO_DEV_FIXTURES === '1';
+async function devRows() {
+  return devFixtureRows().sort((a, b) =>
+    String(b.published_at).localeCompare(String(a.published_at)),
+  );
+}
+
 /** All published articles as light cards (newest first). */
 export async function getPublishedArticles() {
+  if (DEV_FIXTURES) return (await devRows()).map(mapCard);
   const { data, error } = await admin
     .from('echo_articles')
     .select(CARD_COLS)
@@ -198,6 +208,14 @@ async function getSeriesSummary(seriesId, currentSlug) {
 
 /** Full article by slug (any status), with series + co-authors. Side-effect free. */
 export async function getArticleBySlug(slug) {
+  if (DEV_FIXTURES) {
+    const row = (await devRows()).find((r) => r.article_slug === slug);
+    if (!row) return null;
+    const article = mapFull(row);
+    article.coAuthors = [];
+    article.series = null;
+    return article;
+  }
   const { data, error } = await admin
     .from('echo_articles')
     .select('*')

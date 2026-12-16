@@ -1084,10 +1084,9 @@ body:has(.echo-article-page) {
   --echo-page-bg: var(--echo-canvas);
   background: var(--echo-canvas);
   min-height: calc(100vh - var(--navbar-height, 64px));
-  --echo-chart-red: #e85d4f;
-  --echo-chart-orange: #f59e0b;
-  --echo-chart-green: #10b981;
-  --echo-chart-blue: var(--blue);
+  /* Dec 15: the editorial chart palette is no longer re-declared here. Echo is white,
+     and the text-safe figure inks come from the Echo block at the end of
+     theme-variables.css, which this element inherits. */
   --echo-chart-purple: var(--purple);
   --echo-chart-grid: rgba(120, 120, 120, 0.15);
   --echo-chart-annotation: rgba(120, 120, 120, 0.4);
@@ -2001,7 +2000,7 @@ body.light-mode .echo-article-page .echo-pullquote p {
 }
 
 body.light-mode .echo-article-page .echo-pullquote cite {
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
