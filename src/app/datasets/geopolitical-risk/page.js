@@ -27,6 +27,8 @@ export default async function GeopoliticalRiskPage({ searchParams }) {
     : [];
   const initialCountry =
     typeof sp.country === 'string' && /^[A-Z]{3}$/.test(sp.country) ? sp.country : null;
+  const initialEvent =
+    typeof sp.event === 'string' && /^\d{4}-\d{2}$/.test(sp.event) ? sp.event : null;
 
   return (
     <GeoRiskClient
@@ -38,6 +40,7 @@ export default async function GeopoliticalRiskPage({ searchParams }) {
       global={ok ? bundle.global : null}
       countries={countries}
       initialCountry={initialCountry}
+      initialEvent={initialEvent}
     />
   );
 }

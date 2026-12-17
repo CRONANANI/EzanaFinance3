@@ -167,6 +167,10 @@ const cached = unstable_cache(build, ['gpr-bundle-v1'], { revalidate: 21600, tag
 
 /** The whole Geopolitical Risk bundle, with an explicit status. */
 export async function getGprBundle() {
+  if (process.env.NODE_ENV !== 'production' && process.env.GPR_DEV_FIXTURES === '1') {
+    const { devGprBundle } = await import('./dev/gpr-fixture.js');
+    return devGprBundle();
+  }
   if (!isServerSupabaseConfigured()) {
     return { status: 'error', error: 'The database is not configured on this server.' };
   }

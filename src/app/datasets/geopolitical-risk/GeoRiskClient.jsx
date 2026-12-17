@@ -4,8 +4,11 @@
  * Geopolitical Risk Indices (Dec 2026 redesign, prefix gpr).
  *
  *   status line   frequency, data through, last loaded
- *   01 Global     four figures, the global index since 1985 with its threats
- *                 and acts sub-indexes and labelled spikes
+ *   01 Global     five figures (Echo stat tiles, flush to both margins), the
+ *                 global index since 1985 with its threats and acts
+ *                 sub-indexes and labelled spikes; spikes with a known event
+ *                 pulse and open the event panel (?event=YYYY-MM); beside the
+ *                 chart, how US sectors moved when each event hit
  *   02 Moves      largest rises since last month; highest against the
  *                 country's own average (both respect the authors' caveat
  *                 that country indexes are not a cross-country ranking)
@@ -22,6 +25,9 @@ import { usePublishTicker } from '@/components/datasets/ticker-slot';
 import { aboveOwnAverage, biggestRises, monthLabel, num, signed } from '@/lib/lighthouse/gpr-model';
 import { GlobalChart, Sparkline } from './charts';
 import CountryPanel from './CountryPanel';
+import EventPanel from './EventPanel';
+import { SectorTable, useSectorMoves } from './SectorMoves';
+import { eventForMonth } from '@/lib/lighthouse/gpr-events';
 import './geopolitical-risk.css';
 
 const SORTS = {
@@ -88,12 +94,15 @@ export default function GeoRiskClient({
   global,
   countries,
   initialCountry,
+  initialEvent = null,
 }) {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState({ key: 'latest', dir: 'desc' });
   const [open, setOpen] = useState(
     initialCountry && countries.some((c) => c.iso3 === initialCountry) ? initialCountry : null,
   );
+  const [openEvent, setOpenEvent] = useState(eventForMonth(initialEvent) ? initialEvent : null);
+  const moves = useSectorMoves();
   const ok = status === 'ok' || status === 'partial';
   const recentMonths = useMemo(() => months.slice(recentFrom), [months, recentFrom]);
   const latestMonth = global?.latest?.month || countries[0]?.month || null;
@@ -103,8 +112,20 @@ export default function GeoRiskClient({
     const url = new URL(window.location.href);
     if (open) url.searchParams.set('country', open);
     else url.searchParams.delete('country');
+    if (openEvent) url.searchParams.set('event', openEvent);
+    else url.searchParams.delete('event');
     window.history.replaceState(null, '', url);
-  }, [open]);
+  }, [open, openEvent]);
+
+  /* One drawer at a time. */
+  const showEvent = useCallback((m) => {
+    setOpen(null);
+    setOpenEvent(m);
+  }, []);
+  const showCountry = useCallback((iso3) => {
+    setOpenEvent(null);
+    setOpen(iso3);
+  }, []);
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -142,7 +163,7 @@ export default function GeoRiskClient({
         })),
     [countries],
   );
-  const onTickerSelect = useCallback((it) => setOpen(it._iso3), []);
+  const onTickerSelect = useCallback((it) => showCountry(it._iso3), [showCountry]);
   usePublishTicker({
     items: tickerItems,
     onSelect: onTickerSelect,
@@ -292,7 +313,15 @@ export default function GeoRiskClient({
                 <dd className="gpr-kpi__sub">Monthly readings</dd>
               </div>
             </dl>
-            <GlobalChart months={months} global={global} />
+            <div className="gpr-chartgrid">
+              <GlobalChart
+                months={months}
+                global={global}
+                onEvent={showEvent}
+                activeEvent={openEvent}
+              />
+              <SectorTable moves={moves} onOpen={showEvent} activeEvent={openEvent} />
+            </div>
           </section>
 
           {/* 02 Moves */}
@@ -306,7 +335,7 @@ export default function GeoRiskClient({
                 items={rises}
                 value={(c) => <Delta value={c.change} />}
                 detail={(c) => `${num(c.prior)} to ${num(c.latest)}`}
-                onOpen={setOpen}
+                onOpen={showCountry}
                 empty="No country index rose this month."
               />
             </div>
@@ -319,7 +348,7 @@ export default function GeoRiskClient({
                 items={above}
                 value={(c) => <span className="gpr-mono">{num(c.vsOwn)}×</span>}
                 detail={(c) => `${num(c.latest)} against ${num(c.longRun)}`}
-                onOpen={setOpen}
+                onOpen={showCountry}
                 empty="No country is above its own average this month."
               />
             </div>
@@ -381,7 +410,7 @@ export default function GeoRiskClient({
                         <button
                           type="button"
                           className="gpr-country"
-                          onClick={() => setOpen(c.iso3)}
+                          onClick={() => showCountry(c.iso3)}
                         >
                           <span className="gpr-iso gpr-mono">{c.iso3}</span>
                           {c.name}
@@ -441,6 +470,16 @@ export default function GeoRiskClient({
           over time for one country, not across countries. Nothing here is investment advice.
         </p>
       </section>
+
+      {openEvent && eventForMonth(openEvent) && global && (
+        <EventPanel
+          event={eventForMonth(openEvent)}
+          reading={global.series.gpr[months.indexOf(openEvent)] ?? null}
+          baseline={global.baseline}
+          moves={moves}
+          onClose={() => setOpenEvent(null)}
+        />
+      )}
 
       {openCountry && (
         <CountryPanel

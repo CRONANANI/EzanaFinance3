@@ -18,6 +18,7 @@ import {
 } from 'recharts';
 import { CHART } from '@/lib/chart-theme';
 import { RANGES, monthLabel, num } from '@/lib/lighthouse/gpr-model';
+import { eventForMonth } from '@/lib/lighthouse/gpr-events';
 
 function RangeToggle({ value, onChange, options = RANGES, label }) {
   return (
@@ -70,8 +71,37 @@ function useNarrow() {
   return narrow;
 }
 
-/** The global index since 1985, threats and acts optional, spikes labelled. */
-export function GlobalChart({ months, global }) {
+/* A labelled peak with a known event (Dec 16 2026): a pulsing emerald dot
+   that opens the event panel. The hit target is a 28px circle; the pulse is
+   CSS (gpr-evdot), still under prefers-reduced-motion. */
+function EventDot({ cx, cy, ev, value, active, onOpen }) {
+  if (cx == null || cy == null) return null;
+  const open = () => onOpen?.(ev.month);
+  return (
+    <g
+      className={`gpr-evdot${active ? ' is-active' : ''}`}
+      role="button"
+      tabIndex={0}
+      aria-label={`${ev.title}, ${monthLabel(ev.month, true)}, index ${num(value, 1)}. Open details.`}
+      onClick={open}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open();
+        }
+      }}
+    >
+      <circle className="gpr-evdot__pulse" cx={cx} cy={cy} r={5} />
+      <circle className="gpr-evdot__ring" cx={cx} cy={cy} r={9} />
+      <circle className="gpr-evdot__core" cx={cx} cy={cy} r={4.5} />
+      <circle className="gpr-evdot__hit" cx={cx} cy={cy} r={14} />
+    </g>
+  );
+}
+
+/** The global index since 1985, threats and acts optional, spikes labelled;
+    peaks with a known event pulse and open its panel (onEvent). */
+export function GlobalChart({ months, global, onEvent, activeEvent = null }) {
   const [range, setRange] = useState('ALL');
   const [show, setShow] = useState({ threats: false, acts: false });
   const n = RANGES.find((r) => r.key === range)?.months ?? Infinity;
@@ -189,22 +219,39 @@ export function GlobalChart({ months, global }) {
               dot={false}
               isAnimationActive={false}
             />
-            {peaks.map((p) => (
-              <ReferenceDot
-                key={p.month}
-                x={p.month}
-                y={p.value}
-                r={3}
-                fill="var(--emerald)"
-                stroke="var(--bg-primary)"
-                label={{
-                  value: monthLabel(p.month),
-                  position: 'top',
-                  fill: 'var(--text-muted)',
-                  fontSize: 11,
-                }}
-              />
-            ))}
+            {peaks.map((p) => {
+              const ev = eventForMonth(p.month);
+              return (
+                <ReferenceDot
+                  key={p.month}
+                  x={p.month}
+                  y={p.value}
+                  r={3}
+                  fill="var(--emerald)"
+                  stroke="var(--bg-primary)"
+                  shape={
+                    ev
+                      ? (props) => (
+                          <EventDot
+                            {...props}
+                            ev={ev}
+                            value={p.value}
+                            active={activeEvent === p.month}
+                            onOpen={onEvent}
+                          />
+                        )
+                      : undefined
+                  }
+                  label={{
+                    value: monthLabel(p.month),
+                    position: 'top',
+                    offset: ev ? 14 : 5,
+                    fill: 'var(--text-muted)',
+                    fontSize: 11,
+                  }}
+                />
+              );
+            })}
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -212,7 +259,8 @@ export function GlobalChart({ months, global }) {
         <p className="gpr-fine">
           Dotted line: the 1985 to 2019 average ({num(global.baseline, 1)}). Labelled: the highest
           monthly readings in this range, at least 18 months apart (
-          {peaks.map((p) => `${monthLabel(p.month)} ${num(p.value, 1)}`).join(', ')}).
+          {peaks.map((p) => `${monthLabel(p.month)} ${num(p.value, 1)}`).join(', ')}). Select a
+          pulsing dot for the event behind it.
         </p>
       )}
     </figure>
