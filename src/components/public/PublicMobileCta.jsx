@@ -120,7 +120,7 @@ export function PublicMobileCta() {
 
   /* The all-datasets page is black, so the bar goes black there too. */
   const dark = pathname === '/datasets';
-  /* Ezana Echo: an emerald bar with a white button (Nov 20, 2026). */
+  /* Ezana Echo: a white bar with an emerald metal button (Dec 17, 2026). */
   const echo = Boolean(pathname?.startsWith('/ezana-echo'));
 
   return (
@@ -130,7 +130,9 @@ export function PublicMobileCta() {
       aria-label="Join the waitlist"
     >
       <p className="pcta-copy">Your edge is waiting.</p>
-      <a className="pcta-btn" href="/auth/signup">
+      {/* data-native-button keeps the app-wide button skin (affect-buttons.css)
+          off, so the bar's own fill shows: the Echo metal, emerald elsewhere. */}
+      <a className="pcta-btn" href="/auth/signup" data-native-button>
         Join the waitlist
       </a>
       <button type="button" className="pcta-close" onClick={dismiss} aria-label="Dismiss">

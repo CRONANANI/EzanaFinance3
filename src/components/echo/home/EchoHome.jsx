@@ -26,7 +26,7 @@
  * `sizes="100vw"`, `priority`. An inset hero (`imageInset`) or a hero without
  * a photo keeps the capped split/text-only Hero.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { HOME_IMAGES_ENABLED } from '@/lib/echo/home-card-images';
@@ -1063,7 +1063,14 @@ function Meta({ story }) {
   const short = (SECTION_SHORT[story.section] || '').toUpperCase();
   return (
     <span className="ech-mono ech-meta">
-      {[short, story.date, `${story.mins} MIN READ`].filter(Boolean).join(' · ')}
+      {/* Each part stays on one line, so a narrow card breaks the meta at a
+          separator ("11 MIN READ" never splits across two lines). */}
+      {[short, story.date, `${story.mins} MIN READ`].filter(Boolean).map((part, i) => (
+        <Fragment key={i}>
+          {i ? ' · ' : ''}
+          <span className="ech-meta__part">{part}</span>
+        </Fragment>
+      ))}
     </span>
   );
 }

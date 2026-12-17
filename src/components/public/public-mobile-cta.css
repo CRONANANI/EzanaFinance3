@@ -116,15 +116,14 @@
     outline-color: white;
   }
 
-  /* Echo variant (every /ezana-echo page): the bar is Ezana emerald, the same
-     green as the byline; the copy is black for contrast on the green (8:1;
-     white would be about 2.5:1); Join the waitlist is a white pill with
-     emerald type, and the dismiss X is an emerald icon on a white disc so it
-     stays visible on the green. */
+  /* Echo variant (every /ezana-echo page), Dec 17, 2026: a white bar with
+     black copy, and Join the waitlist on the polished emerald metal of the
+     landing page's Sonar band (--brand-band-metal) with white type (6:1 or
+     better at the brightest point of the sheen). The X is a quiet grey icon. */
   .pcta-bar--echo {
-    background: var(--brand-ezana-green);
-    border-top: 0;
-    box-shadow: none;
+    background: white;
+    border-top: 1px solid color-mix(in srgb, black 8%, transparent);
+    box-shadow: 0 -6px 20px color-mix(in srgb, black 8%, transparent);
   }
   .pcta-bar--echo .pcta-copy {
     color: black;
@@ -132,24 +131,32 @@
   .pcta-bar--echo .pcta-btn,
   .pcta-bar--echo .pcta-btn:hover,
   .pcta-bar--echo .pcta-btn:active {
-    background: white;
-    color: var(--brand-ezana-green);
+    background: var(--brand-band-metal);
+    color: white;
+    border: 1px solid color-mix(in srgb, var(--brand-band-mint) 35%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, white 22%, transparent),
+      0 4px 14px color-mix(in srgb, var(--brand-ezana-green) 30%, transparent);
+    text-shadow: 0 1px 1px color-mix(in srgb, black 35%, transparent);
+  }
+  .pcta-bar--echo .pcta-btn:active {
+    transform: translateY(1px);
   }
   .pcta-bar--echo .pcta-close {
-    width: 32px;
-    height: 32px;
-    margin-right: 0;
-    background: white;
-    color: var(--brand-ezana-green);
-    font-size: 12px;
+    width: 36px;
+    height: 36px;
+    margin-right: -4px;
+    background: none;
+    color: color-mix(in srgb, black 55%, transparent);
+    font-size: 13px;
   }
   .pcta-bar--echo .pcta-close:hover,
   .pcta-bar--echo .pcta-close:active {
-    color: var(--emerald-hover);
+    color: black;
   }
   .pcta-bar--echo .pcta-btn:focus-visible,
   .pcta-bar--echo .pcta-close:focus-visible {
-    outline-color: black;
+    outline-color: var(--brand-ezana-green);
   }
 
   /* Reserve the bar's height so the last row of content and the footer stay
