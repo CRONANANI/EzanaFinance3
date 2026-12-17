@@ -127,6 +127,11 @@ const cached = unstable_cache(loadAll, ['capitol-state-trades-v1'], CACHE);
 
 /** { windows: { '1y'|'3y'|'all': { states, members, totals } }, empty } | { error }. */
 export async function getStateTrades() {
+  if (process.env.NODE_ENV !== 'production' && process.env.PTK_DEV_FIXTURES === '1') {
+    const { devStateRows } = await import('./dev/state-trades-fixture.js');
+    const one = shape(devStateRows());
+    return { windows: Object.fromEntries(STATE_WINDOWS.map((w) => [w.key, one])), empty: false };
+  }
   try {
     return await cached();
   } catch (e) {

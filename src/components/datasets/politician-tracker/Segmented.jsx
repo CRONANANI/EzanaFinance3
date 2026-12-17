@@ -45,6 +45,8 @@ export default function Segmented({
           aria-checked={i === idx}
           tabIndex={i === idx ? 0 : -1}
           className={`ptk-seg-btn${i === idx ? ' is-on' : ''}`}
+          /* Dec 16 2026: plain text buttons, no skin hairline (founder). */
+          data-native-button
           onClick={() => onChange(o.value)}
         >
           {o.dot ? <i className={`ptk-dot ${o.dot}`} aria-hidden="true" /> : null}

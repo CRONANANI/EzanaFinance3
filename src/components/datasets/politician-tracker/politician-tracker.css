@@ -360,21 +360,23 @@
 .ptk-search-x:focus-visible {
   outline: 2px solid var(--ptk-focus);
 }
+/* Dec 16 2026: the filter groups carry no outline or dividers; spacing
+   separates the groups and the selected option reads as emerald text. */
 .ptk-seg {
   display: inline-flex;
   height: 34px;
-  border: 1px solid var(--ptk-hair-strong);
+  border: 0;
   border-radius: var(--radius-md);
   overflow: hidden;
-  background: var(--dsc-bg);
+  background: transparent;
 }
 .ptk-seg-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
-  border-left: 1px solid var(--ptk-hair-strong);
+  border-radius: var(--radius-md);
   background: none;
   font: inherit;
   font-size: 12.5px;
@@ -383,9 +385,6 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.ptk-seg-btn:first-child {
-  border-left: 0;
-}
 /* Selected reads as emerald text (branding guide), not a filled tab. */
 .ptk-seg-btn.is-on {
   color: var(--ptk-buy-text);
@@ -393,6 +392,7 @@
 }
 .ptk-seg-btn:not(.is-on):hover {
   color: var(--ptk-ink);
+  background: color-mix(in srgb, var(--ptk-ink) 5%, transparent);
 }
 .ptk-seg-btn:focus-visible {
   outline: 2px solid var(--ptk-focus);
@@ -2282,10 +2282,6 @@ button.pts-row:focus-visible {
   --cwh-pill-active-bg: transparent;
   --cwh-pill-active-fg: var(--ptk-buy-text);
 }
-.ptk-right .cwh-sm--compact .cwh-pill.is-active {
-  border-color: var(--ptk-hair-strong);
-  font-weight: 700;
-}
 .ptk-right .cwh-sm--compact .cwh-caption {
   font-size: 11.5px;
 }
@@ -2299,43 +2295,6 @@ button.pts-row:focus-visible {
 }
 .ptk-right .cwh-sm--compact .cwh-sm-list {
   max-height: 220px;
-}
-/* Busiest states (Nov 19): the whole top five, never a scroll box, set in
-   the right column with its figures flush on the card's right edge. The
-   state outline glyph is dropped in the rail so the full state name fits. */
-.ptk-right .cwh-sm--compact .cwh-sm-list--states {
-  max-height: none;
-  overflow: visible;
-}
-.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-glyph {
-  display: none;
-}
-.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-row {
-  grid-template-columns: 16px minmax(0, 1fr) auto auto;
-  gap: 10px;
-  padding-inline: 0;
-}
-.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-name {
-  white-space: normal;
-  overflow: visible;
-  line-height: 1.25;
-}
-.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-vol {
-  min-width: 0;
-}
-@media (min-width: 1201px) {
-  .ptk-right .cwh-sm--compact .cwh-sm-body {
-    grid-template-columns: minmax(0, 1fr) minmax(240px, 1fr);
-    align-items: start;
-    gap: 24px;
-  }
-  .ptk-right .cwh-sm--compact .cwh-sm-panel {
-    justify-self: end;
-    width: 100%;
-  }
-  .ptk-right .cwh-sm--compact .cwh-sm-row {
-    padding: 5px 0;
-  }
 }
 /* Most held: a shorter plot in the rail. */
 .ptk-right .ptk-held-plot {
@@ -2391,56 +2350,11 @@ button.pts-row:focus-visible {
 }
 
 /* ── Dec 3, 2026 (founder request) ───────────────────────────────────
-   No visible page header: the body starts at the top. Trades by state in
-   the rail: the title, its description and the window switch centred; the
-   Busiest states head and list right-aligned; "Jump to" and its select
-   centred as one row under the map, the select at the pills' height. */
+   No visible page header: the body starts at the top. (Its Trades by state
+   alignment rules were replaced on Dec 16; see the end of this file.) */
 .ptk-sample-row {
   margin: 0;
 }
-.ptk-right .cwh-sm--compact .cwh-mod-head {
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
-}
-.ptk-right .cwh-sm--compact .cwh-mod-head > div:first-child {
-  flex: 0 0 auto;
-  width: 100%;
-}
-.ptk-right .cwh-sm--compact .cwh-mod-head .cwh-caption {
-  max-width: 52ch;
-  margin-inline: auto;
-}
-.ptk-right .cwh-sm--compact .cwh-mod-head .cwh-pills {
-  justify-content: center;
-}
-.ptk-right .cwh-sm--compact .cwh-sm-panel-head {
-  justify-content: flex-end;
-  text-align: right;
-}
-.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-row {
-  text-align: right;
-}
-.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-rank {
-  text-align: left;
-}
-.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-who {
-  align-items: flex-end;
-}
-.ptk-right .cwh-sm--compact .cwh-sm-jump {
-  align-self: center;
-  gap: 10px;
-  font-size: 12px;
-  line-height: 1;
-}
-.ptk-right .cwh-sm--compact .cwh-sm-jump select {
-  min-width: 168px;
-  height: 30px;
-  padding: 0 28px 0 10px;
-  font-size: 12.5px;
-}
-
 /* Dec 2026: link from the member panel to the public profile page. */
 .dsc-p-profile {
   display: inline-flex;
@@ -2509,4 +2423,125 @@ button.pts-row:focus-visible {
 }
 .pts-party + .dsc-note {
   margin-top: 8px;
+}
+
+/* ── Dec 16 2026: Trades by state in the rail, one left edge ────────────
+   Title and description on the left with the window switch on the same
+   line at the right; the four totals; the map across the rail; then
+   "Busiest states" with "Jump to" on its heading line, and the list in
+   aligned columns: rank, state and politicians, trades, volume. The window
+   switch is text buttons (no outlines), the selected one emerald. */
+.ptk-right .cwh-sm--compact .cwh-mod-head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+.ptk-right .cwh-sm--compact .cwh-mod-head > div:first-child {
+  flex: 1 1 auto;
+}
+.ptk-right .cwh-sm--compact .cwh-mod-head .cwh-caption {
+  margin-top: 4px;
+  max-width: 60ch;
+}
+.ptk-right .cwh-sm--compact .cwh-pills {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+.ptk-right .cwh-sm--compact .cwh-pill {
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ptk-mute);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ptk-right .cwh-sm--compact .cwh-pill:hover {
+  color: var(--ptk-ink);
+  background: color-mix(in srgb, var(--ptk-ink) 5%, transparent);
+}
+.ptk-right .cwh-sm--compact .cwh-pill.is-active {
+  background: transparent;
+  color: var(--ptk-buy-text);
+  font-weight: 700;
+}
+.ptk-right .cwh-sm--compact .cwh-pill:focus-visible {
+  outline: 2px solid var(--ptk-focus);
+  outline-offset: 1px;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-body {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-mapwrap {
+  gap: 0;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-map {
+  max-width: 440px;
+  margin-inline: auto;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-panel {
+  gap: 4px;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-panel-head {
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--ptk-hair);
+  text-align: left;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-panel-head > div {
+  flex: 1 1 auto;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-panel-head .cwh-h4 {
+  font-size: 14px;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-jump {
+  align-self: flex-end;
+  flex: 0 0 auto;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-jump select {
+  height: 28px;
+  padding: 0 8px;
+  border-color: var(--ptk-hair-strong);
+  font-size: 12px;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-list--states {
+  max-height: none;
+  overflow: visible;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-glyph {
+  display: none;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-row {
+  grid-template-columns: 18px minmax(0, 1fr) 64px 64px;
+  gap: 12px;
+  padding: 8px 0;
+  text-align: left;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-rank {
+  font-size: 11px;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-who {
+  align-items: flex-start;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-nums {
+  align-items: flex-end;
+  text-align: right;
+}
+.ptk-right .cwh-sm--compact .cwh-sm-list--states .cwh-sm-vol {
+  min-width: 0;
+}
+@media (max-width: 1000px) {
+  .ptk-right .cwh-sm--compact .cwh-mod-head {
+    flex-wrap: wrap;
+  }
 }

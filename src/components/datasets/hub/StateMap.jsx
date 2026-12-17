@@ -112,6 +112,27 @@ export default function StateMap({ data, onMember, compact = false, topStates = 
     }
   };
 
+  /* "Jump to": under the map on the hub; in the compact rail it sits on the
+     list's heading line (Dec 16 2026), so map, heading and list share one
+     left edge. */
+  const jump = (
+    <label className="cwh-sm-jump" htmlFor={selectId}>
+      <span>Jump to</span>
+      <select
+        id={selectId}
+        value={selected || ''}
+        onChange={(e) => setSelected(e.target.value || null)}
+      >
+        <option value="">All states</option>
+        {view.states.map((st) => (
+          <option key={st.id} value={st.id}>
+            {US_STATES[st.id]?.name || st.id}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
   if (data?.error) {
     return (
       <section
@@ -161,6 +182,7 @@ export default function StateMap({ data, onMember, compact = false, topStates = 
               type="button"
               className={`cwh-pill${win === w.key ? ' is-active' : ''}`}
               aria-pressed={win === w.key}
+              data-native-button={compact ? '' : undefined}
               onClick={() => setWin(w.key)}
             >
               {w.label}
@@ -252,21 +274,7 @@ export default function StateMap({ data, onMember, compact = false, topStates = 
                 : ' no trades in this window'}
             </p>
           ) : null}
-          <label className="cwh-sm-jump" htmlFor={selectId}>
-            <span>Jump to</span>
-            <select
-              id={selectId}
-              value={selected || ''}
-              onChange={(e) => setSelected(e.target.value || null)}
-            >
-              <option value="">All states</option>
-              {view.states.map((st) => (
-                <option key={st.id} value={st.id}>
-                  {US_STATES[st.id]?.name || st.id}
-                </option>
-              ))}
-            </select>
-          </label>
+          {compact ? null : jump}
         </div>
 
         <div className="cwh-sm-panel" aria-live="polite">
@@ -341,6 +349,7 @@ export default function StateMap({ data, onMember, compact = false, topStates = 
                   <h3 className="cwh-h4">Busiest states</h3>
                   <p className="cwh-caption">By disclosed trades, {windowLabel.toLowerCase()}</p>
                 </div>
+                {compact ? jump : null}
               </div>
               <ol className="cwh-sm-list cwh-sm-list--states">
                 {view.states.slice(0, topStates).map((st, i) => (
