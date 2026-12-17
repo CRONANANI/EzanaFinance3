@@ -3831,6 +3831,67 @@ export const KEYWORDS = {
       'A chart using an annual report can be almost two years out of date by the time the next annual report is due; a TTM figure is at most one quarter old.',
   },
 
+  'wcs-differential': {
+    id: 'wcs-differential',
+    term: 'WCS Differential',
+    definition:
+      'The discount at which Western Canadian Select, the benchmark for Canadian heavy oil, trades below West Texas Intermediate. Part of it reflects quality; the rest moves with pipeline space, widening when export lines run full and narrowing when new capacity opens.',
+    template: 'timeline',
+    templateData: {
+      title: 'What moves the WCS discount',
+      events: [
+        {
+          year: 'Step 1',
+          label: 'Output grows',
+          detail: 'Western Canadian production rises faster than pipeline space',
+        },
+        {
+          year: 'Step 2',
+          label: 'Pipes fill',
+          detail: 'Barrels compete for space and the discount to WTI widens',
+        },
+        {
+          year: 'Step 3',
+          label: 'New egress',
+          detail: 'A new pipeline or expansion opens room and the discount narrows',
+        },
+      ],
+    },
+    realWorld:
+      'In the first week of November 2026 the WCS discount reached as wide as $31 a barrel below WTI, with Trans Mountain running near full, even as global prices stayed high during the Iran war.',
+  },
+
+  'egress-capacity': {
+    id: 'egress-capacity',
+    term: 'Egress Capacity',
+    definition:
+      'The total capacity of pipelines and rail to move oil out of a producing region to refineries or export terminals. When production approaches egress capacity, local prices fall relative to world prices until new capacity is built.',
+    template: 'timeline',
+    templateData: {
+      title: 'How Canadian egress is being added',
+      events: [
+        {
+          year: '2024',
+          label: 'Trans Mountain expansion',
+          detail: 'Capacity to 890,000 bbl/d and the first route to Pacific tidewater',
+        },
+        {
+          year: '2027',
+          label: 'Enbridge Mainline phase 1',
+          detail: '150,000 bbl/d of Mainline capacity due in service',
+        },
+        {
+          year: 'Planned',
+          label: 'Pacific Link',
+          detail:
+            'A 1 million bbl/d line to the BC coast, designated in the national interest in October 2026',
+        },
+      ],
+    },
+    realWorld:
+      'Enbridge postponed the 250,000 bbl/d second phase of its Mainline expansion in July 2026 because producers would not commit to the volumes, even as Canadian oil companies agreed C$48.8 billion of acquisitions that year.',
+  },
+
   'key-person-discount': {
     id: 'key-person-discount',
     term: 'Key-Person Discount',

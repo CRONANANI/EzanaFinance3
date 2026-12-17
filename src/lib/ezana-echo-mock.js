@@ -65,6 +65,7 @@ import { biggestMaDeals2026 } from './ezana-echo-article-biggest-ma-deals-2026.j
 import { nvidiaHuangReinstated2026 } from './ezana-echo-article-nvidia-huang-reinstated-2026.js';
 import { wallStreetTokenizationTenWeeks2026 } from './ezana-echo-article-wall-street-tokenization-ten-weeks-2026.js';
 import { metaMoneyMachineChecked2026 } from './ezana-echo-article-meta-money-machine-checked-2026.js';
+import { canadaOilConsolidation2026 } from './ezana-echo-article-canada-oil-consolidation-2026.js';
 
 const ARTICLES = [
   johnnyMnemonicConsolidation2026,
@@ -109,6 +110,7 @@ const ARTICLES = [
   nvidiaHuangReinstated2026,
   wallStreetTokenizationTenWeeks2026,
   metaMoneyMachineChecked2026,
+  canadaOilConsolidation2026,
 ];
 
 export { AOTM_HISTORY } from './echo/aotm.js';

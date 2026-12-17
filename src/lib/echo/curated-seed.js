@@ -50,6 +50,7 @@ import { biggestMaDeals2026 } from '@/lib/ezana-echo-article-biggest-ma-deals-20
 import { nvidiaHuangReinstated2026 } from '@/lib/ezana-echo-article-nvidia-huang-reinstated-2026.js';
 import { wallStreetTokenizationTenWeeks2026 } from '@/lib/ezana-echo-article-wall-street-tokenization-ten-weeks-2026.js';
 import { metaMoneyMachineChecked2026 } from '@/lib/ezana-echo-article-meta-money-machine-checked-2026.js';
+import { canadaOilConsolidation2026 } from '@/lib/ezana-echo-article-canada-oil-consolidation-2026.js';
 
 const SOURCE = [
   industryNetMargins2026,
@@ -93,6 +94,7 @@ const SOURCE = [
   nvidiaHuangReinstated2026,
   wallStreetTokenizationTenWeeks2026,
   metaMoneyMachineChecked2026,
+  canadaOilConsolidation2026,
 ];
 
 /**
