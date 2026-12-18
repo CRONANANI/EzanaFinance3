@@ -8,7 +8,7 @@
   "crons": [
     {
       "path": "/api/cron/city-news-ingest",
-      "schedule": "4,26,41,56 * * * *"
+      "schedule": "4 0-23/3 * * *"
     },
     {
       "path": "/api/cron/city-news-digest",
@@ -24,7 +24,7 @@
     },
     {
       "path": "/api/cron/enrich-contract-awards",
-      "schedule": "47 * * * *"
+      "schedule": "47 1-23/3 * * *"
     },
     {
       "path": "/api/cron/activity-percentiles",
@@ -32,7 +32,7 @@
     },
     {
       "path": "/api/cron/smart-watchlists",
-      "schedule": "17 * * * *"
+      "schedule": "17 2-23/3 * * *"
     },
     {
       "path": "/api/cron/platform-aggregates",
@@ -48,7 +48,7 @@
     },
     {
       "path": "/api/cron/politician-realized-returns",
-      "schedule": "19 * * * *"
+      "schedule": "19 0-23/3 * * *"
     },
     {
       "path": "/api/cron/hard-delete-accounts",
@@ -72,7 +72,7 @@
     },
     {
       "path": "/api/cron/competition-scorer",
-      "schedule": "4 * * * *"
+      "schedule": "4 1-23/3 * * *"
     },
     {
       "path": "/api/cron/kairos-recompute-correlations",
@@ -88,7 +88,7 @@
     },
     {
       "path": "/api/notifications/generate",
-      "schedule": "26 */2 * * *"
+      "schedule": "26 2-23/3 * * *"
     },
     {
       "path": "/api/notifications/generate-capitol",
@@ -120,15 +120,15 @@
     },
     {
       "path": "/api/news/alpha-vantage/poll",
-      "schedule": "4-59/5 * * * *"
+      "schedule": "4 0-23/3 * * *"
     },
     {
       "path": "/api/cron/compute-community-pulse",
-      "schedule": "3-59/5 * * * *"
+      "schedule": "3 1-23/3 * * *"
     },
     {
       "path": "/api/cron/refresh-materialized-views",
-      "schedule": "1-59/10 * * * *"
+      "schedule": "1 2-23/3 * * *"
     },
     {
       "path": "/api/cron/ingest-usaspending",
@@ -164,7 +164,7 @@
     },
     {
       "path": "/api/cron/macro-sync",
-      "schedule": "17 * * * *"
+      "schedule": "17 0-23/3 * * *"
     },
     {
       "path": "/api/cron/ingest-sanctions-intl",
@@ -188,15 +188,15 @@
     },
     {
       "path": "/api/cron/ingest-sec-holdings?max13f=40&maxActivist=40",
-      "schedule": "30 * * * *"
+      "schedule": "30 1-23/3 * * *"
     },
     {
       "path": "/api/cron/sonar-validate",
-      "schedule": "*/10 * * * *"
+      "schedule": "0 2-23/3 * * *"
     },
     {
       "path": "/api/cron/sec-13f-backfill",
-      "schedule": "5,15,25,45,55 * * * *"
+      "schedule": "5 0-23/3 * * *"
     },
     {
       "path": "/api/cron/ingest-sec-filings?days=2&families=institutional&pages=40",
@@ -204,11 +204,11 @@
     },
     {
       "path": "/api/cron/map-cusips",
-      "schedule": "15 * * * *"
+      "schedule": "15 1-23/3 * * *"
     },
     {
       "path": "/api/cron/ingest-sec-filings?days=2&families=insider&pages=10",
-      "schedule": "10 * * * *"
+      "schedule": "10 2-23/3 * * *"
     },
     {
       "path": "/api/cron/index-insider-daily?days=3",
@@ -216,7 +216,7 @@
     },
     {
       "path": "/api/cron/ingest-insider?max=300",
-      "schedule": "5,20,35,50 * * * *"
+      "schedule": "5 0-23/3 * * *"
     },
     {
       "path": "/api/cron/ingest-fundamentals",
@@ -232,19 +232,19 @@
     },
     {
       "path": "/api/cron/compute-whale-moves?maxFilings=60&maxActivist=60",
-      "schedule": "50 * * * *"
+      "schedule": "50 1-23/3 * * *"
     },
     {
       "path": "/api/cron/rebuild-dataset-snapshots",
-      "schedule": "37 * * * *"
+      "schedule": "37 2-23/3 * * *"
     },
     {
       "path": "/api/cron/ingest-lobbying?years=2026,2025,2024&pagesPerQuarter=20",
-      "schedule": "6 * * * *"
+      "schedule": "6 0-23/3 * * *"
     },
     {
       "path": "/api/cron/ingest-lobbying-topics?topics=ai,semiconductors,crypto,social_media",
-      "schedule": "41 * * * *"
+      "schedule": "41 1-23/3 * * *"
     },
     {
       "path": "/api/cron/ingest-export-controls",
@@ -256,7 +256,7 @@
     },
     {
       "path": "/api/cron/ingest-lobbying-contributions",
-      "schedule": "30 * * * *"
+      "schedule": "30 2-23/3 * * *"
     },
     {
       "path": "/api/cron/ingest-house-disclosures?year=2026",
@@ -264,11 +264,11 @@
     },
     {
       "path": "/api/cron/parse-house-ptrs?max=60",
-      "schedule": "53 * * * *"
+      "schedule": "53 0-23/3 * * *"
     },
     {
       "path": "/api/cron/ingest-senate-ptrs?max=40",
-      "schedule": "20 * * * *"
+      "schedule": "20 1-23/3 * * *"
     },
     {
       "path": "/api/cron/ingest-congress-trades",
@@ -292,15 +292,15 @@
     },
     {
       "path": "/api/cron/index-polymarket?maxMarkets=1500",
-      "schedule": "12 */2 * * *"
+      "schedule": "12 2-23/3 * * *"
     },
     {
       "path": "/api/cron/index-prediction-markets?maxMarkets=2000",
-      "schedule": "30 */2 * * *"
+      "schedule": "30 0-23/3 * * *"
     },
     {
       "path": "/api/cron/index-kalshi?maxMarkets=600",
-      "schedule": "45 */2 * * *"
+      "schedule": "45 1-23/3 * * *"
     },
     {
       "path": "/api/cron/index-manifold?max=500",
@@ -348,7 +348,7 @@
     },
     {
       "path": "/api/cron/ingest-fec?cycle=2026",
-      "schedule": "35 * * * *"
+      "schedule": "35 2-23/3 * * *"
     },
     {
       "path": "/api/cron/ingest-committees",
@@ -376,7 +376,7 @@
     },
     {
       "path": "/api/cron/reconcile-alpaca-orders",
-      "schedule": "7,22,37,52 * * * *"
+      "schedule": "7 0-23/3 * * *"
     },
     {
       "path": "/api/cron/reconcile-learning-elo",
@@ -388,11 +388,11 @@
     },
     {
       "path": "/api/cron/plaid-sync-drain",
-      "schedule": "2-59/5 * * * *"
+      "schedule": "2 1-23/3 * * *"
     },
     {
       "path": "/api/cron/dispatch",
-      "schedule": "* * * * *"
+      "schedule": "0 */3 * * *"
     }
   ]
 }

@@ -1,5 +1,14 @@
 /**
- * Jobs run by the ingestion dispatcher (/api/cron/dispatch, one Vercel cron every minute).
+ * Dec 18 2026, owner direction: no job runs more often than every 3 hours. The production
+ * project was paused after it reached its Vercel usage cap; the every-minute dispatcher and
+ * the 5- to 60-minute jobs were the main compute. The dispatcher now runs at :00 every
+ * 3 hours (00, 03, ... 21 UTC) and only fires jobs whose schedule matches those minutes, so
+ * every schedule below MUST be minute 0 of an hour divisible by 3. Nothing is lost by the
+ * alignment: retail competitions (not yet public) settle every 3 hours, the EDGAR SIC
+ * backfill takes about 18 hours instead of 6, Wikipedia views read at 06:00 UTC instead of
+ * 06:37, and the price sync (still off) would run once at 21:00 UTC after the close.
+ *
+ * Jobs run by the ingestion dispatcher (/api/cron/dispatch, one Vercel cron).
  * See dispatch.js for the contract. Adding an ingestion job here costs no Vercel cron slot.
  *
  * Migration audit (Nov 28 2026). Moved here from vercel.json:
@@ -36,7 +45,7 @@ export const DISPATCH_JOBS = [
   {
     id: 'retail-competitions',
     path: '/api/cron/retail-competitions',
-    schedule: '*/5 * * * *',
+    schedule: '0 */3 * * *',
     group: 'retail-competitions',
     groupLimit: 1,
     retries: 0,
@@ -44,7 +53,7 @@ export const DISPATCH_JOBS = [
   {
     id: 'sync-company-industry',
     path: '/api/cron/sync-company-industry?max=1200',
-    schedule: '0 * * * *',
+    schedule: '0 */3 * * *',
     group: 'sec-edgar',
     groupLimit: 1,
     retries: 1,
@@ -58,13 +67,13 @@ export const DISPATCH_JOBS = [
        each, sequential; re-reads the last 119 complete days for corrections. */
     id: 'whispers-wikipedia',
     path: '/api/cron/whispers-wikipedia',
-    schedule: '37 6 * * *',
+    schedule: '0 6 * * *',
     retries: 1,
   },
   {
     id: 'sync-screen-prices',
     path: '/api/cron/sync-screen-prices?max=1500',
-    schedule: '15,45 21,22,23 * * 1-5',
+    schedule: '0 21 * * 1-5',
     group: 'fmp',
     groupLimit: 1,
     retries: 1,
