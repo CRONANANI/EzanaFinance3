@@ -117,6 +117,7 @@ export function EzanaQLModal({ dimension, onClose, returnFocus }) {
             seedQuery={HUB_SEEDS[dimension] || ''}
             examplePrompts={HUB_EXAMPLE_PROMPTS[dimension] || []}
             layout="stack"
+            variant="studio"
           />
         </div>
       </div>

@@ -56,6 +56,40 @@ function QueryTokens({ code }) {
   });
 }
 
+/* Studio layout (the dataset-page popup, Dec 18 2026): the query reads as
+   code, one clause per line. Display only: a query someone already broke into
+   lines keeps their breaks, and text inside quotes is never split. */
+const CLAUSE_BREAK =
+  /\s+(?=(?:FROM|JOIN|WHERE|SELECT|GROUP\s+BY|ORDER\s+BY|HAVING|LIMIT|OFFSET)\b)/gi;
+function queryLines(code) {
+  const src = String(code || '').trim();
+  if (!src) return [];
+  if (src.includes('\n')) return src.split('\n');
+  const out = src
+    .split(/('(?:[^']|'')*'|"(?:[^"]|"")*")/)
+    .map((part, i) => (i % 2 ? part : part.replace(CLAUSE_BREAK, '\n')))
+    .join('');
+  return out.split('\n').filter((l) => l.trim() !== '');
+}
+
+/* Studio tables: the first all-positive number column gets a magnitude bar
+   beside its value (never under it), scaled to the largest value shown. */
+function barColumn(keys, aligns, rows) {
+  if (rows.length < 2) return { index: -1, max: 0 };
+  const index = keys.findIndex(
+    (k, j) =>
+      aligns[j] === 'right' &&
+      rows.every(
+        (r) => r[k] == null || r[k] === '' || (Number.isFinite(Number(r[k])) && Number(r[k]) >= 0),
+      ),
+  );
+  if (index < 0) return { index: -1, max: 0 };
+  const max = Math.max(...rows.map((r) => Number(r[keys[index]]) || 0));
+  return max > 0 ? { index, max } : { index: -1, max: 0 };
+}
+
+const TICKER_KEY = /^(ticker|symbol)s?$/i;
+
 const GATE_WHAT = {
   csv: 'export this report as CSV',
   json: 'export this report as JSON',
@@ -172,7 +206,13 @@ export default function EzanaQLBar({
   onRunState,
   runOnGenerate = false,
   savedVersion = 0,
+  /* 'studio' (the dataset-page popup): the query as numbered code lines, a
+     matching editor, and a table with row numbers and a magnitude bar. */
+  variant = 'default',
 }) {
+  const studio = variant === 'studio';
+  const gutterRef = useRef(null);
+  const hlRef = useRef(null);
   const [prompt, setPrompt] = useState('');
   const [focused, setFocused] = useState(false);
   const [code, setCode] = useState(seedQuery);
@@ -426,6 +466,12 @@ export default function EzanaQLBar({
   const types = result?.columnTypes || keys.map(() => null);
   const aligns = keys.map((k, i) => columnAlign(types[i], rows, k));
   const shown = rows.slice(0, 50);
+  const bar = studio ? barColumn(keys, aligns, shown) : { index: -1, max: 0 };
+  const cellClass = (j) => {
+    if (aligns[j] === 'right') return 'eqb-num';
+    if (!studio) return undefined;
+    return TICKER_KEY.test(keys[j]) ? 'eqb-tkr' : 'eqb-txt';
+  };
   const split = layout === 'split' && (!!result || reserveResults);
   const clickable = typeof onRowClick === 'function';
 
@@ -614,11 +660,16 @@ export default function EzanaQLBar({
         </button>
       </div>
       <div className="eqb-scroll">
-        <table className="eqb-table">
+        <table className={`eqb-table${studio ? ' eqb-table--studio' : ''}`}>
           <thead>
             <tr>
+              {studio ? (
+                <th className="eqb-rank" scope="col">
+                  #
+                </th>
+              ) : null}
               {columns.map((c, i) => (
-                <th key={c} className={aligns[i] === 'right' ? 'eqb-num' : undefined}>
+                <th key={c} className={cellClass(i)} scope={studio ? 'col' : undefined}>
                   {c}
                 </th>
               ))}
@@ -646,9 +697,23 @@ export default function EzanaQLBar({
                       : undefined
                   }
                 >
+                  {studio ? <td className="eqb-rank">{String(i + 1).padStart(2, '0')}</td> : null}
                   {keys.map((k, j) => (
-                    <td key={k} className={aligns[j] === 'right' ? 'eqb-num' : undefined}>
-                      {formatCell(r[k], types[j])}
+                    <td key={k} className={cellClass(j)}>
+                      {j === bar.index ? (
+                        <span className="eqb-cellbar">
+                          <span className="eqb-bar" aria-hidden="true">
+                            <span
+                              style={{
+                                width: `${Math.max(2, ((Number(r[k]) || 0) / bar.max) * 100)}%`,
+                              }}
+                            />
+                          </span>
+                          <span className="eqb-cellbar-v">{formatCell(r[k], types[j])}</span>
+                        </span>
+                      ) : (
+                        formatCell(r[k], types[j])
+                      )}
                     </td>
                   ))}
                 </tr>
@@ -742,6 +807,46 @@ export default function EzanaQLBar({
     </span>
   );
 
+  const editorField = (
+    <textarea
+      ref={editorRef}
+      className="eqb-editor"
+      rows={
+        mobile
+          ? MOBILE_EDITOR_LINES
+          : Math.min(MAX_EDITOR_LINES, Math.max(3, code.split('\n').length))
+      }
+      value={code}
+      placeholder='FROM capitol.congress_trades WHERE ticker = "NVDA" LIMIT 50'
+      spellCheck={false}
+      /* Grammar extensions underline identifiers like gov.contracts. */
+      data-gramm="false"
+      data-gramm_editor="false"
+      data-enable-grammarly="false"
+      autoCapitalize="off"
+      autoCorrect="off"
+      autoComplete="off"
+      aria-label="EzanaQL query"
+      onChange={(e) => {
+        setDirty(true);
+        setCode(e.target.value);
+      }}
+      onKeyDown={onEditorKey}
+      onScroll={
+        studio
+          ? (e) => {
+              const { scrollTop, scrollLeft } = e.currentTarget;
+              if (gutterRef.current) gutterRef.current.scrollTop = scrollTop;
+              if (hlRef.current) {
+                hlRef.current.scrollTop = scrollTop;
+                hlRef.current.scrollLeft = scrollLeft;
+              }
+            }
+          : undefined
+      }
+    />
+  );
+
   return (
     <div className={`eqb${split ? ' eqb--split' : ''}${queryBlock ? ' eqb--qblock' : ''}`}>
       <div className="eqb-main">
@@ -820,7 +925,35 @@ export default function EzanaQLBar({
           </div>
         ) : null}
 
-        {code.trim() ? (
+        {code.trim() && studio && !editing ? (
+          <button
+            type="button"
+            className="eqb-code eqb-code--studio"
+            onClick={() => setEditing(true)}
+            aria-label="Edit this EzanaQL query"
+            aria-expanded={editing}
+          >
+            <span className="eqb-sc-head">
+              <span className="eqb-code-tag">EzanaQL</span>
+              <span className="eqb-sc-hint">
+                <i className="bi bi-pencil" aria-hidden="true" />
+                Click to edit
+              </span>
+            </span>
+            <code className={`eqb-sc-body${swapping ? ' is-swapping' : ''}`}>
+              {queryLines(code).map((ln, i) => (
+                <span key={i} className="eqb-sc-line">
+                  <span className="eqb-sc-no" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <span className="eqb-sc-txt">
+                    <QueryTokens code={ln} />
+                  </span>
+                </span>
+              ))}
+            </code>
+          </button>
+        ) : code.trim() && !studio ? (
           /* The query itself opens the editor: on a phone the pencil is a
            small target, the query is the obvious one. */
           <button
@@ -876,27 +1009,34 @@ export default function EzanaQLBar({
 
         {editing ? (
           <div className="eqb-edit">
-            <textarea
-              ref={editorRef}
-              className="eqb-editor"
-              rows={
-                mobile
-                  ? MOBILE_EDITOR_LINES
-                  : Math.min(MAX_EDITOR_LINES, Math.max(3, code.split('\n').length))
-              }
-              value={code}
-              placeholder='FROM capitol.congress_trades WHERE ticker = "NVDA" LIMIT 50'
-              spellCheck={false}
-              autoCapitalize="off"
-              autoCorrect="off"
-              autoComplete="off"
-              aria-label="EzanaQL query"
-              onChange={(e) => {
-                setDirty(true);
-                setCode(e.target.value);
-              }}
-              onKeyDown={onEditorKey}
-            />
+            {studio ? (
+              <div className="eqb-se">
+                <div className="eqb-sc-head">
+                  <span className="eqb-code-tag">EzanaQL</span>
+                  <span className="eqb-sc-hint">
+                    <i className="bi bi-pencil-square" aria-hidden="true" />
+                    Editing
+                  </span>
+                </div>
+                <div className="eqb-se-body">
+                  <div className="eqb-se-gutter" ref={gutterRef} aria-hidden="true">
+                    {Array.from({ length: Math.max(1, code.split('\n').length) }, (_, i) => (
+                      <span key={i}>{i + 1}</span>
+                    ))}
+                  </div>
+                  <div className="eqb-se-field">
+                    {/* Colour layer: the same text, highlighted, under a
+                        transparent field, so typing stays a plain textarea. */}
+                    <pre className="eqb-se-hl" ref={hlRef} aria-hidden="true">
+                      <QueryTokens code={`${code}\n`} />
+                    </pre>
+                    {editorField}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              editorField
+            )}
             {/* Run sits under the editor too: the pill's Run is off screen once
               a phone keyboard is up. */}
             <div className="eqb-edit-bar">

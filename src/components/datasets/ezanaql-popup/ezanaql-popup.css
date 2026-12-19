@@ -121,3 +121,348 @@
     transition: none;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   Studio layout inside the popup (Dec 18, 2026). The popup is an overlay,
+   so the query may sit on a quiet surface of its own; the results table
+   follows the branding guide's table rules (section 9): no header fill,
+   hairline rules, sans names, mono right-aligned numbers.
+   ══════════════════════════════════════════════════════════════ */
+.eqp-card {
+  --eqp-rule: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  --eqp-surface: color-mix(in srgb, var(--text-primary) 3.5%, var(--bg-primary));
+}
+.eqp-card .eqb {
+  width: 100%;
+}
+.eqp-card .eqb-chips {
+  padding: 0;
+  margin-top: 0;
+  max-width: none;
+}
+
+/* The query: a code panel with a caption row and numbered lines. */
+.eqp-card .eqb-code--studio,
+.eqp-card .eqb-se {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin-top: 14px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--eqp-surface);
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+.eqp-card .eqb-code--studio {
+  cursor: text;
+}
+.eqp-card .eqb-code--studio:hover {
+  border-color: var(--eqp-rule);
+}
+.eqp-card .eqb-se:focus-within {
+  border-color: color-mix(in srgb, var(--emerald) 45%, transparent);
+}
+.eqp-card .eqb-sc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 0;
+}
+.eqp-card .eqb-sc-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--text-faint);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  transition: color 0.15s ease;
+}
+.eqp-card .eqb-code--studio:hover .eqb-sc-hint {
+  color: var(--emerald-text);
+}
+.eqp-card .eqb-sc-body {
+  display: block;
+  padding: 8px 0 14px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--text-primary);
+  transition: opacity 0.16s ease;
+}
+.eqp-card .eqb-sc-body.is-swapping {
+  opacity: 0.35;
+}
+.eqp-card .eqb-sc-line {
+  display: flex;
+  min-width: 0;
+}
+.eqp-card .eqb-sc-no {
+  flex: 0 0 40px;
+}
+.eqp-card .eqb-sc-no,
+.eqp-card .eqb-se-gutter span {
+  padding-right: 14px;
+  color: var(--text-faint);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.eqp-card .eqb-sc-txt {
+  min-width: 0;
+  padding-right: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Token colours: clause keywords emerald, quoted values gold, numbers blue. */
+.eqp-card .eqb-tok-kw {
+  color: var(--emerald-text);
+  font-weight: 700;
+}
+.eqp-card .eqb-tok-str {
+  color: var(--gold-text);
+}
+.eqp-card .eqb-tok-num {
+  color: var(--blue);
+}
+
+/* Editing: the same panel, a gutter of line numbers beside the field. */
+.eqp-card .eqb-edit {
+  max-width: none;
+}
+.eqp-card .eqb-se-body {
+  display: flex;
+  padding: 8px 0 6px;
+}
+.eqp-card .eqb-se-gutter {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 40px;
+  overflow: hidden;
+  padding-top: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+.eqp-card .eqb-se-gutter span {
+  display: block;
+}
+.eqp-card .eqb-se-field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* The colour layer and the field share every metric, so the text lines up. */
+.eqp-card .eqb-se-hl,
+.eqp-card .eqb-se .eqb-editor {
+  margin: 0;
+  padding: 0 16px 8px 0;
+  border: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.75;
+  letter-spacing: 0;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.eqp-card .eqb-se-hl {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  pointer-events: none;
+}
+.eqp-card .eqb-se-hl .eqb-tok-kw {
+  font-weight: 400;
+}
+.eqp-card .eqb-se .eqb-editor {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  max-width: none;
+  border-radius: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text-primary);
+  resize: vertical;
+}
+.eqp-card .eqb-se .eqb-editor::selection {
+  background: color-mix(in srgb, var(--emerald) 22%, transparent);
+  color: transparent;
+}
+.eqp-card .eqb-se .eqb-editor:focus {
+  outline: none;
+}
+.eqp-card .eqb-edit-bar {
+  margin-top: 10px;
+}
+.eqp-card .eqb-msg,
+.eqp-card .eqb-note,
+.eqp-card .eqb-hint {
+  padding: 0;
+}
+.eqp-card .eqb-edit-run {
+  background: var(--emerald);
+  color: white;
+}
+.eqp-card .eqb-edit-run:hover:not([disabled]) {
+  background: var(--emerald-hover);
+}
+
+/* Results: no frame, a caption row, then the table on the modal surface. */
+.eqp-card .eqb-results {
+  margin-top: 18px;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.eqp-card .eqb-results-head {
+  align-items: center;
+  padding: 0 0 10px;
+  border-bottom: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.eqp-card .eqb-results-hint {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.eqp-card .eqb-ract {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.eqp-card .eqb-ract:hover:not(:disabled) {
+  color: var(--emerald-text);
+}
+.eqp-card .eqb-results-x {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
+}
+.eqp-card .eqb-results-x:hover {
+  color: var(--text-primary);
+}
+.eqp-card .eqb-scroll {
+  max-height: 420px;
+}
+.eqp-card .eqb-table--studio {
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+.eqp-card .eqb-table--studio th,
+.eqp-card .eqb-table--studio td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--eqp-rule);
+}
+.eqp-card .eqb-table--studio th:first-child,
+.eqp-card .eqb-table--studio td:first-child {
+  padding-left: 0;
+}
+.eqp-card .eqb-table--studio th:last-child,
+.eqp-card .eqb-table--studio td:last-child {
+  padding-right: 0;
+}
+/* No header fill (guide 9); the sticky header takes the modal's own ground
+   so rows do not show through it, with one hairline under it. */
+.eqp-card .eqb-table--studio th {
+  background: var(--bg-primary);
+  padding-top: 0;
+  padding-bottom: 9px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  box-shadow: inset 0 -1px 0 var(--eqp-rule);
+  border-bottom: 0;
+}
+.eqp-card .eqb-table--studio tbody tr:last-child td {
+  border-bottom: 0;
+}
+.eqp-card .eqb-table--studio tbody tr:hover td {
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+}
+.eqp-card .eqb-table--studio .eqb-rank {
+  width: 1%;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+.eqp-card .eqb-table--studio .eqb-txt {
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: normal;
+  min-width: 180px;
+}
+.eqp-card .eqb-table--studio .eqb-tkr {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.eqp-card .eqb-table--studio .eqb-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.eqp-card .eqb-cellbar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  width: 100%;
+}
+.eqp-card .eqb-bar {
+  flex: 0 0 clamp(72px, 14vw, 140px);
+  height: 6px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  overflow: hidden;
+}
+.eqp-card .eqb-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--emerald);
+}
+.eqp-card .eqb-cellbar-v {
+  min-width: 15ch;
+  text-align: right;
+}
+@media (max-width: 640px) {
+  .eqp-card .eqb-bar {
+    display: none;
+  }
+  .eqp-card .eqb-cellbar-v {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eqp-card .eqb-code--studio,
+  .eqp-card .eqb-se,
+  .eqp-card .eqb-sc-hint,
+  .eqp-card .eqb-sc-body {
+    transition: none;
+  }
+}
