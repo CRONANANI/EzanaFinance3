@@ -29,11 +29,16 @@ const DIMS = [
     has_data: false,
   },
 ];
+/* Scores are 0-100 STRENGTH scores, as the backbone serves them: the SQL
+   view has already inverted debt (higher_is_better: false describes the raw
+   concept only). Debt below is "100 - debt burden", so DNK (80) carries the
+   lightest debt. Until Dec 19, 2026 this fixture fed debt as a raw burden and
+   relied on normScore() inverting it a second time, the double-inversion bug. */
 const S = {
   /*          gdp  growth debt edu trade */
-  DNK: [40, 30, 20, 95, 70],
-  USA: [99, 50, 80, 80, 90],
-  CHN: [90, 90, 60, 60, 99],
+  DNK: [40, 30, 80, 95, 70],
+  USA: [99, 50, 20, 80, 90],
+  CHN: [90, 90, 40, 60, 99],
   DEU: [70, 20, 50, 95, 80],
 };
 const empire = {

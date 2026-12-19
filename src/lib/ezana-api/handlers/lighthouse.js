@@ -94,6 +94,16 @@ const iso3Of = (value, what = 'country') => {
 const empireMeta = (model, extra = {}) => ({
   as_of: String(model.year),
   year: model.year,
+  /* The reporting year comes from the coverage policy, not "newest year with
+     any score"; say which and why. */
+  year_policy: model.yearPolicy
+    ? {
+        policy: model.yearPolicy.policy,
+        reason: model.yearPolicy.reason,
+        newest_year: model.yearPolicy.newestYear,
+      }
+    : null,
+  methodology_version: model.methodology?.version ?? null,
   ...extra,
 });
 
@@ -177,7 +187,8 @@ export const HANDLERS = {
       params.limit,
       empireMeta(model, {
         ranked_countries: ranked.length,
-        scored_countries: model.countries.length,
+        scored_countries: model.scoredCountries.length,
+        registered_countries: model.countries.length,
         dimensions: empireDimensionList(model),
       }),
     );

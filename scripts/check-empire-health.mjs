@@ -28,10 +28,22 @@ test('seedProblems names the gap and the fix', () => {
     seedProblems({
       empire_dimensions: 18,
       dimension_metric_map: 31,
-      empire_countries: 61,
+      empire_countries: 220,
+      'empire_countries:classified': 219,
       'country_dimension_scores_mat:populated': true,
     }),
     [],
+  );
+  /* the live state on 19 Dec: 61 legacy rows, worldwide registry not applied */
+  assert.deepEqual(
+    seedProblems({
+      empire_dimensions: 18,
+      dimension_metric_map: 31,
+      empire_countries: 61,
+      'empire_countries:classified': null,
+      'country_dimension_scores_mat:populated': true,
+    }).map((x) => [x.object, x.fix]),
+    [['empire_countries:classified', 'apply 20261219100000_empire_worldwide_registry.sql']],
   );
   const p = seedProblems({
     empire_dimensions: 0,
@@ -45,11 +57,12 @@ test('seedProblems names the gap and the fix', () => {
       'empire_dimensions',
       'dimension_metric_map',
       'empire_countries',
+      'empire_countries:classified',
       'country_dimension_scores_mat',
     ],
   );
   assert.match(p[0].fix, /20260419120100_empire_scores_seeds\.sql/);
-  assert.match(p[3].fix, /sync-empire-data/);
+  assert.match(p[4].fix, /sync-empire-data/);
 });
 
 test('the catalog query carries the guarded seed counts', () => {

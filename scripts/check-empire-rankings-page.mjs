@@ -69,11 +69,13 @@ const FIXTURE = {
     { code: 'ZZZ', name: 'Zulu' },
   ],
   scores: [
-    // debt_burden: lower raw is better, so DNK (10) is strongest
-    ['AAA', 'debt_burden', 80],
+    // debt_burden: scores are STRENGTH scores (the SQL view inverts the raw
+    // burden once), so DNK (90, the lightest debt) is strongest. This fixture
+    // used to feed raw burdens and lean on a second inversion in normScore().
+    ['AAA', 'debt_burden', 20],
     ['BBB', 'debt_burden', 50],
     ['CCC', 'debt_burden', 50],
-    ['DNK', 'debt_burden', 10],
+    ['DNK', 'debt_burden', 90],
     ['AAA', 'education', 90],
     ['BBB', 'education', 60],
     ['CCC', 'education', 40],

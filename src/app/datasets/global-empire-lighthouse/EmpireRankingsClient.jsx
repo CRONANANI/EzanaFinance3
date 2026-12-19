@@ -67,6 +67,7 @@ import {
   pairRows,
   rankedBars,
   resolveEmpireQuery,
+  UNRANKED_LABEL,
 } from './empire-rankings-model';
 import '@/components/empire-ranking/er-cards.css';
 import HubQueryLink from '@/components/datasets/HubQueryLink';
@@ -94,6 +95,12 @@ const SCORECARD_SORTS = [
   { value: 'rank', label: 'Rank' },
   { value: 'name', label: 'Name' },
   { value: 'coverage', label: 'Coverage' },
+];
+
+/* Ranked only, or every registered country (unranked ones say why). */
+const SCORECARD_SHOW = [
+  { value: 'ranked', label: 'Ranked' },
+  { value: 'all', label: 'All' },
 ];
 
 /* The old page's bar tiers: gold for #1, emerald for the podium, then two
@@ -256,6 +263,7 @@ function RankBars({ data, domainMax = 100, onPick, tokens }) {
 /* ── cards ─────────────────────────────────────────────────────────────── */
 
 function PowerRankingsCard({ rows, year, liveCount, onPick, tokens }) {
+  const rankedTotal = rows.filter((r) => r.rank != null).length;
   const [cfg, setCfg] = useCardConfig('power-rankings', {
     scope: 'world',
     topN: 10,
@@ -267,7 +275,9 @@ function PowerRankingsCard({ rows, year, liveCount, onPick, tokens }) {
       id="section-economic-power"
       icon="bi-trophy"
       title="Global Power Rankings"
-      subtitle={`Composite empire score (0 to 100) · ${liveCount} live dimensions · ${scopeLabel(cfg.scope)} · ${year}`}
+      subtitle={`Composite empire score (0 to 100) · showing ${data.length} of ${
+        applyScope(rows, cfg.scope).filter((r) => r.rank != null).length
+      } ranked ${scopeLabel(cfg.scope)} countries (${rankedTotal} worldwide) · ${liveCount} live dimensions · ${year}`}
       wide
       actions={
         <CardControls>
@@ -298,22 +308,31 @@ function PowerRankingsCard({ rows, year, liveCount, onPick, tokens }) {
 }
 
 function ScorecardGrid({ rows, onPick, searched }) {
-  const [cfg, setCfg] = useCardConfig('scorecards', { scope: 'world', sort: 'rank' });
+  const [cfg, setCfg] = useCardConfig('scorecards', {
+    scope: 'world',
+    sort: 'rank',
+    show: 'ranked',
+  });
   const cards = useMemo(() => {
-    const ranked = applyScope(
-      rows.filter((r) => r.rank != null),
+    const pool = applyScope(
+      cfg.show === 'all' ? rows : rows.filter((r) => r.rank != null),
       cfg.scope,
     );
-    if (cfg.sort === 'name') return [...ranked].sort((a, b) => a.country.localeCompare(b.country));
+    const byRank = (a, b) =>
+      (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.country.localeCompare(b.country);
+    if (cfg.sort === 'name') return [...pool].sort((a, b) => a.country.localeCompare(b.country));
     if (cfg.sort === 'coverage')
-      return [...ranked].sort((a, b) => b.present - a.present || a.rank - b.rank);
-    return ranked;
-  }, [rows, cfg.scope, cfg.sort]);
+      return [...pool].sort((a, b) => b.present - a.present || byRank(a, b));
+    return [...pool].sort(byRank);
+  }, [rows, cfg.scope, cfg.sort, cfg.show]);
+  const rankedCount = cards.filter((c) => c.rank != null).length;
   return (
     <Card
       icon="bi-grid-3x3-gap"
       title="Country Scorecards"
-      subtitle={`${cards.length} ranked ${scopeLabel(cfg.scope)} countries · sorted by ${
+      subtitle={`${rankedCount} ranked${
+        cfg.show === 'all' ? `, ${cards.length - rankedCount} unranked` : ''
+      } ${scopeLabel(cfg.scope)} countries · sorted by ${
         SCORECARD_SORTS.find((s) => s.value === cfg.sort)?.label ?? 'Rank'
       }`}
       wide
@@ -331,20 +350,36 @@ function ScorecardGrid({ rows, onPick, searched }) {
             value={cfg.sort}
             onChange={(v) => setCfg({ sort: v })}
           />
+          <ToggleChips
+            label="Show"
+            options={SCORECARD_SHOW}
+            value={cfg.show}
+            onChange={(v) => setCfg({ show: v })}
+          />
         </CardControls>
       }
     >
       {cards.length === 0 ? (
-        <div className="er-empty">No ranked countries in the selected scope.</div>
+        <div className="er-empty">
+          {cfg.show === 'all'
+            ? 'No registered countries in the selected scope.'
+            : 'No ranked countries in the selected scope.'}
+        </div>
       ) : (
         <div className="er-scorecard-grid gerx-er-scorecards">
           {cards.map((c) => (
             <button
               key={c.iso}
               type="button"
-              className={`er-scorecard gerx-er-scorecard${searched === c.iso ? ' is-searched' : ''}`}
+              className={`er-scorecard gerx-er-scorecard${searched === c.iso ? ' is-searched' : ''}${
+                c.rank == null ? ' is-unranked' : ''
+              }`}
               onClick={() => onPick(c.iso)}
-              aria-label={`Open ${c.country}, ranked ${ordinal(c.rank)}`}
+              aria-label={
+                c.rank != null
+                  ? `Open ${c.country}, ranked ${ordinal(c.rank)}`
+                  : `Open ${c.country}, unranked: ${UNRANKED_LABEL[c.unranked] || 'not ranked'}`
+              }
             >
               <div className="er-scorecard-header">
                 <span className="er-scorecard-flag gerx-er-iso" aria-hidden="true">
@@ -356,14 +391,24 @@ function ScorecardGrid({ rows, onPick, searched }) {
                     {c.present}/{c.live} dims
                   </div>
                 </div>
-                <span className="er-scorecard-rank">#{c.rank}</span>
+                <span className="er-scorecard-rank">
+                  {c.rank != null ? `#${c.rank}` : 'Unranked'}
+                </span>
               </div>
               <div className="er-scorecard-score-row">
-                <div className="er-scorecard-score">{c.composite.toFixed(1)}</div>
+                <div className="er-scorecard-score">
+                  {c.composite != null ? c.composite.toFixed(1) : 'N/A'}
+                </div>
               </div>
-              <div className="er-scorecard-bar-track">
-                <div className="er-scorecard-bar-fill" style={{ width: `${c.composite}%` }} />
-              </div>
+              {c.composite != null ? (
+                <div className="er-scorecard-bar-track">
+                  <div className="er-scorecard-bar-fill" style={{ width: `${c.composite}%` }} />
+                </div>
+              ) : (
+                <div className="er-scorecard-code gerx-er-unranked-why">
+                  {UNRANKED_LABEL[c.unranked] || 'Not ranked'}
+                </div>
+              )}
             </button>
           ))}
         </div>
@@ -396,7 +441,7 @@ function PowerDimensionRadar({ model, defaultA, defaultB, tokens }) {
     [model, a, b, axes],
   );
   const countryOptions = useMemo(
-    () => model.countries.map((c) => ({ value: c.iso, label: c.name })),
+    () => model.scoredCountries.map((c) => ({ value: c.iso, label: c.name })),
     [model],
   );
   const focusOptions = DIMENSION_OPTIONS.map((o) =>
@@ -584,7 +629,9 @@ function CountryPanel({ model, profile, onClose, onPickDim, panelRef, tokens }) 
       subtitle={
         profile.rank != null
           ? `${ordinal(profile.rank)} of ${profile.of} on the composite · score ${profile.composite.toFixed(1)} · ${profile.present} of ${profile.live} live dimensions · ${profile.year}`
-          : `Not ranked on the composite: too few live dimensions · ${profile.present} of ${profile.live} live dimensions · ${profile.year}`
+          : `Not ranked on the composite: ${(
+              UNRANKED_LABEL[profile.unranked] || 'not ranked'
+            ).toLowerCase()} · ${profile.present} of ${profile.live} live dimensions · ${profile.year}`
       }
       wide
       className="gerx-er-panel"
@@ -595,8 +642,14 @@ function CountryPanel({ model, profile, onClose, onPickDim, panelRef, tokens }) 
       }
     >
       <div className="gerx-panel-body">
-        {vsLabel ? (
+        {vsLabel && profile.present > 0 ? (
           <CountryRadar rows={rows} nameA={profile.name} nameB={vsLabel} tokens={tokens} />
+        ) : profile.present === 0 ? (
+          <p className="gerx-pending">
+            No live dimension has a {profile.year} score for {profile.name} yet, so every dimension
+            reads N/A. It stays listed so it can be found; it is scored as soon as a sourced series
+            covers it.
+          </p>
         ) : null}
         <div className="gerx-panel-side">
           <DimLinks
@@ -625,6 +678,87 @@ function CountryPanel({ model, profile, onClose, onPickDim, panelRef, tokens }) 
   );
 }
 
+/* Every registered country is findable here, ranked or not: by name, by an
+   alternative name (Korea, Rep.; Chinese Taipei; Macao SAR, China) or by its
+   code. Picking one opens its panel, which shows what is available and N/A
+   for the rest. */
+function CountrySearch({ model, onPick, rankedTotal }) {
+  const [text, setText] = useState('');
+  const listId = 'gerx-country-list';
+  const lookup = useMemo(() => {
+    const m = new Map();
+    for (const c of model.countries) {
+      m.set(c.name.toLowerCase(), c.iso);
+      m.set(c.iso.toLowerCase(), c.iso);
+      for (const alt of model.metaByCode?.get(c.iso)?.altNames || [])
+        m.set(alt.toLowerCase(), c.iso);
+    }
+    return m;
+  }, [model]);
+  const options = useMemo(
+    () =>
+      model.countries.flatMap((c) => [
+        { value: c.name, key: c.iso },
+        ...(model.metaByCode?.get(c.iso)?.altNames || []).map((a) => ({
+          value: a,
+          key: `${c.iso}-${a}`,
+        })),
+      ]),
+    [model],
+  );
+  const pick = (value) => {
+    const iso = lookup.get(
+      String(value || '')
+        .trim()
+        .toLowerCase(),
+    );
+    if (iso) {
+      onPick(iso);
+      setText('');
+    }
+  };
+  return (
+    <Card
+      icon="bi-search"
+      title="Find a Country"
+      subtitle={`${model.countries.length} registered countries and economies · ${rankedTotal} ranked on the composite · ${model.scoredCountries.length} with scores in ${model.year}`}
+      wide
+      className="gerx-search-card"
+    >
+      <form
+        className="gerx-search"
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          pick(text);
+        }}
+      >
+        <label htmlFor="gerx-country-input" className="sr-only">
+          Country name or code
+        </label>
+        <i className="bi bi-search" aria-hidden="true" />
+        <input
+          id="gerx-country-input"
+          className="gerx-search-input"
+          list={listId}
+          value={text}
+          placeholder="Search any country, e.g. Ghana, Fiji or Taiwan"
+          autoComplete="off"
+          onChange={(e) => {
+            setText(e.target.value);
+            if (lookup.has(e.target.value.trim().toLowerCase())) pick(e.target.value);
+          }}
+        />
+        <datalist id={listId}>
+          {options.map((o) => (
+            <option key={o.key} value={o.value} />
+          ))}
+        </datalist>
+      </form>
+    </Card>
+  );
+}
+
 /* ── page ──────────────────────────────────────────────────────────────── */
 
 export default function EmpireRankingsClient({ empire, datasets = null }) {
@@ -634,7 +768,11 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
   const available = Boolean(model && model.liveDims.length);
 
   const liveIds = useMemo(() => (model ? model.liveDims.map((d) => d.id) : []), [model]);
-  const isoSet = useMemo(() => (model ? new Set(model.scoreMap.keys()) : null), [model]);
+  /* Every registered country resolves from ?country=, scored or not. */
+  const isoSet = useMemo(
+    () => (model ? new Set(model.countries.map((c) => c.iso)) : null),
+    [model],
+  );
 
   const [query, setQuery] = useState({ dimId: null, country: null, focus: null });
   const scrollIntent = useRef(null); // 'dims' | 'composite' | 'panel' | null
@@ -767,8 +905,13 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
 
   const liveCount = model?.liveDims.length ?? 0;
   const totalCount = model?.totalDims ?? 18;
-  const radarA = compositeRows[0]?.iso || model?.countries[0]?.iso || null;
-  const radarB = compositeRows[1]?.iso || model?.countries[1]?.iso || radarA;
+  const radarA = compositeRows[0]?.iso || model?.scoredCountries[0]?.iso || null;
+  const radarB = compositeRows[1]?.iso || model?.scoredCountries[1]?.iso || radarA;
+  const rankedTotal = compositeRows.filter((r) => r.rank != null).length;
+  const yearNote =
+    model?.yearPolicy && model.yearPolicy.newestYear && model.yearPolicy.newestYear !== model.year
+      ? ` · ${model.yearPolicy.newestYear} not used yet: too few countries have reported it`
+      : '';
 
   return (
     <div className="dsx-page">
@@ -800,6 +943,8 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
 
         {available ? (
           <div className="er-grid">
+            <CountrySearch model={model} onPick={openCountry} rankedTotal={rankedTotal} />
+
             <PowerRankingsCard
               rows={compositeRows}
               year={model.year}
@@ -909,7 +1054,7 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
               id="composite"
               icon="bi-table"
               title="Composite Ranking"
-              subtitle={`Scoring year ${model.year} · a country needs scores on at least 70% of the live dimensions to be ranked; the rest follow, unranked`}
+              subtitle={`Reporting year ${model.year}${yearNote} · ${rankedTotal} ranked of ${model.countries.length} registered · a country needs scores on at least 70% of the live dimensions to be ranked; every other registered country follows, unranked, with the reason`}
               wide
             >
               <DatasetTable
@@ -926,9 +1071,11 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
                     label: 'Composite',
                     align: 'right',
                     mono: true,
-                    render: (v) =>
+                    render: (v, row) =>
                       v == null ? (
-                        <span className="mkt-ds-muted">n/a, too few dimensions</span>
+                        <span className="mkt-ds-muted">
+                          N/A, {(UNRANKED_LABEL[row.unranked] || 'not ranked').toLowerCase()}
+                        </span>
                       ) : (
                         v.toFixed(1)
                       ),
@@ -973,9 +1120,9 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
                 <p>
                   Every score is built from the World Bank Indicators API (CC BY 4.0), loaded
                   weekly. Each live dimension is a weighted blend of the World Bank metrics mapped
-                  to it, normalized 0 to 100 across the ranked countries, with metrics where lower
-                  is better (debt, inflation, inequality, energy use per unit of output) inverted so
-                  a higher score always means stronger.
+                  to it, normalized 0 to 100 across every country reporting that metric in the year,
+                  with metrics where lower is better (debt, inflation, inequality, energy use per
+                  unit of output) inverted so a higher score always means stronger.
                 </p>
                 <p>
                   The composite is the mean of a country&rsquo;s live dimension scores, and a
@@ -983,8 +1130,16 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
                   Dimensions without a sourced series yet are listed as pending and never scored.
                 </p>
                 <p>
+                  The reporting year is the newest year in which nearly every country has reported
+                  every live dimension; the newest calendar year is skipped while it is still
+                  sparse. Only the 193 UN member states and the two UN observer states are ranked on
+                  the composite; territories and separately reported economies are scored per
+                  dimension. Military Strength measures defence spending, not military capability,
+                  and Expected Growth is reported real growth, not a forecast.
+                </p>
+                <p>
                   This is Ezana&apos;s own ranking, inspired by Ray Dalio&apos;s Changing World
-                  Order framework, not an official index. Scoring year: {model.year}.
+                  Order framework, not an official index. Reporting year: {model.year}.
                 </p>
               </div>
             </Card>

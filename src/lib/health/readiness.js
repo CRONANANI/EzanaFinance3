@@ -5,7 +5,8 @@
  * Anonymous callers get the status only; operators get the breakdown.
  */
 import { getAdminClient } from '@/lib/supabase';
-import { empireStatus } from '@/lib/health/empire-status';
+import { empireStatus, empireWarnings } from '@/lib/health/empire-status';
+import { chooseSnapshotYear } from '@/lib/empire/snapshot-year';
 
 const withTimeout = (p, ms) =>
   Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
@@ -67,6 +68,45 @@ async function checkEmpire() {
     /* An unpopulated materialized view errors on read (55000). */
     const populated = !latest.error;
     const latestYear = Number(latest.data?.[0]?.year);
+
+    /* Coverage monitor (phase 1): classified registry rows, the snapshot
+       year the coverage policy picks and its eligible count, and the sync log.
+       Each read is optional; a missing migration reads as null. */
+    const [classifiedRes, candRes, runsRes] = await Promise.all([
+      withTimeout(
+        db
+          .from('empire_countries')
+          .select('code', { head: true, count: 'exact' })
+          .not('entity_type', 'is', null),
+        3000,
+      ).catch(() => ({ error: true })),
+      withTimeout(db.rpc('empire_snapshot_candidates', { p_years: 12 }), 3000).catch(() => ({
+        error: true,
+      })),
+      withTimeout(
+        db
+          .from('ingest_runs')
+          .select('status, started_at')
+          .eq('source', 'empire-sync')
+          .order('started_at', { ascending: false })
+          .limit(20),
+        3000,
+      ).catch(() => ({ error: true })),
+    ]);
+    const classified = classifiedRes.error ? null : classifiedRes.count;
+    const policy = candRes.error ? null : chooseSnapshotYear(candRes.data);
+    const chosen = policy?.candidates.find((c) => c.year === policy.year);
+    const runs = runsRes.error ? [] : runsRes.data || [];
+    const coverage = {
+      classified,
+      snapshotYear: policy?.year ?? null,
+      newestYear: policy?.newestYear ?? null,
+      eligible: chosen?.eligible ?? null,
+      scored: chosen?.countriesScored ?? null,
+      liveDims: chosen?.liveDims ?? null,
+      lastSync: runs[0] ? { status: runs[0].status, at: runs[0].started_at } : null,
+      lastComplete: runs.find((r) => r.status === 'ok')?.started_at ?? null,
+    };
     return {
       status: empireStatus({ dims, metricMap, countries, populated, latestYear }),
       dims,
@@ -74,6 +114,8 @@ async function checkEmpire() {
       countries,
       populated,
       latestYear: Number.isFinite(latestYear) ? latestYear : null,
+      coverage,
+      warnings: empireWarnings(coverage),
     };
   } catch (e) {
     return { status: 'unknown', error: e.message };

@@ -108,6 +108,11 @@ const dim = (id, order, hib = true) => ({
   display_order: order,
   has_data: true,
 });
+/* Scores are 0-100 STRENGTH scores as the backbone serves them: d2 is
+   lower-is-better as a concept (higher_is_better: false), already inverted by
+   the SQL view, so AAA's 80 is the strongest d2. Until Dec 19, 2026 this
+   fixture fed d2 as a raw value (AAA 20, CCC 90) and relied on normScore()
+   inverting it a second time. */
 const FIXTURE = {
   year: 2025,
   dimensions: [
@@ -125,7 +130,7 @@ const FIXTURE = {
   ],
   scores: [
     ['AAA', 'd1', 90],
-    ['AAA', 'd2', 20],
+    ['AAA', 'd2', 80],
     ['AAA', 'd3', 50],
     ['AAA', 'd4', 40],
     ['BBB', 'd1', 60],
@@ -133,7 +138,7 @@ const FIXTURE = {
     ['BBB', 'd3', 50],
     ['BBB', 'd4', 80],
     ['CCC', 'd1', 30],
-    ['CCC', 'd2', 90],
+    ['CCC', 'd2', 10],
     ['CCC', 'd3', 10],
     ['ZZZ', 'd1', 99],
   ].map(([iso3, dimensionId, score]) => ({ iso3, dimensionId, score })),
@@ -146,7 +151,7 @@ test('empire: rankings follow the 70% rule and orient lower-is-better', () => {
     r.map((x) => x.iso3),
     ['AAA', 'BBB', 'CCC'],
   );
-  assert.equal(r[0].composite, 65); // (90 + 80 + 50 + 40) / 4, d2 inverted
+  assert.equal(r[0].composite, 65); // (90 + 80 + 50 + 40) / 4, d2 already a strength score
   assert.equal(r[2].coverage, 0.75);
   assert.ok(!r.some((x) => x.iso3 === 'ZZZ'), 'one of four dimensions misses the rule');
   const dims = L.empireDimensionList(model);

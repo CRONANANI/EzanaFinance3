@@ -1,45 +1,52 @@
 /**
  * @fileoverview
- * World Bank Indicators API fetcher. Source #1 for the Empire Rankings
- * scoring backbone; implements the shared `SourceFetcher` interface from
- * `./types.js`.
+ * World Bank Indicators API fetcher for the Empire backbone (no API key).
  *
- * API basics:
- *   • Endpoint: https://api.worldbank.org/v2/country/{codes}/indicator/{id}
- *   • Accepts semicolon-joined ISO-3 codes, returns [ metadata, [ obs... ] ].
- *   • Paginated: metadata.pages tells us how many pages exist — we walk them
- *     so long windows (e.g. 25y × 60 countries) don't silently truncate.
- *   • Rate: the public API is free-tier; we sleep 150ms between indicator
- *     calls and 120ms between pages to stay comfortably under their
- *     informal cap. Weekly-cadence sync keeps total volume small.
+ * Worldwide since phase 1 (Dec 19, 2026). The old fetcher joined every
+ * country code into one URL path (fine for 60, fragile for 219) and, on a
+ * failed page, returned what it had as if complete. Now:
+ *   - one request per indicator to /v2/country/all/indicator/{id}, the same
+ *     endpoint the macro_indicators pipeline uses, filtered to the registry
+ *     codes (regional aggregates such as "World" or "Euro area" never enter);
+ *   - every page walked, with the response shape validated ([meta, rows],
+ *     meta.pages numeric, rows an array);
+ *   - timeouts, retries with backoff and Retry-After, and a circuit breaker
+ *     through the shared fetchJson();
+ *   - an explicit result per indicator: { complete, pages, pagesRead, rows,
+ *     countries, error }. A partial indicator is reported as partial and its
+ *     rows are still returned, but the sync never calls such a run complete.
  *
- * Adding a new World Bank metric = add a row to METRIC_REGISTRY here AND a
- * row to `dimension_metric_map` in the database. No other code changes.
+ * Adding a World Bank metric = a row in METRIC_REGISTRY plus a row in
+ * dimension_metric_map. Availability notes:
+ *   co2_emissions_per_gdp (EN.ATM.CO2E.PP.GD) returns no rows: the World Bank
+ *     retired it from WDI; production holds 0 observations.
+ *   armed_forces_personnel (MS.MIL.TOTL.P1) ends in 2020 upstream.
  */
 
-import { fetchWithTimeout } from '../../http/fetch-json.js';
+import { fetchJson } from '../../http/fetch-json.js';
 
 /** @typedef {import('./types.js').SourceFetcher} SourceFetcher */
-/** @typedef {import('./types.js').FetchRequest} FetchRequest */
 /** @typedef {import('./types.js').FetchedObservation} FetchedObservation */
 /** @typedef {import('./types.js').MetricRegistryEntry} MetricRegistryEntry */
 
-const WB_BASE = 'https://api.worldbank.org/v2';
-const PER_PAGE = 32500;
-
-// Inter-request delays are defensive, not mandated — the WB API has no
-// published rate limit but friendliness costs us nothing on a weekly cron.
-const INDICATOR_DELAY_MS = 150;
-const PAGE_DELAY_MS = 120;
+export const WB_BASE = 'https://api.worldbank.org/v2';
+const PER_PAGE = 20000;
+const MAX_PAGES = 25;
+const TIMEOUT_MS = 30000;
+const CONCURRENCY = 3;
+const HEADERS = {
+  accept: 'application/json',
+  'user-agent': 'EzanaFinance/1.0 (+https://ezana.world)',
+};
 
 /** @type {Record<string, MetricRegistryEntry>} */
-const METRIC_REGISTRY = {
+export const METRIC_REGISTRY = {
   // ─── Economic Output ───────────────────────────────────────────────
   gdp_current_usd: { seriesId: 'NY.GDP.MKTP.CD', unit: 'USD' },
   gdp_ppp_current: { seriesId: 'NY.GDP.MKTP.PP.CD', unit: 'USD' },
   gdp_per_capita_ppp: { seriesId: 'NY.GDP.PCAP.PP.CD', unit: 'USD' },
 
-  // ─── Growth ────────────────────────────────────────────────────────
+  // ─── Growth (historical real growth; NOT a forecast) ──────────────
   gdp_growth_annual: { seriesId: 'NY.GDP.MKTP.KD.ZG', unit: 'percent' },
 
   // ─── Debt ──────────────────────────────────────────────────────────
@@ -65,7 +72,7 @@ const METRIC_REGISTRY = {
   internet_users_pct: { seriesId: 'IT.NET.USER.ZS', unit: 'percent' },
   mobile_subscriptions_per_100: { seriesId: 'IT.CEL.SETS.P2', unit: 'per_100' },
 
-  // ─── Military Strength (baseline; SIPRI will augment later) ────────
+  // ─── Military (spending proxies, not military capability) ─────────
   military_expenditure_pct_gdp: { seriesId: 'MS.MIL.XPND.GD.ZS', unit: 'percent' },
   armed_forces_personnel: { seriesId: 'MS.MIL.TOTL.P1', unit: 'count' },
 
@@ -81,115 +88,153 @@ const METRIC_REGISTRY = {
   co2_emissions_per_gdp: { seriesId: 'EN.ATM.CO2E.PP.GD', unit: 'kg_per_gdp' },
 };
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+/** Validate one [meta, rows] page; throws on anything else. */
+export function parsePage(body) {
+  if (!Array.isArray(body)) throw new Error('response is not an array');
+  const [meta, rows] = body;
+  if (meta && meta.message) {
+    const m = Array.isArray(meta.message) ? meta.message[0] : meta.message;
+    throw Object.assign(new Error(`provider message: ${m?.value || m?.key || 'unknown'}`), {
+      providerMessage: true,
+      key: String(m?.key || ''),
+    });
+  }
+  const pages = Number(meta?.pages);
+  if (!meta || !Number.isFinite(pages) || pages < 0) throw new Error('missing page count');
+  if (rows != null && !Array.isArray(rows)) throw new Error('rows are not an array');
+  return { pages, total: Number(meta.total ?? 0), rows: rows || [] };
 }
 
 /**
- * Walk a paginated WB Indicators API response. Returns the concatenated
- * observation array across all pages.
- *
- * @param {string} baseUrl URL without `&page=` — we append it here.
- * @returns {Promise<Array<Record<string, any>>>}
+ * Every page of one indicator, worldwide, filtered to `codes`.
+ * Returns { observations, result } and never throws.
  */
-async function fetchAllPages(baseUrl) {
-  /** @type {Array<Record<string, any>>} */
-  const all = [];
-  let page = 1;
-  let totalPages = 1;
-
-  // The WB Indicators API always returns [ meta, data ]. `meta.pages` tells
-  // us how many total pages exist; we walk them in order.
-  do {
-    const url = `${baseUrl}&page=${page}`;
-    const res = await fetchWithTimeout(
-      url,
-      {
-        headers: { accept: 'application/json' },
-        // Tag this for Next.js's fetch cache — these are weekly-refresh
-        // datasets, so a 1-day revalidate is fine even if multiple dev hits
-        // happen in a row.
-        next: { revalidate: 86400 },
-      },
-      15000,
-    );
-    if (!res.ok) {
-      console.warn(`[world_bank] ${res.status} for ${url}`);
-      return all;
+export async function fetchIndicator(
+  metricId,
+  { codes, yearStart, yearEnd, fetchJsonImpl = fetchJson },
+) {
+  const meta = METRIC_REGISTRY[metricId];
+  const result = {
+    metricId,
+    seriesId: meta?.seriesId ?? null,
+    via: 'api',
+    complete: false,
+    pages: null,
+    pagesRead: 0,
+    rows: 0,
+    countries: 0,
+    error: null,
+  };
+  /** @type {FetchedObservation[]} */
+  const observations = [];
+  if (!meta) {
+    result.error = 'unknown metric';
+    return { observations, result };
+  }
+  const seen = new Set();
+  try {
+    for (let page = 1; page <= MAX_PAGES; page += 1) {
+      const url =
+        `${WB_BASE}/country/all/indicator/${encodeURIComponent(meta.seriesId)}` +
+        `?format=json&date=${yearStart}:${yearEnd}&per_page=${PER_PAGE}&page=${page}`;
+      // eslint-disable-next-line no-await-in-loop
+      const body = await fetchJsonImpl(url, {
+        headers: HEADERS,
+        timeoutMs: TIMEOUT_MS,
+        retries: 3,
+      });
+      const { pages, rows } = parsePage(body);
+      result.pages = pages;
+      result.pagesRead = page;
+      for (const obs of rows) {
+        if (obs?.value == null) continue;
+        const code = String(obs.countryiso3code || '').toUpperCase();
+        if (!codes.has(code)) continue; // aggregates and unregistered codes
+        const year = Number.parseInt(obs.date, 10);
+        const value = Number(obs.value);
+        if (!Number.isInteger(year) || !Number.isFinite(value)) continue;
+        observations.push({
+          countryIso3: code,
+          metricId,
+          year,
+          rawValue: value,
+          unit: meta.unit,
+          sourceSeriesId: meta.seriesId,
+        });
+        seen.add(code);
+      }
+      if (page >= pages) {
+        result.complete = true;
+        break;
+      }
     }
-
-    let body;
-    try {
-      body = await res.json();
-    } catch (err) {
-      console.warn('[world_bank] non-JSON response:', err);
-      return all;
+    if (!result.complete) result.error = `stopped after ${MAX_PAGES} pages`;
+  } catch (err) {
+    if (
+      err?.providerMessage &&
+      /invalid value|not found|archived/i.test(`${err.key} ${err.message}`)
+    ) {
+      /* The provider answered and says the series does not exist (retired
+         from WDI). That is a finished answer, not a failure: record it as
+         unavailable so it never blocks a complete run. */
+      result.complete = true;
+      result.unavailable = true;
+      result.error = null;
+      result.note = String(err.message).slice(0, 200);
+    } else {
+      result.error = String(err?.message || err).slice(0, 200);
     }
+  }
+  result.rows = observations.length;
+  result.countries = seen.size;
+  return { observations, result };
+}
 
-    if (!Array.isArray(body) || body.length < 2) return all;
-    const [meta, rows] = body;
-    if (!Array.isArray(rows)) return all;
-
-    all.push(...rows);
-    totalPages = Number(meta?.pages ?? 1);
-    page += 1;
-    if (page <= totalPages) await sleep(PAGE_DELAY_MS);
-  } while (page <= totalPages);
-
-  return all;
+/**
+ * Fetch several indicators with bounded concurrency inside a time budget.
+ * Indicators not started before `deadline` come back as { deferred: true }.
+ */
+export async function fetchIndicators(
+  metricIds,
+  { codes, yearStart, yearEnd, deadline = Infinity, fetchJsonImpl },
+) {
+  const queue = [...metricIds];
+  const observations = [];
+  const results = [];
+  async function worker() {
+    while (queue.length) {
+      const metricId = queue.shift();
+      if (Date.now() >= deadline) {
+        results.push({
+          metricId,
+          seriesId: METRIC_REGISTRY[metricId]?.seriesId ?? null,
+          via: 'api',
+          deferred: true,
+          complete: false,
+        });
+        continue;
+      }
+      // eslint-disable-next-line no-await-in-loop
+      const out = await fetchIndicator(metricId, { codes, yearStart, yearEnd, fetchJsonImpl });
+      observations.push(...out.observations);
+      results.push(out.result);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length || 1) }, worker));
+  return { observations, results };
 }
 
 /** @type {SourceFetcher} */
 export const worldBankFetcher = {
   sourceId: 'world_bank',
   metricRegistry: METRIC_REGISTRY,
-
   async fetch(req) {
-    /** @type {FetchedObservation[]} */
-    const observations = [];
-
-    // The WB API accepts up to ~60 countries in a single URL path joined by
-    // ';'. Our catalog is 60 → well within limits for a single call per
-    // indicator.
-    const countryParam = req.iso3List.join(';');
-    const dateRange = `${req.yearStart}:${req.yearEnd}`;
-
-    for (const metricId of req.metricIds) {
-      const meta = METRIC_REGISTRY[metricId];
-      if (!meta) {
-        console.warn(`[world_bank] unknown metric_id '${metricId}', skipping`);
-        continue;
-      }
-
-      const baseUrl =
-        `${WB_BASE}/country/${countryParam}/indicator/${meta.seriesId}` +
-        `?date=${dateRange}&format=json&per_page=${PER_PAGE}`;
-
-      try {
-        const rows = await fetchAllPages(baseUrl);
-        for (const obs of rows) {
-          if (obs?.value == null) continue;
-          const iso3 = obs.countryiso3code || obs.country?.id || '';
-          if (!iso3 || iso3.length !== 3) continue;
-          const year = Number.parseInt(obs.date, 10);
-          if (!Number.isFinite(year)) continue;
-          observations.push({
-            countryIso3: iso3,
-            metricId,
-            year,
-            rawValue: Number(obs.value),
-            unit: meta.unit,
-            sourceSeriesId: meta.seriesId,
-          });
-        }
-      } catch (err) {
-        console.error(`[world_bank] fetch failed for ${meta.seriesId}:`, err);
-      }
-
-      // Gentle inter-indicator pacing.
-      await sleep(INDICATOR_DELAY_MS);
-    }
-
+    const { observations } = await fetchIndicators(req.metricIds, {
+      codes: new Set(req.iso3List),
+      yearStart: req.yearStart,
+      yearEnd: req.yearEnd,
+    });
     return observations;
   },
+  fetchDetailed: (metricIds, opts) => fetchIndicators(metricIds, opts),
 };

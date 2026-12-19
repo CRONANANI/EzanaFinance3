@@ -99,6 +99,7 @@ export function empireCountry(model, iso3) {
     ranked_countries: p.of,
     dimensions_scored: p.present,
     dimensions_live: p.live,
+    unranked_reason: p.unranked ?? null,
     dimensions: p.dims.map(dimOut),
     strongest: strongest.map(dimOut),
     weakest: weakest.map(dimOut),

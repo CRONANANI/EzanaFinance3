@@ -1,176 +1,275 @@
 /**
  * @fileoverview
- * Empire Rankings sync orchestrator. Loads the country catalog + metric
- * map from Supabase, dispatches requests to every registered
- * `SourceFetcher`, and upserts the combined observations into
- * `country_scores_raw`. Finally, refreshes the `country_dimension_scores`
- * materialized view so reads see fresh composite 0-100 scores.
+ * Empire backbone sync: registry -> provider observations -> country_scores_raw
+ * -> refreshed score matview. Run by /api/cron/sync-empire-data.
  *
- * Invoked by the weekly cron at `/api/cron/sync-empire-data`. Can also be
- * driven from a server shell for backfill:
+ * Phase 1 (Dec 19, 2026) changes, each fixing an audited defect:
+ *   - Worldwide universe: every registered entity flagged `included` (219
+ *     after the registry migration), not a fixed 60.
+ *   - One metric, many dimensions: the old map kept ONE dimension per
+ *     (metric, source), so a metric feeding two dimensions silently fed only
+ *     the last. Observations now fan out to every mapped dimension.
+ *   - No duplicate downloads: series the macro_indicators pipeline already
+ *     stores worldwide (GDP, PPP GDP, GDP per capita PPP, real GDP growth;
+ *     same World Bank WDI series, refreshed weekly) are read from it when
+ *     fresh, not fetched a second time.
+ *   - Honest completion: every indicator reports complete/partial/failed. A
+ *     run is 'complete' only when every mapped indicator completed. The score
+ *     matview is refreshed only after a complete run, CONCURRENTLY once the
+ *     registry migration is applied, so a partial run never replaces the last
+ *     good snapshot. (Upserts never delete rows.)
+ *   - Bounded runs: incremental mode re-reads the last 8 years (the World Bank
+ *     revises recent years); backfill mode (yearStart given) reaches further
+ *     back. Indicators not started within the time budget are deferred and the
+ *     next run starts with them (the checkpoint is kept in ingest_runs).
  *
- *     curl -H "Authorization: Bearer $CRON_SECRET" \
- *          "https://<host>/api/cron/sync-empire-data"
- *
- * Idempotent: the upsert uses
- *   (country_iso3, dimension_id, metric_id, year, source) as the conflict
- * target, so re-running overwrites values without creating duplicates.
+ * Idempotent: upserts on (country_iso3, dimension_id, metric_id, year, source).
  */
 
 import { getServerSupabase } from '@/lib/supabase/server';
-import { worldBankFetcher } from './sources/world-bank';
+import { readAllRows } from './paged-read';
+import { worldBankFetcher, METRIC_REGISTRY } from './sources/world-bank';
 
-/** @typedef {import('./sources/types.js').SourceFetcher} SourceFetcher */
-/** @typedef {import('./sources/types.js').FetchedObservation} FetchedObservation */
-
-/** Registered source fetchers. Add new providers here as they come online. */
-/** @type {SourceFetcher[]} */
-const SOURCES = [
-  worldBankFetcher,
-  // imfFetcher,    // pending
-  // sipriFetcher,  // pending
-  // wipoFetcher,   // pending
-  // unescoFetcher, // pending
-  // wtoFetcher,    // pending
-  // wjpFetcher,    // pending
-  // tiFetcher,     // pending
-  // giiFetcher,    // pending
-  // fredFetcher,   // pending
-  // acledFetcher,  // pending
-  // vdemFetcher,   // pending
-];
-
-const DEFAULT_LOOKBACK_YEARS = 25;
+const INCREMENTAL_YEARS = 8;
+const DEFAULT_BUDGET_MS = 230_000;
 const UPSERT_CHUNK_SIZE = 1000;
+const MACRO_FRESH_DAYS = 10;
+
+/** Empire metrics whose World Bank series macro_indicators already holds. */
+export const MACRO_REUSE = {
+  gdp_current_usd: 'NY.GDP.MKTP.CD',
+  gdp_ppp_current: 'NY.GDP.MKTP.PP.CD',
+  gdp_per_capita_ppp: 'NY.GDP.PCAP.PP.CD',
+  gdp_growth_annual: 'NY.GDP.MKTP.KD.ZG',
+};
 
 /**
- * @param {{ yearStart?: number, yearEnd?: number } | undefined} opts
- * @returns {Promise<{ observations: number, sources: Record<string, { fetched: number, errors: number }>, refreshed: boolean }>}
+ * metric_id -> [dimension_id, ...] for one source (pure; tested). A metric
+ * mapped to several dimensions keeps all of them.
+ */
+export function dimensionsByMetric(mapRows, sourceId) {
+  const out = new Map();
+  for (const r of mapRows || []) {
+    if (r.source !== sourceId) continue;
+    if (!out.has(r.metric_id)) out.set(r.metric_id, []);
+    const list = out.get(r.metric_id);
+    if (!list.includes(r.dimension_id)) list.push(r.dimension_id);
+  }
+  return out;
+}
+
+/** Observations -> raw-table rows, one per mapped dimension (pure; tested). */
+export function toRawRows(observations, dimsByMetric, sourceId) {
+  const rows = [];
+  const seen = new Set();
+  for (const o of observations) {
+    for (const dimensionId of dimsByMetric.get(o.metricId) || []) {
+      const key = `${o.countryIso3}|${dimensionId}|${o.metricId}|${o.year}`;
+      if (seen.has(key)) continue; // a provider repeating a row never doubles it
+      seen.add(key);
+      rows.push({
+        country_iso3: o.countryIso3,
+        dimension_id: dimensionId,
+        metric_id: o.metricId,
+        year: o.year,
+        raw_value: o.rawValue,
+        unit: o.unit ?? null,
+        source: sourceId,
+        source_series_id: o.sourceSeriesId ?? null,
+      });
+    }
+  }
+  return rows;
+}
+
+/** Run status from per-indicator results (pure; tested). */
+export function runStatus(results) {
+  if (!results.length) return 'complete';
+  const done = results.filter((r) => r.complete).length;
+  if (done === results.length) return 'complete';
+  return done > 0 || results.some((r) => (r.rows ?? 0) > 0) ? 'partial' : 'failed';
+}
+
+/** Put the indicators left pending by the last run first (pure; tested). */
+export function orderByCheckpoint(metricIds, pending) {
+  const first = (pending || []).filter((m) => metricIds.includes(m));
+  return [...first, ...metricIds.filter((m) => !first.includes(m))];
+}
+
+async function readCheckpoint(supabase) {
+  try {
+    const { data } = await supabase
+      .from('ingest_runs')
+      .select('validation, status')
+      .eq('source', 'empire-sync')
+      .order('started_at', { ascending: false })
+      .limit(1);
+    const v = data?.[0]?.validation;
+    if (!v) return [];
+    const parsed = JSON.parse(v);
+    return Array.isArray(parsed?.pending) ? parsed.pending : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Fresh macro_indicators rows for the reusable series, or null if stale. */
+async function readMacroReuse(supabase, metricIds, codes, yearStart, yearEnd) {
+  const wanted = metricIds.filter((m) => MACRO_REUSE[m]);
+  if (!wanted.length) return { observations: [], results: [], reused: [] };
+  const observations = [];
+  const results = [];
+  const reused = [];
+  const freshSince = new Date(Date.now() - MACRO_FRESH_DAYS * 86400_000).toISOString();
+  for (const metricId of wanted) {
+    const indicator = MACRO_REUSE[metricId];
+    // eslint-disable-next-line no-await-in-loop
+    const { data: fresh, error } = await supabase
+      .from('macro_indicators')
+      .select('fetched_at')
+      .eq('indicator', indicator)
+      .eq('source', 'world_bank')
+      .gte('fetched_at', freshSince)
+      .limit(1);
+    if (error || !fresh?.length) continue; // stale or absent: fetch it instead
+    // eslint-disable-next-line no-await-in-loop
+    const rows = await readAllRows(
+      supabase,
+      'macro_indicators',
+      'iso3, year, value',
+      (q) =>
+        q
+          .eq('indicator', indicator)
+          .eq('source', 'world_bank')
+          .gte('year', yearStart)
+          .lte('year', yearEnd)
+          .order('iso3')
+          .order('year'),
+      { maxRows: 20000 },
+    );
+    const seen = new Set();
+    for (const r of rows) {
+      if (!codes.has(r.iso3) || r.value == null) continue;
+      observations.push({
+        countryIso3: r.iso3,
+        metricId,
+        year: r.year,
+        rawValue: Number(r.value),
+        unit: METRIC_REGISTRY[metricId].unit,
+        sourceSeriesId: indicator,
+      });
+      seen.add(r.iso3);
+    }
+    reused.push(metricId);
+    results.push({
+      metricId,
+      seriesId: indicator,
+      via: 'macro_indicators',
+      complete: true,
+      rows: observations.filter((o) => o.metricId === metricId).length,
+      countries: seen.size,
+      error: null,
+    });
+  }
+  return { observations, results, reused };
+}
+
+/**
+ * @param {{ yearStart?: number, yearEnd?: number, budgetMs?: number }} opts
+ *   yearStart given = backfill; omitted = incremental (last 8 years).
  */
 export async function syncAllSources(opts = {}) {
+  const startedAt = Date.now();
   const supabase = getServerSupabase();
-  const currentYear = new Date().getFullYear();
-  const yearStart = opts.yearStart ?? currentYear - DEFAULT_LOOKBACK_YEARS;
+  const currentYear = new Date().getUTCFullYear();
+  const mode = opts.yearStart != null ? 'backfill' : 'incremental';
+  const yearStart = opts.yearStart ?? currentYear - INCREMENTAL_YEARS;
   const yearEnd = opts.yearEnd ?? currentYear;
+  const deadline = startedAt + (opts.budgetMs ?? DEFAULT_BUDGET_MS);
 
-  // ─── 1. Load country catalog ────────────────────────────────────────────────
-  const { data: countries, error: cErr } = await supabase
-    .from('empire_countries')
-    .select('code, included')
-    .eq('included', true);
+  // ─── 1. Registry ────────────────────────────────────────────────────────────
+  const { data: registry, error: cErr } = await supabase.from('empire_countries').select('*');
+  if (cErr) throw new Error(`[empire-sync] registry load failed: ${cErr.message}`);
+  const universe = (registry ?? []).filter(
+    (c) =>
+      c.included !== false && c.entity_type !== 'regional_aggregate' && /^[A-Z]{3}$/.test(c.code),
+  );
+  const codes = new Set(universe.map((c) => c.code));
+  if (codes.size === 0) return { ok: false, status: 'failed', error: 'no registered entities' };
 
-  if (cErr) throw new Error(`[empire-sync] country load failed: ${cErr.message}`);
-  const iso3List = (countries ?? []).map((c) => c.code).filter((c) => c && c.length === 3);
-  if (iso3List.length === 0) {
-    console.warn('[empire-sync] no included countries, aborting');
-    return { observations: 0, sources: {}, refreshed: false };
-  }
-
-  // ─── 2. Load metric map ─────────────────────────────────────────────────────
-  const { data: metricMap, error: mErr } = await supabase
+  // ─── 2. Metric map ──────────────────────────────────────────────────────────
+  const { data: mapRows, error: mErr } = await supabase
     .from('dimension_metric_map')
     .select('metric_id, source, dimension_id');
   if (mErr) throw new Error(`[empire-sync] metric map load failed: ${mErr.message}`);
 
-  /** @type {Map<string, Set<string>>} */
-  const metricsBySource = new Map();
-  /** @type {Map<string, string>} key: `${metric_id}:${source}` → dimension_id */
-  const dimensionByMetricSource = new Map();
+  const source = worldBankFetcher.sourceId;
+  const dimsByMetric = dimensionsByMetric(mapRows, source);
+  const pending = await readCheckpoint(supabase);
+  const metricIds = orderByCheckpoint([...dimsByMetric.keys()].sort(), pending);
 
-  for (const row of metricMap ?? []) {
-    if (!metricsBySource.has(row.source)) metricsBySource.set(row.source, new Set());
-    metricsBySource.get(row.source).add(row.metric_id);
-    dimensionByMetricSource.set(`${row.metric_id}:${row.source}`, row.dimension_id);
-  }
+  // ─── 3. Observations: reuse, then fetch the rest ────────────────────────────
+  const macro = await readMacroReuse(supabase, metricIds, codes, yearStart, yearEnd);
+  const toFetch = metricIds.filter((m) => !macro.reused.includes(m));
+  const fetched = await worldBankFetcher.fetchDetailed(toFetch, {
+    codes,
+    yearStart,
+    yearEnd,
+    deadline,
+  });
+  const results = [...macro.results, ...fetched.results];
+  const observations = [...macro.observations, ...fetched.observations];
 
-  // ─── 3. Fetch per source ────────────────────────────────────────────────────
-  /** @type {Array<FetchedObservation & { source: string, dimensionId: string }>} */
-  const allObs = [];
-  /** @type {Record<string, { fetched: number, errors: number }>} */
-  const sourceStats = {};
-
-  for (const fetcher of SOURCES) {
-    const metricIds = Array.from(metricsBySource.get(fetcher.sourceId) ?? []);
-    if (metricIds.length === 0) {
-      console.log(`[empire-sync] ${fetcher.sourceId}: no mapped metrics, skipping`);
-      continue;
-    }
-
-    console.log(
-      `[empire-sync] ${fetcher.sourceId}: fetching ${metricIds.length} metrics × ${iso3List.length} countries × ${yearEnd - yearStart + 1} years`,
-    );
-
-    const stats = { fetched: 0, errors: 0 };
-    try {
-      const obs = await fetcher.fetch({ iso3List, metricIds, yearStart, yearEnd });
-      for (const o of obs) {
-        const dimensionId = dimensionByMetricSource.get(`${o.metricId}:${fetcher.sourceId}`);
-        if (!dimensionId || !o.countryIso3) continue;
-        allObs.push({ ...o, source: fetcher.sourceId, dimensionId });
-      }
-      stats.fetched = obs.length;
-    } catch (err) {
-      stats.errors += 1;
-      console.error(`[empire-sync] ${fetcher.sourceId} threw:`, err);
-    }
-    sourceStats[fetcher.sourceId] = stats;
-  }
-
-  // ─── 4. Upsert in chunks ────────────────────────────────────────────────────
-  const rows = allObs.map((o) => ({
-    country_iso3: o.countryIso3,
-    dimension_id: o.dimensionId,
-    metric_id: o.metricId,
-    year: o.year,
-    raw_value: o.rawValue,
-    unit: o.unit ?? null,
-    source: o.source,
-    source_series_id: o.sourceSeriesId ?? null,
-  }));
-
-  let upsertedCount = 0;
-  for (const chunk of chunked(rows, UPSERT_CHUNK_SIZE)) {
-    const { error: upErr, count } = await supabase
+  // ─── 4. Upsert ──────────────────────────────────────────────────────────────
+  const rows = toRawRows(observations, dimsByMetric, source);
+  let written = 0;
+  const upsertErrors = [];
+  for (let i = 0; i < rows.length; i += UPSERT_CHUNK_SIZE) {
+    const chunk = rows.slice(i, i + UPSERT_CHUNK_SIZE);
+    // eslint-disable-next-line no-await-in-loop
+    const { error } = await supabase
       .from('country_scores_raw')
-      .upsert(chunk, {
-        onConflict: 'country_iso3,dimension_id,metric_id,year,source',
-        count: 'exact',
-      });
-    if (upErr) {
-      console.error('[empire-sync] upsert chunk failed:', upErr.message);
-      continue;
-    }
-    upsertedCount += count ?? chunk.length;
+      .upsert(chunk, { onConflict: 'country_iso3,dimension_id,metric_id,year,source' });
+    if (error) upsertErrors.push(error.message);
+    else written += chunk.length;
   }
 
-  // ─── 5. Refresh the materialized view ───────────────────────────────────────
-  // The normalized view runs window functions over `country_scores_raw` on
-  // every query; the matview caches the result. Refresh after ingest so
-  // reads see fresh composite scores.
+  let status = runStatus(results);
+  if (upsertErrors.length) status = written > 0 ? 'partial' : 'failed';
+
+  // ─── 5. Refresh only after a complete run ───────────────────────────────────
   let refreshed = false;
-  if (upsertedCount > 0) {
-    const { error: refreshErr } = await supabase.rpc('refresh_empire_scores_mat');
-    if (refreshErr) {
-      console.error('[empire-sync] matview refresh failed:', refreshErr.message);
-    } else {
-      refreshed = true;
-    }
+  let refreshError = null;
+  if (status === 'complete' && written > 0) {
+    const { error } = await supabase.rpc('refresh_empire_scores_mat');
+    if (error) refreshError = error.message;
+    else refreshed = true;
   }
 
-  console.log(
-    `[empire-sync] done, upserted ${upsertedCount} observations, refreshed=${refreshed}`,
-  );
-
-  return { observations: upsertedCount, sources: sourceStats, refreshed };
-}
-
-/**
- * Generator that yields successive slices of the given array.
- * @template T
- * @param {T[]} arr
- * @param {number} size
- * @returns {Generator<T[]>}
- */
-function* chunked(arr, size) {
-  for (let i = 0; i < arr.length; i += size) yield arr.slice(i, i + size);
+  const left = results.filter((r) => !r.complete).map((r) => r.metricId);
+  const countriesWithRows = new Set(rows.map((r) => r.country_iso3)).size;
+  return {
+    ok: status === 'complete' && !refreshError,
+    status,
+    mode,
+    years: [yearStart, yearEnd],
+    registered: codes.size,
+    countriesWithObservations: countriesWithRows,
+    fetched: observations.length,
+    rowsWritten: written,
+    refreshed,
+    refreshError,
+    indicators: results,
+    errors: [
+      ...upsertErrors.slice(0, 3),
+      ...results
+        .filter((r) => r.error)
+        .map((r) => `${r.metricId}: ${r.error}`)
+        .slice(0, 5),
+      ...(refreshError ? [`refresh: ${refreshError}`] : []),
+    ],
+    // Checkpoint read by the next run (ingest_runs.validation, 300 chars).
+    validation: JSON.stringify({ pending: left }).slice(0, 300),
+    elapsedMs: Date.now() - startedAt,
+  };
 }

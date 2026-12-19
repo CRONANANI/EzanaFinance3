@@ -26,3 +26,52 @@ export function empireStatus(
   }
   return now.getUTCFullYear() - latestYear > EMPIRE_STALE_YEARS ? 'stale' : 'ok';
 }
+
+/* Coverage floors for the warnings below. The registry is 219 entities once
+   the 20261219100000 migration is applied; the composite floor is set from
+   the last verified production state (60 eligible of 60 in 2023, 59 in 2024)
+   and is meant to be raised as the worldwide sync fills in. */
+export const EMPIRE_COVERAGE = {
+  registry: 219,
+  eligibleFloor: 50,
+  syncMaxAgeDays: 14,
+};
+
+/**
+ * Operational warnings (pure; tested). Each is a short sentence naming what to
+ * look at. Input (all optional):
+ *   classified       registry rows with an entity type (null before migration)
+ *   eligible         composite-eligible entities in the snapshot year
+ *   snapshotYear     the year the pages report
+ *   newestYear       the newest year with any score
+ *   lastSync         { status, at } from ingest_runs ('empire-sync')
+ *   lastComplete     ISO time of the last 'ok' sync
+ */
+export function empireWarnings(
+  { classified, eligible, snapshotYear, newestYear, lastSync, lastComplete } = {},
+  now = new Date(),
+) {
+  const out = [];
+  if (classified == null || classified < EMPIRE_COVERAGE.registry)
+    out.push(
+      `Worldwide registry not applied (${classified ?? 'no'} classified entities; expected ${EMPIRE_COVERAGE.registry}). Apply 20261219100000_empire_worldwide_registry.sql.`,
+    );
+  if (Number.isFinite(eligible) && eligible < EMPIRE_COVERAGE.eligibleFloor)
+    out.push(
+      `Composite coverage dropped: ${eligible} eligible entities in ${snapshotYear ?? 'the snapshot year'} (floor ${EMPIRE_COVERAGE.eligibleFloor}).`,
+    );
+  if (Number.isFinite(snapshotYear) && Number.isFinite(newestYear) && newestYear - snapshotYear > 3)
+    out.push(
+      `Reporting year ${snapshotYear} trails the newest scored year ${newestYear} by more than three years.`,
+    );
+  if (lastSync && lastSync.status !== 'ok')
+    out.push(`Last Empire sync was ${lastSync.status} (${lastSync.at || 'unknown time'}).`);
+  const age = lastComplete ? (now - new Date(lastComplete)) / 86400_000 : Infinity;
+  if (!(age <= EMPIRE_COVERAGE.syncMaxAgeDays))
+    out.push(
+      lastComplete
+        ? `No complete Empire sync for ${Math.floor(age)} days.`
+        : 'No complete Empire sync recorded in ingest_runs.',
+    );
+  return out;
+}

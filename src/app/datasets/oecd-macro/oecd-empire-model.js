@@ -1,13 +1,23 @@
 /**
- * Client-side model for the explorer's EMPIRE mode. Turns the serializable
- * `empire` prop from `getEmpireScoresForExplorer()` into the lookups the radar,
- * profile and composite ranking need. Live-only: dimensions without data never
- * become axes; there is no mock path. Pure — no React.
+ * Client-side model for every Empire surface (the Global Power Rankings page,
+ * the OECD explorer's EMPIRE mode, Sonar's dossier and the Ezana API). Turns
+ * the serializable snapshot from `getEmpireScoresForExplorer()` into the
+ * lookups the radar, profile and rankings need. Live-only: dimensions without
+ * data never become axes; there is no mock path. Pure: no React.
  *
- * Backbone `score` is on a 0–100 scale (see normalizedToMockScale in the
- * dashboard). For radius/composite we normalize to 0–1 and, per the phase-4
- * spec, INVERT when `higher_is_better === false` so outward/greater always means
- * "stronger" — consistent with OECD mode's `inv` handling.
+ * SCORE DIRECTION CONTRACT (fixed Dec 19, 2026): the backbone `score` is a
+ * 0-100 STRENGTH score. The SQL view already inverts each metric flagged
+ * `dimension_metric_map.invert`, once. `higher_is_better` on a dimension only
+ * describes the raw concept (higher debt is worse) and is a label. normScore()
+ * used to invert again for those dimensions, so on Debt Burden and Wealth Gaps
+ * the most indebted and most unequal countries ranked strongest. It no longer
+ * inverts: scores are only scaled to 0-1 here.
+ *
+ * COUNTRY UNIVERSE: `countries` is the whole registry from the snapshot, not
+ * only the countries that happen to have scores, so a country without usable
+ * data stays visible (unranked, N/A). The composite ranks only entities with
+ * `sovereignRanking` (the 193 UN members and two observer states) that meet
+ * the 70% coverage rule; every scored entity still ranks per dimension.
  */
 import { dimensionIdsForFocus } from '@/lib/empire-dimension-groups';
 
@@ -28,29 +38,59 @@ export function buildEmpireModel(empire) {
     .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
   const pendingDims = dims.filter((d) => !d.has_data);
 
-  const nameByCode = new Map((empire.countries || []).map((c) => [c.code, c.name]));
-  // Countries that actually carry at least one live score.
-  const countries = [...scoreMap.keys()]
-    .map((code) => ({ iso: code, name: nameByCode.get(code) || code }))
+  const registry = Array.isArray(empire.countries) ? empire.countries : [];
+  const nameByCode = new Map(registry.map((c) => [c.code, c.name]));
+  const metaByCode = new Map(
+    registry.map((c) => [
+      c.code,
+      {
+        entityType: c.entityType ?? 'sovereign',
+        sovereignRanking: c.sovereignRanking !== false,
+        region: c.region ?? null,
+        subregion: c.subregion ?? null,
+        blocs: c.blocs ?? [],
+        altNames: c.altNames ?? [],
+        flag: c.flag ?? null,
+      },
+    ]),
+  );
+  /* Every registered entity, plus any scored code the registry lacks (so a
+     score is never dropped for want of a catalogue row). */
+  const codes = new Set([...registry.map((c) => c.code), ...scoreMap.keys()]);
+  const countries = [...codes]
+    .map((code) => ({
+      iso: code,
+      name: nameByCode.get(code) || code,
+      scored: scoreMap.has(code),
+      sovereignRanking: metaByCode.get(code)?.sovereignRanking ?? true,
+      entityType: metaByCode.get(code)?.entityType ?? 'sovereign',
+    }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   return {
     year: empire.year,
+    yearPolicy: empire.yearPolicy ?? null,
+    methodology: empire.methodology ?? null,
     liveDims,
     pendingDims,
     totalDims: dims.length || 18,
     scoreMap,
     countries,
+    scoredCountries: countries.filter((c) => c.scored),
     nameByCode,
+    metaByCode,
   };
 }
 
-/** 0–1, oriented so larger = stronger (inverted for higher_is_better === false). */
+/**
+ * 0-1 strength (larger = stronger). The score is already a strength score
+ * (see the contract above), so this only scales it; `dim` is kept in the
+ * signature for the callers that pass it.
+ */
+// eslint-disable-next-line no-unused-vars
 export function normScore(dim, rawScore) {
   if (rawScore == null || !Number.isFinite(rawScore)) return null;
-  let n = Math.max(0, Math.min(1, rawScore / 100));
-  if (dim && dim.higher_is_better === false) n = 1 - n;
-  return n;
+  return Math.max(0, Math.min(1, rawScore / 100));
 }
 
 /** Live dimensions in a Focus group, ordered by display_order. */
@@ -87,7 +127,8 @@ export function empireComposite(model, dims) {
   const dimList = dims && dims.length ? dims : model.liveDims;
   const need = Math.ceil(dimList.length * 0.7);
   const out = [];
-  for (const { iso, name } of model.countries) {
+  for (const { iso, name, sovereignRanking } of model.countries) {
+    if (sovereignRanking === false) continue;
     const parts = [];
     for (const dim of dimList) {
       const n = normScore(dim, model.scoreMap.get(iso)?.get(dim.id));
@@ -109,5 +150,6 @@ export function empireComposite(model, dims) {
         .map((p) => p.dim.name),
     });
   }
-  return out.sort((a, b) => b.composite - a.composite);
+  /* Ties: higher composite first, then the name, so the order is stable. */
+  return out.sort((a, b) => b.composite - a.composite || a.name.localeCompare(b.name));
 }

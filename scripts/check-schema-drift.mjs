@@ -257,6 +257,15 @@ export const SEED_CHECKS = [
   { table: 'empire_dimensions', min: 18, seed: '20260419120100_empire_scores_seeds.sql' },
   { table: 'dimension_metric_map', min: 1, seed: '20260419120100_empire_scores_seeds.sql' },
   { table: 'empire_countries', min: 50, seed: '20260419120100_empire_scores_seeds.sql' },
+  /* The worldwide registry (phase 1): 219 classified entities. Before it is
+     applied the classification column is missing and the count is null. */
+  {
+    table: 'empire_countries',
+    key: 'empire_countries:classified',
+    where: 'entity_type is not null',
+    min: 219,
+    seed: '20261219100000_empire_worldwide_registry.sql',
+  },
 ];
 export const SEED_MATVIEWS = [
   {
@@ -266,11 +275,16 @@ export const SEED_MATVIEWS = [
 ];
 
 function seedsSql() {
-  const counts = SEED_CHECKS.map(
-    ({ table }) =>
-      `'${table}', case when to_regclass('public.${table}') is null then null else ` +
-      `(xpath('/row/c/text()', query_to_xml('select count(*) as c from public.${table}', false, true, '')))[1]::text::int end`,
-  );
+  const counts = SEED_CHECKS.map(({ table, key, where }) => {
+    const guard = where
+      ? `to_regclass('public.${table}') is null or not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = '${table}' and column_name = '${where.split(' ')[0]}')`
+      : `to_regclass('public.${table}') is null`;
+    const sql = `select count(*) as c from public.${table}${where ? ` where ${where}` : ''}`;
+    return (
+      `'${key || table}', case when ${guard} then null else ` +
+      `(xpath('/row/c/text()', query_to_xml('${sql}', false, true, '')))[1]::text::int end`
+    );
+  });
   const mats = SEED_MATVIEWS.map(
     ({ name }) =>
       `'${name}:populated', (select ispopulated from pg_matviews where schemaname = 'public' and matviewname = '${name}')`,
@@ -282,10 +296,15 @@ function seedsSql() {
 export function seedProblems(seeds) {
   if (!seeds) return [];
   const out = [];
-  for (const { table, min, seed } of SEED_CHECKS) {
-    const have = seeds[table];
+  for (const { table, key, min, seed } of SEED_CHECKS) {
+    const have = seeds[key || table];
     if (have == null || have < min)
-      out.push({ object: table, have: have ?? 'missing', need: `>= ${min}`, fix: `apply ${seed}` });
+      out.push({
+        object: key || table,
+        have: have ?? 'missing',
+        need: `>= ${min}`,
+        fix: `apply ${seed}`,
+      });
   }
   for (const { name, fill } of SEED_MATVIEWS) {
     const populated = seeds[`${name}:populated`];

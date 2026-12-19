@@ -5,10 +5,13 @@
  * GET /api/empire/scores?year=2023&dimension=economic_output&countries=USA,CHN
  *
  * Query params (all optional):
- *   year        – integer; defaults to latest year with any data
+ *   year        – integer; defaults to the coverage-policy snapshot year
+ *                 (src/lib/empire/snapshot-year.js), the same year every
+ *                 Empire surface reports
  *   dimension   – empire_dimensions.id; omit to return all 18
- *   countries   – comma-separated ISO-3 list; omit to return all included
- *   limit       – int, defaults to 5000 (safety cap)
+ *   countries   – comma-separated codes; omit to return every registered entity
+ *   limit       – int, at most 20000 (scores are read completely, then cut;
+ *                 `truncated` says so)
  *
  * Response shape:
  *   {
@@ -33,10 +36,14 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getServerSupabase } from '@/lib/supabase/server';
+import { readAllRows } from '@/lib/empire/paged-read';
+import { resolveEmpireYear, readEmpireRegistry } from '@/lib/empire-public-store';
 
 export const dynamic = 'force-dynamic';
 
-const DEFAULT_LIMIT = 5000;
+/* Hard bound on rows returned (scores for one year across the registry are
+   ~4,000; the old cap of 20,000 was silently cut to 1,000 by PostgREST). */
+const MAX_ROWS = 20000;
 
 function parseInteger(value, fallback) {
   if (value == null) return fallback;
@@ -49,7 +56,8 @@ function parseIso3List(value) {
   return value
     .split(',')
     .map((s) => s.trim().toUpperCase())
-    .filter((s) => s.length === 3);
+    .filter((s) => /^[A-Z]{3}$/.test(s))
+    .slice(0, 300);
 }
 
 export const GET = withApiGuard(
@@ -58,59 +66,53 @@ export const GET = withApiGuard(
     const sp = new URL(request.url).searchParams;
 
     const requestedYear = parseInteger(sp.get('year'), null);
-    const dimensionId = sp.get('dimension') || null;
+    const dimensionRaw = sp.get('dimension');
+    const dimensionId = dimensionRaw && /^[a-z_]{2,40}$/.test(dimensionRaw) ? dimensionRaw : null;
     const countries = parseIso3List(sp.get('countries'));
-    const limit = Math.min(parseInteger(sp.get('limit'), DEFAULT_LIMIT), 20000);
+    const limit = Math.max(1, Math.min(parseInteger(sp.get('limit'), MAX_ROWS), MAX_ROWS));
 
     try {
-      // ─── 1. Resolve year ──────────────────────────────────────────────────────
-      // If the caller didn't specify, find the most recent year with any
-      // score. This avoids returning empty payloads when the matview is
-      // sparse for the current calendar year.
-      let year = requestedYear;
-      if (year == null) {
-        const { data: latest } = await supabase
-          .from('country_dimension_scores_mat')
-          .select('year')
-          .order('year', { ascending: false })
-          .limit(1);
-        year = latest?.[0]?.year ?? new Date().getFullYear() - 1;
-      }
-
-      // ─── 2. Fetch scores for the resolved year ────────────────────────────────
-      let scoreQuery = supabase
-        .from('country_dimension_scores_mat')
-        .select('country_iso3, dimension_id, year, score, contributing_metrics')
-        .eq('year', year)
-        .limit(limit);
-
-      if (dimensionId) scoreQuery = scoreQuery.eq('dimension_id', dimensionId);
-      if (countries.length) scoreQuery = scoreQuery.in('country_iso3', countries);
-
-      const { data: scoreRows, error: scoreErr } = await scoreQuery;
-      if (scoreErr) {
-        console.error('[api/empire/scores] score query failed:', scoreErr.message);
+      // ─── 1. Resolve year: the same coverage policy every Empire surface uses ──
+      const policy = await resolveEmpireYear(supabase, requestedYear);
+      if (!policy) {
         return NextResponse.json(
-          { error: scoreErr.message, year, scores: [], dimensions: [], countries: [] },
-          { status: 500 },
+          {
+            error: 'The Empire rankings have not been synced yet.',
+            scores: [],
+            dimensions: [],
+            countries: [],
+          },
+          { status: 503 },
         );
       }
+      const { year } = policy;
 
-      // ─── 3. Fetch dimension + country catalogs in parallel ────────────────────
-      const [{ data: dimRows }, { data: countryRows }] = await Promise.all([
+      // ─── 2. Scores for the year: complete, counted, paged ─────────────────────
+      const scoreRows = await readAllRows(
+        supabase,
+        'country_dimension_scores_mat',
+        'country_iso3, dimension_id, year, score, contributing_metrics',
+        (q) => {
+          let x = q.eq('year', year);
+          if (dimensionId) x = x.eq('dimension_id', dimensionId);
+          if (countries.length) x = x.in('country_iso3', countries);
+          return x.order('country_iso3').order('dimension_id');
+        },
+        { maxRows: MAX_ROWS },
+      );
+
+      // ─── 3. Catalogs ──────────────────────────────────────────────────────────
+      const [{ data: dimRows, error: dimErr }, registry] = await Promise.all([
         supabase
           .from('empire_dimensions')
           .select('id, name, description, higher_is_better, category, display_order')
           .order('display_order', { ascending: true }),
-        supabase
-          .from('empire_countries')
-          .select('code, name, flag, region, iso2, economic_rank')
-          .eq('included', true)
-          .order('economic_rank', { ascending: true }),
+        readEmpireRegistry(supabase),
       ]);
+      if (dimErr) throw new Error(dimErr.message);
 
       // ─── 4. Mark which dimensions have real data for this year ────────────────
-      const dimensionsWithData = new Set((scoreRows ?? []).map((r) => r.dimension_id));
+      const dimensionsWithData = new Set(scoreRows.map((r) => r.dimension_id));
       const dimensions = (dimRows ?? []).map((d) => ({
         ...d,
         has_data: dimensionsWithData.has(d.id),
@@ -119,21 +121,37 @@ export const GET = withApiGuard(
       return NextResponse.json(
         {
           year,
-          scores: scoreRows ?? [],
+          year_policy: {
+            policy: policy.policy,
+            reason: policy.reason,
+            newest_year: policy.newestYear ?? year,
+          },
+          score_direction: 'strength',
+          scores: scoreRows.slice(0, limit),
+          truncated: scoreRows.length > limit,
           dimensions,
-          countries: countryRows ?? [],
+          countries: registry.map((c) => ({
+            code: c.code,
+            name: c.name,
+            flag: c.flag,
+            region: c.region,
+            iso2: c.iso2,
+            economic_rank: c.economicRank,
+            entity_type: c.entityType,
+            sovereign_ranking: c.sovereignRanking,
+          })),
         },
         {
           headers: {
-            // Aggregates refresh weekly — a few minutes of CDN caching is fine.
+            // Aggregates refresh weekly: a few minutes of CDN caching is fine.
             'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
           },
         },
       );
     } catch (err) {
-      console.error('[api/empire/scores] unexpected:', err);
+      console.error('[api/empire/scores] failed:', err?.message || err);
       return NextResponse.json(
-        { error: err instanceof Error ? err.message : String(err) },
+        { error: 'The Empire rankings could not be read.' },
         { status: 500 },
       );
     }

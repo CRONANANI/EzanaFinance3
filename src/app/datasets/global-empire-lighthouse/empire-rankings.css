@@ -354,3 +354,41 @@ button.gerx-er-scorecard:focus-visible {
   height: auto;
   overflow: visible;
 }
+
+/* Find a Country (phase 1): every registered country is searchable. */
+.gerx-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  height: 44px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+.gerx-search:focus-within {
+  border-color: var(--emerald);
+}
+.gerx-search .bi {
+  color: var(--text-muted);
+}
+.gerx-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+.gerx-search-input:focus {
+  outline: none;
+}
+.gerx-er-scorecard.is-unranked .er-scorecard-rank,
+.gerx-er-scorecard.is-unranked .er-scorecard-score {
+  color: var(--text-muted);
+}
+.gerx-er-unranked-why {
+  margin-top: 6px;
+}

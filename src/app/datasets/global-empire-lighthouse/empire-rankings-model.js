@@ -109,10 +109,31 @@ export function dimHref(dimId, iso = null) {
 const round1 = (v) => Math.round(v * 10) / 10;
 
 /**
+ * Why a country has no composite rank (null when it has one):
+ *   'no_data'        registered, no live dimension score in the snapshot year
+ *   'not_sovereign'  scored, but not in the sovereign ranking (territories,
+ *                    Hong Kong, Macao, Kosovo, Taiwan); it still ranks per
+ *                    dimension
+ *   'coverage'       scored on fewer than 70% of the live dimensions
+ */
+export function unrankedReason(model, iso, present) {
+  const c = model.countries.find((x) => x.iso === iso);
+  if (!present) return 'no_data';
+  if (c && c.sovereignRanking === false) return 'not_sovereign';
+  return 'coverage';
+}
+
+export const UNRANKED_LABEL = {
+  no_data: 'No data for this year',
+  not_sovereign: 'Not in the sovereign ranking',
+  coverage: 'Below the 70% coverage rule',
+};
+
+/**
  * Composite table rows: countries that meet the 70% coverage rule first, by
- * composite (empireComposite's order), then every other country with live
- * scores, by name, with rank and composite null. The two groups are never
- * interleaved.
+ * composite (empireComposite's order), then EVERY other registered country,
+ * by name, with rank and composite null and the reason it is unranked. The
+ * two groups are never interleaved; no registered country is left out.
  */
 export function compositeTableRows(model) {
   if (!model) return [];
@@ -128,6 +149,7 @@ export function compositeTableRows(model) {
     strongest: c.strongest[0] || null,
     weakest: c.weakest[0] || null,
     year: model.year,
+    unranked: null,
   }));
   const seen = new Set(ranked.map((r) => r.iso));
   const rest = model.countries
@@ -147,9 +169,10 @@ export function compositeTableRows(model) {
         strongest: null,
         weakest: null,
         year: model.year,
+        unranked: unrankedReason(model, c.iso, present),
       };
     })
-    .sort((a, b) => a.country.localeCompare(b.country));
+    .sort((a, b) => b.present - a.present || a.country.localeCompare(b.country));
   return [...ranked, ...rest];
 }
 
@@ -204,7 +227,7 @@ export function groupDimsByCategory(dims) {
  * three highest and three lowest by rank (ties by score, then display order).
  */
 export function countryProfile(model, iso) {
-  if (!model || !iso || !model.scoreMap.has(iso)) return null;
+  if (!model || !iso || !model.countries.some((c) => c.iso === iso)) return null;
   const composite = empireComposite(model, model.liveDims);
   const at = composite.findIndex((c) => c.iso === iso);
   const dims = model.liveDims
@@ -239,6 +262,8 @@ export function countryProfile(model, iso) {
     present: dims.length,
     live: model.liveDims.length,
     year: model.year,
+    unranked: at >= 0 ? null : unrankedReason(model, iso, dims.length),
+    entityType: model.metaByCode?.get(iso)?.entityType ?? null,
     dims,
     top: byRank.slice(0, 3),
     bottom,
