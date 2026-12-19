@@ -63,7 +63,7 @@ export const PARAMS = {
     type: 'string',
     max: 260,
     pattern: /^(all|sovereign|other|region:[A-Za-z]+|bloc:[A-Za-z0-9]+|custom:[A-Za-z,]+)$/,
-    desc: 'Ranking population (default sovereign): all (every registered economy), sovereign (UN members and observer states), other (separately reported economies and territories), region:<Africa|Americas|Asia|Europe|Oceania>, bloc:<G7|G20|BRICS|EU|NATO|OECD> or custom:<ISO3,ISO3,...>. Scores are the same in every population; only ranks change.',
+    desc: 'Ranking population (default all): all (every registered economy), sovereign (UN members and observer states), other (separately reported economies and territories), region:<Africa|Americas|Asia|Europe|Oceania>, bloc:<G7|G20|BRICS|EU|NATO|OECD> or custom:<ISO3,ISO3,...>. Scores are the same in every population; only ranks change.',
   },
 };
 

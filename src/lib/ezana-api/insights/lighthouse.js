@@ -9,6 +9,7 @@
  * from Sonar's macro rankings (sonar/macro/rank.js).
  */
 import { empireComposite } from '@/app/datasets/oecd-macro/oecd-empire-model';
+import { DEFAULT_SCOPE } from '@/lib/empire/scopes';
 import {
   countryProfile,
   dimensionTableRows,
@@ -36,7 +37,7 @@ export function empireDimensionList(model) {
 }
 
 /** Composite ranking: countries meeting the 70% coverage rule, best first. */
-export function empireRankings(model, population = 'sovereign') {
+export function empireRankings(model, population = DEFAULT_SCOPE) {
   if (!model) return [];
   const live = model.liveDims.length;
   return empireComposite(model, model.liveDims, population).map((c, i) => ({
@@ -86,7 +87,7 @@ const dimOut = (d) => ({
 });
 
 /** One country: dimension scores and ranks, strongest and weakest, composite rank. */
-export function empireCountry(model, iso3, population = 'sovereign') {
+export function empireCountry(model, iso3, population = DEFAULT_SCOPE) {
   const p = countryProfile(model, iso3, population);
   if (!p) return null;
   const { strongest, weakest } = strongestWeakest(p.dims, 3);

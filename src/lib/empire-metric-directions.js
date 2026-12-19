@@ -106,7 +106,7 @@ export const DIMENSION_SHORT = {
   geology: 'Geology',
   resource_efficiency: 'Resource',
   infrastructure: 'Infra.',
-  character_social_contracts: 'Civility',
+  character_social_contracts: 'Institutional Quality',
   rule_of_law: 'Rule/Law',
   wealth_gaps: 'Wealth',
   acts_of_nature: 'Nature',

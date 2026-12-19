@@ -117,15 +117,15 @@ export const DIMENSION_METHODOLOGY = {
   },
   character_social_contracts: {
     pending: true,
-    what: 'Social trust, civic norms, and the durability of the social contract.',
+    what: 'Institutional Quality (renamed from Character and Social Contracts): the effectiveness of government and the control of corruption.',
     caveat:
-      'No source is wired yet. Candidate providers are still under evaluation, so this dimension is excluded from the chart rather than estimated.',
+      'Not scored yet. The proposed inputs (World Bank WGI Government Effectiveness and Control of Corruption) are in shadow review, so this dimension is excluded from the chart rather than estimated.',
   },
   rule_of_law: {
     pending: true,
-    what: 'Contract enforcement, judicial independence, and corruption control.',
+    what: 'Contract enforcement, property rights, the police and the courts.',
     caveat:
-      'No source is wired yet. Candidate providers are still under evaluation, so this dimension is excluded from the chart rather than estimated.',
+      'Not scored yet. The proposed input (World Bank WGI Rule of Law) is in shadow review, so this dimension is excluded from the chart rather than estimated.',
   },
   acts_of_nature: {
     pending: true,

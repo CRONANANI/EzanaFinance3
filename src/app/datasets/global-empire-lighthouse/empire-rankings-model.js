@@ -152,8 +152,9 @@ export function compositeTableRows(model, scope = DEFAULT_SCOPE) {
   if (!model) return [];
   const live = model.liveDims;
   const s = parseScope(scope) ?? parseScope(DEFAULT_SCOPE);
-  /* The default (sovereign) view still lists every registered entity, the
-     others under their reason; any other scope lists its own population. */
+  /* The sovereign view still lists every registered entity, the others under
+     their reason; any other scope lists its own population (the default,
+     all economies, is every registered entity). */
   const listAll = s.kind === 'sovereign';
   const ranked = empireComposite(model, live, s.id).map((c, i) => ({
     id: c.iso,

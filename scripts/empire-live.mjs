@@ -11,6 +11,10 @@
  *   (npm run empire:live -- <command>)
  *
  * Commands
+ *   preflight Read-only checks before any production operation: repository,
+ *             branch, clean tree, environment variables present (values never
+ *             printed), Supabase project id, .env.local gitignored, World Bank
+ *             reachable, database readable, published snapshot. Writes nothing.
  *   pilot     Small live run: 5 indicators x 26 representative economies
  *             (major, frontier, small, territories), 2015-2024, then re-fetches
  *             each country from the World Bank and compares with what was
@@ -26,6 +30,9 @@
  *   publish   Refresh the staging scores, then stage, validate and publish.
  *   audit     Post-run counts: registry, observations, coverage by year,
  *             publication state, WGI coverage.
+ *   series    Extra World Bank WDI series for analysis (FDI, manufacturing and
+ *             industry value added, GDP per worker, life expectancy), 2001
+ *             onward, into the shadow indicator store only.
  *   shadow    After WGI ingestion: the 6x6 WGI correlation matrix (Pearson
  *             and Spearman) for the latest common year, and the PROPOSED
  *             governance mapping applied to the published snapshot as extra
@@ -35,6 +42,7 @@
  * (empire-live-<command>-<timestamp>.json) and logs a row in ingest_runs.
  */
 import { writeFileSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config as loadEnv } from 'dotenv';
@@ -43,6 +51,91 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 for (const f of ['.env.local', '.env']) {
   const p = path.join(ROOT, f);
   if (existsSync(p)) loadEnv({ path: p, override: false });
+}
+
+const EXPECTED_PROJECT = 'jhdzpadfzrhiekcfgtai';
+
+function git(args) {
+  try {
+    return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return null;
+  }
+}
+
+/** Read-only checks. Returns { ok, checks }. Never prints a secret. */
+async function preflight() {
+  const checks = [];
+  const add = (id, ok, detail) => {
+    checks.push({ id, ok, detail });
+    console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${id}: ${detail}`);
+  };
+  console.log('Preflight (read-only)');
+  const remote = git(['remote', 'get-url', 'origin']) || '';
+  add('repository', /EzanaFinance3|cronanani/i.test(remote), remote.replace(/\/\/[^@/]+@/, '//') || 'no git remote');
+  const branch = git(['rev-parse', '--abbrev-ref', 'HEAD']);
+  add('branch', branch === 'main', branch || 'unknown');
+  const dirty = git(['status', '--porcelain']);
+  add('working tree', dirty === '', dirty ? `${dirty.split('\n').length} changed file(s): commit or stash first` : 'clean');
+  add('latest commit', true, git(['log', '-1', '--format=%h %s']) || 'unknown');
+  add('.env.local ignored by git', git(['check-ignore', '.env.local']) === '.env.local', '.env.local is not committed');
+  for (const k of ['NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) add(`env ${k}`, Boolean(process.env[k]), process.env[k] ? 'present (value not shown)' : 'missing');
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  add('supabase project', url.includes(EXPECTED_PROJECT), url.includes(EXPECTED_PROJECT) ? EXPECTED_PROJECT : 'URL does not point at the production project');
+  add('node version', Number(process.versions.node.split('.')[0]) >= 18, process.versions.node);
+  try {
+    const t0 = Date.now();
+    const res = await fetch('https://api.worldbank.org/v2/country/USA/indicator/NY.GDP.MKTP.CD?format=json&per_page=1&date=2023');
+    const body = await res.json().catch(() => null);
+    const meta = Array.isArray(body) ? body[0] : null;
+    add('world bank api', res.ok && meta && Array.isArray(body[1]), `HTTP ${res.status} in ${Date.now() - t0} ms; pages=${meta?.pages ?? '?'} lastupdated=${meta?.lastupdated ?? '?'}`);
+  } catch (err) {
+    add('world bank api', false, `unreachable: ${String(err?.message || err).slice(0, 120)}`);
+  }
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY && url) {
+    try {
+      const { getServerSupabase } = await import('@/lib/supabase/server');
+      const sb = getServerSupabase();
+      const { count, error } = await sb.from('empire_countries').select('code', { count: 'exact', head: true });
+      add('database read', !error && count > 0, error ? error.message : `${count} registry rows`);
+      const { data: snap, error: e2 } = await sb.from('empire_snapshots').select('id, observation_year, methodology_version').eq('status', 'published').limit(1);
+      add('published snapshot', !e2 && snap?.length === 1, e2 ? e2.message : snap?.[0] ? `#${snap[0].id}, ${snap[0].observation_year}, ${snap[0].methodology_version}` : 'none');
+    } catch (err) {
+      add('database read', false, String(err?.message || err).slice(0, 120));
+    }
+  }
+  const ok = checks.every((c) => c.ok);
+  console.log(ok ? '\nAll checks passed.' : '\nFix the FAIL lines before running pilot or backfill.');
+  return { ok, checks };
+}
+
+/** One raw provider call, to show what the API actually returns. */
+async function probeProvider(seriesId) {
+  const url = `https://api.worldbank.org/v2/country/all/indicator/${seriesId}?format=json&date=2020:2024&per_page=20000&page=1`;
+  const t0 = Date.now();
+  try {
+    const res = await fetch(url);
+    const body = await res.json().catch(() => null);
+    const meta = Array.isArray(body) ? body[0] : body;
+    const rows = Array.isArray(body?.[1]) ? body[1] : [];
+    return {
+      seriesId,
+      httpStatus: res.status,
+      ms: Date.now() - t0,
+      page: meta?.page ?? null,
+      pages: meta?.pages ?? null,
+      perPage: meta?.per_page ?? null,
+      total: meta?.total ?? null,
+      lastUpdated: meta?.lastupdated ?? null,
+      rowKeys: rows[0] ? Object.keys(rows[0]) : [],
+      rows: rows.length,
+      nullValues: rows.filter((r) => r.value == null).length,
+      aggregatesInResponse: rows.filter((r) => !/^[A-Z]{3}$/.test(r.countryiso3code || '')).length,
+      providerMessage: meta?.message ?? null,
+    };
+  } catch (err) {
+    return { seriesId, httpStatus: null, error: String(err?.message || err).slice(0, 160) };
+  }
 }
 
 const PILOT_COUNTRIES = [
@@ -104,6 +197,18 @@ async function pilot(supabase, mods) {
   const { METRIC_REGISTRY, WB_BASE } = mods.wb;
   const { fetchJson } = mods.http;
   console.log(`Pilot: ${PILOT_METRICS.length} indicators x ${PILOT_COUNTRIES.length} economies, 2015-2024`);
+  console.log('  Writes raw observations only (country_scores_raw). It never refreshes the staging');
+  console.log('  scores and never stages or publishes a snapshot, so the published rankings cannot change.');
+  const probes = [];
+  for (const m of ['central_gov_debt_pct_gdp', 'internet_users_pct']) {
+    // eslint-disable-next-line no-await-in-loop
+    const p = await probeProvider(METRIC_REGISTRY[m].seriesId);
+    probes.push(p);
+    console.log(
+      `  provider ${p.seriesId}: HTTP ${p.httpStatus}, page ${p.page}/${p.pages}, ${p.total} rows total, ` +
+        `${p.nullValues} null values, ${p.aggregatesInResponse} aggregate rows (filtered out), lastupdated ${p.lastUpdated}; row fields: ${p.rowKeys.join(', ')}`,
+    );
+  }
   const run = await syncAllSources({
     yearStart: 2015,
     yearEnd: 2024,
@@ -157,7 +262,9 @@ async function pilot(supabase, mods) {
     `  WGI Rule of Law: estimate series ${rl.estimate.seriesId ?? 'NOT FOUND'} (${rl.estimate.rows} rows, release ${rl.estimate.lastUpdated ?? 'n/a'}), ` +
       `score ${rl.score.seriesId ?? 'NOT FOUND'}, std error ${rl.stdError.seriesId ?? 'not available'}, sources ${rl.nSources.seriesId ?? 'not available'}`,
   );
-  return { run, checks, wgi, ok: run.status === 'complete' && bad.length === 0 };
+  const published = await mods.publish.readPublishedSnapshot(supabase);
+  console.log(`  published snapshot after the pilot: #${published.snapshot?.id ?? 'none'} (unchanged by design)`);
+  return { probes, run, checks, wgi, publishedAfter: published.snapshot?.id ?? null, ok: run.status === 'complete' && bad.length === 0 && probes.every((p) => p.httpStatus === 200) };
 }
 
 function windows(from, to, size) {
@@ -175,7 +282,17 @@ async function backfill(supabase, mods, opts) {
   console.log(`Backfill ${from}-${to} in ${plan.length} windows: ${plan.map((w) => w.join('-')).join(', ')}`);
   const report = [];
   let allComplete = true;
+  const countRows = async (y0, y1) => {
+    const { count } = await supabase
+      .from('country_scores_raw')
+      .select('id', { count: 'exact', head: true })
+      .gte('year', y0)
+      .lte('year', y1);
+    return count ?? 0;
+  };
   for (const [y0, y1] of plan) {
+    const before = await countRows(y0, y1);
+    const t0 = Date.now();
     let pending = null;
     let attempt = 0;
     let last = null;
@@ -196,6 +313,25 @@ async function backfill(supabase, mods, opts) {
       pending = left;
     }
     if ((last?.indicators || []).some((r) => !r.complete)) allComplete = false;
+    const after = await countRows(y0, y1);
+    const written = report.filter((r) => r.window[0] === y0).reduce((n, r) => n + (r.rowsWritten || 0), 0);
+    const summary = {
+      window: [y0, y1],
+      rowsBefore: before,
+      rowsAfter: after,
+      inserted: after - before,
+      updated: Math.max(0, written - (after - before)),
+      seconds: Math.round((Date.now() - t0) / 1000),
+      failed: (last?.indicators || []).filter((r) => !r.complete).map((r) => `${r.metricId}: ${r.error || 'incomplete'}`),
+      unavailable: (last?.indicators || []).filter((r) => r.unavailable).map((r) => `${r.metricId}: ${r.note || 'not served by the provider'}`),
+      countries: last?.countriesWithObservations ?? null,
+    };
+    report.push({ summary });
+    console.log(
+      `  ${y0}-${y1}: ${summary.inserted} inserted, ${summary.updated} updated, ${summary.countries ?? '?'} economies, ${summary.seconds}s` +
+        (summary.failed.length ? `; FAILED ${summary.failed.join('; ')}` : '') +
+        (summary.unavailable.length ? `; unavailable ${summary.unavailable.join('; ')}` : ''),
+    );
   }
   let publication = null;
   if (allComplete) {
@@ -275,12 +411,18 @@ async function shadow(mods) {
 
 async function main() {
   const { cmd, opts } = args();
-  if (!['pilot', 'backfill', 'wgi', 'publish', 'audit', 'shadow'].includes(cmd)) {
-    console.log('Usage: empire-live.mjs <pilot|backfill|wgi|publish|audit|shadow> [--from 2001 --to 2026 --window 8]');
+  const COMMANDS = ['preflight', 'pilot', 'backfill', 'wgi', 'series', 'publish', 'audit', 'shadow'];
+  if (!COMMANDS.includes(cmd)) {
+    console.log(`Usage: empire-live.mjs <${COMMANDS.join('|')}> [--from 2001 --to 2026 --window 8]`);
     process.exit(1);
   }
+  if (cmd === 'preflight') {
+    const r = await preflight();
+    save('preflight', r);
+    process.exit(r.ok ? 0 : 3);
+  }
   requireEnv();
-  const [supa, sync, wb, http, wgi, publish, store, shadowMod, model] = await Promise.all([
+  const [supa, sync, wb, http, wgi, publish, store, shadowMod, model, wdi] = await Promise.all([
     import('@/lib/supabase/server'),
     import('@/lib/empire/sync'),
     import('@/lib/empire/sources/world-bank'),
@@ -290,6 +432,7 @@ async function main() {
     import('@/lib/empire-public-store'),
     import('@/lib/empire/shadow-analysis'),
     import('@/app/datasets/oecd-macro/oecd-empire-model'),
+    import('@/lib/empire/wdi-extra'),
   ]);
   const supabase = supa.getServerSupabase();
   const mods = { sync, wb, http, wgi, publish, store, shadow: shadowMod, model };
@@ -324,6 +467,16 @@ async function main() {
     report = error ? { published: false, error: error.message } : await publish.stageAndPublish(supabase, { notes: 'empire-live publish' });
     console.log(JSON.stringify(report, null, 2));
     status = report.published ? 'complete' : 'partial';
+  } else if (cmd === 'series') {
+    const registry = await store.readEmpireRegistry(supabase);
+    report = await wdi.ingestWdiExtra(supabase, {
+      codes: new Set(registry.map((c) => c.code)),
+      yearStart: Number(opts.from ?? 2001),
+    });
+    for (const r of report.report)
+      console.log(`  ${r.seriesId}: ${r.rows} rows / ${r.countries} economies, written ${r.rowsWritten}${r.error ? `, ERROR ${r.error}` : ''}`);
+    status = report.complete ? 'complete' : 'partial';
+    rows = report.rowsWritten;
   } else if (cmd === 'shadow') {
     report = await shadow(mods);
     status = report.ok ? 'complete' : 'partial';

@@ -117,14 +117,14 @@ test('resolveEmpireQuery: dim, layers, fallbacks and country', () => {
     dimId: 'trade',
     country: 'DNK',
     focus: 'dim',
-    scope: 'sovereign',
+    scope: 'all',
   });
   // A pending (not live) dimension falls back to the composite.
   assert.deepEqual(M.resolveEmpireQuery({ dim: 'rule_of_law' }, LIVE, isoSet), {
     dimId: null,
     country: null,
     focus: 'composite',
-    scope: 'sovereign',
+    scope: 'all',
   });
   // Legacy layers: first layer only; mapped and live → that dimension.
   assert.equal(M.resolveEmpireQuery({ layers: 'interest_rates,trade' }, LIVE).dimId, 'debt_burden');
@@ -145,14 +145,15 @@ test('resolveEmpireQuery: dim, layers, fallbacks and country', () => {
   assert.equal(M.resolveEmpireQuery({ country: 'QQQ' }, LIVE, isoSet).country, null);
   assert.equal(M.resolveEmpireQuery({ country: 'QQQ' }, LIVE).country, 'QQQ');
   // Nothing asked → nothing focused.
-  const none = { dimId: null, country: null, focus: null, scope: 'sovereign' };
+  const none = { dimId: null, country: null, focus: null, scope: 'all' };
   assert.deepEqual(M.resolveEmpireQuery({}, LIVE), none);
   assert.deepEqual(M.resolveEmpireQuery(null, LIVE), none);
   // Scope: a known population is kept; junk falls back to the default.
   assert.equal(M.resolveEmpireQuery({ scope: 'region:africa' }, LIVE).scope, 'region:Africa');
   assert.equal(M.resolveEmpireQuery({ scope: 'bloc:g20' }, LIVE).scope, 'bloc:G20');
   assert.equal(M.resolveEmpireQuery({ scope: 'all' }, LIVE).scope, 'all');
-  assert.equal(M.resolveEmpireQuery({ scope: 'planet:mars' }, LIVE).scope, 'sovereign');
+  assert.equal(M.resolveEmpireQuery({ scope: 'planet:mars' }, LIVE).scope, 'all');
+  assert.equal(M.resolveEmpireQuery({ scope: 'sovereign' }, LIVE).scope, 'sovereign');
 });
 
 test('dimHref is the deep link the Sonar cards use', () => {

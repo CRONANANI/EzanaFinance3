@@ -436,13 +436,13 @@ test('visibility: every registered country is in the model, scored or not', () =
 });
 
 test('visibility: the composite ranks sovereign entities meeting 70% only', () => {
-  const comp = empireComposite(vis, vis.liveDims).map((c) => c.iso);
+  const comp = empireComposite(vis, vis.liveDims, 'sovereign').map((c) => c.iso);
   assert.deepEqual(comp, ['USA', 'GHA']);
   assert.ok(!comp.includes('HKG'), 'a territory never enters the sovereign composite');
 });
 
 test('visibility: unranked rows stay in the table with the reason', () => {
-  const rows = page.compositeTableRows(vis);
+  const rows = page.compositeTableRows(vis, 'sovereign');
   assert.equal(rows.length, 6, 'no registered country is dropped');
   const why = Object.fromEntries(rows.map((r) => [r.iso, r.unranked]));
   assert.equal(why.USA, null);
@@ -453,7 +453,7 @@ test('visibility: unranked rows stay in the table with the reason', () => {
 });
 
 test('visibility: a country with no observations still gets a profile, all N/A', () => {
-  const p = page.countryProfile(vis, 'TWN');
+  const p = page.countryProfile(vis, 'TWN', 'sovereign');
   assert.ok(p);
   assert.equal(p.rank, null);
   assert.equal(p.present, 0);

@@ -115,7 +115,7 @@ const model = buildEmpireModel(SNAP);
 /* ── 1. ranking populations ─────────────────────────────────────────── */
 
 test('scopes: parsing is strict and case-tolerant; junk is rejected', () => {
-  assert.equal(parseScope('').id, 'sovereign');
+  assert.equal(parseScope('').id, 'all'); // approved default (Dec 19, 2026)
   assert.equal(parseScope('all').id, 'all');
   assert.equal(parseScope('region:africa').id, 'region:Africa');
   assert.equal(parseScope('bloc:g20').id, 'bloc:G20');
@@ -167,8 +167,9 @@ test('scopes: scores never change with the population, only ranks do', () => {
 });
 
 test('scopes: every registered entity stays discoverable with a reason', () => {
+  assert.equal(compositeTableRows(model).length, 9); // default: all economies
   const rows = compositeTableRows(model, 'sovereign');
-  assert.equal(rows.length, 9); // default view lists every registered entity
+  assert.equal(rows.length, 9); // the sovereign view also lists every registered entity
   const by = Object.fromEntries(rows.map((r) => [r.iso, r]));
   assert.equal(by.TWN.unranked, 'not_sovereign');
   assert.equal(by.FJI.unranked, 'coverage'); // 7 of 11
@@ -544,4 +545,61 @@ test('shadow: governance dimensions are added without touching the published mod
   assert.ok(Math.abs(g.governanceWeight - 2 / 13) < 1e-12);
   assert.equal(JSON.stringify([...model.scoreMap.get('USA')]), before);
   assert.equal(model.liveDims.length, 11);
+});
+
+/* ── 10. Phase 2B shadow methods ─────────────────────────────────────── */
+
+import {
+  normalizeSeries,
+  economicSplit,
+  ECONOMIC_SPLIT,
+  spearman,
+} from '../src/lib/empire/shadow-analysis.js';
+
+const SERIES = [
+  { iso3: 'A', value: 1 },
+  { iso3: 'B', value: 2 },
+  { iso3: 'C', value: 3 },
+  { iso3: 'D', value: 4 },
+  { iso3: 'E', value: 5 },
+  { iso3: 'T', value: 1000 }, // a territory outlier outside the reference
+];
+
+test('normalize: an outlier stretches min-max but not the reference winsorization', () => {
+  const ref = new Set(['A', 'B', 'C', 'D', 'E']);
+  const mm = normalizeSeries(SERIES, { method: 'minmax' });
+  assert.ok(mm.get('E').score < 1); // squeezed by the outlier
+  const w = normalizeSeries(SERIES, { method: 'winsor', reference: ref });
+  assert.equal(w.get('T').score, 100);
+  assert.equal(w.get('T').outside, true); // flagged, clamped, never above 100
+  assert.ok(w.get('E').score > 95);
+  assert.ok(Math.abs(w.get('C').score - 50) < 1e-9);
+});
+
+test('normalize: log only for positive values; percentile and inversion', () => {
+  const lg = normalizeSeries([...SERIES, { iso3: 'Z', value: 0 }], { method: 'log_winsor' });
+  assert.ok(!lg.has('Z')); // ln(0) has no score, it is not given one
+  const p = normalizeSeries(SERIES, { method: 'percentile', reference: new Set(['A', 'B', 'C', 'D', 'E']) });
+  assert.equal(p.get('E').score, 100);
+  assert.equal(p.get('A').score, 20);
+  const inv = normalizeSeries(SERIES.slice(0, 5), { method: 'minmax', invert: true });
+  assert.equal(inv.get('A').score, 100);
+  const fx = normalizeSeries(SERIES.slice(0, 5), { method: 'fixed', bounds: [0, 10] });
+  assert.equal(fx.get('E').score, 50);
+});
+
+test('economic split: half weights keep economics at one dimension; every input required', () => {
+  assert.equal(ECONOMIC_SPLIT.economic_scale.weight + ECONOMIC_SPLIT.economic_prosperity.weight, 1);
+  const raw = [];
+  ['US', 'SG', 'NG', 'XX'].forEach((iso, i) => {
+    raw.push({ iso3: iso, metricId: 'gdp_current_usd', value: [28e12, 5e11, 2.5e11, 1e9][i] });
+    if (iso !== 'XX') raw.push({ iso3: iso, metricId: 'gdp_ppp_current', value: [28e12, 9e11, 1.4e12, 2e9][i] });
+    raw.push({ iso3: iso, metricId: 'gdp_per_capita_ppp', value: [86000, 150000, 6000, 3000][i] });
+  });
+  const s = economicSplit(raw, { method: 'minmax' });
+  assert.ok(s.get('US').economic_scale > s.get('SG').economic_scale);
+  assert.ok(s.get('SG').economic_prosperity > s.get('US').economic_prosperity);
+  assert.equal(s.get('XX').economic_scale, undefined); // missing PPP GDP: no scale score
+  assert.ok(Number.isFinite(s.get('XX').economic_prosperity));
+  assert.ok(spearman(new Map([['a', 1], ['b', 2], ['c', 3]]), new Map([['a', 3], ['b', 2], ['c', 1]])) < -0.99);
 });

@@ -59,6 +59,32 @@ Every card shows it together with the observation year and the release.
 | 11 | Governance Country Dossier | All 6 estimates with SE and number of sources, full history | Per-country panel; rank within the selected population | Full history, one release | Same panel feeds Sonar's country research. |
 | 12 | Institutional Divergence | GE vs VA estimates | Gap = GE − VA (capacity vs accountability); largest gaps both ways | Common rule | Descriptive only; no normative label. |
 
+## Measured readiness (production, Dec 19 2026, Phase 2B)
+
+| Input | Observations in production | How to fill it |
+|---|---|---|
+| WGI estimates and 0-100 scores (12 series) | **0**. Series metadata registered by migration `20261219150000`; the provider was not reachable from the build environment | `npm run empire:live -- wgi` |
+| WGI standard errors and number of sources | **0**. Series codes unconfirmed; the ingester records which code answers | Same command |
+| FDI net inflows % GDP (`BX.KLT.DINV.WD.GD.ZS`, World Bank WDI, CC BY 4.0) | **0**. Ingestion added this phase (`src/lib/empire/wdi-extra.js`, shadow store) | `npm run empire:live -- series` |
+| Real GDP growth (component 3) | 7,296 observations, 214 economies, 1990-2025 (`macro_indicators`) | Already live |
+| Registry for filters (region, bloc, population) | 219 entities, all classified | Already live |
+
+**Real-data readiness:**
+- **Buildable now:** none of the 12 components.
+- **After `wgi` runs:** 1, 2, 4, 5, 6, 7, 9, 10, 11, 12, plus 3, which combines WGI with growth that is already live.
+- **After `series` runs:** 8.
+- **Re-measure before any build.** Audit queries 9 and 10 in `SQL_empire_phase2_audit_readonly.md` give per-indicator coverage and the missing economies, and these replace the provider figures in the table above.
+
+**API readiness:**
+- `/api/empire/indicators` and `getCountryIndicators()` serve every series above as soon as it has rows.
+- No new endpoint is needed for components 1 to 12.
+- Card 3 reads growth from the Empire raw store, or from `macro_indicators` via a store read, which is a small addition when the card is built.
+
+**Attribution:**
+- WGI: "Worldwide Governance Indicators, World Bank (govindicators.org), CC BY 4.0".
+- FDI and growth: "World Development Indicators, World Bank, CC BY 4.0".
+- Both strings are stored on `country_indicator_series.attribution`.
+
 **Ready now:** the contracts for 1, 2, 4, 5, 6, 7, 9, 10, 11 and 12 are fully
 served by the shared service once `empire:live -- wgi` has run. Card 3 also needs
 the Empire raw growth series (already in production). Card 8 needs the FDI series

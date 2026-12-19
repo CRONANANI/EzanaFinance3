@@ -7,6 +7,17 @@
  * Empire Ranking reads for the browser. The tables are server-only; this route
  * validates every parameter, is rate-limited and cacheable (the data changes
  * only when the ranking job runs).
+ *
+ * DEPRECATED (Dec 19, 2026; approved controlled deprecation). This route reads
+ * the legacy Dalio-style store (empire_rankings: 11 hand-entered rows, 0-1
+ * scale, as of 2021; empire_dimension_scores, empire_indicators: empty). No
+ * page, job, function or test uses it. Responses are unchanged so any unknown
+ * external caller keeps working, and carry RFC 8594 Deprecation / Sunset
+ * headers plus a successor Link; every call is logged so 30 days of logs show
+ * whether anything still depends on it. Successors (the published snapshot):
+ *   /api/empire/scores, /api/empire/indicators, /api/empire/power-layers.
+ * Plan and archive SQL: docs/empire/LEGACY_STORE_DEPRECATION.md. Nothing is
+ * removed until that review and explicit approval.
  */
 import { NextResponse } from 'next/server';
 import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rate-limit';
@@ -21,6 +32,12 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 const COUNTRY = /^[A-Z]{2,3}$/;
+
+const DEPRECATION_HEADERS = {
+  Deprecation: '@1797638400', // 2026-12-19T00:00:00Z
+  Sunset: 'Wed, 31 Mar 2027 00:00:00 GMT',
+  Link: '</api/empire/scores>; rel="successor-version"',
+};
 const INDICATOR = /^[A-Za-z0-9_.-]{1,64}$/;
 
 function year(v, fallback) {
@@ -29,7 +46,7 @@ function year(v, fallback) {
 }
 
 function bad(msg) {
-  return NextResponse.json({ ok: false, error: msg }, { status: 400 });
+  return NextResponse.json({ ok: false, error: msg }, { status: 400, headers: DEPRECATION_HEADERS });
 }
 
 export async function GET(request) {
@@ -41,6 +58,7 @@ export async function GET(request) {
 
   const sp = new URL(request.url).searchParams;
   const kind = sp.get('kind');
+  console.warn('[empire-data] deprecated route called', { kind, ua: (request.headers.get('user-agent') || '').slice(0, 80) });
   let data;
 
   if (kind === 'rankings') {
@@ -80,9 +98,19 @@ export async function GET(request) {
 
   const empty = Array.isArray(data) ? data.length === 0 : Object.keys(data || {}).length === 0;
   return NextResponse.json(
-    { ok: true, data },
+    {
+      ok: true,
+      data,
+      deprecated: {
+        since: '2026-12-19',
+        sunset: '2027-03-31',
+        successor: '/api/empire/scores',
+        note: 'Legacy store; use the published Global Power Rankings snapshot.',
+      },
+    },
     {
       headers: {
+        ...DEPRECATION_HEADERS,
         'Cache-Control': empty ? 'no-store' : 'public, s-maxage=3600, stale-while-revalidate=600',
       },
     },

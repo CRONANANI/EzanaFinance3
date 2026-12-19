@@ -131,3 +131,142 @@ export function governanceShadow(model, obs, year, mapping = PROPOSED_GOVERNANCE
     governanceWeight: extraDims.length / shadowModel.liveDims.length,
   };
 }
+
+/* ── Normalization methods (shadow; Phase 2B, Dec 19 2026) ───────────────
+ * One function, every candidate method, an explicit REFERENCE POPULATION
+ * and an explicit rule for economies outside it:
+ *
+ *   minmax        current production method: (x - min) / (max - min) over
+ *                 every reporting entity
+ *   winsor        bounds = the reference population's p_lo and p_hi
+ *                 percentiles (approved candidate: 2nd and 98th)
+ *   log_winsor    the same on ln(x), for strictly positive absolute-size
+ *                 series (GDP, PPP GDP, exports, personnel, per capita)
+ *   percentile    share of the reference population at or below x
+ *   fixed         bounds from a fixed historical reference (pass them in)
+ *
+ * Outside the bounds: the score is clamped to 0 or 100 and the entity is
+ * flagged `outside` (shown as "beyond the reference range"), so a territory
+ * or outlier never stretches the scale for everyone else and is never given
+ * a score above 100 or below 0.
+ */
+
+export const LOG_SERIES = new Set([
+  'gdp_current_usd',
+  'gdp_ppp_current',
+  'gdp_per_capita_ppp',
+  'merchandise_exports_usd',
+  'armed_forces_personnel',
+]);
+
+function quantile(sorted, q) {
+  if (!sorted.length) return null;
+  const pos = (sorted.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+
+/**
+ * @param {{iso3:string, value:number}[]} rows one series, one year
+ * @param {{ method:'minmax'|'winsor'|'log_winsor'|'percentile'|'fixed',
+ *           reference?: Set<string>|null, lo?: number, hi?: number,
+ *           bounds?: [number, number], invert?: boolean }} opts
+ * @returns {Map<string, { score:number, outside:boolean }>} 0-100
+ */
+export function normalizeSeries(rows, opts) {
+  const { method, reference = null, lo = 0.02, hi = 0.98, bounds, invert = false } = opts;
+  const useLog = method === 'log_winsor';
+  const tx = (v) => (useLog ? Math.log(v) : v);
+  const valid = (rows || []).filter((r) => Number.isFinite(r.value) && (!useLog || r.value > 0));
+  const ref = valid.filter((r) => !reference || reference.has(r.iso3)).map((r) => tx(r.value));
+  const sorted = [...ref].sort((a, b) => a - b);
+  const out = new Map();
+  if (!sorted.length) return out;
+  let a;
+  let b;
+  if (method === 'minmax') {
+    const all = valid.map((r) => r.value);
+    a = Math.min(...all);
+    b = Math.max(...all);
+  } else if (method === 'fixed') {
+    [a, b] = bounds;
+  } else if (method !== 'percentile') {
+    a = quantile(sorted, lo);
+    b = quantile(sorted, hi);
+  }
+  for (const r of valid) {
+    const x = tx(r.value);
+    let s;
+    let outside = false;
+    if (method === 'percentile') {
+      s = sorted.filter((v) => v <= x).length / sorted.length;
+      outside = x < sorted[0] || x > sorted[sorted.length - 1];
+    } else if (b === a) {
+      s = 0.5;
+    } else {
+      s = (x - a) / (b - a);
+      outside = s < 0 || s > 1;
+      s = Math.min(1, Math.max(0, s));
+    }
+    out.set(r.iso3, { score: (invert ? 1 - s : s) * 100, outside });
+  }
+  return out;
+}
+
+/** Spearman rank correlation of two score maps over their common keys. */
+export function spearman(a, b) {
+  const keys = [...a.keys()].filter((k) => b.has(k));
+  if (keys.length < 3) return null;
+  const ra = ranks(keys.map((k) => a.get(k)));
+  const rb = ranks(keys.map((k) => b.get(k)));
+  return pearson(ra, rb);
+}
+
+/* ── Economic Scale and Economic Prosperity (approved for shadow) ────────
+ * Economic Output today blends size (nominal GDP, PPP GDP) with prosperity
+ * (PPP GDP per capita, half weight). Measured Dec 19, 2026 (World Bank 2024,
+ * 195 economies): ln nominal GDP vs ln PPP GDP r = 0.984 and ln GDP per
+ * capita vs ln PPP GDP per capita r = 0.967 (each pair is nearly redundant),
+ * while scale vs prosperity r = 0.39 (distinct concepts).
+ *
+ * Proposal: Economic Scale = mean(log-winsorized nominal GDP, log-winsorized
+ * PPP GDP); Economic Prosperity = log-winsorized PPP GDP per capita. To keep
+ * economics at one eleventh of the composite, each enters at HALF weight;
+ * full weight would raise economics to 2/12 = 16.7%.
+ * Not yet available (needs ingestion): global GDP share (derivable from WLD
+ * nominal GDP, already in macro_indicators), manufacturing value added
+ * (NV.IND.MANF.CD), industry value added (NV.IND.TOTL.CD), output per worker
+ * (SL.GDP.PCAP.EM.KD), life expectancy (SP.DYN.LE00.IN).
+ */
+export const ECONOMIC_SPLIT = Object.freeze({
+  economic_scale: { metrics: ['gdp_current_usd', 'gdp_ppp_current'], weight: 0.5 },
+  economic_prosperity: { metrics: ['gdp_per_capita_ppp'], weight: 0.5 },
+});
+
+/**
+ * @param {{iso3:string, metricId:string, value:number}[]} raw one year
+ * @param {{ reference?: Set<string>, method?: string }} opts
+ * @returns {Map<string, { economic_scale?:number, economic_prosperity?:number }>}
+ */
+export function economicSplit(raw, { reference = null, method = 'log_winsor' } = {}) {
+  const byMetric = new Map();
+  for (const r of raw || []) {
+    if (!byMetric.has(r.metricId)) byMetric.set(r.metricId, []);
+    byMetric.get(r.metricId).push({ iso3: r.iso3, value: r.value });
+  }
+  const norm = new Map(
+    [...byMetric].map(([m, rows]) => [m, normalizeSeries(rows, { method, reference })]),
+  );
+  const out = new Map();
+  for (const [dim, { metrics }] of Object.entries(ECONOMIC_SPLIT)) {
+    const isos = new Set(metrics.flatMap((m) => [...(norm.get(m)?.keys() || [])]));
+    for (const iso of isos) {
+      const parts = metrics.map((m) => norm.get(m)?.get(iso)?.score).filter(Number.isFinite);
+      if (parts.length !== metrics.length) continue; // every input, or no score
+      if (!out.has(iso)) out.set(iso, {});
+      out.get(iso)[dim] = parts.reduce((x, y) => x + y, 0) / parts.length;
+    }
+  }
+  return out;
+}

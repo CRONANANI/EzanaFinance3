@@ -13,7 +13,7 @@
  * Taiwan, Hong Kong, Macao and Kosovo can be compared like any other.
  *
  * Scope ids (URL- and API-safe):
- *   all                every registered economy (default for comparisons)
+ *   all                every registered economy (the default)
  *   sovereign          UN member states and observer states
  *   other              separately reported economies, territories and
  *                      special-status entities
@@ -22,7 +22,10 @@
  *   custom:<A,B,C>     an explicit list of registry codes (max 40)
  */
 
-export const DEFAULT_SCOPE = 'sovereign';
+/* Approved Dec 19, 2026: the composite ranks every eligible economy by
+   default (separately reported economies included); the sovereign, regional,
+   bloc and other-economy populations stay one click away. */
+export const DEFAULT_SCOPE = 'all';
 export const UN_REGIONS = ['Africa', 'Americas', 'Asia', 'Europe', 'Oceania'];
 export const BLOCS = ['G7', 'G20', 'BRICS', 'EU', 'NATO', 'OECD'];
 const MAX_CUSTOM = 40;
@@ -111,7 +114,7 @@ export function scopeOptions(metaByCode) {
     for (const [code, meta] of metaByCode) if (inScope(scope, code, meta)) n += 1;
     return n;
   };
-  const base = ['sovereign', 'all', 'other'].map((id) => ({
+  const base = ['all', 'sovereign', 'other'].map((id) => ({
     id,
     label: SCOPE_LABEL[id],
     group: 'Population',

@@ -31,7 +31,7 @@ export const DIMENSION_GROUPS = {
   social: new Set([
     'Education',
     'Innovation & Technology',
-    'Character & Civility',
+    'Institutional Quality',
     'Rule of Law',
     'Wealth Gaps',
     'Acts of Nature',
@@ -61,7 +61,7 @@ export const POWER_DIMENSIONS = [
   'Geology',
   'Resource Efficiency',
   'Infrastructure',
-  'Character & Civility',
+  'Institutional Quality',
   'Rule of Law',
   'Wealth Gaps',
   'Acts of Nature',
@@ -85,6 +85,8 @@ export const UI_DIMENSION_TO_ID = {
   Geology: 'geology',
   'Resource Efficiency': 'resource_efficiency',
   Infrastructure: 'infrastructure',
+  'Institutional Quality': 'character_social_contracts',
+  /* Former label (renamed Dec 19, 2026, approved). */
   'Character & Civility': 'character_social_contracts',
   'Rule of Law': 'rule_of_law',
   'Wealth Gaps': 'wealth_gaps',
