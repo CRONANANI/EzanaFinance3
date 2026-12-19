@@ -392,3 +392,11 @@ button.gerx-er-scorecard:focus-visible {
 .gerx-er-unranked-why {
   margin-top: 6px;
 }
+
+/* Ranking population note under the country search (Dec 19, 2026). */
+.gerx-scope-note {
+  margin: 8px 0 0;
+  font-size: var(--type-caption-size);
+  color: var(--text-muted);
+  line-height: 1.5;
+}

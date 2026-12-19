@@ -48,7 +48,7 @@ export const EMPIRE_COVERAGE = {
  *   lastComplete     ISO time of the last 'ok' sync
  */
 export function empireWarnings(
-  { classified, eligible, snapshotYear, newestYear, lastSync, lastComplete } = {},
+  { classified, eligible, snapshotYear, newestYear, lastSync, lastComplete, published } = {},
   now = new Date(),
 ) {
   const out = [];
@@ -66,6 +66,12 @@ export function empireWarnings(
     );
   if (lastSync && lastSync.status !== 'ok')
     out.push(`Last Empire sync was ${lastSync.status} (${lastSync.at || 'unknown time'}).`);
+  if (published === null)
+    out.push(
+      'No published Empire snapshot: pages read the staging scores. Apply 20261219150000_empire_snapshots_and_indicators.sql.',
+    );
+  if (published && Number.isFinite(newestYear) && newestYear - published.year > 3)
+    out.push(`Published snapshot year ${published.year} trails the newest scored year ${newestYear} by more than three years.`);
   const age = lastComplete ? (now - new Date(lastComplete)) / 86400_000 : Infinity;
   if (!(age <= EMPIRE_COVERAGE.syncMaxAgeDays))
     out.push(

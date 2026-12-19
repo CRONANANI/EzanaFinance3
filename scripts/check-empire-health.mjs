@@ -30,9 +30,27 @@ test('seedProblems names the gap and the fix', () => {
       dimension_metric_map: 31,
       empire_countries: 220,
       'empire_countries:classified': 219,
+      'empire_snapshots:published': 1,
+      'country_indicator_series:wgi': 12,
       'country_dimension_scores_mat:populated': true,
     }),
     [],
+  );
+  /* registry applied, snapshot migration not yet (Dec 19 afternoon) */
+  assert.deepEqual(
+    seedProblems({
+      empire_dimensions: 18,
+      dimension_metric_map: 31,
+      empire_countries: 220,
+      'empire_countries:classified': 219,
+      'empire_snapshots:published': null,
+      'country_indicator_series:wgi': null,
+      'country_dimension_scores_mat:populated': true,
+    }).map((x) => [x.object, x.fix]),
+    [
+      ['empire_snapshots:published', 'apply 20261219150000_empire_snapshots_and_indicators.sql'],
+      ['country_indicator_series:wgi', 'apply 20261219150000_empire_snapshots_and_indicators.sql'],
+    ],
   );
   /* the live state on 19 Dec: 61 legacy rows, worldwide registry not applied */
   assert.deepEqual(
@@ -41,6 +59,8 @@ test('seedProblems names the gap and the fix', () => {
       dimension_metric_map: 31,
       empire_countries: 61,
       'empire_countries:classified': null,
+      'empire_snapshots:published': 1,
+      'country_indicator_series:wgi': 12,
       'country_dimension_scores_mat:populated': true,
     }).map((x) => [x.object, x.fix]),
     [['empire_countries:classified', 'apply 20261219100000_empire_worldwide_registry.sql']],
@@ -58,11 +78,13 @@ test('seedProblems names the gap and the fix', () => {
       'dimension_metric_map',
       'empire_countries',
       'empire_countries:classified',
+      'empire_snapshots:published',
+      'country_indicator_series:wgi',
       'country_dimension_scores_mat',
     ],
   );
   assert.match(p[0].fix, /20260419120100_empire_scores_seeds\.sql/);
-  assert.match(p[4].fix, /sync-empire-data/);
+  assert.match(p[6].fix, /sync-empire-data/);
 });
 
 test('the catalog query carries the guarded seed counts', () => {

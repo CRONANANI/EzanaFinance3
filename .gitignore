@@ -61,3 +61,6 @@ GoogleService-Info.plist
 google-services.json
 /validation/
 .context-menu-harness/
+
+# Global Power Rankings live-runner reports (local only)
+scripts/empire-live-*.json

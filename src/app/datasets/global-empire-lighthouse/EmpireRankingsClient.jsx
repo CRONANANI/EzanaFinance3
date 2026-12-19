@@ -69,6 +69,14 @@ import {
   resolveEmpireQuery,
   UNRANKED_LABEL,
 } from './empire-rankings-model';
+import {
+  DEFAULT_SCOPE,
+  SCOPE_NOTE,
+  dimensionScopeFor,
+  parseScope,
+  scopeOptions,
+  scopeLabel as rankingScopeLabel,
+} from '@/lib/empire/scopes';
 import '@/components/empire-ranking/er-cards.css';
 import HubQueryLink from '@/components/datasets/HubQueryLink';
 
@@ -125,6 +133,7 @@ function QuerySync({ onChange }) {
       dim: sp?.get('dim') || null,
       country: sp?.get('country') || null,
       layers: sp?.get('layers') || null,
+      scope: sp?.get('scope') || null,
       hash: typeof window !== 'undefined' ? window.location.hash : '',
     });
     // `key` captures every change to the query.
@@ -262,22 +271,25 @@ function RankBars({ data, domainMax = 100, onPick, tokens }) {
 
 /* ── cards ─────────────────────────────────────────────────────────────── */
 
-function PowerRankingsCard({ rows, year, liveCount, onPick, tokens }) {
+function PowerRankingsCard({ rows, year, liveCount, onPick, tokens, model, scopeName }) {
   const rankedTotal = rows.filter((r) => r.rank != null).length;
   const [cfg, setCfg] = useCardConfig('power-rankings', {
     scope: 'world',
     topN: 10,
     direction: 'desc',
   });
-  const data = useMemo(() => rankedBars(rows, { ...cfg, valueKey: 'composite' }), [rows, cfg]);
+  const data = useMemo(
+    () => rankedBars(rows, { ...cfg, valueKey: 'composite', model }),
+    [rows, cfg, model],
+  );
   return (
     <Card
       id="section-economic-power"
       icon="bi-trophy"
       title="Global Power Rankings"
       subtitle={`Composite empire score (0 to 100) · showing ${data.length} of ${
-        applyScope(rows, cfg.scope).filter((r) => r.rank != null).length
-      } ranked ${scopeLabel(cfg.scope)} countries (${rankedTotal} worldwide) · ${liveCount} live dimensions · ${year}`}
+        applyScope(rows, cfg.scope, model).filter((r) => r.rank != null).length
+      } ranked ${scopeLabel(cfg.scope)} entries (${rankedTotal} in ${scopeName}) · ${liveCount} set dimensions · ${year}`}
       wide
       actions={
         <CardControls>
@@ -307,7 +319,7 @@ function PowerRankingsCard({ rows, year, liveCount, onPick, tokens }) {
   );
 }
 
-function ScorecardGrid({ rows, onPick, searched }) {
+function ScorecardGrid({ rows, onPick, searched, model }) {
   const [cfg, setCfg] = useCardConfig('scorecards', {
     scope: 'world',
     sort: 'rank',
@@ -317,6 +329,7 @@ function ScorecardGrid({ rows, onPick, searched }) {
     const pool = applyScope(
       cfg.show === 'all' ? rows : rows.filter((r) => r.rank != null),
       cfg.scope,
+      model,
     );
     const byRank = (a, b) =>
       (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.country.localeCompare(b.country);
@@ -324,7 +337,7 @@ function ScorecardGrid({ rows, onPick, searched }) {
     if (cfg.sort === 'coverage')
       return [...pool].sort((a, b) => b.present - a.present || byRank(a, b));
     return [...pool].sort(byRank);
-  }, [rows, cfg.scope, cfg.sort, cfg.show]);
+  }, [rows, cfg.scope, cfg.sort, cfg.show, model]);
   const rankedCount = cards.filter((c) => c.rank != null).length;
   return (
     <Card
@@ -504,14 +517,17 @@ function PowerDimensionRadar({ model, defaultA, defaultB, tokens }) {
 
 /* One live headline dimension, ranked: the half-width cards where the old
    page had its hand-typed Debt Cycle, Military and Reserve Currency cards. */
-function SpotlightCard({ spot, dim, model, onPick, tokens, wide = false }) {
+function SpotlightCard({ spot, dim, model, onPick, tokens, wide = false, scope = 'all' }) {
   const [cfg, setCfg] = useCardConfig(`spotlight-${dim.id}`, {
     scope: 'world',
     topN: 10,
     direction: 'desc',
   });
-  const rows = useMemo(() => dimensionTableRows(model, dim), [model, dim]);
-  const data = useMemo(() => rankedBars(rows, { ...cfg, valueKey: 'score' }), [rows, cfg]);
+  const rows = useMemo(() => dimensionTableRows(model, dim, scope), [model, dim, scope]);
+  const data = useMemo(
+    () => rankedBars(rows, { ...cfg, valueKey: 'score', model }),
+    [rows, cfg, model],
+  );
   return (
     <Card
       id={spot.section}
@@ -628,10 +644,10 @@ function CountryPanel({ model, profile, onClose, onPickDim, panelRef, tokens }) 
       title={profile.name}
       subtitle={
         profile.rank != null
-          ? `${ordinal(profile.rank)} of ${profile.of} on the composite · score ${profile.composite.toFixed(1)} · ${profile.present} of ${profile.live} live dimensions · ${profile.year}`
+          ? `${ordinal(profile.rank)} of ${profile.of} ${rankingScopeLabel(profile.scope).toLowerCase()} on the composite · score ${profile.composite.toFixed(1)} · ${profile.present} of ${profile.live} dimensions · ${profile.year}`
           : `Not ranked on the composite: ${(
               UNRANKED_LABEL[profile.unranked] || 'not ranked'
-            ).toLowerCase()} · ${profile.present} of ${profile.live} live dimensions · ${profile.year}`
+            ).toLowerCase()} (${rankingScopeLabel(profile.scope).toLowerCase()}) · ${profile.present} of ${profile.live} dimensions · ${profile.year}`
       }
       wide
       className="gerx-er-panel"
@@ -682,7 +698,7 @@ function CountryPanel({ model, profile, onClose, onPickDim, panelRef, tokens }) 
    alternative name (Korea, Rep.; Chinese Taipei; Macao SAR, China) or by its
    code. Picking one opens its panel, which shows what is available and N/A
    for the rest. */
-function CountrySearch({ model, onPick, rankedTotal }) {
+function CountrySearch({ model, onPick, rankedTotal, scope, onScope }) {
   const [text, setText] = useState('');
   const listId = 'gerx-country-list';
   const lookup = useMemo(() => {
@@ -706,6 +722,14 @@ function CountrySearch({ model, onPick, rankedTotal }) {
       ]),
     [model],
   );
+  const scopeOpts = useMemo(
+    () =>
+      scopeOptions(model.metaByCode).map((o) => ({
+        value: o.id,
+        label: `${o.group === 'Population' ? '' : `${o.group}: `}${o.label} (${o.count})`,
+      })),
+    [model],
+  );
   const pick = (value) => {
     const iso = lookup.get(
       String(value || '')
@@ -721,9 +745,20 @@ function CountrySearch({ model, onPick, rankedTotal }) {
     <Card
       icon="bi-search"
       title="Find a Country"
-      subtitle={`${model.countries.length} registered countries and economies · ${rankedTotal} ranked on the composite · ${model.scoredCountries.length} with scores in ${model.year}`}
+      subtitle={`${model.countries.length} registered countries and economies · ${rankedTotal} ranked in ${rankingScopeLabel(scope).toLowerCase()} · ${model.scoredCountries.length} with scores in ${model.year}`}
       wide
       className="gerx-search-card"
+      actions={
+        <CardControls>
+          <ToggleSelect
+            label="Compare within"
+            ariaLabel="Ranking population"
+            options={scopeOpts}
+            value={scope}
+            onChange={onScope}
+          />
+        </CardControls>
+      }
     >
       <form
         className="gerx-search"
@@ -755,6 +790,12 @@ function CountrySearch({ model, onPick, rankedTotal }) {
           ))}
         </datalist>
       </form>
+      <p className="gerx-scope-note">
+        {SCOPE_NOTE[parseScope(scope)?.kind] ||
+          'Scores are the same in every comparison; only the rank changes with the population.'}{' '}
+        Being in or out of a population is a statistical classification, not a statement about
+        recognition.
+      </p>
     </Card>
   );
 }
@@ -774,7 +815,12 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
     [model],
   );
 
-  const [query, setQuery] = useState({ dimId: null, country: null, focus: null });
+  const [query, setQuery] = useState({
+    dimId: null,
+    country: null,
+    focus: null,
+    scope: DEFAULT_SCOPE,
+  });
   const scrollIntent = useRef(null); // 'dims' | 'composite' | 'panel' | null
   const firstSync = useRef(true);
   const dimsRef = useRef(null);
@@ -802,15 +848,16 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
      once the reader picks something, since dim now says it. */
   const writeQuery = useCallback(
     (patch) => {
-      const next = { dimId: query.dimId, country: query.country, ...patch };
+      const next = { dimId: query.dimId, country: query.country, scope: query.scope, ...patch };
       setQuery((q) => ({ ...q, ...patch, focus: q.focus }));
       const qs = new URLSearchParams();
       if (next.dimId) qs.set('dim', next.dimId);
       if (next.country) qs.set('country', next.country);
+      if (next.scope && next.scope !== DEFAULT_SCOPE) qs.set('scope', next.scope);
       const s = qs.toString();
       router.replace(s ? `${PAGE_PATH}?${s}` : PAGE_PATH, { scroll: false });
     },
-    [query.dimId, query.country, router],
+    [query.dimId, query.country, query.scope, router],
   );
 
   const openCountry = useCallback(
@@ -829,12 +876,20 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
     [writeQuery],
   );
 
-  const compositeRows = useMemo(() => compositeTableRows(model), [model]);
-  const dimRows = useMemo(() => dimensionTableRows(model, selectedDim), [model, selectedDim]);
+  const scope = query.scope || DEFAULT_SCOPE;
+  const scopeName = rankingScopeLabel(scope).toLowerCase();
+  /* Dimension tables rank within the selected population too, except the
+     sovereign default, where every reporting economy is listed. */
+  const dimScope = dimensionScopeFor(scope);
+  const compositeRows = useMemo(() => compositeTableRows(model, scope), [model, scope]);
+  const dimRows = useMemo(
+    () => dimensionTableRows(model, selectedDim, dimScope),
+    [model, selectedDim, dimScope],
+  );
   const groups = useMemo(() => groupDimsByCategory(model?.liveDims), [model]);
   const profile = useMemo(
-    () => (query.country ? countryProfile(model, query.country) : null),
-    [model, query.country],
+    () => (query.country ? countryProfile(model, query.country, scope) : null),
+    [model, query.country, scope],
   );
   const spotlights = useMemo(() => {
     if (!model) return [];
@@ -943,7 +998,13 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
 
         {available ? (
           <div className="er-grid">
-            <CountrySearch model={model} onPick={openCountry} rankedTotal={rankedTotal} />
+            <CountrySearch
+              model={model}
+              onPick={openCountry}
+              rankedTotal={rankedTotal}
+              scope={scope}
+              onScope={(v) => writeQuery({ scope: v })}
+            />
 
             <PowerRankingsCard
               rows={compositeRows}
@@ -951,6 +1012,8 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
               liveCount={liveCount}
               onPick={openCountry}
               tokens={tokens}
+              model={model}
+              scopeName={scopeName}
             />
 
             {profile ? (
@@ -964,7 +1027,12 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
               />
             ) : null}
 
-            <ScorecardGrid rows={compositeRows} onPick={openCountry} searched={query.country} />
+            <ScorecardGrid
+              rows={compositeRows}
+              onPick={openCountry}
+              searched={query.country}
+              model={model}
+            />
 
             {radarA ? (
               <PowerDimensionRadar
@@ -981,6 +1049,7 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
                 spot={spot}
                 dim={dim}
                 model={model}
+                scope={dimScope}
                 onPick={openCountry}
                 tokens={tokens}
                 /* an odd last card spans the row, like the old wide cards */
@@ -1054,7 +1123,7 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
               id="composite"
               icon="bi-table"
               title="Composite Ranking"
-              subtitle={`Reporting year ${model.year}${yearNote} · ${rankedTotal} ranked of ${model.countries.length} registered · a country needs scores on at least 70% of the live dimensions to be ranked; every other registered country follows, unranked, with the reason`}
+              subtitle={`${rankingScopeLabel(scope)} · reporting year ${model.year}${yearNote} · ${rankedTotal} ranked of ${model.countries.length} registered · a country needs scores on at least ${model.methodology?.minDimensions ?? 8} of the ${liveCount} dimensions in the fixed dimension set; every other entity follows, unranked, with the reason`}
               wide
             >
               <DatasetTable
@@ -1135,7 +1204,7 @@ export default function EmpireRankingsClient({ empire, datasets = null }) {
                   sparse. Only the 193 UN member states and the two UN observer states are ranked on
                   the composite; territories and separately reported economies are scored per
                   dimension. Military Strength measures defence spending, not military capability,
-                  and Expected Growth is reported real growth, not a forecast.
+                  and Real Economic Growth is reported historical real GDP growth, not a forecast.
                 </p>
                 <p>
                   This is Ezana&apos;s own ranking, inspired by Ray Dalio&apos;s Changing World

@@ -36,10 +36,10 @@ export function empireDimensionList(model) {
 }
 
 /** Composite ranking: countries meeting the 70% coverage rule, best first. */
-export function empireRankings(model) {
+export function empireRankings(model, population = 'sovereign') {
   if (!model) return [];
   const live = model.liveDims.length;
-  return empireComposite(model, model.liveDims).map((c, i) => ({
+  return empireComposite(model, model.liveDims, population).map((c, i) => ({
     rank: i + 1,
     iso3: c.iso,
     country: c.name,
@@ -86,8 +86,8 @@ const dimOut = (d) => ({
 });
 
 /** One country: dimension scores and ranks, strongest and weakest, composite rank. */
-export function empireCountry(model, iso3) {
-  const p = countryProfile(model, iso3);
+export function empireCountry(model, iso3, population = 'sovereign') {
+  const p = countryProfile(model, iso3, population);
   if (!p) return null;
   const { strongest, weakest } = strongestWeakest(p.dims, 3);
   return {

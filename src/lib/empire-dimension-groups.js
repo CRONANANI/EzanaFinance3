@@ -14,7 +14,7 @@ export const DIMENSION_GROUPS = {
   all: null,
   economic: new Set([
     'Debt Burden',
-    'Expected Growth',
+    'Real Economic Growth',
     'Economic Output',
     'Markets & Financial Center',
     'Reserve Currency Status',
@@ -48,7 +48,7 @@ export const DIMENSION_OPTIONS = [
 /* Canonical UI order for the 18 power dimensions. */
 export const POWER_DIMENSIONS = [
   'Debt Burden',
-  'Expected Growth',
+  'Real Economic Growth',
   'Internal Conflict',
   'Education',
   'Innovation & Technology',
@@ -70,6 +70,8 @@ export const POWER_DIMENSIONS = [
 /* UI display label → canonical dimension id stored in `empire_dimensions`. */
 export const UI_DIMENSION_TO_ID = {
   'Debt Burden': 'debt_burden',
+  'Real Economic Growth': 'expected_growth',
+  /* Former label (renamed Dec 19, 2026: historical growth, not a forecast). */
   'Expected Growth': 'expected_growth',
   'Internal Conflict': 'internal_conflict',
   Education: 'education',

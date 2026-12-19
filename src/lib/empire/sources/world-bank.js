@@ -102,7 +102,85 @@ export function parsePage(body) {
   const pages = Number(meta?.pages);
   if (!meta || !Number.isFinite(pages) || pages < 0) throw new Error('missing page count');
   if (rows != null && !Array.isArray(rows)) throw new Error('rows are not an array');
-  return { pages, total: Number(meta.total ?? 0), rows: rows || [] };
+  return {
+    pages,
+    total: Number(meta.total ?? 0),
+    rows: rows || [],
+    lastUpdated: meta.lastupdated ? String(meta.lastupdated).slice(0, 10) : null,
+  };
+}
+
+const UNAVAILABLE = /invalid value|not found|archived|deleted/i;
+
+/**
+ * Every page of one World Bank series, worldwide, filtered to `codes`.
+ * Shared by the composite metrics (fetchIndicator) and the shadow indicator
+ * store (WGI, src/lib/empire/wgi.js). Never throws.
+ *   dbSource: the World Bank database id (WDI is the default; WGI is 3).
+ * Returns { observations: [{ countryIso3, year, value }], result }.
+ */
+export async function fetchWorldBankSeries({
+  seriesId,
+  dbSource = null,
+  codes,
+  yearStart,
+  yearEnd,
+  fetchJsonImpl = fetchJson,
+}) {
+  const result = {
+    seriesId,
+    dbSource,
+    complete: false,
+    unavailable: false,
+    pages: null,
+    pagesRead: 0,
+    rows: 0,
+    countries: 0,
+    lastUpdated: null,
+    error: null,
+  };
+  const observations = [];
+  const seen = new Set();
+  try {
+    for (let page = 1; page <= MAX_PAGES; page += 1) {
+      const url =
+        `${WB_BASE}/country/all/indicator/${encodeURIComponent(seriesId)}` +
+        `?format=json&date=${yearStart}:${yearEnd}&per_page=${PER_PAGE}&page=${page}` +
+        (dbSource != null ? `&source=${encodeURIComponent(dbSource)}` : '');
+      // eslint-disable-next-line no-await-in-loop
+      const body = await fetchJsonImpl(url, { headers: HEADERS, timeoutMs: TIMEOUT_MS, retries: 3 });
+      const { pages, rows, lastUpdated } = parsePage(body);
+      result.pages = pages;
+      result.pagesRead = page;
+      if (lastUpdated) result.lastUpdated = lastUpdated;
+      for (const obs of rows) {
+        if (obs?.value == null) continue;
+        const code = String(obs.countryiso3code || '').toUpperCase();
+        if (!codes.has(code)) continue;
+        const year = Number.parseInt(obs.date, 10);
+        const value = Number(obs.value);
+        if (!Number.isInteger(year) || !Number.isFinite(value)) continue;
+        observations.push({ countryIso3: code, year, value, providerEntityId: obs.country?.id ?? null });
+        seen.add(code);
+      }
+      if (page >= pages) {
+        result.complete = true;
+        break;
+      }
+    }
+    if (!result.complete) result.error = `stopped after ${MAX_PAGES} pages`;
+  } catch (err) {
+    if (err?.providerMessage && UNAVAILABLE.test(`${err.key} ${err.message}`)) {
+      result.complete = true;
+      result.unavailable = true;
+      result.note = String(err.message).slice(0, 200);
+    } else {
+      result.error = String(err?.message || err).slice(0, 200);
+    }
+  }
+  result.rows = observations.length;
+  result.countries = seen.size;
+  return { observations, result };
 }
 
 /**
@@ -114,79 +192,47 @@ export async function fetchIndicator(
   { codes, yearStart, yearEnd, fetchJsonImpl = fetchJson },
 ) {
   const meta = METRIC_REGISTRY[metricId];
+  if (!meta) {
+    return {
+      observations: [],
+      result: { metricId, seriesId: null, via: 'api', complete: false, pages: null, pagesRead: 0, rows: 0, countries: 0, error: 'unknown metric' },
+    };
+  }
+  const { observations: series, result: r } = await fetchWorldBankSeries({
+    seriesId: meta.seriesId,
+    codes,
+    yearStart,
+    yearEnd,
+    fetchJsonImpl,
+  });
+  /** @type {FetchedObservation[]} */
+  const observations = series.map((o) => ({
+    countryIso3: o.countryIso3,
+    metricId,
+    year: o.year,
+    rawValue: o.value,
+    unit: meta.unit,
+    sourceSeriesId: meta.seriesId,
+  }));
   const result = {
     metricId,
-    seriesId: meta?.seriesId ?? null,
+    seriesId: meta.seriesId,
     via: 'api',
-    complete: false,
-    pages: null,
-    pagesRead: 0,
-    rows: 0,
-    countries: 0,
-    error: null,
+    complete: r.complete,
+    pages: r.pages,
+    pagesRead: r.pagesRead,
+    rows: r.rows,
+    countries: r.countries,
+    lastUpdated: r.lastUpdated,
+    error: r.error,
   };
-  /** @type {FetchedObservation[]} */
-  const observations = [];
-  if (!meta) {
-    result.error = 'unknown metric';
-    return { observations, result };
+  if (r.unavailable) {
+    /* The provider answered and says the series does not exist (retired
+       from WDI). That is a finished answer, not a failure: record it as
+       unavailable so it never blocks a complete run. */
+    result.unavailable = true;
+    result.note = r.note;
   }
-  const seen = new Set();
-  try {
-    for (let page = 1; page <= MAX_PAGES; page += 1) {
-      const url =
-        `${WB_BASE}/country/all/indicator/${encodeURIComponent(meta.seriesId)}` +
-        `?format=json&date=${yearStart}:${yearEnd}&per_page=${PER_PAGE}&page=${page}`;
-      // eslint-disable-next-line no-await-in-loop
-      const body = await fetchJsonImpl(url, {
-        headers: HEADERS,
-        timeoutMs: TIMEOUT_MS,
-        retries: 3,
-      });
-      const { pages, rows } = parsePage(body);
-      result.pages = pages;
-      result.pagesRead = page;
-      for (const obs of rows) {
-        if (obs?.value == null) continue;
-        const code = String(obs.countryiso3code || '').toUpperCase();
-        if (!codes.has(code)) continue; // aggregates and unregistered codes
-        const year = Number.parseInt(obs.date, 10);
-        const value = Number(obs.value);
-        if (!Number.isInteger(year) || !Number.isFinite(value)) continue;
-        observations.push({
-          countryIso3: code,
-          metricId,
-          year,
-          rawValue: value,
-          unit: meta.unit,
-          sourceSeriesId: meta.seriesId,
-        });
-        seen.add(code);
-      }
-      if (page >= pages) {
-        result.complete = true;
-        break;
-      }
-    }
-    if (!result.complete) result.error = `stopped after ${MAX_PAGES} pages`;
-  } catch (err) {
-    if (
-      err?.providerMessage &&
-      /invalid value|not found|archived/i.test(`${err.key} ${err.message}`)
-    ) {
-      /* The provider answered and says the series does not exist (retired
-         from WDI). That is a finished answer, not a failure: record it as
-         unavailable so it never blocks a complete run. */
-      result.complete = true;
-      result.unavailable = true;
-      result.error = null;
-      result.note = String(err.message).slice(0, 200);
-    } else {
-      result.error = String(err?.message || err).slice(0, 200);
-    }
-  }
-  result.rows = observations.length;
-  result.countries = seen.size;
   return { observations, result };
 }
 

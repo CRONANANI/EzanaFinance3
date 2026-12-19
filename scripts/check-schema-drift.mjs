@@ -266,6 +266,20 @@ export const SEED_CHECKS = [
     min: 219,
     seed: '20261219100000_empire_worldwide_registry.sql',
   },
+  {
+    table: 'empire_snapshots',
+    key: 'empire_snapshots:published',
+    where: "status = 'published'",
+    min: 1,
+    seed: '20261219150000_empire_snapshots_and_indicators.sql',
+  },
+  {
+    table: 'country_indicator_series',
+    key: 'country_indicator_series:wgi',
+    where: "provider = 'world_bank_wgi'",
+    min: 12,
+    seed: '20261219150000_empire_snapshots_and_indicators.sql',
+  },
 ];
 export const SEED_MATVIEWS = [
   {
@@ -282,7 +296,8 @@ function seedsSql() {
     const sql = `select count(*) as c from public.${table}${where ? ` where ${where}` : ''}`;
     return (
       `'${key || table}', case when ${guard} then null else ` +
-      `(xpath('/row/c/text()', query_to_xml('${sql}', false, true, '')))[1]::text::int end`
+      /* The count query sits inside a SQL string literal: double its quotes. */
+      `(xpath('/row/c/text()', query_to_xml('${sql.replace(/'/g, "''")}', false, true, '')))[1]::text::int end`
     );
   });
   const mats = SEED_MATVIEWS.map(

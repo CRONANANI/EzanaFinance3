@@ -15,11 +15,20 @@
  *
  * COUNTRY UNIVERSE: `countries` is the whole registry from the snapshot, not
  * only the countries that happen to have scores, so a country without usable
- * data stays visible (unranked, N/A). The composite ranks only entities with
- * `sovereignRanking` (the 193 UN members and two observer states) that meet
- * the 70% coverage rule; every scored entity still ranks per dimension.
+ * data stays visible (unranked, N/A).
+ *
+ * RANKING SCOPES (src/lib/empire/scopes.js): the composite and the per-
+ * dimension ranks are computed within a comparison population (sovereign
+ * states by default; all economies, other economies, a UN region, a bloc or a
+ * custom list). Scores never change with the scope, only ranks do.
+ *
+ * DENOMINATOR (dimension-set-v1): the composite needs 70% of the FIXED,
+ * versioned dimension set the snapshot names (8 of 11), not 70% of whatever
+ * dimensions happen to have data that year. A set dimension with no data in
+ * the snapshot year stays in the denominator (and on the radar, as N/A).
  */
 import { dimensionIdsForFocus } from '@/lib/empire-dimension-groups';
+import { inScope, parseScope, DEFAULT_SCOPE } from '@/lib/empire/scopes';
 
 /** null when the backbone is unavailable (unsynced / fetch failed). */
 export function buildEmpireModel(empire) {
@@ -33,10 +42,14 @@ export function buildEmpireModel(empire) {
   }
 
   const dims = Array.isArray(empire.dimensions) ? empire.dimensions : [];
+  /* The versioned set when the snapshot names one; otherwise (legacy
+     payloads) the dimensions with data. */
+  const setIds = Array.isArray(empire.dimensionSet) ? new Set(empire.dimensionSet) : null;
+  const isLive = (d) => (setIds ? setIds.has(d.id) : d.has_data);
   const liveDims = dims
-    .filter((d) => d.has_data)
+    .filter(isLive)
     .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
-  const pendingDims = dims.filter((d) => !d.has_data);
+  const pendingDims = dims.filter((d) => !isLive(d));
 
   const registry = Array.isArray(empire.countries) ? empire.countries : [];
   const nameByCode = new Map(registry.map((c) => [c.code, c.name]));
@@ -71,6 +84,8 @@ export function buildEmpireModel(empire) {
     year: empire.year,
     yearPolicy: empire.yearPolicy ?? null,
     methodology: empire.methodology ?? null,
+    snapshot: empire.snapshot ?? null,
+    dimensionSet: setIds ? [...setIds] : liveDims.map((d) => d.id),
     liveDims,
     pendingDims,
     totalDims: dims.length || 18,
@@ -100,12 +115,22 @@ export function empireAxesForFocus(model, focus) {
   return model.liveDims.filter((d) => ids.has(d.id));
 }
 
-/** Rank of one country within a dimension, #1 = strongest, across countries with
- *  data. Returns { rank, n } or null. */
-export function empireRankWithin(model, dim, iso) {
+/** Is `code` in the scope's population? (`all` when no registry meta.) */
+export function modelInScope(model, scope, code) {
+  const s = parseScope(scope ?? DEFAULT_SCOPE);
+  const meta = model.metaByCode.get(code);
+  if (!meta) return s?.kind === 'all' || (s?.kind === 'custom' && s.codes.includes(code));
+  return inScope(s, code, meta);
+}
+
+/** Rank of one country within a dimension, #1 = strongest, across the scope's
+ *  countries with data (default: every scored entity). Returns { rank, n } or
+ *  null. */
+export function empireRankWithin(model, dim, iso, scope = 'all') {
   const vals = [];
   let mine = null;
   for (const [code, m] of model.scoreMap) {
+    if (!modelInScope(model, scope, code)) continue;
     const raw = m.get(dim.id);
     const n = normScore(dim, raw);
     if (n == null) continue;
@@ -123,12 +148,12 @@ export function empireRankWithin(model, dim, iso) {
  * dimensions. Returns [{ iso, name, composite(0-100), coverage, present }]
  * sorted desc, plus the per-country strongest/weakest live dimensions.
  */
-export function empireComposite(model, dims) {
+export function empireComposite(model, dims, scope = DEFAULT_SCOPE) {
   const dimList = dims && dims.length ? dims : model.liveDims;
   const need = Math.ceil(dimList.length * 0.7);
   const out = [];
-  for (const { iso, name, sovereignRanking } of model.countries) {
-    if (sovereignRanking === false) continue;
+  for (const { iso, name } of model.countries) {
+    if (!modelInScope(model, scope, iso)) continue;
     const parts = [];
     for (const dim of dimList) {
       const n = normScore(dim, model.scoreMap.get(iso)?.get(dim.id));

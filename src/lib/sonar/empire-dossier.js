@@ -11,18 +11,22 @@
 import {
   empireComposite,
   empireRankWithin,
+  modelInScope,
   normScore,
 } from '@/app/datasets/oecd-macro/oecd-empire-model';
+import { DEFAULT_SCOPE, dimensionScopeFor } from '@/lib/empire/scopes';
 
 export const EMPIRE_PAGE = '/datasets/global-empire-lighthouse';
 
 const round1 = (n) => Math.round(n * 1000) / 10;
 
 /** @returns {object|null} null when the country has no live score. */
-export function empireDossier(model, country) {
+export function empireDossier(model, country, scope = DEFAULT_SCOPE) {
   if (!model || !model.scoreMap?.has(country.iso3)) return null;
 
-  const composite = empireComposite(model, model.liveDims);
+  /* Same populations as the rankings page (src/lib/empire/scopes.js). */
+  const composite = empireComposite(model, model.liveDims, scope);
+  const dimScope = modelInScope(model, scope, country.iso3) ? dimensionScopeFor(scope) : 'all';
   const at = composite.findIndex((c) => c.iso === country.iso3);
   const me = at >= 0 ? composite[at] : null;
 
@@ -30,7 +34,7 @@ export function empireDossier(model, country) {
     .map((d, order) => {
       const n = normScore(d, model.scoreMap.get(country.iso3)?.get(d.id));
       if (n == null) return null;
-      const r = empireRankWithin(model, d, country.iso3);
+      const r = empireRankWithin(model, d, country.iso3, dimScope);
       return {
         id: d.id,
         name: d.name,

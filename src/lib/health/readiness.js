@@ -6,6 +6,7 @@
  */
 import { getAdminClient } from '@/lib/supabase';
 import { empireStatus, empireWarnings } from '@/lib/health/empire-status';
+import { DIMENSION_SET, MIN_DIMENSIONS } from '@/lib/empire/dimension-set';
 import { chooseSnapshotYear } from '@/lib/empire/snapshot-year';
 
 const withTimeout = (p, ms) =>
@@ -72,7 +73,7 @@ async function checkEmpire() {
     /* Coverage monitor (phase 1): classified registry rows, the snapshot
        year the coverage policy picks and its eligible count, and the sync log.
        Each read is optional; a missing migration reads as null. */
-    const [classifiedRes, candRes, runsRes] = await Promise.all([
+    const [classifiedRes, candRes, runsRes, snapRes, wgiRes] = await Promise.all([
       withTimeout(
         db
           .from('empire_countries')
@@ -80,9 +81,21 @@ async function checkEmpire() {
           .not('entity_type', 'is', null),
         3000,
       ).catch(() => ({ error: true })),
-      withTimeout(db.rpc('empire_snapshot_candidates', { p_years: 12 }), 3000).catch(() => ({
-        error: true,
-      })),
+      withTimeout(
+        db.rpc('empire_year_coverage', {
+          p_dims: [...DIMENSION_SET],
+          p_min_dims: MIN_DIMENSIONS,
+          p_snapshot: null,
+          p_years: 12,
+        }),
+        3000,
+      )
+        .then((r) =>
+          r.error
+            ? withTimeout(db.rpc('empire_snapshot_candidates', { p_years: 12 }), 3000)
+            : r,
+        )
+        .catch(() => ({ error: true })),
       withTimeout(
         db
           .from('ingest_runs')
@@ -92,7 +105,23 @@ async function checkEmpire() {
           .limit(20),
         3000,
       ).catch(() => ({ error: true })),
+      withTimeout(
+        db
+          .from('empire_snapshots')
+          .select('id, observation_year, methodology_version, published_at')
+          .eq('status', 'published')
+          .limit(1),
+        3000,
+      ).catch(() => ({ error: true })),
+      withTimeout(
+        db
+          .from('country_indicator_observations')
+          .select('country_iso3', { head: true, count: 'exact' })
+          .like('indicator_id', 'wgi_%'),
+        3000,
+      ).catch(() => ({ error: true })),
     ]);
+    const snap = snapRes.error ? undefined : snapRes.data?.[0] ?? null;
     const classified = classifiedRes.error ? null : classifiedRes.count;
     const policy = candRes.error ? null : chooseSnapshotYear(candRes.data);
     const chosen = policy?.candidates.find((c) => c.year === policy.year);
@@ -101,11 +130,24 @@ async function checkEmpire() {
       classified,
       snapshotYear: policy?.year ?? null,
       newestYear: policy?.newestYear ?? null,
-      eligible: chosen?.eligible ?? null,
+      eligible: chosen?.eligibleAll ?? null,
       scored: chosen?.countriesScored ?? null,
       liveDims: chosen?.liveDims ?? null,
       lastSync: runs[0] ? { status: runs[0].status, at: runs[0].started_at } : null,
       lastComplete: runs.find((r) => r.status === 'ok')?.started_at ?? null,
+      eligibleSovereign: chosen?.eligibleSovereign ?? null,
+      published:
+        snap === undefined
+          ? undefined
+          : snap
+            ? {
+                id: snap.id,
+                year: snap.observation_year,
+                methodology: snap.methodology_version,
+                at: snap.published_at,
+              }
+            : null,
+      wgiObservations: wgiRes.error ? null : wgiRes.count,
     };
     return {
       status: empireStatus({ dims, metricMap, countries, populated, latestYear }),

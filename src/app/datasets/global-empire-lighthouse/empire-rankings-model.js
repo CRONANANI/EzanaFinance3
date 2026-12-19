@@ -8,7 +8,13 @@
  *
  * No React, no network: covered by scripts/check-empire-rankings-page.mjs.
  */
-import { empireComposite, empireRankWithin, normScore } from '../oecd-macro/oecd-empire-model';
+import {
+  empireComposite,
+  empireRankWithin,
+  normScore,
+  modelInScope,
+} from '../oecd-macro/oecd-empire-model';
+import { DEFAULT_SCOPE, parseScope, inScope, dimensionScopeFor } from '@/lib/empire/scopes';
 
 export const PAGE_PATH = '/datasets/global-empire-lighthouse';
 
@@ -61,6 +67,8 @@ const ISO3 = /^[A-Z]{3}$/;
  *   country  a known ISO3 or null
  *   focus    'dim' when the URL pointed at a dimension, 'composite' when it
  *            asked for a layer that maps to nothing live, else null
+ *   scope    the ranking population (src/lib/empire/scopes.js), default
+ *            sovereign states; unknown values fall back to the default
  * `dim` wins over `layers`; only the first layer counts, as on the old page.
  */
 export function resolveEmpireQuery(params, liveIds, isoSet = null) {
@@ -95,7 +103,9 @@ export function resolveEmpireQuery(params, liveIds, isoSet = null) {
   let country = ISO3.test(rawCountry) ? rawCountry : null;
   if (country && isoSet && !isoSet.has(country)) country = null;
 
-  return { dimId, country, focus };
+  const scope = parseScope(typeof params?.scope === 'string' ? params.scope : '')?.id ?? DEFAULT_SCOPE;
+
+  return { dimId, country, focus, scope };
 }
 
 /** The URL for one dimension's table, with an optional highlighted country. */
@@ -109,24 +119,27 @@ export function dimHref(dimId, iso = null) {
 const round1 = (v) => Math.round(v * 10) / 10;
 
 /**
- * Why a country has no composite rank (null when it has one):
- *   'no_data'        registered, no live dimension score in the snapshot year
- *   'not_sovereign'  scored, but not in the sovereign ranking (territories,
- *                    Hong Kong, Macao, Kosovo, Taiwan); it still ranks per
- *                    dimension
- *   'coverage'       scored on fewer than 70% of the live dimensions
+ * Why a country has no composite rank in a scope (null when it has one):
+ *   'no_data'        registered, no set-dimension score in the snapshot year
+ *   'not_sovereign'  outside the sovereign-state population (separately
+ *                    reported economies and territories); ranked under
+ *                    "All economies" and "Other economies"
+ *   'not_in_scope'   outside the selected comparison population
+ *   'coverage'       scored on fewer than 8 of the 11 set dimensions
  */
-export function unrankedReason(model, iso, present) {
-  const c = model.countries.find((x) => x.iso === iso);
+export function unrankedReason(model, iso, present, scope = DEFAULT_SCOPE) {
   if (!present) return 'no_data';
-  if (c && c.sovereignRanking === false) return 'not_sovereign';
+  if (!modelInScope(model, scope, iso)) {
+    return parseScope(scope)?.kind === 'sovereign' ? 'not_sovereign' : 'not_in_scope';
+  }
   return 'coverage';
 }
 
 export const UNRANKED_LABEL = {
   no_data: 'No data for this year',
-  not_sovereign: 'Not in the sovereign ranking',
-  coverage: 'Below the 70% coverage rule',
+  not_sovereign: 'Outside the sovereign-state population',
+  not_in_scope: 'Outside this comparison',
+  coverage: 'Below the coverage rule (8 of 11 dimensions)',
 };
 
 /**
@@ -135,10 +148,14 @@ export const UNRANKED_LABEL = {
  * by name, with rank and composite null and the reason it is unranked. The
  * two groups are never interleaved; no registered country is left out.
  */
-export function compositeTableRows(model) {
+export function compositeTableRows(model, scope = DEFAULT_SCOPE) {
   if (!model) return [];
   const live = model.liveDims;
-  const ranked = empireComposite(model, live).map((c, i) => ({
+  const s = parseScope(scope) ?? parseScope(DEFAULT_SCOPE);
+  /* The default (sovereign) view still lists every registered entity, the
+     others under their reason; any other scope lists its own population. */
+  const listAll = s.kind === 'sovereign';
+  const ranked = empireComposite(model, live, s.id).map((c, i) => ({
     id: c.iso,
     iso: c.iso,
     rank: i + 1,
@@ -153,7 +170,7 @@ export function compositeTableRows(model) {
   }));
   const seen = new Set(ranked.map((r) => r.iso));
   const rest = model.countries
-    .filter((c) => !seen.has(c.iso))
+    .filter((c) => !seen.has(c.iso) && (listAll || modelInScope(model, s.id, c.iso)))
     .map((c) => {
       const present = live.filter(
         (d) => normScore(d, model.scoreMap.get(c.iso)?.get(d.id)) != null,
@@ -169,7 +186,7 @@ export function compositeTableRows(model) {
         strongest: null,
         weakest: null,
         year: model.year,
-        unranked: unrankedReason(model, c.iso, present),
+        unranked: unrankedReason(model, c.iso, present, s.id),
       };
     })
     .sort((a, b) => b.present - a.present || a.country.localeCompare(b.country));
@@ -181,10 +198,11 @@ export function compositeTableRows(model) {
  * same rank empireRankWithin gives (tied scores share a rank). `score` is the
  * oriented 0 to 100 score (inverted where lower is better), one decimal.
  */
-export function dimensionTableRows(model, dim) {
+export function dimensionTableRows(model, dim, scope = 'all') {
   if (!model || !dim) return [];
   const rows = [];
   for (const [iso, m] of model.scoreMap) {
+    if (!modelInScope(model, scope, iso)) continue;
     const n = normScore(dim, m.get(dim.id));
     if (n == null) continue;
     rows.push({ id: iso, iso, country: model.nameByCode.get(iso) || iso, n });
@@ -226,15 +244,18 @@ export function groupDimsByCategory(dims) {
  * rule), every live dimension it is scored on with rank and score, and its
  * three highest and three lowest by rank (ties by score, then display order).
  */
-export function countryProfile(model, iso) {
+export function countryProfile(model, iso, scope = DEFAULT_SCOPE) {
   if (!model || !iso || !model.countries.some((c) => c.iso === iso)) return null;
-  const composite = empireComposite(model, model.liveDims);
+  const composite = empireComposite(model, model.liveDims, scope);
+  /* Dimension ranks: the shared rule (dimensionScopeFor), or every
+     reporting economy when the country is outside the population. */
+  const dimScope = modelInScope(model, scope, iso) ? dimensionScopeFor(scope) : 'all';
   const at = composite.findIndex((c) => c.iso === iso);
   const dims = model.liveDims
     .map((d, order) => {
       const n = normScore(d, model.scoreMap.get(iso)?.get(d.id));
       if (n == null) return null;
-      const r = empireRankWithin(model, d, iso);
+      const r = empireRankWithin(model, d, iso, dimScope);
       return {
         id: d.id,
         name: d.name,
@@ -262,7 +283,9 @@ export function countryProfile(model, iso) {
     present: dims.length,
     live: model.liveDims.length,
     year: model.year,
-    unranked: at >= 0 ? null : unrankedReason(model, iso, dims.length),
+    unranked: at >= 0 ? null : unrankedReason(model, iso, dims.length, scope),
+    scope: parseScope(scope)?.id ?? DEFAULT_SCOPE,
+    dimScope,
     entityType: model.metaByCode?.get(iso)?.entityType ?? null,
     dims,
     top: byRank.slice(0, 3),
@@ -372,8 +395,19 @@ export const SCOPE_OPTIONS = [
   { value: 'nato', label: 'NATO' },
 ];
 
-/** Rows (anything with an `iso`) inside a scope; unknown scope = no filter. */
-export function applyScope(rows, scope) {
+/**
+ * Rows (anything with an `iso`) inside a card scope; unknown scope = no
+ * filter. With the model, bloc membership comes from the registry
+ * (empire_countries.blocs), the same source as the ranking scopes; the static
+ * SCOPE_MEMBERS lists are only the fallback for callers without a model.
+ */
+export function applyScope(rows, scope, model = null) {
+  if (!scope || scope === 'world') return rows || [];
+  if (model?.metaByCode?.size) {
+    const s = parseScope(`bloc:${scope}`);
+    if (!s) return rows || [];
+    return (rows || []).filter((r) => inScope(s, r.iso, model.metaByCode.get(r.iso)));
+  }
   const members = SCOPE_MEMBERS[scope];
   if (!members) return rows || [];
   const set = new Set(members);
@@ -385,8 +419,11 @@ export function applyScope(rows, scope) {
  * rank, <valueKey> }): scope, then strongest-first or weakest-first, then cut.
  * Rows with a null value (unranked) are dropped. Ties keep table order.
  */
-export function rankedBars(rows, { scope = 'world', topN = 10, direction = 'desc', valueKey }) {
-  const scoped = applyScope(rows, scope).filter((r) => Number.isFinite(r[valueKey]));
+export function rankedBars(
+  rows,
+  { scope = 'world', topN = 10, direction = 'desc', valueKey, model = null },
+) {
+  const scoped = applyScope(rows, scope, model).filter((r) => Number.isFinite(r[valueKey]));
   const ordered = direction === 'asc' ? [...scoped].reverse() : scoped;
   return ordered.slice(0, topN).map((r) => ({
     iso: r.iso,

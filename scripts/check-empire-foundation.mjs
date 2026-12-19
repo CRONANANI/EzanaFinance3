@@ -371,7 +371,7 @@ test('year: the sparse newest year is skipped for the newest year with full cove
   assert.equal(p.year, 2024);
   assert.equal(p.newestYear, 2025);
   assert.deepEqual(p.skipped, [2025]);
-  assert.equal(p.policy, 'coverage-v1');
+  assert.equal(p.policy, 'coverage-v2');
 });
 
 test('year: a full newest year is used; with no qualifying year, the most eligible wins', () => {
@@ -391,10 +391,11 @@ test('year: candidates from score rows match the RPC shape and arithmetic', () =
   for (const iso of ['A', 'B', 'C'])
     for (const d of ['x', 'y', 'z']) rows.push({ year: 2024, country_iso3: iso, dimension_id: d });
   rows.push({ year: 2025, country_iso3: 'A', dimension_id: 'x' });
-  const c = candidatesFromRows(rows);
+  /* A fixed 3-dimension set: 70% = 3 of 3. Only A, B count as sovereign. */
+  const c = candidatesFromRows(rows, { dims: ['x', 'y', 'z'], sovereign: new Set(['A', 'B']) });
   assert.deepEqual(c, [
-    { year: 2025, live_dims: 1, countries_scored: 1, eligible: 1, score_rows: 1 },
-    { year: 2024, live_dims: 3, countries_scored: 3, eligible: 3, score_rows: 9 },
+    { year: 2025, dims_live: 1, countries_scored: 1, eligible_all: 0, eligible_sovereign: 0, score_rows: 1 },
+    { year: 2024, dims_live: 3, countries_scored: 3, eligible_all: 3, eligible_sovereign: 2, score_rows: 9 },
   ]);
 });
 

@@ -28,6 +28,13 @@
  *     ]
  *   }
  *
+ * Since Dec 19, 2026 the scores come from the PUBLISHED SNAPSHOT (the same one
+ * every Empire surface resolves), and the response names it: `snapshot`
+ * { id, observation_year, methodology_version, dimension_set_version,
+ *   source_vintage, published_at }. A `year` the snapshot does not hold
+ * returns no rows. Before the snapshot migration is applied the staging
+ * matview is read, and `snapshot.id` is null.
+ *
  * `dimensions[].has_data` is `true` iff at least one country has a score
  * for that dimension in the returned year — this is what the UI uses to
  * render a "data source pending" state for placeholder-only dimensions.
@@ -37,7 +44,12 @@ import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getServerSupabase } from '@/lib/supabase/server';
 import { readAllRows } from '@/lib/empire/paged-read';
-import { resolveEmpireYear, readEmpireRegistry } from '@/lib/empire-public-store';
+import {
+  resolveEmpireYear,
+  resolvePublishedSnapshot,
+  readEmpireRegistry,
+  snapshotMeta,
+} from '@/lib/empire-public-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,7 +85,14 @@ export const GET = withApiGuard(
 
     try {
       // ─── 1. Resolve year: the same coverage policy every Empire surface uses ──
-      const policy = await resolveEmpireYear(supabase, requestedYear);
+      const published = await resolvePublishedSnapshot(supabase);
+      const snapshotId = published?.row?.id ?? null;
+      const policy =
+        requestedYear != null
+          ? { year: requestedYear, policy: 'requested', reason: 'year requested by the caller' }
+          : published
+            ? published.policy
+            : await resolveEmpireYear(supabase, null);
       if (!policy) {
         return NextResponse.json(
           {
@@ -90,10 +109,10 @@ export const GET = withApiGuard(
       // ─── 2. Scores for the year: complete, counted, paged ─────────────────────
       const scoreRows = await readAllRows(
         supabase,
-        'country_dimension_scores_mat',
+        snapshotId != null ? 'empire_snapshot_scores' : 'country_dimension_scores_mat',
         'country_iso3, dimension_id, year, score, contributing_metrics',
         (q) => {
-          let x = q.eq('year', year);
+          let x = snapshotId != null ? q.eq('snapshot_id', snapshotId).eq('year', year) : q.eq('year', year);
           if (dimensionId) x = x.eq('dimension_id', dimensionId);
           if (countries.length) x = x.in('country_iso3', countries);
           return x.order('country_iso3').order('dimension_id');
@@ -127,6 +146,19 @@ export const GET = withApiGuard(
             newest_year: policy.newestYear ?? year,
           },
           score_direction: 'strength',
+          snapshot: published
+            ? (() => {
+                const m = snapshotMeta(published.row);
+                return {
+                  id: m.id,
+                  observation_year: m.observationYear,
+                  methodology_version: m.methodologyVersion,
+                  dimension_set_version: m.dimensionSetVersion,
+                  source_vintage: m.sourceVintage,
+                  published_at: m.publishedAt,
+                };
+              })()
+            : { id: null, observation_year: year, methodology_version: null },
           scores: scoreRows.slice(0, limit),
           truncated: scoreRows.length > limit,
           dimensions,

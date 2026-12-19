@@ -40,7 +40,7 @@ test('lighthouse: routes, scopes, handlers and copy', () => {
   }
   for (const id of Object.keys(HANDLERS)) assert.ok(ids.includes(id), `${id} registered`);
   const rankings = reg.matchEndpoint('/v1/empire/rankings').endpoint;
-  assert.match(rankings.method, /70%/);
+  assert.match(rankings.method, /8 of the 11 dimensions in the fixed dimension set/);
   assert.match(rankings.method, /not an official index/);
   assert.match(
     reg.matchEndpoint('/v1/sanctions/entities').endpoint.summary,

@@ -664,7 +664,37 @@ const countryNames: Record<string, string> = {
   DZ: 'Algeria',
 };
 
+/*
+ * Layers that are the same concept as a Global Power Rankings dimension (trade,
+ * economic, military, infrastructure, debt) are replaced by the published
+ * Empire snapshot once /api/empire/power-layers answers, so the map and the
+ * rankings page show the same scores. The hand-typed tables above remain only
+ * as the fallback while that request is in flight or if it fails, and for the
+ * layers that measure something else. See src/lib/empire/power-layers.js.
+ */
+let empireLayers: Record<string, Record<string, number>> | null = null;
+let empireNames: Record<string, string> = {};
+let empireLayersRequested = false;
+
+function loadEmpireLayers(onReady: () => void) {
+  if (empireLayersRequested || typeof window === 'undefined') return;
+  empireLayersRequested = true;
+  fetch('/api/empire/power-layers')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((body) => {
+      if (!body || !body.layers) return;
+      empireLayers = body.layers;
+      empireNames = body.names || {};
+      onReady();
+    })
+    .catch(() => {
+      empireLayersRequested = false; // allow a retry on the next toggle
+    });
+}
+
 function getLayerScoreSource(layer: PowerLayer): Record<string, number> {
+  const live = empireLayers?.[layer];
+  if (live && Object.keys(live).length > 0) return live;
   if (
     layer === 'billionaires' &&
     typeof window !== 'undefined' &&
@@ -700,7 +730,7 @@ function computeCompositeScores(layers: PowerLayer[]): CountryScore[] {
     if (count > 0) {
       scores.push({
         iso,
-        name: countryNames[iso] || iso,
+        name: countryNames[iso] || empireNames[iso] || iso,
         score: Math.round(total / count),
       });
     }
@@ -720,6 +750,7 @@ export const useGlobalPowerMap = create<GlobalPowerMapState>((set, get) => ({
     const current = get().selectedLayers;
     const next = current.includes(layer) ? current.filter((l) => l !== layer) : [...current, layer];
     set({ selectedLayers: next, countryScores: computeCompositeScores(next) });
+    loadEmpireLayers(() => get().recomputeScores());
   },
   clearLayers: () => {
     if (typeof window !== 'undefined') {

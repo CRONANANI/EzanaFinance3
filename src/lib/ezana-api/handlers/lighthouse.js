@@ -8,6 +8,7 @@
  * disclosure-based, so no route is delayed.
  */
 import { getEmpireScoresForExplorer } from '@/lib/empire-public-store';
+import { DEFAULT_SCOPE, parseScope } from '@/lib/empire/scopes';
 import { buildEmpireModel } from '@/app/datasets/oecd-macro/oecd-empire-model';
 import {
   OECD_CURATED_SERIES,
@@ -104,8 +105,17 @@ const empireMeta = (model, extra = {}) => ({
       }
     : null,
   methodology_version: model.methodology?.version ?? null,
+  dimension_set_version: model.methodology?.dimensionSetVersion ?? null,
+  snapshot_id: model.snapshot?.id ?? null,
   ...extra,
 });
+
+const populationOf = (value) => {
+  if (value == null || value === '') return DEFAULT_SCOPE;
+  const s = parseScope(value);
+  if (!s) throw new ApiError(400, 'invalid_param', 'Unknown "population"; see the parameter list.');
+  return s.id;
+};
 
 /* ── World Bank ─────────────────────────────────────────────────────── */
 
@@ -180,12 +190,14 @@ function sanctionsSearchArgs(params, offset, limit) {
 export const HANDLERS = {
   /* Empire */
   'empire.rankings': async ({ params }) => {
+    const population = populationOf(params.population);
     const model = await empireModel();
-    const ranked = empireRankings(model);
+    const ranked = empireRankings(model, population);
     return list(
       ranked.slice(0, params.limit),
       params.limit,
       empireMeta(model, {
+        population,
         ranked_countries: ranked.length,
         scored_countries: model.scoredCountries.length,
         registered_countries: model.countries.length,
@@ -194,12 +206,13 @@ export const HANDLERS = {
     );
   },
 
-  'empire.country': async ({ path }) => {
+  'empire.country': async ({ path, params }) => {
     const iso = pathParam(upper(path.country), ISO3, 'country');
+    const population = populationOf(params?.population);
     const model = await empireModel();
-    const out = empireCountry(model, iso);
+    const out = empireCountry(model, iso, population);
     if (!out) throw new ApiError(404, 'not_found', 'No Empire scores for that country.');
-    return { data: out, meta: empireMeta(model) };
+    return { data: out, meta: empireMeta(model, { population }) };
   },
 
   'empire.dimension': async ({ path }) => {

@@ -1699,7 +1699,7 @@ export const USER_ARTICLES = {
     content: wrap([
       'Empire Rankings is Ezana&rsquo;s global power index, inspired by Ray Dalio&rsquo;s Changing World Order framework. It scores countries across <strong>18 dimensions of power</strong> and combines them into an overall Empire Score.',
       '<h3>The 18 dimensions</h3>',
-      '<ul><li><strong>Economic:</strong> Debt Burden, Expected Growth, Economic Output, Trade, Markets &amp; Financial Center, Reserve Currency Status, Cost Competitiveness.</li><li><strong>Military and resources:</strong> Military Strength, Geology, Resource Efficiency, Internal Conflict, Infrastructure.</li><li><strong>Social:</strong> Education, Innovation &amp; Technology, Character &amp; Civility, Rule of Law, Wealth Gaps, Acts of Nature.</li></ul>',
+      '<ul><li><strong>Economic:</strong> Debt Burden, Real Economic Growth, Economic Output, Trade, Markets &amp; Financial Center, Reserve Currency Status, Cost Competitiveness.</li><li><strong>Military and resources:</strong> Military Strength, Geology, Resource Efficiency, Internal Conflict, Infrastructure.</li><li><strong>Social:</strong> Education, Innovation &amp; Technology, Character &amp; Civility, Rule of Law, Wealth Gaps, Acts of Nature.</li></ul>',
       '<h3>How it works</h3>',
       'Raw indicators are collected for each country and year, turned into a 0 to 100 score per dimension, and combined into the overall Empire Score shown on a 0 to 1 scale in Global Power Rankings. Indicator data currently comes from the World Bank&rsquo;s open data and is refreshed weekly. More sources are planned, so some dimensions do not have data yet and show as pending.',
       '<h3>Step-by-step</h3>',
@@ -1938,7 +1938,7 @@ export const USER_ARTICLES = {
     content: wrap([
       'Empire Rankings is Ezana&rsquo;s quantitative view of national power, inspired by Ray Dalio&rsquo;s <em>Changing World Order</em>. Each country is scored across 18 dimensions and combined into a single score, rank, and trajectory.',
       '<h3>The 18 dimensions</h3>',
-      '<ul><li><strong>Economic:</strong> Debt Burden, Expected Growth, Economic Output, Markets &amp; Financial Center, Reserve Currency Status, Trade, Cost Competitiveness.</li><li><strong>Military:</strong> Military Strength, Geology, Resource Efficiency, Internal Conflict, Infrastructure.</li><li><strong>Social:</strong> Education, Innovation &amp; Technology, Character &amp; Civility, Rule of Law, Wealth Gaps, Acts of Nature.</li></ul>',
+      '<ul><li><strong>Economic:</strong> Debt Burden, Real Economic Growth, Economic Output, Markets &amp; Financial Center, Reserve Currency Status, Trade, Cost Competitiveness.</li><li><strong>Military:</strong> Military Strength, Geology, Resource Efficiency, Internal Conflict, Infrastructure.</li><li><strong>Social:</strong> Education, Innovation &amp; Technology, Character &amp; Civility, Rule of Law, Wealth Gaps, Acts of Nature.</li></ul>',
       '<h3>How it works</h3>',
       'The page opens with each country&rsquo;s Current Score, Global Rank, and Trajectory, followed by Global Power Rankings, Country Scorecards, a Power Dimension Comparison radar, The Big Cycle chart, Debt Burden Cycles, Reserve Currency Share, and Military Strength. On the radar, the Focus control narrows the view to All 18, Economic, Military, or Social dimensions.',
       '<h3>Step-by-step: using the Big Cycle chart</h3>',

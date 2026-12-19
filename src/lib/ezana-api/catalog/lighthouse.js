@@ -59,6 +59,12 @@ export const PARAMS = {
     enum: GPR_INDEXES,
     desc: 'GPR series: GPR (global), GPRT (global threats), GPRA (global acts) or GPRC (country indexes).',
   },
+  population: {
+    type: 'string',
+    max: 260,
+    pattern: /^(all|sovereign|other|region:[A-Za-z]+|bloc:[A-Za-z0-9]+|custom:[A-Za-z,]+)$/,
+    desc: 'Ranking population (default sovereign): all (every registered economy), sovereign (UN members and observer states), other (separately reported economies and territories), region:<Africa|Americas|Asia|Europe|Oceania>, bloc:<G7|G20|BRICS|EU|NATO|OECD> or custom:<ISO3,ISO3,...>. Scores are the same in every population; only ranks change.',
+  },
 };
 
 const RANK_SORT = ['highest', 'lowest'];
@@ -93,9 +99,9 @@ export const GROUPS = [
         scope: 'macro',
         status: 'live',
         list: true,
-        params: ['limit'],
+        params: ['limit', 'population'],
         method:
-          "Each live dimension score is put on a 0 to 100 scale where higher means stronger (inverted where lower is better), a country's composite is the mean of its scores, and only countries scored on at least 70% of the live dimensions are ranked; this is Ezana's ranking, not an official index.",
+          "Each dimension score is put on a 0 to 100 scale where higher means stronger (inverted where lower is better), a country's composite is the mean of its scores, and only countries scored on at least 8 of the 11 dimensions in the fixed dimension set are ranked, within the chosen population; this is Ezana's ranking, not an official index.",
         fields: {
           rank: 'integer',
           iso3: 'string',
@@ -117,9 +123,9 @@ export const GROUPS = [
         path: '/v1/empire/countries/{country}',
         scope: 'macro',
         status: 'live',
-        params: [],
+        params: ['population'],
         method:
-          "Each live dimension is ranked across every scored country (ties share a rank); strongest and weakest are the country's three best and three worst ranks, and the composite rank follows the 70% coverage rule of the rankings.",
+          "Each dimension is ranked within the chosen population (ties share a rank); strongest and weakest are the country's three best and three worst ranks, and the composite rank follows the coverage rule of the rankings (8 of 11 set dimensions).",
         fields: {
           iso3: 'string',
           country: 'string',

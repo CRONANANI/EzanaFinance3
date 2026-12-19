@@ -11,12 +11,24 @@
  * Backfill example (resumable; re-run until the response says complete):
  *     curl -H "Authorization: Bearer $CRON_SECRET" \
  *          https://<host>/api/cron/sync-empire-data?yearStart=2001
+ * A whole-history backfill does not fit one 300 s function: prefer the
+ * bounded, resumable runner on a workstation (scripts/empire-live.mjs).
+ *
+ * Params: publish=0 skips the publication step (all but the last window of
+ * a backfill); wgi=0 skips the Worldwide Governance Indicators refresh, which
+ * otherwise runs after the World Bank sync when time remains (shadow store,
+ * last 8 years; never touches the composite).
  */
 
 import { NextResponse } from 'next/server';
 import { syncAllSources } from '@/lib/empire/sync';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
 import { withIngestRun } from '@/lib/ingest-runs';
+import { getServerSupabase } from '@/lib/supabase/server';
+import { ingestWgi } from '@/lib/empire/wgi';
+import { readEmpireRegistry } from '@/lib/empire-public-store';
+
+const WGI_TIME_LEFT_MS = 150_000;
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // 5 minutes; the sync stops starting indicators at ~230 s
@@ -38,7 +50,21 @@ async function run(request) {
   }
 
   try {
-    const result = await syncAllSources({ yearStart, yearEnd });
+    const startedAt = Date.now();
+    const result = await syncAllSources({ yearStart, yearEnd, publish: sp.get('publish') !== '0' });
+    if (sp.get('wgi') !== '0' && Date.now() - startedAt < WGI_TIME_LEFT_MS) {
+      try {
+        const supabase = getServerSupabase();
+        const registry = await readEmpireRegistry(supabase);
+        const wgi = await ingestWgi(supabase, {
+          codes: new Set(registry.map((c) => c.code)),
+          yearStart: new Date().getUTCFullYear() - 8,
+        });
+        result.wgi = { complete: wgi.complete, rowsWritten: wgi.rowsWritten };
+      } catch (err) {
+        result.wgi = { complete: false, error: String(err?.message || err).slice(0, 200) };
+      }
+    }
     /* Partial runs answer 200 with ok:false: logged as 'partial' with what is
        pending, the snapshot stays on the last complete refresh. */
     return NextResponse.json(result, { status: result.status === 'failed' ? 500 : 200 });

@@ -18,6 +18,15 @@
  *     silently caps at 1,000 rows. They are now complete, counted, paged
  *     reads (src/lib/empire/paged-read.js) that fail rather than truncate.
  *
+ * Phase 1B (Dec 19, 2026): readers serve the PUBLISHED SNAPSHOT
+ * (empire_snapshots / empire_snapshot_scores, see
+ * src/lib/empire/snapshot-publish.js), resolved once per request, so a page
+ * never mixes two snapshots and never shows staged or partially ingested
+ * scores. Each payload carries the snapshot id, observation year, methodology
+ * version, source vintage and dimension set. Until the snapshot migration
+ * (20261219150000) is applied, or while no snapshot is published, the store
+ * falls back to the phase 1 read of the staging matview.
+ *
  * HONESTY: live-only, no mock fallback. Any failure resolves `null`, the
  * surfaces render their "unavailable" state. Never throws.
  *
@@ -44,8 +53,14 @@ import {
   candidatesFromRows,
   COMPOSITE_COVERAGE,
 } from '@/lib/empire/snapshot-year';
+import { DIMENSION_SET, DIMENSION_SET_VERSION, MIN_DIMENSIONS } from '@/lib/empire/dimension-set';
+import {
+  METHODOLOGY_VERSION,
+  readPublishedSnapshot,
+  yearCoverage,
+} from '@/lib/empire/snapshot-publish';
 
-export const METHODOLOGY_VERSION = 'empire-v1.1';
+export { METHODOLOGY_VERSION };
 const METRIC_MAX_AGE_YEARS = 6;
 const CANDIDATE_YEARS = 12;
 
@@ -86,9 +101,63 @@ export async function resolveEmpireYear(supabase, requestedYear = null) {
           .order('dimension_id'),
       { maxRows: 80000 },
     );
-    candidates = candidatesFromRows(rows);
+    let sovereign = null;
+    try {
+      const reg = await readEmpireRegistry(supabase);
+      sovereign = new Set(reg.filter((c) => c.sovereignRanking).map((c) => c.code));
+    } catch {
+      sovereign = null;
+    }
+    candidates = candidatesFromRows(rows, { sovereign });
   }
   return chooseSnapshotYear(candidates);
+}
+
+/**
+ * The published snapshot as { row, policy } or null when none is published or
+ * the snapshot tables are not installed. policy carries the year reasoning.
+ */
+export async function resolvePublishedSnapshot(supabase) {
+  const { snapshot, available } = await readPublishedSnapshot(supabase);
+  if (!available || !snapshot) return null;
+  let candidates = snapshot.validation?.candidates ?? null;
+  if (!Array.isArray(candidates)) {
+    try {
+      candidates = await yearCoverage(supabase, snapshot.id);
+    } catch {
+      candidates = [];
+    }
+  }
+  const chosen = chooseSnapshotYear(candidates);
+  const stored = snapshot.validation?.yearPolicy;
+  return {
+    row: snapshot,
+    policy: {
+      year: snapshot.observation_year,
+      policy: snapshot.year_policy,
+      reason: stored?.reason ?? chosen?.reason ?? 'published snapshot',
+      newestYear: stored?.newestYear ?? chosen?.newestYear ?? snapshot.observation_year,
+      skipped: stored?.skipped ?? chosen?.skipped ?? [],
+      candidates: chosen?.candidates ?? [],
+    },
+  };
+}
+
+/** Public description of a snapshot row (no internals). */
+export function snapshotMeta(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    status: row.status,
+    observationYear: row.observation_year,
+    methodologyVersion: row.methodology_version,
+    yearPolicy: row.year_policy,
+    dimensionSetVersion: row.dimension_set_version,
+    dimensionSet: row.dimension_set,
+    sourceVintage: row.source_vintage ?? {},
+    universe: row.universe ?? {},
+    publishedAt: row.published_at,
+  };
 }
 
 /** The registry (every entity but regional aggregates), legacy-schema safe. */
@@ -121,7 +190,22 @@ export async function readEmpireRegistry(supabase) {
     }));
 }
 
-async function readYearScores(supabase, year) {
+/** One year's scores, from the snapshot when given, else the matview. */
+export async function readYearScores(supabase, year, snapshotId = null) {
+  if (snapshotId != null) {
+    return readAllRows(
+      supabase,
+      'empire_snapshot_scores',
+      'country_iso3, dimension_id, score, contributing_metrics',
+      (q) =>
+        q
+          .eq('snapshot_id', snapshotId)
+          .eq('year', year)
+          .order('country_iso3')
+          .order('dimension_id'),
+      { maxRows: 20000 },
+    );
+  }
   return readAllRows(
     supabase,
     'country_dimension_scores_mat',
@@ -151,12 +235,14 @@ export async function getEmpireScoresForExplorer() {
   }
 
   try {
-    const policy = await resolveEmpireYear(supabase);
+    const published = await resolvePublishedSnapshot(supabase);
+    const policy = published ? published.policy : await resolveEmpireYear(supabase);
     if (!policy) return null;
     const { year } = policy;
+    const snapshotId = published?.row?.id ?? null;
 
     const [scoreRows, dimRows, countries] = await Promise.all([
-      readYearScores(supabase, year),
+      readYearScores(supabase, year, snapshotId),
       readDimensions(supabase),
       readEmpireRegistry(supabase),
     ]);
@@ -191,10 +277,16 @@ export async function getEmpireScoresForExplorer() {
         candidates: policy.candidates ?? [],
       },
       methodology: {
-        version: METHODOLOGY_VERSION,
+        version: published?.row?.methodology_version ?? METHODOLOGY_VERSION,
         compositeCoverage: COMPOSITE_COVERAGE,
+        minDimensions: MIN_DIMENSIONS,
+        dimensionSetVersion: published?.row?.dimension_set_version ?? DIMENSION_SET_VERSION,
         scoreDirection: 'strength',
       },
+      snapshot: published
+        ? snapshotMeta(published.row)
+        : { id: null, status: 'unpublished-staging', observationYear: year },
+      dimensionSet: published?.row?.dimension_set ?? [...DIMENSION_SET],
       dimensions,
       scores,
       countries,
@@ -308,6 +400,79 @@ export async function getEmpireMatrixData() {
     return { ...snap, dimensions, metrics, metricValues: [...latestByKey.values()] };
   } catch (err) {
     console.warn('[empire] matrix unavailable:', err?.message || err);
+    return null;
+  }
+}
+
+/* ── country indicator store (shadow indicators: WGI) ──────────────────── */
+
+const INDICATOR_ID_RE = /^[a-z0-9_]{2,40}$/;
+
+/**
+ * Non-composite country indicators (the Worldwide Governance Indicators
+ * first) from the shared store, with source, licence and release metadata.
+ * These are NOT Empire scores and never enter the composite.
+ *
+ * @param {{ indicatorIds: string[], countries?: string[], yearFrom?: number,
+ *           yearTo?: number }} opts
+ * @returns {Promise<null | { series, observations, coverage }>} null on failure
+ */
+export async function getCountryIndicators(opts = {}) {
+  const ids = (opts.indicatorIds || []).filter((i) => INDICATOR_ID_RE.test(i)).slice(0, 24);
+  if (!ids.length) return null;
+  let supabase;
+  try {
+    supabase = getServerSupabase();
+  } catch {
+    return null;
+  }
+  try {
+    const { data: series, error } = await supabase
+      .from('country_indicator_series')
+      .select(
+        'indicator_id, provider, provider_series_id, provider_database, name, concept, unit, scale, higher_is_better, license, license_url, attribution, source_release, status, last_checked_at',
+      )
+      .in('indicator_id', ids);
+    if (error) return null;
+    const countries = (opts.countries || []).filter((c) => /^[A-Z]{3}$/.test(c)).slice(0, 300);
+    const rows = await readAllRows(
+      supabase,
+      'country_indicator_observations',
+      'country_iso3, indicator_id, year, value, std_error, n_sources, lower_bound, upper_bound, source_release',
+      (q) => {
+        let x = q.in('indicator_id', ids);
+        if (countries.length) x = x.in('country_iso3', countries);
+        if (Number.isInteger(opts.yearFrom)) x = x.gte('year', opts.yearFrom);
+        if (Number.isInteger(opts.yearTo)) x = x.lte('year', opts.yearTo);
+        return x.order('indicator_id').order('country_iso3').order('year');
+      },
+      { maxRows: 120000 },
+    );
+    const observations = rows.map((r) => ({
+      iso3: r.country_iso3,
+      indicatorId: r.indicator_id,
+      year: r.year,
+      value: Number(r.value),
+      stdError: r.std_error == null ? null : Number(r.std_error),
+      nSources: r.n_sources ?? null,
+      lower: r.lower_bound == null ? null : Number(r.lower_bound),
+      upper: r.upper_bound == null ? null : Number(r.upper_bound),
+      release: r.source_release ?? null,
+    }));
+    const coverage = {};
+    for (const id of ids) {
+      const mine = observations.filter((o) => o.indicatorId === id);
+      const years = mine.map((o) => o.year);
+      coverage[id] = {
+        observations: mine.length,
+        countries: new Set(mine.map((o) => o.iso3)).size,
+        firstYear: years.length ? Math.min(...years) : null,
+        lastYear: years.length ? Math.max(...years) : null,
+      };
+    }
+    return { series: series ?? [], observations, coverage };
+  } catch (err) {
+    console.warn('[empire] indicators unavailable:', err?.message || err);
     return null;
   }
 }

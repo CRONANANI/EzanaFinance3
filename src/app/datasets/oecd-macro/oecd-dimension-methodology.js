@@ -43,7 +43,7 @@ export const DIMENSION_METHODOLOGY = {
       'Blends total output with per-capita output, so a large low-income economy and a small high-income one can land close together.',
   },
   expected_growth: {
-    what: 'How fast real output is currently expanding.',
+    what: 'How fast real output has been expanding: reported historical real GDP growth (shown as Real Economic Growth).',
     caveat:
       'A single-year growth print, not a forecast, a country recovering from a contraction can score high on a weak base.',
   },

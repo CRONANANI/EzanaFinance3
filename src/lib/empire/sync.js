@@ -23,12 +23,19 @@
  *     back. Indicators not started within the time budget are deferred and the
  *     next run starts with them (the checkpoint is kept in ingest_runs).
  *
+ * Phase 1B (Dec 19, 2026): publication boundary. A complete run refreshes the
+ * matview (now only a staging area) and then stages, validates and publishes
+ * a snapshot (src/lib/empire/snapshot-publish.js). Readers serve only the
+ * published snapshot, so a refresh in the middle of a multi-window backfill
+ * never reaches a page: pass { publish: false } for every window but the last.
+ *
  * Idempotent: upserts on (country_iso3, dimension_id, metric_id, year, source).
  */
 
 import { getServerSupabase } from '@/lib/supabase/server';
 import { readAllRows } from './paged-read';
 import { worldBankFetcher, METRIC_REGISTRY } from './sources/world-bank';
+import { stageAndPublish } from './snapshot-publish';
 
 const INCREMENTAL_YEARS = 8;
 const DEFAULT_BUDGET_MS = 230_000;
@@ -175,8 +182,12 @@ async function readMacroReuse(supabase, metricIds, codes, yearStart, yearEnd) {
 }
 
 /**
- * @param {{ yearStart?: number, yearEnd?: number, budgetMs?: number }} opts
+ * @param {{ yearStart?: number, yearEnd?: number, budgetMs?: number,
+ *   publish?: boolean, metricIds?: string[], countries?: string[] }} opts
  *   yearStart given = backfill; omitted = incremental (last 8 years).
+ *   publish (default true): stage + validate + publish after a complete run.
+ *   metricIds / countries: restrict the run (the live pilot); a restricted
+ *   run never refreshes or publishes.
  */
 export async function syncAllSources(opts = {}) {
   const startedAt = Date.now();
@@ -194,7 +205,10 @@ export async function syncAllSources(opts = {}) {
     (c) =>
       c.included !== false && c.entity_type !== 'regional_aggregate' && /^[A-Z]{3}$/.test(c.code),
   );
-  const codes = new Set(universe.map((c) => c.code));
+  const restrictCountries = Array.isArray(opts.countries) && opts.countries.length > 0;
+  const codes = new Set(
+    universe.map((c) => c.code).filter((c) => !restrictCountries || opts.countries.includes(c)),
+  );
   if (codes.size === 0) return { ok: false, status: 'failed', error: 'no registered entities' };
 
   // ─── 2. Metric map ──────────────────────────────────────────────────────────
@@ -206,7 +220,12 @@ export async function syncAllSources(opts = {}) {
   const source = worldBankFetcher.sourceId;
   const dimsByMetric = dimensionsByMetric(mapRows, source);
   const pending = await readCheckpoint(supabase);
-  const metricIds = orderByCheckpoint([...dimsByMetric.keys()].sort(), pending);
+  const restrictMetrics = Array.isArray(opts.metricIds) && opts.metricIds.length > 0;
+  const allMetrics = [...dimsByMetric.keys()].sort();
+  const metricIds = restrictMetrics
+    ? allMetrics.filter((m) => opts.metricIds.includes(m))
+    : orderByCheckpoint(allMetrics, pending);
+  const restricted = restrictMetrics || restrictCountries;
 
   // ─── 3. Observations: reuse, then fetch the rest ────────────────────────────
   const macro = await readMacroReuse(supabase, metricIds, codes, yearStart, yearEnd);
@@ -237,19 +256,34 @@ export async function syncAllSources(opts = {}) {
   let status = runStatus(results);
   if (upsertErrors.length) status = written > 0 ? 'partial' : 'failed';
 
-  // ─── 5. Refresh only after a complete run ───────────────────────────────────
+  // ─── 5. Refresh the staging matview only after a complete, full run ─────────
   let refreshed = false;
   let refreshError = null;
-  if (status === 'complete' && written > 0) {
+  if (status === 'complete' && written > 0 && !restricted) {
     const { error } = await supabase.rpc('refresh_empire_scores_mat');
     if (error) refreshError = error.message;
     else refreshed = true;
   }
 
+  // ─── 6. Stage, validate, publish (the publication boundary) ────────────────
+  let publication = null;
+  if (refreshed && opts.publish !== false) {
+    const lastFetched = new Date().toISOString();
+    publication = await stageAndPublish(supabase, {
+      complete: true,
+      sourceVintage: {
+        world_bank: { last_fetched_at: lastFetched, years: [yearStart, yearEnd], mode },
+        macro_indicators_reused: macro.reused,
+      },
+      universe: { registered: codes.size, countriesWithObservations: new Set(rows.map((r) => r.country_iso3)).size },
+      notes: `empire-sync ${mode} ${yearStart}-${yearEnd}`,
+    });
+  }
+
   const left = results.filter((r) => !r.complete).map((r) => r.metricId);
   const countriesWithRows = new Set(rows.map((r) => r.country_iso3)).size;
   return {
-    ok: status === 'complete' && !refreshError,
+    ok: status === 'complete' && !refreshError && !publication?.error,
     status,
     mode,
     years: [yearStart, yearEnd],
@@ -259,6 +293,17 @@ export async function syncAllSources(opts = {}) {
     rowsWritten: written,
     refreshed,
     refreshError,
+    restricted,
+    publication: publication
+      ? {
+          published: publication.published,
+          snapshotId: publication.snapshotId ?? null,
+          observationYear: publication.validation?.observationYear ?? null,
+          eligibleSovereign: publication.validation?.eligibleSovereign ?? null,
+          failedChecks: (publication.validation?.checks || []).filter((c) => !c.ok).map((c) => c.id),
+          error: publication.error ?? null,
+        }
+      : null,
     indicators: results,
     errors: [
       ...upsertErrors.slice(0, 3),
@@ -267,6 +312,7 @@ export async function syncAllSources(opts = {}) {
         .map((r) => `${r.metricId}: ${r.error}`)
         .slice(0, 5),
       ...(refreshError ? [`refresh: ${refreshError}`] : []),
+      ...(publication?.error ? [`publish: ${publication.error}`] : []),
     ],
     // Checkpoint read by the next run (ingest_runs.validation, 300 chars).
     validation: JSON.stringify({ pending: left }).slice(0, 300),
