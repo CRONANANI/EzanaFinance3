@@ -36,6 +36,7 @@ const ROW =
 const registry = [...MIGRATION.matchAll(ROW)].map((m) => ({
   code: m[1],
   name: m[2].replace(/''/g, "'"),
+  flag: m[3] === 'null' ? null : m[3].slice(1, -1),
   iso2: m[5] === 'null' ? null : m[5].slice(1, -1),
   isoAlpha3: m[6] === 'null' ? null : m[6].slice(1, -1),
   m49: m[7] === 'null' ? null : Number(m[7]),
@@ -82,6 +83,16 @@ test('registry: no invented codes; M49 only where the UN lists the entity', () =
   for (const r of registry) {
     assert.ok(['Africa', 'Americas', 'Asia', 'Europe', 'Oceania'].includes(r.region), r.code);
     assert.ok(r.subregion, r.code);
+  }
+});
+
+test('registry: every row fills the NOT NULL columns (name, flag, region)', () => {
+  // production empire_countries declares name, flag and region NOT NULL;
+  // a null flag (Kosovo, Channel Islands) aborted the whole migration.
+  for (const r of registry) {
+    assert.ok(r.name, `${r.code} has a name`);
+    assert.notEqual(r.flag, null, `${r.code} has a non-null flag`);
+    assert.ok(r.region, `${r.code} has a region`);
   }
 });
 
