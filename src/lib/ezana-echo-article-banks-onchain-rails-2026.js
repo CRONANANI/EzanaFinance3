@@ -950,7 +950,7 @@ export const banksOnchainRails2026 = {
       ],
       plaques: [
         {
-          year: 2026.0,
+          year: 2026.005,
           lane: 0,
           label: 'Jan 2026',
           title: 'Digital yuan pays interest',
