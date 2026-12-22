@@ -3831,6 +3831,124 @@ export const KEYWORDS = {
       'A chart using an annual report can be almost two years out of date by the time the next annual report is due; a TTM figure is at most one quarter old.',
   },
 
+  'tokenized-deposit': {
+    id: 'tokenized-deposit',
+    term: 'Tokenized deposit',
+    definition:
+      'An ordinary bank deposit recorded as a token on a blockchain. It remains a debt of the bank that issued it, stays on that bank’s balance sheet and can pay interest, which separates it from a stablecoin backed by a pool of reserves.',
+    template: 'comparison',
+    templateData: {
+      title: 'Two ways to put a dollar onchain',
+      headers: ['', 'Tokenized deposit', 'Stablecoin'],
+      rows: [
+        { label: 'What you hold', cells: ['A claim on a bank', 'A claim on a reserve pool'] },
+        { label: 'Can fund loans', cells: ['Yes', 'No'] },
+        { label: 'Typical holder', cells: ['The bank’s own clients', 'Anyone with a wallet'] },
+      ],
+      footnote: 'Rules differ by country.',
+    },
+    realWorld:
+      'JPMorgan’s JPM Coin, a tokenized dollar deposit, moved onto public Ethereum for approved institutions on October 19th, 2026.',
+  },
+
+  'payment-stablecoin': {
+    id: 'payment-stablecoin',
+    term: 'Payment stablecoin',
+    definition:
+      'A token designed to hold a fixed value against a currency and to be used for payments, backed one to one by cash and short-term government debt. US law sets who may issue one and requires issuers to redeem it at face value.',
+    template: 'timeline',
+    templateData: {
+      title: 'How US banks get to issue',
+      events: [
+        {
+          year: '2025',
+          label: 'GENIUS Act',
+          detail: 'Federal framework for payment stablecoins becomes law in July',
+        },
+        { year: 'Dec 2026', label: 'FDIC final rule', detail: 'Approved on December 10th' },
+        {
+          year: 'Jan 2027',
+          label: 'Issuance opens',
+          detail: 'Supervised banks may issue through subsidiaries from January 18th',
+        },
+      ],
+    },
+    realWorld:
+      'Twenty-one financial firms, including Bank of America, Citigroup and Goldman Sachs, plan a shared dollar stablecoin for the first half of 2027.',
+  },
+
+  'payment-versus-payment': {
+    id: 'payment-versus-payment',
+    term: 'Payment versus payment (PvP)',
+    definition:
+      'A way to settle a currency trade so that each side’s payment happens only if the other side’s does. It removes the risk that one bank pays out and the other fails before paying back.',
+    template: 'comparison',
+    templateData: {
+      title: 'A currency trade with and without PvP',
+      headers: ['', 'Separate payments', 'Payment versus payment'],
+      rows: [
+        { label: 'Timing', cells: ['Each leg settles on its own', 'Both legs settle together'] },
+        {
+          label: 'If one side fails',
+          cells: ['The other can lose the full amount', 'Neither payment goes through'],
+        },
+      ],
+      footnote: 'Shared ledgers make PvP possible outside normal hours.',
+    },
+    realWorld:
+      'On November 30th, 2026, ten banks settled about 43 million yuan of spot currency trades this way on the mBridge network.',
+  },
+
+  'wholesale-cbdc': {
+    id: 'wholesale-cbdc',
+    term: 'Wholesale CBDC',
+    definition:
+      'Central bank money in digital form that only banks and other financial institutions can use, mainly to settle large payments and securities trades. A retail version is meant for the public.',
+    template: 'comparison',
+    templateData: {
+      title: 'Two kinds of central bank digital money',
+      headers: ['', 'Wholesale', 'Retail'],
+      rows: [
+        { label: 'Who can hold it', cells: ['Banks and institutions', 'The public'] },
+        { label: 'Main use', cells: ['Large payments and securities', 'Everyday payments'] },
+        { label: 'Example', cells: ['Singapore’s test network', 'China’s e-CNY'] },
+      ],
+      footnote: 'Several central banks are developing both.',
+    },
+    realWorld:
+      'The European Central Bank expects more than 50 institutions to be connected to its Pontes settlement link by early 2027.',
+  },
+
+  'network-fragmentation': {
+    id: 'network-fragmentation',
+    term: 'Network fragmentation',
+    definition:
+      'What happens when many payment networks or tokens exist but do not connect. Money gets stuck in separate pools, conversions cost extra and users return to the older system that everyone accepts.',
+    template: 'timeline',
+    templateData: {
+      title: 'How fragmentation sets in',
+      events: [
+        {
+          year: 'Step 1',
+          label: 'Many launches',
+          detail: 'Banks and countries issue their own tokens',
+        },
+        {
+          year: 'Step 2',
+          label: 'Few links',
+          detail: 'Tokens cannot be swapped at face value across networks',
+        },
+        {
+          year: 'Step 3',
+          label: 'Low use',
+          detail: 'Companies stay with existing payment systems',
+        },
+      ],
+    },
+    realWorld:
+      'Europe’s Qivalis was formed so that 37 banks could issue one euro stablecoin instead of many incompatible ones.',
+  },
+
   'wcs-differential': {
     id: 'wcs-differential',
     term: 'WCS Differential',
