@@ -4258,6 +4258,42 @@ export const KEYWORDS = {
     realWorld:
       'After Anthropic’s November 2026 lattice papers, cryptographers urged organizations to keep migrating and to make algorithms easier to replace if weaknesses emerge.',
   },
+
+  'survivorship-bias': {
+    id: 'survivorship-bias',
+    term: 'Survivorship Bias',
+    definition:
+      'The error of judging a whole group by the members that lasted. A list built from companies still in an index today leaves out those that failed, shrank or were bought, so past returns look better and easier to find than they were.',
+    template: 'comparison',
+    templateData: {
+      title: 'Two ways to ask the same question',
+      headers: ['Sample', 'What it includes'],
+      rows: [
+        { label: 'Today’s index members', cells: ['Only companies that made it to today'] },
+        { label: 'Every stock ever listed', cells: ['Winners, failures and takeovers'] },
+      ],
+      footnote: 'Studies of long-run returns use the second sample.',
+    },
+    realWorld:
+      'Counting every US common stock from 1926 to 2025, Hendrik Bessembinder found the median lost 6.9% over its listed life.',
+  },
+
+  'maximum-drawdown': {
+    id: 'maximum-drawdown',
+    term: 'Maximum Drawdown',
+    definition:
+      'The largest fall in an investment’s value from a peak to the following low. It shows the worst loss a holder would have sat through, which a long-run average return hides.',
+    template: 'formula',
+    templateData: {
+      formula: 'Drawdown = (Peak Value – Lowest Value After It) / Peak Value',
+      example: {
+        title: 'Example',
+        substitution: 'Peak: $100 · Low: $10 · Drawdown: 90% · Gain needed to recover: 900%',
+      },
+    },
+    realWorld:
+      'Amazon fell about 95% between December 1999 and October 2001. A holder needed roughly 20 times the money from the low to get back to even.',
+  },
 };
 
 export function getKeywordById(id) {
