@@ -216,7 +216,8 @@ export function usePortfolioResearch({ source, benchmark }) {
     getJson(`/api/quants/portfolio-risk?source=${source}`)
       .then((r) => {
         if (!live.current) return;
-        if (r.status === 403) return setRisk({ status: 'gated', data: null, error: null });
+        if (r.status === 402 || r.status === 403)
+          return setRisk({ status: 'gated', data: null, error: null });
         if (!r.ok) return setRisk({ status: 'error', data: null, error: 'Risk model unavailable' });
         if (r.body?.empty) return setRisk({ status: 'empty', data: r.body, error: null });
         setRisk({ status: 'ready', data: r.body, error: null });

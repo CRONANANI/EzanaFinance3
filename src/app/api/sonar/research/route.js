@@ -89,6 +89,9 @@ import { isUuid } from '@/lib/sonar/saved';
 import { parseAssumptionChanges } from '@/lib/sonar/finmodel/followup';
 import { isCompanyScreenText } from '@/lib/sonar/macro/route';
 
+import { portfolioIntent } from '@/lib/sonar/portfolio/intent';
+import { cleanPageContext } from '@/lib/sonar/portfolio/context';
+import { runPortfolioResearch } from '@/lib/sonar/portfolio/run-server';
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
 /**
  * POST /api/sonar/research. Sonar research engine v3, streamed
@@ -445,6 +448,34 @@ const POST_HANDLER = withApiGuard(
           }
         : null;
 
+    /* Dec 27 2026: a question about the caller's own portfolio. The page sends which portfolio,
+       benchmark and period are selected (never a value or an id); the figures are read below
+       for this user only, and the answer is calculated, with no model call. The previous
+       portfolio answer resolves "this position" and counts only if the caller owns it. */
+    const pageCtx = cleanPageContext(body?.pageContext);
+    let previousPortfolio = null;
+    if (!fund && !challenge && access.user && (pageCtx?.previousRunId || parentRunId)) {
+      const pv = await withTimeout(
+        admin
+          .from('sonar_research_runs')
+          .select('user_id, report')
+          .eq('id', pageCtx?.previousRunId || parentRunId)
+          .eq('user_id', access.user.id)
+          .maybeSingle(),
+        1200,
+        'portfolio-previous',
+      );
+      const pf = pv.ok ? pv.value?.data?.report?.portfolio : null;
+      if (pf?.context)
+        previousPortfolio = {
+          portfolio: pf.context,
+          focus: pf.focus || null,
+          strategies: (pf.strategies || []).map((s) => s.id),
+        };
+    }
+    const portfolioAsk =
+      fund || challenge ? null : portfolioIntent(runQuery, pageCtx, previousPortfolio);
+
     const runId = crypto.randomUUID();
     const abort = new AbortController();
     request.signal?.addEventListener?.('abort', () => abort.abort());
@@ -485,7 +516,7 @@ const POST_HANDLER = withApiGuard(
         let run = null;
         let failureCat = null;
         /* An org member's run keeps the state the analyst saw, to save it. */
-        let snap = orgId ? EMPTY_RESEARCH_STATE : null;
+        let snap = orgId && !portfolioAsk ? EMPTY_RESEARCH_STATE : null;
 
         /* Sonar 5.0 (Nov 24 2026): a Research Composer composition runs here, as the first
            stage of this research run, so the engine receives its results as structured
@@ -494,7 +525,9 @@ const POST_HANDLER = withApiGuard(
            the report at once, so they render even if the written analysis fails. */
         let composition = null;
         const compIn =
-          body?.composition && typeof body.composition === 'object' ? body.composition : null;
+          body?.composition && typeof body.composition === 'object' && !portfolioAsk
+            ? body.composition
+            : null;
         let compAttachments = Array.isArray(compIn?.attachments) ? compIn.attachments : [];
         let compPrimary =
           compIn?.primary && typeof compIn.primary.text === 'string'
@@ -542,7 +575,8 @@ const POST_HANDLER = withApiGuard(
               measureOverride,
             });
         }
-        if (canonical.unsupported) send('notice', { message: canonical.unsupported });
+        if (canonical.unsupported && !portfolioAsk)
+          send('notice', { message: canonical.unsupported });
         /* Sonar 6.1: a supported ownership ranking is a required task. When the page sent
            no composition, or one without the ranking (an older page), the server adds it,
            unless the reader removed it in the composer. */
@@ -567,7 +601,7 @@ const POST_HANDLER = withApiGuard(
           analyticCap &&
           !dismissedCaps.includes(analyticCap) &&
           !compAttachments.some((a) => a?.capability === analyticCap);
-        if (!compAttachments.length || needsOwnership || needsAnalytic) {
+        if (!portfolioAsk && (!compAttachments.length || needsOwnership || needsAnalytic)) {
           const inferred = inferComposition(intentQuery, {
             semanticMeasure: semMeasure,
             measureOverride,
@@ -789,75 +823,111 @@ const POST_HANDLER = withApiGuard(
             }
           }
         }
-        if (controlsNotice) {
+        if (controlsNotice && !portfolioAsk) {
           send('notice', { message: controlsNotice });
           if (snap) snap = reduceEvent(snap, ['notice', { message: controlsNotice }]);
         }
         try {
           /* Nov 28 2026: the model routing is chosen here (staff canary needs the user), and
              every model call is collected for per-role cost and outcome telemetry. */
+          if (portfolioAsk) {
+            send('plan', {
+              runId,
+              spec: {
+                question: runQuery,
+                depth: 'standard',
+                subject: { kind: 'portfolio', label: 'Portfolio' },
+              },
+            });
+            run = await runPortfolioResearch({
+              question: runQuery,
+              intent: portfolioAsk,
+              access,
+              admin,
+              previousFocus: previousPortfolio?.focus || null,
+              previousStrategies: previousPortfolio?.strategies || [],
+              runId,
+              emit: send,
+            });
+            const { portfolio, ...rest } = run;
+            send('panel', { source: 'portfolio', layout: { portfolio } });
+            send('findings', {
+              report: {
+                executiveConclusion: run.executiveConclusion,
+                keyFindings: [],
+                analysis: [],
+                limitations: run.limitations,
+                headline: run.headline,
+              },
+              brief: null,
+            });
+            send('report', rest);
+          }
           const modelRouting = routingForRun({
             userId: access.user?.id || null,
             isStaff: Boolean(access.user && isAdminUser(access.user)),
             env: process.env,
           });
-          const collected = await collectUsage(() =>
-            runResearch(runQuery, {
-              admin,
-              runId,
-              depth,
-              modelRouting,
-              /* A composed run starts the engine's budget after the composition, so its
+          const collected = portfolioAsk
+            ? { result: run, calls: [] }
+            : await collectUsage(() =>
+                runResearch(runQuery, {
+                  admin,
+                  runId,
+                  depth,
+                  modelRouting,
+                  /* A composed run starts the engine's budget after the composition, so its
                writer is not left the remainder (still inside the function's cap). */
-              deadlineAt: Math.min(
-                (composition ? Date.now() : startedAt) + DEPTH_PROFILES[depth].budgetMs,
-                startedAt + (maxDuration - 6) * 1000,
-              ),
-              /* Deep mode reads every dataset, as a quick ping does for anyone. */
-              entitledDatasets: deepMode ? null : access.entitlements.datasets,
-              /* Nov 13: Research Controls and a follow-up's background (see above). */
-              allowedSources,
-              directive,
-              preamble,
-              /* Sonar 6.6 QA: an assumption-change follow-up ("change WACC to 10%") on a
+                  deadlineAt: Math.min(
+                    (composition ? Date.now() : startedAt) + DEPTH_PROFILES[depth].budgetMs,
+                    startedAt + (maxDuration - 6) * 1000,
+                  ),
+                  /* Deep mode reads every dataset, as a quick ping does for anyone. */
+                  entitledDatasets: deepMode ? null : access.entitlements.datasets,
+                  /* Nov 13: Research Controls and a follow-up's background (see above). */
+                  allowedSources,
+                  directive,
+                  preamble,
+                  /* Sonar 6.6 QA: an assumption-change follow-up ("change WACC to 10%") on a
                  stored parent reruns the parent's model; deterministic, no model call. */
-              modellingFollowUp:
-                parentTicker &&
-                !parseAssumptionChanges(runQuery).unrecognized &&
-                !isCompanyScreenText(runQuery)
-                  ? { ticker: parentTicker, previousModel: parentModel }
-                  : null,
-              runMeta: {
-                controls: isDefaultControls(controls) ? null : controls,
-                followUpTo: parentQuestion,
-                parentRunId,
-                attachmentName: attachment ? attachName : null,
-                canonicalIntent: { ...intentTelemetry(canonical), reusedFrom },
-              },
-              /* A standard run whose real plan leaves out evidence the question
+                  modellingFollowUp:
+                    parentTicker &&
+                    !parseAssumptionChanges(runQuery).unrecognized &&
+                    !isCompanyScreenText(runQuery)
+                      ? { ticker: parentTicker, previousModel: parentModel }
+                      : null,
+                  runMeta: {
+                    controls: isDefaultControls(controls) ? null : controls,
+                    followUpTo: parentQuestion,
+                    parentRunId,
+                    attachmentName: attachment ? attachName : null,
+                    canonicalIntent: { ...intentTelemetry(canonical), reusedFrom },
+                  },
+                  /* A standard run whose real plan leaves out evidence the question
                asked for says so right after the plan (never escalates). */
-              emit: (event, data) => {
-                send(event, data);
-                if (snap) snap = reduceEvent(snap, [event, data]);
-                if (event === 'plan' && standardMode && mode?.requestedFamilies?.length) {
-                  const cov = coverageFromPlan(data?.plan, mode.requestedFamilies);
-                  if (cov.incomplete) {
-                    send('coverage', { ...cov, goDeeper: 'deep' });
-                    if (snap) snap = reduceEvent(snap, ['coverage', { ...cov, goDeeper: 'deep' }]);
-                  }
-                }
-              },
-              signal: abort.signal,
-              scope: access.scope,
-              noCorrect: body?.noCorrect === true,
-              force,
-              fund,
-              challenge,
-              composition,
-            }),
-          );
+                  emit: (event, data) => {
+                    send(event, data);
+                    if (snap) snap = reduceEvent(snap, [event, data]);
+                    if (event === 'plan' && standardMode && mode?.requestedFamilies?.length) {
+                      const cov = coverageFromPlan(data?.plan, mode.requestedFamilies);
+                      if (cov.incomplete) {
+                        send('coverage', { ...cov, goDeeper: 'deep' });
+                        if (snap)
+                          snap = reduceEvent(snap, ['coverage', { ...cov, goDeeper: 'deep' }]);
+                      }
+                    }
+                  },
+                  signal: abort.signal,
+                  scope: access.scope,
+                  noCorrect: body?.noCorrect === true,
+                  force,
+                  fund,
+                  challenge,
+                  composition,
+                }),
+              );
           run = collected.result;
-          if (run?.researchMetadata)
+          if (run?.researchMetadata && !portfolioAsk)
             run.researchMetadata.modelUsage = compactUsage(collected.calls);
         } catch (e) {
           /* Sonar 6.5.1: an internal failure category (provider entitlement, dataset,
@@ -878,7 +948,11 @@ const POST_HANDLER = withApiGuard(
           );
         }
 
-        const answered = Boolean(run && (run.executiveConclusion || run.keyFindings?.length));
+        const answered = portfolioAsk
+          ? Boolean(run?.answered)
+          : Boolean(run && (run.executiveConclusion || run.keyFindings?.length));
+        /* Asking which portfolio, or saying there is none, is an answer that costs nothing. */
+        const portfolioNote = Boolean(portfolioAsk && run && !run.answered && !isGuest);
         if (!answered && !failureCat)
           failureCat = abort.signal.aborted
             ? 'timeout'
@@ -915,7 +989,7 @@ const POST_HANDLER = withApiGuard(
         }
         const snapshot = answered && snap ? snapshotFromState(snap) : null;
         let saved = false;
-        if (run) {
+        if (run && !(portfolioAsk && !answered)) {
           const tele = await withTimeout(
             Promise.all([
               recordRun(admin, run, {
@@ -927,20 +1001,21 @@ const POST_HANDLER = withApiGuard(
                     ? 'partial'
                     : 'complete'
                   : 'failed',
-                orgId,
+                /* A council member's personal portfolio is never filed under the council. */
+                orgId: portfolioAsk ? run.orgId : orgId,
                 snapshot,
                 controls,
                 parentRunId,
                 attachmentName: attachment ? attachName : null,
               }),
-              answered ? rememberRun(admin, run, { scope: 'public' }) : null,
+              answered && !run.private ? rememberRun(admin, run, { scope: 'public' }) : null,
             ]),
             snapshot ? 4000 : 1500,
             'telemetry',
           );
           saved = Boolean(snapshot && tele.ok && tele.value?.[0]?.snapshotStored);
         }
-        if (answered) {
+        if (answered || portfolioNote) {
           send('done', {
             runId,
             remaining: isGuest ? Math.max(0, GUEST_LIMIT - used - 1) : null,
@@ -952,7 +1027,9 @@ const POST_HANDLER = withApiGuard(
             runId,
             message: abort.signal.aborted
               ? 'Research cancelled. Nothing was spent.'
-              : 'That research run did not complete. Nothing was spent.',
+              : portfolioAsk && run && isGuest
+                ? `${run.headline}.`
+                : 'That research run did not complete. Nothing was spent.',
             category: failureCat,
             refund: isGuest ? refundToken(runId, used) : null,
           });

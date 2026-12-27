@@ -276,7 +276,11 @@ test('workspace: sources never combined, sample labelled, honest unsupported sta
   assert.match(w, /<EmptyChoice/);
   assert.doesNotMatch(h, /SAMPLE_POSITIONS[^;]*\|\|/, 'no silent sample fallback');
   assert.match(h, /if \(source === 'sample'\) return \{ positions: SAMPLE_POSITIONS/);
-  assert.match(h, /status === 403\) return setRisk\(\{ status: 'gated'/, 'plan gate respected');
+  assert.match(
+    h,
+    /status === 402 \|\| r\.status === 403\)\s*return setRisk\(\{ status: 'gated'/,
+    'plan gate respected',
+  );
   assert.match(h, /isRealSeries\(r\.body\)/);
   // A failed benchmark leaves the portfolio line.
   assert.match(w, /the portfolio is shown alone/);
@@ -295,7 +299,10 @@ test('risk route keeps its plan gate and own-user scoping; sectors route is refe
 
 test('portfolio view mounts the workspace; Company view untouched', () => {
   const v = read('src/components/research/market/MarketPortfolioView.jsx');
-  assert.match(v, /<PortfolioWorkspace filters=\{filters\} onOpenCompany=\{onOpenCompany\} \/>/);
+  assert.match(
+    v,
+    /<PortfolioWorkspace\s+filters=\{filters\}\s+onOpenCompany=\{onOpenCompany\}\s+onSelection=\{onPortfolioSelection\}\s+\/>/,
+  );
   assert.doesNotMatch(v, /StressTestCard|MPTCard|BlackLittermanCard|MonteCarloCard/);
   assert.ok(fs.existsSync('src/hooks/useStressPortfolio.js'), 'Company view extras still use it');
 });

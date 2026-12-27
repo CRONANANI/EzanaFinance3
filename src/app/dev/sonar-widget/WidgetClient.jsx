@@ -4,6 +4,10 @@ import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { buildCatalystAnalysis } from '@/lib/sonar/catalysts/analysis';
 import { CompanionCatalystAnswer } from '@/components/sonar/companion/CompanionCatalystAnswer';
+import { PortfolioAnswer } from '@/components/sonar/portfolio/PortfolioAnswer';
+import { portfolioIntent } from '@/lib/sonar/portfolio/intent';
+import { buildPortfolioAnswer } from '@/lib/sonar/portfolio/answer';
+import { PORTFOLIOS, REFERENCE } from '@/lib/sonar/dev/portfolio-fixtures';
 import '@/components/sonar/companion/sonar-companion.css';
 
 /* SYNTHETIC fixture for layout QA only: "Testco" (TCO), invented closes and events. It is
@@ -63,11 +67,38 @@ function fixture() {
   });
 }
 
+/* ?portfolio=<fixture> draws a portfolio answer, built by the real engine from a SYNTHETIC
+   portfolio (lib/sonar/dev/portfolio-fixtures.js). ?q= asks another question; ?mode=full is
+   the workspace layout; ?plan=free leaves out holding-level risk. */
+function portfolioFixture(name, question, free) {
+  const a = (PORTFOLIOS[name] || REFERENCE)();
+  const page = { portfolio: { source: a.book.source, benchmark: 'SPY', period: '6M' } };
+  const intent = portfolioIntent(question, page);
+  return intent
+    ? buildPortfolioAnswer({
+        question,
+        intent,
+        book: a.book,
+        closes: a.closes,
+        access: { risk: !free },
+        fundHoldings: a.fundHoldings || {},
+        readAt: '2026-12-26T12:00:00Z',
+      })
+    : null;
+}
+
 export default function WidgetClient() {
   const sp = useSearchParams();
   const theme = sp.get('theme') === 'light' ? 'light' : 'dark';
-  const width = Math.max(280, Math.min(720, Number(sp.get('w')) || 400));
+  const width = Math.max(280, Math.min(1600, Number(sp.get('w')) || 400));
   const data = useMemo(fixture, []);
+  const pf = sp.get('portfolio');
+  const question = sp.get('q') || 'How could I diversify my portfolio?';
+  const free = sp.get('plan') === 'free';
+  const portfolio = useMemo(
+    () => (pf ? portfolioFixture(pf, question, free) : null),
+    [pf, question, free],
+  );
   useEffect(() => {
     document.body.classList.toggle('light-mode', theme === 'light');
     document.body.classList.toggle('dark-mode', theme !== 'light');
@@ -89,7 +120,16 @@ export default function WidgetClient() {
           color: 'var(--scc-text)',
         }}
       >
-        <CompanionCatalystAnswer data={data} onAsk={() => {}} onOpenFull={() => {}} />
+        {pf ? (
+          <PortfolioAnswer
+            p={portfolio}
+            mode={sp.get('mode') || 'compact'}
+            onAsk={() => {}}
+            onOpenFull={sp.get('mode') === 'full' ? null : () => {}}
+          />
+        ) : (
+          <CompanionCatalystAnswer data={data} onAsk={() => {}} onOpenFull={() => {}} />
+        )}
       </div>
     </main>
   );

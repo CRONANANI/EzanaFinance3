@@ -61,6 +61,8 @@ export function viewFromResearch(state) {
     visuals: state.analysis?.visualizations || [],
     /* Nov 30 2026: the catalyst analysis for a "why did X move" question (catalyst-panel.js). */
     catalysts: state.panels?.catalysts || null,
+    /* Dec 27 2026: the calculated portfolio answer (portfolio/answer.js). */
+    portfolio: state.panels?.portfolio || null,
     citations: evidenceList(state.evidence).map((e) => ({
       id: e.id,
       title: e.title || e.label || e.source || 'Source',

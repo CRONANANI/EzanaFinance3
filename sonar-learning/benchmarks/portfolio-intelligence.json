@@ -1,0 +1,120 @@
+{
+  "id": "portfolio-intelligence",
+  "version": 1,
+  "runner": "scripts/check-sonar-portfolio.mjs",
+  "description": "Portfolio questions run through the deterministic portfolio engine on synthetic portfolios (src/lib/sonar/dev/portfolio-fixtures.js). Train is the case learned from; held-out cases were written after the engine and not used to tune it; controls must not reach the portfolio path. Not scored by the planAdaptive gate, because portfolio questions do not go through that planner.",
+  "cases": [
+    {
+      "id": "train-reference",
+      "split": "train",
+      "fixture": "reference",
+      "question": "Comparing my mock portfolio to the index, it almost mirrors it. Can you help me come up with some strategies to diversify?",
+      "expect": {
+        "scenario": "diversification",
+        "strategiesInclude": ["sector_balanced"],
+        "says": ["correlation", "beta", "concentration"],
+        "minStrategies": 2,
+        "maxStrategies": 4
+      }
+    },
+    {
+      "id": "dev-funds",
+      "split": "dev",
+      "fixture": "diversified_etf",
+      "question": "How could I diversify my portfolio?",
+      "expect": {
+        "scenario": "diversification",
+        "says": ["broad funds"],
+        "strategiesExclude": ["position_limit", "risk_budget"]
+      }
+    },
+    {
+      "id": "dev-one-stock",
+      "split": "dev",
+      "fixture": "single_stock",
+      "question": "How could I diversify my portfolio?",
+      "expect": {
+        "scenario": "diversification",
+        "minStrategies": 2,
+        "maxStrategies": 4,
+        "saysNot": ["several companies"]
+      }
+    },
+    {
+      "id": "dev-cash",
+      "split": "dev",
+      "fixture": "cash_heavy",
+      "question": "How could I diversify my portfolio?",
+      "expect": {
+        "scenario": "diversification",
+        "says": ["Cash is"]
+      }
+    },
+    {
+      "id": "heldout-dividend-correlation",
+      "split": "heldout",
+      "fixture": "dividend",
+      "question": "Which of my portfolio holdings move together?",
+      "expect": {
+        "scenario": "correlation"
+      }
+    },
+    {
+      "id": "heldout-bonds-stress",
+      "split": "heldout",
+      "fixture": "with_bonds",
+      "question": "What happens to my portfolio if the market drops 30%?",
+      "expect": {
+        "scenario": "stress_test",
+        "says": ["30%"]
+      }
+    },
+    {
+      "id": "heldout-tech-premise",
+      "split": "heldout",
+      "fixture": "tech_heavy",
+      "question": "Why is my portfolio underperforming SPY?",
+      "expect": {
+        "scenario": "attribution",
+        "saysNot": ["did not trail"]
+      }
+    },
+    {
+      "id": "heldout-new-account",
+      "split": "heldout",
+      "fixture": "short_history",
+      "question": "How closely does my portfolio track the S&P 500?",
+      "expect": {
+        "scenario": "benchmark",
+        "noCorrelation": true
+      }
+    },
+    {
+      "id": "control-company",
+      "split": "control",
+      "fixture": null,
+      "question": "What are the biggest risks for Microsoft?",
+      "expect": {
+        "notPortfolio": true
+      }
+    },
+    {
+      "id": "control-industry",
+      "split": "control",
+      "fixture": null,
+      "question": "What supply chain constraints are pharmaceutical companies facing?",
+      "expect": {
+        "notPortfolio": true
+      }
+    },
+    {
+      "id": "control-concept",
+      "split": "control",
+      "fixture": null,
+      "question": "What is portfolio diversification?",
+      "expect": {
+        "notPortfolio": true
+      }
+    }
+  ]
+}

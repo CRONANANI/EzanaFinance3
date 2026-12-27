@@ -13,6 +13,7 @@ import { forMode } from '@/lib/sonar/companion/view';
 import { relevantView } from '@/lib/sonar/companion/relevance';
 import { wantsCatalysts } from '@/lib/sonar/catalysts/intent';
 import { CompanionCatalystAnswer } from './CompanionCatalystAnswer';
+import { PortfolioAnswer } from '@/components/sonar/portfolio/PortfolioAnswer';
 import { availableActions } from '@/lib/sonar/companion/actions';
 import { planPresentation } from '@/lib/sonar/presentation/planner';
 import { SonarAdaptiveVisual } from '@/components/sonar/layout/SonarAdaptiveVisual';
@@ -46,6 +47,7 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
   }
   const catalysts = v.catalysts?.status === 'ok' ? v.catalysts : null;
   const catalystQuestion = wantsCatalysts(v.question);
+  const portfolio = v.portfolio || null;
   const actions = availableActions(v, c.ctx, {
     orgMember: c.orgMember,
     permissions: c.permissions,
@@ -71,7 +73,9 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
           {v.gated ? ' Your plan or today’s quota does not cover this run.' : ''}
         </p>
       ) : null}
-      {running && !catalysts ? <LoadingStages stage={v.stage} catalyst={catalystQuestion} /> : null}
+      {running && !catalysts && !portfolio ? (
+        <LoadingStages stage={v.stage} catalyst={catalystQuestion} />
+      ) : null}
       {catalysts ? (
         <CompanionCatalystAnswer
           data={catalysts}
@@ -79,12 +83,21 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
           onOpenFull={c.goFull}
         />
       ) : null}
+      {portfolio ? (
+        <PortfolioAnswer
+          p={portfolio}
+          mode={mode}
+          current={c.ctx?.portfolio || null}
+          onAsk={running ? null : c.ask}
+          onOpenFull={portfolio.status === 'ok' && v.runId ? c.goFull : null}
+        />
+      ) : null}
       {v.catalysts?.status === 'unavailable' && !running ? (
         <p className="scc-cat-note" role="status">
           Catalyst analysis unavailable: {v.catalysts.reason}
         </p>
       ) : null}
-      {!catalysts && (v.headline || v.summary) ? (
+      {!catalysts && !portfolio && (v.headline || v.summary) ? (
         <div className="scc-desk">
           <p className="scc-eyebrow">
             {v.kind === 'council' ? 'Council records' : running ? 'Researching' : 'Desk summary'}
@@ -136,7 +149,7 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
           {v.suppressed === 1 ? 'is' : 'are'} hidden here; Full Sonar shows the whole run.
         </p>
       ) : null}
-      {!catalysts && v.citations.length ? (
+      {!catalysts && !portfolio && v.citations.length ? (
         <details className="scc-cat-fold">
           <summary>
             View {v.citations.length} source{v.citations.length === 1 ? '' : 's'}
@@ -166,7 +179,7 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
       {actions.length ? (
         <p className="scc-actions">
           {actions.map((a) =>
-            a.key === 'open_full' && catalysts ? null : a.key === 'open_full' ? (
+            a.key === 'open_full' && (catalysts || portfolio) ? null : a.key === 'open_full' ? (
               <button key={a.key} type="button" className="scc-link" onClick={c.goFull}>
                 {a.label}
               </button>

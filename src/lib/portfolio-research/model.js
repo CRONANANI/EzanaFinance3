@@ -316,9 +316,17 @@ export function seriesBasis(source, body) {
     return {
       label: 'Simulated account value, replayed from your mock trades at daily closes',
       returnKind: 'Simulated return (no external cash flows)',
-      partial: /tradeprice/.test(String(body?.source || ''))
-        ? 'Some days are valued at trade prices where a close was unavailable.'
-        : null,
+      partial:
+        [
+          body?.reconciled === false
+            ? 'Your trade log does not fully explain today’s holdings, so treat this history as approximate.'
+            : null,
+          /tradeprice/.test(String(body?.source || ''))
+            ? 'Some days are valued at trade prices where a close was unavailable.'
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' ') || null,
     };
   return {
     label: 'Account value from brokerage snapshots, including deposits and withdrawals',

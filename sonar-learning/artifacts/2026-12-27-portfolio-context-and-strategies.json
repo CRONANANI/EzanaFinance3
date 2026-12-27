@@ -1,0 +1,171 @@
+{
+  "schema": "scle-artifact-v1",
+  "id": "2026-12-27-portfolio-context-and-strategies",
+  "kind": "correction",
+  "createdAt": "2026-12-27",
+  "source": {
+    "type": "founder_correction",
+    "visibility": "public",
+    "containsPrivateData": false,
+    "note": "Product brief written by the founder. The holdings in every benchmark case are synthetic tickers (TKA, HLA); no user's portfolio, trades or figures are stored here."
+  },
+  "trigger": {
+    "question": "Comparing my mock portfolio to the index, it almost mirrors it. Can you help me come up with some strategies to diversify?",
+    "observedFailure": "The embedded widget did not know which portfolio, benchmark or period the page was showing, sent the question to general web research, and answered with advice that fits any portfolio.",
+    "expected": "Read the selected portfolio on the server for the signed-in owner, test the claim about the benchmark with daily returns, diagnose what drives risk, and offer a few strategies that follow from that diagnosis, each with its trade-offs and measured candidates.",
+    "specificTerms": ["TKA", "HLA", "mock"]
+  },
+  "event": {
+    "state": "pending_validation",
+    "history": [
+      {
+        "state": "captured",
+        "at": "2026-12-27",
+        "by": "founder brief"
+      },
+      {
+        "state": "extracted",
+        "at": "2026-12-27",
+        "by": "claude (engineering session)",
+        "note": "Generalised from the brief. Awaiting review by a person."
+      },
+      {
+        "state": "pending_validation",
+        "at": "2026-12-27",
+        "by": "scle-schema-v1"
+      }
+    ]
+  },
+  "regression": {
+    "benchmark": "portfolio-intelligence",
+    "codeChange": "Enforced in code, not by prompt lessons: src/lib/sonar/portfolio/. The portfolio path does not use planAdaptive, so the champion-challenger gate cannot score it; scripts/check-sonar-portfolio.mjs runs the benchmark against the engine instead. The lessons stay at pending_validation and are not in the runtime snapshot."
+  },
+  "lessons": [
+    {
+      "id": "portfolio-claims-are-tested",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "Test the reader's claim about a portfolio before building on it",
+      "principle": "A question that says a portfolio mirrors, trails or beats an index is a hypothesis. Measure it with aligned daily returns, say whether it holds, and keep co-movement, size of swings and return apart.",
+      "applies": {
+        "domains": ["portfolio"],
+        "keywordsAny": ["diversif\\w+", "mirrors?", "under-?perform\\w*", "correlat\\w+"]
+      },
+      "directives": {
+        "checklist": [
+          "State correlation, beta and return difference as three separate findings.",
+          "Say plainly when the measured result contradicts the question."
+        ],
+        "guards": ["Do not infer similarity from two lines that look alike on a chart."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-portfolio-context-and-strategies"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the brief. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "portfolio-strategies-follow-diagnosis",
+      "layer": "scenario",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "Strategies follow from the portfolio's own diagnosis",
+      "principle": "Diagnose concentration by company, sector and share of risk first, then offer only the strategies that address it, each with its mechanism, cost and what would make it wrong. Broad funds are not single-company risk.",
+      "applies": {
+        "domains": ["portfolio"],
+        "keywordsAny": ["diversif\\w+", "strateg(y|ies)", "rebalanc\\w+", "concentrat\\w+"]
+      },
+      "directives": {
+        "checklist": [
+          "Tie every strategy to a measured feature of the portfolio.",
+          "Name what each strategy gives up."
+        ],
+        "guards": [
+          "Do not promise a higher return from diversifying.",
+          "Do not present screened candidates as recommendations."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-portfolio-context-and-strategies"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the brief. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "portfolio-one-valuation-date",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "One valuation date for one portfolio answer",
+      "principle": "Holdings, weights, performance and risk must be stated at one shared close, or the gap must be explained. A stored position price is the price at the last save, not today's.",
+      "applies": {
+        "domains": ["portfolio"],
+        "keywordsAny": ["portfolio", "holdings?", "performance"]
+      },
+      "directives": {
+        "checklist": [
+          "State the close every weight is valued at.",
+          "Replay a trade history only from the point where it reproduces the current holdings and cash."
+        ],
+        "guards": ["If a price is missing or behind, withhold totals that need it."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-portfolio-context-and-strategies"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the brief. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    }
+  ]
+}

@@ -14,6 +14,7 @@
  *
  * Pure and client-safe; unit-tested in scripts/check-sonar-companion.mjs.
  */
+import { cleanPortfolioContext, contextLabel } from '../portfolio/context.js';
 import { pageHint, wantsCatalysts } from '../catalysts/intent.js';
 
 export const CONTEXT_VERSION = 'companion-context-v1';
@@ -75,6 +76,8 @@ export function contextFromRoute(pathname = '/', params = {}, { org = null } = {
       organizationId: org.orgId,
       entity: ticker ? { type: 'security', id: ticker, symbol: ticker } : undefined,
       objectId,
+      /* The council's own fund; the server resolves it from the caller's membership. */
+      portfolio: org_match[1] === 'org_fund' ? cleanPortfolioContext({ source: 'fund' }) : null,
       availableActions: [],
       contextVersion: CONTEXT_VERSION,
     };
@@ -96,14 +99,17 @@ export function contextFromRoute(pathname = '/', params = {}, { org = null } = {
  */
 export function mergeContext(route, page) {
   if (!page || typeof page !== 'object') return route;
+  /* A portfolio view is about the portfolio: a ticker left in the address is not its subject. */
   const entity =
-    page.entity && page.entity.id
-      ? {
-          type: String(page.entity.type || 'security'),
-          id: String(page.entity.id),
-          symbol: sym(page.entity.symbol) || undefined,
-        }
-      : route.entity;
+    page.pageType === 'portfolio'
+      ? undefined
+      : page.entity && page.entity.id
+        ? {
+            type: String(page.entity.type || 'security'),
+            id: String(page.entity.id),
+            symbol: sym(page.entity.symbol) || undefined,
+          }
+        : route.entity;
   return {
     ...route,
     pageType: page.pageType ? String(page.pageType) : route.pageType,
@@ -115,6 +121,9 @@ export function mergeContext(route, page) {
       : route.availableActions,
     /* Nov 30 2026: the chart window the page shows (company pages), only for its own entity. */
     view: cleanView(page.view, entity),
+    /* Dec 27 2026: the portfolio, benchmark and period the page has selected. Names of the
+       reader's own choices only; the server reads every value itself. */
+    portfolio: cleanPortfolioContext(page.portfolio) || route.portfolio || null,
   };
 }
 
@@ -142,6 +151,8 @@ function cleanView(view, entity) {
 export function contextItems(ctx) {
   if (!ctx) return [];
   const items = [];
+  if (ctx.portfolio)
+    items.push({ key: 'portfolio', label: contextLabel(ctx.portfolio), removable: true });
   if (ctx.entity?.symbol) items.push({ key: 'entity', label: ctx.entity.symbol, removable: true });
   if (ctx.workspace === 'organization')
     items.push({ key: 'org', label: 'Council workspace', removable: false });
@@ -183,4 +194,11 @@ function catalystHint(q, ctx) {
   const v = ctx?.view;
   if (!v || !ctx?.entity?.symbol || v.symbol !== ctx.entity.symbol || !wantsCatalysts(q)) return '';
   return pageHint(v, ctx.entity.symbol);
+}
+
+/** What travels beside a question: the selection the reader kept, and the last answer's id. */
+export function pageContextFor(ctx, removed = [], previousRunId = null) {
+  if (!ctx) return null;
+  const portfolio = removed.includes('portfolio') ? null : ctx.portfolio || null;
+  return portfolio || previousRunId ? { pageType: ctx.pageType, portfolio, previousRunId } : null;
 }

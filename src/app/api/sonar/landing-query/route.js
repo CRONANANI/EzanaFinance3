@@ -21,6 +21,7 @@ import { getClientIp } from '@/lib/client-ip';
 import { withTimeout } from '@/lib/with-timeout';
 import { embedViaSupabase } from '@/lib/embeddings-gte';
 import { findExemplaryBrief, publicBrief } from '@/lib/sonar/exemplary';
+import { portfolioIntent } from '@/lib/sonar/portfolio/intent';
 import { planAdaptive } from '@/lib/sonar/adaptive/router';
 import { canonicalIntent } from '@/lib/sonar/semantic/canonical-intent';
 import { macroAttachment } from '@/lib/sonar/composer/intents';
@@ -388,6 +389,24 @@ async function handlePing(request, body, emit, preAuthUser = null) {
     } catch {
       computedFamily = null;
     }
+    /* Dec 27 2026: a question about the reader's own portfolio is answered from that portfolio
+       by the research route. A council fund ("our fund") keeps its own path below. */
+    const portfolioAsk = /\bour\b/i.test(query) ? null : portfolioIntent(query);
+    if (
+      portfolioAsk &&
+      portfolioAsk.source !== 'fund' &&
+      Array.isArray(body?.research) &&
+      body.research.includes('standard') &&
+      standardResearchEnabled()
+    )
+      return NextResponse.json({
+        researchMode: 'standard',
+        query,
+        followUp: false,
+        classification: null,
+        goDeeper: null,
+        disclaimer: DISCLAIMER,
+      });
     const runsAdaptive = Boolean(adaptivePlan?.executable) && !computedFamily;
     if (adaptivePlan) {
       console.log('[sonar/landing] adaptive plan', {

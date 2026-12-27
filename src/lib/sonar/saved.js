@@ -270,7 +270,7 @@ export function stateFromRunRow(row) {
     stage: null,
     stages: [],
     tasks: {},
-    panels: {},
+    panels: r.portfolio ? { portfolio: r.portfolio } : {},
     memory: null,
     evidence: null,
     analysis: { metrics, visualizations: [] },

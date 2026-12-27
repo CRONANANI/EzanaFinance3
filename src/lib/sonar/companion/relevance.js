@@ -60,6 +60,8 @@ export function relevantView(view, question) {
       visuals: [],
       suppressed: (view.metrics?.length || 0) + (view.visuals?.length || 0),
     };
+  /* A portfolio answer carries its own metrics and charts. */
+  if (view.portfolio) return { ...view, metrics: [], visuals: [], findings: [], suppressed: 0 };
   const asked = askedDomains(question || view.question);
   const rank = { primary: 0, supporting: 1 };
   const keep = (items, domainOf) =>

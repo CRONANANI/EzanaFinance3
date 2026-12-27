@@ -162,18 +162,23 @@ function CompanyResearchPageInner() {
           displayedReturn: chartWindow.displayedReturn,
         }
       : null;
+  /* The Portfolio view's selection (Dec 27 2026). It belongs to that view only: a company
+     picked earlier must not travel with a portfolio question, or the reverse. */
+  const [portfolioSelection, setPortfolioSelection] = useState(null);
   useSonarPageContext(
-    selectedStock
-      ? {
-          pageType: 'company',
-          entity: {
-            type: 'security',
-            id: String(selectedStock).toUpperCase(),
-            symbol: String(selectedStock).toUpperCase(),
-          },
-          view: pageView,
-        }
-      : null,
+    view === 'portfolio'
+      ? { pageType: 'portfolio', portfolio: portfolioSelection }
+      : selectedStock
+        ? {
+            pageType: 'company',
+            entity: {
+              type: 'security',
+              id: String(selectedStock).toUpperCase(),
+              symbol: String(selectedStock).toUpperCase(),
+            },
+            view: pageView,
+          }
+        : null,
   );
   const council = useCouncilResearch(viewMode === 'stock' ? selectedStock : null, councilReady);
   const [wlModalOpen, setWlModalOpen] = useState(false);
@@ -524,7 +529,12 @@ function CompanyResearchPageInner() {
         <div className="crx-canvas">
           {searchPill}
           {councilReady && <CouncilBand council={council} />}
-          <MarketPortfolioView section={view} filters={filters} onOpenCompany={handleSelectStock} />
+          <MarketPortfolioView
+            section={view}
+            filters={filters}
+            onOpenCompany={handleSelectStock}
+            onPortfolioSelection={setPortfolioSelection}
+          />
           {councilReady && <CouncilSleeves council={council} />}
         </div>
       </div>

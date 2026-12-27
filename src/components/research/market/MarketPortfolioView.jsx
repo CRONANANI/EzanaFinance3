@@ -15,7 +15,12 @@ import './market-portfolio.css';
  */
 const NO_FILTERS = defaultFilters();
 
-export function MarketPortfolioView({ section = 'industry', filters = NO_FILTERS, onOpenCompany }) {
+export function MarketPortfolioView({
+  section = 'industry',
+  filters = NO_FILTERS,
+  onOpenCompany,
+  onPortfolioSelection,
+}) {
   const { direction } = filters.industry;
   return (
     <div className="mpv-root mpv-ledger">
@@ -27,7 +32,11 @@ export function MarketPortfolioView({ section = 'industry', filters = NO_FILTERS
         </Suspense>
       )}
       {section === 'portfolio' && (
-        <PortfolioWorkspace filters={filters} onOpenCompany={onOpenCompany} />
+        <PortfolioWorkspace
+          filters={filters}
+          onOpenCompany={onOpenCompany}
+          onSelection={onPortfolioSelection}
+        />
       )}
     </div>
   );

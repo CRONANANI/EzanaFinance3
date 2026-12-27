@@ -1,0 +1,465 @@
+/* pfa- : the portfolio answer (Dec 27 2026), in the Sonar widget and the full workspace.
+   Theme tokens only, so it follows the widget's theme and the workspace's white identity.
+   No fixed heights and no nested cards: hairlines and spacing separate. */
+.pfa {
+  --pfa-rule: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  --pfa-track: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.pfa :is(p, h3, h4, ul, dl, dd, figure) {
+  margin: 0;
+  padding: 0;
+}
+.pfa ul {
+  list-style: none;
+}
+.pfa b {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+:where(.pfa) :where(button[data-native-button]) {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pfa :is(button, a, summary, input):focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.pfa .pfa-h {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+.pfa h4 {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.pfa :is(td.num, .pfa-bars b, .pfa-metrics dd, .pfa-num, .pfa-lines-key b, .pfa-matrix td) {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.pfa-sub,
+.pfa .pfa-note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.pfa .pfa-note a,
+.pfa .pfa-link {
+  color: var(--emerald-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.pfa .pfa-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 28px;
+  font-size: 13px;
+}
+.pfa .pfa-link:hover,
+.pfa .pfa-note a:hover {
+  text-decoration: underline;
+}
+.pfa .pfa-warn {
+  padding-left: 10px;
+  border-left: 2px solid var(--warning);
+  font-size: 13px;
+}
+
+/* context */
+.pfa-ctx > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.pfa-ctx > button > .bi:first-child {
+  color: var(--emerald-text);
+}
+.pfa-ctx > button > .bi-exclamation-triangle:first-child {
+  color: var(--warning);
+}
+.pfa-ctx dl {
+  display: grid;
+  gap: 4px;
+  padding: 6px 0 2px;
+  font-size: 12px;
+}
+.pfa-ctx dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pfa-ctx dt {
+  color: var(--text-muted);
+}
+
+/* metrics */
+.pfa-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+  border-block: 1px solid var(--pfa-rule);
+}
+.pfa .pfa-metrics {
+  padding-block: 10px;
+}
+.pfa-metrics dt {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.pfa-metrics dd {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+.pfa .pfa-metrics dd.pfa-sub {
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+/* bars */
+.pfa-bars {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.pfa-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(40px, 1fr) 52px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.pfa-bars-l {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pfa-bars b {
+  text-align: right;
+  font-size: 12px;
+}
+.pfa-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--pfa-track);
+}
+.pfa-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--emerald);
+}
+.pfa-fill.is-alt {
+  background: var(--echo-chart-blue);
+}
+.pfa-fill.is-neg {
+  background: var(--echo-chart-red);
+}
+.pfa-split {
+  display: grid;
+  gap: 14px;
+}
+
+/* lines */
+.pfa-lines svg {
+  display: block;
+  width: 100%;
+}
+.pfa-lines-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.pfa-key {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+.pfa-line {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.pfa :is(.pfa-key, .pfa-line).is-0 {
+  color: var(--emerald);
+}
+.pfa :is(.pfa-key, .pfa-line).is-1 {
+  color: var(--echo-chart-blue);
+}
+.pfa :is(.pfa-key, .pfa-line).is-2 {
+  color: var(--gold-champagne);
+}
+.pfa :is(.pfa-key, .pfa-line).is-3 {
+  color: var(--echo-chart-purple);
+}
+.pfa :is(.pfa-key, .pfa-line).is-4 {
+  color: var(--text-muted);
+}
+.pfa-zero {
+  stroke: var(--pfa-rule);
+  vector-effect: non-scaling-stroke;
+}
+.pfa-lines figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* a chart that follows another chart in the same section */
+.pfa-block > .pfa-lines + .pfa-split {
+  margin-top: 20px;
+}
+
+/* tables */
+.pfa-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.pfa .pfa-scroll > .pfa-note {
+  position: sticky;
+  left: 0;
+  margin-bottom: 4px;
+}
+.pfa table tbody th {
+  min-width: 128px;
+}
+.pfa table .pfa-txt {
+  white-space: nowrap;
+}
+.pfa table.pfa-matrix tbody th {
+  min-width: 46px;
+}
+.pfa table {
+  display: table;
+  width: 100%;
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.pfa table :is(th, td) {
+  padding: 5px 0 5px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--pfa-rule);
+  background: none;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-secondary);
+}
+.pfa table :is(th, td):first-child {
+  padding-left: 0;
+}
+.pfa table thead th {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.pfa table tbody th {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.pfa table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.pfa table.pfa-matrix {
+  width: auto;
+  min-width: 0;
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+.pfa .pfa-matrix :is(td, th) {
+  min-width: 46px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  font-size: 12px;
+}
+.pfa .pfa-matrix td[style] {
+  background: color-mix(in srgb, var(--emerald) calc(var(--c) * 1%), transparent);
+  color: var(--text-primary);
+}
+.pfa .pfa-matrix td.is-neg {
+  background: color-mix(in srgb, var(--echo-chart-red) calc(var(--c) * 1%), transparent);
+}
+
+/* strategies */
+.pfa-strat {
+  border-top: 1px solid var(--pfa-rule);
+}
+.pfa-strat:last-child {
+  border-bottom: 1px solid var(--pfa-rule);
+}
+.pfa-strat > button {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+}
+.pfa-strat > button > .bi:first-child {
+  color: var(--emerald-text);
+}
+.pfa-strat small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.pfa-strat-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 0 12px 28px;
+  font-size: 13px;
+}
+.pfa-strat-body dl {
+  display: grid;
+  gap: 6px;
+}
+.pfa-strat-body dt {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.pfa-cand {
+  display: block;
+}
+
+/* builder */
+.pfa-builder {
+  display: grid;
+  gap: 10px;
+}
+.pfa-limits {
+  display: grid;
+  gap: 6px;
+}
+.pfa-limit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  font-size: 13px;
+}
+.pfa .pfa-num input {
+  width: 60px;
+  height: 30px;
+  margin-right: 4px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--pfa-track);
+  font: inherit;
+  text-align: right;
+  color: var(--text-primary);
+}
+
+/* folds, follow-ups */
+.pfa-fold {
+  border-top: 1px solid var(--pfa-rule);
+  padding-top: 8px;
+}
+.pfa-fold summary {
+  min-height: 24px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.pfa-fold > :not(summary) {
+  margin-top: 8px;
+}
+.pfa-fold ul {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.pfa-next {
+  display: grid;
+  gap: 2px;
+}
+.pfa-next button {
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--emerald-text);
+}
+.pfa-next button:hover {
+  text-decoration: underline;
+}
+
+/* the full workspace */
+.pfa.is-full {
+  gap: 20px;
+  max-width: 1200px;
+  font-size: 15px;
+}
+.pfa.is-full .pfa-h {
+  font-size: 22px;
+}
+.pfa.is-full h4 {
+  font-size: 15px;
+}
+.pfa.is-full > p {
+  max-width: 78ch;
+}
+.pfa.is-full .pfa-metrics {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.pfa.is-full .pfa-strat-body dl {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px 32px;
+}
+@media (min-width: 900px) {
+  .pfa.is-full .pfa-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 48px;
+  }
+  .pfa.is-full .pfa-limits {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 48px;
+  }
+}

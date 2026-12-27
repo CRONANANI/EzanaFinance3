@@ -33,6 +33,7 @@ import {
   contextFromRoute,
   mergeContext,
   composeQuestion,
+  pageContextFor,
   FULL_SONAR,
 } from '@/lib/sonar/companion/page-context';
 import {
@@ -282,7 +283,7 @@ export function SonarCompanionProvider({ children, enabled = true }) {
 
   /** Start a research run for a question already composed with its page context. */
   const start = useCallback(
-    (q) => {
+    (q, pageContext = null) => {
       if (!q) return { ok: false };
       if (streamEntry.current) {
         setNotice('A research run is already in progress. It continues while you browse.');
@@ -306,7 +307,7 @@ export function SonarCompanionProvider({ children, enabled = true }) {
          Nov 30 2026: the mode is sent explicitly. Without it the route only answers when the
          retired SONAR_ENGINE_V3 flag is on, so every Companion question on every page outside
          /sonar came back "Not available." (404). */
-      run(q, { mode: 'standard' });
+      run(q, { mode: 'standard', extra: pageContext ? { pageContext } : null });
       return { ok: true };
     },
     [scope, run],
@@ -314,8 +315,14 @@ export function SonarCompanionProvider({ children, enabled = true }) {
 
   /** An explicit question: the only thing that starts research. */
   const ask = useCallback(
-    (text) => start(composeQuestion(text, ctx, removed)),
-    [ctx, removed, start],
+    (text) => {
+      /* The last portfolio answer in this scope, so "this position" can be resolved. */
+      const active = entries.find((e) => e.id === activeId && e.scope === scope);
+      const previous =
+        active?.runId && results.current.get(active.id)?.portfolio ? active.runId : null;
+      return start(composeQuestion(text, ctx, removed), pageContextFor(ctx, removed, previous));
+    },
+    [ctx, removed, start, entries, activeId, scope],
   );
 
   /* Dec 6: Regenerate in the message actions bar. The active answer's question is asked again
@@ -324,8 +331,8 @@ export function SonarCompanionProvider({ children, enabled = true }) {
   const regenerate = useCallback(() => {
     const e = entries.find((x) => x.id === activeId);
     if (!e || e.kind !== 'research' || !e.question) return { ok: false };
-    return start(e.question);
-  }, [entries, activeId, start]);
+    return start(e.question, pageContextFor(ctx, removed));
+  }, [entries, activeId, start, ctx, removed]);
 
   /** A council capability (deterministic; organization resolved on the server). */
   const askCouncil = useCallback(

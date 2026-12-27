@@ -6,6 +6,7 @@ import { replayTradesToValueSeries, clipPointsToRange } from '@/lib/portfolio-tr
 import { fetchBatchedHistoricalPrices } from '@/lib/fmp-historical-batched';
 import { fetchWithTimeout } from '@/lib/http/fetch-json';
 import { rebaseBenchmark } from '@/lib/trading/mock-risk';
+import { currentRun } from '@/lib/trading/mock-account-history';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,11 +61,13 @@ export const GET = withApiGuard(
       const range = RANGES.has(requestedRange) ? requestedRange : 'ALL';
       const wantBenchmark = request.nextUrl.searchParams.get('benchmark') === '1';
       const reply = async (body) =>
-        NextResponse.json(
-          wantBenchmark && body.points?.length >= 2
-            ? { ...body, benchmark: await benchmarkFor(body.points) }
-            : body,
-        );
+        NextResponse.json({
+          ...body,
+          reconciled: run.reconciled,
+          ...(wantBenchmark && body.points?.length >= 2
+            ? { benchmark: await benchmarkFor(body.points) }
+            : {}),
+        });
 
       const { data: tradesRaw, error: tradesError } = await getAdminClient()
         .from('mock_trades')
@@ -76,7 +79,7 @@ export const GET = withApiGuard(
         console.error('[mock-value-series] mock_trades query failed', tradesError);
       }
 
-      const trades = Array.isArray(tradesRaw) ? tradesRaw : [];
+      const allTrades = Array.isArray(tradesRaw) ? tradesRaw : [];
 
       const { data: portfolioRow } = await getAdminClient()
         .from('mock_portfolios')
@@ -85,6 +88,12 @@ export const GET = withApiGuard(
         .maybeSingle();
 
       const portfolio = portfolioRow?.portfolio || null;
+
+      /* Dec 27, 2026: only the trades of the current run. A reset keeps the old trades, and
+         replaying them drew the history of an account that no longer exists, from an assumed
+         $10,000. A log that does not explain the account is replayed as before and flagged. */
+      const run = currentRun({ trades: allTrades, portfolio });
+      const { trades } = run;
 
       if (trades.length === 0 && !portfolio) {
         console.info('[mock-value-series] empty state, no trades, no portfolio', {
@@ -120,7 +129,9 @@ export const GET = withApiGuard(
       const currentPositions = derivePositionsFromTrades(trades);
       const currentPrices = await fetchCurrentPrices(Object.keys(currentPositions));
 
-      const currentCash = computeCashFromTrades(trades, DEFAULT_STARTING_CASH);
+      const currentCash = run.reconciled
+        ? Number(portfolio.cash) || 0
+        : computeCashFromTrades(trades, DEFAULT_STARTING_CASH);
       const positionsValue = Object.entries(currentPositions).reduce((sum, [ticker, qty]) => {
         const px = Number(currentPrices[ticker] || 0);
         return sum + qty * px;

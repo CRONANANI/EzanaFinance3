@@ -18,6 +18,7 @@
  * prose in sans, emerald for interaction, --positive/--negative for
  * direction only. No backend vendor names anywhere in copy.
  */
+import { PortfolioAnswer } from '@/components/sonar/portfolio/PortfolioAnswer';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EVIDENCE_CATEGORIES } from '@/lib/sonar/engine/domains';
 import { selectTeam, teamProgress } from '@/lib/sonar/research-state';
@@ -657,6 +658,9 @@ function RunFeedback({ runId }) {
   );
 }
 
+/* A past run has no live host to run a follow-up, so it opens the Sonar page with it. */
+const askInSonar = (q) => window.location.assign(`/sonar?q=${encodeURIComponent(q)}`);
+
 export default function ResearchReport({
   state,
   onFollowUp = null,
@@ -833,6 +837,19 @@ export default function ResearchReport({
       ) : null}
     </>
   );
+
+  /* Dec 27 2026: a portfolio answer is its own workspace, live or reopened from history. */
+  if (state?.panels?.portfolio)
+    return (
+      <div className="srr-portfolio" ref={rootRef}>
+        {queryBar || navTop}
+        <PortfolioAnswer
+          p={state.panels.portfolio}
+          mode="full"
+          onAsk={onRun || onFollowUp || askInSonar}
+        />
+      </div>
+    );
 
   if (board) {
     const unlocked = access.unlocked;

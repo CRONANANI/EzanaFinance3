@@ -22,7 +22,13 @@ export function modelSnapshotOf(valuation) {
   const m = valuation?.modelling;
   const snap = m?.dcf?.snapshot;
   if (!snap?.spec) return null;
-  return { id: snap.id, factsId: snap.factsId, assumptionsId: snap.assumptionsId, engineVersion: m.engineVersion || null, spec: snap.spec };
+  return {
+    id: snap.id,
+    factsId: snap.factsId,
+    assumptionsId: snap.assumptionsId,
+    engineVersion: m.engineVersion || null,
+    spec: snap.spec,
+  };
 }
 
 const clip = (o) => {
@@ -109,6 +115,9 @@ export async function recordRun(
       /* Sonar 6.6 QA: the frozen model snapshot (spec, ids, engine version), so a follow-up
          such as "change WACC to 10%" reruns from the same facts and assumptions. */
       modelSnapshot: modelSnapshotOf(run.valuation),
+      /* Dec 27 2026: a portfolio answer's calculated payload (the owner's row only), so it
+         reopens in the full workspace without being calculated again. */
+      ...(run.portfolio ? { portfolio: run.portfolio } : {}),
     }),
     validation: m.validation,
     deterministic: Boolean(run.methodology?.deterministic),

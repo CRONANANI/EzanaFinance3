@@ -279,15 +279,11 @@ export function runRisk(results) {
 /* ── Portfolio risk ───────────────────────────────────────── */
 
 /**
- * Risk of holding today's weights, replayed over the shared price history.
- *
- * @param {object} input
- * @param {{ ticker: string, quantity: number }[]} input.holdings
- * @param {number} [input.cash]
- * @param {Object<string, {date: string, close: number}[]>} input.series  closes per ticker
- * @param {{date: string, close: number}[]} [input.benchmark]
+ * Holdings, their daily returns and the benchmark's, on the sessions they all traded. The one
+ * alignment every holdings-level statistic uses (portfolioRisk, the correlation matrix, the
+ * replayed allocations), so two views of one portfolio can never disagree.
  */
-export function portfolioRisk({ holdings, cash = 0, series, benchmark = [] }) {
+export function alignHoldings({ holdings, series, benchmark = [] }) {
   const skipped = [];
   const usable = [];
   for (const h of holdings) {
@@ -306,6 +302,30 @@ export function portfolioRisk({ holdings, cash = 0, series, benchmark = [] }) {
   if (hasBench) maps.push(benchMap);
   const dates = [...maps[0].keys()].filter((d) => maps.every((m) => m.has(d))).sort();
   if (dates.length <= MIN_PORTFOLIO_SESSIONS) return { empty: true, skipped, tooShort: true };
+  const returnsOf = (map) => dates.slice(1).map((d, i) => map.get(d) / map.get(dates[i]) - 1);
+  return {
+    empty: false,
+    skipped,
+    usable,
+    dates,
+    rets: usable.map((u) => returnsOf(u.map)),
+    bench: hasBench ? returnsOf(benchMap) : null,
+  };
+}
+
+/**
+ * Risk of holding today's weights, replayed over the shared price history.
+ *
+ * @param {object} input
+ * @param {{ ticker: string, quantity: number }[]} input.holdings
+ * @param {number} [input.cash]
+ * @param {Object<string, {date: string, close: number}[]>} input.series  closes per ticker
+ * @param {{date: string, close: number}[]} [input.benchmark]
+ */
+export function portfolioRisk({ holdings, cash = 0, series, benchmark = [] }) {
+  const aligned = alignHoldings({ holdings, series, benchmark });
+  if (aligned.empty) return aligned;
+  const { skipped, usable, dates, rets, bench } = aligned;
 
   const lastDate = dates[dates.length - 1];
   const values = usable.map((u) => u.quantity * u.map.get(lastDate));
@@ -313,12 +333,6 @@ export function portfolioRisk({ holdings, cash = 0, series, benchmark = [] }) {
   const total = invested + Math.max(cash, 0);
   const weights = values.map((v) => v / total);
 
-  const rets = usable.map((u) => {
-    const out = [];
-    for (let i = 1; i < dates.length; i += 1)
-      out.push(u.map.get(dates[i]) / u.map.get(dates[i - 1]) - 1);
-    return out;
-  });
   const n = dates.length - 1;
   const port = [];
   for (let t = 0; t < n; t += 1) {
@@ -326,10 +340,6 @@ export function portfolioRisk({ holdings, cash = 0, series, benchmark = [] }) {
     for (let i = 0; i < usable.length; i += 1) r += weights[i] * rets[i][t];
     port.push(r);
   }
-  const bench = hasBench
-    ? dates.slice(1).map((d, i) => benchMap.get(d) / benchMap.get(dates[i]) - 1)
-    : null;
-
   const sd = stdev(port);
   const variance = covariance(port, port);
   const tail = tailRisk(port, 0.95);

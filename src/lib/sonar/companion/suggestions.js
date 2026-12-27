@@ -24,16 +24,17 @@ const c = (id, label, capability, params = {}) => ({
 const n = (id, label, href) => ({ id, kind: 'navigate', label, href });
 
 const BY_PAGE = {
-  portfolio: () => [
+  portfolio: (s, ctx) => [
+    r('pf-diversify', 'How could I diversify?', 'How could I diversify my portfolio?'),
+    r(
+      'pf-benchmark',
+      `How closely do I follow ${ctx?.portfolio?.benchmark || 'SPY'}?`,
+      `How closely does my portfolio follow ${ctx?.portfolio?.benchmark || 'SPY'}?`,
+    ),
     r(
       'pf-sectors',
       'Which sectors do my holdings fall in?',
-      'Break down my portfolio holdings by sector using their filed classifications.',
-    ),
-    r(
-      'pf-largest',
-      'What should I investigate in my largest holding?',
-      'What are the main recent developments and risks for my largest holding?',
+      'Break down my portfolio holdings by sector.',
     ),
     n('pf-watch', 'Open my watchlist', '/watchlist'),
   ],

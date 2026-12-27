@@ -131,7 +131,7 @@ function EmptyChoice({ hasMock, onPick }) {
   );
 }
 
-export function PortfolioWorkspace({ filters, onOpenCompany }) {
+export function PortfolioWorkspace({ filters, onOpenCompany, onSelection }) {
   const [picked, setPicked] = useState(null);
   const [benchmark, setBenchmark] = useState('SPY');
   const [period, setPeriod] = useState('1Y');
@@ -167,6 +167,15 @@ export function PortfolioWorkspace({ filters, onOpenCompany }) {
     () => (d.series.data ? compareSeries(d.series.data, d.bench.data, activePeriod) : null),
     [d.series.data, d.bench.data, activePeriod],
   );
+  /* Dec 27 2026: tell the page (and through it Sonar) which portfolio, benchmark and period
+     are selected. The sample is not the reader's, so it is never offered as theirs. */
+  useEffect(() => {
+    onSelection?.(
+      source === 'mock' || source === 'connected'
+        ? { source, benchmark, period: activePeriod }
+        : null,
+    );
+  }, [onSelection, source, benchmark, activePeriod]);
   const basis = seriesBasis(source, d.series.body);
   const obs = useMemo(
     () => observations({ snap, alloc, risk: d.risk.status === 'ready' ? d.risk.data : null }),
