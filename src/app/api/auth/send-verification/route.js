@@ -36,7 +36,7 @@ export async function POST(request) {
     let user;
     let supabase;
     try {
-      const auth = await requireUser(request);
+      const auth = await requireUser(request, { beforeSecondStep: true });
       user = auth.user;
       supabase = auth.client;
     } catch {

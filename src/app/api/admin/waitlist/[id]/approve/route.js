@@ -1,6 +1,6 @@
 /**
  * POST /api/admin/waitlist/:id/approve
- * Admin only. Issues a fresh one-time invite (pending, or approved to resend),
+ * Capability waitlist.manage. Issues a fresh one-time invite (pending, or approved to resend),
  * stores only its hash, and emails the link. Without email configured, the
  * link comes back in the response so the admin can send it by hand.
  */
@@ -9,7 +9,6 @@ import { Resend } from 'resend';
 import { getAdminClient } from '@/lib/supabase';
 import { escapeHtml, sanitizeUUID } from '@/lib/sanitize';
 import { emailFooterHtml } from '@/lib/email/footer';
-import { requireWaitlistAdmin } from '@/lib/waitlist/admin';
 import {
   INVITE_TTL_DAYS,
   inviteNames,
@@ -18,12 +17,11 @@ import {
   senderAddress,
 } from '@/lib/waitlist/invite';
 import { upgradeCompetitionAccount } from '@/lib/competitions/retail/scope-upgrade';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(request, { params }) {
-  const { user, denied } = await requireWaitlistAdmin(request);
-  if (denied) return denied;
+export const POST = withAdmin('waitlist.approve', async (request, { user, params }) => {
   const id = sanitizeUUID(params?.id);
   if (!id) return NextResponse.json({ ok: false, error: 'Invalid id.' }, { status: 400 });
 
@@ -90,7 +88,7 @@ export async function POST(request, { params }) {
     return NextResponse.json({ ok: true, emailed: false, inviteUrl: url });
   }
   return NextResponse.json({ ok: true, emailed: true, upgraded });
-}
+});
 
 function inviteEmail(firstName, url) {
   const name = escapeHtml(firstName || 'there');

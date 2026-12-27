@@ -15,7 +15,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function GET(request) {
   return withSession(request, 'thread', async ({ user, supabase }) => {
     const id = new URL(request.url).searchParams.get('post') || '';
-    if (isDemoPostId(id) && isCommunityDemoViewer(user)) {
+    if (isDemoPostId(id) && (await isCommunityDemoViewer(user))) {
       const thread = demoThread(id);
       if (thread) return NextResponse.json(thread, { headers: PRIVATE });
     }

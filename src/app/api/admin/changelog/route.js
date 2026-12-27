@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getAdminClient, requireUser } from '@/lib/supabase';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { getAdminClient } from '@/lib/supabase';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,42 +22,21 @@ const VALID_CATEGORIES = [
  * Used by the client to detect whether the current user is an admin.
  * Returns 204 if admin, 403 otherwise.
  */
-export async function OPTIONS(request) {
+export const OPTIONS = withAdmin('changelog.probe', async () => {
   try {
-    let user;
-    try {
-      const auth = await requireUser(request);
-      user = auth.user;
-    } catch {
-      return new NextResponse(null, { status: 401 });
-    }
-    if (!isAdminUser(user)) {
-      return new NextResponse(null, { status: 403 });
-    }
     return new NextResponse(null, { status: 204 });
   } catch {
     return new NextResponse(null, { status: 500 });
   }
-}
+});
 
 /**
  * POST /api/admin/changelog
  * Body: { title, body, category?, is_pinned?, is_published?, released_at? }
  *
- * Authorization: logged-in user's email must be in ADMIN_EMAILS env var.
  */
-export async function POST(request) {
+export const POST = withAdmin('changelog.create', async (request, { user }) => {
   try {
-    let user;
-    try {
-      const auth = await requireUser(request);
-      user = auth.user;
-    } catch {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    if (!isAdminUser(user)) {
-      return NextResponse.json({ error: 'Forbidden, admin only' }, { status: 403 });
-    }
     const supabaseAdmin = getAdminClient();
 
     let body;
@@ -107,7 +86,7 @@ export async function POST(request) {
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }
-}
+});
 
 /**
  * PATCH /api/admin/changelog
@@ -115,16 +94,8 @@ export async function POST(request) {
  *
  * Update an existing entry.
  */
-export async function PATCH(request) {
+export const PATCH = withAdmin('changelog.update', async (request, { audit }) => {
   try {
-    let user;
-    try {
-      const auth = await requireUser(request);
-      user = auth.user;
-    } catch {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    if (!isAdminUser(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     const supabaseAdmin = getAdminClient();
 
     let body;
@@ -135,6 +106,7 @@ export async function PATCH(request) {
     }
 
     const id = body?.id;
+    audit.target(id);
     if (!id) return NextResponse.json({ error: 'id required' }, { status: 400 });
 
     const updates = {};
@@ -168,25 +140,18 @@ export async function PATCH(request) {
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }
-}
+});
 
 /**
  * DELETE /api/admin/changelog?id=<uuid>
  */
-export async function DELETE(request) {
+export const DELETE = withAdmin('changelog.delete', async (request, { audit }) => {
   try {
-    let user;
-    try {
-      const auth = await requireUser(request);
-      user = auth.user;
-    } catch {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    if (!isAdminUser(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     const supabaseAdmin = getAdminClient();
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
+    audit.target(id);
     if (!id) return NextResponse.json({ error: 'id required' }, { status: 400 });
 
     const { error } = await supabaseAdmin.from('platform_changelog_entries').delete().eq('id', id);
@@ -196,4 +161,4 @@ export async function DELETE(request) {
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }
-}
+});

@@ -59,7 +59,7 @@ export async function POST(request) {
 
   let sessionUser;
   try {
-    sessionUser = (await requireUser(request)).user;
+    sessionUser = (await requireUser(request, { beforeSecondStep: true })).user;
   } catch {
     return NextResponse.json({ ok: false, error: 'Not authenticated' }, { status: 401 });
   }
@@ -122,8 +122,8 @@ export async function POST(request) {
       })
       .eq('id', invite.id);
     if (wlErr) console.error('[oauth-complete] waitlist update failed:', invite.id, wlErr.message);
-  /* Waitlist referrals: credit whoever's code this person joined with. */
-  if (!wlErr) await creditWaitlistJoin(admin, invite.id);
+    /* Waitlist referrals: credit whoever's code this person joined with. */
+    if (!wlErr) await creditWaitlistJoin(admin, invite.id);
 
     return NextResponse.json({
       ok: true,

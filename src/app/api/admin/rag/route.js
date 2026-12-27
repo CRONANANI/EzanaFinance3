@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getAdminClient, requireUser } from '@/lib/supabase';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { getAdminClient } from '@/lib/supabase';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -17,15 +17,7 @@ export const runtime = 'nodejs';
  * Admin-only (same gate as the rest of /api/admin). Service-role read of tables
  * that have no anon/authenticated grants.
  */
-export async function GET(request) {
-  let user;
-  try {
-    ({ user } = await requireUser(request));
-  } catch {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  if (!isAdminUser(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-
+export const GET = withAdmin('rag.read', async () => {
   const admin = getAdminClient();
 
   try {
@@ -38,7 +30,7 @@ export async function GET(request) {
   } catch (e) {
     return NextResponse.json({ error: e?.message || 'rag dashboard failed' }, { status: 500 });
   }
-}
+});
 
 /** Cache size, cumulative hits, hit-rate proxy, and the hottest cached queries. */
 async function cacheStats(admin) {

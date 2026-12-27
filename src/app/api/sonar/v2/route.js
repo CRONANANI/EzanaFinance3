@@ -159,7 +159,7 @@ async function handlePing(request, user, ping) {
       userId: user.id,
       limit: entitlements.dailyQueries,
       /* Staff and admin accounts: no daily cap (isQuotaExempt). */
-      exempt: isQuotaExempt(user),
+      exempt: await isQuotaExempt(user),
       query,
       version,
       planTier,
@@ -331,7 +331,7 @@ async function handlePing(request, user, ping) {
         process.env.NODE_ENV !== 'production' && composed.errors.length
           ? composed.errors
           : undefined,
-      quota: isQuotaExempt(user)
+      quota: (await isQuotaExempt(user))
         ? { limit: null, used: used + 1, remaining: null, exempt: true }
         : {
             limit: entitlements.dailyQueries,

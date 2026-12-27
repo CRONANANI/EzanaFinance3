@@ -6,6 +6,7 @@
  * so nothing held in memory for the last one is reused.
  */
 import { landingFor, switchHref } from './core';
+import { leavePage } from './page';
 
 const CHANNEL = 'ezana.app-context';
 /* A message also reaches listeners in the tab that sent it, and a reload there would cancel the
@@ -15,7 +16,7 @@ const TAB = `${Date.now()}-${Math.random()}`;
 const PER_CONTEXT = ['previous-route', 'ezana.trial-verdict.v1', 'ezana.notifications.view'];
 
 /** @returns {Promise<{ ok: boolean, status: number, data: object }>} */
-export async function chooseContext(context, { organizationId, accessToken } = {}) {
+export async function chooseContext(context, { organizationId, accessToken, stay = false } = {}) {
   try {
     const res = await fetch('/api/app-context', {
       method: 'POST',
@@ -30,6 +31,8 @@ export async function chooseContext(context, { organizationId, accessToken } = {
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
+      /* `stay`: the same version for a renewed session; the page is not leaving. */
+      if (!stay) leavePage();
       forgetEnvironment();
       announceContext(context, organizationId);
     }

@@ -59,7 +59,7 @@ export const GET = withApiGuard(async (request, user) => {
     available,
     locked,
     /* Staff and admin accounts are never refused by the daily cap (isQuotaExempt). */
-    quota: isQuotaExempt(user)
+    quota: (await isQuotaExempt(user))
       ? { limit: null, used, remaining: null, exempt: true }
       : {
           limit: entitlements.dailyQueries,

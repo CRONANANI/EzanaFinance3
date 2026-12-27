@@ -56,7 +56,7 @@ export async function POST(request) {
 
     let user;
     try {
-      const auth = await requireUser(request);
+      const auth = await requireUser(request, { beforeSecondStep: true });
       user = auth.user;
     } catch {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });

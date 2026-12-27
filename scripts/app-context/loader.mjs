@@ -2,6 +2,7 @@
    the request under test, and an open rate limiter. Supabase's own client is the real one. */
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const src = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
@@ -46,4 +47,14 @@ export async function resolve(specifier, context, next) {
     }
     throw e;
   }
+}
+
+/* next build imports JSON directly; Node wants an attribute, so hand it over as a module. */
+export async function load(url, context, next) {
+  if (!url.startsWith('file:') || !url.endsWith('.json')) return next(url, context);
+  return {
+    format: 'module',
+    shortCircuit: true,
+    source: `export default ${await readFile(new URL(url), 'utf8')}`,
+  };
 }

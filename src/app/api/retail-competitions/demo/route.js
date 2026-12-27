@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
 
 export const GET = withApiGuard(
   async (_request, user) => {
-    let allowed = isCommunityDemoViewer(user);
+    let allowed = await isCommunityDemoViewer(user);
     if (!allowed) {
       try {
         allowed = (await hostStanding(getAdminClient(), user)).canHost;

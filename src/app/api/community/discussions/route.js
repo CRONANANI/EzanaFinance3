@@ -8,7 +8,7 @@ const BADGES = ['hot', 'rising', 'popular'];
 
 export async function GET(request) {
   return withSession(request, 'discussions', async ({ user, supabase }) => {
-    if (isCommunityDemoViewer(user)) {
+    if (await isCommunityDemoViewer(user)) {
       return NextResponse.json({ rows: DEMO_DISCUSSIONS }, { headers: PRIVATE });
     }
     const { data, error } = await supabase.rpc('community_active_discussions', { p_limit: 5 });

@@ -27,7 +27,7 @@ export const GET = withApiGuard(
     const supabase = getUserClient();
     const member = await getCurrentOrgMember(supabase);
     if (!member) return NextResponse.json({ error: 'Not an org member' }, { status: 403 });
-    if (!isCommunityDemoViewer(user)) {
+    if (!(await isCommunityDemoViewer(user))) {
       return NextResponse.json({ sample: null }, { headers: PRIVATE });
     }
     return NextResponse.json(

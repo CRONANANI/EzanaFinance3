@@ -1,9 +1,8 @@
 /**
- * Server-only writers for partner standing. Granting or revoking partner
- * access touches three places that must agree (QA PAR-3):
+ * Server-only writers for partner standing. The `partners` row decides who is
+ * a partner; the other two are kept in step and grant nothing (QA PAR-3):
  *   1. `partners` row (status active / inactive): what isActivePartner reads
- *   2. auth app_metadata.partner_role: what the sign-in router and
- *      withApiGuard({ requiredRole }) read
+ *   2. auth app_metadata.partner_role: a label from before Dec 27 2026
  *   3. `profiles.is_partner`: the display flag (service role passes the
  *      profiles_guard_privileged trigger)
  *
@@ -102,7 +101,9 @@ async function setPartnerRoleClaim(db, userId, role) {
  * @returns {Promise<{ id: string|null, error: string|null }>}
  */
 export async function findAuthUserIdByEmail(db, email) {
-  const normalized = String(email || '').trim().toLowerCase();
+  const normalized = String(email || '')
+    .trim()
+    .toLowerCase();
   if (!normalized) return { id: null, error: null };
 
   /* Fast path: profiles mirror the auth email. A profile email is not proof of
@@ -110,7 +111,11 @@ export async function findAuthUserIdByEmail(db, email) {
      avoids auth.admin.listUsers, which fails outright ("Database error finding users")
      while any auth.users row has NULL token columns, as SQL-seeded demo users do. */
   const pattern = normalized.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-  const { data: candidates } = await db.from('profiles').select('id').ilike('email', pattern).limit(5);
+  const { data: candidates } = await db
+    .from('profiles')
+    .select('id')
+    .ilike('email', pattern)
+    .limit(5);
   for (const c of candidates ?? []) {
     const { data } = await db.auth.admin.getUserById(c.id);
     if (data?.user?.email?.toLowerCase() === normalized) return { id: data.user.id, error: null };

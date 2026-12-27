@@ -1,7 +1,7 @@
 import { failureCategory } from '@/lib/sonar/execution/synthesis';
 import crypto from 'crypto';
 import { runInScope } from '@/lib/app-context/server';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { hasCapability } from '@/lib/admin/identity';
 import { collectUsage } from '@/lib/sonar/llm-providers';
 import { routingForRun } from '@/lib/sonar/model-routing';
 import { summarizeUsage } from '@/lib/sonar/model-usage';
@@ -276,7 +276,8 @@ const POST_HANDLER = withApiGuard(
 
     /* Sonar for organizations (Nov 2026): an org member's deep run draws on
        the org's pooled monthly budget (lib/org-sonar/budget.js). */
-    const quotaExempt = isQuotaExempt(access.user);
+    const quotaExempt = await isQuotaExempt(access.user);
+    const canaryStaff = await hasCapability(access.user, 'platform.configure');
     /* An exempt account's deep run never draws on an organization's pooled budget. */
     const orgDeep = deepMode && !isGuest && Boolean(access.scope?.orgId) && !quotaExempt;
     const memberReserve = () =>
@@ -872,7 +873,7 @@ const POST_HANDLER = withApiGuard(
                     : null,
                 modelRouting: routingForRun({
                   userId: access.user?.id || null,
-                  isStaff: Boolean(access.user && isAdminUser(access.user)),
+                  isStaff: canaryStaff,
                   env: process.env,
                 }),
                 runId,
@@ -898,7 +899,7 @@ const POST_HANDLER = withApiGuard(
           }
           const modelRouting = routingForRun({
             userId: access.user?.id || null,
-            isStaff: Boolean(access.user && isAdminUser(access.user)),
+            isStaff: canaryStaff,
             env: process.env,
           });
           const collected = portfolioAsk
@@ -1041,7 +1042,9 @@ const POST_HANDLER = withApiGuard(
                 parentRunId,
                 attachmentName: attachment ? attachName : null,
               }),
-              answered && !run.private ? rememberRun(admin, run, { scope: 'public' }) : null,
+              /* Shared memory holds public evidence only: nothing from a council's own data
+                 or from a file the reader attached. */
+              answered && !run.private && !orgId && !attachment ? rememberRun(admin, run) : null,
             ]),
             snapshot ? 4000 : 1500,
             'telemetry',

@@ -1,20 +1,18 @@
 /**
  * GET /api/admin/waitlist?status=pending|approved|joined|rejected
- * Admin only (ADMIN_EMAILS). Waitlist rows, newest first, up to 500, plus
+ * Capability waitlist.manage. Waitlist rows, newest first, up to 500, plus
  * per-status counts for the tabs.
  */
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
-import { requireWaitlistAdmin, WAITLIST_ADMIN_COLS } from '@/lib/waitlist/admin';
+import { WAITLIST_ADMIN_COLS } from '@/lib/waitlist/admin';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 
 const STATUSES = ['pending', 'approved', 'joined', 'rejected'];
 
-export async function GET(request) {
-  const { denied } = await requireWaitlistAdmin(request);
-  if (denied) return denied;
-
+export const GET = withAdmin('waitlist.list', async (request) => {
   const raw = new URL(request.url).searchParams.get('status') || 'pending';
   const status = STATUSES.includes(raw) ? raw : 'pending';
   const admin = getAdminClient();
@@ -43,4 +41,4 @@ export async function GET(request) {
     },
     { headers: { 'Cache-Control': 'no-store' } },
   );
-}
+});

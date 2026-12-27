@@ -166,7 +166,7 @@ test('routes: the signed-in member only; sample for demo viewers only', () => {
   assert.match(live, /requireAuth: true/);
   assert.doesNotMatch(live, /\.(insert|update|delete|upsert)\(/, 'read only');
   const sample = read('src/app/api/org/company-research/sample/route.js');
-  assert.match(sample, /if \(!isCommunityDemoViewer\(user\)\)[\s\S]*sample: null/);
+  assert.match(sample, /if \(!\(await isCommunityDemoViewer\(user\)\)[\s\S]*sample: null/);
 });
 
 test('copy and token rules in the council files', () => {

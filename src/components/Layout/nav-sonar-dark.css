@@ -7,9 +7,12 @@
    .sonar-theme scope, so it reads the --sonar-* palette, which is declared at :root.
 
    Specificity: #mainNav beats layout.css's `body .main-nav` !important background and the
-   dark-mode nav, link and icon rules, which use classes only. Tokens only. */
+   dark-mode nav, link and icon rules, which use classes only. Tokens only.
 
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) {
+   Dec 27 2026: all three versions of the app get the same white bar. Personal and Organization
+   keep the emerald accents; Partner keeps its gold, in the shade that reads on white. */
+
+html :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav)) {
   --nav-sonar-ink: var(--sonar-text-secondary);
   --nav-sonar-ink-hover: var(--sonar-accent-text);
   --nav-sonar-tint: var(--sonar-accent-subtle);
@@ -21,38 +24,62 @@ html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) {
   -webkit-backdrop-filter: none !important;
 }
 
+html :is(body .partner-nav.main-nav--sonar, body.sonar-ping-active #partnerNav) {
+  --sonar-accent-text: var(--nav-sonar-partner-ink);
+  --sonar-accent-subtle: color-mix(in srgb, var(--nav-sonar-partner-ink) 8%, transparent);
+}
+html :is(body .partner-nav.main-nav--sonar, body.sonar-ping-active #partnerNav) .partner-badge-nav {
+  color: var(--nav-sonar-partner-ink);
+  background: var(--sonar-accent-subtle);
+  border-color: color-mix(in srgb, var(--nav-sonar-partner-ink) 24%, transparent);
+}
+
 /* Logo: the standard mark reads on white; no blend or lift. */
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .nav-logo-img {
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .nav-logo-img {
   mix-blend-mode: normal;
   filter: none;
 }
 
 /* Centre links. */
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .animated-nav-link {
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .animated-nav-link {
   color: var(--nav-sonar-ink);
 }
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .animated-nav-link:hover,
 html
-  :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .animated-nav-link:hover,
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
   .animated-nav-link.hovered {
   color: var(--nav-sonar-ink-hover);
   background: var(--nav-sonar-tint);
 }
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .animated-nav-link.active {
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .animated-nav-link.active {
   color: var(--nav-sonar-ink-hover);
 }
 
 /* Left cluster: bell and checklist. */
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .nn-bell-btn,
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .checklist-trigger-inner {
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .nn-bell-btn,
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .checklist-trigger-inner {
   color: var(--nav-sonar-ink);
 }
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .nn-bell-btn:hover,
 html
-  :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .nn-bell-btn:hover,
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
   .nn-bell-btn.nn-bell-active,
 html
-  :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
   .checklist-trigger-btn:hover
   .checklist-trigger-inner {
   color: var(--nav-sonar-ink-hover);
@@ -61,38 +88,44 @@ html
 
 /* Right cluster: profile and settings in dark emerald, log out in the Sonar red. */
 html
-  :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
   .nav-action-inner.nav-profile-icon,
 html
-  :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
   .nav-action-inner.nav-profile-icon
   i,
 html
-  :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
   .nav-action-inner.nav-settings-gear,
 html
-  :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
   .nav-action-inner.nav-settings-gear
   i {
   color: var(--sonar-accent-text) !important;
 }
 html
-  :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
   .nav-action-inner.nav-logout-btn,
 html
-  :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
   .nav-action-inner.nav-logout-btn
   i {
   color: var(--sonar-negative) !important;
 }
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .nav-action-tap {
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .nav-action-tap {
   background: transparent;
   border-color: transparent;
 }
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .nav-action-tap:hover {
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .nav-action-tap:hover {
   background: var(--nav-sonar-tint);
 }
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .mobile-hamburger {
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .mobile-hamburger {
   color: var(--sonar-text-primary);
 }
 
@@ -107,30 +140,38 @@ html body:has(.ds-shell--in-app) .ds-shell--in-app {
 }
 
 /* Notification tray mini cards on the white nav. */
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .ez-tray-sheet {
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .ez-tray-sheet {
   background: var(--sonar-overlay-background);
   box-shadow:
     0 0 0 0.5px var(--sonar-border),
     var(--sonar-card-shadow);
 }
 html
-  :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
   .ez-tray-trigger.has-unread
   .ez-tray-sheet.is-front {
   background: var(--sonar-accent-subtle);
 }
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .ez-tray-count {
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .ez-tray-count {
   color: var(--nav-sonar-ink);
 }
 html
-  :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav)
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
   .ez-tray-trigger.has-unread
   .ez-tray-count {
   color: var(--nav-sonar-ink-hover);
 }
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .ez-tray-line {
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .ez-tray-line {
   background: var(--sonar-border);
 }
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .ez-tray-line.is-badge {
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .ez-tray-line.is-badge {
   background: color-mix(in srgb, var(--sonar-accent) 55%, transparent);
 }

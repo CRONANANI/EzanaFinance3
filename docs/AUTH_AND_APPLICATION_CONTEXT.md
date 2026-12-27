@@ -5,14 +5,14 @@ are using. Read it before touching sign-in, navigation, Sonar's scope or an admi
 
 ## Six separate things
 
-| Question                                | Decided by                                                                                | Never decided by                         |
-| --------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Who is this? (identity)                 | The Supabase session, checked with `getUser()`                                            | A cookie or header of ours               |
-| What may they open? (capabilities)      | An active `partners` row or the service-written partner flag; an active `org_members` row | The context, an email address            |
-| What are they using? (active context)   | The door used, or an explicit switch                                                      | Partner status, membership, admin rights |
-| What have they paid for? (entitlements) | The subscription, read by `resolvePlanAccess`                                             | The label on the page                    |
-| May they run the platform? (admin)      | `ADMIN_EMAILS` (`isAdminUser`); some routes also accept `app_metadata.role = admin`       | `user_metadata`, the context             |
-| What may they do in a council?          | `org_members.role` and granted permissions, checked on the server                         | Platform admin rights                    |
+| Question                                | Decided by                                                                   | Never decided by                                             |
+| --------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Who is this? (identity)                 | The Supabase session, checked with `getUser()`                               | A cookie or header of ours                                   |
+| What may they open? (capabilities)      | An active `partners` row; an active `org_members` row                        | A profile flag, a token claim, the context, an email address |
+| What are they using? (active context)   | The door used, or an explicit switch                                         | Partner status, membership, admin rights                     |
+| What have they paid for? (entitlements) | The subscription, read by `resolvePlanAccess`                                | The label on the page                                        |
+| May they run the platform? (admin)      | The `admin_users` table, one capability per tool (`docs/security/README.md`) | `user_metadata`, a token role, the context                   |
+| What may they do in a council?          | `org_members.role` and granted permissions, checked on the server            | Platform admin rights                                        |
 
 ## The active context
 
@@ -34,8 +34,12 @@ Personal at the next page load.
 **Where it is kept.** A signed, httpOnly cookie, `ez_ctx`, bound to the user id and the Supabase
 session id. A copy from another person or an earlier sign-in is ignored. The middleware verifies it
 and passes the result on as `x-ez-context`; a client's own copy of that header is stripped.
-The signing secret is `APP_CONTEXT_SECRET`, or `LOGIN_OTP_SECRET`, or the service key, in that
-order. The old `ez_portal` cookie is read once as a hint, checked, then removed.
+The signing key is `APP_CONTEXT_SECRET` (32 characters or more). Until it is set, the sign-in
+code key stands in, and `/api/readyz` shows operators `contextKey: shared`. Once it is set it is the
+only key. To change it without interrupting anyone, move the old value to
+`APP_CONTEXT_SECRET_PREVIOUS` for a day. A choice whose key is gone is no choice: the next page is
+Personal, and nobody is signed out. The unsigned `ez_portal` cookie from before December 27, 2026
+is not read at all.
 
 **It never grants anything.** Setting it checks the capability first (`POST /api/app-context`), and
 every page and API checks again. The worst a wrong context can do is show less.
@@ -56,24 +60,11 @@ Shared routes (Sonar, copilot, Quant Lab dossiers, plan checks) narrow to the ac
 follows membership, not context. Otherwise switching to Personal would be a way around it. The
 trial screen likewise looks at capability, so partners and council members are not locked out.
 
-## Admin permission matrix
+## Administrators
 
-Admin rights open the admin tools. They do not make someone a partner, a council member or the
-owner of another person's data.
-
-| Area           | Capability                                                                                  | Authorization required        | Context                                       | Ownership or membership    | Plan         | Admin exception                                    | Audit log                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------- | -------------------------- | ------------ | -------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Platform admin | Waitlist, API requests and keys, user list, partner flag, moderation, invites, applications | Admin, checked in each route  | Any                                           | None                       | None         | This is the admin capability                       | `admin_action` / `admin_denied` where the shared check or `auditAdmin` is used |
-| Platform admin | Maintenance jobs (changelog, snapshots, Elo)                                                | Admin, or a service secret    | Any                                           | None                       | None         | Service secret                                     | Session admins only; a secret is not a person                                  |
-| Personal       | Portfolio, watchlists, own Sonar history                                                    | Signed in                     | Any; council items stay out of Personal lists | Own rows (RLS and filters) | By feature   | No access to other people's data                   | No                                                                             |
-| Personal       | Paid research features                                                                      | Signed in                     | Any                                           | Own account                | Yes          | Admins pass (existing behaviour, kept)             | No                                                                             |
-| Personal       | Sonar daily limit                                                                           | Signed in                     | Any                                           | Own account                | Yes          | Admins and listed staff are not refused (existing) | Usage is recorded                                                              |
-| Partner        | Partner home, dashboard, Content Studio                                                     | Active partner                | Partner                                       | Own content                | None         | None                                               | `app_context_denied` when refused                                              |
-| Organization   | Team Hub, fund, pitches, council Sonar                                                      | Active membership             | Organization                                  | That council only          | Council plan | None                                               | `app_context_denied` when refused                                              |
-| Organization   | Manage members, trades, permissions                                                         | Role or grant in that council | Organization                                  | That council only          | Council plan | None                                               | As the council routes already do                                               |
-
-There is no "super admin sees every council" bypass, and none may be added quietly. If support ever
-needs one, it should be an explicit, time-limited, logged grant of membership.
+Admin rights are separate from all of this: `docs/security/README.md`, with every operation in
+`docs/security/ADMIN_ROUTES.md`. The admin console opens in any version. A role opens no version,
+no council and nobody's private data.
 
 ## Row-level security
 
@@ -82,8 +73,13 @@ right. Routes that use the service role check the caller and filter by owner or 
 
 ## Sessions, tabs and caches
 
-- The context belongs to the session, so all tabs of one browser share it. A switch in one tab
-  reloads the others; coming back to a tab after a minute re-checks it.
+- The context belongs to the session, so all tabs of one browser share it, on purpose: one sign-in,
+  one version. A switch in one tab reloads the others; coming back to a tab after a minute
+  re-checks it. When two tabs switch at once, the last one wins.
+- Every page tells the API which version it was drawn in. If the session has moved on, the API
+  answers `409 context_changed` instead of answering with the new version's data, and the page
+  reloads. That label is compared, never trusted.
+- If another tab signs out or signs in as someone else, the page reloads for whoever is signed in.
 - Sign-out clears `ez_ctx`, `ez_org`, the old `ez_portal`, session storage and the recent
   question list, so the next person on that browser starts clean.
 - Switching is a full page load. Nothing fetched under one context survives into another.

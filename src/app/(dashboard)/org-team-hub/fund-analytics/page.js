@@ -26,7 +26,7 @@ export default async function FundAnalyticsPage() {
       supabase.auth.getUser(),
     ]);
     initialData = payload;
-    sampleViewer = isCommunityDemoViewer(auth?.data?.user || null);
+    sampleViewer = await isCommunityDemoViewer(auth?.data?.user || null);
   }
 
   return <FundAnalytics initialData={initialData} sampleViewer={sampleViewer} />;

@@ -303,7 +303,7 @@ export async function GET(request) {
     if (v3Mode) {
       /* Sample posts for admin and demo viewers on the first page of the
          all-posts feed, as before. */
-      if (offset === 0 && !kinds && isCommunityDemoViewer(user)) {
+      if (offset === 0 && !kinds && (await isCommunityDemoViewer(user))) {
         const { data: topicRows } = await supabase.from('community_topics').select('slug, label');
         const demo = demoFeedPosts({ tab: 'latest', topic, topics: topicRows || [] });
         return NextResponse.json(
@@ -317,7 +317,7 @@ export async function GET(request) {
     /* Master admin and demo accounts: sample posts join the first page (real
        posts stay, so a post the viewer writes still shows). Later pages are
        real rows only, so nothing repeats. */
-    if (tab !== 'saved' && !beforeIso && offset === 0 && isCommunityDemoViewer(user)) {
+    if (tab !== 'saved' && !beforeIso && offset === 0 && (await isCommunityDemoViewer(user))) {
       const { data: topicRows } = await supabase.from('community_topics').select('slug, label');
       const demo = demoFeedPosts({ tab, topic, topics: topicRows || [] });
       return NextResponse.json(

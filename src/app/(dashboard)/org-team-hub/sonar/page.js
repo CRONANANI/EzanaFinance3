@@ -34,7 +34,7 @@ const KEYS = [
 export default async function OrgSonarPage({ searchParams }) {
   const supabase = getUserClient();
   const { data } = await supabase.auth.getUser().catch(() => ({ data: null }));
-  const sampleViewer = isCommunityDemoViewer(data?.user || null);
+  const sampleViewer = await isCommunityDemoViewer(data?.user || null);
   const initial = Object.fromEntries(KEYS.map((k) => [k, one(searchParams?.[k])]));
   return <SonarResearchPage sampleViewer={sampleViewer} initial={initial} />;
 }

@@ -42,9 +42,9 @@ test('a partner page sends a signed-out visitor to the partner sign-in card (PAR
   assert.equal(new URL(res.headers.get('location')).pathname, '/auth/partner/signin');
 });
 
-/* QA RET-15: API calls from an aal1 session are refused when MFA is enforced
-   and the user has a verified factor. */
-const { mfaRequired } = await import('../src/lib/api-guard.js');
+/* QA RET-15: API calls from an aal1 session are refused when
+    the user has a verified factor. */
+const { mfaRequired } = await import('../src/lib/auth/assurance.js');
 const jwt = (claims) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
 /* ctx is what getAuthContext returns: the user plus the access token that
    passed verification. mfaRequired never looks at request headers. */
@@ -68,9 +68,12 @@ test('mfa: a cookie session with no readable token counts as not aal2', async ()
   assert.equal(await mfaRequired(cookieCtx), true);
 });
 
-test('mfa: off unless MFA_ENFORCED is exactly "true"', async () => {
+test('mfa: on by default, the same as the pages; only "false" turns it off', async () => {
   delete process.env.MFA_ENFORCED;
+  assert.equal(await mfaRequired(ctx({ aal: 'aal1' })), true);
+  process.env.MFA_ENFORCED = 'false';
   assert.equal(await mfaRequired(ctx({ aal: 'aal1' })), false);
+  delete process.env.MFA_ENFORCED;
 });
 
 /* Nov 2026: a route that streams (Sonar research) returns a plain Response.

@@ -21,10 +21,11 @@
 export const CONTEXTS = ['member', 'partner', 'org'];
 export const DEFAULT_CONTEXT = 'member';
 export const CONTEXT_COOKIE = 'ez_ctx';
-/** The pre-Dec-27 cookie: readable by script, unsigned. Read once as a hint, then removed. */
-export const LEGACY_COOKIE = 'ez_portal';
 /** Set by the middleware only; a client's own copy is stripped. */
 export const CONTEXT_HEADER = 'x-ez-context';
+/** Sent by the browser: the version the page was drawn in. Compared, never trusted: a page left
+    open in one version must not quietly act in another. */
+export const PAGE_CONTEXT_HEADER = 'x-ez-page-context';
 export const SWITCH_PAGE = '/auth/switch';
 
 export const CONTEXT_META = {

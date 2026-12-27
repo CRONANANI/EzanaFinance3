@@ -61,7 +61,7 @@ export default async function CompetitionWorkspacePage({ params, searchParams })
      accounts). The sample route checks the viewer again. */
   if (isSampleSlug(slug)) {
     const { data } = await supabase.auth.getUser();
-    if (!isCommunityDemoViewer(data?.user || null)) {
+    if (!(await isCommunityDemoViewer(data?.user || null))) {
       return (
         <WorkspaceNotice>Competition not found, or you do not have access to it.</WorkspaceNotice>
       );

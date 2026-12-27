@@ -13,7 +13,7 @@
  * failure, and the page keeps its local record.
  */
 import { NextResponse } from 'next/server';
-import { getAuthContext } from '@/lib/supabase';
+import { getSignedInContext } from '@/lib/supabase';
 import { USER_ARTICLES, PARTNER_ARTICLES } from '@/lib/help-center-content';
 import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rate-limit';
 
@@ -27,7 +27,7 @@ function isKnown(slug) {
 }
 
 export async function GET(request) {
-  const { user, supabase } = await getAuthContext(request);
+  const { user, supabase } = await getSignedInContext(request);
   if (!user || !supabase) {
     return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
   }
@@ -50,7 +50,7 @@ export async function POST(request) {
   });
   if (!rl.success) return rateLimitResponse(rl);
 
-  const { user, supabase } = await getAuthContext(request);
+  const { user, supabase } = await getSignedInContext(request);
   if (!user || !supabase) {
     return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
   }

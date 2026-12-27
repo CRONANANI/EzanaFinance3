@@ -16,7 +16,7 @@ const TOP = 5;
 
 export async function GET(request) {
   return withSession(request, 'leaderboard', async ({ user, supabase }) => {
-    if (isCommunityDemoViewer(user)) {
+    if (await isCommunityDemoViewer(user)) {
       return NextResponse.json(demoLeaderboard(user, LEADERBOARD_PERIOD), { headers: PRIVATE });
     }
     const { data, error } = await supabase.rpc('community_leaderboard', {

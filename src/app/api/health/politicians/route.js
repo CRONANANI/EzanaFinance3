@@ -8,7 +8,7 @@
 
 import { NextResponse } from 'next/server';
 import { getAdminClient, isServerSupabaseConfigured } from '@/lib/supabase';
-import { requireAdminAccess } from '@/lib/admin-auth';
+import { isOperator } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -21,7 +21,7 @@ function getFmpKey() {
 export async function GET(request) {
   // Counts + which keys are configured are operator-only recon detail; gate
   // them behind the admin/cron bearer. Anonymous callers get just the status.
-  const authed = requireAdminAccess(request, null) === null;
+  const authed = await isOperator(request);
 
   if (!isServerSupabaseConfigured()) {
     if (!authed) {

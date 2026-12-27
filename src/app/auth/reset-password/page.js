@@ -233,6 +233,8 @@ export default function ResetPasswordPage() {
         return;
       }
 
+      /* A reset often means someone else may be signed in: end every other session. */
+      await supabase.auth.signOut({ scope: 'others' });
       setSuccess(true);
       setTimeout(() => {
         router.push('/home');

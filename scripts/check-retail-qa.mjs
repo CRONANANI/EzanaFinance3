@@ -289,7 +289,7 @@ test('login lockout cannot be driven by unauthenticated client-reported failures
     !/request\.json\(/.test(route),
     'record-attempt must not read email/success from the body',
   );
-  assert.match(route, /getCurrentUser\(request\)/);
+  assert.match(route, /getCurrentUser\(request, \{ beforeSecondStep: true \}\)/);
   assert.match(route, /status: 401/);
   assert.ok(!existsSync(new URL('../src/app/api/auth/check-lockout/route.js', import.meta.url)));
   const lib = read('src/lib/login-lockout.js');

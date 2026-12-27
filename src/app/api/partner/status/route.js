@@ -30,7 +30,7 @@ export const GET = withApiGuard(
     return NextResponse.json(
       {
         isPartner: true,
-        partnerRole: partner?.partner_role || user.app_metadata?.partner_role || 'both',
+        partnerRole: partner?.partner_role || 'both',
         verified: partner?.verified === true,
         partner: partner || null,
       },

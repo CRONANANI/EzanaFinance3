@@ -37,7 +37,7 @@ export default async function OrgCompetitionsPage({ searchParams }) {
       supabase.auth.getUser(),
     ]);
     initialData = payload;
-    sampleViewer = isCommunityDemoViewer(auth?.data?.user || null);
+    sampleViewer = await isCommunityDemoViewer(auth?.data?.user || null);
   }
 
   return (

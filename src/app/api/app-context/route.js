@@ -15,7 +15,9 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getAdminClient, getAuthContext } from '@/lib/supabase';
-import { mfaRequired, withApiGuard } from '@/lib/api-guard';
+import { withApiGuard } from '@/lib/api-guard';
+import { mfaRequired } from '@/lib/auth/assurance';
+import { isCrossSite } from '@/lib/security/same-origin';
 import { sessionIdFromAccessToken } from '@/lib/auth/login-otp';
 import { ORG_COOKIE, readPreferredOrgId } from '@/lib/org-trading-server';
 import { logSecurityEvent } from '@/lib/security-audit';
@@ -25,7 +27,6 @@ import {
   CONTEXT_COOKIE,
   CONTEXT_META,
   CONTEXTS,
-  LEGACY_COOKIE,
   homeFor,
   isContext,
   resolveContext,
@@ -51,7 +52,6 @@ async function remember(res, context, { user, sessionId }) {
   const value = await signContext({ context, userId: user.id, sessionId });
   if (!value) return false;
   res.cookies.set(CONTEXT_COOKIE, value, contextCookieOptions);
-  res.cookies.set(LEGACY_COOKIE, '', { path: '/', maxAge: 0 });
   return true;
 }
 
@@ -89,6 +89,8 @@ export const GET = withApiGuard(
 
 export const POST = withApiGuard(
   async (request) => {
+    /* Another site must not be able to change which version a reader is using. */
+    if (isCrossSite(request)) return json({ error: 'Forbidden' }, 403);
     const me = await caller(request);
     if (!me) return json({ error: 'Unauthorized' }, 401);
     const body = await request.json().catch(() => ({}));

@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
 export const GET = withApiGuard(
   async (request, user) =>
     NextResponse.json(
-      { sample: isCommunityDemoViewer(user) ? buildLearningSample() : null },
+      { sample: (await isCommunityDemoViewer(user)) ? buildLearningSample() : null },
       { headers: { 'Cache-Control': 'private, no-store' } },
     ),
   { requireAuth: true },

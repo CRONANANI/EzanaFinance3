@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
-import { requireAdminAccess } from '@/lib/admin-auth';
+import { isOperator } from '@/lib/admin/guard';
 import { stripe } from '@/lib/services/stripe';
 import { PLANS } from '@/config/pricing';
 
@@ -11,7 +11,7 @@ export const GET = withApiGuard(
   async (request, user) => {
     // Configuration detail (test/live mode, price IDs, Stripe errors) is
     // operator-only — anonymous callers get just the overall status.
-    const authed = requireAdminAccess(request, user) === null;
+    const authed = await isOperator(request);
     const checks = {
       stripe_secret_key: !!process.env.STRIPE_SECRET_KEY,
       stripe_publishable_key: !!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,

@@ -8,6 +8,7 @@ import { getAdminClient } from '@/lib/supabase';
 import { empireStatus, empireWarnings } from '@/lib/health/empire-status';
 import { DIMENSION_SET, MIN_DIMENSIONS } from '@/lib/empire/dimension-set';
 import { chooseSnapshotYear } from '@/lib/empire/snapshot-year';
+import { contextSecretState } from '@/lib/app-context/token';
 
 const withTimeout = (p, ms) =>
   Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
@@ -91,9 +92,7 @@ async function checkEmpire() {
         3000,
       )
         .then((r) =>
-          r.error
-            ? withTimeout(db.rpc('empire_snapshot_candidates', { p_years: 12 }), 3000)
-            : r,
+          r.error ? withTimeout(db.rpc('empire_snapshot_candidates', { p_years: 12 }), 3000) : r,
         )
         .catch(() => ({ error: true })),
       withTimeout(
@@ -121,7 +120,7 @@ async function checkEmpire() {
         3000,
       ).catch(() => ({ error: true })),
     ]);
-    const snap = snapRes.error ? undefined : snapRes.data?.[0] ?? null;
+    const snap = snapRes.error ? undefined : (snapRes.data?.[0] ?? null);
     const classified = classifiedRes.error ? null : classifiedRes.count;
     const policy = candRes.error ? null : chooseSnapshotYear(candRes.data);
     const chosen = policy?.candidates.find((c) => c.year === policy.year);
@@ -177,6 +176,8 @@ export async function readiness() {
       status: ready ? 'ok' : 'unavailable',
       timestamp: new Date().toISOString(),
       services: { database, providers: { finnhub }, data: { empire } },
+      /* 'shared' = APP_CONTEXT_SECRET is not set yet (docs/security). Never the key itself. */
+      security: { contextKey: contextSecretState() },
     },
   };
 }

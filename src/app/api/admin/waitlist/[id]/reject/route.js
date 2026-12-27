@@ -1,17 +1,15 @@
 /**
  * POST /api/admin/waitlist/:id/reject
- * Admin only. Marks the entry rejected and voids any live invite. No email.
+ * Capability waitlist.manage. Marks the entry rejected and voids any live invite. No email.
  */
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { sanitizeUUID } from '@/lib/sanitize';
-import { requireWaitlistAdmin } from '@/lib/waitlist/admin';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(request, { params }) {
-  const { denied } = await requireWaitlistAdmin(request);
-  if (denied) return denied;
+export const POST = withAdmin('waitlist.reject', async (request, { params }) => {
   const id = sanitizeUUID(params?.id);
   if (!id) return NextResponse.json({ ok: false, error: 'Invalid id.' }, { status: 400 });
 
@@ -37,4 +35,4 @@ export async function POST(request, { params }) {
     );
   }
   return NextResponse.json({ ok: true });
-}
+});

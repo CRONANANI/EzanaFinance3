@@ -162,9 +162,9 @@ test('x-ezana-uid is stripped on every middleware branch that forwards headers',
 });
 
 test('MFA level is never read from an unverified Authorization header', () => {
-  const src = read('src/lib/api-guard.js');
-  assert.doesNotMatch(src, /headers\.get\(\s*['"]authorization['"]/i);
-  assert.match(src, /verifiedAal\(ctx\)/);
+  for (const f of ['src/lib/api-guard.js', 'src/lib/auth/assurance.js'])
+    assert.doesNotMatch(read(f), /headers\.get\(\s*['"]authorization['"]/i, f);
+  assert.match(read('src/lib/auth/assurance.js'), /await assurance\(ctx\)/);
 });
 
 test('no Math.random() in auth routes', () => {

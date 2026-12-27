@@ -96,7 +96,7 @@ test('the gate is wired where an account could otherwise get in', () => {
   assert.match(send, /classifyOAuthAccount/);
   assert.match(send, /state === 'uninvited' \|\| state === 'invited'/);
   const route = read('src/app/api/auth/oauth-complete/route.js');
-  assert.match(route, /requireUser\(request\)/);
+  assert.match(route, /requireUser\(request, \{ beforeSecondStep: true \}\)/);
   assert.match(route, /isTrue\(body\?\.ageConfirmed\)/);
   assert.doesNotMatch(route, /Math\.random/);
 });

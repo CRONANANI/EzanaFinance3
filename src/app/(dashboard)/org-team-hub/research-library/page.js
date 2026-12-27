@@ -41,7 +41,7 @@ export default async function ResearchLibraryRoute({ searchParams }) {
       supabase.auth.getUser(),
     ]);
     initialData = result.error ? null : result;
-    sampleViewer = isCommunityDemoViewer(auth?.data?.user || null);
+    sampleViewer = await isCommunityDemoViewer(auth?.data?.user || null);
   }
 
   return (

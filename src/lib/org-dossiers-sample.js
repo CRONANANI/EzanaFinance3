@@ -1,8 +1,7 @@
 /**
  * Research Dossiers: sample content (Nov 2026).
  *
- * Shown ONLY to master admin accounts, the configured demo accounts and the
- * founder review account below, so the Research Library's Dossiers view, the
+ * Shown ONLY to administrators and the configured demo accounts, so the Research Library's Dossiers view, the
  * Pitch Pipeline and Quant Lab can be presented before a council has real
  * dossiers. Nothing here is read from or written to the database: the API
  * answers sample ids from this module, every sample is read-only, and other
@@ -17,16 +16,8 @@
 import { isCommunityDemoViewer } from '@/lib/community/demo-page';
 import { completeness, formatOf, orderManifest, requirementsFor } from '@/lib/org-dossiers-model';
 
-/** Accounts that always see the sample dossiers, besides admins and demo accounts. */
-const SAMPLE_REVIEW_EMAILS = ['noah@raymondleigh.com'];
-
-export function isDossierSampleViewer(user) {
-  if (!user) return false;
-  const email = String(user.email || '')
-    .toLowerCase()
-    .trim();
-  return isCommunityDemoViewer(user) || SAMPLE_REVIEW_EMAILS.includes(email);
-}
+/** Administrators who may preview samples, and the demo accounts. */
+export const isDossierSampleViewer = (user) => isCommunityDemoViewer(user);
 
 /* Fixed, UUID-shaped ids. The 4000-a000 / 4000-b000 prefix can never collide
    with a generated UUID v4 (which carries a variant nibble of 8 to b in that

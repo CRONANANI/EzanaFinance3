@@ -345,8 +345,18 @@ body.light-mode .mobile-drawer-logout:hover {
 /* ════════════════════════════════════════════════════════════
    MOBILE AUTH DRAWER — light-mode contrast fix
    Semi-transparent bg-card washes out over white page; force
-   opaque dark drawer + high-contrast text. Dark mode unchanged.
+   opaque dark drawer + high-contrast text.
    ════════════════════════════════════════════════════════════ */
+
+/* Dark mode (Dec 27 2026): bg-card is see-through, so the page behind showed in the menu, and over
+   the white Sonar page its small print disappeared. */
+body:not(.light-mode) .mobile-auth-drawer {
+  background-color: var(--app-bg);
+}
+body:not(.light-mode) .mobile-auth-drawer h3,
+body:not(.light-mode) .mobile-auth-drawer .text-muted-foreground {
+  color: var(--text-muted);
+}
 
 body.light-mode .mobile-auth-drawer {
   background-color: #0d1117 !important;

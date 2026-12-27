@@ -18,7 +18,7 @@ export default async function OrgTeamHubPage() {
   try {
     const supabase = getUserClient();
     const { data } = await supabase.auth.getUser();
-    sampleViewer = isCommunityDemoViewer(data?.user || null);
+    sampleViewer = await isCommunityDemoViewer(data?.user || null);
   } catch {
     sampleViewer = false;
   }

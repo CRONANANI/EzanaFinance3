@@ -12,15 +12,15 @@
 // Shapes mirror the live routes exactly (feed, stats, insights, discussions,
 // leaderboard/top, people, thread). Prices are not invented: Most Discussed
 // still takes each ticker's name and day change from live quotes.
-import { isAdminUser } from '@/lib/admin-helpers';
+import { hasCapability } from '@/lib/admin/identity';
 import { isDemoViewer } from '@/lib/community/demo-data';
 
-/** Master admin (ADMIN_EMAILS, or app_metadata.role === 'admin', which only
- *  the service role can write) or a COMMUNITY_DEMO_EMAILS account. Never
- *  user_metadata: users can edit that themselves. */
-export function isCommunityDemoViewer(user) {
+/** An administrator who may preview samples, or a COMMUNITY_DEMO_EMAILS account. Sample content
+ *  is the same made-up data for everyone: this shows it, and gives access to nothing. Always
+ *  awaited: an unawaited call is always true (scripts/check-admin-security.mjs fails on one). */
+export async function isCommunityDemoViewer(user) {
   if (!user) return false;
-  return user.app_metadata?.role === 'admin' || isAdminUser(user) || isDemoViewer(user);
+  return isDemoViewer(user) || (await hasCapability(user, 'preview.samples', { legacyRole: true }));
 }
 
 const HOUR = 3600_000;

@@ -5,7 +5,7 @@
  *   1. The organization is never taken from the request. It is the caller's own active
  *      membership, resolved on the server from their verified session.
  *   2. Per-document data (pitches, council research reports) is read with a client bound to
- *      the caller's own session (getAuthContext: bearer token or cookie), so row-level
+ *      the caller's own session (getSignedInContext: bearer token or cookie), so row-level
  *      security decides what this member may see, and
  *      every query is also filtered to the member's organization.
  *   3. Fund-level context (mandate, IPS rules, the position book) is read the way the
@@ -16,7 +16,7 @@
  * resolveOrgContext() returns null for a guest, for a member of no organization and for an
  * inactive member; the overlays then do not run.
  */
-import { getAuthContext } from '@/lib/supabase';
+import { getSignedInContext } from '@/lib/supabase';
 import { getOrgMemberForUser } from '@/lib/org-trading-server';
 import { requestContext } from '@/lib/app-context/server';
 import { loadFundContext } from '@/lib/org-sonar/fund-context';
@@ -43,7 +43,7 @@ export async function resolveOrgContext(request, user, admin) {
   const orgId = member.org_id;
   /* A client bound to the caller's own session (bearer token or cookie), so row-level
      security decides what this member may read. It must be the same user. */
-  const ctx = await getAuthContext(request);
+  const ctx = await getSignedInContext(request);
   const mine = ctx?.supabase || null;
   if (!mine || ctx.user?.id !== user.id) return null;
 

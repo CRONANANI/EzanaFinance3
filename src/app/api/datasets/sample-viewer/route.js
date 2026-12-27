@@ -21,7 +21,7 @@ export async function GET(request) {
   let sample = false;
   try {
     const user = await getCurrentUser(request);
-    sample = isCommunityDemoViewer(user);
+    sample = await isCommunityDemoViewer(user);
   } catch {
     sample = false;
   }

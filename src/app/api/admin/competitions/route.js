@@ -1,29 +1,18 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { scoreCompetition } from '@/lib/competition-scoring';
-import { safeEqual } from '@/lib/cron/auth';
+import { withAdmin } from '@/lib/admin/guard';
 
 export { scoreCompetition };
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
-const ADMIN_SECRET = process.env.ADMIN_LOCK_SECRET;
-
-function isAdmin(request) {
-  const auth = request.headers.get('authorization') || '';
-  const provided = auth.replace(/^Bearer\s+/i, '').trim();
-  return Boolean(ADMIN_SECRET) && safeEqual(provided, ADMIN_SECRET);
-}
-
 /**
- * POST /api/admin/competitions — create upcoming competition
+ * POST /api/admin/competitions: create an upcoming competition. People only
+ * (competitions.manage).
  */
-export async function POST(request) {
-  if (!isAdmin(request)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
+export const POST = withAdmin('competitions.create', async (request, { audit }) => {
   let body;
   try {
     body = await request.json();
@@ -60,17 +49,16 @@ export async function POST(request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  audit.target(created?.id);
   return NextResponse.json({ success: true, competition: created });
-}
+});
 
 /**
- * PATCH /api/admin/competitions — activate | score | cancel
+ * PATCH /api/admin/competitions { competition_id, action: activate | score | cancel }.
+ * A person with competitions.manage, or the competitions service (activate and score only).
+ * The daily schedule does not come through here: /api/cron/competition-scorer runs it.
  */
-export async function PATCH(request) {
-  if (!isAdmin(request)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
+export const PATCH = withAdmin('competitions.update', async (request, { actor, audit }) => {
   let body;
   try {
     body = await request.json();
@@ -80,11 +68,18 @@ export async function PATCH(request) {
 
   const competitionId = body?.competition_id;
   const action = body?.action;
+  audit.target(competitionId, { action });
   if (!competitionId || !['activate', 'score', 'cancel'].includes(action)) {
     return NextResponse.json(
       { error: 'competition_id and valid action required' },
       { status: 400 },
     );
+  }
+
+  /* The service keeps the calendar moving; ending a competition is a person's decision. */
+  if (actor.service && action === 'cancel') {
+    audit.reason('person_required');
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
   const supabase = getAdminClient();
@@ -105,7 +100,11 @@ export async function PATCH(request) {
         { status: 409 },
       );
     }
-    await supabase.from('competitions').update({ status: 'active' }).eq('id', competitionId);
+    const { error } = await supabase
+      .from('competitions')
+      .update({ status: 'active' })
+      .eq('id', competitionId);
+    if (error) return NextResponse.json({ error: 'Could not activate' }, { status: 500 });
     return NextResponse.json({ success: true, status: 'active' });
   }
 
@@ -113,7 +112,11 @@ export async function PATCH(request) {
     if (comp.status === 'scored') {
       return NextResponse.json({ error: 'Cannot cancel a scored competition' }, { status: 409 });
     }
-    await supabase.from('competitions').update({ status: 'cancelled' }).eq('id', competitionId);
+    const { error } = await supabase
+      .from('competitions')
+      .update({ status: 'cancelled' })
+      .eq('id', competitionId);
+    if (error) return NextResponse.json({ error: 'Could not cancel' }, { status: 500 });
     return NextResponse.json({ success: true, status: 'cancelled' });
   }
 
@@ -134,4 +137,4 @@ export async function PATCH(request) {
   }
 
   return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
-}
+});

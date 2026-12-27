@@ -210,7 +210,8 @@ test('PAR-3: payout routes gate on the shared isActivePartner', async () => {
   assert.equal(await isPayoutPartner(db, { id: 'someone-else' }), false);
   assert.equal(
     await isPayoutPartner(db, { id: 'x', app_metadata: { partner_role: 'partner' } }),
-    true,
+    false,
+    'a token claim is not a partner record',
   );
   assert.equal(await isActivePartner(db, PARTNER), true);
   assert.equal(await isActivePartner(db, null), false);

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getAdminClient, requireUser } from '@/lib/supabase';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { getAdminClient } from '@/lib/supabase';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -16,28 +16,11 @@ const VALID_TYPES = [
 ];
 const VALID_STATUSES = ['monitoring', 'developing', 'realized', 'resolved'];
 
-async function authorize(request) {
-  let user;
-  try {
-    const auth = await requireUser(request);
-    user = auth.user;
-  } catch {
-    return { ok: false, response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
-  }
-  if (!isAdminUser(user))
-    return { ok: false, response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
-  return { ok: true, user };
-}
-
-export async function OPTIONS(request) {
-  const auth = await authorize(request);
-  if (!auth.ok) return auth.response;
+export const OPTIONS = withAdmin('kairos.probe', async () => {
   return new NextResponse(null, { status: 204 });
-}
+});
 
-export async function POST(request) {
-  const auth = await authorize(request);
-  if (!auth.ok) return auth.response;
+export const POST = withAdmin('kairos.create', async (request, { user }) => {
   const supabaseAdmin = getAdminClient();
 
   let body;
@@ -73,7 +56,7 @@ export async function POST(request) {
     affected_regions: body.affected_regions || [],
     source_links: body.source_links || [],
     is_published: body.is_published !== false,
-    created_by: auth.user.id,
+    created_by: user.id,
   };
 
   const { data, error } = await supabaseAdmin
@@ -84,11 +67,9 @@ export async function POST(request) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true, event: data });
-}
+});
 
-export async function PATCH(request) {
-  const auth = await authorize(request);
-  if (!auth.ok) return auth.response;
+export const PATCH = withAdmin('kairos.update', async (request, { audit }) => {
   const supabaseAdmin = getAdminClient();
 
   let body;
@@ -98,6 +79,7 @@ export async function PATCH(request) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
+  audit.target(body?.id);
   if (!body?.id) return NextResponse.json({ error: 'id required' }, { status: 400 });
 
   const updates = {};
@@ -132,19 +114,18 @@ export async function PATCH(request) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true, event: data });
-}
+});
 
-export async function DELETE(request) {
-  const auth = await authorize(request);
-  if (!auth.ok) return auth.response;
+export const DELETE = withAdmin('kairos.delete', async (request, { audit }) => {
   const supabaseAdmin = getAdminClient();
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');
+  audit.target(id);
   if (!id) return NextResponse.json({ error: 'id required' }, { status: 400 });
 
   const { error } = await supabaseAdmin.from('kairos_geopolitical_events').delete().eq('id', id);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true });
-}
+});

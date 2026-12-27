@@ -45,7 +45,7 @@ export async function GET(request) {
     /* Sample data for master admin and demo accounts. Answered before the
        shared cache is read or written, so it can never reach another member.
        Most Discussed still takes names and day changes from live quotes. */
-    if (isCommunityDemoViewer(user)) {
+    if (await isCommunityDemoViewer(user)) {
       if (view === 'most-discussed') {
         const quotes = await quotesFor(DEMO_MOST_DISCUSSED.map((r) => r.ticker));
         return NextResponse.json(

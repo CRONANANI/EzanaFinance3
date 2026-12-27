@@ -1,5 +1,5 @@
 /**
- * POST /api/admin/api-requests/<id>  Admin only.
+ * POST /api/admin/api-requests/<id>  Capability platform.configure.
  *   { action: 'approve', tier, scopes?, rateLimitPerMin?, expiresAt? }
  *       creates a pending key and a 7-day claim link, emails it (Resend);
  *       without email the link is returned once for the admin to send.
@@ -10,20 +10,19 @@ import { emailFooterHtml } from '@/lib/email/footer';
 import { Resend } from 'resend';
 import { getAdminClient } from '@/lib/supabase';
 import { escapeHtml, sanitizeUUID } from '@/lib/sanitize';
-import { requireWaitlistAdmin } from '@/lib/waitlist/admin';
 import { senderAddress } from '@/lib/waitlist/invite';
 import { approveRequest, claimUrl, CLAIM_TTL_DAYS, IssueError } from '@/lib/ezana-api/issue';
 import { TIERS } from '@/lib/ezana-api/tiers';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-export async function POST(request, { params }) {
-  const { user, denied } = await requireWaitlistAdmin(request);
-  if (denied) return denied;
+export const POST = withAdmin('api-requests.review', async (request, { user, params, audit }) => {
   const id = sanitizeUUID(params?.id);
   if (!id) return NextResponse.json({ ok: false, error: 'Invalid id.' }, { status: 400 });
   const body = await request.json().catch(() => ({}));
+  audit.target(id, { decision: body?.action });
   const admin = getAdminClient();
   const { data: req } = await admin
     .from('api_access_requests')
@@ -102,7 +101,7 @@ export async function POST(request, { params }) {
     console.error('[admin/api-requests approve]', e?.message || e);
     return NextResponse.json({ ok: false, error: 'Could not approve.' }, { status: 500 });
   }
-}
+});
 
 function shell(inner) {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>

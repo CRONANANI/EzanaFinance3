@@ -31,7 +31,7 @@ export default async function CouncilDetailPage({ params }) {
       getCurrentOrgMember(supabase).catch(() => null),
       supabase.auth.getUser().catch(() => null),
     ]);
-    if (!member || !isCommunityDemoViewer(auth?.data?.user || null)) notFound();
+    if (!member || !(await isCommunityDemoViewer(auth?.data?.user || null))) notFound();
     const council = sampleCouncilDetail(orgId);
     if (!council) notFound();
     return <CouncilDetail council={council} mine={council.orgId.endsWith('-self')} sample />;

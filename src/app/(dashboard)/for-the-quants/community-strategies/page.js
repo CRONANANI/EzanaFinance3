@@ -17,7 +17,7 @@ export default async function CommunityStrategiesPage() {
   let sampleViewer = false;
   try {
     const { data } = await getUserClient().auth.getUser();
-    sampleViewer = isCommunityDemoViewer(data?.user || null);
+    sampleViewer = await isCommunityDemoViewer(data?.user || null);
   } catch {
     sampleViewer = false;
   }

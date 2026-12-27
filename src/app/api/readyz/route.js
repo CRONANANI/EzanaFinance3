@@ -6,16 +6,14 @@
  * limited, never cached.
  */
 import { NextResponse } from 'next/server';
-import { getAuthUser } from '@/lib/supabase';
-import { requireAdminAccess } from '@/lib/admin-auth';
+import { isOperator } from '@/lib/admin/guard';
 import { readiness, NO_STORE } from '@/lib/health/readiness';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
   const { ready, body } = await readiness();
-  const user = await getAuthUser(request).catch(() => null);
-  const operator = requireAdminAccess(request, user) === null;
+  const operator = await isOperator(request);
   return NextResponse.json(operator ? body : { status: body.status, timestamp: body.timestamp }, {
     status: ready ? 200 : 503,
     headers: NO_STORE,

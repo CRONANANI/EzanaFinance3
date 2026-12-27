@@ -25,11 +25,13 @@ export const POST = withApiGuard(
     const admin = getAdminClient();
     const { data: run } = await admin
       .from('sonar_research_runs')
-      .select('id')
+      .select('id, user_id')
       .eq('id', clean.row.run_id)
       .maybeSingle();
-    if (!run) return NextResponse.json({ error: 'Unknown research run.' }, { status: 404 });
     const user = await getAuthUser(request).catch(() => null);
+    /* Feedback on someone else's run is refused as if the run did not exist. */
+    if (!run || (run.user_id && run.user_id !== user?.id))
+      return NextResponse.json({ error: 'Unknown research run.' }, { status: 404 });
     const row = {
       ...clean.row,
       user_id: user?.id || null,

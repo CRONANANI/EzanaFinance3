@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * Client-side admin check, UI only. The allowlist stays on the server
- * (ADMIN_EMAILS); the browser asks /api/auth/is-admin. Never trust this for
+ * Client-side admin check, UI only. Roles stay on the server;
+ * the browser asks /api/auth/is-admin. Never trust this for
  * permission gating: every admin write or read re-checks on the server with
- * isAdminUser() from admin-helpers.js.
+ * withAdmin() (src/lib/admin/guard.js).
  */
 import { useEffect, useState } from 'react';
 

@@ -649,7 +649,7 @@ async function handlePing(request, body, emit, preAuthUser = null) {
       userId: member?.id || null,
       limit: member ? memberCap : null,
       /* Staff and admin accounts: no daily cap (isQuotaExempt). */
-      exempt: isQuotaExempt(member),
+      exempt: await isQuotaExempt(member),
       ipHash: member ? null : ipHash,
       ipLimit: member ? null : guestIpDailyCap(GUEST_LIMIT),
       isGuest: !member,

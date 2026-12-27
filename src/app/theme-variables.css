@@ -728,6 +728,33 @@ body.partner-app.light-mode {
   --card-border: transparent;
 }
 
+/* The same in dark mode (Dec 27 2026): shared pages in the Partner app were emerald here and gold
+   in light mode. The dark gold is the brand's own partner colour. */
+body.partner-app:not(.light-mode) {
+  --border-hover: rgba(212, 168, 83, 0.28);
+  --border-focus: rgba(212, 168, 83, 0.45);
+  --shadow-glow: 0 0 20px rgba(212, 168, 83, 0.1);
+
+  --emerald: #d4a853;
+  --emerald-hover: #c2953f;
+  --emerald-dark: #b8922f;
+  --emerald-bg: rgba(212, 168, 83, 0.08);
+  --emerald-bg-hover: rgba(212, 168, 83, 0.12);
+  --emerald-bg-subtle: rgba(212, 168, 83, 0.04);
+  --emerald-border: rgba(212, 168, 83, 0.18);
+  --emerald-glow: rgba(212, 168, 83, 0.25);
+  --emerald-text: #e0bc74;
+
+  --chart-line: #d4a853;
+  --chart-fill-start: rgba(212, 168, 83, 0.18);
+  --chart-fill-end: rgba(212, 168, 83, 0);
+}
+
+/* Partner gold on the white Sonar nav bar, in light and dark accounts alike. */
+:root {
+  --nav-sonar-partner-ink: #92731d;
+}
+
 /* Ezana Echo article globe (CobeGlobe in the Geography of the story rail).
    The article canvas is white on every theme, so the globe is paper and ink
    on every theme too: a white dotted globe, near-black markers, arcs and

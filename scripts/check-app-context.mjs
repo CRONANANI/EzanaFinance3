@@ -10,6 +10,7 @@ import { register } from 'node:module';
 import path from 'node:path';
 import { ACCOUNTS, ADMIN_EMAILS, ORG_A, ORG_B, account } from './app-context/accounts.mjs';
 import { SERVICE_KEY, startStub, tokenFor } from './app-context/supabase-stub.mjs';
+import { browserClass } from './app-context/browser.mjs';
 
 const stub = await startStub();
 Object.assign(process.env, {
@@ -24,99 +25,13 @@ test.after(() => stub.close());
 
 const { NextRequest } = await import('next/server.js');
 const core = await import('../src/lib/app-context/core.js');
-const { readContext, signContext } = await import('../src/lib/app-context/token.js');
+const { contextSecrets, readContext, signContext } =
+  await import('../src/lib/app-context/token.js');
 const { middleware } = await import('../src/middleware.js');
 const api = (p) => import(`../src/app/api/${p}/route.js`);
 const { GET: getContext, POST: postContext } = await api('app-context');
 
-/** One browser: a cookie jar that goes through the middleware, then the handler. */
-class Browser {
-  jar = new Map();
-  constructor(user, session) {
-    if (user) this.signIn(user, session);
-  }
-  signIn(user, session = `s-${user.key}-${Math.random()}`, aal) {
-    this.user = user;
-    this.session = session;
-    const value = {
-      access_token: tokenFor(user, session, aal),
-      refresh_token: 'r',
-      token_type: 'bearer',
-      expires_in: 3600,
-      expires_at: 4102444800,
-      user: { id: user.id, email: user.email, factors: user.factors || [] },
-    };
-    this.jar.set(
-      'sb-127-auth-token',
-      `base64-${Buffer.from(JSON.stringify(value)).toString('base64url')}`,
-    );
-  }
-  request(url, { method = 'GET', body, headers = {} } = {}) {
-    return new NextRequest(new URL(url, 'https://ezana.world'), {
-      method,
-      headers: {
-        cookie: [...this.jar].map(([k, v]) => `${k}=${v}`).join('; '),
-        'x-forwarded-for': '203.0.113.9',
-        ...headers,
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    });
-  }
-  keep(res) {
-    for (const c of res.cookies.getAll()) {
-      if (c.maxAge === 0 || !c.value) this.jar.delete(c.name);
-      else this.jar.set(c.name, c.value);
-    }
-  }
-  /** What the page would be rendered with. */
-  async page(url, opts) {
-    const res = await middleware(this.request(url, opts));
-    this.keep(res);
-    const loc = res.headers.get('location');
-    return {
-      context: res.headers.get(`x-middleware-request-${core.CONTEXT_HEADER}`),
-      to: loc ? new URL(loc).pathname + new URL(loc).search : null,
-    };
-  }
-  /** Follows redirects like a browser does. */
-  async open(url) {
-    let at = url;
-    for (let i = 0; i < 6; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
-      const p = await this.page(at);
-      if (!p.to) return { at, context: p.context };
-      at = p.to;
-    }
-    throw new Error(`redirect loop at ${at}`);
-  }
-  async call(handler, url, opts = {}) {
-    const pre = await middleware(this.request(url, opts));
-    if (pre.status >= 400) return { status: pre.status, data: await pre.json() };
-    const verified = pre.headers.get(`x-middleware-request-${core.CONTEXT_HEADER}`);
-    const headers = { ...(opts.headers || {}) };
-    delete headers[core.CONTEXT_HEADER];
-    const request = this.request(url, {
-      ...opts,
-      headers: { ...headers, ...(verified ? { [core.CONTEXT_HEADER]: verified } : {}) },
-    });
-    globalThis.__request = request;
-    const res = await handler(request, { params: {} });
-    if (res.cookies) this.keep(res);
-    return { status: res.status, data: await res.json().catch(() => null) };
-  }
-  choose(context, organizationId) {
-    return this.call(postContext, '/api/app-context', {
-      method: 'POST',
-      body: { context, ...(organizationId ? { organizationId } : {}) },
-    });
-  }
-  /** A sign-in door: a new session, then the door's choice. */
-  async door(variant, user = this.user) {
-    this.signIn(user);
-    const r = await this.choose(core.contextForDoor(variant));
-    return r.status === 200 ? this.open('/home') : { refused: r.status, code: r.data?.code };
-  }
-}
+const Browser = await browserClass();
 
 const SHARED = [
   '/company-research',
@@ -256,15 +171,10 @@ test('a link to an environment’s page opens it only when nothing was chosen ye
   assert.match((await no.page('/org-team-hub')).to, /^\/auth\/switch\?to=org/);
 });
 
-test('sessions from before: the old cookie is a hint, checked, then gone', async () => {
+test('the unsigned cookie from before is not read at all', async () => {
   const b = new Browser(account('partner'));
   b.jar.set('ez_portal', 'partner');
-  assert.equal((await b.open('/company-research')).context, 'partner');
-  const forged = new Browser(account('personal'));
-  forged.jar.set('ez_portal', 'partner');
-  assert.equal((await forged.open('/company-research')).context, 'member');
-  await b.choose('member');
-  assert.ok(!b.jar.has('ez_portal'));
+  assert.equal((await b.open('/company-research')).context, 'member', 'even for a real partner');
 });
 
 test('revoked access: the next check falls back to Personal; pages and APIs already refuse', async () => {
@@ -278,6 +188,73 @@ test('revoked access: the next check falls back to Personal; pages and APIs alre
   stub.db.org_members.filter((m) => m.user_id === b.user.id).forEach((m) => (m.is_active = false));
   assert.equal((await b.call(getContext, '/api/app-context')).data.context, 'member');
   stub.reset();
+});
+
+test('tabs: one version per browser; a page left open in another one is told, not answered', async () => {
+  const { GET: history } = await api('sonar/history');
+  const b = new Browser(account('all-three'));
+  await b.door('user');
+  const from = (drawnIn) =>
+    b.call(history, '/api/sonar/history', { headers: { [core.PAGE_CONTEXT_HEADER]: drawnIn } });
+  assert.equal((await from('member')).status, 200);
+  /* Another tab signs in at, or switches to, Partner; then two switch at once: the last wins. */
+  await b.choose('partner');
+  assert.deepEqual(
+    [(await from('member')).status, (await from('member')).data.code],
+    [409, 'context_changed'],
+  );
+  assert.equal((await from('partner')).status, 200);
+  await Promise.all([b.choose('org'), b.choose('member')]);
+  const now = (await b.open('/company-research')).context;
+  assert.ok(['org', 'member'].includes(now));
+  assert.equal((await from(now)).status, 200);
+  assert.equal((await from('partner')).status, 409, 'an old tab cannot bring its version back');
+  assert.equal((await b.open('/company-research')).context, now);
+  /* Choosing a version and signing out are always answered. */
+  const choose = await b.call(postContext, '/api/app-context', {
+    method: 'POST',
+    body: { context: 'member' },
+    headers: { [core.PAGE_CONTEXT_HEADER]: 'partner' },
+  });
+  assert.equal(choose.status, 200);
+  assert.equal((await from('nonsense')).status, 200, 'an unknown label is ignored');
+});
+
+test('a refusal by the middleware stops the request, instead of being passed over', async () => {
+  const { GET: history } = await api('sonar/history');
+  const b = new Browser(account('personal'));
+  await b.door('user');
+  assert.equal((await b.call(history, '/api/sonar/history')).status, 200);
+  stub.db.profiles.find((p) => p.id === b.user.id).is_disabled = true;
+  const locked = await b.call(history, '/api/sonar/history');
+  assert.deepEqual([locked.status, locked.data.code], [403, 'ACCOUNT_DISABLED']);
+  stub.reset();
+  /* A status set beside headers copied from NextResponse.next() is ignored by Next.js. */
+  const src = readFileSync('src/middleware.js', 'utf8');
+  assert.doesNotMatch(src, /\.\.\.Object\.fromEntries\(response\.headers\)/);
+  for (const m of src.matchAll(/status: (\d+),\s*headers: response\.headers/g))
+    assert.equal(m[1], '200', 'only the CORS preflight may pass them on');
+  for (const code of ['RATE_LIMITED', 'context_changed', 'ACCOUNT_DISABLED']) {
+    const at = src.indexOf(`code: '${code}'`);
+    assert.match(src.slice(at, at + 160), /headers: refusalHeaders\(response/, code);
+  }
+});
+
+test('another site cannot switch the version', async () => {
+  const b = new Browser(account('partner'));
+  await b.door('user');
+  for (const headers of [{ origin: 'https://evil.example' }, { 'sec-fetch-site': 'cross-site' }])
+    assert.equal(
+      (
+        await b.call(postContext, '/api/app-context', {
+          method: 'POST',
+          body: { context: 'partner' },
+          headers,
+        })
+      ).status,
+      403,
+    );
+  assert.equal((await b.open('/company-research')).context, 'member');
 });
 
 test('another person on the same browser starts clean', async () => {
@@ -296,16 +273,34 @@ test('another person on the same browser starts clean', async () => {
 /* ── tampering ─────────────────────────────────────────────────────────── */
 
 test('the record cannot be edited, moved, replayed in a new session or outlive its date', async () => {
-  const ids = { userId: 'u1', sessionId: 's1', secret: 'k' };
+  const who = { userId: 'u1', sessionId: 's1' };
+  const ids = { ...who, secret: 'k', secrets: ['k'] };
   const v = await signContext({ context: 'member', ...ids });
   assert.equal(await readContext(v, ids), 'member');
   assert.equal(await readContext(v.replace('member', 'partner'), ids), null);
   assert.equal(await readContext(v, { ...ids, userId: 'u2' }), null);
   assert.equal(await readContext(v, { ...ids, sessionId: 's2' }), null);
-  assert.equal(await readContext(v, { ...ids, secret: 'other' }), null);
+  assert.equal(await readContext(v, { ...ids, secrets: ['other'] }), null);
   assert.equal(await readContext(v, { ...ids, now: Date.now() + 40 * 864e5 }), null);
   assert.equal(await signContext({ context: 'admin', ...ids }), null);
   assert.equal(await signContext({ context: 'org', ...ids, secret: '' }), null);
+
+  /* Keys: the dedicated one replaces the shared one at once; the last one is accepted while it
+     is named, then not. A short key is the same as none. */
+  const env = (e) => contextSecrets({ SUPABASE_SERVICE_ROLE_KEY: 'x', ...e });
+  const [k1, k2] = ['a'.repeat(32), 'b'.repeat(32)];
+  assert.deepEqual(env({ APP_CONTEXT_SECRET: k1 }), [k1]);
+  assert.deepEqual(env({ APP_CONTEXT_SECRET: k2, APP_CONTEXT_SECRET_PREVIOUS: k1 }), [k2, k1]);
+  assert.ok(!env({ APP_CONTEXT_SECRET: 'short' }).includes('short'));
+  const old = await signContext({ context: 'partner', ...who, secret: k1 });
+  assert.equal(await readContext(old, { ...who, secrets: [k2, k1] }), 'partner');
+  assert.equal(await readContext(old, { ...who, secrets: [k2] }), null);
+  process.env.APP_CONTEXT_SECRET = k1;
+  const b = new Browser(account('partner'));
+  await b.door('partner');
+  process.env.APP_CONTEXT_SECRET = k2;
+  assert.equal((await b.open('/company-research')).context, 'member', 'Personal, still signed in');
+  delete process.env.APP_CONTEXT_SECRET;
 });
 
 test('forged cookies, headers, metadata and ids open nothing', async () => {
@@ -444,6 +439,7 @@ test('plans: Personal uses the Personal plan; admin access is one documented exc
       out = await resolvePlanAccess({
         id: b.user.id,
         email: b.user.email,
+        email_confirmed_at: '2026-01-01',
         created_at: '2025-01-01',
         app_metadata: {},
       });
@@ -543,6 +539,9 @@ test('guard: shared server code takes its council or partner scope from the cont
     'src/middleware.js': 'the first choice of a session, checked',
     'src/lib/app-context/server.js': 'the resolver',
     'src/lib/partner-access.js': 'the definition',
+    'src/app/api/community/creator-calls/route.js': 'publishing a call is a partner capability',
+    'src/app/api/community/posts/route.js': 'which post types a partner may publish',
+    'src/app/api/community/me/route.js': 'which post types to offer',
     'src/lib/org-trading-server.js': 'the definition',
     'src/lib/partner-server.js': 'the Partner page gate',
     'src/lib/partner-admin.js': 'granting and revoking, admin only',
@@ -567,7 +566,7 @@ test('guard: shared server code takes its council or partner scope from the cont
   assert.deepEqual(bad, []);
 });
 
-test('guard: admin status comes from the server list or app_metadata only', () => {
+test('guard: admin status never comes from what a user can edit', () => {
   for (const f of SRC) {
     const s = read(f).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
     assert.ok(
@@ -576,9 +575,5 @@ test('guard: admin status comes from the server list or app_metadata only', () =
     );
   }
   for (const f of SRC.filter((x) => x.includes('api/admin/')))
-    assert.match(
-      read(f),
-      /isAdminUser|requireAdminAccess|requireWaitlistAdmin|isAdmin\(request\)/,
-      f,
-    );
+    assert.match(read(f), /withAdmin\(/, f);
 });

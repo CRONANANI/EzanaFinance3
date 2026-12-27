@@ -209,7 +209,10 @@ test('staff-only canary', () => {
     'D',
   );
   const route = read('src/app/api/sonar/research/route.js');
-  assert.match(route, /isStaff: Boolean\(access\.user && isAdminUser\(access\.user\)\)/);
+  assert.match(
+    route,
+    /canaryStaff = await hasCapability\(access\.user, 'platform\.configure'\)[\s\S]*isStaff: canaryStaff/,
+  );
   assert.match(route, /modelRouting,/);
   assert.match(route, /modelUsage = compactUsage/);
   assert.match(read('src/lib/sonar/engine/telemetry.js'), /models: \{\s*profile: m\.modelProfile/);

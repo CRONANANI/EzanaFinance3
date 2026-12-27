@@ -1,14 +1,13 @@
 /**
  * /api/admin/industries: the industry data admin area (review queue, metric,
- * facility and risk entry, awards, ingest runs). Admins only (ADMIN_EMAILS
- * or app_metadata.role = 'admin'); anyone else gets a 404. Writes use the
+ * facility and risk entry, awards, ingest runs). Capability platform.configure;
+ * anyone else gets a 404. Writes use the
  * service role after that check; every write lands in industry_audit and
  * every approval busts the `industry:<id>` cache tag.
  */
 import { NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
-import { getAdminClient, getAuthUser } from '@/lib/supabase';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { getAdminClient } from '@/lib/supabase';
 import {
   canApprove,
   metricKey,
@@ -26,12 +25,12 @@ import {
   slugify,
 } from '@/lib/ingest/chips/normalize';
 import { matchAward, upsertAndMatch } from '@/lib/ingest/chips/persist';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const maxDuration = 120;
 
-const NOT_FOUND = () => NextResponse.json({ error: 'Not found' }, { status: 404 });
 const TABLES = {
   metrics: 'industry_metrics',
   facilities: 'industry_facilities',
@@ -42,12 +41,6 @@ const JOBS = {
   chips_nist: '/api/cron/chips-nist',
 };
 const requireSecondAdmin = () => process.env.INDUSTRY_REQUIRE_SECOND_ADMIN === 'true';
-
-async function adminUser(request) {
-  const user = await getAuthUser(request).catch(() => null);
-  if (!user) return null;
-  return user.app_metadata?.role === 'admin' || isAdminUser(user) ? user : null;
-}
 
 async function audit(admin, table, rowId, action, before, after, actor) {
   await admin
@@ -86,9 +79,7 @@ async function resolveQueue(admin, id, user, status, note) {
     .eq('id', id);
 }
 
-export async function GET(request) {
-  const user = await adminUser(request);
-  if (!user) return NOT_FOUND();
+export const GET = withAdmin('industries.read', async (request, { user }) => {
   const admin = getAdminClient();
   const url = new URL(request.url);
   const tab = url.searchParams.get('tab') || 'queue';
@@ -191,15 +182,14 @@ export async function GET(request) {
     },
     { headers: { 'Cache-Control': 'no-store' } },
   );
-}
+});
 
-export async function POST(request) {
-  const user = await adminUser(request);
-  if (!user) return NOT_FOUND();
+export const POST = withAdmin('industries.change', async (request, { user, audit: trail }) => {
   const admin = getAdminClient();
   const body = await request.json().catch(() => ({}));
   const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { status });
 
+  trail.target(body.id || body.queue_id, { action: body.action, table: body.table });
   switch (body.action) {
     case 'confirm_alias': {
       const { data: item } = await admin
@@ -497,4 +487,4 @@ export async function POST(request) {
     default:
       return bad('unknown action');
   }
-}
+});

@@ -47,7 +47,7 @@ export const GET = withApiGuard(
       if (!member) return NextResponse.json({ error: 'Not an org member' }, { status: 403 });
 
       const wantSample = new URL(request.url).searchParams.get('sample') === '1';
-      if (wantSample && !isCommunityDemoViewer(user)) {
+      if (wantSample && !(await isCommunityDemoViewer(user))) {
         return NextResponse.json({ error: 'Not available' }, { status: 403 });
       }
       const book = wantSample

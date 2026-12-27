@@ -8,7 +8,7 @@ import { ACCOUNTS, ORGS, ORG_A, ORG_B } from './accounts.mjs';
 
 export const SERVICE_KEY = 'service-key';
 const b64 = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
-export const tokenFor = (user, sessionId = `s-${user.key}-1`, aal = 'aal1') =>
+export const tokenFor = (user, sessionId = `s-${user.key}-1`, aal = 'aal1', amr = []) =>
   [
     b64({ alg: 'HS256', typ: 'JWT' }),
     b64({
@@ -18,6 +18,7 @@ export const tokenFor = (user, sessionId = `s-${user.key}-1`, aal = 'aal1') =>
       aud: 'authenticated',
       session_id: sessionId,
       aal,
+      amr,
       exp: 4102444800,
       app_metadata: user.app_metadata || {},
     }),
@@ -105,6 +106,11 @@ export function tables() {
     ]),
     sonar_queries: [],
     security_audit_log: [],
+    competitions: [
+      { id: 'c0000000-0000-4000-8000-000000000001', name: 'Test', status: 'upcoming' },
+    ],
+    /* null = the table has not been created yet; 'down' = it cannot be read. */
+    admin_users: null,
   };
 }
 const OWN = {
@@ -164,6 +170,8 @@ export function startStub(port = 0) {
           user: authUser(a),
         });
       }
+      if (u.pathname === '/auth/v1/admin/users' && token === SERVICE_KEY)
+        return J({ users: ACCOUNTS.map(authUser), aud: 'authenticated' });
       if (u.pathname === '/auth/v1/user')
         return me ? J(authUser(me)) : J({ msg: 'bad token' }, 401);
       if (u.pathname.startsWith('/auth/v1/')) return J({});
@@ -183,11 +191,22 @@ export function startStub(port = 0) {
           (token === SERVICE_KEY || q.headers.apikey === SERVICE_KEY ? 'service' : 'anon'),
       });
       const single = (q.headers.accept || '').includes('pgrst.object');
+      if (t === 'admin_users' && !db[t])
+        return J({ code: 'PGRST205', message: 'Could not find the table' }, 404);
+      if (db[t] === 'down') return J({ code: 'XX000', message: 'unavailable' }, 500);
       let rows = db[t] || [];
+      if (q.method === 'POST' && u.searchParams.get('on_conflict') === 'user_id') {
+        const r = JSON.parse(body);
+        const row = [].concat(r)[0];
+        db[t] = [...db[t].filter((x) => x.user_id !== row.user_id), row];
+        return J([row], 201);
+      }
       if (q.method === 'POST') {
-        const add = []
-          .concat(JSON.parse(body || '[]'))
-          .map((r) => ({ id: crypto.randomUUID(), ...r }));
+        const add = [].concat(JSON.parse(body || '[]')).map((r) => ({
+          id: crypto.randomUUID(),
+          created_at: new Date().toISOString(),
+          ...r,
+        }));
         (db[t] ||= []).push(...add);
         return J(single ? add[0] : add, 201);
       }
@@ -199,6 +218,10 @@ export function startStub(port = 0) {
         rows = rows.filter((r) => mine.includes(r.org_id));
       }
       for (const [k, e] of f) rows = rows.filter((r) => test(r[k], e));
+      if (q.method === 'PATCH' && t !== 'rate_limit_buckets') {
+        rows.forEach((r) => Object.assign(r, JSON.parse(body || '{}')));
+        return J(rows);
+      }
       if (q.method !== 'GET' && q.method !== 'HEAD') return J([]);
       const n = rows.length;
       rows = rows.slice(0, Number(u.searchParams.get('limit')) || 1000);

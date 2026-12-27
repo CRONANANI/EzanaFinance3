@@ -17,7 +17,11 @@ import {
   RULE_DEFAULTS,
   SETTINGS_CATALOG,
 } from '../src/lib/competitions/retail/rules.js';
-import { marketStatus, nextTradingDay, tradingDayKey } from '../src/lib/competitions/retail/market-calendar.js';
+import {
+  marketStatus,
+  nextTradingDay,
+  tradingDayKey,
+} from '../src/lib/competitions/retail/market-calendar.js';
 import {
   applyFill,
   evaluateOrder,
@@ -30,7 +34,13 @@ import {
 } from '../src/lib/competitions/retail/engine.js';
 import { MIN_DRAWDOWN_DAYS, rankStandings } from '../src/lib/competitions/retail/leaderboard.js';
 import { gamePhase, registrationOpen } from '../src/lib/competitions/retail/phase.js';
-import { hashPassword, hashToken, newToken, verifyPassword, makeSlug } from '../src/lib/competitions/retail/secrets.js';
+import {
+  hashPassword,
+  hashToken,
+  newToken,
+  verifyPassword,
+  makeSlug,
+} from '../src/lib/competitions/retail/secrets.js';
 import { buildDemoGame, DEMO_GAME_LABEL } from '../src/lib/competitions/retail/demo.js';
 import { lockstepFlags, csvCell } from '../src/lib/competitions/retail/service-host.js';
 
@@ -39,8 +49,14 @@ const read = (p) => readFileSync(p, 'utf8');
 const OPEN = new Date('2027-01-12T15:00:00Z');
 const CLOSED = new Date('2027-01-12T22:00:00Z');
 const rules = (o = {}) => normalizeRules({ ...RULE_DEFAULTS, ...o }).rules;
-const quote = (price, extra = {}) => ({ price, exchange: 'NASDAQ', quoteAt: OPEN.getTime() - 1000, ...extra });
-const order = (o) => parseOrderRequest({ clientRequestId: 'req-12345678', orderType: 'market', ...o });
+const quote = (price, extra = {}) => ({
+  price,
+  exchange: 'NASDAQ',
+  quoteAt: OPEN.getTime() - 1000,
+  ...extra,
+});
+const order = (o) =>
+  parseOrderRequest({ clientRequestId: 'req-12345678', orderType: 'market', ...o });
 const acct = (cash = 100000) => ({ cash, startingCash: 100000 });
 
 test('rules: unsupported settings are forced off whatever the client sends', () => {
@@ -50,7 +66,12 @@ test('rules: unsupported settings are forced off whatever the client sends', () 
     sectorCapPct: 20,
     minHoldings: 5,
   });
-  assert.deepEqual(r.securities, { usEquities: true, usMutualFunds: false, usOtc: false, toronto: false });
+  assert.deepEqual(r.securities, {
+    usEquities: true,
+    usMutualFunds: false,
+    usOtc: false,
+    toronto: false,
+  });
   assert.equal(r.currency, 'USD');
   assert.equal(r.sectorCapPct, null);
   assert.equal(r.minHoldings, null);
@@ -60,9 +81,13 @@ test('rules: ranges, presets and commission', () => {
   assert.ok(normalizeRules({}, { startingCash: 500 }).errors.startingCash);
   assert.ok(normalizeRules({}, { startingCash: 20_000_000 }).errors.startingCash);
   assert.ok(normalizeRules({ positionLimitPct: 0 }).errors.positionLimitPct);
-  for (const p of Object.values(PRESETS)) assert.deepEqual(normalizeRules(p.rules).errors, {}, p.label);
+  for (const p of Object.values(PRESETS))
+    assert.deepEqual(normalizeRules(p.rules).errors, {}, p.label);
   assert.equal(commissionFor(rules({ commissionValue: 9.99 }), 1234), 9.99);
-  assert.equal(commissionFor(rules({ commissionType: 'percent', commissionValue: 0.5 }), 10000), 50);
+  assert.equal(
+    commissionFor(rules({ commissionType: 'percent', commissionValue: 0.5 }), 10000),
+    50,
+  );
   assert.equal(commissionFor(rules(), 10000), 0);
   for (const k of LOCKED_AFTER_START) assert.ok(k in RULE_DEFAULTS, k);
 });
@@ -71,16 +96,37 @@ test('parity catalog covers every HTMW setting with a valid status', () => {
   const statuses = new Set(Object.values(PARITY));
   const names = SETTINGS_CATALOG.map((s) => s.setting);
   for (const required of [
-    'Contest name and description', 'Group type', 'Expected number of users', 'Currency', 'Initial cash',
-    'Registration dates', 'Trading dates', 'Public or private', 'Minimum price to buy', 'Minimum price to short',
-    'Margin', 'Short selling', 'Day trading', 'US stocks and ETFs', 'US mutual funds', 'US OTC', 'Toronto stocks',
-    'Commission', 'Position limit', 'Portfolio resets', 'Assignments', 'Edit after creating', 'Sharing',
-  ]) assert.ok(names.includes(required), required);
+    'Contest name and description',
+    'Group type',
+    'Expected number of users',
+    'Currency',
+    'Initial cash',
+    'Registration dates',
+    'Trading dates',
+    'Public or private',
+    'Minimum price to buy',
+    'Minimum price to short',
+    'Margin',
+    'Short selling',
+    'Day trading',
+    'US stocks and ETFs',
+    'US mutual funds',
+    'US OTC',
+    'Toronto stocks',
+    'Commission',
+    'Position limit',
+    'Portfolio resets',
+    'Assignments',
+    'Edit after creating',
+    'Sharing',
+  ])
+    assert.ok(names.includes(required), required);
   for (const s of SETTINGS_CATALOG) assert.ok(statuses.has(s.status), s.setting);
   const doc = 'docs/competitions/HOW_THE_MARKET_WORKS_PARITY_MATRIX.md';
   if (existsSync(doc)) {
     const text = read(doc);
-    for (const s of SETTINGS_CATALOG) assert.ok(text.includes(`| ${s.setting} |`), `matrix row ${s.setting}`);
+    for (const s of SETTINGS_CATALOG)
+      assert.ok(text.includes(`| ${s.setting} |`), `matrix row ${s.setting}`);
   }
 });
 
@@ -104,54 +150,209 @@ test('market calendar: hours, holidays, early close, DST', () => {
 test('engine: rejects what the rules forbid', () => {
   const r = rules({ minBuyPrice: 5, positionLimitPct: 25, dayTrading: false, maxTradesPerDay: 2 });
   const base = { rules: r, account: acct(), now: OPEN };
-  assert.equal(evaluateOrder({ ...base, order: order({ symbol: 'PENY', side: 'buy', quantity: 10 }), quote: quote(2) }).code, 'below_min_price');
-  assert.equal(evaluateOrder({ ...base, order: order({ symbol: 'VTSAX', side: 'buy', quantity: 1 }), quote: quote(100) }).code, 'mutual_fund');
-  assert.equal(evaluateOrder({ ...base, order: order({ symbol: 'SHOP', side: 'buy', quantity: 1 }), quote: quote(100, { exchange: 'TSX' }) }).code, 'not_allowed_market');
-  assert.equal(evaluateOrder({ ...base, order: order({ symbol: 'AAPL', side: 'short', quantity: 1 }), quote: quote(100) }).code, 'shorting_off');
-  assert.equal(evaluateOrder({ ...base, order: order({ symbol: 'AAPL', side: 'buy', quantity: 300 }), quote: quote(100) }).code, 'position_limit');
-  assert.equal(evaluateOrder({ ...base, order: order({ symbol: 'AAPL', side: 'buy', quantity: 1.5 }), quote: quote(100) }).code, 'whole_shares');
-  const held = [{ symbol: 'AAPL', quantity: 10, avgCost: 90, openedTradingDay: '2027-01-12' }];
-  assert.equal(evaluateOrder({ ...base, holdings: held, order: order({ symbol: 'AAPL', side: 'sell', quantity: 5 }), quote: quote(100) }).code, 'no_day_trading');
-  assert.equal(evaluateOrder({ ...base, holdings: held, order: order({ symbol: 'AAPL', side: 'sell', quantity: 50 }), quote: quote(100) }).code, 'not_enough_shares');
   assert.equal(
-    evaluateOrder({ ...base, todayFills: [{ symbol: 'A', side: 'buy' }, { symbol: 'B', side: 'buy' }], order: order({ symbol: 'AAPL', side: 'buy', quantity: 1 }), quote: quote(100) }).code,
+    evaluateOrder({
+      ...base,
+      order: order({ symbol: 'PENY', side: 'buy', quantity: 10 }),
+      quote: quote(2),
+    }).code,
+    'below_min_price',
+  );
+  assert.equal(
+    evaluateOrder({
+      ...base,
+      order: order({ symbol: 'VTSAX', side: 'buy', quantity: 1 }),
+      quote: quote(100),
+    }).code,
+    'mutual_fund',
+  );
+  assert.equal(
+    evaluateOrder({
+      ...base,
+      order: order({ symbol: 'SHOP', side: 'buy', quantity: 1 }),
+      quote: quote(100, { exchange: 'TSX' }),
+    }).code,
+    'not_allowed_market',
+  );
+  assert.equal(
+    evaluateOrder({
+      ...base,
+      order: order({ symbol: 'AAPL', side: 'short', quantity: 1 }),
+      quote: quote(100),
+    }).code,
+    'shorting_off',
+  );
+  assert.equal(
+    evaluateOrder({
+      ...base,
+      order: order({ symbol: 'AAPL', side: 'buy', quantity: 300 }),
+      quote: quote(100),
+    }).code,
+    'position_limit',
+  );
+  assert.equal(
+    evaluateOrder({
+      ...base,
+      order: order({ symbol: 'AAPL', side: 'buy', quantity: 1.5 }),
+      quote: quote(100),
+    }).code,
+    'whole_shares',
+  );
+  const held = [{ symbol: 'AAPL', quantity: 10, avgCost: 90, openedTradingDay: '2027-01-12' }];
+  assert.equal(
+    evaluateOrder({
+      ...base,
+      holdings: held,
+      order: order({ symbol: 'AAPL', side: 'sell', quantity: 5 }),
+      quote: quote(100),
+    }).code,
+    'no_day_trading',
+  );
+  assert.equal(
+    evaluateOrder({
+      ...base,
+      holdings: held,
+      order: order({ symbol: 'AAPL', side: 'sell', quantity: 50 }),
+      quote: quote(100),
+    }).code,
+    'not_enough_shares',
+  );
+  assert.equal(
+    evaluateOrder({
+      ...base,
+      todayFills: [
+        { symbol: 'A', side: 'buy' },
+        { symbol: 'B', side: 'buy' },
+      ],
+      order: order({ symbol: 'AAPL', side: 'buy', quantity: 1 }),
+      quote: quote(100),
+    }).code,
     'max_trades',
   );
-  assert.equal(evaluateOrder({ ...base, order: order({ symbol: 'AAPL', side: 'buy', quantity: 1 }), quote: quote(100, { quoteAt: OPEN.getTime() - 3600_000 }) }).code, 'stale_quote');
-  assert.equal(evaluateOrder({ ...base, order: order({ symbol: 'AAPL', side: 'buy', quantity: 1 }), quote: null }).code, 'no_price');
+  assert.equal(
+    evaluateOrder({
+      ...base,
+      order: order({ symbol: 'AAPL', side: 'buy', quantity: 1 }),
+      quote: quote(100, { quoteAt: OPEN.getTime() - 3600_000 }),
+    }).code,
+    'stale_quote',
+  );
+  assert.equal(
+    evaluateOrder({
+      ...base,
+      order: order({ symbol: 'AAPL', side: 'buy', quantity: 1 }),
+      quote: null,
+    }).code,
+    'no_price',
+  );
 });
 
 test('engine: cash, margin, short collateral and margin call', () => {
   const cashOnly = rules();
-  assert.equal(evaluateOrder({ rules: cashOnly, account: acct(1000), order: order({ symbol: 'AAPL', side: 'buy', quantity: 11 }), quote: quote(100), now: OPEN }).code, 'insufficient_funds');
+  assert.equal(
+    evaluateOrder({
+      rules: cashOnly,
+      account: acct(1000),
+      order: order({ symbol: 'AAPL', side: 'buy', quantity: 11 }),
+      quote: quote(100),
+      now: OPEN,
+    }).code,
+    'insufficient_funds',
+  );
   const margin = rules({ margin: true, marginBorrowPct: 50, marginCallPct: 30 });
-  const v = evaluateOrder({ rules: margin, account: acct(100000), order: order({ symbol: 'AAPL', side: 'buy', quantity: 1400 }), quote: quote(100), now: OPEN });
+  const v = evaluateOrder({
+    rules: margin,
+    account: acct(100000),
+    order: order({ symbol: 'AAPL', side: 'buy', quantity: 1400 }),
+    quote: quote(100),
+    now: OPEN,
+  });
   assert.equal(v.ok, true);
   assert.equal(v.minCash, -50000);
-  assert.equal(evaluateOrder({ rules: margin, account: acct(100000), order: order({ symbol: 'AAPL', side: 'buy', quantity: 1600 }), quote: quote(100), now: OPEN }).code, 'insufficient_funds');
+  assert.equal(
+    evaluateOrder({
+      rules: margin,
+      account: acct(100000),
+      order: order({ symbol: 'AAPL', side: 'buy', quantity: 1600 }),
+      quote: quote(100),
+      now: OPEN,
+    }).code,
+    'insufficient_funds',
+  );
   const shorts = rules({ shortSelling: true, shortCollateralPct: 150 });
-  assert.equal(evaluateOrder({ rules: shorts, account: acct(100000), order: order({ symbol: 'AAPL', side: 'short', quantity: 1900 }), quote: quote(100), now: OPEN }).ok, true);
-  assert.equal(evaluateOrder({ rules: shorts, account: acct(100000), order: order({ symbol: 'AAPL', side: 'short', quantity: 2100 }), quote: quote(100), now: OPEN }).code, 'short_collateral');
+  assert.equal(
+    evaluateOrder({
+      rules: shorts,
+      account: acct(100000),
+      order: order({ symbol: 'AAPL', side: 'short', quantity: 1900 }),
+      quote: quote(100),
+      now: OPEN,
+    }).ok,
+    true,
+  );
+  assert.equal(
+    evaluateOrder({
+      rules: shorts,
+      account: acct(100000),
+      order: order({ symbol: 'AAPL', side: 'short', quantity: 2100 }),
+      quote: quote(100),
+      now: OPEN,
+    }).code,
+    'short_collateral',
+  );
   /* Below the margin-call level, new exposure is refused. */
   const deep = [{ symbol: 'MSFT', quantity: 1000, avgCost: 150 }];
   assert.equal(
-    evaluateOrder({ rules: margin, account: acct(-45000), holdings: deep, prices: { MSFT: 60 }, order: order({ symbol: 'AAPL', side: 'buy', quantity: 10 }), quote: quote(100), now: OPEN }).code,
+    evaluateOrder({
+      rules: margin,
+      account: acct(-45000),
+      holdings: deep,
+      prices: { MSFT: 60 },
+      order: order({ symbol: 'AAPL', side: 'buy', quantity: 10 }),
+      quote: quote(100),
+      now: OPEN,
+    }).code,
     'margin_call',
   );
 });
 
 test('engine: resting orders, triggers and dollar sizing', () => {
   const r = rules({ fractionalShares: true });
-  const closed = evaluateOrder({ rules: r, account: acct(), order: order({ symbol: 'AAPL', side: 'buy', amount: 1000 }), quote: quote(200), now: CLOSED });
+  const closed = evaluateOrder({
+    rules: r,
+    account: acct(),
+    order: order({ symbol: 'AAPL', side: 'buy', amount: 1000 }),
+    quote: quote(200),
+    now: CLOSED,
+  });
   assert.equal(closed.ok, true);
   assert.equal(closed.fillNow, false);
   assert.equal(closed.quantity, 5);
-  const limit = evaluateOrder({ rules: r, account: acct(), order: order({ symbol: 'AAPL', side: 'buy', orderType: 'limit', limitPrice: 190, quantity: 2 }), quote: quote(200), now: OPEN });
+  const limit = evaluateOrder({
+    rules: r,
+    account: acct(),
+    order: order({ symbol: 'AAPL', side: 'buy', orderType: 'limit', limitPrice: 190, quantity: 2 }),
+    quote: quote(200),
+    now: OPEN,
+  });
   assert.equal(limit.fillNow, false);
-  const hit = evaluateOrder({ rules: r, account: acct(), order: order({ symbol: 'AAPL', side: 'buy', orderType: 'limit', limitPrice: 210, quantity: 2 }), quote: quote(200), now: OPEN });
+  const hit = evaluateOrder({
+    rules: r,
+    account: acct(),
+    order: order({ symbol: 'AAPL', side: 'buy', orderType: 'limit', limitPrice: 210, quantity: 2 }),
+    quote: quote(200),
+    now: OPEN,
+  });
   assert.equal(hit.fillNow, true);
   const held = [{ symbol: 'AAPL', quantity: 5, avgCost: 150, openedTradingDay: '2027-01-04' }];
-  const stop = evaluateOrder({ rules: r, account: acct(), holdings: held, order: order({ symbol: 'AAPL', side: 'sell', orderType: 'stop', stopPrice: 180, quantity: 5 }), quote: quote(175), now: OPEN });
+  const stop = evaluateOrder({
+    rules: r,
+    account: acct(),
+    holdings: held,
+    order: order({ symbol: 'AAPL', side: 'sell', orderType: 'stop', stopPrice: 180, quantity: 5 }),
+    quote: quote(175),
+    now: OPEN,
+  });
   assert.equal(stop.fillNow, true);
 });
 
@@ -159,7 +360,14 @@ test('engine arithmetic matches the database function exactly', () => {
   /* Same sequence as the PGlite run of hosted_competition_execute (docs/competitions/sql). */
   let s = { account: { cash: 100000 }, holdings: [] };
   const step = (side, qty, price) => {
-    s = applyFill(s, { symbol: 'AAPL', side, quantity: qty, price, commission: 9.99, tradingDay: '2027-01-12' });
+    s = applyFill(s, {
+      symbol: 'AAPL',
+      side,
+      quantity: qty,
+      price,
+      commission: 9.99,
+      tradingDay: '2027-01-12',
+    });
     return s.account.cash;
   };
   assert.equal(step('buy', 10, 150), 98490.01);
@@ -169,14 +377,22 @@ test('engine arithmetic matches the database function exactly', () => {
   assert.equal(step('short', 5, 100), 100620.04);
   assert.equal(step('cover', 2, 90), 100430.05);
   assert.throws(() => step('buy', 1, 100), /cover_first/);
-  assert.deepEqual(s.holdings.map((h) => [h.symbol, h.quantity]), [['AAPL', -3]]);
+  assert.deepEqual(
+    s.holdings.map((h) => [h.symbol, h.quantity]),
+    [['AAPL', -3]],
+  );
 });
 
 test('multi-player simulation: independent accounts that reconcile to their ledgers', () => {
-  const r = rules({ shortSelling: true, commissionValue: 4.95, positionLimitPct: 40, fractionalShares: false });
+  const r = rules({
+    shortSelling: true,
+    commissionValue: 4.95,
+    positionLimitPct: 40,
+    fractionalShares: false,
+  });
   const symbols = ['AAPL', 'MSFT', 'NVDA', 'JPM', 'XOM'];
   let seed = 7;
-  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
   const players = Array.from({ length: 25 }, (_, i) => ({
     id: `p${i}`,
     state: { account: { cash: 100000, startingCash: 100000 }, holdings: [] },
@@ -186,12 +402,25 @@ test('multi-player simulation: independent accounts that reconcile to their ledg
   let filled = 0;
   let rejected = 0;
   for (let day = 0; day < 15; day += 1) {
-    const prices = Object.fromEntries(symbols.map((s, k) => [s, round2(100 + k * 20 + Math.sin(day + k) * 8)]));
+    const prices = Object.fromEntries(
+      symbols.map((s, k) => [s, round2(100 + k * 20 + Math.sin(day + k) * 8)]),
+    );
     for (const p of players) {
       const sym = symbols[Math.floor(rand() * symbols.length)];
       const held = p.state.holdings.find((h) => h.symbol === sym);
-      const side = held ? (held.quantity > 0 ? (rand() < 0.5 ? 'sell' : 'buy') : 'cover') : rand() < 0.2 ? 'short' : 'buy';
-      const qty = side === 'sell' || side === 'cover' ? Math.max(1, Math.floor(Math.abs(held.quantity) / 2)) : 1 + Math.floor(rand() * 120);
+      const side = held
+        ? held.quantity > 0
+          ? rand() < 0.5
+            ? 'sell'
+            : 'buy'
+          : 'cover'
+        : rand() < 0.2
+          ? 'short'
+          : 'buy';
+      const qty =
+        side === 'sell' || side === 'cover'
+          ? Math.max(1, Math.floor(Math.abs(held.quantity) / 2))
+          : 1 + Math.floor(rand() * 120);
       const now = new Date(Date.UTC(2027, 0, 4 + day + Math.floor(day / 5) * 2, 15, 0));
       const v = evaluateOrder({
         rules: r,
@@ -206,11 +435,24 @@ test('multi-player simulation: independent accounts that reconcile to their ledg
         rejected += 1;
         continue;
       }
-      const next = applyFill(p.state, { symbol: sym, side, quantity: v.quantity, price: v.price, commission: v.commission, tradingDay: v.tradingDay });
+      const next = applyFill(p.state, {
+        symbol: sym,
+        side,
+        quantity: v.quantity,
+        price: v.price,
+        commission: v.commission,
+        tradingDay: v.tradingDay,
+      });
       const delta = side === 'buy' || side === 'cover' ? -v.gross : v.gross;
       const ts = new Date(now.getTime() + p.fills.length).toISOString();
       p.ledger.push({ id: p.ledger.length, kind: 'trade', amount: delta, created_at: ts });
-      if (v.commission) p.ledger.push({ id: p.ledger.length, kind: 'commission', amount: -v.commission, created_at: ts });
+      if (v.commission)
+        p.ledger.push({
+          id: p.ledger.length,
+          kind: 'commission',
+          amount: -v.commission,
+          created_at: ts,
+        });
       p.fills.push({ symbol: sym, side, quantity: v.quantity, created_at: ts });
       p.state = { account: { ...next.account, startingCash: 100000 }, holdings: next.holdings };
       filled += 1;
@@ -221,7 +463,9 @@ test('multi-player simulation: independent accounts that reconcile to their ledg
   for (const p of players) {
     const replay = replayAccount({ ledger: p.ledger, fills: p.fills });
     assert.equal(replay.cash, p.state.account.cash, `${p.id} cash reconciles`);
-    const live = p.state.holdings.map((h) => ({ symbol: h.symbol, quantity: h.quantity })).sort((a, b) => a.symbol.localeCompare(b.symbol));
+    const live = p.state.holdings
+      .map((h) => ({ symbol: h.symbol, quantity: h.quantity }))
+      .sort((a, b) => a.symbol.localeCompare(b.symbol));
     assert.deepEqual(replay.holdings, live, `${p.id} holdings reconcile`);
   }
 });
@@ -230,14 +474,23 @@ test('ledger replay honours resets without erasing history', () => {
   const ledger = [
     { id: 1, kind: 'deposit', amount: 100000, created_at: '2027-01-04T14:00:00Z' },
     { id: 2, kind: 'trade', amount: -5000, created_at: '2027-01-04T15:00:00Z' },
-    { id: 3, kind: 'reset', amount: 5000, created_at: '2027-01-05T15:00:00Z', detail: { positions: [{ symbol: 'AAPL', quantity: 50 }] } },
+    {
+      id: 3,
+      kind: 'reset',
+      amount: 5000,
+      created_at: '2027-01-05T15:00:00Z',
+      detail: { positions: [{ symbol: 'AAPL', quantity: 50 }] },
+    },
     { id: 4, kind: 'trade', amount: -1000, created_at: '2027-01-06T15:00:00Z' },
   ];
   const fills = [
     { symbol: 'AAPL', side: 'buy', quantity: 50, created_at: '2027-01-04T15:00:00Z' },
     { symbol: 'MSFT', side: 'buy', quantity: 2, created_at: '2027-01-06T15:00:00Z' },
   ];
-  assert.deepEqual(replayAccount({ ledger, fills }), { cash: 99000, holdings: [{ symbol: 'MSFT', quantity: 2 }] });
+  assert.deepEqual(replayAccount({ ledger, fills }), {
+    cash: 99000,
+    holdings: [{ symbol: 'MSFT', quantity: 2 }],
+  });
   const sql = read('supabase/migrations/20261207100000_hosted_competitions.sql');
   assert.match(sql, /hc_fills_append_only before update or delete/);
   assert.match(sql, /hc_ledger_append_only before update or delete/);
@@ -245,7 +498,16 @@ test('ledger replay honours resets without erasing history', () => {
 });
 
 test('standings: return first, drawdown only with history, then trades, then a shared rank', () => {
-  const e = (name, equity, extra = {}) => ({ participantId: name, displayName: name, equity, startingCash: 100000, trades: 3, maxDrawdown: 0.1, historyDays: 10, ...extra });
+  const e = (name, equity, extra = {}) => ({
+    participantId: name,
+    displayName: name,
+    equity,
+    startingCash: 100000,
+    trades: 3,
+    maxDrawdown: 0.1,
+    historyDays: 10,
+    ...extra,
+  });
   const rows = rankStandings(
     [
       e('A', 110000),
@@ -258,7 +520,18 @@ test('standings: return first, drawdown only with history, then trades, then a s
     ],
     { minTradesToRank: 1 },
   );
-  assert.deepEqual(rows.map((r) => [r.displayName, r.rank]), [['B', 1], ['A', 2], ['D', 3], ['C', 4], ['E', 5], ['F', 5], ['G', null]]);
+  assert.deepEqual(
+    rows.map((r) => [r.displayName, r.rank]),
+    [
+      ['B', 1],
+      ['A', 2],
+      ['D', 3],
+      ['C', 4],
+      ['E', 5],
+      ['F', 5],
+      ['G', null],
+    ],
+  );
   assert.equal(rows.find((r) => r.displayName === 'E').tied, true);
   assert.equal(MIN_DRAWDOWN_DAYS, 5);
   assert.equal(totalReturnPct(110000, 100000), 10);
@@ -295,7 +568,8 @@ test('secrets: hashed tokens and scrypt passwords', () => {
 test('host tools: lockstep flags and spreadsheet-safe CSV', () => {
   const fills = [];
   for (let d = 1; d <= 6; d += 1) {
-    for (const p of ['x', 'y']) fills.push({ participant_id: p, trading_day: `2027-01-0${d}`, symbol: 'AAPL', side: 'buy' });
+    for (const p of ['x', 'y'])
+      fills.push({ participant_id: p, trading_day: `2027-01-0${d}`, symbol: 'AAPL', side: 'buy' });
   }
   fills.push({ participant_id: 'z', trading_day: '2027-01-01', symbol: 'AAPL', side: 'buy' });
   const flags = lockstepFlags(fills, { x: 'X', y: 'Y', z: 'Z' });
@@ -313,12 +587,20 @@ test('demo game: fictional, consistent, within its own rules', () => {
   for (const p of d.players) assert.ok(p.cash >= 0, p.displayName);
   const r = d.game.rules;
   for (const p of d.players) {
-    for (const h of p.holdings) assert.ok(Math.abs(h.value) <= (r.positionLimitPct / 100) * 120000, `${p.displayName} ${h.symbol}`);
+    for (const h of p.holdings)
+      assert.ok(
+        Math.abs(h.value) <= (r.positionLimitPct / 100) * 120000,
+        `${p.displayName} ${h.symbol}`,
+      );
   }
-  assert.ok(d.standings.some((s) => s.rank === null), 'a player with no trades is unranked');
+  assert.ok(
+    d.standings.some((s) => s.rank === null),
+    'a player with no trades is unranked',
+  );
   assert.match(d.pricesNote, /not market data/);
   const text = JSON.stringify(d);
-  for (const real of ['Anwar', 'Husain', 'raymondleigh', 'McMaster']) assert.ok(!text.includes(real), real);
+  for (const real of ['Anwar', 'Husain', 'raymondleigh', 'McMaster'])
+    assert.ok(!text.includes(real), real);
 });
 
 const SQL = 'supabase/migrations/20261207100000_hosted_competitions.sql';
@@ -327,10 +609,25 @@ test('schema: every new table has RLS and no policies; functions are service-rol
   const sql = read(SQL);
   const tables = [...sql.matchAll(/create table if not exists public\.(\w+)/g)].map((m) => m[1]);
   assert.ok(tables.length >= 15);
-  for (const t of tables) assert.match(sql, new RegExp(`alter table public\\.${t} enable row level security`), t);
+  for (const t of tables)
+    assert.match(sql, new RegExp(`alter table public\\.${t} enable row level security`), t);
   assert.doesNotMatch(sql, /create policy/i);
-  for (const fn of ['hosted_competition_execute', 'hosted_competition_fill_open', 'hosted_competition_reset', 'hosted_competition_accrue_daily', 'hosted_competition_open_account', 'claim_partner_invite', 'release_partner_invite']) {
-    assert.match(sql, new RegExp(`revoke all on function public\\.${fn}\\([^)]*\\) from public, anon, authenticated`), fn);
+  for (const fn of [
+    'hosted_competition_execute',
+    'hosted_competition_fill_open',
+    'hosted_competition_reset',
+    'hosted_competition_accrue_daily',
+    'hosted_competition_open_account',
+    'claim_partner_invite',
+    'release_partner_invite',
+  ]) {
+    assert.match(
+      sql,
+      new RegExp(
+        `revoke all on function public\\.${fn}\\([^)]*\\) from public, anon, authenticated`,
+      ),
+      fn,
+    );
   }
   assert.match(sql, /rated boolean not null default false check \(rated = false\)/);
   assert.match(sql, /partners_guard_hosting/);
@@ -359,7 +656,7 @@ test('server guards: routes authenticate, host routes check hosting, sample demo
   const count = (host.match(/requireHostedGame\(db, user, id\)/g) || []).length;
   assert.ok(count >= 6, `host handlers check hosting (${count})`);
   assert.match(read('src/app/api/retail-competitions/demo/route.js'), /isCommunityDemoViewer\(/);
-  assert.match(read('src/app/api/admin/partner-invites/route.js'), /requireWaitlistAdmin\(/);
+  assert.match(read('src/app/api/admin/partner-invites/route.js'), /withAdmin\('partners\.invite'/);
 });
 
 test('pages exist and follow the flat canvas', () => {
@@ -380,22 +677,42 @@ test('pages exist and follow the flat canvas', () => {
   assert.doesNotMatch(css, /box-shadow/, 'flat: no shadows');
   for (const p of ['src/app/c/layout.js', 'src/components/competitions/retail/PartnerCanvas.jsx']) {
     const src = read(p);
-    assert.ok(src.indexOf('home-canvas.css') > src.indexOf('hosted-competitions.css'), `${p}: home-canvas.css imported last`);
+    assert.ok(
+      src.indexOf('home-canvas.css') > src.indexOf('hosted-competitions.css'),
+      `${p}: home-canvas.css imported last`,
+    );
   }
   /* The ticket never sends a price for a market order. */
   const desk = read('src/components/competitions/retail/Desk.jsx');
   assert.doesNotMatch(desk, /\bprice:\s*quote/);
   /* Every hc button wears the affectUI skin (affect-buttons.css). Only the plain red danger
      buttons opt out with data-native-button; solid buttons name the primary variant. */
-  for (const p of [...pages, 'src/components/competitions/retail/HostConsole.jsx', 'src/components/competitions/retail/Desk.jsx', 'src/components/competitions/retail/Studio.jsx', 'src/components/competitions/retail/HostedCompetitionsList.jsx', 'src/components/competitions/retail/PartnerWelcome.jsx']) {
+  for (const p of [
+    ...pages,
+    'src/components/competitions/retail/HostConsole.jsx',
+    'src/components/competitions/retail/Desk.jsx',
+    'src/components/competitions/retail/Studio.jsx',
+    'src/components/competitions/retail/HostedCompetitionsList.jsx',
+    'src/components/competitions/retail/PartnerWelcome.jsx',
+  ]) {
     for (const line of read(p).split('\n')) {
       if (!/className=["{`]+hc-btn/.test(line)) continue;
-      if (/hc-btn--danger/.test(line)) assert.match(line, /data-native-button/, `${p}: ${line.trim()}`);
-      else assert.doesNotMatch(line, /data-native-button/, `${p}: affectUI opt-out on ${line.trim()}`);
-      assert.match(line, /hc-btn--(primary|text|danger)/, `${p}: button variant missing on ${line.trim()}`);
+      if (/hc-btn--danger/.test(line))
+        assert.match(line, /data-native-button/, `${p}: ${line.trim()}`);
+      else
+        assert.doesNotMatch(line, /data-native-button/, `${p}: affectUI opt-out on ${line.trim()}`);
+      assert.match(
+        line,
+        /hc-btn--(primary|text|danger)/,
+        `${p}: button variant missing on ${line.trim()}`,
+      );
     }
   }
-  assert.match(css, /\.hc-standalone \{[^}]*--navbar-height/, 'standalone pages clear the fixed navbar');
+  assert.match(
+    css,
+    /\.hc-standalone \{[^}]*--navbar-height/,
+    'standalone pages clear the fixed navbar',
+  );
   /* Invite success lands on the onboarding walkthrough. */
   assert.match(read('src/app/partner/join/PartnerJoinClient.jsx'), /\/partner-dashboard\/welcome/);
 });

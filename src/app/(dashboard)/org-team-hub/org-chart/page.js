@@ -40,7 +40,7 @@ export default async function OrgChartPage() {
     const summary = summaryRes.status === 'fulfilled' ? summaryRes.value : null;
     initialData = { chart, summary };
     sampleViewer =
-      auth.status === 'fulfilled' && isCommunityDemoViewer(auth.value?.data?.user || null);
+      auth.status === 'fulfilled' && (await isCommunityDemoViewer(auth.value?.data?.user || null));
   }
 
   return <OrgChart initialData={initialData} sampleViewer={sampleViewer} />;

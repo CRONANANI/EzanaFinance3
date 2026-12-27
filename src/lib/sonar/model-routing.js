@@ -214,7 +214,7 @@ export function profileForUser({ userId = null, isStaff = false, env = {} } = {}
     ? env.SONAR_MODEL_CANARY_PROFILE
     : null;
   if (!canary || !userId) return base;
-  /* Nov 28 2026: SONAR_MODEL_CANARY_STAFF=1 sends every admin (isAdminUser) to the canary:
+  /* Nov 28 2026: SONAR_MODEL_CANARY_STAFF=1 sends administrators (platform.configure) to the canary:
      a staff-only canary without listing user ids. */
   const staffOn = env.SONAR_MODEL_CANARY_STAFF === '1' || env.SONAR_MODEL_CANARY_STAFF === 'true';
   if (staffOn && isStaff) return canary;

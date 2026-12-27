@@ -32,7 +32,7 @@ export default async function MeetingsRoute({ searchParams }) {
       supabase.auth.getUser(),
     ]);
     initialData = payload ?? null;
-    sampleViewer = isCommunityDemoViewer(auth?.data?.user || null);
+    sampleViewer = await isCommunityDemoViewer(auth?.data?.user || null);
   }
 
   return (

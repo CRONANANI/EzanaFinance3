@@ -6,6 +6,7 @@ import { logger, requestIdOf } from './logger';
 import { logSecurityEvent } from './security-audit';
 import { getClientIp } from './client-ip';
 import { routePattern } from './route-pattern';
+import { mfaRequired } from './auth/assurance';
 
 export { routePattern };
 
@@ -21,44 +22,6 @@ const FAIL_CLOSED = [
    judge routes are limited per judge token inside the route instead (QA
    ORG-5: a room of judges on one Wi-Fi shares one IP). */
 const EXEMPT = [/^\/api\/(health|healthz|readyz)(\/|$)/, /^\/api\/competitions\/judge\//];
-
-/* QA RET-15: when MFA is enforced, a user who HAS a verified factor must call
-   the API from an aal2 session, the same rule the middleware applies to
-   pages. Opt-in (MFA_ENFORCED === 'true') so it can't lock anyone out by
-   default. The aal claim is read from the access token getUser() just
-   verified. */
-function jwtAal(token) {
-  try {
-    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const json = JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)));
-    return json?.aal || null;
-  } catch {
-    return null;
-  }
-}
-
-/* The aal claim of the credential that authenticated this request, and of
-   nothing else. ctx comes from getAuthContext: accessToken is set when a
-   Bearer token passed getUser(); otherwise the cookie session did. Never
-   read the claim from the raw Authorization header: when a Bearer token
-   fails verification getAuthContext falls back to the cookie session, so a
-   forged token carrying aal2 next to a password-only (aal1) cookie session
-   used to skip the MFA step. */
-async function verifiedAal(ctx) {
-  if (ctx?.accessToken) return jwtAal(ctx.accessToken);
-  if (!ctx?.supabase) return null;
-  const { data } = await ctx.supabase.auth.getSession();
-  return data?.session?.access_token ? jwtAal(data.session.access_token) : null;
-}
-
-/** @param {{user: object|null, supabase?: object|null, accessToken?: string|null}} ctx */
-export async function mfaRequired(ctx) {
-  const user = ctx?.user;
-  if (process.env.MFA_ENFORCED !== 'true' || !user) return false;
-  const hasFactor = (user.factors || []).some((f) => f?.status === 'verified');
-  if (!hasFactor) return false;
-  return (await verifiedAal(ctx)) !== 'aal2';
-}
 
 /**
  * Build an error response without leaking internal details to the client.
@@ -82,7 +45,7 @@ export function safeErrorResponse(error, opts = {}) {
 }
 
 export function withApiGuard(handler, options = {}) {
-  const { requireAuth = true, strict = false, requiredRole = null } = options;
+  const { requireAuth = true, strict = false } = options;
 
   return async (request, context) => {
     const requestId = requestIdOf(request);
@@ -152,16 +115,6 @@ export function withApiGuard(handler, options = {}) {
         }
         if (await mfaRequired(ctx)) {
           return NextResponse.json({ error: 'mfa_required' }, { status: 401 });
-        }
-      }
-
-      if (requiredRole && user) {
-        // SECURITY: only app_metadata is trusted — user_metadata is writable
-        // by the user themselves via supabase.auth.updateUser(), so reading a
-        // role from it would be a self-service privilege escalation.
-        const role = user.app_metadata?.role || user.app_metadata?.partner_role;
-        if (role !== requiredRole && role !== 'admin') {
-          return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
       }
 

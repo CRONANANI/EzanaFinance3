@@ -119,7 +119,7 @@ export default async function CouncilRankingsPage({ searchParams }) {
       canReport={Boolean(
         member && member.is_active !== false && MANAGER_ROLES.includes(member.role),
       )}
-      sampleViewer={Boolean(member) && isCommunityDemoViewer(auth?.data?.user || null)}
+      sampleViewer={Boolean(member) && (await isCommunityDemoViewer(auth?.data?.user || null))}
       initialSort={one(params.sort)}
     />
   );

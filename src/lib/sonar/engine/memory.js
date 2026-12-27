@@ -55,10 +55,15 @@ export async function recallEvidence(admin, { subject, scope = {}, now = new Dat
   }));
 }
 
-/** Remember the cited evidence of a finished run. Public sources only. */
-export async function rememberRun(admin, run, { scope = 'public' } = {}) {
+/**
+ * Remember the cited evidence of a finished run, for everyone. So only a run made of public
+ * data qualifies: never a reader's portfolio (`private`), never a council's run (`orgId`), and
+ * never a run that read an attached file. The caller checks this too.
+ */
+export async function rememberRun(admin, run, { orgId = null, attachment = false } = {}) {
+  const scope = 'public';
   const key = subjectKey(run?.researchScope?.subject);
-  if (!admin || !key) return;
+  if (!admin || !key || run.private || run.orgId || orgId || attachment) return;
   const cited = new Set(
     [run.executiveConclusion, ...(run.keyFindings || [])]
       .filter(Boolean)

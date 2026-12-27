@@ -6,7 +6,8 @@
 import { NextResponse } from 'next/server';
 import { withSession, PRIVATE } from '@/lib/community/route-session';
 import { isCommunityDemoViewer } from '@/lib/community/demo-page';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { hasCapability } from '@/lib/admin/identity';
+import { isActivePartner } from '@/lib/partner-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,7 @@ export async function GET(request) {
         .neq('sender_id', user.id),
       /* v3: which post types the Create Post menu offers (the posts API
          checks again). */
-      supabase.from('profiles').select('is_partner').eq('id', user.id).maybeSingle(),
+      isActivePartner(supabase, user),
     ]);
     return NextResponse.json(
       {
@@ -41,9 +42,9 @@ export async function GET(request) {
         /* A missing table or column must not break the sidebar: no dot. */
         has_unread_messages: !unread.error && (unread.count || 0) > 0,
         /* Master admin and demo accounts see sample data on this page. */
-        demo: isCommunityDemoViewer(user),
-        is_partner: Boolean(own.data?.is_partner),
-        is_admin: isAdminUser(user),
+        demo: await isCommunityDemoViewer(user),
+        is_partner: own,
+        is_admin: await hasCapability(user, 'content.manage'),
       },
       { headers: PRIVATE },
     );

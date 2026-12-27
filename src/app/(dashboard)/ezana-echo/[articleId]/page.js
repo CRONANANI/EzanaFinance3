@@ -7,7 +7,7 @@ import {
   hasUnverifiedMarkers,
 } from '@/lib/echo-data';
 import { getUserClient } from '@/lib/supabase';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { hasCapability } from '@/lib/admin/identity';
 import { isArticleArchived } from '@/lib/echo-article-status';
 import EchoArticleClient from './EchoArticleClient';
 
@@ -103,7 +103,7 @@ export default async function EzanaEchoArticlePage({ params }) {
   // Drafts gate exactly like archived pieces: invisible to everyone except
   // admins (who need to preview them) until article_status is 'published'.
   const unpublished = article.status && article.status !== 'published';
-  if ((archived || unpublished) && (!user || !isAdminUser(user))) {
+  if ((archived || unpublished) && !(await hasCapability(user, 'preview.drafts'))) {
     notFound();
   }
 

@@ -49,7 +49,7 @@ export default async function CohortsRoute({ searchParams }) {
       supabase.auth.getUser(),
     ]);
     initialData = payload;
-    sampleViewer = isCommunityDemoViewer(auth?.data?.user || null);
+    sampleViewer = await isCommunityDemoViewer(auth?.data?.user || null);
   }
   const params = new URLSearchParams();
   const cohort = one(searchParams?.cohort);

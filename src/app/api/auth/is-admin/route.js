@@ -1,21 +1,24 @@
 /**
- * GET /api/auth/is-admin -> { isAdmin: boolean }
+ * GET /api/auth/is-admin -> { isAdmin: boolean, capabilities: string[] }
  *
- * Lets the browser decide whether to show admin UI without shipping the admin
- * allowlist in the client bundle. UI only: every admin API re-checks on the
- * server with isAdminUser(). Signed-out callers get { isAdmin: false }.
+ * Lets the browser decide which admin tools to show. Display only: every admin API checks the
+ * capability again on the server (src/lib/admin/guard.js). Signed-out callers get none.
  */
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/supabase';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { adminIdentity, can } from '@/lib/admin/identity';
+import { CAPABILITIES } from '@/lib/admin/capabilities';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function GET(request) {
-  const user = await getCurrentUser(request);
+  const identity = await adminIdentity(await getCurrentUser(request));
   return NextResponse.json(
-    { isAdmin: isAdminUser(user) },
+    {
+      isAdmin: can(identity, 'console.access'),
+      capabilities: Object.keys(CAPABILITIES).filter((c) => can(identity, c)),
+    },
     { headers: { 'Cache-Control': 'private, no-store' } },
   );
 }

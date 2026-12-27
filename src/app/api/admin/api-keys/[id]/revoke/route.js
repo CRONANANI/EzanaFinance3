@@ -2,13 +2,11 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { sanitizeUUID } from '@/lib/sanitize';
-import { requireWaitlistAdmin } from '@/lib/waitlist/admin';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(request, { params }) {
-  const { denied } = await requireWaitlistAdmin(request);
-  if (denied) return denied;
+export const POST = withAdmin('api-keys.revoke', async (request, { params }) => {
   const id = sanitizeUUID(params?.id);
   if (!id) return NextResponse.json({ ok: false, error: 'Invalid id.' }, { status: 400 });
   const { data, error } = await getAdminClient()
@@ -24,4 +22,4 @@ export async function POST(request, { params }) {
       { status: 404 },
     );
   return NextResponse.json({ ok: true });
-}
+});

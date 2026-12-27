@@ -40,7 +40,7 @@ export default async function PitchPipelineRoute({ searchParams }) {
       supabase.auth.getUser(),
     ]);
     initialData = board;
-    sampleViewer = isCommunityDemoViewer(auth?.data?.user || null);
+    sampleViewer = await isCommunityDemoViewer(auth?.data?.user || null);
   }
 
   return (

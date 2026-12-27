@@ -19,7 +19,7 @@ export default async function OrgSonarReportPage({ params, searchParams }) {
   return (
     <SonarReportPage
       reportId={params?.reportId}
-      sampleViewer={isCommunityDemoViewer(data?.user || null)}
+      sampleViewer={await isCommunityDemoViewer(data?.user || null)}
       initialVersion={one(searchParams?.v)}
     />
   );

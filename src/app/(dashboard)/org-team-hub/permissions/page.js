@@ -27,7 +27,7 @@ export default async function TeamPermissionsRoute() {
       supabase.auth.getUser(),
     ]);
     initialData = matrix;
-    sampleViewer = isCommunityDemoViewer(auth?.data?.user || null);
+    sampleViewer = await isCommunityDemoViewer(auth?.data?.user || null);
   }
   return <TeamPermissionsPage initialData={initialData} sampleViewer={sampleViewer} />;
 }

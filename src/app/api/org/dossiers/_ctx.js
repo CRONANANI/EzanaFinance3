@@ -18,7 +18,7 @@ export async function dossierContext(user = null) {
   return {
     supabase,
     admin: getAdminClient(),
-    member: { ...member, sampleViewer: isDossierSampleViewer(user) },
+    member: { ...member, sampleViewer: await isDossierSampleViewer(user) },
   };
 }
 

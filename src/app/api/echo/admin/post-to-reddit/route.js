@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getUserClient } from '@/lib/supabase';
-import { isAdminUser } from '@/lib/admin-helpers';
 import { runRedditPosterAgent } from '@/lib/agents/reddit-poster-agent';
-import { isCronAuthorized } from '@/lib/cron/auth';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -12,24 +10,11 @@ export const maxDuration = 300;
  *
  * Body: { articleId: string, dryRun?: boolean }
  *
- * Auth: admin only (per ADMIN_EMAILS env var).
  *
  * Triggers the Reddit posting agent for ONE article. Idempotent — re-running
  * for the same article skips subreddits already posted to.
  */
-export async function POST(request) {
-  let user;
-  try {
-    const supabase = getUserClient();
-    const { data } = await supabase.auth.getUser();
-    user = data?.user;
-  } catch {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (!isAdminUser(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-
+export const POST = withAdmin('echo.reddit', async (request, { audit }) => {
   let body;
   try {
     body = await request.json();
@@ -43,6 +28,7 @@ export async function POST(request) {
   }
 
   const dryRun = body?.dryRun === true;
+  audit.target(articleId, { dry_run: dryRun });
 
   const started = Date.now();
   try {
@@ -63,7 +49,7 @@ export async function POST(request) {
       { status: 500 },
     );
   }
-}
+});
 
 /**
  * GET — bearer-token alternative for triggering from curl/scripts without
@@ -73,17 +59,11 @@ export async function POST(request) {
  *   curl -X GET -H "Authorization: Bearer $CRON_SECRET" \
  *     "https://ezana.world/api/echo/admin/post-to-reddit?articleId=nvidia-worlds-second-most-valuable-asset-2026"
  */
-export async function GET(request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return NextResponse.json({ error: 'CRON_SECRET not configured' }, { status: 503 });
-
-  if (!isCronAuthorized(request, secret)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
+export const GET = withAdmin('echo.reddit.run', async (request, { audit }) => {
   const url = new URL(request.url);
   const articleId = url.searchParams.get('articleId')?.trim();
   const dryRun = url.searchParams.get('dryRun') === 'true';
+  audit.target(articleId, { dry_run: dryRun });
 
   if (!articleId) {
     return NextResponse.json({ error: 'articleId query param required' }, { status: 400 });
@@ -104,4 +84,4 @@ export async function GET(request) {
       { status: 500 },
     );
   }
-}
+});

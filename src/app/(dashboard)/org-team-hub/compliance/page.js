@@ -32,7 +32,7 @@ export default async function ComplianceRoute() {
       loadIpsViolations(supabase, member),
       supabase.auth.getUser(),
     ]);
-    sampleViewer = isCommunityDemoViewer(auth?.data?.user || null);
+    sampleViewer = await isCommunityDemoViewer(auth?.data?.user || null);
     if (!rulesRes.error && !violationsRes.error) {
       initialData = {
         rules: rulesRes.payload.rules,

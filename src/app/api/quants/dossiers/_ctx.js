@@ -18,7 +18,7 @@ export async function quantContext(user) {
   if (denied) return { response: denied };
   const supabase = getUserClient();
   const member = await contextOrgMember(supabase);
-  const sampleViewer = isDossierSampleViewer(user);
+  const sampleViewer = await isDossierSampleViewer(user);
   return {
     supabase,
     admin: getAdminClient(),

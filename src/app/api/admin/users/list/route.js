@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getAdminClient, requireUser } from '@/lib/supabase';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { getAdminClient } from '@/lib/supabase';
 import { sanitizeFilterValue } from '@/lib/sanitize';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -9,16 +9,8 @@ export const runtime = 'nodejs';
 /**
  * GET /api/admin/users/list?q=<search>&limit=20
  */
-export async function GET(request) {
+export const GET = withAdmin('users.list', async (request) => {
   try {
-    let user;
-    try {
-      const auth = await requireUser(request);
-      user = auth.user;
-    } catch {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    if (!isAdminUser(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     const supabaseAdmin = getAdminClient();
 
     const { searchParams } = new URL(request.url);
@@ -46,20 +38,12 @@ export async function GET(request) {
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }
-}
+});
 
-export async function OPTIONS(request) {
+export const OPTIONS = withAdmin('users.list.probe', async () => {
   try {
-    let user;
-    try {
-      const auth = await requireUser(request);
-      user = auth.user;
-    } catch {
-      return new NextResponse(null, { status: 401 });
-    }
-    if (!isAdminUser(user)) return new NextResponse(null, { status: 403 });
     return new NextResponse(null, { status: 204 });
   } catch {
     return new NextResponse(null, { status: 500 });
   }
-}
+});

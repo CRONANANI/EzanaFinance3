@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(request) {
   let user;
   try {
-    ({ user } = await requireUser(request));
+    ({ user } = await requireUser(request, { beforeSecondStep: true }));
   } catch {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }

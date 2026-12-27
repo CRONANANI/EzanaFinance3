@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase-browser';
 import { clearLocalAuth } from '@/lib/clear-auth';
 import { AuthContext, useAuth } from '@/components/auth-context';
+import { pageIsStale, withPageContext } from '@/lib/app-context/page';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -12,25 +13,33 @@ export function AuthProvider({ children }) {
   /* QA RET-15: an API call from an aal1 session (when MFA is enforced and
      the user has a verified factor) answers 401 { error: 'mfa_required' }.
      One watcher on fetch sends the visitor to the MFA challenge instead of
-     every caller handling it. Only same-origin /api/ 401s are inspected. */
+     every caller handling it. Only same-origin /api/ 401s are inspected.
+     Dec 27 2026: it also tells our own API which version of Ezana the page was drawn in, and
+     reloads a page the server says is out of date (409 context_changed). */
   useEffect(() => {
     if (typeof window === 'undefined' || window.__ezMfaFetchWatch) return undefined;
     const original = window.fetch.bind(window);
     window.__ezMfaFetchWatch = true;
     window.fetch = async (input, init) => {
-      const res = await original(input, init);
-      if (res.status === 401) {
+      let url = null;
+      try {
+        url = new URL(input?.url || input, window.location.href);
+      } catch {
+        /* not a URL we can read: pass it on */
+      }
+      const ours = url?.origin === window.location.origin && url.pathname.startsWith('/api/');
+      const res = await original(input, ours ? withPageContext(input, init) : init);
+      if (ours && (res.status === 401 || res.status === 409)) {
         try {
-          const url = new URL(typeof input === 'string' ? input : input.url, window.location.href);
-          if (url.origin === window.location.origin && url.pathname.startsWith('/api/')) {
-            const body = await res.clone().json();
-            if (
-              body?.error === 'mfa_required' &&
-              !window.location.pathname.startsWith('/auth/mfa')
-            ) {
-              const back = window.location.pathname + window.location.search;
-              window.location.assign(`/auth/mfa?redirect=${encodeURIComponent(back)}`);
-            }
+          const body = await res.clone().json();
+          if (res.status === 409) {
+            if (body?.code === 'context_changed') pageIsStale();
+          } else if (
+            body?.error === 'mfa_required' &&
+            !window.location.pathname.startsWith('/auth/mfa')
+          ) {
+            const back = window.location.pathname + window.location.search;
+            window.location.assign(`/auth/mfa?redirect=${encodeURIComponent(back)}`);
           }
         } catch {
           /* not JSON or not ours: leave the response alone */

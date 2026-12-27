@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireUser, getCurrentUser, getLazyAdminClient } from '@/lib/supabase';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { hasCapability } from '@/lib/admin/identity';
+import { isActivePartner } from '@/lib/partner-access';
 import { sanitizeInput } from '@/lib/sanitize';
 import { computeTrackRecord, RESOLVABLE_STATUSES } from '@/lib/creator-calls';
 
@@ -111,12 +112,7 @@ export async function POST(request) {
   try {
     const { user } = await requireUser(request);
 
-    const { data: prof } = await admin
-      .from('profiles')
-      .select('is_partner')
-      .eq('id', user.id)
-      .maybeSingle();
-    if (!prof?.is_partner) {
+    if (!(await isActivePartner(admin, user))) {
       return NextResponse.json({ error: 'Creators only' }, { status: 403 });
     }
 
@@ -187,7 +183,7 @@ export async function PATCH(request) {
       .maybeSingle();
     if (!call) return NextResponse.json({ error: 'Call not found' }, { status: 404 });
 
-    if (call.creator_id !== user.id && !isAdminUser(user)) {
+    if (call.creator_id !== user.id && !(await hasCapability(user, 'moderation.manage'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

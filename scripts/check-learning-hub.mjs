@@ -365,7 +365,7 @@ test('sample content obeys the real rules and agrees with itself', () => {
 
 test('sample content is gated on the server and never saved', () => {
   const route = read('src/app/api/learning/sample/route.js');
-  assert.match(route, /isCommunityDemoViewer\(user\) \? buildLearningSample\(\) : null/);
+  assert.match(route, /\(await isCommunityDemoViewer\(user\)\) \? buildLearningSample\(\) : null/);
   assert.match(route, /requireAuth: true/);
   assert.doesNotMatch(route, /getAdminClient|getUserClient|\.from\(/);
   assert.doesNotMatch(read('src/lib/learning/demo-hub.js'), /supabase|fetch\(/);

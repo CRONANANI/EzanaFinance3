@@ -17,7 +17,7 @@
  * count-then-log behaviour, so deploying the code first changes nothing.
  */
 
-import { isAdminUser } from '@/lib/admin-helpers';
+import { hasCapability } from '@/lib/admin/identity';
 
 /* Every row in sonar_queries counts (reserved or completed); a failed ping's
    reservation is deleted. */
@@ -98,13 +98,13 @@ export async function countDeepToday(admin, userId) {
 /**
  * Nov 28 2026: staff and admin accounts are never refused by a daily cap, so testing cannot
  * lock the team out of Sonar (it did: test pings used a founder's 25-ping day). Admins are
- * ADMIN_EMAILS (isAdminUser); SONAR_STAFF_EMAILS adds staff who are not admins. Exempt
+ * whoever holds testing.sonar_limits; SONAR_STAFF_EMAILS adds staff who are not admins. Exempt
  * pings are still reserved and written to the ledger, so usage stays visible; only the
  * per-user, deep, per-IP and global caps are lifted.
  */
-export function isQuotaExempt(user, env = process.env) {
+export async function isQuotaExempt(user, env = process.env) {
   if (!user?.email) return false;
-  if (isAdminUser(user)) return true;
+  if (await hasCapability(user, 'testing.sonar_limits')) return true;
   const staff = String(env?.SONAR_STAFF_EMAILS || '')
     .split(',')
     .map((e) => e.trim().toLowerCase())

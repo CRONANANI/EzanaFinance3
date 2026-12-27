@@ -197,7 +197,7 @@ test('routes run as the member, the sample only for master admin and demo accoun
   assert.match(read('src/app/api/org/quant-lab/sample/route.js'), /isCommunityDemoViewer\(user\)/);
   assert.match(
     read('src/app/api/org/quant-lab/risk/route.js'),
-    /wantSample && !isCommunityDemoViewer\(user\)/,
+    /wantSample && !\(await isCommunityDemoViewer\(user\)/,
   );
   /* No Quant Lab strategy or run is read for the council. */
   for (const f of ['src/app/api/org/quant-lab/route.js', 'src/app/api/org/quant-lab/risk/route.js'])

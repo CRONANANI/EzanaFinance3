@@ -1289,7 +1289,7 @@ test('admin diagnostics: every template, its evidence and coverage, no reader', 
   assert.deepEqual([c.eligible, c.visible], [3, 0], 'a visit with no room is counted');
   assert.match(
     read('src/app/api/admin/sonar/learning/route.js'),
-    /isAdminUser\(user\)\) return[\s\S]*questionDiagnostics/,
+    /withAdmin\('sonar\.learning'[\s\S]*questionDiagnostics/,
   );
 });
 

@@ -36,7 +36,7 @@ export default async function RecognitionRoute({ searchParams }) {
     ]);
     initialBase = base.payload ?? null;
     initialRatings = ratings.payload ?? null;
-    sampleViewer = isCommunityDemoViewer(auth?.data?.user || null);
+    sampleViewer = await isCommunityDemoViewer(auth?.data?.user || null);
   }
 
   return (

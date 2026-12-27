@@ -173,7 +173,7 @@ async function handlePing(request, user, ping) {
       userId: user.id,
       limit: entitlements.dailyQueries,
       /* Staff and admin accounts: no daily cap (isQuotaExempt). */
-      exempt: isQuotaExempt(user),
+      exempt: await isQuotaExempt(user),
       query,
       version,
       planTier,
@@ -214,7 +214,7 @@ async function handlePing(request, user, ping) {
       Boolean(entitlements.webSearch?.enabled) && process.env.SONAR_WEB_SEARCH === 'true';
     /* Synthesis must end inside maxDuration (60 s): request start + 55 s. */
     const deadlineAt = Date.now() - timer.elapsed() + 55_000;
-    const quota = isQuotaExempt(user)
+    const quota = (await isQuotaExempt(user))
       ? { limit: null, used: used + 1, remaining: null, exempt: true }
       : {
           limit: entitlements.dailyQueries,

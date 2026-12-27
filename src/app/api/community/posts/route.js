@@ -11,7 +11,8 @@ import { councilMemberPostingRefusal } from '@/lib/community/council-member-gate
 
 import { validateTitle, normalizeTopic } from '@/lib/community/redesign';
 import { V3_POST_TYPES, canUseType, isTypeRejected, isMissingSchema } from '@/lib/community/v3';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { hasCapability } from '@/lib/admin/identity';
+import { isActivePartner } from '@/lib/partner-access';
 
 /* Community v3 (Nov 23, 2026): what a post may link to, built here from the
    source after an ownership and sharing check. Never the private object. */
@@ -691,12 +692,11 @@ export async function POST(request) {
     let attachment = null;
     const requestedType = typeof body.post_type === 'string' ? body.post_type : null;
     if (!isComment && requestedType && V3_POST_TYPES.includes(requestedType)) {
-      const { data: prof } = await admin
-        .from('profiles')
-        .select('is_partner')
-        .eq('id', user.id)
-        .maybeSingle();
-      const who = { partner: Boolean(prof?.is_partner), admin: isAdminUser(user) };
+      const [partner, publisher] = await Promise.all([
+        isActivePartner(admin, user),
+        hasCapability(user, 'content.manage'),
+      ]);
+      const who = { partner, admin: publisher };
       if (!canUseType(requestedType, who)) {
         return NextResponse.json(
           { error: "That post type isn't available on your account." },

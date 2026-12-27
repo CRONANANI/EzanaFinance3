@@ -31,6 +31,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { mfaRequired } from '../auth/assurance.js';
 import { getServerSupabase as _getServerSupabase } from './server';
 
 /**
@@ -167,13 +168,23 @@ export async function getAuthContext(request) {
   }
 }
 
+/* A session that still owes its second step is not signed in yet: the account's data stays
+   closed until the code is entered, on every route. The few routes that run before the code
+   (finishing sign-in) say so with { beforeSecondStep: true }. */
+export async function getSignedInContext(request, { beforeSecondStep = false } = {}) {
+  const ctx = await getAuthContext(request);
+  if (ctx.user && !beforeSecondStep && (await mfaRequired(ctx)))
+    return { user: null, supabase: null };
+  return ctx;
+}
+
 /**
  * Returns the Supabase auth user for the request (bearer token or cookie
  * session), or null. Never throws. Use when the handler only needs the user
  * id and talks to the DB via getAdminClient().
  */
-export async function getAuthUser(request) {
-  const { user } = await getAuthContext(request);
+export async function getAuthUser(request, options) {
+  const { user } = await getSignedInContext(request, options);
   return user;
 }
 
@@ -184,8 +195,8 @@ export async function getAuthUser(request) {
  * not authenticated — callers should let this bubble to a 401 handler or
  * catch it explicitly.
  */
-export async function requireUser(request) {
-  const { user, supabase } = await getAuthContext(request);
+export async function requireUser(request, options) {
+  const { user, supabase } = await getSignedInContext(request, options);
   if (!user || !supabase) {
     const err = new Error('Unauthorized');
     err.status = 401;
@@ -199,8 +210,8 @@ export async function requireUser(request) {
  * talk to the DB via getAdminClient). Returns the Supabase auth user or
  * null — does NOT throw on missing auth.
  */
-export async function getCurrentUser(request) {
-  return getAuthUser(request);
+export async function getCurrentUser(request, options) {
+  return getAuthUser(request, options);
 }
 
 export { _getServerSupabase as getServerSupabase };

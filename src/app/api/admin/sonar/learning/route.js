@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAdminClient, requireUser } from '@/lib/supabase';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { getAdminClient } from '@/lib/supabase';
 import { SNAPSHOT, EVALUATIONS } from '@/lib/sonar/learning/snapshot.generated';
 import { UNIVERSAL_PRINCIPLES } from '@/lib/sonar/learning/principles';
 import { learningEnabled, learningBoostsEnabled } from '@/lib/sonar/learning/apply';
@@ -11,6 +10,7 @@ import { SIGNALS, SIGNALS_VERSION } from '@/lib/sonar/companion/research-signals
 import { SIGNAL_SEMANTICS } from '@/lib/sonar/companion/signal-semantics';
 import { CONTRACTS_VERSION, contractFor } from '@/lib/sonar/capabilities/contracts';
 import { RANKING, RANKING_VERSION } from '@/lib/sonar/companion/question-ranking';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -21,15 +21,7 @@ export const runtime = 'nodejs';
  * exist, and how many recent runs carried lessons. Nothing here changes a lesson: lessons
  * change only through a reviewed artifact commit (sonar-learning/README.md).
  */
-export async function GET(request) {
-  let user;
-  try {
-    ({ user } = await requireUser(request));
-  } catch {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  if (!isAdminUser(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-
+export const GET = withAdmin('sonar.learning', async () => {
   const admin = getAdminClient();
   const registry = {};
   for (const t of [
@@ -112,4 +104,4 @@ export async function GET(request) {
     registry,
     runs30d: { total: runs ?? null, withLearning: withLearning ?? null },
   });
-}
+});

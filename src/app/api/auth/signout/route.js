@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { CONTEXT_COOKIE, LEGACY_COOKIE } from '@/lib/app-context/core';
+import { CONTEXT_COOKIE } from '@/lib/app-context/core';
 import { ORG_COOKIE } from '@/lib/org-trading-server';
 import { createServerClient } from '@supabase/ssr';
 
@@ -41,7 +41,7 @@ function handleSignOut(request) {
   );
 
   /* The next person to sign in on this browser starts with no environment or organization. */
-  for (const name of [CONTEXT_COOKIE, LEGACY_COOKIE, ORG_COOKIE])
+  for (const name of [CONTEXT_COOKIE, 'ez_portal', ORG_COOKIE])
     response.cookies.set(name, '', { path: '/', maxAge: 0 });
 
   // `scope: 'local'` clears this browser's session without depending on a

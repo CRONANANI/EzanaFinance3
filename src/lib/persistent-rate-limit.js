@@ -165,10 +165,18 @@ async function legacyCheck(admin, bucketKey, limit, windowMs, failClosed) {
   return { allowed: true, remaining: limit - newCount, resetAt };
 }
 
+/* One caller over the limit used to add a row for every refused request: 176,000 rows by Dec 2026,
+   95 MB, and nothing in them the first one did not say. Now one row a minute per caller here. */
+const logged = new BoundedMap(1000);
+const LOG_EVERY_MS = 60_000;
+
 /**
  * Log a security event to the audit log. Fire-and-forget — never blocks.
  */
 export async function logSecurityEvent(eventType, payload = {}) {
+  const who = `${eventType}:${payload.details?.key || payload.userId || payload.ip || ''}`;
+  if ((logged.get(who) || 0) > Date.now() - LOG_EVERY_MS) return;
+  logged.set(who, Date.now());
   try {
     const admin = getAdminClient();
     await admin.from('security_audit_log').insert({

@@ -1,22 +1,11 @@
 import { NextResponse } from 'next/server';
-import { requireUser } from '@/lib/supabase';
-import { isAdminUser } from '@/lib/admin-helpers';
 import { refreshBrokerageCache, readSnapTradeError } from '@/lib/snaptrade';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-export async function POST(request) {
-  let user;
-  try {
-    ({ user } = await requireUser(request));
-  } catch {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  if (!isAdminUser(user)) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
-
+export const POST = withAdmin('snaptrade.refresh', async () => {
   try {
     const result = await refreshBrokerageCache();
     return NextResponse.json({ ok: true, ...result });
@@ -28,15 +17,8 @@ export async function POST(request) {
       { status: 502 },
     );
   }
-}
+});
 
-export async function OPTIONS(request) {
-  let user;
-  try {
-    ({ user } = await requireUser(request));
-  } catch {
-    return new NextResponse(null, { status: 401 });
-  }
-  if (!isAdminUser(user)) return new NextResponse(null, { status: 403 });
+export const OPTIONS = withAdmin('snaptrade.refresh.probe', async () => {
   return new NextResponse(null, { status: 200 });
-}
+});

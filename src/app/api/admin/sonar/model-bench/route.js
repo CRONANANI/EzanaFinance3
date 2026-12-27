@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAdminClient, requireUser } from '@/lib/supabase';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { getAdminClient } from '@/lib/supabase';
 import {
   MODEL_BENCH_VERSION,
   MODEL_BENCH_PROPOSED_CASES,
@@ -25,6 +24,7 @@ import {
 } from '@/lib/sonar/engine/eval/model-bench-runner';
 import { estimateStepUsd, paidStepGate } from '@/lib/sonar/engine/eval/bench-budget';
 import { ACTIVE_MODEL_BENCH, MODEL_BENCH_SUITES } from '@/lib/sonar/engine/eval/model-bench-active';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -40,21 +40,7 @@ export const maxDuration = 300;
  *   GET  ?action=human-set                 the prepared ten-pair blind review set
  *   POST { action:'availability' | 'capture' | 'run' | 'judge' | 'pair', ... }
  */
-async function gate(request) {
-  let user;
-  try {
-    ({ user } = await requireUser(request));
-  } catch {
-    return { res: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
-  }
-  if (!isAdminUser(user))
-    return { res: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
-  return { user };
-}
-
-export async function GET(request) {
-  const g = await gate(request);
-  if (g.res) return g.res;
+export const GET = withAdmin('sonar.bench.read', async (request, { user }) => {
   const url = new URL(request.url);
   const action = url.searchParams.get('action') || 'plan';
   const admin = getAdminClient();
@@ -101,7 +87,7 @@ export async function GET(request) {
     }
     /* Nov 28 2026: the prepared ten-pair review set (no model calls). */
     if (action === 'human-set')
-      return NextResponse.json(await humanReviewSet(admin, { reviewer: g.user?.email || null }));
+      return NextResponse.json(await humanReviewSet(admin, { reviewer: user?.email || null }));
     if (action === 'human-queue') {
       const suite = url.searchParams.get('suite') || ACTIVE_MODEL_BENCH.suite;
       return NextResponse.json(
@@ -109,7 +95,7 @@ export async function GET(request) {
           suite,
           left: url.searchParams.get('left') || 'current',
           right: url.searchParams.get('right') || 'D',
-          reviewer: g.user?.email || null,
+          reviewer: user?.email || null,
         }),
       );
     }
@@ -123,11 +109,9 @@ export async function GET(request) {
     return NextResponse.json({ error: e?.message || 'model bench read failed' }, { status: 500 });
   }
   return NextResponse.json({ error: 'unknown action' }, { status: 400 });
-}
+});
 
-export async function POST(request) {
-  const g = await gate(request);
-  if (g.res) return g.res;
+export const POST = withAdmin('sonar.bench.run', async (request, { user }) => {
   let body;
   try {
     body = await request.json();
@@ -141,12 +125,12 @@ export async function POST(request) {
   try {
     if (body.action === 'human')
       return NextResponse.json(
-        await saveHumanVerdict(admin, { ...body, suite, reviewer: g.user?.email || 'admin' }),
+        await saveHumanVerdict(admin, { ...body, suite, reviewer: user?.email || 'admin' }),
       );
     /* Nov 28 2026: manual cancellation. The worker refuses every later step of the suite. */
     if (body.action === 'cancel') {
       if (!body.suite) return NextResponse.json({ error: 'suite required' }, { status: 400 });
-      return NextResponse.json(await cancelSuite(admin, body.suite, g.user?.email || 'admin'));
+      return NextResponse.json(await cancelSuite(admin, body.suite, user?.email || 'admin'));
     }
     /* Every other action makes paid model calls: deployment authorization, an explicit
        confirmation in the request, the manual cap and the global cap (bench-budget.js). */
@@ -162,7 +146,7 @@ export async function POST(request) {
               suite: {
                 suite: manualSuite,
                 maxUsd: manualCap,
-                authorization: { by: g.user?.email || 'admin', at: nowIso, maxUsd: manualCap },
+                authorization: { by: user?.email || 'admin', at: nowIso, maxUsd: manualCap },
                 maxConcurrent: 1,
               },
               state: {
@@ -195,4 +179,4 @@ export async function POST(request) {
     return NextResponse.json({ error: e?.message || 'model bench step failed' }, { status: 500 });
   }
   return NextResponse.json({ error: 'unknown action' }, { status: 400 });
-}
+});

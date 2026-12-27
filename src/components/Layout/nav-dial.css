@@ -125,11 +125,17 @@
     transform: translate(-50%, -50%);
   }
 }
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .nd-trigger {
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .nd-trigger {
   color: var(--nav-sonar-ink);
 }
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .nd-trigger:hover,
-html :is(body #mainNav.main-nav--sonar, body.sonar-ping-active #mainNav) .nd-trigger.is-open {
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .nd-trigger:hover,
+html
+  :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #partnerNav))
+  .nd-trigger.is-open {
   color: var(--nav-sonar-ink-hover);
 }
 

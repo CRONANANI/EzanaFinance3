@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
   return withSession(request, 'people', async ({ user, supabase }) => {
-    if (isCommunityDemoViewer(user)) {
+    if (await isCommunityDemoViewer(user)) {
       return NextResponse.json({ rows: DEMO_PEOPLE }, { headers: PRIVATE });
     }
     const { data, error } = await supabase.rpc('community_people_to_follow', { p_limit: 4 });

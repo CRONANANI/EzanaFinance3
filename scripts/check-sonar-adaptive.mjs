@@ -2531,7 +2531,7 @@ test('the route and the organization readers enforce tenancy in code', () => {
   assert.match(deps, /getOrgMemberForUser\(admin, user\.id/);
   assert.match(deps, /member\.user_id !== user\.id/);
   /* Per-document reads use the caller's own session and are filtered to their organization. */
-  assert.match(deps, /getAuthContext\(request\)/);
+  assert.match(deps, /getSignedInContext\(request\)/);
   assert.match(deps, /ctx\.user\?\.id !== user\.id/);
   assert.equal(
     deps.split("mine\n        .from('org_pitches')").length -
@@ -3471,7 +3471,10 @@ test('A08 geo report: oil, shipping and inflation lead; every figure sourced; or
   const urls = report.sources.map((s) => s.url);
   const strip = (u) => String(u).replace('://www.', '://').replace(/\/$/, '');
   const returned = Object.values(U).map(strip);
-  assert.ok(urls.every((u) => returned.includes(strip(u))), urls.join(' '));
+  assert.ok(
+    urls.every((u) => returned.includes(strip(u))),
+    urls.join(' '),
+  );
   assert.match(
     by.limitations.items.join(' '),
     /not joined into a line|separate, labelled references/,

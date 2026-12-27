@@ -14,9 +14,10 @@ The standing rules for working in this repository. Practical companion to
    bypasses RLS; every such query must filter by the authenticated
    `user.id` / `member.org_id` or sit behind an admin/cron/webhook gate.
 3. **Authorization inputs must be trustworthy.** Server identity comes from
-   `requireUser`/`getAuthUser`. Roles come from `app_metadata`, the
-   `ADMIN_EMAILS` allowlist, or org membership rows — never from
-   `user_metadata`, request bodies, or client state.
+   `requireUser`/`getAuthUser`. Rights come from `admin_users` (through
+   `src/lib/admin`), an active `partners` row, or org membership rows, never
+   from `user_metadata`, a token claim, a profile flag, request bodies, or
+   client state.
 4. **Routes stay thin.** Parse/validate → call a `src/lib` module → shape the
    response. Business logic that two routes need lives in `src/lib`, not in
    either route.

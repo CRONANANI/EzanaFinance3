@@ -33,25 +33,14 @@ function ledger({ usedToday = 30, globalToday = 500 } = {}) {
   };
 }
 
-test('isQuotaExempt: admins (ADMIN_EMAILS) and SONAR_STAFF_EMAILS, case-insensitive', () => {
-  const prev = process.env.ADMIN_EMAILS;
-  process.env.ADMIN_EMAILS = 'founder@ezana.world';
-  try {
-    assert.equal(Q.isQuotaExempt({ email: 'Founder@Ezana.world' }), true);
-    assert.equal(Q.isQuotaExempt({ email: 'reader@example.com' }), false);
-    assert.equal(
-      Q.isQuotaExempt(
-        { email: 'qa@ezana.world' },
-        { SONAR_STAFF_EMAILS: ' qa@ezana.world , x@y.z' },
-      ),
-      true,
-    );
-    assert.equal(Q.isQuotaExempt(null), false);
-    assert.equal(Q.isQuotaExempt({ id: 'no-email' }), false);
-  } finally {
-    if (prev === undefined) delete process.env.ADMIN_EMAILS;
-    else process.env.ADMIN_EMAILS = prev;
-  }
+/* Who holds testing.sonar_limits is covered against the role table in check-admin-security.mjs;
+   with no database here, nobody holds it, which is also the safe answer. */
+test('isQuotaExempt: SONAR_STAFF_EMAILS, case-insensitive; nobody when roles cannot be read', async () => {
+  const env = { SONAR_STAFF_EMAILS: ' qa@ezana.world , x@y.z' };
+  assert.equal(await Q.isQuotaExempt({ id: 'a', email: 'QA@ezana.world' }, env), true);
+  assert.equal(await Q.isQuotaExempt({ id: 'b', email: 'reader@example.com' }, env), false);
+  assert.equal(await Q.isQuotaExempt(null), false);
+  assert.equal(await Q.isQuotaExempt({ id: 'no-email' }), false);
 });
 
 test('reservePing: an exempt account past every cap is still reserved (and ledgered)', async () => {
@@ -98,7 +87,7 @@ test('every Sonar route passes the exemption to the reservation', () => {
   ]) {
     const src = read(p);
     assert.match(src, /isQuotaExempt\(/, p);
-    assert.match(src, /exempt: (isQuotaExempt\(|quotaExempt)/, p);
+    assert.match(src, /exempt: (await isQuotaExempt\(|quotaExempt)/, p);
   }
   /* An exempt deep run never draws on an organization's pool. */
   assert.match(read('src/app/api/sonar/research/route.js'), /&& !quotaExempt;/);

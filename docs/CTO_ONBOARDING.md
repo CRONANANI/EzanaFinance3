@@ -96,8 +96,8 @@ cached (`src/lib/api-cache.js`, two-tier memory+Upstash `src/lib/cache.js`).
   ownership/org filter), `isServerSupabaseConfigured`.
 - `withApiGuard` (`src/lib/api-guard.js`) wraps handlers: durable
   Supabase-backed rate limiting, auth requirement, safe error responses.
-- **Admin** = `ADMIN_EMAILS` allowlist (`src/lib/admin-helpers.js`) or
-  `app_metadata.role === 'admin'` (service-role writable only). **Never trust
+- **Admin** = a row in `admin_users`, one capability per tool, through
+  `withAdmin` (`src/lib/admin`, `docs/security/README.md`). **Never trust
   `user_metadata` for authorization** — users can write it themselves (this
   was a real vulnerability, fixed Sep 2026).
 - Org roles resolve server-side via `getCurrentOrgMember`/`assertOrgRole`

@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getAdminClient, requireUser } from '@/lib/supabase';
-import { auditAdmin } from '@/lib/security-audit';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { getAdminClient } from '@/lib/supabase';
 import { grantPartnerAccess, revokePartnerAccess } from '@/lib/partner-admin';
 import { logger } from '@/lib/logger';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -12,19 +11,8 @@ export const runtime = 'nodejs';
  * POST /api/admin/users/partner-flag
  * Body: { userId: string, isPartner: boolean }
  */
-export async function POST(request) {
+export const POST = withAdmin('partners.set', async (request, { audit }) => {
   try {
-    let user;
-    try {
-      const auth = await requireUser(request);
-      user = auth.user;
-    } catch {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    if (!isAdminUser(user)) {
-      auditAdmin(request, user, { denied: true });
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
     const supabaseAdmin = getAdminClient();
 
     let body;
@@ -36,6 +24,7 @@ export async function POST(request) {
 
     const userId = body?.userId;
     const isPartner = Boolean(body?.isPartner);
+    audit.target(userId, { type: 'user', partner: isPartner });
     if (!userId) return NextResponse.json({ error: 'userId required' }, { status: 400 });
 
     // Creator standing tier — only meaningful for partners. When promoting a
@@ -65,8 +54,6 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Failed to update partner access' }, { status: 500 });
     }
 
-    auditAdmin(request, user, { targetId: userId, details: { partner: isPartner } });
-
     const { data, error } = await supabaseAdmin
       .from('profiles')
       .select('id, username, full_name, is_partner, creator_tier')
@@ -79,4 +66,4 @@ export async function POST(request) {
     logger.error('Admin partner flag error', { error: e?.message });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-}
+});

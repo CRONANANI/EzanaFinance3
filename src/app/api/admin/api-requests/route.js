@@ -1,16 +1,14 @@
 /**
  * GET /api/admin/api-requests?status=pending|approved|declined|all
- * Admin only (isAdminUser). Access requests newest first, plus every issued key.
+ * Capability platform.configure. Access requests newest first, plus every issued key.
  */
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
-import { requireWaitlistAdmin } from '@/lib/waitlist/admin';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(request) {
-  const { denied } = await requireWaitlistAdmin(request);
-  if (denied) return denied;
+export const GET = withAdmin('api-requests.list', async (request) => {
   const status = new URL(request.url).searchParams.get('status') || 'pending';
   const admin = getAdminClient();
   let q = admin
@@ -42,4 +40,4 @@ export async function GET(request) {
       key_prefix: k.status === 'pending_claim' ? null : k.key_prefix,
     })),
   });
-}
+});

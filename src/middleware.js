@@ -19,10 +19,12 @@ import {
   signLoginOtpCookie,
 } from '@/lib/auth/login-otp';
 import { logger } from '@/lib/logger';
+import { mfaEnforced } from '@/lib/auth/assurance';
 import {
   CONTEXT_COOKIE,
   CONTEXT_HEADER,
-  LEGACY_COOKIE,
+  PAGE_CONTEXT_HEADER,
+  DEFAULT_CONTEXT,
   contextForPath,
   isContext,
   pageDecision,
@@ -42,7 +44,7 @@ const ALLOWED_ORIGINS = ['https://ezana.world', 'http://localhost:3000', 'http:/
 // MFA is enforced on every login for every user across all app versions.
 // Emergency global off-switch (operational only — NOT a per-user/device bypass):
 // set env MFA_ENFORCED=false to disable if a rollout issue locks users out.
-const MFA_ENFORCED = process.env.MFA_ENFORCED !== 'false';
+const MFA_ENFORCED = mfaEnforced();
 // Optional enrollment: when 'false' (the default), users without a factor are NOT forced to
 // enroll — MFA is available but not mandatory. Set MFA_REQUIRE_ENROLLMENT=true to make
 // enrollment mandatory again (production hardening). Step-up challenge for users who HAVE a
@@ -120,12 +122,23 @@ function nextWith(response, requestHeaders) {
   return fresh;
 }
 
-/* A session with no choice yet (signed in before Dec 27 2026, or through an email link): an
-   environment's own page or the old cookie is a hint, honoured only if the account is allowed
-   there now. Anything else is Personal. null = could not check; nothing is recorded. */
-async function firstContext(supabase, user, request, pathname) {
-  const legacy = request.cookies.get(LEGACY_COOKIE)?.value;
-  const requested = contextForPath(pathname) || (isContext(legacy) ? legacy : null);
+/* The headers for an answer given here instead of by the route. A response made with
+   NextResponse.next() carries x-middleware-* headers that tell Next.js to run the route anyway,
+   whatever the status and body say. Copying them made the locked-account and rate-limit
+   refusals do nothing (found Dec 27 2026), so no refusal may copy headers any other way. */
+function refusalHeaders(response, extra = {}) {
+  const headers = new Headers(response.headers);
+  for (const key of [...headers.keys()]) if (key.startsWith('x-middleware-')) headers.delete(key);
+  for (const [key, value] of Object.entries(extra)) headers.set(key, value);
+  return headers;
+}
+
+/* A session with no choice yet (an email link, for example): opening an environment's own page
+   chooses it, if the account is allowed there now. Anything else is Personal. The unsigned
+   cookie from before Dec 27 2026 is not read at all: nothing shows who wrote it.
+   null = could not check; nothing is recorded. */
+async function firstContext(supabase, user, pathname) {
+  const requested = contextForPath(pathname);
   if (requested !== 'partner' && requested !== 'org') return resolveContext({ requested });
   const res = await withTimeout(
     requested === 'partner'
@@ -442,14 +455,13 @@ async function handle(request, requestId) {
             { error: 'Too many requests. Please slow down.', code: 'RATE_LIMITED' },
             {
               status: 429,
-              headers: {
-                ...Object.fromEntries(response.headers),
+              headers: refusalHeaders(response, {
                 'Retry-After': String(
                   Math.max(1, Math.ceil((result.resetAt.getTime() - Date.now()) / 1000)),
                 ),
                 'X-RateLimit-Limit': String(rlLimit),
                 'X-RateLimit-Remaining': '0',
-              },
+              }),
             },
           );
         }
@@ -468,6 +480,19 @@ async function handle(request, requestId) {
         sessionId,
       });
       if (context) forwardedHeaders.set(CONTEXT_HEADER, context);
+      /* A page left open in another version asks to be reloaded instead of being answered with
+         this version's data. Choosing a version and signing in or out are always answered. */
+      const drawnIn = request.headers.get(PAGE_CONTEXT_HEADER);
+      if (
+        isContext(drawnIn) &&
+        drawnIn !== (context || DEFAULT_CONTEXT) &&
+        pathname !== '/api/app-context' &&
+        !pathname.startsWith('/api/auth/')
+      )
+        return NextResponse.json(
+          { error: 'You are now using another version of Ezana.', code: 'context_changed' },
+          { status: 409, headers: refusalHeaders(response) },
+        );
       response = nextWith(response, forwardedHeaders);
     }
 
@@ -479,7 +504,7 @@ async function handle(request, requestId) {
       if (apiProfile?.is_disabled === true) {
         const apiResponse = NextResponse.json(
           { error: 'Account locked', code: 'ACCOUNT_DISABLED' },
-          { status: 403, headers: response.headers },
+          { status: 403, headers: refusalHeaders(response) },
         );
         await signOutOn(request, apiResponse, pathname, requestId);
         return apiResponse;
@@ -502,7 +527,7 @@ async function handle(request, requestId) {
     const inApp =
       matchesRoutePrefix(pathname, USER_DASHBOARD_ROUTES) || Boolean(contextForPath(pathname));
     if (!context && inApp && !competitionOnly) {
-      context = await firstContext(supabase, user, request, pathname);
+      context = await firstContext(supabase, user, pathname);
       const value = context ? await signContext({ context, ...ids }) : null;
       if (value) response.cookies.set(CONTEXT_COOKIE, value, contextCookieOptions);
     }

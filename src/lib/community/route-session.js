@@ -4,13 +4,13 @@
  * apply. Never the service role.
  */
 import { NextResponse } from 'next/server';
-import { getAuthContext } from '@/lib/supabase';
+import { getSignedInContext } from '@/lib/supabase';
 import { displayNameOf } from './redesign';
 
 export const PRIVATE = { 'Cache-Control': 'private, no-store' };
 
 export async function withSession(request, label, fn) {
-  const { user, supabase } = await getAuthContext(request);
+  const { user, supabase } = await getSignedInContext(request);
   if (!user || !supabase) {
     return NextResponse.json(
       { error: 'Sign in to see the community.' },

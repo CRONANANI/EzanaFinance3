@@ -628,16 +628,12 @@ test('no em dashes in dossier UI copy', () => {
 
 const S = await import('@/lib/org-dossiers-sample');
 
-test('sample dossiers: only the review account, admins and demo accounts see them', () => {
-  assert.equal(S.isDossierSampleViewer({ email: 'noah@raymondleigh.com' }), true);
-  assert.equal(S.isDossierSampleViewer({ email: 'NOAH@RaymondLeigh.com' }), true);
-  assert.equal(S.isDossierSampleViewer({ email: 'someone@example.com' }), false);
-  assert.equal(S.isDossierSampleViewer({ email: 'x@y.z', app_metadata: { role: 'admin' } }), true);
-  assert.equal(
-    S.isDossierSampleViewer({ email: 'x@y.z', user_metadata: { role: 'admin' } }),
-    false,
-  );
-  assert.equal(S.isDossierSampleViewer(null), false);
+test('sample dossiers: demo accounts and preview.samples only, never an address in the code', async () => {
+  const sees = (u) => S.isDossierSampleViewer(u);
+  assert.equal(await sees({ id: 'x', email: 'someone@example.com' }), false);
+  assert.equal(await sees({ id: 'x', email: 'x@y.z', user_metadata: { role: 'admin' } }), false);
+  assert.equal(await sees(null), false);
+  assert.doesNotMatch(fs.readFileSync('src/lib/org-dossiers-sample.js', 'utf8'), /@[a-z]+\.com/i);
 });
 
 test('sample files all exist and are stamped as sample content', () => {

@@ -18,6 +18,6 @@ export default async function ReportsRoute() {
     getCurrentOrgMember(supabase),
     supabase.auth.getUser(),
   ]);
-  const sampleViewer = Boolean(member) && isCommunityDemoViewer(auth?.data?.user || null);
+  const sampleViewer = Boolean(member) && (await isCommunityDemoViewer(auth?.data?.user || null));
   return <ReportsPage sampleViewer={sampleViewer} viewerRole={member?.role || null} />;
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { withApiGuard } from '@/lib/api-guard';
-import { requireAdminAccess } from '@/lib/admin-auth';
+import { isOperator } from '@/lib/admin/guard';
 import { fetchWithTimeout } from '@/lib/http/fetch-json';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +22,7 @@ export const GET = withApiGuard(
   async (request, user) => {
     // Diagnostic detail (which keys are configured, service-role status, probe
     // results) is operator-only — anonymous callers get just the status.
-    const authed = requireAdminAccess(request, user) === null;
+    const authed = await isOperator(request);
     const fmpKey = getFmpKey();
     const avKey = getAvKey();
 

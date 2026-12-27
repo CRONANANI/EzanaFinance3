@@ -23,7 +23,7 @@ export async function POST(request) {
   if (rateLimited) return rateLimited;
 
   try {
-    const user = await getCurrentUser(request);
+    const user = await getCurrentUser(request, { beforeSecondStep: true });
     if (!user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

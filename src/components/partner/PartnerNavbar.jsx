@@ -1,5 +1,6 @@
 'use client';
 
+import '@/components/Layout/nav-sonar-dark.css';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { EzanaNavLogo } from '@/components/brand/EzanaNavLogo';
@@ -73,8 +74,11 @@ export function PartnerNavbar() {
     setMobileMenuOpen(false);
   }, [pathname]);
 
+  /* Sonar is white in every version of the app, and so is the bar above it (nav-sonar-dark.css). */
+  const onSonar = pathname === '/sonar' || pathname?.startsWith('/sonar/');
+
   return (
-    <nav className="main-nav partner-nav" id="partnerNav">
+    <nav className={`main-nav partner-nav${onSonar ? ' main-nav--sonar' : ''}`} id="partnerNav">
       <div className="nav-container">
         <div className="nav-left-zone">
           <Link

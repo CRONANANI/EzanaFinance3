@@ -21,7 +21,7 @@ import { getAdminClient, getUserClient } from '@/lib/supabase';
 import { getActivePlan, getPlanTier } from '@/lib/subscription';
 import { getReferralPlanOverride } from '@/lib/referrals-server';
 import { contextSeat } from '@/lib/app-context/server';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { hasCapability } from '@/lib/admin/identity';
 import { getTrialStatus } from '@/lib/trial';
 import { FEATURES, TIER, TIER_NAME } from '@/config/plan-features';
 
@@ -45,7 +45,8 @@ export function isTrialSignupAccount(user) {
  */
 export async function resolvePlanAccess(user, admin = getAdminClient()) {
   if (!user?.id) return { ok: true, tier: TIER.free, scope: 'retail' };
-  if (isAdminUser(user)) return { ok: true, tier: TIER.professional, scope: 'admin' };
+  if (await hasCapability(user, 'testing.paid_features'))
+    return { ok: true, tier: TIER.professional, scope: 'admin' };
 
   const { data: profile, error } = await admin
     .from('profiles')

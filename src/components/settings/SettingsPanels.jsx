@@ -17,6 +17,8 @@ import { LoginCodeToggle } from './LoginCodeToggle';
 import { ApiKeysLedger } from '@/components/settings/ledger/panels/ApiKeysLedger';
 import { PLANS } from '@/config/pricing';
 import { getActivePlan } from '@/lib/subscription';
+import { useAppContext } from '@/contexts/AppContext';
+import { chooseContext } from '@/lib/app-context/client';
 
 /* ═══════════════════════════════════════════════════════════
    SETTINGS PANELS — 10 panels with full form fields
@@ -872,6 +874,7 @@ function passwordStrength(pwd) {
 }
 
 export function PasswordPanel({ settings, updateSetting }) {
+  const { context } = useAppContext();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -914,7 +917,11 @@ export function PasswordPanel({ settings, updateSetting }) {
         setPwError(error.message);
         return;
       }
-      setPwSuccess('Password updated.');
+      /* Whoever had the old password is signed out everywhere else. Checking it above started a
+         new session here, so the version in use is chosen again for it. */
+      await supabase.auth.signOut({ scope: 'others' });
+      await chooseContext(context, { stay: true });
+      setPwSuccess('Password updated. Other devices are signed out.');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');

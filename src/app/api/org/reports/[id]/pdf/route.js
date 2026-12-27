@@ -48,7 +48,7 @@ export const GET = withApiGuard(
     let report = null;
     let sample = false;
     if (String(id || '').startsWith('sample-report-')) {
-      if (isCommunityDemoViewer(user)) {
+      if (await isCommunityDemoViewer(user)) {
         report = sampleReportById(id, { role: member.role, userId: member.user_id });
         sample = Boolean(report);
       }

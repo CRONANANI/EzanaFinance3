@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { requireUser, getAdminClient } from '@/lib/supabase';
-import { isAdminUser } from '@/lib/admin-helpers';
+import { getAdminClient } from '@/lib/supabase';
 import { getSnapTradeClient, ensureSnapTradeUser, readSnapTradeError } from '@/lib/snaptrade';
+import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -11,17 +11,7 @@ export const runtime = 'nodejs';
  *
  * Full health-check of the SnapTrade integration (admin-only).
  */
-export async function GET(request) {
-  let user;
-  try {
-    ({ user } = await requireUser(request));
-  } catch {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  if (!isAdminUser(user)) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
-
+export const GET = withAdmin('snaptrade.diagnose', async (request, { user }) => {
   const out = {
     timestamp: new Date().toISOString(),
     env: {
@@ -127,4 +117,4 @@ export async function GET(request) {
   }
 
   return NextResponse.json(out);
-}
+});
