@@ -98,5 +98,8 @@ review and a test that shows the wrong person being refused:** anything in `src/
 `src/lib/app-context`, `src/lib/auth`, `src/middleware.js`, billing access, council membership, a
 new service-role query on private data, and any access rule in the database.
 
+On GitHub these run in their own job, "Security gates", so an unrelated formatting problem cannot keep
+them from running.
+
 `npm run test:security-db` runs the proposed SQL on a throwaway local Postgres with a copy of the
 live council rules.

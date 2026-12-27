@@ -160,6 +160,58 @@ jobs:
         env:
           REQUIRE_PG: '1'
 
+  security:
+    name: Security gates
+    # Its own job: as a late step of the job above, one badly formatted file elsewhere stopped
+    # these from running at all (found Dec 27 2026).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      REQUIRE_PG: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: PostgreSQL with pgvector for the database suites
+        # The RLS, reliability and org-guard suites apply the real migrations to
+        # a throwaway local Postgres. Some migrations create a vector column, so
+        # the server needs pgvector. With REQUIRE_PG set, a missing server or
+        # extension FAILS the job (scripts/lib/pg-harness.mjs): a security suite
+        # that skips every test must not report green.
+        # The runner's own repositories may not carry PostgreSQL 16, so the PostgreSQL
+        # project's apt repository is added first (its signing key, then the source).
+        run: |
+          sudo apt-get install -y -qq curl ca-certificates lsb-release
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-16 postgresql-16-pgvector
+          # The harness uses the newest server installed (the image may already carry a
+          # newer one), so every installed version gets pgvector.
+          for v in $(ls /usr/lib/postgresql); do
+            sudo apt-get install -y -qq "postgresql-$v-pgvector"
+            test -f "/usr/share/postgresql/$v/extension/vector.control"
+          done
+
+      - name: Administrators, sessions, versions and tenant isolation
+        # Every suite runs even when one fails, so one failure does not hide another.
+        run: |
+          failed=0
+          for s in admin-security app-context security security-db rls middleware oauth-gate partner sonar-portfolio-db sonar-quota-exempt; do
+            npm run "test:$s" || { echo "::error::test:$s failed"; failed=1; }
+          done
+          exit $failed
+
   build:
     name: Production build
     runs-on: ubuntu-latest
