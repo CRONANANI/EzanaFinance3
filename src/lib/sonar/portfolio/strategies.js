@@ -61,6 +61,8 @@ export function diagnose({ snap, sectors, risk, study, classes, companies = [], 
             ticker: lead.ticker,
             share: lead.riskShare,
             weight: lead.weight,
+            /* A holding without prices is in neither figure. */
+            base: risk?.skipped?.length ? 'what could be measured' : 'the account',
             invested: companies.find((c) => c.ticker === lead.ticker)?.weight ?? lead.weight,
           }
         : null,
@@ -196,7 +198,7 @@ const RULES = [
         ? 1.5 + (d.riskLead.share - d.riskLead.weight) * 4
         : 0,
     why: (d) =>
-      `${d.riskLead.ticker} is ${p0(d.riskLead.weight)} of the account but ${p0(d.riskLead.share)} of its measured variance.`,
+      `${d.riskLead.ticker} is ${p0(d.riskLead.weight)} of ${d.riskLead.base} but ${p0(d.riskLead.share)} of its measured variance.`,
     changes: (d) =>
       `${d.riskLead.ticker} down until its share of risk is closer to its share of money.`,
     reduces: 'One holding dominating day-to-day swings.',

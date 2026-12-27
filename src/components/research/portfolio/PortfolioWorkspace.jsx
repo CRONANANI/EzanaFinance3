@@ -202,6 +202,13 @@ export function PortfolioWorkspace({ filters, onOpenCompany, onSelection }) {
                 : null,
             beta: benchmark === 'SPY' ? report?.beta : null,
             correlation: benchmark === 'SPY' ? report?.correlation : null,
+            volatilityRatio:
+              benchmark === 'SPY' && report?.benchmarkVolatility > 0
+                ? report.volatility / report.benchmarkVolatility
+                : null,
+            trackingError: benchmark === 'SPY' ? report?.trackingError : null,
+            drawdown: report?.maxDrawdown,
+            basis: 'replay',
             holdings: report?.holdings,
           },
         )

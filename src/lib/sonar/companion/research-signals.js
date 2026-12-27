@@ -9,7 +9,8 @@
  *
  * Every rule compares an observed value with a stated reference. A figure that is missing,
  * stale or covers too little of the portfolio gives no signal: it is never read as a finding.
- * No signal claims a cause, and none describes a single observation as a trend.
+ * No signal claims a cause, and none describes a single observation as a trend: each has a kind,
+ * and the engine refuses a question that says more than the kind supports (question-claims.js).
  *
  * Thresholds decide what is worth asking about. They are not risk limits or advice, and they
  * can be changed here without touching the questions.
@@ -18,7 +19,7 @@
  */
 import { SONAR_SECTORS } from './sector-names.js';
 
-export const SIGNALS_VERSION = 'research-signals-v1';
+export const SIGNALS_VERSION = 'research-signals-v2';
 
 /** Registered figures: id -> [lowest, highest] accepted value. Anything else is dropped. */
 export const METRICS = {
@@ -34,6 +35,8 @@ export const METRICS = {
   drawdown: [-1, 0],
   riskShare: [0, 5],
   funds: [0, 1000],
+  topFive: [0, 1],
+  trackingError: [0, 5],
   /* company (growth and margins in percent) */
   revenueGrowth: [-100, 10000],
   operatingMargin: [-1000, 100],
@@ -48,13 +51,53 @@ export const METRICS = {
   riskIndexChange: [-1000, 10000],
   deathsChange: [-1, 10000],
   opposeSpending: [0, 1e12],
+  holders: [0, 1e6],
 };
 
 const DAY = 86400000;
+/* What each finding is: it decides what a question about it may say. */
+const KIND = {
+  'pf-single-name': 'observed',
+  'pf-sector': 'observed',
+  'pf-high-beta': 'statistical',
+  'pf-tracks-benchmark': 'statistical',
+  'pf-behind': 'cross_sectional',
+  'pf-ahead': 'cross_sectional',
+  'pf-volatile': 'statistical',
+  'pf-drawdown': 'observed',
+  'pf-risk-share': 'statistical',
+  'pf-fund-overlap': 'observed',
+  'pf-cash': 'observed',
+  'pf-one-class': 'observed',
+  'co-growth-faster': 'historical',
+  'co-growth-slower': 'historical',
+  'co-margin-down': 'historical',
+  'co-margin-up': 'historical',
+  'co-earnings-down': 'period_change',
+  'co-earnings-up': 'period_change',
+  'co-premium': 'cross_sectional',
+  'co-discount': 'cross_sectional',
+  'co-debt': 'observed',
+  'co-move': 'period_change',
+  'rg-more-rules': 'period_change',
+  'at-shift': 'period_change',
+  'cs-slower': 'period_change',
+  'gr-rise': 'period_change',
+  'gr-conflict': 'period_change',
+  'cf-opposed': 'cross_sectional',
+  'pf-top-five': 'observed',
+  'pf-strays': 'statistical',
+  'in-more-holders': 'period_change',
+};
+const BASES = new Set(['actual', 'replay']);
+const TICKER = /^[A-Z]{1,5}(?:[.-][A-Z]{1,2})?$/;
 const pp = (f, k) => f[k]?.value - f[k]?.compare;
 
 const sig = (id, families, category, metric, rule, more) => ({
   id,
+  /* what the comparison can support (question-claims.js); the full account of each finding is
+     in signal-semantics.js */
+  kind: KIND[id],
   families,
   category,
   metrics: [metric],
@@ -113,12 +156,29 @@ export const SIGNALS = [
       levels: ['intermediate', 'advanced'],
     },
   ),
+  sig(
+    'pf-top-five',
+    PF,
+    'concentration',
+    'topFive',
+    /* Only where no single holding already says it, and with enough holdings to mean something. */
+    (m, f) => (!(f.topWeight?.value >= 0.25) ? over(m.value, 0.7, 0.95) : 0),
+    {
+      method: 'Five largest of ten or more holdings, 70% or more of invested value.',
+      levels: ['intermediate', 'advanced'],
+    },
+  ),
+  sig('pf-strays', PF, 'benchmark', 'trackingError', (m) => over(m.value, 0.1, 0.25), {
+    method: 'Annualized standard deviation of daily return less the benchmark’s, 10% or more.',
+    levels: ['intermediate', 'advanced'],
+  }),
   sig('pf-fund-overlap', PF, 'overlap', 'funds', (m) => (m.value >= 2 ? 0.4 : 0), {
     method: 'Two or more funds are held, so they may own the same shares. Overlap is not known.',
     coverage: 0,
   }),
   sig('pf-cash', PF, 'allocation', 'cashShare', (m) => over(m.value, 0.2, 0.6), {
     method: 'Cash as a share of the account, 20% or more.',
+    levels: ['foundational', 'intermediate'],
   }),
   sig('pf-one-class', PF, 'allocation', 'assetClasses', (m) => (m.value === 1 ? 0.5 : 0), {
     method: 'Every holding is in one asset class.',
@@ -255,6 +315,18 @@ export const SIGNALS = [
       levels: ['intermediate', 'advanced'],
     },
   ),
+  sig(
+    'in-more-holders',
+    ['institutions'],
+    'activity',
+    'holders',
+    (m) => (m.compare >= 20 ? over(m.value / m.compare, 1.1, 1.5) : 0),
+    {
+      method: 'Managers reporting a holding, 10% or more above the quarter before (20 or more).',
+      freshDays: 200,
+      coverage: 1,
+    },
+  ),
 ];
 export const SIGNAL = Object.fromEntries(SIGNALS.map((s) => [s.id, s]));
 
@@ -277,6 +349,8 @@ export function cleanMetrics(raw) {
       compare: Number.isFinite(compare) ? compare : null,
       coverage: Number.isFinite(cover) ? Math.max(0, Math.min(1, cover)) : 0,
       period: m.period ? String(m.period).slice(0, 40) : null,
+      /* 'actual': the account's own recorded values. 'replay': today's holdings over past prices. */
+      basis: BASES.has(m.basis) ? m.basis : null,
       asOf: /^\d{4}-\d{2}(-\d{2})?/.test(String(m.asOf || '')) ? String(m.asOf).slice(0, 10) : null,
       entity:
         m.entity && m.entity.name
@@ -284,6 +358,7 @@ export function cleanMetrics(raw) {
               type: String(m.entity.type || ''),
               id: String(m.entity.id || ''),
               name: m.entity.name,
+              ...(TICKER.test(m.entity.ticker || '') ? { ticker: m.entity.ticker } : {}),
             }
           : null,
     };
@@ -303,6 +378,7 @@ const NEEDS_COMPARE = new Set([
   'rg-more-rules',
   'cs-slower',
   'cf-opposed',
+  'in-more-holders',
 ]);
 
 /**
@@ -348,6 +424,7 @@ export function detectSignals({ family, metrics = {}, level = null, now = Date.n
     }
     active.push({
       id: s.id,
+      kind: s.kind,
       family,
       entity: m.entity,
       category: s.category,
@@ -355,6 +432,7 @@ export function detectSignals({ family, metrics = {}, level = null, now = Date.n
       observed: m.value,
       comparison: m.compare,
       period: m.period,
+      basis: m.basis,
       asOf: m.asOf,
       freshness: s.freshDays && age != null ? 1 - Math.max(0, age) / s.freshDays : 1,
       coverage: m.coverage,

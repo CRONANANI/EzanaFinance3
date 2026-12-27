@@ -43,6 +43,8 @@ test('every Recharts axis on every page spaces its labels from the axis', () => 
   const missing = [];
   for (const f of files) {
     for (const { kind, tag } of axisTags(readFileSync(f, 'utf8'))) {
+      /* A hidden axis draws no labels, so it has nothing to space. */
+      if (/\shide(\s|=\{true\}|\/|$)/.test(tag)) continue;
       if (!/tickMargin=/.test(tag)) missing.push(`${f}: ${kind}`);
     }
   }

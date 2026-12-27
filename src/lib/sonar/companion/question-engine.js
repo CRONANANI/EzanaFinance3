@@ -5,6 +5,7 @@
  *   resolveLevel    the reader's level, from the app's own Elo tier, else their onboarding
  *                   answer, else the accessible set
  *   detectSignals   which of the figures on the page amount to a finding (research-signals.js)
+ *   claimProblem    whether a question says more than its finding shows (question-claims.js)
  *   selectQuestions hard eligibility, then ranking (question-ranking.js), variety, no repeats,
  *                   at most five
  *
@@ -19,6 +20,8 @@ import { experienceForTier } from '../../elo-tiers.js';
 import { FAMILIES, ROUTES } from './question-registry.js';
 import { cleanMetrics, detectSignals, sectorWord } from './research-signals.js';
 import { RANKING, dimensions, scoreOf } from './question-ranking.js';
+import { claimProblem } from './question-claims.js';
+import { isWithheld } from '../capabilities/validation.js';
 
 export const MAX_QUESTIONS = 5;
 export const LEVELS = ['foundational', 'intermediate', 'advanced'];
@@ -161,6 +164,8 @@ const NEEDS = {
   /* Unknown is not "has some": a question about holdings needs holdings that were read. */
   holdings: (s) => s.facts.holdings > 0,
   funds: (s) => s.facts.funds > 1,
+  /* Checked against the finding itself: a tracked topic that is a listed company. */
+  'listed-topic': () => true,
 };
 const words = (t) =>
   new Set(
@@ -198,6 +203,9 @@ function wordFor(slot, s, signal) {
       return e?.type === 'holding' ? cleanEntityName(e.name) || cleanEntityName(e.id) : null;
     case 'sector':
       return e?.type === 'sector' ? sectorWord(e.name) : null;
+    case 'security':
+      /* The ticker: a name could be read as another company. */
+      return e?.type === 'security' ? cleanEntityName(e.id) : null;
     case 'topic':
       return e?.type === 'topic' ? cleanEntityName(e.name) : null;
     case 'benchmark':
@@ -290,16 +298,24 @@ export function rankQuestions({
   const check = (t, order) => {
     const no = (reason) => ({ t, reason });
     if (!t.levels.includes(level)) return no('level');
+    if (isWithheld(t.evidence)) return no('withheld');
     if (health?.disabled?.includes(`${t.id}@${t.rev}`)) return no('disabled');
     if (!t.datasets.every((d) => datasets.has(d))) return no('plan_dataset');
     if (t.feature && features[t.feature] !== true) return no('plan_feature');
     if (t.council && !(orgMember && ctx?.workspace === 'organization')) return no('membership');
     const need = t.needs.find((n) => !NEEDS[n]?.(s));
     if (need) return no(`needs_${need}`);
-    const signal = t.signal
+    let signal = t.signal
       ? signals.find((x) => x.id === t.signal)
-      : signals.find((x) => t.about.includes(x.id));
+      : /* The first one its author listed, not the largest. */
+        signals.find((x) => x.id === t.about.find((id) => signals.some((y) => y.id === id)));
     if (t.signal && !signal) return no('no_finding');
+    /* A general question loses the finding it overstates; one written about it is refused. */
+    const over = claimProblem(t.text, signal?.kind);
+    if (over && (t.signal || !signal || claimProblem(t.text))) return no(`claims_${over}`);
+    if (over) signal = null;
+    if (t.needs.includes('listed-topic') && !signal?.entity?.ticker)
+      return no('needs_listed-topic');
     const text = fill(t.text, s, signal);
     if (!text) return no('no_name');
     const before = shows.get(seenId(t.id, s.subject));
@@ -308,6 +324,7 @@ export function rankQuestions({
       template: t,
       order,
       signal: signal || null,
+      config,
       usefulness: health?.usefulness?.[`${t.id}@${t.rev}`] ?? null,
     });
     return {
@@ -354,6 +371,8 @@ export function selectQuestions({ shown = [], config = RANKING, ...input } = {})
   const out = [];
   const limit = Math.max(0, (input.limit || MAX_QUESTIONS) - shown.length);
   const chosen = () => [...shown, ...out];
+  /* Pages built from related ones (the Quant Lab, the Learning Center) have few of their own. */
+  const own = eligible.filter((r) => !r.t.borrowed).length >= config.borrowedUntil;
   const rest = eligible.filter((r) => !shown.some((q) => q.id === r.t.id));
   while (out.length < limit) {
     let best = null;
@@ -367,6 +386,9 @@ export function selectQuestions({ shown = [], config = RANKING, ...input } = {})
       )
         continue;
       const count = (f) => prior.filter(f).length;
+      if (r.signal && count((q) => q.signal === r.signal.id) >= config.maxPerSignal) continue;
+      /* A question from a related page fills a gap; it does not make up the number. */
+      if (own && r.t.borrowed && !r.signal && prior.length >= config.borrowedUntil) continue;
       const value =
         r.score -
         config.repeatObjective * count((q) => q.objective === r.objective) -
@@ -384,6 +406,7 @@ export function selectQuestions({ shown = [], config = RANKING, ...input } = {})
       intent: t.intent,
       topic: t.topic,
       objective,
+      pair: t.pair,
       signal: signal?.id || null,
       category: signal?.category || null,
       kind: t.council ? 'council' : 'research',

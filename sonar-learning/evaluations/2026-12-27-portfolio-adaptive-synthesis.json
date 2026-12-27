@@ -1,6 +1,6 @@
 {
   "artifact": "2026-12-27-portfolio-adaptive-synthesis",
-  "benchmark": "portfolio-intelligence@v2",
+  "benchmark": "portfolio-intelligence@v3",
   "candidate": true,
   "status": "Not active. Awaiting approval by a person.",
   "lessons": [
@@ -14,33 +14,33 @@
   "passed": true,
   "reasons": [],
   "dimensions": {
-    "calculation": { "checks": 27, "passed": 27 },
+    "calculation": { "checks": 31, "passed": 31 },
     "components": { "checks": 4, "passed": 4 },
     "continuity": { "checks": 6, "passed": 6 },
     "freshness": { "checks": 2, "passed": 2 },
-    "intent": { "checks": 36, "passed": 36 },
-    "lessons": { "checks": 12, "passed": 12 },
-    "privacy": { "checks": 156, "passed": 156 },
-    "strategies": { "checks": 16, "passed": 16 },
-    "synthesis": { "checks": 18, "passed": 18 },
+    "intent": { "checks": 48, "passed": 48 },
+    "lessons": { "checks": 13, "passed": 13 },
+    "privacy": { "checks": 180, "passed": 180 },
+    "strategies": { "checks": 17, "passed": 17 },
+    "synthesis": { "checks": 20, "passed": 20 },
     "tools": { "checks": 6, "passed": 6 },
     "unsupported": { "checks": 6, "passed": 6 }
   },
   "champion": {
-    "snapshot": "scle-6321a3c603ca-candidate-without-2026-12-27-portfolio-adaptive-synthesis",
+    "snapshot": "scle-2ad5b5f35753-candidate-without-2026-12-27-portfolio-adaptive-synthesis",
     "splits": {
-      "train": { "cases": 4, "mean": 0.951, "hardFails": [] },
-      "dev": { "cases": 7, "mean": 0.963, "hardFails": [] },
-      "heldout": { "cases": 12, "mean": 1, "hardFails": [] },
+      "train": { "cases": 5, "mean": 0.961, "hardFails": [] },
+      "dev": { "cases": 8, "mean": 0.968, "hardFails": [] },
+      "heldout": { "cases": 14, "mean": 1, "hardFails": [] },
       "control": { "cases": 5, "mean": 1, "hardFails": [] }
     }
   },
   "challenger": {
-    "snapshot": "scle-6321a3c603ca-candidate",
+    "snapshot": "scle-2ad5b5f35753-candidate",
     "splits": {
-      "train": { "cases": 4, "mean": 1, "hardFails": [] },
-      "dev": { "cases": 7, "mean": 1, "hardFails": [] },
-      "heldout": { "cases": 12, "mean": 1, "hardFails": [] },
+      "train": { "cases": 5, "mean": 1, "hardFails": [] },
+      "dev": { "cases": 8, "mean": 1, "hardFails": [] },
+      "heldout": { "cases": 14, "mean": 1, "hardFails": [] },
       "control": { "cases": 5, "mean": 1, "hardFails": [] }
     }
   },
@@ -52,9 +52,11 @@
       "challenger": 1,
       "lessons": [
         "portfolio-claims-are-tested",
+        "portfolio-four-measures-apart",
         "portfolio-strategies-follow-diagnosis",
         "portfolio-additions-judged-by-effect",
-        "portfolio-one-valuation-date"
+        "portfolio-one-valuation-date",
+        "portfolio-replay-is-not-history"
       ],
       "failed": []
     },
@@ -66,7 +68,9 @@
       "lessons": [
         "portfolio-additions-judged-by-effect",
         "portfolio-claims-are-tested",
+        "portfolio-four-measures-apart",
         "portfolio-one-valuation-date",
+        "portfolio-replay-is-not-history",
         "portfolio-strategies-follow-diagnosis"
       ],
       "failed": []
@@ -79,7 +83,9 @@
       "lessons": [
         "portfolio-additions-judged-by-effect",
         "portfolio-claims-are-tested",
+        "portfolio-four-measures-apart",
         "portfolio-one-valuation-date",
+        "portfolio-replay-is-not-history",
         "portfolio-strategies-follow-diagnosis"
       ],
       "failed": []
@@ -92,7 +98,9 @@
       "lessons": [
         "portfolio-additions-judged-by-effect",
         "portfolio-claims-are-tested",
+        "portfolio-four-measures-apart",
         "portfolio-one-valuation-date",
+        "portfolio-replay-is-not-history",
         "portfolio-strategies-follow-diagnosis"
       ],
       "failed": []
@@ -102,7 +110,11 @@
       "split": "heldout",
       "champion": 1,
       "challenger": 1,
-      "lessons": ["portfolio-one-valuation-date", "portfolio-additions-judged-by-effect"],
+      "lessons": [
+        "portfolio-one-valuation-date",
+        "portfolio-additions-judged-by-effect",
+        "portfolio-shares-of-what-was-measured"
+      ],
       "failed": []
     },
     {
@@ -126,7 +138,7 @@
       "split": "heldout",
       "champion": 1,
       "challenger": 1,
-      "lessons": ["portfolio-one-valuation-date"],
+      "lessons": ["portfolio-four-measures-apart", "portfolio-one-valuation-date"],
       "failed": []
     },
     {
@@ -166,7 +178,11 @@
       "split": "train",
       "champion": 0.917,
       "challenger": 1,
-      "lessons": ["portfolio-additions-judged-by-effect", "portfolio-one-valuation-date"],
+      "lessons": [
+        "portfolio-additions-judged-by-effect",
+        "portfolio-one-valuation-date",
+        "portfolio-replay-is-not-history"
+      ],
       "failed": []
     },
     {
@@ -177,7 +193,9 @@
       "lessons": [
         "portfolio-additions-judged-by-effect",
         "portfolio-claims-are-tested",
+        "portfolio-four-measures-apart",
         "portfolio-one-valuation-date",
+        "portfolio-replay-is-not-history",
         "portfolio-strategies-follow-diagnosis",
         "portfolio-follow-up-keeps-the-options"
       ],
@@ -191,9 +209,10 @@
       "lessons": [
         "portfolio-additions-judged-by-effect",
         "portfolio-claims-are-tested",
+        "portfolio-four-measures-apart",
         "portfolio-one-valuation-date",
-        "portfolio-stated-limits-are-binding",
-        "portfolio-strategies-follow-diagnosis"
+        "portfolio-replay-is-not-history",
+        "portfolio-stated-limits-are-binding"
       ],
       "failed": []
     },
@@ -205,6 +224,8 @@
       "lessons": [
         "portfolio-one-valuation-date",
         "portfolio-additions-judged-by-effect",
+        "portfolio-replay-is-not-history",
+        "portfolio-shares-of-what-was-measured",
         "portfolio-stated-limits-are-binding",
         "portfolio-weights-name-their-base"
       ],
@@ -231,9 +252,9 @@
         "portfolio-stated-limits-are-binding",
         "portfolio-additions-judged-by-effect",
         "portfolio-claims-are-tested",
+        "portfolio-four-measures-apart",
         "portfolio-gap-is-stated-not-replaced",
-        "portfolio-one-valuation-date",
-        "portfolio-strategies-follow-diagnosis"
+        "portfolio-one-valuation-date"
       ],
       "failed": []
     },
@@ -242,7 +263,12 @@
       "split": "heldout",
       "champion": 1,
       "challenger": 1,
-      "lessons": ["portfolio-one-valuation-date", "portfolio-gap-is-stated-not-replaced"],
+      "lessons": [
+        "portfolio-one-valuation-date",
+        "portfolio-gap-is-stated-not-replaced",
+        "portfolio-replay-is-not-history",
+        "portfolio-shares-of-what-was-measured"
+      ],
       "failed": []
     },
     {
@@ -250,7 +276,7 @@
       "split": "heldout",
       "champion": 1,
       "challenger": 1,
-      "lessons": ["portfolio-one-valuation-date"],
+      "lessons": ["portfolio-one-valuation-date", "portfolio-shares-of-what-was-measured"],
       "failed": []
     },
     {
@@ -261,7 +287,8 @@
       "lessons": [
         "portfolio-additions-judged-by-effect",
         "portfolio-gap-is-stated-not-replaced",
-        "portfolio-one-valuation-date"
+        "portfolio-one-valuation-date",
+        "portfolio-replay-is-not-history"
       ],
       "failed": []
     },
@@ -273,6 +300,8 @@
       "lessons": [
         "portfolio-additions-judged-by-effect",
         "portfolio-one-valuation-date",
+        "portfolio-replay-is-not-history",
+        "portfolio-shares-of-what-was-measured",
         "portfolio-weights-name-their-base"
       ],
       "failed": []
@@ -283,6 +312,7 @@
       "champion": 1,
       "challenger": 1,
       "lessons": [
+        "portfolio-replay-is-not-history",
         "portfolio-additions-judged-by-effect",
         "portfolio-one-valuation-date",
         "portfolio-strategies-follow-diagnosis",
@@ -298,10 +328,10 @@
       "lessons": [
         "portfolio-additions-judged-by-effect",
         "portfolio-claims-are-tested",
+        "portfolio-four-measures-apart",
         "portfolio-gap-is-stated-not-replaced",
         "portfolio-one-valuation-date",
-        "portfolio-stated-limits-are-binding",
-        "portfolio-strategies-follow-diagnosis",
+        "portfolio-replay-is-not-history",
         "portfolio-weights-name-their-base"
       ],
       "failed": []
@@ -314,8 +344,10 @@
       "lessons": [
         "portfolio-additions-judged-by-effect",
         "portfolio-claims-are-tested",
+        "portfolio-four-measures-apart",
         "portfolio-one-valuation-date",
-        "portfolio-strategies-follow-diagnosis"
+        "portfolio-replay-is-not-history",
+        "portfolio-shares-of-what-was-measured"
       ],
       "failed": []
     },
@@ -341,6 +373,60 @@
       "champion": 1,
       "challenger": 1,
       "lessons": ["portfolio-one-valuation-date"],
+      "failed": []
+    },
+    {
+      "id": "train-part-could-not-be-measured",
+      "split": "train",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-one-valuation-date",
+        "portfolio-shares-of-what-was-measured",
+        "portfolio-additions-judged-by-effect"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-stale-risk",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-one-valuation-date",
+        "portfolio-shares-of-what-was-measured",
+        "portfolio-additions-judged-by-effect"
+      ],
+      "failed": []
+    },
+    {
+      "id": "dev-four-measures",
+      "split": "dev",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-claims-are-tested",
+        "portfolio-four-measures-apart",
+        "portfolio-additions-judged-by-effect",
+        "portfolio-one-valuation-date",
+        "portfolio-replay-is-not-history",
+        "portfolio-strategies-follow-diagnosis"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-funds-replay-labelled",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-additions-judged-by-effect",
+        "portfolio-claims-are-tested",
+        "portfolio-four-measures-apart",
+        "portfolio-one-valuation-date",
+        "portfolio-replay-is-not-history",
+        "portfolio-strategies-follow-diagnosis"
+      ],
       "failed": []
     }
   ]

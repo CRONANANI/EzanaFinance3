@@ -370,6 +370,17 @@ export function portfolioRisk({ holdings, cash = 0, series, benchmark = [] }) {
       }
     }
   }
+  /* Beside the portfolio's own, over the same days. */
+  const benchSd = bench ? stdev(bench) : null;
+  const activeSd = bench ? stdev(port.map((x, i) => x - bench[i])) : null;
+  let level = 1;
+  let peak = 1;
+  let maxDrawdown = 0;
+  for (const x of port) {
+    level *= 1 + x;
+    peak = Math.max(peak, level);
+    maxDrawdown = Math.min(maxDrawdown, level / peak - 1);
+  }
   const investedWeights = values.map((v) => v / invested);
   const hhi = investedWeights.reduce((a, w) => a + w * w, 0);
 
@@ -405,6 +416,10 @@ export function portfolioRisk({ holdings, cash = 0, series, benchmark = [] }) {
     volatility: sd !== null ? round(sd * Math.sqrt(TRADING_DAYS), 4) : null,
     beta: bench ? round(beta(port, bench), 4) : null,
     correlation: bench ? round(correlation(port, bench), 4) : null,
+    benchmarkVolatility: benchSd !== null ? round(benchSd * Math.sqrt(TRADING_DAYS), 4) : null,
+    trackingError: activeSd !== null ? round(activeSd * Math.sqrt(TRADING_DAYS), 4) : null,
+    /* Of today's holdings over these days, not of the account. */
+    maxDrawdown: round(maxDrawdown, 4),
     valueAtRisk95: round(tail.valueAtRisk),
     expectedShortfall95: round(tail.expectedShortfall),
     valueAtRisk95Dollars: isNum(tail.valueAtRisk) ? round(tail.valueAtRisk * total, 2) : null,

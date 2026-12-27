@@ -644,6 +644,24 @@ export function buildPortfolioAnswer(input) {
       : { status: 'none', failed: true, reason: 'the disclosures could not be read' }
     : null;
 
+  /* Past betas times one market fall, for today's weights and each option. Arithmetic on the
+     replay above, not a second simulation; asked for only by questions about diversifying. */
+  const replayed = strategies.filter((s) => s.effect?.beta && s.effect.beta.to > 0);
+  const FALL = 0.2;
+  const marketFall =
+    intent.scenarios.includes('diversification') && replayed.length
+      ? {
+          size: FALL,
+          now: Math.max(-1, -FALL * replayed[0].effect.beta.from),
+          rows: replayed.map((s) => ({
+            id: s.id,
+            name: s.name,
+            move: Math.max(-1, -FALL * s.effect.beta.to),
+          })),
+          assumption: `Past beta times a ${Math.round(FALL * 100)}% fall. Hypothetical; betas change, most of all in a sell-off.`,
+        }
+      : null;
+
   const payload = {
     version: PORTFOLIO_VERSION,
     status: 'ok',
@@ -698,6 +716,7 @@ export function buildPortfolioAnswer(input) {
     comparison,
     scenarioResult: scenario,
     stress,
+    marketFall,
     attribution: attr,
     fits,
     look,

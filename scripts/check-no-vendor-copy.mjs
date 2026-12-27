@@ -15,6 +15,9 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const DIRS = ['src/app', 'src/components'].map((d) => join(ROOT, d));
 const TERM = /\b(Claude|Anthropic)\b/;
 const EXEMPT = ['src/app/api/'];
+/* The developer page tells readers how to connect third-party tools, by those tools' names.
+   Only the tool's own name is allowed, and only there. */
+const TOOL_NAMES = { 'src/app/ezana-api/page.js': /\bClaude Code\b/g };
 
 function walk(dir, acc = []) {
   for (const e of readdirSync(dir)) {
@@ -41,6 +44,7 @@ for (const file of DIRS.flatMap((d) => walk(d))) {
     let text = null;
     if (node.type === 'JSXText' || node.type === 'StringLiteral') text = node.value;
     else if (node.type === 'TemplateElement') text = node.value?.cooked ?? node.value?.raw;
+    if (text && TOOL_NAMES[rel]) text = text.replace(TOOL_NAMES[rel], '');
     if (text && TERM.test(text) && !/^claude-[\w.-]+$/.test(text.trim())) {
       const line = node.loc?.start.line || 0;
       const src0 = lines[line - 1] || '';

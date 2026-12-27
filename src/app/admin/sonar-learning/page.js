@@ -50,7 +50,9 @@ function SuggestedQuestions({ q }) {
         {q.ranking.version}, findings {q.signals.version}, usefulness {q.version}. A question is
         switched off when at least {q.rules.disable.finished} finished runs from{' '}
         {q.rules.disable.readers} or more readers were unanswered half the time; raising its
-        revision after a correction turns it back on.
+        revision after a correction turns it back on. Complete means the answer came back with
+        figures or sources, not that it was checked. Outages and missing data are not counted
+        against a question.
       </p>
       {q.readable ? null : (
         <p className="scle-note">The event counts could not be read, so they show as zero.</p>
@@ -92,6 +94,67 @@ function SuggestedQuestions({ q }) {
           </TBody>
         </Table>
       </div>
+      <h2 className="scle-h2">What each finding shows</h2>
+      <div className="scle-table-wrap">
+        <Table>
+          <THead>
+            <TR>
+              <TH>Finding</TH>
+              <TH>Kind</TH>
+              <TH>Shows</TH>
+              <TH>Does not show</TH>
+            </TR>
+          </THead>
+          <TBody>
+            {q.signals.list.map((x) => (
+              <TR key={x.id}>
+                <TD>{x.id}</TD>
+                <TD className="scle-small">{x.kind.replace('_', ' ')}</TD>
+                <TD className="scle-small">{x.shows}</TD>
+                <TD className="scle-small">{x.notShown}</TD>
+              </TR>
+            ))}
+          </TBody>
+        </Table>
+      </div>
+      <h2 className="scle-h2">Research capabilities behind the questions</h2>
+      <p className="scle-note">
+        {q.contracts.version}. Written answers and full validation need an approved evaluation run
+        and a person&apos;s review.
+      </p>
+      <div className="scle-table-wrap">
+        <Table>
+          <THead>
+            <TR>
+              <TH>Capability</TH>
+              <TH>Data</TH>
+              <TH>Calculation</TH>
+              <TH>Written answer</TH>
+              <TH>Validated end to end</TH>
+            </TR>
+          </THead>
+          <TBody>
+            {q.contracts.list.map((x) => (
+              <TR key={x.id}>
+                <TD>
+                  <div>{x.label}</div>
+                  <div className="scle-small">{x.id}</div>
+                </TD>
+                <TD>{x.status.data ? 'Yes' : 'Partial'}</TD>
+                <TD>
+                  {x.status.calculation == null
+                    ? 'Cites records'
+                    : x.status.calculation
+                      ? 'Yes'
+                      : 'No'}
+                </TD>
+                <TD>{x.status.written}</TD>
+                <TD>{x.status.endToEnd ? 'Yes' : 'No'}</TD>
+              </TR>
+            ))}
+          </TBody>
+        </Table>
+      </div>
       <h2 className="scle-h2">Question templates</h2>
       <div className="scle-table-wrap">
         <Table>
@@ -102,8 +165,10 @@ function SuggestedQuestions({ q }) {
               <TH>Needs</TH>
               <TH numeric>Seen</TH>
               <TH numeric>Clicked</TH>
-              <TH numeric>Answered</TH>
+              <TH numeric>Complete</TH>
+              <TH numeric>No data</TH>
               <TH numeric>Unanswered</TH>
+              <TH numeric>Outage</TH>
               <TH numeric>Usefulness</TH>
             </TR>
           </THead>
@@ -126,7 +191,9 @@ function SuggestedQuestions({ q }) {
                   <TD numeric>{t.counts.shown}</TD>
                   <TD numeric>{t.counts.clicked}</TD>
                   <TD numeric>{t.counts.answered}</TD>
+                  <TD numeric>{t.counts.no_data}</TD>
                   <TD numeric>{t.counts.unsupported}</TD>
+                  <TD numeric>{t.counts.degraded + t.counts.failed}</TD>
                   <TD numeric>{t.usefulness ?? 'not enough data'}</TD>
                 </TR>
               ))}

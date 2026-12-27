@@ -263,7 +263,8 @@ test('recordRun keeps an org run snapshot, and degrades before the migration', a
 
 test('the research route keeps a snapshot for org members only', () => {
   const src = fs.readFileSync('src/app/api/sonar/research/route.js', 'utf8');
-  assert.match(src, /let snap = orgId \? EMPTY_RESEARCH_STATE : null;/);
+  /* A question about the member's own portfolio is never kept for the council (Dec 27 2026). */
+  assert.match(src, /let snap = orgId && !portfolioAsk \? EMPTY_RESEARCH_STATE : null;/);
   assert.match(src, /snap = reduceEvent\(snap, \[event, data\]\)/);
   assert.match(
     src,

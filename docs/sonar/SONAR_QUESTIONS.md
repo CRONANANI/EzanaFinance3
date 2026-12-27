@@ -1,6 +1,6 @@
 # Suggested Sonar questions and the ibex launcher
 
-Dec 27, 2026. The Sonar button is the Walia ibex face, and a question comes out of it: up to five per page visit, about what the page shows, matched to the reader's plan and investment experience. Tests: `npm run test:sonar-questions`. What the engine selects: [SONAR_QUESTIONS_ENGINE_OUTPUT.md](./SONAR_QUESTIONS_ENGINE_OUTPUT.md) (generated). Phase II report: [SONAR_QUESTIONS_PHASE_2_REPORT.md](./SONAR_QUESTIONS_PHASE_2_REPORT.md).
+Dec 27, 2026. The Sonar button is the Walia ibex face, and a question comes out of it: up to five per page visit, about what the page shows, matched to the reader's plan and investment experience. Tests: `npm run test:sonar-questions`. What the engine selects: [SONAR_QUESTIONS_ENGINE_OUTPUT.md](./SONAR_QUESTIONS_ENGINE_OUTPUT.md) (generated). Findings and capabilities: [SONAR_CAPABILITIES.md](./SONAR_CAPABILITIES.md) (generated). Reports: [Phase II](./SONAR_QUESTIONS_PHASE_2_REPORT.md), [Phase III](./SONAR_QUESTIONS_PHASE_3_REPORT.md).
 
 ## Rules
 
@@ -8,6 +8,8 @@ Dec 27, 2026. The Sonar button is the Walia ibex face, and a question comes out 
 - Three seconds per question, one blank second, five at most, no loop (`question-rotation.js`). The clock starts when the question can be seen. Hover, keyboard focus and a hidden tab pause it. Opening Sonar ends the sequence for that page.
 - A visit is one page. Another company, country, portfolio or benchmark replaces the questions still to come and never adds to the five. A period, a filter or a refreshed figure changes nothing.
 - Nothing is shown that Sonar cannot research. Each template names the evidence that answers it, and the test runs the real planner, portfolio engine and composer on every question.
+- A question says no more than its finding shows. A figure below its own average is not "slowing", and a sector tag does not "affect" a company (`question-claims.js`). The engine refuses such a question and the test refuses the template.
+- A comparison of two datasets needs a declared pair (`src/lib/sonar/capabilities/pairs.js`): how they are matched, which periods overlap, and what the comparison never shows.
 - No request is made for a question until it is clicked. No model writes the questions.
 - The same question is offered at most three times in one browser session.
 
@@ -18,6 +20,10 @@ Dec 27, 2026. The Sonar button is the Walia ibex face, and a question comes out 
 | Question templates and page families                     | `question-registry.js`                                      |
 | Figures a page has loaded                                | `page-findings.js`, registered with `useSonarPageFacts`     |
 | Which figures are findings, by a written rule            | `research-signals.js`                                       |
+| What each finding shows and does not                     | `signal-semantics.js` (admin page, report, tests)           |
+| What a question may claim                                | `question-claims.js`                                        |
+| What Sonar can do, derived from its own registries       | `src/lib/sonar/capabilities/contracts.js`                   |
+| What evaluation runs have proven                         | `src/lib/sonar/capabilities/validation.js`                  |
 | Page family, level, eligibility, variety, visit identity | `question-engine.js`                                        |
 | Ranking weights, versioned                               | `question-ranking.js`                                       |
 | Timing                                                   | `question-rotation.js`                                      |
@@ -27,7 +33,7 @@ Dec 27, 2026. The Sonar button is the Walia ibex face, and a question comes out 
 | What happened after, and which questions are withdrawn   | `question-usefulness.js`, `GET /api/sonar/questions/health` |
 | Tier ids, names, thresholds and experience               | `src/lib/elo-tiers.js`                                      |
 
-**Adding a finding.** Register the figure in the page with a builder in `page-findings.js`, add its range to `METRICS` and a rule with its comparison to `SIGNALS`, then add questions with `signal: '<id>'`. The test fails if a finding has no question, or a question no evidence.
+**Adding a finding.** Register the figure in the page with a builder in `page-findings.js`, add its range to `METRICS` and a rule with its comparison to `SIGNALS`, its kind to `KIND` and its account to `signal-semantics.js`, then add questions with `signal: '<id>'`. The test fails if a finding has no question, or a question no evidence.
 
 **Correcting a question.** Raise its `rev`. Its counts start again, and a withdrawn question comes back.
 
@@ -36,6 +42,8 @@ Dec 27, 2026. The Sonar button is the Walia ibex face, and a question comes out 
 **Turning it off.** Sonar preferences, "Suggest questions for the page I am on". Escape on a focused question ends the sequence.
 
 **Analytics.** `/api/notifications/track`, kept 30 days. Template ids, finding ids, page category, level, position and how a run ended. The server drops every other field.
+
+**How a run ended.** `answered` means complete, not right or useful. `no_data`, `degraded` and `failed` never count against a question. It is withdrawn after ten finished runs from five readers with half unanswered, and only when chance is an unlikely reason.
 
 ## Coverage
 

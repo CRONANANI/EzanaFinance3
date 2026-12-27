@@ -55,6 +55,7 @@ import {
 } from '../src/lib/sonar/companion/question-ranking.js';
 import {
   attentionFacts,
+  holderFacts,
   companyFacts,
   holdingFacts,
   ruleFacts,
@@ -94,9 +95,18 @@ import { understandDeterministic } from '../src/lib/sonar/understand/index.js';
 import { liteResolution } from '../src/lib/sonar/research-mode-core.js';
 import { buildResearchSpec } from '../src/lib/sonar/engine/research-spec.js';
 import { planResearch, SOURCE_DATASET } from '../src/lib/sonar/engine/planner.js';
-import { SCENARIO, analysesFor } from '../src/lib/sonar/portfolio/scenarios.js';
+import {
+  PLAN_RISK_SCENARIOS,
+  SCENARIO,
+  analysesFor,
+} from '../src/lib/sonar/portfolio/scenarios.js';
 import { inferComposition } from '../src/lib/sonar/composer/intents.js';
 import { analyticsDatasets } from '../src/lib/sonar/composer/registry.js';
+import { PAIRS } from '../src/lib/sonar/capabilities/pairs.js';
+import { allContracts, contractFor, suggestable } from '../src/lib/sonar/capabilities/contracts.js';
+import { claimProblem, KINDS } from '../src/lib/sonar/companion/question-claims.js';
+import { SIGNAL_SEMANTICS } from '../src/lib/sonar/companion/signal-semantics.js';
+import { benchmarkRisk } from '../src/lib/trading/mock-risk.js';
 import { ORG_OPERATIONS } from '../src/lib/org-sonar/intelligence/intent.js';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -787,6 +797,25 @@ test('missing, partial or old data is never a finding', () => {
   assert.equal(attentionFacts([]), null);
 });
 
+test('more managers holding a stock: complete quarters, enough managers, the ticker named', () => {
+  const rows = [
+    { ticker: 'SYNA', holdersNow: 130, holdersPrior: 100 },
+    { ticker: 'TINY', holdersNow: 9, holdersPrior: 3 },
+    { ticker: null, holdersNow: 900, holdersPrior: 100 },
+  ];
+  const facts = cleanFacts(holderFacts(rows, '2026-09-30'));
+  const qs = selectQuestions({
+    family: 'institutions',
+    facts,
+    plan: PRO,
+    level: 'foundational',
+    now: NOW,
+  });
+  assert.equal(qs[0].text, 'How have institutional holdings in SYNA changed?');
+  assert.equal(holderFacts(rows, null), null, 'no quarter, no finding');
+  assert.equal(holderFacts([], '2026-09-30'), null);
+});
+
 test('holdings become shares, with funds and unknown sectors kept apart', () => {
   const f = book(
     [
@@ -900,16 +929,7 @@ test('copy: short, a question, no em dash, no advice', () => {
 });
 
 /* Calculations the portfolio engine returns only with the Quant Lab's plan (answer.js 'plan'). */
-const RISKY = new Set([
-  'stress_test',
-  'risk_contribution',
-  'correlation',
-  'rebalancing',
-  'factor',
-  'macro',
-  'optimization',
-  'addition',
-]);
+const RISKY = PLAN_RISK_SCENARIOS;
 
 /* ── Sonar can answer it: the real planner ────────────────────────────── */
 test('every question reaches the evidence it names in a standard research run', () => {
@@ -923,6 +943,7 @@ test('every question reaches the evidence it names in a standard research run', 
       .replace('{benchmarkName}', 'the S&P 500')
       .replace('{holding}', 'Oracle')
       .replace('{topic}', 'Netflix')
+      .replace('{security}', 'NVIDIA')
       .replace('{sector}', t.family === 'regulation' ? 'healthcare' : 'technology');
     assert.ok(!/[{}]/.test(text), text);
     const [kind, what] = t.evidence.split(':');
@@ -955,11 +976,29 @@ test('every question reaches the evidence it names in a standard research run', 
     const u = understandDeterministic(text);
     const r = liteResolution(u, /NVIDIA/.test(text) ? [{ ticker: 'NVDA', name: 'NVIDIA' }] : []);
     const spec = buildResearchSpec(u, { query: text, resolution: r, depth: 'standard', now });
+    const named = liteResolution(u, [{ ticker: 'NFLX', name: 'Netflix' }]);
     const plan = planResearch(spec, r, { depth: 'standard', entitledDatasets: t.datasets });
     assert.ok(
       plan.tasks.some((x) => x.source === t.evidence),
       `${text}: ${t.evidence} not in ${plan.tasks.map((x) => x.source)}`,
     );
+    /* A comparison of two datasets plans both, and both are in the reader's plan. */
+    for (const source of t.pair ? PAIRS[t.pair].sources : []) {
+      const both = planResearch(
+        t.needs.includes('listed-topic')
+          ? buildResearchSpec(u, { query: text, resolution: named, depth: 'standard', now })
+          : spec,
+        /* Production resolves a named topic to its listed company before planning. */
+        t.needs.includes('listed-topic') ? named : r,
+        { depth: 'standard', entitledDatasets: t.datasets },
+      );
+      assert.ok(
+        both.tasks.some((x) => x.source === source),
+        `${text}: ${source} not planned`,
+      );
+      const needs = SOURCE_DATASET[source];
+      if (needs) assert.ok(t.datasets.includes(needs), `${t.id} needs ${needs}`);
+    }
     const gate = SOURCE_DATASET[t.evidence];
     if (gate) assert.ok(t.datasets.includes(gate), `${t.id} needs ${gate}`);
   }
@@ -1125,9 +1164,13 @@ test('the exact question travels with its subject, and the server checks the two
   /* A typed question, an edited one or a forged id is an ordinary question. */
   for (const raw of [null, {}, { suggested: 'nope' }, { suggested: 'co-profitable' }])
     assert.equal(checkSuggested('Tell me about Apple', raw, look).query, 'Tell me about Apple');
-  assert.deepEqual(slotsOf(templateById('pf-name-cut'), 'How could I reduce my Oracle position?'), {
-    holding: 'Oracle',
-  });
+  assert.deepEqual(
+    slotsOf(templateById('pf-name-cut'), 'How would trimming Oracle change my portfolio?'),
+    {
+      holding: 'Oracle',
+      pf: 'portfolio',
+    },
+  );
   const route = read('src/app/api/sonar/research/route.js');
   assert.ok(
     route.indexOf('suggestedCheck.conflict') < route.indexOf('memberReserve('),
@@ -1154,12 +1197,24 @@ const ev = (user, type, data) => ({
   event_data: data,
 });
 const many = (n, type, data) => Array.from({ length: n }, (_, i) => ev(i, type, data));
-const Q = { id: 'cg-buying', rev: 1 };
+const Q = { id: 'cg-buying', rev: templateById('cg-buying').rev };
+const KEY = `${Q.id}@${Q.rev}`;
 
 test('a question that keeps failing to be answered is withdrawn until it is corrected', () => {
-  const bad = many(8, 'question_completed', { ...Q, outcome: 'unsupported' });
-  assert.deepEqual(questionHealth(bad.slice(0, 7)).disabled, [], 'not on a small sample');
-  assert.deepEqual(questionHealth(bad).disabled, ['cg-buying@1']);
+  const bad = many(10, 'question_completed', { ...Q, outcome: 'unsupported' });
+  assert.deepEqual(questionHealth(bad.slice(0, 9)).disabled, [], 'not on a small sample');
+  /* Half of ten could be chance. */
+  const half = bad.map((r, i) =>
+    i % 2 ? r : { ...r, event_data: { ...r.event_data, outcome: 'answered' } },
+  );
+  assert.deepEqual(questionHealth(half).disabled, []);
+  for (const outcome of ['degraded', 'no_data'])
+    assert.deepEqual(
+      questionHealth(many(50, 'question_completed', { ...Q, outcome })).disabled,
+      [],
+      outcome,
+    );
+  assert.deepEqual(questionHealth(bad).disabled, [KEY]);
   /* One reader cannot do it, and an outage is not the question's fault. */
   const one = Array.from({ length: 50 }, () =>
     ev(1, 'question_completed', { ...Q, outcome: 'unsupported' }),
@@ -1190,7 +1245,7 @@ test('a question that keeps failing to be answered is withdrawn until it is corr
 test('usefulness: needs a sample, rewards answers over clicks', () => {
   const of = (rows) => {
     const { byQuestion } = countEvents(rows);
-    return usefulnessOf(byQuestion.get('cg-buying@1'));
+    return usefulnessOf(byQuestion.get(KEY));
   };
   const shown = many(60, 'questions_shown', { family: 'congress', shown: [Q], outcome: 'left' });
   const clicks = (n) => many(n, 'question_click', Q);
@@ -1201,11 +1256,13 @@ test('usefulness: needs a sample, rewards answers over clicks', () => {
   const useful = of([
     ...shown,
     ...clicks(12),
-    ...ended(12, 'answered'),
-    ...many(6, 'question_followup', Q),
+    ...ended(24, 'answered'),
+    ...many(8, 'question_followup', Q),
   ]);
   assert.ok(clicky < 0.5, `${clicky}`);
   assert.ok(useful > 0.5, `${useful}`);
+  const untouched = of([...shown, ...ended(24, 'answered')]);
+  assert.ok(untouched < 0.5, 'coming back complete is not the same as being useful');
   assert.ok(RULES.weights.clicked < RULES.weights.answered / 2);
 });
 
@@ -1216,7 +1273,8 @@ test('how a run ended is read from the answer the reader sees', () => {
   assert.equal(outcomeOf({ ...v, summary: null }), 'unsupported');
   assert.equal(outcomeOf({ ...v, status: 'error' }), 'failed');
   assert.equal(outcomeOf({ ...v, portfolio: { status: 'ok', answers: true } }), 'answered');
-  assert.equal(outcomeOf({ ...v, portfolio: { status: 'ok', answers: false } }), 'unsupported');
+  assert.equal(outcomeOf({ ...v, portfolio: { status: 'ok', answers: false } }), 'no_data');
+  assert.equal(outcomeOf({ ...v, degraded: true }), 'degraded');
   assert.equal(outcomeOf({ ...v, portfolio: { status: 'clarify' } }), 'failed');
 });
 
@@ -1261,14 +1319,16 @@ test('the learning benchmark passes, and its lessons are not active', () => {
     if (e.objectivesMin)
       assert.ok(new Set(qs.map((q) => q.objective)).size >= e.objectivesMin, c.id);
   }
-  const art = JSON.parse(
-    read('sonar-learning/artifacts/2026-12-27-suggested-questions-from-findings.json'),
-  );
   const snapshot = read('src/lib/sonar/learning/snapshot.generated.js');
-  for (const l of art.lessons) {
-    assert.equal(l.status, 'pending_validation');
-    assert.ok(!snapshot.includes(l.id), 'only a person activates a lesson');
-  }
+  for (const id of [
+    'suggested-questions-from-findings',
+    'claims-match-evidence',
+    'portfolio-measured-part',
+  ])
+    for (const l of JSON.parse(read(`sonar-learning/artifacts/2026-12-27-${id}.json`)).lessons) {
+      assert.equal(l.status, 'pending_validation');
+      assert.ok(!snapshot.includes(l.id), 'only a person activates a lesson');
+    }
 });
 
 test('every portfolio question the engine picks is one the portfolio engine answers', () => {
@@ -1317,4 +1377,182 @@ test('every portfolio question the engine picks is one the portfolio engine answ
       }
   }
   assert.ok(asked >= 50, `${asked}`);
+});
+
+/* ── phase III: what a question may claim, and what Sonar can do ──────── */
+test('every finding says what it shows, what it does not, and how it is compared', () => {
+  for (const x of SIGNALS) {
+    assert.ok(KINDS.includes(x.kind), x.id);
+    assert.ok(!['trend', 'causal', 'hypothesis'].includes(x.kind), `${x.id}: nothing shows one`);
+    const s = SIGNAL_SEMANTICS[x.id];
+    assert.ok(s, x.id);
+    for (const [k, v] of Object.entries(s)) assert.ok(v && !v.includes('\u2014'), `${x.id}.${k}`);
+  }
+  assert.deepEqual(Object.keys(SIGNAL_SEMANTICS).sort(), SIGNALS.map((x) => x.id).sort());
+});
+
+test('no question claims more than its finding: the phase II wordings are refused', () => {
+  for (const t of TEMPLATES) {
+    if (t.signal)
+      assert.equal(claimProblem(t.text, SIGNAL[t.signal].kind), null, `${t.id}: ${t.text}`);
+    assert.equal(claimProblem(t.text), null, `${t.id}: ${t.text}`);
+  }
+  const bad = [
+    ["Why is {company}'s revenue growth slowing?", 'co-growth-slower', 'trend'],
+    ["What is behind {company}'s margin expansion?", 'co-margin-up', 'trend'],
+    ["Why did {company}'s margins fall?", 'co-margin-down', 'change'],
+    ['How do new rules affect {sector} companies?', 'rg-more-rules', 'effect'],
+    ['Is my largest position, {holding}, too big?', 'pf-single-name', 'judgement'],
+  ];
+  for (const [text, id, claim] of bad) assert.equal(claimProblem(text, SIGNAL[id].kind), claim);
+  /* A hypothetical is allowed; a change between two windows may be called one. */
+  assert.equal(claimProblem('What if {holding} falls 20%?', 'observed'), null);
+  assert.equal(claimProblem('How has it changed?', 'period_change'), null);
+});
+
+test('a question that explains something names the finding, or explains a level', () => {
+  /* "Why" and "what explains" state a fact. Without a finding, the fact must hold on any day. */
+  const always = new Set([
+    'cs-debt-why',
+    'lb-why',
+    'gr-why',
+    'ct-drivers',
+    'co-why',
+    'cm-copper',
+    'pf-why-return',
+    'pf-tracking',
+    'mk-session',
+  ]);
+  for (const t of TEMPLATES)
+    if (/^(why|what (explains|drove|moved|is (behind|driving|currently driving)))\b/i.test(t.text))
+      assert.ok(t.signal || always.has(t.id), `${t.id}: ${t.text}`);
+});
+
+test('every question rests on a capability Sonar has, in the scope its data covers', () => {
+  const seen = new Set();
+  for (const t of TEMPLATES) {
+    const id = t.council ? 'council' : t.evidence;
+    const ok = suggestable(id, { pair: t.pair, text: t.text });
+    assert.ok(ok.ok, `${t.id}: ${ok.why}`);
+    const c = contractFor(id);
+    seen.add(c.id);
+    if (c.entitlements.feature) assert.equal(t.feature, c.entitlements.feature, t.id);
+    assert.ok(
+      c.entitlements.datasets.every((d) => t.datasets.includes(d)),
+      t.id,
+    );
+    assert.equal(c.status.endToEnd, false, 'nothing is validated before an approved run');
+  }
+  assert.ok(seen.size >= 35, `${seen.size}`);
+  /* Partial data, unknown pairs, unstated scope and failed answers are refused. */
+  assert.equal(suggestable('portfolio:geography').ok, false);
+  assert.equal(suggestable('company_financials', { pair: 'nope' }).ok, false);
+  assert.match(
+    suggestable('campaign_finance', { text: 'Which party raised more?' }).why,
+    /sitting members/,
+  );
+  assert.equal(suggestable('federal_rules', { text: 'Which rules affect banks?' }).ok, false);
+  assert.match(suggestable('public_attention', { text: 'What is popular?' }).why, /Wikipedia/);
+  const failed = { validation: { news: { written: 'failed' } } };
+  assert.equal(suggestable('news', failed).ok, false);
+  const passed = contractFor('news', {
+    validation: { news: { written: 'passed', reviewed: null } },
+  });
+  assert.equal(passed.status.endToEnd, false, 'a person has to review it');
+});
+
+test('one registry: a contract for every source, scenario and composed analysis', () => {
+  const all = allContracts();
+  assert.ok(all.every((c) => c && c.label && c.evidence && c.components.length));
+  assert.equal(new Set(all.map((c) => c.id)).size, all.length);
+  const src = read('src/lib/sonar/capabilities/contracts.js');
+  for (const x of ['engine/domains.js', 'engine/planner.js', 'portfolio/scenarios.js'])
+    assert.ok(src.includes(x), 'derived, not copied');
+});
+
+test('experience levels ask different things, not the same thing three times', () => {
+  const pages = [
+    ['portfolio', null, cleanFacts(CONCENTRATED)],
+    [
+      'company',
+      { entity: NVDA },
+      cleanFacts(
+        companyFacts({
+          metrics: {
+            revGrowthYoY: 3,
+            revGrowth5Y: 25,
+            opMargin: 50,
+            opMargin5Y: 30,
+            epsGrowthYoY: -25,
+          },
+          quote: {},
+        }),
+      ),
+    ],
+    ['attention', null, {}],
+    ['campaign', null, {}],
+    ['georisk', null, {}],
+    ['sanctions', null, {}],
+  ];
+  for (const [family, ctx, facts] of pages) {
+    const at = Object.fromEntries(
+      LEVELS.map((level) => [
+        level,
+        selectQuestions({ family, ctx, facts, level, plan: PRO, features: ALL, now: NOW }).map(
+          (q) => q.id,
+        ),
+      ]),
+    );
+    const shared = (a, b) => at[a].filter((x) => at[b].includes(x)).length;
+    assert.equal(shared('foundational', 'advanced'), 0, `${family}: ${JSON.stringify(at)}`);
+    assert.ok(shared('foundational', 'intermediate') <= 2, `${family}: ${JSON.stringify(at)}`);
+    assert.ok(shared('intermediate', 'advanced') <= 2, `${family}: ${JSON.stringify(at)}`);
+  }
+});
+
+test('ranking v2: one finding does not take the page, and borrowed questions do not pad it', () => {
+  for (const level of LEVELS) {
+    const qs = selectQuestions({
+      family: 'portfolio',
+      facts: cleanFacts(CONCENTRATED),
+      level,
+      plan: PRO,
+      features: ALL,
+      now: NOW,
+    });
+    for (const s of new Set(qs.map((q) => q.signal)))
+      assert.ok(!s || qs.filter((q) => q.signal === s).length <= RANKING.maxPerSignal);
+  }
+  assert.ok(RANKING_CONFIGS['question-ranking-v1'], 'the old order can still be reproduced');
+});
+
+test('account risk uses one window for both, and never mixes the two bases', () => {
+  const days = Array.from({ length: 40 }, (_, i) =>
+    new Date(Date.parse('2026-10-01') + i * 86400000).toISOString().slice(0, 10),
+  );
+  let b = 100;
+  let p = 1000;
+  const bench = [];
+  const own = [];
+  days.forEach((d, i) => {
+    const r = i ? Math.sin(i) / 100 : 0;
+    b *= 1 + r;
+    p *= 1 + 2 * r;
+    bench.push({ at: d, value: b });
+    /* The benchmark has days the account does not. */
+    if (i !== 7) own.push({ at: d, value: p });
+  });
+  const r = benchmarkRisk(own, bench);
+  assert.equal(r.days, 38);
+  assert.ok(Math.abs(r.beta - 2) < 0.05 && r.correlation > 0.99);
+  assert.ok(Math.abs(r.volatility / r.benchmarkVolatility - 2) < 0.05);
+  assert.ok(r.trackingError > 0.9 * r.benchmarkVolatility, 'follows it closely, and strays far');
+  assert.equal(benchmarkRisk(own.slice(0, 10), bench), null);
+  const m = (basis) =>
+    cleanFacts(withRiskFindings(book([['A', 1, TECH]]), { beta: 1.5, basis })).metrics.beta.basis;
+  assert.equal(m('actual'), 'actual');
+  assert.equal(m('replay'), 'replay');
+  assert.equal(m('guess'), null);
+  assert.match(read('src/app/(dashboard)/trading/mock/page.js'), /basis: 'actual'/);
+  assert.match(read('src/components/research/portfolio/PortfolioWorkspace.jsx'), /basis: 'replay'/);
 });

@@ -47,7 +47,7 @@ export const PORTFOLIO_SCENARIOS = [
   S(
     'etf_overlap',
     'What the funds hold',
-    /\b(etfs?|funds?)\b.{0,40}\b(overlap|duplicat\w+|same (stocks|holdings)|hold\w* inside|really own)|\boverlap\w*\b|\blook[- ]?through\b|\bhidden (exposure|concentration)\b/i,
+    /\b(etfs?|funds?) in my\b.{0,30}\b(hold|own)\b|\b(etfs?|funds?)\b.{0,40}\b(overlap|duplicat\w+|same (stocks|holdings)|hold\w* inside|really own)|\boverlap\w*\b|\blook[- ]?through\b|\bhidden (exposure|concentration)\b/i,
     ['lookthrough'],
     ['lookthrough', 'fund_matrix'],
   ),
@@ -110,7 +110,7 @@ export const PORTFOLIO_SCENARIOS = [
   S(
     'factor',
     'Factor exposure',
-    /\bfactors?\b|\b(growth|value|momentum|quality|size) (tilt|exposure|factor)\b|\bbeta\b/i,
+    /\bfactors?\b|\bsensitiv\w+\b.{0,30}\b(overall |stock )?market\b|\b(growth|value|momentum|quality|size) (tilt|exposure|factor)\b|\bbeta\b/i,
     ['benchmark', 'risk', 'factors'],
     ['factors', 'performance'],
     'full',
@@ -128,7 +128,7 @@ export const PORTFOLIO_SCENARIOS = [
   S(
     'asset_class',
     'Asset-class allocation',
-    /\basset[- ]class\w*|\b(bonds?|fixed income|commodit\w+|equit(y|ies) (share|allocation))\b|\ballocation\b/i,
+    /\basset[- ]class\w*|\b(bonds?|fixed income|commodit\w+|equit(y|ies) (share|allocation))\b|\ballocation\b|\b(in|much) cash\b/i,
     ['lookthrough'],
     ['classes', 'lookthrough'],
   ),
@@ -153,7 +153,7 @@ export const PORTFOLIO_SCENARIOS = [
   S(
     'macro',
     'Macroeconomic sensitivity',
-    /\b(interest rates?|inflation|macro\w*|oil price|currenc(y|ies)|dollar|economic growth|gdp)\b/i,
+    /\b(interest rates?|inflation|macro\w*|oil prices?|currenc(y|ies)|dollar|economic growth|gdp)\b/i,
     ['risk', 'macro'],
     ['macro'],
     'full',
@@ -238,7 +238,7 @@ export const PORTFOLIO_SCENARIOS = [
   S(
     'benchmark',
     'Benchmark comparison',
-    /\b(benchmark|index|s&p|sp ?500|spy|qqq|nasdaq|russell|dow)\b|\b(mirrors?|tracks?|versus|vs\.?|relative to)\b/i,
+    /\b(benchmark|index|s&p|sp ?500|spy|qqq|nasdaq|russell|dow)\b|\b(mirrors?|tracks?|versus|vs\.?|relative to)\b|\btracking error\b/i,
     ['benchmark'],
     ['performance'],
   ),
@@ -250,6 +250,19 @@ export const PORTFOLIO_SCENARIOS = [
     ['concentration', 'performance'],
   ),
 ];
+
+/** Scenarios whose answer is a holding-level risk calculation. It follows the Quant Lab's plan
+ *  (portfolio/run-server.js); without it the answer says so instead. */
+export const PLAN_RISK_SCENARIOS = new Set([
+  'stress_test',
+  'risk_contribution',
+  'correlation',
+  'rebalancing',
+  'factor',
+  'macro',
+  'optimization',
+  'addition',
+]);
 
 export const SCENARIO = Object.fromEntries(PORTFOLIO_SCENARIOS.map((s) => [s.id, s]));
 

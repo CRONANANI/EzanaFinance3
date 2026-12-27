@@ -341,7 +341,19 @@ function claim(p) {
     asked && near
       ? ` The returns look alike (${sgn(s.portfolioReturn)} against ${sgn(s.benchmarkReturn)}), which can make two different portfolios look the same on a chart.`
       : ` It returned ${sgn(s.portfolioReturn)} against ${sgn(s.benchmarkReturn)}.`;
-  return `${line}${size}.${ret}`;
+  /* Asked in those words, the four ideas are easy to run together, so they are told apart. */
+  const apart = asked
+    ? ` Correlation says whether the two move together, beta by how much, and tracking error how far apart their daily returns run${s.trackingError == null ? '' : `, ${pct(s.trackingError)} a year here`}. Diversification is a separate question: how many different risks you hold.`
+    : '';
+  return `${line}${size}.${ret}${apart}`;
+}
+
+/** What past betas imply for the same market fall, today and under the calmest option. */
+function marketFall(p) {
+  const f = p.marketFall;
+  if (!f?.rows.length) return null;
+  const best = [...f.rows].sort((a, b) => b.move - a.move)[0];
+  return `A hypothetical ${pct(f.size, 0)} fall in ${p.context.benchmark} implies about ${sgn(f.now)} for today’s weights and ${sgn(best.move)} with ${best.name.toLowerCase()}, if past betas held. They often do not in a sell-off.`;
 }
 
 /** What drives the portfolio, in one or two sentences. */
@@ -359,7 +371,7 @@ function driver(p, d) {
   const r = d.riskLead;
   if (r && r.share - r.weight >= 0.05)
     bits.push(
-      `${r.ticker} is ${pct(r.weight)} of the account but ${pct(r.share)} of its measured risk.`,
+      `${r.ticker} is ${pct(r.weight)} of ${r.base} but ${pct(r.share)} of its measured risk.`,
     );
   else if (d.largest?.weight >= 0.15)
     bits.push(
@@ -489,7 +501,7 @@ function alreadyBroad(p, d) {
     const v = x.impact.volatility;
     const small = -v.change / v.from < 0.04;
     out.push(
-      `Of ${p.screen.stages[0].left + p.screen.stages[0].out.length} further funds screened at ${pct(p.screen.share, 0)} of the account, ${x.ticker} helped most, taking volatility from ${pct(v.from)} to ${pct(v.to)}. ${small ? 'That is a small gain for one more holding to follow; the split between shares, bonds and cash matters more than another fund.' : 'That is large enough to be worth a look.'}`,
+      `Of ${p.screen.stages[0].left + p.screen.stages[0].out.length} further funds screened at ${pct(p.screen.share, 0)} of the account, ${x.ticker} helped most when replayed over past prices, taking volatility from ${pct(v.from)} to ${pct(v.to)}. ${small ? 'That is a small gain for one more holding to follow; the split between shares, bonds and cash matters more than another fund.' : 'That is large enough to be worth a look.'}`,
     );
   }
   return out;
@@ -522,6 +534,8 @@ function findings(p, d) {
   if (why) text.push(why);
   const t = tradeoffs(p);
   if (t.text) text.push(t.text);
+  const fall = marketFall(p);
+  if (fall) text.push(fall);
   if (!text.length || (!why && !t.text))
     text.push(
       `No company is above ${pct(d.largest?.weight || 0, 0)} of invested value and no sector above ${pct(d.topSectorWeight || 0, 0)}.`,
@@ -745,12 +759,21 @@ export function words(p, d, params, focus, intent) {
               .filter((h) => isNum(h.riskShare))
               .sort((a, b) => b.riskShare - a.riskShare)
           : [];
+      /* Holdings with no prices are in neither share, so the shares are not the account's. */
+      const left = p.risk.skipped || [];
       headline = top.length
-        ? `${top[0].ticker} carries ${pct(top[0].riskShare, 0)} of measured risk`
+        ? top.length === 1 && left.length
+          ? `Risk could be measured for ${top[0].ticker} only`
+          : `${top[0].ticker} carries ${pct(top[0].riskShare, 0)} of measured risk`
         : 'Risk by holding is not available';
-      if (top.length) {
+      if (left.length)
         out.push(
-          `${top[0].ticker} is ${pct(top[0].weight, 0)} of the account but ${pct(top[0].riskShare, 0)} of its variance. ${
+          `${list(left)} ${left.length > 1 ? 'have' : 'has'} no usable prices, so ${left.length > 1 ? 'their' : 'its'} risk is unknown and every share here leaves ${left.length > 1 ? 'them' : 'it'} out.`,
+        );
+      if (top.length > 1) {
+        const heavier = top[0].riskShare > top[0].weight;
+        out.push(
+          `${top[0].ticker} is ${pct(top[0].weight, 0)} of ${left.length ? 'what could be measured' : 'the account'} ${heavier ? 'but' : 'and'} ${pct(top[0].riskShare, 0)} of its variance. ${
             top.length > 2
               ? `The top three holdings carry ${pct(
                   top.slice(0, 3).reduce((x, h) => x + h.riskShare, 0),
@@ -974,7 +997,7 @@ export function words(p, d, params, focus, intent) {
         `The market loading is ${num(mk.value)}. ${clear.length ? `The loading${clear.length > 1 ? 's' : ''} on ${list(clear.map((x) => `${FACTOR_WORDS[x.id]} (${num(x.value)})`))} ${clear.length > 1 ? 'are' : 'is'} also at least two standard errors from zero.` : 'No other loading is two standard errors from zero.'}`,
       );
       out.push(
-        `Together the factors explain ${pct(f.r2, 0)} of daily movement over ${f.observations} days. The other ${pct(1 - f.r2, 0)} comes from the particular companies you hold.`,
+        `Together the factors explain ${pct(f.r2, 0)} of daily movement over ${f.observations} days. The other ${pct(1 - f.r2, 0)} is movement these factors do not capture.`,
       );
       break;
     }

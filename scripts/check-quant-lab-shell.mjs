@@ -70,11 +70,16 @@ test('the old page title and subtitle are gone from src', () => {
     ['For', 'The', 'Quants'].join(' '),
     ['For', 'the', 'Quants'].join(' '),
   ];
+  /* The product's name in search listings and Help Center prose since the brand file of
+     December 2026; it is still not a title on the pages themselves. */
+  const named = ['src/lib/brand.js', 'src/lib/help-center-content.js'];
   const hits = [];
   for (const file of walk(SRC)) {
     if (!/\.(js|jsx|json|css|md)$/.test(file)) continue;
     const text = readFileSync(file, 'utf8');
-    for (const phrase of banned) if (text.includes(phrase)) hits.push(`${rel(file)}: "${phrase}"`);
+    for (const phrase of banned)
+      if (text.includes(phrase) && !(phrase === 'Ezana Quant Lab' && named.includes(rel(file))))
+        hits.push(`${rel(file)}: "${phrase}"`);
   }
   assert.deepEqual(hits, []);
 });

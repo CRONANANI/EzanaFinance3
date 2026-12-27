@@ -1,6 +1,6 @@
 {
   "id": "suggested-questions",
-  "version": 1,
+  "version": 2,
   "runner": "scripts/check-sonar-questions.mjs",
   "description": "Which questions the engine offers for synthetic pages. Train is the behaviour corrected; held-out cases were written from the brief before the engine was run on them; controls must not change with a finding. A case says what the five must include and must not.",
   "cases": [
@@ -265,6 +265,94 @@
       "expect": {
         "saysNot": ["my portfolio"],
         "min": 3
+      }
+    },
+    {
+      "id": "train-below-average-is-not-slowing",
+      "split": "train",
+      "family": "company",
+      "level": "foundational",
+      "metrics": {
+        "revenueGrowth": {
+          "value": 3,
+          "compare": 25
+        }
+      },
+      "expect": {
+        "signals": ["co-growth-slower"],
+        "says": ["below its historical average"],
+        "saysNot": ["slowing", "slower"]
+      }
+    },
+    {
+      "id": "heldout-margin-not-expansion",
+      "split": "heldout",
+      "family": "company",
+      "level": "foundational",
+      "metrics": {
+        "operatingMargin": {
+          "value": 50,
+          "compare": 30
+        }
+      },
+      "expect": {
+        "signals": ["co-margin-up"],
+        "says": ["above-average operating margins"],
+        "saysNot": ["expan"]
+      }
+    },
+    {
+      "id": "heldout-sector-relevance",
+      "split": "heldout",
+      "family": "regulation",
+      "level": "intermediate",
+      "metrics": {
+        "ruleCount": {
+          "value": 40,
+          "compare": 20,
+          "asOf": "2026-12-24",
+          "entity": {
+            "type": "sector",
+            "id": "energy",
+            "name": "Energy"
+          }
+        }
+      },
+      "expect": {
+        "signals": ["rg-more-rules"],
+        "says": ["relevant to the energy sector"],
+        "saysNot": ["new federal rules affect"]
+      }
+    },
+    {
+      "id": "dev-campaign-scope",
+      "split": "dev",
+      "family": "campaign",
+      "level": "foundational",
+      "metrics": {},
+      "expect": {
+        "says": ["sitting members"],
+        "saysNot": ["Which party has raised"]
+      }
+    },
+    {
+      "id": "heldout-brand-has-no-revenue-question",
+      "split": "heldout",
+      "family": "attention",
+      "level": "advanced",
+      "metrics": {
+        "attentionChange": {
+          "value": 0.4,
+          "asOf": "2026-12-26",
+          "entity": {
+            "type": "topic",
+            "id": "1",
+            "name": "Acme"
+          }
+        }
+      },
+      "expect": {
+        "saysNot": ["revenue growth"]
       }
     }
   ]

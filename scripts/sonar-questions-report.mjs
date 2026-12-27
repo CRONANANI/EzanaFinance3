@@ -141,7 +141,14 @@ const PAGES = [
     {},
     cleanFacts(
       attentionFacts([
-        { id: 1, name: 'Netflix', change: 0.4, from: '2026-11-29', to: '2026-12-26' },
+        {
+          id: 1,
+          name: 'Netflix',
+          ticker: 'NFLX',
+          change: 0.4,
+          from: '2026-11-29',
+          to: '2026-12-26',
+        },
       ]),
     ),
   ],

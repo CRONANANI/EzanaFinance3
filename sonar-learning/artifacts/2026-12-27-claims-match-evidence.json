@@ -1,0 +1,293 @@
+{
+  "schema": "scle-artifact-v1",
+  "id": "2026-12-27-claims-match-evidence",
+  "kind": "correction",
+  "createdAt": "2026-12-27",
+  "source": {
+    "type": "founder_correction",
+    "visibility": "public",
+    "containsPrivateData": false,
+    "note": "Phase III product brief written by the founder, and defects found while building it. Every case uses synthetic holdings or invented figures; no reader's portfolio, question or answer is stored here."
+  },
+  "trigger": {
+    "question": "Why is a company's revenue growth slowing? Which party raised more campaign money?",
+    "observedFailure": "Suggested questions stated things their finding did not show: one figure below its own average was called slowing, a sector tag was called an effect on companies, and a dataset of sitting members was presented as every candidate. The same question was offered at every experience level.",
+    "expected": "A question or answer says no more than its comparison supports, names who the data covers, and compares two datasets only through a stated match and window.",
+    "specificTerms": ["SYNA", "Acme"]
+  },
+  "event": {
+    "state": "pending_validation",
+    "history": [
+      {
+        "state": "captured",
+        "at": "2026-12-27",
+        "by": "founder brief"
+      },
+      {
+        "state": "extracted",
+        "at": "2026-12-27",
+        "by": "claude (engineering session)",
+        "note": "Generalised from the Phase III brief and from defects found while building. Awaiting review by a person."
+      },
+      {
+        "state": "pending_validation",
+        "at": "2026-12-27",
+        "by": "scle-schema-v1"
+      }
+    ]
+  },
+  "regression": {
+    "benchmark": "suggested-questions",
+    "codeChange": "Enforced in code: src/lib/sonar/companion/question-claims.js, signal-semantics.js and src/lib/sonar/capabilities/. Tested in scripts/check-sonar-questions.mjs and scripts/check-sonar-answers.mjs. The lessons add method text for the written answer only and stay inactive until a person approves them."
+  },
+  "lessons": [
+    {
+      "id": "below-average-is-not-slowing",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "A value beside its own average is not a trend",
+      "principle": "A figure above or below a long-run average shows where it stands, not where it is heading. Calling it a trend needs several periods in order, all pointing the same way.",
+      "applies": {
+        "domains": ["company_financials", "macro"],
+        "keywordsAny": ["average", "slow\\w*|accelerat\\w*", "expan\\w*|margins?"]
+      },
+      "directives": {
+        "checklist": [
+          "Say which average, over which years.",
+          "Show the periods in order before calling anything a trend."
+        ],
+        "guards": [
+          "Do not write slowing, accelerating, expanding or shrinking from one value beside an average."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-claims-match-evidence"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the Phase III brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "test-the-premise-of-why",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "A why question carries a claim to check first",
+      "principle": "A question that asks why something happened states that it happened. Check that against the retrieved figures, and say plainly if they do not show it before offering any reason.",
+      "applies": {
+        "domains": ["company_financials", "macro", "competition"],
+        "keywordsAny": ["^why\\b", "what (explains|drove|caused)"]
+      },
+      "directives": {
+        "checklist": [
+          "State the figure that confirms or contradicts the premise.",
+          "Separate reasons the records state from reasons that are only consistent with them."
+        ],
+        "guards": ["Do not explain something the figures do not show."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-claims-match-evidence"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the Phase III brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "name-who-the-data-covers",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "Name the population before ranking or totalling it",
+      "principle": "A ranking or total describes only the records collected. State who is in them and who is missing in the same sentence as the result, when the question could be read more widely.",
+      "applies": {
+        "domains": ["campaign_finance", "attention", "regulation"],
+        "keywordsAny": ["which|most|largest", "total|rais\\w+"]
+      },
+      "directives": {
+        "checklist": [
+          "State who or what is covered, and the last date.",
+          "Say which obvious members of the group are not covered."
+        ],
+        "guards": ["Do not present a tracked list as the whole market or every candidate."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-claims-match-evidence"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the Phase III brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "two-datasets-need-a-match",
+      "layer": "scenario",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "Two datasets are comparable only through a stated match",
+      "principle": "Before comparing two datasets, state what matches them, how exact the match is, and which periods overlap, with the reporting delay of each. The comparison is of two records, and closeness in time is not a link between them.",
+      "applies": {
+        "domains": ["ownership", "government_contracts", "lobbying"],
+        "keywordsAny": ["compare", "line up", "both\\b"]
+      },
+      "directives": {
+        "checklist": [
+          "Name the shared key and how approximate it is.",
+          "Give both periods and both delays."
+        ],
+        "guards": [
+          "Do not infer motive, influence or cause from two records that share a name or a date.",
+          "Do not treat contract awards as revenue."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-claims-match-evidence"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the Phase III brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "depth-is-method-not-words",
+      "layer": "scenario",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "An advanced reader gets more method, not harder words",
+      "principle": "A reader new to the subject needs what a measure means and how to read it. An experienced one needs the breakdown, the sensitivity and how sure the estimate is. The figures are the same for both, and experience says nothing about goals or appetite for risk.",
+      "applies": {
+        "domains": ["company_financials", "valuation"],
+        "keywordsAny": ["what does|mean", "sensitiv\\w*|implied|decompos\\w*|segments?"]
+      },
+      "directives": {
+        "checklist": [
+          "Answer at the depth the question is asked at.",
+          "For an advanced question, state the method and its uncertainty."
+        ],
+        "guards": ["Do not infer goals, horizon or risk tolerance from experience."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-claims-match-evidence"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the Phase III brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "say-what-was-not-run",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "Name an analysis that was not run as not run",
+      "principle": "An answer lists only analyses whose results are in the evidence. A dataset or calculation that is unavailable, failed or was left out is named as such, with what it would have shown.",
+      "applies": {
+        "domains": ["company_financials", "regulation", "geopolitics"],
+        "keywordsAny": ["patent\\w*|satellite", "backtest|simulat\\w*", "which|show"]
+      },
+      "directives": {
+        "checklist": ["Name each missing dataset or calculation once."],
+        "guards": ["Do not describe a method as applied when its result is not in the evidence."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-claims-match-evidence"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the Phase III brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    }
+  ]
+}

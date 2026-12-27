@@ -8,6 +8,8 @@ import { QUALITY_EVALUATOR_VERSION } from '@/lib/sonar/learning/quality';
 import { readQuestionEvents } from '@/lib/sonar/companion/question-events';
 import { questionDiagnostics } from '@/lib/sonar/companion/question-usefulness';
 import { SIGNALS, SIGNALS_VERSION } from '@/lib/sonar/companion/research-signals';
+import { SIGNAL_SEMANTICS } from '@/lib/sonar/companion/signal-semantics';
+import { CONTRACTS_VERSION, contractFor } from '@/lib/sonar/capabilities/contracts';
 import { RANKING, RANKING_VERSION } from '@/lib/sonar/companion/question-ranking';
 
 export const dynamic = 'force-dynamic';
@@ -53,13 +55,29 @@ export async function GET(request) {
   /* Suggested questions (Dec 27 2026): templates, coverage and 30 days of counts. Totals only,
      no reader and no question context. */
   const events = await readQuestionEvents().catch(() => null);
+  const diagnostics = questionDiagnostics(events || []);
+  const used = [...new Set(diagnostics.templates.map((t) => t.evidence))].sort();
   const questions = {
-    ...questionDiagnostics(events || []),
+    ...diagnostics,
+    contracts: {
+      version: CONTRACTS_VERSION,
+      list: used
+        .map((id) => contractFor(id))
+        .filter(Boolean)
+        .map((c) => ({ id: c.id, label: c.label, status: c.status, limits: c.limitations })),
+    },
     readable: events != null,
     ranking: { version: RANKING_VERSION, weights: RANKING.weights },
     signals: {
       version: SIGNALS_VERSION,
-      list: SIGNALS.map((s) => ({ id: s.id, families: s.families, method: s.method })),
+      list: SIGNALS.map((s) => ({
+        id: s.id,
+        families: s.families,
+        kind: s.kind,
+        method: s.method,
+        shows: SIGNAL_SEMANTICS[s.id].shows,
+        notShown: SIGNAL_SEMANTICS[s.id].notShown,
+      })),
     },
   };
 

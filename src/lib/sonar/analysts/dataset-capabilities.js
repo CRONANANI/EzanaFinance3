@@ -539,7 +539,7 @@ export const CAPABILITIES = {
     kind: 'engine',
     engineSources: ['public_attention'],
     tables: ['whispers_wiki_topics', 'whispers_wiki_pageviews'],
-    label: 'Wikipedia article views (26 tracked companies and brands)',
+    label: 'Wikipedia article views (25 active company articles)',
     unit: 'views per day',
     period: 'day; compared as complete 28-day windows',
     semantics:

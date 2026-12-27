@@ -1,0 +1,168 @@
+{
+  "schema": "scle-artifact-v1",
+  "id": "2026-12-27-portfolio-measured-part",
+  "kind": "correction",
+  "createdAt": "2026-12-27",
+  "source": {
+    "type": "founder_correction",
+    "visibility": "public",
+    "containsPrivateData": false,
+    "note": "Phase III product brief written by the founder, and defects found while building it. Every case uses synthetic holdings or invented figures; no reader's portfolio, question or answer is stored here."
+  },
+  "trigger": {
+    "question": "Which holdings dominate my portfolio's risk budget?",
+    "observedFailure": "When one holding had no prices, the answer said the other was all of the account and all of its risk. A screened fund's effect was stated without saying it was a replay. Correlation, beta and tracking error were not told apart when the reader ran them together.",
+    "expected": "Shares are of what could be measured, and the rest is named. Every simulated figure is called one. Correlation, beta, tracking error and diversification are kept apart.",
+    "specificTerms": ["TKA", "GONE", "SPY"]
+  },
+  "event": {
+    "state": "pending_validation",
+    "history": [
+      {
+        "state": "captured",
+        "at": "2026-12-27",
+        "by": "founder brief"
+      },
+      {
+        "state": "extracted",
+        "at": "2026-12-27",
+        "by": "claude (engineering session)",
+        "note": "Generalised from the Phase III brief and from defects found while building. Awaiting review by a person."
+      },
+      {
+        "state": "pending_validation",
+        "at": "2026-12-27",
+        "by": "scle-schema-v1"
+      }
+    ]
+  },
+  "regression": {
+    "benchmark": "portfolio-intelligence",
+    "codeChange": "Enforced in code (src/lib/sonar/portfolio/words.js, answer.js, facts.js) and tested in scripts/check-sonar-answers.mjs. The lessons add method text for the interpretation step only."
+  },
+  "lessons": [
+    {
+      "id": "portfolio-shares-of-what-was-measured",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "A share is of what was measured, not of the whole portfolio",
+      "principle": "When some holdings have no usable prices, every risk share covers the rest. Name the holdings left out before giving a share, and never call the measured part the portfolio.",
+      "applies": {
+        "domains": ["portfolio"],
+        "keywordsAny": ["risk", "holdings?", "dominat\\w+|contribut\\w+"]
+      },
+      "directives": {
+        "checklist": ["Name what was left out and why, first."],
+        "guards": ["Do not state a share of the portfolio when part of it was not measured."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-portfolio-measured-part"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the Phase III brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "portfolio-replay-is-not-history",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "A replay of current weights is not the history of the portfolio",
+      "principle": "Current holdings replayed over past prices show how that mix would have moved. They are not what the portfolio did, because the weights then are not known. Say which of the two each figure is.",
+      "applies": {
+        "domains": ["portfolio"],
+        "keywordsAny": ["volatil\\w+|drawdown|beta", "would|replay|scenario", "diversif\\w+"]
+      },
+      "directives": {
+        "checklist": ["Label each figure as recorded or replayed."],
+        "guards": [
+          "Do not compare a recorded figure with a replayed one.",
+          "Do not present a replayed result as a forecast."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-portfolio-measured-part"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the Phase III brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "portfolio-four-measures-apart",
+      "layer": "scenario",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "Correlation, beta, tracking error and diversification answer four questions",
+      "principle": "Correlation says whether two series move together, beta by how much, tracking error how far apart their returns run, and diversification how many separate risks are held. A portfolio can be close to a benchmark on one and far from it on another.",
+      "applies": {
+        "domains": ["portfolio"],
+        "keywordsAny": [
+          "mirrors?|tracks?|follow\\w*",
+          "correlat\\w+|beta|tracking error",
+          "diversif\\w+"
+        ]
+      },
+      "directives": {
+        "checklist": [
+          "Give the measure that answers the question asked, and say what the others add."
+        ],
+        "guards": ["Do not use one of these measures as evidence of another."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-portfolio-measured-part"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the Phase III brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    }
+  ]
+}

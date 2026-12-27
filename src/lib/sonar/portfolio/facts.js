@@ -72,12 +72,22 @@ export function factSheet(p) {
   if (p.risk.status === 'ok') {
     for (const h of [...p.risk.holdings].sort((a, b) => b.riskShare - a.riskShare).slice(0, 5))
       add('riskShare', `${h.ticker} share of measured risk`, h.riskShare, { of: h.ticker });
+    const three = [...p.risk.holdings]
+      .filter((h) => isNum(h.riskShare))
+      .sort((a, b) => b.riskShare - a.riskShare)
+      .slice(0, 3);
+    if (three.length === 3) {
+      const share = three.reduce((x, h) => x + h.riskShare, 0);
+      add('riskShare', 'Top three holdings, share of measured risk', share, {
+        text: pct(share, 0),
+      });
+    }
     add('correlation', 'Average correlation between holdings', p.risk.averageCorrelation, {
       of: 'holdings',
     });
   }
   if (p.riskLead)
-    add('weight', `${p.riskLead.ticker} share of the account`, p.riskLead.weight, {
+    add('weight', `${p.riskLead.ticker} share of ${p.riskLead.base}`, p.riskLead.weight, {
       of: p.riskLead.ticker,
     });
   if (p.inside?.n > 1) {
@@ -107,6 +117,13 @@ export function factSheet(p) {
       of: x.id,
     });
   }
+  if (p.marketFall) {
+    const { size, now, rows } = p.marketFall;
+    add('scenario', `Hypothetical fall in ${B}`, size, { text: pct(size, 0), of: B });
+    add('effect', `Implied for today’s weights if ${B} fell that much`, now);
+    for (const x of rows)
+      add('effect', `Implied for ${x.name} if ${B} fell that much`, x.move, { of: x.id });
+  }
   if (p.screen?.status === 'ok') {
     for (const x of p.screen.rows.slice(0, 3)) {
       add('volatility', `Portfolio volatility with ${x.ticker} added`, x.impact.volatility.to, {
@@ -135,6 +152,12 @@ export function factSheet(p) {
   if (L?.countries?.length)
     for (const x of L.countries.slice(0, 4))
       add('weight', `Based in ${x.name}`, x.weight, { of: x.name });
+  if (L?.countries?.length)
+    add(
+      'weight',
+      'Based outside the United States',
+      L.countries.filter((x) => x.code !== 'US').reduce((s, x) => s + x.weight, 0),
+    );
   if (p.income?.status === 'ok') {
     add('yield', 'Trailing dividend yield', p.income.yield);
     add('share', 'Largest payer share of income', p.income.topShare, {
@@ -145,6 +168,8 @@ export function factSheet(p) {
   if (p.factors?.status === 'ok') {
     for (const x of p.factors.rows) add('factor', `${x.label} loading`, x.value, { of: x.id });
     add('explained', 'Share of movement the factors explain', p.factors.r2);
+    add('explained', 'Share of movement the factors do not capture', 1 - p.factors.r2);
+    add('count', 'Trading days in the factor estimate', p.factors.observations);
   }
   if (p.macro?.status === 'ok')
     for (const x of p.macro.rows)
@@ -152,6 +177,8 @@ export function factSheet(p) {
         of: x.key,
         text: sgn(x.effect, 2),
       });
+  if (p.macro?.status === 'ok' && p.macro.rows[0])
+    add('count', 'Trading days in the sensitivity estimate', p.macro.rows[0].observations);
   if (p.stress) add('loss', 'Loss of the account in the shock', p.stress.loss);
   if (p.optimum?.status === 'ok') {
     add('volatility', 'Current weights, volatility on unseen days', p.optimum.current.tested);

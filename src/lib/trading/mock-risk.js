@@ -103,6 +103,46 @@ export function beta(points, benchmark) {
 }
 
 /**
+ * The account beside its benchmark, on the days both have a value: correlation, beta, both
+ * volatilities, tracking error and the account's largest fall. Everything comes from one window,
+ * so the figures can be read together. Null below MIN_RISK_POINTS shared days.
+ */
+export function benchmarkRisk(points, benchmark) {
+  const bench = new Map(dailySeries(benchmark).map((p) => [p.day, p.value]));
+  const shared = dailySeries(points).filter((p) => bench.get(p.day) > 0);
+  if (shared.length < MIN_RISK_POINTS) return null;
+  const own = shared.map((p) => ({ at: p.day, value: p.value }));
+  const other = shared.map((p) => ({ at: p.day, value: bench.get(p.day) }));
+  const a = dailyReturns(own).map((x) => x.r);
+  const b = dailyReturns(other).map((x) => x.r);
+  const ma = mean(a);
+  const mb = mean(b);
+  let cov = 0;
+  let va = 0;
+  let vb = 0;
+  let vd = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    cov += (a[i] - ma) * (b[i] - mb);
+    va += (a[i] - ma) ** 2;
+    vb += (b[i] - mb) ** 2;
+    vd += (a[i] - b[i] - (ma - mb)) ** 2;
+  }
+  if (!(va > 0 && vb > 0)) return null;
+  const annual = (v) => Math.sqrt(v / (a.length - 1)) * Math.sqrt(TRADING_DAYS);
+  return {
+    days: a.length,
+    from: own[0].at,
+    to: own[own.length - 1].at,
+    correlation: cov / Math.sqrt(va * vb),
+    beta: cov / vb,
+    volatility: annual(va),
+    benchmarkVolatility: annual(vb),
+    trackingError: annual(vd),
+    maxDrawdown: maxDrawdown(own) / 100,
+  };
+}
+
+/**
  * Rebase a benchmark so its first point equals the portfolio's first value,
  * keeping only days from the portfolio's first day on. Used by the series
  * route for the S&P 500 line. Returns [{ at, value }].

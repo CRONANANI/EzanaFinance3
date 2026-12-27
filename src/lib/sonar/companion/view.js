@@ -50,6 +50,12 @@ export function viewFromResearch(state) {
     question: state.plan?.spec?.question || null,
     headline: run?.headline || report?.headline || null,
     summary: conclusion,
+    /* The written step was down and the report lists records only (engine methodology). */
+    degraded: Boolean(
+      report?.deterministic ||
+      report?.methodology?.deterministic ||
+      run?.methodology?.deterministic,
+    ),
     findings: (report?.keyFindings || [])
       .map((f) => ({
         id: f.id,

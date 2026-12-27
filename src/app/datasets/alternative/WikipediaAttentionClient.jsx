@@ -147,7 +147,16 @@ export default function WikipediaAttentionClient({ data, error = false }) {
   const all = useMemo(() => data?.topics || [], [data]);
   useSonarPageFacts(
     useMemo(
-      () => attentionFacts(all.map((t) => ({ id: t.id, name: t.label, ...attentionChange(t) }))),
+      () =>
+        attentionFacts(
+          all.map((t) => ({
+            id: t.id,
+            name: t.label,
+            /* A product's article is not its owner's revenue. */
+            ticker: t.attention_type === 'brand' ? null : t.ticker,
+            ...attentionChange(t),
+          })),
+        ),
       [all],
     ),
   );

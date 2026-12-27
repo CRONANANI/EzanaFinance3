@@ -31,23 +31,63 @@ export const RANKING_CONFIGS = {
     repeatCategory: 8,
     /* No two questions share more than this part of their words. */
     maxSimilarity: 0.75,
+    maxPerSignal: 5,
+    borrowedUntil: 5,
+    levelShare: { 1: 1, 2: 0, 3: 0 },
+  },
+  /* Phase III. What changed, and what it answers in the generated output of v1:
+     - `level` counts for more and is graded, because questions written for all three levels kept
+       taking the places of questions written for one;
+     - `connect` is new: a comparison of two datasets the page can support;
+     - `editorial` fell, since it ranked generic questions above specific ones;
+     - at most two questions rest on one finding, and a question borrowed from a related page
+       only fills the first three places, so a page with three good questions shows three. */
+  'question-ranking-v2': {
+    weights: {
+      signal: 32,
+      materiality: 20,
+      entity: 6,
+      page: 8,
+      level: 10,
+      connect: 4,
+      completeness: 4,
+      freshness: 4,
+      capability: 4,
+      usefulness: 6,
+      editorial: 2,
+    },
+    seenPenalty: 1000,
+    repeatObjective: 24,
+    repeatSignal: 22,
+    repeatCategory: 8,
+    maxSimilarity: 0.75,
+    maxPerSignal: 2,
+    borrowedUntil: 3,
+    levelShare: { 1: 1, 2: 0.4, 3: 0 },
   },
 };
-export const RANKING_VERSION = 'question-ranking-v1';
+export const RANKING_VERSION = 'question-ranking-v2';
 export const RANKING = RANKING_CONFIGS[RANKING_VERSION];
 
 /* How directly the evidence kind answers: a calculation, a composed calculation, a source read. */
 const CAPABILITY = { portfolio: 1, council: 1, composer: 0.9, source: 0.8 };
 
 /** Every dimension of one eligible question, 0 to 1. */
-export function dimensions({ template: t, order = 0, signal = null, usefulness = null }) {
+export function dimensions({
+  template: t,
+  order = 0,
+  signal = null,
+  usefulness = null,
+  config = RANKING,
+}) {
   return {
     /* Written about this finding, or a general question it makes more relevant. */
     signal: signal ? (t.signal ? 1 : 0.5) : 0,
     materiality: signal ? signal.materiality : 0,
     entity: t.needs.includes('company') || t.needs.includes('country') || signal?.entity ? 1 : 0,
     page: t.borrowed ? 0 : 1,
-    level: t.levels.length === 1 ? 1 : 0,
+    level: config.levelShare[t.levels.length] ?? 0,
+    connect: t.pair ? 1 : 0,
     completeness: signal ? signal.coverage : 0.5,
     freshness: signal ? signal.freshness : 0.5,
     capability: CAPABILITY[t.evidence.split(':')[0]] ?? CAPABILITY.source,

@@ -63,6 +63,19 @@ export function holdingFacts(rows, { cash = null } = {}) {
         }
       : null,
     funds: { value: funds },
+    topFive:
+      list.length >= 10
+        ? {
+            value: round(
+              list
+                .map((r) => r.value)
+                .sort((a, b) => b - a)
+                .slice(0, 5)
+                .reduce((a, b) => a + b, 0) / total,
+              0.05,
+            ),
+          }
+        : null,
     cashShare: c != null && c >= 0 ? { value: round(c / (total + c), 0.05) } : null,
     /* Only when every holding is a plain stock: the page does not say what a fund holds. */
     assetClasses: !funds && classified >= 0.95 ? { value: 1 } : null,
@@ -70,7 +83,12 @@ export function holdingFacts(rows, { cash = null } = {}) {
   return facts;
 }
 
-/** Performance against the benchmark and the page's own risk report, added to holdingFacts(). */
+/**
+ * Performance against the benchmark and the page's own risk figures, added to holdingFacts().
+ * `basis` says what beta, correlation, volatility, tracking error and drawdown describe: 'actual'
+ * (the account's recorded values) or 'replay' (today's holdings over past prices). One call
+ * carries one basis, so the two are never compared with each other.
+ */
 export function withRiskFindings(
   facts,
   {
@@ -79,7 +97,9 @@ export function withRiskFindings(
     beta,
     correlation,
     volatilityRatio,
+    trackingError,
     drawdown,
+    basis = null,
     holdings,
   } = {},
 ) {
@@ -88,10 +108,11 @@ export function withRiskFindings(
     .sort((a, b) => b.riskShare - a.riskShare)[0];
   const add = figures({
     relativeReturn: { value: round(num(relativeReturn), 0.01), period },
-    beta: { value: round(num(beta), 0.05), period },
-    correlation: { value: round(num(correlation), 0.05), period },
-    volatilityRatio: { value: round(num(volatilityRatio), 0.1), period },
-    drawdown: { value: round(num(drawdown), 0.01), period },
+    beta: { value: round(num(beta), 0.05), period, basis },
+    correlation: { value: round(num(correlation), 0.05), period, basis },
+    volatilityRatio: { value: round(num(volatilityRatio), 0.1), period, basis },
+    trackingError: { value: round(num(trackingError), 0.01), period, basis },
+    drawdown: { value: round(num(drawdown), 0.01), period, basis },
     riskShare: top
       ? {
           value: round(top.riskShare, 0.05),
@@ -171,7 +192,27 @@ export function attentionFacts(rows) {
             value: round(top.change, 0.01),
             asOf: top.to,
             period: `${top.from} to ${top.to}`,
-            entity: { type: 'topic', id: top.id, name: top.name },
+            entity: { type: 'topic', id: top.id, name: top.name, ticker: top.ticker || null },
+          },
+        },
+      }
+    : null;
+}
+
+/** Institutional ownership: the stock whose number of reporting managers grew most, from a
+ *  complete quarter's overview. `quarter` is its last day. */
+export function holderFacts(breadth, quarter) {
+  const top = (breadth || [])
+    .filter((b) => b.ticker && b.holdersPrior >= 20)
+    .sort((a, b) => b.holdersNow / b.holdersPrior - a.holdersNow / a.holdersPrior)[0];
+  return top && isoDay(quarter)
+    ? {
+        metrics: {
+          holders: {
+            value: top.holdersNow,
+            compare: top.holdersPrior,
+            asOf: isoDay(quarter),
+            entity: { type: 'security', id: top.ticker, name: top.ticker },
           },
         },
       }

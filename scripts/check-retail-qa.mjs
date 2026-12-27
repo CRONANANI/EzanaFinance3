@@ -180,7 +180,11 @@ test('mock-portfolio POST accepts only a reset', async () => {
   }
   const ok = await resetMockPortfolio(db, UID, { action: 'reset' });
   assert.equal(ok.status, 200);
-  assert.deepEqual(ok.body.portfolio, freshPortfolio());
+  /* The start time is the moment of the reset; two calls can fall in different milliseconds. */
+  const { startedAt, ...rest } = ok.body.portfolio;
+  const { startedAt: _now, ...fresh } = freshPortfolio();
+  assert.deepEqual(rest, fresh);
+  assert.ok(Math.abs(Date.now() - Date.parse(startedAt)) < 60_000);
   assert.equal(db.rows('mock_portfolios')[0].portfolio.cash, 100_000);
 });
 

@@ -8,9 +8,11 @@
  *                offered until the template or the research behind it is corrected and its `rev`
  *                is raised, which starts its counts again.
  *   usefulness   0 to 1, one of the ranking's ten dimensions (question-ranking.js). It is mostly
- *                whether the research completed with evidence, then what the reader did next;
- *                clicks are a small part and count for nothing when the answers were poor, so a
- *                question cannot rise by being alarming.
+ *                what readers did after a complete answer (asked on, or marked it helpful), then
+ *                whether answers were complete at all. A complete answer alone stays just under
+ *                the middle: that it came back does not show it was right or useful. Clicks are
+ *                a small part and count for nothing when the answers were poor, so a question
+ *                cannot rise by being alarming.
  *
  * This changes the order or availability of existing questions. It writes no question, changes
  * no research method and promotes no lesson: those go through sonar-learning/ and a person.
@@ -22,16 +24,24 @@ import { FAMILIES } from './question-registry.js';
 import { OBJECTIVES } from './question-engine.js';
 import { SIGNAL } from './research-signals.js';
 
-export const USEFULNESS_VERSION = 'question-usefulness-v1';
+export const USEFULNESS_VERSION = 'question-usefulness-v2';
 export const RULES = {
   days: 30,
   /* One reader counts at most this often per question, so nobody can move a result alone. */
   perReader: 3,
   /* Before a question can be switched off. */
-  disable: { finished: 8, readers: 3, unsupportedRate: 0.5 },
+  disable: {
+    finished: 10,
+    readers: 5,
+    unsupportedRate: 0.5,
+    /* And the rate is unlikely to be lower than this by chance (Wilson, 90%). */
+    atLeast: 0.3,
+  },
   /* Before usefulness is measured at all; under it the question stays in the middle. */
-  measure: { shown: 30, finished: 10, readers: 5 },
-  weights: { answered: 0.6, engaged: 0.25, clicked: 0.15 },
+  measure: { shown: 50, finished: 20, readers: 10 },
+  weights: { answered: 0.35, engaged: 0.5, clicked: 0.15 },
+  /* A third of complete answers followed up or marked helpful counts in full. */
+  fullEngagement: 0.33,
   /* A click rate this high counts in full; more earns nothing. */
   fullClickRate: 0.1,
   /* Pulls a small sample toward the middle: n / (n + shrink). */
@@ -50,6 +60,8 @@ export const QUESTION_EVENTS = [
   'sonar_questions_off',
 ];
 
+/* How a finished run can end (suggested-context.js outcomeOf). */
+const OUTCOMES = ['answered', 'limited', 'no_data', 'unsupported', 'degraded'];
 const TEMPLATES = new Map(
   Object.entries(FAMILIES).flatMap(([family, f]) => f.questions.map((t) => [t.id, { family, t }])),
 );
@@ -98,7 +110,7 @@ export function cleanQuestionEvent(type, data) {
     ...one(d),
     from: pickOne(d.from, ['bubble', 'window']),
     ms_visible: count(d.ms_visible, 600000),
-    outcome: pickOne(d.outcome, ['answered', 'limited', 'unsupported', 'failed', 'not_sent']),
+    outcome: pickOne(d.outcome, [...OUTCOMES, 'failed', 'not_sent']),
     rating: pickOne(d.rating, ['helpful', 'not_helpful']),
   });
 }
@@ -109,7 +121,9 @@ const blank = () => ({
   started: 0,
   answered: 0,
   limited: 0,
+  no_data: 0,
   unsupported: 0,
+  degraded: 0,
   failed: 0,
   followups: 0,
   helpful: 0,
@@ -179,7 +193,7 @@ export function countEvents(rows, rules = RULES) {
         add(row, d, 'started');
         break;
       case 'sonar_question_completed':
-        if (['answered', 'limited', 'unsupported'].includes(d.outcome)) add(row, d, d.outcome);
+        if (OUTCOMES.includes(d.outcome)) add(row, d, d.outcome);
         break;
       case 'sonar_question_failed':
         add(row, d, 'failed');
@@ -196,7 +210,8 @@ export function countEvents(rows, rules = RULES) {
   return { byQuestion, visits };
 }
 
-/** Finished runs that say something about the question: an outage or a quota does not. */
+/** Finished runs that say something about the question: an outage or a quota does not, and data
+ *  missing for one reader does not either. */
 const finishedOf = (c) => c.answered + c.limited + c.unsupported;
 
 /** null until there is enough to measure. */
@@ -205,12 +220,24 @@ export function usefulnessOf(c, rules = RULES) {
   const m = rules.measure;
   if (c.shown < m.shown || finished < m.finished || c.readers.size < m.readers) return null;
   const answered = (c.answered + 0.5 * c.limited) / finished;
-  const engaged = Math.max(0, Math.min(1, (c.followups + c.helpful - 2 * c.notHelpful) / finished));
+  const engaged = Math.max(
+    0,
+    Math.min(1, (c.followups + c.helpful - 2 * c.notHelpful) / finished / rules.fullEngagement),
+  );
   const clicked = answered >= 0.5 ? Math.min(1, c.clicked / c.shown / rules.fullClickRate) : 0;
   const w = rules.weights;
   const raw = w.answered * answered + w.engaged * engaged + w.clicked * clicked;
   const trust = finished / (finished + rules.shrink);
   return Number((0.5 + (raw - 0.5) * trust).toFixed(3));
+}
+
+/** Lower end of the 90% Wilson interval for k of n: small samples prove little. */
+function atLeast(k, n) {
+  const z = 1.645;
+  const p = k / n;
+  const mid = p + (z * z) / (2 * n);
+  const half = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n));
+  return (mid - half) / (1 + (z * z) / n);
 }
 
 export function isDisabled(c, rules = RULES) {
@@ -219,7 +246,8 @@ export function isDisabled(c, rules = RULES) {
   return (
     finished >= d.finished &&
     c.readers.size >= d.readers &&
-    c.unsupported / finished >= d.unsupportedRate
+    c.unsupported / finished >= d.unsupportedRate &&
+    atLeast(c.unsupported, finished) >= d.atLeast
   );
 }
 
@@ -256,6 +284,8 @@ export function questionDiagnostics(rows, rules = RULES) {
         evidence: t.evidence,
         needs: [...t.datasets, ...(t.feature ? [t.feature] : [])],
         signal: t.signal,
+        kind: t.signal ? SIGNAL[t.signal].kind : null,
+        pair: t.pair,
         objective: OBJECTIVES[t.intent] || 'understand',
         counts: { ...counts, readers: readers.size, finished: finishedOf(c) },
         usefulness: usefulnessOf(c, rules),

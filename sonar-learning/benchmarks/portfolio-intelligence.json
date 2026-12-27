@@ -1,6 +1,6 @@
 {
   "id": "portfolio-intelligence",
-  "version": 2,
+  "version": 3,
   "runner": "scripts/sonar-learning/portfolio-gate.mjs",
   "description": "Portfolio questions run through the portfolio engine on synthetic portfolios (src/lib/sonar/dev/portfolio-fixtures.js), alone or as a conversation. Train is the case learned from; held-out cases are written from the brief before the engine is run on them and are never edited to match its output; controls must not reach the portfolio path or receive a lesson. Scored by the portfolio gate in learning:compile and, for the version 1 cases, by scripts/check-sonar-portfolio.mjs as well. Version 2 adds lesson, constraint, continuity, unsupported-question and freshness cases; version 1 cases are unchanged except that the train case now names the lessons that should reach it.",
   "cases": [
@@ -341,6 +341,54 @@
           "portfolio-follow-up-keeps-the-options",
           "portfolio-gap-is-stated-not-replaced"
         ]
+      }
+    },
+    {
+      "id": "train-part-could-not-be-measured",
+      "split": "train",
+      "fixture": "delisted",
+      "question": "Which holdings contribute the most risk to my portfolio?",
+      "expect": {
+        "scenario": "risk_contribution",
+        "says": ["GONE has no usable prices"],
+        "saysNot": ["100% of the account"],
+        "lessonsInclude": ["portfolio-shares-of-what-was-measured"]
+      }
+    },
+    {
+      "id": "heldout-stale-risk",
+      "split": "heldout",
+      "fixture": "stale_prices",
+      "question": "Which holdings contribute the most risk to my portfolio?",
+      "expect": {
+        "scenario": "risk_contribution",
+        "says": ["OLD has no usable prices"],
+        "saysNot": ["100% of the account"]
+      }
+    },
+    {
+      "id": "dev-four-measures",
+      "split": "dev",
+      "fixture": "reference",
+      "question": "My portfolio mirrors the index. How could I diversify it?",
+      "expect": {
+        "scenario": "diversification",
+        "says": [
+          "tracking error how far apart",
+          "Diversification is a separate question",
+          "hypothetical 20% fall"
+        ],
+        "minStrategies": 2
+      }
+    },
+    {
+      "id": "heldout-funds-replay-labelled",
+      "split": "heldout",
+      "fixture": "diversified_etf",
+      "question": "How could I diversify my portfolio?",
+      "expect": {
+        "scenario": "diversification",
+        "says": ["replayed over past prices"]
       }
     }
   ],

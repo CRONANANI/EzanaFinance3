@@ -24,8 +24,9 @@ import {
 
 test('categoriesFor: canonical order, counts, Bootstrap icons, urls', () => {
   const cats = categoriesFor('user');
-  /* 11 since Inside the Capitol folded into Research Tools. */
-  assert.equal(cats.length, 11);
+  /* Inside the Capitol folded into Research Tools; Competitions joined on Dec 9 2026. */
+  assert.equal(cats.length, 12);
+  assert.ok(cats.some((c) => c.id === 'competitions'));
   assert.ok(!cats.some((c) => c.id === 'congressional-trading'));
   const research = cats.find((c) => c.id === 'research');
   assert.ok(research.count >= 7);

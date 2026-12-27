@@ -9,6 +9,8 @@
  * pushed history entry so Back closes; opening one replaces the other).
  * Design: institutional-handoff. Findings, never advice.
  */
+import { useSonarPageFacts } from '@/components/sonar/companion/SonarCompanionContext';
+import { holderFacts } from '@/lib/sonar/companion/page-findings';
 import { useCallback, useMemo, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { usePublishTicker } from '@/components/datasets/ticker-slot';
@@ -138,6 +140,14 @@ export default function InstitutionalClient({
     progress?.pct ??
     pctFiled(openFiled, overview?.filers || curve?.priorFinal || curve?.prior_final);
   const daysSince = completeQ ? filingDay(completeQ, new Date().toISOString().slice(0, 10)) : null;
+
+  /* The finding Sonar asks about: complete quarters only, never the sample. */
+  useSonarPageFacts(
+    useMemo(
+      () => (sampled ? null : holderFacts(overview?.breadth, overview?.quarter)),
+      [sampled, overview],
+    ),
+  );
 
   /* ── ticker belt ──────────────────────────────────────────────────── */
   const tickerItems = useMemo(() => {

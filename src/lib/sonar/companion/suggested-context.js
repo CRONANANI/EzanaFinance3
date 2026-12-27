@@ -86,16 +86,27 @@ function alike(name, said) {
 }
 
 /**
- * How a suggested question ended, for the usefulness counts: 'answered', 'limited' (an answer
- * with nothing calculated or cited behind it), 'unsupported' (Sonar said it cannot answer) or
- * 'failed'. Read from the answer the reader sees.
+ * How a suggested question ended, for the usefulness counts. Read from the answer the reader
+ * sees, which can show that an answer is complete, not that it is right or useful:
+ *
+ *   answered     the research ran and the answer rests on a calculation or cited records
+ *   limited      an answer with nothing calculated or cited behind it
+ *   no_data      Sonar does this, and the data was missing for this reader or this day
+ *   unsupported  Sonar said it cannot answer the question
+ *   degraded     the research ran and the written step was down, so the reader got the records
+ *                without the analysis: an outage, not the question's fault
+ *   failed       nothing came back: an error, a limit, or no portfolio to read
+ *
+ * Whether an answer is accurate is measured by the written-answer evaluation
+ * (engine/eval/answer-rubric.js); whether it was useful, by what readers did next and by review.
  */
 export function outcomeOf(view) {
   if (!view || view.status === 'error' || view.gated) return 'failed';
   const p = view.portfolio;
   /* No portfolio to read, or which one to read, says nothing about the question. */
   if (p && p.status !== 'ok') return 'failed';
-  if (p) return p.answers === false ? 'unsupported' : 'answered';
+  if (p) return p.answers === false ? 'no_data' : 'answered';
+  if (view.degraded) return 'degraded';
   if (!view.summary && !view.findings.length) return 'unsupported';
   return view.citations.length || view.metrics.length || view.visuals.length
     ? 'answered'

@@ -4,7 +4,7 @@ import {
   useSonarPageContext,
   useSonarPageFacts,
 } from '@/components/sonar/companion/SonarCompanionContext';
-import { holdingFacts } from '@/lib/sonar/companion/page-findings';
+import { holdingFacts, withRiskFindings } from '@/lib/sonar/companion/page-findings';
 import {
   useState,
   useEffect,
@@ -54,7 +54,7 @@ import {
   whatIf,
 } from '@/lib/trading/mock-thesis';
 import { buildMockJournalCsv } from '@/lib/trading/mock-portfolio-csv';
-import { riskSnapshot } from '@/lib/trading/mock-risk';
+import { benchmarkRisk, riskSnapshot } from '@/lib/trading/mock-risk';
 import { useCouncilSandbox } from '@/components/trading/mock/council/useCouncilSandbox';
 
 /* The reset modal only renders after a click: its own lazy chunk. The charts
@@ -592,7 +592,24 @@ function MockTradingPageInner() {
 
   /* Sonar reads the mock account on the server; the page only says that it is the one open. */
   useSonarPageContext(MOCK_CONTEXT);
-  useSonarPageFacts(portfolioFromHook ? holdingFacts(positionRows) : null);
+  /* The account's own recorded values beside the S&P 500, on shared days (Dec 27 2026). */
+  const actualRisk = useMemo(
+    () => (riskSeries ? benchmarkRisk(riskSeries.points, riskSeries.benchmark) : null),
+    [riskSeries],
+  );
+  useSonarPageFacts(
+    portfolioFromHook
+      ? withRiskFindings(holdingFacts(positionRows, { cash: portfolio.cash }), {
+          beta: actualRisk?.beta,
+          correlation: actualRisk?.correlation,
+          volatilityRatio: actualRisk && actualRisk.volatility / actualRisk.benchmarkVolatility,
+          trackingError: actualRisk?.trackingError,
+          drawdown: actualRisk?.maxDrawdown,
+          period: actualRisk && `${actualRisk.from} to ${actualRisk.to}`,
+          basis: 'actual',
+        })
+      : null,
+  );
 
   const risk = useMemo(
     () =>
