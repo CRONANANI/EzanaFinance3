@@ -515,10 +515,36 @@ export const CAPABILITIES = {
     freshDays: 60,
   },
   fec_candidates: {
-    kind: 'table',
+    kind: 'engine',
+    engineSources: ['campaign_finance'],
     tables: ['fec_candidate_totals', 'fec_candidate_donors', 'fec_candidate_outside'],
-    label: 'FEC candidate finance (538 candidates)',
+    label: 'FEC campaign finance (538 sitting members)',
+    unit: 'USD per election cycle',
+    period: 'two-year cycle, through each committee’s latest report',
+    semantics:
+      'sitting members only, no challengers; outside spending is independent of the campaign and never added to money raised; no motive or influence',
     freshDays: 200,
+  },
+  federal_rules: {
+    kind: 'engine',
+    engineSources: ['federal_rules'],
+    label: 'Federal Register documents, tracked regulators (last 60 days)',
+    unit: 'documents',
+    period: 'publication date; effective date where stated',
+    semantics:
+      'a sector tag comes from the publishing agency or a phrase in the document and never means a company is affected; 60 days is not a trend; no older history stored',
+    freshDays: 5,
+  },
+  public_attention: {
+    kind: 'engine',
+    engineSources: ['public_attention'],
+    tables: ['whispers_wiki_topics', 'whispers_wiki_pageviews'],
+    label: 'Wikipedia article views (26 tracked companies and brands)',
+    unit: 'views per day',
+    period: 'day; compared as complete 28-day windows',
+    semantics:
+      'attention only, never sales, sentiment or demand; company and brand articles are separate series; a window with a missing day is not compared',
+    freshDays: 5,
   },
   committee_members: {
     kind: 'table',

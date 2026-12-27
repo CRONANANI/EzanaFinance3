@@ -1,0 +1,271 @@
+{
+  "id": "suggested-questions",
+  "version": 1,
+  "runner": "scripts/check-sonar-questions.mjs",
+  "description": "Which questions the engine offers for synthetic pages. Train is the behaviour corrected; held-out cases were written from the brief before the engine was run on them; controls must not change with a finding. A case says what the five must include and must not.",
+  "cases": [
+    {
+      "id": "train-concentrated",
+      "split": "train",
+      "family": "portfolio",
+      "level": "foundational",
+      "holdings": [
+        {
+          "symbol": "SYNA",
+          "name": "SYNA",
+          "value": 60,
+          "sector": "Information Technology"
+        },
+        {
+          "symbol": "SYNB",
+          "name": "SYNB",
+          "value": 25,
+          "sector": "Information Technology"
+        },
+        {
+          "symbol": "SYNC",
+          "name": "SYNC",
+          "value": 15,
+          "sector": "Energy"
+        }
+      ],
+      "expect": {
+        "signals": ["pf-single-name", "pf-sector"],
+        "says": ["SYNA"],
+        "objectivesMin": 3
+      }
+    },
+    {
+      "id": "dev-even",
+      "split": "dev",
+      "family": "portfolio",
+      "level": "foundational",
+      "holdings": [
+        {
+          "symbol": "SYN0",
+          "name": "SYN0",
+          "value": 10,
+          "sector": "Information Technology"
+        },
+        {
+          "symbol": "SYN1",
+          "name": "SYN1",
+          "value": 10,
+          "sector": "Energy"
+        },
+        {
+          "symbol": "SYN2",
+          "name": "SYN2",
+          "value": 10,
+          "sector": "Financials"
+        },
+        {
+          "symbol": "SYN3",
+          "name": "SYN3",
+          "value": 10,
+          "sector": "Health Care"
+        },
+        {
+          "symbol": "SYN4",
+          "name": "SYN4",
+          "value": 10,
+          "sector": "Utilities"
+        },
+        {
+          "symbol": "SYN5",
+          "name": "SYN5",
+          "value": 10,
+          "sector": "Materials"
+        },
+        {
+          "symbol": "SYN6",
+          "name": "SYN6",
+          "value": 10,
+          "sector": "Industrials"
+        },
+        {
+          "symbol": "SYN7",
+          "name": "SYN7",
+          "value": 10,
+          "sector": "Real Estate"
+        }
+      ],
+      "expect": {
+        "signalsNot": ["pf-single-name", "pf-sector"],
+        "saysNot": ["too big", "too heavily"]
+      }
+    },
+    {
+      "id": "heldout-risk-share",
+      "split": "heldout",
+      "family": "portfolio",
+      "level": "advanced",
+      "holdings": [
+        {
+          "symbol": "SYNA",
+          "name": "SYNA",
+          "value": 60,
+          "sector": "Information Technology"
+        },
+        {
+          "symbol": "SYNB",
+          "name": "SYNB",
+          "value": 25,
+          "sector": "Information Technology"
+        },
+        {
+          "symbol": "SYNC",
+          "name": "SYNC",
+          "value": 15,
+          "sector": "Energy"
+        }
+      ],
+      "risk": {
+        "holdings": [
+          {
+            "ticker": "SYNA",
+            "weight": 0.6,
+            "riskShare": 0.8
+          }
+        ]
+      },
+      "expect": {
+        "signals": ["pf-risk-share"],
+        "objectivesMin": 3
+      }
+    },
+    {
+      "id": "heldout-lagging",
+      "split": "heldout",
+      "family": "portfolio",
+      "level": "intermediate",
+      "holdings": [
+        {
+          "symbol": "SYN0",
+          "name": "SYN0",
+          "value": 10,
+          "sector": "Information Technology"
+        },
+        {
+          "symbol": "SYN1",
+          "name": "SYN1",
+          "value": 10,
+          "sector": "Energy"
+        },
+        {
+          "symbol": "SYN2",
+          "name": "SYN2",
+          "value": 10,
+          "sector": "Financials"
+        },
+        {
+          "symbol": "SYN3",
+          "name": "SYN3",
+          "value": 10,
+          "sector": "Health Care"
+        },
+        {
+          "symbol": "SYN4",
+          "name": "SYN4",
+          "value": 10,
+          "sector": "Utilities"
+        },
+        {
+          "symbol": "SYN5",
+          "name": "SYN5",
+          "value": 10,
+          "sector": "Materials"
+        },
+        {
+          "symbol": "SYN6",
+          "name": "SYN6",
+          "value": 10,
+          "sector": "Industrials"
+        },
+        {
+          "symbol": "SYN7",
+          "name": "SYN7",
+          "value": 10,
+          "sector": "Real Estate"
+        }
+      ],
+      "risk": {
+        "relativeReturn": -0.15,
+        "period": "6M"
+      },
+      "expect": {
+        "signals": ["pf-behind"],
+        "signalsNot": ["pf-ahead"],
+        "says": ["lagged"]
+      }
+    },
+    {
+      "id": "heldout-margins-down",
+      "split": "heldout",
+      "family": "company",
+      "level": "foundational",
+      "metrics": {
+        "operatingMargin": {
+          "value": 10,
+          "compare": 25
+        }
+      },
+      "expect": {
+        "signals": ["co-margin-down"],
+        "saysNot": ["expansion", "growing faster"]
+      }
+    },
+    {
+      "id": "heldout-growth-up",
+      "split": "heldout",
+      "family": "company",
+      "level": "foundational",
+      "metrics": {
+        "revenueGrowth": {
+          "value": 45,
+          "compare": 12
+        }
+      },
+      "expect": {
+        "signals": ["co-growth-faster"],
+        "saysNot": ["slowing", "below their usual"]
+      }
+    },
+    {
+      "id": "heldout-incomplete",
+      "split": "heldout",
+      "family": "company",
+      "level": "foundational",
+      "metrics": {
+        "operatingMargin": {
+          "value": -5
+        }
+      },
+      "expect": {
+        "signalsNot": ["co-margin-down"],
+        "saysNot": ["below their usual"]
+      }
+    },
+    {
+      "id": "control-sanctions",
+      "split": "control",
+      "family": "sanctions",
+      "level": "intermediate",
+      "expect": {
+        "signalsNot": ["pf-single-name"],
+        "min": 3
+      }
+    },
+    {
+      "id": "control-empty-portfolio",
+      "split": "control",
+      "family": "portfolio",
+      "level": "foundational",
+      "holdings": [],
+      "expect": {
+        "saysNot": ["my portfolio"],
+        "min": 3
+      }
+    }
+  ]
+}

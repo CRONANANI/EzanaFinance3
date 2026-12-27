@@ -1,7 +1,10 @@
 'use client';
 
-import { useSonarPageFacts } from '@/components/sonar/companion/SonarCompanionContext';
-import { holdingFacts } from '@/lib/sonar/companion/question-engine';
+import {
+  useSonarPageContext,
+  useSonarPageFacts,
+} from '@/components/sonar/companion/SonarCompanionContext';
+import { holdingFacts } from '@/lib/sonar/companion/page-findings';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -581,6 +584,12 @@ export default function HomePage() {
   const useMock = mock.hasMockPortfolio;
   // Positions for the "Top performers" heat map (same source as the figure).
   const heat = usePortfolioPositions({ mock, linked: plaidConnected, user });
+  /* Which portfolio is on screen, so a question about it is not asked "which one?". */
+  useSonarPageContext(
+    useMock || plaidConnected
+      ? { pageType: 'portfolio', portfolio: { source: useMock ? 'mock' : 'connected' } }
+      : null,
+  );
   useSonarPageFacts(
     !mock.isLoading && ['ready', 'empty'].includes(heat.status)
       ? holdingFacts(heat.positions)

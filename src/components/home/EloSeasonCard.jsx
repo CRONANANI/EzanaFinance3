@@ -1,5 +1,6 @@
 'use client';
 
+import { ELO_CAP, ELO_LADDER, TIER_ORDER } from '@/lib/elo-tiers';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useElo } from '@/hooks/useElo';
@@ -16,26 +17,9 @@ import { useElo } from '@/hooks/useElo';
    quest; nothing here is estimated. Styles: `bs-season-*` in
    src/app/(dashboard)/home/broadsheet.css. */
 
-/* Tier floors. Mirrors ELO_TIERS in src/lib/elo.js, the server-only module
-   that writes user_elo.tier, so the bar agrees with the tier shown. */
-const TIER_ORDER = ['novice', 'apprentice', 'strategist', 'tactician', 'master', 'grandmaster'];
-const TIER_FLOOR = {
-  novice: 0,
-  apprentice: 1000,
-  strategist: 2500,
-  tactician: 5000,
-  master: 7000,
-  grandmaster: 8500,
-};
-const TIER_NAME = {
-  novice: 'Novice',
-  apprentice: 'Apprentice',
-  strategist: 'Strategist',
-  tactician: 'Tactician',
-  master: 'Master',
-  grandmaster: 'Grandmaster',
-};
-const ELO_CAP = 10000;
+/* The one tier ladder (lib/elo-tiers.js), so the bar agrees with the tier shown. */
+const TIER_FLOOR = Object.fromEntries(ELO_LADDER.map((t) => [t.name, t.minRating]));
+const TIER_NAME = Object.fromEntries(ELO_LADDER.map((t) => [t.name, t.label]));
 /* /api/elo/user/:id returns the newest 30 ledger rows. */
 const LEDGER_LIMIT = 30;
 

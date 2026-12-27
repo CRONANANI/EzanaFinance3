@@ -38,6 +38,7 @@ export function SonarMessageActions({
   regenerating = false,
   onShow = null,
   entries = undefined,
+  onRated = null,
   label = 'Answer actions',
   className = '',
 }) {
@@ -75,6 +76,8 @@ export function SonarMessageActions({
       onFeedback={(kind, reason) => {
         const body = feedbackBody(runId, kind, reason);
         if (body) sendFeedback(body);
+        /* The vote itself; a reason given after it is the same vote. */
+        if (kind && !reason) onRated?.(kind === 'up' ? 'helpful' : 'not_helpful');
       }}
       speaking={speech.speaking}
       onSpeak={(on) => (on ? speech.start() : speech.stop())}

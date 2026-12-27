@@ -1,23 +1,17 @@
 /**
  * Social investing rating panel: the tier bands and the pure tier maths.
  *
- * Import-free, so scripts/check-social-rating.mjs can test it directly.
- *
- * The bands are the platform's real ELO tiers (lib/elo.js ELO_TIERS, cap
- * ELO_CAP). They are copied here, not imported, because lib/elo.js pulls in the
- * server Supabase client and this file ships to the browser. The check script
- * fails if the two ever disagree, so the landing demo can never show a ladder
- * the product does not use.
+ * The bands are the platform's real ELO tiers, read from the one ladder (lib/elo-tiers.js),
+ * so the landing demo can never show a ladder the product does not use.
  */
 
-export const LADDER_TIERS = [
-  { id: 'novice', name: 'Novice', min: 0 },
-  { id: 'apprentice', name: 'Apprentice', min: 1000 },
-  { id: 'strategist', name: 'Strategist', min: 2500 },
-  { id: 'tactician', name: 'Tactician', min: 5000 },
-  { id: 'master', name: 'Master', min: 7000 },
-  { id: 'grandmaster', name: 'Grandmaster', min: 8500 },
-];
+import { ELO_LADDER } from '../../lib/elo-tiers.js';
+
+export const LADDER_TIERS = ELO_LADDER.map((t) => ({
+  id: t.name,
+  name: t.label,
+  min: t.minRating,
+}));
 
 /**
  * Where a rating sits on the ladder. Everything the panel shows comes from

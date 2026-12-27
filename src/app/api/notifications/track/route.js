@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/supabase';
 
+import { QUESTION_EVENTS, cleanQuestionEvent } from '@/lib/sonar/companion/question-usefulness';
+
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
@@ -30,7 +32,11 @@ const ALLOWED_EVENT_TYPES = new Set([
   'sonar_questions_shown',
   'sonar_question_click',
   'sonar_question_started',
+  'sonar_question_completed',
   'sonar_question_failed',
+  'sonar_question_followup',
+  'sonar_question_rated',
+  'sonar_questions_off',
 ]);
 
 export async function POST(request) {
@@ -58,10 +64,15 @@ export async function POST(request) {
     return NextResponse.json({ ok: false, error: 'Invalid event_type' }, { status: 400 });
   }
 
+  /* Sonar question events store ids and categories only, whatever was sent. */
+  const data = QUESTION_EVENTS.includes(event_type)
+    ? cleanQuestionEvent(event_type, event_data)
+    : event_data || {};
+
   const { error } = await client.from('activity_breadcrumbs').insert({
     user_id: user.id,
     event_type,
-    event_data: event_data || {},
+    event_data: data,
   });
 
   if (error) {

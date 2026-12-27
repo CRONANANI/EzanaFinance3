@@ -1,0 +1,135 @@
+{
+  "schema": "scle-artifact-v1",
+  "id": "2026-12-27-suggested-questions-from-findings",
+  "kind": "correction",
+  "createdAt": "2026-12-27",
+  "source": {
+    "type": "founder_correction",
+    "visibility": "public",
+    "containsPrivateData": false,
+    "note": "Product brief written by the founder, and defects found while building it. Every benchmark case uses synthetic holdings; no reader's portfolio, question or answer is stored here."
+  },
+  "trigger": {
+    "question": "Which new federal rules affect energy companies? Which party has raised more campaign money?",
+    "observedFailure": "Suggested questions came from fixed lists per page, so a concentrated portfolio and an even one were asked the same things. Three pages had data Sonar could not read, so questions there were about neighbouring datasets. A question named one company while its selection could have moved to another.",
+    "expected": "Ask about what the page shows, by a stated rule and only with enough data. Read the page's own dataset. Send the exact words with their subject, and refuse when the two disagree.",
+    "specificTerms": ["Acme", "Borealis", "SYNA", "SYNB"]
+  },
+  "event": {
+    "state": "pending_validation",
+    "history": [
+      {
+        "state": "captured",
+        "at": "2026-12-27",
+        "by": "founder brief"
+      },
+      {
+        "state": "extracted",
+        "at": "2026-12-27",
+        "by": "claude (engineering session)",
+        "note": "Generalised from the brief and from defects found while building. Awaiting review by a person."
+      },
+      {
+        "state": "pending_validation",
+        "at": "2026-12-27",
+        "by": "scle-schema-v1"
+      }
+    ]
+  },
+  "regression": {
+    "benchmark": "suggested-questions",
+    "codeChange": "Enforced in code: src/lib/sonar/companion/ (signals, ranking, continuity, usefulness) and src/lib/sonar/engine/native-datasets.js. The benchmark runs in scripts/check-sonar-questions.mjs. The lessons add method text for the written answer only and stay inactive until a person approves them."
+  },
+  "lessons": [
+    {
+      "id": "counts-from-public-records-are-activity",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "Counts of rules, views or donations are activity, not effect",
+      "principle": "A rise in published rules, article views or money raised says that activity rose over a stated window. It does not say that a company is affected, that demand changed or that a vote was influenced. Name the window, what it is compared with and who is covered.",
+      "applies": {
+        "domains": ["regulation", "attention", "campaign_finance"],
+        "keywordsAny": ["rules?\\b", "attention", "campaign", "rais(ed|ing)"]
+      },
+      "directives": {
+        "checklist": [
+          "State the window and the comparison window.",
+          "State who or what the dataset leaves out."
+        ],
+        "guards": [
+          "Do not present one comparison of two windows as a trend.",
+          "Do not infer motive, influence, sales or sentiment from a count."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-suggested-questions-from-findings"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "answer-the-finding-that-was-asked-about",
+      "layer": "scenario",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "A question about a gap explains that gap first",
+      "principle": "When a question asks why a measure is above or below its usual level or its peers, the answer first confirms the measure, its reference and the period, then separates what the records show from what is only consistent with them.",
+      "applies": {
+        "domains": ["company_financials", "competition"],
+        "keywordsAny": [
+          "why (is|are|does|did)",
+          "usual level",
+          "slowing|slower|faster",
+          "premium|discount"
+        ]
+      },
+      "directives": {
+        "checklist": [
+          "Confirm the direction and size of the gap before explaining it.",
+          "Say if the data does not show the gap the question assumes."
+        ],
+        "guards": ["Do not explain a change that the retrieved figures do not show."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-suggested-questions-from-findings"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    }
+  ]
+}

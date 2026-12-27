@@ -91,6 +91,9 @@ import { isCompanyScreenText } from '@/lib/sonar/macro/route';
 
 import { portfolioIntent } from '@/lib/sonar/portfolio/intent';
 import { readPreviousPortfolio } from '@/lib/sonar/portfolio/previous';
+import { checkSuggested } from '@/lib/sonar/companion/suggested-context';
+import { findCountries } from '@/lib/sonar/macro/route';
+import { getTickerMeta } from '@/lib/tickerSearchData';
 import { cleanPageContext } from '@/lib/sonar/portfolio/context';
 import { runPortfolioResearch } from '@/lib/sonar/portfolio/run-server';
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
@@ -187,6 +190,18 @@ const POST_HANDLER = withApiGuard(
       return NextResponse.json(
         { error: `Keep questions under ${SONAR_QUERY_MAX} characters.` },
         { status: 400 },
+      );
+
+    /* A suggested question whose words and page selection name different subjects is refused
+       before anything is charged: it is never answered for the other one. */
+    const suggestedCheck = checkSuggested(query, body?.pageContext, {
+      nameOf: (t) => getTickerMeta(t)?.name || null,
+      isoOf: findCountries,
+    });
+    if (suggestedCheck.conflict)
+      return NextResponse.json(
+        { error: suggestedCheck.conflict, reason: 'context_changed' },
+        { status: 409 },
       );
 
     const admin = getAdminClient();
@@ -455,6 +470,9 @@ const POST_HANDLER = withApiGuard(
        only sentences whose figures match the calculation are shown. The previous
        portfolio answer resolves "this position" and counts only if the caller owns it. */
     const pageCtx = cleanPageContext(body?.pageContext);
+    /* Dec 27 2026: a suggested question arrives in the words the reader clicked, with the
+       company or country the page had selected beside it (companion/suggested-context.js). */
+    runQuery = suggestedCheck.query === query ? runQuery : suggestedCheck.query;
     let previousPortfolio = null;
     if (!fund && !challenge && access.user && (pageCtx?.previousRunId || parentRunId)) {
       const pv = await withTimeout(

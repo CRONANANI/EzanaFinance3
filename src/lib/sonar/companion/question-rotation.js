@@ -13,6 +13,10 @@
  *   'read'   the pointer or the keyboard focus is on the question: it stays on screen
  *   'away'   the browser tab is hidden
  *   'busy'   a dialog is open, or the reader is typing in the page: hidden until they finish
+ *   'context' what the page is about has changed and the next questions are being chosen
+ *
+ * replace() changes the questions still to come. The ones already seen stay counted, so a visit
+ * never shows more than five, and the clock, the current question and the blank second carry on.
  *
  * Pure: the clock and the timers are arguments. Tested in scripts/check-sonar-questions.mjs.
  */
@@ -23,7 +27,7 @@ export const GAP_MS = 1000;
 /* The last part of the 3 seconds, while the question fades, so the next second is blank. */
 export const FADE_MS = 160;
 /* Holds that take the question off the screen; the others only stop the clock. */
-const HIDING = new Set(['space', 'busy']);
+const HIDING = new Set(['space', 'busy', 'context']);
 
 /**
  * @param {object} p
@@ -39,7 +43,9 @@ export function createRotation({
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
 }) {
-  const list = questions.slice(0, MAX_QUESTIONS);
+  let list = questions.slice(0, MAX_QUESTIONS);
+  /* The questions a reader has actually seen, in order. */
+  const seen = [];
   const holds = new Set();
   let phase = 'idle';
   let index = -1;
@@ -50,14 +56,17 @@ export function createRotation({
 
   const over = () => phase === 'done' || phase === 'stopped';
   const visible = () => phase === 'show' && ![...holds].some((h) => HIDING.has(h));
-  const emit = () =>
+  const emit = () => {
+    if (visible() && !seen.includes(list[index])) seen.push(list[index]);
     onChange({
       phase,
       index,
       question: phase === 'show' ? list[index] : null,
       visible: visible(),
       leaving,
+      shown: seen.length,
     });
+  };
   /* The blank second runs on whatever the page is doing, except in a hidden tab. */
   const paused = () => (phase === 'gap' ? holds.has('away') : holds.size > 0);
 
@@ -102,7 +111,7 @@ export function createRotation({
   }
   function next() {
     if (phase === 'show') {
-      if (index + 1 < list.length) return gap();
+      if (index + 1 < list.length && seen.length < MAX_QUESTIONS) return gap();
       phase = 'done';
       return emit();
     }
@@ -145,6 +154,44 @@ export function createRotation({
       holds.delete(why);
       if (was !== visible()) emit();
       arm();
+    },
+    /**
+     * The questions still to come, chosen again. `keep` leaves the question on screen in place;
+     * without it that question belongs to a context the reader has left, so it goes at once.
+     */
+    replace(questions, { keep = false } = {}) {
+      if (phase === 'stopped' || phase === 'idle') return;
+      const current = phase === 'show' ? list[index] : null;
+      const stay = Boolean(current && keep && seen.includes(current));
+      const wasSeen = Boolean(current && seen.includes(current));
+      const ahead = questions.filter((q) => !seen.some((x) => x.id === q.id));
+      list = [...seen, ...ahead].slice(0, MAX_QUESTIONS);
+      if (stay) {
+        index = seen.length - 1;
+        return;
+      }
+      if (phase === 'gap') {
+        index = seen.length - 1;
+        if (index + 1 < list.length) return;
+      } else disarm();
+      if (seen.length >= list.length) {
+        disarm();
+        phase = 'done';
+        emit();
+        return;
+      }
+      if (phase === 'gap') return;
+      if (wasSeen) {
+        index = seen.length - 1;
+        holds.delete('context');
+        gap();
+        return;
+      }
+      holds.delete('context');
+      show(seen.length);
+    },
+    get seen() {
+      return [...seen];
     },
     stop() {
       if (over()) return;

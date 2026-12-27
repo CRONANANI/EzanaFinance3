@@ -14,6 +14,7 @@
  * Tracker's campaign finance section.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useSonarPageFacts } from '@/components/sonar/companion/SonarCompanionContext';
 import { CF_SECTIONS, CFPageHeader, CFSectionNav, FilingActivityStrip } from './cf/Header';
 import { FinancialLeaderboard } from './cf/Leaderboard';
 import { MemberResearchDrawer } from './cf/MemberResearchDrawer';
@@ -76,6 +77,15 @@ export default function CampaignFinanceRecordsClient({ initial, cycles, todayIso
   const [data, setData] = useState(initial);
   const [cycle, setCycle] = useState(initial?.cycle || 2026);
   const [loading, setLoading] = useState(false);
+  useSonarPageFacts(
+    data?.outside?.oppose > 0
+      ? {
+          metrics: {
+            opposeSpending: { value: data.outside.oppose, compare: data.outside.support },
+          },
+        }
+      : null,
+  );
   const [memberId, setMemberId] = useState(null);
   const [order, setOrder] = useState([]);
 

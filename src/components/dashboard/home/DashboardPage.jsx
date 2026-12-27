@@ -18,8 +18,11 @@ import { usePlaidPortfolioSummary } from '@/hooks/usePlaidPortfolioSummary';
 import { usePortfolioValueSeries } from '@/hooks/usePortfolioValueSeries';
 import { useMockPortfolio } from '@/hooks/useMockPortfolio';
 import { supabase } from '@/lib/supabase-browser';
-import { useSonarPageFacts } from '@/components/sonar/companion/SonarCompanionContext';
-import { holdingFacts } from '@/lib/sonar/companion/question-engine';
+import {
+  useSonarPageContext,
+  useSonarPageFacts,
+} from '@/components/sonar/companion/SonarCompanionContext';
+import { holdingFacts } from '@/lib/sonar/companion/page-findings';
 import { BeginnerSpotlight } from '@/components/beginner/BeginnerSpotlight';
 import s from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
 import {
@@ -216,9 +219,17 @@ export default function DashboardPage() {
   );
   const change = rangeChange(rows);
   const holdingsLoading = loading || (linked && linkedHoldings.loading && !linkedHoldings.data);
+  /* Which portfolio is on screen, so a question about it is not asked "which one?". */
+  useSonarPageContext(
+    mode === 'none'
+      ? null
+      : { pageType: 'portfolio', portfolio: { source: linked ? 'connected' : 'mock' } },
+  );
   /* What Sonar's suggested questions may assume: nothing until the holdings have loaded. */
   useSonarPageFacts(
-    holdingsLoading || (linked && !linkedHoldings.data) ? null : holdingFacts(data.holdings),
+    holdingsLoading || (linked && !linkedHoldings.data)
+      ? null
+      : holdingFacts(data.holdings, { cash: data.totals.cashBalance }),
   );
 
   return (

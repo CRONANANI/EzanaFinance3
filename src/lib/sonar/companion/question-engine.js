@@ -4,7 +4,9 @@
  *   resolveFamily   the page's question family, from the route and the page descriptor
  *   resolveLevel    the reader's level, from the app's own Elo tier, else their onboarding
  *                   answer, else the accessible set
- *   selectQuestions eligibility, ranking, variety, no repeats, at most five
+ *   detectSignals   which of the figures on the page amount to a finding (research-signals.js)
+ *   selectQuestions hard eligibility, then ranking (question-ranking.js), variety, no repeats,
+ *                   at most five
  *
  * It selects; it never calls a model or the network, and it grants nothing. A question that
  * passes here still goes through the research route, which checks the plan, the quota and the
@@ -13,21 +15,14 @@
  * Pure and client-safe. Tested in scripts/check-sonar-questions.mjs.
  */
 import { getSonarEntitlements } from '../entitlements.js';
+import { experienceForTier } from '../../elo-tiers.js';
 import { FAMILIES, ROUTES } from './question-registry.js';
+import { cleanMetrics, detectSignals, sectorWord } from './research-signals.js';
+import { RANKING, dimensions, scoreOf } from './question-ranking.js';
 
 export const MAX_QUESTIONS = 5;
 export const LEVELS = ['foundational', 'intermediate', 'advanced'];
 
-/* The app's Elo tier NAMES (lib/elo.js ELO_TIERS, stored on user_elo.tier). The thresholds
-   stay there: this reads the tier the rating system already assigned. */
-const LEVEL_BY_TIER = {
-  novice: 'foundational',
-  apprentice: 'foundational',
-  strategist: 'intermediate',
-  tactician: 'intermediate',
-  master: 'advanced',
-  grandmaster: 'advanced',
-};
 /* The onboarding questionnaire's result (profiles.investor_profile.level). */
 const LEVEL_BY_ONBOARDING = {
   beginner: 'foundational',
@@ -43,7 +38,7 @@ const LEVEL_BY_ONBOARDING = {
 export function resolveLevel({ elo = null, onboarding = null } = {}) {
   const rated =
     Boolean(elo?.user_id) && (Number(elo.current_rating) > 0 || Number(elo.peak_rating) > 0);
-  const tier = rated ? LEVEL_BY_TIER[String(elo.tier || '').toLowerCase()] : null;
+  const tier = rated ? experienceForTier(elo.tier) : null;
   if (tier) return { level: tier, source: 'elo' };
   const onb = LEVEL_BY_ONBOARDING[String(onboarding || '').toLowerCase()];
   if (onb) return { level: onb, source: 'onboarding' };
@@ -97,7 +92,7 @@ export function resolveFamily(pathname, ctx, facts = {}, search = {}) {
   const route = ROUTES.find(([re]) => re.test(path));
   if (!route) return null;
   const [, base, selected] = route;
-  if (selected === 'consumer') return search.dataset === 'spending' ? 'consumer' : null;
+  if (selected === 'consumer') return search.dataset === 'spending' ? 'consumer' : base;
   const subject = subjectOf(ctx, facts);
   if (selected && subject?.type === selected) return selected;
   /* A member of Congress on the watchlist is a congressional trading question. */
@@ -106,22 +101,33 @@ export function resolveFamily(pathname, ctx, facts = {}, search = {}) {
 }
 
 /**
- * What makes this page a different page for the sequence: the route, its subject and its
- * portfolio. Sorting, a chart period, a filter or a refreshed figure never changes it.
+ * One page visit: the address, in one workspace. It ends when the reader goes to another page
+ * and it owns the five-question limit. Choosing another company, country, portfolio or
+ * benchmark, a period, a filter, an open panel or a refreshed figure stays the same visit.
  */
-export function sequenceKey(pathname, ctx, facts = {}, search = {}) {
+export const visitKey = (pathname, ctx) =>
+  [
+    String(pathname || '/').replace(/\/+$/, '') || '/',
+    ctx?.workspace === 'organization' ? `org:${ctx.organizationId}` : 'personal',
+  ].join('|');
+
+/**
+ * What the questions are about: the family, the subject, the portfolio and its benchmark. When
+ * it changes, a question written for the old one is taken away and the rest of the visit's
+ * questions are chosen again; the ones already shown still count. A period, a filter or a
+ * refreshed figure is not in it.
+ */
+export function contextKeyOf(pathname, ctx, facts = {}, search = {}) {
   const family = resolveFamily(pathname, ctx, facts, search);
   const subject = subjectOf(ctx, facts);
   return [
-    String(pathname || '/').replace(/\/+$/, '') || '/',
-    ctx?.workspace === 'organization' ? `org:${ctx.organizationId}` : 'personal',
     family || '',
     subject ? `${subject.type}:${subject.id}` : '',
-    ctx?.portfolio?.source || '',
+    ctx?.portfolio ? `${ctx.portfolio.source}:${ctx.portfolio.benchmark}` : '',
   ].join('|');
 }
 
-/** Only counts and shares the engine reads. They stay in the browser. */
+/** Only the counts, shares and figures the engine reads. They stay in the browser. */
 export function cleanFacts(raw) {
   const f = raw && typeof raw === 'object' ? raw : {};
   const out = {};
@@ -131,23 +137,9 @@ export function cleanFacts(raw) {
   if (f.topWeight != null && Number.isFinite(w) && w >= 0 && w <= 1) out.topWeight = w;
   if (f.funds != null && Number.isInteger(Number(f.funds))) out.funds = Number(f.funds);
   if (f.subject && typeof f.subject === 'object') out.subject = f.subject;
+  const metrics = cleanMetrics(f.metrics);
+  if (Object.keys(metrics).length) out.metrics = metrics;
   return out;
-}
-
-/**
- * The facts of a list of holdings ({ value, type?, sector? } rows) that a page already shows.
- * The weight is rounded to 5%, so a ticking price is not a new fact.
- */
-export function holdingFacts(rows) {
-  const list = Array.isArray(rows) ? rows : [];
-  const values = list.map((r) => Math.max(0, Number(r?.value) || 0));
-  const total = values.reduce((a, b) => a + b, 0);
-  return {
-    holdings: list.length,
-    topWeight: total > 0 ? Math.round((Math.max(...values) / total) * 20) / 20 : null,
-    funds: list.filter((r) => /\b(etf|fund)s?\b/i.test(`${r?.type || ''} ${r?.sector || ''}`))
-      .length,
-  };
 }
 
 /** Facts the first selection should wait a moment for, so a loading page is not misread. */
@@ -170,9 +162,6 @@ const NEEDS = {
   holdings: (s) => s.facts.holdings > 0,
   funds: (s) => s.facts.funds > 1,
 };
-/* Two holdings cannot be "too concentrated in one name" news; a third of the book can. */
-const BOOSTS = { concentrated: (s) => s.facts.topWeight >= 0.3 };
-
 const words = (t) =>
   new Set(
     t
@@ -189,12 +178,161 @@ export function similarity(a, b) {
   return n ? [...x].filter((w) => y.has(w)).length / n : 0;
 }
 
-const fill = (text, s) =>
-  text
-    .replace('{company}', s.subject?.name || '')
-    .replace('{country}', s.subject?.name || '')
-    .replace('{benchmark}', s.benchmark)
-    .replace('{pf}', s.family === 'mock' ? 'mock portfolio' : 'portfolio');
+const BENCHMARK_NAMES = {
+  SPY: 'the S&P 500',
+  QQQ: 'the Nasdaq 100',
+  IWM: 'the Russell 2000',
+  DIA: 'the Dow',
+};
+
+/* The words a question takes from the page or from its finding, or null when there are none. */
+function wordFor(slot, s, signal) {
+  const e = signal?.entity;
+  switch (slot) {
+    case 'company':
+      return s.subject?.type === 'company' ? s.subject.name : null;
+    case 'country':
+      if (e?.type === 'country') return cleanEntityName(e.name);
+      return s.subject?.type === 'country' ? s.subject.name : null;
+    case 'holding':
+      return e?.type === 'holding' ? cleanEntityName(e.name) || cleanEntityName(e.id) : null;
+    case 'sector':
+      return e?.type === 'sector' ? sectorWord(e.name) : null;
+    case 'topic':
+      return e?.type === 'topic' ? cleanEntityName(e.name) : null;
+    case 'benchmark':
+      return s.benchmark;
+    case 'benchmarkName':
+      return BENCHMARK_NAMES[s.benchmark] || s.benchmark;
+    case 'pf':
+      return s.family === 'mock' || s.portfolio?.source === 'mock' ? 'mock portfolio' : 'portfolio';
+    default:
+      return null;
+  }
+}
+function fill(text, s, signal) {
+  let whole = true;
+  const out = text.replace(/\{(\w+)\}/g, (_, slot) => {
+    const w = wordFor(slot, s, signal);
+    if (!w) whole = false;
+    return w || '';
+  });
+  return whole ? out : null;
+}
+
+/* The kinds of research a visit should cover, coarser than a question's intent. */
+export const OBJECTIVES = {
+  'explain-concept': 'understand',
+  'explain-business': 'understand',
+  fundamentals: 'understand',
+  trend: 'understand',
+  methodology: 'understand',
+  ranking: 'understand',
+  performance: 'understand',
+  coverage: 'understand',
+  'explain-move': 'drivers',
+  attribution: 'drivers',
+  transmission: 'drivers',
+  comparison: 'compare',
+  risk: 'risk',
+  exposure: 'risk',
+  scenario: 'scenario',
+  signal: 'connect',
+  expectations: 'implications',
+  policy: 'implications',
+  briefing: 'implications',
+};
+
+/** A question about one company or country can be asked again about another. */
+export const seenId = (id, subject) => (subject ? `${id}@${subject.id}` : id);
+/* The same question is offered at most this often in one browser session. */
+export const MAX_SHOWS_PER_SESSION = 3;
+
+/**
+ * Every question of the page's family with why it can or cannot be asked, best first.
+ * Eligibility is a hard gate: a question that fails one check is never scored.
+ */
+export function rankQuestions({
+  family,
+  level = 'foundational',
+  ctx = null,
+  facts = {},
+  plan = {},
+  features = {},
+  orgMember = false,
+  seen = [],
+  health = null,
+  now = Date.now(),
+  config = RANKING,
+} = {}) {
+  const fam = FAMILIES[family];
+  if (!fam) return { eligible: [], rejected: [], signals: [], signalsRejected: [] };
+  const s = {
+    family,
+    facts,
+    subject: subjectOf(ctx, facts),
+    portfolio: ctx?.portfolio || null,
+    benchmark: ctx?.portfolio?.benchmark || 'SPY',
+  };
+  const { active: signals, rejected: signalsRejected } = detectSignals({
+    family,
+    metrics: facts.metrics,
+    level,
+    now,
+  });
+  const datasets = new Set(
+    getSonarEntitlements({ planTier: plan.planTier || 0, version: plan.version || 'regular' })
+      .datasets,
+  );
+  const shows = new Map();
+  seen.forEach((id, i) => shows.set(id, { n: (shows.get(id)?.n || 0) + 1, last: i }));
+
+  const check = (t, order) => {
+    const no = (reason) => ({ t, reason });
+    if (!t.levels.includes(level)) return no('level');
+    if (health?.disabled?.includes(`${t.id}@${t.rev}`)) return no('disabled');
+    if (!t.datasets.every((d) => datasets.has(d))) return no('plan_dataset');
+    if (t.feature && features[t.feature] !== true) return no('plan_feature');
+    if (t.council && !(orgMember && ctx?.workspace === 'organization')) return no('membership');
+    const need = t.needs.find((n) => !NEEDS[n]?.(s));
+    if (need) return no(`needs_${need}`);
+    const signal = t.signal
+      ? signals.find((x) => x.id === t.signal)
+      : signals.find((x) => t.about.includes(x.id));
+    if (t.signal && !signal) return no('no_finding');
+    const text = fill(t.text, s, signal);
+    if (!text) return no('no_name');
+    const before = shows.get(seenId(t.id, s.subject));
+    if (before?.n >= MAX_SHOWS_PER_SESSION) return no('repeated');
+    const dims = dimensions({
+      template: t,
+      order,
+      signal: signal || null,
+      usefulness: health?.usefulness?.[`${t.id}@${t.rev}`] ?? null,
+    });
+    return {
+      t,
+      text,
+      signal: signal || null,
+      dims,
+      objective: OBJECTIVES[t.intent] || 'understand',
+      /* Shown already: after every fresh one, the oldest first. */
+      score: scoreOf(dims, config) - (before ? config.seenPenalty + before.last : 0),
+    };
+  };
+  let rows = fam.questions.map(check);
+  /* A portfolio page whose holdings are empty or not readable asks about the market instead.
+     Holdings whose questions were all shown already do not: that would change the subject. */
+  if (fam.fallback && !(facts.holdings > 0)) {
+    if (!rows.some((r) => r.text)) rows = [...rows, ...fam.fallback.map(check)];
+  }
+  return {
+    eligible: rows.filter((r) => r.text).sort((a, b) => b.score - a.score),
+    rejected: rows.filter((r) => !r.text).map((r) => ({ id: r.t.id, reason: r.reason })),
+    signals,
+    signalsRejected,
+  };
+}
 
 /**
  * Up to five questions for this page and reader.
@@ -207,80 +345,57 @@ const fill = (text, s) =>
  *   plan       { planTier, version } from the reader's Sonar entitlements
  *   features   plan features the reader has ({ 'quant-lab': true })
  *   orgMember  an active council membership (council questions)
- *   seen       ids already shown in this session, most recent last
+ *   seen       seenId()s shown in this session, one per showing, most recent last
+ *   shown      questions already shown in this visit: they count toward the limit and the variety
+ *   health     { disabled, usefulness } from question-usefulness.js
  */
-export function selectQuestions({
-  family,
-  level = 'foundational',
-  ctx = null,
-  facts = {},
-  plan = {},
-  features = {},
-  orgMember = false,
-  seen = [],
-} = {}) {
-  const fam = FAMILIES[family];
-  if (!fam) return [];
-  const s = {
-    family,
-    facts,
-    subject: subjectOf(ctx, facts),
-    benchmark: ctx?.portfolio?.benchmark || 'SPY',
-  };
-  const datasets = new Set(
-    getSonarEntitlements({ planTier: plan.planTier || 0, version: plan.version || 'regular' })
-      .datasets,
-  );
-  const eligible = (t) =>
-    t.levels.includes(level) &&
-    t.needs.every((n) => NEEDS[n]?.(s)) &&
-    t.datasets.every((d) => datasets.has(d)) &&
-    (!t.feature || features[t.feature] === true) &&
-    (!t.council || (orgMember && ctx?.workspace === 'organization'));
-
-  let pool = fam.questions.filter(eligible);
-  /* A portfolio page whose holdings are empty or not readable asks about the market instead. */
-  if (!pool.length && fam.fallback) pool = fam.fallback.filter(eligible);
-
-  const seenAt = new Map(seen.map((id, i) => [id, i]));
-  const ranked = pool
-    .map((t, order) => ({
-      t,
-      text: fill(t.text, s),
-      score:
-        100 -
-        order +
-        /* Written for this level alone beats written for two. */
-        (t.levels.length === 1 ? 6 : 0) +
-        (t.boost && BOOSTS[t.boost]?.(s) ? 40 : 0) -
-        /* Shown already this session: after every fresh one, the oldest first. */
-        (seenAt.has(t.id) ? 1000 + seenAt.get(t.id) : 0),
-    }))
-    .sort((a, b) => b.score - a.score);
-
+export function selectQuestions({ shown = [], config = RANKING, ...input } = {}) {
+  const { eligible } = rankQuestions({ config, ...input });
   const out = [];
-  const take = (strict) => {
-    for (const r of ranked) {
-      if (out.length >= MAX_QUESTIONS) return;
-      if (out.includes(r)) continue;
-      if (out.some((o) => o.t.topic === r.t.topic || similarity(o.text, r.text) > 0.75)) continue;
-      if (strict && out.some((o) => o.t.intent === r.t.intent)) continue;
-      out.push(r);
+  const limit = Math.max(0, (input.limit || MAX_QUESTIONS) - shown.length);
+  const chosen = () => [...shown, ...out];
+  const rest = eligible.filter((r) => !shown.some((q) => q.id === r.t.id));
+  while (out.length < limit) {
+    let best = null;
+    for (const r of rest) {
+      if (r.taken) continue;
+      const prior = chosen();
+      if (
+        prior.some(
+          (q) => q.topic === r.t.topic || similarity(q.text, r.text) > config.maxSimilarity,
+        )
+      )
+        continue;
+      const count = (f) => prior.filter(f).length;
+      const value =
+        r.score -
+        config.repeatObjective * count((q) => q.objective === r.objective) -
+        (r.signal ? config.repeatSignal * count((q) => q.signal === r.signal.id) : 0) -
+        (r.signal ? config.repeatCategory * count((q) => q.category === r.signal.category) : 0);
+      if (!best || value > best.value) best = { r, value };
     }
-  };
-  take(true);
-  take(false);
-  return out.map(({ t, text }) => ({
-    id: t.id,
-    text,
-    intent: t.intent,
-    kind: t.council ? 'council' : 'research',
-    capability: t.council || null,
-  }));
+    if (!best) break;
+    best.r.taken = true;
+    const { t, text, signal, objective } = best.r;
+    out.push({
+      id: t.id,
+      rev: t.rev,
+      text,
+      intent: t.intent,
+      topic: t.topic,
+      objective,
+      signal: signal?.id || null,
+      category: signal?.category || null,
+      kind: t.council ? 'council' : 'research',
+      capability: t.council || null,
+    });
+  }
+  return out;
 }
 
-/* Which questions this tab has shown: template ids only, newest last. */
-export const SEEN_KEY = 'ezana:sonar-questions:seen:v1';
+/* Which questions this tab has shown, one entry per showing, newest last: template ids, with the
+   ticker or country a page question was about. It stays in the tab. */
+export const SEEN_KEY = 'ezana:sonar-questions:seen:v2';
 export function readSeen(storage) {
   try {
     const list = JSON.parse(storage?.getItem(SEEN_KEY) || '[]');
@@ -291,10 +406,7 @@ export function readSeen(storage) {
 }
 export function markSeen(storage, id) {
   try {
-    storage?.setItem(
-      SEEN_KEY,
-      JSON.stringify([...readSeen(storage).filter((x) => x !== id), id].slice(-200)),
-    );
+    storage?.setItem(SEEN_KEY, JSON.stringify([...readSeen(storage), id].slice(-200)));
   } catch {
     /* storage unavailable: questions may repeat */
   }

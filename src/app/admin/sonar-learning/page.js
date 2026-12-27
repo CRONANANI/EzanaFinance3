@@ -3,7 +3,8 @@
 /**
  * /admin/sonar-learning: a read-only view of the Sonar Continuous Learning Engine. The
  * active snapshot is what research runs use; lessons change only through a reviewed artifact
- * commit (sonar-learning/README.md), never from this page. Admins only; the API is the gate.
+ * commit (sonar-learning/README.md), never from this page. Also the suggested questions'
+ * coverage and results (Dec 27 2026). Admins only; the API is the gate.
  */
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
@@ -31,6 +32,108 @@ function Kpi({ label, value }) {
       <div className="scle-kpi-label">{label}</div>
       <div className="scle-kpi-value">{value}</div>
     </div>
+  );
+}
+
+const share = (n, of) => (of ? `${Math.round((100 * n) / of)}%` : 'n/a');
+
+/* Suggested questions: where they can appear, what each needs, and what came of them. */
+function SuggestedQuestions({ q }) {
+  if (!q) return null;
+  const v = q.visits;
+  const flagged = q.templates.filter((t) => t.disabled);
+  return (
+    <>
+      <h2 className="scle-h2">Suggested questions</h2>
+      <p className="scle-note">
+        Last {q.rules.days} days, counted from the widget&apos;s own events. Ranking{' '}
+        {q.ranking.version}, findings {q.signals.version}, usefulness {q.version}. A question is
+        switched off when at least {q.rules.disable.finished} finished runs from{' '}
+        {q.rules.disable.readers} or more readers were unanswered half the time; raising its
+        revision after a correction turns it back on.
+      </p>
+      {q.readable ? null : (
+        <p className="scle-note">The event counts could not be read, so they show as zero.</p>
+      )}
+      <div className="scle-kpis">
+        <Kpi label="Visits with a question to ask" value={v.eligible} />
+        <Kpi label="Visits where one was seen" value={share(v.visible, v.eligible)} />
+        <Kpi label="Questions seen" value={v.questions} />
+        <Kpi label="Visits ending in a click" value={v.clicked} />
+        <Kpi label="Dismissed" value={v.dismissed} />
+        <Kpi label="Turned off in preferences" value={v.turnedOff} />
+        <Kpi label="Switched off, awaiting correction" value={flagged.length} />
+      </div>
+      <div className="scle-table-wrap">
+        <Table>
+          <THead>
+            <TR>
+              <TH>Page family</TH>
+              <TH numeric>Questions</TH>
+              <TH numeric>Foundational</TH>
+              <TH numeric>Intermediate</TH>
+              <TH numeric>Advanced</TH>
+              <TH numeric>Visits</TH>
+              <TH numeric>Seen</TH>
+            </TR>
+          </THead>
+          <TBody>
+            {q.families.map((f) => (
+              <TR key={f.id}>
+                <TD>{f.label}</TD>
+                <TD numeric>{f.questions}</TD>
+                <TD numeric>{f.levels.foundational}</TD>
+                <TD numeric>{f.levels.intermediate}</TD>
+                <TD numeric>{f.levels.advanced}</TD>
+                <TD numeric>{f.eligible}</TD>
+                <TD numeric>{share(f.visible, f.eligible)}</TD>
+              </TR>
+            ))}
+          </TBody>
+        </Table>
+      </div>
+      <h2 className="scle-h2">Question templates</h2>
+      <div className="scle-table-wrap">
+        <Table>
+          <THead>
+            <TR>
+              <TH>Question</TH>
+              <TH>Answered by</TH>
+              <TH>Needs</TH>
+              <TH numeric>Seen</TH>
+              <TH numeric>Clicked</TH>
+              <TH numeric>Answered</TH>
+              <TH numeric>Unanswered</TH>
+              <TH numeric>Usefulness</TH>
+            </TR>
+          </THead>
+          <TBody>
+            {[...q.templates]
+              .sort((a, b) => b.disabled - a.disabled || b.counts.shown - a.counts.shown)
+              .map((t) => (
+                <TR key={t.id}>
+                  <TD>
+                    <div>{t.text}</div>
+                    <div className="scle-small">
+                      {t.id}, revision {t.rev}, {t.levels.join(' and ')}
+                    </div>
+                    {t.disabled ? <Badge tone="negative">Switched off</Badge> : null}
+                  </TD>
+                  <TD className="scle-small">{t.evidence.replace(':', ': ')}</TD>
+                  <TD className="scle-small">
+                    {[...t.needs, t.signal].filter(Boolean).join(', ') || 'nothing'}
+                  </TD>
+                  <TD numeric>{t.counts.shown}</TD>
+                  <TD numeric>{t.counts.clicked}</TD>
+                  <TD numeric>{t.counts.answered}</TD>
+                  <TD numeric>{t.counts.unsupported}</TD>
+                  <TD numeric>{t.usefulness ?? 'not enough data'}</TD>
+                </TR>
+              ))}
+          </TBody>
+        </Table>
+      </div>
+    </>
   );
 }
 
@@ -166,6 +269,8 @@ export default function SonarLearningAdmin() {
           </TBody>
         </Table>
       </div>
+
+      <SuggestedQuestions q={data.questions} />
 
       <h2 className="scle-h2">Protected principles</h2>
       <p className="scle-note">Fixed in code. No artifact can add to or change them.</p>

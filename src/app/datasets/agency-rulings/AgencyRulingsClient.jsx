@@ -19,6 +19,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useSonarPageFacts } from '@/components/sonar/companion/SonarCompanionContext';
+import { ruleFacts } from '@/lib/sonar/companion/page-findings';
+import { ruleActivity } from '@/lib/sonar/engine/native-datasets';
 import HubQueryLink from '@/components/datasets/HubQueryLink';
 import { CHART } from '@/lib/chart-theme';
 import { SECTORS, TYPE_LABEL } from '@/lib/federal-register/normalize';
@@ -215,6 +218,7 @@ function Detail({ doc, onClose }) {
 
 export default function AgencyRulingsClient({ data, error = false }) {
   const docs = useMemo(() => data?.documents || [], [data]);
+  useSonarPageFacts(useMemo(() => ruleFacts(ruleActivity(data)), [data]));
   const [q, setQ] = useState('');
   const [sector, setSector] = useState('all');
   const [agency, setAgency] = useState('all');

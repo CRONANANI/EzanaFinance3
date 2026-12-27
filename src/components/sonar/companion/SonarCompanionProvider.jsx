@@ -51,6 +51,7 @@ import {
 import { viewFromResearch, viewFromCouncil, fullScreenHref } from '@/lib/sonar/companion/view';
 import { stateFromRunRow } from '@/lib/sonar/saved';
 import { cleanFacts } from '@/lib/sonar/companion/question-engine';
+import { suggestedContext, outcomeOf } from '@/lib/sonar/companion/suggested-context';
 import { SonarCompanionLauncher } from './SonarCompanionLauncher';
 import { trackSonar } from './track';
 import './sonar-companion.css';
@@ -107,8 +108,12 @@ export function SonarCompanionProvider({ children, enabled = true }) {
   const results = useRef(new Map());
   const [, bump] = useState(0);
   const streamEntry = useRef(null);
-  /* The suggested question whose run is starting (template id and page only), for analytics. */
+  /* The suggested question behind the current run (template id and page only), for analytics. */
   const suggested = useRef(null);
+  /* Entries that answer a suggested question: a question asked next on one is a follow-up. */
+  const suggestedEntries = useRef(new Map());
+  /* What each question was asked with, so asking it again is about the same thing. */
+  const askedWith = useRef(new Map());
   const lockKey = useRef(null);
   const tab = useRef(null);
   const ready = useRef(false);
@@ -202,12 +207,12 @@ export function SonarCompanionProvider({ children, enabled = true }) {
     if (!id) return;
     const view = viewFromResearch(stream);
     results.current.set(id, view);
-    if (suggested.current && (stream.runId || !['running', 'idle'].includes(stream.status))) {
-      trackSonar(
-        stream.runId ? 'sonar_question_started' : 'sonar_question_failed',
-        suggested.current,
-      );
-      suggested.current = null;
+    const about = suggested.current;
+    if (about && !about.started && (stream.runId || !['running', 'idle'].includes(stream.status))) {
+      about.started = true;
+      suggestedEntries.current.set(id, about.meta);
+      trackSonar(stream.runId ? 'sonar_question_started' : 'sonar_question_failed', about.meta);
+      if (!stream.runId) suggested.current = null;
     }
     if (stream.status === 'running') {
       if (stream.runId) setEntries((l) => updateEntry(l, id, { runId: stream.runId }));
@@ -216,6 +221,14 @@ export function SonarCompanionProvider({ children, enabled = true }) {
     }
     setEntries((l) => updateEntry(l, id, { status: stream.status, runId: stream.runId || null }));
     if (['done', 'error', 'gated', 'quota'].includes(stream.status)) {
+      if (about?.started) {
+        const outcome = outcomeOf(view);
+        trackSonar(outcome === 'failed' ? 'sonar_question_failed' : 'sonar_question_completed', {
+          ...about.meta,
+          outcome,
+        });
+        suggested.current = null;
+      }
       setNotice(
         stream.status === 'done'
           ? 'Sonar finished the research.'
@@ -321,6 +334,7 @@ export function SonarCompanionProvider({ children, enabled = true }) {
       );
       setActiveId(id);
       streamEntry.current = id;
+      askedWith.current.set(id, pageContext);
       /* Standard research at most from the Companion; the server applies plan and quota.
          Nov 30 2026: the mode is sent explicitly. Without it the route only answers when the
          retired SONAR_ENGINE_V3 flag is on, so every Companion question on every page outside
@@ -339,7 +353,16 @@ export function SonarCompanionProvider({ children, enabled = true }) {
       const previous =
         active?.runId && results.current.get(active.id)?.portfolio ? active.runId : null;
       const about = ctx.entity || !entity ? ctx : { ...ctx, entity };
-      return start(composeQuestion(text, about, removed), pageContextFor(ctx, removed, previous));
+      const from = active && suggestedEntries.current.get(active.id);
+      const started = start(
+        composeQuestion(text, about, removed),
+        pageContextFor(ctx, removed, previous),
+      );
+      if (started.ok && from) {
+        trackSonar('sonar_question_followup', from);
+        suggestedEntries.current.delete(active.id);
+      }
+      return started;
     },
     [ctx, removed, start, entries, activeId, scope],
   );
@@ -350,7 +373,7 @@ export function SonarCompanionProvider({ children, enabled = true }) {
   const regenerate = useCallback(() => {
     const e = entries.find((x) => x.id === activeId);
     if (!e || e.kind !== 'research' || !e.question) return { ok: false };
-    return start(e.question, pageContextFor(ctx, removed));
+    return start(e.question, askedWith.current.get(e.id) || pageContextFor(ctx, removed));
   }, [entries, activeId, start, ctx, removed]);
 
   /** A council capability (deterministic; organization resolved on the server). */
@@ -397,26 +420,38 @@ export function SonarCompanionProvider({ children, enabled = true }) {
     [ctx, orgMember, scope, removed],
   );
 
-  /** A suggested question the reader clicked: open here, then ask it once, as if typed. */
+  /**
+   * A suggested question the reader clicked: open here, then ask it once, in exactly the words
+   * shown. What it is about travels beside it and the server checks the two against each other.
+   */
   const askQuestion = useCallback(
     (question, meta) => {
-      setUi((u) => ({ ...u, open: true, mode: prefs.openMode }));
+      setUi((u) => ({ ...u, open: true, mode: u.open ? u.mode : prefs.openMode }));
       if (question.kind === 'council') {
         askCouncil(question.capability, {}, question.text);
         return;
       }
-      const subject = facts.subject;
-      const entity =
-        subject && /^[A-Z.]{1,7}$/.test(subject.symbol || '')
-          ? { type: 'security', id: subject.symbol, symbol: subject.symbol }
-          : null;
-      suggested.current = meta;
-      if (!ask(question.text, { entity }).ok) {
+      const entity = ctx.entity || facts.subject || null;
+      suggested.current = { meta, started: false };
+      const sent = start(question.text, {
+        ...pageContextFor(ctx, [], null),
+        ...suggestedContext(question, entity),
+      });
+      if (!sent.ok) {
         suggested.current = null;
-        trackSonar('sonar_question_failed', meta);
+        trackSonar('sonar_question_failed', { ...meta, outcome: 'not_sent' });
       }
     },
-    [ask, askCouncil, facts, prefs.openMode],
+    [start, askCouncil, ctx, facts, prefs.openMode],
+  );
+
+  /** Helpful or not, for an answer that began as a suggested question. */
+  const rateSuggested = useCallback(
+    (kind) => {
+      const from = suggestedEntries.current.get(activeId);
+      if (from) trackSonar('sonar_question_rated', { ...from, rating: kind });
+    },
+    [activeId],
   );
 
   const view = activeId ? results.current.get(activeId) || null : null;
@@ -449,6 +484,7 @@ export function SonarCompanionProvider({ children, enabled = true }) {
       cancel,
       ask,
       askQuestion,
+      rateSuggested,
       regenerate,
       askCouncil,
       orgMember,
@@ -474,6 +510,7 @@ export function SonarCompanionProvider({ children, enabled = true }) {
       stream,
       ask,
       askQuestion,
+      rateSuggested,
       regenerate,
       askCouncil,
       orgMember,

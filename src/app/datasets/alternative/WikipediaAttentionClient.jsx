@@ -4,6 +4,9 @@
    Dec 3 2026). Observed page views only: an incomplete 28-day window shows
    N/A rather than a guessed figure. */
 import { useMemo, useState } from 'react';
+import { useSonarPageFacts } from '@/components/sonar/companion/SonarCompanionContext';
+import { attentionFacts } from '@/lib/sonar/companion/page-findings';
+import { attentionChange } from '@/lib/sonar/engine/native-datasets';
 import HubQueryLink from '@/components/datasets/HubQueryLink';
 import './wikipedia-attention.css';
 
@@ -142,6 +145,12 @@ function AttentionChart({ points, title }) {
 
 export default function WikipediaAttentionClient({ data, error = false }) {
   const all = useMemo(() => data?.topics || [], [data]);
+  useSonarPageFacts(
+    useMemo(
+      () => attentionFacts(all.map((t) => ({ id: t.id, name: t.label, ...attentionChange(t) }))),
+      [all],
+    ),
+  );
   const hasBrands = all.some((t) => t.attention_type === 'brand');
   const [view, setView] = useState('company');
   const [id, setId] = useState(null);

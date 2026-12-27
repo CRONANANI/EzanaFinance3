@@ -1,35 +1,18 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { TIER_LIST } from '@/lib/elo-tier-colors';
 import { useEloLiveRefetch } from '@/hooks/useEloLiveRefetch';
 import './elo-widget.css';
 
-const TIER_DISPLAY = {
-  novice: { label: 'Novice', color: '#94a3b8' },
-  apprentice: { label: 'Apprentice', color: '#60a5fa' },
-  strategist: { label: 'Strategist', color: '#a78bfa' },
-  tactician: { label: 'Tactician', color: '#10b981' },
-  master: { label: 'Master', color: '#f59e0b' },
-  grandmaster: { label: 'Grandmaster', color: '#D4AF37' },
-};
-
-const TIER_THRESHOLDS = {
-  novice: 0,
-  apprentice: 1000,
-  strategist: 2500,
-  tactician: 5000,
-  master: 7000,
-  grandmaster: 8500,
-};
-
-const NEXT_TIER = {
-  novice: 'apprentice',
-  apprentice: 'strategist',
-  strategist: 'tactician',
-  tactician: 'master',
-  master: 'grandmaster',
-  grandmaster: null,
-};
+/* Names, floors, order and colours from the shared ladder and palette. */
+const TIER_DISPLAY = Object.fromEntries(
+  TIER_LIST.map((t) => [t.key, { label: t.label, color: t.base }]),
+);
+const TIER_THRESHOLDS = Object.fromEntries(TIER_LIST.map((t) => [t.key, t.min]));
+const NEXT_TIER = Object.fromEntries(
+  TIER_LIST.map((t, i) => [t.key, TIER_LIST[i + 1]?.key || null]),
+);
 
 export default function EloWidget() {
   const [state, setState] = useState(null);

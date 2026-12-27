@@ -8,6 +8,7 @@
 import { Checkbox } from '@/components/ds';
 import { EzDropdown } from '@/components/ui/ez-dropdown';
 import { useSonarCompanion } from './SonarCompanionContext';
+import { trackSonar } from './track';
 import { WIDTH_MIN, WIDTH_MAX } from '@/lib/sonar/companion/prefs';
 
 export function SonarCompanionPreferences() {
@@ -66,7 +67,10 @@ export function SonarCompanionPreferences() {
       <Checkbox
         label="Suggest questions for the page I am on"
         checked={p.suggestions}
-        onChange={(e) => c.setPrefs({ suggestions: e.target.checked })}
+        onChange={(e) => {
+          c.setPrefs({ suggestions: e.target.checked });
+          if (!e.target.checked) trackSonar('sonar_questions_off');
+        }}
       />
       <Checkbox
         label="Restore my last conversation"

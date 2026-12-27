@@ -441,6 +441,8 @@ export function analyze({ series = {}, cpi = [] } = {}) {
       total: at(total, period),
       mom: mom(total, period),
       yoy: yoy(total, period),
+      /* The same measure a month earlier, to say whether growth slowed. */
+      yoyPrior: yoy(total, shiftMonth(period, -1)),
       leader: rank.rows[0] || null,
     },
     signals: demandSignals(series, period, cpi),

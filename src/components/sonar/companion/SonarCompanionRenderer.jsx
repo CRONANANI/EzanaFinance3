@@ -241,6 +241,7 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
           entries={versionPool}
           onRegenerate={v.kind === 'research' ? c.regenerate : null}
           regenerating={c.streaming}
+          onRated={c.rateSuggested}
           onShow={(e) => c.openEntry(e.id)}
         />
       ) : null}

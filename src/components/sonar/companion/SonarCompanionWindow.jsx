@@ -9,20 +9,20 @@
  *                 preferences, minimize
  *   context       what the answer may use, as removable chips (route and page descriptors)
  *   conversation  the reader's questions in this workspace and the active answer
- *   suggestions   deterministic, executable (lib/sonar/companion/suggestions.js)
+ *   suggestions   the page's questions (SuggestedQuestions.jsx), always one click away here
  *   composer      fixed at the bottom
  *
  * Escape minimizes and returns focus to the launcher. The sidebar's width changes with the
  * drag handle or the keyboard (arrow keys, Home, End on the handle).
  */
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSonarCompanion } from './SonarCompanionContext';
 import { SonarCompanionRenderer } from './SonarCompanionRenderer';
 import { SonarCompanionPreferences } from './SonarCompanionPreferences';
 import { SonarMark } from './SonarMark';
 import { contextItems } from '@/lib/sonar/companion/page-context';
-import { suggestionsFor } from '@/lib/sonar/companion/suggestions';
+import { SuggestedQuestions } from './SuggestedQuestions';
 import { resizeStep, WIDTH_MIN, WIDTH_MAX } from '@/lib/sonar/companion/prefs';
 
 export function SonarCompanionWindow() {
@@ -53,7 +53,6 @@ export function SonarCompanionWindow() {
   const { ui, prefs, ctx, view } = c;
   const sidebar = ui.mode === 'sidebar';
   const chips = contextItems(ctx).filter((i) => !c.removed.includes(i.key));
-  const suggestions = suggestionsFor(ctx, { enabled: prefs.suggestions, orgMember: c.orgMember });
 
   const onPointerDown = (e) => {
     drag.current = { x: e.clientX, w: prefs.width };
@@ -252,32 +251,10 @@ export function SonarCompanionWindow() {
 
         <SonarCompanionRenderer mode={sidebar ? 'sidebar' : 'compact'} />
 
-        {!view && !c.streaming && suggestions.length ? (
-          <div className="scc-suggest" aria-label="Suggested research">
-            {suggestions.map((s) =>
-              s.kind === 'navigate' ? (
-                <Link key={s.id} href={s.href} className="scc-sugg">
-                  {s.label} <i className="bi bi-arrow-right" aria-hidden="true" />
-                </Link>
-              ) : (
-                <button
-                  key={s.id}
-                  type="button"
-                  className="scc-sugg"
-                  onClick={() =>
-                    s.kind === 'council'
-                      ? c.askCouncil(s.capability, s.params, s.label)
-                      : c.ask(s.query)
-                  }
-                >
-                  {s.label}
-                  {s.kind === 'council' ? (
-                    <span className="scc-sugg-tag">Council records</span>
-                  ) : null}
-                </button>
-              ),
-            )}
-          </div>
+        {!view && !c.streaming && prefs.suggestions ? (
+          <Suspense fallback={null}>
+            <SuggestedQuestions />
+          </Suspense>
         ) : null}
       </div>
 

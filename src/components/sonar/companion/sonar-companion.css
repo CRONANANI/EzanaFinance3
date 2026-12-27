@@ -115,6 +115,35 @@
 .scc-question.is-beside {
   transform-origin: 100% 50%;
 }
+.scc-question-mark {
+  display: none;
+}
+/* Away from the icon the question carries the ibex instead of a pointer. */
+.scc-question.is-near .scc-question-mark,
+.scc-question.is-line .scc-question-mark {
+  display: inline-block;
+  height: 18px;
+  width: auto;
+  margin-right: 8px;
+  vertical-align: -4px;
+}
+.scc-question.is-near::after,
+.scc-question.is-line::after {
+  display: none;
+}
+/* In the top bar, or the strip under it: one compact line. */
+.scc-question.is-line {
+  padding: 6px 12px;
+  font-size: 13px;
+  box-shadow: none;
+}
+@media (max-width: 600px) {
+  .scc-question.is-line {
+    padding: 3px 10px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+}
 /* Leaving is immediate: when a card scrolls toward it there is nothing left to cover it. */
 .scc-question.is-on {
   visibility: visible;
@@ -160,6 +189,14 @@
   right: auto;
   left: -6px;
   border-width: 0 0 1px 1px;
+}
+/* A phone's top bar is full, so its question sits on the line under it. The page starts below
+   that line from its first paint: nothing moves when a question comes or goes. */
+@media (max-width: 600px) {
+  .dashboard-main.dashboard-main-content:not(.dashboard-main-content--fullscreen)
+    > .dashboard-container {
+    padding-top: 38px;
+  }
 }
 /* The page ends above the icon, never under it. */
 @media (min-width: 769px) {

@@ -4,7 +4,7 @@ import {
   useSonarPageContext,
   useSonarPageFacts,
 } from '@/components/sonar/companion/SonarCompanionContext';
-import { holdingFacts } from '@/lib/sonar/companion/question-engine';
+import { holdingFacts } from '@/lib/sonar/companion/page-findings';
 import {
   useState,
   useEffect,

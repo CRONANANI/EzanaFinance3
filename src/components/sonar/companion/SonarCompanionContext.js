@@ -45,7 +45,8 @@ export function useSonarPageContext(descriptor) {
  * What the page has already loaded and that decides which questions fit: how many holdings it
  * shows, the largest weight, the company an article is about. Leave a value null until it has
  * loaded. Facts choose a question and stay in the browser: they are never sent or logged.
- *   { holdings, topWeight (0 to 1), funds, subject: { type, id, symbol, name } }
+ *   { holdings, topWeight (0 to 1), funds, subject: { type, id, symbol, name },
+ *     metrics: { [id]: figure } }   built by lib/sonar/companion/page-findings.js
  */
 export function useSonarPageFacts(facts) {
   useRegister(useContext(PageCtx)?.setFacts, facts);
@@ -54,8 +55,9 @@ export function useSonarPageFacts(facts) {
 function useRegister(set, value) {
   const key = JSON.stringify(value || null);
   useEffect(() => {
-    if (!set) return undefined;
-    set(value || null);
+    /* Nothing to say yet: another part of the page may already have said it. */
+    if (!set || value == null) return undefined;
+    set(value);
     return () => set(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [set, key]);

@@ -118,6 +118,23 @@ export const DOMAINS = {
     label: 'Competitive landscape',
     cues: [/\b(competit\w*|rivals?|market share|peers?|custom silicon|substitut\w*)\b/i],
   },
+  /* Dec 27 2026: datasets that had a page but no source (native-datasets.js). */
+  regulation: {
+    label: 'Federal rulemaking',
+    cues: [
+      /\b(federal register|rule-?making|(?:federal|proposed|final|epa|fda|sec|fcc|ftc|agency) (?:\w+ )?(?:rules?|regulations?|rulings?)|federal regulators?)\b/i,
+    ],
+  },
+  attention: {
+    label: 'Public attention',
+    cues: [/\b(wikipedia|search interest|page ?views|(?:public|online|consumer) attention)\b/i],
+  },
+  campaign_finance: {
+    label: 'Campaign finance',
+    cues: [
+      /\b(campaign (?:finance|money|funds?|cash|contributions?|donations?|spending)|(?:political|campaign) (?:fundraising|donors?)|super pacs?|pac money|political action committees?|outside (?:spending|money)|raised the most (?:campaign )?money)\b/i,
+    ],
+  },
   editorial: { label: 'Ezana editorial', cues: [] },
   news: {
     label: 'Recent developments',
@@ -156,6 +173,9 @@ export const SOURCES = {
     reliability: 0.9,
     needs: ['countries|themes|commodity|ranking'],
   },
+  federal_rules: { category: 'government_records', reliability: 0.95, needs: [] },
+  public_attention: { category: 'ezana_datasets', reliability: 0.8, needs: [] },
+  campaign_finance: { category: 'government_records', reliability: 0.95, needs: [] },
   industry_registry: { category: 'ezana_datasets', reliability: 0.8, needs: ['industry'] },
   prediction_markets: { category: 'ezana_datasets', reliability: 0.6, needs: [] },
   echo: { category: 'supporting_research', reliability: 0.6, needs: [] },
@@ -282,6 +302,9 @@ export const DEFAULT_CONFIG = {
     macro: { macro_series: 1, macro_country: 0.7, news: 0.6, prediction_markets: 0.4 },
     prediction: { prediction_markets: 1, news: 0.4 },
     ipo: { ipo_filings: 1, market_snapshot: 0.8, news: 0.6 },
+    regulation: { federal_rules: 1, news: 0.5 },
+    attention: { public_attention: 1, news: 0.4 },
+    campaign_finance: { campaign_finance: 1, news: 0.3 },
     editorial: { echo: 1 },
     news: { news: 1 },
   },

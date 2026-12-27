@@ -48,10 +48,13 @@ const cut = (r, by) => ({
 /**
  * @param {{ left, top, right, bottom }} area  only this part of the screen is read
  * @param {Element[]} own                      Sonar's own elements, left out
+ * @param {Element[]} ground                   shell bars the question may sit in: their own box is
+ *                                             ground, everything in them still counts
  * @returns {Array<{ left, top, right, bottom }>}
  */
-export function pageObstacles(area, own = []) {
+export function pageObstacles(area, own = [], ground = []) {
   const mine = new Set(own.filter(Boolean));
+  const shell = new Set(ground.filter(Boolean));
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const out = [];
@@ -76,20 +79,21 @@ export function pageObstacles(area, own = []) {
 
     if (near && cs.visibility !== 'hidden') {
       const flows = cs.position === 'static' || cs.position === 'relative';
-      const ground =
+      const isGround =
+        shell.has(el) ||
         (r.width >= vw * 0.9 && r.height >= vh * 0.8) ||
         /* A band across a wide screen (a page footer) is ground too; what is in it still counts. */
         (vw > 768 && flows && r.width >= vw * 0.98 && !MEDIA.test(tag));
       const cls = typeof el.className === 'string' ? el.className : '';
       if (MEDIA.test(tag)) {
-        if (!ground) add(r, clip);
+        if (!isGround) add(r, clip);
         return;
       }
       if (
-        (!ground && painted(cs, behind)) ||
+        (!isGround && painted(cs, behind)) ||
         (cls.split(/\s+/).some((c) => CARD_CLASS.test(c)) &&
-          !(ground && el.querySelector(HOLDS_CARDS))) ||
-        (!ground && el.matches(CARD_TAG) && !el.querySelector(CARD_TAG))
+          !(isGround && el.querySelector(HOLDS_CARDS))) ||
+        (!isGround && el.matches(CARD_TAG) && !el.querySelector(CARD_TAG))
       ) {
         add(r, clip);
         /* The whole box is taken; only something hanging out of it could add more. */
@@ -130,4 +134,14 @@ export function readerIsBusy(own = []) {
   return [
     ...document.querySelectorAll('[aria-modal="true"], dialog[open], [role="alertdialog"]'),
   ].some((el) => !own.some((o) => o?.contains(el)) && shown(el));
+}
+
+/** The app's top bar on this page, or null: { el, bottom, fixed }. */
+export function topBar() {
+  for (const el of document.querySelectorAll('.main-nav, .navbar--echo-article, .dscat-chrome')) {
+    const r = el.getBoundingClientRect();
+    if (r.height < 40 || r.height > 120 || r.top > 1 || r.bottom < 40 || !shown(el)) continue;
+    return { el, bottom: r.bottom, fixed: /fixed|sticky/.test(getComputedStyle(el).position) };
+  }
+  return null;
 }

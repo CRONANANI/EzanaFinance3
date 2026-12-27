@@ -53,7 +53,11 @@ import { getTickerMeta } from '@/lib/tickerSearchData';
 import { MarketPortfolioView } from '@/components/research/market/MarketPortfolioView';
 import { useOrg } from '@/contexts/OrgContext';
 import { useCouncilResearch } from '@/components/research/council/useCouncilResearch';
-import { useSonarPageContext } from '@/components/sonar/companion/SonarCompanionContext';
+import {
+  useSonarPageContext,
+  useSonarPageFacts,
+} from '@/components/sonar/companion/SonarCompanionContext';
+import { companyFacts } from '@/lib/sonar/companion/page-findings';
 const OrgSendToTeamModal = dynamic(
   () =>
     import('@/components/org/OrgSendToTeamModal').then((m) => ({ default: m.OrgSendToTeamModal })),
@@ -181,6 +185,9 @@ function CompanyResearchPageInner() {
           }
         : null,
   );
+  /* The figures on this view, so Sonar can suggest questions about what stands out. The
+     Portfolio view registers its own. */
+  useSonarPageFacts(view !== 'portfolio' && selectedStock ? companyFacts(research) : null);
   const council = useCouncilResearch(viewMode === 'stock' ? selectedStock : null, councilReady);
   const [wlModalOpen, setWlModalOpen] = useState(false);
   const [wlAddedMap, setWlAddedMap] = useState({});

@@ -19,6 +19,7 @@
  *   - 'admin'        — manual adjustments by you (corrections, awards)
  */
 import { getAdminClient } from '@/lib/supabase';
+import { ELO_CAP, ELO_FLOOR, ELO_TIERS, tierNameForRating } from '@/lib/elo-tiers';
 import { getCourseById } from '@/lib/learning-curriculum';
 
 /** Minimum quiz score (percent) that counts as completing a course for ELO/badges. */
@@ -39,26 +40,13 @@ export const LEVEL_TO_TIER_NAME = {
   expert: 'platinum',
 };
 
-/** ELO tier bands. Lower bound is the minimum rating for the tier. */
-export const ELO_TIERS = [
-  { name: 'grandmaster', minRating: 8500 },
-  { name: 'master', minRating: 7000 },
-  { name: 'tactician', minRating: 5000 },
-  { name: 'strategist', minRating: 2500 },
-  { name: 'apprentice', minRating: 1000 },
-  { name: 'novice', minRating: 0 },
-];
-
-export const ELO_CAP = 10000;
-export const ELO_FLOOR = 0;
+/* Tier bands, names and the rating limits: lib/elo-tiers.js, the one definition. */
+export { ELO_TIERS, ELO_CAP, ELO_FLOOR };
 /** separate floor for decay (Sprint 5) — courses earned shouldn't disappear */
 export const DECAY_FLOOR = 1000;
 
-/** Compute the tier name for a given rating. */
-export function tierForRating(rating) {
-  const r = Math.max(0, Math.min(ELO_CAP, Math.round(rating)));
-  return ELO_TIERS.find((t) => r >= t.minRating)?.name || 'novice';
-}
+/** The tier name for a given rating. */
+export const tierForRating = tierNameForRating;
 
 /** Clamp a rating to [0, 10000]. */
 export function clampRating(rating) {

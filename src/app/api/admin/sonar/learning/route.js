@@ -5,6 +5,10 @@ import { SNAPSHOT, EVALUATIONS } from '@/lib/sonar/learning/snapshot.generated';
 import { UNIVERSAL_PRINCIPLES } from '@/lib/sonar/learning/principles';
 import { learningEnabled, learningBoostsEnabled } from '@/lib/sonar/learning/apply';
 import { QUALITY_EVALUATOR_VERSION } from '@/lib/sonar/learning/quality';
+import { readQuestionEvents } from '@/lib/sonar/companion/question-events';
+import { questionDiagnostics } from '@/lib/sonar/companion/question-usefulness';
+import { SIGNALS, SIGNALS_VERSION } from '@/lib/sonar/companion/research-signals';
+import { RANKING, RANKING_VERSION } from '@/lib/sonar/companion/question-ranking';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -46,7 +50,21 @@ export async function GET(request) {
     .gte('created_at', since)
     .not('plan->learning', 'is', null);
 
+  /* Suggested questions (Dec 27 2026): templates, coverage and 30 days of counts. Totals only,
+     no reader and no question context. */
+  const events = await readQuestionEvents().catch(() => null);
+  const questions = {
+    ...questionDiagnostics(events || []),
+    readable: events != null,
+    ranking: { version: RANKING_VERSION, weights: RANKING.weights },
+    signals: {
+      version: SIGNALS_VERSION,
+      list: SIGNALS.map((s) => ({ id: s.id, families: s.families, method: s.method })),
+    },
+  };
+
   return NextResponse.json({
+    questions,
     enabled: learningEnabled(),
     boosts: learningBoostsEnabled(),
     qualityVersion: QUALITY_EVALUATOR_VERSION,

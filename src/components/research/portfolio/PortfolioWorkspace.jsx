@@ -41,7 +41,7 @@ import {
 import { MonteCarloSection, OptimizationSection, StressSection } from './ModelSections';
 import { NA, day, money, pct, pts, stamp, tone } from './format';
 import { useSonarPageFacts } from '@/components/sonar/companion/SonarCompanionContext';
-import { holdingFacts } from '@/lib/sonar/companion/question-engine';
+import { holdingFacts, withRiskFindings } from '@/lib/sonar/companion/page-findings';
 import './portfolio-workspace.css';
 
 function exportCsv(positions, invested, label) {
@@ -178,9 +178,34 @@ export function PortfolioWorkspace({ filters, onOpenCompany, onSelection }) {
         : null,
     );
   }, [onSelection, source, benchmark, activePeriod]);
-  /* Dec 27 2026: how many holdings are on screen, so Sonar suggests questions that fit. */
+  /* Dec 27 2026: the holdings and the figures on this page that stand out, so Sonar suggests
+     questions about them. Beta and correlation are the risk report's, against the S&P 500; a
+     return beside the benchmark counts only without outside cash flows (the mock account). */
+  const report = d.risk.status === 'ready' && !d.risk.data?.empty ? d.risk.data : null;
   useSonarPageFacts(
-    ready && source !== 'sample' ? holdingFacts(source === 'none' ? [] : d.positions) : null,
+    ready && source !== 'sample'
+      ? withRiskFindings(
+          holdingFacts(
+            source === 'none'
+              ? []
+              : (d.positions || []).map((p) => ({
+                  ...p,
+                  sector: d.sectorOf?.[p.ticker] || p.sector,
+                })),
+            { cash: d.cash },
+          ),
+          {
+            period: activePeriod,
+            relativeReturn:
+              source === 'mock' && cmp?.benchmarkPct != null
+                ? cmp.portfolioPct - cmp.benchmarkPct
+                : null,
+            beta: benchmark === 'SPY' ? report?.beta : null,
+            correlation: benchmark === 'SPY' ? report?.correlation : null,
+            holdings: report?.holdings,
+          },
+        )
+      : null,
   );
   const basis = seriesBasis(source, d.series.body);
   const obs = useMemo(

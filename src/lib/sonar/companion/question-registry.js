@@ -19,7 +19,12 @@
  *   feature   plan feature (config/plan-features.js) the answer's calculation needs
  *   needs     page facts that must be true: 'company', 'country', 'holdings', 'empty',
  *             'funds' (question-engine.js)
- *   boost     a page fact that makes this question more relevant: 'concentrated'
+ *   signal    a finding (research-signals.js) this question is about. It is asked only while
+ *             the page shows that finding, and {holding}, {sector}, {topic} or {country} is
+ *             filled from it
+ *   about     findings that make a general question more relevant, without being required
+ *   rev       raised when a template or the research behind it is corrected: usefulness and
+ *             unsupported counts start again (question-usefulness.js)
  *   intent    research intent, so five questions do not all ask the same kind of thing
  *   topic     near-duplicates share a topic; only one of them is shown per visit
  *
@@ -40,11 +45,15 @@ const q = (id, levels, text, evidence, intent, topic, more = {}) => ({
   datasets: [],
   needs: [],
   feature: null,
-  boost: null,
+  signal: null,
+  about: [],
+  rev: 1,
   ...more,
 });
 
-const pick = (list, ids) => list.filter((t) => ids.includes(t.id));
+/* Questions taken from another family rank behind the page's own. */
+const pick = (list, ids) =>
+  list.filter((t) => ids.includes(t.id)).map((t) => ({ ...t, borrowed: true }));
 
 const T13F = { datasets: ['13f'] };
 const LOBBY = { datasets: ['lobbying'] };
@@ -67,7 +76,7 @@ const PORTFOLIO = [
     'portfolio:diversification',
     'exposure',
     'diversification',
-    { ...HELD, boost: 'concentrated' },
+    { ...HELD, about: ['pf-single-name', 'pf-sector'] },
   ),
   q(
     'pf-vs-benchmark',
@@ -76,7 +85,7 @@ const PORTFOLIO = [
     'portfolio:benchmark',
     'performance',
     'benchmark',
-    HELD,
+    { ...HELD, about: ['pf-behind', 'pf-ahead'] },
   ),
   q(
     'pf-sectors',
@@ -85,7 +94,7 @@ const PORTFOLIO = [
     'portfolio:sector_concentration',
     'exposure',
     'sectors',
-    HELD,
+    { ...HELD, about: ['pf-sector'] },
   ),
   q(
     'pf-largest',
@@ -94,7 +103,7 @@ const PORTFOLIO = [
     'portfolio:position_concentration',
     'exposure',
     'position',
-    { ...HELD, boost: 'concentrated', feature: null },
+    { ...HELD, about: ['pf-single-name'] },
   ),
   q(
     'pf-drawdown',
@@ -103,7 +112,7 @@ const PORTFOLIO = [
     'portfolio:drawdown',
     'risk',
     'drawdown',
-    HELD,
+    { ...HELD, about: ['pf-drawdown', 'pf-volatile'] },
   ),
   q(
     'pf-how-diversify',
@@ -112,7 +121,7 @@ const PORTFOLIO = [
     'portfolio:diversification',
     'scenario',
     'diversification',
-    { ...HELD, boost: 'concentrated' },
+    { ...HELD, about: ['pf-single-name', 'pf-sector', 'pf-one-class'] },
   ),
   q(
     'pf-sector-tilt',
@@ -121,7 +130,7 @@ const PORTFOLIO = [
     'portfolio:sector_concentration',
     'exposure',
     'sectors',
-    { ...HELD, boost: 'concentrated' },
+    { ...HELD, about: ['pf-sector'] },
   ),
   q(
     'pf-why-return',
@@ -130,7 +139,7 @@ const PORTFOLIO = [
     'portfolio:attribution',
     'attribution',
     'benchmark',
-    HELD,
+    { ...HELD, about: ['pf-behind', 'pf-ahead'] },
   ),
   q(
     'pf-shock',
@@ -139,7 +148,7 @@ const PORTFOLIO = [
     'portfolio:stress_test',
     'scenario',
     'stress',
-    RISK,
+    { ...RISK, about: ['pf-high-beta'] },
   ),
   q(
     'pf-tracking',
@@ -148,7 +157,7 @@ const PORTFOLIO = [
     'portfolio:attribution',
     'attribution',
     'tracking',
-    HELD,
+    { ...HELD, about: ['pf-behind', 'pf-ahead'] },
   ),
   q(
     'pf-risk-share',
@@ -157,7 +166,7 @@ const PORTFOLIO = [
     'portfolio:risk_contribution',
     'risk',
     'risk-share',
-    RISK,
+    { ...RISK, about: ['pf-risk-share', 'pf-single-name'] },
   ),
   q(
     'pf-correlation',
@@ -166,7 +175,7 @@ const PORTFOLIO = [
     'portfolio:correlation',
     'risk',
     'correlation',
-    RISK,
+    { ...RISK, about: ['pf-tracks-benchmark'] },
   ),
   q(
     'pf-trim',
@@ -175,7 +184,7 @@ const PORTFOLIO = [
     'portfolio:rebalancing',
     'scenario',
     'position',
-    { ...RISK, boost: 'concentrated' },
+    { ...RISK, about: ['pf-single-name'] },
   ),
   q(
     'pf-tech-shock',
@@ -193,7 +202,7 @@ const PORTFOLIO = [
     'portfolio:benchmark_suitability',
     'comparison',
     'benchmark-fit',
-    HELD,
+    { ...HELD, about: ['pf-tracks-benchmark'] },
   ),
   q(
     'pf-overlap',
@@ -202,7 +211,223 @@ const PORTFOLIO = [
     'portfolio:etf_overlap',
     'exposure',
     'overlap',
-    { needs: ['holdings', 'funds'] },
+    { needs: ['holdings', 'funds'], about: ['pf-fund-overlap'] },
+  ),
+  q(
+    'pf-income',
+    [F, I],
+    'How much income does my {pf} pay in dividends?',
+    'portfolio:income',
+    'fundamentals',
+    'income',
+    HELD,
+  ),
+  q(
+    'pf-classes',
+    [F],
+    'How is my {pf} split by asset class?',
+    'portfolio:asset_class',
+    'exposure',
+    'classes',
+    { ...HELD, about: ['pf-one-class'] },
+  ),
+  q(
+    'pf-rates',
+    [I],
+    'How sensitive is my {pf} to interest rates?',
+    'portfolio:macro',
+    'transmission',
+    'rates',
+    RISK,
+  ),
+  q(
+    'pf-adjusted',
+    [I, A],
+    "What is my {pf}'s risk-adjusted return?",
+    'portfolio:risk_adjusted',
+    'performance',
+    'risk-adjusted',
+    { ...HELD, about: ['pf-ahead', 'pf-volatile'] },
+  ),
+  q(
+    'pf-factors',
+    [A],
+    "Which factors explain my {pf}'s returns?",
+    'portfolio:factor',
+    'attribution',
+    'factors',
+    { ...RISK, about: ['pf-high-beta', 'pf-tracks-benchmark'] },
+  ),
+  q(
+    'pf-parity',
+    [A],
+    'How would risk parity change my {pf}?',
+    'portfolio:optimization',
+    'scenario',
+    'optimize',
+    { ...RISK, about: ['pf-risk-share', 'pf-single-name'] },
+  ),
+  q(
+    'pf-name-size',
+    [F],
+    'Is my largest position, {holding}, too big?',
+    'portfolio:position_concentration',
+    'risk',
+    'position',
+    { ...HELD, signal: 'pf-single-name' },
+  ),
+  q(
+    'pf-name-fall',
+    [F, I],
+    'What happens if {holding} falls 20% in my {pf}?',
+    'portfolio:stress_test',
+    'scenario',
+    'name-shock',
+    { ...RISK, signal: 'pf-single-name' },
+  ),
+  q(
+    'pf-name-cut',
+    [I],
+    'How could I reduce my {holding} position?',
+    'portfolio:rebalancing',
+    'scenario',
+    'position',
+    { ...RISK, signal: 'pf-single-name' },
+  ),
+  q(
+    'pf-sector-share',
+    [F],
+    'Does my {pf} lean too heavily on the {sector} sector?',
+    'portfolio:sector_concentration',
+    'risk',
+    'sectors',
+    { ...HELD, signal: 'pf-sector' },
+  ),
+  q(
+    'pf-sector-fall',
+    [I, A],
+    'What happens if {sector} stocks fall 20% in my {pf}?',
+    'portfolio:stress_test',
+    'scenario',
+    'stress',
+    { ...RISK, signal: 'pf-sector' },
+  ),
+  q(
+    'pf-like-index',
+    [F],
+    'Why does my {pf} move like {benchmarkName}?',
+    'portfolio:benchmark',
+    'explain-concept',
+    'benchmark-fit',
+    { ...HELD, signal: 'pf-tracks-benchmark' },
+  ),
+  q(
+    'pf-too-close',
+    [I],
+    'Does my {pf} follow {benchmarkName} too closely?',
+    'portfolio:benchmark',
+    'comparison',
+    'benchmark-fit',
+    { ...HELD, signal: 'pf-tracks-benchmark' },
+  ),
+  q(
+    'pf-drawdown-depth',
+    [A],
+    "How deep was my {pf}'s drawdown versus {benchmarkName}?",
+    'portfolio:drawdown',
+    'comparison',
+    'drawdown',
+    { ...HELD, signal: 'pf-drawdown' },
+  ),
+  q(
+    'pf-beta-meaning',
+    [F],
+    "What does my {pf}'s beta mean?",
+    'portfolio:factor',
+    'explain-concept',
+    'beta',
+    { ...RISK, signal: 'pf-high-beta' },
+  ),
+  q(
+    'pf-lower-risk',
+    [I],
+    'How could I reduce volatility in my {pf}?',
+    'portfolio:diversification',
+    'scenario',
+    'lower-risk',
+    { ...HELD, signal: 'pf-volatile' },
+  ),
+  q(
+    'pf-swings',
+    [F],
+    'Is my {pf} more volatile than {benchmarkName}?',
+    'portfolio:benchmark',
+    'comparison',
+    'swings',
+    { ...HELD, signal: 'pf-volatile' },
+  ),
+  q(
+    'pf-lagged',
+    [F, I],
+    'Why has my {pf} lagged {benchmarkName}?',
+    'portfolio:attribution',
+    'attribution',
+    'benchmark',
+    { ...HELD, signal: 'pf-behind' },
+  ),
+  q(
+    'pf-led',
+    [F, I],
+    'What drove my {pf} ahead of {benchmarkName}?',
+    'portfolio:attribution',
+    'attribution',
+    'benchmark',
+    { ...HELD, signal: 'pf-ahead' },
+  ),
+  q(
+    'pf-worth-risk',
+    [A],
+    "Was my {pf}'s excess return worth the risk?",
+    'portfolio:risk_adjusted',
+    'performance',
+    'risk-adjusted',
+    { ...HELD, signal: 'pf-ahead' },
+  ),
+  q(
+    'pf-budget',
+    [I, A],
+    "Which holdings dominate my {pf}'s risk budget?",
+    'portfolio:risk_contribution',
+    'risk',
+    'risk-share',
+    { ...RISK, signal: 'pf-risk-share' },
+  ),
+  q(
+    'pf-funds-own',
+    [F],
+    'What do the ETFs in my {pf} really own?',
+    'portfolio:etf_overlap',
+    'explain-concept',
+    'overlap',
+    { ...HELD, signal: 'pf-fund-overlap' },
+  ),
+  q(
+    'pf-cash-share',
+    [F, I, A],
+    'How is my {pf} allocation split between cash and investments?',
+    'portfolio:asset_class',
+    'exposure',
+    'classes',
+    { ...HELD, signal: 'pf-cash' },
+  ),
+  q(
+    'pf-add-bonds',
+    [I, A],
+    "Would adding bonds lower my {pf}'s risk?",
+    'portfolio:addition',
+    'scenario',
+    'classes',
+    { ...RISK, signal: 'pf-one-class' },
   ),
 ];
 
@@ -317,7 +542,7 @@ const COMPANY = [
     'company_financials',
     'fundamentals',
     'profit',
-    CO,
+    { ...CO, about: ['co-earnings-up', 'co-earnings-down'] },
   ),
   q(
     'co-pe',
@@ -328,15 +553,10 @@ const COMPANY = [
     'valuation',
     CO,
   ),
-  q(
-    'co-why',
-    [F, I],
-    'Why is {company} stock moving?',
-    'market_snapshot',
-    'explain-move',
-    'move',
-    CO,
-  ),
+  q('co-why', [F, I], 'Why is {company} stock moving?', 'market_snapshot', 'explain-move', 'move', {
+    ...CO,
+    about: ['co-move'],
+  }),
   q(
     'co-debt',
     [F],
@@ -344,7 +564,7 @@ const COMPANY = [
     'company_financials',
     'fundamentals',
     'debt',
-    CO,
+    { ...CO, about: ['co-debt'] },
   ),
   q(
     'co-peers-price',
@@ -353,7 +573,7 @@ const COMPANY = [
     'peer_financials',
     'comparison',
     'valuation',
-    CO,
+    { ...CO, about: ['co-premium', 'co-discount'] },
   ),
   q(
     'co-peers-growth',
@@ -362,7 +582,7 @@ const COMPANY = [
     'peer_financials',
     'comparison',
     'growth',
-    CO,
+    { ...CO, about: ['co-growth-faster', 'co-growth-slower'] },
   ),
   q(
     'co-risks',
@@ -407,7 +627,7 @@ const COMPANY = [
     'peer_financials',
     'comparison',
     'valuation',
-    CO,
+    { ...CO, about: ['co-premium', 'co-margin-down', 'co-margin-up'] },
   ),
   q(
     'co-region',
@@ -444,6 +664,123 @@ const COMPANY = [
     'risk',
     'risks',
     { ...CO, datasets: ['sec-filings'] },
+  ),
+  q(
+    'co-growth-up-why',
+    [F, I],
+    "Why is {company}'s revenue growing faster?",
+    'company_financials',
+    'attribution',
+    'growth',
+    { ...CO, signal: 'co-growth-faster' },
+  ),
+  q(
+    'co-growth-hold',
+    [A],
+    'Can {company} sustain its revenue growth?',
+    'company_financials',
+    'scenario',
+    'growth',
+    { ...CO, signal: 'co-growth-faster' },
+  ),
+  q(
+    'co-growth-down-why',
+    [F, I, A],
+    "Why is {company}'s revenue growth slowing?",
+    'company_financials',
+    'attribution',
+    'growth',
+    { ...CO, signal: 'co-growth-slower' },
+  ),
+  q(
+    'co-margin-down-why',
+    [F, I],
+    "Why are {company}'s margins below their usual level?",
+    'company_financials',
+    'attribution',
+    'margins',
+    { ...CO, signal: 'co-margin-down' },
+  ),
+  q(
+    'co-margin-down-peers',
+    [A],
+    "How do {company}'s operating margins compare with its peers?",
+    'peer_financials',
+    'comparison',
+    'margins',
+    { ...CO, signal: 'co-margin-down' },
+  ),
+  q(
+    'co-margin-up-why',
+    [F, I, A],
+    "What is behind {company}'s margin expansion?",
+    'company_financials',
+    'attribution',
+    'margins',
+    { ...CO, signal: 'co-margin-up' },
+  ),
+  q(
+    'co-earnings-down-why',
+    [F, I, A],
+    "Why did {company}'s earnings fall?",
+    'company_financials',
+    'attribution',
+    'earnings',
+    { ...CO, signal: 'co-earnings-down' },
+  ),
+  q(
+    'co-earnings-source',
+    [I, A],
+    "Is {company}'s earnings growth coming from sales or margins?",
+    'company_financials',
+    'attribution',
+    'earnings',
+    { ...CO, signal: 'co-earnings-up' },
+  ),
+  q(
+    'co-premium-why',
+    [F, I],
+    'Why does {company} trade at a premium to its peers?',
+    'peer_financials',
+    'comparison',
+    'valuation',
+    { ...CO, signal: 'co-premium' },
+  ),
+  q(
+    'co-premium-growth',
+    [A],
+    "What growth does {company}'s valuation assume?",
+    'estimates',
+    'expectations',
+    'valuation',
+    { ...CO, signal: 'co-premium' },
+  ),
+  q(
+    'co-discount-why',
+    [F, I, A],
+    'Why does {company} trade at a discount to its peers?',
+    'peer_financials',
+    'comparison',
+    'valuation',
+    { ...CO, signal: 'co-discount' },
+  ),
+  q(
+    'co-debt-service',
+    [I, A],
+    'Can {company} comfortably service its debt?',
+    'company_financials',
+    'risk',
+    'debt',
+    { ...CO, signal: 'co-debt' },
+  ),
+  q(
+    'co-move-why',
+    [F, I, A],
+    'What moved {company} stock today?',
+    'market_snapshot',
+    'explain-move',
+    'move',
+    { ...CO, signal: 'co-move' },
   ),
 ];
 
@@ -510,7 +847,7 @@ const COUNTRY_QS = [
     'macro_series',
     'risk',
     'geopolitics',
-    COUNTRY,
+    { ...COUNTRY, about: ['gr-rise'] },
   ),
   q(
     'ct-fx-vulnerable',
@@ -775,7 +1112,7 @@ const CONTRACT_QS = [
   q(
     'gc-returns',
     [I, A],
-    'How have defense stocks performed as federal contracts grew?',
+    'How do defense stock returns compare with federal contract awards?',
     'contracts_history',
     'signal',
     'returns',
@@ -869,7 +1206,7 @@ const LOBBYING_QS = [
   ),
 ];
 
-/* Regulatory pages: Sonar has no rulemaking dataset, so these ask what it can measure. */
+/* Regulatory pages: the rules themselves (RULE_QS), then who is lobbying on them. */
 const REGULATION_QS = [
   ...pick(LOBBYING_QS, ['lb-what', 'lb-ai', 'lb-tariffs', 'lb-energy', 'lb-banks']),
   q(
@@ -890,9 +1227,6 @@ const REGULATION_QS = [
     SANCTIONS,
   ),
 ];
-
-/* Campaign money itself is not a Sonar dataset; the lobbying it travels with is. */
-const CAMPAIGN_QS = [...LOBBYING_QS, ...pick(CONGRESS_QS, ['cg-members', 'cg-concentration'])];
 
 const SANCTIONS_QS = [
   q(
@@ -1029,10 +1363,28 @@ const CONSUMER_QS = [
     'risk',
     'credit',
   ),
+  q(
+    'cs-slower-why',
+    [F, I],
+    'Why is US retail spending growing more slowly?',
+    'macro_country',
+    'attribution',
+    'spending',
+    { signal: 'cs-slower' },
+  ),
+  q(
+    'cs-slower-exposed',
+    [I, A],
+    'Which consumer companies are most exposed to slower US spending?',
+    'macro_country',
+    'exposure',
+    'slower',
+    { signal: 'cs-slower' },
+  ),
 ];
 
 const GEORISK_QS = [
-  q('gr-why', [F], 'Why is geopolitical risk increasing?', 'macro_series', 'explain-move', 'why'),
+  q('gr-why', [F], 'What is driving geopolitical risk now?', 'macro_series', 'explain-move', 'why'),
   q(
     'gr-investments',
     [F],
@@ -1088,6 +1440,33 @@ const GEORISK_QS = [
     'revenue_geo',
     'exposure',
     'china',
+  ),
+  q(
+    'gr-country',
+    [F, I],
+    'How has geopolitical risk changed in {country}?',
+    'macro_series',
+    'trend',
+    'country',
+    { signal: 'gr-rise' },
+  ),
+  q(
+    'gr-country-assets',
+    [I, A],
+    'Which assets react when geopolitical risk rises in {country}?',
+    'macro_series',
+    'transmission',
+    'assets',
+    { signal: 'gr-rise' },
+  ),
+  q(
+    'gr-conflict-commodity',
+    [F, I, A],
+    'How could conflict in {country} affect commodity markets?',
+    'commodity_series',
+    'transmission',
+    'conflict',
+    { signal: 'gr-conflict' },
   ),
 ];
 
@@ -1325,6 +1704,177 @@ const MEETING_Q = c(
   'meeting',
 );
 
+/* Federal rules, from the same documents the page lists (last 60 days). */
+const RULE_QS = [
+  q(
+    'fr-what',
+    [F],
+    'What is a proposed federal rule?',
+    'federal_rules',
+    'explain-concept',
+    'concept',
+    {},
+  ),
+  q(
+    'fr-sectors',
+    [F, I],
+    'Which sectors are getting the most new federal rules?',
+    'federal_rules',
+    'ranking',
+    'sectors',
+    {},
+  ),
+  q(
+    'fr-sector',
+    [F, I, A],
+    'Which new federal rules affect {sector} companies?',
+    'federal_rules',
+    'signal',
+    'sector-rules',
+    { signal: 'rg-more-rules' },
+  ),
+  q(
+    'fr-health',
+    [I],
+    'Which new federal rules affect healthcare companies?',
+    'federal_rules',
+    'exposure',
+    'health',
+    {},
+  ),
+  q(
+    'fr-energy-cost',
+    [A],
+    'How could recent federal rules change costs for energy companies?',
+    'federal_rules',
+    'scenario',
+    'epa',
+    {},
+  ),
+  q(
+    'fr-finance',
+    [A],
+    'Which final rules take effect soon for financial companies?',
+    'federal_rules',
+    'exposure',
+    'finance',
+    {},
+  ),
+];
+
+/* Public attention: article views, never sales or demand. */
+const ATTENTION_QS = [
+  q(
+    'at-what',
+    [F],
+    'What does public attention tell investors?',
+    'public_attention',
+    'explain-concept',
+    'concept',
+    {},
+  ),
+  q(
+    'at-most',
+    [F, I],
+    'Which companies are getting the most public attention?',
+    'public_attention',
+    'ranking',
+    'leaders',
+    {},
+  ),
+  q(
+    'at-topic',
+    [F, I],
+    'How has public attention on {topic} changed?',
+    'public_attention',
+    'trend',
+    'topic',
+    { signal: 'at-shift' },
+  ),
+  q(
+    'at-losing',
+    [I, A],
+    'Which companies are losing public attention?',
+    'public_attention',
+    'ranking',
+    'losers',
+    {},
+  ),
+  q(
+    'at-revenue',
+    [I, A],
+    'Does public attention on {topic} match its revenue growth?',
+    'public_attention',
+    'signal',
+    'topic-revenue',
+    { signal: 'at-shift' },
+  ),
+  ...pick(CONSUMER_QS, ['cs-slowing', 'cs-recession', 'cs-inflation', 'cs-borrowing']),
+];
+
+/* Campaign money: sitting members' own reports, and outside spending kept apart from it. */
+const CAMPAIGN_QS = [
+  q('cf-pac', [F], 'What is a super PAC?', 'campaign_finance', 'explain-concept', 'concept', {
+    datasets: ['congress'],
+  }),
+  q(
+    'cf-raised',
+    [F, I],
+    'Which members of Congress raised the most campaign money?',
+    'campaign_finance',
+    'ranking',
+    'leaders',
+    { datasets: ['congress'] },
+  ),
+  q(
+    'cf-party',
+    [F, I],
+    'Which party has raised more campaign money?',
+    'campaign_finance',
+    'comparison',
+    'party',
+    { datasets: ['congress'] },
+  ),
+  q(
+    'cf-pac-share',
+    [I, A],
+    'How much campaign money comes from political action committees?',
+    'campaign_finance',
+    'exposure',
+    'pac',
+    { datasets: ['congress'] },
+  ),
+  q(
+    'cf-groups',
+    [I, A],
+    'Which outside groups spend the most campaign money?',
+    'campaign_finance',
+    'ranking',
+    'groups',
+    { datasets: ['congress'] },
+  ),
+  q(
+    'cf-opposed',
+    [I, A],
+    'Which members face the most outside spending against them?',
+    'campaign_finance',
+    'risk',
+    'opposed',
+    { ...CONGRESS, signal: 'cf-opposed' },
+  ),
+  q(
+    'cf-lobby',
+    [A],
+    'How does campaign money compare with lobbying spending?',
+    'campaign_finance',
+    'signal',
+    'lobbying',
+    { datasets: ['congress', 'lobbying'] },
+  ),
+  ...pick(LOBBYING_QS, ['lb-why', 'lb-most']),
+  ...pick(CONGRESS_QS, ['cg-members', 'cg-concentration']),
+];
+
 export const FAMILIES = {
   portfolio: { label: 'Portfolio', questions: PORTFOLIO, wait: ['holdings'], fallback: MARKET },
   mock: { label: 'Mock trading', questions: PORTFOLIO, wait: ['holdings'], fallback: MARKET },
@@ -1340,7 +1890,8 @@ export const FAMILIES = {
   contracts: { label: 'Government contracts', questions: CONTRACT_QS },
   lobbying: { label: 'Lobbying', questions: LOBBYING_QS },
   campaign: { label: 'Campaign finance', questions: CAMPAIGN_QS },
-  regulation: { label: 'Regulation', questions: REGULATION_QS },
+  regulation: { label: 'Regulation', questions: [...RULE_QS, ...REGULATION_QS] },
+  attention: { label: 'Public attention', questions: ATTENTION_QS },
   sanctions: { label: 'Sanctions', questions: SANCTIONS_QS },
   consumer: { label: 'Consumer', questions: CONSUMER_QS },
   georisk: { label: 'Geopolitical risk', questions: GEORISK_QS },
@@ -1394,7 +1945,7 @@ export const ROUTES = [
   [/^\/datasets\/sanctions$/, 'sanctions', 'country'],
   [/^\/datasets\/(agency-rulings|regulatory-winds)$/, 'regulation'],
   [/^\/datasets\/consumer-whispers$/, 'consumer'],
-  [/^\/datasets\/alternative$/, null, 'consumer'],
+  [/^\/datasets\/alternative$/, 'attention', 'consumer'],
   [/^\/datasets\/commercial-real-estate$/, 'realestate'],
   [/^\/datasets\/supply-chain$/, 'supply'],
 ];

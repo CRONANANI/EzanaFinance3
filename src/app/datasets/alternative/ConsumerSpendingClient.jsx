@@ -12,6 +12,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { EzanaQLButton } from '@/components/datasets/ezanaql-popup/EzanaQLPopup';
+import { useSonarPageFacts } from '@/components/sonar/companion/SonarCompanionContext';
 import ShareButton from '@/components/native/ShareButton';
 import { CATEGORIES, TOTAL_CODE } from '@/lib/census-retail/categories';
 import { categoryDetail } from '@/lib/census-retail/analysis';
@@ -217,6 +218,15 @@ export default function ConsumerSpendingClient({ data, model, error = false }) {
   const [selected, setSelected] = useState('454');
   const select = useCallback((code) => setSelected(code), []);
   const period = model?.period || null;
+  useSonarPageFacts(
+    Number.isFinite(model?.kpis?.yoy)
+      ? {
+          metrics: {
+            retailGrowth: { value: model.kpis.yoy, compare: model.kpis.yoyPrior, asOf: period },
+          },
+        }
+      : null,
+  );
   const detail = useMemo(
     () => (period ? categoryDetail(series, selected, period) : null),
     [series, selected, period],

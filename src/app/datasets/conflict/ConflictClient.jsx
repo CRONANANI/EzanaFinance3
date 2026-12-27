@@ -21,7 +21,11 @@ import { usePublishTicker } from '@/components/datasets/ticker-slot';
 import ConflictCountryPanel from '@/components/conflict/ConflictCountryPanel';
 import ConflictMonthlyChart from '@/components/conflict/ConflictMonthlyChart';
 import { overviewKpis, risingCountries, tickerItems, dayLabel } from '@/lib/ucdp/view';
-import { useSonarPageContext } from '@/components/sonar/companion/SonarCompanionContext';
+import {
+  useSonarPageContext,
+  useSonarPageFacts,
+} from '@/components/sonar/companion/SonarCompanionContext';
+import { countryFigure } from '@/lib/sonar/companion/page-findings';
 import ConflictMap from './ConflictMap';
 import CountryTable from './CountryTable';
 import { ConflictsCard, RegionsCard, AboutCard, RisingCard } from './Cards';
@@ -100,6 +104,17 @@ export default function ConflictClient({ overview, initialMap, world, initialCou
 
   const kpis = overviewKpis(overview);
   const rising = risingCountries(overview);
+  /* 100 or more recorded deaths and a year to compare with: risingCountries() */
+  useSonarPageFacts(
+    rising[0]
+      ? countryFigure('deathsChange', {
+          iso3: rising[0].iso3,
+          name: rising[0].country,
+          value: rising[0].change / 100,
+          asOf: overview?.asof || null,
+        })
+      : null,
+  );
 
   return (
     <div className="cfx-page">

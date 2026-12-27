@@ -217,6 +217,14 @@ export function useCompanyResearch(symbol) {
       grossMargin: pick('grossMarginTTM', 'grossMarginAnnual'),
       opMargin: pick('operatingMarginTTM', 'operatingMarginAnnual'),
       revGrowthYoY: pick('revenueGrowthTTMYoy', 'revenueGrowthQuarterlyYoy'),
+      /* Dec 27 2026: the company's own longer averages from the same metric set, so a
+         suggested question can say "slowing" or "below its usual level" and mean it. */
+      revGrowth5Y: pick('revenueGrowth5Y'),
+      opMargin5Y: pick('operatingMargin5Y'),
+      debtToEquity: pick('totalDebt/totalEquityQuarterly', 'totalDebt/totalEquityAnnual'),
+      /* A typical day's move, percent: three months of daily returns, stored annualized. */
+      dailyDeviation:
+        pick('3MonthADReturnStd') > 5 ? pick('3MonthADReturnStd') / Math.sqrt(252) : null,
       epsGrowthYoY: pick('epsGrowthTTMYoy', 'epsGrowthQuarterlyYoy'),
       eps: pick(
         'epsTTM',

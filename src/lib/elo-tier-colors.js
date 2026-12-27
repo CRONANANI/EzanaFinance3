@@ -1,5 +1,5 @@
 /**
- * Canonical ELO tier palette + helpers for the entire platform.
+ * ELO tier palette + helpers for the entire platform.
  *
  * Each tier provides four colors:
  *   - ink:   body text on light bg, also chip border tone
@@ -11,6 +11,8 @@
  *
  * Sourced from the design package handoff at /handoff/design-tokens.ts.
  */
+
+import { ELO_LADDER, tierNameForRating } from './elo-tiers.js';
 
 /**
  * @typedef {Object} Tier
@@ -25,95 +27,68 @@
  */
 
 /** @type {Record<string, Tier>} */
-export const TIERS = {
+const PALETTE = {
   novice: {
     key: 'novice',
-    label: 'Novice',
     ink: '#0f7d4e',
     base: '#16a34a',
     soft: '#dcfce7',
     ring: '#86efac',
-    min: 0,
-    max: 599,
   },
   apprentice: {
     key: 'apprentice',
-    label: 'Apprentice',
     ink: '#075985',
     base: '#0284c7',
     soft: '#e0f2fe',
     ring: '#7dd3fc',
-    min: 600,
-    max: 1199,
   },
   strategist: {
     key: 'strategist',
-    label: 'Strategist',
     ink: '#5b21b6',
     base: '#7c3aed',
     soft: '#ede9fe',
     ring: '#c4b5fd',
-    min: 1200,
-    max: 1799,
   },
   tactician: {
     key: 'tactician',
-    label: 'Tactician',
     ink: '#9a3412',
     base: '#ea580c',
     soft: '#ffedd5',
     ring: '#fdba74',
-    min: 1800,
-    max: 2399,
   },
   master: {
     key: 'master',
-    label: 'Master',
     ink: '#9d174d',
     base: '#db2777',
     soft: '#fce7f3',
     ring: '#f9a8d4',
-    min: 2400,
-    max: 2999,
   },
   grandmaster: {
     key: 'grandmaster',
-    label: 'Grandmaster',
     ink: '#78350f',
     base: '#0f172a',
     soft: '#fef3c7',
     ring: '#fcd34d',
-    min: 3000,
-    max: 99999,
   },
 };
 
-export const TIER_LIST = [
-  TIERS.novice,
-  TIERS.apprentice,
-  TIERS.strategist,
-  TIERS.tactician,
-  TIERS.master,
-  TIERS.grandmaster,
-];
+/* Names, ranges and order come from the one ladder (lib/elo-tiers.js); this file owns only
+   the colours. Until Dec 27 2026 it carried its own ranges (Strategist from 1,200), so
+   profiles and the leaderboard showed progress against thresholds nobody is rated on. */
+export const TIERS = Object.fromEntries(
+  ELO_LADDER.map((t) => [
+    t.name,
+    { ...PALETTE[t.name], label: t.label, min: t.minRating, max: t.maxRating },
+  ]),
+);
 
-export const TIER_COLORS = {
-  novice: TIERS.novice.base,
-  apprentice: TIERS.apprentice.base,
-  strategist: TIERS.strategist.base,
-  tactician: TIERS.tactician.base,
-  master: TIERS.master.base,
-  grandmaster: TIERS.grandmaster.base,
-};
+export const TIER_LIST = ELO_LADDER.map((t) => TIERS[t.name]);
+
+export const TIER_COLORS = Object.fromEntries(TIER_LIST.map((t) => [t.key, t.base]));
 
 export const TIER_LABELS = {
   all: 'All Tiers',
-  novice: 'Novice',
-  apprentice: 'Apprentice',
-  strategist: 'Strategist',
-  tactician: 'Tactician',
-  master: 'Master',
-  grandmaster: 'Grandmaster',
+  ...Object.fromEntries(TIER_LIST.map((t) => [t.key, t.label])),
 };
 
 export function getTier(tierKey) {
@@ -129,7 +104,7 @@ export function getTierLabel(tierKey) {
 }
 
 export function tierForRating(rating) {
-  return TIER_LIST.find((t) => rating >= t.min && rating <= t.max) ?? TIERS.novice;
+  return TIERS[tierNameForRating(rating)];
 }
 
 export function getTierColorTint(tierKey) {

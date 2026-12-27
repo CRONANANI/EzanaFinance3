@@ -9,18 +9,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+const { ELO_LADDER } = await import('../src/lib/elo-tiers.js');
 const { LADDER_TIERS, deriveTierState, tierRowState } =
   await import('../src/components/landing/social-rating.js');
 
 test('the landing ladder is the platform ladder (lib/elo.js ELO_TIERS)', () => {
-  const src = readFileSync(new URL('../src/lib/elo.js', import.meta.url), 'utf8');
-  const block = src.slice(
-    src.indexOf('export const ELO_TIERS'),
-    src.indexOf('];', src.indexOf('export const ELO_TIERS')),
-  );
-  const real = [...block.matchAll(/name:\s*'(\w+)',\s*minRating:\s*(\d+)/g)]
-    .map((m) => ({ id: m[1], min: Number(m[2]) }))
-    .sort((a, b) => a.min - b.min);
+  const real = ELO_LADDER.map((t) => ({ id: t.name, min: t.minRating }));
   assert.ok(real.length >= 2, 'could not read ELO_TIERS');
   assert.deepEqual(
     LADDER_TIERS.map((t) => ({ id: t.id, min: t.min })),

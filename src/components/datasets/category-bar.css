@@ -27,6 +27,13 @@
    contained by the ticker's own overflow: hidden, and the bar's dimension
    menus were never subject to it — they render through a portal to
    document.body for exactly that reason. Do not remove the portal. */
+/* On a phone the bar is full, so Sonar's suggested question sits on the line under it
+   (sonar-companion.css); the page starts below that line. */
+@media (max-width: 600px) {
+  .ds-shell:not(.ds-shell--search) > .dscat-chrome {
+    margin-bottom: 48px;
+  }
+}
 .dscat-chrome {
   background: var(--brand-band-green);
   margin-bottom: 20px;

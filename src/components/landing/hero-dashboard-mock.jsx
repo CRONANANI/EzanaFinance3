@@ -1,5 +1,6 @@
 'use client';
 
+import { ELO_LADDER } from '@/lib/elo-tiers';
 import './hero-dashboard-mock.css';
 
 /* Miniature, living two-panel mockup of the authenticated dashboard home
@@ -10,17 +11,10 @@ import './hero-dashboard-mock.css';
    rail on the right (rating over 10,000, tier badge, progress to the
    next tier, earned-by-category, and a rotating achievement strip).
 
-   Tier ladder: the platform's canonical table (@/lib/elo-tier-colors)
-   tops out at Grandmaster = 3,000+, so the marketing walk below (3,205
-   to 8,700 on the /10,000 scale) would never cross a tier on it. The
-   mock therefore defines its own ILLUSTRATIVE ladder, scaled to the
-   walk, so the hero shows tier promotions:
-     3,000-4,999  Expert       (chart blue)
-     5,000-6,999  Master       (chart purple)
-     7,000+       Grandmaster  (emerald, reserved for the apex tier)
-   Names reuse the product's Master/Grandmaster vocabulary; the pill,
-   bar fill, band caption, and promotion achievements all derive from
-   this ladder so the copy never contradicts the number.
+   Tier ladder: the platform's own (@/lib/elo-tiers). The walk (3,205 to
+   8,700 on the /10,000 scale) crosses Strategist, Tactician, Master and
+   Grandmaster on it, so the hero shows real promotions; the pill, bar
+   fill, band caption and achievements all read from it.
 
    Deliberately sparse: at mockup scale only two blocks per panel stay
    legible, so each one is given room rather than packing the screen.
@@ -93,15 +87,21 @@ const ELO_WALK = (() => {
   return out;
 })();
 
-/* Illustrative ladder for the walk above (see the header comment): pill tint,
-   bar fill, and band captions all read from the active tier. `next` is the
-   promotion threshold; the top tier is open-ended, its bar fills toward the
-   walk's own peak so the apex still reads as progress completed. */
-const MOCK_TIERS = [
-  { label: 'Expert', min: 3000, next: 5000, color: 'var(--echo-chart-blue, var(--blue))' },
-  { label: 'Master', min: 5000, next: 7000, color: 'var(--echo-chart-purple, var(--purple))' },
-  { label: 'Grandmaster', min: 7000, next: null, color: 'var(--emerald)' },
-];
+/* The real ladder, from the tier the walk starts in: pill tint, bar fill and band captions
+   all read from the active tier. `next` is the promotion threshold; at the top the bar fills
+   toward the walk's own peak. */
+const MOCK_COLORS = {
+  strategist: 'var(--echo-chart-orange, var(--amber))',
+  tactician: 'var(--echo-chart-blue, var(--blue))',
+  master: 'var(--echo-chart-purple, var(--purple))',
+  grandmaster: 'var(--emerald)',
+};
+const MOCK_TIERS = ELO_LADDER.filter((t) => MOCK_COLORS[t.name]).map((t, i, all) => ({
+  label: t.label,
+  min: t.minRating,
+  next: all[i + 1]?.minRating ?? null,
+  color: MOCK_COLORS[t.name],
+}));
 function mockTierFor(elo) {
   for (let i = MOCK_TIERS.length - 1; i >= 0; i--) {
     if (elo >= MOCK_TIERS[i].min) return MOCK_TIERS[i];
@@ -110,7 +110,7 @@ function mockTierFor(elo) {
 }
 
 /* The walk is read starting mid-cycle: tick 0 lands on the entry nearest
-   5,850 (a MASTER value, never a promotion step). Under reduced motion the
+   5,850 (a TACTICIAN value, never a promotion step). Under reduced motion the
    showcase's tick interval never starts, so that mid-cycle frame IS the
    permanent static render; animated visitors continue 5,850 -> 8,700, wrap,
    then see the full 3,205 -> 8,700 climb every cycle. */

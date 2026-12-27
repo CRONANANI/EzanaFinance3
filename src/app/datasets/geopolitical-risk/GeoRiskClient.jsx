@@ -19,7 +19,11 @@
  * Flat canvas: no card fills, borders or shadows; hairlines between rows;
  * mono figures; text-only toggles. Every figure comes from the server.
  */
-import { useSonarPageContext } from '@/components/sonar/companion/SonarCompanionContext';
+import {
+  useSonarPageContext,
+  useSonarPageFacts,
+} from '@/components/sonar/companion/SonarCompanionContext';
+import { countryFigure } from '@/lib/sonar/companion/page-findings';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import HubQueryLink from '@/components/datasets/HubQueryLink';
 import { usePublishTicker } from '@/components/datasets/ticker-slot';
@@ -153,6 +157,18 @@ export default function GeoRiskClient({
   }, [countries, q, sort]);
 
   const rises = useMemo(() => biggestRises(countries), [countries]);
+  /* The open country's monthly change, or the largest rise in the table. */
+  const moved = sonarCountry || rises[0] || null;
+  useSonarPageFacts(
+    moved?.change != null
+      ? countryFigure('riskIndexChange', {
+          iso3: moved.iso3,
+          name: moved.name,
+          value: moved.change,
+          asOf: moved.month,
+        })
+      : null,
+  );
   const above = useMemo(() => aboveOwnAverage(countries), [countries]);
 
   const tickerItems = useMemo(

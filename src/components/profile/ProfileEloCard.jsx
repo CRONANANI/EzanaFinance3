@@ -1,29 +1,20 @@
 'use client';
 
 import { useState, useEffect, useMemo, useId, useCallback } from 'react';
+import { TIER_LIST } from '@/lib/elo-tier-colors';
 import { useEloLiveRefetch } from '@/hooks/useEloLiveRefetch';
 import Link from 'next/link';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, YAxis } from 'recharts';
 import './profile-elo-card.css';
 import { CHART } from '@/lib/chart-theme';
 
-const TIER_DISPLAY = {
-  novice: { label: 'Novice', color: '#94a3b8', range: [0, 999] },
-  apprentice: { label: 'Apprentice', color: '#60a5fa', range: [1000, 2499] },
-  strategist: { label: 'Strategist', color: '#a78bfa', range: [2500, 4999] },
-  tactician: { label: 'Tactician', color: 'var(--emerald)', range: [5000, 6999] },
-  master: { label: 'Master', color: '#f59e0b', range: [7000, 8499] },
-  grandmaster: { label: 'Grandmaster', color: 'var(--gold-champagne)', range: [8500, 10000] },
-};
-
-const NEXT_TIER = {
-  novice: 'apprentice',
-  apprentice: 'strategist',
-  strategist: 'tactician',
-  tactician: 'master',
-  master: 'grandmaster',
-  grandmaster: null,
-};
+/* Names, ranges, order and colours from the shared ladder and palette. */
+const TIER_DISPLAY = Object.fromEntries(
+  TIER_LIST.map((t) => [t.key, { label: t.label, color: t.base, range: [t.min, t.max] }]),
+);
+const NEXT_TIER = Object.fromEntries(
+  TIER_LIST.map((t, i) => [t.key, TIER_LIST[i + 1]?.key || null]),
+);
 
 const CATEGORY_LABELS = {
   learning: { label: 'Learning', icon: 'bi-book', color: '#60a5fa' },

@@ -31,6 +31,9 @@ export const SOURCE_DATASET = {
   sanctions: 'sanctions',
   prediction_markets: 'prediction-markets',
   echo: 'echo',
+  /* Campaign finance is part of the congressional dataset family (free). Federal rules and
+     article page views are public statistics, like the macro series: no gate. */
+  campaign_finance: 'congress',
   ipo_filings: 'ipo-filings',
 };
 
@@ -127,6 +130,10 @@ export function paramsFor(source, resolution, spec) {
         topic: topicForText(spec.rawQuery)?.key || null,
         years: yearsFor(spec),
       };
+    case 'federal_rules':
+    case 'public_attention':
+    case 'campaign_finance':
+      return { query: spec.rawQuery || spec.question || '' };
     case 'sanctions':
       return { countries: r.countries || [], query: spec.rawQuery };
     case 'news':

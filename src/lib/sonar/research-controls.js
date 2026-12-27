@@ -71,7 +71,7 @@ export const SOURCE_OPTIONS = [
     key: 'market',
     label: 'Market data',
     match:
-      /^(market_snapshot|analysts|price_performance|commodity_series|estimates|prediction_markets)$/,
+      /^(market_snapshot|analysts|price_performance|commodity_series|estimates|prediction_markets|public_attention)$/,
   },
   {
     key: 'filings',
@@ -83,7 +83,7 @@ export const SOURCE_OPTIONS = [
     key: 'government',
     label: 'Government and political data',
     match:
-      /^(congress_sector|congress_company|congress_activity|politician_dossier|lobbying_leaders|lobbying_company|lobbying_associations|lobbying_profile|contracts_history|contracts_profile|sanctions|export_controls)$/,
+      /^(congress_sector|congress_company|congress_activity|politician_dossier|lobbying_leaders|lobbying_company|lobbying_associations|lobbying_profile|contracts_history|contracts_profile|sanctions|export_controls|federal_rules|campaign_finance)$/,
   },
   {
     key: 'macro',
