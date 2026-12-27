@@ -9,7 +9,7 @@
 import { NextResponse } from 'next/server';
 import { requireFeature } from '@/lib/billing/feature-access';
 import { getAdminClient, getUserClient } from '@/lib/supabase';
-import { getCurrentOrgMember } from '@/lib/org-trading-server';
+import { contextOrgMember } from '@/lib/app-context/server';
 import { personalPrincipal, principalForDossier } from '@/lib/org-dossiers-server';
 import { isDossierSampleViewer, isSampleDossierId } from '@/lib/org-dossiers-sample';
 
@@ -17,7 +17,7 @@ export async function quantContext(user) {
   const denied = await requireFeature(user, 'quant-lab');
   if (denied) return { response: denied };
   const supabase = getUserClient();
-  const member = await getCurrentOrgMember(supabase).catch(() => null);
+  const member = await contextOrgMember(supabase);
   const sampleViewer = isDossierSampleViewer(user);
   return {
     supabase,
@@ -37,7 +37,7 @@ export async function quantDossierContext(user, id) {
     return { ...c, principal: { ...personalPrincipal(user), sampleViewer: true } };
   }
   const principal = await principalForDossier(c.supabase, user, id, (sb, orgId) =>
-    getCurrentOrgMember(sb, orgId),
+    contextOrgMember(sb, orgId),
   );
   if (!principal) return { response: NextResponse.json({ error: 'Not found' }, { status: 404 }) };
   return { ...c, principal: { ...principal, sampleViewer: c.sampleViewer } };

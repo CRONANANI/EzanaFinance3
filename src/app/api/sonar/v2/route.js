@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getAdminClient, getUserClient } from '@/lib/supabase';
-import { getCurrentOrgMember } from '@/lib/org-trading-server';
-import { isActivePartner } from '@/lib/partner-access';
+import { contextSeat } from '@/lib/app-context/server';
 import { getActivePlan, getPlanTier } from '@/lib/subscription';
 import { getReferralPlanOverride } from '@/lib/referrals-server';
 import { getSonarEntitlements, describeDatasetAccess } from '@/lib/sonar/entitlements';
@@ -137,18 +136,16 @@ async function handlePing(request, user, ping) {
 
     /* Quota and entitlements: the same ledger and matrix as Sonar v1, so a
        follow-up ping costs exactly one ping. */
-    const [{ data: profile }, member, isPartner, referralPlan] = await Promise.all([
+    const [{ data: profile }, { member, isPartner, version }, referralPlan] = await Promise.all([
       admin
         .from('profiles')
         .select('subscription_plan, subscription_status, one_time_plan')
         .eq('id', user.id)
         .maybeSingle(),
-      getCurrentOrgMember(userClient).catch(() => null),
-      isActivePartner(userClient, user).catch(() => false),
+      contextSeat(userClient, user),
       getReferralPlanOverride(admin, user.id),
     ]);
     const planTier = getPlanTier(getActivePlan(profile, referralPlan));
-    const version = member ? 'org' : isPartner ? 'partner' : 'regular';
     const entitlements = getSonarEntitlements({
       planTier,
       version,

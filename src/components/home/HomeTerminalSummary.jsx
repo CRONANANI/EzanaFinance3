@@ -235,7 +235,7 @@ export function HomeTerminalSummary({
   const [sectorLeaders, setSectorLeaders] = useState([]);
   const [sectorLaggards, setSectorLaggards] = useState([]);
   const [sectorsLoading, setSectorsLoading] = useState(true);
-  const { orgMode: isOrgUser } = useOrg();
+  const { isOrgUser } = useOrg();
 
   useEffect(() => {
     let cancelled = false;

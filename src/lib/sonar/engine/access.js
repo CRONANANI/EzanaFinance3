@@ -8,8 +8,7 @@
  */
 import { withTimeout } from '@/lib/with-timeout';
 import { getAuthUser, getUserClient } from '@/lib/supabase';
-import { getCurrentOrgMember } from '@/lib/org-trading-server';
-import { isActivePartner } from '@/lib/partner-access';
+import { contextSeat } from '@/lib/app-context/server';
 import { getActivePlan, getPlanTier } from '@/lib/subscription';
 import { getReferralPlanOverride } from '@/lib/referrals-server';
 import { getSonarEntitlements } from '@/lib/sonar/entitlements';
@@ -45,18 +44,18 @@ export async function resolveResearchAccess(request, admin, { authMs = 1500 } = 
     };
   }
   const userClient = getUserClient();
-  const [{ data: profile }, member, isPartner, referralPlan] = await Promise.all([
+  const [{ data: profile }, seat, referralPlan] = await Promise.all([
     admin
       .from('profiles')
       .select('subscription_plan, subscription_status, one_time_plan')
       .eq('id', user.id)
       .maybeSingle(),
-    getCurrentOrgMember(userClient).catch(() => null),
-    isActivePartner(userClient, user).catch(() => false),
+    /* Personal, Partner or the selected organization: the active context, checked. */
+    contextSeat(userClient, user),
     getReferralPlanOverride(admin, user.id),
   ]);
   const planTier = getPlanTier(getActivePlan(profile, referralPlan));
-  const version = member ? 'org' : isPartner ? 'partner' : 'regular';
+  const { member, isPartner, version } = seat;
   const entitlements = getSonarEntitlements({
     planTier,
     version,

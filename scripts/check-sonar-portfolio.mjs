@@ -1237,7 +1237,7 @@ test('privacy: a personal answer is private and never filed under an organizatio
   const route = read('src/app/api/sonar/research/route.js');
   assert.match(route, /answered && !run\.private \? rememberRun/);
   assert.match(route, /orgId: portfolioAsk \? run\.orgId : orgId/);
-  assert.match(route, /readPreviousPortfolio\(admin, access\.user\.id,/);
+  assert.match(route, /readPreviousPortfolio\(\s*admin,\s*access\.user\.id,/);
   assert.match(
     read('src/lib/sonar/portfolio/previous.js'),
     /\.eq\('user_id', userId\)/,

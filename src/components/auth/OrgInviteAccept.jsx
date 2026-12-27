@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase-browser';
+import { switchTo } from '@/lib/app-context/client';
 import './org-invite-accept.css';
 
 /*
@@ -77,7 +78,9 @@ export default function OrgInviteAccept({ token }) {
           return;
         }
       }
-      router.push('/org-team-hub');
+      const opened = await switchTo('org');
+      if (!opened.ok && opened.data?.code !== 'choose_organization')
+        setError(opened.data?.error || 'You have joined. Sign in to open Team Hub.');
     } catch {
       setError('Could not connect. Try again.');
     } finally {

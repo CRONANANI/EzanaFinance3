@@ -7,14 +7,16 @@
  */
 
 /** @returns {Promise<object|null>} null when there is none, or it is not this reader's */
-export async function readPreviousPortfolio(admin, userId, runId) {
+export async function readPreviousPortfolio(admin, userId, runId, orgId = null) {
   if (!userId || !runId) return null;
   const { data } = await admin
     .from('sonar_research_runs')
-    .select('user_id, report')
+    .select('user_id, org_id, report')
     .eq('id', runId)
     .eq('user_id', userId)
     .maybeSingle();
+  /* A council's answer is not carried into Personal, or into another council. */
+  if (data?.org_id && data.org_id !== orgId) return null;
   return fromReport(data?.report);
 }
 

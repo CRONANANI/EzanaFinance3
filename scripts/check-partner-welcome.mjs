@@ -15,9 +15,24 @@ const req = createRequire(path.join(ROOT, 'package.json'));
 
 /* jsdom first: react-dom picks up the globals when it loads. */
 const { JSDOM } = req('jsdom');
-const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://ezana.world/partner-dashboard/welcome' });
-for (const k of ['window', 'document', 'navigator', 'HTMLElement', 'Node', 'localStorage', 'sessionStorage', 'getComputedStyle']) {
-  Object.defineProperty(globalThis, k, { value: k === 'window' ? dom.window : dom.window[k], configurable: true, writable: true });
+const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+  url: 'https://ezana.world/partner-dashboard/welcome',
+});
+for (const k of [
+  'window',
+  'document',
+  'navigator',
+  'HTMLElement',
+  'Node',
+  'localStorage',
+  'sessionStorage',
+  'getComputedStyle',
+]) {
+  Object.defineProperty(globalThis, k, {
+    value: k === 'window' ? dom.window : dom.window[k],
+    configurable: true,
+    writable: true,
+  });
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.requestAnimationFrame = (cb) => setTimeout(cb, 0);
@@ -34,19 +49,35 @@ Module._resolveFilename = function resolve(request, parent, ...rest) {
   return origResolve.call(this, request, parent, ...rest);
 };
 Module._load = function load(request, ...rest) {
-  if (request === 'next/navigation') return { useRouter: () => ({ push: (to) => pushes.push(to) }), usePathname: () => '/partner-dashboard/welcome' };
+  if (request === 'next/navigation')
+    return {
+      useRouter: () => ({ push: (to) => pushes.push(to) }),
+      usePathname: () => '/partner-dashboard/welcome',
+    };
   if (request === 'next/link') {
     const React = req('react');
-    return { __esModule: true, default: ({ href, children, ...p }) => React.createElement('a', { href, ...p }, children) };
+    return {
+      __esModule: true,
+      default: ({ href, children, ...p }) => React.createElement('a', { href, ...p }, children),
+    };
   }
   return origLoad.call(this, request, ...rest);
 };
 Module._extensions['.css'] = () => {};
-addHook((code, filename) => transform(code, { transforms: ['jsx', 'imports'], jsxRuntime: 'automatic', production: true, filePath: filename }).code, {
-  exts: ['.js', '.jsx'],
-  ignoreNodeModules: true,
-  matcher: (f) => f.startsWith(path.join(ROOT, 'src')),
-});
+addHook(
+  (code, filename) =>
+    transform(code, {
+      transforms: ['jsx', 'imports'],
+      jsxRuntime: 'automatic',
+      production: true,
+      filePath: filename,
+    }).code,
+  {
+    exts: ['.js', '.jsx'],
+    ignoreNodeModules: true,
+    matcher: (f) => f.startsWith(path.join(ROOT, 'src')),
+  },
+);
 
 const React = req('react');
 const { act } = React;
@@ -68,8 +99,10 @@ async function mount(url = 'https://ezana.world/partner-dashboard/welcome') {
 async function unmount() {
   await act(async () => root.unmount());
 }
-const byText = (sel, text) => [...host.querySelectorAll(sel)].find((el) => el.textContent.trim().startsWith(text));
-const click = async (el) => act(async () => el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
+const byText = (sel, text) =>
+  [...host.querySelectorAll(sel)].find((el) => el.textContent.trim().startsWith(text));
+const click = async (el) =>
+  act(async () => el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
 const heading = () => host.querySelector('h1').textContent;
 const count = () => host.querySelector('.pl-count').textContent;
 
@@ -137,7 +170,11 @@ test('a reload or a detour resumes the step; ?replay=1 starts over, even after c
   await unmount();
   sessionStorage.setItem(W.STEP_KEY, '99');
   await mount();
-  assert.equal(heading(), 'Bring your investing community together.', 'a bad stored step falls back to 1');
+  assert.equal(
+    heading(),
+    'Bring your investing community together.',
+    'a bad stored step falls back to 1',
+  );
   await unmount();
 });
 
@@ -156,15 +193,25 @@ test('workspace demo: choosing an area changes the caption only', async () => {
 test('studio demo: presets switch locally and show only real settings', async () => {
   sessionStorage.setItem(W.STEP_KEY, '3');
   await mount();
-  const on = (label) => [...host.querySelectorAll('.pl-toggle')].find((t) => t.textContent.startsWith(label))?.querySelector('.pl-switch')?.hasAttribute('data-on');
+  const on = (label) =>
+    [...host.querySelectorAll('.pl-toggle')]
+      .find((t) => t.textContent.startsWith(label))
+      ?.querySelector('.pl-switch')
+      ?.hasAttribute('data-on');
   assert.equal(byText('.pl-preset', 'Casual').getAttribute('aria-pressed'), 'true');
   assert.equal(on('Short selling'), PRESETS.casual.rules.shortSelling);
   assert.equal(on('Margin'), PRESETS.casual.rules.margin);
   await click(byText('.pl-preset', 'Strict'));
   assert.equal(on('Short selling'), PRESETS.strict.rules.shortSelling, 'mirrors the real preset');
   for (const label of ['Mutual funds', 'OTC', 'Toronto']) {
-    const badge = [...host.querySelectorAll('.pl-badge')].find((b) => b.textContent.includes(label));
-    if (badge) assert.ok(!badge.hasAttribute('data-on') && /not available yet/.test(badge.textContent), label);
+    const badge = [...host.querySelectorAll('.pl-badge')].find((b) =>
+      b.textContent.includes(label),
+    );
+    if (badge)
+      assert.ok(
+        !badge.hasAttribute('data-on') && /not available yet/.test(badge.textContent),
+        label,
+      );
   }
   assert.deepEqual(pushes, []);
   await unmount();
@@ -175,7 +222,9 @@ test('illustrative controls are not keyboard targets', async () => {
     sessionStorage.setItem(W.STEP_KEY, String(s));
     await mount();
     const preview = host.querySelector('.pl-preview');
-    const focusable = [...preview.querySelectorAll('button, a[href], input, [tabindex]:not([tabindex="-1"])')];
+    const focusable = [
+      ...preview.querySelectorAll('button, a[href], input, [tabindex]:not([tabindex="-1"])'),
+    ];
     const allowed = s === 1 ? 5 : s === 3 ? 3 : 0;
     assert.equal(focusable.length, allowed, `step ${s + 1}`);
     assert.equal(preview.querySelectorAll('.pl-chip button, .pl-chip a').length, 0);
@@ -184,11 +233,21 @@ test('illustrative controls are not keyboard targets', async () => {
 });
 
 test('one fictional competition, consistent across steps, with no data calls', () => {
-  const src = ['PartnerWelcome.jsx', 'PartnerWelcomePreview.jsx', 'partner-welcome-demo.js'].map((f) => read(`src/components/competitions/retail/${f}`)).join('\n');
+  const src = ['PartnerWelcome.jsx', 'PartnerWelcomePreview.jsx', 'partner-welcome-demo.js']
+    .map((f) => read(`src/components/competitions/retail/${f}`))
+    .join('\n');
   assert.doesNotMatch(src, /\bfetch\(|\/api\/|supabase|\bapi\(/, 'previews never call an API');
-  assert.equal(DEMO.DEMO_SERIES[0], DEMO.DEMO_GAME.startingCash, 'the chart starts at the starting cash');
-  const leaderRet = ((DEMO.DEMO_SERIES.at(-1) - DEMO.DEMO_GAME.startingCash) / DEMO.DEMO_GAME.startingCash) * 100;
-  assert.ok(Math.abs(leaderRet - DEMO.DEMO_STANDINGS[0].ret) < 0.01, 'chart end matches the leader on the standings');
+  assert.equal(
+    DEMO.DEMO_SERIES[0],
+    DEMO.DEMO_GAME.startingCash,
+    'the chart starts at the starting cash',
+  );
+  const leaderRet =
+    ((DEMO.DEMO_SERIES.at(-1) - DEMO.DEMO_GAME.startingCash) / DEMO.DEMO_GAME.startingCash) * 100;
+  assert.ok(
+    Math.abs(leaderRet - DEMO.DEMO_STANDINGS[0].ret) < 0.01,
+    'chart end matches the leader on the standings',
+  );
   const sorted = [...DEMO.DEMO_STANDINGS].sort((a, b) => b.ret - a.ret);
   assert.deepEqual(sorted, DEMO.DEMO_STANDINGS, 'standings are in rank order');
   assert.equal(DEMO.DEMO_LABEL, 'Example competition');
@@ -196,16 +255,30 @@ test('one fictional competition, consistent across steps, with no data calls', (
 
 test('route, access and styles', () => {
   const page = read('src/app/(dashboard)/partner-dashboard/welcome/page.js');
-  assert.ok(page.indexOf("import '@/styles/partner-welcome.css'") < page.indexOf('import { PartnerCanvas'), 'home-canvas.css stays last');
+  assert.ok(
+    page.indexOf("import '@/styles/partner-welcome.css'") < page.indexOf('import { PartnerCanvas'),
+    'home-canvas.css stays last',
+  );
   const routes = read('src/lib/auth/protected-routes.js');
   assert.match(routes, /'\/partner-dashboard'/, 'the welcome route stays partner-only');
-  assert.match(read('src/components/competitions/retail/HostedCompetitionsList.jsx'), /\/partner-dashboard\/welcome\?replay=1/);
-  assert.match(read('src/app/partner/join/PartnerJoinClient.jsx'), /router\.push\('\/partner-dashboard\/welcome'\)/);
+  assert.match(
+    read('src/components/competitions/retail/HostedCompetitionsList.jsx'),
+    /\/partner-dashboard\/welcome\?replay=1/,
+  );
+  assert.match(
+    read('src/app/partner/join/PartnerJoinClient.jsx'),
+    /switchTo\('partner', \{ next: '\/partner-dashboard\/welcome' \}\)/,
+  );
   const css = read('src/styles/partner-welcome.css');
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, 'tokens only');
   assert.doesNotMatch(css, /box-shadow/, 'no shadows');
-  for (const m of css.matchAll(/font-family:\s*([^;]+);/g)) assert.match(m[1], /^var\(--font-(mono|sans)\)$/, 'fonts come from tokens');
+  for (const m of css.matchAll(/font-family:\s*([^;]+);/g))
+    assert.match(m[1], /^var\(--font-(mono|sans)\)$/, 'fonts come from tokens');
   assert.match(css, /prefers-reduced-motion: reduce/);
-  assert.match(css, /@media \(max-width: 640px\)[\s\S]*\.pl-foot \{\s*position: sticky/, 'Continue stays reachable on phones');
+  assert.match(
+    css,
+    /@media \(max-width: 640px\)[\s\S]*\.pl-foot \{\s*position: sticky/,
+    'Continue stays reachable on phones',
+  );
   assert.doesNotMatch(css, /(^|\n)\s*\.hc-/, 'shared hc- styles are not changed here');
 });

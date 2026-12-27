@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase-browser';
+import { useAppContext } from '@/contexts/AppContext';
 
 const REGULAR_TUTORIAL_STEPS = [
   {
@@ -157,6 +158,7 @@ function getRoleSteps(role) {
 }
 
 export function TutorialWalkthrough() {
+  const { context } = useAppContext();
   const pathname = usePathname();
   const [currentStep, setCurrentStep] = useState(0);
   const [visible, setVisible] = useState(false);
@@ -209,14 +211,18 @@ export function TutorialWalkthrough() {
     // Browser client: getCurrentOrgMember is server-only, so pick the
     // earliest-joined membership explicitly (.maybeSingle() alone errors for
     // users in 2+ orgs; QA ORG-9).
-    const { data: orgMember } = await supabase
-      .from('org_members')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('is_active', true)
-      .order('joined_at', { ascending: true })
-      .limit(1)
-      .maybeSingle();
+    // The council tour belongs to Organization; the same person in Personal gets the regular one.
+    const { data: orgMember } =
+      context === 'org'
+        ? await supabase
+            .from('org_members')
+            .select('role')
+            .eq('user_id', user.id)
+            .eq('is_active', true)
+            .order('joined_at', { ascending: true })
+            .limit(1)
+            .maybeSingle()
+        : { data: null };
     const role = orgMember?.role || 'regular';
     setUserRole(role);
     setCurrentStep(0);
@@ -224,7 +230,7 @@ export function TutorialWalkthrough() {
       setVisible(true);
       updateSpotlight(getRoleSteps(role)[0]);
     }, 800);
-  }, [pathname, updateSpotlight]);
+  }, [pathname, updateSpotlight, context]);
 
   useEffect(() => {
     checkIfShouldShow();

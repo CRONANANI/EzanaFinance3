@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { EzanaNavLogo } from '@/components/brand/EzanaNavLogo';
 import { usePathname } from 'next/navigation';
-import { supabase } from '@/lib/supabase-browser';
+import { clearLocalAuth } from '@/lib/clear-auth';
 import { AnimatedNav } from '@/components/ui/AnimatedNav';
 import '@/components/ui/animated-nav.css';
 import '@/app/(dashboard)/partner.css';
@@ -19,12 +19,8 @@ export function PartnerNavbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLogout = () => {
-    // Best-effort client clear (fire-and-forget); never await so it can't hang.
-    try {
-      supabase.auth.signOut();
-    } catch {
-      /* ignore */
-    }
+    // The same local clear as the main navbar; never awaited, so it can't hang.
+    clearLocalAuth();
     // Authoritative server sign-out → clears the session cookie and redirects to
     // the login chooser, so partners land fully signed out.
     window.location.href = '/api/auth/signout';
@@ -43,14 +39,19 @@ export function PartnerNavbar() {
       title: 'Dashboard',
       url: '/partner-dashboard',
       icon: 'bi-speedometer2',
-      isActive: pathname?.includes('partner-dashboard') && !pathname?.includes('/competitions') && !pathname?.includes('/welcome'),
+      isActive:
+        pathname?.includes('partner-dashboard') &&
+        !pathname?.includes('/competitions') &&
+        !pathname?.includes('/welcome'),
     },
     {
       id: 5,
       title: 'Competitions',
       url: '/partner-dashboard/competitions',
       icon: 'bi-trophy',
-      isActive: pathname?.includes('/partner-dashboard/competitions') || pathname?.includes('/partner-dashboard/welcome'),
+      isActive:
+        pathname?.includes('/partner-dashboard/competitions') ||
+        pathname?.includes('/partner-dashboard/welcome'),
     },
     {
       id: 3,

@@ -172,7 +172,9 @@ async function resolveTrialVerdict() {
 export function DashboardTrialShell({ children }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { isPartner } = usePartner();
+  /* What the account may open, not what it is using: a partner or council member is never
+     locked out of the app by a retail trial. Features inside follow the active context. */
+  const { hasPartnerAccess: isPartner } = usePartner();
   const { user: authUser, loading: authLoading } = useAuth();
   const authUserId = authUser?.id ?? null;
   const prevPathnameRef = useRef(null);

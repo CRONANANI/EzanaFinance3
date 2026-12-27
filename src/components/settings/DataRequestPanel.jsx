@@ -56,8 +56,8 @@ function statusLabel(status) {
 
 export function DataRequestPanel() {
   const { user } = useAuth();
-  const { isPartner, partnerRole } = usePartner();
-  const { isOrgUser, orgRole } = useOrg();
+  const { hasPartnerAccess: isPartner, partnerRole } = usePartner();
+  const { hasOrgAccess: isOrgUser, orgRole } = useOrg();
 
   const [requestType, setRequestType] = useState('access_copy');
   const [details, setDetails] = useState('');

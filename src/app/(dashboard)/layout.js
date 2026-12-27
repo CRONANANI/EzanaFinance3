@@ -3,8 +3,8 @@
 import { useEffect, useLayoutEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
-import { usePartner } from '@/contexts/PartnerContext';
-import { matchesPartnerRouteList, PARTNER_SHARED_APP_ROUTES } from '@/lib/partner-chrome';
+import { useAppContext } from '@/contexts/AppContext';
+import { isPartnerShell } from '@/lib/partner-chrome';
 import { MobileBottomNav } from '@/components/Layout/MobileBottomNav';
 import { DashboardTrialShell } from '@/components/DashboardTrialShell';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -37,7 +37,7 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
 export default function DashboardLayout({ children }) {
   const pathname = usePathname();
   const { isAuthenticated } = useAuth();
-  const { partnerMode, isLoading } = usePartner();
+  const { context } = useAppContext();
 
   // Track the previous route in sessionStorage so the Settings page's
   // "Back to {Page}" button knows where the user actually came from.
@@ -68,10 +68,7 @@ export default function DashboardLayout({ children }) {
     pathname.startsWith('/ezana-echo/') &&
     pathname !== '/ezana-echo/archived' &&
     !pathname.startsWith('/ezana-echo/author/');
-  const isPartnerRoute = pathname?.startsWith('/partner-');
-  const isSharedPartner =
-    !isLoading && partnerMode && matchesPartnerRouteList(pathname ?? '', PARTNER_SHARED_APP_ROUTES);
-  const isPartnerExperience = isPartnerRoute || isSharedPartner;
+  const isPartnerExperience = isPartnerShell(pathname, context);
 
   /* Body classes (`dashboard-page`, `route-regular-dashboard`,
      `route-market-analysis`) are ALSO applied server-side by the root
@@ -80,9 +77,6 @@ export default function DashboardLayout({ children }) {
        - Keep classes in sync during client-side navigation between
          dashboard segments (SPA transitions don't re-run the server
          layout).
-       - Promote a shared-partner viewer (detected only after the partner
-         context resolves) from `route-regular-dashboard` → partner chrome
-         without reloading.
        - Clean up the classes when the user leaves the dashboard segment
          entirely. */
   useIsomorphicLayoutEffect(() => {

@@ -1,5 +1,6 @@
 import { failureCategory } from '@/lib/sonar/execution/synthesis';
 import crypto from 'crypto';
+import { runInScope } from '@/lib/app-context/server';
 import { isAdminUser } from '@/lib/admin-helpers';
 import { collectUsage } from '@/lib/sonar/llm-providers';
 import { routingForRun } from '@/lib/sonar/model-routing';
@@ -380,14 +381,18 @@ const POST_HANDLER = withApiGuard(
       const pr = await withTimeout(
         admin
           .from('sonar_research_runs')
-          .select('id, user_id, question, subject, report')
+          .select('id, user_id, org_id, question, subject, report')
           .eq('id', fu.parentRunId)
           .maybeSingle(),
         1200,
         'follow-up-parent',
       );
       const parent = pr.ok ? pr.value?.data : null;
-      if (parent && parent.user_id === access.user.id) {
+      if (
+        parent &&
+        parent.user_id === access.user.id &&
+        runInScope(parent.org_id, access.scope.orgId)
+      ) {
         parentRunId = parent.id;
         parentQuestion = parent.question || null;
         parentTicker = parent.subject?.kind === 'company' ? parent.subject?.id || null : null;
@@ -476,7 +481,12 @@ const POST_HANDLER = withApiGuard(
     let previousPortfolio = null;
     if (!fund && !challenge && access.user && (pageCtx?.previousRunId || parentRunId)) {
       const pv = await withTimeout(
-        readPreviousPortfolio(admin, access.user.id, pageCtx?.previousRunId || parentRunId),
+        readPreviousPortfolio(
+          admin,
+          access.user.id,
+          pageCtx?.previousRunId || parentRunId,
+          access.scope.orgId,
+        ),
         1200,
         'portfolio-previous',
       );

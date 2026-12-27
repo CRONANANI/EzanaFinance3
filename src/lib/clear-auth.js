@@ -1,5 +1,6 @@
 'use client';
 
+import { clearRecentQuestions } from '@/lib/sonar/recent-questions';
 import { supabase } from '@/lib/supabase-browser';
 
 /**
@@ -23,6 +24,14 @@ export function clearLocalAuth() {
     /* ignore */
   }
   if (typeof window === 'undefined') return;
+  /* What this tab and device remember about the last reader: the next one on this browser
+     must not see it. */
+  clearRecentQuestions();
+  try {
+    window.sessionStorage.clear();
+  } catch {
+    /* ignore */
+  }
   try {
     Object.keys(window.localStorage).forEach((key) => {
       if (/^sb-.*-auth-token$/.test(key) || key === 'supabase.auth.token') {

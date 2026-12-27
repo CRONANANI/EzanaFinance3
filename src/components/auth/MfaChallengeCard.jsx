@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { safeInternalPath } from '@/lib/sanitize';
 import { supabase } from '@/lib/supabase-browser';
+import { useAppContext } from '@/contexts/AppContext';
+import { CONTEXT_META } from '@/lib/app-context/core';
 
 /**
  * MFA step-up challenge. Shown when the session is at aal1 but the user has a
@@ -10,6 +12,7 @@ import { supabase } from '@/lib/supabase-browser';
  * supabase.auth.mfa.* APIs as the settings MfaSetupPanel.
  */
 export default function MfaChallengeCard({ redirectTo = '/home' }) {
+  const { context } = useAppContext();
   const [factorId, setFactorId] = useState(null);
   const [code, setCode] = useState('');
   const [error, setError] = useState(null);
@@ -109,12 +112,9 @@ export default function MfaChallengeCard({ redirectTo = '/home' }) {
   );
 
   async function signOut() {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    const isPartner = !!user?.app_metadata?.partner_role;
     await supabase.auth.signOut();
-    window.location.assign(isPartner ? '/auth/partner/signin' : '/auth/signin');
+    /* Back to the door they used, not the one their account could use. */
+    window.location.assign(CONTEXT_META[context].signIn);
   }
 
   return (

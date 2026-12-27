@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { OPEN_EVENT } from '@/lib/mobile-nav/catalog';
+import { useEnvironments } from '@/hooks/useEnvironments';
 
 function isActivePath(pathname, href) {
   if (!pathname || !href) return false;
@@ -388,6 +389,39 @@ function buildPartnerNavGroups() {
   ];
 }
 
+/** Phones: the same version switch as the account menu. Shown when there is more than one. */
+function DrawerEnvironments() {
+  const { context, environments, pending, error, choose } = useEnvironments();
+  if (environments.length < 2) return null;
+  return (
+    <section className="border-b border-border px-4 py-3" aria-label="Version of Ezana">
+      <div className="mobile-drawer-env" role="radiogroup" aria-label="Using">
+        {environments.map((e) => (
+          <button
+            key={e.id}
+            type="button"
+            role="radio"
+            data-native-button
+            aria-checked={e.id === context}
+            aria-busy={pending === e.id}
+            disabled={pending !== null}
+            className="mobile-drawer-env__btn"
+            onClick={() => choose(e.id)}
+          >
+            <i className={`bi ${e.icon}`} aria-hidden="true" />
+            <span>{pending === e.id ? 'Opening' : e.label}</span>
+          </button>
+        ))}
+      </div>
+      {error ? (
+        <p className="pt-2 text-xs text-red-600" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 export function MobileAuthNavDrawer({
   open,
   onClose,
@@ -453,6 +487,7 @@ export function MobileAuthNavDrawer({
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <DrawerEnvironments />
           {groups.map((group) => (
             <section key={group.label} className="py-3">
               <h3 className="mb-1 px-4 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">

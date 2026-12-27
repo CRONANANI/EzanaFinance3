@@ -312,7 +312,7 @@ Run on a throwaway local Postgres with the real migrations and the live access r
 - The loader's own queries ran as the service role, where only its filters separate readers.
 - The access-rule suite now passes 34 of 34 and the reliability suite 85 of 85. They could not run fully before because `pgvector` and some base tables were missing.
 
-**Found:** the live rule on council positions checks that a membership exists, not that it is active. The app's pages and Sonar already require an active one, so this affects direct database access only. The fix is written and tested in `PROPOSED_SQL_FORMER_MEMBERS.md`.
+**Found:** the live rule on council positions checks that a membership exists, not that it is active. The app's pages and Sonar already require an active one, so this affects direct database access only. The fix is written and tested in `PROPOSED_SQL_FORMER_MEMBERS.md`; the owner applied it later on December 27, 2026.
 
 ## 14. Performance
 

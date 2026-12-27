@@ -10,6 +10,8 @@ import '@/styles/charts-glow.css';
 import '@/styles/affect-buttons.css';
 import { Suspense } from 'react';
 import { headers } from 'next/headers';
+import { AppContextProvider } from '@/contexts/AppContext';
+import { CONTEXT_HEADER } from '@/lib/app-context/core';
 import { validateEnv } from '@/lib/env';
 
 validateEnv();
@@ -151,7 +153,9 @@ export default async function RootLayout({ children }) {
      resolved only after client-side navigation to another dashboard
      route. Setting them in SSR eliminates that race. */
   const pathname = headers().get('x-pathname') ?? '';
-  const routeShellClasses = resolveRouteShellClasses(pathname);
+  /* Verified by the middleware, so the right shell is in the first paint. */
+  const appContext = headers().get(CONTEXT_HEADER) || null;
+  const routeShellClasses = resolveRouteShellClasses(pathname, appContext);
   // Per-request CSP nonce (set by middleware) so our inline <script>s are allowed
   // without script-src 'unsafe-inline'. Undefined when absent (e.g. static export).
   const nonce = headers().get('x-nonce') || undefined;
@@ -326,31 +330,33 @@ export default async function RootLayout({ children }) {
             which sits outside (dashboard). See docs/perf/PERFORMANCE_MAP.md. */}
         <ThemeProvider initialTheme={initialTheme}>
           <AuthProvider>
-            <ProGateProvider>
-              <PartnerProvider>
-                <OrgProvider>
-                  <ToastProvider>
-                    <Suspense fallback={<nav className="main-nav" style={{ minHeight: 64 }} />}>
-                      {/* A nav crash costs the nav, not the application. */}
-                      <NavErrorBoundary>
-                        <ConditionalNavbar />
-                      </NavErrorBoundary>
-                    </Suspense>
-                    <PartnerChromeEffects />
-                    {/* iOS and Android apps only; renders nothing on the web. */}
-                    <NativeBridge />
-                    {children}
-                    {/* Public-only, phones only, self-gating: see
+            <AppContextProvider initial={appContext}>
+              <ProGateProvider>
+                <PartnerProvider>
+                  <OrgProvider>
+                    <ToastProvider>
+                      <Suspense fallback={<nav className="main-nav" style={{ minHeight: 64 }} />}>
+                        {/* A nav crash costs the nav, not the application. */}
+                        <NavErrorBoundary>
+                          <ConditionalNavbar />
+                        </NavErrorBoundary>
+                      </Suspense>
+                      <PartnerChromeEffects />
+                      {/* iOS and Android apps only; renders nothing on the web. */}
+                      <NativeBridge />
+                      {children}
+                      {/* Public-only, phones only, self-gating: see
                         PublicMobileCta for the visibility rules. */}
-                    <PublicMobileCta />
-                    {/* Terms and Privacy links open as popups (LegalModal). */}
-                    <Suspense fallback={null}>
-                      <LegalModalHost />
-                    </Suspense>
-                  </ToastProvider>
-                </OrgProvider>
-              </PartnerProvider>
-            </ProGateProvider>
+                      <PublicMobileCta />
+                      {/* Terms and Privacy links open as popups (LegalModal). */}
+                      <Suspense fallback={null}>
+                        <LegalModalHost />
+                      </Suspense>
+                    </ToastProvider>
+                  </OrgProvider>
+                </PartnerProvider>
+              </ProGateProvider>
+            </AppContextProvider>
           </AuthProvider>
         </ThemeProvider>
         {/* Real-user Core Web Vitals per route (Vercel Speed Insights). */}

@@ -6,6 +6,7 @@ import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { getCurrentOrgMember } from '@/lib/org-trading-server';
 import { isActivePartner } from '@/lib/partner-access';
+import { contextOrgMember, runInScope } from '@/lib/app-context/server';
 
 export const PRIVATE_HEADERS = { 'Cache-Control': 'private, no-store' };
 
@@ -13,12 +14,31 @@ export const PRIVATE_HEADERS = { 'Cache-Control': 'private, no-store' };
 export const json = (body, status = 200) =>
   NextResponse.json(body, { status, headers: PRIVATE_HEADERS });
 
-/** 'org' | 'partner' | 'regular', resolved the way /api/sonar/entitlements resolves it. */
+/**
+ * 'org' | 'partner' | 'regular' for the sharing rule, from what the account IS and not what it
+ * is using: a council member may not publish research by link, and switching to Personal must
+ * not get around that.
+ */
 export async function sonarSeat(userClient, user) {
   const member = await getCurrentOrgMember(userClient).catch(() => null);
   if (member) return 'org';
-  const partner = await isActivePartner(userClient, user).catch(() => false);
-  return partner ? 'partner' : 'regular';
+  return (await isActivePartner(userClient, user).catch(() => false)) ? 'partner' : 'regular';
+}
+
+/**
+ * The saved items the reader may see in the version they are using. One saved from a council's
+ * run is shown only while they are using that council.
+ */
+export async function savedInScope(supabase, userId, items) {
+  const ids = [...new Set(items.map((i) => i.run_id).filter(Boolean))];
+  if (!ids.length) return items;
+  const [{ data: runs, error }, member] = await Promise.all([
+    supabase.from('sonar_research_runs').select('id, org_id').eq('user_id', userId).in('id', ids),
+    contextOrgMember(supabase),
+  ]);
+  if (error) throw error;
+  const orgOf = new Map((runs || []).map((r) => [r.id, r.org_id]));
+  return items.filter((i) => runInScope(orgOf.get(i.run_id) || null, member?.org_id || null));
 }
 
 /** 32 random bytes as hex, made on the server only. Never logged. */

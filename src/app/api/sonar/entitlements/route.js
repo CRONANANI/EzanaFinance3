@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getAdminClient, getUserClient } from '@/lib/supabase';
-import { getCurrentOrgMember } from '@/lib/org-trading-server';
-import { isActivePartner } from '@/lib/partner-access';
+import { contextSeat } from '@/lib/app-context/server';
 import { getActivePlan, getPlanTier } from '@/lib/subscription';
 import { getReferralPlanOverride } from '@/lib/referrals-server';
 import { getSonarEntitlements, describeDatasetAccess } from '@/lib/sonar/entitlements';
@@ -34,9 +33,7 @@ export const GET = withApiGuard(async (request, user) => {
   const referralPlan = await getReferralPlanOverride(admin, user.id);
   const planTier = getPlanTier(getActivePlan(profile, referralPlan));
 
-  const member = await getCurrentOrgMember(userClient).catch(() => null);
-  const isPartner = await isActivePartner(userClient, user).catch(() => false);
-  const version = member ? 'org' : isPartner ? 'partner' : 'regular';
+  const { member, isPartner, version } = await contextSeat(userClient, user);
 
   const entitlements = getSonarEntitlements({
     planTier,

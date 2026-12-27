@@ -17,6 +17,8 @@ import { ReferralsPanel } from '@/components/settings/ReferralsPanel';
 import EchoArticlesLedger from '@/components/settings/ledger/panels/EchoArticlesLedger';
 import { usePartner } from '@/contexts/PartnerContext';
 import { useUserSettings } from '@/contexts/SettingsContext';
+import { useAppContext } from '@/contexts/AppContext';
+import { homeFor } from '@/lib/app-context/core';
 import { useOrg } from '@/contexts/OrgContext';
 import { SettingsLedger } from '@/components/settings/ledger/SettingsLedger';
 import SectionBoundary from '@/components/errors/SectionBoundary';
@@ -110,7 +112,8 @@ function SettingsInner() {
   const router = useRouter();
   const { isPartner } = usePartner();
   const { isOrgUser, orgRole, isExecutive } = useOrg();
-  const dashboardPath = isPartner ? '/partner-home' : '/home-dashboard';
+  const { context } = useAppContext();
+  const dashboardPath = context === 'member' ? '/home-dashboard' : homeFor(context);
 
   const [backLabel, setBackLabel] = useState('Dashboard');
   const [backPath, setBackPath] = useState(dashboardPath);

@@ -23,11 +23,16 @@ const DASHBOARD_ROUTE_PREFIXES = Array.from(
   new Set([...USER_DASHBOARD_ROUTES, ...PARTNER_DASHBOARD_ROUTES]),
 );
 
-/* Partner chrome is used on dedicated /partner-* routes. Shared partner
-   routes (settings, research) are detected at render time in the client
-   layout because they depend on the user's partner status — cannot be
-   known from the URL alone. */
-const PARTNER_ROUTE_PREFIX = '/partner-';
+/* Signed-in app pages that are not behind the middleware's sign-in redirect. */
+const APP_SHELL_EXTRAS = [
+  '/ezana-echo',
+  '/profile',
+  '/leaderboard',
+  '/badges',
+  '/changelog',
+  '/council-rankings',
+  '/real-estate',
+];
 
 const MARKET_ANALYSIS_PATH = '/market-analysis';
 
@@ -36,8 +41,11 @@ export function isDashboardRoute(pathname) {
   return matchesRoutePrefix(pathname, DASHBOARD_ROUTE_PREFIXES);
 }
 
-export function isPartnerChromeRoute(pathname) {
-  return !!pathname && pathname.startsWith(PARTNER_ROUTE_PREFIX);
+/** Any page of the signed-in app, whichever environment is showing it. */
+export function isAppShellRoute(pathname) {
+  return (
+    isDashboardRoute(pathname) || (!!pathname && matchesRoutePrefix(pathname, APP_SHELL_EXTRAS))
+  );
 }
 
 export function isMarketAnalysisRoute(pathname) {
@@ -65,18 +73,16 @@ export function isEchoArticleRoute(pathname) {
  * Deliberately omits `light-mode` — that's owned by `getServerTheme()`
  * and applied separately in the root layout.
  */
-export function resolveRouteShellClasses(pathname) {
+export function resolveRouteShellClasses(pathname, context = null) {
   const classes = [];
   const onDashboard = isDashboardRoute(pathname);
   if (onDashboard) {
     classes.push('dashboard-page');
-    /* `route-regular-dashboard` excludes dedicated partner routes; shared
-       partner routes can't be detected here (needs user context) so they
-       remain "regular dashboard" on SSR and the client layout will
-       correct the class on hydration if the viewer is a partner. Since
-       the regular/partner distinction only affects chrome positioning —
-       not the nav/page background color — any brief mismatch is invisible. */
-    if (!isPartnerChromeRoute(pathname)) {
+    /* The middleware forwards the active context, so the Partner shell is right in the first
+       paint on shared pages too. */
+    if (context === 'partner') {
+      classes.push('partner-app');
+    } else {
       classes.push('route-regular-dashboard');
     }
   }

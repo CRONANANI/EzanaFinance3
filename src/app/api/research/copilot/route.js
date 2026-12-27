@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { getCurrentOrgMember } from '@/lib/org-trading-server';
+import { contextOrgMember } from '@/lib/app-context/server';
 import { getAdminClient, getUserClient } from '@/lib/supabase';
 import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rate-limit';
 import { orchestrate } from '@/lib/research-copilot/orchestrate';
@@ -108,7 +108,7 @@ async function POST_HANDLER(request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const member = await getCurrentOrgMember(supabase).catch(() => null);
+  const member = await contextOrgMember(supabase);
 
   const body = await request.json().catch(() => ({}));
   const query = String(body?.query || '')

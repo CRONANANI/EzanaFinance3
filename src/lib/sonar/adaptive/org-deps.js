@@ -18,6 +18,7 @@
  */
 import { getAuthContext } from '@/lib/supabase';
 import { getOrgMemberForUser } from '@/lib/org-trading-server';
+import { requestContext } from '@/lib/app-context/server';
 import { loadFundContext } from '@/lib/org-sonar/fund-context';
 import { VISIBILITY_LABEL, STATUS_LABEL } from '@/lib/org-sonar/reports';
 import { fmp } from '@/lib/sonar/engine/sources-memo';
@@ -31,7 +32,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  * @returns {Promise<null | { orgId, orgName, role, deps }>}
  */
 export async function resolveOrgContext(request, user, admin) {
-  if (!user?.id || !admin) return null;
+  /* Council material only while the reader is using Organization. */
+  if (!user?.id || !admin || requestContext() !== 'org') return null;
   const member = await getOrgMemberForUser(admin, user.id, {
     select: 'id, org_id, user_id, role, team_id, is_active',
   }).catch(() => null);

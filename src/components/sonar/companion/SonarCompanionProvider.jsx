@@ -27,6 +27,7 @@ import {
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { useResearchStream } from '@/components/sonar/research/useResearchStream';
+import { useAppContext } from '@/contexts/AppContext';
 import { useOrg } from '@/contexts/OrgContext';
 import { loadPrefs, savePrefs, sanitizePrefs, canDock } from '@/lib/sonar/companion/prefs';
 import {
@@ -139,7 +140,8 @@ export function SonarCompanionProvider({ children, enabled = true }) {
       ),
     [pathname, search, orgMember, currentOrg?.orgId, pageCtx],
   );
-  const scope = scopeOf(ctx);
+  const { context } = useAppContext();
+  const scope = scopeOf(ctx, context);
 
   /* Restore: preferences from localStorage, conversation ids from this tab's session. */
   useEffect(() => {

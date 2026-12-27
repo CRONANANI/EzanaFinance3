@@ -1,6 +1,7 @@
 /** Shared by the /api/admin/waitlist routes: the admin check and row columns. */
 import { NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/supabase';
+import { auditAdmin } from '@/lib/security-audit';
 import { isAdminUser } from '@/lib/admin-helpers';
 
 export const WAITLIST_ADMIN_COLS =
@@ -10,7 +11,9 @@ export const WAITLIST_ADMIN_COLS =
 export async function requireWaitlistAdmin(request) {
   const user = await getAuthUser(request).catch(() => null);
   if (!isAdminUser(user)) {
+    auditAdmin(request, user, { denied: true });
     return { denied: NextResponse.json({ ok: false, error: 'Not available.' }, { status: 403 }) };
   }
+  auditAdmin(request, user);
   return { user };
 }

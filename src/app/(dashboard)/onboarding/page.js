@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase-browser';
+import { useAppContext } from '@/contexts/AppContext';
+import { homeFor } from '@/lib/app-context/core';
 import { InvestorQuestionnaire } from '@/components/onboarding/InvestorQuestionnaire';
 import { OrgQuestionnaire } from '@/components/onboarding/OrgQuestionnaire';
 import { PartnerQuestionnaire } from '@/components/onboarding/PartnerQuestionnaire';
@@ -12,7 +14,8 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [userId, setUserId] = useState(null);
   const [orgRole, setOrgRole] = useState(null); /* null = regular user, string = org role */
-  const [isPartner, setIsPartner] = useState(false);
+  const { context } = useAppContext();
+  const isPartner = context === 'partner';
   const [checking, setChecking] = useState(true);
   const [completeError, setCompleteError] = useState(null);
 
@@ -30,17 +33,6 @@ export default function OnboardingPage() {
           return;
         }
 
-        /* Partner detection (mirrors PartnerContext): an active partners row. */
-        const { data: partnerRow } = await supabase
-          .from('partners')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('status', 'active')
-          .maybeSingle();
-        if (cancelled) return;
-        const partner = !!partnerRow;
-        setIsPartner(partner);
-
         /* Check if already completed */
         const { data: profile } = await supabase
           .from('profiles')
@@ -50,12 +42,12 @@ export default function OnboardingPage() {
 
         if (cancelled) return;
         if (profile?.investor_questionnaire_completed) {
-          router.replace(partner ? '/partner-home' : '/home');
+          router.replace(homeFor(context));
           return;
         }
 
-        /* Org membership only matters for non-partners. */
-        if (!partner) {
+        /* The council questionnaire is for members who are using Organization. */
+        if (context === 'org') {
           const { data: orgMember } = await supabase
             .from('org_members')
             .select('role')
@@ -83,7 +75,7 @@ export default function OnboardingPage() {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, context]);
 
   const handleComplete = async () => {
     // Completion flags are written by POST /api/onboarding/complete (service-role
@@ -165,9 +157,7 @@ export default function OnboardingPage() {
     }
 
     if (ok) {
-      // Org members go back to their Team Hub (now that org routes send them
-      // here first); partners to the partner app; everyone else home.
-      router.replace(isPartner ? '/partner-home' : orgRole ? '/org-team-hub' : '/home');
+      router.replace(homeFor(context));
     } else {
       setCompleteError(
         'We could not save your completion. Check your connection and press Continue again; if it keeps failing, contact support@ezana.world.',

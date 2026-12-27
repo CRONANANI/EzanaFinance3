@@ -9,6 +9,8 @@
  *
  *   Who        name and email, with the shared Avatar (own photo from /api/profile/me)
  *   Actions    My profile, Settings, Help Center, Log out (real routes only)
+ *   Version    Personal, Partner, Organization: only those the account may open, the one
+ *              in use marked; shown when there is more than one (useEnvironments)
  *   Progress   Getting started: tasks done of the total and the next task, from
  *              /api/onboarding/checklist (the same source as the checklist panel);
  *              hidden once everything is done or when it cannot be loaded
@@ -22,6 +24,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Avatar } from '@/components/ds/Avatar';
+import { useEnvironments } from '@/hooks/useEnvironments';
 import { useChecklistProgress } from '@/hooks/useChecklistProgress';
 import './profile-menu.css';
 
@@ -87,6 +90,41 @@ function SetupProgress({ onNavigate }) {
   );
 }
 
+/** Which version of Ezana is open, and the others this account may open. */
+function Environments() {
+  const { context, environments, pending, error, choose } = useEnvironments();
+  if (environments.length < 2) return null;
+  return (
+    <div className="pmn-env" role="group" aria-label="Version of Ezana">
+      <span className="pmn-env__title" aria-hidden="true">
+        Using
+      </span>
+      {environments.map((e) => (
+        <button
+          key={e.id}
+          type="button"
+          role="menuitemradio"
+          data-native-button
+          aria-checked={e.id === context}
+          aria-busy={pending === e.id}
+          aria-disabled={pending !== null}
+          className="pmn-item"
+          onClick={() => pending === null && choose(e.id)}
+        >
+          <i className={`bi ${e.icon} pmn-item__icon`} aria-hidden="true" />
+          <span className="pmn-item__label">{pending === e.id ? 'Opening' : e.label}</span>
+          {e.id === context ? <i className="bi bi-check2 pmn-env__on" aria-hidden="true" /> : null}
+        </button>
+      ))}
+      {error ? (
+        <p className="pmn-env__error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function ProfileMenu({ user, onLogout }) {
   const id = useId();
   const pathname = usePathname();
@@ -143,7 +181,7 @@ export function ProfileMenu({ user, onLogout }) {
 
   /* Arrow keys move between the actions, like a native menu. */
   const onKeyDown = (e) => {
-    const items = [...(cardRef.current?.querySelectorAll('[role="menuitem"]') || [])];
+    const items = [...(cardRef.current?.querySelectorAll('[role^="menuitem"]') || [])];
     const i = items.indexOf(document.activeElement);
     const n = items.length;
     const next =
@@ -221,6 +259,8 @@ export function ProfileMenu({ user, onLogout }) {
               ) : null}
             </span>
           </div>
+
+          <Environments />
 
           <div className="pmn-items">
             {items.map((item) =>

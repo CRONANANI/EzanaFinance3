@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient, requireUser } from '@/lib/supabase';
+import { auditAdmin } from '@/lib/security-audit';
 import { isAdminUser } from '@/lib/admin-helpers';
 import { grantPartnerAccess, revokePartnerAccess } from '@/lib/partner-admin';
 import { logger } from '@/lib/logger';
@@ -20,7 +21,10 @@ export async function POST(request) {
     } catch {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (!isAdminUser(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!isAdminUser(user)) {
+      auditAdmin(request, user, { denied: true });
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
     const supabaseAdmin = getAdminClient();
 
     let body;
@@ -60,6 +64,8 @@ export async function POST(request) {
       logger.error('Admin partner flag failed', { userId, error: result.error });
       return NextResponse.json({ error: 'Failed to update partner access' }, { status: 500 });
     }
+
+    auditAdmin(request, user, { targetId: userId, details: { partner: isPartner } });
 
     const { data, error } = await supabaseAdmin
       .from('profiles')

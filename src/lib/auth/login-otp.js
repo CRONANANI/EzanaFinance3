@@ -52,7 +52,8 @@ export function sessionIdFromAccessToken(token) {
   }
 }
 
-async function hmac(secret, message) {
+/** HMAC-SHA256 as hex. Also signs the application context (src/lib/app-context/token.js). */
+export async function hmacHex(secret, message) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     'raw',
@@ -67,7 +68,7 @@ async function hmac(secret, message) {
   return out;
 }
 
-function safeEqual(a, b) {
+export function safeEqual(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
@@ -87,7 +88,7 @@ export async function signLoginOtpCookie({
 }) {
   if (!secret || !userId || !sessionId) return null;
   const exp = Math.floor(now / 1000) + LOGIN_OTP_MAX_AGE;
-  const sig = await hmac(secret, `${kind}|${userId}|${sessionId}|${exp}`);
+  const sig = await hmacHex(secret, `${kind}|${userId}|${sessionId}|${exp}`);
   return `v1.${kind}.${exp}.${sig}`;
 }
 
@@ -101,7 +102,7 @@ export async function readLoginOtpCookie(
   if (v !== 'v1' || (kind !== 'ok' && kind !== 'na')) return null;
   const exp = Number(expS);
   if (!Number.isFinite(exp) || exp * 1000 < now) return null;
-  const want = await hmac(secret, `${kind}|${userId}|${sessionId}|${exp}`);
+  const want = await hmacHex(secret, `${kind}|${userId}|${sessionId}|${exp}`);
   return safeEqual(want, sig) ? kind : null;
 }
 

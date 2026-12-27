@@ -9,13 +9,15 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import * as Sentry from '@sentry/nextjs';
 import ErrorScreen from '@/components/errors/ErrorScreen';
+import { useAppContext } from '@/contexts/AppContext';
+import { homeFor } from '@/lib/app-context/core';
 import { useRetry } from '@/components/errors/useRetry';
 
 export default function DashboardError({ error, reset }) {
   const retry = useRetry(reset);
   const pathname = usePathname();
-  const isPartnerRoute = pathname?.startsWith('/partner-');
-  const dashboardHref = isPartnerRoute ? '/partner-home' : '/home-dashboard';
+  const { context } = useAppContext();
+  const dashboardHref = context === 'member' ? '/home-dashboard' : homeFor(context);
 
   useEffect(() => {
     /* Always log the real error and stack: an earlier boundary swallowed them,

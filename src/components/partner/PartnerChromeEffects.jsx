@@ -2,8 +2,8 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { usePartner } from '@/contexts/PartnerContext';
-import { isPartnerAppExperience, isPartnerResearchRoute } from '@/lib/partner-chrome';
+import { useAppContext } from '@/contexts/AppContext';
+import { isPartnerResearchRoute, isPartnerShell } from '@/lib/partner-chrome';
 import { PartnerResearchRibbon } from '@/components/partner/PartnerResearchRibbon';
 import '@/components/partner/partner-research-ribbon.css';
 
@@ -12,11 +12,10 @@ import '@/components/partner/partner-research-ribbon.css';
  */
 export function PartnerChromeEffects() {
   const pathname = usePathname();
-  const { partnerMode, isLoading } = usePartner();
+  const { context } = useAppContext();
 
-  const experience = isPartnerAppExperience(pathname ?? '', partnerMode);
-  const showResearchRibbon =
-    !isLoading && partnerMode && isPartnerResearchRoute(pathname ?? '');
+  const experience = isPartnerShell(pathname, context);
+  const showResearchRibbon = experience && isPartnerResearchRoute(pathname);
 
   useEffect(() => {
     if (experience) {

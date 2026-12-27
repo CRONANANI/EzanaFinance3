@@ -11,8 +11,8 @@
  *      no subscription yet) counts as Starter, matching the Starter trial
  *      invitees are promised,
  *   3. otherwise Free (0).
- * Org members, active partners and admins pass every retail feature gate:
- * their access is governed by their org or partner scope, not a retail plan.
+ * A council member using Organization, a partner using Partner, and an admin anywhere pass
+ * every retail feature gate. The same account using Personal has its Personal plan.
  *
  * Fails CLOSED: a profile read error refuses with 503, never grants.
  */
@@ -20,8 +20,7 @@ import { NextResponse } from 'next/server';
 import { getAdminClient, getUserClient } from '@/lib/supabase';
 import { getActivePlan, getPlanTier } from '@/lib/subscription';
 import { getReferralPlanOverride } from '@/lib/referrals-server';
-import { getCurrentOrgMember } from '@/lib/org-trading-server';
-import { isActivePartner } from '@/lib/partner-access';
+import { contextSeat } from '@/lib/app-context/server';
 import { isAdminUser } from '@/lib/admin-helpers';
 import { getTrialStatus } from '@/lib/trial';
 import { FEATURES, TIER, TIER_NAME } from '@/config/plan-features';
@@ -65,12 +64,8 @@ export async function resolvePlanAccess(user, admin = getAdminClient()) {
 
   if (tier < TIER.advanced) {
     const userClient = getUserClient();
-    const [member, partner] = await Promise.all([
-      getCurrentOrgMember(userClient).catch(() => null),
-      isActivePartner(userClient, user).catch(() => false),
-    ]);
-    if (member) return { ok: true, tier, scope: 'org' };
-    if (partner) return { ok: true, tier, scope: 'partner' };
+    const { version } = await contextSeat(userClient, user);
+    if (version !== 'regular') return { ok: true, tier, scope: version };
   }
   return { ok: true, tier, scope: 'retail' };
 }

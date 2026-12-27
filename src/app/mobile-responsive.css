@@ -1785,6 +1785,33 @@ body.light-mode .mobile-auth-drawer .mobile-drawer-logout:hover {
   }
 }
 
+/* Dec 27: which version of Ezana is open, first in the drawer. */
+.mobile-drawer-env {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.mobile-auth-drawer .mobile-drawer-env__btn {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 6px 4px;
+  /* The drawer has its own ground, so the ink and hairline come from it. */
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: var(--radius-md);
+  background: transparent;
+  box-shadow: none;
+  color: white;
+  font-size: var(--type-caption-size);
+  font-weight: 500;
+}
+.mobile-auth-drawer .mobile-drawer-env__btn[aria-checked='true'] {
+  border-color: var(--emerald);
+  background: color-mix(in srgb, var(--emerald) 10%, transparent);
+  font-weight: 600;
+}
 /* Nov 18: Customize bottom bar, above Sign out in the drawer. A plain text
    row, emerald, no box. */
 .mobile-drawer-customize {

@@ -1,11 +1,11 @@
 'use client';
 
-import { setPortal } from '@/lib/auth/portal';
+import { chooseContext } from '@/lib/app-context/client';
+import { landingFor, switchHref } from '@/lib/app-context/core';
 import React, { useState } from 'react';
 import { safeInternalPath } from '@/lib/sanitize';
 import { isInviteReturnPath } from '@/lib/org-invites';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase-browser';
 
 const OrgSignInCard = ({ redirectTo = '/org-team-hub' }) => {
@@ -14,7 +14,6 @@ const OrgSignInCard = ({ redirectTo = '/org-team-hub' }) => {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const router = useRouter();
 
   const handleSignIn = async (e) => {
     e.preventDefault();
@@ -28,96 +27,40 @@ const OrgSignInCard = ({ redirectTo = '/org-team-hub' }) => {
         return;
       }
 
-      // Match the email domain against the org's ARRAY of allowed domains.
-      // Canadian schools use .ca and often student subdomains (e.g. mail.mcgill.ca),
-      // so one org has many domains. The lookup is a narrow RPC (id and name of
-      // the one active org for this domain) because the organizations table is
-      // not readable with the public key. Use the shared browser client; do NOT
-      // create a second client here: multiple GoTrueClient instances deadlock
-      // the auth lock and hang the sign-in.
-      let org = null;
-      const { data: orgRows } = await supabase.rpc('org_for_email_domain', {
-        p_domain: domain,
-      });
-      const orgByDomain = Array.isArray(orgRows) ? orgRows[0] || null : orgRows || null;
-
-      org = orgByDomain;
-
-      // Sign in the user
-      const { error: signInError } = await supabase.auth.signInWithPassword({
+      // Use the shared browser client; a second GoTrueClient deadlocks the auth lock.
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
-
       if (signInError) {
         setError(signInError.message);
         return;
       }
+      const back = safeInternalPath(redirectTo, '/org-team-hub');
 
-      // Returning to an invite: skip the "not a member" sign-outs and go back
-      // to the accept screen, which joins them to the org.
+      // Returning to an invite: they are not a member yet. The accept screen joins them.
       if (isInviteReturnPath(redirectTo)) {
-        setPortal('org');
-        router.replace(safeInternalPath(redirectTo, '/org-team-hub'));
+        window.location.assign(back);
         return;
       }
 
-      // If domain didn't match, check if user is already in org_members directly.
-      // This allows test accounts with non-university emails (gmail.com, etc.) to
-      // log in through the org login page as long as they exist in org_members.
-      if (!org) {
-        const {
-          data: { user: signedInUser },
-        } = await supabase.auth.getUser();
-        if (signedInUser) {
-          const { data: memberOrg } = await supabase
-            .from('org_members')
-            .select('org_id, organizations(*)')
-            .eq('user_id', signedInUser.id)
-            .eq('is_active', true)
-            .limit(1)
-            .maybeSingle();
-
-          if (memberOrg?.organizations) {
-            org = { id: memberOrg.organizations.id, name: memberOrg.organizations.name };
-          } else {
-            await supabase.auth.signOut();
-            setError(
-              'Your university is not registered with Ezana Finance. Contact your organization administrator or email orgsupport@ezana.world.',
-            );
-            return;
-          }
-        }
-      }
-
-      if (!org) {
-        setError(
-          'Your university is not registered with Ezana Finance. Contact your organization administrator or email orgsupport@ezana.world.',
-        );
+      /* The server checks for an active membership and picks nothing on its own: a member of
+         several councils says which one. */
+      const r = await chooseContext('org', { accessToken: data?.session?.access_token });
+      if (r.ok) {
+        window.location.assign(landingFor('org', back));
         return;
       }
-
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      const { data: member } = await supabase
-        .from('org_members')
-        .select('id, role')
-        .eq('user_id', user?.id)
-        .eq('org_id', org.id)
-        .eq('is_active', true)
-        .maybeSingle();
-
-      if (!member) {
-        await supabase.auth.signOut();
-        setError(
-          `Your account is not registered as a member of ${org.name}. Contact your organization administrator.`,
-        );
+      if (r.data?.code === 'choose_organization') {
+        window.location.assign(switchHref('org', back));
         return;
       }
-
-      setPortal('org');
-      router.push(safeInternalPath(redirectTo, '/org-team-hub'));
+      await supabase.auth.signOut({ scope: 'local' });
+      setError(
+        r.status === 403
+          ? 'This account is not an active member of an organization on Ezana. Contact your organization administrator or email orgsupport@ezana.world.'
+          : r.data?.error || 'Could not finish signing in. Please try again.',
+      );
     } catch (err) {
       setError('An unexpected error occurred. Please try again.');
     } finally {

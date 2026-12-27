@@ -1,5 +1,5 @@
 import { getUserClient } from '@/lib/supabase';
-import { getCurrentOrgMember } from '@/lib/org-trading-server';
+import { contextOrgMember } from '@/lib/app-context/server';
 import { QuantDossiersPage } from '@/components/quants/dossiers/QuantDossiersPage';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,7 @@ export default async function QuantResearchDossiersRoute({ searchParams }) {
   const params = (await searchParams) || {};
   const one = (k) => (Array.isArray(params[k]) ? params[k][0] : params[k]) || null;
   const uuid = (v) => (/^[0-9a-f-]{36}$/i.test(String(v || '')) ? String(v) : null);
-  const member = await getCurrentOrgMember(getUserClient()).catch(() => null);
+  const member = await contextOrgMember(getUserClient());
   const attachKind = ['backtest_run', 'validation_run', 'strategy_version'].includes(one('attach'))
     ? one('attach')
     : null;

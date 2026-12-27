@@ -10,6 +10,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
+import { switchTo } from '@/lib/app-context/client';
 import { useOrg } from '@/contexts/OrgContext';
 
 import { TickerPerformanceChart } from '@/components/home/TickerPerformanceChart';
@@ -417,7 +418,9 @@ function MiniCalendar({
 export default function HomePage() {
   const router = useRouter();
   const { user } = useAuth();
-  const { isOrgUser, orgData } = useOrg();
+  /* Home is Personal only (the middleware sends other environments to their own home), so
+     membership here only offers the way to Team Hub. */
+  const { hasOrgAccess, orgData } = useOrg();
 
   // Being a member of an org must NOT trap the user in the org app — membership
   // ("is a member of some org") is not the same as "wants the org app right now."
@@ -919,14 +922,14 @@ export default function HomePage() {
 
       {/* Opt-in bridge to the org app — shown to org members, never coercive.
           Replaces the old auto-redirect so members can use the regular app. */}
-      {isOrgUser && !teamHubBannerDismissed && (
+      {hasOrgAccess && !teamHubBannerDismissed && (
         <div className="bs-orgbridge" role="status">
           <span className="bs-orgbridge-text">
             You&apos;re a member of {orgData?.name || 'your investment council'}.
           </span>
-          <Link href="/org-team-hub" className="bs-orgbridge-cta">
+          <button type="button" className="bs-orgbridge-cta" onClick={() => switchTo('org')}>
             Open Team Hub →
-          </Link>
+          </button>
           <button
             type="button"
             className="bs-orgbridge-x"
@@ -944,9 +947,7 @@ export default function HomePage() {
           <div className="bs-hero-row">
             <div className="bs-hero-l">
               <div className="bs-hero-r-head">
-                <div className="bs-section-label">
-                  {isOrgUser && orgData?.name ? `${orgData.name} portfolio` : 'My Portfolio'}
-                </div>
+                <div className="bs-section-label">My Portfolio</div>
                 <button
                   type="button"
                   className="bs-add-portfolio-btn"

@@ -37,6 +37,8 @@ import { SonarRunPingBar, SonarRunNav } from './SonarRunPingBar';
 import { DeepResearchCard, deepSignupHref } from './DeepResearchCard';
 import SonarLoadingState from '@/components/sonar/loading/SonarLoadingState';
 import { useAuth } from '@/components/auth-context';
+import { useAppContext } from '@/contexts/AppContext';
+import { readRecentQuestions, writeRecentQuestions } from '@/lib/sonar/recent-questions';
 import { SonarSignupCta } from './SonarSignupCta';
 import { parseSseBlock } from '@/lib/sonar/research-state';
 import { addSessionEntry } from './session-thread';
@@ -230,6 +232,7 @@ export function SonarExperience({
   const estimateFor = (query) =>
     estimate && estimate.query === query && estimate.data ? estimate.data : null;
   const { isAuthenticated: signedIn } = useAuth();
+  const { context: appContext } = useAppContext();
 
   useEffect(() => {
     (async () => {
@@ -245,13 +248,8 @@ export function SonarExperience({
         /* non-fatal */
       }
     })();
-    try {
-      const r = JSON.parse(localStorage.getItem('sonar_recent') || '[]');
-      if (Array.isArray(r)) setRecent(r);
-    } catch {
-      /* ignore */
-    }
-  }, []);
+    setRecent(readRecentQuestions(appContext));
+  }, [appContext]);
 
   // Fade the top nav into the radar rings only while the hero is showing. The class
   // drives a scoped nav-background override in sonar.css; removed on results/unmount
@@ -571,11 +569,7 @@ export function SonarExperience({
         { query, type: bt.type, typeLabel: bt.label, at: Date.now() },
         ...prev.filter((p) => p.query !== query),
       ].slice(0, 6);
-      try {
-        localStorage.setItem('sonar_recent', JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
+      writeRecentQuestions(appContext, next);
       return next;
     });
   }

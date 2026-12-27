@@ -1,6 +1,7 @@
 'use client';
 
-import { orgModeFor, usePortal } from '@/lib/auth/portal';
+import { announceContext } from '@/lib/app-context/client';
+import { useAppContext } from '@/contexts/AppContext';
 import {
   createContext,
   useContext,
@@ -18,7 +19,7 @@ const OrgContext = createContext(null);
 
 /** Non-org defaults, applied whenever the lookup can't confirm membership. */
 function applyNonOrg(set) {
-  set.isOrgUser(false);
+  set.hasOrgAccess(false);
   set.orgRole(null);
   set.orgData(null);
   set.permissionOverrides([]);
@@ -29,8 +30,8 @@ function applyNonOrg(set) {
 
 export function OrgProvider({ children }) {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
-  const portal = usePortal();
-  const [isOrgUser, setIsOrgUser] = useState(false);
+  const { context } = useAppContext();
+  const [hasOrgAccess, setHasOrgAccess] = useState(false);
   const [orgRole, setOrgRole] = useState(null);
   const [orgData, setOrgData] = useState(null);
   const [permissionOverrides, setPermissionOverrides] = useState([]);
@@ -47,7 +48,7 @@ export function OrgProvider({ children }) {
 
   const checkOrgStatus = useCallback(async () => {
     const set = {
-      isOrgUser: setIsOrgUser,
+      hasOrgAccess: setHasOrgAccess,
       orgRole: setOrgRole,
       orgData: setOrgData,
       permissionOverrides: setPermissionOverrides,
@@ -88,7 +89,7 @@ export function OrgProvider({ children }) {
         return;
       }
 
-      setIsOrgUser(true);
+      setHasOrgAccess(true);
       setOrgRole(payload.orgRole ?? null);
       setOrgData(payload.orgData ?? null);
       setPermissionOverrides(
@@ -120,6 +121,7 @@ export function OrgProvider({ children }) {
       body: JSON.stringify({ orgId }),
     });
     if (!res.ok) throw new Error('Could not switch organization');
+    announceContext('org', orgId);
     window.location.reload();
   }, []);
 
@@ -156,10 +158,11 @@ export function OrgProvider({ children }) {
   const universityName = org?.university_name || org?.name || null;
 
   const value = {
-    isOrgUser,
-    /* Org chrome (Team Hub in the member navigation): org member, unless the session came in
-       through the member or partner door (src/lib/auth/portal.js). */
-    orgMode: orgModeFor(isOrgUser, portal),
+    /* Using Organization now, as an active member. Shared pages show council features only
+       then: a member who is using Personal sees Personal. */
+    isOrgUser: hasOrgAccess && context === 'org',
+    /* Is a member somewhere. For what an account is, not for what to show. */
+    hasOrgAccess,
     orgRole,
     orgData,
     isLoading,

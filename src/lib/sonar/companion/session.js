@@ -1,7 +1,7 @@
 /**
  * Sonar Companion: conversations, scopes and run continuity (Nov 28 2026).
  *
- * A conversation belongs to one access scope: 'personal', or 'org:<orgId>'. When the reader
+ * A conversation belongs to one access scope: 'personal', 'partner', or 'org:<orgId>'. When the reader
  * switches workspace or organization, entries from another scope are no longer shown or
  * reused; they stay only in their own scope's record and reappear when the reader returns.
  *
@@ -21,10 +21,12 @@ export const LOCK_PREFIX = 'ezana:sonar-companion:lock:';
 export const LOCK_TTL_MS = 120_000;
 const MAX_ENTRIES = 20;
 
-export const scopeOf = (ctx) =>
+export const scopeOf = (ctx, context = 'member') =>
   ctx?.workspace === 'organization' && ctx.organizationId
     ? `org:${ctx.organizationId}`
-    : 'personal';
+    : context === 'partner'
+      ? 'partner'
+      : 'personal';
 
 /** Entries visible in `scope`. */
 export function entriesIn(entries = [], scope) {

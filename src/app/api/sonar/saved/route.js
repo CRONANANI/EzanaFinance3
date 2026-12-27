@@ -1,7 +1,7 @@
 import { withApiGuard, safeErrorResponse } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
 import { SAVED_MAX, SAVED_PAGE, cleanSaveBody, isUuid, notMigrated } from '@/lib/sonar/saved';
-import { json, NOT_READY } from '@/lib/sonar/saved-server';
+import { json, NOT_READY, savedInScope } from '@/lib/sonar/saved-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,7 +57,7 @@ export const GET = withApiGuard(async (request, user) => {
       throw error;
     }
     return json({
-      items: (data || []).map(({ shared_at, ...r }) => ({
+      items: (await savedInScope(supabase, user.id, data || [])).map(({ shared_at, ...r }) => ({
         ...r,
         shared_at,
         shared: Boolean(shared_at),

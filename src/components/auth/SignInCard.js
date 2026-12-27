@@ -5,18 +5,8 @@ import { safeInternalPath } from '@/lib/sanitize';
 import Link from 'next/link';
 import OAuthButtons from './OAuthButtons';
 import { supabase } from '@/lib/supabase-browser';
-import { portalForSignIn, setPortal } from '@/lib/auth/portal';
-
-/**
- * Bound a promise so a hung backend call can never stick the sign-in button.
- * Used for the partner/profile lookups that decide where to route the user.
- */
-function withTimeout(promise, ms, label) {
-  return Promise.race([
-    promise,
-    new Promise((_, rej) => setTimeout(() => rej(new Error(`${label} timed out`)), ms)),
-  ]);
-}
+import { chooseContext } from '@/lib/app-context/client';
+import { contextForDoor, signInLanding } from '@/lib/app-context/core';
 
 const SignInCard = ({ variant = 'user', redirectTo, oauthErrorMessage }) => {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -36,70 +26,9 @@ const SignInCard = ({ variant = 'user', redirectTo, oauthErrorMessage }) => {
     }
   }, [oauthErrorMessage]);
 
-  // Decide where to send the user after a successful login, given the `user`
-  // returned by signInWithPassword. Only DB lookups (partners/profiles) happen
-  // here — no Supabase *auth* calls — so it is safe to run both on the password
-  // step (before the MFA prompt) and on the non-MFA path. Returns either
-  // { path } to navigate to, or { reject: true } for a non-partner trying to
-  // use the dedicated partner login form.
-  const resolveDestination = async (user) => {
-    // Partner status: app_metadata fast-path (user_metadata is user-writable),
-    // then the partners table. The table
-    // lookup is best-effort: on timeout/error treat as non-partner and proceed
-    // rather than letting a hung query block the login.
-    let isPartner = !!user?.app_metadata?.partner_role;
-    if (!isPartner && user?.id) {
-      try {
-        const { data: partner } = await withTimeout(
-          supabase
-            .from('partners')
-            .select('id')
-            .eq('user_id', user.id)
-            .eq('status', 'active')
-            .maybeSingle(),
-          10000,
-          'partners lookup',
-        );
-        isPartner = !!partner;
-      } catch {
-        isPartner = false;
-      }
-    }
-
-    // The dedicated partner login form rejects non-partner accounts.
-    if (variant === 'partner' && !isPartner) {
-      return { reject: true };
-    }
-
-    // Dec 10 2026: the door decides (src/lib/auth/portal.js). The regular form opens
-    // the member app even for partners (a super admin is both); only the partner
-    // form opens the partner app. First-login partners (onboarding unfinished) see
-    // the partner onboarding questionnaire first.
-    if (isPartner && variant === 'partner') {
-      let onboarded = false;
-      if (user?.id) {
-        try {
-          const { data: prof } = await withTimeout(
-            supabase
-              .from('profiles')
-              .select('onboarding_completed')
-              .eq('id', user.id)
-              .maybeSingle(),
-            10000,
-            'profile lookup',
-          );
-          onboarded = prof?.onboarding_completed === true;
-        } catch {
-          onboarded = false;
-        }
-      }
-      if (!onboarded) return { path: '/onboarding' };
-      // The partner form honours ?redirect= (QA PAR-9), sanitized above.
-      return { path: variant === 'partner' && redirectTo ? destination : '/partner-home' };
-    }
-
-    return { path: destination };
-  };
+  /* The door decides the environment (src/lib/app-context/core.js) and the server checks the
+     account is allowed there. Partner status, membership or admin rights never decide it. */
+  const context = contextForDoor(variant);
 
   const handleSignIn = async (e) => {
     e.preventDefault();
@@ -134,27 +63,27 @@ const SignInCard = ({ variant = 'user', redirectTo, oauthErrorMessage }) => {
         return;
       }
 
-      // Resolve where the user should land (partner routing) using the user
-      // from the sign-in response — no extra getUser().
-      const user = signInData?.user;
-      const dest = await resolveDestination(user);
-      if (dest.reject) {
-        await supabase.auth.signOut();
+      const chosen = await chooseContext(context, {
+        accessToken: signInData?.session?.access_token,
+      });
+      if (!chosen.ok) {
+        /* Signed in but not where they asked: never drop them into another environment. */
+        await supabase.auth.signOut({ scope: 'local' });
         setError(
-          'This account is not registered as a partner. Contact partnersupport@ezana.world or apply to become a partner.',
+          chosen.status === 403
+            ? 'This account is not registered as a partner. Contact partnersupport@ezana.world or apply to become a partner.'
+            : chosen.data?.error || 'Could not finish signing in. Please try again.',
         );
         return;
       }
 
-      // Hard-navigate to the destination with a full document load. We do NOT
-      // do MFA inline here: if this account needs a second factor, the
-      // middleware redirects this request to /auth/mfa (or /auth/mfa-setup),
-      // where the dedicated step-up page handles it on a fresh page load. Doing
-      // the challenge/verify in this same page session deadlocks the shared
-      // Supabase auth Web Lock and hangs the button on "Signing in…".
-      setPortal(portalForSignIn(variant, dest.path));
+      // Hard-navigate with a full document load. We do NOT do MFA inline here: if this
+      // account needs a second factor, the middleware sends this request to /auth/mfa, where
+      // the step-up page handles it on a fresh page load. Doing the challenge in this page
+      // deadlocks the shared Supabase auth Web Lock and hangs the button on "Signing in…".
+      // New partners meet the questionnaire through the middleware's onboarding gate.
       navigating = true;
-      window.location.assign(dest.path);
+      window.location.assign(signInLanding(context, redirectTo ? destination : null));
     } catch {
       setError('An unexpected error occurred. Please try again.');
     } finally {

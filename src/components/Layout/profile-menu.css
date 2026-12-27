@@ -263,3 +263,31 @@
     transition: none;
   }
 }
+
+/* Which version of Ezana is open: a short group between the user and the actions. */
+.pmn-env {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 -4px 4px;
+  padding: 2px 4px 6px;
+  border-bottom: 1px solid var(--pmn-border);
+}
+.pmn-env__title {
+  padding: 4px 10px;
+  font-size: var(--type-caption-size);
+  line-height: 16px;
+  color: var(--text-muted);
+}
+.pmn-card .pmn-env [aria-checked='true'] {
+  font-weight: 600;
+}
+.pmn-env__on {
+  flex: none;
+  color: var(--emerald-text, var(--emerald));
+}
+.pmn-env__error {
+  margin: 4px 10px;
+  font-size: var(--type-caption-size);
+  line-height: 16px;
+  color: var(--negative);
+}

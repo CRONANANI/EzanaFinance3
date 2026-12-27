@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { safeInternalPath } from '@/lib/sanitize';
 import { supabase } from '@/lib/supabase-browser';
+import { useAppContext } from '@/contexts/AppContext';
+import { CONTEXT_META } from '@/lib/app-context/core';
 
 /**
  * Mandatory MFA enrollment gate. Shown when the session is at aal1 and the user
@@ -10,6 +12,7 @@ import { supabase } from '@/lib/supabase-browser';
  * flow from the settings MfaSetupPanel, but framed as required-to-continue.
  */
 export default function MfaSetupGateCard({ redirectTo = '/home' }) {
+  const { context } = useAppContext();
   const [step, setStep] = useState('loading'); // loading | verify | error
   const [factorId, setFactorId] = useState(null);
   const [qrCode, setQrCode] = useState(null);
@@ -129,12 +132,9 @@ export default function MfaSetupGateCard({ redirectTo = '/home' }) {
   );
 
   async function signOut() {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    const isPartner = !!user?.app_metadata?.partner_role;
     await supabase.auth.signOut();
-    window.location.assign(isPartner ? '/auth/partner/signin' : '/auth/signin');
+    /* Back to the door they used, not the one their account could use. */
+    window.location.assign(CONTEXT_META[context].signIn);
   }
 
   return (

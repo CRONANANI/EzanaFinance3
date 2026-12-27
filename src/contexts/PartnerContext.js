@@ -2,31 +2,23 @@
 
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/components/AuthProvider';
-import { usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase-browser';
-import { partnerModeFor, portalForPath, setPortal, usePortal } from '@/lib/auth/portal';
+import { useAppContext } from '@/contexts/AppContext';
 
 const PartnerContext = createContext(null);
 
 export function PartnerProvider({ children }) {
   const { user, isAuthenticated } = useAuth();
-  const [isPartner, setIsPartner] = useState(false);
+  const [hasPartnerAccess, setHasPartnerAccess] = useState(false);
   const [partnerRole, setPartnerRole] = useState(null);
   const [verified, setVerified] = useState(false);
   const [partnerData, setPartnerData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const pathname = usePathname();
-  const portal = usePortal();
-
-  /* Walking into a portal's own routes (/partner-*, /org-*) switches to that portal. */
-  useEffect(() => {
-    const p = portalForPath(pathname);
-    if (p && isAuthenticated) setPortal(p);
-  }, [pathname, isAuthenticated]);
+  const { context } = useAppContext();
 
   const checkPartnerStatus = useCallback(async () => {
     if (!isAuthenticated || !user) {
-      setIsPartner(false);
+      setHasPartnerAccess(false);
       setPartnerRole(null);
       setVerified(false);
       setPartnerData(null);
@@ -36,7 +28,7 @@ export function PartnerProvider({ children }) {
 
     setIsLoading(true);
     try {
-      setIsPartner(false);
+      setHasPartnerAccess(false);
       setPartnerRole(null);
       setVerified(false);
       setPartnerData(null);
@@ -55,7 +47,7 @@ export function PartnerProvider({ children }) {
       if (!res.ok) return;
       const status = await res.json();
       if (status.isPartner) {
-        setIsPartner(true);
+        setHasPartnerAccess(true);
         setPartnerRole(status.partnerRole || 'both');
         setVerified(status.verified === true);
         setPartnerData(status.partner || null);
@@ -72,10 +64,11 @@ export function PartnerProvider({ children }) {
   }, [checkPartnerStatus]);
 
   const value = {
-    isPartner,
-    /* Partner chrome on shared routes: partner AND the session came in the partner door. */
-    partnerMode: partnerModeFor(isPartner, portal),
-    portal,
+    /* Using Partner now: the active context, never the account's status. The server signed the
+       context after checking the status, so the shell does not wait for this lookup. */
+    isPartner: context === 'partner',
+    /* May use Partner. For what an account is, not for what to show. */
+    hasPartnerAccess,
     partnerRole,
     verified,
     partnerData,

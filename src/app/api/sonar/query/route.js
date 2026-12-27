@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard, safeErrorResponse } from '@/lib/api-guard';
 import { getAdminClient, getUserClient } from '@/lib/supabase';
-import { getCurrentOrgMember } from '@/lib/org-trading-server';
-import { isActivePartner } from '@/lib/partner-access';
+import { contextSeat } from '@/lib/app-context/server';
 import { getActivePlan, getPlanTier } from '@/lib/subscription';
 import { getReferralPlanOverride } from '@/lib/referrals-server';
 import { orchestrate } from '@/lib/research-copilot/orchestrate';
@@ -146,18 +145,16 @@ async function handlePing(request, user, ping) {
     // 1. Resolve the user context: plan tier x version (regular/partner/org).
     //    The reads are independent, so they go out together. The quota and
     //    the global cap are checked by the reservation in step 3.
-    const [{ data: profile }, member, isPartner, referralPlan] = await Promise.all([
+    const [{ data: profile }, { member, isPartner, version }, referralPlan] = await Promise.all([
       admin
         .from('profiles')
         .select('subscription_plan, subscription_status, one_time_plan')
         .eq('id', user.id)
         .maybeSingle(),
-      getCurrentOrgMember(userClient).catch(() => null),
-      isActivePartner(userClient, user).catch(() => false),
+      contextSeat(userClient, user),
       getReferralPlanOverride(admin, user.id),
     ]);
     const planTier = getPlanTier(getActivePlan(profile, referralPlan));
-    const version = member ? 'org' : isPartner ? 'partner' : 'regular';
 
     // 2. The entitlement matrix — the single source of truth for this query.
     const entitlements = getSonarEntitlements({

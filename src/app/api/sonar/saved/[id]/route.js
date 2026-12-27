@@ -1,7 +1,7 @@
 import { withApiGuard, safeErrorResponse } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
 import { cleanSavedPatch, isUuid, notMigrated, seatCanShare, shareHref } from '@/lib/sonar/saved';
-import { json, NOT_READY, newShareToken, sonarSeat } from '@/lib/sonar/saved-server';
+import { json, NOT_READY, newShareToken, savedInScope, sonarSeat } from '@/lib/sonar/saved-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,7 +29,8 @@ export const GET = withApiGuard(async (request, user, context) => {
   try {
     const id = String(context?.params?.id || '');
     if (!isUuid(id)) return json({ error: 'Not found.' }, 404);
-    const { data, error } = await getUserClient()
+    const supabase = getUserClient();
+    const { data, error } = await supabase
       .from('sonar_saved_research')
       .select(`${COLUMNS}, snapshot`)
       .eq('id', id)
@@ -39,7 +40,8 @@ export const GET = withApiGuard(async (request, user, context) => {
       if (notMigrated(error)) return json(NOT_READY, 503);
       throw error;
     }
-    if (!data) return json({ error: 'Not found.' }, 404);
+    if (!data || !(await savedInScope(supabase, user.id, [data])).length)
+      return json({ error: 'Not found.' }, 404);
     return json({ item: view(data) });
   } catch (err) {
     return safeErrorResponse(err, {

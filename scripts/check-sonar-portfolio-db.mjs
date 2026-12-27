@@ -73,6 +73,7 @@ create table if not exists public.sec_etf_holdings (series_id text, report_date 
 create table if not exists public.company_contract_history (ticker text, awarding_agency text,
   total_amount numeric, award_count int, fiscal_year int);
 create table if not exists public.congress_trades (ticker text, type text, bioguide_id text, transaction_date date);
+alter table public.sonar_research_runs add column if not exists org_id uuid;
 alter table public.sec_fundamentals add column if not exists value numeric, add column if not exists period_end date,
   add column if not exists concept text, add column if not exists period_type text;
 `;
@@ -336,18 +337,21 @@ test('a council’s positions and mandate stay with its members', (t) => {
   assert.equal(as(M, 'select investment_thesis from org_fund_config'), 'Council one thesis');
 });
 
-test('a former member loses the mandate; the proposed policy closes the positions too', (t) => {
+test('a former member reads neither the mandate nor the positions', (t) => {
   if (need(t)) return;
   assert.equal(count(X, 'org_fund_config'), 0);
-  /* Known gap in the live policy, awaiting approval: it does not ask for an ACTIVE membership.
-     This records it, so the fix cannot land unnoticed and the gap cannot be forgotten. */
-  assert.equal(count(X, 'org_positions'), 2, 'the live policy as it stands');
-  const doc = readFileSync(
-    new URL('../docs/sonar/portfolio/PROPOSED_SQL_FORMER_MEMBERS.md', import.meta.url),
-    'utf8',
+  /* The first policy asked for a membership row, not an active one. */
+  assert.equal(count(X, 'org_positions'), 2, 'before the Dec 27 2026 migration');
+  pg.sql(
+    readFileSync(
+      new URL(
+        '../supabase/migrations/20261227180000_org_positions_active_members.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
   );
-  pg.sql(doc.match(/```sql\n([\s\S]*?)```/)[1]);
-  assert.equal(count(X, 'org_positions'), 0, 'closed by the proposed policy');
+  assert.equal(count(X, 'org_positions'), 0, 'closed by the migration');
   assert.equal(count(M, 'org_positions'), 2, 'active members are unaffected');
   assert.equal(count(N, 'org_positions'), 1);
 });
@@ -396,6 +400,11 @@ test('loader: another reader’s run id returns nothing', async (t) => {
   assert.ok(await readPreviousPortfolio(admin, A, RUN_A));
   assert.equal(await readPreviousPortfolio(admin, B, RUN_A), null);
   assert.equal(await readPreviousPortfolio(admin, null, RUN_A), null);
+  /* A council's run follows the reader only while they are using that council. */
+  pg.sql(`update sonar_research_runs set org_id = '${O1}' where id = '${RUN_A}'`);
+  assert.equal(await readPreviousPortfolio(admin, A, RUN_A), null, 'not in Personal');
+  assert.equal(await readPreviousPortfolio(admin, A, RUN_A, O2), null, 'not in another council');
+  assert.ok(await readPreviousPortfolio(admin, A, RUN_A, O1));
 });
 
 test('loader: strategies stored in the database come back exactly', async (t) => {

@@ -11,8 +11,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { safeInternalPath } from '@/lib/sanitize';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase-browser';
-import { isActivePartner } from '@/lib/partner-access';
-import { portalForSignIn, setPortal } from '@/lib/auth/portal';
+import { chooseContext } from '@/lib/app-context/client';
+import { contextForDoor, signInLanding } from '@/lib/app-context/core';
 import AuthShell from '@/components/auth/AuthShell';
 import { OAUTH_INTENT_KEY } from '@/components/auth/OAuthButtons';
 import { isValidCodeFormat } from '@/lib/referrals';
@@ -68,36 +68,22 @@ async function routeAfterSession(supabase, router, type, redirectParam) {
     return;
   }
 
-  // ── Three-way post-login routing (destination = the door they came through,
-  //    NOT mere membership; regular /home no longer bounces org members) ──
-  //    1. Partner  → /partner-home         (partner_role / active partner row)
-  //    2. Org      → /org-team-hub          (org login sets redirect=/org-team-hub,
-  //                                          carried in redirectParam below)
-  //    3. Regular  → redirectParam or /home (org members included — they stay in
-  //                                          the regular app; a /home banner links
-  //                                          to Team Hub opt-in)
-  // Partner takes precedence: a partner who is also an org member lands in the
-  // partner app. Resolved via the SHARED isActivePartner helper so the router and
-  // the server-side partner route gate admit exactly the same users.
-  const isPartner = await isActivePartner(supabase, user);
-
-  if (type === 'partner' && !isPartner) {
-    await supabase.auth.signOut();
-    router.replace('/auth/partner-denied');
+  /* The door they came through decides the environment (src/lib/app-context/core.js), and the
+     server checks the account is allowed there. What else the account may open never does. */
+  const context = contextForDoor(type);
+  const { data: s } = await supabase.auth.getSession();
+  const r = await chooseContext(context, { accessToken: s?.session?.access_token });
+  if (!r.ok) {
+    await supabase.auth.signOut({ scope: 'local' });
+    if (context === 'partner' && r.status === 403) router.replace('/auth/partner-denied');
+    else
+      router.replace(
+        `${authErrorPath(null, type)}?error=${encodeURIComponent(r.data?.error || 'Could not finish signing in. Please try again.')}`,
+      );
     return;
   }
-
-  /* Dec 10 2026: the door decides (src/lib/auth/portal.js). Only the partner door opens
-     the partner app; a partner who signs in at the regular or org door gets that app. */
-  if (isPartner && type === 'partner') {
-    setPortal('partner');
-    router.replace(profile.onboarding_completed === true ? '/partner-home' : '/onboarding');
-    return;
-  }
-
-  const dest = safeInternalPath(redirectParam);
-  setPortal(portalForSignIn(type, dest));
-  router.replace(dest);
+  /* A full load, so the first page is rendered for the environment just chosen. */
+  window.location.replace(signInLanding(context, safeInternalPath(redirectParam)));
 }
 
 const INVITE_ONLY = 'Ezana is invite only. Join the waitlist and we will email your invite.';

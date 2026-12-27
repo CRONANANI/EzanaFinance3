@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Alert, Checkbox, Input, SkeletonText } from '@/components/ds';
 import { useAuth } from '@/components/auth-context';
 import { supabase } from '@/lib/supabase-browser';
+import { switchTo } from '@/lib/app-context/client';
 import { api } from '@/components/competitions/retail/client';
 
 /**
@@ -78,7 +79,11 @@ export function PartnerJoinClient({ token }) {
         return;
       }
     }
-    router.push('/partner-dashboard/welcome');
+    const opened = await switchTo('partner', { next: '/partner-dashboard/welcome' });
+    if (!opened.ok) {
+      setBusy(false);
+      setMsg(opened.data?.error || 'Your partner account is ready. Sign in to open it.');
+    }
   }
 
   if (dead) {

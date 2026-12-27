@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdminUser } from './admin-helpers';
+import { auditAdmin } from './security-audit';
 import { safeEqual } from './cron/auth';
 
 /**
@@ -20,7 +21,10 @@ export function requireAdminAccess(request, user) {
   const adminOk = process.env.ADMIN_LOCK_SECRET && safeEqual(token, process.env.ADMIN_LOCK_SECRET);
   const cronOk = process.env.CRON_SECRET && safeEqual(token, process.env.CRON_SECRET);
   if (adminOk || cronOk) return null;
-  if (user?.app_metadata?.role === 'admin') return null;
-  if (isAdminUser(user)) return null;
+  if (user?.app_metadata?.role === 'admin' || isAdminUser(user)) {
+    auditAdmin(request, user);
+    return null;
+  }
+  auditAdmin(request, user, { denied: true });
   return NextResponse.json({ error: 'Forbidden, admin access required' }, { status: 403 });
 }

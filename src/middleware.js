@@ -20,6 +20,17 @@ import {
 } from '@/lib/auth/login-otp';
 import { logger } from '@/lib/logger';
 import {
+  CONTEXT_COOKIE,
+  CONTEXT_HEADER,
+  LEGACY_COOKIE,
+  contextForPath,
+  isContext,
+  pageDecision,
+  resolveContext,
+} from '@/lib/app-context/core';
+import { contextCookieOptions, readContext, signContext } from '@/lib/app-context/token';
+import { isActivePartner } from '@/lib/partner-access';
+import {
   COMPETITION_FULL_ACCESS_PAGE,
   competitionApiAllowed,
   competitionPageAllowed,
@@ -97,6 +108,42 @@ function requestIdFor(request) {
   return crypto.randomUUID();
 }
 
+/* The same request with one more verified header. NextResponse.next() copies the request headers
+   when it is made, so it is made again, keeping the session cookies and response headers. */
+function nextWith(response, requestHeaders) {
+  const fresh = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.forEach((value, key) => {
+    if (key === 'set-cookie' || key.startsWith('x-middleware-')) return;
+    fresh.headers.set(key, value);
+  });
+  response.cookies.getAll().forEach((c) => fresh.cookies.set(c));
+  return fresh;
+}
+
+/* A session with no choice yet (signed in before Dec 27 2026, or through an email link): an
+   environment's own page or the old cookie is a hint, honoured only if the account is allowed
+   there now. Anything else is Personal. null = could not check; nothing is recorded. */
+async function firstContext(supabase, user, request, pathname) {
+  const legacy = request.cookies.get(LEGACY_COOKIE)?.value;
+  const requested = contextForPath(pathname) || (isContext(legacy) ? legacy : null);
+  if (requested !== 'partner' && requested !== 'org') return resolveContext({ requested });
+  const res = await withTimeout(
+    requested === 'partner'
+      ? isActivePartner(supabase, user)
+      : supabase
+          .from('org_members')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('is_active', true)
+          .limit(1)
+          .then((r) => (r.error ? Promise.reject(r.error) : Boolean(r.data?.length))),
+    T_DB_MS,
+    'app-context.first',
+  );
+  if (!res.ok) return null;
+  return resolveContext({ requested, allowed: { [requested]: res.value === true } });
+}
+
 export async function middleware(request) {
   const requestId = requestIdFor(request);
   const response = await handle(request, requestId);
@@ -126,6 +173,7 @@ async function handle(request, requestId) {
   ) {
     const h = new Headers(request.headers);
     h.delete('x-ezana-uid');
+    h.delete(CONTEXT_HEADER);
     h.set('x-request-id', requestId);
     return NextResponse.next({ request: { headers: h } });
   }
@@ -160,6 +208,8 @@ async function handle(request, requestId) {
   /* x-ezana-uid is set ONLY by this middleware, after getUser() verifies the
      session (see the /api branch). Strip any client-supplied copy. */
   forwardedHeaders.delete('x-ezana-uid');
+  /* The same for the active application context (src/lib/app-context). */
+  forwardedHeaders.delete(CONTEXT_HEADER);
   forwardedHeaders.set('x-pathname', pathname);
   forwardedHeaders.set('x-request-id', requestId);
 
@@ -273,12 +323,14 @@ async function handle(request, requestId) {
   let user = null;
   /* app_metadata of the verified session, for the competition-only scope. */
   let scopeMeta = null;
+  let sessionId = null;
   if (authRes.ok) {
     if (isApiRequest) {
       const claims = authRes.value?.data?.claims;
       const sub = claims?.sub;
       user = typeof sub === 'string' && sub ? { id: sub } : null;
       scopeMeta = claims?.app_metadata || null;
+      sessionId = typeof claims?.session_id === 'string' ? claims.session_id : null;
     } else {
       user = authRes.value?.data?.user ?? null;
       scopeMeta = user?.app_metadata || null;
@@ -289,7 +341,11 @@ async function handle(request, requestId) {
   if (isApiRequest && !user) {
     const bearer = (request.headers.get('authorization') || '').match(/^Bearer\s+(.+)$/i)?.[1];
     if (bearer) {
-      const bearerRes = await withTimeout(supabase.auth.getClaims(bearer), T_AUTH_API_MS, 'auth.getClaims.bearer');
+      const bearerRes = await withTimeout(
+        supabase.auth.getClaims(bearer),
+        T_AUTH_API_MS,
+        'auth.getClaims.bearer',
+      );
       if (bearerRes.ok) scopeMeta = bearerRes.value?.data?.claims?.app_metadata || null;
     }
   }
@@ -407,13 +463,12 @@ async function handle(request, requestId) {
        rebuild it and carry over the session cookies and CORS headers. */
     if (user?.id) {
       forwardedHeaders.set('x-ezana-uid', user.id);
-      const apiNext = NextResponse.next({ request: { headers: forwardedHeaders } });
-      response.headers.forEach((value, key) => {
-        if (key === 'set-cookie' || key.startsWith('x-middleware-')) return;
-        apiNext.headers.set(key, value);
+      const context = await readContext(request.cookies.get(CONTEXT_COOKIE)?.value, {
+        userId: user.id,
+        sessionId,
       });
-      response.cookies.getAll().forEach((c) => apiNext.cookies.set(c));
-      response = apiNext;
+      if (context) forwardedHeaders.set(CONTEXT_HEADER, context);
+      response = nextWith(response, forwardedHeaders);
     }
 
     if (apiProfilePromise) {
@@ -434,14 +489,32 @@ async function handle(request, requestId) {
     return response;
   }
 
-  /* Org (university) members use Team Hub as their dashboard, never the regular
-     member home. Redirect them server-side so /home never renders for an org
-     user (avoids the regular-home flash before the client-side bounce). */
-  /* Perf (Nov 2026): on /home the profile gate read below does not depend on
-     the org lookup, so it starts here and the two run side by side. Same
-     query, same timeout, awaited where it always was. */
+  /* The active application context (src/lib/app-context/core.js): what this session chose, never
+     what the account is allowed to be. Until Dec 27 2026 an organization member was sent from
+     /home to Team Hub whatever door they had used, and a session with no recorded choice was
+     shown the Partner app. */
+  let context = null;
+  if (user) {
+    const sess = await withTimeout(supabase.auth.getSession(), T_DB_MS, 'auth.getSession.context');
+    const session = sess.ok ? sess.value?.data?.session : null;
+    const ids = { userId: user.id, sessionId: sessionIdFromAccessToken(session?.access_token) };
+    context = await readContext(request.cookies.get(CONTEXT_COOKIE)?.value, ids);
+    const inApp =
+      matchesRoutePrefix(pathname, USER_DASHBOARD_ROUTES) || Boolean(contextForPath(pathname));
+    if (!context && inApp && !competitionOnly) {
+      context = await firstContext(supabase, user, request, pathname);
+      const value = context ? await signContext({ context, ...ids }) : null;
+      if (value) response.cookies.set(CONTEXT_COOKIE, value, contextCookieOptions);
+    }
+    if (context) {
+      forwardedHeaders.set(CONTEXT_HEADER, context);
+      response = nextWith(response, forwardedHeaders);
+    }
+  }
+
+  /* Perf (Nov 2026): on /home the profile gate read below starts here, beside the context. */
   const homeProfileGatePromise =
-    user && pathname === '/home' && matchesRoutePrefix(pathname, USER_DASHBOARD_ROUTES)
+    user && pathname === '/home'
       ? withTimeout(
           supabase
             .from('profiles')
@@ -454,28 +527,6 @@ async function handle(request, requestId) {
           'profiles.gates',
         )
       : null;
-  if (user && pathname === '/home') {
-    const orgRes = await withTimeout(
-      supabase
-        .from('org_members')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('is_active', true)
-        .limit(1)
-        .maybeSingle(),
-      T_DB_MS,
-      'org_members.home',
-    );
-    /* Fail open: /home renders; the client-side bounce still applies. */
-    if (!orgRes.ok) warnTimeout(orgRes, pathname, requestId);
-    const orgMember = orgRes.ok ? orgRes.value?.data : null;
-    if (orgMember) {
-      const url = request.nextUrl.clone();
-      url.pathname = '/org-team-hub';
-      url.search = '';
-      return NextResponse.redirect(url);
-    }
-  }
 
   if (pathname === '/auth/verify-email' && !user) {
     const url = request.nextUrl.clone();
@@ -534,7 +585,7 @@ async function handle(request, requestId) {
 
   if (onUserProtectedRoute && !user && !isTradingPublicPath) {
     const url = request.nextUrl.clone();
-    url.pathname = '/auth/signin';
+    url.pathname = pathname.startsWith('/org-') ? '/auth/org-login' : '/auth/signin';
     url.search = '';
     url.searchParams.set('redirect', pathname);
     if (authUnknown) url.searchParams.set('reason', 'timeout');
@@ -624,6 +675,15 @@ async function handle(request, requestId) {
         }
       }
     }
+  }
+
+  /* After the account gates, so a locked or unverified account never gets this far. The cookie
+     goes with the redirect, or a first choice would be made again on the next page. */
+  const decision = user ? pageDecision(pathname, context, request.nextUrl.search) : null;
+  if (decision) {
+    const go = NextResponse.redirect(new URL(decision.redirect, request.url));
+    response.cookies.getAll().forEach((c) => go.cookies.set(c));
+    return go;
   }
 
   // ── Email sign-in code gate (Nov 30 2026) ──

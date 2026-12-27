@@ -8,18 +8,12 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useAppContext } from '@/contexts/AppContext';
+import { readRecentQuestions } from '@/lib/sonar/recent-questions';
 import { ResearchWorkspaceShell, MODE, dateLabel } from './ResearchWorkspaceShell';
 
-function readRecent() {
-  try {
-    const r = JSON.parse(localStorage.getItem('sonar_recent') || '[]');
-    return Array.isArray(r) ? r.filter((x) => x && typeof x.query === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
 export default function HistoryClient() {
+  const { context } = useAppContext();
   const [runs, setRuns] = useState([]);
   const [cursor, setCursor] = useState(null);
   const [state, setState] = useState('loading');
@@ -42,8 +36,8 @@ export default function HistoryClient() {
 
   useEffect(() => {
     load();
-    setRecent(readRecent());
-  }, [load]);
+    setRecent(readRecentQuestions(context));
+  }, [load, context]);
 
   return (
     <ResearchWorkspaceShell

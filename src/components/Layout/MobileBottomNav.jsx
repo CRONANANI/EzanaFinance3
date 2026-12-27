@@ -13,8 +13,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
-import { usePartner } from '@/contexts/PartnerContext';
-import { matchesPartnerRouteList, PARTNER_SHARED_APP_ROUTES } from '@/lib/partner-chrome';
+import { useAppContext } from '@/contexts/AppContext';
+import { isPartnerShell } from '@/lib/partner-chrome';
 import {
   CHANGE_EVENT,
   DEFAULT_SLOTS,
@@ -29,17 +29,11 @@ const HOLD_MS = 550;
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { user } = useAuth();
-  const { partnerMode, isLoading } = usePartner();
-  const isPartnerRoute = pathname?.startsWith('/partner-');
-  const isSharedPartner =
-    !isLoading && partnerMode && matchesPartnerRouteList(pathname ?? '', PARTNER_SHARED_APP_ROUTES);
-  const isPartnerExperience = isPartnerRoute || isSharedPartner;
+  const { context } = useAppContext();
+  const isPartnerExperience = isPartnerShell(pathname, context);
 
   const profileHandle =
-    user?.user_metadata?.username ||
-    user?.user_metadata?.profile_username ||
-    user?.id ||
-    '';
+    user?.user_metadata?.username || user?.user_metadata?.profile_username || user?.id || '';
   const profileHref = profileHandle ? `/profile/${profileHandle}` : '/community';
 
   /* Defaults on the server and first paint; the stored choice after mount. */
