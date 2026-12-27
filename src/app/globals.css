@@ -1291,6 +1291,30 @@ html:has(.landing-page) body:not(.light-mode) {
   margin: 0 auto;
 }
 
+/* The Partner bar carries a badge and five links: on tablets and small laptops the logo and badge
+   keep their width, and the links give up their icons to make room (Dec 27 2026). */
+@media (min-width: 769px) and (max-width: 1239px) {
+  .main-nav.partner-nav .nav-container > .nav-left-zone {
+    flex-shrink: 0;
+    min-width: max-content;
+  }
+  .partner-nav .animated-nav-link > i:first-child {
+    display: none;
+  }
+}
+@media (min-width: 769px) and (max-width: 959px) {
+  .partner-nav .partner-badge-nav > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .partner-nav .animated-nav-link {
+    padding-inline: 0.5rem;
+  }
+}
+
 /* Dashboard nav: brand logo — same visual size as landing (.navbar) nav */
 .main-nav .nav-home-btn {
   display: flex;

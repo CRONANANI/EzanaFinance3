@@ -62,6 +62,7 @@ export function tables() {
       onboarding_completed: true,
       login_otp_first_verified_at: '2026-01-01',
       has_seen_tutorial: true,
+      ...(process.env.STUB_THEME ? { user_settings: { theme: process.env.STUB_THEME } } : {}),
       beginner_tips_pref: 'off',
       login_otp_enabled: false,
       subscription_plan: a.plan,
