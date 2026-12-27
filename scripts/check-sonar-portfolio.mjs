@@ -368,6 +368,8 @@ const SAMPLES = {
   thesis: 'Do my holdings match my investment thesis?',
   optimization: 'Optimize my portfolio',
   position_concentration: 'Is my largest position too big in my portfolio?',
+  sector_index: 'How does my technology exposure compare with the S&P 500?',
+  benchmark_why: 'Why has my portfolio behaved similarly to the S&P 500?',
   sector_concentration: 'Which sectors are my holdings in?',
   diversification: DIV,
   construction: 'How should I improve my portfolio?',

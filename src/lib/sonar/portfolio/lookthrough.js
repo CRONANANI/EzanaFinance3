@@ -187,3 +187,56 @@ export function fundMatrix(positions, funds) {
     ),
   };
 }
+
+function shareInIndex(positions, funds, fund) {
+  const total = positions.reduce((s, p) => s + p.value, 0);
+  if (!(total > 0)) return null;
+  const members = new Set(fund.rows.map((x) => x.ticker).filter(Boolean));
+  let v = 0;
+  for (const p of positions) {
+    const inside = fundKind(p) ? funds[p.ticker]?.rows || [] : null;
+    if (inside)
+      v += inside.reduce((s, x) => s + (members.has(x.ticker) ? (p.value * x.pct) / 100 : 0), 0);
+    else if (members.has(p.ticker)) v += p.value;
+  }
+  return r(Math.min(1, v / total), 4);
+}
+
+/** A stored fund that tracks each benchmark. Others have no public filing on record here. */
+export const INDEX_FUND = { SPY: 'VOO', QQQ: 'QQQ' };
+
+/**
+ * Sector weights of the portfolio, funds opened, beside those of an index.
+ * `inIndex` is the share of invested value in companies the index also holds.
+ * @param {{ look, fund: { reportDate, rows }|null, sectorOf, proxy: string|null, positions?, funds? }} x
+ */
+export function sectorsBesideIndex({ look, fund, sectorOf, proxy, positions = [], funds = {} }) {
+  if (!proxy) return { status: 'none', reason: 'no fund that tracks this index is on file' };
+  if (!fund?.rows?.length)
+    return { status: 'none', reason: 'the index fund’s filing could not be read' };
+  if (look?.status !== 'ok' || !look.sectors.length)
+    return { status: 'none', reason: 'no holding has a recorded sector' };
+  const index = new Map();
+  for (const x of fund.rows)
+    if (x.pct > 0 && sectorOf[x.ticker]) add(index, sectorOf[x.ticker], x.pct / 100);
+  const covered = [...index.values()].reduce((a, b) => a + b, 0);
+  /* Under this the gaps could be a gap in the data. */
+  if (covered < 0.85)
+    return { status: 'none', reason: 'too little of the index has a recorded sector' };
+  const own = new Map(look.sectors.map((s) => [s.sector, s.weight]));
+  const rows = [...new Set([...own.keys(), ...index.keys()])]
+    .map((sector) => {
+      const a = own.get(sector) || 0;
+      const b = index.get(sector) || 0;
+      return { sector, own: r(a), index: r(b), gap: r(a - b) };
+    })
+    .sort((x, y) => Math.abs(y.gap) - Math.abs(x.gap));
+  return {
+    status: 'ok',
+    proxy,
+    reportDate: fund.reportDate,
+    rows,
+    inIndex: shareInIndex(positions, funds, fund),
+    coverage: { own: look.coverage.sector, index: r(Math.min(1, covered)) },
+  };
+}

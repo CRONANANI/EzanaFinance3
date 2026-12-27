@@ -25,6 +25,7 @@
 import { fetchWithTimeout } from '@/lib/http/fetch-json';
 import { getFmpKey } from '@/lib/fmp/upcoming-events';
 import { cacheGet, cacheSet } from './cache';
+import { readError } from './read-error';
 
 const FMP_STABLE = 'https://financialmodelingprep.com/stable';
 
@@ -256,20 +257,33 @@ export function segmentsWithGrowth(rows) {
 
 export async function productSegments({ ticker, name }, { ms }) {
   const t = String(ticker || '').toUpperCase();
-  const d = await fmp('revenue-product-segmentation', { symbol: t, period: 'quarter' }, ms);
-  const g = segmentsWithGrowth(Array.isArray(d) ? d : []);
+  const read = (period) => fmp('revenue-product-segmentation', { symbol: t, period }, ms);
+  /* Quarterly rows gave nothing in all 24 production runs (Nov 5 to Nov 30), while the yearly
+     geographic rows of the same provider arrive, so the fiscal year stands in for the quarter. */
+  const [q, a] = await Promise.all([read('quarter'), read('annual')]);
+  const quarterly = segmentsWithGrowth(Array.isArray(q) ? q : []);
+  const g = quarterly || segmentsWithGrowth(Array.isArray(a) ? a : []);
+  if (!g && !Array.isArray(q) && !Array.isArray(a)) throw readError('segment revenue');
   if (!g) return { items: [] };
+  const unit = quarterly ? 'quarter' : 'fiscal year';
   const { date, segments } = g;
   const label = name || t;
   return {
     layout: {
-      segments: { ticker: t, date, prevDate: g.prevDate, totalChange: g.totalChange, segments },
+      segments: {
+        ticker: t,
+        date,
+        unit,
+        prevDate: g.prevDate,
+        totalChange: g.totalChange,
+        segments,
+      },
     },
     items: [
       {
         kind: 'record',
-        title: `${label} revenue by segment, quarter ended ${date}`,
-        text: `${label} (${t}) revenue by reported segment, quarter ended ${date}: ${segments
+        title: `${label} revenue by segment, ${unit} ended ${date}`,
+        text: `${label} (${t}) revenue by reported segment, ${unit} ended ${date}: ${segments
           .map(
             (s) =>
               `${s.segment} ${usdB(s.value)} (${pct1(s.share)} of the segment total${
@@ -278,7 +292,7 @@ export async function productSegments({ ticker, name }, { ms }) {
           )
           .join(', ')}.${
           g.totalChange && g.totalChange > 0
-            ? ` Across these segments revenue rose ${usdB(g.totalChange)} from the quarter ended ${g.prevDate}; ${segments
+            ? ` Across these segments revenue rose ${usdB(g.totalChange)} from the ${unit} ended ${g.prevDate}; ${segments
                 .filter((s) => s.changeShare != null && s.changeShare > 0)
                 .sort((a, b) => b.changeShare - a.changeShare)
                 .slice(0, 3)
@@ -287,7 +301,7 @@ export async function productSegments({ ticker, name }, { ms }) {
             : ''
         }`,
         date,
-        period: { to: date, label: `quarter ended ${date}` },
+        period: { to: date, label: `${unit} ended ${date}` },
         data: {
           metric: 'segments',
           ticker: t,
@@ -311,7 +325,8 @@ export async function holderPositioning({ ticker, name }, { admin }) {
        largest holders still come from the existing top-holders function. */
     const fb = await admin.rpc('sonar_top_13f', { p_ticker: t, p_limit: 10 });
     const d = fb?.data;
-    if (fb?.error || !d?.top?.length) return { items: [] };
+    if (fb?.error) throw readError(fb.error);
+    if (!d?.top?.length) return { items: [] };
     return {
       items: [
         {
@@ -402,7 +417,8 @@ export const STYLE_LABEL = {
    an approximation and is described as one. */
 async function styleTrend(admin, t, label) {
   const { data, error } = await admin.rpc('sonar_13f_style_trend', { p_ticker: t });
-  if (error || !data?.period) return { items: [] };
+  if (error) throw readError(error);
+  if (!data?.period) return { items: [] };
   const items = [];
   const mix = (data.style_mix || []).filter((m) => Number(m.value_usd) > 0);
   if (mix.length) {
@@ -705,7 +721,8 @@ export async function disclosures({ ticker, name }, { admin }) {
     .eq('review_status', 'approved')
     .order('filed_at', { ascending: false })
     .limit(40);
-  if (error || !data?.length) return { items: [] };
+  if (error) throw readError(error);
+  if (!data?.length) return { items: [] };
   const label = name || t;
   const byKind = new Map();
   for (const r of data) {
@@ -860,7 +877,8 @@ export async function lobbyingAssociations({ ticker, name }, { admin, now = new 
     p_from: from,
     p_to: y,
   });
-  if (error || !Array.isArray(data) || !data.length) return { items: [] };
+  if (error) throw readError(error);
+  if (!Array.isArray(data) || !data.length) return { items: [] };
   const label = name || t;
   const rows = data.filter((r) => Number(r.total_amount) > 0);
   const items = rows.map((r) => ({
@@ -922,7 +940,8 @@ export async function competitiveProducts({ ticker, name, customers = [] }, { ad
     .eq('review_status', 'approved')
     .order('milestone_date', { ascending: false })
     .limit(12);
-  if (error || !data?.length) return { items: [] };
+  if (error) throw readError(error);
+  if (!data?.length) return { items: [] };
   const label = name || t;
   const cust = new Set(customers.map((c) => String(c.ticker || c).toUpperCase()));
   const rows = data.map((r) => ({

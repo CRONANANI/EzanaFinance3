@@ -5,14 +5,14 @@
  *
  *   npm run eval:sonar-answers                       plan and estimate
  *   npm run eval:sonar-answers -- --run              after approval; see answer-suite.js
- *     [--only id,id] [--no-review]
+ *     [--only id,id] [--split heldout|development] [--no-review]
  *
  * A paid run reads its approval from docs/sonar/evaluation/authorization.json, which a person
  * writes: { "by", "at", "expiresAt", "maxUsd", "maxRequests" }. Research cases also need the
  * production read keys. Answers are written to scripts/out/ for review.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { ANSWER_CASES } from '../src/lib/sonar/engine/eval/answer-cases.js';
+import { ANSWER_CASES, ANSWER_HELDOUT } from '../src/lib/sonar/engine/eval/answer-cases.js';
 import {
   estimateSuite,
   faultyRunners,
@@ -28,7 +28,13 @@ import { PORTFOLIOS, REFERENCE } from '../src/lib/sonar/dev/portfolio-fixtures.j
 const args = process.argv.slice(2);
 const opt = (k) => (args.includes(`--${k}`) ? args[args.indexOf(`--${k}`) + 1] : null);
 const only = opt('only')?.split(',');
-const cases = ANSWER_CASES.filter((c) => !only || only.includes(c.id));
+/* Final examples first: a run that stops at its limit has then covered what matters most. */
+const split = opt('split');
+const all = [
+  ...ANSWER_HELDOUT.map((c) => ({ ...c, split: 'heldout' })),
+  ...ANSWER_CASES.map((c) => ({ ...c, split: 'development' })),
+].filter((c) => !split || c.split === split);
+const cases = all.filter((c) => !only || only.includes(c.id));
 const review = !args.includes('--no-review');
 const AUTH = 'docs/sonar/evaluation/authorization.json';
 
@@ -45,14 +51,14 @@ if (!args.includes('--run')) {
     `${e.suite}: ${e.cases} cases (${e.steps.portfolio} portfolio, ${e.steps.research} research, ${e.steps.review} reviews)`,
   );
   console.log(
-    `Estimate $${e.estimateUsd} and up to ${e.requests} requests. Proposed limits: $${e.proposedMaxUsd}, ${e.proposedMaxRequests} requests.`,
+    `Estimate $${e.estimateUsd} and up to ${e.requests} requests. For limits above it, a person would have to approve: $${e.proposedMaxUsd}, ${e.proposedMaxRequests} requests.`,
   );
   console.log('Nothing was sent to a model.\n');
   for (const c of cases.filter((x) => x.kind === 'portfolio')) {
     const { payload } = calculate(c);
     const v = judge(portfolioAnswer(payload), c);
     console.log(
-      `${v.status.padEnd(13)} ${c.id}: ${payload.headline}${v.hard.length ? ` | ${v.hard.map((h) => `${h.id}: ${h.detail}`).join('; ')}` : ''}`,
+      `${v.status.padEnd(13)} ${c.split.padEnd(12)} ${c.id}: ${payload.headline}${v.hard.length ? ` | ${v.hard.map((h) => `${h.id}: ${h.detail}`).join('; ')}` : ''}`,
     );
   }
   process.exit(0);

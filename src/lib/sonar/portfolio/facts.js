@@ -2,7 +2,8 @@
  * The evidence bundle of a portfolio answer (Dec 27 2026): every figure the narrative may
  * state, once, with an id, what it measures and exactly how it is written.
  *
- *   { id: 'F3', kind: 'beta', label: 'Beta to SPY', value: 1.33, text: '1.33', of: 'portfolio' }
+ *   { id: 'F3', kind: 'beta', label: 'Beta to SPY', value: 1.33, text: '1.33', of: 'portfolio',
+ *     basis: 'recorded' }
  *
  * synthesis.js lets a model write only with these. Shares and ratios only: no dollar amount,
  * quantity, account id or name of the reader is in the sheet, so none reaches a model.
@@ -13,7 +14,9 @@ const RATIO = new Set(['correlation', 'beta', 'sharpe', 'count', 'factor', 'days
 
 export function factSheet(p) {
   const out = [];
-  const add = (kind, label, value, { text = null, of = 'portfolio' } = {}) => {
+  /* What the figure was measured on (finance/interpretation.js BASIS). */
+  const account = p.context?.simulated ? 'practice' : 'recorded';
+  const add = (kind, label, value, { text = null, of = 'portfolio', basis = 'holdings' } = {}) => {
     if (!isNum(value) || out.length >= 140) return;
     const signed = ['return', 'alpha', 'effect'].includes(kind);
     out.push({
@@ -31,6 +34,7 @@ export function factSheet(p) {
               ? sgn(value)
               : pct(value)),
       of,
+      basis,
     });
   };
   const B = p.context?.benchmark;
@@ -38,26 +42,39 @@ export function factSheet(p) {
   add('count', 'Number of holdings', p.context.holdings);
   const s = p.study;
   if (s) {
-    add('return', `Portfolio return over ${p.context.period}`, s.portfolioReturn);
-    add('return', `${B} return over ${p.context.period}`, s.benchmarkReturn, { of: B });
-    add('return', `Portfolio return less ${B}`, s.activeReturn);
-    add('count', 'Trading days compared', s.observations);
+    add('return', `Portfolio return over ${p.context.period}`, s.portfolioReturn, {
+      basis: account,
+    });
+    add('return', `${B} return over ${p.context.period}`, s.benchmarkReturn, {
+      of: B,
+      basis: account,
+    });
+    add('return', `Portfolio return less ${B}`, s.activeReturn, { basis: account });
+    add('count', 'Trading days compared', s.observations, { basis: account });
   }
   if (s?.status === 'ok') {
-    add('correlation', `Daily correlation with ${B}`, s.correlation);
-    add('beta', `Beta to ${B}`, s.beta);
-    add('explained', `Share of daily variance ${B} explains`, s.r2);
-    add('volatility', 'Portfolio volatility, annualized', s.volatility);
-    add('volatility', `${B} volatility, annualized`, s.benchmarkVolatility, { of: B });
-    add('trackingError', 'Tracking error, annualized', s.trackingError);
-    add('drawdown', 'Largest fall in the period', s.maxDrawdown);
-    add('drawdown', `${B} largest fall in the period`, s.benchmarkMaxDrawdown, { of: B });
+    add('correlation', `Daily correlation with ${B}`, s.correlation, { basis: account });
+    add('beta', `Beta to ${B}`, s.beta, { basis: account });
+    add('explained', `Share of past daily variation a straight-line model on ${B} explains`, s.r2, {
+      basis: account,
+    });
+    add('volatility', 'Portfolio volatility, annualized', s.volatility, { basis: account });
+    add('volatility', `${B} volatility, annualized`, s.benchmarkVolatility, {
+      of: B,
+      basis: account,
+    });
+    add('trackingError', 'Tracking error, annualized', s.trackingError, { basis: account });
+    add('drawdown', 'Largest fall in the period', s.maxDrawdown, { basis: account });
+    add('drawdown', `${B} largest fall in the period`, s.benchmarkMaxDrawdown, {
+      of: B,
+      basis: account,
+    });
     if (s.adjusted?.status === 'ok') {
-      add('sharpe', 'Sharpe ratio', s.adjusted.sharpe);
-      add('sharpe', 'Error of the Sharpe ratio', s.adjusted.sharpeError);
-      add('sharpe', `${B} Sharpe ratio`, s.adjusted.benchmarkSharpe, { of: B });
-      add('alpha', 'Alpha a year after beta', s.adjusted.alpha?.value);
-      add('alpha', 'Error of alpha', s.adjusted.alpha?.se);
+      add('sharpe', 'Sharpe ratio', s.adjusted.sharpe, { basis: account });
+      add('sharpe', 'Error of the Sharpe ratio', s.adjusted.sharpeError, { basis: account });
+      add('sharpe', `${B} Sharpe ratio`, s.adjusted.benchmarkSharpe, { of: B, basis: account });
+      add('alpha', 'Alpha a year after beta', s.adjusted.alpha?.value, { basis: account });
+      add('alpha', 'Error of alpha', s.adjusted.alpha?.se, { basis: account });
     }
   }
   const c = p.concentration;
@@ -110,8 +127,8 @@ export function factSheet(p) {
       const e = x.effect[k];
       if (!e) continue;
       const kind = k === 'maxDrawdown' ? 'drawdown' : k;
-      add(kind, `${x.name}: ${word} before`, e.from, { of: x.id });
-      add(kind, `${x.name}: ${word} after`, e.to, { of: x.id });
+      add(kind, `${x.name}: ${word} before`, e.from, { of: x.id, basis: 'replay' });
+      add(kind, `${x.name}: ${word} after`, e.to, { of: x.id, basis: 'replay' });
     }
     add('turnover', `${x.name}: share of invested value sold`, x.allocation?.turnover, {
       of: x.id,
@@ -119,27 +136,40 @@ export function factSheet(p) {
   }
   if (p.marketFall) {
     const { size, now, rows } = p.marketFall;
-    add('scenario', `Hypothetical fall in ${B}`, size, { text: pct(size, 0), of: B });
-    add('effect', `Implied for today’s weights if ${B} fell that much`, now);
+    add('scenario', `Hypothetical fall in ${B}`, size, {
+      text: pct(size, 0),
+      of: B,
+      basis: 'hypothetical',
+    });
+    add('effect', `Implied for today’s weights if ${B} fell that much`, now, {
+      basis: 'hypothetical',
+    });
     for (const x of rows)
-      add('effect', `Implied for ${x.name} if ${B} fell that much`, x.move, { of: x.id });
+      add('effect', `Implied for ${x.name} if ${B} fell that much`, x.move, {
+        of: x.id,
+        basis: 'hypothetical',
+      });
   }
   if (p.screen?.status === 'ok') {
     for (const x of p.screen.rows.slice(0, 3)) {
       add('volatility', `Portfolio volatility with ${x.ticker} added`, x.impact.volatility.to, {
         of: x.ticker,
+        basis: 'replay',
       });
       add('correlation', `Correlation with ${B} with ${x.ticker} added`, x.impact.correlation.to, {
         of: x.ticker,
+        basis: 'replay',
       });
       add(
         'independence',
         `${x.ticker} movement not explained by the portfolio or ${B}`,
         x.independence,
-        { of: x.ticker },
+        { of: x.ticker, basis: 'replay' },
       );
     }
-    add('volatility', 'Portfolio volatility before any addition', p.screen.before.volatility);
+    add('volatility', 'Portfolio volatility before any addition', p.screen.before.volatility, {
+      basis: 'replay',
+    });
     add('allocation', 'Account share each addition is tested at', p.screen.share);
   }
   const L = p.look;
@@ -149,6 +179,23 @@ export function factSheet(p) {
     for (const x of L.sectors.slice(0, 3))
       add('weight', `${x.sector} including what funds hold`, x.weight, { of: x.sector });
   }
+  if (p.sectorIndex?.status === 'ok') {
+    add('coverage', `Share of ${B} with a recorded sector`, p.sectorIndex.coverage.index, {
+      text: pct(p.sectorIndex.coverage.index, 0),
+      of: B,
+    });
+    add('coverage', 'Share of holdings with a recorded sector', p.sectorIndex.coverage.own, {
+      text: pct(p.sectorIndex.coverage.own, 0),
+    });
+    add('weight', `Invested value in companies ${B} also holds`, p.sectorIndex.inIndex, {
+      text: pct(p.sectorIndex.inIndex, 0),
+    });
+  }
+  if (p.sectorIndex?.status === 'ok')
+    for (const x of p.sectorIndex.rows.slice(0, 5)) {
+      add('weight', `${x.sector} in the portfolio, funds opened`, x.own, { of: x.sector });
+      add('weight', `${x.sector} in ${B}`, x.index, { of: B });
+    }
   if (L?.countries?.length)
     for (const x of L.countries.slice(0, 4))
       add('weight', `Based in ${x.name}`, x.weight, { of: x.name });
@@ -179,11 +226,17 @@ export function factSheet(p) {
       });
   if (p.macro?.status === 'ok' && p.macro.rows[0])
     add('count', 'Trading days in the sensitivity estimate', p.macro.rows[0].observations);
-  if (p.stress) add('loss', 'Loss of the account in the shock', p.stress.loss);
+  if (p.stress)
+    add('loss', 'Loss of the account in the shock', p.stress.loss, { basis: 'hypothetical' });
   if (p.optimum?.status === 'ok') {
-    add('volatility', 'Current weights, volatility on unseen days', p.optimum.current.tested);
+    add('volatility', 'Current weights, volatility on unseen days', p.optimum.current.tested, {
+      basis: 'replay',
+    });
     for (const x of p.optimum.rows)
-      add('volatility', `${x.label}, volatility on unseen days`, x.tested, { of: x.id });
+      add('volatility', `${x.label}, volatility on unseen days`, x.tested, {
+        of: x.id,
+        basis: 'replay',
+      });
   }
   if (p.contracts?.status === 'ok') {
     add(
@@ -198,6 +251,9 @@ export function factSheet(p) {
     for (const x of [...p.attribution.rows]
       .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
       .slice(0, 5))
-      add('return', `${x.ticker} contribution to return`, x.contribution, { of: x.ticker });
+      add('return', `${x.ticker} contribution to return`, x.contribution, {
+        of: x.ticker,
+        basis: account,
+      });
   return out;
 }

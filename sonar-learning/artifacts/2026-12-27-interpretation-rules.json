@@ -1,0 +1,124 @@
+{
+  "schema": "scle-artifact-v1",
+  "id": "2026-12-27-interpretation-rules",
+  "kind": "correction",
+  "createdAt": "2026-12-27",
+  "source": {
+    "type": "founder_correction",
+    "visibility": "public",
+    "containsPrivateData": false,
+    "note": "Phase IV product brief written by the founder, and defects found while building it. Cases use synthetic holdings, invented figures or counts of production runs; no reader's portfolio, question or answer is stored here."
+  },
+  "trigger": {
+    "question": "How closely does my portfolio track the index, and what if it falls?",
+    "observedFailure": "An answer said part of the portfolio's variance was the index's own and that correlation is how often two things move together. Past beta times a fall was given without its window, its assumption that beta holds, or what it leaves out.",
+    "expected": "Explained variation is stated as a statistical fit. Beta times a fall is called a conditional estimate with its assumptions, not a stress test.",
+    "specificTerms": ["TKA", "SPY"]
+  },
+  "event": {
+    "state": "pending_validation",
+    "history": [
+      {
+        "state": "captured",
+        "at": "2026-12-27",
+        "by": "founder brief"
+      },
+      {
+        "state": "extracted",
+        "at": "2026-12-27",
+        "by": "claude (engineering session)",
+        "note": "Generalised from the Phase IV brief and from defects found in production records. Awaiting review by a person."
+      },
+      {
+        "state": "pending_validation",
+        "at": "2026-12-27",
+        "by": "scle-schema-v1"
+      }
+    ]
+  },
+  "regression": {
+    "benchmark": "portfolio-intelligence",
+    "codeChange": "Enforced in code (src/lib/sonar/finance/interpretation.js, portfolio/words.js, synthesis.js checkSentence and engine/eval/answer-rubric.js) and tested in scripts/check-sonar-methodologies.mjs. The lessons add method text for the interpretation step only."
+  },
+  "lessons": [
+    {
+      "id": "portfolio-explained-variation-is-a-fit",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "Explained variation is a statistical fit, not a cause",
+      "principle": "The square of a correlation is the share of past variation a straight-line model explains. It does not show that the benchmark produced those moves, and correlation is not how often two series agree.",
+      "applies": {
+        "domains": ["portfolio"],
+        "keywordsAny": ["mirrors?|tracks?|follow\\w*", "correlat\\w+|r-?squared"]
+      },
+      "directives": {
+        "checklist": ["Name the model and the period when giving explained variation."],
+        "guards": ["Do not write that an index caused, drove or produced the portfolio's moves."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-interpretation-rules"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the Phase IV brief and from defects found in production records. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "portfolio-market-sensitivity-is-conditional",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "Beta times a fall is a conditional estimate",
+      "principle": "Past beta multiplied by an assumed market fall is arithmetic on one coefficient. State the window, the benchmark, whose weights, and that beta is assumed to hold. Alpha and company-specific losses are left out.",
+      "applies": {
+        "domains": ["portfolio"],
+        "keywordsAny": ["market (falls?|drops?)|falls? \\d+", "stress|sell-?off|crash"]
+      },
+      "directives": {
+        "checklist": [
+          "State the window, benchmark and weights behind the beta.",
+          "Say what the estimate leaves out."
+        ],
+        "guards": ["Do not call it a stress test, a worst case or a forecast."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-interpretation-rules"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the Phase IV brief and from defects found in production records. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    }
+  ]
+}

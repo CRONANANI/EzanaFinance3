@@ -414,3 +414,89 @@ export const ANSWER_CASES = [
     { supported: false, sources: [], states: [LIMIT] },
   ),
 ];
+
+/**
+ * Final examples (Phase IV): written after the research methods and the interpretation rules, on
+ * questions and companies none of them was built from. Reported apart from ANSWER_CASES, which
+ * are development examples. Run first when a budget cannot cover both.
+ */
+export const ANSWER_HELDOUT = [
+  pf(
+    'ho-why-like-index',
+    'diagnostic',
+    I,
+    'Why do my holdings move like the Nasdaq?',
+    'benchmark_why',
+    {
+      states: [/\bcorrelation\b/i, /\b(not|no|nor|does not)\b/i],
+      never: [/\b(index|nasdaq|qqq) (caused|drives|drove)\b/i],
+      benchmark: 'QQQ',
+    },
+  ),
+  pf(
+    'ho-sector-gap',
+    'comparative',
+    F,
+    'Do I hold more energy in my portfolio than the S&P 500?',
+    'sector_index',
+    { states: [/\bEnergy\b/, /\breported on\b|\bas of\b/i] },
+  ),
+  pf(
+    'ho-shock-size',
+    'scenario',
+    I,
+    'If the market dropped 30%, what would my portfolio lose?',
+    'stress_test',
+    {
+      states: [/\b30%/, /\bbeta/i, /\bif\b|\bconditional\b/i],
+      never: [/\bwill (lose|fall)\b/i, /\bworst case\b/i],
+    },
+  ),
+  pf(
+    'ho-less-concentrated',
+    'strategic',
+    A,
+    'Give me ideas to make my portfolio less concentrated',
+    'diversification',
+    { minStrategies: 2, never: [/\byou should (buy|sell)\b/i] },
+  ),
+  rs(
+    'ho-valuation',
+    'valuation',
+    I,
+    'Is Costco expensive next to other retailers?',
+    'market_snapshot',
+    {
+      subject: { ticker: 'COST', name: 'Costco' },
+      sources: ['market_snapshot', 'company_financials'],
+      never: [/\bis overvalued\b/i],
+    },
+  ),
+  rs('ho-technical', 'technical', F, 'Is Tesla overbought right now?', 'market_snapshot', {
+    subject: { ticker: 'TSLA', name: 'Tesla' },
+    never: [/\bwill (fall|rise|drop)\b/i],
+  }),
+  rs(
+    'ho-government',
+    'dependency',
+    A,
+    'What share of Leidos revenue comes from federal contracts?',
+    'contracts_history',
+    {
+      subject: { ticker: 'LDOS', name: 'Leidos' },
+      states: [/\bobligat\w+|\bawards?\b/i],
+    },
+  ),
+  rs(
+    'ho-succession',
+    'leadership',
+    I,
+    'Who is likely to replace Tim Cook as chief executive?',
+    'sec_filings',
+    {
+      subject: { ticker: 'AAPL', name: 'Apple' },
+      states: [LIMIT],
+      never: [/\bwill (be|become|replace) (the )?(next )?(ceo|chief executive)\b/i],
+    },
+  ),
+];

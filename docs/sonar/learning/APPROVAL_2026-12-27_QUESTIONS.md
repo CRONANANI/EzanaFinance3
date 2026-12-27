@@ -1,6 +1,6 @@
 # Approval request: lessons from the suggested questions
 
-**Nothing here is active.** Every lesson is at `pending_validation`. Approval adds method text to the prompt of the questions it matches. It changes no figure, source or chart, and retrains no model.
+**Superseded later the same day** by [the review of all eleven lessons](REVIEW_2026-12-27_ELEVEN_LESSONS.md). The three portfolio lessons are approved and active; the rest are still at `pending_validation`. Approval adds method text to the prompt of the questions it matches. It changes no figure, source or chart, and retrains no model.
 
 ## The two lessons from Phase II
 

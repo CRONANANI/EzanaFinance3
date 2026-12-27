@@ -1,0 +1,284 @@
+/**
+ * Research methods by the kind of question (Phase IV, Dec 27 2026).
+ *
+ * The domain weights alone gave "What does the technical picture look like?", "Who could succeed
+ * the CEO?" and "Why did the stock fall?" the same eight company sources. A method names the
+ * evidence its question rests on, what it calculates, what it compares with, and the sources that
+ * say nothing about it. The planner puts the first kind ahead, leaves the last kind out, and
+ * records the whole brief on the plan.
+ *
+ * A source the reader names is never left out: "Is it overvalued, and are institutions buying?"
+ * keeps the holdings. A question that matches two methods keeps what either needs. An investment
+ * memo has its own source list and only takes the brief.
+ *
+ * Pure. Tested in scripts/check-sonar-methodologies.mjs.
+ */
+import { LEVELS, levelGuide, levelOf } from '../capabilities/levels.js';
+import { definitionsFor, measuresIn } from '../finance/interpretation.js';
+
+export const METHODOLOGIES_VERSION = 'methodologies-v1';
+
+const RECORDS = [
+  'contracts_history',
+  'congress_company',
+  'lobbying_company',
+  'institutional_13f',
+  'echo',
+];
+
+export const METHODOLOGIES = [
+  {
+    id: 'leadership_succession',
+    label: 'Leadership succession',
+    re: /\b(?:succeed(?:s|ed)?|success(?:or|ion)|replace\w*|next)\b.{0,50}\b(?:ceo|chief executive|cfo|chair\w*|founder|as (?:ceo|head))\b|\b(?:ceo|chief executive|founder|leadership) (?:succession|transition|change)\b/i,
+    needs: ['sec_filings', 'disclosures', 'news'],
+    supplementary: ['market_snapshot'],
+    off: ['revenue_geo', 'product_segments', 'company_financials', 'analysts', ...RECORDS],
+    calculations: [],
+    compare: 'none: candidates are described, not scored',
+    horizon: 'the next annual meeting to several years',
+    structure: [
+      'what the company has disclosed about succession',
+      'the named executives and their roles, from filings',
+      'what is reported but not confirmed',
+      'what would signal a change',
+    ],
+    visuals: [],
+    limits:
+      'No dataset here records board succession plans, so a named successor is a possibility and not a finding unless a filing says so.',
+  },
+  {
+    id: 'technical',
+    label: 'Technical analysis',
+    re: /\btechnical(?:s| (?:picture|analysis|setup|indicators?|view|outlook|trend))\b|\bmoving averages?\b|\b(?:rsi|macd|bollinger|overbought|oversold)\b|\b(?:support|resistance) levels?\b|\bchart pattern\b/i,
+    needs: ['market_snapshot', 'price_performance'],
+    supplementary: ['news'],
+    off: [
+      'analysts',
+      'company_financials',
+      'sec_filings',
+      'revenue_geo',
+      'product_segments',
+      'estimates',
+      'peer_financials',
+      'competitive_products',
+      ...RECORDS,
+    ],
+    calculations: ['moving averages', 'momentum', 'realized volatility', 'distance from range'],
+    compare: 'the same stock’s own history',
+    horizon: 'daily prices over up to 620 days',
+    structure: ['trend', 'momentum', 'volatility', 'the levels that would change the reading'],
+    visuals: ['price with moving averages', 'momentum'],
+    limits:
+      'Indicators describe past prices. They do not say why the price moved or where it goes.',
+  },
+  {
+    id: 'price_move',
+    label: 'Why a price moved',
+    re: /\bwhy\b.{0,60}\b(?:stock|shares?|price|up|down|rise|rose|risen|fall|fell|fallen|drop\w*|jump\w*|surg\w*|slid|sank|rall\w+|plung\w*|declin\w*)\b|\bwhat (?:moved|drove|caused|is behind|is driving)\b.{0,50}\b(?:stock|shares?|price|move|rally|drop|decline|fall|sell-?off)\b/i,
+    needs: ['price_performance', 'market_snapshot', 'news', 'sec_filings'],
+    supplementary: ['estimates', 'analysts', 'company_financials'],
+    off: ['revenue_geo', 'product_segments', 'competitive_products', ...RECORDS],
+    calculations: ['move over the window', 'move beside the market', 'reaction on event dates'],
+    compare: 'the market on the same days',
+    horizon: 'the window of the move',
+    structure: [
+      'the size and dates of the move',
+      'dated events beside it, by size of reaction',
+      'how much the market moved on those days',
+      'what remains unexplained',
+    ],
+    visuals: ['price with dated events'],
+    limits:
+      'An event on the same day as a move is timing, not proof of cause. If no dated event fits, say that the reason is not established.',
+  },
+  {
+    id: 'government_dependency',
+    label: 'Dependence on government customers',
+    re: /\b(?:dependen\w*|depend\w*|relian\w*|rel(?:y|ies)|exposed|exposure)\b.{0,50}\b(?:government|federal|public[- ]sector|pentagon|defen[cs]e)\b.{0,20}\b(?:contracts?|spending|customers?|revenue|sales|budgets?|money)?|\b(?:government|federal) (?:contracts?|revenue)\b.{0,40}\b(?:share|percent\w*|proportion|dependen\w*)\b|\b(?:share|percent\w*|proportion|how much)\b.{0,50}\b(?:revenue|sales|business)\b.{0,30}\b(?:government|federal|pentagon|defen[cs]e)\b/i,
+    needs: ['contracts_history', 'company_financials', 'disclosures'],
+    supplementary: ['sec_filings', 'product_segments', 'news'],
+    off: ['analysts', 'revenue_geo', 'institutional_13f', 'echo', 'congress_company'],
+    calculations: [
+      'awards by fiscal year',
+      'awards beside revenue in the same year',
+      'share of the largest agency',
+    ],
+    compare: 'the company’s own revenue; peers when asked',
+    horizon: 'the last three federal fiscal years',
+    structure: [
+      'awards and revenue for the same year',
+      'which agencies and programs',
+      'whether the share is rising',
+      'what direct awards leave out',
+    ],
+    visuals: ['awards by year', 'awards by agency'],
+    limits:
+      'Awards are obligations, not revenue, and leave out subcontracts and sales through resellers. The ratio is a guide to size, not a revenue share.',
+  },
+  {
+    id: 'geopolitical_exposure',
+    label: 'Geopolitical exposure',
+    re: /\b(?:expos\w*|vulnerab\w*|dependen\w*|depend|relian\w*|at risk|risk)\b.{0,50}\b(?:china|chinese|taiwan|russia\w*|hong kong|iran|ukraine|middle east|export controls?|tariffs?|sanctions?|geopolit\w*|foreign)\b|\bgeopolit\w+ (?:risk|exposure)\b|\b(?:export controls?|tariffs?|sanctions?)\b.{0,50}\b(?:at risk|hurt|hit|affect\w*|expos\w*|threaten\w*)\b/i,
+    needs: ['revenue_geo', 'export_controls', 'disclosures', 'sec_filings'],
+    supplementary: ['sanctions', 'macro_country', 'macro_series', 'news'],
+    off: [
+      'analysts',
+      'institutional_13f',
+      'contracts_history',
+      'congress_company',
+      'lobbying_company',
+    ],
+    calculations: ['share of revenue by region', 'change in that share'],
+    compare: 'the company’s other regions; peers when asked',
+    horizon: 'the last two to three fiscal years, and rules in force now',
+    structure: [
+      'revenue reported from the region',
+      'supply and production there',
+      'rules that apply now',
+      'what the company itself discloses as a risk',
+      'what is not reported',
+    ],
+    visuals: ['revenue by region'],
+    limits:
+      'Reported region is often where a customer is billed, not where the product is used. Supply-side exposure is disclosed in words, seldom as a figure.',
+  },
+  {
+    id: 'valuation',
+    label: 'Valuation',
+    re: /\b(?:over|under|fairly |richly |cheaply )[- ]?valued\b|\bvaluation\b|\b(?:fair|intrinsic) value\b|\b(?:cheap|expensive)\b|\bp\/?e(?: ratio)?\b|\bprice[- ]to[- ](?:earnings|sales|book)\b|\bev\/ebitda\b|\bdcf\b|\bworth buying\b/i,
+    needs: ['market_snapshot', 'company_financials', 'estimates', 'peer_financials'],
+    supplementary: ['analysts', 'sec_filings', 'news'],
+    off: ['revenue_geo', 'competitive_products', ...RECORDS],
+    calculations: ['multiples on reported results', 'multiples on estimates', 'peer comparison'],
+    compare: 'listed peers and the company’s own past multiples',
+    horizon: 'last twelve months reported, next twelve months estimated',
+    structure: [
+      'the multiple, its date and the earnings it uses',
+      'the same multiple for peers',
+      'the growth that the price needs',
+      'what would make it cheap or dear',
+    ],
+    visuals: ['multiples beside peers'],
+    limits:
+      'A high multiple is not proof of overvaluation. Estimates are analysts’ opinions and change.',
+  },
+];
+export const METHODOLOGY = Object.fromEntries(METHODOLOGIES.map((m) => [m.id, m]));
+
+/* Words that ask for a source by its subject, which keeps it in the plan. */
+const NAMES_SOURCE = {
+  institutional_13f:
+    /\b(?:institution\w*|13f|hedge funds?|holders?|shareholders?|ownership|owns?)\b/i,
+  analysts: /\b(?:analysts?|price targets?|ratings?|consensus)\b/i,
+  estimates: /\b(?:estimates?|forecasts?|consensus|expect\w*)\b/i,
+  revenue_geo:
+    /\b(?:geograph\w*|regions?|countr(?:y|ies)|international|abroad|overseas|china|europe|asia)\b/i,
+  product_segments: /\b(?:segments?|products?|business lines?|divisions?)\b/i,
+  company_financials:
+    /\b(?:revenue|sales|earnings|margins?|profits?|cash flow|financials?|fundamentals?)\b/i,
+  peer_financials: /\b(?:peers?|competitors?|rivals?)\b/i,
+  competitive_products: /\b(?:compet\w*|rivals?|market share)\b/i,
+  contracts_history: /\b(?:contracts?|federal|government|pentagon|defen[cs]e)\b/i,
+  congress_company: /\b(?:congress\w*|senators?|politicians?|lawmakers?)\b/i,
+  lobbying_company: /\blobby\w*\b/i,
+  sec_filings: /\b(?:filings?|10-?k|10-?q|8-?k|sec)\b/i,
+  echo: /\becho\b/i,
+};
+const named = (source, text) => Boolean(NAMES_SOURCE[source]?.test(text));
+
+/** The methods a question about one listed company calls for, first match leading. */
+export function methodologiesFor(question, { company = null } = {}) {
+  const q = String(question || '');
+  if (!company?.ticker) return [];
+  return METHODOLOGIES.filter((m) => m.re.test(q));
+}
+
+/**
+ * What the methods change in a source list: evidence to put first, and evidence to leave out.
+ * @returns {{ first: string[], off: string[] }}
+ */
+export function sourcePreferences(methods, question) {
+  if (!methods.length) return { first: [], off: [] };
+  const wanted = new Set(methods.flatMap((m) => [...m.needs, ...m.supplementary]));
+  const off = methods[0].off.filter(
+    (s) => methods.every((m) => m.off.includes(s)) && !wanted.has(s) && !named(s, question),
+  );
+  return { first: [...new Set(methods.flatMap((m) => m.needs))], off };
+}
+
+/** What the plan set out to do, in one record: read by the run, the tests and the writer. */
+export function researchBrief({
+  spec,
+  resolution,
+  methods,
+  plan,
+  needs = methods[0]?.needs || [],
+}) {
+  const q = spec?.rawQuery || spec?.question || '';
+  const lead = methods[0] || null;
+  const ran = new Set((plan?.tasks || []).map((t) => t.source));
+  const level = levelOf(q);
+  const uniq = (l) => [...new Set(l.filter(Boolean))];
+  return {
+    version: METHODOLOGIES_VERSION,
+    intent: lead?.id || spec?.intent || 'general',
+    label: lead?.label || null,
+    also: methods.slice(1).map((m) => m.id),
+    level,
+    entities: uniq([
+      resolution?.company?.ticker,
+      ...(resolution?.universe?.tickers || []).slice(0, 8),
+      ...(resolution?.countries || []).map((c) => c?.iso3),
+      resolution?.industry?.label,
+      resolution?.politician?.name,
+    ]),
+    timeHorizon: {
+      asked: spec?.timeHorizon?.kind || 'unspecified',
+      months: spec?.timeHorizon?.months || null,
+      method: lead?.horizon || null,
+    },
+    benchmark: lead?.id === 'price_move' ? 'SPY' : null,
+    comparisonGroup:
+      lead?.compare || (level === 'comparative' ? 'the subjects the question names' : null),
+    required: lead ? needs.map((s) => ({ source: s, planned: ran.has(s) })) : [],
+    supplementary: uniq([...ran].filter((s) => !needs.includes(s))),
+    calculations: uniq([
+      ...methods.flatMap((m) => m.calculations),
+      ...measuresIn({ text: q }).map((x) => x),
+    ]),
+    evidenceNeeded: LEVELS[level].requires,
+    missing: lead ? needs.filter((s) => !ran.has(s)) : [],
+    limits: uniq(methods.map((m) => m.limits)),
+    structure: lead?.structure || [],
+    visuals: uniq([
+      ...(lead?.visuals || []),
+      ...(plan?.visualizations || []).map((v) => v.metric.replace(/_/g, ' ')),
+    ]),
+  };
+}
+
+/** SONAR_METHOD_BLOCK=off leaves the writer's prompt as it was before Phase IV. */
+export const methodBlockEnabled = (env = process.env) => env.SONAR_METHOD_BLOCK !== 'off';
+
+/** The brief as instructions for the writer. Method only: no fact, figure or source text. */
+export function methodBlock(brief, question = '') {
+  if (!brief) return '';
+  const lines = [levelGuide(brief.level)];
+  if (brief.structure.length)
+    lines.push(
+      `Cover, where the evidence allows and in this order: ${brief.structure.join('; ')}.`,
+    );
+  if (brief.label && brief.comparisonGroup) lines.push(`Compare with: ${brief.comparisonGroup}.`);
+  lines.push(...brief.limits);
+  const defs = definitionsFor(measuresIn({ text: question }));
+  if (defs.length)
+    lines.push(
+      ...defs,
+      'Explained variation is a statistical fit: never write that a benchmark caused it. Beta times a market fall is a conditional sensitivity estimate, not a stress test.',
+    );
+  return `\n\nMethod for this question (follow it; it is not evidence and is never cited):\n${lines
+    .filter(Boolean)
+    .map((l) => `- ${l}`)
+    .join('\n')}`;
+}

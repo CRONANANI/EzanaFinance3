@@ -124,7 +124,7 @@ function fakeAdmin({ tables = {}, rpc = {} } = {}) {
   };
   return {
     from: (t) => chain(tables[t] || []),
-    rpc: async (name) => rpc[name] || { data: null, error: { message: 'missing' } },
+    rpc: async (name) => rpc[name] || { data: null, error: null },
   };
 }
 

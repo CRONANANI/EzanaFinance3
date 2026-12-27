@@ -11,6 +11,7 @@
  * Sonar research (domain `portfolio`), and reach the synthesis step as method, never as facts.
  * Pure.
  */
+import { levelOf } from '../capabilities/levels.js';
 import { contextFrom, learningEnabled, summarise } from '../learning/apply.js';
 import { retrieveLessons } from '../learning/retrieve.js';
 import { SNAPSHOT } from '../learning/snapshot.generated.js';
@@ -159,6 +160,13 @@ export const PORTFOLIO_TOOLS = Object.fromEntries(
       'shared.congressActivity',
       'nothing disclosed',
     ),
+    T(
+      'indexsectors',
+      'Sector weights of the index, from a fund that tracks it',
+      ['N-PORT filings', 'sector table'],
+      'lookthrough.sectorsBesideIndex',
+      'no filing for a fund that tracks the index',
+    ),
   ].map((t) => [t.id, t]),
 );
 
@@ -166,6 +174,8 @@ export const PORTFOLIO_TOOLS = Object.fromEntries(
 const DIRECT = new Set([
   'position_concentration',
   'sector_concentration',
+  'sector_index',
+  'benchmark_why',
   'asset_class',
   'overview',
   'drawdown',
@@ -231,6 +241,7 @@ export function planPortfolio(question, intent, opts = {}) {
   }
   return {
     path,
+    level: levelOf(question),
     reasons: exact ? ['an exact instruction'] : reasons,
     tools,
     scenarios: intent.scenarios,

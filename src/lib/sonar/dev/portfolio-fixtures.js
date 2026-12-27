@@ -234,6 +234,23 @@ export const filing = (rows, asset = 'EC') => ({
     country,
   })),
 });
+/** A made-up index fund filing with round sector weights, for sector-against-index answers. */
+export const INDEX = {
+  fund: filing([
+    ['IXA', 30],
+    ['IXB', 20],
+    ['IXC', 25],
+    ['IXD', 20],
+    ['IXZ', 5],
+  ]),
+  sectorOf: {
+    IXA: 'Information Technology',
+    IXB: 'Health Care',
+    IXC: 'Financials',
+    IXD: 'Energy',
+  },
+};
+
 export const PORTFOLIOS = {
   diversified_etf: () => ({
     ...account({

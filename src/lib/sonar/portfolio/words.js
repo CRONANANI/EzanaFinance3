@@ -5,11 +5,13 @@
  * sees when no model is available, so it has to stand on its own.
  */
 import { METHODS } from './analytics.js';
+import { SENSITIVITY_LABEL, explainedVariation } from '../finance/interpretation.js';
 import { benchmarkLabel } from './context.js';
 import { PERIOD_WORDS, cap1, day, isNum, list, num, pct, points, sgn, usd } from './format.js';
 import { GOALS } from './objectives.js';
 import { MACRO_SERIES } from './regress.js';
 import { SCENARIO } from './scenarios.js';
+import { SECTOR_WORDS } from './vocabulary.js';
 
 const THING = {
   rates: 'the 10-year Treasury yield',
@@ -261,7 +263,7 @@ function similarity(p) {
     s.correlation >= 0.85
       ? `closely follows ${B} day to day`
       : s.correlation >= 0.6
-        ? `often moves the same way as ${B}`
+        ? `tends to move the same way as ${B}`
         : s.correlation >= 0.3
           ? `follows ${B} only loosely`
           : `has little day-to-day link with ${B}`;
@@ -325,17 +327,18 @@ function claim(p) {
   if (!s) return p.study ? similarity(p) : null;
   const asked = [...p.objectives.goals, ...p.objectives.observed].includes('correlation');
   const near = Math.abs(s.activeReturn) < 0.03;
+  const fit = `correlation ${num(s.correlation)}. ${cap1(explainedVariation(s.r2, B))}`;
   const line =
     s.correlation >= 0.85
-      ? `It does track ${B}: correlation ${num(s.correlation)}, so about ${pct(s.r2, 0)} of its daily variance is the index’s own`
+      ? `It does track ${B}: ${fit}`
       : s.correlation >= 0.6
-        ? `It leans the same way as ${B} without mirroring it: correlation ${num(s.correlation)} ties about ${pct(s.r2, 0)} of its daily variance to the index`
-        : `It does not mirror ${B}: correlation ${num(s.correlation)} ties only about ${pct(s.r2, 0)} of its daily variance to the index`;
+        ? `It leans the same way as ${B} without mirroring it: ${fit}`
+        : `It does not mirror ${B}: ${fit}`;
   const size =
     s.beta >= 1.15
-      ? `, and a beta of ${num(s.beta)} makes its moves larger`
+      ? `. Its beta of ${num(s.beta)} makes its moves larger`
       : s.beta <= 0.85
-        ? `, and a beta of ${num(s.beta)} makes its moves smaller`
+        ? `. Its beta of ${num(s.beta)} makes its moves smaller`
         : '';
   const ret =
     asked && near
@@ -343,7 +346,7 @@ function claim(p) {
       : ` It returned ${sgn(s.portfolioReturn)} against ${sgn(s.benchmarkReturn)}.`;
   /* Asked in those words, the four ideas are easy to run together, so they are told apart. */
   const apart = asked
-    ? ` Correlation says whether the two move together, beta by how much, and tracking error how far apart their daily returns run${s.trackingError == null ? '' : `, ${pct(s.trackingError)} a year here`}. Diversification is a separate question: how many different risks you hold.`
+    ? ` Correlation says how consistently the two move the same way, beta by how much, and tracking error how far apart their daily returns run${s.trackingError == null ? '' : `, ${pct(s.trackingError)} a year here`}. Diversification is a separate question: how many different risks you hold.`
     : '';
   return `${line}${size}.${ret}${apart}`;
 }
@@ -353,7 +356,7 @@ function marketFall(p) {
   const f = p.marketFall;
   if (!f?.rows.length) return null;
   const best = [...f.rows].sort((a, b) => b.move - a.move)[0];
-  return `A hypothetical ${pct(f.size, 0)} fall in ${p.context.benchmark} implies about ${sgn(f.now)} for today’s weights and ${sgn(best.move)} with ${best.name.toLowerCase()}, if past betas held. They often do not in a sell-off.`;
+  return `As a ${SENSITIVITY_LABEL}, a hypothetical ${pct(f.size, 0)} fall in ${p.context.benchmark} implies about ${sgn(f.now)} for today’s weights and ${sgn(best.move)} with ${best.name.toLowerCase()}, if past betas held. They often do not in a sell-off, and company-specific losses come on top.`;
 }
 
 /** What drives the portfolio, in one or two sentences. */
@@ -592,6 +595,16 @@ function findings(p, d) {
 /** Answer the question that was asked: it cannot be calculated, exactly why, what part can. */
 function missing(p, d, id) {
   const of = {
+    benchmark_why: [
+      `How it moves beside ${p.context.benchmark} cannot be measured yet`,
+      p.study?.status === 'short' ? 'too few shared trading days are recorded' : null,
+      null,
+    ],
+    sector_index: [
+      `Sector weights of ${benchmarkLabel(p.context.benchmark)} cannot be shown`,
+      p.sectorIndex?.reason,
+      d.topSector ? `${d.topSector} is ${pct(d.topSectorWeight)} of your invested value.` : null,
+    ],
     income: [
       'Portfolio income cannot be calculated right now',
       p.income?.reason,
@@ -695,7 +708,7 @@ export function words(p, d, params, focus, intent) {
       if (sim) out.push(sim);
       if (s)
         out.push(
-          `Correlation says how often they move together, beta how far. A straight line on ${B} explains ${pct(s.r2, 0)} of the daily variation; tracking error is ${pct(s.trackingError)} a year.`,
+          `Correlation says how consistently they move the same way, beta how far. As a statistical fit, ${explainedVariation(s.r2, B)}. Tracking error, the spread of daily returns around ${B}’s, is ${pct(s.trackingError)} a year.`,
         );
       break;
     case 'benchmark_suitability': {
@@ -706,7 +719,7 @@ export function words(p, d, params, focus, intent) {
           : 'Benchmarks cannot be compared yet';
       if (f?.length > 1) {
         out.push(
-          `It explains ${pct(f[0].r2, 0)} of daily variation, against ${pct(f[1].r2, 0)} for ${f[1].symbol}${f[0].r2 - f[1].r2 < 0.03 ? ', too close to call a clear winner' : ''}.`,
+          `A straight-line model on it explains ${pct(f[0].r2, 0)} of past daily variation, against ${pct(f[1].r2, 0)} for ${f[1].symbol}${f[0].r2 - f[1].r2 < 0.03 ? ', too close to call a clear winner' : ''}.`,
         );
         out.push(
           'The best statistical fit is not always the right yardstick. If your goal is to beat the broad market, compare with the broad market.',
@@ -809,7 +822,9 @@ export function words(p, d, params, focus, intent) {
     case 'stress_test': {
       const t = p.stress;
       headline = t
-        ? `${t.kind === 'sector' ? `A ${pct(t.size, 0)} fall in ${t.sector}` : `A ${pct(t.size, 0)} market fall`} would cost about ${pct(Math.abs(t.loss))} of the account`
+        ? t.kind === 'sector'
+          ? `A ${pct(t.size, 0)} fall in ${t.sector} would cost about ${pct(Math.abs(t.loss))} of the account`
+          : `If past betas held, a ${pct(t.size, 0)} market fall implies a loss of about ${pct(Math.abs(t.loss))}`
         : 'This shock cannot be calculated';
       if (t) {
         out.push(
@@ -1021,6 +1036,63 @@ export function words(p, d, params, focus, intent) {
         : 'No holding has a recorded sector';
       if (conc) out.push(conc);
       break;
+    case 'benchmark_why': {
+      /* The outcome first, then what is measured beside it. None of it is called a cause. */
+      const near = s.correlation >= 0.6;
+      headline = near
+        ? `It tends to move the way ${B} does; what goes with that is measured below`
+        : `It has not moved much like ${B}`;
+      out.push(
+        `Correlation is ${num(s.correlation)}: ${explainedVariation(s.r2, B)}. That measures the similarity, it does not explain it.`,
+      );
+      const x = p.sectorIndex?.status === 'ok' ? p.sectorIndex : null;
+      const why = [];
+      if (x?.inIndex != null)
+        why.push(
+          x.inIndex >= 0.5
+            ? `${pct(x.inIndex, 0)} of invested value is in companies ${B} also holds`
+            : `${x.inIndex < 0.005 ? 'no' : `only ${pct(x.inIndex, 0)} of`} invested value is in companies ${B} also holds, so shared names are not the likely reason`,
+        );
+      const lean = x?.rows.filter((r) => r.own >= 0.1 && r.index >= 0.1)[0];
+      if (lean)
+        why.push(`${lean.sector} is large in both (${pct(lean.own)} against ${pct(lean.index)})`);
+      if (p.risk.status === 'ok' && p.risk.averageCorrelation != null)
+        why.push(
+          `your holdings average ${num(p.risk.averageCorrelation)} correlation with each other${p.risk.averageCorrelation >= 0.4 ? ', which leaves a common movement that holdings do not cancel out' : ''}`,
+        );
+      if (why.length) out.push(`Measured features beside it: ${why.join('; ')}.`);
+      if (!x)
+        out.push(
+          `What ${B} holds could not be read, so shared companies and sectors were not compared.`,
+        );
+      out.push(
+        'To test an explanation, compare the same account without its largest sector over the same days: if the correlation barely changes, that sector is not the reason.',
+      );
+      break;
+    }
+    case 'sector_index': {
+      const x = p.sectorIndex;
+      const name = SECTOR_WORDS.find(([re]) => re.test(p.question))?.[1];
+      const a = x.rows.find((r) => r.sector === name) || x.rows[0];
+      const side = (r) =>
+        Math.abs(r.gap) < 0.005
+          ? 'about the same as'
+          : `${points(Math.abs(r.gap))} ${r.gap > 0 ? 'more' : 'less'} than`;
+      headline = `${a.sector} is ${pct(a.own)} of invested value, ${side(a)} ${B}`;
+      out.push(`${B} holds ${pct(a.index)} in it.`);
+      const rest = x.rows.filter((r) => r !== a && Math.abs(r.gap) >= 0.02).slice(0, 3);
+      if (rest.length)
+        out.push(
+          `The other large gaps: ${list(rest.map((r) => `${r.sector} (${pct(r.own)} against ${pct(r.index)})`))}.`,
+        );
+      out.push(
+        `${B} weights are those ${x.proxy} reported on ${day(x.reportDate)}; a recorded sector covers ${pct(x.coverage.index, 0)} of it and ${pct(x.coverage.own, 0)} of your holdings.`,
+      );
+      out.push(
+        'A larger weight is more exposure to that sector. How much risk it adds depends on which companies carry it.',
+      );
+      break;
+    }
     case 'asset_class': {
       const [a] = p.concentration.classes;
       headline = `${a.label} are ${pct(a.weight, 0)} of the account`;

@@ -119,14 +119,17 @@ function SuggestedQuestions({ q }) {
       </div>
       <h2 className="scle-h2">Research capabilities behind the questions</h2>
       <p className="scle-note">
-        {q.contracts.version}. Written answers and full validation need an approved evaluation run
-        and a person&apos;s review.
+        {q.contracts.version}. The level says how far a capability is proven. It is separate from
+        plans and switches nothing off. Written answers and full validation need an approved
+        evaluation run and a person&apos;s review.
       </p>
       <div className="scle-table-wrap">
         <Table>
           <THead>
             <TR>
               <TH>Capability</TH>
+              <TH>Proven to</TH>
+              <TH>Next proof</TH>
               <TH>Data</TH>
               <TH>Calculation</TH>
               <TH>Written answer</TH>
@@ -140,6 +143,10 @@ function SuggestedQuestions({ q }) {
                   <div>{x.label}</div>
                   <div className="scle-small">{x.id}</div>
                 </TD>
+                <TD className="scle-small">
+                  {x.maturity.level}. {x.maturity.label}
+                </TD>
+                <TD className="scle-small">{x.maturity.next}</TD>
                 <TD>{x.status.data ? 'Yes' : 'Partial'}</TD>
                 <TD>
                   {x.status.calculation == null

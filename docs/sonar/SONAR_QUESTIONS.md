@@ -1,6 +1,6 @@
 # Suggested Sonar questions and the ibex launcher
 
-Dec 27, 2026. The Sonar button is the Walia ibex face, and a question comes out of it: up to five per page visit, about what the page shows, matched to the reader's plan and investment experience. Tests: `npm run test:sonar-questions`. What the engine selects: [SONAR_QUESTIONS_ENGINE_OUTPUT.md](./SONAR_QUESTIONS_ENGINE_OUTPUT.md) (generated). Findings and capabilities: [SONAR_CAPABILITIES.md](./SONAR_CAPABILITIES.md) (generated). Reports: [Phase II](./SONAR_QUESTIONS_PHASE_2_REPORT.md), [Phase III](./SONAR_QUESTIONS_PHASE_3_REPORT.md).
+Dec 27, 2026. The Sonar button is the Walia ibex face, and a question comes out of it: up to five per page visit, about what the page shows, matched to the reader's plan and investment experience. Tests: `npm run test:sonar-questions`. What the engine selects: [SONAR_QUESTIONS_ENGINE_OUTPUT.md](./SONAR_QUESTIONS_ENGINE_OUTPUT.md) (generated). Findings and capabilities: [SONAR_CAPABILITIES.md](./SONAR_CAPABILITIES.md) (generated). Reports: [Phase II](./SONAR_QUESTIONS_PHASE_2_REPORT.md), [Phase III](./SONAR_QUESTIONS_PHASE_3_REPORT.md), [Phase IV](./SONAR_PHASE_4_REPORT.md).
 
 ## Rules
 
@@ -10,28 +10,30 @@ Dec 27, 2026. The Sonar button is the Walia ibex face, and a question comes out 
 - Nothing is shown that Sonar cannot research. Each template names the evidence that answers it, and the test runs the real planner, portfolio engine and composer on every question.
 - A question says no more than its finding shows. A figure below its own average is not "slowing", and a sector tag does not "affect" a company (`question-claims.js`). The engine refuses such a question and the test refuses the template.
 - A comparison of two datasets needs a declared pair (`src/lib/sonar/capabilities/pairs.js`): how they are matched, which periods overlap, and what the comparison never shows.
+- A question is held back while its source has returned nothing in every production run, or after its written answers failed an evaluation (`validation.js`).
 - No request is made for a question until it is clicked. No model writes the questions.
 - The same question is offered at most three times in one browser session.
 
 ## How it fits together
 
-| Part                                                     | File (`src/lib/sonar/companion/` unless named)              |
-| -------------------------------------------------------- | ----------------------------------------------------------- |
-| Question templates and page families                     | `question-registry.js`                                      |
-| Figures a page has loaded                                | `page-findings.js`, registered with `useSonarPageFacts`     |
-| Which figures are findings, by a written rule            | `research-signals.js`                                       |
-| What each finding shows and does not                     | `signal-semantics.js` (admin page, report, tests)           |
-| What a question may claim                                | `question-claims.js`                                        |
-| What Sonar can do, derived from its own registries       | `src/lib/sonar/capabilities/contracts.js`                   |
-| What evaluation runs have proven                         | `src/lib/sonar/capabilities/validation.js`                  |
-| Page family, level, eligibility, variety, visit identity | `question-engine.js`                                        |
-| Ranking weights, versioned                               | `question-ranking.js`                                       |
-| Timing                                                   | `question-rotation.js`                                      |
-| Free space                                               | `question-placement.js`, `components/.../page-obstacles.js` |
-| Question by the ibex, and the list in Sonar's window     | `SonarQuestions.jsx`, `SuggestedQuestions.jsx`              |
-| From the click to the answer, checked on the server      | `suggested-context.js`                                      |
-| What happened after, and which questions are withdrawn   | `question-usefulness.js`, `GET /api/sonar/questions/health` |
-| Tier ids, names, thresholds and experience               | `src/lib/elo-tiers.js`                                      |
+| Part                                                                       | File (`src/lib/sonar/companion/` unless named)              |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Question templates and page families                                       | `question-registry.js`                                      |
+| Figures a page has loaded                                                  | `page-findings.js`, registered with `useSonarPageFacts`     |
+| Which figures are findings, by a written rule                              | `research-signals.js`                                       |
+| What each finding shows and does not                                       | `signal-semantics.js` (admin page, report, tests)           |
+| What a question may claim                                                  | `question-claims.js`                                        |
+| What Sonar can do, derived from its own registries                         | `src/lib/sonar/capabilities/contracts.js`                   |
+| What evaluation runs have proven                                           | `src/lib/sonar/capabilities/validation.js`                  |
+| How far each capability is proven, and which kinds of question it supports | `src/lib/sonar/capabilities/maturity.js`, `levels.js`       |
+| Page family, level, eligibility, variety, visit identity                   | `question-engine.js`                                        |
+| Ranking weights, versioned                                                 | `question-ranking.js`                                       |
+| Timing                                                                     | `question-rotation.js`                                      |
+| Free space                                                                 | `question-placement.js`, `components/.../page-obstacles.js` |
+| Question by the ibex, and the list in Sonar's window                       | `SonarQuestions.jsx`, `SuggestedQuestions.jsx`              |
+| From the click to the answer, checked on the server                        | `suggested-context.js`                                      |
+| What happened after, and which questions are withdrawn                     | `question-usefulness.js`, `GET /api/sonar/questions/health` |
+| Tier ids, names, thresholds and experience                                 | `src/lib/elo-tiers.js`                                      |
 
 **Adding a finding.** Register the figure in the page with a builder in `page-findings.js`, add its range to `METRICS` and a rule with its comparison to `SIGNALS`, its kind to `KIND` and its account to `signal-semantics.js`, then add questions with `signal: '<id>'`. The test fails if a finding has no question, or a question no evidence.
 

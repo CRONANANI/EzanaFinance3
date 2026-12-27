@@ -238,6 +238,18 @@ const BLOCKS = {
     title: 'Sectors by weight',
     render: (p, full) => <Bars rows={sectorRows(p, full ? 12 : 6)} max={1} />,
   },
+  sector_index: {
+    title: 'Sector weights beside the index',
+    render: (p, full) => (
+      <Table
+        head={['Sector', 'Portfolio', p.context.benchmark, 'Difference']}
+        rows={p.sectorIndex.rows
+          .slice(0, full ? 12 : 6)
+          .map((r) => [r.sector, pct(r.own), pct(r.index), sgn(r.gap)])}
+        caption={`${p.context.benchmark} from ${p.sectorIndex.proxy} holdings, ${day(p.sectorIndex.reportDate)}. Funds you hold are opened where a public filing exists.`}
+      />
+    ),
+  },
   classes: {
     title: 'Asset classes',
     render: (p) => (

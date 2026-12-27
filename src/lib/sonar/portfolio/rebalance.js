@@ -14,6 +14,8 @@
  * Limits apply in order: named targets, an even shift, the single-position limit, then sector
  * limits measured AFTER those, so a cut that already lowered a sector is never counted twice.
  */
+import { SENSITIVITY_LABEL } from '../finance/labels.js';
+
 const EPS = 1e-9;
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
 const rd = (x, d = 6) => Number(x.toFixed(d));
@@ -257,6 +259,6 @@ export function shock({ holdings, cash = 0, kind, sector = null, size, betas = {
     assumption:
       kind === 'sector'
         ? `Direct exposure only: ${sector} holdings fall ${Math.round(size * 100)}% and nothing else moves. In a real sell-off other holdings usually move too.`
-        : `Each holding moves by its past beta times ${Math.round(size * 100)}%. Betas change, most of all in a sell-off.`,
+        : `This is a ${SENSITIVITY_LABEL}, not a full stress test: each holding moves by its past beta times ${Math.round(size * 100)}%. Betas change, most of all in a sell-off, and company-specific losses are left out.`,
   };
 }

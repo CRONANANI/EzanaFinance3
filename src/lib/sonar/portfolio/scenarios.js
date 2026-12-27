@@ -10,6 +10,8 @@
  * Pure and client-safe.
  */
 
+import { ANY_SECTOR } from './vocabulary.js';
+
 /** Analyses a scenario may need. risk, candidates and compare read prices per holding. */
 export const ANALYSES = [
   'benchmark',
@@ -31,6 +33,7 @@ export const ANALYSES = [
   'optimize',
   'contracts',
   'congress',
+  'indexsectors',
 ];
 
 const S = (id, label, re, needs, components, support = 'full', missing = null) => ({
@@ -54,7 +57,7 @@ export const PORTFOLIO_SCENARIOS = [
   S(
     'stress_test',
     'Stress test',
-    /\bstress[- ]?test\w*|\b(sell-?off|crash|shock|downturn|recession)\b|\bwhat (happens|if).{0,40}\b(falls?|drops?|declines?|crash\w*)\b/i,
+    /\bstress[- ]?test\w*|\b(sell-?off|crash|shock|downturn|recession)\b|\b(?:what (happens|if)|if)\b.{0,40}\b(falls?|fell|drops?|dropped|declines?|declined|slides?|crash\w*)\b/i,
     ['risk'],
     ['stress', 'sectors'],
   ),
@@ -73,6 +76,15 @@ export const PORTFOLIO_SCENARIOS = [
     ['compare', 'strategies'],
   ),
   S(
+    'benchmark_why',
+    'Why it moves like the index',
+    /^(?=.*\b(?:why|what explains|what makes)\b)(?=.*\b(?:similar\w*|like|mirror\w*|track\w*|follow\w*|same way|close(?:ly)?)\b)(?=.*\b(?:s&p|sp ?500|spy|index|benchmark|market|nasdaq|qqq)\b)/i,
+    ['benchmark', 'risk', 'lookthrough', 'indexsectors'],
+    ['performance', 'sector_index', 'risk'],
+    'full',
+    'These are features that go with moving like an index. They are consistent with the similarity; they do not prove what caused it.',
+  ),
+  S(
     'benchmark_suitability',
     'Benchmark suitability',
     /\b(right|best|suitable|appropriate|better|which)\b.{0,30}\bbenchmark\b|\bbenchmark\b.{0,30}\b(right|suitable|appropriate|fit)\b/i,
@@ -82,7 +94,7 @@ export const PORTFOLIO_SCENARIOS = [
   S(
     'attribution',
     'Performance attribution',
-    /\b(why|what)\b.{0,60}\b(under-?perform\w*|out-?perform\w*|lag\w*|lost|losing|down|up|drove|driving|behind)\b|\battribution\b|\bcontribut(ed|ors?|ions?) to (my |the )?(return|performance|loss)/i,
+    /\b(why|what)\b.{0,60}\b(under-?perform\w*|out-?perform\w*|lag\w*|lost|losing|down|up|drove|driving|behind)\b|\battribution\b|\b(hurt|helped|dragged|cost)\b.{0,30}\b(returns?|performance)\b|\bcontribut(ed|ors?|ions?) to (my |the )?(return|performance|loss)/i,
     ['benchmark', 'attribution'],
     ['attribution', 'performance'],
   ),
@@ -215,9 +227,24 @@ export const PORTFOLIO_SCENARIOS = [
     ['holdings', 'risk'],
   ),
   S(
+    'sector_index',
+    'Sector weights beside the index',
+    new RegExp(
+      String.raw`^(?=.*\b(?:sectors?|${ANY_SECTOR})\b)(?=.*\b(?:compar\w+|versus|vs|against|relative to|than|beside|(?:over|under)-?weight\w*)\b)(?=.*\b(?:s&p|sp ?500|spy|index|benchmark|nasdaq|qqq|russell|dow)\b)`,
+      'i',
+    ),
+    ['lookthrough', 'indexsectors'],
+    ['sector_index', 'holdings'],
+    'full',
+    'Index sector weights come from the newest public filing of a fund that tracks it, so they are weeks to months old. They are compared by weight, not by risk.',
+  ),
+  S(
     'sector_concentration',
     'Sector concentration',
-    /\bsectors?\b|\bindustr(y|ies)\b|\btoo much (tech\w*|health\w*|energy|financials?)\b/i,
+    new RegExp(
+      String.raw`\bsectors?\b|\bindustr(y|ies)\b|\btoo much (tech\w*|health\w*|energy|financials?)\b|\b(invested|exposure|exposed|allocated|share|weight)\b.{0,12}\b${ANY_SECTOR}\b|\b(?:percent\w*|share|much|many) of my (?:portfolio|holdings|money|positions|account)\b.{0,16}\b${ANY_SECTOR}\b|\b${ANY_SECTOR} (exposure|weight|share|holdings)\b`,
+      'i',
+    ),
     [],
     ['sectors', 'holdings'],
   ),
@@ -238,7 +265,7 @@ export const PORTFOLIO_SCENARIOS = [
   S(
     'benchmark',
     'Benchmark comparison',
-    /\b(benchmark|index|s&p|sp ?500|spy|qqq|nasdaq|russell|dow)\b|\b(mirrors?|tracks?|versus|vs\.?|relative to)\b|\btracking error\b/i,
+    /\b(benchmark|index|s&p|sp ?500|spy|qqq|nasdaq|russell|dow)\b|\b(mirrors?|tracks?|versus|vs\.?|relative to)\b|\bthan the market\b|\btracking error\b/i,
     ['benchmark'],
     ['performance'],
   ),
@@ -274,6 +301,7 @@ const LEAD_ORDER = [
   'etf_overlap',
   'stress_test',
   'rebalancing',
+  'benchmark_why',
   'benchmark_suitability',
   'addition',
   'thesis',
@@ -284,6 +312,7 @@ const LEAD_ORDER = [
   'risk_contribution',
   'correlation',
   'drawdown',
+  'sector_index',
   'factor',
   'geography',
   'income',
@@ -308,7 +337,22 @@ export function matchScenarios(text) {
     (!/\b(add|adding|introduc\w+|improve|which|what)\b/i.test(t) || /\b(i|we)\s+improve\b/i.test(t))
   )
     hit.delete('addition');
+  /* "What diversification strategies could reduce X" asks for strategies, not for one addition. */
+  if (/\bdiversif\w+ (strateg\w+|ideas?|options?)\b/i.test(t)) hit.delete('addition');
+  /* "How can I lower the volatility of my holdings?" names a goal; a rebalance names a position,
+     a size or the word. */
+  if (
+    hit.has('rebalancing') &&
+    /\b(lower|reduc\w+|cut)\b.{0,20}\b(volatil\w+|beta|risk|swings?|draw-?downs?)\b/i.test(t) &&
+    !/\brebalanc\w+|\btrim\b|\d\s?%|\bto \d/i.test(t)
+  ) {
+    hit.delete('rebalancing');
+    hit.add('diversification');
+  }
   const list = LEAD_ORDER.filter((id) => hit.has(id));
+  /* A sector against an index is answered by weights, not by a return chart. */
+  if (['sector_index', 'benchmark_why'].includes(list[0]))
+    return list.filter((id) => !['benchmark', 'sector_concentration', 'overview'].includes(id));
   /* "overview" and "construction" are what is left when nothing sharper matched. */
   const sharp = list.filter((id) => id !== 'overview' && id !== 'construction');
   return sharp.length ? sharp : list;

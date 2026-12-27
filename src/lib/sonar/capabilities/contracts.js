@@ -25,10 +25,12 @@ import { SOURCE_DATASET } from '../engine/planner.js';
 import { PORTFOLIO_SCENARIOS, PLAN_RISK_SCENARIOS, SCENARIO } from '../portfolio/scenarios.js';
 import { PORTFOLIO_COMPONENTS } from '../portfolio/components.js';
 import { CAPABILITIES as COMPOSED, analyticsDatasets } from '../composer/registry.js';
+import { levelsFor } from './levels.js';
+import { maturityOf } from './maturity.js';
 import { PAIRS } from './pairs.js';
 import { VALIDATION, isWithheld } from './validation.js';
 
-export const CONTRACTS_VERSION = 'capability-contracts-v1';
+export const CONTRACTS_VERSION = 'capability-contracts-v2';
 export const STAGES = ['intent', 'data', 'calculation', 'written', 'endToEnd'];
 
 /* Words a question about a source must or must not use, so its scope is never overstated. */
@@ -155,8 +157,15 @@ function composerContract(id, validation) {
   };
 }
 
-/** The contract for one evidence id, or null when Sonar has no such capability. */
-export function contractFor(id, { validation = VALIDATION } = {}) {
+/** The contract for one evidence id, or null when Sonar has no such capability. `maturity` is how
+ *  far it has been proven (maturity.js); `levels` is which kinds of question it can support
+ *  (levels.js). Neither depends on a plan, and neither switches the capability off. */
+export function contractFor(id, opts = {}) {
+  const c = baseContract(id, opts);
+  return c ? { ...c, maturity: maturityOf(c, opts), levels: levelsFor(c) } : null;
+}
+
+function baseContract(id, { validation = VALIDATION } = {}) {
   const key = String(id || '');
   if (key.startsWith('portfolio:')) return portfolioContract(key, validation);
   if (key.startsWith('composer:')) return composerContract(key, validation);
@@ -196,7 +205,14 @@ export const allContracts = (opts) =>
 export function suggestable(evidence, { pair = null, text = null, validation = VALIDATION } = {}) {
   const c = contractFor(evidence, { validation });
   if (!c) return { ok: false, why: 'no such capability' };
-  if (isWithheld(evidence, validation)) return { ok: false, why: 'written answers failed' };
+  if (isWithheld(evidence, validation))
+    return {
+      ok: false,
+      why:
+        validation[evidence]?.written === 'failed'
+          ? 'written answers failed'
+          : 'returned nothing in production',
+    };
   if (!c.status.data) return { ok: false, why: 'data is partial' };
   if (c.status.calculation === false) return { ok: false, why: 'not calculated' };
   if (pair) {

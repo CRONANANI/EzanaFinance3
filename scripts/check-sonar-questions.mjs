@@ -102,6 +102,7 @@ import {
 } from '../src/lib/sonar/portfolio/scenarios.js';
 import { inferComposition } from '../src/lib/sonar/composer/intents.js';
 import { analyticsDatasets } from '../src/lib/sonar/composer/registry.js';
+import { RETURNED_NOTHING } from '../src/lib/sonar/capabilities/validation.js';
 import { PAIRS } from '../src/lib/sonar/capabilities/pairs.js';
 import { allContracts, contractFor, suggestable } from '../src/lib/sonar/capabilities/contracts.js';
 import { claimProblem, KINDS } from '../src/lib/sonar/companion/question-claims.js';
@@ -1323,7 +1324,8 @@ test('the learning benchmark passes, and its lessons are not active', () => {
   for (const id of [
     'suggested-questions-from-findings',
     'claims-match-evidence',
-    'portfolio-measured-part',
+    'interpretation-rules',
+    'method-by-question',
   ])
     for (const l of JSON.parse(read(`sonar-learning/artifacts/2026-12-27-${id}.json`)).lessons) {
       assert.equal(l.status, 'pending_validation');
@@ -1433,7 +1435,9 @@ test('every question rests on a capability Sonar has, in the scope its data cove
   for (const t of TEMPLATES) {
     const id = t.council ? 'council' : t.evidence;
     const ok = suggestable(id, { pair: t.pair, text: t.text });
-    assert.ok(ok.ok, `${t.id}: ${ok.why}`);
+    /* Kept in the registry and never offered until the source returns records again. */
+    if (RETURNED_NOTHING.includes(id)) assert.equal(ok.why, 'returned nothing in production');
+    else assert.ok(ok.ok, `${t.id}: ${ok.why}`);
     const c = contractFor(id);
     seen.add(c.id);
     if (c.entitlements.feature) assert.equal(t.feature, c.entitlements.feature, t.id);

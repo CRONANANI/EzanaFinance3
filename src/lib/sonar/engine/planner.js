@@ -15,6 +15,7 @@ import { SOURCES, DEFAULT_CONFIG, weightOf } from './domains';
 import { topicForText } from '@/lib/lobbying/topics';
 import { routeMacro, findCountries, frameworksForRoute } from '@/lib/sonar/macro/route';
 import { FRAMEWORKS } from '@/lib/sonar/macro/playbook';
+import { methodologiesFor, researchBrief, sourcePreferences } from './methodologies';
 import { withoutCompanyMeasures } from '@/lib/sonar/semantic/compositional';
 
 /* Dataset entitlement each gated source needs (entitlements.js ids). */
@@ -60,6 +61,9 @@ const VIS_BY_SOURCE = {
   macro_series: { id: 'macro_series', type: 'line', metric: 'macro_series' },
   institutional_13f: { id: 'holders_leaders', type: 'leaderboard', metric: 'holdings_value' },
 };
+
+/* Above any single domain weight below its maximum, so a method's evidence is planned first. */
+const METHOD_PRIORITY = 0.96;
 
 export function paramsFor(source, resolution, spec) {
   const r = resolution || {};
@@ -312,10 +316,25 @@ export function planResearch(
   const candidates = [];
   const excluded = [];
   const memo = spec.format === 'investment_memo';
+  /* The method of the question: its evidence first, and nothing that says nothing about it. */
+  const question = spec.rawQuery || spec.question || '';
+  const methods = methodologiesFor(question, { company: resolution?.company });
+  const prefer = sourcePreferences(methods, question);
+  if (memo) {
+    /* A memo keeps all its sources. The method only decides which come first: at the standard
+       depth eight run, all at the same priority, and "How dependent is X on government
+       contracts?" lost its contracts reader to that limit. */
+    prefer.off = [];
+    prefer.first = prefer.first.map((s) => MEMO_REPLACED[s] || s);
+  }
   for (const source of Object.keys(SOURCES)) {
     /* The memo's positioning reader replaces the plain top-holders list. */
     if (memo && MEMO_REPLACED[source]) {
       excluded.push({ source, reason: `replaced:${MEMO_REPLACED[source]}` });
+      continue;
+    }
+    if (prefer.off.includes(source)) {
+      excluded.push({ source, reason: `off_method:${methods[0].id}` });
       continue;
     }
     let priority = 0;
@@ -334,6 +353,10 @@ export function planResearch(
     if (memo && MEMO_SOURCES.includes(source)) {
       priority = Math.max(priority, 0.85);
       drivers.push({ domain: 'investment_memo', contribution: 0.85 });
+    }
+    if (prefer.first.includes(source)) {
+      priority = Math.max(priority, METHOD_PRIORITY);
+      drivers.push({ domain: `method:${methods[0].id}`, contribution: METHOD_PRIORITY });
     }
     if (priority < threshold) {
       if (priority > 0)
@@ -380,7 +403,7 @@ export function planResearch(
     .map((t) => VIS_BY_SOURCE[t.source])
     .filter(Boolean)
     .filter((v, i, a) => a.findIndex((x) => x.id === v.id) === i);
-  return {
+  const plan = {
     version: 'plan-v1',
     configVersion: config.version,
     depth,
@@ -388,6 +411,14 @@ export function planResearch(
     excluded,
     visualizations,
   };
+  plan.brief = researchBrief({
+    spec,
+    resolution,
+    methods,
+    plan,
+    needs: (methods[0]?.needs || []).map((s) => (memo && MEMO_REPLACED[s]) || s),
+  });
+  return plan;
 }
 
 /* Evidence a company memo reads its countries from: where revenue is reported, export

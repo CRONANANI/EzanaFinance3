@@ -1,0 +1,19 @@
+{
+  "about": "First-run results of held-out questions through the question reader and both planners (src/lib/sonar/engine/eval/planning-cases.js). Expectations were fixed before each run. After rounds 1 and 2 the misses were used to correct the readers, so those questions became development questions and a new set was written. Nothing that decides these answers was changed after round 3.",
+  "at": "2026-12-27",
+  "rounds": [
+    { "round": 1, "passed": 12, "of": 20 },
+    { "round": 2, "passed": 12, "of": 18 },
+    {
+      "round": 3,
+      "passed": 10,
+      "of": 14,
+      "missed": [
+        "How big a part of Booz Allen revenue is federal?",
+        "Who takes over if the Berkshire Hathaway chief executive retires?",
+        "Compared with the S&P 500, is my financials weight high?",
+        "What are some ways to reduce concentration in my portfolio?"
+      ]
+    }
+  ]
+}

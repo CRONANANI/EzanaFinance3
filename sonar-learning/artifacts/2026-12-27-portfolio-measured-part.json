@@ -16,7 +16,7 @@
     "specificTerms": ["TKA", "GONE", "SPY"]
   },
   "event": {
-    "state": "pending_validation",
+    "state": "active",
     "history": [
       {
         "state": "captured",
@@ -33,6 +33,26 @@
         "state": "pending_validation",
         "at": "2026-12-27",
         "by": "scle-schema-v1"
+      },
+      {
+        "state": "under_evaluation",
+        "at": "2026-12-27",
+        "by": "scle-gate-v1"
+      },
+      {
+        "state": "approved",
+        "at": "2026-12-27",
+        "by": "noah (chat approval 2026-12-27, \"you can activate those three portfolio lessons\")"
+      },
+      {
+        "state": "staged",
+        "at": "2026-12-27",
+        "by": "scle-compile"
+      },
+      {
+        "state": "active",
+        "at": "2026-12-27",
+        "by": "noah (chat approval 2026-12-27, \"you can activate those three portfolio lessons\")"
       }
     ]
   },
@@ -45,8 +65,8 @@
       "id": "portfolio-shares-of-what-was-measured",
       "layer": "error_prevention",
       "version": 1,
-      "status": "pending_validation",
-      "confidence": 0.7,
+      "status": "active",
+      "confidence": 0.8,
       "title": "A share is of what was measured, not of the whole portfolio",
       "principle": "When some holdings have no usable prices, every risk share covers the rest. Name the holdings left out before giving a share, and never call the measured part the portfolio.",
       "applies": {
@@ -76,15 +96,43 @@
           "state": "pending_validation",
           "at": "2026-12-27",
           "by": "scle-schema-v1"
+        },
+        {
+          "state": "under_evaluation",
+          "at": "2026-12-27",
+          "by": "scle-gate-v1"
+        },
+        {
+          "state": "approved",
+          "at": "2026-12-27",
+          "by": "noah (chat approval 2026-12-27, \"you can activate those three portfolio lessons\")"
+        },
+        {
+          "state": "staged",
+          "at": "2026-12-27",
+          "by": "scle-compile"
+        },
+        {
+          "state": "active",
+          "at": "2026-12-27",
+          "by": "noah (chat approval 2026-12-27, \"you can activate those three portfolio lessons\")"
         }
-      ]
+      ],
+      "promotion": {
+        "approvedBy": "noah (chat approval 2026-12-27, \"you can activate those three portfolio lessons\")",
+        "evaluation": {
+          "gate": "scle-portfolio-gate-v1",
+          "benchmark": "portfolio-intelligence",
+          "passed": true
+        }
+      }
     },
     {
       "id": "portfolio-replay-is-not-history",
       "layer": "error_prevention",
       "version": 1,
-      "status": "pending_validation",
-      "confidence": 0.7,
+      "status": "active",
+      "confidence": 0.8,
       "title": "A replay of current weights is not the history of the portfolio",
       "principle": "Current holdings replayed over past prices show how that mix would have moved. They are not what the portfolio did, because the weights then are not known. Say which of the two each figure is.",
       "applies": {
@@ -117,15 +165,43 @@
           "state": "pending_validation",
           "at": "2026-12-27",
           "by": "scle-schema-v1"
+        },
+        {
+          "state": "under_evaluation",
+          "at": "2026-12-27",
+          "by": "scle-gate-v1"
+        },
+        {
+          "state": "approved",
+          "at": "2026-12-27",
+          "by": "noah (chat approval 2026-12-27, \"you can activate those three portfolio lessons\")"
+        },
+        {
+          "state": "staged",
+          "at": "2026-12-27",
+          "by": "scle-compile"
+        },
+        {
+          "state": "active",
+          "at": "2026-12-27",
+          "by": "noah (chat approval 2026-12-27, \"you can activate those three portfolio lessons\")"
         }
-      ]
+      ],
+      "promotion": {
+        "approvedBy": "noah (chat approval 2026-12-27, \"you can activate those three portfolio lessons\")",
+        "evaluation": {
+          "gate": "scle-portfolio-gate-v1",
+          "benchmark": "portfolio-intelligence",
+          "passed": true
+        }
+      }
     },
     {
       "id": "portfolio-four-measures-apart",
       "layer": "scenario",
       "version": 1,
-      "status": "pending_validation",
-      "confidence": 0.7,
+      "status": "active",
+      "confidence": 0.8,
       "title": "Correlation, beta, tracking error and diversification answer four questions",
       "principle": "Correlation says whether two series move together, beta by how much, tracking error how far apart their returns run, and diversification how many separate risks are held. A portfolio can be close to a benchmark on one and far from it on another.",
       "applies": {
@@ -161,8 +237,36 @@
           "state": "pending_validation",
           "at": "2026-12-27",
           "by": "scle-schema-v1"
+        },
+        {
+          "state": "under_evaluation",
+          "at": "2026-12-27",
+          "by": "scle-gate-v1"
+        },
+        {
+          "state": "approved",
+          "at": "2026-12-27",
+          "by": "noah (chat approval 2026-12-27, \"you can activate those three portfolio lessons\")"
+        },
+        {
+          "state": "staged",
+          "at": "2026-12-27",
+          "by": "scle-compile"
+        },
+        {
+          "state": "active",
+          "at": "2026-12-27",
+          "by": "noah (chat approval 2026-12-27, \"you can activate those three portfolio lessons\")"
         }
-      ]
+      ],
+      "promotion": {
+        "approvedBy": "noah (chat approval 2026-12-27, \"you can activate those three portfolio lessons\")",
+        "evaluation": {
+          "gate": "scle-portfolio-gate-v1",
+          "benchmark": "portfolio-intelligence",
+          "passed": true
+        }
+      }
     }
   ]
 }

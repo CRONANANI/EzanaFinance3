@@ -7,7 +7,7 @@ import { buildPortfolioAnswer } from '../portfolio/answer.js';
 import { portfolioIntent } from '../portfolio/intent.js';
 import { planPortfolio } from '../portfolio/plan.js';
 import { fromReport } from '../portfolio/previous.js';
-import { MACRO, quarterly, withVolume } from './portfolio-fixtures.js';
+import { INDEX, MACRO, quarterly, withVolume } from './portfolio-fixtures.js';
 
 /** Public data for a synthetic account. Tickers starting with ADR are based abroad; D pays. */
 export function syntheticExtra(acc) {
@@ -39,9 +39,13 @@ export function syntheticExtra(acc) {
       ),
       riskFree: MACRO.DGS3MO,
       macro: MACRO,
-      sectorOf: Object.fromEntries(
-        held.filter((p) => p.type === 'stock').map((p) => [p.ticker, p.sector]),
-      ),
+      sectorOf: {
+        ...INDEX.sectorOf,
+        ...Object.fromEntries(
+          held.filter((p) => p.type === 'stock').map((p) => [p.ticker, p.sector]),
+        ),
+      },
+      indexFund: INDEX.fund,
       funds: acc.funds || {},
       thesis: acc.thesis || null,
       contracts: acc.contracts || { contracts: [], revenue: {}, year: 2026 },

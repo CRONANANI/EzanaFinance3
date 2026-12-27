@@ -7,11 +7,23 @@ import { writeFileSync } from 'node:fs';
 import { SIGNALS, SIGNALS_VERSION } from '../src/lib/sonar/companion/research-signals.js';
 import { SIGNAL_SEMANTICS } from '../src/lib/sonar/companion/signal-semantics.js';
 import { FAMILIES } from '../src/lib/sonar/companion/question-registry.js';
-import { CONTRACTS_VERSION, contractFor } from '../src/lib/sonar/capabilities/contracts.js';
+import {
+  CONTRACTS_VERSION,
+  allContracts,
+  contractFor,
+} from '../src/lib/sonar/capabilities/contracts.js';
+import { LEVELS } from '../src/lib/sonar/capabilities/levels.js';
+import {
+  MATURITY,
+  MATURITY_VERSION,
+  PRODUCTION_READ_AT,
+} from '../src/lib/sonar/capabilities/maturity.js';
 import { PAIRS } from '../src/lib/sonar/capabilities/pairs.js';
 
 const cell = (v) => String(v ?? '').replace(/\|/g, '\\|') || 'none';
 const row = (...c) => `| ${c.map(cell).join(' | ')} |`;
+const all = allContracts();
+const LEVEL_NAMES = Object.values(LEVELS).map((l) => l.label);
 const uses = new Map();
 for (const f of Object.values(FAMILIES))
   for (const t of f.questions) {
@@ -88,6 +100,38 @@ const out = [
       c.limitations.join(' '),
     );
   }),
+  '',
+  '## How far each capability is proven',
+  '',
+  `${MATURITY_VERSION}, from production runs read on ${PRODUCTION_READ_AT} and independent checks. The level is not a plan and switches nothing off.`,
+  '',
+  row('Level', 'Name', 'Capabilities'),
+  row('---', '---', '---'),
+  ...MATURITY.map((m) =>
+    row(m.level, m.label, all.filter((c) => c.maturity.level === m.level).length),
+  ),
+  '',
+  row('Capability', 'Level', 'Evidence', 'Next proof', ...LEVEL_NAMES),
+  row(...Array(4 + LEVEL_NAMES.length).fill('---')),
+  ...all
+    .sort((a, b) => b.maturity.level - a.maturity.level || a.id.localeCompare(b.id))
+    .map((c) =>
+      row(
+        `\`${c.id}\``,
+        `${c.maturity.level} ${c.maturity.label}`,
+        c.maturity.evidence.join('; '),
+        c.maturity.next,
+        ...Object.keys(LEVELS).map((l) => (c.levels[l].ok ? 'yes' : 'no')),
+      ),
+    ),
+  '',
+  '## What each kind of question needs',
+  '',
+  row('Kind', 'Asks', 'Evidence required', 'Calculation', 'Without it'),
+  row('---', '---', '---', '---', '---'),
+  ...Object.values(LEVELS).map((l) =>
+    row(`${l.n}. ${l.label}`, l.asks, l.requires.join('; '), l.calculation, l.without),
+  ),
   '',
   '## Datasets that may be compared',
   '',

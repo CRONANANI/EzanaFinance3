@@ -44,7 +44,9 @@ import { LOBBYING_TOPICS, topicCovered } from '@/lib/lobbying/topics';
 import { MEMO_RUNNERS } from './sources-memo';
 import { POSITIONING_RUNNERS } from './sources-positioning';
 import { FUND_RUNNERS } from './sources-fund';
+import { codesForBuckets, companyLobbying } from './lobbying-read';
 import { NATIVE_RUNNERS } from './sources-native';
+import { readError } from './read-error';
 
 const FMP_STABLE = 'https://financialmodelingprep.com/stable';
 
@@ -134,8 +136,19 @@ async function lobbyingLeaders(
   const ready = Boolean(text && topic) && (await topicReady(admin, topicKey, years));
   let { data, error } = ready ? await call(text) : { data: null, error: null };
   const textMatched = Boolean(ready && !error && data?.length);
-  if (!textMatched) ({ data, error } = await call(null));
-  if (error || !data?.length) return { items: [] };
+  if (!textMatched) {
+    /* The indexed read first; the older function when the database does not have it yet. */
+    const codes = codesForBuckets(issueBuckets);
+    ({ data, error } = await admin.rpc('sonar_lobbying_leaders_fast', {
+      p_codes: codes.length ? codes : null,
+      p_from: years.from,
+      p_to: years.to,
+      p_limit: Math.max(10, maxItems * 2),
+    }));
+    if (error) ({ data, error } = await call(null));
+  }
+  if (error) throw readError(error);
+  if (!data?.length) return { items: [] };
   const label = topic?.label || null;
   const scope = textMatched
     ? `filings whose specific issue descriptions mention ${label}`
@@ -193,12 +206,8 @@ async function lobbyingLeaders(
 }
 
 async function lobbyingCompany({ tickers, years, names }, { admin }) {
-  const { data, error } = await admin.rpc('sonar_lobbying_by_tickers', {
-    p_tickers: tickers,
-    p_from: years.from,
-    p_to: years.to,
-  });
-  if (error || !data?.length) return { items: [] };
+  const { rows: data, truncated } = await companyLobbying(admin, { tickers, years });
+  if (!data.length) return { items: [] };
   const period = {
     from: `${years.from}-01-01`,
     to: `${years.to}-12-31`,
@@ -208,7 +217,14 @@ async function lobbyingCompany({ tickers, years, names }, { admin }) {
     items: data.map((r) => ({
       kind: 'record',
       title: `${names?.[r.ticker] || r.ticker} lobbying disclosures`,
-      text: `${names?.[r.ticker] || r.ticker} (${r.ticker}) reported ${usdShort(r.total_amount)} in lobbying across ${r.filings} filings, ${period.label}. Most frequent issue codes: ${(r.top_issues || []).slice(0, 5).join(', ') || 'n/a'}.`,
+      text: `${names?.[r.ticker] || r.ticker} (${r.ticker}) reported ${usdShort(r.total_amount)} in lobbying across ${r.filings} filings, ${period.label}. By year: ${Object.entries(
+        r.by_year,
+      )
+        .sort()
+        .map(([y, v]) => `${y} ${usdShort(v)}`)
+        .join(
+          ', ',
+        )}. Most frequent issue areas: ${r.top_issues.slice(0, 5).join(', ') || 'n/a'}.${truncated ? ' The filing list was cut short, so this is a minimum.' : ''}`,
       period,
       data: { metric: 'lobbying_spend', row: r },
       entities: [r.ticker, names?.[r.ticker]].filter(Boolean),
@@ -227,7 +243,8 @@ async function congressTrades({ tickers, names, universeLabel }, { admin, now, m
     .gte('transaction_date', since)
     .order('transaction_date', { ascending: false })
     .limit(3000);
-  if (error || !data?.length) return { items: [] };
+  if (error) throw readError(error);
+  if (!data?.length) return { items: [] };
   const ids = [...new Set(data.map((r) => r.bioguide_id).filter(Boolean))];
   const { data: rows } = await admin
     .from('congress_members')
@@ -333,7 +350,8 @@ async function contractsHistory({ tickers, names, universeLabel }, { admin, now 
     .in('ticker', tickers)
     .gte('fiscal_year', fy - 3)
     .limit(5000);
-  if (error || !data?.length) return { items: [] };
+  if (error) throw readError(error);
+  if (!data?.length) return { items: [] };
   const k = summarizeContracts(data, { names: new Map(Object.entries(names || {})), now });
   if (!k) return { items: [] };
   const agencies = new Map();

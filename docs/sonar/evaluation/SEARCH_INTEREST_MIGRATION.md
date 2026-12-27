@@ -17,6 +17,22 @@ File: `supabase/migrations/20261203170000_whispers_wiki_attention_type.sql`. **N
 | Benefit now    | None that a reader sees. It makes room for brands: the 25 places are full, so a 26th topic would be dropped without it.                                                                                                            |
 | Risk           | Low.                                                                                                                                                                                                                               |
 
+## Phase IV: the conditions you set, checked on December 27
+
+You approved this if the conditions held. They hold, and the change is **still not applied**: Claude's own safety check blocked it from changing the production database. To run it yourself, use [`docs/sonar/sql/SQL_03_search_interest_attention_type.md`](../sql/SQL_03_search_interest_attention_type.md).
+
+| Condition                              | Result                                                                                                                                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Existing records preserved             | Yes. 26 topics (fingerprint `7c8da6498abd6d3e2eeee52c3e2e87ee`), 3,694 view rows, 10,217,517 views. Only a column is added                                                                  |
+| API consumers compatible               | Yes. The app reads the table with and without the column                                                                                                                                    |
+| Metrics classified correctly           | Yes. The figures are daily article views, and every page and answer calls them that                                                                                                         |
+| Company, brand, product, general topic | **Partly.** The column holds `company` or `brand`. A product or service article is a `brand`. General topics have no type and none exist in the table. A third type would need a new change |
+| Entity mappings validated              | Yes. All 25 topics switched on have a verified mapping, with no empty or repeated ticker                                                                                                    |
+| Row security intact                    | Yes. On, with no policies, before and after                                                                                                                                                 |
+| Recovery documented                    | Yes, under Rollback                                                                                                                                                                         |
+| Production schema compatible           | Yes. No view or function depends on the table                                                                                                                                               |
+| No invented brand data                 | Yes. Nothing is added; every row becomes `company`, which all 26 are                                                                                                                        |
+
 ## Tested locally
 
 `npm run test:wiki-attention-migration` applies it to a throwaway PostgreSQL with 26 invented topics (4 tests pass): every topic becomes a company, no view row changes, the old read still works, a brand gets its own limit, a wrong value is refused, a second run changes nothing, row security stays on. Local PostgreSQL is 16 and production is 17.6; the statements used are the same in both.
@@ -32,4 +48,4 @@ alter table public.whispers_wiki_topics drop column attention_type;
 
 ## Recommendation
 
-Approve it when brands are wanted. Nothing is blocked until then.
+Apply it when convenient, and before the first brand is added. Nothing is blocked until then.

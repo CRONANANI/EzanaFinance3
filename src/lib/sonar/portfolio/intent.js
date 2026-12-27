@@ -13,9 +13,9 @@ import { findTicker, readObjectives } from './objectives.js';
 import { SECTOR_WORDS } from './vocabulary.js';
 import { DEFAULT_BENCHMARK, DEFAULT_PERIOD, cleanPortfolioContext } from './context.js';
 
-/* "my portfolio", "our fund's holdings", "the holdings I own" */
+/* "my portfolio", "our fund's holdings", "the holdings I own", "my technology exposure" */
 const OWN =
-  /\b(my|our)\b(?:\s+\w+){0,3}?\s+(portfolio|holdings?|positions?|allocation|investments|stocks|account|fund)\b|\b(stocks|shares|funds|holdings) (that )?I (own|hold)\b|\bwhat I (own|hold)\b/i;
+  /\b(my|our)\b(?:\s+\w+){0,3}?\s+(portfolio|holdings?|positions?|allocation|investments|stocks|account|fund|exposure|dependence|diversification)\b|\b(stocks|shares|funds|holdings) (that )?I (own|hold)\b|\bwhat I (own|hold)\b/i;
 /* A pointer that only means something with a selection on the page. */
 const POINTER =
   /\b(this|these|the|here)\b(?:\s+\w+){0,2}?\s*(portfolio|holdings?|positions?|allocation|benchmark|chart|fund)\b|\b(diversif\w+|rebalanc\w+|stress[- ]?test) (this|it|these)\b/i;
@@ -56,7 +56,7 @@ export function readParams(question, { tickers = [], names = {} } = {}) {
   const target = pctNear(q, /\b(?:to|under|below|at|of|cap\w*(?: at)?)\s+(\d{1,2}(?:\.\d+)?)\s?%/i);
   const shock = pctNear(
     q,
-    /\b(?:falls?|drops?|declines?|loses?|down|sell-?off of|shock of)\s+(?:by\s+)?(\d{1,2}(?:\.\d+)?)\s?%/i,
+    /\b(?:falls?|fell|drops?|dropped|declines?|declined|loses?|lost|crash(?:es|ed)?|slides?|slid|down|sell-?off of|shock of)\s+(?:by\s+)?(\d{1,2}(?:\.\d+)?)\s?%/i,
   );
   const ticker = findTicker(q, { tickers, names });
   const thisPosition = /\b(this|that|the|my) (largest |biggest |top )?(position|holding)\b/i.test(

@@ -234,6 +234,12 @@ function QuestionSequence({ s }) {
     el.classList.toggle(SHAPE[0], next?.spot === 'bar');
     el.style.width = next ? `${next.width}px` : '';
     stays.current = Boolean(next?.fixed);
+    /* The shape has just changed on the element itself, and React moves or hides it a frame
+       later. Both happen here too, so the new shape is never painted at the old place. */
+    if (next) {
+      el.style.left = `${next.left}px`;
+      el.style.top = `${next.top}px`;
+    } else el.classList.remove('is-on');
     if (!next) {
       r.hold('space');
       return;

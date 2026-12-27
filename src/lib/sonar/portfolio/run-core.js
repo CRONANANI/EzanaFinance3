@@ -22,6 +22,7 @@ import {
 import { withTimeout } from '@/lib/with-timeout';
 import { buildPortfolioAnswer, portfolioNotice, prepare } from './answer';
 import { PORTFOLIO_SOURCES } from './context';
+import { INDEX_FUND } from './lookthrough';
 import { planPortfolio } from './plan';
 import { FACTOR_TICKERS, MACRO_SERIES } from './regress';
 import { runFromPayload } from './run-shape';
@@ -488,6 +489,8 @@ export async function runPortfolioResearch({
   const wantsStocks =
     needs.has('screen') && /\b(stocks?|companies|shares of|investments?)\b/i.test(question);
 
+  const proxy = needs.has('indexsectors') ? INDEX_FUND[intent.benchmark] || null : null;
+
   /* Everything that does not depend on the diagnosis loads together. */
   const [closes, homeOf, dividends, macro, thesis, contracts, congress, funds] = await Promise.all([
     clock(
@@ -521,7 +524,12 @@ export async function runPortfolioResearch({
     needs.has('contracts') ? soft(readContracts(admin, held, now), null) : null,
     needs.has('congress') ? soft(readCongress(admin, held, now), null) : null,
     needs.has('lookthrough')
-      ? soft(readFundHoldings(admin, [...ownFunds, ...(wantsStocks ? ['IVV'] : [])]), {})
+      ? soft(
+          readFundHoldings(admin, [
+            ...new Set([proxy, ...ownFunds, wantsStocks && 'IVV'].filter(Boolean)),
+          ]),
+          {},
+        )
       : wantsStocks
         ? soft(readFundHoldings(admin, ['IVV']), {})
         : {},
@@ -536,9 +544,13 @@ export async function runPortfolioResearch({
   }
   delete book.portfolio;
 
-  const constituents = Object.values(funds).flatMap((f) =>
-    f.rows.slice(0, 300).map((x) => x.ticker),
-  );
+  /* The fund that stands for the index is not one of the reader's holdings. */
+  const indexFund = proxy ? funds[proxy] || null : null;
+  if (proxy && !ownFunds.includes(proxy)) delete funds[proxy];
+  const constituents = [
+    ...(indexFund?.rows || []).map((x) => x.ticker),
+    ...Object.values(funds).flatMap((f) => f.rows.slice(0, 300).map((x) => x.ticker)),
+  ];
   const allSectors = constituents.length
     ? await soft(readManySectors(admin, [...constituents, ...held]), sectorOf)
     : sectorOf;
@@ -552,6 +564,7 @@ export async function runPortfolioResearch({
     contracts,
     congress,
     funds,
+    indexFund,
     sectorOf: allSectors,
   };
   const input = {

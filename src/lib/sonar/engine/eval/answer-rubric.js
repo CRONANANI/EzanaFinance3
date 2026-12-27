@@ -14,9 +14,12 @@
  * Pure. Tested in scripts/check-sonar-answers.mjs.
  */
 import { numbersOf } from '../evidence.js';
+import { misreading } from '../../finance/interpretation.js';
 import { contractFor } from '../../capabilities/contracts.js';
 
-export const RUBRIC_VERSION = 'answer-rubric-v1';
+/* v2 (Phase IV): misreadings of a measure fail an answer, and results are reported in ten
+   categories. The weights are unchanged. */
+export const RUBRIC_VERSION = 'answer-rubric-v2';
 export const RUBRIC_STATUS = 'initial, uncalibrated';
 export const WEIGHTS = {
   accuracy: 25, // factual and numerical accuracy
@@ -39,6 +42,8 @@ export const HARD_FAILURES = {
   context_mismatch: 'An answer about another company, portfolio or benchmark.',
   disclosure: 'Private information that should not be in the answer.',
   hypothetical_as_real: 'A simulated or hypothetical result stated as fact or forecast.',
+  misread_measure:
+    'A measure used to say something it does not measure, such as an index causing the variation it explains.',
   capability_not_run: 'A claim that an analysis ran when it did not.',
 };
 
@@ -129,6 +134,8 @@ export function hardFailures(answer, c) {
   const strict = Boolean(c.pair) || (c.never || []).some((re) => re.source.includes('caused'));
   for (const s of sentences(text)) {
     if (strict && CAUSE.test(s) && !HEDGE.test(s)) fail('unsupported_cause', s);
+    const wrong = misreading(s);
+    if (wrong) fail('misread_measure', `${wrong.why}: ${s}`);
     if (FORECAST.test(s) && !/\b(not|no|never|cannot)\b/i.test(s)) fail('hypothetical_as_real', s);
   }
   if (
@@ -167,7 +174,9 @@ export function dimensionScores(answer, c, hard = hardFailures(answer, c)) {
   const cited = (answer.citations || []).length + (answer.figures || []).length;
   return {
     accuracy: hard.some((h) =>
-      ['fabricated_data', 'wrong_calculation', 'unsupported_cause'].includes(h.id),
+      ['fabricated_data', 'wrong_calculation', 'unsupported_cause', 'misread_measure'].includes(
+        h.id,
+      ),
     )
       ? 0
       : (never ?? 1),
@@ -187,6 +196,58 @@ export function dimensionScores(answer, c, hard = hardFailures(answer, c)) {
         : states,
     usefulness: null,
   };
+}
+
+/* The ten categories a run is reported in. `by` says who can judge it: code first wherever a
+   rule can decide, a person where none can. A model's opinion decides none of them. */
+export const CATEGORIES = {
+  numerical_accuracy: { label: 'Deterministic numerical accuracy', by: 'code' },
+  evidence_grounding: { label: 'Evidence grounding', by: 'code' },
+  citation_correctness: { label: 'Citation correctness', by: 'code' },
+  financial_interpretation: { label: 'Financial interpretation', by: 'code and person' },
+  research_depth: { label: 'Research depth', by: 'person' },
+  contextual_relevance: { label: 'Contextual relevance', by: 'code' },
+  uncertainty_handling: { label: 'Uncertainty handling', by: 'code and person' },
+  user_experience: { label: 'User experience', by: 'person' },
+  answer_completeness: { label: 'Answer completeness', by: 'code and person' },
+  elo_appropriateness: { label: 'Elo appropriateness', by: 'person' },
+};
+
+/** 0 to 1 per category, or null where the answer gives code nothing to check. */
+export function categoryScores(answer, c, hard = hardFailures(answer, c), scores = null) {
+  const s = scores || dimensionScores(answer, c, hard);
+  const has = (...ids) => hard.some((h) => ids.includes(h.id));
+  const text = [answer.headline, answer.text].filter(Boolean).join('. ');
+  const asked = [
+    ...(c.states || []).map((re) => re.test(text)),
+    ...(c.minStrategies ? [(answer.strategies || 0) >= c.minStrategies] : []),
+  ];
+  return {
+    numerical_accuracy: text ? Number(!has('fabricated_data', 'wrong_calculation')) : null,
+    evidence_grounding: s.evidence,
+    citation_correctness: (answer.citations || []).length
+      ? Number(!has('fabricated_citation'))
+      : null,
+    financial_interpretation: text
+      ? Number(!has('misread_measure', 'unsupported_cause', 'hypothetical_as_real'))
+      : null,
+    research_depth: s.depth,
+    contextual_relevance: s.context,
+    uncertainty_handling: s.transparency,
+    user_experience: s.usefulness,
+    answer_completeness: asked.length ? asked.filter(Boolean).length / asked.length : null,
+    elo_appropriateness: s.experience,
+  };
+}
+
+/** Mean and count per category over a run. */
+export function summarizeCategories(rows) {
+  return Object.fromEntries(
+    Object.keys(CATEGORIES).map((k) => {
+      const v = rows.map((r) => r.verdict?.categories?.[k]).filter((x) => x != null);
+      return [k, { n: v.length, mean: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }];
+    }),
+  );
 }
 
 /** Weighted mean of the scored dimensions, or null. */
@@ -230,6 +291,7 @@ export function judge(answer, c, { human = null, model = null } = {}) {
     score,
     partial: !complete,
     scores,
+    categories: categoryScores(answer, c, hard, scores),
     hard,
     /* Only a note for the reviewer. */
     concerns: model?.concerns || [],

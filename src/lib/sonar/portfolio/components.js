@@ -47,6 +47,16 @@ export const PORTFOLIO_COMPONENTS = {
     [],
     (p) => (some(p.concentration?.sectors) ? null : 'no sectors'),
   ),
+  sector_index: C(
+    'Sector weights beside the index',
+    ['sectorIndex.rows[].{own,index,gap}'],
+    '1 sector on both sides, 85% of the index classified',
+    'States what is missing.',
+    'Table with row and column headers.',
+    ['compact', 'full'],
+    [],
+    (p) => (p.sectorIndex?.status === 'ok' ? null : p.sectorIndex?.reason || 'not compared'),
+  ),
   classes: C(
     'Asset classes',
     ['concentration.classes'],

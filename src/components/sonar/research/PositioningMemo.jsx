@@ -283,7 +283,7 @@ function RevenueMix({ segments }) {
   return (
     <figure className="spm-chart">
       <figcaption className="srr-chart-title">
-        Revenue by reported segment, quarter ended {segments.date}
+        Revenue by reported segment, {segments.unit || 'quarter'} ended {segments.date}
       </figcaption>
       <div className="spm-mix">
         {rows.slice(0, 8).map((s) => (
@@ -305,8 +305,8 @@ function RevenueMix({ segments }) {
         ))}
       </div>
       <p className="spm-note">
-        Growth is against the quarter ended {segments.prevDate || 'a year earlier'}, as each segment
-        is reported.
+        Growth is against the {segments.unit || 'quarter'} ended{' '}
+        {segments.prevDate || 'a year earlier'}, as each segment is reported.
         {rows.some((s) => s.changeShare != null)
           ? ` Largest share of the year-over-year increase: ${[...rows]
               .filter((s) => s.changeShare != null && s.changeShare > 0)

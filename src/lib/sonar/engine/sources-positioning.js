@@ -34,6 +34,7 @@ import {
   contractYearComplete,
 } from '@/lib/sonar/ai-infrastructure';
 import { rollupLobbying } from '@/lib/sonar/lobbying-profile';
+import { readError } from './read-error';
 
 const pct1 = (r) => `${(r * 100).toFixed(1)}%`;
 const signed = (r) => `${r >= 0 ? 'up' : 'down'} ${(Math.abs(r) * 100).toFixed(1)}%`;
@@ -153,7 +154,8 @@ export async function capexMonetization({ ticker, name }, { admin }) {
     .in('period_type', ['annual', 'quarter', 'instant'])
     .order('period_end', { ascending: false })
     .limit(400);
-  if (error || !data?.length) return { items: [] };
+  if (error) throw readError(error);
+  if (!data?.length) return { items: [] };
   const s = buildCapexSeries(data);
   if (!s.years.length && !s.quarters.length) return { items: [] };
   const label = name || t;
@@ -526,7 +528,8 @@ export async function lobbyingProfile({ ticker, name, peers = [] }, { admin, now
     .in('client_name', [...namesBy.values()].flat())
     .gte('filing_year', from)
     .limit(4000);
-  if (error || !rows?.length) return { items: [] };
+  if (error) throw readError(error);
+  if (!rows?.length) return { items: [] };
   const roll = (k) => {
     const names = new Set((namesBy.get(k) || []).map((n) => String(n).toUpperCase()));
     return rollupLobbying(

@@ -64,7 +64,13 @@ export async function GET(request) {
       list: used
         .map((id) => contractFor(id))
         .filter(Boolean)
-        .map((c) => ({ id: c.id, label: c.label, status: c.status, limits: c.limitations })),
+        .map((c) => ({
+          id: c.id,
+          label: c.label,
+          status: c.status,
+          maturity: c.maturity,
+          limits: c.limitations,
+        })),
     },
     readable: events != null,
     ranking: { version: RANKING_VERSION, weights: RANKING.weights },

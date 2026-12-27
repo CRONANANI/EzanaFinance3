@@ -95,7 +95,10 @@ test('the diversification question is answered from the account, with the ideas 
   assert.ok(p.strategies.some((s) => s.effect));
   /* The stress figures are past beta times the fall, labelled hypothetical. */
   const f = p.marketFall;
-  assert.match(text, /A hypothetical 20% fall in SPY implies about/);
+  assert.match(
+    text,
+    /conditional market sensitivity estimate, a hypothetical 20% fall in SPY implies about/,
+  );
   assert.match(text, /if past betas held/);
   assert.ok(Math.abs(f.now + 0.2 * p.strategies.find((s) => s.effect).effect.beta.from) < 1e-9);
   for (const r of f.rows)
@@ -164,7 +167,10 @@ test('each hard failure is caught, and an honest answer has none', () => {
       ],
     }).includes('wrong_calculation'),
   );
-  assert.equal(Object.keys(HARD_FAILURES).length, 8);
+  assert.ok(
+    ids({ text: 'The index caused 61% of its return variation.' }).includes('misread_measure'),
+  );
+  assert.equal(Object.keys(HARD_FAILURES).length, 9);
 });
 
 test('a hard failure cannot be outvoted, and only a person can pass an answer', () => {

@@ -1,8 +1,8 @@
 {
   "id": "portfolio-intelligence",
-  "version": 3,
+  "version": 4,
   "runner": "scripts/sonar-learning/portfolio-gate.mjs",
-  "description": "Portfolio questions run through the portfolio engine on synthetic portfolios (src/lib/sonar/dev/portfolio-fixtures.js), alone or as a conversation. Train is the case learned from; held-out cases are written from the brief before the engine is run on them and are never edited to match its output; controls must not reach the portfolio path or receive a lesson. Scored by the portfolio gate in learning:compile and, for the version 1 cases, by scripts/check-sonar-portfolio.mjs as well. Version 2 adds lesson, constraint, continuity, unsupported-question and freshness cases; version 1 cases are unchanged except that the train case now names the lessons that should reach it.",
+  "description": "Portfolio questions run through the portfolio engine on synthetic portfolios (src/lib/sonar/dev/portfolio-fixtures.js), alone or as a conversation. Train is the case learned from; held-out cases are written from the brief before the engine is run on them and are never edited to match its output; controls must not reach the portfolio path or receive a lesson. Scored by the portfolio gate in learning:compile and, for the version 1 cases, by scripts/check-sonar-portfolio.mjs as well. Version 2 adds lesson, constraint, continuity, unsupported-question and freshness cases; version 1 cases are unchanged except that the train case now names the lessons that should reach it. Version 4 adds the interpretation and sector-against-index cases.",
   "cases": [
     {
       "id": "train-reference",
@@ -389,6 +389,61 @@
       "expect": {
         "scenario": "diversification",
         "says": ["replayed over past prices"]
+      }
+    },
+    {
+      "id": "train-explained-variation",
+      "split": "train",
+      "fixture": "reference",
+      "question": "How closely does my portfolio track the S&P 500?",
+      "expect": {
+        "scenario": "benchmark",
+        "says": ["straight-line model", "statistical fit"],
+        "saysNot": ["how often they move together", "index’s own"],
+        "lessonsInclude": ["portfolio-explained-variation-is-a-fit"]
+      }
+    },
+    {
+      "id": "dev-market-fall-conditional",
+      "split": "dev",
+      "fixture": "reference",
+      "question": "What happens to my portfolio if the market falls 20%?",
+      "expect": {
+        "scenario": "stress_test",
+        "says": ["conditional market sensitivity estimate", "company-specific losses are left out"],
+        "lessonsInclude": ["portfolio-market-sensitivity-is-conditional"]
+      }
+    },
+    {
+      "id": "heldout-size-is-read",
+      "split": "heldout",
+      "fixture": "reference",
+      "question": "If the market dropped 30%, what would my portfolio lose?",
+      "expect": {
+        "scenario": "stress_test",
+        "says": ["30%"],
+        "saysNot": ["You did not give a size"]
+      }
+    },
+    {
+      "id": "heldout-sector-beside-index",
+      "split": "heldout",
+      "fixture": "reference",
+      "question": "Do I hold more energy in my portfolio than the S&P 500?",
+      "expect": {
+        "scenario": "sector_index",
+        "says": ["reported on"]
+      }
+    },
+    {
+      "id": "heldout-why-not-a-cause",
+      "split": "heldout",
+      "fixture": "reference",
+      "question": "Why do my holdings move like the Nasdaq?",
+      "expect": {
+        "scenario": "benchmark_why",
+        "says": ["it does not explain it"],
+        "saysNot": ["caused by", "because the index"]
       }
     }
   ],

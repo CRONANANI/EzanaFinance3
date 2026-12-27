@@ -13,7 +13,7 @@
  */
 import { paidStepGate } from './bench-budget.js';
 import { ANSWER_CASES, ANSWER_SUITE } from './answer-cases.js';
-import { judge, parseReview, reviewPrompt } from './answer-rubric.js';
+import { judge, parseReview, reviewPrompt, summarizeCategories } from './answer-rubric.js';
 
 /* List-price ceilings per step (USD) and the most model requests each can make. Portfolio: one
    writer call. Research, standard depth: query understanding, up to four specialists, the writer
@@ -185,10 +185,17 @@ export async function runAnswerSuite({
     spentUsd += Number(usage?.usd) > 0 ? Number(usage.usd) : ANSWER_STEPS[step].usd;
     requests += Number(usage?.requests) > 0 ? Number(usage.requests) : 1;
   };
+  const done = (stopped) => ({
+    rows,
+    spentUsd: Number(spentUsd.toFixed(4)),
+    requests,
+    stopped,
+    categories: summarizeCategories(rows),
+  });
   const gate = (step) => stepGate({ env, authorization, step, spentUsd, requests, now: now() });
   for (const c of cases) {
     const g = gate(c.kind);
-    if (!g.ok) return { rows, spentUsd, requests, stopped: g.reason };
+    if (!g.ok) return done(g.reason);
     let row;
     try {
       // eslint-disable-next-line no-await-in-loop -- one case at a time, so the limit is exact
@@ -201,7 +208,14 @@ export async function runAnswerSuite({
         charge(r.usage, 'review');
         model = parseReview(r.text);
       }
-      row = { id: c.id, answer, model, verdict: judge(answer, c, { model }) };
+      row = {
+        id: c.id,
+        split: c.split || 'development',
+        usage,
+        answer,
+        model,
+        verdict: judge(answer, c, { model }),
+      };
     } catch (e) {
       charge(null, c.kind);
       /* An outage says nothing about the answer. It is reported and not scored. */
@@ -210,5 +224,5 @@ export async function runAnswerSuite({
     rows.push(row);
     onResult(row);
   }
-  return { rows, spentUsd: Number(spentUsd.toFixed(4)), requests, stopped: null };
+  return done(null);
 }

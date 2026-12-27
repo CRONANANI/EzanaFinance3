@@ -108,6 +108,7 @@ import { challengeAddendum, validateChallenge, CHALLENGE_PROMPT_SUFFIX } from '.
 import { recallEvidence } from './memory';
 import { setCacheClient } from './cache';
 import { analyticalIntent, intentBlock } from '@/lib/sonar/insight/intent';
+import { methodBlock, methodBlockEnabled } from './methodologies';
 import { semanticFamilyScores } from '@/lib/sonar/insight/semantic';
 import { gateEvidence } from '@/lib/sonar/insight/relevance';
 import { objectiveOf, typedGate } from './typed-relevance.js';
@@ -626,9 +627,14 @@ export async function runResearch(query, opts = {}) {
        leaders timed out at 20 s and left the lead analyst too little time to report. */
     const wantedByDomain = (src) =>
       (spec.domains || []).some((d) => weightOf(config || DEFAULT_CONFIG, d.id, src) > 0);
+    /* Nor a source the question's method leaves out (methodologies.js). */
+    const offMethod = new Set(
+      plan.excluded.filter((x) => x.reason?.startsWith('off_method')).map((x) => x.source),
+    );
     team.preferredSources.forEach(
       (src) =>
         room() > 0 &&
+        !offMethod.has(src) &&
         ((SOURCES[src]?.needs || []).length || wantedByDomain(src)) &&
         addSource(src, 'team:preferred'),
     );
@@ -696,6 +702,7 @@ export async function runResearch(query, opts = {}) {
       excluded: plan.excluded,
       visualizations: plan.visualizations,
       learning: plan.learning || null,
+      brief: plan.brief || null,
     },
     phase1Ms: Date.now() - startedAt,
     team: {
@@ -1145,6 +1152,7 @@ export async function runResearch(query, opts = {}) {
             (withTeam ? directorBlock(specialists) : '') +
             methodologyBlock(methodology) +
             (memo ? '' : intentBlock(intent)) +
+            (memo || !methodBlockEnabled() ? '' : methodBlock(plan.brief, spec.rawQuery || query)) +
             (learning?.context ? `\n\n${learning.context}` : ''),
           /* A positioning memo writes sections per angle as well as risks. */
           maxTokens: Math.round(

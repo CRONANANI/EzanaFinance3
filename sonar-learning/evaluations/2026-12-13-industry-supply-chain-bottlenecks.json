@@ -5,7 +5,7 @@
   "passed": true,
   "reasons": [],
   "champion": {
-    "snapshot": "scle-29353a2085df-without-2026-12-13-industry-supply-chain-bottlenecks",
+    "snapshot": "scle-8ff5d3bbdaa3-without-2026-12-13-industry-supply-chain-bottlenecks",
     "splits": {
       "train": { "cases": 1, "mean": 0.235, "hardFails": [] },
       "dev": { "cases": 2, "mean": 0.669, "hardFails": [] },
@@ -14,7 +14,7 @@
     }
   },
   "challenger": {
-    "snapshot": "scle-29353a2085df",
+    "snapshot": "scle-8ff5d3bbdaa3",
     "splits": {
       "train": { "cases": 1, "mean": 1, "hardFails": [] },
       "dev": { "cases": 2, "mean": 1, "hardFails": [] },

@@ -8,6 +8,7 @@
  * is one of them (synthesis.js). The same payload draws the widget and the full workspace.
  * Pure: no I/O.
  */
+import { sensitivityAssumptions } from '../finance/interpretation.js';
 import { UNCLASSIFIED, allocation, snapshot } from '../../portfolio-research/model.js';
 import {
   METHODS,
@@ -26,7 +27,7 @@ import { delta, replayStats, returnsPanel, screenCandidates } from './impact.js'
 import { incomeStudy } from './income.js';
 import { readParams } from './intent.js';
 import { liquidityStudy, volumeStats } from './liquidity.js';
-import { fundMatrix, lookThrough } from './lookthrough.js';
+import { INDEX_FUND, fundMatrix, lookThrough, sectorsBesideIndex } from './lookthrough.js';
 import { objectivesText, readObjectives } from './objectives.js';
 import { optimizeHoldings } from './optimize.js';
 import { rebalance, shock } from './rebalance.js';
@@ -529,7 +530,17 @@ export function buildPortfolioAnswer(input) {
           assumed: params.shock == null,
         }
       : marketShock
-        ? { ...shock({ ...wBook, kind: 'market', size, betas }), assumed: params.shock == null }
+        ? {
+            ...shock({ ...wBook, kind: 'market', size, betas }),
+            assumed: params.shock == null,
+            assumptions: sensitivityAssumptions({
+              size,
+              benchmark: intent.benchmark,
+              observations: risk.observations,
+              from: risk.from,
+              to: risk.to,
+            }),
+          }
         : null
     : null;
 
@@ -567,6 +578,17 @@ export function buildPortfolioAnswer(input) {
           homeOf: extra.homeOf || {},
         })
       : null;
+  const proxy = INDEX_FUND[intent.benchmark] || null;
+  const sectorIndex = needs.has('indexsectors')
+    ? sectorsBesideIndex({
+        look,
+        fund: extra.indexFund || null,
+        sectorOf: extra.sectorOf || {},
+        proxy,
+        positions: positions.map((p) => ({ ...p, ticker: p.ticker || p.name })),
+        funds,
+      })
+    : null;
   const matrixOf = needs.has('lookthrough') ? fundMatrix(positions, funds) : null;
   const income = needs.has('income')
     ? incomeStudy({
@@ -658,7 +680,13 @@ export function buildPortfolioAnswer(input) {
             name: s.name,
             move: Math.max(-1, -FALL * s.effect.beta.to),
           })),
-          assumption: `Past beta times a ${Math.round(FALL * 100)}% fall. Hypothetical; betas change, most of all in a sell-off.`,
+          assumptions: sensitivityAssumptions({
+            size: FALL,
+            benchmark: intent.benchmark,
+            observations: measured.panel?.n,
+            from: measured.panel?.dates[0],
+            to: measured.panel?.dates.at(-1),
+          }),
         }
       : null;
 
@@ -720,6 +748,7 @@ export function buildPortfolioAnswer(input) {
     attribution: attr,
     fits,
     look,
+    sectorIndex,
     fundMatrix: matrixOf,
     income,
     liquidity,
@@ -775,6 +804,8 @@ export function buildPortfolioAnswer(input) {
 /** Whether the data the question needs arrived. If not, the answer says so and stops there. */
 function answersIt(p, primary) {
   const of = {
+    sector_index: p.sectorIndex,
+    benchmark_why: p.study || { status: 'none' },
     income: p.income,
     liquidity: p.liquidity,
     factor: p.factors,
@@ -974,6 +1005,11 @@ function limitationsFor(p, intent, flows, book) {
         'Effects are replays of fixed weights over past prices, without dividends, costs or tax. They are not forecasts.',
       );
   }
+  /* Stated where the estimate itself is. */
+  const fall =
+    (['diversification', 'construction'].includes(intent.primary) && p.marketFall?.assumptions) ||
+    p.stress?.assumptions;
+  if (fall) out.push(fall.note);
   if (p.context.simulated)
     out.push('This is a mock portfolio: simulated money, not an invested account.');
   out.push('Past correlations, betas and volatility change. Research only, not financial advice.');
@@ -994,6 +1030,12 @@ function actionsFor(p, d, intent) {
         'asset_class',
         'Show what kinds of assets I hold',
         'What is my portfolio’s asset-class allocation?',
+      ],
+      sector_index: [
+        'sectors',
+        'sector_concentration',
+        'Show my sectors',
+        'How concentrated is my portfolio by sector?',
       ],
       geography: [
         'sectors',
@@ -1175,6 +1217,12 @@ function evidenceFor(p, val, extra) {
       'P7',
       `Screen of ${p.screen.stages[0].left + p.screen.stages[0].out.length} instruments, ${p.screen.observations} shared sessions`,
       'Calculation',
+    );
+  if (p.sectorIndex?.status === 'ok')
+    add(
+      'P16',
+      `${p.sectorIndex.proxy} holdings from SEC Form N-PORT, ${day(p.sectorIndex.reportDate)}`,
+      'Ezana dataset',
     );
   if (p.income?.status === 'ok')
     add('P8', `Cash dividends to ${day(p.income.asOf)}`, 'Market data');
