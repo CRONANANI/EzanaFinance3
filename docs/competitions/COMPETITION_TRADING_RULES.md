@@ -7,7 +7,8 @@ The engine is `src/lib/competitions/retail/engine.js` (checks) and `hosted_compe
 | Rule | Behaviour |
 |---|---|
 | Universe | US stocks and ETFs on NASDAQ, NYSE, NYSE American, NYSE Arca, Cboe. Likely mutual funds (5 letters ending in X) are refused. |
-| Price | Fetched by the server (FMP). Quotes older than 20 minutes are refused. The browser never sends an executable price. |
+| Price | Fetched by the server from the providers in `COMPETITION_PRICE_SOURCES`, in order (default FMP). Quotes older than 20 minutes are refused. The browser never sends an executable price. |
+| Missing or late price | An order waits or is refused; it never fills on a saved price. Holdings show the last saved price with its time, or cost when there is none, and the desk, standings and host console say so. Daily results wait for live prices. |
 | Hours | NYSE regular session, America/New_York, with the 2026 to 2027 holidays and early closes. Orders outside hours rest until the open. |
 | Order types | Market, limit, stop. Resting orders are re-checked and filled by the cron. |
 | Minimum price | Separate minimums to buy and to short. |

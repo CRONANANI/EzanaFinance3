@@ -90,7 +90,7 @@ export async function getHostConsole(db, user, id) {
     const { data } = await db.from('partners').select('display_name').eq('user_id', c.user_id).maybeSingle();
     cohostNames[c.user_id] = data?.display_name || 'Partner';
   }
-  const standings = game.status === 'draft' ? { rows: [] } : await computeStandings(db, game);
+  const standings = game.status === 'draft' ? { rows: [], unpriced: [], delayed: [] } : await computeStandings(db, game);
   return {
     status: 200,
     body: {
@@ -122,6 +122,7 @@ export async function getHostConsole(db, user, id) {
       rejectedOrders: (rejected || []).map((o) => ({ ...o, player: names[o.participant_id] || 'Player' })),
       flags: lockstepFlags(fills || [], names),
       standings: standings.rows,
+      prices: { unpriced: standings.unpriced, delayed: standings.delayed },
     },
   };
 }
@@ -300,8 +301,8 @@ export async function exportGameCsv(db, user, id, kind) {
   const standings = await computeStandings(db, got.game);
   return {
     csv: toCsv(
-      ['Rank', 'Player', 'Portfolio value', 'Total return on starting cash %', 'Trades', 'Max drawdown %', 'Ranked'],
-      standings.rows.map((r) => [r.rank ?? '', r.displayName, r.equity, r.returnPct, r.trades, Math.round(r.maxDrawdown * 10000) / 100, r.eligible ? 'Yes' : 'No (below minimum trades)']),
+      ['Rank', 'Player', 'Portfolio value', 'Total return on starting cash %', 'Trades', 'Max drawdown %', 'Ranked', 'Price note'],
+      standings.rows.map((r) => [r.rank ?? '', r.displayName, r.equity, r.returnPct, r.trades, Math.round(r.maxDrawdown * 10000) / 100, r.eligible ? 'Yes' : 'No (below minimum trades)', r.priceNote || '']),
     ),
     filename: `${got.game.slug}-standings.csv`,
   };

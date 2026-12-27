@@ -11,15 +11,19 @@
  *      fill it in the database transaction when it triggers.
  *   3. After the close: one day of margin interest and borrow fees, then a
  *      valuation snapshot per account (with the positions and prices used,
- *      so it can be recomputed) and a provisional standings snapshot.
+ *      so it can be recomputed) and a provisional standings snapshot. When a
+ *      held stock has no live price the day is held, not guessed: nothing is
+ *      written, the game's audit log names the stocks, and the next run
+ *      tries again.
  *   4. Reconciliation: each account's cash must equal the sum of its ledger;
  *      a mismatch is written to the game's audit log for review.
- *   5. Finalization: an ended game whose last valuation is in gets its final
- *      standings snapshot and status 'finalized'. Never touches Elo.
+ *   5. Finalization: an ended game gets its final standings from the
+ *      snapshot of its own last trading day, never from a later day's
+ *      prices. Without that snapshot it stays 'ended'. Never touches Elo.
  */
 import { evaluateOrder, round2, totalReturnPct, valueAccount } from './engine.js';
-import { calendarCovers, marketStatus, tradingDayKey } from './market-calendar.js';
-import { competitionQuotes, priceMap } from './pricing.js';
+import { calendarCovers, lastTradingDay, marketStatus, tradingDayKey } from './market-calendar.js';
+import { competitionPrices, liveOnly, priceMap } from './pricing.js';
 import { computeStandings } from './service-trading.js';
 import { isMissingSchema } from './access.js';
 import { audit } from './service-games.js';
@@ -102,7 +106,13 @@ async function processOpenOrders(db, now, report) {
   const gameIds = [...new Set(orders.map((o) => o.competition_id))];
   const { data: games } = await db.from('hosted_competitions').select('id, rules, status').in('id', gameIds);
   const gameById = Object.fromEntries((games || []).map((g) => [g.id, g]));
-  const quotes = await competitionQuotes([...new Set(orders.map((o) => o.symbol))]);
+  /* Every symbol this pass needs, once: the orders' and their owners' holdings. */
+  const owners = [...new Set(orders.map((o) => o.participant_id))];
+  const { data: held } = await db.from('hosted_competition_holdings').select('symbol').in('participant_id', owners);
+  const { quotes, unpriced, refusals } = await competitionPrices(db, [
+    ...new Set([...orders, ...(held || [])].map((x) => x.symbol)),
+  ]);
+  notePrices(report, unpriced, refusals);
   const day = tradingDayKey(now);
 
   for (const o of orders) {
@@ -115,13 +125,11 @@ async function processOpenOrders(db, now, report) {
     ]);
     if (!account) continue;
     const holdings = (hs || []).map((h) => ({ symbol: h.symbol, quantity: num(h.quantity), avgCost: num(h.avg_cost), openedTradingDay: h.opened_trading_day }));
-    const otherSyms = holdings.map((h) => h.symbol).filter((s) => s !== o.symbol && !quotes[s]);
-    const extra = otherSyms.length ? await competitionQuotes(otherSyms) : {};
     const verdict = evaluateOrder({
       rules: game.rules,
       account: { cash: num(account.cash), startingCash: num(account.starting_cash) },
       holdings,
-      prices: priceMap({ ...quotes, ...extra }),
+      prices: priceMap(quotes),
       order: {
         symbol: o.symbol,
         side: o.side,
@@ -131,7 +139,7 @@ async function processOpenOrders(db, now, report) {
         limitPrice: o.limit_price != null ? num(o.limit_price) : null,
         stopPrice: o.stop_price != null ? num(o.stop_price) : null,
       },
-      quote: quotes[o.symbol] || null,
+      quote: liveOnly(quotes[o.symbol]),
       todayFills: todays || [],
       now,
       resting: true,
@@ -162,6 +170,15 @@ async function processOpenOrders(db, now, report) {
   }
 }
 
+/** Put a provider refusal or a missing price in the run log (ingest_runs shows it as partial). */
+function notePrices(report, unpriced, refusals) {
+  for (const r of refusals) {
+    const line = `prices: ${r.source} ${r.reason}`;
+    if (!report.errors.includes(line)) report.errors.push(line);
+  }
+  if (unpriced.length) report.errors.push(`no price: ${unpriced.slice(0, 20).join(', ')}`);
+}
+
 /** After the close: interest, valuations, standings, reconciliation. Once per game per day. */
 async function endOfDay(db, now, report) {
   const status = marketStatus(now);
@@ -172,6 +189,8 @@ async function endOfDay(db, now, report) {
     .select('*')
     .in('status', ['published', 'active', 'ended']);
   for (const game of games || []) {
+    /* An ended game settles once, on its own last trading day. */
+    if (game.status === 'ended' && finalDayOf(game) !== day) continue;
     const { data: done } = await db
       .from('hosted_competition_standings')
       .select('id')
@@ -191,7 +210,18 @@ async function endOfDay(db, now, report) {
       if (error) report.errors.push(`accrue ${game.id}: ${error.message}`);
     }
     const { accounts, holdings } = await approvedAccounts(db, game.id);
-    const quotes = await competitionQuotes([...new Set(holdings.map((h) => h.symbol))]);
+    const { quotes, delayed, unpriced, refusals } = await competitionPrices(db, [...new Set(holdings.map((h) => h.symbol))]);
+    notePrices(report, unpriced, refusals);
+    /* No held stock priced today means the provider is repeating an old day.
+       One stock without a trade today is normal and keeps its last price. */
+    const list = Object.values(quotes);
+    const oldDay = list.length > 0 && !list.some((q) => tradingDayKey(new Date(q.quoteAt)) === day);
+    if (oldDay) report.errors.push('prices: none from today');
+    if (delayed.length || unpriced.length || oldDay) {
+      await holdDay(db, game.id, day, { delayed, unpriced });
+      report.held += 1;
+      continue;
+    }
     const prices = priceMap(quotes);
     const pricedAt = new Date().toISOString();
     for (const a of accounts) {
@@ -226,28 +256,61 @@ async function endOfDay(db, now, report) {
       }
       report.valued += 1;
     }
-    const standings = await computeStandings(db, game);
+    const standings = await computeStandings(db, game, { quotes });
     await db
       .from('hosted_competition_standings')
       .upsert({ competition_id: game.id, as_of: day, kind: 'provisional', rows: standings.rows }, { onConflict: 'competition_id,as_of,kind' });
+  }
+}
 
-    if (game.status === 'ended') {
-      await db
-        .from('hosted_competition_standings')
-        .upsert({ competition_id: game.id, as_of: day, kind: 'final', rows: standings.rows }, { onConflict: 'competition_id,as_of,kind' });
-      await db
-        .from('hosted_competitions')
-        .update({ status: 'finalized', finalized_at: new Date().toISOString() })
-        .eq('id', game.id)
-        .eq('status', 'ended');
-      await audit(db, game.id, null, 'finalized', { players: standings.rows.length });
-      report.finalized += 1;
-    }
+/** Record once per game and day that valuations are waiting on prices. */
+async function holdDay(db, gameId, day, { delayed, unpriced }) {
+  const { data: noted } = await db
+    .from('hosted_competition_audit_log')
+    .select('id')
+    .eq('competition_id', gameId)
+    .eq('action', 'prices_missing')
+    .contains('detail', { day })
+    .limit(1);
+  if (noted?.length) return;
+  await audit(db, gameId, null, 'prices_missing', { day, symbols: [...unpriced, ...delayed.map((d) => d.symbol)].slice(0, 100) });
+}
+
+/** The last trading day of a game: a host can end one early, so the earlier moment counts. */
+function finalDayOf(game) {
+  const ends = [game.trading_ends_at, game.ended_at].filter(Boolean).map((v) => Date.parse(v));
+  return ends.length ? lastTradingDay(tradingDayKey(new Date(Math.min(...ends)))) : null;
+}
+
+/** Ended games: the snapshot of the last trading day becomes the final result. */
+async function finalizeEnded(db, report) {
+  const { data: games } = await db.from('hosted_competitions').select('id, trading_ends_at, ended_at').eq('status', 'ended');
+  for (const game of games || []) {
+    const day = finalDayOf(game);
+    if (!day) continue;
+    const { data: snap } = await db
+      .from('hosted_competition_standings')
+      .select('rows')
+      .eq('competition_id', game.id)
+      .eq('as_of', day)
+      .eq('kind', 'provisional')
+      .maybeSingle();
+    if (!snap) continue;
+    await db
+      .from('hosted_competition_standings')
+      .upsert({ competition_id: game.id, as_of: day, kind: 'final', rows: snap.rows }, { onConflict: 'competition_id,as_of,kind' });
+    await db
+      .from('hosted_competitions')
+      .update({ status: 'finalized', finalized_at: new Date().toISOString() })
+      .eq('id', game.id)
+      .eq('status', 'ended');
+    await audit(db, game.id, null, 'finalized', { players: (snap.rows || []).length, asOf: day });
+    report.finalized += 1;
   }
 }
 
 export async function runHostedCompetitionsCron(db, now = new Date()) {
-  const report = { started: 0, ended: 0, filled: 0, rejected: 0, valued: 0, finalized: 0, mismatches: 0, errors: [] };
+  const report = { started: 0, ended: 0, filled: 0, rejected: 0, valued: 0, held: 0, finalized: 0, mismatches: 0, errors: [] };
   const { error } = await db.from('hosted_competitions').select('id').limit(1);
   if (error) {
     if (isMissingSchema(error)) return { ...report, skipped: 'not_enabled' };
@@ -256,6 +319,7 @@ export async function runHostedCompetitionsCron(db, now = new Date()) {
   await lifecycle(db, now, report);
   await processOpenOrders(db, now, report);
   await endOfDay(db, now, report);
+  await finalizeEnded(db, report);
   report.errors = report.errors.slice(0, 10);
   return report;
 }

@@ -116,6 +116,18 @@ export function nextTradingDay(dayKey) {
   return null;
 }
 
+/** The latest trading day on or before `dayKey` (null before the table). */
+export function lastTradingDay(dayKey) {
+  const d = new Date(`${dayKey}T12:00:00Z`);
+  for (let i = 0; i < 14; i += 1) {
+    const key = d.toISOString().slice(0, 10);
+    if (!calendarCovers(key)) return null;
+    if (isTradingDay(key)) return key;
+    d.setUTCDate(d.getUTCDate() - 1);
+  }
+  return null;
+}
+
 export const MARKET_STATUS_COPY = Object.freeze({
   open: 'Market open',
   weekend: 'Market closed for the weekend',

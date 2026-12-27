@@ -13,7 +13,7 @@ import { describeRules } from './rules.js';
 import { gamePhase, PHASE_LABEL, tradingOpen } from './phase.js';
 import { marketStatus, MARKET_STATUS_COPY, tradingDayKey } from './market-calendar.js';
 import { rankStandings, ranksOf } from './leaderboard.js';
-import { competitionQuote, competitionQuotes, priceMap } from './pricing.js';
+import { competitionPrices, competitionQuote, priceMap } from './pricing.js';
 import { isGameHost, isMissingSchema, NOT_ENABLED } from './access.js';
 
 const num = (v) => Number(v ?? 0);
@@ -75,7 +75,7 @@ export async function getDesk(db, user, id, now = new Date()) {
   if (!got.game) return got;
   const { game, participant, account } = got;
   const holdings = await holdingsOf(db, participant.id);
-  const quotes = holdings.length ? await competitionQuotes(holdings.map((h) => h.symbol)) : {};
+  const { quotes, delayed } = await competitionPrices(db, holdings.map((h) => h.symbol));
   const value = valueAccount({ cash: num(account.cash), holdings, prices: priceMap(quotes) });
 
   const [{ data: orders }, { data: fills }, { data: valuations }, { data: announcements }, { data: ledger }] =
@@ -145,6 +145,7 @@ export async function getDesk(db, user, id, now = new Date()) {
           ? Math.max(0, value.cash + (rules.marginBorrowPct / 100) * num(account.starting_cash))
           : Math.max(0, value.cash),
         unpriced: value.unpriced,
+        delayed,
       },
       holdings: value.positions.map((p) => ({
         symbol: p.symbol,
@@ -153,6 +154,8 @@ export async function getDesk(db, user, id, now = new Date()) {
         price: p.price,
         value: p.value,
         name: quotes[p.symbol]?.name || null,
+        priceState: quotes[p.symbol]?.state || 'missing',
+        priceAt: quotes[p.symbol]?.quoteAt ? new Date(quotes[p.symbol].quoteAt).toISOString() : null,
         gain: Math.round((p.price - p.avgCost) * p.quantity * 100) / 100,
         openedTradingDay: p.openedTradingDay,
       })),
@@ -187,9 +190,9 @@ export async function placeOrder(db, user, id, body = {}, now = new Date()) {
 
   const holdings = await holdingsOf(db, participant.id);
   const others = holdings.map((h) => h.symbol).filter((s) => s !== order.symbol);
-  const [quote, otherQuotes, todayFills] = await Promise.all([
+  const [quote, { quotes: otherQuotes }, todayFills] = await Promise.all([
     competitionQuote(order.symbol),
-    others.length ? competitionQuotes(others) : Promise.resolve({}),
+    competitionPrices(db, others),
     todayFillsOf(db, participant.id, tradingDayKey(now)),
   ]);
 
@@ -282,16 +285,18 @@ export async function resetPortfolio(db, user, id, now = new Date()) {
 /**
  * Live standings from the ledger-backed accounts, priced now. Visible to
  * players and hosts of the game, and to anyone for a public game. Shows
- * display names only.
+ * display names only. A player holding a stock with no live price gets a
+ * `priceNote` ('delayed' or 'missing'), so a rank resting on one is marked.
+ * Pass `quotes` to rank on prices already fetched (the after-close job).
  */
-export async function computeStandings(db, game) {
+export async function computeStandings(db, game, { quotes: given = null } = {}) {
   const { data: parts } = await db
     .from('hosted_competition_participants')
     .select('id, display_name')
     .eq('competition_id', game.id)
     .eq('status', 'approved');
   const ids = (parts || []).map((p) => p.id);
-  if (!ids.length) return { rows: [], pricedAt: new Date().toISOString(), unpriced: [] };
+  if (!ids.length) return { rows: [], pricedAt: new Date().toISOString(), unpriced: [], delayed: [] };
   const [{ data: accounts }, { data: holdings }, { data: fills }, { data: vals }, { data: lastSnap }] = await Promise.all([
     db.from('hosted_competition_accounts').select('participant_id, cash, starting_cash').in('participant_id', ids),
     db.from('hosted_competition_holdings').select('participant_id, symbol, quantity, avg_cost').in('participant_id', ids),
@@ -307,18 +312,22 @@ export async function computeStandings(db, game) {
       .maybeSingle(),
   ]);
   const symbols = [...new Set((holdings || []).map((h) => h.symbol))];
-  const quotes = symbols.length ? await competitionQuotes(symbols) : {};
+  const { quotes, delayed } = given ? { quotes: given, delayed: [] } : await competitionPrices(db, symbols);
+  const late = new Set(delayed.map((d) => d.symbol));
   const prices = priceMap(quotes);
   const trades = {};
   for (const f of fills || []) trades[f.participant_id] = (trades[f.participant_id] || 0) + 1;
   const series = {};
   for (const v of vals || []) (series[v.participant_id] = series[v.participant_id] || []).push(num(v.equity));
   const unpriced = new Set();
+  const notes = {};
   const entries = (parts || []).map((p) => {
     const acct = (accounts || []).find((a) => a.participant_id === p.id);
     const hs = (holdings || []).filter((h) => h.participant_id === p.id).map(mapHolding);
     const v = valueAccount({ cash: num(acct?.cash), holdings: hs, prices });
     v.unpriced.forEach((s) => unpriced.add(s));
+    if (v.unpriced.length) notes[p.id] = 'missing';
+    else if (hs.some((h) => late.has(h.symbol))) notes[p.id] = 'delayed';
     return {
       participantId: p.id,
       displayName: p.display_name,
@@ -330,9 +339,13 @@ export async function computeStandings(db, game) {
     };
   });
   return {
-    rows: rankStandings(entries, game.rules, ranksOf(lastSnap?.rows)),
+    rows: rankStandings(entries, game.rules, ranksOf(lastSnap?.rows)).map((r) => ({
+      ...r,
+      ...(notes[r.participantId] ? { priceNote: notes[r.participantId] } : {}),
+    })),
     pricedAt: new Date().toISOString(),
     unpriced: [...unpriced],
+    delayed,
   };
 }
 
@@ -385,6 +398,7 @@ export async function getLeaderboard(db, user, id, now = new Date()) {
       kind: 'provisional',
       pricedAt: live.pricedAt,
       unpriced: live.unpriced,
+      delayed: live.delayed,
       rows: live.rows.map((r) => ({ ...r, me: r.participantId === me })),
       measure: 'Total return on starting cash',
     },

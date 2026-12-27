@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Checkbox, EmptyState, Input, Modal, SkeletonStatStrip, SkeletonTable, Textarea } from '@/components/ds';
 import { EzDropdown } from '@/components/ui/ez-dropdown';
 import { TIE_RULES } from '@/lib/competitions/retail/leaderboard';
+import { PriceNotice } from './PriceNotice';
 import { api, money, qty, SIDE_LABEL, STATUS_LABEL, when } from './client';
 import { Leaderboard } from './Leaderboard';
 
@@ -454,6 +455,7 @@ export function HostConsole({ gameId }) {
         </div>
       </div>
       {msg ? <Alert tone="error">{msg}</Alert> : null}
+      <PriceNotice unpriced={data.prices?.unpriced} delayed={data.prices?.delayed} audience="host" />
       <div className="hc-kpis">
         {[
           ['Players', data.counts.approved],

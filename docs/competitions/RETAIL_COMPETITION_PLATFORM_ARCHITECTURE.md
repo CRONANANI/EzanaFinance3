@@ -19,7 +19,7 @@ Host games live in `hosted_competitions*`, not in `public.competitions`:
 | Order checks, valuation, drawdown, ledger replay (pure) | `engine.js` |
 | Ranking and tie rules (pure) | `leaderboard.js` |
 | Game phase from dates and status (pure) | `phase.js` |
-| Server quotes (FMP only, with exchange and timestamp) | `pricing.js` |
+| Server quotes: provider order and refusals (`price-sources.js`), last saved price in `market_last_prices` (`pricing.js`) | `price-sources.js`, `pricing.js` |
 | Host and participant checks | `access.js` |
 | Games, joining, sign-up | `service-games.js` |
 | Desk, orders, resets, standings | `service-trading.js` |

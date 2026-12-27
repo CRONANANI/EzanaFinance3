@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { Alert, EmptyState, Input, Modal, SkeletonChart, SkeletonStatStrip, SkeletonTable, Textarea } from '@/components/ds';
 import { EzDropdown } from '@/components/ui/ez-dropdown';
 import { api, money, pct, qty, requestId, SIDE_LABEL, STATUS_LABEL, tone, when } from './client';
+import { PriceNotice } from './PriceNotice';
 
 /* Recharts loads only when a player opens the desk. */
 const EquityChart = dynamic(() => import('./EquityChart').then((m) => m.EquityChart), {
@@ -261,9 +262,7 @@ export function Desk({ gameId }) {
     <div className="hc-split">
       <div className="hc-main">
         <Kpis a={a} />
-        {a.unpriced?.length ? (
-          <p className="hc-muted">No live price for {a.unpriced.join(', ')}; valued at cost for now.</p>
-        ) : null}
+        <PriceNotice unpriced={a.unpriced} delayed={a.delayed} />
         {error ? <Alert tone="error">{error}</Alert> : null}
         <section className="hc-section" aria-labelledby="hc-perf-title">
           <h2 id="hc-perf-title" className="hc-section-title">
@@ -304,7 +303,11 @@ export function Desk({ gameId }) {
                         </td>
                         <td className="hc-num">{qty(h.quantity)}</td>
                         <td className="hc-num">{money(h.avgCost)}</td>
-                        <td className="hc-num">{money(h.price)}</td>
+                        <td className="hc-num">
+                          {money(h.price)}
+                          {h.priceState === 'last_known' ? <div className="hc-muted">as of {when(h.priceAt)}</div> : null}
+                          {h.priceState === 'missing' ? <div className="hc-muted">at cost, no price</div> : null}
+                        </td>
                         <td className="hc-num">{money(h.value)}</td>
                         <td className={`hc-num ${tone(h.gain)}`}>{money(h.gain)}</td>
                       </tr>

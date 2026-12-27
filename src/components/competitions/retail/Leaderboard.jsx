@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, EmptyState, SkeletonTable } from '@/components/ds';
 import { api, money, pct, tone, when } from './client';
+import { PriceNotice } from './PriceNotice';
 
 /**
  * Standings for a game. `rows` may be passed in (demo, host console);
@@ -38,6 +39,7 @@ export function Leaderboard({ gameId, rows: given, kind: givenKind, tieRules }) 
         Ranked by total return on starting cash.
         {state.pricedAt ? ` Priced ${when(state.pricedAt)}.` : ''}
       </p>
+      <PriceNotice unpriced={state.unpriced} delayed={state.delayed} audience="standings" />
       <div className="hc-table-wrap">
         <table className="hc-table">
           <thead>
@@ -61,6 +63,7 @@ export function Leaderboard({ gameId, rows: given, kind: givenKind, tieRules }) 
                 <td>
                   {r.displayName}
                   {r.me ? <span className="hc-muted"> (you)</span> : null}
+                  {r.priceNote ? <span className="hc-muted"> (waiting on a price)</span> : null}
                   {!r.eligible ? <span className="hc-muted"> (below the minimum trades)</span> : null}
                 </td>
                 <td className="hc-num">{money(r.equity)}</td>
