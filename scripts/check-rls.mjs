@@ -30,7 +30,6 @@ const B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 /* Tables outside the shared stub, with the policies they have live. */
 const LIVE_P1 = `
-create table public.waitlist (id uuid primary key default gen_random_uuid(), email text, status text default 'pending');
 alter table public.waitlist enable row level security;
 create policy "Allow authenticated to view" on public.waitlist for select to authenticated using (true);
 create policy "Allow public inserts" on public.waitlist for insert with check (true);

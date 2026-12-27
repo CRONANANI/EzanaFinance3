@@ -77,7 +77,8 @@ do $$ begin
   create role service_role; exception when duplicate_object then null; end $$;
 create extension if not exists pgcrypto;
 create schema if not exists auth;
-create table auth.users (id uuid primary key default gen_random_uuid());
+create table auth.users (id uuid primary key default gen_random_uuid(), email text,
+  created_at timestamptz default now(), raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}');
 create or replace function auth.jwt() returns jsonb language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
 create or replace function auth.uid() returns uuid language sql stable as $$
@@ -276,6 +277,8 @@ export async function startPg({ migrations = [], extraSchema = '' } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'ezpg-'));
   chmodSync(dir, 0o777);
   const data = path.join(dir, 'data');
+  /* check_function_bodies=off: some functions read a view a later migration creates, as they
+     did when each was first applied. Policies and grants are checked as usual. */
   const port = 20000 + Math.floor(Math.random() * 20000);
   run(path.join(bin, 'initdb'), ['-D', data, '-U', 'postgres', '-A', 'trust'], { stdio: 'pipe' });
   run(
@@ -284,7 +287,7 @@ export async function startPg({ migrations = [], extraSchema = '' } = {}) {
       '-D',
       data,
       '-o',
-      `-p ${port} -k ${dir} -c listen_addresses=''`,
+      `-p ${port} -k ${dir} -c listen_addresses='' -c check_function_bodies=off`,
       '-l',
       path.join(dir, 'log'),
       '-w',
@@ -364,6 +367,11 @@ export async function startPg({ migrations = [], extraSchema = '' } = {}) {
   /* Tables the QA remediation migrations touch (buckets, mock portfolio,
      learning, community posts). Idempotent. */
   sql((await import('./retail-qa-stub.mjs')).RETAIL_STUB);
+  const publicData = await import('./public-data-stub.mjs');
+  sql(publicData.PUBLIC_DATA_STUB);
+  if (migrations.length)
+    for (const f of publicData.PUBLIC_DATA_BASE) file(path.join(path.dirname(migrations[0]), f));
+  if (migrations.length) sql('refresh materialized view public.country_dimension_scores_mat');
   if (extraSchema) sql(extraSchema);
   for (const m of migrations) file(m);
 
