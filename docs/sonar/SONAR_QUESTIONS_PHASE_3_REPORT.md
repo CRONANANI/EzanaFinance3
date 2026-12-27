@@ -61,7 +61,7 @@ Nine pairs are declared, each with how records are matched, which periods overla
 
 ## Dataset pages
 
-Added: more managers holding a stock (Institutional Ownership). Not added, because the comparison would be weak or Sonar cannot read the data behind it:
+Added: more managers holding a stock (Institutional Ownership). Not added:
 
 | Page                                                                          | Reason                                                                   |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -69,7 +69,7 @@ Added: more managers holding a stock (Institutional Ownership). Not added, becau
 | ETF holdings                                                                  | No comparison on the page, and no general research source                |
 | Lobbying                                                                      | The page has a year-on-year total; Sonar's source ranks companies only   |
 | Contracts                                                                     | Agency shares have no reference to compare with                          |
-| Congress, sanctions, prediction markets, consumer credit, alternative markets | No comparison is loaded that a stated rule could use                     |
+| Congress, sanctions, prediction markets, consumer credit, alternative markets | Still open: not audited closely enough to add a rule                     |
 | Global indicators, Global Empire Lighthouse                                   | No finding added. A test still refuses questions about military strength |
 
 ## The nine failing suites
