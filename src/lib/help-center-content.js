@@ -348,7 +348,15 @@ export const USER_ARTICLES = {
   'creating-your-account': {
     title: 'Creating Your Ezana Finance Account',
     category: 'Getting Started',
-    keywords: ['sign up', 'register', 'new account', 'waitlist', 'invite link', 'sign-in code', 'username'],
+    keywords: [
+      'sign up',
+      'register',
+      'new account',
+      'waitlist',
+      'invite link',
+      'sign-in code',
+      'username',
+    ],
     content: wrap([
       'Ezana is opening access in waves. You join the waitlist first; when your wave opens, Ezana emails you a personal invite link, and you create your account from it in under a minute. Joining the waitlist is free and needs only your name, email and a few details about how you plan to use Ezana.',
       'While you wait, you get a share code for the <a href="/help-center/user/article/referral-program">referral programme</a>. If a host invited you to a stock market game, you can also create a game account straight away; see <a href="/help-center/user/article/competition-only-accounts">Competition-Only Accounts and Platform Access</a>.',
@@ -399,7 +407,15 @@ export const USER_ARTICLES = {
   'understanding-the-navbar': {
     title: 'Understanding the Navigation Bar',
     category: 'Getting Started',
-    keywords: ['navigation', 'nav dial', 'menu', 'profile menu', 'settings', 'log out', 'notifications'],
+    keywords: [
+      'navigation',
+      'nav dial',
+      'menu',
+      'profile menu',
+      'settings',
+      'log out',
+      'notifications',
+    ],
     content: wrap([
       'The navigation bar runs across the top of every signed-in page. It has three parts: your notifications and Getting Started checklist on the left, the Ezana mark in the centre, which opens the navigation dial, and your profile menu on the right. This guide explains each part and where every section lives.',
       '<h3>Before you begin</h3>',
@@ -1697,15 +1713,15 @@ export const USER_ARTICLES = {
     title: 'Empire Rankings Overview',
     category: 'Global Analysis',
     content: wrap([
-      'Empire Rankings is Ezana&rsquo;s global power index, inspired by Ray Dalio&rsquo;s Changing World Order framework. It scores countries across <strong>18 dimensions of power</strong> and combines them into an overall Empire Score.',
+      'Empire Rankings is Ezana&rsquo;s global power index, inspired by Ray Dalio&rsquo;s Changing World Order framework. It scores countries across the power dimensions that have a sourced data series and combines them into one composite score. It is Ezana&rsquo;s own research framework, not an official index.',
       '<h3>The 18 dimensions</h3>',
-      '<ul><li><strong>Economic:</strong> Debt Burden, Real Economic Growth, Economic Output, Trade, Markets &amp; Financial Center, Reserve Currency Status, Cost Competitiveness.</li><li><strong>Military and resources:</strong> Military Strength, Geology, Resource Efficiency, Internal Conflict, Infrastructure.</li><li><strong>Social:</strong> Education, Innovation &amp; Technology, Character &amp; Civility, Rule of Law, Wealth Gaps, Acts of Nature.</li></ul>',
+      '<ul><li><strong>Economic:</strong> Debt Burden, Real Economic Growth, Economic Output, Trade, Markets &amp; Financial Center, Reserve Currency Status, Cost Competitiveness.</li><li><strong>Military and resources:</strong> Military Expenditure Intensity, Geology, Resource Efficiency, Internal Conflict, Infrastructure.</li><li><strong>Social:</strong> Education, R&amp;D and Technology Exports, Institutional Quality, Rule of Law, Wealth Gaps, Acts of Nature.</li></ul>',
       '<h3>How it works</h3>',
-      'Raw indicators are collected for each country and year, turned into a 0 to 100 score per dimension, and combined into the overall Empire Score shown on a 0 to 1 scale in Global Power Rankings. Indicator data currently comes from the World Bank&rsquo;s open data and is refreshed weekly. More sources are planned, so some dimensions do not have data yet and show as pending.',
+      'Raw indicators are collected for each country and year, turned into a 0 to 100 score per dimension, and averaged into a composite score from 0 to 100. A country needs scores on at least 8 of the 11 active dimensions to be ranked; every other country is listed as unranked with the reason. Indicator data currently comes from the World Bank&rsquo;s open data and is refreshed weekly. More sources are planned, so some dimensions do not have data yet and show as pending.',
       '<h3>Step-by-step</h3>',
-      '<ol><li>Open Empire Rankings from the Research menu.</li><li>In <strong>Global Power Rankings</strong>, set the Scope (World, G20, G7, BRICS, or NATO), how many to show, and whether to sort strongest or weakest first.</li><li>In <strong>Power Dimension Comparison</strong>, use Focus to view all 18 dimensions or just the Economic, Military, or Social group.</li><li>Scroll for more cards: The Big Cycle, Debt Burden Cycles, Military Strength, Reserve Currency Share, and Country Scorecards.</li></ol>',
+      '<ol><li>Open Global Empire Lighthouse from the Datasets menu.</li><li>Search any country, or use the filters to choose a population (all economies, a region or a bloc), a reporting year and a dimension.</li><li>In <strong>Global Power Rankings</strong>, choose how many to show and whether to list the strongest or weakest first.</li><li>In <strong>Country Comparison</strong>, pick two countries. Dimensions either one lacks are listed as not compared, never drawn as zero.</li><li>Use <strong>Global Country Explorer</strong> for every registered country, and <strong>Dimension Intelligence</strong> for raw indicators, sources and history.</li></ol>',
       '<h3>Things to know</h3>',
-      '<ul><li><strong>A dimension looks empty?</strong> Its data source is not integrated yet.</li><li><strong>Scores seem surprising?</strong> Compare the per-dimension view to see what drives a country&rsquo;s overall score.</li><li><strong>Beta access:</strong> during the beta, Empire Rankings may show a &ldquo;coming in v1.0&rdquo; notice for some accounts.</li></ul>',
+      '<ul><li><strong>A dimension looks empty?</strong> Its data source is not integrated yet.</li><li><strong>Scores seem surprising?</strong> Compare the per-dimension view to see what drives a country&rsquo;s overall score.</li></ul>',
       '<p>Next in Global Analysis: <a href="/help-center/user/article/empire-rankings-deep-dive">Empire Rankings: 18-Dimension Power Index</a> and <a href="/help-center/user/article/big-cycle-chart">Reading the Big Cycle Chart</a>.</p>',
       '<h3>Related articles</h3>',
       '<ul><li><a href="/help-center/user/article/empire-rankings-deep-dive">Empire Rankings: 18-Dimension Power Index</a></li><li><a href="/help-center/user/article/big-cycle-chart">Reading the Big Cycle Chart</a></li><li><a href="/help-center/user/article/geopolitical-events-feed">Geopolitical Events Feed (ISR)</a></li></ul>',
@@ -1938,7 +1954,7 @@ export const USER_ARTICLES = {
     content: wrap([
       'Empire Rankings is Ezana&rsquo;s quantitative view of national power, inspired by Ray Dalio&rsquo;s <em>Changing World Order</em>. Each country is scored across 18 dimensions and combined into a single score, rank, and trajectory.',
       '<h3>The 18 dimensions</h3>',
-      '<ul><li><strong>Economic:</strong> Debt Burden, Real Economic Growth, Economic Output, Markets &amp; Financial Center, Reserve Currency Status, Trade, Cost Competitiveness.</li><li><strong>Military:</strong> Military Strength, Geology, Resource Efficiency, Internal Conflict, Infrastructure.</li><li><strong>Social:</strong> Education, Innovation &amp; Technology, Character &amp; Civility, Rule of Law, Wealth Gaps, Acts of Nature.</li></ul>',
+      '<ul><li><strong>Economic:</strong> Debt Burden, Real Economic Growth, Economic Output, Markets &amp; Financial Center, Reserve Currency Status, Trade, Cost Competitiveness.</li><li><strong>Military:</strong> Military Expenditure Intensity, Geology, Resource Efficiency, Internal Conflict, Infrastructure.</li><li><strong>Social:</strong> Education, R&amp;D and Technology Exports, Institutional Quality, Rule of Law, Wealth Gaps, Acts of Nature.</li></ul>',
       '<h3>How it works</h3>',
       'The page opens with each country&rsquo;s Current Score, Global Rank, and Trajectory, followed by Global Power Rankings, Country Scorecards, a Power Dimension Comparison radar, The Big Cycle chart, Debt Burden Cycles, Reserve Currency Share, and Military Strength. On the radar, the Focus control narrows the view to All 18, Economic, Military, or Social dimensions.',
       '<h3>Step-by-step: using the Big Cycle chart</h3>',
@@ -2838,7 +2854,15 @@ export const USER_ARTICLES = {
   'referral-program': {
     title: 'Earn a Free Year of Personal Advanced With the Ezana Referral Program',
     category: 'Billing & Subscriptions',
-    keywords: ['referral', 'share code', 'get my code', 'invite friends', 'waitlist', 'reward', 'personal advanced'],
+    keywords: [
+      'referral',
+      'share code',
+      'get my code',
+      'invite friends',
+      'waitlist',
+      'reward',
+      'personal advanced',
+    ],
     content: wrap([
       'Ezana is opening access in waves through a waitlist, and everyone on the waitlist gets a personal share code. Share it: you get an email each time someone joins the waitlist with your code, and once <strong>5 of the people you invited are off the waitlist and have joined Ezana</strong>, you earn 12 months of the Personal Advanced plan free.',
       'Sign-ups alone do not earn the reward: it counts people who actually join Ezana from their waitlist invite. Plan names are explained in <a href="/help-center/user/article/plans-overview">Understanding Ezana Plans</a>, and how waitlist invites work is covered in <a href="/help-center/user/article/what-to-know-before-you-sign-up">What to Know Before You Sign Up</a>.',
@@ -4091,7 +4115,15 @@ export const PARTNER_ARTICLES = {
 /* ── Stock market competitions (Dec 2026): the player and host categories live in
    src/lib/help-center/competitions-content.js and join the registries here, after
    Portfolio & Trading (user) and Partner Onboarding (partner). ── */
-USER_CATEGORIES.splice(USER_CATEGORIES.findIndex((c) => c.id === 'portfolio') + 1, 0, COMPETITION_USER_CATEGORY);
+USER_CATEGORIES.splice(
+  USER_CATEGORIES.findIndex((c) => c.id === 'portfolio') + 1,
+  0,
+  COMPETITION_USER_CATEGORY,
+);
 Object.assign(USER_ARTICLES, COMPETITION_USER_ARTICLES);
-PARTNER_CATEGORIES.splice(PARTNER_CATEGORIES.findIndex((c) => c.id === 'onboarding') + 1, 0, COMPETITION_PARTNER_CATEGORY);
+PARTNER_CATEGORIES.splice(
+  PARTNER_CATEGORIES.findIndex((c) => c.id === 'onboarding') + 1,
+  0,
+  COMPETITION_PARTNER_CATEGORY,
+);
 Object.assign(PARTNER_ARTICLES, COMPETITION_PARTNER_ARTICLES);

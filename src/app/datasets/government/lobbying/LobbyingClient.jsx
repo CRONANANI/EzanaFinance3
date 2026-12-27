@@ -158,12 +158,11 @@ export default function LobbyingClient({ initialViews = null }) {
   const pulse = useView(vq('pulse'), true, keep);
   const leaders = useView(vq('leaders', { by }), true, keep);
   /* Above the fold load at once; the rest load as they near the viewport. */
-  const [pressureRef, pressureNear] = useNearViewport();
   const [midRef, midNear] = useNearViewport();
   const [lensRef, lensNear] = useNearViewport();
   const [lowRef, lowNear] = useNearViewport();
   const [tableRef, tableNear] = useNearViewport();
-  const pressure = useView(vq('pressure'), pressureNear, keep);
+  const pressure = useView(vq('pressure'), true, keep);
   const rhythm = useView(vq('rhythm'), midNear, keep);
   const door = useView(vq('door'), midNear, keep);
   const lens = useView(vq('lens'), lensNear, keep);
@@ -284,6 +283,16 @@ export default function LobbyingClient({ initialViews = null }) {
           priorCoverage={priorCov}
         />
 
+        {/* Dec 26 2026: the first major chart, straight under the pulse strip. */}
+        <PressureCard
+          view={pressure}
+          selected={filters.issue}
+          onPick={(code) => setFilters({ issue: code })}
+          sub={sub('pressure')}
+          partial={partial}
+          empty={empty('pressure')}
+        />
+
         <div className="lbx-pair lbx-pair--7-5">
           <LeaderboardCard
             view={leaders}
@@ -304,17 +313,6 @@ export default function LobbyingClient({ initialViews = null }) {
             sub={sub('issues')}
             partial={partial}
             empty={empty('issues')}
-          />
-        </div>
-
-        <div ref={pressureRef} className="lbx-lazy">
-          <PressureCard
-            view={pressure}
-            selected={filters.issue}
-            onPick={(code) => setFilters({ issue: code })}
-            sub={sub('pressure')}
-            partial={partial}
-            empty={empty('pressure')}
           />
         </div>
 

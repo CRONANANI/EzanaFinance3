@@ -1,96 +1,91 @@
-import { Suspense } from 'react';
+import { unstable_cache } from 'next/cache';
 import { timed } from '@/lib/perf/timed';
-import { getEmpireScoresForExplorer } from '@/lib/empire-public-store';
+import { getEmpireMatrixData, getEmpireScoreHistory } from '@/lib/empire-public-store';
+import {
+  getCountryRisk,
+  getDatasetConnection,
+  getLatestDesignations,
+  getMacroMovers,
+} from '@/lib/empire/page-data';
+import { METRIC_REGISTRY } from '@/lib/empire/sources/world-bank';
 import { DATASET_TAXONOMY } from '@/lib/datasets/taxonomy';
-import { HUB_EXAMPLE_PROMPTS, HUB_LINKAGES } from '@/lib/datasets/hub-config';
+import { HUB_EXAMPLE_PROMPTS } from '@/lib/datasets/hub-config';
 import { dimensionHasQueryableData } from '@/lib/ezanaql/catalog';
 import { HUB_SEEDS } from '@/lib/ezanaql/seeds';
-import { HubQueryProvider, HubBar } from '@/components/datasets/hub/HubClient';
-import { DatasetCard, CardSkeleton, LinkageCard, LinkageSkeleton } from '../[hub]/HubCards';
+import { HubQueryProvider } from '@/components/datasets/hub/HubClient';
 import EmpireRankingsClient from './EmpireRankingsClient';
 import { PAGE_PATH } from './empire-rankings-model';
 import '../[hub]/hub.css';
-import './empire-rankings.css';
+import './lighthouse.css';
 
 /**
- * Global Empire Rankings: the Global Empire Lighthouse dimension's page.
- * Ezana's own composite of Dalio-style power dimensions, built ONLY from the
- * live, sourced dimensions in country_dimension_scores_mat (World Bank today;
- * placeholder dimensions are listed as pending, never scored). Replaces the
- * in-app /empire-ranking page (redirected) and the generic lighthouse hub,
- * whose dataset cards, cross-dataset cards and EzanaQL bar it keeps below the
- * rankings.
+ * Global Empire Lighthouse: Ezana's composite of sourced power dimensions with
+ * the research that supports it. The scores come only from the published
+ * snapshot; the macro movers, geopolitical risk and sanctions sections read the
+ * stores their own dataset pages use. All data is loaded here, once per
+ * revalidation, so opening the page makes no data requests from the browser.
  */
 export const revalidate = 3600;
 
 export const metadata = {
-  title: 'Global Empire Rankings | Ezana',
+  title: 'Global Empire Lighthouse: Global Power Rankings | Ezana',
   description:
-    "Ezana's Global Empire Rankings: countries ranked across live, sourced power dimensions (economic output, growth, debt, trade, education, innovation and more), with every dimension's full table.",
+    'Countries ranked and compared across sourced power dimensions (economic output, growth, debt, trade, education, technology and more), with raw indicators, coverage and method.',
 };
 
 const LIGHTHOUSE = DATASET_TAXONOMY.find((d) => d.id === 'lighthouse');
+const ITEMS = (LIGHTHOUSE?.items || []).filter((it) => it.href !== PAGE_PATH);
 
-/* What the old hub gave readers, kept: every other dataset in the dimension,
-   the EzanaQL bar scoped to it, and its cross-dataset cards. Server
-   components (each card streams on its own boundary), handed to the client
-   page as a slot. */
-function LighthouseDatasets() {
-  const items = (LIGHTHOUSE?.items || []).filter((it) => it.href !== PAGE_PATH);
-  const linkages = HUB_LINKAGES.lighthouse || [];
-  const open = dimensionHasQueryableData('lighthouse');
-  return (
-    <div className="gerx-hub" style={{ '--hub-accent': LIGHTHOUSE?.color }}>
-      <section className="hub-section" aria-labelledby="gerx-datasets">
-        <h2 className="mkt-section-title" id="gerx-datasets">
-          Datasets in the Global Empire Lighthouse
-        </h2>
-        <div className="hub-grid">
-          {items.map((item) => (
-            <Suspense key={item.label} fallback={<CardSkeleton label={item.label} />}>
-              <DatasetCard item={item} />
-            </Suspense>
-          ))}
-        </div>
-      </section>
+/* The layout reads request headers, so this page renders on every request; the
+   snapshot and its history (about 20 paged reads) are therefore cached here.
+   A failed read throws, so a gap is never what gets cached. */
+const cachedEmpire = unstable_cache(
+  async () => {
+    const empire = await getEmpireMatrixData();
+    if (!empire) throw new Error('no published snapshot');
+    const history = await getEmpireScoreHistory(empire);
+    const seriesIds = Object.fromEntries(
+      Object.keys(empire.metrics || {}).map((id) => [id, METRIC_REGISTRY[id]?.seriesId ?? null]),
+    );
+    return { empire: { ...empire, seriesIds }, history };
+  },
+  ['empire-page-snapshot-v1'],
+  { revalidate: 3600, tags: ['hubs'] },
+);
+const loadEmpire = () =>
+  cachedEmpire().catch((e) => {
+    console.warn('[empire-page] snapshot:', e?.message || e);
+    return { empire: null, history: null };
+  });
 
-      <section className="hub-section" aria-label="EzanaQL">
-        {open ? (
-          <HubBar
-            dimension="lighthouse"
-            seedQuery={HUB_SEEDS.lighthouse || ''}
-            examplePrompts={HUB_EXAMPLE_PROMPTS.lighthouse || []}
-          />
-        ) : (
-          <p className="hub-closed">
-            <i className="bi bi-terminal" aria-hidden="true" /> EzanaQL queries open when this
-            dimension&apos;s first dataset goes live.
-          </p>
-        )}
-      </section>
-
-      {linkages.length ? (
-        <section className="hub-section hub-links" aria-label="Across the lighthouse datasets">
-          {linkages.map((card) => (
-            <Suspense key={card.id} fallback={<LinkageSkeleton card={card} />}>
-              <LinkageCard card={card} dimension="lighthouse" />
-            </Suspense>
-          ))}
-        </section>
-      ) : null}
-    </div>
-  );
-}
-
-export default async function GlobalEmpireRankingsPage() {
-  const empire = await timed(
-    '/datasets/global-empire-lighthouse',
-    getEmpireScoresForExplorer,
-    'getEmpireScoresForExplorer',
+export default async function GlobalEmpireLighthousePage() {
+  const [{ empire, history }, movers, risk, sanctions, datasets] = await timed(
+    PAGE_PATH,
+    () =>
+      Promise.all([
+        loadEmpire(),
+        getMacroMovers(),
+        getCountryRisk(),
+        getLatestDesignations(),
+        Promise.all(ITEMS.map(getDatasetConnection)),
+      ]),
+    'loadLighthouse',
   )();
   return (
     <HubQueryProvider>
-      <EmpireRankingsClient empire={empire} datasets={<LighthouseDatasets />} />
+      <EmpireRankingsClient
+        empire={empire}
+        history={history}
+        movers={movers}
+        risk={risk}
+        sanctions={sanctions}
+        datasets={datasets}
+        ezanaql={
+          dimensionHasQueryableData('lighthouse')
+            ? { seed: HUB_SEEDS.lighthouse || '', prompts: HUB_EXAMPLE_PROMPTS.lighthouse || [] }
+            : null
+        }
+      />
     </HubQueryProvider>
   );
 }

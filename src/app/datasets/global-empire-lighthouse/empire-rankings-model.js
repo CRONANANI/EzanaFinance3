@@ -103,7 +103,8 @@ export function resolveEmpireQuery(params, liveIds, isoSet = null) {
   let country = ISO3.test(rawCountry) ? rawCountry : null;
   if (country && isoSet && !isoSet.has(country)) country = null;
 
-  const scope = parseScope(typeof params?.scope === 'string' ? params.scope : '')?.id ?? DEFAULT_SCOPE;
+  const scope =
+    parseScope(typeof params?.scope === 'string' ? params.scope : '')?.id ?? DEFAULT_SCOPE;
 
   return { dimId, country, focus, scope };
 }

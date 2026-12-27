@@ -6,6 +6,7 @@
    Usage: node --no-warnings --test scripts/check-lobbying-page.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   activeFilterCount,
   awardsPerDollar,
@@ -398,4 +399,24 @@ test('viewQuery: view, options, then only the filters the card applies', () => {
     true,
   );
   assert.equal(viewQuery('issues', f, now), viewQuery('issues', { ...f, issue: 'DEF' }, now));
+});
+
+/* ── Dec 26, 2026 layout ───────────────────────────────────────────────── */
+const lobbyingFile = (f) =>
+  readFileSync(new URL(`../src/app/datasets/government/lobbying/${f}`, import.meta.url), 'utf8');
+
+test('the Pressure Map renders once, straight after Influence Pulse', () => {
+  const src = lobbyingFile('LobbyingClient.jsx');
+  assert.equal(src.match(/<PressureCard\b/g)?.length, 1);
+  assert.equal(src.match(/vq\('pressure'\)/g)?.length, 1, 'one request');
+  const cards = [...src.matchAll(/<(\w+Card)\b/g)].map((m) => m[1]);
+  assert.equal(cards[cards.indexOf('PulseCard') + 1], 'PressureCard');
+});
+
+test('Influence Pulse tiles are compact and keep all five measures', () => {
+  const css = lobbyingFile('lobbying.css');
+  const rule = css.match(/\.lbx-tile--kpi\s*\{([^}]*)\}/)?.[1] || '';
+  assert.ok(Number(rule.match(/min-height:\s*(\d+)px/)?.[1]) <= 75, 'was 158px');
+  const src = lobbyingFile('PulseCard.jsx');
+  assert.ok(src.includes('Registrations carry no dollar figure'), 'the spend note is kept');
 });

@@ -78,6 +78,9 @@ export const UI_DIMENSION_TO_ID = {
   'Innovation & Technology': 'innovation_technology',
   'Cost Competitiveness': 'cost_competition',
   'Military Strength': 'military_strength',
+  /* Display labels since Dec 26, 2026 (src/lib/empire/dimension-labels.js). */
+  'R&D and Technology Exports': 'innovation_technology',
+  'Military Expenditure Intensity': 'military_strength',
   Trade: 'trade',
   'Economic Output': 'economic_output',
   'Markets & Financial Center': 'markets_financial_center',

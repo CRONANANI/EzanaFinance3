@@ -332,17 +332,41 @@ test('spotlights sit on the old section ids and only name real dimensions', () =
   }
 });
 
-test('the page wears the in-app Empire Rankings shell', () => {
-  const src = readFileSync(
-    new URL(
-      '../src/app/datasets/global-empire-lighthouse/EmpireRankingsClient.jsx',
-      import.meta.url,
-    ),
-    'utf8',
+test('the page is the redesigned lighthouse, not the retired hero shell', () => {
+  const dir = new URL('../src/app/datasets/global-empire-lighthouse/', import.meta.url);
+  const src = readFileSync(new URL('EmpireRankingsClient.jsx', dir), 'utf8');
+  /* The clipped strip under the ticker was .er-hero: every child positioned
+     absolutely, no padding, overflow hidden. It must not come back. */
+  assert.ok(!/er-hero|er-page|er-cards\.css/.test(src));
+  assert.ok(src.includes('Back to Global Market Analysis'), 'its link moved to the toolbar');
+  assert.ok(src.includes('Published snapshot'), 'its status moved to the toolbar');
+  const css = readFileSync(new URL('lighthouse.css', dir), 'utf8');
+  assert.ok(!/max-width:\s*1320px/.test(css), 'the page uses the shared canvas width');
+  /* sections in the agreed order */
+  const jsx = src.slice(src.indexOf('<main'));
+  const order = [
+    'gel-toolbar',
+    '<Kpis',
+    'gel-filterbar',
+    '<RankingsCard',
+    '<CompareCard',
+    '<ExplorerCard',
+    '<DimensionsCard',
+    '<MomentumCard',
+    '<MacroCard',
+    '<RiskCard',
+    '<SanctionsCard',
+    '<DatasetsCard',
+    'id="ezanaql"',
+    '<MethodologyCard',
+  ];
+  const at = order.map((k) => jsx.indexOf(k));
+  assert.ok(
+    at.every((i) => i > 0),
+    `missing: ${order.filter((_, i) => at[i] < 0)}`,
   );
-  for (const cls of ['er-page', 'er-hero', 'er-grid', 'er-card', 'er-scorecard-grid']) {
-    assert.ok(src.includes(cls), cls);
-  }
-  assert.match(src, /@\/components\/empire-ranking\/er-cards\.css/);
-  assert.ok(!src.includes('DatasetDashboard'), 'not the generic dataset dashboard');
+  assert.deepEqual(
+    at,
+    [...at].sort((a, b) => a - b),
+  );
 });

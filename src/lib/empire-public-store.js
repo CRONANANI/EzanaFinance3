@@ -53,6 +53,7 @@ import {
   candidatesFromRows,
   COMPOSITE_COVERAGE,
 } from '@/lib/empire/snapshot-year';
+import { dimensionLabel } from '@/lib/empire/dimension-labels';
 import { DIMENSION_SET, DIMENSION_SET_VERSION, MIN_DIMENSIONS } from '@/lib/empire/dimension-set';
 import {
   METHODOLOGY_VERSION,
@@ -221,7 +222,7 @@ async function readDimensions(supabase) {
     .select('id, name, category, higher_is_better, display_order')
     .order('display_order', { ascending: true });
   if (error) throw new Error(`dimensions: ${error.message}`);
-  return data ?? [];
+  return (data ?? []).map((d) => ({ ...d, name: dimensionLabel(d.id, d.name) }));
 }
 
 /* ── the snapshot ──────────────────────────────────────────────────────── */
@@ -400,6 +401,56 @@ export async function getEmpireMatrixData() {
     return { ...snap, dimensions, metrics, metricValues: [...latestByKey.values()] };
   } catch (err) {
     console.warn('[empire] matrix unavailable:', err?.message || err);
+    return null;
+  }
+}
+
+/**
+ * Every set-dimension score of the published snapshot for the last `span`
+ * years, compact: scores[iso3][yearIndex][dimIndex] (null when missing). One
+ * methodology version and one country load, so years can be compared; which
+ * indicators each country reported still varies by year. Null without a
+ * published snapshot (the staging matview is never charted as history).
+ */
+export async function getEmpireScoreHistory(snap, span = 11) {
+  const snapshotId = snap?.snapshot?.id;
+  if (snapshotId == null || !Array.isArray(snap.dimensionSet)) return null;
+  let supabase;
+  try {
+    supabase = getServerSupabase();
+  } catch {
+    return null;
+  }
+  try {
+    const from = snap.year - span + 1;
+    const rows = await readAllRows(
+      supabase,
+      'empire_snapshot_scores',
+      'country_iso3, dimension_id, year, score',
+      (q) =>
+        q
+          .eq('snapshot_id', snapshotId)
+          .gte('year', from)
+          .lte('year', snap.year)
+          .order('country_iso3')
+          .order('dimension_id')
+          .order('year'),
+      { maxRows: 60000 },
+    );
+    const dims = snap.dimensionSet;
+    const dimAt = new Map(dims.map((d, i) => [d, i]));
+    const years = Array.from({ length: span }, (_, i) => from + i);
+    const scores = {};
+    for (const r of rows) {
+      const d = dimAt.get(r.dimension_id);
+      const y = Number(r.year) - from;
+      if (d == null || r.score == null || y < 0 || y >= span) continue;
+      scores[r.country_iso3] ??= years.map(() => dims.map(() => null));
+      scores[r.country_iso3][y][d] = Number(r.score);
+    }
+    return { snapshotId, years, dims, scores };
+  } catch (err) {
+    console.warn('[empire] history unavailable:', err?.message || err);
     return null;
   }
 }

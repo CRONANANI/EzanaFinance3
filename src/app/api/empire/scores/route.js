@@ -44,6 +44,7 @@ import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getServerSupabase } from '@/lib/supabase/server';
 import { readAllRows } from '@/lib/empire/paged-read';
+import { dimensionLabel } from '@/lib/empire/dimension-labels';
 import {
   resolveEmpireYear,
   resolvePublishedSnapshot,
@@ -112,7 +113,10 @@ export const GET = withApiGuard(
         snapshotId != null ? 'empire_snapshot_scores' : 'country_dimension_scores_mat',
         'country_iso3, dimension_id, year, score, contributing_metrics',
         (q) => {
-          let x = snapshotId != null ? q.eq('snapshot_id', snapshotId).eq('year', year) : q.eq('year', year);
+          let x =
+            snapshotId != null
+              ? q.eq('snapshot_id', snapshotId).eq('year', year)
+              : q.eq('year', year);
           if (dimensionId) x = x.eq('dimension_id', dimensionId);
           if (countries.length) x = x.in('country_iso3', countries);
           return x.order('country_iso3').order('dimension_id');
@@ -134,6 +138,7 @@ export const GET = withApiGuard(
       const dimensionsWithData = new Set(scoreRows.map((r) => r.dimension_id));
       const dimensions = (dimRows ?? []).map((d) => ({
         ...d,
+        name: dimensionLabel(d.id, d.name),
         has_data: dimensionsWithData.has(d.id),
       }));
 

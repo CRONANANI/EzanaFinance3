@@ -64,6 +64,7 @@ export function buildEmpireModel(empire) {
         blocs: c.blocs ?? [],
         altNames: c.altNames ?? [],
         flag: c.flag ?? null,
+        iso2: c.iso2 ?? null,
       },
     ]),
   );
