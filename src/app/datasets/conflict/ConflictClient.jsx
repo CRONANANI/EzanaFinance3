@@ -21,6 +21,7 @@ import { usePublishTicker } from '@/components/datasets/ticker-slot';
 import ConflictCountryPanel from '@/components/conflict/ConflictCountryPanel';
 import ConflictMonthlyChart from '@/components/conflict/ConflictMonthlyChart';
 import { overviewKpis, risingCountries, tickerItems, dayLabel } from '@/lib/ucdp/view';
+import { useSonarPageContext } from '@/components/sonar/companion/SonarCompanionContext';
 import ConflictMap from './ConflictMap';
 import CountryTable from './CountryTable';
 import { ConflictsCard, RegionsCard, AboutCard, RisingCard } from './Cards';
@@ -35,6 +36,12 @@ export default function ConflictClient({ overview, initialMap, world, initialCou
   const [countryState, setCountryState] = useState(initialCountry ? 'ready' : 'idle');
   const panelRef = useRef(null);
   const reqId = useRef(0);
+
+  useSonarPageContext(
+    iso3 && country?.iso3 === iso3 && country?.name
+      ? { entity: { type: 'country', id: iso3, name: country.name } }
+      : null,
+  );
 
   const pick = useCallback((code) => setIso3((cur) => (cur === code ? null : code)), []);
 

@@ -40,6 +40,8 @@ import {
 } from './Sections';
 import { MonteCarloSection, OptimizationSection, StressSection } from './ModelSections';
 import { NA, day, money, pct, pts, stamp, tone } from './format';
+import { useSonarPageFacts } from '@/components/sonar/companion/SonarCompanionContext';
+import { holdingFacts } from '@/lib/sonar/companion/question-engine';
 import './portfolio-workspace.css';
 
 function exportCsv(positions, invested, label) {
@@ -176,6 +178,10 @@ export function PortfolioWorkspace({ filters, onOpenCompany, onSelection }) {
         : null,
     );
   }, [onSelection, source, benchmark, activePeriod]);
+  /* Dec 27 2026: how many holdings are on screen, so Sonar suggests questions that fit. */
+  useSonarPageFacts(
+    ready && source !== 'sample' ? holdingFacts(source === 'none' ? [] : d.positions) : null,
+  );
   const basis = seriesBasis(source, d.series.body);
   const obs = useMemo(
     () => observations({ snap, alloc, risk: d.risk.status === 'ready' ? d.risk.data : null }),

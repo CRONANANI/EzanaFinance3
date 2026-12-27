@@ -18,6 +18,8 @@ import { usePlaidPortfolioSummary } from '@/hooks/usePlaidPortfolioSummary';
 import { usePortfolioValueSeries } from '@/hooks/usePortfolioValueSeries';
 import { useMockPortfolio } from '@/hooks/useMockPortfolio';
 import { supabase } from '@/lib/supabase-browser';
+import { useSonarPageFacts } from '@/components/sonar/companion/SonarCompanionContext';
+import { holdingFacts } from '@/lib/sonar/companion/question-engine';
 import { BeginnerSpotlight } from '@/components/beginner/BeginnerSpotlight';
 import s from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
 import {
@@ -214,6 +216,10 @@ export default function DashboardPage() {
   );
   const change = rangeChange(rows);
   const holdingsLoading = loading || (linked && linkedHoldings.loading && !linkedHoldings.data);
+  /* What Sonar's suggested questions may assume: nothing until the holdings have loaded. */
+  useSonarPageFacts(
+    holdingsLoading || (linked && !linkedHoldings.data) ? null : holdingFacts(data.holdings),
+  );
 
   return (
     <div className="ez-canvas">

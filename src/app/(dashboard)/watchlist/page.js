@@ -254,7 +254,14 @@ function WatchlistMonitor() {
     selected
       ? selected.type === 'politician'
         ? { entity: { type: 'politician', id: String(selected.ticker) } }
-        : { entity: { type: 'security', id: sonarTicker, symbol: sonarTicker } }
+        : {
+            entity: {
+              type: 'security',
+              id: sonarTicker,
+              symbol: sonarTicker,
+              name: selected.name || null,
+            },
+          }
       : null,
   );
   const inst = useInstitutions(selected?.type === 'stock' ? selected.ticker : null);

@@ -175,6 +175,7 @@ function CompanyResearchPageInner() {
               type: 'security',
               id: String(selectedStock).toUpperCase(),
               symbol: String(selectedStock).toUpperCase(),
+              name: research.profile?.name || null,
             },
             view: pageView,
           }

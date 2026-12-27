@@ -20,6 +20,7 @@ import Link from 'next/link';
 import { useSonarCompanion } from './SonarCompanionContext';
 import { SonarCompanionRenderer } from './SonarCompanionRenderer';
 import { SonarCompanionPreferences } from './SonarCompanionPreferences';
+import { SonarMark } from './SonarMark';
 import { contextItems } from '@/lib/sonar/companion/page-context';
 import { suggestionsFor } from '@/lib/sonar/companion/suggestions';
 import { resizeStep, WIDTH_MIN, WIDTH_MAX } from '@/lib/sonar/companion/prefs';
@@ -108,7 +109,7 @@ export function SonarCompanionWindow() {
 
       <header className="scc-head">
         <span className="scc-brand">
-          <i className="bi bi-broadcast" aria-hidden="true" /> Sonar
+          <SonarMark size={22} /> Sonar
           <span className="scc-scope">
             {ctx.workspace === 'organization' ? 'Council' : 'Personal'}
           </span>

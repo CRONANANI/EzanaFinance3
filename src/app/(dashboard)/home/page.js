@@ -1,5 +1,7 @@
 'use client';
 
+import { useSonarPageFacts } from '@/components/sonar/companion/SonarCompanionContext';
+import { holdingFacts } from '@/lib/sonar/companion/question-engine';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -579,6 +581,11 @@ export default function HomePage() {
   const useMock = mock.hasMockPortfolio;
   // Positions for the "Top performers" heat map (same source as the figure).
   const heat = usePortfolioPositions({ mock, linked: plaidConnected, user });
+  useSonarPageFacts(
+    !mock.isLoading && ['ready', 'empty'].includes(heat.status)
+      ? holdingFacts(heat.positions)
+      : null,
+  );
 
   /* Chart series menu (Nov 10 2026): lines the user can plot beside the main
      portfolio. The mock portfolio is its own line only when a brokerage is

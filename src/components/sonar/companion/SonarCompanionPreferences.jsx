@@ -64,7 +64,7 @@ export function SonarCompanionPreferences() {
         onChange={(e) => c.setPrefs({ docked: e.target.checked })}
       />
       <Checkbox
-        label="Show suggestions for this page"
+        label="Suggest questions for the page I am on"
         checked={p.suggestions}
         onChange={(e) => c.setPrefs({ suggestions: e.target.checked })}
       />

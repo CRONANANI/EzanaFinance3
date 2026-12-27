@@ -375,6 +375,8 @@ Number rules:
 
 - Bootstrap Icons only (`bi-...`). Common ones: `bi-search`, `bi-sliders`, `bi-calendar3`, `bi-info-circle`, `bi-graph-up`, `bi-briefcase`, `bi-wallet2`, `bi-bar-chart-line`, `bi-download`, `bi-pencil`, `bi-arrow-right`, `bi-check-lg`, `bi-exclamation-triangle`, `bi-box-arrow-right` (logout), `bi-gear-fill` (settings), `bi-person-circle` (profile).
 - Icons take the colour of the text beside them.
+- Sonar's mark is the front-facing Walia ibex (`SonarMark`, `src/components/sonar/companion/SonarMark.jsx`). It stands alone, with no disc, fill or outline, and is never recoloured or replaced by an icon.
+- A suggested Sonar question never covers a component card, text or a control (`docs/sonar/SONAR_QUESTIONS.md`).
 - No company logos. A ticker is shown as text, or as a small letter tile.
 - No emoji and no decorative glyphs in copy.
 - No photography or illustration inside the app. Echo articles are the exception.

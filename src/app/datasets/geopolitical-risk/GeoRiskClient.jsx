@@ -19,6 +19,7 @@
  * Flat canvas: no card fills, borders or shadows; hairlines between rows;
  * mono figures; text-only toggles. Every figure comes from the server.
  */
+import { useSonarPageContext } from '@/components/sonar/companion/SonarCompanionContext';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import HubQueryLink from '@/components/datasets/HubQueryLink';
 import { usePublishTicker } from '@/components/datasets/ticker-slot';
@@ -102,6 +103,12 @@ export default function GeoRiskClient({
     initialCountry && countries.some((c) => c.iso3 === initialCountry) ? initialCountry : null,
   );
   const [openEvent, setOpenEvent] = useState(eventForMonth(initialEvent) ? initialEvent : null);
+  const sonarCountry = open ? countries.find((c) => c.iso3 === open) : null;
+  useSonarPageContext(
+    sonarCountry
+      ? { entity: { type: 'country', id: sonarCountry.iso3, name: sonarCountry.name } }
+      : null,
+  );
   const moves = useSectorMoves();
   const ok = status === 'ok' || status === 'partial';
   const recentMonths = useMemo(() => months.slice(recentFrom), [months, recentFrom]);

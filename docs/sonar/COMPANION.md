@@ -2,19 +2,21 @@
 
 Nov 28, 2026. A persistent, context-aware way into Ezana Sonar from any authenticated page, in the personal and the organization workspace. It is another interface to the existing Sonar, not a second engine. Tests: `npm run test:sonar-companion` (16 tests, mocks and fixtures only, no model calls).
 
+Since Dec 27, 2026 the launcher is the Walia ibex and shows suggested questions, on dataset pages too: see `SONAR_QUESTIONS.md`.
+
 ## 1. Integration audit
 
-| Question | Finding | Decision |
-| --- | --- | --- |
-| Lowest shared authenticated layout | `app/(dashboard)/layout.js`, which covers personal pages and `org-team-hub` / `org-trading` | Mount once there (`SonarCompanionProvider` around the shell, `enabled` when authenticated, so auth resolving never remounts the page) |
-| Research execution | `useResearchStream` posts to `/api/sonar/research` (SSE); plan, quota, routing and refunds live on the server | The Companion calls the same hook; never deep research |
-| Run persistence | Standard and deep runs are stored (`sonar_research_runs`), readable by id at `/api/sonar/history?id=`; quick pings are not stored | Entries keep run ids only; a stored run reopens by id |
-| Stream reconnection | No resume endpoint; the stream lives in the client | The provider stays mounted across navigation, so a run continues while browsing or minimized; after a hard refresh a running entry is shown as interrupted and never restarted |
-| Run id on the client | Sent in the `X-Research-Run` header and the `done`/`error` events, but dropped by the reducer | Additive: `useResearchStream` reads the header; `reduceEvent` keeps `runId` |
-| Full research page for a run | `/sonar/history/[id]` (`PastRunClient`, the shared report shell) | The full-screen handoff navigates there by id; no second renderer |
-| Organization scope | `OrgContext.memberships[].current` on the client; `getCurrentOrgMember` on the server | Scope `org:<id>` for UI separation; the server decides access |
-| Council research | `/api/org/sonar/intelligence` (deterministic, no model) | Organization suggestions run there |
-| Floating controls | Mobile tab bar (fixed, z 9999); design-system modals at 1000+ | Launcher above the tab bar and safe area; z 990 on desktop |
+| Question                           | Finding                                                                                                                           | Decision                                                                                                                                                                       |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lowest shared authenticated layout | `app/(dashboard)/layout.js`, which covers personal pages and `org-team-hub` / `org-trading`                                       | Mount once there (`SonarCompanionProvider` around the shell, `enabled` when authenticated, so auth resolving never remounts the page)                                          |
+| Research execution                 | `useResearchStream` posts to `/api/sonar/research` (SSE); plan, quota, routing and refunds live on the server                     | The Companion calls the same hook; never deep research                                                                                                                         |
+| Run persistence                    | Standard and deep runs are stored (`sonar_research_runs`), readable by id at `/api/sonar/history?id=`; quick pings are not stored | Entries keep run ids only; a stored run reopens by id                                                                                                                          |
+| Stream reconnection                | No resume endpoint; the stream lives in the client                                                                                | The provider stays mounted across navigation, so a run continues while browsing or minimized; after a hard refresh a running entry is shown as interrupted and never restarted |
+| Run id on the client               | Sent in the `X-Research-Run` header and the `done`/`error` events, but dropped by the reducer                                     | Additive: `useResearchStream` reads the header; `reduceEvent` keeps `runId`                                                                                                    |
+| Full research page for a run       | `/sonar/history/[id]` (`PastRunClient`, the shared report shell)                                                                  | The full-screen handoff navigates there by id; no second renderer                                                                                                              |
+| Organization scope                 | `OrgContext.memberships[].current` on the client; `getCurrentOrgMember` on the server                                             | Scope `org:<id>` for UI separation; the server decides access                                                                                                                  |
+| Council research                   | `/api/org/sonar/intelligence` (deterministic, no model)                                                                           | Organization suggestions run there                                                                                                                                             |
+| Floating controls                  | Mobile tab bar (fixed, z 9999); design-system modals at 1000+                                                                     | Launcher above the tab bar and safe area; z 990 on desktop                                                                                                                     |
 
 Risks avoided: a second research engine, a second report renderer, a second history table, background polling, and private payloads in browser storage.
 

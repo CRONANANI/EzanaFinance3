@@ -23,6 +23,7 @@ import { PinnedCardsProvider } from '@/contexts/PinnedCardsContext';
 import { BeginnerLevelProvider } from '@/contexts/BeginnerLevelContext';
 import { OrgThemeProvider } from '@/components/org/OrgThemeProvider';
 import { SonarCompanionProvider } from '@/components/sonar/companion/SonarCompanionProvider';
+import { SonarPageProvider } from '@/components/sonar/companion/SonarCompanionContext';
 import '@/components/Layout/mobile-bottom-nav.css';
 import './layout.css';
 import './dashboard-polish.css';
@@ -198,7 +199,9 @@ function DashboardShell({
   );
   return (
     <ErrorBoundary>
-      <SonarCompanionProvider enabled={Boolean(isAuthenticated)}>{shell}</SonarCompanionProvider>
+      <SonarPageProvider>
+        <SonarCompanionProvider enabled={Boolean(isAuthenticated)}>{shell}</SonarCompanionProvider>
+      </SonarPageProvider>
     </ErrorBoundary>
   );
 }

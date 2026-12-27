@@ -17,10 +17,10 @@
  * are reopened from the authorized backend. Opening, minimizing, resizing, expanding, docking
  * and navigating never send a request.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CompanionCtx,
-  PageCtx,
+  PageValuesCtx,
   useSonarCompanion,
   useSonarPageContext,
 } from './SonarCompanionContext';
@@ -50,7 +50,9 @@ import {
 } from '@/lib/sonar/companion/session';
 import { viewFromResearch, viewFromCouncil, fullScreenHref } from '@/lib/sonar/companion/view';
 import { stateFromRunRow } from '@/lib/sonar/saved';
+import { cleanFacts } from '@/lib/sonar/companion/question-engine';
 import { SonarCompanionLauncher } from './SonarCompanionLauncher';
+import { trackSonar } from './track';
 import './sonar-companion.css';
 
 const SonarCompanionWindow = dynamic(
@@ -60,6 +62,12 @@ const SonarCompanionWindow = dynamic(
     loading: () => null,
   },
 );
+
+/* The suggested questions load after the page, and only for readers who keep them on. */
+const SonarQuestions = dynamic(() => import('./SonarQuestions').then((m) => m.SonarQuestions), {
+  ssr: false,
+  loading: () => null,
+});
 
 const newId = () =>
   `c${Date.now().toString(36)}${Math.floor(performance.now() * 1000).toString(36)}`;
@@ -88,7 +96,8 @@ export function SonarCompanionProvider({ children, enabled = true }) {
     fullscreen: false,
     prefsOpen: false,
   });
-  const [pageCtx, setPageCtx] = useState(null);
+  const { descriptor: pageCtx, facts: pageFacts } = useContext(PageValuesCtx);
+  const facts = useMemo(() => cleanFacts(pageFacts), [pageFacts]);
   const [search, setSearch] = useState({});
   const [removed, setRemoved] = useState([]);
   const [entries, setEntries] = useState([]);
@@ -98,6 +107,8 @@ export function SonarCompanionProvider({ children, enabled = true }) {
   const results = useRef(new Map());
   const [, bump] = useState(0);
   const streamEntry = useRef(null);
+  /* The suggested question whose run is starting (template id and page only), for analytics. */
+  const suggested = useRef(null);
   const lockKey = useRef(null);
   const tab = useRef(null);
   const ready = useRef(false);
@@ -191,6 +202,13 @@ export function SonarCompanionProvider({ children, enabled = true }) {
     if (!id) return;
     const view = viewFromResearch(stream);
     results.current.set(id, view);
+    if (suggested.current && (stream.runId || !['running', 'idle'].includes(stream.status))) {
+      trackSonar(
+        stream.runId ? 'sonar_question_started' : 'sonar_question_failed',
+        suggested.current,
+      );
+      suggested.current = null;
+    }
     if (stream.status === 'running') {
       if (stream.runId) setEntries((l) => updateEntry(l, id, { runId: stream.runId }));
       bump((n) => n + 1);
@@ -315,12 +333,13 @@ export function SonarCompanionProvider({ children, enabled = true }) {
 
   /** An explicit question: the only thing that starts research. */
   const ask = useCallback(
-    (text) => {
+    (text, { entity = null } = {}) => {
       /* The last portfolio answer in this scope, so "this position" can be resolved. */
       const active = entries.find((e) => e.id === activeId && e.scope === scope);
       const previous =
         active?.runId && results.current.get(active.id)?.portfolio ? active.runId : null;
-      return start(composeQuestion(text, ctx, removed), pageContextFor(ctx, removed, previous));
+      const about = ctx.entity || !entity ? ctx : { ...ctx, entity };
+      return start(composeQuestion(text, about, removed), pageContextFor(ctx, removed, previous));
     },
     [ctx, removed, start, entries, activeId, scope],
   );
@@ -378,12 +397,35 @@ export function SonarCompanionProvider({ children, enabled = true }) {
     [ctx, orgMember, scope, removed],
   );
 
+  /** A suggested question the reader clicked: open here, then ask it once, as if typed. */
+  const askQuestion = useCallback(
+    (question, meta) => {
+      setUi((u) => ({ ...u, open: true, mode: prefs.openMode }));
+      if (question.kind === 'council') {
+        askCouncil(question.capability, {}, question.text);
+        return;
+      }
+      const subject = facts.subject;
+      const entity =
+        subject && /^[A-Z.]{1,7}$/.test(subject.symbol || '')
+          ? { type: 'security', id: subject.symbol, symbol: subject.symbol }
+          : null;
+      suggested.current = meta;
+      if (!ask(question.text, { entity }).ok) {
+        suggested.current = null;
+        trackSonar('sonar_question_failed', meta);
+      }
+    },
+    [ask, askCouncil, facts, prefs.openMode],
+  );
+
   const view = activeId ? results.current.get(activeId) || null : null;
   const visibleEntries = entriesIn(entries, scope);
 
   const api = useMemo(
     () => ({
       ctx,
+      facts,
       scope,
       prefs,
       setPrefs,
@@ -406,6 +448,7 @@ export function SonarCompanionProvider({ children, enabled = true }) {
       stream,
       cancel,
       ask,
+      askQuestion,
       regenerate,
       askCouncil,
       orgMember,
@@ -421,6 +464,7 @@ export function SonarCompanionProvider({ children, enabled = true }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       ctx,
+      facts,
       scope,
       prefs,
       ui,
@@ -429,6 +473,7 @@ export function SonarCompanionProvider({ children, enabled = true }) {
       view,
       stream,
       ask,
+      askQuestion,
       regenerate,
       askCouncil,
       orgMember,
@@ -458,18 +503,26 @@ export function SonarCompanionProvider({ children, enabled = true }) {
   }, [enabled]);
 
   const hidden = !enabled || FULL_SONAR.test(pathname);
+  /* Room at the foot of the page, so nothing there ends under the icon. */
+  useEffect(() => {
+    document.body.classList.toggle('scc-on', !hidden);
+    return () => document.body.classList.remove('scc-on');
+  }, [hidden]);
   return (
-    <PageCtx.Provider value={setPageCtx}>
-      <CompanionCtx.Provider value={api}>
-        {children}
-        {!hidden ? (
-          <>
-            <SonarCompanionLauncher />
-            {ui.open ? <SonarCompanionWindow /> : null}
-          </>
-        ) : null}
-      </CompanionCtx.Provider>
-    </PageCtx.Provider>
+    <CompanionCtx.Provider value={api}>
+      {children}
+      {!hidden ? (
+        <>
+          {prefs.suggestions ? (
+            <Suspense fallback={null}>
+              <SonarQuestions />
+            </Suspense>
+          ) : null}
+          <SonarCompanionLauncher />
+          {ui.open ? <SonarCompanionWindow /> : null}
+        </>
+      ) : null}
+    </CompanionCtx.Provider>
   );
 }
 

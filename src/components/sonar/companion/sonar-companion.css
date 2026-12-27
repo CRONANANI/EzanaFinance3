@@ -17,40 +17,45 @@
 }
 
 /* ── launcher ─────────────────────────────────────────────── */
+/* The ibex is the button: no disc, fill, outline or shadow behind it. */
 .scc-launcher {
   position: fixed;
   right: 24px;
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   z-index: 990;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--emerald) 35%, transparent);
-  border-radius: var(--radius-xl);
-  background: var(--scc-bg);
-  color: var(--scc-text);
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: var(--shadow-md);
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
   cursor: pointer;
-  transition:
-    color 0.15s ease,
-    border-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 .scc-launcher.is-left {
   right: auto;
   left: 24px;
 }
-.scc-launcher .bi {
-  color: var(--emerald);
+.scc-launcher-mark {
+  display: block;
+  width: auto;
+  height: 56px;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
 }
-.scc-launcher:hover {
-  color: var(--scc-accent);
-  border-color: var(--emerald);
+.scc-launcher:hover .scc-launcher-mark {
+  transform: scale(1.05);
+  filter: brightness(1.08);
+}
+.scc-launcher:active .scc-launcher-mark {
+  transform: scale(0.96);
+  filter: brightness(0.94);
 }
 .scc-launcher:focus-visible,
+.scc-question:focus-visible,
 .scc-window button:focus-visible,
 .scc-window a:focus-visible,
 .scc-window textarea:focus-visible,
@@ -59,6 +64,9 @@
   outline-offset: 2px;
 }
 .scc-launcher-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -68,6 +76,104 @@
 @keyframes scc-pulse {
   50% {
     opacity: 0.35;
+  }
+}
+
+/* ── suggested question ───────────────────────────────────── */
+/* An overlay, so it keeps a solid surface, a hairline and a small shadow (branding guide 4.4).
+   Its place and width are measured (question-placement.js); it is hidden until it has one. */
+.scc-question {
+  --scq-bg: var(--bg-primary);
+  --scq-line: color-mix(in srgb, var(--emerald) 38%, var(--bg-primary));
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 989;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--scq-line);
+  border-radius: var(--radius-lg);
+  background: var(--scq-bg);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  visibility: hidden;
+  opacity: 0;
+  transform-origin: calc(100% - 32px) 100%;
+}
+.scc-question.is-left {
+  transform-origin: 32px 100%;
+}
+.scc-question.is-beside {
+  transform-origin: 100% 50%;
+}
+/* Leaving is immediate: when a card scrolls toward it there is nothing left to cover it. */
+.scc-question.is-on {
+  visibility: visible;
+  opacity: 1;
+  animation: scq-in 0.18s ease;
+}
+.scc-question.is-leaving {
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+@keyframes scq-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.scc-question:hover {
+  color: var(--emerald-text);
+}
+/* The pointer toward the ibex: the same surface and line, turned 45 degrees. */
+.scc-question::after {
+  content: '';
+  position: absolute;
+  right: 26px;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  border: solid var(--scq-line);
+  border-width: 0 1px 1px 0;
+  background: var(--scq-bg);
+  transform: rotate(45deg);
+}
+.scc-question.is-left::after {
+  right: auto;
+  left: 26px;
+}
+.scc-question.is-beside::after {
+  right: -6px;
+  bottom: calc(50% - 5px);
+  border-width: 1px 1px 0 0;
+}
+.scc-question.is-beside.is-left::after {
+  right: auto;
+  left: -6px;
+  border-width: 0 0 1px 1px;
+}
+/* The page ends above the icon, never under it. */
+@media (min-width: 769px) {
+  body.scc-on .dashboard-main.dashboard-main-content:not(.dashboard-main-content--fullscreen) {
+    padding-bottom: 104px;
+  }
+}
+@media (max-width: 768px) {
+  body.scc-on .dashboard-main.dashboard-main-content:not(.dashboard-main-content--fullscreen) {
+    /* responsive-system.css sets this padding with !important on phones. */
+    padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body.scc-on .ds-shell {
+    padding-bottom: 32px;
   }
 }
 
@@ -461,8 +567,12 @@ body.scc-docked.scc-docked-left .dashboard-main {
   .scc-launcher.is-left {
     left: 16px;
   }
-  .scc-launcher-label {
-    display: none;
+  .scc-launcher {
+    width: 56px;
+    height: 56px;
+  }
+  .scc-launcher-mark {
+    height: 48px;
   }
   .scc-window.is-compact,
   .scc-window.is-sidebar {
@@ -488,11 +598,17 @@ body.scc-docked.scc-docked-left .dashboard-main {
 
 @media (prefers-reduced-motion: reduce) {
   .scc-window,
+  .scc-question.is-on,
   .scc-launcher-dot {
     animation: none;
   }
-  .scc-launcher {
+  .scc-launcher-mark,
+  .scc-question.is-leaving {
     transition: none;
+  }
+  .scc-launcher:hover .scc-launcher-mark,
+  .scc-launcher:active .scc-launcher-mark {
+    transform: none;
   }
 }
 

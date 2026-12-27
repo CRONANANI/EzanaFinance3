@@ -1,6 +1,9 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
+import { useAuth } from '@/components/auth-context';
+import { SonarPageProvider } from '@/components/sonar/companion/SonarCompanionContext';
 import { MarketingPageShell } from '@/components/marketing/MarketingPageShell';
 import { DatasetsSubnav } from '@/components/marketing/DatasetsSubnav';
 import { DatasetComingSoon } from '@/components/marketing/DatasetComingSoon';
@@ -77,13 +80,27 @@ const STANDALONE_ROUTES = new Set([
    the white nav ink is scoped to dataset pages and nothing else. The
    overview adds ds-shell--search, which hands the page's green ground to the
    wrapper so the nav and the page share one surface (sonar.css). */
+/* Dec 27 2026: the Sonar Companion on dataset pages, for members only. Its code loads after
+   sign-in is known, beside the page, so signed-out visitors download none of it. */
+const SonarCompanion = dynamic(
+  () =>
+    import('@/components/sonar/companion/SonarCompanionProvider').then(
+      (m) => m.SonarCompanionProvider,
+    ),
+  { ssr: false, loading: () => null },
+);
+
 function Shell({ pathname, children }) {
+  const { isAuthenticated } = useAuth();
   return (
     <div
       className={`ds-shell${pathname === '/datasets' ? ' ds-shell--search' : ''}`}
       data-nav-theme="datasets"
     >
-      {children}
+      <SonarPageProvider>
+        {children}
+        {isAuthenticated ? <SonarCompanion enabled /> : null}
+      </SonarPageProvider>
     </div>
   );
 }

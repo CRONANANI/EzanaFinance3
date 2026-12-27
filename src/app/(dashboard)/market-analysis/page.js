@@ -1,5 +1,6 @@
 'use client';
 
+import { useSonarPageContext } from '@/components/sonar/companion/SonarCompanionContext';
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -1531,6 +1532,17 @@ export default function MarketAnalysisPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectedDot, setSelectedDot] = useState(null);
   const [selectedPowerCountry, setSelectedPowerCountry] = useState(null);
+  useSonarPageContext(
+    selectedPowerCountry?.name
+      ? {
+          entity: {
+            type: 'country',
+            id: selectedPowerCountry.iso || selectedPowerCountry.name,
+            name: selectedPowerCountry.name,
+          },
+        }
+      : null,
+  );
   const [tickerData, setTickerData] = useState([]);
   const [liveMarkets, setLiveMarkets] = useState(null);
   const [liveCommodities, setLiveCommodities] = useState(null);

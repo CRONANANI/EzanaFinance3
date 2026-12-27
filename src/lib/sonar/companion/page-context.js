@@ -49,7 +49,7 @@ const ORG = [
 ];
 
 /** Routes where the full Sonar workspace is already on screen; the launcher steps aside. */
-export const FULL_SONAR = /^\/sonar(\/|$)/;
+export const FULL_SONAR = /^\/sonar(\/|$)|^\/datasets\/?$/;
 
 /**
  * The route's descriptor. `params` is a plain object of search params; `org` is the active
@@ -108,6 +108,8 @@ export function mergeContext(route, page) {
             type: String(page.entity.type || 'security'),
             id: String(page.entity.id),
             symbol: sym(page.entity.symbol) || undefined,
+            /* As the page shows it; question-engine.js cleans it before any question uses it. */
+            ...(page.entity.name ? { name: String(page.entity.name).slice(0, 120) } : {}),
           }
         : route.entity;
   return {

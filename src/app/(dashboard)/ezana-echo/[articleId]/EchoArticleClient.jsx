@@ -22,6 +22,7 @@ import {
 import { useAuth } from '@/components/AuthProvider';
 import { useTheme } from '@/components/ThemeProvider';
 import { useIsAdmin } from '@/lib/admin-helpers-client';
+import { useSonarPageFacts } from '@/components/sonar/companion/SonarCompanionContext';
 import { EchoSaveButton } from '@/components/echo/EchoSaveButton';
 import { EchoArticleHero } from '@/components/echo/EchoArticleHero';
 import { articleEyebrow, articleHeaderImage, articleSnapshot } from '@/lib/echo/article-header';
@@ -2874,6 +2875,13 @@ export default function EchoArticleClient({
       : [];
   const relatedCards = [...related, ...fallback].slice(0, 3);
   const tickers = article.tickers ?? [];
+  /* Sonar's suggested questions can ask about the first company the article is filed under. */
+  const lead = typeof tickers[0] === 'string' ? tickers[0].toUpperCase() : null;
+  useSonarPageFacts(
+    lead && /^[A-Z]{1,5}$/.test(lead)
+      ? { subject: { type: 'security', id: lead, symbol: lead } }
+      : null,
+  );
   /* Some figures render in a different chart form per article, so articles
      don't all show the same visuals in the same order (lossless swaps only;
      see lib/echo/figure-variety.js). */

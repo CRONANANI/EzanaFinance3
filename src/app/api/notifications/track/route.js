@@ -25,6 +25,12 @@ const ALLOWED_EVENT_TYPES = new Set([
   'post_like',
   'session_start',
   'dwell_time',
+  /* Sonar widget (components/sonar/companion/track.js): template ids and page category only. */
+  'sonar_launcher_click',
+  'sonar_questions_shown',
+  'sonar_question_click',
+  'sonar_question_started',
+  'sonar_question_failed',
 ]);
 
 export async function POST(request) {

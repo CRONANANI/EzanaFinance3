@@ -1,6 +1,11 @@
 'use client';
 
 import {
+  useSonarPageContext,
+  useSonarPageFacts,
+} from '@/components/sonar/companion/SonarCompanionContext';
+import { holdingFacts } from '@/lib/sonar/companion/question-engine';
+import {
   useState,
   useEffect,
   useLayoutEffect,
@@ -83,6 +88,7 @@ import { markChecklistView } from '@/lib/onboarding/markView';
    CONSTANTS
 ────────────────────────────────────────── */
 const STARTING_CASH = 100_000;
+const MOCK_CONTEXT = { portfolio: { source: 'mock' } };
 
 const freshPortfolio = () => ({
   cash: STARTING_CASH,
@@ -583,6 +589,10 @@ function MockTradingPageInner() {
       changes,
     });
   }, [portfolio.positions, portfolio.history, portfolio.cash, livePrices, effectiveStart]);
+
+  /* Sonar reads the mock account on the server; the page only says that it is the one open. */
+  useSonarPageContext(MOCK_CONTEXT);
+  useSonarPageFacts(portfolioFromHook ? holdingFacts(positionRows) : null);
 
   const risk = useMemo(
     () =>
