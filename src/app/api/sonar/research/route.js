@@ -90,6 +90,7 @@ import { parseAssumptionChanges } from '@/lib/sonar/finmodel/followup';
 import { isCompanyScreenText } from '@/lib/sonar/macro/route';
 
 import { portfolioIntent } from '@/lib/sonar/portfolio/intent';
+import { readPreviousPortfolio } from '@/lib/sonar/portfolio/previous';
 import { cleanPageContext } from '@/lib/sonar/portfolio/context';
 import { runPortfolioResearch } from '@/lib/sonar/portfolio/run-server';
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
@@ -450,28 +451,18 @@ const POST_HANDLER = withApiGuard(
 
     /* Dec 27 2026: a question about the caller's own portfolio. The page sends which portfolio,
        benchmark and period are selected (never a value or an id); the figures are read below
-       for this user only, and the answer is calculated, with no model call. The previous
+       for this user only. The answer is calculated first; a model may then interpret it, and
+       only sentences whose figures match the calculation are shown. The previous
        portfolio answer resolves "this position" and counts only if the caller owns it. */
     const pageCtx = cleanPageContext(body?.pageContext);
     let previousPortfolio = null;
     if (!fund && !challenge && access.user && (pageCtx?.previousRunId || parentRunId)) {
       const pv = await withTimeout(
-        admin
-          .from('sonar_research_runs')
-          .select('user_id, report')
-          .eq('id', pageCtx?.previousRunId || parentRunId)
-          .eq('user_id', access.user.id)
-          .maybeSingle(),
+        readPreviousPortfolio(admin, access.user.id, pageCtx?.previousRunId || parentRunId),
         1200,
         'portfolio-previous',
       );
-      const pf = pv.ok ? pv.value?.data?.report?.portfolio : null;
-      if (pf?.context)
-        previousPortfolio = {
-          portfolio: pf.context,
-          focus: pf.focus || null,
-          strategies: (pf.strategies || []).map((s) => s.id),
-        };
+      previousPortfolio = pv.ok ? pv.value : null;
     }
     const portfolioAsk =
       fund || challenge ? null : portfolioIntent(runQuery, pageCtx, previousPortfolio);
@@ -839,16 +830,30 @@ const POST_HANDLER = withApiGuard(
                 subject: { kind: 'portfolio', label: 'Portfolio' },
               },
             });
-            run = await runPortfolioResearch({
-              question: runQuery,
-              intent: portfolioAsk,
-              access,
-              admin,
-              previousFocus: previousPortfolio?.focus || null,
-              previousStrategies: previousPortfolio?.strategies || [],
-              runId,
-              emit: send,
-            });
+            const made = await collectUsage(() =>
+              runPortfolioResearch({
+                question: runQuery,
+                intent: portfolioAsk,
+                access,
+                admin,
+                /* Only when the last answer was about the same portfolio. */
+                previous:
+                  previousPortfolio?.portfolio?.source === portfolioAsk.source ||
+                  !portfolioAsk.source
+                    ? previousPortfolio
+                    : null,
+                modelRouting: routingForRun({
+                  userId: access.user?.id || null,
+                  isStaff: Boolean(access.user && isAdminUser(access.user)),
+                  env: process.env,
+                }),
+                runId,
+                emit: send,
+              }),
+            );
+            run = made.result;
+            if (made.calls.length && run?.researchMetadata)
+              run.researchMetadata.modelUsage = compactUsage(made.calls);
             const { portfolio, ...rest } = run;
             send('panel', { source: 'portfolio', layout: { portfolio } });
             send('findings', {

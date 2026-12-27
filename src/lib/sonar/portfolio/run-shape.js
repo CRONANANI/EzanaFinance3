@@ -7,7 +7,11 @@
  */
 import { PORTFOLIO_VERSION } from './answer.js';
 
-export function runFromPayload(p, { runId, startedAt, durationMs, orgId = null }) {
+export function runFromPayload(
+  p,
+  { runId, startedAt, durationMs, orgId = null, plan = null, timing = null },
+) {
+  const byModel = p.synthesis?.by === 'model';
   const ids = p.evidence.map((e) => e.id);
   const answered = p.status === 'ok';
   return {
@@ -15,7 +19,7 @@ export function runFromPayload(p, { runId, startedAt, durationMs, orgId = null }
     private: true,
     orgId,
     engine: PORTFOLIO_VERSION,
-    promptVersion: 'none',
+    promptVersion: p.synthesis?.version || 'none',
     configVersion: PORTFOLIO_VERSION,
     researchQuestion: p.question,
     researchScope: {
@@ -44,14 +48,23 @@ export function runFromPayload(p, { runId, startedAt, durationMs, orgId = null }
     relationships: [],
     followOnResearch: p.actions.map((a) => a.question),
     methodology: {
-      plan: { tasks: [], excluded: [], scenario: p.scenario },
+      plan: {
+        tasks: (plan?.tools || []).map((t) => ({ source: `portfolio.${t.id}`, why: t.why })),
+        excluded: [],
+        scenario: p.scenario,
+        path: plan?.path || null,
+        reasons: plan?.reasons || [],
+        lessons: (plan?.learning?.lessons || []).map((l) => `${l.id}@${l.version}`),
+      },
       evidence: { retrieved: ids.length, selected: ids.length },
-      deterministic: true,
+      deterministic: !byModel,
+      synthesis: p.synthesis || null,
     },
     researchMetadata: {
       startedAt,
       durationMs,
-      model: null,
+      model: p.synthesis?.model || null,
+      timing,
       partial: !answered,
       trace: [],
       validation: null,

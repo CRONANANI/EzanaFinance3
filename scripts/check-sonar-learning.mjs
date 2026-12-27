@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 import { validateArtifact, scanPrivacy, scanInjection } from '@/lib/sonar/learning/schema';
@@ -281,6 +281,55 @@ test('the gate refuses a lesson that copies fashion facts into other industries'
   });
   assert.equal(r.passed, false);
   assert.match(r.reasons.join(), /no-leak/);
+});
+
+/* ── the portfolio gate ─────────────────────────────────────────────────── */
+
+const { runPortfolioGate } = await import('./sonar-learning/portfolio-gate.mjs');
+const PF_BENCH = JSON.parse(
+  readFileSync('sonar-learning/benchmarks/portfolio-intelligence.json', 'utf8'),
+);
+const PF_LESSONS = readdirSync('sonar-learning/artifacts')
+  .filter((f) => f.includes('portfolio'))
+  .flatMap((f) => JSON.parse(readFileSync(`sonar-learning/artifacts/${f}`, 'utf8')).lessons);
+const none = { version: 'none', lessons: [] };
+const with_ = (lessons) => ({ version: 'candidate', lessons });
+
+test('portfolio lessons pass their gate, change no figure, and are not active', async () => {
+  const r = await runPortfolioGate(PF_BENCH, { champion: none, challenger: with_(PF_LESSONS) });
+  assert.equal(r.passed, true, r.reasons.join('; '));
+  assert.ok(r.challenger.splits.train.mean > r.champion.splits.train.mean);
+  for (const d of ['intent', 'tools', 'calculation', 'synthesis', 'strategies', 'components'])
+    assert.ok(r.dimensions[d]?.checks, d);
+  for (const d of ['continuity', 'unsupported', 'freshness', 'privacy', 'lessons'])
+    assert.ok(r.dimensions[d]?.checks, d);
+  assert.ok(PF_LESSONS.every((l) => l.status !== 'active' || l.promotion?.approvedBy));
+  const live = new Set(SNAPSHOT.lessons.map((l) => l.id));
+  for (const l of PF_LESSONS.filter((x) => x.status !== 'active'))
+    assert.ok(!live.has(l.id), `${l.id} is waiting for approval and must not be in the snapshot`);
+});
+
+test('the portfolio gate refuses a leaking lesson, an overreaching one and one that helps nothing', async () => {
+  const gate = (l) =>
+    runPortfolioGate(PF_BENCH, {
+      champion: none,
+      challenger: with_([...PF_LESSONS, l]),
+      specificTerms: ['TKA'],
+    });
+  const leaky = clone(PF_LESSONS[0]);
+  leaky.id = 'leaky';
+  leaky.directives.checklist = ['Start with TKA.'];
+  assert.match((await gate(leaky)).reasons.join(), /no case term/);
+  const wide = clone(PF_LESSONS.find((l) => l.id === 'portfolio-gap-is-stated-not-replaced'));
+  wide.applies = { domains: ['portfolio'] };
+  const over = await runPortfolioGate(PF_BENCH, {
+    champion: none,
+    challenger: with_([...PF_LESSONS.filter((l) => l.id !== wide.id), wide]),
+  });
+  assert.match(over.reasons.join(), /no lesson portfolio-gap-is-stated-not-replaced/);
+  const idle = { ...clone(PF_LESSONS[0]), id: 'idle', applies: { domains: ['geography'] } };
+  const nothing = await runPortfolioGate(PF_BENCH, { champion: none, challenger: with_([idle]) });
+  assert.match(nothing.reasons.join(), /no improvement/);
 });
 
 /* ── response quality evaluator ─────────────────────────────────────────── */

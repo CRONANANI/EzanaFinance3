@@ -397,6 +397,43 @@
   color: var(--text-primary);
 }
 
+/* screening steps, thesis checks */
+.pfa-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.pfa-steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+}
+.pfa-steps small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.pfa-steps b {
+  font-family: var(--font-mono);
+}
+.pfa-checks {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.pfa-checks li {
+  display: flex;
+  gap: 8px;
+}
+.pfa-checks .bi-check-circle {
+  color: var(--emerald-text);
+}
+.pfa-checks .bi-dash-circle {
+  color: var(--warning);
+}
+
 /* folds, follow-ups */
 .pfa-fold {
   border-top: 1px solid var(--pfa-rule);

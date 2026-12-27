@@ -1,0 +1,283 @@
+{
+  "schema": "scle-artifact-v1",
+  "id": "2026-12-27-portfolio-adaptive-synthesis",
+  "kind": "correction",
+  "createdAt": "2026-12-27",
+  "source": {
+    "type": "founder_correction",
+    "visibility": "public",
+    "containsPrivateData": false,
+    "note": "Second product brief written by the founder, and defects found while building it. Every benchmark case uses synthetic tickers; no user's portfolio, trades, thesis or figures are stored here."
+  },
+  "trigger": {
+    "question": "How sensitive is my portfolio to interest rates? Compare these strategies.",
+    "observedFailure": "A question with no supporting data was answered with a general market-fall scenario and unrelated strategies. A follow-up about \"these strategies\" compared a different set. A stated limit, such as keeping one sector, did not reach the options.",
+    "expected": "Say what cannot be calculated and why, with no unrelated panel in its place. Carry the shown strategies, their limits and their funds exactly. Treat stated goals and limits as binding, and rank an addition by what it did to the whole portfolio.",
+    "specificTerms": ["TKA", "TKB", "HLA", "GONE", "mock"]
+  },
+  "event": {
+    "state": "pending_validation",
+    "history": [
+      {
+        "state": "captured",
+        "at": "2026-12-27",
+        "by": "founder brief"
+      },
+      {
+        "state": "extracted",
+        "at": "2026-12-27",
+        "by": "claude (engineering session)",
+        "note": "Generalised from the brief and from defects found while building. Awaiting review by a person."
+      },
+      {
+        "state": "pending_validation",
+        "at": "2026-12-27",
+        "by": "scle-schema-v1"
+      }
+    ]
+  },
+  "regression": {
+    "benchmark": "portfolio-intelligence",
+    "codeChange": "The behaviour is enforced in code (src/lib/sonar/portfolio/). The lessons add method text for the interpretation step only: the portfolio gate requires that they change no figure, strategy or component."
+  },
+  "lessons": [
+    {
+      "id": "portfolio-gap-is-stated-not-replaced",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "A question the data cannot answer gets a plain gap, not a substitute",
+      "principle": "When the series, filing or record a portfolio question needs is missing, the answer is that it cannot be calculated and why. A neighbouring analysis is offered as a separate question, never presented as the answer.",
+      "applies": {
+        "domains": ["portfolio"],
+        "keywordsAny": [
+          "sensitiv\\w+",
+          "rates?\\b",
+          "dividend|yield|income",
+          "currenc(y|ies)|international|countr(y|ies)",
+          "sell|liquid\\w*",
+          "factor"
+        ]
+      },
+      "directives": {
+        "checklist": [
+          "Name the missing data and what it would have shown.",
+          "Offer one related question that can be answered."
+        ],
+        "guards": [
+          "Do not present an equity market fall as a rate, inflation or currency result.",
+          "Do not fill the space with strategies nobody asked for."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-portfolio-adaptive-synthesis"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "portfolio-additions-judged-by-effect",
+      "layer": "scenario",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "Judge an addition by what it does to the whole portfolio",
+      "principle": "Low correlation alone does not make an investment diversifying: a volatile one can still raise total risk. Compare the portfolio before and after at the same weight and over the same days, then rank by the reader's own goal.",
+      "applies": {
+        "domains": ["portfolio"],
+        "keywordsAny": [
+          "add(ing)?\\b",
+          "diversif\\w+",
+          "which|what (investments?|funds?|etfs?)",
+          "volatil\\w+",
+          "lower|reduce"
+        ]
+      },
+      "directives": {
+        "checklist": [
+          "Say what changed in volatility, deepest fall and benchmark correlation.",
+          "Say what the addition does not improve."
+        ],
+        "guards": ["Do not call an addition a hedge because it rose in one period."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-portfolio-adaptive-synthesis"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "portfolio-stated-limits-are-binding",
+      "layer": "scenario",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "A stated goal or limit binds every option",
+      "principle": "What the reader wants to keep, avoid or cap applies to each option offered and to follow-up questions until they change it. If a limit rules out the strongest option, say what it cost.",
+      "applies": {
+        "domains": ["portfolio"],
+        "keywordsAny": [
+          "without\\b",
+          "keep(ing)?\\b",
+          "still\\b",
+          "maintain\\w*",
+          "avoid\\w*",
+          "not (sell|hold)\\w*"
+        ]
+      },
+      "directives": {
+        "checklist": [
+          "Repeat the limits the options were built under.",
+          "Name an option the limit removed when it matters."
+        ],
+        "guards": ["Do not infer an objective the reader did not state."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-portfolio-adaptive-synthesis"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "portfolio-weights-name-their-base",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "A weight always says what it is a share of",
+      "principle": "A position can be a share of the whole account, of what is invested, or of what stays invested after a change. These differ whenever there is cash, so one base is used throughout and any other is named.",
+      "applies": {
+        "domains": ["portfolio"],
+        "keywordsAny": [
+          "reduce|cut|trim",
+          "weights?\\b",
+          "rebalanc\\w+",
+          "\\bcash\\b",
+          "allocat\\w+"
+        ]
+      },
+      "directives": {
+        "checklist": [
+          "State where the money from a sale goes.",
+          "Give the new weight on the same base as the old one."
+        ],
+        "guards": ["Do not mix two bases in one comparison."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-portfolio-adaptive-synthesis"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    },
+    {
+      "id": "portfolio-follow-up-keeps-the-options",
+      "layer": "error_prevention",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "A follow-up is about the options that were shown",
+      "principle": "\"These strategies\" means the ones in the last answer, with the same limits and funds. If the holdings changed since, say so and keep the set.",
+      "applies": {
+        "domains": ["portfolio"],
+        "keywordsAny": [
+          "th(ese|ose) (strateg\\w+|options?|ideas?)",
+          "which (one|of them)",
+          "compare (them|these|those)"
+        ]
+      },
+      "directives": {
+        "checklist": [
+          "Use the names the reader has already seen.",
+          "Say when holdings changed between the two answers."
+        ],
+        "guards": ["Do not swap in a different set without saying so."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-portfolio-adaptive-synthesis"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from the brief and from defects found while building. Awaiting review by a person."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ]
+    }
+  ]
+}

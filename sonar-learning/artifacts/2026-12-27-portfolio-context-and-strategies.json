@@ -38,7 +38,7 @@
   },
   "regression": {
     "benchmark": "portfolio-intelligence",
-    "codeChange": "Enforced in code, not by prompt lessons: src/lib/sonar/portfolio/. The portfolio path does not use planAdaptive, so the champion-challenger gate cannot score it; scripts/check-sonar-portfolio.mjs runs the benchmark against the engine instead. The lessons stay at pending_validation and are not in the runtime snapshot."
+    "codeChange": "Enforced in code, not by prompt lessons: src/lib/sonar/portfolio/. Since the second phase the lessons are scored by the portfolio gate (scripts/sonar-learning/portfolio-gate.mjs), which runs the portfolio engine itself. They stay at pending_validation, outside the runtime snapshot, until a person approves them."
   },
   "lessons": [
     {

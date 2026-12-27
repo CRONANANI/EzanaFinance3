@@ -1,0 +1,347 @@
+{
+  "artifact": "2026-12-27-portfolio-adaptive-synthesis",
+  "benchmark": "portfolio-intelligence@v2",
+  "candidate": true,
+  "status": "Not active. Awaiting approval by a person.",
+  "lessons": [
+    "portfolio-gap-is-stated-not-replaced",
+    "portfolio-additions-judged-by-effect",
+    "portfolio-stated-limits-are-binding",
+    "portfolio-weights-name-their-base",
+    "portfolio-follow-up-keeps-the-options"
+  ],
+  "version": "scle-portfolio-gate-v1",
+  "passed": true,
+  "reasons": [],
+  "dimensions": {
+    "calculation": { "checks": 27, "passed": 27 },
+    "components": { "checks": 4, "passed": 4 },
+    "continuity": { "checks": 6, "passed": 6 },
+    "freshness": { "checks": 2, "passed": 2 },
+    "intent": { "checks": 36, "passed": 36 },
+    "lessons": { "checks": 12, "passed": 12 },
+    "privacy": { "checks": 156, "passed": 156 },
+    "strategies": { "checks": 16, "passed": 16 },
+    "synthesis": { "checks": 18, "passed": 18 },
+    "tools": { "checks": 6, "passed": 6 },
+    "unsupported": { "checks": 6, "passed": 6 }
+  },
+  "champion": {
+    "snapshot": "scle-6321a3c603ca-candidate-without-2026-12-27-portfolio-adaptive-synthesis",
+    "splits": {
+      "train": { "cases": 4, "mean": 0.951, "hardFails": [] },
+      "dev": { "cases": 7, "mean": 0.963, "hardFails": [] },
+      "heldout": { "cases": 12, "mean": 1, "hardFails": [] },
+      "control": { "cases": 5, "mean": 1, "hardFails": [] }
+    }
+  },
+  "challenger": {
+    "snapshot": "scle-6321a3c603ca-candidate",
+    "splits": {
+      "train": { "cases": 4, "mean": 1, "hardFails": [] },
+      "dev": { "cases": 7, "mean": 1, "hardFails": [] },
+      "heldout": { "cases": 12, "mean": 1, "hardFails": [] },
+      "control": { "cases": 5, "mean": 1, "hardFails": [] }
+    }
+  },
+  "cases": [
+    {
+      "id": "train-reference",
+      "split": "train",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-claims-are-tested",
+        "portfolio-strategies-follow-diagnosis",
+        "portfolio-additions-judged-by-effect",
+        "portfolio-one-valuation-date"
+      ],
+      "failed": []
+    },
+    {
+      "id": "dev-funds",
+      "split": "dev",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-additions-judged-by-effect",
+        "portfolio-claims-are-tested",
+        "portfolio-one-valuation-date",
+        "portfolio-strategies-follow-diagnosis"
+      ],
+      "failed": []
+    },
+    {
+      "id": "dev-one-stock",
+      "split": "dev",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-additions-judged-by-effect",
+        "portfolio-claims-are-tested",
+        "portfolio-one-valuation-date",
+        "portfolio-strategies-follow-diagnosis"
+      ],
+      "failed": []
+    },
+    {
+      "id": "dev-cash",
+      "split": "dev",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-additions-judged-by-effect",
+        "portfolio-claims-are-tested",
+        "portfolio-one-valuation-date",
+        "portfolio-strategies-follow-diagnosis"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-dividend-correlation",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": ["portfolio-one-valuation-date", "portfolio-additions-judged-by-effect"],
+      "failed": []
+    },
+    {
+      "id": "heldout-bonds-stress",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": ["portfolio-one-valuation-date"],
+      "failed": []
+    },
+    {
+      "id": "heldout-tech-premise",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": ["portfolio-claims-are-tested", "portfolio-one-valuation-date"],
+      "failed": []
+    },
+    {
+      "id": "heldout-new-account",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": ["portfolio-one-valuation-date"],
+      "failed": []
+    },
+    {
+      "id": "control-company",
+      "split": "control",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [],
+      "failed": []
+    },
+    {
+      "id": "control-industry",
+      "split": "control",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [],
+      "failed": []
+    },
+    {
+      "id": "control-concept",
+      "split": "control",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [],
+      "failed": []
+    },
+    {
+      "id": "train-gap-answered-with-something-else",
+      "split": "train",
+      "champion": 0.929,
+      "challenger": 1,
+      "lessons": ["portfolio-gap-is-stated-not-replaced", "portfolio-one-valuation-date"],
+      "failed": []
+    },
+    {
+      "id": "train-low-correlation-is-not-enough",
+      "split": "train",
+      "champion": 0.917,
+      "challenger": 1,
+      "lessons": ["portfolio-additions-judged-by-effect", "portfolio-one-valuation-date"],
+      "failed": []
+    },
+    {
+      "id": "train-these-strategies",
+      "split": "train",
+      "champion": 0.957,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-additions-judged-by-effect",
+        "portfolio-claims-are-tested",
+        "portfolio-one-valuation-date",
+        "portfolio-strategies-follow-diagnosis",
+        "portfolio-follow-up-keeps-the-options"
+      ],
+      "failed": []
+    },
+    {
+      "id": "dev-keep-the-sector",
+      "split": "dev",
+      "champion": 0.917,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-additions-judged-by-effect",
+        "portfolio-claims-are-tested",
+        "portfolio-one-valuation-date",
+        "portfolio-stated-limits-are-binding",
+        "portfolio-strategies-follow-diagnosis"
+      ],
+      "failed": []
+    },
+    {
+      "id": "dev-little-cash",
+      "split": "dev",
+      "champion": 0.917,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-one-valuation-date",
+        "portfolio-additions-judged-by-effect",
+        "portfolio-stated-limits-are-binding",
+        "portfolio-weights-name-their-base"
+      ],
+      "failed": []
+    },
+    {
+      "id": "dev-single-cut",
+      "split": "dev",
+      "champion": 0.909,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-additions-judged-by-effect",
+        "portfolio-one-valuation-date",
+        "portfolio-weights-name-their-base"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-income-kept",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-stated-limits-are-binding",
+        "portfolio-additions-judged-by-effect",
+        "portfolio-claims-are-tested",
+        "portfolio-gap-is-stated-not-replaced",
+        "portfolio-one-valuation-date",
+        "portfolio-strategies-follow-diagnosis"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-no-trade-volume",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": ["portfolio-one-valuation-date", "portfolio-gap-is-stated-not-replaced"],
+      "failed": []
+    },
+    {
+      "id": "heldout-delisted",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": ["portfolio-one-valuation-date"],
+      "failed": []
+    },
+    {
+      "id": "heldout-global-reader",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-additions-judged-by-effect",
+        "portfolio-gap-is-stated-not-replaced",
+        "portfolio-one-valuation-date"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-bonds-addition",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-additions-judged-by-effect",
+        "portfolio-one-valuation-date",
+        "portfolio-weights-name-their-base"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-holdings-moved",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-additions-judged-by-effect",
+        "portfolio-one-valuation-date",
+        "portfolio-strategies-follow-diagnosis",
+        "portfolio-follow-up-keeps-the-options"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-goal-then-question",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-additions-judged-by-effect",
+        "portfolio-claims-are-tested",
+        "portfolio-gap-is-stated-not-replaced",
+        "portfolio-one-valuation-date",
+        "portfolio-stated-limits-are-binding",
+        "portfolio-strategies-follow-diagnosis",
+        "portfolio-weights-name-their-base"
+      ],
+      "failed": []
+    },
+    {
+      "id": "heldout-council-fund",
+      "split": "heldout",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [
+        "portfolio-additions-judged-by-effect",
+        "portfolio-claims-are-tested",
+        "portfolio-one-valuation-date",
+        "portfolio-strategies-follow-diagnosis"
+      ],
+      "failed": []
+    },
+    {
+      "id": "control-other-investor",
+      "split": "control",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [],
+      "failed": []
+    },
+    {
+      "id": "control-macro",
+      "split": "control",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": [],
+      "failed": []
+    },
+    {
+      "id": "dev-plain-fact",
+      "split": "dev",
+      "champion": 1,
+      "challenger": 1,
+      "lessons": ["portfolio-one-valuation-date"],
+      "failed": []
+    }
+  ]
+}

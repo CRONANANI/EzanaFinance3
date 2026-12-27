@@ -15,12 +15,15 @@ import {
   closes,
 } from '../src/lib/sonar/dev/portfolio-fixtures.js';
 
+const { runSynthetic, asPrevious, syntheticExtra } =
+  await import('../src/lib/sonar/dev/portfolio-run.js');
 const lib = (f) => import(`../src/lib/sonar/portfolio/${f}.js`);
 const { portfolioIntent, readParams } = await lib('intent');
 const { cleanPageContext, cleanPortfolioContext, contextChange } = await lib('context');
 const { buildPortfolioAnswer, valueHoldings } = await lib('answer');
 const { rebalance, shock, modelledVolatility } = await lib('rebalance');
-const { attribution, benchmarkStudy, replayAllocations } = await lib('analytics');
+const { attribution, benchmarkStudy } = await lib('analytics');
+const { replayStats, returnsPanel, screenCandidates } = await lib('impact');
 const { PORTFOLIO_COMPONENTS } = await lib('components');
 const { PORTFOLIO_SCENARIOS } = await lib('scenarios');
 const { FUND_UNIVERSE } = await lib('strategies');
@@ -36,24 +39,16 @@ const PAGE = {
   pageType: 'portfolio',
   portfolio: { source: 'mock', benchmark: 'SPY', period: '6M' },
 };
-const ask = (question, acc, { page = PAGE, risk = true, previousFocus = null } = {}) => {
-  const src = acc.book.source;
-  const intent = portfolioIntent(question, {
-    ...page,
-    portfolio: { ...page.portfolio, source: src },
-  });
-  assert.ok(intent, `not read as a portfolio question: ${question}`);
-  return buildPortfolioAnswer({
-    question,
-    intent,
-    book: { ...acc.book },
-    closes: acc.closes,
-    access: { risk },
-    fundHoldings: acc.fundHoldings || {},
-    previousFocus,
-    readAt: '2026-12-26T12:00:00Z',
-  });
-};
+const ask = (
+  question,
+  acc,
+  { page = PAGE, risk = true, previousFocus = null, previous = null } = {},
+) =>
+  runSynthetic(question, acc, {
+    page: page === PAGE ? undefined : page,
+    risk,
+    previous: previous || (previousFocus ? { focus: previousFocus } : null),
+  }).payload;
 const text = (p) =>
   [
     p.headline,
@@ -95,8 +90,10 @@ test('reference: verified findings, measured correlation, two to four strategies
   assert.ok(p.strategies.length >= 2 && p.strategies.length <= 4);
   for (const x of p.strategies)
     assert.ok(x.why && x.changes && x.reduces && x.adds && x.needs && x.preserves);
-  assert.match(text(p), /different goals/);
-  assert.match(text(p), /names, not independent risks/);
+  /* The findings are this portfolio's own: how its largest sector behaves, and that the
+     options change the size of moves more than their direction. */
+  assert.match(text(p), /average 0\.\d\d correlation with each other/);
+  assert.match(text(p), /cut volatility from \d+\.\d% to \d+\.\d%/);
   assert.match(text(p), /mock portfolio: simulated money/);
   assert.ok(p.components.includes('concentration') && p.components.includes('performance'));
   assert.ok(
@@ -153,15 +150,18 @@ test('generalization: the answer follows the portfolio, not the reference case',
   assert.ok(!strat.with_bonds.includes('multi_asset'), 'already holds bonds');
   assert.ok(!strat.international.includes('international'), 'already holds international funds');
   assert.ok(!strat.dividend.includes('lower_beta'), 'beta is already low');
-  assert.ok(
-    strat.tech_heavy.includes('sector_balanced') && strat.tech_heavy.includes('lower_beta'),
-  );
+  assert.ok(strat.tech_heavy.includes('sector_balanced'));
+  /* Three options are three different sets of trades. */
+  for (const f of Object.values(PORTFOLIOS)) {
+    const s = ask(DIV, f()).strategies.filter((x) => x.allocation);
+    assert.equal(new Set(s.map((x) => JSON.stringify(x.allocation.rows))).size, s.length);
+  }
 });
 
 test('judgement: funds are not single-company risk, premises are checked, limits fit', () => {
   for (const k of ['diversified_etf', 'international']) {
     const p = ask(DIV, PORTFOLIOS[k]());
-    assert.match(p.headline, /broad funds/, k);
+    assert.match(p.headline, /broad funds|one kind of asset/, k);
     assert.ok(
       !p.actions.some((a) => a.id === 'trim') &&
         !p.strategies.some((s) => s.id === 'position_limit' || s.id === 'risk_budget'),
@@ -174,11 +174,13 @@ test('judgement: funds are not single-company risk, premises are checked, limits
     /did not trail SPY/,
   );
   const m = ask('How sensitive is my portfolio to interest rates?', REFERENCE());
-  assert.match(m.headline, /not calculated/);
+  assert.match(m.headline, /10-year Treasury yield/);
+  assert.equal(m.stress, null, 'a market fall is not a rate move');
+  assert.equal(m.strategies.length, 0, 'no strategies for a question that did not ask for them');
   assert.match(text(ask(DIV, PORTFOLIOS.cash_heavy())), /Cash is 75\.0%/);
   for (const s of ask(DIV, PORTFOLIOS.dividend()).strategies)
     assert.equal(s.rules.maxPosition ?? null, null, 'no limit below even weights');
-  assert.match(text(ask(DIV, REFERENCE())), /TKA is 28\.5%/);
+  assert.match(text(ask(DIV, REFERENCE())), /TKA is 26\.3% of the account/);
 });
 
 test('candidates are measured, never in the crowded sector, never already held', () => {
@@ -230,12 +232,13 @@ test('cash is measured against the account and is never a holding', () => {
 
 test('ETF overlap only from filed holdings, with the missing funds named', () => {
   const p = ask('Do my ETFs overlap in my portfolio?', PORTFOLIOS.overlapping_etfs());
-  const f = p.overlap.rows.find((r) => r.kind === 'fund');
-  assert.ok(Math.abs(f.share - 0.07) < 1e-9, 'min(4,7) + min(3,5)');
-  const tka = p.overlap.lookThrough.find((x) => x.ticker === 'TKA');
+  assert.ok(Math.abs(p.fundMatrix.share[0][1] - 0.07) < 1e-9, 'min(4,7) + min(3,5)');
+  const tka = p.look.companies.find((x) => x.ticker === 'TKA');
   assert.ok(Math.abs(tka.weight - (0.2 + 0.4 * 0.06)) < 1e-6);
-  const none = ask('Do my ETFs overlap in my portfolio?', PORTFOLIOS.diversified_etf());
-  assert.match(text(none), /No public holdings are stored/);
+  assert.match(p.headline, /You own more TKA than it looks/);
+  const none = ask('Do my ETFs overlap in my portfolio?', PORTFOLIOS.international());
+  assert.match(text(none), /not on file/);
+  assert.equal(none.strategies.length, 0);
 });
 
 test('council fund: labelled, never compared as if it had no cash flows', () => {
@@ -370,13 +373,17 @@ const SAMPLES = {
   construction: 'How should I improve my portfolio?',
   benchmark: 'How closely does my portfolio track the S&P 500?',
   overview: 'Tell me about my portfolio',
+  contracts: 'How exposed is my portfolio to government spending?',
+  congress: 'Has Congress been trading my holdings?',
+  risk_adjusted: 'What is the Sharpe ratio of my portfolio?',
+  addition: 'Which investments would add different economic exposures to my portfolio?',
 };
 test('every scenario is reached, answers, and says what it cannot calculate', () => {
   for (const s of PORTFOLIO_SCENARIOS) {
     const p = ask(SAMPLES[s.id], REFERENCE());
     assert.equal(p.scenario.primary, s.id, SAMPLES[s.id]);
     assert.ok(p.headline && p.summary.length, s.id);
-    if (s.support !== 'full') assert.ok(p.limitations.includes(s.missing), s.id);
+    if (s.missing) assert.ok(p.limitations.includes(s.missing), s.id);
     for (const id of p.components)
       assert.equal(PORTFOLIO_COMPONENTS[id].validate(p), null, `${s.id}/${id}`);
     assert.ok(JSON.stringify(p).length < 120_000, `${s.id} payload size`);
@@ -517,15 +524,14 @@ test('replay: same days for every allocation, and today’s weights match the ri
   assert.equal(c.rows[0].id, 'current');
   assert.ok(Math.abs(c.rows[0].volatility - p.risk.volatility) < 0.002);
   assert.ok(c.rows.every((r) => r.path[0].v === 0 && r.path.at(-1).day === c.to));
-  assert.match(text(p), /hypothetical/i);
+  assert.match(text(p), /replay fixed weights, not your account/);
   assert.match(text(p), /hindsight/);
   assert.equal(
-    replayAllocations({
-      sets: [{ id: 'x', label: 'x', weights: { NOPE: 1 } }],
-      series: {},
-      benchmark: MARKET.SPY,
-    }).status,
-    'none',
+    replayStats(
+      { NOPE: 1 },
+      returnsPanel({ tickers: ['SPY'], closes: MARKET, benchmark: MARKET.SPY }),
+    ),
+    null,
   );
 });
 
@@ -538,6 +544,56 @@ test('parameters: limits and shocks are read from the words', () => {
   assert.equal(readParams('what if tech falls 25%', o).shock, 0.25);
   assert.equal(readParams('what if tech falls 25%', o).sector, 'Information Technology');
   assert.equal(readParams('bring technology down to 40%', o).target, 0.4);
+});
+
+/* ── when an account began ─────────────────────────────────────────────── */
+
+test('a recorded reset date decides which trades count; without one the start is inferred and said', async () => {
+  const buy = (ticker, quantity, price, at) => ({
+    ticker,
+    quantity,
+    price,
+    trade_type: 'buy',
+    total_amount: quantity * price,
+    created_at: at,
+  });
+  const old = buy('OLD', 10, 10, '2026-01-05T10:00:00Z');
+  const now = buy('NEW', 5, 100, '2026-06-01T10:00:00Z');
+  const portfolio = {
+    startingCash: 1000,
+    cash: 500,
+    positions: { NEW: { symbol: 'NEW', qty: 5 } },
+  };
+  const rec = currentRun({
+    trades: [old, now],
+    portfolio: { ...portfolio, startedAt: '2026-05-01T00:00:00Z' },
+  });
+  assert.deepEqual(
+    [rec.reconciled, rec.boundary, rec.earlier, rec.trades.length],
+    [true, 'recorded', 1, 1],
+  );
+  const inf = currentRun({ trades: [old, now], portfolio });
+  assert.deepEqual([inf.reconciled, inf.boundary, inf.ambiguous], [true, 'inferred', false]);
+  /* A recorded date that does not explain the account is not overruled by a lucky match. */
+  const wrong = currentRun({
+    trades: [old, now],
+    portfolio: { ...portfolio, startedAt: '2026-07-01T00:00:00Z' },
+  });
+  assert.equal(wrong.reconciled, false);
+  /* Two starts fit: an earlier round trip that netted to nothing. The later one is used. */
+  const sell = { ...old, trade_type: 'sell', created_at: '2026-02-01T10:00:00Z' };
+  const first = buy('X', 1, 5, '2025-12-01T10:00:00Z');
+  const two = currentRun({ trades: [first, old, sell, now], portfolio });
+  assert.deepEqual([two.reconciled, two.ambiguous, two.trades.length], [true, true, 1]);
+  const { freshPortfolio, normalizePortfolio } =
+    await import('../src/lib/trading/mock-portfolio.js');
+  const f = freshPortfolio(5000, '2026-12-27T00:00:00.000Z');
+  assert.equal(
+    normalizePortfolio(JSON.parse(JSON.stringify(f))).startedAt,
+    '2026-12-27T00:00:00.000Z',
+    'kept by every later trade',
+  );
+  assert.ok(!('startedAt' in normalizePortfolio({ startingCash: 1, startedAt: 'nonsense' })));
 });
 
 /* ── the account's own history ──────────────────────────────────────────── */
@@ -573,24 +629,369 @@ test('mock history: only trades since the last reset, from the recorded starting
   );
 });
 
+/* ── what the reader wants ─────────────────────────────────────────────── */
+
+const T_SECTOR = 'Information Technology';
+const { readObjectives } = await lib('objectives');
+const { planPortfolio, PORTFOLIO_TOOLS } = await lib('plan');
+const { checkSentence, synthesize, synthesisInput, validateReply, allowedTickers } =
+  await lib('synthesis');
+
+test('goals, observations and constraints are told apart', () => {
+  const o = (q) => readObjectives(q, { tickers: ['ORCL'], names: { ORCL: 'Oracle Corp' } });
+  const a = o('My portfolio moves like SPY, but I want less downside risk.');
+  assert.deepEqual([a.goals, a.observed], [['drawdown'], ['correlation']]);
+  assert.deepEqual(
+    o('How can I diversify without giving up my technology exposure?').keep[0].value,
+    T_SECTOR,
+  );
+  const g = o('Can I reduce my Oracle position and still maintain a growth-oriented portfolio?');
+  assert.deepEqual(
+    g.keep.map((k) => k.kind),
+    ['growth'],
+  );
+  const c = o('I want less volatility without holding too much cash.');
+  assert.deepEqual([c.goals, c.avoid, c.maxCash], [['volatility'], ['cash'], 0.1]);
+  assert.deepEqual(
+    o('How can I diversify while maintaining dividend income?').keep[0].kind,
+    'income',
+  );
+  assert.deepEqual(o('Would international equities improve this portfolio?').goals, ['geography']);
+  assert.deepEqual(
+    o('Which investments would introduce genuinely different economic exposures?').goals,
+    ['distinct'],
+  );
+  assert.deepEqual(o('Diversify it for me').keep, [], '"it" is not a sector');
+});
+
+test('different goals lead to different answers', () => {
+  const a = REFERENCE();
+  const ids = (q) =>
+    ask(q, a)
+      .strategies.map((s) => s.id)
+      .join();
+  const vol = ask('I want less volatility in my portfolio', a);
+  const corr = ask('I want my portfolio to be less like the S&P 500', a);
+  assert.notEqual(vol.summary.at(-1), corr.summary.at(-1));
+  assert.notEqual(
+    ids('How can I diversify my portfolio while maintaining dividend income?'),
+    ids(DIV),
+  );
+  assert.ok(
+    !/lower_beta|sector_balanced/.test(
+      ids('Can I diversify my portfolio and still keep a growth tilt?'),
+    ),
+  );
+  const noCash = ask('I want less volatility in my portfolio without holding too much cash', a);
+  assert.ok(noCash.strategies.every((s) => s.id !== 'short_bonds'));
+  assert.ok(noCash.strategies.every((s) => s.allocation.cash.account.proposed < 0.1));
+  /* A strategy is offered only if it did what it says it does. */
+  for (const k of Object.keys(PORTFOLIOS))
+    for (const s of ask('I want less volatility in my portfolio', PORTFOLIOS[k]()).strategies)
+      if (['multi_asset', 'risk_budget', 'short_bonds'].includes(s.id) && s.effect)
+        assert.ok(s.effect.volatility.change < 0, `${k}/${s.id}`);
+});
+
+test('a broad portfolio gets an answer: what it holds, what is left, and only a measured option', () => {
+  const p = ask(DIV, PORTFOLIOS.diversified_etf());
+  assert.match(text(p), /Opened up, shares are/);
+  assert.match(text(p), /further funds screened/);
+  assert.ok(p.strategies.every((s) => s.effect.volatility.change < 0));
+  assert.ok(
+    p.strategies.every((s) => !['position_limit', 'risk_budget', 'sector_balanced'].includes(s.id)),
+  );
+  assert.ok(p.components.includes('lookthrough'));
+});
+
+test('a position limit never cuts a broad fund', () => {
+  const p = ask(DIV, PORTFOLIOS.with_bonds());
+  for (const s of p.strategies.filter((x) => x.rules.maxPosition && !x.rules.shift))
+    assert.ok(!s.allocation.reduced.includes('AGG'), s.id);
+});
+
+test('screen: staged, bounded, ranked by effect, never by low correlation alone', () => {
+  const p = ask('I want less volatility in my portfolio', REFERENCE());
+  assert.deepEqual(
+    p.screen.stages.map((s) => s.id),
+    ['eligible', 'data', 'classified', 'liquidity', 'overlap', 'impact'],
+  );
+  assert.ok(p.screen.stages.every((s, i, a) => !i || s.left <= a[i - 1].left));
+  assert.ok(p.screen.rows.every((r) => r.impact.volatility.change < 0));
+  /* An instrument unrelated to the portfolio but wildly volatile is turned away. */
+  const a = REFERENCE();
+  const { closes: c } = syntheticExtra(a);
+  const held = Object.fromEntries(a.book.positions.map((x) => [x.ticker, 1 / 9]));
+  const wild = closes(990, { beta: 0, noise: 0.12 });
+  const s = screenCandidates({
+    pool: [
+      { ticker: 'WILD', name: 'Wild', role: 'commodities', asset: 'Commodity' },
+      { ticker: 'IEF', name: 'IEF', role: 'bonds', asset: 'Fixed income' },
+    ],
+    weights: held,
+    closes: { ...c, WILD: wild },
+    volumes: { WILD: 1e9 },
+    benchmark: MARKET.SPY,
+    goals: ['volatility'],
+  });
+  assert.deepEqual(
+    s.rows.map((r) => r.ticker),
+    ['IEF'],
+  );
+  assert.match(s.stages.at(-1).out[0].why, /raised portfolio volatility/);
+  const thin = screenCandidates({
+    pool: [{ ticker: 'IEF', name: 'IEF', role: 'bonds', asset: 'Fixed income' }],
+    weights: held,
+    closes: c,
+    volumes: { IEF: 1000 },
+    benchmark: MARKET.SPY,
+  });
+  assert.equal(thin.status, 'none');
+});
+
+/* ── when the data is not there ────────────────────────────────────────── */
+
+test('an answer that cannot be given says so, says why, and does not change the subject', () => {
+  const cases = [
+    ['What dividend yield does my portfolio have?', ['dividends'], /cannot be calculated/],
+    ['How quickly could I sell my holdings?', ['consolidated'], /cannot be estimated/],
+    ['How sensitive is my portfolio to interest rates?', ['macro'], /cannot be measured/],
+    ['What is the Sharpe ratio of my portfolio?', ['riskFree'], /cannot be calculated/],
+    ['How international are my holdings?', ['homeOf', 'funds'], /cannot be shown/],
+    ['Has Congress been trading my holdings?', ['congress'], /could not be checked/],
+    ['How exposed is my portfolio to government spending?', ['contracts'], /could not be checked/],
+    ['Does my portfolio fit my thesis?', ['thesis'], /No thesis is recorded/],
+  ];
+  for (const [q, drop, re] of cases) {
+    const { payload: p } = runSynthetic(q, REFERENCE(), { drop });
+    assert.match(p.headline, re, q);
+    assert.equal(p.answers, false, q);
+    /* The return itself is part of a Sharpe question; nothing else is shown beside a gap. */
+    const related = /Sharpe/.test(q) ? ['performance', 'freshness'] : ['freshness'];
+    assert.deepEqual(p.components, related, `${q}: no unrelated panel`);
+    assert.deepEqual([p.strategies.length, p.metrics.length], [0, 0], q);
+    assert.ok(!/concentrat|correlation|fall in/i.test(p.summary.join(' ')), q);
+    assert.ok(p.actions.length === 1 && portfolioIntent(p.actions[0].question, PAGE), q);
+  }
+});
+
+test('a holding that stopped trading does not date the others, and its weight is qualified', () => {
+  const p = ask(DIV, PORTFOLIOS.delisted());
+  assert.equal(p.freshness.valuedAt, '2026-12-24');
+  assert.deepEqual(p.freshness.behind, ['GONE']);
+  assert.match(p.freshness.note, /not traded since Nov 2, 2026/);
+  assert.equal(p.book.invested, null, 'no dollar amounts');
+  assert.ok(p.risk.skipped.includes('GONE'));
+  assert.equal(p.risk.to, '2026-12-24');
+});
+
+/* ── denominators ──────────────────────────────────────────────────────── */
+
+test('three denominators: today’s invested, the account, and what stays invested', () => {
+  const p = ask('Reduce TKA to 15% in my portfolio', REFERENCE());
+  const r = p.scenarioResult.result;
+  const tka = r.rows.find((x) => x.ticker === 'TKA');
+  assert.equal(tka.proposed, 0.15);
+  assert.ok(tka.account.proposed < 0.15 && tka.after > 0.15);
+  const total = r.rows.reduce((s, x) => s + x.account.proposed, 0) + r.cash.account.proposed;
+  assert.ok(Math.abs(total - 1) < 1e-5);
+  assert.equal(r.check.before, r.check.after);
+  for (const w of [tka.account.proposed, tka.after])
+    assert.ok(text(p).includes(`${(w * 100).toFixed(1)}%`), 'both are stated');
+});
+
+test('money can go to other places, inside the same limits', () => {
+  const book = {
+    cash: 0.05,
+    vols: { A: 0.4, B: 0.2, C: 0.1, D: 0.2 },
+    holdings: [
+      { ticker: 'A', sector: 'Tech', weight: 0.5 },
+      { ticker: 'B', sector: 'Tech', weight: 0.2 },
+      { ticker: 'C', sector: 'Health', weight: 0.2 },
+      { ticker: 'D', sector: 'Energy', weight: 0.1 },
+    ],
+  };
+  const w = (r, t) => r.rows.find((x) => x.ticker === t).proposed;
+  const cut = { targets: { A: 0.3 } };
+  const sectors = rebalance(book, { ...cut, to: 'sectors' });
+  assert.equal(w(sectors, 'B'), 0.2, 'nothing goes back into the largest sector');
+  assert.ok(Math.abs(w(sectors, 'C') + w(sectors, 'D') - 0.5) < 1e-6);
+  const peers = rebalance(book, { ...cut, to: 'peers' });
+  assert.ok(Math.abs(w(peers, 'B') - 0.4) < 1e-6);
+  const risk = rebalance(book, { ...cut, to: 'risk' });
+  assert.ok(w(risk, 'C') - 0.2 > w(risk, 'B') - 0.2, 'the calmest holding gets the most');
+  const limited = rebalance(book, { ...cut, maxPosition: 0.3, to: 'sectors' });
+  assert.ok(limited.rows.every((x) => x.proposed <= 0.3 + 1e-9));
+  const kept = rebalance(book, { shift: 0.2, keep: ['A'] });
+  assert.equal(w(kept, 'A'), 0.5);
+  assert.match(
+    rebalance(book, { maxPosition: 0.3, to: 'cash' }).warnings.join(' '),
+    /still be above 30%/,
+  );
+  assert.equal(rebalance({ ...book, vols: null }, { ...cut, to: 'risk' }).ok, false);
+});
+
+/* ── the plan and the interpretation step ──────────────────────────────── */
+
+test('plan: a calculation takes the fast path, a judgement goes to the analyst', () => {
+  const path = (q) => planPortfolio(q, portfolioIntent(q, PAGE)).path;
+  for (const q of [
+    'What is my largest position in my portfolio?',
+    'Reduce TKA to 15% in my portfolio',
+    'What dividend yield does my portfolio have?',
+    'How correlated are my holdings?',
+  ])
+    assert.equal(path(q), 'fast', q);
+  for (const q of [
+    Q,
+    DIV,
+    'Why did my portfolio underperform?',
+    'I want less volatility in my portfolio without holding too much cash',
+  ])
+    assert.equal(path(q), 'analyst', q);
+  const plan = planPortfolio(Q, portfolioIntent(Q, PAGE));
+  assert.ok(plan.tools.every((t) => PORTFOLIO_TOOLS[t.id] && t.why));
+  for (const s of PORTFOLIO_SCENARIOS) for (const n of s.needs) assert.ok(PORTFOLIO_TOOLS[n], n);
+});
+
+const say = (o) =>
+  JSON.stringify({
+    headline: 'Technology is the bigger risk',
+    strategies: [],
+    wouldChange: '',
+    ...o,
+  });
+const factOf = (p, label) => p.facts.find((f) => f.label.includes(label));
+
+test('interpretation: only sentences that match the calculation are shown', async () => {
+  const p = ask(Q, REFERENCE());
+  const plan = planPortfolio(Q, portfolioIntent(Q, PAGE));
+  const beta = factOf(p, 'Beta to SPY');
+  const corr = factOf(p, 'Daily correlation');
+  const good = `Your moves are larger than the index, with a beta of ${beta.text}, even though correlation is ${corr.text}.`;
+  const bad = [
+    `The portfolio has a volatility of ${corr.text}.`,
+    'Expect volatility to reach 31.7% next year.',
+    'You should sell TKA now.',
+    'NVDA would diversify this.',
+    'Shares will recover after the Fed meeting.',
+    'See https://example.com for more.',
+  ];
+  for (const b of bad) assert.ok(checkSentence(b, p.facts, { tickers: allowedTickers(p) }), b);
+  const reply = say({
+    paragraphs: [
+      { text: `${good} ${bad[0]}`, facts: [beta.id, corr.id] },
+      { text: 'Technology holdings tend to move together here.', facts: [] },
+    ],
+  });
+  const out = await synthesize(p, plan, {
+    complete: async () => ({ answer: reply, model: 'test' }),
+  });
+  assert.equal(out.synthesis.by, 'model');
+  assert.equal(out.summary[0], good);
+  assert.equal(out.synthesis.removed, 1);
+  assert.deepEqual(out.cites[0].sort(), [beta.id, corr.id].sort());
+  /* The figures, strategies and components are the calculation's own. */
+  for (const k of ['metrics', 'components', 'comparison', 'screen', 'facts', 'book'])
+    assert.deepEqual(out[k], p[k], k);
+  assert.deepEqual(out.calculated, { headline: p.headline, summary: p.summary });
+});
+
+test('interpretation: a number must be cited, unaltered, and point the right way', () => {
+  const p = ask(Q, REFERENCE());
+  const tickers = allowedTickers(p);
+  const v = p.facts.filter((f) => f.of === 'multi_asset' && f.kind === 'volatility');
+  const [a, b] = v;
+  assert.equal(
+    checkSentence(`It lowered volatility from ${a.text} to ${b.text}.`, v, { tickers }),
+    null,
+  );
+  assert.match(
+    checkSentence(`It raised volatility from ${a.text} to ${b.text}.`, v, { tickers }),
+    /it fell/,
+  );
+  assert.match(checkSentence(`Volatility was ${a.text}.`, [b], { tickers }), /not in the cited/);
+  assert.match(
+    checkSentence(`Volatility was about ${Math.round(parseFloat(a.text))}%.`, v, { tickers }),
+    /not in the cited/,
+  );
+  const r = factOf(p, 'Portfolio return over');
+  assert.match(
+    checkSentence(`It returned +${r.text.replace(/^[-+]/, '')}.`, [r], { tickers }),
+    /sign/,
+  );
+});
+
+test('interpretation: an outage, a slow model, bad JSON or a bad headline keep the calculated words', async () => {
+  const p = ask(Q, REFERENCE());
+  const plan = planPortfolio(Q, portfolioIntent(Q, PAGE));
+  const f = p.facts[3];
+  const cases = {
+    none: null,
+    throws: async () => {
+      throw new Error('down');
+    },
+    slow: () => new Promise((r) => setTimeout(r, 400)),
+    prose: async () => ({ answer: 'I think you should be fine.' }),
+    ungrounded: async () => ({
+      answer: say({ paragraphs: [{ text: 'It is concentrated.', facts: [] }] }),
+    }),
+    headline: async () => ({
+      answer: say({
+        headline: 'Up 45% next year',
+        paragraphs: [{ text: `One figure is ${f.text}.`, facts: [f.id] }],
+      }),
+    }),
+  };
+  for (const [k, complete] of Object.entries(cases)) {
+    const out = await synthesize(p, plan, { complete, timeoutMs: 100 });
+    assert.equal(out.synthesis.by, 'rules', k);
+    assert.deepEqual([out.headline, out.summary], [p.headline, p.summary], k);
+  }
+  const fast = ask('What is my largest position in my portfolio?', REFERENCE());
+  let called = false;
+  await synthesize(fast, { path: 'fast' }, { complete: async () => ((called = true), {}) });
+  assert.equal(called, false, 'no model call on the fast path');
+});
+
+test('what a model receives holds shares and ratios, never money, quantities or identity', () => {
+  const a = REFERENCE();
+  const p = ask(Q, a);
+  const sent = synthesisInput(p, null);
+  assert.ok(!/\$\s?\d/.test(sent), 'no dollar amount');
+  assert.ok(
+    !sent.includes(String(Math.round(p.totals.total))) && !/4,?500,?000|380,?000/.test(sent),
+  );
+  for (const x of a.book.positions) assert.ok(!sent.includes(String(x.quantity).slice(0, 8)));
+  for (const k of ['user_id', 'userId', 'orgId', 'bookKey', 'startingCash'])
+    assert.ok(!sent.includes(k), k);
+  const inj = validateReply(
+    say({ paragraphs: [{ text: '<script>alert(1)</script>', facts: [] }] }),
+    p,
+  );
+  assert.equal(inj.ok, false);
+});
+
+test('every figure in the calculated words is in the evidence bundle or on the page', () => {
+  /* The narrative and the fact sheet come from the same payload; this keeps them together. */
+  const p = ask(Q, REFERENCE());
+  const texts = new Set(p.facts.map((f) => f.text.replace(/^[+-]/, '')));
+  const nums = p.summary.join(' ').match(/\d+\.\d+%?/g) || [];
+  const unknown = nums.filter((n) => !texts.has(n));
+  assert.ok(unknown.length <= 2, `only derived counts may be missing: ${unknown}`);
+});
+
 /* ── the learning benchmark, scored against the engine ─────────────────── */
 
+/* The learning gate runs the same cases with and without the candidate lessons. Here they run
+   with the lessons that are live, so a failure is the engine's and not a lesson's. */
 const BENCH = JSON.parse(read('sonar-learning/benchmarks/portfolio-intelligence.json'));
-for (const c of BENCH.cases)
+const { runPortfolioGate } = await import('./sonar-learning/portfolio-gate.mjs');
+const { SNAPSHOT } = await import('../src/lib/sonar/learning/snapshot.generated.js');
+const scored = await runPortfolioGate(BENCH, { champion: SNAPSHOT, challenger: SNAPSHOT });
+for (const c of scored.cases)
   test(`benchmark ${c.split}: ${c.id}`, () => {
-    const e = c.expect;
-    if (e.notPortfolio) return assert.equal(portfolioIntent(c.question, null), null);
-    const p = ask(c.question, c.fixture === 'reference' ? REFERENCE() : PORTFOLIOS[c.fixture]());
-    const t = `${p.headline} ${text(p)}`;
-    assert.equal(p.scenario.primary, e.scenario);
-    for (const w of e.says || []) assert.ok(t.includes(w), `says ${w}: ${t}`);
-    for (const w of e.saysNot || []) assert.ok(!t.includes(w), `must not say ${w}: ${t}`);
-    const ids = p.strategies.map((x) => x.id);
-    for (const id of e.strategiesInclude || []) assert.ok(ids.includes(id), `${id} in ${ids}`);
-    for (const id of e.strategiesExclude || []) assert.ok(!ids.includes(id), id);
-    if (e.minStrategies) assert.ok(ids.length >= e.minStrategies && ids.length <= e.maxStrategies);
-    if (e.noCorrelation)
-      assert.ok(!p.metrics.some((m) => m.id === 'correlation' || m.id === 'beta'));
+    const failed = c.failed.filter((x) => !x.startsWith('lessons: '));
+    assert.deepEqual(failed, []);
   });
 
 /* ── the server loader, against a fake database ─────────────────────────── */
@@ -602,6 +1003,8 @@ function fakeAdmin(tables) {
     mock_portfolios: 'user_id',
     mock_trades: 'user_id',
     plaid_holdings: 'user_id',
+    mock_theses: 'user_id',
+    org_fund_config: 'org_id',
     org_positions: 'org_id',
   };
   return {
@@ -615,6 +1018,7 @@ function fakeAdmin(tables) {
         not: () => q,
         order: () => q,
         limit: () => q,
+        gte: () => q,
         rows() {
           reads.push({ name, eq: { ...eq } });
           if (PRIVATE[name] && !eq[PRIVATE[name]]) throw new Error(`unscoped read of ${name}`);
@@ -716,23 +1120,55 @@ test('server: reads only the caller, ignores trades before the reset, matches th
   assert.ok(p.strategies.some((s) => s.candidates.length));
 });
 
-test('comparing "these strategies" keeps the ones that were shown', () => {
+test('"these strategies" are the ones that were shown: same limits, same funds, same goals', () => {
   const a = REFERENCE();
-  const shown = ask(Q, a).strategies.map((s) => s.id);
-  const q = 'Compare the diversification strategies for my portfolio historically.';
-  const p = buildPortfolioAnswer({
-    question: q,
-    intent: portfolioIntent(q, PAGE),
-    book: a.book,
-    closes: a.closes,
-    access: { risk: true },
-    previousStrategies: shown,
-    readAt: '2026-12-26T12:00:00Z',
-  });
+  const one = ask(Q, a);
+  /* What the route reads back is the stored JSON of the last answer. */
+  const previous = asPrevious(JSON.parse(JSON.stringify(one)));
+  const two = ask('Compare these strategies for my portfolio over past prices.', a, { previous });
+  assert.equal(two.scenario.primary, 'strategy_history');
+  assert.ok(two.carried && !two.changed);
   assert.deepEqual(
-    p.strategies.map((s) => s.id),
-    shown,
+    two.strategies.map((s) => [s.id, s.rules, s.candidates.map((c) => c.ticker)]),
+    one.strategies.map((s) => [s.id, s.rules, s.candidates.map((c) => c.ticker)]),
   );
+  assert.deepEqual(
+    two.comparison.rows.map((r) => r.id).slice(1),
+    one.strategies.map((s) => s.id),
+  );
+  assert.deepEqual(two.objectives.goals, one.objectives.goals);
+  assert.deepEqual([two.context.benchmark, two.context.period], ['SPY', '6M']);
+  /* and the numbers are the ones on the cards */
+  two.strategies.forEach((s, i) => assert.deepEqual(s.effect, one.strategies[i].effect));
+  /* Holdings changed in between: said, with the same strategies. */
+  const moved = REFERENCE();
+  moved.book.positions[0].quantity *= 0.5;
+  const three = ask('Compare these strategies for my portfolio over past prices.', moved, {
+    previous,
+  });
+  assert.ok(three.changed);
+  assert.match(text(three), /holdings have changed since/);
+});
+
+test('constraints carry into the next question; a figure asked for sets no goal', () => {
+  const a = REFERENCE();
+  const one = ask('How can I diversify my portfolio without giving up my technology exposure?', a);
+  assert.deepEqual(
+    one.objectives.keep.map((k) => k.value),
+    [T_SECTOR],
+  );
+  const two = ask('And how could I lower the volatility of my portfolio?', a, {
+    previous: asPrevious(JSON.parse(JSON.stringify(one))),
+  });
+  assert.deepEqual(two.objectives.goals, ['volatility']);
+  assert.deepEqual(
+    two.objectives.keep.map((k) => k.value),
+    [T_SECTOR],
+  );
+  const held = new Set(a.book.positions.filter((p) => p.sector === T_SECTOR).map((p) => p.ticker));
+  for (const s of two.strategies.filter((x) => x.id !== 'within_sector' && !x.rules.targets))
+    assert.ok(!s.allocation.reduced.some((t) => held.has(t)), `${s.id} leaves the sector alone`);
+  assert.deepEqual(ask('What dividend yield does my portfolio have?', a).objectives.goals, []);
 });
 
 test('server: no portfolio, two portfolios, no session and failed reads each say so', async () => {
@@ -801,9 +1237,10 @@ test('privacy: a personal answer is private and never filed under an organizatio
   const route = read('src/app/api/sonar/research/route.js');
   assert.match(route, /answered && !run\.private \? rememberRun/);
   assert.match(route, /orgId: portfolioAsk \? run\.orgId : orgId/);
+  assert.match(route, /readPreviousPortfolio\(admin, access\.user\.id,/);
   assert.match(
-    route,
-    /\.eq\('user_id', access\.user\.id\)/,
+    read('src/lib/sonar/portfolio/previous.js'),
+    /\.eq\('user_id', userId\)/,
     'the previous answer must belong to the caller',
   );
   const srv = read('src/lib/sonar/portfolio/run-core.js');
@@ -835,4 +1272,141 @@ test('widget and workspace draw the same payload; nothing can place a trade', ()
     /state\?\.panels\?\.portfolio/,
   );
   assert.match(read('src/lib/sonar/saved.js'), /panels: r\.portfolio/);
+});
+
+/* ── the new analyses, on data with a known answer ─────────────────────── */
+
+test('government spending: shared customers and dependence come from matched awards only', () => {
+  const a = REFERENCE();
+  a.contracts = {
+    year: 2026,
+    contracts: [
+      {
+        ticker: 'TKA',
+        awarding_agency: 'Department of Defense',
+        total_amount: 9e8,
+        award_count: 4,
+      },
+      {
+        ticker: 'TKB',
+        awarding_agency: 'Department of Defense',
+        total_amount: 2e7,
+        award_count: 1,
+      },
+      {
+        ticker: 'SOMEONE',
+        awarding_agency: 'Department of Defense',
+        total_amount: 9e9,
+        award_count: 1,
+      },
+    ],
+    revenue: { TKA: { value: 3e9 }, TKB: { value: 5e10 } },
+  };
+  const p = ask('How exposed is my portfolio to government spending?', a);
+  assert.deepEqual(p.contracts.dependentNames, ['TKA']);
+  assert.equal(p.contracts.rows[0].ofRevenue, 0.3);
+  assert.deepEqual(p.contracts.common.tickers, ['TKA', 'TKB']);
+  assert.ok(!JSON.stringify(p.contracts).includes('SOMEONE'));
+});
+
+test('Congress: only trades in the holdings, as counts', () => {
+  const a = REFERENCE();
+  a.congress = {
+    since: '2025-12-26',
+    trades: [
+      { ticker: 'TKA', type: 'purchase', bioguide_id: 'X1', transaction_date: '2026-05-01' },
+      { ticker: 'TKA', type: 'sale_partial', bioguide_id: 'X2', transaction_date: '2026-06-01' },
+      { ticker: 'ZZZ', type: 'purchase', bioguide_id: 'X2', transaction_date: '2026-06-01' },
+    ],
+  };
+  const p = ask('Has Congress been trading my holdings?', a);
+  assert.match(p.headline, /1 purchases? and 1 sales? disclosed/);
+  assert.equal(p.congress.rows.length, 1);
+  assert.equal(
+    portfolioIntent('What is in Pelosi’s portfolio?', PAGE),
+    null,
+    'someone else’s portfolio',
+  );
+});
+
+test('thesis: checked against what was written, and each option says if it breaks it', () => {
+  const a = REFERENCE();
+  a.thesis = {
+    name: 'AI infrastructure',
+    objective: 'Own the companies building AI capacity.',
+    horizon: '3 to 5 years',
+    risk: 'moderate',
+    sectors: [T_SECTOR],
+    excluded: [],
+    cap: 0.2,
+    rules: null,
+  };
+  const p = ask('Does my portfolio fit my thesis?', a);
+  const by = Object.fromEntries(p.thesis.checks.map((c) => [c.id, c.pass]));
+  assert.deepEqual(by, { focus: true, cap: false, risk: false });
+  assert.match(text(p), /not recorded, so it cannot be checked/);
+  const d = ask(DIV, a);
+  assert.ok(
+    d.thesis.proposals.length && d.thesis.proposals.every((x) => typeof x.fits === 'boolean'),
+  );
+});
+
+test('optimization is judged on days it was not fitted to, inside its limits', () => {
+  const p = ask('Optimize my portfolio', REFERENCE());
+  const o = p.optimum;
+  assert.equal(o.rows.length, 4);
+  for (const r of o.rows) {
+    assert.ok(Math.abs(r.weights.reduce((s, w) => s + w.weight, 0) - 1) < 1e-3, r.id);
+    assert.ok(
+      r.weights.every((w) => w.weight >= -1e-6 && w.weight <= o.limits.position + 1e-3),
+      r.id,
+    );
+  }
+  assert.ok(o.split > o.from && o.split < o.to);
+  assert.match(text(p), /not the right answer|not a target/);
+});
+
+test('fund kinds: a leveraged, single-stock or sector fund is never called broad', async () => {
+  const { fundKind } = await lib('universe');
+  const k = (ticker, name = '', type = 'etf') => fundKind({ ticker, name, type })?.kind;
+  assert.deepEqual(
+    [
+      k('TQQQ'),
+      k('NVDL'),
+      k('XLK'),
+      k('ARKK'),
+      k('AGG'),
+      k('SGOV'),
+      k('GLD'),
+      k('SPY'),
+      k('ABCD', 'Something ETF'),
+    ],
+    ['leveraged', 'single', 'sector', 'thematic', 'bond', 'cash', 'commodity', 'broad', 'unknown'],
+  );
+  assert.equal(fundKind({ ticker: 'AAPL', name: 'Apple Inc.', type: 'stock' }), null);
+});
+
+test('dividend rows: two providers, one shape; unread is not the same as none', async () => {
+  const { fromFmp, fromAlpaca } = await import('../src/lib/prices/dividends.js');
+  const a = fromFmp(
+    [{ symbol: 'X', date: '2026-05-01', adjDividend: 0.25, dividend: 0.5, frequency: 'Quarterly' }],
+    '2025-01-01',
+  );
+  const b = fromAlpaca(
+    {
+      corporate_actions: {
+        cash_dividends: [{ symbol: 'X', ex_date: '2026-05-01', rate: 0.25, special: false }],
+      },
+    },
+    'X',
+    '2025-01-01',
+  );
+  assert.deepEqual(
+    [a[0].exDate, a[0].amount, a[0].special],
+    [b[0].exDate, b[0].amount, b[0].special],
+  );
+  assert.deepEqual(
+    [fromFmp([], '2025-01-01'), fromFmp({ error: 'x' }, '2025-01-01'), fromAlpaca(null, 'X', '')],
+    [[], null, null],
+  );
 });

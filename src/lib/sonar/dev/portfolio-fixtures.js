@@ -85,7 +85,57 @@ export const FUNDS = {
   GLD: FUND(34, { beta: 0.05, group: 'gold' }),
   VYM: FUND(35, { beta: 0.8, group: 'value', g: 0.6 }),
   SCHD: FUND(36, { beta: 0.75, group: 'value', g: 0.7 }),
+  VUG: FUND(37, { beta: 1.15, group: 'tech', g: 0.35 }),
+  QUAL: FUND(38, { beta: 1, group: 'tech', g: 0.12 }),
+  MTUM: FUND(39, { beta: 1.1, group: 'tech', g: 0.3, noise: 0.003 }),
+  USMV: FUND(40, { beta: 0.65, group: 'staples', g: 0.3 }),
+  XLB: FUND(41, { beta: 1, group: 'mat', g: 0.8 }),
+  XLC: FUND(42, { beta: 1.05, group: 'tech', g: 0.3, noise: 0.003 }),
+  XLY: FUND(43, { beta: 1.15, group: 'cons', g: 0.7 }),
+  XLK: FUND(44, { beta: 1.2, group: 'tech', g: 0.8 }),
+  VNQ: FUND(45, { beta: 0.8, group: 'prop' }),
+  VXUS: FUND(46, { beta: 0.72, group: 'intl', g: 0.9 }),
+  TLT: FUND(47, { beta: -0.05, group: 'bond', g: 1.1 }),
+  SHY: FUND(48, { beta: 0, group: 'bond', g: 0.08, noise: 0.0003 }),
+  TIP: FUND(49, { beta: 0.03, group: 'bond', g: 0.4 }),
+  LQD: FUND(50, { beta: 0.12, group: 'bond', g: 0.55 }),
+  BNDX: FUND(51, { beta: 0.02, group: 'bond', g: 0.25 }),
+  BIL: FUND(52, { beta: 0, noise: 0.00005, drift: 0.00016 }),
+  SGOV: FUND(53, { beta: 0, noise: 0.00005, drift: 0.00016 }),
+  DBC: FUND(54, { beta: 0.15, group: 'energy', g: 0.6, noise: 0.006 }),
+  VIG: FUND(55, { beta: 0.8, group: 'value', g: 0.35 }),
 };
+/** Synthetic full-market volume for a set of bars: about `dollars` a day. */
+export const withVolume = (bars, dollars) => {
+  const r = rng(Math.round(dollars) % 9973);
+  return bars.map((b) => ({ ...b, volume: Math.round((dollars / b.close) * (0.8 + 0.4 * r())) }));
+};
+/** Synthetic economic series on the same days: levels that change a little each day. */
+export const MACRO = (() => {
+  const walk = (seed, start, step) => {
+    const r = rng(seed);
+    let v = start;
+    return DAYS.map((date) => ({ date, value: Number((v += step * normal(r)).toFixed(3)) }));
+  };
+  return {
+    DGS10: walk(71, 4.2, 0.05),
+    T10YIE: walk(72, 2.3, 0.02),
+    DTWEXBGS: walk(73, 120, 0.4),
+    DCOILWTICO: walk(74, 70, 1.4),
+    DGS3MO: DAYS.map((date, i) => ({ date, value: Number((4 - i * 0.002).toFixed(3)) })),
+  };
+})();
+/** A quarterly payer: `amount` a share, raised by `growth` each year. */
+export const quarterly = (amount, { growth = 0, until = '2026-12-10', n = 12 } = {}) =>
+  Array.from({ length: n }, (_, k) => {
+    const d = new Date(`${until}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 91 * k);
+    return {
+      exDate: d.toISOString().slice(0, 10),
+      amount: Number((amount / (1 + growth) ** Math.floor(k / 4)).toFixed(4)),
+      special: false,
+    };
+  }).reverse();
 
 const T = 'Information Technology';
 /**
@@ -173,9 +223,20 @@ export const REFERENCE = () =>
       ['HLB', 0.045, 'Health Care', { beta: 0.8, group: 'health', noise: 0.01 }],
     ],
   });
+/** A synthetic N-PORT filing: the rows given, all US shares unless a country is named. */
+export const filing = (rows, asset = 'EC') => ({
+  reportDate: '2026-09-30',
+  rows: rows.map(([ticker, pct, country = 'US']) => ({
+    ticker,
+    name: ticker,
+    pct,
+    asset,
+    country,
+  })),
+});
 export const PORTFOLIOS = {
-  diversified_etf: () =>
-    account({
+  diversified_etf: () => ({
+    ...account({
       h: [
         ['VTI', 0.4, 'Funds & ETFs', FUNDS.VTI, 'etf'],
         ['VEA', 0.2, 'Funds & ETFs', FUNDS.VEA, 'etf'],
@@ -183,6 +244,23 @@ export const PORTFOLIOS = {
         ['GLD', 0.1, 'Funds & ETFs', FUNDS.GLD, 'etf'],
       ],
     }),
+    funds: {
+      VTI: filing([
+        ['TKA', 7],
+        ['TKB', 6],
+        ['FNA', 5],
+        ['HLA', 4],
+        ['CDA', 3],
+        ['UTA', 60],
+      ]),
+      VEA: filing([
+        ['EUA', 40, 'DE'],
+        ['JPA', 35, 'JP'],
+        ['UKA', 20, 'GB'],
+      ]),
+      AGG: filing([[null, 55]], 'DBT'),
+    },
+  }),
   tech_heavy: () =>
     account({
       h: [
@@ -261,22 +339,19 @@ export const PORTFOLIOS = {
         ['TKA', 0.2, T, tech(1.4)],
       ],
     }),
-    fundHoldings: {
-      VTI: {
-        reportDate: '2026-09-30',
-        rows: [
-          { ticker: 'TKA', pct: 6 },
-          { ticker: 'FNA', pct: 4 },
-          { ticker: 'HLA', pct: 3 },
-        ],
-      },
-      VTV: {
-        reportDate: '2026-09-30',
-        rows: [
-          { ticker: 'FNA', pct: 7 },
-          { ticker: 'HLA', pct: 5 },
-        ],
-      },
+    funds: {
+      VTI: filing([
+        ['TKA', 6],
+        ['TKB', 5],
+        ['FNA', 4],
+        ['HLA', 3],
+        ['CDA', 2],
+      ]),
+      VTV: filing([
+        ['FNA', 7],
+        ['HLA', 5],
+        ['HLB', 4],
+      ]),
     },
   }),
   org_fund: () =>

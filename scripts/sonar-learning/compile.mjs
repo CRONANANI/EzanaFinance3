@@ -19,6 +19,7 @@ import * as prettier from 'prettier';
 
 const { validateArtifact, stableJson } = await import('@/lib/sonar/learning/schema');
 const { runGate, expandCases } = await import('@/lib/sonar/learning/gate');
+const { runPortfolioGate } = await import('./portfolio-gate.mjs');
 
 const ROOT = process.cwd();
 const ART_DIR = path.join(ROOT, 'sonar-learning/artifacts');
@@ -79,28 +80,75 @@ active.sort((x, y) => x.id.localeCompare(y.id));
 const version = `scle-${sha(stableJson(active)).slice(0, 12)}`;
 const snapshot = { version, lessons: active };
 
-/* The gate, per artifact: champion = the snapshot without this artifact's lessons. */
+/* The gate, per artifact: champion = the snapshot without this artifact's lessons. A benchmark
+   names the engine that answers its questions; portfolio questions have their own. */
 const evaluations = [];
+const candidates = [];
+const gateFor = (bench, sides, a) =>
+  bench.engine === 'portfolio'
+    ? runPortfolioGate(bench, { ...sides, specificTerms: a.data.trigger.specificTerms || [] })
+    : runGate(expandCases(bench), sides);
+const benchOf = (a) => {
+  const id = a.data.regression?.benchmark;
+  const f = path.join(BENCH_DIR, `${id}.json`);
+  return id && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
+};
 for (const a of artifacts) {
   const mine = new Set(a.data.lessons.filter((l) => l.status === 'active').map((l) => l.id));
   if (!mine.size) continue;
-  const benchId = a.data.regression?.benchmark;
-  const benchFile = path.join(BENCH_DIR, `${benchId}.json`);
-  if (!benchId || !existsSync(benchFile)) {
+  const bench = benchOf(a);
+  if (!bench) {
     fail(
       `${a.file}: active lessons need regression.benchmark naming a file in sonar-learning/benchmarks`,
     );
     continue;
   }
-  const bench = JSON.parse(readFileSync(benchFile, 'utf8'));
   const champion = {
     version: `${version}-without-${a.data.id}`,
     lessons: active.filter((l) => !mine.has(l.id)),
   };
-  const result = runGate(expandCases(bench), { champion, challenger: snapshot });
+  const result = await gateFor(bench, { champion, challenger: snapshot }, a);
   const record = { artifact: a.data.id, benchmark: `${bench.id}@v${bench.version}`, ...result };
   evaluations.push(record);
   if (!result.passed) fail(`${a.file}: gate failed: ${result.reasons.join('; ')}`);
+}
+
+/* Lessons still waiting for approval are evaluated as if they were active, together, because
+   that is how they would run. The record says so, and nothing here reaches the snapshot: a
+   candidate that fails is reported, and approving it stays a person's decision. */
+const waiting = artifacts.filter(
+  (a) =>
+    benchOf(a)?.engine === 'portfolio' &&
+    a.data.lessons.some((l) => ['pending_validation', 'under_evaluation'].includes(l.status)),
+);
+if (waiting.length) {
+  const lessons = waiting.flatMap((a) =>
+    a.data.lessons
+      .filter((l) => ['pending_validation', 'under_evaluation'].includes(l.status))
+      .map((l) => runtime(l, a)),
+  );
+  const together = [...active, ...lessons].sort((x, y) => x.id.localeCompare(y.id));
+  const challenger = {
+    version: `scle-${sha(stableJson(together)).slice(0, 12)}-candidate`,
+    lessons: together,
+  };
+  for (const a of waiting) {
+    const mine = new Set(a.data.lessons.map((l) => l.id));
+    const champion = {
+      version: `${challenger.version}-without-${a.data.id}`,
+      lessons: together.filter((l) => !mine.has(l.id)),
+    };
+    const bench = benchOf(a);
+    const result = await gateFor(bench, { champion, challenger }, a);
+    candidates.push({
+      artifact: a.data.id,
+      benchmark: `${bench.id}@v${bench.version}`,
+      candidate: true,
+      status: 'Not active. Awaiting approval by a person.',
+      lessons: [...mine],
+      ...result,
+    });
+  }
 }
 
 /* The gate summaries ride along for the admin view; the full records are the JSON files. */
@@ -124,7 +172,7 @@ const pretty = async (src, filepath) =>
   prettier.format(src, { ...((await prettier.resolveConfig(filepath)) || {}), filepath });
 const snapSrc = await pretty(rawSnap, SNAP);
 const evalFiles = await Promise.all(
-  evaluations.map(async (e) => {
+  [...evaluations, ...candidates].map(async (e) => {
     const f = path.join(EVAL_DIR, `${e.artifact}.json`);
     return [f, await pretty(JSON.stringify(e), f)];
   }),
@@ -196,5 +244,11 @@ on conflict (version) do nothing;`,
 
 if (!process.exitCode)
   console.log(
-    `learning:${CHECK ? 'check' : 'compile'} ok: ${artifacts.length} artifact(s), ${active.length} active lesson(s), snapshot ${version}, ${evaluations.length} gate(s) passed`,
+    `learning:${CHECK ? 'check' : 'compile'} ok: ${artifacts.length} artifact(s), ${active.length} active lesson(s), snapshot ${version}, ${evaluations.length} gate(s) passed` +
+      candidates
+        .map(
+          (c) =>
+            `\n  candidate ${c.artifact}: ${c.passed ? 'gate passed' : `gate failed: ${c.reasons.join('; ')}`} (not active)`,
+        )
+        .join(''),
   );

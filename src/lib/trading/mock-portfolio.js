@@ -29,8 +29,16 @@ const UNIQUE_VIOLATION = '23505';
 const REQ_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const TICKER_RE = /^[A-Z0-9.^=]{1,15}$/;
 
-export function freshPortfolio(startingCash = STARTING_CASH) {
-  return { cash: startingCash, positions: {}, history: [], startingCash };
+export function freshPortfolio(startingCash = STARTING_CASH, startedAt = null) {
+  return {
+    cash: startingCash,
+    positions: {},
+    history: [],
+    startingCash,
+    /* When this account began (Dec 27 2026). A reset keeps the old trades, so the date is what
+       says which trades belong to the account that exists now. */
+    ...(startedAt ? { startedAt } : {}),
+  };
 }
 
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -51,6 +59,7 @@ export function normalizePortfolio(raw) {
     positions,
     history: Array.isArray(raw.history) ? raw.history.slice(0, HISTORY_LIMIT) : [],
     startingCash,
+    ...(Number.isFinite(Date.parse(raw.startedAt)) ? { startedAt: raw.startedAt } : {}),
   };
 }
 
@@ -348,8 +357,8 @@ export async function resetMockPortfolio(admin, userId, body) {
     }
     startingCash = Math.round(n);
   }
-  const portfolio = freshPortfolio(startingCash);
   const updated_at = new Date().toISOString();
+  const portfolio = freshPortfolio(startingCash, updated_at);
   const { error } = await admin
     .from('mock_portfolios')
     .upsert({ user_id: userId, portfolio, updated_at }, { onConflict: 'user_id' });

@@ -1,8 +1,8 @@
 {
   "id": "portfolio-intelligence",
-  "version": 1,
-  "runner": "scripts/check-sonar-portfolio.mjs",
-  "description": "Portfolio questions run through the deterministic portfolio engine on synthetic portfolios (src/lib/sonar/dev/portfolio-fixtures.js). Train is the case learned from; held-out cases were written after the engine and not used to tune it; controls must not reach the portfolio path. Not scored by the planAdaptive gate, because portfolio questions do not go through that planner.",
+  "version": 2,
+  "runner": "scripts/sonar-learning/portfolio-gate.mjs",
+  "description": "Portfolio questions run through the portfolio engine on synthetic portfolios (src/lib/sonar/dev/portfolio-fixtures.js), alone or as a conversation. Train is the case learned from; held-out cases are written from the brief before the engine is run on them and are never edited to match its output; controls must not reach the portfolio path or receive a lesson. Scored by the portfolio gate in learning:compile and, for the version 1 cases, by scripts/check-sonar-portfolio.mjs as well. Version 2 adds lesson, constraint, continuity, unsupported-question and freshness cases; version 1 cases are unchanged except that the train case now names the lessons that should reach it.",
   "cases": [
     {
       "id": "train-reference",
@@ -14,7 +14,12 @@
         "strategiesInclude": ["sector_balanced"],
         "says": ["correlation", "beta", "concentration"],
         "minStrategies": 2,
-        "maxStrategies": 4
+        "maxStrategies": 4,
+        "lessonsInclude": [
+          "portfolio-claims-are-tested",
+          "portfolio-strategies-follow-diagnosis",
+          "portfolio-one-valuation-date"
+        ]
       }
     },
     {
@@ -115,6 +120,229 @@
       "expect": {
         "notPortfolio": true
       }
+    },
+    {
+      "id": "train-gap-answered-with-something-else",
+      "split": "train",
+      "fixture": "reference",
+      "drop": ["macro"],
+      "question": "How sensitive is my portfolio to interest rates?",
+      "expect": {
+        "scenario": "macro",
+        "answers": false,
+        "componentsExclude": ["stress", "strategies"],
+        "lessonsInclude": ["portfolio-gap-is-stated-not-replaced"]
+      }
+    },
+    {
+      "id": "train-low-correlation-is-not-enough",
+      "split": "train",
+      "fixture": "reference",
+      "question": "What investments could lower the volatility of my portfolio?",
+      "expect": {
+        "goals": ["volatility"],
+        "tools": ["screen"],
+        "components": ["screen"],
+        "lessonsInclude": ["portfolio-additions-judged-by-effect"]
+      }
+    },
+    {
+      "id": "train-these-strategies",
+      "split": "train",
+      "fixture": "reference",
+      "turns": [
+        {
+          "question": "How could I diversify my portfolio?",
+          "expect": {
+            "scenario": "diversification",
+            "minStrategies": 2
+          }
+        },
+        {
+          "question": "Compare these strategies for my portfolio over past prices.",
+          "expect": {
+            "scenario": "strategy_history",
+            "carried": true,
+            "sameStrategies": true,
+            "changed": false,
+            "lessonsInclude": ["portfolio-follow-up-keeps-the-options"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "dev-keep-the-sector",
+      "split": "dev",
+      "fixture": "reference",
+      "question": "How can I diversify my portfolio without giving up my technology exposure?",
+      "expect": {
+        "scenario": "diversification",
+        "keep": ["sector"],
+        "path": "analyst",
+        "lessonsInclude": ["portfolio-stated-limits-are-binding"]
+      }
+    },
+    {
+      "id": "dev-little-cash",
+      "split": "dev",
+      "fixture": "reference",
+      "question": "I want less volatility in my portfolio without holding too much cash",
+      "expect": {
+        "goals": ["volatility"],
+        "lowersVolatility": true,
+        "maxCash": 0.1,
+        "lessonsInclude": ["portfolio-stated-limits-are-binding"]
+      }
+    },
+    {
+      "id": "dev-single-cut",
+      "split": "dev",
+      "fixture": "reference",
+      "question": "Reduce TKA to 15% in my portfolio",
+      "expect": {
+        "scenario": "rebalancing",
+        "path": "fast",
+        "components": ["rebalance"],
+        "lessonsInclude": ["portfolio-weights-name-their-base"]
+      }
+    },
+    {
+      "id": "heldout-income-kept",
+      "split": "heldout",
+      "fixture": "dividend",
+      "question": "Can I diversify my portfolio and still keep the income it pays?",
+      "expect": {
+        "scenario": "diversification",
+        "keep": ["income"],
+        "path": "analyst"
+      }
+    },
+    {
+      "id": "heldout-no-trade-volume",
+      "split": "heldout",
+      "fixture": "tech_heavy",
+      "drop": ["consolidated"],
+      "question": "How long would it take to sell my portfolio holdings?",
+      "expect": {
+        "scenario": "liquidity",
+        "answers": false
+      }
+    },
+    {
+      "id": "heldout-delisted",
+      "split": "heldout",
+      "fixture": "delisted",
+      "question": "What are the biggest risks in my portfolio?",
+      "expect": {
+        "behind": ["GONE"],
+        "valuedAt": "2026-12-24"
+      }
+    },
+    {
+      "id": "heldout-global-reader",
+      "split": "heldout",
+      "fixture": "international",
+      "question": "Would adding international stocks help my portfolio?",
+      "expect": {
+        "strategiesExclude": ["international"]
+      }
+    },
+    {
+      "id": "heldout-bonds-addition",
+      "split": "heldout",
+      "fixture": "with_bonds",
+      "question": "Would adding gold to my portfolio reduce its risk?",
+      "expect": {
+        "scenario": "addition",
+        "tools": ["screen"]
+      }
+    },
+    {
+      "id": "heldout-holdings-moved",
+      "split": "heldout",
+      "fixture": "tech_heavy",
+      "turns": [
+        {
+          "question": "What strategies would make my portfolio less volatile?",
+          "expect": {
+            "goals": ["volatility"],
+            "minStrategies": 1
+          }
+        },
+        {
+          "question": "How would those strategies have done historically in my portfolio?",
+          "sell": "TKB",
+          "expect": {
+            "carried": true,
+            "sameStrategies": true,
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "heldout-goal-then-question",
+      "split": "heldout",
+      "fixture": "reference",
+      "turns": [
+        {
+          "question": "How can I diversify my portfolio without selling TKB?",
+          "expect": {
+            "leavesAlone": ["TKB"]
+          }
+        },
+        {
+          "question": "What else could reduce the drawdown of my portfolio?",
+          "expect": {
+            "goals": ["drawdown"],
+            "leavesAlone": ["TKB"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "heldout-council-fund",
+      "split": "heldout",
+      "fixture": "org_fund",
+      "question": "How could this fund diversify its holdings?",
+      "expect": {
+        "scenario": "diversification",
+        "minStrategies": 1
+      }
+    },
+    {
+      "id": "control-other-investor",
+      "split": "control",
+      "fixture": null,
+      "question": "What did Berkshire Hathaway add to its portfolio last quarter?",
+      "expect": {
+        "notPortfolio": true
+      }
+    },
+    {
+      "id": "control-macro",
+      "split": "control",
+      "fixture": null,
+      "question": "How do interest rates affect bank stocks?",
+      "expect": {
+        "notPortfolio": true
+      }
+    },
+    {
+      "id": "dev-plain-fact",
+      "split": "dev",
+      "fixture": "reference",
+      "question": "What is my largest position in my portfolio?",
+      "expect": {
+        "path": "fast",
+        "maxStrategies": 0,
+        "lessonsExclude": [
+          "portfolio-additions-judged-by-effect",
+          "portfolio-follow-up-keeps-the-options",
+          "portfolio-gap-is-stated-not-replaced"
+        ]
+      }
     }
-  ]
+  ],
+  "engine": "portfolio"
 }

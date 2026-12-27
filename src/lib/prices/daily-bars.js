@@ -164,7 +164,7 @@ async function ohlcvFromFmp(ticker, from, to) {
   }
 }
 
-async function ohlcvFromAlpaca(ticker, from, to) {
+async function ohlcvFromAlpaca(ticker, from, to, adjustment = 'all') {
   const key = process.env.ALPACA_API_KEY;
   const secret = process.env.ALPACA_API_SECRET;
   if (!key || !secret) return [];
@@ -176,7 +176,7 @@ async function ohlcvFromAlpaca(ticker, from, to) {
         timeframe: '1Day',
         start: from,
         end: to,
-        adjustment: 'all',
+        adjustment,
         feed: 'iex',
         limit: '10000',
       });
@@ -211,17 +211,29 @@ async function ohlcvFromAlpaca(ticker, from, to) {
  * @param {string} ticker  as filed (BRK.B, not BRK-B)
  * @param {string} from    YYYY-MM-DD
  * @param {string} [to]    YYYY-MM-DD, default today
+ * @param {{ priceReturn?: boolean }} [opts]  priceReturn: every source adjusts for splits only,
+ *   so tickers from different sources share one return definition (no dividends in any)
  * @returns {Promise<{ bars: object[], source: string|null, adjustment: string|null }>}
  */
-export async function getDailyOhlcv(ticker, from, to = new Date().toISOString().slice(0, 10)) {
+export async function getDailyOhlcv(
+  ticker,
+  from,
+  to = new Date().toISOString().slice(0, 10),
+  { priceReturn = false } = {},
+) {
   const t = String(ticker || '')
     .trim()
     .toUpperCase();
   if (!t) return { bars: [], source: null, adjustment: null };
   const fmp = await ohlcvFromFmp(t, from, to);
   if (fmp.length >= 2) return { bars: fmp, source: 'fmp', adjustment: 'splits' };
-  const alp = await ohlcvFromAlpaca(t, from, to);
-  if (alp.length >= 2) return { bars: alp, source: 'alpaca', adjustment: 'splits_dividends' };
+  const alp = await ohlcvFromAlpaca(t, from, to, priceReturn ? 'split' : 'all');
+  if (alp.length >= 2)
+    return {
+      bars: alp,
+      source: 'alpaca',
+      adjustment: priceReturn ? 'splits' : 'splits_dividends',
+    };
   const cached = await fromCache(t, from);
   const inRange = cached.filter((r) => r.date <= to);
   if (inRange.length >= 2) return { bars: inRange, source: 'cache', adjustment: null };

@@ -1,9 +1,12 @@
 /**
  * The portfolio answer (Dec 27 2026): authorized inputs in, one validated payload out.
  *
- * Every sentence is assembled from calculated figures; there is no model call, so no number,
- * correlation or conclusion can be invented. The same payload draws the widget and the full
- * workspace. Pure: run-server.js loads the inputs, the tests pass synthetic ones.
+ * prepare() values the holdings, measures them and works out which instruments are worth
+ * pricing; run-core.js loads those and calls buildPortfolioAnswer() with everything. Every
+ * figure is calculated here or in the modules this calls. The narrative is assembled from
+ * those figures (words.js); a model may later rewrite it, and only if every number it states
+ * is one of them (synthesis.js). The same payload draws the widget and the full workspace.
+ * Pure: no I/O.
  */
 import { UNCLASSIFIED, allocation, snapshot } from '../../portfolio-research/model.js';
 import {
@@ -12,65 +15,71 @@ import {
   attribution,
   benchmarkFits,
   benchmarkStudy,
-  candidateStats,
-  replayAllocations,
   riskStudy,
   thin,
 } from './analytics.js';
+import { selectComponents } from './components.js';
 import { PORTFOLIO_SOURCES, benchmarkLabel, contextLabel } from './context.js';
+import { factSheet } from './facts.js';
+import { cap1, day, list, num, pct, usd } from './format.js';
+import { delta, replayStats, returnsPanel, screenCandidates } from './impact.js';
+import { incomeStudy } from './income.js';
 import { readParams } from './intent.js';
+import { liquidityStudy, volumeStats } from './liquidity.js';
+import { fundMatrix, lookThrough } from './lookthrough.js';
+import { objectivesText, readObjectives } from './objectives.js';
+import { optimizeHoldings } from './optimize.js';
 import { rebalance, shock } from './rebalance.js';
-import { SCENARIO, analysesFor } from './scenarios.js';
+import { factorExposure, macroSensitivity } from './regress.js';
+import { SCENARIO, analysesFor, asksForChange } from './scenarios.js';
+import { congressActivity, contractExposure } from './shared.js';
 import {
   attachCandidates,
-  candidatePool,
+  destinationOf,
+  didTheOpposite,
   diagnose,
   pickStrategies,
+  restoreStrategies,
   starterLimits,
 } from './strategies.js';
-import { selectComponents } from './components.js';
+import { thesisStudy } from './thesis.js';
+import { FUND, fundKind, fundPool } from './universe.js';
+import { insideSector, metricsFor, words } from './words.js';
 
-export const PORTFOLIO_VERSION = 'portfolio-v1';
-const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
-/* Rounded from the decimal value, so 0.285 never prints as 28%. */
-const fix = (x, d) => (Math.round(x * 100 * 10 ** d + 1e-7) / 10 ** d).toFixed(d);
-const pct = (x, d = 1) => (isNum(x) ? `${fix(x, d)}%` : 'N/A');
-const sgn = (x, d = 1) => (isNum(x) ? `${x > 0 ? '+' : ''}${(x * 100).toFixed(d)}%` : 'N/A');
-const points = (x) => (isNum(x) ? `${Math.abs(x * 100).toFixed(1)} percentage points` : 'N/A');
-const day = (iso) =>
-  iso
-    ? new Date(`${String(iso).slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        timeZone: 'UTC',
-      })
-    : 'an unknown date';
-const list = (xs) =>
-  xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
-const PERIOD_WORDS = {
-  '1M': 'one month',
-  '3M': 'three months',
-  '6M': 'six months',
-  YTD: 'this year',
-  '1Y': 'one year',
-  ALL: 'the full history',
-};
+export const PORTFOLIO_VERSION = 'portfolio-v2';
 
 /* ── one valuation date ────────────────────────────────────────────────── */
 
+const STALE_DAYS = 7;
 /**
- * Value every holding at its last close on or before one shared date. The saved price is used
- * only where no close exists, and then the snapshot is marked mixed: dollar amounts are
- * withheld, because stale prices give wrong trade sizes.
+ * Value every holding at its last close on or before one shared date.
+ *
+ * A holding whose closes stop more than a week before the benchmark's (delisted, halted or a
+ * feed that is behind) must not drag every other price back to that day, and must not pass as
+ * current. It keeps its own last close, is named in `behind`, and the others are valued at the
+ * latest date they share. The saved price is used only where no close exists. In both cases
+ * the snapshot is marked mixed: dollar amounts are withheld and weights are qualified.
  */
 export function valueHoldings(positions, closes, benchmarkCloses = []) {
   const lastOf = (t) => closes[t]?.at(-1)?.date || null;
-  const dates = positions
+  const benchTo = benchmarkCloses.at(-1)?.date || null;
+  const newest = [benchTo, ...positions.map((p) => lastOf(p.ticker))].filter(Boolean).sort().at(-1);
+  const late = (t) =>
+    lastOf(t) && newest && (Date.parse(newest) - Date.parse(lastOf(t))) / 86400000 > STALE_DAYS;
+  const behind = positions.filter((p) => late(p.ticker)).map((p) => p.ticker);
+  const current = positions
+    .filter((p) => !behind.includes(p.ticker))
     .map((p) => lastOf(p.ticker))
     .filter(Boolean)
     .sort();
-  const asOf = dates[0] || null;
+  const asOf =
+    current[0] ||
+    positions
+      .map((p) => lastOf(p.ticker))
+      .filter(Boolean)
+      .sort()
+      .at(-1) ||
+    null;
   const stale = [];
   const out = positions.map((p) => {
     const c = asOf ? (closes[p.ticker] || []).filter((x) => x.date <= asOf).at(-1) : null;
@@ -92,65 +101,69 @@ export function valueHoldings(positions, closes, benchmarkCloses = []) {
       .map((p) => p.asOf)
       .filter(Boolean)
       .sort()[0] || null;
-  /* A benchmark that runs well past the shared date means a holding stopped trading or its
-     feed is behind. */
-  const benchTo = benchmarkCloses.at(-1)?.date || null;
-  const lagDays =
-    asOf && benchTo ? Math.round((Date.parse(benchTo) - Date.parse(asOf)) / 86400000) : 0;
-  const behind =
-    lagDays > 7 ? positions.filter((p) => lastOf(p.ticker) === asOf).map((p) => p.ticker) : [];
   return {
     positions: out.sort((a, b) => b.value - a.value),
     asOf,
     saved,
     stale,
     behind,
+    behindFrom: behind.map((t) => lastOf(t)).sort()[0] || null,
     aligned: Boolean(asOf) && !stale.length && !behind.length,
   };
 }
 
+const CLASS = {
+  bond: ['bond', 'Bond funds'],
+  cash: ['cashlike', 'Treasury bill funds'],
+  commodity: ['commodity', 'Commodity funds'],
+};
 const classOf = (p) => {
+  const k = fundKind(p);
+  if (k) return CLASS[k.kind] || ['fund', 'Share funds'];
   const t = `${p.type || ''} ${p.sector || ''}`.toLowerCase();
   if (/bond|fixed|debt/.test(t)) return ['bond', 'Bonds'];
-  if (/etf|fund/.test(t)) return ['fund', 'Funds'];
   if (/crypto/.test(t)) return ['crypto', 'Crypto'];
   if (/option|derivative/.test(t)) return ['option', 'Options'];
   return ['stock', 'Stocks'];
 };
-const BOND_FUND = /^(AGG|BND|IEF|TLT|SHY|LQD|HYG|MUB|BIL|SGOV|VCIT|VCSH|BNDX|TIP|GOVT)$/;
+/** Funds that hold many companies or bonds. A sector, thematic, leveraged or single-stock
+ *  fund is a concentrated bet and is treated as one. */
+const BROAD = new Set(['broad', 'bond', 'cash', 'commodity']);
 
-/* ── the answer ────────────────────────────────────────────────────────── */
+/** Holdings and cash as one short key, so a follow-up can tell that they changed. */
+export function bookKey(positions, cash) {
+  const text = [...positions]
+    .map((p) => `${p.ticker}:${Number(p.quantity || 0).toPrecision(8)}`)
+    .sort()
+    .concat(`cash:${Math.round(cash || 0)}`)
+    .join('|');
+  let h = 5381;
+  for (let i = 0; i < text.length; i += 1) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+/* More are tried than offered: some do the opposite of their aim for this portfolio, and some
+   come to the same trades. */
+const CONSIDERED = 5;
+const OFFERED = 3;
+
+/* Scenarios where proposing strategies answers the question that was asked. */
+const STRATEGY_SCENARIOS = ['diversification', 'construction', 'strategy_history'];
+
+/* ── stage one ─────────────────────────────────────────────────────────── */
 
 /**
  * @param {object} input
  *   question, intent (portfolioIntent), readAt
  *   book: { source, positions, cash, points: [{day,value}]|null, trades|null, pointsNote }
- *   closes: { TICKER: [{date, close}] } for holdings, benchmarks and any candidate funds
+ *   closes: { TICKER: [{date, close, volume?}] }
  *   access: { risk: boolean } whether the plan includes holdings-level risk (Quant Lab)
- *   fundHoldings: { FUND: { reportDate, rows: [{ticker, pct}] } }, loaded for overlap
- *   previousFocus: ticker the last answer was about
- *   previousStrategies: ids of the strategies the last answer showed
+ *   previous: { focus, strategies, objectives, bookKey } from the caller's last portfolio answer
+ *   extra: what run-core loaded for this question: { funds, sectorOf, homeOf, dividends,
+ *     riskFree, macro, thesis, contracts, congress, stocks, consolidated }
  */
-export function buildPortfolioAnswer(input) {
-  const {
-    question,
-    intent,
-    book,
-    closes,
-    access = { risk: false },
-    fundHoldings = {},
-    readAt = null,
-  } = input;
-  const src = PORTFOLIO_SOURCES[book.source];
-  const context = {
-    source: book.source,
-    label: src.label,
-    simulated: src.simulated,
-    benchmark: intent.benchmark,
-    benchmarkLabel: benchmarkLabel(intent.benchmark),
-    period: intent.period,
-    readAt,
-  };
+export function prepare(input) {
+  const { question, intent, book, closes, access = { risk: false }, extra = {} } = input;
   const val = valueHoldings(book.positions, closes, closes[intent.benchmark]);
   const positions = val.positions;
   const snap = snapshot(positions, book.cash);
@@ -162,7 +175,7 @@ export function buildPortfolioAnswer(input) {
   }));
   const classMap = new Map();
   for (const p of positions) {
-    const [id, label] = BOND_FUND.test(p.ticker || '') ? ['bond', 'Bond funds'] : classOf(p);
+    const [id, label] = classOf(p);
     const c = classMap.get(id) || { id, label, value: 0 };
     c.value += p.value;
     classMap.set(id, c);
@@ -177,86 +190,242 @@ export function buildPortfolioAnswer(input) {
   const params = readParams(question, { tickers, names });
   const focus =
     params.ticker ||
-    (params.thisPosition ? input.previousFocus || snap.largest?.ticker : null) ||
+    (params.thisPosition ? input.previous?.focus || snap.largest?.ticker : null) ||
     null;
+  const objectives = readObjectives(question, {
+    tickers,
+    names,
+    previous: input.previous?.objectives,
+    change: asksForChange(intent.primary),
+  });
   const needs = new Set(analysesFor(intent.scenarios));
-  const lead = SCENARIO[intent.primary];
 
   /* Benchmark: the account's own series when it has no hidden cash flows (mock); otherwise
      today's weights replayed, which is labelled as such everywhere. */
   const flows = book.source !== 'mock';
-  const accountStudy =
-    !flows && book.points
-      ? benchmarkStudy(book.points, closes[intent.benchmark], intent.period)
-      : null;
-  const holdings = positions
-    .filter((p) => p.ticker && p.quantity > 0)
-    .map((p) => ({ ticker: p.ticker, quantity: p.quantity }));
-  const series = Object.fromEntries(holdings.map((h) => [h.ticker, closes[h.ticker] || []]));
   const bench = closes[intent.benchmark] || [];
+  const rf = needs.has('riskfree') ? extra.riskFree : null;
+  const accountStudy =
+    !flows && book.points ? benchmarkStudy(book.points, bench, intent.period, rf) : null;
+  /* A holding without current prices would end every shared window on its last day. */
+  const priced = positions.filter(
+    (p) => p.ticker && p.quantity > 0 && !val.behind.includes(p.ticker),
+  );
+  const holdings = priced.map((p) => ({ ticker: p.ticker, quantity: p.quantity }));
+  const series = Object.fromEntries(holdings.map((h) => [h.ticker, closes[h.ticker] || []]));
   const risk = !access.risk
     ? { status: 'plan' }
-    : holdings.length <= 30
-      ? riskStudy({ holdings, cash: snap.cash, series, benchmark: bench })
-      : { status: 'none', reason: 'more than 30 holdings' };
+    : holdings.length > 30
+      ? { status: 'none', reason: 'more than 30 holdings' }
+      : riskStudy({ holdings, cash: snap.cash, series, benchmark: bench });
+  if (risk.status === 'ok' && val.behind.length)
+    risk.skipped = [...new Set([...(risk.skipped || []), ...val.behind])];
   const study =
     accountStudy?.status && accountStudy.status !== 'none'
       ? { ...accountStudy, basis: 'account' }
       : null;
-  const ok = study?.status === 'ok' ? study : null;
+  const okStudy = study?.status === 'ok' ? study : null;
 
-  const isFund = (p) => BOND_FUND.test(p.ticker || '') || ['fund', 'bond'].includes(classOf(p)[0]);
+  const kinds = new Map(positions.map((p) => [p.ticker || p.name, fundKind(p)]));
+  const isBroad = (p) => BROAD.has(kinds.get(p.ticker || p.name)?.kind);
   const d = diagnose({
     snap,
     sectors: sectorsAll,
     risk,
-    study: ok,
+    study: okStudy,
     classes,
     companies: positions
-      .filter((p) => !isFund(p))
+      .filter((p) => !isBroad(p))
       .map((p) => ({ ticker: p.ticker || p.name, weight: p.value / snap.invested })),
-    funds: positions.filter(isFund).map((p) => p.ticker),
+    funds: positions.filter(isBroad).map((p) => p.ticker),
   });
-  const limits = starterLimits(d);
-  const wantsStrategies =
-    needs.has('candidates') ||
-    intent.scenarios.some((s) =>
-      [
-        'rebalancing',
-        'sector_concentration',
-        'position_concentration',
-        'geography',
-        'income',
-        'asset_class',
-      ].includes(s),
-    );
-  let strategies = wantsStrategies
-    ? pickStrategies(d, {
-        objective: intent.objective,
-        held: tickers,
-        only: intent.primary === 'strategy_history' ? input.previousStrategies || [] : [],
-      })
-    : [];
-  const measured =
-    access.risk && strategies.length
-      ? candidatePool(strategies, d, tickers)
-          .filter((t) => closes[t]?.length)
-          .map((t) =>
-            candidateStats({
-              candidate: t,
-              holdings,
-              cash: snap.cash,
-              series: { ...series, [t]: closes[t] },
-              benchmark: bench,
-            }),
-          )
-          .filter(Boolean)
-          .map((m) => ({
-            ...m,
-            overlap: fundOverlap(fundHoldings[m.ticker], positions, snap.invested),
-          }))
+  const assets = new Set(positions.map((p) => FUND.get(p.ticker)?.asset || null));
+  d.oneAsset = assets.size === 1 && !assets.has(null) ? [...assets][0] : null;
+  d.fundShare = positions.filter(isBroad).reduce((s, p) => s + p.value, 0) / (snap.total || 1);
+
+  /* Weights of the whole account, for every replay. */
+  const weights = Object.fromEntries(
+    positions.filter((p) => p.ticker).map((p) => [p.ticker, p.value / snap.total]),
+  );
+  const sectorOf = Object.fromEntries(
+    positions.map((p) => [p.ticker, kinds.get(p.ticker) ? 'Funds' : p.sector || UNCLASSIFIED]),
+  );
+  const frozen = positions
+    .filter((p) =>
+      objectives.keep.some(
+        (k) =>
+          (k.kind === 'ticker' && k.value === p.ticker) ||
+          (k.kind === 'sector' && k.value === p.sector),
+      ),
+    )
+    .map((p) => p.ticker);
+
+  /* A follow-up about "these strategies" uses the ones the reader was shown, unchanged. */
+  const carried =
+    intent.refersBack || (intent.primary === 'strategy_history' && !objectives.stated)
+      ? restoreStrategies(input.previous?.strategies)
       : [];
-  strategies = attachCandidates(strategies, measured);
+  const wants =
+    intent.scenarios.some((s) => STRATEGY_SCENARIOS.includes(s)) ||
+    (intent.primary === 'rebalancing' && objectives.keep.length > 0);
+  const draft = carried.length
+    ? carried
+    : wants
+      ? pickStrategies(d, { objectives, held: tickers, frozen, max: CONSIDERED })
+      : [];
+  const diversified = d.fundShare > 0.9;
+  const pool =
+    access.risk && !carried.length && (needs.has('screen') || needs.has('candidates') || wants)
+      ? [
+          ...fundPool({
+            roles: [
+              ...draft.flatMap((s) => s.roles),
+              ...(diversified ? ['commodities', 'realestate', 'international'] : []),
+            ],
+            goals:
+              objectives.goals.length || !intent.scenarios.includes('addition')
+                ? objectives.goals
+                : ['distinct'],
+            avoid: objectives.avoid,
+            held: tickers,
+            topSector: d.topSector,
+          }),
+          ...(extra.stocks || []).filter((s) => !tickers.includes(s.ticker)),
+        ]
+      : [];
+  return {
+    ...input,
+    access,
+    extra,
+    val,
+    positions,
+    snap,
+    sectorsAll,
+    classes,
+    tickers,
+    params,
+    focus,
+    objectives,
+    needs,
+    flows,
+    bench,
+    holdings,
+    series,
+    risk,
+    study,
+    okStudy,
+    kinds,
+    d,
+    weights,
+    sectorOf,
+    frozen,
+    carried,
+    draft,
+    pool,
+    diversified,
+    /* Prices this answer still needs. */
+    wanted: [
+      ...new Set([
+        ...pool.map((f) => f.ticker),
+        ...draft.flatMap((s) => (s.candidates || []).map((c) => c.ticker)),
+      ]),
+    ],
+  };
+}
+
+/* ── stage two ─────────────────────────────────────────────────────────── */
+
+export function buildPortfolioAnswer(input) {
+  const c = prepare(input);
+  const {
+    question,
+    intent,
+    book,
+    closes,
+    access,
+    extra,
+    readAt = null,
+    val,
+    positions,
+    snap,
+    sectorsAll,
+    classes,
+    params,
+    focus,
+    objectives,
+    needs,
+    flows,
+    bench,
+    risk,
+    study,
+    d,
+    weights,
+    sectorOf,
+  } = c;
+  const src = PORTFOLIO_SOURCES[book.source];
+  const context = {
+    source: book.source,
+    label: src.label,
+    simulated: src.simulated,
+    benchmark: intent.benchmark,
+    benchmarkLabel: benchmarkLabel(intent.benchmark),
+    period: intent.period,
+    readAt,
+  };
+  const lead = SCENARIO[intent.primary];
+  const limits = starterLimits(d);
+
+  /* One panel of daily returns for everything replayed at today's weights. */
+  const heldPanel = access.risk
+    ? returnsPanel({ tickers: c.holdings.map((h) => h.ticker), closes, benchmark: bench })
+    : null;
+  const live = Object.fromEntries(Object.entries(weights).filter(([t]) => heldPanel?.at.has(t)));
+  const today = heldPanel ? replayStats(live, heldPanel) : null;
+
+  /* The staged screen. */
+  const funds = extra.funds || {};
+  const inside = Object.fromEntries(
+    c.pool.map((f) => [f.ticker, fundOverlap(funds[f.ticker], positions, snap.invested)]),
+  );
+  const volumes = Object.fromEntries(
+    c.pool
+      .filter((f) => extra.consolidated?.[f.ticker])
+      .map((f) => [f.ticker, volumeStats(closes[f.ticker])?.dollars]),
+  );
+  const screen = c.pool.length
+    ? screenCandidates({
+        pool: c.pool,
+        weights: live,
+        keep: c.frozen,
+        closes,
+        volumes,
+        benchmark: bench,
+        sectorOf,
+        inside,
+        goals: objectives.goals.length
+          ? objectives.goals
+          : intent.scenarios.includes('addition')
+            ? ['distinct']
+            : [],
+      })
+    : null;
+
+  let strategies;
+  if (c.carried.length) strategies = c.carried;
+  else {
+    if (c.diversified && screen?.status === 'ok' && c.draft) {
+      /* Only a benefit large enough to notice becomes a suggestion. */
+      const best = screen.rows.find((x) => ['commodities', 'realestate'].includes(x.role));
+      const v = best?.impact.volatility;
+      if (v && -v.change / v.from >= 0.04)
+        d.gap = { ticker: best.ticker, from: pct(v.from), to: pct(v.to) };
+    }
+    const picked =
+      c.draft.length || d.gap
+        ? pickStrategies(d, { objectives, held: c.tickers, frozen: c.frozen, max: CONSIDERED })
+        : [];
+    strategies = attachCandidates(picked, screen);
+  }
 
   /* The book the scenario builder works on: weights of invested value. */
   const betas =
@@ -266,8 +435,47 @@ export function buildPortfolioAnswer(input) {
     ticker: p.ticker || p.name,
     sector: p.sector || UNCLASSIFIED,
     weight: p.value / snap.invested,
+    ...(BROAD.has(c.kinds.get(p.ticker || p.name)?.kind) ? { broad: true } : {}),
   }));
-  const wBook = { holdings: bookRows, cash: cashShare };
+  const wBook = {
+    holdings: bookRows,
+    cash: cashShare,
+    ...(risk.status === 'ok'
+      ? { vols: Object.fromEntries(risk.holdings.map((h) => [h.ticker, h.volatility])) }
+      : {}),
+  };
+
+  /* Each strategy as an exact allocation, measured on the same days as today's weights. */
+  const measured = measureStrategies({
+    strategies,
+    wBook,
+    closes,
+    benchmark: bench,
+    weights: live,
+    access,
+  });
+  if (c.carried.length) strategies = measured.strategies;
+  else {
+    /* Two ideas that come to the same trades are one option. */
+    const seen = new Set();
+    const keep = (s) => {
+      if (didTheOpposite(s)) return false;
+      const k = JSON.stringify(
+        s.allocation?.rows
+          .map((x) => [x.ticker, x.proposed])
+          .sort((a, b) => (a[0] < b[0] ? -1 : 1)) || s.id,
+      );
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    };
+    strategies = measured.strategies.filter(keep).slice(0, OFFERED);
+    const left = new Set(strategies.map((s) => s.id));
+    measured.usable = measured.usable?.filter((s) => left.has(s.id));
+  }
+  const first = objectives.goals.map((g) => EFFECT_OF[g]).find(Boolean);
+  if (first && !c.carried.length)
+    strategies = [...strategies].sort((a, b) => gain(b.effect, first) - gain(a.effect, first) || 0);
 
   /* What the question itself asks to change. */
   const asked = {};
@@ -275,32 +483,40 @@ export function buildPortfolioAnswer(input) {
   else if (params.target != null && params.sector)
     asked.sectorCaps = { [params.sector]: params.target };
   else if (params.target != null) asked.maxPosition = params.target;
+  else if (focus && intent.primary === 'rebalancing') {
+    const now = bookRows.find((x) => x.ticker === focus)?.weight;
+    if (now) asked.targets = { [focus]: Math.max(0.01, Math.round(now * 50) / 100) };
+  }
+  const invented = params.target == null && Boolean(asked.targets);
+  const to = !objectives.avoid.includes('cash') ? 'cash' : 'holdings';
   const scenarioRules =
     Object.keys(asked).length > 0
-      ? { ...asked, to: 'cash' }
+      ? { ...asked, to }
       : {
           ...(d.topSectorWeight >= 0.35 ? { sectorCaps: { [d.topSector]: limits.sector } } : {}),
           ...(limits.position && d.largest?.weight > limits.position
-            ? { maxPosition: limits.position }
+            ? { maxPosition: limits.position, companiesOnly: true }
             : {}),
-          to: 'cash',
+          to,
         };
+  if (c.frozen.length) scenarioRules.keep = c.frozen.filter((t) => !asked.targets?.[t]);
   const scenario = intent.scenarios.includes('rebalancing')
     ? {
         asked: Object.keys(asked).length > 0,
+        invented,
         rules: scenarioRules,
         result: rebalance(wBook, scenarioRules),
       }
     : null;
 
   /* Current weights against each strategy's illustrative weights, on the same days. */
-  let comparison = null;
-  if (needs.has('compare'))
-    comparison = !access.risk
+  const comparison = needs.has('compare')
+    ? !access.risk
       ? { status: 'plan' }
-      : compareStrategies({ strategies, wBook, series, closes, benchmark: bench });
+      : compareStrategies(measured, intent.benchmark)
+    : null;
 
-  const wantsStress = intent.scenarios.some((s) => s === 'stress_test' || s === 'macro');
+  const wantsStress = intent.scenarios.includes('stress_test');
   const shockSector =
     params.sector && sectorsAll.some((s) => s.sector === params.sector) ? params.sector : null;
   const size = params.shock ?? 0.2;
@@ -317,16 +533,18 @@ export function buildPortfolioAnswer(input) {
         : null
     : null;
 
-  const attr =
-    needs.has('attribution') && book.source === 'mock' && study
-      ? attribution({
-          trades: book.trades,
-          closes,
-          from: study.from,
-          to: study.to,
-          startValue: book.points?.find((p) => p.day === study.from)?.value,
-        })
-      : null;
+  let attr = null;
+  if (needs.has('attribution') && book.source === 'mock' && study) {
+    attr = attribution({
+      trades: book.trades,
+      closes,
+      from: study.from,
+      to: study.to,
+      startValue: book.points?.find((p) => p.day === study.from)?.value,
+    });
+    /* The parts must add up to the return that is shown. What does not is stated. */
+    if (attr) attr.unexplained = Number((study.portfolioReturn - attr.total).toFixed(6));
+  }
   const fits =
     needs.has('fits') && !flows && book.points
       ? benchmarkFits(
@@ -339,8 +557,91 @@ export function buildPortfolioAnswer(input) {
           intent.period,
         )
       : null;
-  const overlap = needs.has('overlap')
-    ? holdingOverlap(positions, fundHoldings, snap.invested)
+
+  const look =
+    needs.has('lookthrough') || needs.has('home')
+      ? lookThrough({
+          positions: positions.map((p) => ({ ...p, ticker: p.ticker || p.name })),
+          funds,
+          sectorOf: extra.sectorOf || {},
+          homeOf: extra.homeOf || {},
+        })
+      : null;
+  const matrixOf = needs.has('lookthrough') ? fundMatrix(positions, funds) : null;
+  const income = needs.has('income')
+    ? incomeStudy({
+        positions,
+        dividends: extra.dividends || {},
+        asOf: val.asOf || String(readAt).slice(0, 10),
+        trades: book.source === 'mock' ? book.trades : null,
+      })
+    : null;
+  const liquidity = needs.has('liquidity')
+    ? liquidityStudy({ positions, bars: closes, consolidated: extra.consolidated || {} })
+    : null;
+  const reg =
+    today && heldPanel
+      ? { dates: heldPanel.dates, returns: today.daily, bench: heldPanel.bench }
+      : null;
+  const factors = needs.has('factors')
+    ? !access.risk
+      ? { status: 'plan' }
+      : reg
+        ? factorExposure({ ...reg, closes })
+        : { status: 'none', reason: 'too little shared price history' }
+    : null;
+  const macro = needs.has('macro')
+    ? !access.risk
+      ? { status: 'plan' }
+      : reg
+        ? macroSensitivity({ ...reg, series: extra.macro || {} })
+        : { status: 'none', reason: 'too little shared price history' }
+    : null;
+  const optimum = needs.has('optimize')
+    ? !access.risk
+      ? { status: 'plan' }
+      : optimizeHoldings({
+          panel: heldPanel,
+          weights: live,
+          sectorOf: Object.fromEntries(
+            Object.entries(sectorOf).filter(([, s]) => s !== UNCLASSIFIED && s !== 'Funds'),
+          ),
+          maxPosition: limits.position ? Math.max(limits.position, 0.15) : null,
+          sectorCap: d.topSectorWeight >= 0.35 ? limits.sector : null,
+          keep: c.frozen,
+        })
+    : null;
+  const thesis =
+    needs.has('thesis') || (extra.thesis && strategies.length)
+      ? thesisStudy({
+          thesis: extra.thesis,
+          holdings: bookRows.map((x) => ({ ...x, fund: Boolean(c.kinds.get(x.ticker)) })),
+          beta: d.beta,
+          proposals: strategies
+            .filter((s) => s.allocation)
+            .map((s) => ({
+              id: s.id,
+              name: s.name,
+              beta: s.effect?.beta?.to,
+              holdings: s.allocation.rows.map((x) => ({
+                ticker: x.ticker,
+                sector: x.sector,
+                weight: x.after,
+                fund: Boolean(FUND.get(x.ticker) || c.kinds.get(x.ticker)),
+              })),
+            })),
+          notes: extra.thesisNotes || [],
+        })
+      : null;
+  const contracts = needs.has('contracts')
+    ? extra.contracts
+      ? contractExposure({ positions, ...extra.contracts })
+      : { status: 'none', failed: true, reason: 'the contract records could not be read' }
+    : null;
+  const congress = needs.has('congress')
+    ? extra.congress
+      ? congressActivity({ positions, ...extra.congress })
+      : { status: 'none', failed: true, reason: 'the disclosures could not be read' }
     : null;
 
   const payload = {
@@ -354,6 +655,14 @@ export function buildPortfolioAnswer(input) {
       support: lead.support,
     },
     context: { ...context, holdings: snap.count, text: contextLabel(context) },
+    objectives: { ...objectives, text: objectivesText(objectives) },
+    bookKey: bookKey(positions, snap.cash),
+    changed: Boolean(
+      c.carried.length &&
+      input.previous?.bookKey &&
+      input.previous.bookKey !== bookKey(positions, snap.cash),
+    ),
+    carried: c.carried.length > 0,
     focus: focus || d.largest?.ticker || snap.largest?.ticker || null,
     totals: {
       invested: snap.invested,
@@ -363,7 +672,13 @@ export function buildPortfolioAnswer(input) {
     },
     concentration: {
       basis: 'Share of invested value',
-      holdings: bookRows.map((x, i) => ({ ...x, name: positions[i].name || null })).slice(0, 12),
+      holdings: bookRows
+        .map((x, i) => ({
+          ...x,
+          name: positions[i].name || null,
+          ...(c.kinds.get(x.ticker) ? { fund: c.kinds.get(x.ticker).label } : {}),
+        }))
+        .slice(0, 12),
       sectors: sectorsAll,
       classes,
       top3:
@@ -378,48 +693,217 @@ export function buildPortfolioAnswer(input) {
       ? { ...study, series: thin(study.series), rolling: thin(study.rolling || []) }
       : null,
     risk,
+    screen: screen ? { ...screen, rows: screen.rows.slice(0, 8) } : null,
     strategies,
     comparison,
     scenarioResult: scenario,
     stress,
     attribution: attr,
     fits,
-    overlap,
+    look,
+    fundMatrix: matrixOf,
+    income,
+    liquidity,
+    factors,
+    macro,
+    optimum,
+    thesis,
+    contracts,
+    congress,
     book: {
       ...wBook,
       invested: val.aligned ? snap.invested : null,
       limits,
       topSector: d.topSector,
+      destinations: destinationsFor(screen, objectives, d),
     },
-    freshness: freshness({ val, study, risk, book, readAt }),
+    freshness: freshness({ val, study, risk, book, readAt, snap, d }),
     upgrade: access.risk
       ? null
       : {
-          text: 'Holding-level risk, correlations between holdings and historical scenario tests are part of the Advanced plan.',
+          text: 'Holding-level risk, candidate screening and historical scenario tests are part of the Advanced plan.',
           href: '/pricing#plans',
         },
   };
+  payload.answers = answersIt(payload, intent.primary);
+  payload.inside = d.topSector ? insideSector(payload, d.topSector) : null;
+  payload.riskLead = d.riskLead;
   const { shown, omitted } = selectComponents(payload, [
-    ...intent.scenarios.flatMap((s) => SCENARIO[s].components),
+    ...lead.components,
+    ...(payload.answers
+      ? intent.scenarios.filter((s) => s !== intent.primary).flatMap((s) => SCENARIO[s].components)
+      : []),
     ...(strategies.length ? ['strategies'] : []),
-    'candidates',
+    ...(c.diversified && look && STRATEGY_SCENARIOS.includes(intent.primary)
+      ? ['lookthrough']
+      : []),
+    ...(screen && (strategies.length || c.diversified) ? ['screen'] : []),
+    ...(thesis?.status === 'ok' ? ['thesis'] : []),
     'freshness',
   ]);
   payload.components = shown;
   payload.omitted = omitted;
-  payload.metrics = metricsFor(payload, d);
+  payload.metrics = payload.answers ? metricsFor(payload, d) : [];
   Object.assign(payload, words(payload, d, params, focus, intent));
-  payload.limitations = limitationsFor(payload, lead, intent, flows);
+  payload.limitations = limitationsFor(payload, intent, flows, book);
   payload.actions = actionsFor(payload, d, intent);
-  payload.evidence = evidenceFor(payload, val);
+  payload.evidence = evidenceFor(payload, val, extra);
+  payload.facts = factSheet(payload);
+  payload.synthesis = { by: 'rules' };
   return payload;
+}
+
+/** Whether the data the question needs arrived. If not, the answer says so and stops there. */
+function answersIt(p, primary) {
+  const of = {
+    income: p.income,
+    liquidity: p.liquidity,
+    factor: p.factors,
+    macro: p.macro,
+    optimization: p.optimum,
+    thesis: p.thesis,
+    contracts: p.contracts,
+    congress: p.congress,
+    addition: p.screen || { status: p.upgrade ? 'plan' : 'none' },
+    strategy_history: p.comparison,
+    risk_adjusted: p.study?.adjusted || { status: 'none' },
+    geography: p.look?.countries?.length ? p.look : { status: 'none' },
+    etf_overlap: p.look?.kinds.length
+      ? p.look.funds.length
+        ? p.look
+        : { status: 'none' }
+      : p.look,
+  }[primary];
+  return of === undefined || of?.status === 'ok';
+}
+
+const EFFECT_OF = {
+  correlation: 'correlation',
+  volatility: 'volatility',
+  beta: 'beta',
+  drawdown: 'maxDrawdown',
+  preservation: 'maxDrawdown',
+};
+/** How much a change helped, signed so that more is better. */
+const gain = (effect, key) =>
+  effect?.[key] ? (key === 'maxDrawdown' ? 1 : -1) * effect[key].change : -Infinity;
+
+/** Every strategy turned into weights once, then replayed on one shared set of days. */
+function measureStrategies({ strategies, wBook, closes, benchmark, weights, access }) {
+  const scale = 1 + wBook.cash;
+  const out = strategies.map((s) => {
+    /* Without an instrument that could be priced there is no allocation to measure, and
+       putting the money back into the same holdings would misstate the idea. */
+    if (s.roles?.length && !s.candidates?.length && !s.rules.to)
+      return { ...s, allocation: null, effect: null };
+    const res = rebalance(wBook, { ...s.rules, to: destinationOf(s) });
+    if (!res.ok) return { ...s, allocation: null, effect: null };
+    const change = (f) => res.rows.filter(f).map((x) => x.ticker);
+    return {
+      ...s,
+      allocation: {
+        rows: res.rows,
+        cash: res.cash,
+        turnover: res.turnover,
+        largest: res.largest,
+        effective: res.effective,
+        warnings: res.warnings,
+        retained: change((x) => x.current > 0 && Math.abs(x.change) <= 0.0005),
+        reduced: change((x) => x.change < -0.0005),
+        raised: change((x) => x.current > 0 && x.change > 0.0005),
+        added: change((x) => x.current === 0 && x.proposed > 0),
+      },
+      effect: null,
+    };
+  });
+  const usable = out.filter((s) => s.allocation);
+  if (!access.risk || !usable.length) return { strategies: out, panel: null };
+  const live = new Set(Object.keys(weights));
+  const w = usable.map((s) =>
+    Object.fromEntries(
+      s.allocation.rows
+        .filter((x) => x.proposed > 0 && (live.has(x.ticker) || x.current === 0))
+        .map((x) => [x.ticker, x.proposed / scale]),
+    ),
+  );
+  const panel = returnsPanel({
+    tickers: [...new Set([...live, ...w.flatMap((x) => Object.keys(x))])],
+    closes,
+    benchmark,
+  });
+  if (!panel || panel.n < 60) return { strategies: out, panel: null };
+  const now = replayStats(weights, panel);
+  usable.forEach((s, i) => {
+    const after = replayStats(w[i], panel);
+    s.effect = delta(now, after);
+    s.replay = after;
+  });
+  return { strategies: out.map(({ replay, ...s }) => s), panel, now, usable };
+}
+
+function compareStrategies({ panel, now, usable }, benchmark) {
+  if (!panel) return { status: 'none', reason: 'too little shared price history' };
+  const row = (id, label, s, turnover, funds = []) => {
+    let v = 1;
+    const path = [0, ...s.daily.map((x) => (v *= 1 + x) - 1)];
+    const { daily, ...stats } = s;
+    return {
+      id,
+      label,
+      ...stats,
+      turnover,
+      funds,
+      path: thin(path.map((y, i) => ({ day: panel.dates[i], v: Number(y.toFixed(4)) }))),
+    };
+  };
+  const all = usable.filter((s) => s.replay);
+  if (!all.length) return { status: 'none', reason: 'no strategy could be replayed' };
+  const bench = replayStats({ B: 1 }, { ...panel, at: new Map([['B', panel.bench]]) });
+  return {
+    status: 'ok',
+    from: panel.dates[0],
+    to: panel.dates.at(-1),
+    observations: panel.n,
+    rows: [
+      row('current', 'Your weights today', now, 0),
+      ...all.map((s) => row(s.id, s.name, s.replay, s.allocation.turnover, s.allocation.added)),
+    ],
+    benchmark: { ...row('benchmark', benchmark, bench, null), label: 'Benchmark' },
+    method: METHODS.replay,
+  };
+}
+
+/** Where the builder can send freed money: cash, rules, and the best screened instruments. */
+function destinationsFor(screen, objectives, d) {
+  const best = (roles, n = 1) =>
+    (screen?.status === 'ok' ? screen.rows : [])
+      .filter((x) => roles.includes(x.role))
+      .slice(0, n)
+      .map((x) => ({ ticker: x.ticker, label: x.name, sector: x.sector || 'Funds', share: 1 }));
+  const out = [
+    { id: 'cash', label: 'Cash' },
+    { id: 'holdings', label: 'Other holdings, by size' },
+  ];
+  if (d.topSector && d.count > 2)
+    out.push({ id: 'sectors', label: `Holdings outside ${d.topSector}` });
+  out.push({ id: 'risk', label: 'Other holdings, by lowest risk' });
+  for (const [id, label, roles] of [
+    ['international', 'International shares', ['international']],
+    ['bonds', 'Bonds', ['bonds', 'cashlike']],
+    ['alternatives', 'Commodities or property', ['commodities', 'realestate']],
+  ]) {
+    const funds = best(roles);
+    if (funds.length) out.push({ id, label: `${label} (${funds[0].ticker})`, funds });
+  }
+  return out;
 }
 
 /** Share of a fund already held directly, and of the portfolio it duplicates. */
 function fundOverlap(fund, positions, invested) {
   if (!fund?.rows?.length) return null;
   const w = new Map();
-  for (const r of fund.rows) if (r.ticker) w.set(r.ticker, (w.get(r.ticker) || 0) + r.pct / 100);
+  for (const x of fund.rows) if (x.ticker) w.set(x.ticker, (w.get(x.ticker) || 0) + x.pct / 100);
+  if (!w.size) return null;
   let inFund = 0;
   let shared = 0;
   const names = [];
@@ -430,546 +914,16 @@ function fundOverlap(fund, positions, invested) {
     shared += Math.min(f, p.value / invested);
     names.push(p.ticker);
   }
-  return { inFund, shared, names, reportDate: fund.reportDate };
+  return { inFund, shared, names: names.slice(0, 5), reportDate: fund.reportDate };
 }
 
-function holdingOverlap(positions, fundHoldings, invested) {
-  const funds = positions.filter((p) => classOf(p)[0] === 'fund' || fundHoldings[p.ticker]);
-  if (!funds.length) return { funds: 0, rows: [], missing: [] };
-  const rows = [];
-  const missing = [];
-  const maps = new Map();
-  for (const f of funds) {
-    const h = fundHoldings[f.ticker];
-    if (!h?.rows?.length) missing.push(f.ticker);
-    else
-      maps.set(
-        f.ticker,
-        new Map(h.rows.filter((r) => r.ticker).map((r) => [r.ticker, r.pct / 100])),
-      );
-  }
-  const ids = [...maps.keys()];
-  for (let i = 0; i < ids.length; i += 1) {
-    const a = maps.get(ids[i]);
-    for (let j = i + 1; j < ids.length; j += 1) {
-      const b = maps.get(ids[j]);
-      let s = 0;
-      for (const [t, w] of a) if (b.has(t)) s += Math.min(w, b.get(t));
-      rows.push({
-        a: ids[i],
-        b: ids[j],
-        kind: 'fund',
-        share: s,
-        reportDate: fundHoldings[ids[i]].reportDate,
-      });
-    }
-    const direct = positions.filter((p) => a.has(p.ticker));
-    if (direct.length)
-      rows.push({
-        a: ids[i],
-        b: list(direct.slice(0, 4).map((p) => p.ticker)),
-        kind: 'stock',
-        share: direct.reduce((s, p) => s + a.get(p.ticker), 0),
-        reportDate: fundHoldings[ids[i]].reportDate,
-      });
-  }
-  /* Look-through: each stock's direct weight plus its weight inside the funds. */
-  const through = new Map();
-  for (const p of positions) {
-    const w = p.value / invested;
-    if (maps.has(p.ticker))
-      for (const [t, x] of maps.get(p.ticker)) through.set(t, (through.get(t) || 0) + w * x);
-    else if (!funds.includes(p)) through.set(p.ticker, (through.get(p.ticker) || 0) + w);
-  }
-  return {
-    funds: funds.length,
-    rows: rows.sort((x, y) => y.share - x.share).slice(0, 10),
-    missing,
-    lookThrough: [...through]
-      .map(([ticker, weight]) => ({ ticker, weight }))
-      .sort((x, y) => y.weight - x.weight)
-      .slice(0, 8),
-  };
-}
-
-function compareStrategies({ strategies, wBook, series, closes, benchmark }) {
-  const scale = 1 + wBook.cash; // weights of invested value to weights of the account
-  const sets = [
-    {
-      id: 'current',
-      label: 'Your weights today',
-      weights: Object.fromEntries(wBook.holdings.map((h) => [h.ticker, h.weight / scale])),
-    },
-  ];
-  const rows = [];
-  for (const s of strategies) {
-    const to = s.candidates.length
-      ? s.candidates.map((c) => ({ ticker: c.ticker, label: c.name, sector: 'Funds', share: 1 }))
-      : 'holdings';
-    const res = rebalance(wBook, { ...s.rules, to });
-    if (!res.ok) continue;
-    const w = Object.fromEntries(
-      res.rows.filter((x) => x.proposed > 0).map((x) => [x.ticker, x.proposed / scale]),
-    );
-    sets.push({ id: s.id, label: s.name, weights: w });
-    rows.push({ id: s.id, turnover: res.turnover, funds: s.candidates.map((c) => c.ticker) });
-  }
-  if (sets.length < 2) return { status: 'none', reason: 'no scenario to compare' };
-  const all = { ...series };
-  for (const s of sets) for (const t of Object.keys(s.weights)) all[t] = all[t] || closes[t] || [];
-  const out = replayAllocations({ sets, series: all, benchmark });
-  if (out.status !== 'ok') return out;
-  return {
-    ...out,
-    rows: out.rows.map((x) => ({ ...x, ...(rows.find((y) => y.id === x.id) || { turnover: 0 }) })),
-    method: METHODS.replay,
-  };
-}
-
-/* ── words ─────────────────────────────────────────────────────────────── */
-
-function metricsFor(p, d) {
-  const s = p.study?.status === 'ok' ? p.study : null;
-  const m = [];
-  const add = (id, label, value, text, sub, basis) =>
-    value != null && m.push({ id, label, value, text, sub, basis });
-  if (p.study)
-    add(
-      'return',
-      `${p.context.period} return`,
-      p.study.portfolioReturn,
-      sgn(p.study.portfolioReturn),
-      `${p.context.benchmark} ${sgn(p.study.benchmarkReturn)}`,
-      METHODS.return,
-    );
-  if (s) {
-    add(
-      'correlation',
-      'Correlation',
-      s.correlation,
-      s.correlation.toFixed(2),
-      `with ${p.context.benchmark}, ${s.observations} days`,
-      METHODS.correlation,
-    );
-    add('beta', 'Beta', s.beta, s.beta.toFixed(2), `to ${p.context.benchmark}`, METHODS.beta);
-    add(
-      'volatility',
-      'Volatility',
-      s.volatility,
-      pct(s.volatility),
-      `${p.context.benchmark} ${pct(s.benchmarkVolatility)}`,
-      METHODS.volatility,
-    );
-    add(
-      'trackingError',
-      'Tracking error',
-      s.trackingError,
-      pct(s.trackingError),
-      'annualized',
-      METHODS.trackingError,
-    );
-    add(
-      'drawdown',
-      'Largest fall',
-      s.maxDrawdown,
-      pct(s.maxDrawdown),
-      `${p.context.benchmark} ${pct(s.benchmarkMaxDrawdown)}`,
-      METHODS.drawdown,
-    );
-  } else if (p.risk.status === 'ok') {
-    add(
-      'correlation',
-      'Correlation',
-      p.risk.correlation,
-      p.risk.correlation?.toFixed(2),
-      `today’s weights, ${p.risk.observations} days`,
-      METHODS.correlation,
-    );
-    add('beta', 'Beta', p.risk.beta, p.risk.beta?.toFixed(2), 'today’s weights', METHODS.beta);
-    add(
-      'volatility',
-      'Volatility',
-      p.risk.volatility,
-      pct(p.risk.volatility),
-      'today’s weights',
-      METHODS.volatility,
-    );
-  }
-  add(
-    'largest',
-    d.largest ? 'Largest company' : 'Largest fund',
-    (d.largest || d.largestHolding)?.weight,
-    pct((d.largest || d.largestHolding)?.weight),
-    (d.largest || d.largestHolding)?.ticker,
-    p.concentration.basis,
-  );
-  if (d.topSector)
-    add(
-      'sector',
-      'Top sector',
-      d.topSectorWeight,
-      pct(d.topSectorWeight),
-      d.topSector,
-      p.concentration.basis,
-    );
-  add(
-    'effective',
-    'Effective holdings',
-    d.effective,
-    d.effective?.toFixed(1),
-    `of ${d.count} held`,
-    METHODS.effective,
-  );
-  if (p.risk.status === 'ok')
-    add(
-      'var95',
-      'One-day 95% VaR',
-      p.risk.valueAtRisk95,
-      pct(p.risk.valueAtRisk95),
-      'history only',
-      METHODS.var95,
-    );
-  /* The four that matter most to this question first. */
-  const first = {
-    diversification: ['correlation', 'beta', 'sector', 'largest'],
-    benchmark: ['return', 'correlation', 'beta', 'trackingError'],
-    attribution: ['return', 'beta', 'largest', 'sector'],
-    drawdown: ['drawdown', 'volatility', 'return', 'beta'],
-    risk_contribution: ['volatility', 'beta', 'var95', 'effective'],
-    correlation: ['correlation', 'beta', 'volatility', 'effective'],
-    factor: ['beta', 'correlation', 'volatility', 'sector'],
-    benchmark_suitability: ['correlation', 'beta', 'trackingError', 'return'],
-  }[p.scenario.primary] || ['largest', 'sector', 'effective', 'beta'];
-  return [...m].sort((a, b) => (first.indexOf(a.id) + 1 || 99) - (first.indexOf(b.id) + 1 || 99));
-}
-
-function similarity(p) {
-  const s = p.study;
-  if (!s) return null;
-  const B = p.context.benchmark;
-  if (s.status !== 'ok')
-    return `Only ${s.observations} shared trading days are recorded, too few to measure how closely the portfolio follows ${B}.`;
-  const how =
-    s.correlation >= 0.85
-      ? `closely follows ${B} day to day`
-      : s.correlation >= 0.6
-        ? `often moves the same way as ${B}`
-        : s.correlation >= 0.3
-          ? `follows ${B} only loosely`
-          : `has little day-to-day link with ${B}`;
-  const swing =
-    s.beta >= 1.15
-      ? `but its swings are larger (beta ${s.beta.toFixed(2)})`
-      : s.beta <= 0.85
-        ? `with smaller swings (beta ${s.beta.toFixed(2)})`
-        : `with swings of about the same size (beta ${s.beta.toFixed(2)})`;
-  const gap = s.activeReturn;
-  const ret = `Over ${s.observations} trading days it returned ${sgn(s.portfolioReturn)} against ${sgn(s.benchmarkReturn)}${Math.abs(gap) >= 0.0005 ? `, ${points(gap)} ${gap < 0 ? 'behind' : 'ahead'}` : ''}.`;
-  return `Your portfolio ${how} (correlation ${s.correlation.toFixed(2)}), ${swing}. ${ret}`;
-}
-
-function concentrationLine(d) {
-  if (d.fundShare > 0.9)
-    return `${d.count === 1 ? 'One fund is' : `${d.count} funds are`} all of it. Each fund holds many companies, so a large fund weight is not single-company risk.`;
-  const bits = [];
-  if (d.topSector) bits.push([d.topSectorWeight, `${d.topSector} is ${pct(d.topSectorWeight)}`]);
-  if (d.largest?.ticker)
-    bits.push([d.largest.weight, `${d.largest.ticker} is ${pct(d.largest.weight)}`]);
-  bits.sort((a, b) => b[0] - a[0]);
-  if (d.count > 5) bits.push([0, `the top five holdings are ${pct(d.top5)}`]);
-  const line = bits.length ? `${list(bits.map((b) => b[1]))} of invested value.` : '';
-  const eff =
-    d.fundShare < 0.2 && d.effective && d.effective < d.count * 0.8
-      ? ` By weight, ${d.count} holdings are worth about ${d.effective.toFixed(1)} equal ones.`
-      : '';
-  const cash =
-    d.cash >= 0.4 ? ` Cash is ${pct(d.cash)} of the account, which already limits its swings.` : '';
-  return `${line}${eff}${cash}`.trim();
-}
-const cap1 = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-
-function words(p, d, params, focus, intent) {
-  const sim = similarity(p);
-  const conc = cap1(concentrationLine(d));
-  const concentrated = d.topSectorWeight >= 0.4 || d.largest?.weight >= 0.2;
-  const s = p.study?.status === 'ok' ? p.study : null;
-  const B = p.context.benchmark;
-  const goals =
-    'Moving less like the index, swinging less, falling less and earning more are different goals. Diversifying can help with the first three; it does not promise the last.';
-  let headline;
-  const out = [];
-  switch (intent.primary) {
-    case 'diversification':
-    case 'construction': {
-      const mirrored = /\bmirror|\btrack|\bfollow|\bsame as\b/i.test(p.question);
-      headline = concentrated
-        ? s && s.correlation >= 0.6 && s.beta >= 1.15
-          ? `It moves with ${B}, but the bigger issue is concentration`
-          : `The main risk here is concentration${d.topSector && d.topSectorWeight >= 0.4 ? ` in ${d.topSector}` : ` in ${d.largest.ticker}`}`
-        : d.fundShare > 0.9
-          ? 'Built from broad funds, so the asset mix matters more than any one holding'
-          : 'Already spread fairly widely across holdings and sectors';
-      if (sim && (mirrored || s)) out.push(sim);
-      if (conc) out.push(conc);
-      if (d.topSectorWeight >= 0.4 && d.topSectorCount > 1)
-        out.push(
-          'Owning several companies that depend on the same conditions adds names, not independent risks.',
-        );
-      out.push(goals);
-      break;
-    }
-    case 'benchmark':
-      headline = !p.study
-        ? `No comparable history against ${B}`
-        : s
-          ? s.correlation >= 0.85
-            ? `Close to ${B} in direction${s.beta >= 1.15 ? ', larger in size' : ''}`
-            : s.correlation >= 0.6
-              ? `Similar direction to ${B}, not a mirror`
-              : `Not very similar to ${B}`
-          : `Too little history to compare with ${B}`;
-      if (sim) out.push(sim);
-      if (s)
-        out.push(
-          `Correlation says how often they move together, beta how far. A straight line on ${B} explains ${pct(s.r2, 0)} of the daily variation; tracking error is ${pct(s.trackingError)} a year.`,
-        );
-      break;
-    case 'benchmark_suitability': {
-      const f = p.fits;
-      headline =
-        f?.length > 1
-          ? `${benchmarkLabel(f[0].symbol)} fits this portfolio best`
-          : 'Benchmarks cannot be compared yet';
-      if (f?.length > 1) {
-        out.push(
-          `It explains ${pct(f[0].r2, 0)} of daily variation, against ${pct(f[1].r2, 0)} for ${f[1].symbol}${f[0].r2 - f[1].r2 < 0.03 ? ', too close to call a clear winner' : ''}.`,
-        );
-        out.push(
-          'The best statistical fit is not always the right yardstick. If your goal is to beat the broad market, compare with the broad market.',
-        );
-      }
-      break;
-    }
-    case 'attribution': {
-      const a = p.attribution;
-      const gap = p.study?.activeReturn;
-      headline = a?.rows?.length
-        ? `${a.rows[0].contribution < 0 ? a.rows[0].ticker : a.rows.at(-1).ticker} mattered most over ${PERIOD_WORDS[p.context.period]}`
-        : 'Contribution by holding is not available';
-      const premise = /under-?perform|\btrail|\blag|behind/i.test(p.question) && gap > 0.0005;
-      if (premise) out.push(`It did not trail ${B} over ${PERIOD_WORDS[p.context.period]}.`);
-      if (p.study)
-        out.push(
-          `The portfolio returned ${sgn(p.study.portfolioReturn)} against ${sgn(p.study.benchmarkReturn)} for ${B}${isNum(gap) ? `, ${points(gap)} ${gap < 0 ? 'behind' : 'ahead'}` : ''}.`,
-        );
-      if (a?.rows?.length) {
-        const neg = a.rows.filter((x) => x.contribution < 0).slice(0, 3);
-        const pos = [...a.rows]
-          .reverse()
-          .filter((x) => x.contribution > 0)
-          .slice(0, 2);
-        if (neg.length)
-          out.push(
-            `Largest detractors: ${list(neg.map((x) => `${x.ticker} (${sgn(x.contribution)})`))}.`,
-          );
-        if (pos.length)
-          out.push(
-            `Largest helpers: ${list(pos.map((x) => `${x.ticker} (${sgn(x.contribution)})`))}.`,
-          );
-        if (s?.beta && Math.abs(s.benchmarkReturn) >= 0.02)
-          out.push(
-            `A beta of ${s.beta.toFixed(2)} alone would put the portfolio near ${sgn(s.beta * s.benchmarkReturn)} for this ${B} move; the rest came from which companies you hold.`,
-          );
-        out.push('This shows where the gap came from, not why each share moved.');
-      }
-      break;
-    }
-    case 'risk_contribution': {
-      const top =
-        p.risk.status === 'ok'
-          ? [...p.risk.holdings]
-              .filter((h) => isNum(h.riskShare))
-              .sort((a, b) => b.riskShare - a.riskShare)
-          : [];
-      headline = top.length
-        ? `${top[0].ticker} carries ${pct(top[0].riskShare, 0)} of measured risk`
-        : 'Risk by holding is not available';
-      if (top.length) {
-        out.push(
-          `${top[0].ticker} is ${pct(top[0].weight, 0)} of the account but ${pct(top[0].riskShare, 0)} of its variance. ${
-            top.length > 2
-              ? `The top three holdings carry ${pct(
-                  top.slice(0, 3).reduce((x, h) => x + h.riskShare, 0),
-                  0,
-                )}.`
-              : ''
-          }`,
-        );
-        const neg = top.filter((h) => h.riskShare < 0);
-        if (neg.length) out.push(`${list(neg.map((h) => h.ticker))} offset risk over this window.`);
-      }
-      break;
-    }
-    case 'correlation':
-      headline =
-        p.risk.status === 'ok'
-          ? `Your holdings average ${p.risk.averageCorrelation?.toFixed(2)} correlation with each other`
-          : sim
-            ? 'How the portfolio moves with its benchmark'
-            : 'Correlations are not available';
-      if (p.risk.status === 'ok' && p.risk.closest.length) {
-        const [c] = p.risk.closest;
-        const [l] = p.risk.least;
-        out.push(
-          `Closest pair: ${c.a} and ${c.b} (${c.c.toFixed(2)}). Least related: ${l.a} and ${l.b} (${l.c.toFixed(2)}).`,
-        );
-        out.push(
-          'Pairs near 1 behave like one larger position. Correlations tend to rise in sell-offs.',
-        );
-      }
-      if (sim) out.push(sim);
-      break;
-    case 'stress_test': {
-      const t = p.stress;
-      headline = t
-        ? `${t.kind === 'sector' ? `A ${pct(t.size, 0)} fall in ${t.sector}` : `A ${pct(t.size, 0)} market fall`} would cost about ${pct(Math.abs(t.loss))} of the account`
-        : 'This shock cannot be calculated';
-      if (t) {
-        out.push(
-          `${t.rows[0] ? `${t.rows[0].ticker} is the largest part, at ${pct(Math.abs(t.rows[0].loss))}.` : ''} ${t.assumption}`.trim(),
-        );
-        if (t.assumed)
-          out.push(
-            `You did not give a size, so ${pct(t.size, 0)} is used as an illustration. It is not a forecast and has no probability attached.`,
-          );
-      }
-      break;
-    }
-    case 'rebalancing': {
-      const x = p.scenarioResult;
-      if (!x?.result?.ok) {
-        headline = 'That scenario does not add up';
-        out.push(...(x?.result?.problems || []));
-        break;
-      }
-      const cuts = x.result.rows.filter((r) => r.change < -0.0005);
-      headline = cuts.length
-        ? `${x.asked ? 'That change' : 'A starting scenario'} sells ${pct(x.result.turnover, 0)} of invested value`
-        : 'Those limits are already met';
-      if (cuts.length) {
-        out.push(
-          `${list([
-            ...cuts
-              .slice(0, 4)
-              .map((r) => `${r.ticker} goes from ${pct(r.current)} to ${pct(r.proposed)}`),
-            ...(cuts.length > 4 ? [`${cuts.length - 4} more are cut`] : []),
-          ])}. The money goes to cash until you choose otherwise.`,
-        );
-        const sec = x.result.sectors.filter((g) => g.current - g.proposed > 0.005)[0];
-        if (sec)
-          out.push(
-            `${sec.sector} moves from ${pct(sec.current, 0)} to ${pct(sec.proposed, 0)} in total.`,
-          );
-        if (!x.asked)
-          out.push('The limits are illustrations, set from your own weights. Change them below.');
-      }
-      break;
-    }
-    case 'strategy_history':
-    case 'optimization': {
-      const c = p.comparison;
-      headline =
-        c?.status === 'ok'
-          ? `${c.rows.length - 1} scenario${c.rows.length > 2 ? 's' : ''} replayed over ${c.observations} trading days`
-          : 'The scenarios were not replayed';
-      if (c?.status === 'ok') {
-        const cur = c.rows[0];
-        const calm = [...c.rows].sort((a, b) => a.volatility - b.volatility)[0];
-        out.push(
-          calm.id !== 'current'
-            ? `${calm.label} had the lowest volatility, ${pct(calm.volatility)} against ${pct(cur.volatility)} for today’s weights, and returned ${sgn(calm.cumulative)} against ${sgn(cur.cumulative)}.`
-            : `Today’s weights had the lowest volatility, ${pct(cur.volatility)}.`,
-        );
-        out.push(
-          'These are hypothetical replays of fixed weights, not your account’s history. Today’s holdings were picked with hindsight, which flatters all of them.',
-        );
-      }
-      break;
-    }
-    case 'etf_overlap': {
-      const o = p.overlap;
-      headline = o?.rows?.length
-        ? `${o.rows[0].a} and ${o.rows[0].b} share ${pct(o.rows[0].share, 0)}`
-        : o?.funds
-          ? 'No public holdings to compare'
-          : 'No funds in this portfolio, so no fund overlap';
-      if (o?.lookThrough?.length && o.funds)
-        out.push(
-          `Counting what the funds hold, your largest company is ${o.lookThrough[0].ticker} at ${pct(o.lookThrough[0].weight)}.`,
-        );
-      if (o?.missing?.length) out.push(`No public holdings are stored for ${list(o.missing)}.`);
-      if (!o?.funds && conc) out.push(conc);
-      break;
-    }
-    case 'drawdown':
-      headline = s
-        ? `Largest fall ${pct(Math.abs(s.maxDrawdown))}, against ${pct(Math.abs(s.benchmarkMaxDrawdown))} for ${B}`
-        : 'Too little history to measure a drawdown';
-      if (sim) out.push(sim);
-      break;
-    case 'factor':
-      headline =
-        d.beta != null
-          ? `Market beta is ${d.beta.toFixed(2)}; other factors are not measured`
-          : 'Factor exposure is not available';
-      if (sim) out.push(sim);
-      break;
-    case 'position_concentration': {
-      const t = focus || d.largest?.ticker;
-      const h = p.concentration.holdings.find((x) => x.ticker === t);
-      headline = h ? `${t} is ${pct(h.weight)} of invested value` : conc;
-      if (conc) out.push(conc);
-      const rh = p.risk.status === 'ok' ? p.risk.holdings.find((x) => x.ticker === t) : null;
-      if (rh && isNum(rh.riskShare))
-        out.push(`It carries ${pct(rh.riskShare, 0)} of the account’s measured variance.`);
-      if (h)
-        out.push(
-          `By arithmetic, a 10% fall in ${t} alone costs ${pct((h.weight * 0.1) / (1 + p.book.cash), 1)} of the account.`,
-        );
-      break;
-    }
-    case 'sector_concentration':
-      headline = d.topSector
-        ? `${d.topSector} is ${pct(d.topSectorWeight, 0)} of invested value`
-        : 'No holding has a recorded sector';
-      if (conc) out.push(conc);
-      break;
-    case 'asset_class':
-      headline = `${p.concentration.classes[0].label} are ${pct(p.concentration.classes[0].weight, 0)} of the account`;
-      out.push(`${list(p.concentration.classes.map((c) => `${c.label} ${pct(c.weight, 0)}`))}.`);
-      break;
-    case 'macro':
-      headline = 'Macroeconomic sensitivity is not calculated yet';
-      if (p.stress)
-        out.push(
-          `What can be calculated is a plain shock: if ${p.stress.kind === 'sector' ? p.stress.sector : 'the market'} fell ${pct(p.stress.size, 0)}, the account would lose about ${pct(Math.abs(p.stress.loss))}. ${p.stress.assumption}`,
-        );
-      break;
-    default:
-      headline =
-        SCENARIO[intent.primary].support === 'none'
-          ? `${SCENARIO[intent.primary].label} is not calculated yet`
-          : `${d.count} holdings, ${conc.split(' of invested')[0].toLowerCase().includes('is') ? conc.split(',')[0] : 'summarized'}`;
-      if (conc) out.push(conc);
-      if (sim) out.push(sim);
-  }
-  return { headline, summary: out.filter(Boolean) };
-}
-
-function limitationsFor(p, lead, intent, flows) {
+function limitationsFor(p, intent, flows, book) {
   const out = [];
   for (const id of intent.scenarios) if (SCENARIO[id].missing) out.push(SCENARIO[id].missing);
-  if (p.freshness.note) out.push(p.freshness.note);
+  if (p.changed)
+    out.push(
+      'Your holdings have changed since those strategies were shown. The limits and funds are the same; the results are for what you hold now.',
+    );
   if (flows)
     out.push(
       'This account’s value includes deposits and withdrawals, so its return is not compared with the benchmark. Risk figures replay today’s weights instead.',
@@ -978,20 +932,34 @@ function limitationsFor(p, lead, intent, flows) {
     out.push(
       `Correlation and beta need at least ${MIN_OBS} shared trading days; ${p.study.observations} are recorded.`,
     );
-  if (p.risk.status === 'none' && access(p))
+  if (p.risk.status === 'none' && !p.upgrade)
     out.push(`Holding-level risk was not calculated: ${p.risk.reason}.`);
   if (p.risk.status === 'ok' && p.risk.skipped?.length)
     out.push(`Left out of risk figures for lack of prices: ${p.risk.skipped.join(', ')}.`);
-  if (p.strategies.length)
+  if (p.look?.missing.length)
     out.push(
-      'Strategies are illustrative. Sonar does not know your goals, time horizon or tax position.',
+      `No public holdings are stored for ${list(p.look.missing)}, so what they hold is not counted.`,
     );
+  if (book.boundary === 'inferred')
+    out.push(
+      'This account was reset before resets were dated, so its start is worked out from the trades that explain today’s holdings and cash.',
+    );
+  if (p.strategies.length) {
+    out.push(
+      p.objectives.goals.length
+        ? 'Strategies are illustrative. Sonar does not know your time horizon or tax position.'
+        : 'Strategies are illustrative. Sonar does not know your goals, time horizon or tax position.',
+    );
+    if (p.strategies.some((s) => s.effect))
+      out.push(
+        'Effects are replays of fixed weights over past prices, without dividends, costs or tax. They are not forecasts.',
+      );
+  }
   if (p.context.simulated)
     out.push('This is a mock portfolio: simulated money, not an invested account.');
   out.push('Past correlations, betas and volatility change. Research only, not financial advice.');
   return [...new Set(out)];
 }
-const access = (p) => !p.upgrade;
 
 function actionsFor(p, d, intent) {
   const done = new Set(intent.scenarios);
@@ -999,6 +967,69 @@ function actionsFor(p, d, intent) {
   const add = (id, scenario, label, question) =>
     !done.has(scenario) && a.push({ id, label, question: question || label });
   const risky = p.risk.status === 'ok';
+  /* An answer that could not be given leads with the nearest research that can be. */
+  if (!p.answers) {
+    const near = {
+      income: [
+        'classes',
+        'asset_class',
+        'Show what kinds of assets I hold',
+        'What is my portfolio’s asset-class allocation?',
+      ],
+      geography: [
+        'sectors',
+        'sector_concentration',
+        'Show my sectors instead',
+        'How concentrated is my portfolio by sector?',
+      ],
+      liquidity: [
+        'size',
+        'position_concentration',
+        'Show my largest positions',
+        'What is my largest position?',
+      ],
+      macro: [
+        'stress',
+        'stress_test',
+        'Test a 20% market fall',
+        'Stress test my portfolio: what if the market falls 20%?',
+      ],
+      factor: [
+        'beta',
+        'benchmark',
+        'Compare with the benchmark',
+        `How does my portfolio compare with ${p.context.benchmark}?`,
+      ],
+      contracts: [
+        'sectors',
+        'sector_concentration',
+        'Show my sectors',
+        'How concentrated is my portfolio by sector?',
+      ],
+      thesis: [
+        'div',
+        'diversification',
+        'How could I diversify?',
+        'How could I diversify my portfolio?',
+      ],
+    }[intent.primary];
+    if (near) add(...near);
+    else
+      add(
+        'div',
+        'diversification',
+        'How could I diversify?',
+        'How could I diversify my portfolio?',
+      );
+    return a;
+  }
+  if (p.strategies.some((s) => s.effect))
+    add(
+      'compare',
+      'strategy_history',
+      'Compare these strategies over past prices',
+      'Compare these strategies for my portfolio over past prices.',
+    );
   if (d.largest?.weight >= 0.15)
     add(
       'trim',
@@ -1006,12 +1037,12 @@ function actionsFor(p, d, intent) {
       `See the effect of cutting ${d.largest.ticker} to ${pct(starterLimits(d).position, 0)}`,
       `What happens to my portfolio if I reduce ${d.largest.ticker} to ${pct(starterLimits(d).position, 0)}?`,
     );
-  if (risky && p.strategies.length)
+  if (p.look?.kinds.length && !done.has('etf_overlap') && p.look.funds.length)
     add(
-      'compare',
-      'strategy_history',
-      'Compare these strategies over past prices',
-      'Compare the diversification strategies for my portfolio historically.',
+      'through',
+      'etf_overlap',
+      'See what my funds really hold',
+      'What do the funds in my portfolio overlap in?',
     );
   if (risky && d.count > 2)
     add(
@@ -1038,15 +1069,15 @@ function actionsFor(p, d, intent) {
     add('div', 'diversification', 'How could I diversify?', 'How could I diversify my portfolio?');
   if (risky)
     add(
-      'risk',
-      'risk_contribution',
-      'Which holdings carry the most risk?',
-      'Which of my holdings contribute the most risk?',
+      'add',
+      'addition',
+      'Which additions would be genuinely different?',
+      'Which investments would add genuinely different economic exposures to my portfolio?',
     );
   return a.slice(0, 4);
 }
 
-function freshness({ val, study, risk, book, readAt }) {
+function freshness({ val, study, risk, book, readAt, snap, d }) {
   const savedDay = val.saved ? String(val.saved).slice(0, 10) : null;
   let note = null;
   if (!val.asOf)
@@ -1054,12 +1085,18 @@ function freshness({ val, study, risk, book, readAt }) {
       'No daily closes were found for these holdings, so the last saved prices are used. Dollar amounts are withheld.';
   else if (val.stale.length)
     note = `${list(val.stale)} had no daily close, so a saved price is used. Prices are from different dates and dollar amounts are withheld.`;
-  else if (val.behind.length)
-    note = `${list(val.behind)} last traded on ${day(val.asOf)}, well before the benchmark’s latest close. Every holding is valued on that date and dollar amounts are withheld.`;
+  else if (val.behind.length) {
+    const w = val.positions
+      .filter((p) => val.behind.includes(p.ticker))
+      .reduce((s, p) => s + p.value, 0);
+    const one = val.behind.length === 1;
+    note = `${list(val.behind)} ${one ? 'has' : 'have'} not traded since ${day(val.behindFrom)}. ${one ? 'Its' : 'Their'} last price still counts for ${pct(w / snap.invested)} of invested value here, which may be far too high, so every weight below depends on it and dollar amounts are withheld.`;
+  }
   return {
     aligned: val.aligned,
     valuedAt: val.asOf,
     savedAt: savedDay,
+    behind: val.behind,
     /* Why the page can show an older date: saved prices only change when a trade is made. */
     repriced: Boolean(val.asOf && savedDay && savedDay < val.asOf),
     explain:
@@ -1079,7 +1116,7 @@ function freshness({ val, study, risk, book, readAt }) {
   };
 }
 
-function evidenceFor(p, val) {
+function evidenceFor(p, val, extra) {
   const e = [
     {
       id: 'P1',
@@ -1087,24 +1124,66 @@ function evidenceFor(p, val) {
       kind: 'Your account',
     },
   ];
+  const add = (id, title, kind) => e.push({ id, title, kind });
   if (val.asOf)
-    e.push({ id: 'P2', title: `Daily closes to ${day(val.asOf)}`, kind: 'Market data' });
+    add(
+      'P2',
+      `Daily closes to ${day(val.asOf)}, adjusted for splits, dividends not included`,
+      'Market data',
+    );
   if (p.study)
-    e.push({
-      id: 'P3',
-      title: `Account value and ${p.context.benchmark} closes, ${day(p.study.from)} to ${day(p.study.to)}`,
-      kind: 'Calculation',
-    });
+    add(
+      'P3',
+      `Account value and ${p.context.benchmark} closes, ${day(p.study.from)} to ${day(p.study.to)}`,
+      'Calculation',
+    );
   if (p.risk.status === 'ok')
-    e.push({
-      id: 'P4',
-      title: `Holding returns, ${p.risk.observations} shared sessions to ${day(p.risk.to)}`,
-      kind: 'Calculation',
-    });
+    add(
+      'P4',
+      `Holding returns, ${p.risk.observations} shared sessions to ${day(p.risk.to)}`,
+      'Calculation',
+    );
   if (p.concentration.sectors.some((s) => s.sector !== UNCLASSIFIED))
-    e.push({ id: 'P5', title: 'Sector reference table', kind: 'Ezana dataset' });
-  if (p.overlap?.rows?.length || p.strategies.some((s) => s.candidates.some((c) => c.overlap)))
-    e.push({ id: 'P6', title: 'Fund holdings from SEC Form N-PORT', kind: 'Ezana dataset' });
+    add('P5', 'Sector reference table', 'Ezana dataset');
+  if (p.look?.funds.length)
+    add(
+      'P6',
+      `Fund holdings from SEC Form N-PORT, filings dated ${list(p.look.dates.slice(-2).map(day))}`,
+      'Ezana dataset',
+    );
+  if (p.screen?.status === 'ok')
+    add(
+      'P7',
+      `Screen of ${p.screen.stages[0].left + p.screen.stages[0].out.length} instruments, ${p.screen.observations} shared sessions`,
+      'Calculation',
+    );
+  if (p.income?.status === 'ok')
+    add('P8', `Cash dividends to ${day(p.income.asOf)}`, 'Market data');
+  if (p.study?.adjusted?.status === 'ok')
+    add(
+      'P9',
+      'Risk-free rate: 3-month Treasury yield (DGS3MO), Federal Reserve via FRED',
+      'Public data',
+    );
+  if (p.macro?.status === 'ok')
+    add(
+      'P10',
+      'Treasury yield, expected inflation, dollar index and oil price, via FRED',
+      'Public data',
+    );
+  if (p.factors?.status === 'ok') add('P11', 'Factor returns from liquid funds', 'Calculation');
+  if (p.look?.countries.length && extra.homeOf && Object.keys(extra.homeOf).length)
+    add('P12', 'Company business addresses from SEC registration data', 'Ezana dataset');
+  if (p.thesis?.status === 'ok')
+    add('P13', `${p.thesis.thesis.name}, as you recorded it`, 'Your account');
+  if (p.contracts?.status === 'ok')
+    add(
+      'P14',
+      `Federal contract awards by company, fiscal ${p.contracts.year}, USAspending`,
+      'Ezana dataset',
+    );
+  if (p.congress?.status === 'ok')
+    add('P15', `Disclosed congressional trades since ${day(p.congress.since)}`, 'Ezana dataset');
   return e;
 }
 

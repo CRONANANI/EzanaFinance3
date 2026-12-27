@@ -159,25 +159,14 @@ const sectorRows = (p, n) =>
     .slice(0, n)
     .map((s) => ({ label: s.sector, value: s.weight, text: pct(s.weight) }));
 
-function Matrix({ m, compact, risk }) {
-  if (compact)
-    return (
-      <Table
-        head={['Pair', 'Correlation']}
-        rows={[
-          ...new Map(
-            [...risk.closest, ...risk.least].map((x) => [
-              `${x.a}, ${x.b}`,
-              [`${x.a}, ${x.b}`, num(x.c)],
-            ]),
-          ).values(),
-        ]}
-      />
-    );
-  const n = Math.min(12, m.tickers.length);
-  const t = m.tickers.slice(0, n);
+const shareRows = (rows, key, n) =>
+  rows.slice(0, n).map((x) => ({ label: x[key], value: x.weight, text: pct(x.weight) }));
+
+/** A square table of values between the same names, tinted by size. */
+function Grid({ tickers, cells, text, max = 12 }) {
+  const t = tickers.slice(0, max);
   return (
-    <div className="pfa-scroll">
+    <div className="pfa-scroll" tabIndex={0} role="region" aria-label={`Table of ${t.join(', ')}`}>
       <table className="pfa-matrix">
         <thead>
           <tr>
@@ -193,15 +182,15 @@ function Matrix({ m, compact, risk }) {
           {t.map((x, i) => (
             <tr key={x}>
               <th scope="row">{x}</th>
-              {t.map((y, j) => {
-                const c = m.corr[i][j];
+              {t.map((y, k) => {
+                const c = cells[i][k];
                 return (
                   <td
                     key={y}
                     style={ok(c) ? { '--c': Math.round(Math.abs(c) * 60) } : undefined}
                     className={c < 0 ? 'is-neg' : undefined}
                   >
-                    {i === j ? '' : ok(c) ? num(c) : 'N/A'}
+                    {i === k ? '' : ok(c) ? text(c) : 'N/A'}
                   </td>
                 );
               })}
@@ -211,6 +200,24 @@ function Matrix({ m, compact, risk }) {
       </table>
     </div>
   );
+}
+
+function Matrix({ m, compact, risk }) {
+  if (compact)
+    return (
+      <Table
+        head={['Pair', 'Correlation']}
+        rows={[
+          ...new Map(
+            [...risk.closest, ...risk.least].map((x) => [
+              `${x.a}, ${x.b}`,
+              [`${x.a}, ${x.b}`, num(x.c)],
+            ]),
+          ).values(),
+        ]}
+      />
+    );
+  return <Grid tickers={m.tickers} cells={m.corr} text={num} />;
 }
 
 const BLOCKS = {
@@ -344,6 +351,22 @@ const BLOCKS = {
               : []),
           ])}
         />
+        {full ? (
+          <Table
+            text={1}
+            label="What each strategy does"
+            head={['Strategy', 'Adds', 'Cuts', 'Cash after']}
+            rows={p.strategies
+              .filter((x) => x.allocation)
+              .map((x) => [
+                x.name,
+                x.allocation.added.join(', ') ||
+                  (x.allocation.raised.length ? 'Your other holdings' : 'Nothing new'),
+                x.allocation.reduced.length,
+                pct(x.allocation.cash.account.proposed),
+              ])}
+          />
+        ) : null}
         <p className="pfa-note">
           Hypothetical, {day(p.comparison.from)} to {day(p.comparison.to)}. {p.comparison.method}
         </p>
@@ -389,41 +412,316 @@ const BLOCKS = {
       />
     ),
   },
-  overlap: {
-    title: 'Shared holdings',
-    render: (p) => (
+  adjusted: {
+    title: 'Return for the risk taken',
+    render: (p) => {
+      const a = p.study.adjusted;
+      return (
+        <Table
+          head={['', 'Portfolio', p.context.benchmark]}
+          rows={[
+            ['Sharpe ratio', `${num(a.sharpe)} ± ${num(a.sharpeError)}`, num(a.benchmarkSharpe)],
+            ['Above Treasury bills, a year', sgn(a.excessAnnual), ''],
+            ...(a.alpha
+              ? [['Alpha, a year', `${sgn(a.alpha.value)} ± ${pct(a.alpha.se)}`, '']]
+              : []),
+          ]}
+          caption={`${a.observations} trading days, against an average bill yield of ${pct(a.averageRate)}.`}
+        />
+      );
+    },
+  },
+  impact: {
+    title: 'What an addition would have changed',
+    render: (p, full) => (
       <Table
-        head={['Fund', 'With', 'Shared']}
-        rows={p.overlap.rows.map((r) => [r.a, r.b, pct(r.share, 0)])}
-        caption={`From SEC filings dated ${day(p.overlap.rows[0].reportDate)}`}
+        head={[
+          'With',
+          'Volatility',
+          'Correlation',
+          'Largest fall',
+          ...(full ? ['Beta', 'Its share of risk'] : []),
+        ]}
+        rows={[
+          [
+            'Today',
+            pct(p.screen.before.volatility),
+            num(p.screen.before.correlation),
+            pct(p.screen.before.maxDrawdown),
+            ...(full ? [num(p.screen.before.beta), ''] : []),
+          ],
+          ...p.screen.rows
+            .slice(0, full ? 8 : 4)
+            .map((r) => [
+              r.ticker,
+              pct(r.impact.volatility.to),
+              num(r.impact.correlation.to),
+              pct(r.impact.maxDrawdown.to),
+              ...(full ? [num(r.impact.beta.to), pct(r.riskShare)] : []),
+            ]),
+        ]}
+        caption={`Each at ${pct(p.screen.share, 0)} of the account, sold evenly from what you hold. ${p.screen.observations} shared days to ${day(p.screen.to)}.`}
       />
     ),
   },
-  candidates: {
-    title: 'Funds measured against your portfolio',
+  screen: {
+    title: 'How the options were screened',
     render: (p) => (
+      <>
+        <ol className="pfa-steps">
+          {p.screen.stages.map((s) => (
+            <li key={s.id}>
+              <span>
+                {s.label}
+                {s.out.length ? (
+                  <small>
+                    {' '}
+                    left out{' '}
+                    {s.out
+                      .slice(0, 4)
+                      .map((o) => o.ticker)
+                      .join(', ')}
+                    {s.out.length > 4 ? ` and ${s.out.length - 4} more` : ''}: {s.out[0].why}
+                  </small>
+                ) : null}
+              </span>
+              <b>{s.left}</b>
+            </li>
+          ))}
+        </ol>
+        <Table
+          text={1}
+          label="Screened instruments"
+          head={[
+            'Instrument',
+            'Type',
+            'Correlation',
+            'Own volatility',
+            'Independent',
+            'Already held inside',
+          ]}
+          rows={p.screen.rows.map((c) => [
+            `${c.ticker} · ${c.name}`,
+            c.sector && c.role === 'stock' ? c.sector : c.asset,
+            num(c.correlation),
+            pct(c.volatility),
+            pct(c.independence, 0),
+            c.overlap ? pct(c.overlap.inFund, 0) : 'No filing',
+          ])}
+        />
+      </>
+    ),
+  },
+  lookthrough: {
+    title: 'Inside the funds',
+    render: (p, full) => (
+      <>
+        <div className="pfa-split">
+          <Bars rows={shareRows(p.look.sectors, 'sector', full ? 8 : 4)} max={1} />
+          <Bars rows={shareRows(p.look.companies, 'ticker', full ? 10 : 4)} max={1} tone="is-alt" />
+        </div>
+        <p className="pfa-note">
+          Largest holdings of {p.look.funds.map((f) => f.ticker).join(', ')} from SEC filings dated{' '}
+          {day(p.look.dates.at(-1))}. Sectors known for {pct(p.look.coverage.sector, 0)} of invested
+          value{p.look.missing.length ? `; nothing on file for ${p.look.missing.join(', ')}` : ''}.
+        </p>
+      </>
+    ),
+  },
+  fund_matrix: {
+    title: 'Overlap between your funds',
+    render: (p) => (
+      <Grid tickers={p.fundMatrix.tickers} cells={p.fundMatrix.share} text={(c) => pct(c, 0)} />
+    ),
+  },
+  income: {
+    title: 'Where the income comes from',
+    render: (p, full) => (
       <Table
-        caption="Screened by past correlation with your holdings. Research starting points, not recommendations."
-        text={1}
-        label="Funds measured against your portfolio"
-        head={['Fund', 'Type', 'Correlation', 'Beta', 'Volatility', 'Already held inside']}
-        rows={[
-          ...new Map(
-            p.strategies
-              .flatMap((s) => s.candidates)
-              .map((c) => [
-                c.ticker,
-                [
-                  `${c.ticker} · ${c.name}`,
-                  c.asset,
-                  num(c.correlation),
-                  num(c.beta),
-                  pct(c.volatility),
-                  c.overlap ? pct(c.overlap.inFund, 0) : 'No filing',
-                ],
-              ]),
-          ).values(),
+        head={[
+          'Holding',
+          'Yield',
+          'Share of income',
+          ...(full ? ['Growth', 'Pays', 'Last ex-date'] : []),
         ]}
+        rows={p.income.rows
+          .slice(0, full ? 15 : 5)
+          .map((r) => [
+            r.ticker,
+            r.status === 'none' ? 'None' : pct(r.yield),
+            pct(r.share, 0),
+            ...(full
+              ? [
+                  r.growth == null ? 'N/A' : sgn(r.growth),
+                  r.status === 'stopped' ? 'Stopped' : r.schedule || 'N/A',
+                  r.lastExDate ? day(r.lastExDate) : 'N/A',
+                ]
+              : []),
+          ])}
+        caption={`Regular dividends of the twelve months to ${day(p.income.asOf)}. Covers ${pct(p.income.coverage, 0)} of invested value.`}
+      />
+    ),
+  },
+  geography: {
+    title: 'Where it is based',
+    render: (p, full) => {
+      const unknown = Math.max(0, 1 - p.look.coverage.country);
+      return (
+        <>
+          <Bars
+            rows={[
+              ...shareRows(p.look.countries, 'name', full ? 12 : 5),
+              ...(unknown > 0.005
+                ? [{ label: 'Not known', value: unknown, text: pct(unknown) }]
+                : []),
+            ]}
+            max={1}
+          />
+          <p className="pfa-note">
+            Business address for companies, filed issuer country for funds. Not where revenue is
+            earned.
+          </p>
+        </>
+      );
+    },
+  },
+  liquidity: {
+    title: 'Time to sell',
+    render: (p, full) => (
+      <Table
+        head={['Holding', 'Days', 'Of a day’s volume', ...(full ? ['Traded a day'] : [])]}
+        rows={p.liquidity.rows
+          .slice(0, full ? 15 : 5)
+          .map((r) => [
+            r.ticker,
+            r.days < 0.1 ? 'Under 0.1' : num(r.days, 1),
+            r.ofDailyVolume < 0.0005 ? 'Under 0.1%' : pct(r.ofDailyVolume),
+            ...(full ? [money(r.averageDollars)] : []),
+          ])}
+        caption={`Selling ${pct(p.liquidity.participation, 0)} of each day’s average volume over ${p.liquidity.window} sessions. Says nothing about the price.`}
+      />
+    ),
+  },
+  factors: {
+    title: 'Factor tilts',
+    render: (p, full) => (
+      <Table
+        head={['Factor', 'Loading', 'Clear', ...(full ? ['Error', 'Measured with'] : [])]}
+        rows={p.factors.rows.map((r) => [
+          r.label,
+          num(r.value),
+          r.clear ? 'Yes' : 'No',
+          ...(full ? [num(r.se), r.proxy] : []),
+        ])}
+        caption={`${p.factors.observations} days to ${day(p.factors.to)}. Clear means at least two standard errors from zero. Together they explain ${pct(p.factors.r2, 0)}.`}
+      />
+    ),
+  },
+  macro: {
+    title: 'Link with the economy',
+    render: (p, full) => (
+      <Table
+        head={['On a day with', 'Portfolio', 'Clear', ...(full ? ['Error', 'Days'] : [])]}
+        rows={p.macro.rows.map((r) => [
+          r.says,
+          sgn(r.effect, 2),
+          r.clear ? 'Yes' : 'No',
+          ...(full ? [pct(r.error, 2), r.observations] : []),
+        ])}
+        caption="Beside the market’s own move that day. Clear means at least two standard errors from zero."
+      />
+    ),
+  },
+  optimize: {
+    title: 'Optimized mixes, tested on days they had not seen',
+    render: (p, full) => (
+      <>
+        <Table
+          head={[
+            'Mix',
+            'Volatility, unseen days',
+            'Sold',
+            ...(full ? ['On fitted days', 'Weights that moved'] : []),
+          ]}
+          rows={[
+            [
+              'Your weights today',
+              pct(p.optimum.current.tested),
+              '0%',
+              ...(full ? [pct(p.optimum.current.fitted), ''] : []),
+            ],
+            ...p.optimum.rows.map((r) => [
+              r.label,
+              pct(r.tested),
+              pct(r.turnover, 0),
+              ...(full ? [pct(r.fitted), pct(r.drift, 0)] : []),
+            ]),
+          ]}
+          caption={`Fitted ${day(p.optimum.from)} to ${day(p.optimum.split)}, tested to ${day(p.optimum.to)}. No position above ${pct(p.optimum.limits.position, 0)}.`}
+        />
+        {full ? (
+          <Table
+            label="Weights of each mix"
+            head={['Holding', 'Now', ...p.optimum.rows.map((r) => r.label)]}
+            rows={[...p.optimum.rows[0].weights]
+              .sort((a, b) => b.now - a.now)
+              .map((w) => [
+                w.ticker,
+                pct(w.now),
+                ...p.optimum.rows.map((r) =>
+                  pct(r.weights.find((x) => x.ticker === w.ticker).weight),
+                ),
+              ])}
+          />
+        ) : null}
+      </>
+    ),
+  },
+  thesis: {
+    title: 'Against your thesis',
+    render: (p) => (
+      <ul className="pfa-checks">
+        {p.thesis.checks.map((c) => (
+          <li key={c.id}>
+            <i
+              className={`bi ${c.pass ? 'bi-check-circle' : 'bi-dash-circle'}`}
+              aria-hidden="true"
+            />
+            <span>
+              <b>{c.label}</b> {c.pass ? 'Fits' : 'Departs'}: {c.text}
+            </span>
+          </li>
+        ))}
+      </ul>
+    ),
+  },
+  contracts: {
+    title: 'Federal contracts by holding',
+    render: (p, full) => (
+      <Table
+        text={full ? 3 : null}
+        head={['Holding', 'Of revenue', 'Weight', ...(full ? ['Main agency', 'Awarded'] : [])]}
+        rows={p.contracts.rows
+          .slice(0, full ? 15 : 5)
+          .map((r) => [
+            r.ticker,
+            pct(r.ofRevenue),
+            pct(r.weight),
+            ...(full ? [r.agency || 'N/A', money(r.amount)] : []),
+          ])}
+        caption={`Federal obligations in fiscal ${p.contracts.year}, from USAspending.`}
+      />
+    ),
+  },
+  congress: {
+    title: 'Disclosed trades by members of Congress',
+    render: (p, full) => (
+      <Table
+        head={['Holding', 'Bought', 'Sold', 'Members', ...(full ? ['Latest'] : [])]}
+        rows={p.congress.rows
+          .slice(0, full ? 15 : 6)
+          .map((r) => [r.ticker, r.buys, r.sells, r.members, ...(full ? [day(r.last)] : [])])}
+        caption={`Since ${day(p.congress.since)}.`}
       />
     ),
   },
@@ -462,7 +760,23 @@ function Builder({ p, seed }) {
   const [pos, setPos] = useState(inPct(first.maxPosition));
   const [shift, setShift] = useState(inPct(first.shift));
   const [sec, setSec] = useState(inPct(first.sectorCaps?.[sector]));
-  const [to, setTo] = useState('cash');
+  const places = p.book.destinations || [
+    { id: 'cash', label: 'Cash' },
+    { id: 'holdings', label: 'Other holdings, by size' },
+  ];
+  /* A strategy opens with its own instruments, so its result here is the one on its card. */
+  const own = seed?.funds?.length
+    ? [{ id: 'own', label: seed.funds.map((f) => f.ticker).join(' and '), funds: seed.funds }]
+    : [];
+  const options = [
+    ...own,
+    ...places,
+    ...(first.to === 'peers' ? [{ id: 'peers', label: 'Same sector' }] : []),
+  ];
+  const [to, setTo] = useState(
+    own.length ? 'own' : options.some((o) => o.id === first.to) ? first.to : 'cash',
+  );
+  const place = options.find((o) => o.id === to);
   const n = (s) => (s === '' || !Number.isFinite(Number(s)) ? null : Number(s) / 100);
   const res = useMemo(
     () =>
@@ -471,16 +785,18 @@ function Builder({ p, seed }) {
         shift: n(shift) ?? 0,
         maxPosition: n(pos),
         sectorCaps: sector && n(sec) != null ? { [sector]: n(sec) } : {},
-        to,
+        ...(first.keep?.length ? { keep: first.keep } : {}),
+        to: place?.funds || to,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [p.book, one, pos, shift, sec, to, sector],
   );
   const matrix = p.risk?.matrix;
+  const known = (key) => res.rows.every((r) => !(r[key] > 0) || matrix?.tickers.includes(r.ticker));
   const vol = (key, cash) =>
     modelledVolatility(Object.fromEntries(res.rows.map((r) => [r.ticker, r[key]])), matrix, cash);
-  const v0 = res.ok && matrix ? vol('current', res.cash.current) : null;
-  const v1 = res.ok && matrix ? vol('proposed', res.cash.proposed) : null;
+  const v0 = res.ok && matrix && known('proposed') ? vol('current', res.cash.current) : null;
+  const v1 = res.ok && matrix && known('proposed') ? vol('proposed', res.cash.proposed) : null;
   const moved = res.ok ? res.rows.filter((r) => Math.abs(r.change) > 0.0005) : [];
   const usd = p.book.invested;
   return (
@@ -499,10 +815,7 @@ function Builder({ p, seed }) {
             label="Money freed goes to"
             value={to}
             onChange={setTo}
-            options={[
-              { value: 'cash', label: 'Cash' },
-              { value: 'holdings', label: 'Other holdings' },
-            ]}
+            options={options.map((o) => ({ value: o.id, label: o.label }))}
           />
         </span>
       </div>
@@ -531,20 +844,20 @@ function Builder({ p, seed }) {
             </p>
             {moved.length ? (
               <Table
-                head={['Holding', 'Now', 'Scenario', usd ? 'Dollars' : 'Change']}
+                head={['Share of account', 'Now', 'After', usd ? 'Dollars' : 'Change']}
                 rows={[
                   ...moved.map((r) => [
                     r.ticker,
-                    pct(r.current),
-                    pct(r.proposed),
+                    pct(r.account.current),
+                    pct(r.account.proposed),
                     usd ? money(r.change * usd) : sgn(r.change),
                   ]),
                   ...(Math.abs(res.cash.change) > 0.0005
                     ? [
                         [
                           'Cash',
-                          pct(res.cash.current),
-                          pct(res.cash.proposed),
+                          pct(res.cash.account.current),
+                          pct(res.cash.account.proposed),
                           usd ? money(res.cash.change * usd) : sgn(res.cash.change),
                         ],
                       ]
@@ -561,7 +874,8 @@ function Builder({ p, seed }) {
         )}
       </div>
       <p className="pfa-note">
-        Shares of today’s invested value
+        Limits are shares of today’s invested value; the table is the whole account, cash included,
+        so it adds up to 100%
         {usd ? '' : '; dollar amounts are withheld because prices are from different dates'}.
         Hypothetical, before costs and tax. No trade is placed.
       </p>
@@ -592,6 +906,20 @@ function Strategy({ s, open, onToggle, onTry }) {
       {open ? (
         <div id={id} className="pfa-strat-body">
           <p>{s.why}</p>
+          {s.note ? <p>{s.note}</p> : null}
+          {s.effect ? (
+            <Table
+              label={`${s.name}, before and after`}
+              head={['Past prices', 'Today', 'With this']}
+              rows={[
+                ['Volatility', pct(s.effect.volatility.from), pct(s.effect.volatility.to)],
+                ['Correlation', num(s.effect.correlation.from), num(s.effect.correlation.to)],
+                ['Largest fall', pct(s.effect.maxDrawdown.from), pct(s.effect.maxDrawdown.to)],
+                ['Beta', num(s.effect.beta.from), num(s.effect.beta.to)],
+                ['Sold', '', pct(s.allocation.turnover, 0)],
+              ]}
+            />
+          ) : null}
           <dl>
             {[
               ['Changes', s.changes],
@@ -675,7 +1003,7 @@ export function PortfolioAnswer({
   const c = p.context;
   const f = p.freshness;
   const changed = contextChange(c, current);
-  const blocks = p.components.filter((id) => BLOCKS[id] && (full || id !== 'candidates'));
+  const blocks = p.components.filter((id) => BLOCKS[id] && (full || id !== 'screen'));
   const lead = full ? blocks : blocks.slice(0, 1);
   const rest = full ? [] : blocks.slice(1);
   const canBuild = p.book.holdings.length > 1;
@@ -708,6 +1036,12 @@ export function PortfolioAnswer({
         </button>
         {showCtx ? (
           <dl>
+            {p.objectives?.text ? (
+              <div>
+                <dt>What you asked for</dt>
+                <dd>{p.objectives.text}</dd>
+              </div>
+            ) : null}
             <div>
               <dt>Holdings valued at</dt>
               <dd>{f.valuedAt ? `${day(f.valuedAt)} close` : 'last saved prices'}</dd>
@@ -744,6 +1078,12 @@ export function PortfolioAnswer({
       {p.summary.map((t) => (
         <p key={t}>{t}</p>
       ))}
+      {p.wouldChange ? <p className="pfa-sub">What would change this: {p.wouldChange}</p> : null}
+      {p.interpreting ? (
+        <p className="pfa-sub" role="status">
+          Interpreting these figures…
+        </p>
+      ) : null}
 
       {p.metrics.length ? (
         <dl className="pfa-metrics">
@@ -780,7 +1120,25 @@ export function PortfolioAnswer({
       {showBuilder ? (
         <section className="pfa-block">
           <h4>{seed ? `${seed.name}: illustrative limits` : 'Change the limits'}</h4>
-          <Builder key={seed?.id || 'own'} p={p} seed={seed?.rules || null} />
+          <Builder
+            key={seed?.id || 'own'}
+            p={p}
+            seed={
+              seed
+                ? {
+                    ...seed.rules,
+                    funds: seed.rules.to
+                      ? null
+                      : (seed.candidates || []).map((c) => ({
+                          ticker: c.ticker,
+                          label: c.name,
+                          sector: c.sector || 'Funds',
+                          share: 1,
+                        })),
+                  }
+                : null
+            }
+          />
         </section>
       ) : null}
 
@@ -803,6 +1161,11 @@ export function PortfolioAnswer({
             <li key={l}>{l}</li>
           ))}
         </ul>
+        <p className="pfa-note">
+          {p.synthesis?.by === 'model'
+            ? 'Every figure is calculated. A model wrote the explanation, and each number in it was checked against the calculation.'
+            : 'Every figure and sentence is calculated from the data below.'}
+        </p>
         <ul>
           {p.evidence.map((e) => (
             <li key={e.id}>

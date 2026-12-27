@@ -4,85 +4,18 @@
  * reduce, what it adds, and what has not been tested. None is a recommendation, and none
  * states an expected return or a risk reduction that was not calculated.
  *
- * Fund candidates are a fixed research universe of broad funds, one entry per role. Which of
- * them appear depends on the roles a strategy asks for and on measured correlation with THIS
- * portfolio; a fund whose sector the portfolio is already heavy in is never offered.
+ * What a strategy would buy comes from the staged screen (impact.js) over the catalogue in
+ * universe.js, ranked by its measured effect on THIS portfolio for the reader's own goal. A
+ * strategy that conflicts with something the reader asked to keep or avoid is not offered.
  *
  * Pure and client-safe.
  */
 const p0 = (x) => `${Math.round(x * 100)}%`;
 const step5 = (x) => Math.round(x * 20) / 20;
 
-export const FUND_UNIVERSE = [
-  { ticker: 'VTV', name: 'Vanguard Value ETF', role: 'style', asset: 'US equity' },
-  { ticker: 'RSP', name: 'Invesco S&P 500 Equal Weight ETF', role: 'core', asset: 'US equity' },
-  { ticker: 'VTI', name: 'Vanguard Total Stock Market ETF', role: 'core', asset: 'US equity' },
-  {
-    ticker: 'XLF',
-    name: 'Financial Select Sector SPDR',
-    role: 'sector',
-    sector: 'Financials',
-    asset: 'US equity',
-  },
-  {
-    ticker: 'XLV',
-    name: 'Health Care Select Sector SPDR',
-    role: 'sector',
-    sector: 'Health Care',
-    asset: 'US equity',
-  },
-  {
-    ticker: 'XLE',
-    name: 'Energy Select Sector SPDR',
-    role: 'sector',
-    sector: 'Energy',
-    asset: 'US equity',
-  },
-  {
-    ticker: 'XLP',
-    name: 'Consumer Staples Select Sector SPDR',
-    role: 'sector',
-    sector: 'Consumer Staples',
-    asset: 'US equity',
-  },
-  {
-    ticker: 'XLU',
-    name: 'Utilities Select Sector SPDR',
-    role: 'sector',
-    sector: 'Utilities',
-    asset: 'US equity',
-  },
-  {
-    ticker: 'XLI',
-    name: 'Industrial Select Sector SPDR',
-    role: 'sector',
-    sector: 'Industrials',
-    asset: 'US equity',
-  },
-  {
-    ticker: 'VEA',
-    name: 'Vanguard Developed Markets ETF',
-    role: 'international',
-    asset: 'International equity',
-  },
-  {
-    ticker: 'VWO',
-    name: 'Vanguard Emerging Markets ETF',
-    role: 'international',
-    asset: 'International equity',
-  },
-  {
-    ticker: 'AGG',
-    name: 'iShares Core US Aggregate Bond ETF',
-    role: 'bonds',
-    asset: 'Fixed income',
-  },
-  { ticker: 'IEF', name: 'iShares 7-10 Year Treasury ETF', role: 'bonds', asset: 'Fixed income' },
-  { ticker: 'GLD', name: 'SPDR Gold Shares', role: 'commodities', asset: 'Commodity' },
-  { ticker: 'VYM', name: 'Vanguard High Dividend Yield ETF', role: 'income', asset: 'US equity' },
-  { ticker: 'SCHD', name: 'Schwab US Dividend Equity ETF', role: 'income', asset: 'US equity' },
-];
-const FUND = new Map(FUND_UNIVERSE.map((f) => [f.ticker, f]));
+import { FUNDS } from './universe.js';
+
+export { FUND_UNIVERSE } from './universe.js';
 
 /**
  * The figures the rules read. Everything may be null; a rule that needs a missing figure does
@@ -141,6 +74,10 @@ export const starterLimits = (d) => ({
   sector: d.topSectorWeight ? Math.max(0.2, step5(d.topSectorWeight * 0.55)) : null,
 });
 
+/** Whether the reader asked to keep this. */
+const keeps = (o, kind, value = null) =>
+  o.keep.some((k) => k.kind === kind && (value == null || k.value === value));
+
 /* shift: the illustrative share of every holding moved into something new, where no single
    limit describes the strategy. */
 const RULES = [
@@ -149,7 +86,8 @@ const RULES = [
     name: 'Sector-balanced equity',
     icon: 'bi-pie-chart',
     objective: 'Less reliance on one sector',
-    goals: ['correlation', 'drawdown'],
+    goals: ['sector', 'drawdown'],
+    conflicts: (d, o) => keeps(o, 'sector', d.topSector) || keeps(o, 'growth'),
     fit: (d) => (d.topSectorWeight >= 0.35 ? 2 + d.topSectorWeight * 2 : 0),
     why: (d) =>
       `${d.topSector} is ${p0(d.topSectorWeight)} of invested value, so one set of business conditions drives most of the result.`,
@@ -167,7 +105,11 @@ const RULES = [
     name: 'Core and satellite',
     icon: 'bi-bullseye',
     objective: 'Keep conviction, limit single-company risk',
-    goals: ['drawdown'],
+    goals: ['position'],
+    conflicts: (d, o) =>
+      keeps(o, 'ticker', d.largest?.ticker) ||
+      keeps(o, 'growth') ||
+      keeps(o, 'sector', d.topSector),
     fit: (d) => (d.largest?.weight >= 0.15 && d.stocks > 0.3 ? 1.6 + d.largest.weight * 3 : 0),
     why: (d) =>
       `${d.largest.ticker} alone is ${p0(d.largest.weight)} and the top five are ${p0(d.top5)} of invested value.`,
@@ -187,6 +129,7 @@ const RULES = [
     icon: 'bi-activity',
     objective: 'Smaller swings with the market',
     goals: ['volatility', 'beta', 'drawdown'],
+    conflicts: (d, o) => keeps(o, 'growth') || keeps(o, 'sector', d.topSector),
     fit: (d) => (d.beta >= 1.15 ? 1.4 + (d.beta - 1) * 2.5 : 0),
     why: (d) =>
       `Measured beta is ${d.beta.toFixed(2)}: on average the portfolio moved more than the benchmark, up and down.`,
@@ -206,7 +149,9 @@ const RULES = [
     name: 'Multi-asset',
     icon: 'bi-layers',
     objective: 'Return sources other than equities',
-    goals: ['volatility', 'drawdown', 'correlation'],
+    goals: ['volatility', 'drawdown', 'correlation', 'assets', 'beta', 'distinct', 'preservation'],
+    conflicts: (d, o) =>
+      keeps(o, 'equity') || (o.avoid.includes('bonds') && o.avoid.includes('commodities')),
     fit: (d) => (d.bonds < 0.1 ? 1.5 + (d.beta > 1 ? 0.4 : 0) : 0),
     why: (d) =>
       d.bonds > 0
@@ -226,7 +171,8 @@ const RULES = [
     name: 'International equity',
     icon: 'bi-globe2',
     objective: 'Economies outside the US',
-    goals: ['geography', 'correlation'],
+    goals: ['geography', 'correlation', 'distinct'],
+    conflicts: (d, o) => o.avoid.includes('international'),
     fit: (d) => (d.stocks > 0.5 ? 1.1 : 0.4),
     why: () => 'No international fund is recorded in the portfolio.',
     changes: () => 'Adds companies listed and mostly earning outside the US.',
@@ -244,7 +190,7 @@ const RULES = [
     name: 'Risk-budgeted weights',
     icon: 'bi-sliders',
     objective: 'Size positions by risk, not by dollars',
-    goals: ['volatility'],
+    goals: ['volatility', 'position'],
     fit: (d) =>
       d.riskLead && d.riskLead.share - d.riskLead.weight >= 0.08
         ? 1.5 + (d.riskLead.share - d.riskLead.weight) * 4
@@ -274,73 +220,236 @@ const RULES = [
     icon: 'bi-cash-coin',
     objective: 'Dividends as part of the return',
     goals: ['income'],
-    fit: () => 0.2,
+    fit: (d, o) =>
+      o.goals.includes('income') ? 2.5 : o.keep.some((k) => k.kind === 'income') ? 4 : 0,
     why: () => 'You asked about income.',
     changes: () => 'Adds companies chosen for their dividends.',
     reduces: 'Reliance on price gains alone.',
     adds: () =>
       'Dividends can be cut, are often taxed each year, and high yields can signal trouble.',
     preserves: 'Stays all equity.',
-    needs: 'Dividend history for your current holdings, which is not loaded.',
+    needs: 'How much income you need, and when.',
     roles: ['income'],
-    onlyFor: 'income',
     rules: (d, l) => ({ shift: 0.2, maxPosition: l.position }),
   },
+  {
+    id: 'within_sector',
+    name: 'Same sector, more companies',
+    icon: 'bi-diagram-3',
+    objective: 'Keep the sector, rely less on one company in it',
+    goals: ['position'],
+    fit: (d, o) =>
+      keeps(o, 'sector', d.topSector) && d.topSectorCount > 1 && d.largest?.weight >= 0.15
+        ? 3.2
+        : 0,
+    why: (d) =>
+      `You want to keep ${d.topSector}. ${d.largest.ticker} is ${p0(d.largest.weight)} of invested value, so the company risk can fall while the sector weight stays at ${p0(d.topSectorWeight)}.`,
+    changes: (d) =>
+      `${d.largest.ticker} down, your other ${d.topSector} holdings up by the same amount.`,
+    reduces: 'Damage from one company’s bad result.',
+    adds: (d) =>
+      `None of the ${d.topSector} risk goes away: a fall across the sector hurts just as much.`,
+    preserves: 'Keeps the sector exposure you asked to keep.',
+    needs: 'Whether you want the sector, or only some companies in it.',
+    roles: [],
+    rules: (d, l) => ({ maxPosition: l.position, to: 'peers' }),
+  },
+  {
+    id: 'growth_core',
+    name: 'Growth fund core',
+    icon: 'bi-graph-up-arrow',
+    objective: 'Keep a growth tilt with less single-company risk',
+    goals: ['position'],
+    fit: (d, o) => (keeps(o, 'growth') && d.largest?.weight >= 0.1 ? 3 : 0),
+    why: (d) =>
+      `You want growth exposure. ${d.largest.ticker} is ${p0(d.largest.weight)} of invested value; a growth or quality fund holds the same style across many companies.`,
+    changes: (d) => `Part of ${d.largest.ticker} becomes a broad growth, quality or momentum fund.`,
+    reduces: 'Reliance on one company to deliver the growth.',
+    adds: () =>
+      'Growth funds lean on the same large technology companies, so overlap with what you own can be high.',
+    preserves: 'Keeps the growth style and every current name.',
+    needs: 'How much you already hold through the fund you pick.',
+    roles: ['growth'],
+    rules: (d, l) => ({ maxPosition: l.position ?? Math.max(0.05, step5(d.largest.weight / 2)) }),
+  },
+  {
+    id: 'short_bonds',
+    name: 'Short Treasury buffer',
+    icon: 'bi-shield-check',
+    objective: 'A steadier part of the account',
+    goals: ['drawdown', 'preservation', 'volatility', 'beta'],
+    conflicts: (d, o) =>
+      o.avoid.includes('cash') || o.avoid.includes('bonds') || keeps(o, 'equity'),
+    fit: (d, o) =>
+      o.goals.some((g) => ['drawdown', 'preservation', 'volatility', 'beta'].includes(g)) &&
+      d.cash < 0.4
+        ? 1.7
+        : 0,
+    why: () =>
+      'The goal you gave is about falling or swinging less, and very short Treasury bills have barely moved with shares.',
+    changes: () => 'Moves part of every holding into Treasury bills.',
+    reduces: 'The size of every swing, in proportion to what is moved.',
+    adds: () =>
+      'It works by owning less of everything else, so it gives up gains in the same proportion. Its yield falls when short rates fall.',
+    preserves: 'Keeps your current names in the same proportions.',
+    needs: 'When you will need the money, which Sonar does not know.',
+    roles: ['cashlike'],
+    rules: () => ({ shift: 0.2 }),
+  },
+  {
+    id: 'real_assets',
+    name: 'Something it does not hold',
+    icon: 'bi-box-seam',
+    objective: 'A small position with its own drivers',
+    goals: ['distinct', 'assets', 'correlation'],
+    /* Offered to a portfolio already built from broad funds only when the screen finds a
+       measurable benefit (answer.js sets d.gap); a weakness is never invented. */
+    fit: (d, o) =>
+      d.gap || (o.goals.some((g) => ['distinct', 'assets'].includes(g)) && d.fundShare > 0.5)
+        ? 1.6
+        : 0,
+    why: (d) =>
+      d.gap
+        ? `Of the funds screened, ${d.gap.ticker} did the most for this portfolio: at a tenth of the account it would have moved volatility from ${d.gap.from} to ${d.gap.to}.`
+        : 'Commodities and property answer to different forces than broad share and bond funds.',
+    changes: () => 'A tenth of the account moves into one new asset, sold from everything else.',
+    reduces: 'Reliance on shares and bonds alone.',
+    adds: () =>
+      'One more thing to follow, for a benefit measured over a single window. Commodities pay no income.',
+    preserves: 'Leaves the funds you hold in the same proportions.',
+    needs: 'Whether the benefit is worth another holding to you.',
+    roles: ['commodities', 'realestate'],
+    rules: () => ({ shift: 0.1 }),
+  },
 ];
+export const STRATEGY_IDS = new Set(RULES.map((s) => s.id));
 
-/** The two to four strategies that fit, best first. Fewer when fewer fit. */
-export function pickStrategies(d, { objective = null, held = [], max = 3, only = [] } = {}) {
-  /* A follow-up about "these strategies" keeps the ones the reader was shown. */
-  if (only.length) {
-    const same = pickStrategies(d, { objective, held, max: RULES.length }).filter((s) =>
-      only.includes(s.id),
-    );
-    if (same.length) return same.sort((a, b) => only.indexOf(a.id) - only.indexOf(b.id));
-  }
+const NO_OBJECTIVES = { goals: [], keep: [], avoid: [] };
+
+/**
+ * The strategies that fit this portfolio and what the reader said, best first.
+ * @param {object} opts
+ *   objectives: readObjectives(); held: tickers; frozen: tickers never cut; max
+ */
+export function pickStrategies(
+  d,
+  { objectives = NO_OBJECTIVES, held = [], frozen = [], max = 3 } = {},
+) {
   const l = starterLimits(d);
-  const has = new Set(held);
-  const heldRoles = new Set(FUND_UNIVERSE.filter((f) => has.has(f.ticker)).map((f) => f.role));
-  return RULES.filter((s) => !s.onlyFor || s.onlyFor === objective)
-    .map((s) => ({ s, score: s.fit(d) }))
-    .filter((x) => x.score > 0 && !(x.s.skipIfHeld && x.s.roles.some((r) => heldRoles.has(r))))
-    .map((x) => ({ ...x, score: x.score + (objective && x.s.goals.includes(objective) ? 2.5 : 0) }))
+  const o = objectives || NO_OBJECTIVES;
+  const heldRoles = new Set(FUNDS.filter((f) => held.includes(f.ticker)).map((f) => f.role));
+  const barred = (s) => Boolean(s.conflicts?.(d, o));
+  return RULES.map((s) => ({ s, score: s.fit(d, o) }))
+    .filter(
+      (x) =>
+        x.score > 0 && !barred(x.s) && !(x.s.skipIfHeld && x.s.roles.some((r) => heldRoles.has(r))),
+    )
+    .map((x) => ({ ...x, score: x.score + (x.s.goals.some((g) => o.goals.includes(g)) ? 2.5 : 0) }))
     .sort((a, b) => b.score - a.score || a.s.id.localeCompare(b.s.id))
-    .slice(0, objective ? Math.max(max, 3) : max)
-    .map(({ s }) => ({
-      id: s.id,
-      name: s.name,
-      icon: s.icon,
-      objective: s.objective,
-      why: s.why(d),
-      changes: s.changes(d),
-      reduces: s.reduces,
-      adds: s.adds(d),
-      preserves: s.preserves,
-      needs: s.needs,
-      roles: s.roles,
-      lowBeta: Boolean(s.lowBeta),
-      rules: s.rules(d, l),
+    .slice(0, max)
+    .map(({ s }) => {
+      const roles = s.roles.filter(
+        (r) =>
+          !(r === 'bonds' && o.avoid.includes('bonds')) &&
+          !(r === 'commodities' && o.avoid.includes('commodities')),
+      );
+      return {
+        id: s.id,
+        name: s.name,
+        icon: s.icon,
+        objective: s.objective,
+        why: s.why(d),
+        changes: s.changes(d),
+        reduces: s.reduces,
+        adds: s.adds(d),
+        preserves: s.preserves,
+        needs: s.needs,
+        roles,
+        rules: {
+          ...s.rules(d, l),
+          companiesOnly: true,
+          ...(frozen.length ? { keep: frozen } : {}),
+        },
+      };
+    });
+}
+
+/** Up to two screened instruments per strategy, in the order of their measured effect. */
+export function attachCandidates(strategies, screen) {
+  const rows = screen?.status === 'ok' ? screen.rows : [];
+  return strategies.map((s) => ({
+    ...s,
+    candidates: rows
+      .filter((m) => s.roles.includes(m.role) || (m.role === 'stock' && s.roles.includes('sector')))
+      .slice(0, s.id === 'real_assets' ? 1 : 2)
+      .map(({ after, ...m }) => m),
+  }));
+}
+
+/* What a strategy claims to do. If the replay says it did the opposite for this portfolio, it
+   is not offered. */
+const CLAIMS = {
+  risk_budget: 'volatility',
+  lower_beta: 'beta',
+  multi_asset: 'volatility',
+  short_bonds: 'volatility',
+  real_assets: 'volatility',
+};
+export const didTheOpposite = (s) => {
+  const e = s.effect?.[CLAIMS[s.id]];
+  return Boolean(e && e.change >= 0);
+};
+
+const TICKER = /^[A-Z0-9.^=-]{1,12}$/;
+const share = (x) => (typeof x === 'number' && x >= 0 && x <= 1 ? x : null);
+/**
+ * Strategies stored with an earlier answer, exactly as they were shown: same limits, same
+ * instruments. Read from the caller's own run; anything malformed is dropped, not repaired.
+ */
+export function restoreStrategies(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter((s) => STRATEGY_IDS.has(s?.id) && s.rules && typeof s.rules === 'object')
+    .slice(0, 4)
+    .map((s) => ({
+      ...s,
+      rules: {
+        ...(share(s.rules.shift) ? { shift: s.rules.shift } : {}),
+        ...(share(s.rules.maxPosition) ? { maxPosition: s.rules.maxPosition } : {}),
+        ...(s.rules.targets
+          ? {
+              targets: Object.fromEntries(
+                Object.entries(s.rules.targets).filter(
+                  ([t, w]) => TICKER.test(t) && share(w) != null,
+                ),
+              ),
+            }
+          : {}),
+        ...(s.rules.sectorCaps
+          ? {
+              sectorCaps: Object.fromEntries(
+                Object.entries(s.rules.sectorCaps).filter(([, w]) => share(w) != null),
+              ),
+            }
+          : {}),
+        ...(Array.isArray(s.rules.keep)
+          ? { keep: s.rules.keep.filter((t) => TICKER.test(t)) }
+          : {}),
+        ...(s.rules.companiesOnly ? { companiesOnly: true } : {}),
+        ...(s.rules.to === 'peers' ? { to: 'peers' } : {}),
+      },
+      candidates: (s.candidates || []).filter((c) => TICKER.test(c?.ticker || '')).slice(0, 2),
     }));
 }
 
-/** Funds worth measuring for these strategies, before any price is read. */
-export function candidatePool(strategies, d, held = []) {
-  const roles = new Set(strategies.flatMap((s) => s.roles));
-  const has = new Set(held);
-  return FUND_UNIVERSE.filter(
-    (f) => roles.has(f.role) && !has.has(f.ticker) && !(f.sector && f.sector === d.topSector),
-  ).map((f) => f.ticker);
-}
-
-/** Up to two measured funds per strategy: lowest correlation with the portfolio first, or
- *  lowest beta where that is the point. A fund with no measurement is not offered. */
-export function attachCandidates(strategies, measured) {
-  return strategies.map((s) => {
-    const list = measured
-      .map((m) => ({ ...FUND.get(m.ticker), ...m }))
-      .filter((m) => s.roles.includes(m.role) && m.correlation != null)
-      .sort((a, b) => (s.lowBeta ? a.beta - b.beta : a.correlation - b.correlation))
-      .slice(0, 2);
-    return { ...s, candidates: list };
-  });
+/** Where a strategy's money goes: its screened instruments in equal parts, a rule, or cash. */
+export function destinationOf(s) {
+  if (s.rules.to) return s.rules.to;
+  if (s.candidates?.length)
+    return s.candidates.map((c) => ({
+      ticker: c.ticker,
+      label: c.name,
+      sector: c.sector || 'Funds',
+      share: 1,
+    }));
+  return 'holdings';
 }

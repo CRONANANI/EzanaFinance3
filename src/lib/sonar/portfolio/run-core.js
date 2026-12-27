@@ -8,7 +8,8 @@
  * Authorization: every read is filtered by `access.user.id`, or by `access.scope.orgId`, which
  * resolveResearchAccess took from an active membership row. The page context chooses between
  * the caller's own portfolios; it carries no id and no value. Market data requests carry
- * tickers only, never quantities, values or who is asking.
+ * tickers only, never quantities, values or who is asking. The synthesis step sends one model
+ * provider shares and ratios, never a dollar amount, a quantity or an identity.
  */
 import { getOrgPositionBook } from '@/lib/org-position-book';
 import { currentRun } from '@/lib/trading/mock-account-history';
@@ -19,11 +20,15 @@ import {
   withSectors,
 } from '@/lib/portfolio-research/model';
 import { withTimeout } from '@/lib/with-timeout';
-import { buildPortfolioAnswer, portfolioNotice } from './answer';
+import { buildPortfolioAnswer, portfolioNotice, prepare } from './answer';
 import { PORTFOLIO_SOURCES } from './context';
-import { analysesFor } from './scenarios';
-import { FUND_UNIVERSE } from './strategies';
+import { planPortfolio } from './plan';
+import { FACTOR_TICKERS, MACRO_SERIES } from './regress';
 import { runFromPayload } from './run-shape';
+import { analysesFor } from './scenarios';
+import { synthesize } from './synthesis';
+import { cleanThesis } from './thesis';
+import { fundKind, stockPool } from './universe';
 
 const DAY = 86400000;
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -31,7 +36,8 @@ const LOOKBACK_DAYS = 400;
 const PRICE_BUDGET_MS = 14_000;
 const MAX_HOLDINGS = 30;
 
-async function loadCloses(tickers, from, to, deadline, getCloses) {
+/** Bars per ticker, and which tickers carry full-market volume. */
+async function loadCloses(tickers, from, to, deadline, getCloses, consolidated = {}) {
   const out = {};
   const queue = [...new Set(tickers)];
   const worker = async () => {
@@ -42,7 +48,12 @@ async function loadCloses(tickers, from, to, deadline, getCloses) {
         Math.max(500, deadline - Date.now()),
         `closes:${t}`,
       );
-      if (r.ok && r.value?.length) out[t] = r.value;
+      /* The reader returns { candles, consolidated }; a plain array is accepted from tests. */
+      const candles = Array.isArray(r.value) ? r.value : r.value?.candles;
+      if (r.ok && candles?.length) {
+        out[t] = candles;
+        if (r.value.consolidated) consolidated[t] = true;
+      }
     }
   };
   await Promise.all(Array.from({ length: 8 }, worker));
@@ -141,7 +152,7 @@ async function readSectors(admin, tickers) {
   );
 }
 
-/** What public N-PORT filings say these funds hold; tickers only. */
+/** What public N-PORT filings say these funds hold, largest positions first. */
 async function readFundHoldings(admin, tickers) {
   if (!tickers.length) return {};
   const { data: funds } = await admin
@@ -152,22 +163,24 @@ async function readFundHoldings(admin, tickers) {
   await Promise.all(
     (funds || [])
       .filter((f) => f.status === 'ok' && f.report_date)
-      .slice(0, 12)
+      .slice(0, 14)
       .map(async (f) => {
         const { data } = await admin
           .from('sec_etf_holdings')
-          .select('ticker, pct_value')
+          .select('ticker, name, pct_value, asset_category, country')
           .eq('series_id', f.series_id)
           .eq('report_date', f.report_date)
-          .not('ticker', 'is', null)
           .order('pct_value', { ascending: false })
           .limit(1000);
         if (data?.length)
           out[f.ticker] = {
             reportDate: f.report_date,
             rows: data.map((r) => ({
-              ticker: String(r.ticker).toUpperCase(),
+              ticker: r.ticker ? String(r.ticker).toUpperCase() : null,
+              name: r.name || null,
               pct: Number(r.pct_value) || 0,
+              asset: r.asset_category || null,
+              country: r.country || null,
             })),
           };
       }),
@@ -175,15 +188,113 @@ async function readFundHoldings(admin, tickers) {
   return out;
 }
 
+/** Sectors for many tickers, in batches. */
+async function readManySectors(admin, tickers) {
+  const list = [...new Set(tickers.filter(Boolean))].slice(0, 900);
+  const parts = await Promise.all(
+    Array.from({ length: Math.ceil(list.length / 300) }, (_, i) =>
+      admin
+        .from('ticker_sectors')
+        .select('ticker, sector, is_current')
+        .in('ticker', list.slice(i * 300, (i + 1) * 300)),
+    ),
+  );
+  return Object.fromEntries(
+    parts
+      .flatMap((p) => p.data || [])
+      .filter((r) => r.sector && r.is_current !== false)
+      .map((r) => [r.ticker, r.sector]),
+  );
+}
+
+async function readHomes(admin, tickers) {
+  const { data } = await admin
+    .from('company_industry')
+    .select('ticker, business_country')
+    .in('ticker', tickers.slice(0, 100));
+  return Object.fromEntries(
+    (data || []).filter((r) => r.business_country).map((r) => [r.ticker, r.business_country]),
+  );
+}
+
+/** The reader's active thesis, or their council fund's mandate. Never anyone else's. */
+async function readThesis(admin, book, access) {
+  if (book.source === 'fund') {
+    const { data } = await admin
+      .from('org_fund_config')
+      .select(
+        'investment_thesis, mandate_horizon, investment_style, focus_sectors, excluded_sectors',
+      )
+      .eq('org_id', access.scope.orgId)
+      .maybeSingle();
+    return cleanThesis(data, 'fund');
+  }
+  if (book.source !== 'mock') return null;
+  const { data } = await admin
+    .from('mock_theses')
+    .select(
+      'name, objective, time_horizon, risk_tolerance, sector_focus, position_rules, max_single_name_pct',
+    )
+    .eq('user_id', access.user.id)
+    .eq('is_active', true)
+    .limit(1);
+  return cleanThesis(data?.[0], 'mock');
+}
+
+/** Federal awards by company for the last complete fiscal year, and reported revenue. */
+async function readContracts(admin, tickers, now) {
+  const d = new Date(now);
+  /* The federal fiscal year ends on September 30. */
+  const year = d.getUTCMonth() >= 9 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
+  const [c, v] = await Promise.all([
+    admin
+      .from('company_contract_history')
+      .select('ticker, awarding_agency, total_amount, award_count')
+      .eq('fiscal_year', year)
+      .in('ticker', tickers)
+      .limit(1000),
+    admin
+      .from('sec_fundamentals')
+      .select('ticker, value, period_end')
+      .eq('concept', 'revenue')
+      .eq('period_type', 'annual')
+      .in('ticker', tickers)
+      .order('period_end', { ascending: false })
+      .limit(400),
+  ]);
+  if (c.error) throw new Error(c.error.message);
+  const revenue = {};
+  for (const r of v.data || [])
+    revenue[r.ticker] ||= { value: Number(r.value), periodEnd: r.period_end };
+  return {
+    contracts: (c.data || []).map((r) => ({ ...r, total_amount: Number(r.total_amount) })),
+    revenue,
+    year,
+  };
+}
+
+async function readCongress(admin, tickers, now) {
+  const since = iso(now - 365 * DAY);
+  const { data, error } = await admin
+    .from('congress_trades')
+    .select('ticker, type, bioguide_id, transaction_date')
+    .in('ticker', tickers)
+    .gte('transaction_date', since)
+    .limit(2000);
+  if (error) throw new Error(error.message);
+  return { trades: data || [], since };
+}
+
 /** The mock account's daily value, from the trades of its current run and the same closes that
  *  value its holdings. Null when the log does not explain the account. */
-async function mockHistory(book, closes) {
+async function mockHistory(book, closes, now) {
   const run = currentRun({ trades: book.trades, portfolio: book.portfolio });
   if (!run.reconciled)
     return {
       points: null,
       trades: null,
       note: 'The recorded trades do not explain today’s holdings, so past performance is not used.',
+      boundary: run.boundary,
     };
   if (!run.trades.length)
     return {
@@ -213,11 +324,23 @@ async function mockHistory(book, closes) {
   /* A traded ticker with no closes would be carried flat at its trade price. */
   const missing = [...new Set(run.trades.map((t) => t.ticker))].filter((t) => !closes[t]);
   return {
-    points: replay.points.map((p) => ({ day: p.at.slice(0, 10), value: p.value })),
+    /* The replay runs to the machine's clock; the answer runs to its own. */
+    points: replay.points
+      .map((p) => ({ day: p.at.slice(0, 10), value: p.value }))
+      .filter((p) => p.day <= iso(now)),
     trades: run.trades,
-    note: missing.length
-      ? `No closes were found for ${missing.join(', ')}; those days use trade prices.`
-      : null,
+    note:
+      [
+        missing.length
+          ? `No closes were found for ${missing.join(', ')}; those days use trade prices.`
+          : null,
+        run.ambiguous
+          ? 'More than one start date explains this account, so its history begins at the latest one.'
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' ') || null,
+    boundary: run.earlier ? run.boundary : null,
   };
 }
 
@@ -231,17 +354,34 @@ export async function runPortfolioResearch({
   intent,
   access,
   admin,
-  previousFocus = null,
-  previousStrategies = [],
+  /* { focus, strategies, objectives, bookKey } of the caller's last portfolio answer. */
+  previous = null,
   runId,
   emit = () => {},
   now = Date.now(),
   getCloses,
   hasRiskPlan,
+  /* Optional readers; without one, the answer says that figure is not available. */
+  getDividends = null,
+  getMacro = null,
+  complete = null,
+  learning = {},
 }) {
   const t0 = Date.now();
+  const timing = {};
+  const clock = async (name, work) => {
+    const at = Date.now();
+    try {
+      return await work;
+    } finally {
+      timing[name] = (timing[name] || 0) + Date.now() - at;
+    }
+  };
+  const plan = planPortfolio(question, intent, learning);
   const finish = (payload) =>
     runFromPayload(payload, {
+      plan,
+      timing: { ...timing, total: Date.now() - t0 },
       runId,
       startedAt: new Date(t0).toISOString(),
       durationMs: Date.now() - t0,
@@ -273,7 +413,7 @@ export async function runPortfolioResearch({
   emit('stage', { stage: 'retrieving' });
   let resolved;
   try {
-    resolved = await resolveBook({ admin, access, intent });
+    resolved = await clock('portfolio', resolveBook({ admin, access, intent }));
   } catch (e) {
     console.warn('[sonar/portfolio] read failed', e?.message);
     return finish(
@@ -341,79 +481,164 @@ export async function runPortfolioResearch({
   const traded = run?.reconciled ? run.trades.map((t) => String(t.ticker).toUpperCase()) : [];
   const benchmarks = needs.has('fits') ? ['SPY', 'QQQ', 'IWM', 'DIA'] : [intent.benchmark];
   const deadline = t0 + PRICE_BUDGET_MS;
-  const closes = await loadCloses(
-    [...benchmarks, intent.benchmark, ...tickers.slice(0, MAX_HOLDINGS), ...traded],
-    from,
-    to,
-    deadline,
-    getCloses,
-  );
+  const consolidated = {};
+  const soft = (p, fallback) => Promise.resolve(p).catch(() => fallback);
+  const held = tickers.slice(0, 100);
+  const ownFunds = book.positions.filter((p) => fundKind(p)).map((p) => p.ticker);
+  const wantsStocks =
+    needs.has('screen') && /\b(stocks?|companies|shares of|investments?)\b/i.test(question);
+
+  /* Everything that does not depend on the diagnosis loads together. */
+  const [closes, homeOf, dividends, macro, thesis, contracts, congress, funds] = await Promise.all([
+    clock(
+      'prices',
+      loadCloses(
+        [
+          ...benchmarks,
+          intent.benchmark,
+          ...tickers.slice(0, MAX_HOLDINGS),
+          ...traded,
+          ...(risk && needs.has('factors') ? FACTOR_TICKERS : []),
+        ],
+        from,
+        to,
+        deadline,
+        getCloses,
+        consolidated,
+      ),
+    ),
+    needs.has('home') ? soft(readHomes(admin, held), {}) : {},
+    needs.has('income') && getDividends
+      ? clock('dividends', soft(readDividends(getDividends, held, now, deadline), {}))
+      : {},
+    getMacro && (needs.has('macro') || needs.has('riskfree'))
+      ? clock('macro', soft(readMacro(getMacro, needs, from), {}))
+      : {},
+    /* A recorded thesis is read when it is asked about, or when changes are proposed. */
+    needs.has('thesis') || needs.has('candidates')
+      ? soft(readThesis(admin, book, access), null)
+      : null,
+    needs.has('contracts') ? soft(readContracts(admin, held, now), null) : null,
+    needs.has('congress') ? soft(readCongress(admin, held, now), null) : null,
+    needs.has('lookthrough')
+      ? soft(readFundHoldings(admin, [...ownFunds, ...(wantsStocks ? ['IVV'] : [])]), {})
+      : wantsStocks
+        ? soft(readFundHoldings(admin, ['IVV']), {})
+        : {},
+  ]);
 
   if (book.source === 'mock') {
-    const h = await mockHistory(book, closes);
+    const h = await mockHistory(book, closes, now);
     book.points = h.points;
     book.trades = h.trades;
     book.pointsNote = h.note;
+    book.boundary = h.boundary;
   }
   delete book.portfolio;
 
-  /* Research candidates: only for the strategies that will be offered, only on plans that
-     include holding-level risk. */
-  let pool = [];
-  if (risk && (needs.has('candidates') || needs.has('compare'))) {
-    emit('stage', { stage: 'verifying_evidence' });
-    const draft = buildPortfolioAnswer({
-      question,
-      intent,
-      book,
-      closes,
-      access: { risk },
-      previousFocus,
-      previousStrategies,
-      readAt: new Date(now).toISOString(),
-    });
-    pool = [
-      ...new Set(
-        draft.strategies.flatMap((s) =>
-          FUND_UNIVERSE.filter((f) => s.roles.includes(f.role)).map((f) => f.ticker),
-        ),
-      ),
-    ].filter((t) => !tickers.includes(t));
-    Object.assign(
-      closes,
-      await loadCloses(
-        pool.filter((t) => !closes[t]),
-        from,
-        to,
-        deadline + 6000,
-        getCloses,
-      ),
-    );
-  }
-  const fundTickers = [
-    ...new Set([
-      ...(needs.has('overlap')
-        ? book.positions
-            .filter((p) => /etf|fund/i.test(`${p.type} ${p.sector}`))
-            .map((p) => p.ticker)
-        : []),
-      ...pool,
-    ]),
-  ];
-  const fundHoldings = await readFundHoldings(admin, fundTickers).catch(() => ({}));
-
-  emit('stage', { stage: 'analyzing' });
-  const payload = buildPortfolioAnswer({
+  const constituents = Object.values(funds).flatMap((f) =>
+    f.rows.slice(0, 300).map((x) => x.ticker),
+  );
+  const allSectors = constituents.length
+    ? await soft(readManySectors(admin, [...constituents, ...held]), sectorOf)
+    : sectorOf;
+  const extra = {
+    consolidated,
+    homeOf,
+    dividends,
+    riskFree: macro.DGS3MO || null,
+    macro,
+    thesis,
+    contracts,
+    congress,
+    funds,
+    sectorOf: allSectors,
+  };
+  const input = {
     question,
     intent,
     book,
     closes,
     access: { risk },
-    fundHoldings,
-    previousFocus,
-    previousStrategies,
+    previous,
+    extra,
     readAt: new Date(now).toISOString(),
-  });
+  };
+  if (wantsStocks && risk && funds.IVV) {
+    const at = prepare(input);
+    extra.stocks = stockPool({
+      constituents: funds.IVV.rows.filter((x) => x.ticker),
+      sectorOf: allSectors,
+      held: tickers,
+      sectors: at.sectorsAll,
+    });
+  }
+
+  /* The instruments worth measuring depend on the diagnosis, so they load second. */
+  const staged = prepare(input);
+  if (staged.wanted.length) {
+    emit('stage', { stage: 'verifying_evidence' });
+    const pool = staged.wanted.filter((t) => !closes[t]);
+    const [more, inside] = await Promise.all([
+      clock(
+        'screening',
+        loadCloses(pool, from, to, Math.max(deadline, Date.now()) + 6000, getCloses, consolidated),
+      ),
+      soft(
+        readFundHoldings(
+          admin,
+          staged.pool.filter((f) => f.role !== 'stock').map((f) => f.ticker),
+        ),
+        {},
+      ),
+    ]);
+    Object.assign(closes, more);
+    extra.funds = { ...inside, ...funds };
+  }
+
+  emit('stage', { stage: 'analyzing' });
+  const at = Date.now();
+  const calculated = buildPortfolioAnswer(input);
+  timing.analytics = Date.now() - at;
   emit('stage', { stage: 'synthesizing' });
+  /* The calculated answer is shown at once; the interpretation replaces its words if it
+     arrives and passes its checks. */
+  if (plan.path === 'analyst' && complete && calculated.answers)
+    emit('panel', {
+      source: 'portfolio',
+      layout: { portfolio: { ...calculated, interpreting: true } },
+    });
+  const payload = await clock('synthesis', synthesize(calculated, plan, { complete }));
+  emit('stage', { stage: 'validating' });
   return finish(payload);
+}
+
+async function readDividends(getDividends, tickers, now, deadline) {
+  const from = iso(now - 5 * 365 * DAY);
+  const out = {};
+  const queue = [...tickers];
+  await Promise.all(
+    Array.from({ length: 6 }, async () => {
+      while (queue.length) {
+        const t = queue.shift();
+        const r = await withTimeout(
+          getDividends(t, from),
+          Math.max(500, deadline - Date.now()),
+          `div:${t}`,
+        );
+        /* null means it could not be read, which is not the same as paying nothing. */
+        out[t] = r.ok && Array.isArray(r.value) ? r.value : null;
+      }
+    }),
+  );
+  return out;
+}
+
+async function readMacro(getMacro, needs, from) {
+  const ids = [
+    ...(needs.has('macro') ? MACRO_SERIES.map((m) => m.id) : []),
+    ...(needs.has('riskfree') ? ['DGS3MO'] : []),
+  ];
+  const rows = await Promise.all(ids.map((id) => getMacro(id, from).catch(() => null)));
+  return Object.fromEntries(ids.map((id, i) => [id, rows[i]]).filter(([, v]) => v?.length));
 }

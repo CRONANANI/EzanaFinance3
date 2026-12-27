@@ -677,6 +677,16 @@ export async function synthesizeWithFallback(args) {
   return out?.answer ? { ...out, answer: removeEmDashes(out.answer) } : out;
 }
 
+/**
+ * One provider only, no fallback chain and no web search (Dec 27 2026). For prompts that hold
+ * a reader's own portfolio weights: the chain's other providers are cleared for public dataset
+ * snippets, not for private data (see COMPLIANCE above), so a failure here is a failure.
+ */
+export async function synthesizePrivate(args) {
+  const out = await anthropicSynthesize({ ...args, webSearch: null });
+  return out?.answer ? { ...out, answer: removeEmDashes(out.answer) } : out;
+}
+
 /* ── Streaming synthesis (Nov 2026) ─────────────────────────────────────────────── */
 
 /**

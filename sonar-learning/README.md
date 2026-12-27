@@ -35,6 +35,17 @@ Any commit or pull request that materially changes Sonar's research behaviour, r
 6. `npm run learning:compile` validates everything, runs the gate (champion: the snapshot without this artifact's lessons; challenger: with them) and writes the snapshot and evaluation. It refuses to write if any gate fails.
 7. Commit the artifact, benchmark, evaluation and snapshot together. Optionally run `npm run learning:sql -- /tmp/seed.sql` and run that SQL to update the registry tables.
 
+## Corrections to a portfolio answer
+
+Portfolio questions are answered by their own engine, so they have their own gate, `scripts/sonar-learning/portfolio-gate.mjs`. It asks each question in `benchmarks/portfolio-intelligence.json` of a synthetic portfolio with and without the candidate lessons and scores intent, tool choice, calculation, interpretation, strategies, components, continuity, unsupported questions, freshness and privacy. A lesson may add method text for the interpretation step; one that changes a figure, a strategy or a component is refused.
+
+1. `npm run learning:new -- <short-id> correction portfolio` creates the artifact and a train case.
+2. Write the expectation from what the answer should have done, before running the engine on it. Use a synthetic portfolio. Never copy the reader's holdings, trades or thesis.
+3. Fix the engine if the engine is wrong. Add a lesson only for method that applies to other portfolios.
+4. `npm run learning:compile` evaluates lessons still waiting for approval as if they were active and writes the result to `evaluations/`, marked as a candidate. They stay out of the snapshot until a person approves them.
+
+A held-out expectation is changed only when it was wrong about what the reader should see, with the reason in the commit. It is never changed because the engine says something else.
+
 ## Rollback
 
 Set the lesson's status to `rolled_back` (or `superseded` with a newer version in a new artifact), recompile and commit. The previous snapshot is in git history, and `SONAR_LEARNING=off` in the environment turns the whole layer off at once.

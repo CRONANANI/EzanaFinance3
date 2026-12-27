@@ -18,6 +18,7 @@ import {
   portfolioRisk,
 } from '../../quants/risk.js';
 import { TRADING_DAYS, mean, stdev } from '../../quants/metrics.js';
+import { riskAdjusted } from './regress.js';
 import { cleanSeries, periodStart } from '../../portfolio-research/model.js';
 
 export const MIN_OBS = 20;
@@ -46,7 +47,7 @@ export const METHODS = {
 };
 
 /** Account series against a benchmark over one period. `points` are { day, value }. */
-export function benchmarkStudy(points, closes, period) {
+export function benchmarkStudy(points, closes, period, riskFree = null) {
   const port = cleanSeries((points || []).map((p) => ({ at: p.day, value: p.value })));
   if (port.length < 2) return { status: 'none', reason: 'no history', observations: 0 };
   const start = periodStart(port[port.length - 1].day, period);
@@ -112,6 +113,17 @@ export function benchmarkStudy(points, closes, period) {
     downsideDeviation: r(ann(Math.sqrt(mean(pr.map((x) => Math.min(x, 0) ** 2))))),
     maxDrawdown: r(dd('portfolio')),
     benchmarkMaxDrawdown: r(dd('benchmark')),
+    /* Only when the question needs it: excess of a dated risk-free rate, same days. */
+    ...(riskFree
+      ? {
+          adjusted: riskAdjusted({
+            dates: shared.map((p) => p.day),
+            returns: pr,
+            bench: br,
+            riskFree,
+          }),
+        }
+      : {}),
     rolling,
     rollingWindow: win,
   };
@@ -215,104 +227,10 @@ export function attribution({ trades, closes, from, to, startValue }) {
   return { rows, missing, total: r(rows.reduce((s, x) => s + x.contribution, 0)), from, to };
 }
 
-/**
- * Replays fixed weights over the aligned history. sets: [{ id, label, weights: {T: w}, cash }]
- * with weights of the whole account (weights + cash = 1). Every set uses the same days.
- */
-export function replayAllocations({ sets, series, benchmark }) {
-  const tickers = [...new Set(sets.flatMap((s) => Object.keys(s.weights)))];
-  const a = alignHoldings({
-    holdings: tickers.map((ticker) => ({ ticker, quantity: 1 })),
-    series,
-    benchmark,
-  });
-  if (a.empty || !a.bench || a.skipped.length)
-    return {
-      status: 'none',
-      reason: a.skipped?.length
-        ? `no common price history for ${a.skipped.join(', ')}`
-        : 'too little common history',
-    };
-  const at = new Map(a.usable.map((u, i) => [u.ticker, a.rets[i]]));
-  const n = a.bench.length;
-  const stats = (id, label, daily) => {
-    let v = 1;
-    let peak = 1;
-    let dd = 0;
-    const path = [0];
-    for (const x of daily) {
-      v *= 1 + x;
-      peak = Math.max(peak, v);
-      dd = Math.min(dd, v / peak - 1);
-      path.push(v - 1);
-    }
-    return {
-      id,
-      label,
-      cumulative: r(v - 1),
-      annualized: n >= MIN_ANNUAL ? r(v ** (TRADING_DAYS / n) - 1) : null,
-      volatility: r(ann(stdev(daily))),
-      beta: r(beta(daily, a.bench), 4),
-      correlation: r(correlation(daily, a.bench), 4),
-      maxDrawdown: r(dd),
-      trackingError: r(ann(stdev(daily.map((x, i) => x - a.bench[i])))),
-      path: thin(path.map((y, i) => ({ day: a.dates[i], v: r(y, 4) }))),
-    };
-  };
-  const rows = sets.map((s) =>
-    stats(
-      s.id,
-      s.label,
-      Array.from({ length: n }, (_, i) =>
-        Object.entries(s.weights).reduce((sum, [t, w]) => sum + w * at.get(t)[i], 0),
-      ),
-    ),
-  );
-  return {
-    status: 'ok',
-    from: a.dates[0],
-    to: a.dates[n],
-    observations: n,
-    rows,
-    benchmark: stats('benchmark', 'Benchmark', a.bench),
-  };
-}
-
 /** At most 80 evenly spaced points, first and last kept: enough for a panel-width line. */
 export function thin(list, max = 80) {
   if (list.length <= max) return list;
   const out = [];
   for (let i = 0; i < max; i += 1) out.push(list[Math.round((i * (list.length - 1)) / (max - 1))]);
   return out;
-}
-
-/** A candidate against the account's holdings at today's weights, on aligned returns. */
-export function candidateStats({ candidate, holdings, cash, series, benchmark }) {
-  const a = alignHoldings({
-    holdings: [...holdings, { ticker: candidate, quantity: 1 }],
-    series,
-    benchmark,
-  });
-  if (a.empty || !a.bench) return null;
-  const i = a.usable.findIndex((u) => u.ticker === candidate);
-  if (i < 0) return null;
-  const own = a.usable.map((u, k) => ({
-    k,
-    v: k === i ? 0 : u.quantity * u.map.get(a.dates.at(-1)),
-  }));
-  const total = own.reduce((s, x) => s + x.v, 0) + Math.max(0, cash || 0);
-  const port = a.bench.map((_, t) => own.reduce((s, x) => s + (x.v / total) * a.rets[x.k][t], 0));
-  const c = a.rets[i];
-  return {
-    ticker: candidate,
-    correlation: r(correlation(c, port), 3),
-    beta: r(beta(c, a.bench), 3),
-    volatility: r(ann(stdev(c)), 4),
-    /* Covariance with the portfolio over its variance: below 1, a small shift towards it
-       lowered portfolio variance over this window. */
-    marginal: r(beta(c, port), 3),
-    observations: c.length,
-    from: a.dates[1],
-    to: a.dates.at(-1),
-  };
 }

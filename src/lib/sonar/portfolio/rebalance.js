@@ -2,10 +2,17 @@
  * Rebalancing and shock arithmetic (Dec 27 2026). Pure and client-safe: the widget's scenario
  * builder and the server use the same functions. Nothing here places a trade.
  *
- * Weights are of TODAY'S INVESTED VALUE (the page's basis), and that denominator stays fixed,
- * so money moved to cash shows as a cash row instead of silently inflating every other weight.
- * Limits apply in order: named targets, an even shift, the single-position limit, then sector limits measured
- * AFTER the first two, so a cut that already lowered a sector is never counted twice.
+ * Three denominators, never mixed (Dec 27 2026):
+ *   current / proposed   share of TODAY'S INVESTED value (the page's basis). It stays fixed, so
+ *                        rows plus the change in cash always add up to what they added up to
+ *                        before; with cash the rows can total more than 100%.
+ *   account              share of the WHOLE account, holdings plus cash. Always totals 100%,
+ *                        and is what a reader means by "15% of my portfolio" once cash moves.
+ *   after                share of what is still INVESTED after the change. Higher than the limit
+ *                        when proceeds stay in cash, because the invested total shrank.
+ *
+ * Limits apply in order: named targets, an even shift, the single-position limit, then sector
+ * limits measured AFTER those, so a cut that already lowered a sector is never counted twice.
  */
 const EPS = 1e-9;
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
@@ -16,7 +23,13 @@ const rd = (x, d = 6) => Number(x.toFixed(d));
  * @param {{ targets?: Record<string, number>, maxPosition?: number|null,
  *   shift?: number (share of every uncapped holding sold),
  *   sectorCaps?: Record<string, number>, keep?: string[],
- *   to?: 'cash'|'holdings'|{ticker,label,share}[] }} rules
+ *   companiesOnly?: boolean (the position limit skips rows marked `broad`: a fund of many
+ *   companies or bonds is not single-company risk),
+ *   maxCash?: number|null (share of the account),
+ *   to?: 'cash'|'holdings'|'sectors'|'peers'|'risk'|{ticker,label,share}[] }} rules
+ *   'sectors' spreads the money over holdings outside the largest sector, 'peers' over uncut
+ *   holdings in the sectors that were cut, 'risk' over uncut holdings in inverse proportion to
+ *   book.vols (annualized volatility by ticker).
  */
 export function rebalance(book, rules = {}) {
   const {
@@ -25,6 +38,8 @@ export function rebalance(book, rules = {}) {
     maxPosition = null,
     sectorCaps = {},
     keep = [],
+    maxCash = null,
+    companiesOnly = false,
     to = 'cash',
   } = rules;
   const rows = book.holdings.map((h) => ({ ...h, current: h.weight, proposed: h.weight }));
@@ -37,6 +52,8 @@ export function rebalance(book, rules = {}) {
     else if (!(w >= 0 && w <= 1)) problems.push(`${t} needs a weight between 0% and 100%.`);
     else row.proposed = w;
   }
+  if (maxCash != null && !(maxCash >= 0 && maxCash <= 1))
+    problems.push('The cash limit must be between 0% and 100%.');
   if (maxPosition != null && !(maxPosition > 0 && maxPosition <= 1))
     problems.push('The position limit must be between 0% and 100%.');
   if (!(shift >= 0 && shift < 1)) problems.push('The share to move must be between 0% and 100%.');
@@ -47,7 +64,7 @@ export function rebalance(book, rules = {}) {
 
   if (maxPosition != null)
     for (const x of rows)
-      if (x.proposed > maxPosition + EPS) {
+      if (x.proposed > maxPosition + EPS && !(companiesOnly && x.broad)) {
         if (kept.has(x.ticker)) warnings.push(`${x.ticker} is kept above the position limit.`);
         else x.proposed = maxPosition;
       }
@@ -83,27 +100,41 @@ export function rebalance(book, rules = {}) {
         proposed: (freed * c.share) / share,
       });
     freed = 0;
-  } else if (freed > EPS && to === 'holdings') {
+  } else if (freed > EPS && ['holdings', 'sectors', 'peers', 'risk'].includes(to)) {
+    const cutIn = new Set(rows.filter((x) => x.proposed < x.current - EPS).map((x) => x.sector));
+    const bySec = new Map();
+    for (const x of rows) bySec.set(x.sector, (bySec.get(x.sector) || 0) + x.current);
+    const top = [...bySec].sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (to === 'risk' && !rows.some((x) => book.vols?.[x.ticker] > 0))
+      return { ok: false, problems: ['Risk weights need a volatility for each holding.'] };
+    /* How the freed money is shared out: by size, or by one over volatility. */
+    const pull = (x) =>
+      to === 'risk' ? (book.vols?.[x.ticker] > 0 ? 1 / book.vols[x.ticker] : 0) : x.proposed;
     /* Water-fill the uncut holdings, never past a limit; what does not fit stays in cash. */
     for (let k = 0; k < 50 && freed > EPS; k += 1) {
       const open = rows
         .map((x) => {
           if (x.proposed < x.current - EPS || targets[x.ticker] != null) return null;
-          const pos = maxPosition != null ? maxPosition - x.proposed : Infinity;
+          if (to === 'sectors' && x.sector === top) return null;
+          if (to === 'peers' && !cutIn.has(x.sector)) return null;
+          const pos =
+            maxPosition != null && !(companiesOnly && x.broad)
+              ? maxPosition - x.proposed
+              : Infinity;
           const cap = sectorCaps[x.sector];
           const sec =
             cap != null
               ? cap - sum(rows.filter((y) => y.sector === x.sector).map((y) => y.proposed))
               : Infinity;
           const room = Math.min(pos, sec);
-          return room > EPS && x.proposed > 0 ? { x, room } : null;
+          return room > EPS && pull(x) > 0 ? { x, room, p: pull(x) } : null;
         })
         .filter(Boolean);
       if (!open.length) break;
-      const base = sum(open.map((o) => o.x.proposed));
-      const step = Math.min(1, ...open.map((o) => o.room / ((freed * o.x.proposed) / base)));
+      const base = sum(open.map((o) => o.p));
+      const step = Math.min(1, ...open.map((o) => o.room / ((freed * o.p) / base)));
       const pass = freed * step;
-      for (const o of open) o.x.proposed += (pass * o.x.proposed) / base;
+      for (const o of open) o.x.proposed += (pass * o.p) / base;
       freed -= pass;
     }
     if (freed > EPS)
@@ -130,6 +161,21 @@ export function rebalance(book, rules = {}) {
   /* Everything still adds up, to rounding. */
   const total = sum(all.map((x) => x.proposed)) + (book.cash || 0) + cashChange;
   const expected = sum(all.map((x) => x.current)) + (book.cash || 0);
+  const invested = sum(all.map((x) => x.proposed));
+  const cashAfter = (book.cash || 0) + cashChange;
+  if (maxCash != null && cashAfter / expected > maxCash + EPS && cashChange > EPS)
+    warnings.push(
+      `Cash would be ${Math.round((cashAfter / expected) * 100)}% of the account, above the ${Math.round(maxCash * 100)}% you set.`,
+    );
+  if (maxPosition != null && invested > EPS && cashChange > EPS) {
+    const over = all.filter(
+      (x) => !(companiesOnly && x.broad) && x.proposed / invested > maxPosition + 0.005,
+    );
+    if (over.length)
+      warnings.push(
+        `Because the proceeds stay in cash, ${over.map((x) => x.ticker).join(', ')} would still be above ${Math.round(maxPosition * 100)}% of what remains invested.`,
+      );
+  }
   return {
     ok: Math.abs(total - expected) < 1e-6,
     problems: [],
@@ -142,6 +188,8 @@ export function rebalance(book, rules = {}) {
         current: rd(x.current),
         proposed: rd(x.proposed),
         change: rd(change(x)),
+        account: { current: rd(x.current / expected), proposed: rd(x.proposed / expected) },
+        after: invested > EPS ? rd(x.proposed / invested) : 0,
       }))
       .sort((a, b) => b.current - a.current || b.proposed - a.proposed),
     sectors: [...bySector.values()]
@@ -150,8 +198,16 @@ export function rebalance(book, rules = {}) {
     cash: {
       current: rd(book.cash || 0),
       change: rd(cashChange),
-      proposed: rd((book.cash || 0) + cashChange),
+      proposed: rd(cashAfter),
+      account: { current: rd((book.cash || 0) / expected), proposed: rd(cashAfter / expected) },
     },
+    basis: {
+      weights: 'Share of today’s invested value',
+      account: 'Share of the whole account, cash included',
+      after: 'Share of what stays invested',
+    },
+    /* The account total before and after, in the same unit: equal, or the arithmetic is wrong. */
+    check: { before: rd(expected), after: rd(total) },
     /* One-way: what is sold, as a share of invested value. */
     turnover: rd(sum(all.map((x) => Math.max(0, -change(x))))),
     effective: { current: eff('current'), proposed: eff('proposed') },

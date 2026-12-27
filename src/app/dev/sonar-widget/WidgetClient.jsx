@@ -5,8 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { buildCatalystAnalysis } from '@/lib/sonar/catalysts/analysis';
 import { CompanionCatalystAnswer } from '@/components/sonar/companion/CompanionCatalystAnswer';
 import { PortfolioAnswer } from '@/components/sonar/portfolio/PortfolioAnswer';
-import { portfolioIntent } from '@/lib/sonar/portfolio/intent';
-import { buildPortfolioAnswer } from '@/lib/sonar/portfolio/answer';
+import { runSynthetic } from '@/lib/sonar/dev/portfolio-run';
 import { PORTFOLIOS, REFERENCE } from '@/lib/sonar/dev/portfolio-fixtures';
 import '@/components/sonar/companion/sonar-companion.css';
 
@@ -71,20 +70,7 @@ function fixture() {
    portfolio (lib/sonar/dev/portfolio-fixtures.js). ?q= asks another question; ?mode=full is
    the workspace layout; ?plan=free leaves out holding-level risk. */
 function portfolioFixture(name, question, free) {
-  const a = (PORTFOLIOS[name] || REFERENCE)();
-  const page = { portfolio: { source: a.book.source, benchmark: 'SPY', period: '6M' } };
-  const intent = portfolioIntent(question, page);
-  return intent
-    ? buildPortfolioAnswer({
-        question,
-        intent,
-        book: a.book,
-        closes: a.closes,
-        access: { risk: !free },
-        fundHoldings: a.fundHoldings || {},
-        readAt: '2026-12-26T12:00:00Z',
-      })
-    : null;
+  return runSynthetic(question, (PORTFOLIOS[name] || REFERENCE)(), { risk: !free }).payload;
 }
 
 export default function WidgetClient() {

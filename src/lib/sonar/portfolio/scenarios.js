@@ -3,8 +3,9 @@
  *
  * Each scenario names the words that ask for it, the analyses it needs (run.js loads only
  * those), the components it leads with, and what Sonar cannot compute for it today. `support`
- * is honest: 'full', 'partial' (with the missing part named) or 'none' (Sonar says what is
- * missing and answers with the figures it does have, never an estimate).
+ * is honest: 'full', or 'partial' with the missing part named. `missing` is stated with the
+ * answer. When the data for a scenario does not arrive, the answer says exactly that and offers
+ * the closest research that can be run; it never fills the space with unrelated analysis.
  *
  * Pure and client-safe.
  */
@@ -18,6 +19,18 @@ export const ANALYSES = [
   'fits',
   'overlap',
   'attribution',
+  'screen',
+  'lookthrough',
+  'home',
+  'income',
+  'liquidity',
+  'riskfree',
+  'factors',
+  'macro',
+  'thesis',
+  'optimize',
+  'contracts',
+  'congress',
 ];
 
 const S = (id, label, re, needs, components, support = 'full', missing = null) => ({
@@ -33,10 +46,10 @@ const S = (id, label, re, needs, components, support = 'full', missing = null) =
 export const PORTFOLIO_SCENARIOS = [
   S(
     'etf_overlap',
-    'ETF holdings overlap',
-    /\b(etfs?|funds?)\b.{0,40}\b(overlap|duplicat\w+|same (stocks|holdings))|\boverlap\w*\b/i,
-    ['overlap'],
-    ['overlap', 'holdings'],
+    'What the funds hold',
+    /\b(etfs?|funds?)\b.{0,40}\b(overlap|duplicat\w+|same (stocks|holdings)|hold\w* inside|really own)|\boverlap\w*\b|\blook[- ]?through\b|\bhidden (exposure|concentration)\b/i,
+    ['lookthrough'],
+    ['lookthrough', 'fund_matrix'],
   ),
   S(
     'stress_test',
@@ -56,7 +69,7 @@ export const PORTFOLIO_SCENARIOS = [
     'strategy_history',
     'Historical comparison of scenarios',
     /\b(compare|test|back-?test)\w*\b.{0,60}\b(historic\w*|strateg\w+|scenarios?|allocations?)\b/i,
-    ['risk', 'candidates', 'compare'],
+    ['risk', 'candidates', 'screen', 'compare'],
     ['compare', 'strategies'],
   ),
   S(
@@ -98,73 +111,101 @@ export const PORTFOLIO_SCENARIOS = [
     'factor',
     'Factor exposure',
     /\bfactors?\b|\b(growth|value|momentum|quality|size) (tilt|exposure|factor)\b|\bbeta\b/i,
-    ['benchmark', 'risk'],
-    ['performance', 'risk'],
-    'partial',
-    'Only market beta is measured. Value, size, momentum and quality loadings need factor return series that are not loaded.',
+    ['benchmark', 'risk', 'factors'],
+    ['factors', 'performance'],
+    'full',
+    'Factor returns are measured with liquid funds (for example small companies less large ones), not the academic Fama-French series.',
   ),
   S(
     'geography',
     'Geographic exposure',
-    /\bgeograph\w+|\b(country|countries|international|foreign|emerging|overseas|region\w*)\b/i,
-    [],
-    ['holdings'],
-    'none',
-    'Country of domicile and revenue by country are not stored for holdings, so geographic exposure is not calculated.',
+    /\bgeograph\w+|\b(country|countries|international|foreign|emerging|overseas|region\w*|currency (risk|exposure))\b/i,
+    ['lookthrough', 'home'],
+    ['geography', 'lookthrough'],
+    'partial',
+    'This is where companies are based, not where they earn revenue. Revenue by country is not stored, and every holding trades in US dollars.',
   ),
   S(
     'asset_class',
     'Asset-class allocation',
     /\basset[- ]class\w*|\b(bonds?|fixed income|commodit\w+|equit(y|ies) (share|allocation))\b|\ballocation\b/i,
-    [],
-    ['classes', 'holdings'],
-    'partial',
-    'Funds are shown as funds. What a fund holds is read only for funds with a public N-PORT filing.',
+    ['lookthrough'],
+    ['classes', 'lookthrough'],
   ),
   S(
     'income',
     'Dividend and income',
     /\b(dividends?|income|yield\w*)\b/i,
-    [],
-    ['holdings'],
-    'none',
-    'Dividend history per holding is not loaded here, so portfolio yield and income are not calculated.',
+    ['income'],
+    ['income'],
+    'full',
+    'Income is estimated from the last twelve months of dividends at today’s share count. Dividends can be cut, and a mock account does not receive them.',
   ),
   S(
     'liquidity',
     'Liquidity',
-    /\bliquidity\b|\b(how (fast|quickly)|days to)\b.{0,30}\b(sell|liquidate|exit)\b/i,
-    [],
-    ['holdings'],
-    'none',
-    'Trading volume per holding is not loaded here, so days to exit are not calculated.',
+    /\bliquidity\b|\b(how (fast|quickly|long)|days to)\b.{0,40}\b(sell|liquidate|exit)\b/i,
+    ['liquidity'],
+    ['liquidity'],
+    'full',
+    'Assumes selling 10% of each day’s average volume. It says nothing about the price you would get.',
   ),
   S(
     'macro',
     'Macroeconomic sensitivity',
-    /\b(interest rates?|inflation|macro\w*|oil price|currency|dollar)\b/i,
-    ['risk'],
-    ['stress', 'sectors'],
-    'none',
-    'Sensitivity of each holding to interest rates, inflation or currencies has not been estimated. A market or sector shock can be run instead.',
+    /\b(interest rates?|inflation|macro\w*|oil price|currenc(y|ies)|dollar|economic growth|gdp)\b/i,
+    ['risk', 'macro'],
+    ['macro'],
+    'full',
+    'These are past day-to-day relationships beside the market, not causes. Economic growth is published quarterly, too rarely to measure this way.',
   ),
   S(
     'thesis',
     'Investment thesis alignment',
-    /\bthes[ie]s\b/i,
-    [],
-    ['holdings', 'sectors'],
-    'none',
-    'Your saved theses are not read here. Open Mock Trading to review them against each position.',
+    /\bthes[ie]s\b|\bmandate\b/i,
+    ['risk', 'thesis', 'benchmark'],
+    ['thesis'],
+  ),
+  S(
+    'contracts',
+    'Government spending exposure',
+    /\b(government|federal|defen[cs]e|public sector)\b.{0,30}\b(spending|contracts?|budget|revenue|exposure|money)\b/i,
+    ['contracts'],
+    ['contracts'],
+    'partial',
+    'Counts federal contracts matched to each ticker. State, foreign and subcontracted work is not included.',
+  ),
+  S(
+    'congress',
+    'Congressional trading in your holdings',
+    /\b(congress\w*|senators?|politicians?|lawmakers?|representatives)\b/i,
+    ['congress'],
+    ['congress'],
+    'full',
+    'Trades are disclosed up to 45 days late and as dollar ranges, so only counts are shown.',
+  ),
+  S(
+    'risk_adjusted',
+    'Risk-adjusted performance',
+    /\bsharpe\b|\brisk[- ]adjusted\b|\bjensen\w*\b|\balpha\b|\bexcess returns?\b|\bfor the risk\b/i,
+    ['benchmark', 'riskfree'],
+    ['adjusted', 'performance'],
+  ),
+  S(
+    'addition',
+    'Effect of adding something',
+    /\b(would|will|does|do|could|should)\b.{0,60}\b(improve|help|lower|reduce|add(ing)?|introduc\w+|benefit)\b|\b(which|what) (investments?|funds?|etfs?|stocks?|assets?)\b|\b(effect|impact) of adding\b|\bwhat (should|could|can) i (add|research|buy)\b/i,
+    ['benchmark', 'risk', 'screen', 'lookthrough'],
+    ['impact', 'screen'],
   ),
   S(
     'optimization',
     'Portfolio optimization',
-    /\boptimi[sz]\w+|\bbest (allocation|weights|mix)\b|\befficient frontier\b/i,
-    ['risk', 'candidates', 'compare'],
-    ['strategies', 'compare'],
-    'partial',
-    'No optimizer is run: past returns are a poor guide to future ones and the weights they give are unstable. Rule-based scenarios are shown instead.',
+    /\boptimi[sz]\w+|\bbest (allocation|weights|mix)\b|\befficient frontier\b|\b(minimum|lowest|min)[- ]variance\b|\brisk parity\b|\bmaximum diversification\b/i,
+    ['risk', 'optimize'],
+    ['optimize'],
+    'full',
+    'Optimized weights fit the past and shift when the window does. They are a comparison, not the right answer.',
   ),
   S(
     'position_concentration',
@@ -183,15 +224,15 @@ export const PORTFOLIO_SCENARIOS = [
   S(
     'diversification',
     'Diversification',
-    /\bdiversif\w+|\bspread (my )?risk\b|\bless concentrated\b|\b(lower|reduce)\b.{0,20}\b(risk|beta|volatility)\b|\blower-beta\b/i,
-    ['benchmark', 'risk', 'candidates', 'overlap'],
+    /\bdiversif\w+|\bspread (my )?risk\b|\bless concentrated\b|\b(lower|reduce|less|cut)\b.{0,20}\b(risk|beta|volatil\w+|downside|draw-?downs?|swings?)\b|\blower-beta\b|\bdefensive\b|\bprotect\b.{0,20}\b(capital|money|savings)\b/i,
+    ['benchmark', 'risk', 'candidates', 'screen', 'lookthrough'],
     ['concentration', 'strategies', 'performance'],
   ),
   S(
     'construction',
     'Portfolio construction',
     /\b(build|construct|structure|improve|strateg\w+)\b/i,
-    ['benchmark', 'risk', 'candidates'],
+    ['benchmark', 'risk', 'candidates', 'screen', 'lookthrough'],
     ['strategies', 'concentration'],
   ),
   S(
@@ -216,10 +257,15 @@ export const SCENARIO = Object.fromEntries(PORTFOLIO_SCENARIOS.map((s) => [s.id,
 const LEAD_ORDER = [
   'strategy_history',
   'optimization',
+  'risk_adjusted',
   'etf_overlap',
   'stress_test',
   'rebalancing',
   'benchmark_suitability',
+  'addition',
+  'thesis',
+  'contracts',
+  'congress',
   'diversification',
   'attribution',
   'risk_contribution',
@@ -229,7 +275,6 @@ const LEAD_ORDER = [
   'geography',
   'income',
   'liquidity',
-  'thesis',
   'macro',
   'asset_class',
   'position_concentration',
@@ -243,11 +288,30 @@ const LEAD_ORDER = [
 export function matchScenarios(text) {
   const t = String(text || '');
   const hit = new Set(PORTFOLIO_SCENARIOS.filter((s) => s.re.test(t)).map((s) => s.id));
+  /* "Would adding bonds help me diversify?" is about the addition; "diversify" alone is not.
+     A dividend or country named as something to keep does not make it the question. */
+  if (
+    hit.has('addition') &&
+    (!/\b(add|adding|introduc\w+|improve|which|what)\b/i.test(t) || /\b(i|we)\s+improve\b/i.test(t))
+  )
+    hit.delete('addition');
   const list = LEAD_ORDER.filter((id) => hit.has(id));
   /* "overview" and "construction" are what is left when nothing sharper matched. */
   const sharp = list.filter((id) => id !== 'overview' && id !== 'construction');
   return sharp.length ? sharp : list;
 }
+
+/** Questions about changing the portfolio. Only these can state a goal: "what is my dividend
+ *  yield?" asks for a figure, it does not ask for more income. */
+const CHANGE = new Set([
+  'diversification',
+  'construction',
+  'strategy_history',
+  'optimization',
+  'rebalancing',
+  'addition',
+]);
+export const asksForChange = (primary) => CHANGE.has(primary);
 
 /** The union of analyses the scenarios need. */
 export const analysesFor = (ids) =>
