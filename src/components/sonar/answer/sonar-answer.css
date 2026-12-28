@@ -1,0 +1,702 @@
+/* sda- : the pieces of a Sonar answer (Dec 27 2026), in the widget, its sidebar and the full
+   portfolio workspace. App tokens only, so light and dark both follow the theme. The layout
+   answers to the width it is given (container queries), not to the screen.
+   Emerald carries one series and interaction; amber carries the second series (risk). Neither
+   says good or bad. */
+.sda {
+  --sda-rule: color-mix(in srgb, var(--text-primary) 11%, transparent);
+  --sda-wash: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  --sda-track: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  --sda-deep: var(--emerald-hover);
+  --sda-risk: var(--warning);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.sda :is(p, h3, h4, ul, ol, dl, dd, figure) {
+  margin: 0;
+  padding: 0;
+}
+.sda :is(ul, ol) {
+  list-style: none;
+}
+.sda b {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+:where(.sda) :where(button[data-native-button]) {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sda :is(button, a, summary, input, .sda-plot, .sda-table):focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.sda summary {
+  list-style: none;
+  cursor: pointer;
+}
+.sda summary::-webkit-details-marker {
+  display: none;
+}
+
+/* heading */
+.sda-head {
+  display: grid;
+  gap: 6px;
+}
+.sda .sda-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--emerald-text);
+}
+.sda-nature {
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
+}
+.sda .sda-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.sda .sda-conclusion {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+.sda-note,
+.sda .sda-note {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* sections */
+.sda-section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.sda-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.sda .sda-section-head h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.sda-section-head > span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.sda .sda-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--emerald-text);
+}
+.sda-more .bi {
+  font-size: 11px;
+}
+
+/* the picture and the figures under it */
+.sda-stack {
+  display: grid;
+  gap: 8px;
+}
+.sda-top {
+  display: grid;
+  gap: 8px;
+}
+
+/* share of the whole */
+.sda-share {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  gap: 10px 16px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--sda-wash);
+}
+.sda .sda-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.sda .sda-big {
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.sda .sda-share-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.sda-donut {
+  width: 84px;
+  height: 84px;
+}
+.sda-donut circle {
+  fill: none;
+  stroke-width: 11;
+}
+.sda-donut-rest {
+  stroke: var(--sda-track);
+}
+.sda-donut-on {
+  stroke: var(--emerald);
+}
+.sda-legend {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font-size: 13px;
+}
+.sda-share .sda-note {
+  grid-column: 1 / -1;
+}
+.sda-legend b,
+.sda-key b {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.sda-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text-primary) 24%, transparent);
+}
+.sda-dot:is(.is-on, .is-l0) {
+  background: var(--emerald);
+}
+.sda-dot.is-risk {
+  background: var(--sda-risk);
+}
+.sda-dot.is-l1 {
+  background: var(--text-muted);
+}
+.sda-dot.is-l2 {
+  background: var(--sda-risk);
+}
+
+/* figures */
+.sda-kpis-wrap {
+  display: grid;
+  gap: 6px;
+}
+.sda-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.sda-kpis > div {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--sda-rule);
+  border-radius: var(--radius-md);
+}
+.sda-kpis dt {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.sda .sda-kpi-v {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+.sda-kpi-s {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.sda-means > summary,
+.sda-figures > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--emerald-text);
+}
+.sda-means dl {
+  display: grid;
+  gap: 8px;
+  padding: 2px 0 4px;
+  font-size: 13px;
+}
+.sda-means dt {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* bars */
+.sda-bars,
+.sda-pairs {
+  display: grid;
+  gap: 9px;
+}
+.sda-bars li,
+.sda-pair {
+  display: grid;
+  grid-template-columns: minmax(48px, 0.42fr) minmax(0, 1fr) minmax(48px, auto);
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.sda-bars.is-short li,
+.sda-pair {
+  grid-template-columns: 52px minmax(0, 1fr) minmax(48px, auto);
+}
+.sda-bars.is-long li {
+  grid-template-columns: minmax(0, 1fr) minmax(48px, auto);
+  gap: 2px 10px;
+}
+.sda-bars.is-long .sda-bar-l {
+  grid-column: 1 / -1;
+  white-space: normal;
+}
+.sda-bar-l {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+.sda :is(.sda-bars, .sda-pair) b {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.sda-pairs li {
+  display: grid;
+  gap: 5px;
+}
+.sda-pairs li + li {
+  padding-top: 9px;
+  border-top: 1px solid var(--sda-rule);
+}
+.sda .sda-pair-n {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.sda-track {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--sda-track);
+}
+.sda-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w);
+  border-radius: var(--radius-sm);
+  background: var(--emerald);
+}
+.sda-fill.is-top {
+  background: var(--sda-deep);
+}
+.sda-fill.is-neg {
+  background: var(--negative);
+}
+.sda-fill.is-risk {
+  background: var(--sda-risk);
+}
+/* Values either side of zero grow out from the middle; the sign is in the figure too. */
+.sda-track.is-div::after {
+  content: '';
+  position: absolute;
+  inset: -2px auto -2px 50%;
+  width: 1px;
+  background: var(--text-muted);
+}
+.sda-track.is-div .sda-fill {
+  left: 50%;
+}
+.sda-track.is-div .sda-fill.is-neg {
+  right: 50%;
+  left: auto;
+}
+
+/* columns, lines */
+.sda .sda-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 12px;
+}
+.sda-key-day {
+  margin-left: auto;
+  color: var(--text-muted);
+}
+.sda-cols {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  border-bottom: 1px solid var(--sda-rule);
+}
+.sda-cols > span {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+}
+.sda-cols i {
+  flex: 1;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--emerald);
+}
+.sda-cols i.is-risk {
+  background: var(--sda-risk);
+}
+.sda-axis {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.sda-line {
+  display: grid;
+  gap: 6px;
+}
+.sda-plot {
+  position: relative;
+  touch-action: pan-y;
+}
+.sda-plot svg {
+  display: block;
+  width: 100%;
+}
+.sda-l {
+  fill: none;
+  stroke: var(--emerald);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.sda-l.is-l1 {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+.sda-l.is-l2 {
+  stroke: var(--sda-risk);
+  stroke-width: 1.5;
+}
+.sda-l.is-l3 {
+  stroke: var(--purple);
+  stroke-width: 1.5;
+}
+.sda-l.is-l4 {
+  stroke: var(--cyan);
+  stroke-width: 1.5;
+}
+.sda-dot.is-l4 {
+  background: var(--cyan);
+}
+.sda-dot.is-l3 {
+  background: var(--purple);
+}
+.sda-zero,
+.sda-cursor {
+  stroke: var(--sda-rule);
+  vector-effect: non-scaling-stroke;
+}
+.sda-cursor {
+  stroke: var(--text-muted);
+}
+.sda-hi,
+.sda-lo {
+  position: absolute;
+  right: 0;
+  padding: 0 3px;
+  background: color-mix(in srgb, var(--bg-primary) 88%, transparent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.sda-hi {
+  top: 0;
+}
+.sda-lo {
+  bottom: 0;
+}
+.sda-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.sda-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.sda-table :is(th, td) {
+  padding: 5px 0 5px 12px;
+  border-bottom: 1px solid var(--sda-rule);
+  background: none;
+  font-weight: 400;
+  text-align: right;
+  color: var(--text-secondary);
+}
+.sda-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.sda-table td {
+  font-family: var(--font-mono);
+}
+
+/* words */
+.sda-insight {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--emerald) 8%, transparent);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.sda .sda-insight-t {
+  font-size: 13px;
+  font-weight: 700;
+}
+.sda-insight-t .bi {
+  margin-right: 4px;
+  color: var(--emerald-text);
+}
+.sda-findings {
+  display: grid;
+  gap: 12px;
+}
+.sda-findings li {
+  display: grid;
+  gap: 2px;
+}
+.sda-findings li + li {
+  padding-top: 12px;
+  border-top: 1px solid var(--sda-rule);
+}
+.sda-caveat {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.sda .sda-state {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.sda-state .bi {
+  flex: none;
+  color: var(--warning);
+}
+.sda-state.is-unsupported .bi {
+  color: var(--text-muted);
+}
+
+/* research actions */
+.sda-actions {
+  display: grid;
+  gap: 6px;
+}
+.sda .sda-actions button {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 9px 12px;
+  border: 1px solid var(--sda-rule);
+  border-radius: var(--radius-md);
+  transition: border-color 0.12s ease;
+}
+.sda .sda-actions button:hover:not(:disabled) {
+  border-color: var(--emerald);
+}
+.sda .sda-actions button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.sda-act-i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--emerald) 12%, transparent);
+  color: var(--emerald-text);
+}
+.sda-act-t {
+  display: grid;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.sda-act-t small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.sda-act-go {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.sda-actions button:hover .sda-act-go {
+  color: var(--emerald-text);
+}
+
+/* disclosure */
+.sda-disc {
+  border-block: 1px solid var(--sda-rule);
+}
+.sda-disc > summary {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.sda-disc > summary .bi {
+  color: var(--text-muted);
+}
+.sda-disc > summary .bi-chevron-down {
+  font-size: 11px;
+  transition: transform 0.15s ease;
+}
+.sda-disc[open] > summary .bi-chevron-down {
+  transform: rotate(180deg);
+}
+.sda-disc-body {
+  display: grid;
+  gap: 12px;
+  padding: 2px 0 14px;
+  font-size: 13px;
+}
+.sda .sda-disc-body h5 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.sda-disc-body ul {
+  display: grid;
+  gap: 6px;
+}
+.sda-disc-body a {
+  color: var(--emerald-text);
+  overflow-wrap: anywhere;
+}
+.sda-facts {
+  display: grid;
+  gap: 4px;
+}
+.sda-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.sda-facts dt {
+  color: var(--text-muted);
+}
+.sda-facts dd {
+  text-align: right;
+}
+
+/* wide: the sidebar at full width and the workspace */
+@container (min-width: 620px) {
+  .sda-kpis {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+  .sda-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sda-bars.is-long li {
+    grid-template-columns: minmax(120px, 0.3fr) minmax(0, 1fr) minmax(48px, auto);
+    gap: 10px;
+  }
+  .sda-bars.is-long .sda-bar-l {
+    grid-column: auto;
+  }
+}
+@container (min-width: 860px) {
+  .sda-top {
+    display: grid;
+    grid-template-columns: minmax(300px, 2fr) 3fr;
+    gap: 20px 32px;
+    align-items: start;
+  }
+  .sda-pairs,
+  .sda-bars {
+    column-gap: 40px;
+  }
+  .sda-pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sda-pairs li + li {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+@container (max-width: 300px) {
+  .sda-share {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sda-donut {
+    order: -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sda-disc > summary .bi-chevron-down,
+  .sda .sda-actions button {
+    transition: none;
+  }
+}

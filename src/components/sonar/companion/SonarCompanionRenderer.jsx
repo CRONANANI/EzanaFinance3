@@ -3,9 +3,8 @@
 /**
  * SonarCompanionRenderer (Nov 28 2026): draws the active answer for the compact or the
  * sidebar mode from the one normalized view (lib/sonar/companion/view.js). The compact mode
- * shows a Desk Summary preview, three findings, two metrics and three sources; the sidebar
- * adds the research library's components (SonarAdaptiveVisual, code-split) and the actions.
- * Both read the same objects, so a figure never differs between modes or from the full
+ * and the sidebar draw the same dashboard (components/sonar/answer); the sidebar holds more of
+ * each list. Both read the same objects, so a figure never differs between modes or from the full
  * report. Nothing here calculates a value.
  */
 import { useSonarCompanion } from './SonarCompanionContext';
@@ -15,8 +14,9 @@ import { wantsCatalysts } from '@/lib/sonar/catalysts/intent';
 import { CompanionCatalystAnswer } from './CompanionCatalystAnswer';
 import { PortfolioAnswer } from '@/components/sonar/portfolio/PortfolioAnswer';
 import { availableActions } from '@/lib/sonar/companion/actions';
-import { planPresentation } from '@/lib/sonar/presentation/planner';
-import { SonarAdaptiveVisual } from '@/components/sonar/layout/SonarAdaptiveVisual';
+import { ResearchAnswer } from '@/components/sonar/answer/ResearchAnswer';
+import { useSonarExperience } from './useSonarExperience';
+import { useAuth } from '@/components/auth-context';
 import Link from 'next/link';
 import { ThinkingLoader } from '@/components/ui/ThinkingLoader';
 import { SonarMessageActions } from '@/components/sonar/message-actions/SonarMessageActions';
@@ -24,6 +24,10 @@ import { companionText } from '@/lib/sonar/message-actions';
 
 export function SonarCompanionRenderer({ mode = 'compact' }) {
   const c = useSonarCompanion();
+  const { user } = useAuth();
+  /* The reader's own Elo tier, already loaded for the suggested questions: how much opens at
+     once, never what is true or which risks are shown. */
+  const { level } = useSonarExperience(user?.id || null, Boolean(c?.view));
   const v = relevantView(forMode(c?.view, mode), c?.view?.question);
   if (!v) {
     const interrupted = c?.entries.find((e) => e.id === c.activeId && e.status === 'interrupted');
@@ -52,10 +56,6 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
     orgMember: c.orgMember,
     permissions: c.permissions,
   });
-  const plan =
-    mode === 'sidebar' && v.visuals.length
-      ? planPresentation(v.visuals, { depth: 'standard' })
-      : null;
   const running = v.status === 'running';
   /* Dec 6: the message actions bar. Versions are this scope's finished research answers to
      the same question, in the order they were asked; picking one opens it from memory. */
@@ -85,9 +85,11 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
       ) : null}
       {portfolio ? (
         <PortfolioAnswer
+          key={`answer-${c.activeId}`}
           p={portfolio}
           mode={mode}
           current={c.ctx?.portfolio || null}
+          level={level}
           onAsk={running ? null : c.ask}
           onOpenFull={portfolio.status === 'ok' && v.runId ? c.goFull : null}
         />
@@ -97,79 +99,22 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
           Catalyst analysis unavailable: {v.catalysts.reason}
         </p>
       ) : null}
-      {!catalysts && !portfolio && (v.headline || v.summary) ? (
-        <div className="scc-desk">
-          <p className="scc-eyebrow">
-            {v.kind === 'council' ? 'Council records' : running ? 'Researching' : 'Desk summary'}
-          </p>
-          {v.headline ? <h3 className="scc-headline">{v.headline}</h3> : null}
-          {v.summary ? <p className="scc-summary">{v.summary}</p> : null}
-          {v.hypothetical ? <p className="scc-flag">Hypothetical, no trade executed.</p> : null}
-          {v.qualification ? <p className="scc-muted">{v.qualification}</p> : null}
-        </div>
-      ) : null}
-      {v.metrics.length ? (
-        <dl className="scc-metrics">
-          {v.metrics.map((m) => (
-            <div key={m.id}>
-              <dt>{m.label}</dt>
-              <dd>{m.text}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-      {!catalysts && v.findings.length ? (
-        <ol className="scc-findings" aria-label="Key findings">
-          {v.findings.map((f) => (
-            <li key={f.id || f.text}>{f.text}</li>
-          ))}
-        </ol>
-      ) : null}
-      {plan?.items.length ? (
-        <div className="scc-visuals">
-          {plan.items
-            .filter((i) => i.componentId)
-            .map((item) => (
-              <SonarAdaptiveVisual key={item.id} item={item} />
-            ))}
-        </div>
-      ) : null}
-      {mode === 'sidebar' && v.limitations?.length ? (
-        <ul className="scc-findings" aria-label="Limitations">
-          {v.limitations.map((l) => (
-            <li key={l.measure}>
-              {l.measure}: {l.reason}
-            </li>
-          ))}
-        </ul>
+      {!catalysts &&
+      !portfolio &&
+      (v.headline || v.summary || v.metrics.length || v.visuals.length || v.technical) ? (
+        <ResearchAnswer
+          key={`answer-${c.activeId}`}
+          v={v}
+          level={level}
+          running={running}
+          onAsk={running ? null : c.ask}
+        />
       ) : null}
       {!catalysts && v.suppressed > 0 && mode === 'sidebar' ? (
         <p className="scc-muted">
           {v.suppressed} card{v.suppressed === 1 ? '' : 's'} unrelated to this question{' '}
           {v.suppressed === 1 ? 'is' : 'are'} hidden here; Full Sonar shows the whole run.
         </p>
-      ) : null}
-      {!catalysts && !portfolio && v.citations.length ? (
-        <details className="scc-cat-fold">
-          <summary>
-            View {v.citations.length} source{v.citations.length === 1 ? '' : 's'}
-          </summary>
-          <ul className="scc-cat-sources">
-            {v.citations.map((s) => (
-              <li key={s.id || s.title}>
-                <span className="scc-cat-src-label">
-                  {s.url ? (
-                    <a href={s.url} target="_blank" rel="noopener noreferrer">
-                      {s.title}
-                    </a>
-                  ) : (
-                    s.title
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
       ) : null}
       {v.more && mode === 'compact' ? (
         <button type="button" className="scc-link" onClick={() => c.setMode('sidebar')}>
@@ -252,20 +197,27 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
 /* The run's real stages, from the stream (engine stage events), not a timer: the loader is
    driven by `phase`, so its label only changes when the engine moves to the next stage. */
 const STAGES = [
-  ['understanding', 'Reading the question'],
-  ['retrieving', 'Loading prices, filings and news'],
+  ['understanding', 'Understanding your question'],
+  ['retrieving', 'Retrieving financial data'],
   ['verifying_evidence', 'Checking the evidence'],
-  ['analyzing', 'Measuring the move and ranking events'],
-  ['synthesizing', 'Writing the answer'],
+  ['analyzing', 'Running the calculations'],
+  ['specialists', 'Comparing the evidence'],
+  ['synthesizing', 'Preparing the findings'],
+  ['validating', 'Checking the findings'],
 ];
+/* Later checks the engine names separately. Unknown to the list, they used to send the label
+   back to the first stage. */
+const SAME_STAGE = { auditing: 'validating', red_team: 'validating' };
+const CATALYST_STAGE = {
+  retrieving: 'Loading closes, earnings, 8-Ks and news',
+  analyzing: 'Measuring the move and ranking events',
+};
 function LoadingStages({ stage, catalyst }) {
   const at = Math.max(
     0,
-    STAGES.findIndex(([k]) => k === stage),
+    STAGES.findIndex(([k]) => k === (SAME_STAGE[stage] || stage)),
   );
-  const phases = STAGES.map(([, label], i) =>
-    i === 1 && catalyst ? 'Loading closes, earnings, 8-Ks and news' : label,
-  );
+  const phases = STAGES.map(([k, label]) => (catalyst && CATALYST_STAGE[k]) || label);
   return (
     <div className="scc-thinking">
       <ThinkingLoader phases={phases} phase={at} size="sm" />

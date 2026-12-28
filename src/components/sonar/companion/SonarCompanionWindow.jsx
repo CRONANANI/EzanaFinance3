@@ -21,9 +21,16 @@ import { useSonarCompanion } from './SonarCompanionContext';
 import { SonarCompanionRenderer } from './SonarCompanionRenderer';
 import { SonarCompanionPreferences } from './SonarCompanionPreferences';
 import { SonarMark } from './SonarMark';
-import { contextItems } from '@/lib/sonar/companion/page-context';
+import { answerContext, contextItems } from '@/lib/sonar/companion/page-context';
 import { SuggestedQuestions } from './SuggestedQuestions';
 import { resizeStep, WIDTH_MIN, WIDTH_MAX } from '@/lib/sonar/companion/prefs';
+
+const CHIP_ICON = {
+  portfolio: 'bi-briefcase',
+  entity: 'bi-building',
+  org: 'bi-people',
+  object: 'bi-file-earmark-text',
+};
 
 export function SonarCompanionWindow() {
   const c = useSonarCompanion();
@@ -32,6 +39,13 @@ export function SonarCompanionWindow() {
   const input = useRef(null);
   const root = useRef(null);
   const drag = useRef(null);
+  const body = useRef(null);
+  const activeId = c?.activeId;
+
+  /* Another answer opens at its top. Nothing else moves the reader's place. */
+  useEffect(() => {
+    if (body.current) body.current.scrollTop = 0;
+  }, [activeId]);
 
   useEffect(() => {
     input.current?.focus();
@@ -53,6 +67,9 @@ export function SonarCompanionWindow() {
   const { ui, prefs, ctx, view } = c;
   const sidebar = ui.mode === 'sidebar';
   const chips = contextItems(ctx).filter((i) => !c.removed.includes(i.key));
+
+  /* What the open answer is about, when the page's own context does not already say it. */
+  const about = answerContext(view, chips);
 
   const onPointerDown = (e) => {
     drag.current = { x: e.clientX, w: prefs.width };
@@ -135,7 +152,7 @@ export function SonarCompanionWindow() {
           </button>
           <button
             type="button"
-            className="scc-icon"
+            className="scc-icon is-layout"
             aria-label={sidebar ? 'Compact view' : 'Expand to sidebar'}
             title={sidebar ? 'Compact view' : 'Expand to sidebar'}
             onClick={() => c.setMode(sidebar ? 'compact' : 'sidebar')}
@@ -181,32 +198,45 @@ export function SonarCompanionWindow() {
 
       {ui.prefsOpen ? <SonarCompanionPreferences /> : null}
 
-      {chips.length || c.removed.length ? (
-        <p className="scc-context" aria-label="Context this answer may use">
-          {chips.map((i) => (
-            <span key={i.key} className="scc-chip">
-              {i.label}
-              {i.removable ? (
-                <button
-                  type="button"
-                  className="scc-chip-x"
-                  aria-label={`Leave out ${i.label}`}
-                  onClick={() => c.removeContext(i.key)}
-                >
-                  <i className="bi bi-x" aria-hidden="true" />
-                </button>
-              ) : null}
+      {chips.length || c.removed.length || about ? (
+        <div className="scc-context" aria-label="Context this answer may use">
+          {about ? (
+            <span className="scc-chip is-answer">
+              <i className={`bi ${about.icon}`} aria-hidden="true" />
+              <b>{about.label}</b>
+              <span className="scc-chip-d">{about.detail}</span>
             </span>
-          ))}
+          ) : null}
+          {chips.map((i) => {
+            const [name, ...rest] = i.label.split(' · ');
+            return (
+              <span key={i.key} className="scc-chip">
+                <i className={`bi ${CHIP_ICON[i.key] || 'bi-link-45deg'}`} aria-hidden="true" />
+                <b>{name}</b>
+                {rest.length ? <span className="scc-chip-d">{rest.join(' · ')}</span> : null}
+                {i.removable ? (
+                  <button
+                    type="button"
+                    className="scc-chip-x"
+                    aria-label={`Leave out ${i.label}`}
+                    title={`Leave out ${i.label}`}
+                    onClick={() => c.removeContext(i.key)}
+                  >
+                    <i className="bi bi-x" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </span>
+            );
+          })}
           {c.removed.length ? (
             <button type="button" className="scc-link" onClick={c.restoreContext}>
               Restore context
             </button>
           ) : null}
-        </p>
+        </div>
       ) : null}
 
-      <div className="scc-body">
+      <div className="scc-body" ref={body}>
         {historyOpen ? (
           <nav className="scc-history" aria-label="Conversations in this workspace">
             {c.entries.length ? (
@@ -271,7 +301,13 @@ export function SonarCompanionWindow() {
           ref={input}
           rows={1}
           value={text}
-          placeholder={ctx.entity?.symbol ? `Ask about ${ctx.entity.symbol}` : 'Ask Sonar'}
+          placeholder={
+            view
+              ? 'Ask a follow-up question'
+              : ctx.entity?.symbol
+                ? `Ask about ${ctx.entity.symbol}`
+                : 'Ask Sonar'
+          }
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) submit(e);

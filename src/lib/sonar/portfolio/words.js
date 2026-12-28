@@ -126,6 +126,15 @@ export function metricsFor(p, d) {
       d.topSector,
       p.concentration.basis,
     );
+  if (d.count > 5)
+    add(
+      'top5',
+      'Top five holdings',
+      p.concentration.top5,
+      pct(p.concentration.top5),
+      'combined weight',
+      p.concentration.basis,
+    );
   add(
     'effective',
     'Effective holdings',
@@ -158,6 +167,8 @@ export function metricsFor(p, d) {
     addition: ['volatility', 'correlation', 'beta', 'drawdown'],
     optimization: ['volatility', 'largest', 'effective', 'beta'],
     income: [],
+    sector_concentration: ['sector', 'largest', 'top5', 'effective', 'beta'],
+    position_concentration: ['largest', 'top5', 'effective', 'sector', 'beta'],
   }[p.scenario.primary] || ['largest', 'sector', 'effective', 'beta'];
   return [...m].sort((a, b) => (first.indexOf(a.id) + 1 || 99) - (first.indexOf(b.id) + 1 || 99));
 }

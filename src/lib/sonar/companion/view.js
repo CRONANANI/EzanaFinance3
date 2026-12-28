@@ -13,8 +13,8 @@
 import { formatFigure } from '@/lib/sonar/presentation/contracts';
 
 export const MODE_LIMITS = {
-  compact: { findings: 3, metrics: 2, visuals: 0, citations: 3 },
-  sidebar: { findings: 8, metrics: 6, visuals: 4, citations: 12 },
+  compact: { findings: 4, metrics: 6, visuals: 2, citations: 12 },
+  sidebar: { findings: 8, metrics: 8, visuals: 4, citations: 24 },
   full: { findings: Infinity, metrics: Infinity, visuals: Infinity, citations: Infinity },
 };
 
@@ -35,7 +35,13 @@ const fmtMetric = (m) => ({
   value: m.value ?? null,
   unit: m.unit || null,
   text: formatFigure(m.value, m.unit),
+  /* The figure's own period and method, when the analysis states them. */
+  period: m.period?.label || (typeof m.period === 'string' ? m.period : null),
+  method: m.method || null,
 });
+
+const subjectOf = (s) =>
+  s?.label || s?.id ? { kind: s.kind || null, id: s.id || null, label: s.label || s.id } : null;
 
 export function viewFromResearch(state) {
   if (!state) return null;
@@ -59,12 +65,27 @@ export function viewFromResearch(state) {
     findings: (report?.keyFindings || [])
       .map((f) => ({
         id: f.id,
-        text: f.text || f.claim || '',
+        title: f.title || null,
+        text: f.explanation || f.text || f.claim || '',
+        implication: f.implication || null,
+        caveat: f.caveat || null,
         markers: f.markers || f.evidenceIds || [],
       }))
       .filter((f) => f.text),
     metrics: (state.analysis?.metrics || []).map(fmtMetric),
     visuals: state.analysis?.visualizations || [],
+    /* Dec 27 2026: what the plan read the question as, whom it is about, and the technical
+       panel; the widget's layout follows them (presentation/answer-dashboard.js). */
+    method: state.plan?.plan?.brief?.intent || null,
+    subject: subjectOf(state.plan?.subject),
+    technical: state.panels?.technical?.unavailable ? null : state.panels?.technical || null,
+    unavailable: state.panels?.technical?.unavailable ? state.panels.technical.reason : null,
+    limitations: (report?.limitations || [])
+      .map((l) => (typeof l === 'string' ? l : l?.text))
+      .filter(Boolean),
+    related: (report?.related || report?.followOnResearch || [])
+      .filter((q) => typeof q === 'string' && q.trim())
+      .slice(0, 4),
     /* Nov 30 2026: the catalyst analysis for a "why did X move" question (catalyst-panel.js). */
     catalysts: state.panels?.catalysts || null,
     /* Dec 27 2026: the calculated portfolio answer (portfolio/answer.js). */

@@ -351,6 +351,11 @@ Number rules:
   Context points are neutral, and the subject of the question is emphasised. Both components share one label engine (`src/lib/charts/bubble-labels.js`).
 
 - **No chart, sparkline or statistic without real data behind it.** If the product has no series for it, leave it out and say so in the handoff.
+- **Answers in the Sonar widget are small dashboards** (Dec 27 2026; `docs/sonar/design/SONAR_WIDGET_RESPONSE_REDESIGN_REPORT.md`). The widget follows the reader's light or dark theme. Its pieces are in `src/components/sonar/answer/` (`sda-`); add to them instead of writing new ones.
+  - Order: category, title, conclusion, first picture, figures (two columns), bars, insight, findings, actions, methodology.
+  - This is the one place figures and actions sit in cells with a hairline outline and an 8px radius, because the widget is a small overlay. Page cards stay flat (section 4.1).
+  - Emerald is the first series, `--warning` amber the second (risk). Neither means good or bad. Losses use `--negative`. No blue bars.
+  - Every bar list states its scale and, when it is cut short, how many there are.
 - **Sonar is permanently white** (Dec 14 2026; `docs/sonar/design/SONAR_WHITE_THEME.md`). Every Sonar surface (the homepage, every research answer, Deep Research, saved research, loading, empty and error states) carries `.sonar-theme` and renders the same way in light and dark accounts:
   - a pure white page; the green dotted backdrop kept as the signature, at one layer and one opacity (`--sonar-wave-opacity`, softer behind research), decorative, `aria-hidden`, `pointer-events: none`;
   - translucent white cards (`--sonar-card-background`, 93% white) with a green-grey hairline and the lightest shadow; the background is translucent, never the element; chart cards, tables and overlays are more opaque;

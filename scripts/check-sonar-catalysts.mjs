@@ -321,7 +321,12 @@ test('widget UI wiring: catalyst answer replaces generic cards, sources collapse
   const r = fs.readFileSync('src/components/sonar/companion/SonarCompanionRenderer.jsx', 'utf8');
   assert.match(r, /CompanionCatalystAnswer/);
   assert.match(r, /relevantView\(forMode/);
-  assert.match(r, /<details className="scc-cat-fold">/);
+  /* Dec 27 2026: other answers draw through one component, which folds its sources. */
+  assert.match(r, /<ResearchAnswer/);
+  assert.match(
+    fs.readFileSync('src/components/sonar/answer/ResearchAnswer.jsx', 'utf8'),
+    /<Disclosure[\s\S]*Sources/,
+  );
   assert.match(r, /LoadingStages/);
   const c = fs.readFileSync('src/components/sonar/companion/CompanionCatalystAnswer.jsx', 'utf8');
   for (const s of [

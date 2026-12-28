@@ -16,6 +16,7 @@
  * computes a figure. Theme tokens only, so it follows the app's light or dark mode.
  */
 import { useId, useState } from 'react';
+import { AnswerHead, ResearchActions } from '@/components/sonar/answer/AnswerParts';
 import { SONAR_CHART, fillStops, leadColor, toneOf } from '@/lib/sonar/chart-system';
 
 const pct = (v, d = 2) =>
@@ -174,11 +175,9 @@ export function CompanionCatalystAnswer({ data, onAsk, onOpenFull }) {
   /* '3 months' -> '3-month', 'year to date' stays as it is. */
   const label = String(data.window?.label || 'Window').replace(/^(\d+) ([a-z]+?)s?$/i, '$1-$2');
   return (
-    <article className="scc-cat" aria-label={`${data.ticker} price move catalysts`}>
+    <article className="sda scc-cat" aria-label={`${data.ticker} price move catalysts`}>
       <header className="scc-cat-header">
-        <p className="scc-eyebrow">
-          {data.ticker} · {label} performance
-        </p>
+        <AnswerHead category="Market research" title={`Why ${data.ticker} moved`} />
         <p className={`scc-cat-move ${up ? 'is-up' : 'is-down'}`}>
           <i
             className={`bi ${up ? 'bi-arrow-up-right' : 'bi-arrow-down-right'}`}
@@ -187,7 +186,7 @@ export function CompanionCatalystAnswer({ data, onAsk, onOpenFull }) {
           {pct(data.return)}
         </p>
         <p className="scc-cat-span">
-          Close {shortDate(data.window.from)} to close {shortDate(data.window.to)}
+          {label} · close {shortDate(data.window.from)} to close {shortDate(data.window.to)}
           {data.benchmark ? ` · ${data.benchmark.symbol} ${pct(data.benchmark.return, 1)}` : ''}
         </p>
         {data.stated && !data.stated.agrees ? (
@@ -256,21 +255,20 @@ export function CompanionCatalystAnswer({ data, onAsk, onOpenFull }) {
         </ul>
       </details>
 
-      {onAsk || onOpenFull ? (
-        <div className="scc-cat-next">
-          {onAsk
-            ? data.followUps.map((f) => (
-                <button key={f} type="button" className="scc-cat-chip" onClick={() => onAsk(f)}>
-                  {f}
-                </button>
-              ))
-            : null}
-          {onOpenFull ? (
-            <button type="button" className="scc-link" onClick={onOpenFull}>
-              Open in Full Sonar
-            </button>
-          ) : null}
-        </div>
+      <ResearchActions
+        actions={data.followUps.map((q) => ({
+          id: q,
+          icon: 'bi-search',
+          title: q,
+          text: null,
+          question: q,
+        }))}
+        onAsk={onAsk}
+      />
+      {onOpenFull ? (
+        <button type="button" className="scc-link" onClick={onOpenFull}>
+          Open in Full Sonar
+        </button>
       ) : null}
     </article>
   );

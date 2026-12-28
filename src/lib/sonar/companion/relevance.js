@@ -37,6 +37,20 @@ export function askedDomains(question) {
   return new Set(ASKED.filter(([re]) => re.test(q)).map(([, d]) => d));
 }
 
+/* Dec 27 2026: what the plan read the question as also says what it asks about. "What part of
+   sales comes from Uncle Sam?" names no contract, and hid the contract figures. */
+const METHOD_DOMAINS = {
+  government_dependency: ['government'],
+  ownership: ['ownership'],
+  political_regulatory: ['congress', 'lobbying'],
+  geopolitical_exposure: ['geography'],
+  technical: ['market'],
+  price_move: ['market'],
+  valuation: ['fundamentals', 'market'],
+  fundamentals: ['fundamentals'],
+  macro: ['macro'],
+};
+
 /** primary | supporting | irrelevant for one domain under one question. */
 export function widgetRelevance(domain, asked) {
   if (asked.has(domain)) return 'primary';
@@ -63,6 +77,7 @@ export function relevantView(view, question) {
   /* A portfolio answer carries its own metrics and charts. */
   if (view.portfolio) return { ...view, metrics: [], visuals: [], findings: [], suppressed: 0 };
   const asked = askedDomains(question || view.question);
+  for (const d of METHOD_DOMAINS[view.method] || []) asked.add(d);
   const rank = { primary: 0, supporting: 1 };
   const keep = (items, domainOf) =>
     (items || [])

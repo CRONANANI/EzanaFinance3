@@ -173,6 +173,37 @@ export function contextItems(ctx) {
 }
 
 /**
+ * What the open answer is about, for the context strip: "NVDA · Company research". Null when a
+ * chip already says it, or when the answer names no subject. Read from the answer, never from
+ * the page, so reopening an old answer does not borrow today's selection.
+ */
+export function answerContext(view, chips = []) {
+  if (!view) return null;
+  const said = chips.map((c) => c.label).join(' ');
+  const p = view.portfolio?.context;
+  if (p)
+    return p.text && !said.includes(p.text)
+      ? {
+          icon: 'bi-briefcase',
+          label: p.label,
+          detail: [p.benchmark, p.period].filter(Boolean).join(' · '),
+        }
+      : null;
+  const s = view.subject;
+  if (!s?.label) return null;
+  const name = s.kind === 'company' ? s.id : s.label;
+  if (chips.some((c) => c.label === name)) return null;
+  return {
+    icon: s.kind === 'country' ? 'bi-globe' : s.kind === 'company' ? 'bi-building' : 'bi-search',
+    label: name,
+    detail:
+      { company: 'Company research', industry: 'Industry research', country: 'Country research' }[
+        s.kind
+      ] || 'Research',
+  };
+}
+
+/**
  * The question as sent, with only the context the reader kept. Personal context travels as
  * plain words ("NVDA: ..."); organization records are never pasted into a question, they are
  * resolved on the server by id.
