@@ -35,9 +35,9 @@ select (select count(*) from public.user_trades) as journal_entries,
 **Part A: journals and Sonar research.**
 
 ```sql
-set lock_timeout = '3s';
-set statement_timeout = '60s';
 begin;
+set local lock_timeout = '3s';
+set local statement_timeout = '60s';
 
 -- 1. Journals and trade notes are private until their owner publishes them. Nobody can add one while
 --    this runs, so the count below stays true until the end.
