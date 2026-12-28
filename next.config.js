@@ -19,6 +19,27 @@ const securityHeaders = [
 
 const nextConfig = {
   reactStrictMode: true,
+  serverExternalPackages: [
+    'unpdf',
+    /* Nov 21, 2026: build memory. Heavy server-only SDKs and data packages
+         are loaded from node_modules at runtime instead of being parsed and
+         bundled by webpack into the server build (758 API routes share
+         them). Vercel's file tracing still ships them with each function.
+         country-state-city is mostly a 16 MB data blob; plaid and the
+         snaptrade SDK are large generated clients. */
+    'country-state-city',
+    'plaid',
+    'snaptrade-typescript-sdk',
+    'stripe',
+    '@anthropic-ai/sdk',
+    'resend',
+    'fast-xml-parser',
+    'js-yaml',
+    'proj4',
+  ],
+  outputFileTracingIncludes: {
+    '/privacy-policy': ['./src/app/privacy-policy/privacy-policy-source.html'],
+  },
   /* ESLint runs inside next build (Next's default), so a lint error stops
      the Vercel deploy as well as failing CI. Nov 21, 2026: kept on by choice
      after briefly skipping it; the build-memory savings below do not depend
@@ -29,10 +50,6 @@ const nextConfig = {
   // the bundler sometimes bundles the whole icon set into the shared chunk.
   // framer-motion benefits by pulling in only the features used on a page.
   experimental: {
-    // Required on Next.js 14 so that `instrumentation.js` runs before
-    // requests are handled (used to initialise Sentry on the server +
-    // edge runtimes). Already on by default in Next.js 15+.
-    instrumentationHook: true,
     /* Nov 19, 2026: production builds were killed for running out of memory
        on Vercel's 8 GB build machine. Two settings keep the build under it:
        - webpackBuildWorker runs each webpack compile in its own process, so
@@ -43,31 +60,6 @@ const nextConfig = {
          each of which holds its own copy of the server bundle. */
     webpackBuildWorker: true,
     cpus: 2,
-    /* unpdf carries a prebuilt pdfjs bundle for serverless Node. Left to the
-       bundler it gets rewritten and loses that, which is the whole reason it
-       is used here instead of pdfjs-dist — see extractPdfText in
-       src/lib/house-disclosures/parse-ptr-pdf.js. Next 14 spells this
-       `experimental.serverComponentsExternalPackages`; the top-level
-       `serverExternalPackages` is Next 15 syntax and is silently ignored
-       here, the same trap the tracing note below records. */
-    serverComponentsExternalPackages: [
-      'unpdf',
-      /* Nov 21, 2026: build memory. Heavy server-only SDKs and data packages
-         are loaded from node_modules at runtime instead of being parsed and
-         bundled by webpack into the server build (758 API routes share
-         them). Vercel's file tracing still ships them with each function.
-         country-state-city is mostly a 16 MB data blob; plaid and the
-         snaptrade SDK are large generated clients. */
-      'country-state-city',
-      'plaid',
-      'snaptrade-typescript-sdk',
-      'stripe',
-      '@anthropic-ai/sdk',
-      'resend',
-      'fast-xml-parser',
-      'js-yaml',
-      'proj4',
-    ],
     optimizePackageImports: [
       'lucide-react',
       'framer-motion',
@@ -79,12 +71,6 @@ const nextConfig = {
       '@radix-ui/react-tooltip',
       'date-fns',
     ],
-    // Next 14: file-tracing includes live under experimental (top-level is
-    // Next 15 syntax and is silently ignored). Ensures the privacy-policy
-    // source HTML ships in the serverless bundle.
-    outputFileTracingIncludes: {
-      '/privacy-policy': ['./src/app/privacy-policy/privacy-policy-source.html'],
-    },
   },
   /* Ezana API v1: documented URLs are ezana.world/v1/...; the router lives
      under /api/v1. */

@@ -214,9 +214,9 @@ async function run(request) {
 
     // The dimension hubs summarise this table.
     if (ingested) {
-      revalidateTag('hubs');
-      revalidateTag('api-v1-capitol');
-      revalidateTag('api-v1-cross');
+      revalidateTag('hubs', { expire: 0 });
+      revalidateTag('api-v1-capitol', { expire: 0 });
+      revalidateTag('api-v1-cross', { expire: 0 });
     }
 
     return NextResponse.json(

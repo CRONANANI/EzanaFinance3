@@ -21,7 +21,8 @@ import '@/app/(dashboard)/layout.css';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Sonar visual harness (development)', robots: { index: false } };
 
-export default async function SonarVisualPage({ searchParams }) {
+export default async function SonarVisualPage(props) {
+  const searchParams = await props.searchParams;
   if (process.env.NODE_ENV === 'production' && process.env.SONAR_DEV_FIXTURES !== '1') notFound();
   const view = typeof searchParams?.view === 'string' ? searchParams.view : 'fashion';
   const report =

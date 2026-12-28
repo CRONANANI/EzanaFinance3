@@ -15,7 +15,8 @@ import { jsonResponse, errorBody } from '@/lib/ezana-api/respond';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET(request, { params }) {
+export async function GET(request, props) {
+  const params = await props.params;
   const requestId = newRequestId();
   const fail = (status, code, message) =>
     jsonResponse(errorBody(status, code, message, requestId), status, {

@@ -17,6 +17,7 @@ export const metadata = {
   },
 };
 
-export default function DatasetsIndexPage({ searchParams }) {
+export default async function DatasetsIndexPage(props) {
+  const searchParams = await props.searchParams;
   return <DatasetsSonarIndex searchParams={searchParams} />;
 }

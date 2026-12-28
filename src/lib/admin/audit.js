@@ -31,7 +31,7 @@ export function safeDetails(details = {}) {
   return out;
 }
 
-function row(event, { request, id, op, actor, identity, aal, target, result }) {
+async function row(event, { request, id, op, actor, identity, aal, target, result }) {
   const targetId = target?.id == null ? null : String(target.id);
   return {
     event_type: event,
@@ -53,7 +53,7 @@ function row(event, { request, id, op, actor, identity, aal, target, result }) {
       resource_type: target?.type || op.resource,
       resource_id: targetId && SAFE_VALUE.test(targetId) ? targetId : null,
       organization_id: isValidUuid(target?.organizationId) ? target.organizationId : null,
-      context: requestContext(),
+      context: await requestContext(),
       request_id: request.headers.get('x-request-id') || null,
       authorization: event === 'admin_denied' ? 'denied' : 'granted',
       outcome: {
@@ -72,7 +72,9 @@ function row(event, { request, id, op, actor, identity, aal, target, result }) {
 /** @returns {Promise<boolean>} whether the row was stored */
 export async function writeAudit(event, entry) {
   try {
-    const { error } = await getAdminClient().from('security_audit_log').insert(row(event, entry));
+    const { error } = await getAdminClient()
+      .from('security_audit_log')
+      .insert(await row(event, entry));
     if (error) throw new Error(error.code || error.message);
     return true;
   } catch (e) {

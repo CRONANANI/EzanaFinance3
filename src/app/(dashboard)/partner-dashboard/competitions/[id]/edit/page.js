@@ -4,7 +4,8 @@ import { Studio } from '@/components/competitions/retail/Studio';
 
 export const metadata = { title: 'Edit competition | Ezana Partners' };
 
-export default function EditCompetitionPage({ params }) {
+export default async function EditCompetitionPage(props) {
+  const params = await props.params;
   return (
     <PartnerCanvas>
       <div className="hc-head">

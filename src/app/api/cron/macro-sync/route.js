@@ -40,8 +40,8 @@ async function run(request) {
     const admin = getAdminClient();
     const results = await runDue(admin, ADAPTERS, { budgetMs: 200000, only, force });
     const wrote = results.filter((r) => r.rowsWritten);
-    for (const r of wrote) revalidateTag(`macro-${r.source}`);
-    if (wrote.length) revalidateTag('macro-series');
+    for (const r of wrote) revalidateTag(`macro-${r.source}`, { expire: 0 });
+    if (wrote.length) revalidateTag('macro-series', { expire: 0 });
     const latest = wrote.length ? await refreshLatest(admin) : 'skipped (no rows written)';
     const errors = results.flatMap((r) => (r.errors || []).map((e) => `${r.source}: ${e}`));
     return NextResponse.json({

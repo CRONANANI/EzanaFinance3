@@ -110,7 +110,7 @@ const BASE_METADATA = {
    replaces this. The path comes from the x-pathname header the middleware
    forwards; the layout is already dynamic, so reading it costs nothing. */
 export async function generateMetadata() {
-  const path = (headers().get('x-pathname') || '/').split('?')[0] || '/';
+  const path = ((await headers()).get('x-pathname') || '/').split('?')[0] || '/';
   /* The home page's social card names it explicitly. Other pages keep the card without
      a title, so link previews take each page's own <title> rather than the home page's. */
   if (path === '/') {
@@ -152,13 +152,13 @@ export default async function RootLayout({ children }) {
      them — the root cause of the "nav dark, content light" split that
      resolved only after client-side navigation to another dashboard
      route. Setting them in SSR eliminates that race. */
-  const pathname = headers().get('x-pathname') ?? '';
+  const pathname = (await headers()).get('x-pathname') ?? '';
   /* Verified by the middleware, so the right shell is in the first paint. */
-  const appContext = headers().get(CONTEXT_HEADER) || null;
+  const appContext = (await headers()).get(CONTEXT_HEADER) || null;
   const routeShellClasses = resolveRouteShellClasses(pathname, appContext);
   // Per-request CSP nonce (set by middleware) so our inline <script>s are allowed
   // without script-src 'unsafe-inline'. Undefined when absent (e.g. static export).
-  const nonce = headers().get('x-nonce') || undefined;
+  const nonce = (await headers()).get('x-nonce') || undefined;
 
   /* Public marketing routes (/, /pricing, /help-center, /datasets,
      /brokerages-integrations, /ezana-api, /ezana-echo) render LIGHT by spec

@@ -7,7 +7,8 @@ import { safeInternalPath } from '@/lib/sanitize';
  * Finance" form under the authenticated app navbar that dropped ?next=. It now
  * only forwards, mapping ?next= onto ?redirect= and keeping a referral ?ref=.
  */
-export default function LegacySignUp({ searchParams }) {
+export default async function LegacySignUp(props) {
+  const searchParams = await props.searchParams;
   const params = new URLSearchParams();
   const target = safeInternalPath(searchParams?.next ?? searchParams?.redirect, '');
   if (target) params.set('redirect', target);

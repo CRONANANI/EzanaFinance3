@@ -71,7 +71,7 @@ async function handler(request) {
   }
   const cutoff = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
   await admin.from('sanctions_news').delete().lt('published_at', cutoff);
-  revalidateTag('sanctions');
+  revalidateTag('sanctions', { expire: 0 });
   return NextResponse.json({ ok: true, stored: list.length, errors });
 }
 

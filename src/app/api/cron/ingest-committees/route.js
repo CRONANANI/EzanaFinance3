@@ -99,10 +99,10 @@ async function run(request) {
 
   // The dimension hubs summarise this table.
   if (members.length) {
-    revalidateTag('hubs');
-    revalidateTag('api-v1-capitol');
-    revalidateTag('api-v1-cross');
-    revalidateTag('committees');
+    revalidateTag('hubs', { expire: 0 });
+    revalidateTag('api-v1-capitol', { expire: 0 });
+    revalidateTag('api-v1-cross', { expire: 0 });
+    revalidateTag('committees', { expire: 0 });
   }
 
   return NextResponse.json({

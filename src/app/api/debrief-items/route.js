@@ -12,7 +12,7 @@ export const POST = withApiGuard(
       const { event_title, event_body, event_country, event_url, event_time, analysis } =
         await request.json();
 
-      const cookieStore = cookies();
+      const cookieStore = await cookies();
       const supabase = createServerClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
@@ -67,7 +67,7 @@ export const POST = withApiGuard(
 export const GET = withApiGuard(
   async (request, user) => {
     try {
-      const cookieStore = cookies();
+      const cookieStore = await cookies();
       const supabase = createServerClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,

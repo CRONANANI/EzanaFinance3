@@ -4,6 +4,7 @@ import PastRunClient from '@/components/sonar/workspace-pages/PastRunClient';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Research run | Sonar | Ezana' };
 
-export default function SonarPastRunPage({ params }) {
+export default async function SonarPastRunPage(props) {
+  const params = await props.params;
   return <PastRunClient id={String(params?.id || '')} />;
 }

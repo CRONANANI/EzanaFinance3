@@ -16,8 +16,8 @@ async function run(request) {
   const started = Date.now();
   try {
     const result = await ingestFred(getAdminClient());
-    revalidateTag('eyes');
-    revalidateTag('api-v1-eyes');
+    revalidateTag('eyes', { expire: 0 });
+    revalidateTag('api-v1-eyes', { expire: 0 });
     return NextResponse.json({ ok: true, result, ms: Date.now() - started });
   } catch (e) {
     console.error('[cron/eyes-fred]', e?.message || e);

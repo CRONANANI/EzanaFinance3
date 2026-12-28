@@ -84,11 +84,11 @@ async function run(request) {
 
     // The dimension hubs summarise this table.
     if (summary) {
-      revalidateTag('hubs');
+      revalidateTag('hubs', { expire: 0 });
       /* Public politician profiles (/politicians/[slug]) and their sitemap entries. */
-      revalidateTag('politician-profiles');
-      revalidateTag('api-v1-capitol');
-      revalidateTag('api-v1-cross');
+      revalidateTag('politician-profiles', { expire: 0 });
+      revalidateTag('api-v1-capitol', { expire: 0 });
+      revalidateTag('api-v1-cross', { expire: 0 });
     }
 
     return NextResponse.json({ ok: summary.errors.length === 0, summary });

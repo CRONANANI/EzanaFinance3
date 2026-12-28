@@ -14,7 +14,8 @@ import { getSanctionsRecord } from '@/lib/sanctions/research';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-export async function GET(request, { params }) {
+export async function GET(request, props) {
+  const params = await props.params;
   const rl = await checkRateLimit(`sanctions-record:${getClientIp(request)}`, {
     limit: 120,
     window: '60 s',

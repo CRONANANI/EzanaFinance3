@@ -25,7 +25,8 @@ export const metadata = {
     'Who pays to influence Washington, on which issues, through which firms, and how that reaches public companies and the members they fund. Sourced from the Senate LDA (lda.gov).',
 };
 
-export default async function LobbyingPage({ searchParams }) {
+export default async function LobbyingPage(props) {
+  const searchParams = await props.searchParams;
   const initialViews = await timed(
     '/datasets/government/lobbying',
     readFirstPaint,

@@ -6,7 +6,8 @@ export const metadata = {
     'Help for Ezana partners and organisations: onboarding, the partner dashboard, copy trading, the API. Ask the assistant; answers cite their sources.',
 };
 
-export default function PartnerSupportPage({ searchParams }) {
+export default async function PartnerSupportPage(props) {
+  const searchParams = await props.searchParams;
   const q = typeof searchParams?.q === 'string' ? searchParams.q : '';
   return <SupportCenter audience="partner" initialQuestion={q} />;
 }

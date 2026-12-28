@@ -394,5 +394,10 @@
       "path": "/api/cron/dispatch",
       "schedule": "0 */3 * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "framework/next-16": false
+    }
+  }
 }

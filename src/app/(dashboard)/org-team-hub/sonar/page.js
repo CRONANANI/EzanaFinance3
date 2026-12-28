@@ -31,7 +31,8 @@ const KEYS = [
  * `sampleViewer` only tells the page whether to ask for sample content
  * (master admin and demo accounts); the sample route checks again.
  */
-export default async function OrgSonarPage({ searchParams }) {
+export default async function OrgSonarPage(props) {
+  const searchParams = await props.searchParams;
   const supabase = getUserClient();
   const { data } = await supabase.auth.getUser().catch(() => ({ data: null }));
   const sampleViewer = await isCommunityDemoViewer(data?.user || null);

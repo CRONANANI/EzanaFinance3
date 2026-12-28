@@ -119,7 +119,8 @@ const str = (v) => (typeof v === 'string' ? v : null);
    ?chamber= (from the old per-chamber redirects) preselects the chamber
    filter, ?party=, ?sort=, ?dir=, ?period=, ?ticker= and ?q= restore the toolbar. Defaults are omitted
    from the URL the page writes back. */
-export default async function Page({ searchParams }) {
+export default async function Page(props) {
+  const searchParams = await props.searchParams;
   preconnectPortraits();
   const ch = String(str(searchParams?.chamber) || '').toLowerCase();
   const party = String(str(searchParams?.party) || '').toUpperCase();

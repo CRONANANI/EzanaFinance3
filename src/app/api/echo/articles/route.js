@@ -153,7 +153,7 @@ export const POST = withApiGuard(
       return NextResponse.json({ error: 'Failed to save article' }, { status: 500 });
     }
 
-    revalidateTag(ECHO_HUB_TAG);
+    revalidateTag(ECHO_HUB_TAG, { expire: 0 });
     return NextResponse.json({ success: true, article });
   },
   { requireAuth: true },
@@ -241,7 +241,7 @@ export const PATCH = withApiGuard(
       });
     }
 
-    revalidateTag(ECHO_HUB_TAG);
+    revalidateTag(ECHO_HUB_TAG, { expire: 0 });
     return NextResponse.json({ success: true, article, resubmittedForReview: reReview });
   },
   { requireAuth: true },

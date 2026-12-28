@@ -8,9 +8,9 @@ export const ORG_COOKIE = 'ez_org';
  * The preferred org id from the request's `ez_org` cookie, or null outside a
  * request scope / when the cookie is absent or not a UUID. Never throws.
  */
-export function readPreferredOrgId() {
+export async function readPreferredOrgId() {
   try {
-    const v = cookies().get(ORG_COOKIE)?.value;
+    const v = (await cookies()).get(ORG_COOKIE)?.value;
     return isValidUuid(v) ? v : null;
   } catch {
     return null; // no request scope (cron, script, test)
@@ -44,7 +44,7 @@ export async function getOrgMemberForUser(db, userId, { preferredOrgId, select =
     .eq('is_active', true)
     .order('joined_at', { ascending: true }); // stable: earliest membership first
   if (error || !rows || rows.length === 0) return null;
-  const preferred = preferredOrgId === undefined ? readPreferredOrgId() : preferredOrgId;
+  const preferred = preferredOrgId === undefined ? await readPreferredOrgId() : preferredOrgId;
   const member = pickMembership(rows, preferred);
   return { ...member, memberships: rows };
 }

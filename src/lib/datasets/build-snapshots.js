@@ -65,7 +65,7 @@ export async function rebuild(key, { warm = true } = {}) {
   });
   if (error) throw new Error(`snapshot ${key}: ${error.message}`);
   try {
-    revalidateTag(`snapshot:${key}`);
+    revalidateTag(`snapshot:${key}`, { expire: 0 });
   } catch {
     /* outside a request scope */
   }
@@ -121,7 +121,7 @@ export async function rebuildAll(
      the fresh rows show. */
   if (ordered.some((k) => BUILDERS[k]?.hub)) {
     try {
-      revalidateTag('hubs');
+      revalidateTag('hubs', { expire: 0 });
     } catch {
       /* outside a request scope */
     }

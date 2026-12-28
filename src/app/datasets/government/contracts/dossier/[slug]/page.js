@@ -7,7 +7,8 @@ import { getContractor } from '../../contractor-mock';
 // (contractor-mock.js, deterministic for any slug), so only admin and demo
 // accounts see it; everyone else gets the honest not-connected state.
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params;
   const c = getContractor(params.slug);
   return {
     title: `${c.name} · Contractor Dossier · Ezana Finance`,
@@ -15,7 +16,8 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default function ContractorDossierPage({ params }) {
+export default async function ContractorDossierPage(props) {
+  const params = await props.params;
   return (
     <DatasetSampleGate
       isSample

@@ -24,7 +24,7 @@ async function handler(request) {
         .filter((k) => LISTS[k])
     : Object.keys(LISTS);
   const results = await syncAll(getAdminClient(), keys);
-  if (results.some((r) => r.upserted || r.removed)) revalidateTag('sanctions');
+  if (results.some((r) => r.upserted || r.removed)) revalidateTag('sanctions', { expire: 0 });
   const ok = results.every((r) => r.ok);
   return NextResponse.json({ ok, results, ms: Date.now() - started }, { status: ok ? 200 : 207 });
 }

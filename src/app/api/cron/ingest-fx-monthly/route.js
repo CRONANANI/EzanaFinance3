@@ -66,7 +66,7 @@ async function handler(request) {
     if (error) missing.push(`${ccy} (write)`);
     else written += months.length;
   }
-  revalidateTag('sanctions');
+  revalidateTag('sanctions', { expire: 0 });
   return NextResponse.json({ ok: true, written, missing });
 }
 

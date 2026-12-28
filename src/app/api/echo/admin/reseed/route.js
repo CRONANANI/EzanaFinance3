@@ -29,6 +29,6 @@ export const POST = withAdmin('echo.reseed', async () => {
 
   const withRail = (data || []).filter((r) => r.globe_rail).length;
   // The home reads a cached hub; new or changed curated content shows now.
-  revalidateTag(ECHO_HUB_TAG);
+  revalidateTag(ECHO_HUB_TAG, { expire: 0 });
   return NextResponse.json({ ok: true, total: data?.length ?? 0, withRail });
 });

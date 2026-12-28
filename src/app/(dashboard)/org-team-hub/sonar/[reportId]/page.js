@@ -13,7 +13,9 @@ const one = (v) => (Array.isArray(v) ? v[0] : v) || null;
  * reports (ids starting "sample-") are answered from the sample bundle for
  * master admin and demo accounts only.
  */
-export default async function OrgSonarReportPage({ params, searchParams }) {
+export default async function OrgSonarReportPage(props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const supabase = getUserClient();
   const { data } = await supabase.auth.getUser().catch(() => ({ data: null }));
   return (

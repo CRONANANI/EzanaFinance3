@@ -7,7 +7,8 @@ export const metadata = {
 };
 
 /* ?q= puts the page in the answered state on load (linkable answers). */
-export default function UserSupportPage({ searchParams }) {
+export default async function UserSupportPage(props) {
+  const searchParams = await props.searchParams;
   const q = typeof searchParams?.q === 'string' ? searchParams.q : '';
   return <SupportCenter audience="user" initialQuestion={q} />;
 }

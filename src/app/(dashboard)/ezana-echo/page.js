@@ -28,7 +28,8 @@ const ECHO_JSON_LD = {
 /* Server-rendered so the hero, Most read and the first bento row are in the
    HTML. The hub comes from the data cache (five minutes, tag echo-hub); the
    filters come from the URL, so a shared filtered link renders filtered. */
-export default async function EzanaEchoPage({ searchParams }) {
+export default async function EzanaEchoPage(props) {
+  const searchParams = await props.searchParams;
   let initialHub = null;
   try {
     initialHub = await getEchoHubCached();

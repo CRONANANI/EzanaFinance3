@@ -14,7 +14,8 @@ const INK = '#f0f6fc';
 const MUTED = '#8b949e';
 const EMERALD = '#10b981';
 
-export async function GET(_req, { params }) {
+export async function GET(_req, props) {
+  const params = await props.params;
   const slug = String(params.slug || '').toLowerCase();
   const index = BIOGUIDE_RE.test(slug) ? null : await getSlugIndex();
   const bioguide = index?.bySlug.get(slug);

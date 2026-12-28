@@ -157,9 +157,9 @@ async function run(request) {
   // New tickers change which awards resolve; refresh the hub's copy of them.
   const { error: mvErr } = await admin.rpc('refresh_contract_award_tickers');
   if (mvErr && errors.length < 10) errors.push(`refresh awards mv: ${mvErr.message}`);
-  revalidateTag('hubs');
-  revalidateTag('api-v1-capitol');
-  revalidateTag('api-v1-cross');
+  revalidateTag('hubs', { expire: 0 });
+  revalidateTag('api-v1-capitol', { expire: 0 });
+  revalidateTag('api-v1-cross', { expire: 0 });
 
   const { data: remainingRows } = await admin.rpc('contractor_recipients_todo', { p_limit: 1000 });
   const remaining = Array.isArray(remainingRows) ? remainingRows.length : null;

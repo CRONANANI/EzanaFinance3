@@ -12,9 +12,9 @@ import { isActivePartner } from '@/lib/partner-access';
 import { CONTEXT_HEADER, DEFAULT_CONTEXT, isContext } from './core';
 
 /** The verified context of this request, from the middleware. Personal when there is none. */
-export function requestContext() {
+export async function requestContext() {
   try {
-    const c = headers().get(CONTEXT_HEADER);
+    const c = (await headers()).get(CONTEXT_HEADER);
     return isContext(c) ? c : DEFAULT_CONTEXT;
   } catch {
     return DEFAULT_CONTEXT; /* no request: a script or a job */
@@ -23,7 +23,7 @@ export function requestContext() {
 
 /** The caller's membership (in `orgId` when given), only while they are using Organization. */
 export async function contextOrgMember(userClient, orgId) {
-  if (requestContext() !== 'org') return null;
+  if ((await requestContext()) !== 'org') return null;
   return getCurrentOrgMember(userClient, orgId).catch(() => null);
 }
 
@@ -33,7 +33,7 @@ export const runInScope = (runOrgId, orgId) => !runOrgId || runOrgId === orgId;
 
 /** Whether the caller is a partner using Partner. */
 export async function contextIsPartner(db, user) {
-  if (requestContext() !== 'partner') return false;
+  if ((await requestContext()) !== 'partner') return false;
   return isActivePartner(db, user).catch(() => false);
 }
 

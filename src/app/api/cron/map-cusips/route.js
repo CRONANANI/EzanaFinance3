@@ -159,10 +159,10 @@ async function run(request) {
 
   const wrote = mapped > 0 || (applied && Object.values(applied).some((n) => Number(n) > 0));
   if (wrote) {
-    revalidateTag('titans');
-    revalidateTag('hubs');
-    revalidateTag('api-v1-titans');
-    revalidateTag('api-v1-cross');
+    revalidateTag('titans', { expire: 0 });
+    revalidateTag('hubs', { expire: 0 });
+    revalidateTag('api-v1-titans', { expire: 0 });
+    revalidateTag('api-v1-cross', { expire: 0 });
   }
 
   return NextResponse.json({

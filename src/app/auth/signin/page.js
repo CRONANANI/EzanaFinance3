@@ -8,7 +8,8 @@ export const metadata = {
     'Sign in to your Ezana Finance account to access institutional-grade market intelligence.',
 };
 
-export default function SignInPage({ searchParams }) {
+export default async function SignInPage(props) {
+  const searchParams = await props.searchParams;
   /* ?redirect= is canonical; ?next= is accepted too (older links, the brief's
      /sign-in?next= form). */
   const requested = searchParams?.redirect ?? searchParams?.next;

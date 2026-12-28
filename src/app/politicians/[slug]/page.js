@@ -115,7 +115,9 @@ function descriptionFor(p) {
   return `${s.count} stock and asset transactions disclosed by ${name} in periodic transaction reports, ${s.firstTransaction?.slice(0, 4)} to ${s.lastTransaction?.slice(0, 4)}: dates, tickers, owner, disclosed value ranges and the original filings.${latest}`;
 }
 
-export async function generateMetadata({ params, searchParams }) {
+export async function generateMetadata(props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const d = await load(params.slug);
   const p = d.profile;
   const q = readQuery(searchParams);
@@ -264,7 +266,9 @@ function SortHead({ label, col, q, base, align }) {
 
 /* ── Page ────────────────────────────────────────────────────────────── */
 
-export default async function PoliticianPage({ params, searchParams }) {
+export default async function PoliticianPage(props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const d = await load(params.slug);
   const { member: m, summary: s, disclosures } = d.profile;
   const q = readQuery(searchParams);

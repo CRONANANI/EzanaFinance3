@@ -72,7 +72,7 @@ async function handler(request) {
   if (error) {
     return NextResponse.json({ ok: false, error: `upsert: ${error.message}` }, { status: 500 });
   }
-  revalidateTag('sanctions');
+  revalidateTag('sanctions', { expire: 0 });
   return NextResponse.json({
     ok: true,
     rowsRead: rows.length,

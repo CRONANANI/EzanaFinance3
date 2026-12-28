@@ -18,7 +18,8 @@ const SOURCE = 'Senate LDA (lda.gov)';
 const supaConfigured = () =>
   !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-export async function GET(request, { params }) {
+export async function GET(request, props) {
+  const params = await props.params;
   const rl = await checkRateLimit(`lobbying:filing:${getClientIp(request)}`, { limit: 60 });
   if (!rl.success) return rateLimitResponse(rl);
 

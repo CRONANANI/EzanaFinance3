@@ -18,15 +18,15 @@ async function run(request) {
     /* Leave a minute of the 300s budget for the last write and the response;
        each step checkpoints, so the next run picks up where this one stops. */
     const result = await ingestPortWatch(getAdminClient(), { budgetMs: 230000 });
-    revalidateTag('eyes');
-    revalidateTag('api-v1-eyes');
+    revalidateTag('eyes', { expire: 0 });
+    revalidateTag('api-v1-eyes', { expire: 0 });
     return NextResponse.json({ ok: true, result, ms: Date.now() - started });
   } catch (e) {
     console.error('[cron/eyes-portwatch]', e?.message || e);
     /* A partial run still wrote rows (chokepoints or ports). */
     if (e?.result) {
-      revalidateTag('eyes');
-      revalidateTag('api-v1-eyes');
+      revalidateTag('eyes', { expire: 0 });
+      revalidateTag('api-v1-eyes', { expire: 0 });
     }
     return NextResponse.json(
       { ok: false, error: String(e?.message || e), result: e?.result, ms: Date.now() - started },

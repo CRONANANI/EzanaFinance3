@@ -4,6 +4,7 @@ import SavedItemClient from '@/components/sonar/workspace-pages/SavedItemClient'
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Saved research | Sonar | Ezana' };
 
-export default function SonarSavedItemPage({ params }) {
+export default async function SonarSavedItemPage(props) {
+  const params = await props.params;
   return <SavedItemClient id={String(params?.id || '')} />;
 }

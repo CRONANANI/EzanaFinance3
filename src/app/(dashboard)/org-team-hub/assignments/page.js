@@ -21,7 +21,8 @@ const one = (v) => (Array.isArray(v) ? v[0] : v) || null;
  * `sampleViewer` only tells the page whether to ask for sample content
  * (master admin and demo accounts); the sample route checks again.
  */
-export default async function AssignmentsRoute({ searchParams }) {
+export default async function AssignmentsRoute(props) {
+  const searchParams = await props.searchParams;
   const supabase = getUserClient();
   const member = await getCurrentOrgMember(supabase);
   let initialData = null;

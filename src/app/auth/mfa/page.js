@@ -6,7 +6,8 @@ export const metadata = {
   description: 'Complete two-factor authentication to finish signing in.',
 };
 
-export default function MfaPage({ searchParams }) {
+export default async function MfaPage(props) {
+  const searchParams = await props.searchParams;
   const redirectTo =
     safeInternalPath(searchParams?.redirect, '') !== ''
       ? safeInternalPath(searchParams?.redirect)

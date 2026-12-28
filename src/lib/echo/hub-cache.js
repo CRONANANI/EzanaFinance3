@@ -2,7 +2,7 @@
  * The Echo home's data, server side and cached. One read of the published
  * cards and the Chart of the Week, trimmed to the fields the home reads and
  * cleaned of local images that are not in public/ (build-time manifest), held
- * in the data cache for five minutes and busted by revalidateTag(ECHO_HUB_TAG)
+ * in the data cache for five minutes and busted by revalidateTag(ECHO_HUB_TAG, { expire: 0 })
  * on reseed, archive / republish and article writes. View counts on the home
  * may be up to five minutes stale.
  */

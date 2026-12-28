@@ -29,7 +29,8 @@ export const metadata = { title: 'Switch | Ezana Finance', robots: { index: fals
  * organizations has to say which. It lists only what the account may open, checked here;
  * choosing posts to /api/app-context, which checks again.
  */
-export default async function SwitchPage({ searchParams }) {
+export default async function SwitchPage(props) {
+  const searchParams = await props.searchParams;
   const next = safeInternalPath(searchParams?.next, '');
   const to = isContext(searchParams?.to) ? searchParams.to : null;
   const supabase = getUserClient();
@@ -50,7 +51,7 @@ export default async function SwitchPage({ searchParams }) {
     data: { session },
   } = await supabase.auth.getSession();
   const current =
-    (await readContext(cookies().get(CONTEXT_COOKIE)?.value, {
+    (await readContext((await cookies()).get(CONTEXT_COOKIE)?.value, {
       userId: user.id,
       sessionId: sessionIdFromAccessToken(session?.access_token),
     })) || DEFAULT_CONTEXT;

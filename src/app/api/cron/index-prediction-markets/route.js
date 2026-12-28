@@ -359,8 +359,8 @@ async function run(request) {
 
   // The dimension hubs summarise this table.
   if (upserted || closed || stale || pruned) {
-    revalidateTag('hubs');
-    revalidateTag('api-v1-hive');
+    revalidateTag('hubs', { expire: 0 });
+    revalidateTag('api-v1-hive', { expire: 0 });
   }
 
   // 5) refresh the API's events read model (prediction_events_mat). The
@@ -371,7 +371,7 @@ async function run(request) {
     const { error: refreshError } = await admin.rpc('refresh_prediction_events');
     if (!refreshError) {
       eventsRefreshed = true;
-      revalidateTag('pm-api');
+      revalidateTag('pm-api', { expire: 0 });
     } else if (refreshError.code === 'PGRST202' || refreshError.code === '42883') {
       if (!warnedEventsMissing) {
         warnedEventsMissing = true;

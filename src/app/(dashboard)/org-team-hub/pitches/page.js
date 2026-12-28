@@ -23,7 +23,8 @@ const one = (v) => (Array.isArray(v) ? v[0] : v) || null;
  * sample content (master admin and demo accounts); the sample route checks
  * again.
  */
-export default async function PitchPipelineRoute({ searchParams }) {
+export default async function PitchPipelineRoute(props) {
+  const searchParams = await props.searchParams;
   const supabase = getUserClient();
   const member = await getCurrentOrgMember(supabase);
   let initialData = null;

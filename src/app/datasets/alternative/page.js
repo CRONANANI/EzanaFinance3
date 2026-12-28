@@ -17,7 +17,8 @@ export const dynamic = 'force-dynamic';
 
 const isSpending = async (searchParams) => ((await searchParams) || {}).dataset === 'spending';
 
-export async function generateMetadata({ searchParams }) {
+export async function generateMetadata(props) {
+  const searchParams = await props.searchParams;
   if (await isSpending(searchParams)) {
     return {
       title: 'Consumer Spending Trends | Ezana Finance',
@@ -44,7 +45,8 @@ async function SpendingView() {
   }
 }
 
-export default async function AlternativeDatasetPage({ searchParams }) {
+export default async function AlternativeDatasetPage(props) {
+  const searchParams = await props.searchParams;
   if (await isSpending(searchParams)) {
     return (
       <Suspense fallback={<SpendingSkeleton />}>

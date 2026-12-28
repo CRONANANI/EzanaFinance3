@@ -7,7 +7,8 @@ import { safeInternalPath } from '@/lib/sanitize';
  * /auth/partner/signin (the shared SignInCard). Old links and bookmarks are
  * forwarded there with ?redirect= (sanitized) and ?error= preserved.
  */
-export default function PartnerLoginRedirect({ searchParams }) {
+export default async function PartnerLoginRedirect(props) {
+  const searchParams = await props.searchParams;
   const params = new URLSearchParams();
   const requested = searchParams?.redirect ?? searchParams?.next;
   const target = safeInternalPath(requested, '');

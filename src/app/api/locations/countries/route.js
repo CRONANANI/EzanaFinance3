@@ -5,7 +5,7 @@ import { Country } from 'country-state-city';
 /* Returns the full list of ISO countries as [{ code, name }, ...].
    Cached aggressively because the data is static. */
 export const dynamic = 'force-static';
-export const revalidate = 60 * 60 * 24 * 30; /* 30 days */
+export const revalidate = 2592000; /* 30 days */
 
 export const GET = withApiGuard(
   async (request, user) => {

@@ -139,7 +139,7 @@ export const censusMarts = {
     if (error) throw new Error(`dataset_snapshots (census meta): ${error.message}`);
     try {
       const { revalidateTag } = await import('next/cache');
-      revalidateTag('census-retail');
+      revalidateTag('census-retail', { expire: 0 });
     } catch {
       /* outside a request scope (backfill script) */
     }

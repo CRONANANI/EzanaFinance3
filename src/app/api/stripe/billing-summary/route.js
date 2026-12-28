@@ -23,7 +23,7 @@ export const GET = withApiGuard(
         return NextResponse.json({ error: 'Stripe is not configured' }, { status: 503 });
       }
 
-      const cookieStore = cookies();
+      const cookieStore = await cookies();
       const supabase = createServerClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,

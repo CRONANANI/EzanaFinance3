@@ -15,7 +15,8 @@ export const metadata = {
   description: BRAND_COPY.sonar.description,
 };
 
-export default function SonarPage({ searchParams }) {
+export default async function SonarPage(props) {
+  const searchParams = await props.searchParams;
   return (
     <div className="ds-shell ds-shell--search ds-shell--in-app" data-nav-theme="datasets">
       <DatasetsSonarIndex searchParams={searchParams} stage="app" />

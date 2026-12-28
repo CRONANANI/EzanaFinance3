@@ -118,8 +118,8 @@ async function run(request) {
 
   // The dimension hubs summarise this table.
   if (observationRows) {
-    revalidateTag('hubs');
-    revalidateTag('api-v1-lighthouse');
+    revalidateTag('hubs', { expire: 0 });
+    revalidateTag('api-v1-lighthouse', { expire: 0 });
   }
 
   return NextResponse.json({

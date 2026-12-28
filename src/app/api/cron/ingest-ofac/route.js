@@ -153,9 +153,9 @@ async function handler(request) {
   }
 
   if (upserted || removed) {
-    revalidateTag('hubs');
-    revalidateTag('api-v1-lighthouse');
-    revalidateTag('sanctions');
+    revalidateTag('hubs', { expire: 0 });
+    revalidateTag('api-v1-lighthouse', { expire: 0 });
+    revalidateTag('sanctions', { expire: 0 });
   }
   return NextResponse.json({
     ok: upserted === rows.length,

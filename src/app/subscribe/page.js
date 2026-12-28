@@ -8,7 +8,8 @@ import { redirect } from 'next/navigation';
  * Existing monthly and Professional subscribers keep their plans: the keys
  * stay in src/config/pricing.js and src/config/plan-features.js.
  */
-export default function SubscribePage({ searchParams }) {
+export default async function SubscribePage(props) {
+  const searchParams = await props.searchParams;
   const canceled = searchParams?.canceled === 'true' ? '?canceled=true' : '';
   redirect(`/select-plan${canceled}`);
 }

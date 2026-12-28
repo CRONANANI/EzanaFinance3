@@ -53,7 +53,8 @@ function dimensionFor(params) {
   return DATASET_TAXONOMY.find((d) => d.id === id) || null;
 }
 
-export function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params;
   const dim = dimensionFor(params);
   if (!dim) return {};
   return {
@@ -75,7 +76,8 @@ function sourceLine(dim) {
   return [...parts].join(', ');
 }
 
-export default function HubPage({ params }) {
+export default async function HubPage(props) {
+  const params = await props.params;
   const dim = dimensionFor(params);
   if (!dim) notFound();
   /* Capitol Watch has its own redesigned hub; the other six keep this template. */

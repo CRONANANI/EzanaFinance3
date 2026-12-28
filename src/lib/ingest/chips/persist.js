@@ -243,7 +243,7 @@ export async function upsertAndMatch(admin, rows) {
 
 export function bustIndustryCache(id = INDUSTRY_ID) {
   try {
-    revalidateTag(`industry:${id}`);
+    revalidateTag(`industry:${id}`, { expire: 0 });
   } catch {
     /* outside a request scope (scripts): nothing to bust */
   }

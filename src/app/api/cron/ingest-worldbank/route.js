@@ -116,8 +116,8 @@ async function run(request) {
   }
 
   if (upserted) {
-    revalidateTag('hubs');
-    revalidateTag('api-v1-lighthouse');
+    revalidateTag('hubs', { expire: 0 });
+    revalidateTag('api-v1-lighthouse', { expire: 0 });
   }
   return NextResponse.json({
     ok: upserted > 0,

@@ -7,7 +7,8 @@ export const metadata = {
   description: 'Sign in to your Ezana Finance account as a user or partner.',
 };
 
-export default function LoginChoicePage({ searchParams }) {
+export default async function LoginChoicePage(props) {
+  const searchParams = await props.searchParams;
   /* Carry a destination (e.g. from /auth/continue) through to each sign-in. */
   const target = safeInternalPath(searchParams?.redirect ?? searchParams?.next, '');
   const withRedirect = (href) => (target ? `${href}?redirect=${encodeURIComponent(target)}` : href);

@@ -40,7 +40,7 @@ export async function getServerTheme() {
       if (saved === 'dark' || saved === 'light') return saved;
     }
 
-    const cookieTheme = cookies().get(COOKIE_NAME)?.value;
+    const cookieTheme = (await cookies()).get(COOKIE_NAME)?.value;
     if (cookieTheme === 'dark') return 'dark';
     if (cookieTheme === 'light') return 'light';
   } catch (err) {

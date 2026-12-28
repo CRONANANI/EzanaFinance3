@@ -187,9 +187,9 @@ async function run(request) {
     if (a.error) errors.push(`prune history: ${a.error.message}`);
     if (b.error) errors.push(`prune top: ${b.error.message}`);
   }
-  revalidateTag('hubs');
-  revalidateTag('api-v1-capitol');
-  revalidateTag('api-v1-cross');
+  revalidateTag('hubs', { expire: 0 });
+  revalidateTag('api-v1-capitol', { expire: 0 });
+  revalidateTag('api-v1-cross', { expire: 0 });
 
   return NextResponse.json({
     ok: errors.length === 0,

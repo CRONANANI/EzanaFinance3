@@ -36,7 +36,7 @@ export const POST = withAdmin('echo.archive', async (request, { user, audit }) =
       userEmail: user.email,
       notes,
     });
-    revalidateTag(ECHO_HUB_TAG);
+    revalidateTag(ECHO_HUB_TAG, { expire: 0 });
     return NextResponse.json({ ok: true, status: result });
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });
@@ -66,7 +66,7 @@ export const DELETE = withAdmin('echo.restore', async (request, { user, audit })
       userId: user.id,
       userEmail: user.email,
     });
-    revalidateTag(ECHO_HUB_TAG);
+    revalidateTag(ECHO_HUB_TAG, { expire: 0 });
     return NextResponse.json({ ok: true, status: result });
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });

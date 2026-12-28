@@ -195,8 +195,8 @@ async function run(request) {
 
   const total = Object.values(perMetric).reduce((s, n) => s + n, 0);
   if (total) {
-    revalidateTag('titans');
-    revalidateTag('hubs');
+    revalidateTag('titans', { expire: 0 });
+    revalidateTag('hubs', { expire: 0 });
   }
 
   return NextResponse.json({

@@ -33,7 +33,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  */
 export async function resolveOrgContext(request, user, admin) {
   /* Council material only while the reader is using Organization. */
-  if (!user?.id || !admin || requestContext() !== 'org') return null;
+  if (!user?.id || !admin || (await requestContext()) !== 'org') return null;
   const member = await getOrgMemberForUser(admin, user.id, {
     select: 'id, org_id, user_id, role, team_id, is_active',
   }).catch(() => null);

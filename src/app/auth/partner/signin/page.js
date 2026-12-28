@@ -7,7 +7,8 @@ export const metadata = {
   description: 'Sign in to your Ezana Finance partner or creator account.',
 };
 
-export default function PartnerSignInPage({ searchParams }) {
+export default async function PartnerSignInPage(props) {
+  const searchParams = await props.searchParams;
   /* ?redirect= (set by the middleware and the legacy /auth/partner-login
      redirect) is honoured after sign-in; unsafe targets are dropped. */
   const requested = searchParams?.redirect ?? searchParams?.next;

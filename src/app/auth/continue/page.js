@@ -24,7 +24,8 @@ export const metadata = {
  * as the signed-in account, use a different one, or create a new one (both of
  * which sign out on the server first). Renders under /auth, so no app nav.
  */
-export default async function ContinuePage({ searchParams }) {
+export default async function ContinuePage(props) {
+  const searchParams = await props.searchParams;
   const next = safeInternalPath(searchParams?.next ?? searchParams?.redirect, '');
   const intent = searchParams?.intent === 'signup' ? 'signup' : 'login';
   const ref = typeof searchParams?.ref === 'string' ? searchParams.ref.slice(0, 16) : '';

@@ -3,7 +3,8 @@ import '../newsletter-status.css';
 
 export const metadata = { title: 'Subscription confirmed · Ezana' };
 
-export default function NewsletterConfirmedPage({ searchParams }) {
+export default async function NewsletterConfirmedPage(props) {
+  const searchParams = await props.searchParams;
   const status = searchParams?.status;
 
   let title = 'You’re subscribed 🎉';

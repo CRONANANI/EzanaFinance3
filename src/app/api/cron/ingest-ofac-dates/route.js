@@ -128,7 +128,7 @@ async function handler(request) {
     }
     written += Math.min(UPSERT_CHUNK, rows.length - i);
   }
-  revalidateTag('sanctions');
+  revalidateTag('sanctions', { expire: 0 });
   return NextResponse.json({
     ok: true,
     entries: parsed.entries,

@@ -48,7 +48,9 @@ export function safeErrorResponse(error, opts = {}) {
 export function withApiGuard(handler, options = {}) {
   const { requireAuth = true, strict = false } = options;
 
-  return async (request, context) => {
+  return async (request, ctx) => {
+    /* params is a promise since Next 15; every handler gets the resolved values. */
+    const context = ctx?.params ? { ...ctx, params: await ctx.params } : ctx;
     const requestId = requestIdOf(request);
     if (requestId) {
       try {

@@ -61,7 +61,7 @@ async function audit(admin, table, rowId, action, before, after, actor) {
 
 function bust(industryId) {
   try {
-    revalidateTag(`industry:${industryId || 'semiconductors'}`);
+    revalidateTag(`industry:${industryId || 'semiconductors'}`, { expire: 0 });
   } catch {
     /* outside a request scope */
   }

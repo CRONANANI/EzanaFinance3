@@ -20,7 +20,8 @@ export const runtime = 'nodejs';
 
 const admin = getLazyAdminClient();
 
-export async function GET(request, { params }) {
+export async function GET(request, props) {
+  const params = await props.params;
   try {
     const { user } = await requireUser(request);
     const { data: row } = await admin
@@ -87,7 +88,8 @@ export async function GET(request, { params }) {
   }
 }
 
-export async function DELETE(request, { params }) {
+export async function DELETE(request, props) {
+  const params = await props.params;
   try {
     const { user } = await requireUser(request);
     const { data: row } = await admin

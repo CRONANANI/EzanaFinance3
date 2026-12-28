@@ -10,7 +10,8 @@ import './learning-course.css';
 import './course-visuals.css';
 import { LearningCoursePage } from '@/components/learning/LearningCoursePage';
 
-export default function Page({ params }) {
+export default async function Page(props) {
+  const params = await props.params;
   const courseId = params?.courseId;
   // Server-side guard: bad URL → friendly 404 (renders not-found.js) instead
   // of letting the client-side boundary swallow it as a generic error.

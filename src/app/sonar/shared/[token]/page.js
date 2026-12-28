@@ -31,7 +31,8 @@ async function load(token) {
   }
 }
 
-export default async function SharedResearchPage({ params }) {
+export default async function SharedResearchPage(props) {
+  const params = await props.params;
   const data = await load(String(params?.token || ''));
   return <SharedResearchView data={data} />;
 }

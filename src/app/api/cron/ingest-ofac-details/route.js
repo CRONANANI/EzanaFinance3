@@ -302,7 +302,7 @@ async function handler(request) {
 
   const written = wEntries.written + wIds.written + wLinks.written + wAliases.written;
   const failed = wEntries.failed + wIds.failed + wLinks.failed + wAliases.failed;
-  if (written) revalidateTag('sanctions');
+  if (written) revalidateTag('sanctions', { expire: 0 });
   return NextResponse.json({
     ok: failed === 0 && Boolean(files.alt) && Boolean(files.add),
     rowsRead: active.length,

@@ -2,7 +2,8 @@ import { USER_CATEGORIES } from '@/lib/help-center-content';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://ezana.world';
 
-export function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params;
   const c = USER_CATEGORIES.find((x) => x.id === params.slug);
   if (!c) return { title: 'Category not found | Ezana Help Center', robots: { index: false } };
   return {

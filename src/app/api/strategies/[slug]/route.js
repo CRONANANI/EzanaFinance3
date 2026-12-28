@@ -29,7 +29,8 @@ async function runBacktest(strategy) {
   return null;
 }
 
-export async function GET(request, { params }) {
+export async function GET(request, props) {
+  const params = await props.params;
   const rl = await checkRateLimit(`strat:${getClientIp(request)}`, { interval: 60000, limit: 30 });
   if (!rl.success) return rateLimitResponse(rl);
 

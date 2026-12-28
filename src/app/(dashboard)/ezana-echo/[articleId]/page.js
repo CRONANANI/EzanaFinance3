@@ -58,7 +58,8 @@ function ogImageFor(article) {
   return article?.heroImage?.src ? `${SITE_URL}${article.heroImage.src}` : `${SITE_URL}/logo.png`;
 }
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params;
   const a = await getArticleBySlug(params.articleId);
   if (!a) return { title: 'Article | Ezana Echo' };
   const url = `${SITE_URL}/ezana-echo/${a.slug}`;
@@ -88,7 +89,8 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function EzanaEchoArticlePage({ params }) {
+export default async function EzanaEchoArticlePage(props) {
+  const params = await props.params;
   const article = await getArticleBySlug(params.articleId);
   if (!article) notFound();
 

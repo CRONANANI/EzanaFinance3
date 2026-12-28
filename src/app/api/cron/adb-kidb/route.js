@@ -17,7 +17,7 @@ async function run() {
   const started = Date.now();
   try {
     const result = await syncKidb(getAdminClient(), { budgetMs: 240000 });
-    if (result.rowsWritten) revalidateTag('adb-kidb');
+    if (result.rowsWritten) revalidateTag('adb-kidb', { expire: 0 });
     return NextResponse.json({ ok: !result.errors?.length, ...result, ms: Date.now() - started });
   } catch (e) {
     console.error('[cron/adb-kidb]', e?.message || e);

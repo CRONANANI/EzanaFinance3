@@ -55,8 +55,8 @@ async function remember(res, context, { user, sessionId }) {
   return true;
 }
 
-const currentOrg = (organizations) => {
-  const preferred = readPreferredOrgId();
+const currentOrg = async (organizations) => {
+  const preferred = await readPreferredOrgId();
   return (organizations.find((o) => o.id === preferred) || organizations[0])?.id || null;
 };
 
@@ -66,7 +66,7 @@ export const GET = withApiGuard(
     if (!me) return json({ error: 'Unauthorized' }, 401);
     if (await mfaRequired(me.ctx)) return json({ error: 'mfa_required' }, 401);
     const { allowed, organizations } = await environmentsFor(getAdminClient(), me.user);
-    const requested = await readContext(cookies().get(CONTEXT_COOKIE)?.value, {
+    const requested = await readContext((await cookies()).get(CONTEXT_COOKIE)?.value, {
       userId: me.user.id,
       sessionId: me.sessionId,
     });
@@ -79,7 +79,7 @@ export const GET = withApiGuard(
         icon: CONTEXT_META[id].icon,
       })),
       organizations,
-      organizationId: context === 'org' ? currentOrg(organizations) : null,
+      organizationId: context === 'org' ? await currentOrg(organizations) : null,
     });
     if (requested && requested !== context) await remember(res, context, me);
     return res;
@@ -120,7 +120,7 @@ export const POST = withApiGuard(
         );
       }
       if (context === 'org') {
-        const preferred = readPreferredOrgId();
+        const preferred = await readPreferredOrgId();
         organizationId =
           asked ||
           organizations.find((o) => o.id === preferred)?.id ||

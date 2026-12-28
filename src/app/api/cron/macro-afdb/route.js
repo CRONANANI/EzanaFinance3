@@ -17,7 +17,7 @@ async function run() {
   const started = Date.now();
   try {
     const result = await runSync(getAdminClient(), ADAPTERS[SOURCE], { budgetMs: 240000 });
-    if (result.rowsWritten) revalidateTag(`macro-${SOURCE}`);
+    if (result.rowsWritten) revalidateTag(`macro-${SOURCE}`, { expire: 0 });
     return NextResponse.json({ ok: !result.errors?.length, ...result, ms: Date.now() - started });
   } catch (e) {
     console.error(`[cron/macro-${SOURCE}]`, e?.message || e);

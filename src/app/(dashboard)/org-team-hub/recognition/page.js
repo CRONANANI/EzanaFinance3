@@ -22,7 +22,8 @@ const one = (v) => (Array.isArray(v) ? v[0] : v) || null;
  * whether to ask for sample content (master admin and demo accounts); the
  * sample route checks again.
  */
-export default async function RecognitionRoute({ searchParams }) {
+export default async function RecognitionRoute(props) {
+  const searchParams = await props.searchParams;
   const supabase = getUserClient();
   const member = await getCurrentOrgMember(supabase);
   let initialBase = null;

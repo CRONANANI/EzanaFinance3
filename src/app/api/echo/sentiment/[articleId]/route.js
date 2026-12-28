@@ -3,7 +3,8 @@ import { requireUser, getAdminClient, getCurrentUser } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(request, { params }) {
+export async function GET(request, props) {
+  const params = await props.params;
   const articleId = params?.articleId;
   if (!articleId) {
     return NextResponse.json({ error: 'articleId required' }, { status: 400 });
@@ -48,7 +49,8 @@ export async function GET(request, { params }) {
   });
 }
 
-export async function POST(request, { params }) {
+export async function POST(request, props) {
+  const params = await props.params;
   let user;
   try {
     ({ user } = await requireUser(request));

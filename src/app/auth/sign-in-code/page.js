@@ -10,7 +10,8 @@ export const metadata = {
 /* Nov 30 2026: the emailed sign-in code step (src/lib/auth/login-otp.js). The middleware sends
    a session here on a new account's first sign-in, and on every sign-in once the member turns
    the code on in Settings. */
-export default function SignInCodePage({ searchParams }) {
+export default async function SignInCodePage(props) {
+  const searchParams = await props.searchParams;
   const redirectTo =
     safeInternalPath(searchParams?.redirect, '') !== ''
       ? safeInternalPath(searchParams?.redirect)

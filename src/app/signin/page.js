@@ -7,7 +7,8 @@ import { safeInternalPath } from '@/lib/sanitize';
  * the authenticated app navbar to signed-out visitors. It now only forwards,
  * mapping ?next= onto the auth page's ?redirect=.
  */
-export default function LegacySignIn({ searchParams }) {
+export default async function LegacySignIn(props) {
+  const searchParams = await props.searchParams;
   const target = safeInternalPath(searchParams?.next ?? searchParams?.redirect, '');
   redirect(target ? `/auth/signin?redirect=${encodeURIComponent(target)}` : '/auth/signin');
 }

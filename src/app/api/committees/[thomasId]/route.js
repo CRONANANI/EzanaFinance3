@@ -14,7 +14,8 @@ export const runtime = 'nodejs';
 const CACHE = { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' };
 const ID_RE = /^[A-Z]{4}\d{0,2}$/;
 
-export async function GET(request, { params }) {
+export async function GET(request, props) {
+  const params = await props.params;
   const rl = await checkRateLimit(`committees:one:${getClientIp(request)}`, { limit: 120 });
   if (!rl.success) return rateLimitResponse(rl);
 

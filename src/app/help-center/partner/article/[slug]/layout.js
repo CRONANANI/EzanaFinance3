@@ -3,7 +3,8 @@ import { htmlToText } from '@/lib/help-center-search';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://ezana.world';
 
-export function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params;
   const a = PARTNER_ARTICLES[params.slug];
   if (!a) return { title: 'Article not found | Ezana Help Center', robots: { index: false } };
   const text = htmlToText(a.content);

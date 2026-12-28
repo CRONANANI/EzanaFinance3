@@ -55,7 +55,7 @@ async function run(request) {
     }
   }
   try {
-    revalidateTag('macro');
+    revalidateTag('macro', { expire: 0 });
   } catch {
     /* outside a request scope */
   }

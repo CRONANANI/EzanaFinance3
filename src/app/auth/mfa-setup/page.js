@@ -6,7 +6,8 @@ export const metadata = {
   description: 'Two-factor authentication is required to continue.',
 };
 
-export default function MfaSetupPage({ searchParams }) {
+export default async function MfaSetupPage(props) {
+  const searchParams = await props.searchParams;
   const redirectTo =
     safeInternalPath(searchParams?.redirect, '') !== ''
       ? safeInternalPath(searchParams?.redirect)

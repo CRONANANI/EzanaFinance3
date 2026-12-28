@@ -15,7 +15,8 @@ const supaConfigured = () =>
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-export async function GET(request, { params }) {
+export async function GET(request, props) {
+  const params = await props.params;
   const rl = await checkRateLimit(`congress:bill:${getClientIp(request)}`, { limit: 60 });
   if (!rl.success) return rateLimitResponse(rl);
 

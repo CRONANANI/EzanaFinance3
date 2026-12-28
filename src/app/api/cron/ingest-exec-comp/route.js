@@ -228,10 +228,10 @@ async function run(request) {
   }
 
   if (rowsWritten) {
-    revalidateTag('titans');
-    revalidateTag('hubs');
-    revalidateTag('api-v1-titans');
-    revalidateTag('api-v1-cross');
+    revalidateTag('titans', { expire: 0 });
+    revalidateTag('hubs', { expire: 0 });
+    revalidateTag('api-v1-titans', { expire: 0 });
+    revalidateTag('api-v1-cross', { expire: 0 });
   }
 
   return NextResponse.json({

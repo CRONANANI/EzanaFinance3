@@ -296,13 +296,13 @@ async function run(request) {
   // The dimension hubs summarise this table; new 13F filings move the
   // institutional page's filing-progress indicator.
   if (Object.values(perFamily).some(Boolean)) {
-    revalidateTag('hubs');
-    revalidateTag('api-v1-titans');
-    revalidateTag('api-v1-cross');
+    revalidateTag('hubs', { expire: 0 });
+    revalidateTag('api-v1-titans', { expire: 0 });
+    revalidateTag('api-v1-cross', { expire: 0 });
   }
   if (perFamily.institutional) {
-    revalidateTag('dataset:13f');
-    revalidateTag('titans');
+    revalidateTag('dataset:13f', { expire: 0 });
+    revalidateTag('titans', { expire: 0 });
   }
 
   return NextResponse.json({

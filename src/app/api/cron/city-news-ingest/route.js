@@ -31,7 +31,7 @@ async function run() {
   /* Drop the cached drawer payload of every city whose stored news changed. */
   for (const cityId of result.citiesTouched || []) {
     try {
-      revalidateTag(`city-news:${cityId}`);
+      revalidateTag(`city-news:${cityId}`, { expire: 0 });
     } catch {
       /* ignore */
     }

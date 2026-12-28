@@ -4,7 +4,8 @@ import '../newsletter-status.css';
 
 export const metadata = { title: 'Unsubscribed · Ezana' };
 
-export default function NewsletterUnsubscribedPage({ searchParams }) {
+export default async function NewsletterUnsubscribedPage(props) {
+  const searchParams = await props.searchParams;
   const token = typeof searchParams?.token === 'string' ? searchParams.token : null;
 
   return (

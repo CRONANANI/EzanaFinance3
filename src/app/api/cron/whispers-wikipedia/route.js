@@ -10,7 +10,7 @@ export const maxDuration = 300;
 async function run() {
   try {
     const result = await ingestWikiAttention(getAdminClient());
-    if (result.insertedOrUpdated) revalidateTag('whispers-wikipedia');
+    if (result.insertedOrUpdated) revalidateTag('whispers-wikipedia', { expire: 0 });
     return NextResponse.json(
       { ok: !result.partial, result },
       { status: result.partial ? 207 : 200 },

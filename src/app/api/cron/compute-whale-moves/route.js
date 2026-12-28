@@ -460,10 +460,10 @@ async function run(request) {
 
   // The 13F snapshots refresh in pg_cron and cannot purge the page cache; an
   // hourly purge here (plus the 15-minute cache window) keeps them current.
-  revalidateTag('titans');
-  revalidateTag('hubs');
-  revalidateTag('api-v1-titans');
-  revalidateTag('api-v1-cross');
+  revalidateTag('titans', { expire: 0 });
+  revalidateTag('hubs', { expire: 0 });
+  revalidateTag('api-v1-titans', { expire: 0 });
+  revalidateTag('api-v1-cross', { expire: 0 });
 
   return NextResponse.json({
     ok: errors.length === 0,

@@ -8,7 +8,8 @@ export const metadata = {
   description: 'Sign in with your university investment council credentials.',
 };
 
-export default function OrgLoginPage({ searchParams }) {
+export default async function OrgLoginPage(props) {
+  const searchParams = await props.searchParams;
   const redirectTo =
     safeInternalPath(searchParams?.redirect, '') !== ''
       ? safeInternalPath(searchParams?.redirect)

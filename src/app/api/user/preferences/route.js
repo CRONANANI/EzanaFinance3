@@ -41,7 +41,7 @@ export const PATCH = withApiGuard(
       }
 
       if (patch.theme) {
-        cookies().set(COOKIE_NAME, patch.theme, {
+        (await cookies()).set(COOKIE_NAME, patch.theme, {
           path: '/',
           maxAge: COOKIE_MAX_AGE,
           sameSite: 'lax',

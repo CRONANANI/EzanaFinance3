@@ -227,8 +227,8 @@ async function run(request) {
   }
 
   if (upserted || closed || stale || pruned) {
-    revalidateTag('hubs');
-    revalidateTag('api-v1-hive');
+    revalidateTag('hubs', { expire: 0 });
+    revalidateTag('api-v1-hive', { expire: 0 });
   }
 
   return NextResponse.json({
