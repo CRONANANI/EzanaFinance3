@@ -266,6 +266,9 @@ export function stateFromRunRow(row) {
     plan: {
       runId: row.id,
       spec: { question: row.question, depth: row.depth || 'standard', subject },
+      subject,
+      /* The plan names the kind of question, which the widget lays the answer out by. */
+      plan: row.plan || null,
     },
     stage: null,
     stages: [],
@@ -281,6 +284,11 @@ export function stateFromRunRow(row) {
       analysis: r.analysis || [],
       limitations: r.limitations || [],
       confidence: r.confidence || null,
+      headline: r.headline || null,
+      summary: r.summary || null,
+      takeaways: r.takeaways || [],
+      related: r.related || [],
+      followOnResearch: r.followOnResearch || [],
     },
     brief: null,
     run: {

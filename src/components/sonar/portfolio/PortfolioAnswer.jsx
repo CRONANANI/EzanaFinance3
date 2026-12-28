@@ -989,6 +989,8 @@ export function PortfolioAnswer({
       {BLOCKS[id].render(p, full)}
     </section>
   );
+  /* A question about returns opens with the two lines, and the figures explain them. */
+  const chartFirst = !full && !d.primary && lead[0] === 'performance';
   const strategiesLead = p.components[0] === 'strategies';
   const strategies = p.strategies.length ? (
     <section className="pfa-block">
@@ -1036,13 +1038,14 @@ export function PortfolioAnswer({
         ) : null}
       </AnswerHead>
 
+      {chartFirst ? lead.map(block) : null}
       <div className={d.primary && d.kpis ? 'sda-top' : 'sda-stack'}>
         {d.primary ? <AnswerComponent c={d.primary} /> : null}
         {d.kpis ? <AnswerComponent c={d.kpis} explain={d.explain} /> : null}
       </div>
 
       {strategiesLead ? strategies : null}
-      {!d.primary ? lead.map(block) : null}
+      {!d.primary && !chartFirst ? lead.map(block) : null}
       {d.drawn.holdings ? <AnswerComponent c={d.drawn.holdings} /> : null}
       {d.drawn.risk ? <AnswerComponent c={d.drawn.risk} /> : null}
       {d.insight ? <Insight>{d.insight}</Insight> : null}

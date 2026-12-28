@@ -83,6 +83,11 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
           onOpenFull={c.goFull}
         />
       ) : null}
+      {/* The price-move card answers "why did it move". Any other part of the question, and what
+          the written research found, follow it. */}
+      {catalysts && !running && (v.findings.length || v.objectives?.length > 1) ? (
+        <ResearchAnswer key={`rest-${c.activeId}`} v={v} level={level} under />
+      ) : null}
       {portfolio ? (
         <PortfolioAnswer
           key={`answer-${c.activeId}`}
@@ -116,12 +121,12 @@ export function SonarCompanionRenderer({ mode = 'compact' }) {
           {v.suppressed === 1 ? 'is' : 'are'} hidden here; Full Sonar shows the whole run.
         </p>
       ) : null}
-      {v.more && mode === 'compact' ? (
+      {v.more && mode === 'compact' && !running ? (
         <button type="button" className="scc-link" onClick={() => c.setMode('sidebar')}>
           Show more in the sidebar
         </button>
       ) : null}
-      {actions.length ? (
+      {actions.length && !running ? (
         <p className="scc-actions">
           {actions.map((a) =>
             a.key === 'open_full' && (catalysts || portfolio) ? null : a.key === 'open_full' ? (

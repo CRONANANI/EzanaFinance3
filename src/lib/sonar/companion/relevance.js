@@ -48,6 +48,7 @@ const METHOD_DOMAINS = {
   price_move: ['market'],
   valuation: ['fundamentals', 'market'],
   fundamentals: ['fundamentals'],
+  company_risk: ['fundamentals', 'geography'],
   macro: ['macro'],
 };
 
@@ -72,12 +73,16 @@ export function relevantView(view, question) {
       ...view,
       metrics: [],
       visuals: [],
+      /* The card is the price-move part; charts are kept for the other parts of the question. */
+      objectives: (view.objectives || []).filter((o) => o !== 'price_move'),
+      panels: (view.objectives || []).some((o) => o !== 'price_move') ? view.panels : null,
       suppressed: (view.metrics?.length || 0) + (view.visuals?.length || 0),
     };
   /* A portfolio answer carries its own metrics and charts. */
   if (view.portfolio) return { ...view, metrics: [], visuals: [], findings: [], suppressed: 0 };
   const asked = askedDomains(question || view.question);
-  for (const d of METHOD_DOMAINS[view.method] || []) asked.add(d);
+  for (const m of view.objectives?.length ? view.objectives : [view.method])
+    for (const d of METHOD_DOMAINS[m] || []) asked.add(d);
   const rank = { primary: 0, supporting: 1 };
   const keep = (items, domainOf) =>
     (items || [])

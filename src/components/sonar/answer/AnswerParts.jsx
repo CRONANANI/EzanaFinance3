@@ -78,7 +78,7 @@ function More({ open, onToggle, total, shown, noun }) {
 /* ── how much of the whole ─────────────────────────────────────────────── */
 
 export function ShareCard({ c }) {
-  const R = 30;
+  const R = 33;
   const round = 2 * Math.PI * R;
   const at = Math.max(0, Math.min(1, c.value));
   return (
@@ -98,11 +98,14 @@ export function ShareCard({ c }) {
           strokeDasharray={`${at * round} ${round}`}
           transform="rotate(-90 40 40)"
         />
+        <text x="40" y="44.5" className="sda-donut-v">
+          {c.text}
+        </text>
       </svg>
       <ul className="sda-legend">
         <li>
           <i className="sda-dot is-on" aria-hidden="true" />
-          {c.short || c.label} <b>{c.text}</b>
+          {c.short || c.label}
         </li>
         <li>
           <i className="sda-dot" aria-hidden="true" />
@@ -120,8 +123,14 @@ export function KpiGrid({ c, explain = false }) {
   const [open, setOpen] = useState(false);
   const items = open ? c.items : c.items.slice(0, c.shown);
   const said = items.filter((m) => m.says);
+  const id = useId();
   return (
-    <div className="sda-kpis-wrap">
+    <section className="sda-kpis-wrap" aria-labelledby={c.title ? id : undefined}>
+      {c.title ? (
+        <h4 id={id} className="sda-kpis-t">
+          {c.title}
+        </h4>
+      ) : null}
       <dl className="sda-kpis">
         {items.map((m) => (
           <div key={m.id} title={m.basis || undefined}>
@@ -151,20 +160,29 @@ export function KpiGrid({ c, explain = false }) {
           </dl>
         </details>
       ) : null}
-    </div>
+    </section>
   );
 }
 
 /* ── bars ──────────────────────────────────────────────────────────────── */
 
-const width = (v, end) => `${Math.min(100, (Math.abs(v) / end) * 100)}%`;
+const part = (x) => `${Math.max(0, Math.min(100, x * 100))}%`;
 
-function Bar({ v, end, diverging, tone = '' }) {
+/* Zero sits where the axis puts it, so one small loss does not halve every other bar. */
+function Bar({ v, c, tone = '' }) {
+  const lo = c.diverging ? c.lo : 0;
+  const span = c.end - lo;
+  const zero = -lo / span;
+  const size = Math.abs(v) / span;
   return (
-    <span className={`sda-track${diverging ? ' is-div' : ''}`} aria-hidden="true">
+    <span
+      className={`sda-track${c.diverging ? ' is-div' : ''}`}
+      style={c.diverging ? { '--z': part(zero) } : undefined}
+      aria-hidden="true"
+    >
       <span
         className={`sda-fill ${tone}${v < 0 ? ' is-neg' : ''}`}
-        style={{ '--w': diverging ? `calc(${width(v, end)} / 2)` : width(v, end) }}
+        style={{ '--w': part(size), left: part(v < 0 && c.diverging ? zero - size : zero) }}
       />
     </span>
   );
@@ -176,7 +194,7 @@ const axisText = (c) => {
     share
       ? `${+(x * 100).toFixed(2)}%`
       : `${/dollar/i.test(c.unit || '') ? '$' : ''}${new Intl.NumberFormat('en-US', { notation: 'compact' }).format(x)}${c.unit === 'percent' ? '%' : ''}`;
-  return c.diverging ? `${n(-c.end)} to ${n(c.end)}` : `0 to ${n(c.below ? -c.end : c.end)}`;
+  return c.diverging ? `${n(c.lo)} to ${n(c.end)}` : `0 to ${n(c.below ? -c.end : c.end)}`;
 };
 
 /* Tickers sit close to their bars; a long name gets its own line instead of being cut. */
@@ -189,27 +207,27 @@ export function BarList({ c, bare = false, children = null }) {
   const [open, setOpen] = useState(false);
   const rows = open ? c.rows : c.rows.slice(0, c.shown);
   const top = Math.max(...c.rows.map((r) => Math.abs(r.value)));
-  const part = rows.length < c.total;
+  const some = rows.length < c.total;
+  const marked = c.rows.some((r) => r.on);
   return (
     <Section title={bare ? null : c.title} unit={c.unit} period={c.period}>
       <ul className={`sda-bars ${fit(c.rows)}`}>
         {rows.map((r) => (
-          <li key={r.key || r.label}>
+          <li key={r.key || r.label} className={r.on ? 'is-on' : undefined}>
             <span className="sda-bar-l" title={r.title || r.label}>
               {r.label}
             </span>
             <Bar
               v={r.value}
-              end={c.end}
-              diverging={c.diverging}
-              tone={Math.abs(r.value) === top ? 'is-top' : ''}
+              c={c}
+              tone={(marked ? r.on : Math.abs(r.value) === top) ? 'is-top' : ''}
             />
             <b>{r.text}</b>
           </li>
         ))}
       </ul>
       <p className="sda-note">
-        {part ? `Largest ${rows.length} of ${c.total} ${c.noun}. ` : ''}Bars share one scale,{' '}
+        {some ? `Largest ${rows.length} of ${c.total} ${c.noun}. ` : ''}Bars share one scale,{' '}
         {axisText(c)}.{c.note ? ` ${c.note}` : ''}
         {c.source ? ` ${c.source}.` : ''}
       </p>
@@ -229,7 +247,7 @@ export function PairBars({ c, bare = false }) {
   const [open, setOpen] = useState(false);
   const rows = open ? c.rows : c.rows.slice(0, c.shown);
   return (
-    <Section title={bare ? null : c.title}>
+    <Section title={bare ? null : c.title} unit={c.unit} className="is-ruled">
       <ul className="sda-pairs">
         {rows.map((r) => (
           <li key={r.key}>
@@ -240,7 +258,7 @@ export function PairBars({ c, bare = false }) {
             ].map(([k, v, t, tone]) => (
               <span key={k} className="sda-pair">
                 <span className="sda-bar-l">{k}</span>
-                <Bar v={v} end={c.end} diverging={c.diverging} tone={tone} />
+                <Bar v={v} c={c} tone={tone} />
                 <b>{t}</b>
               </span>
             ))}
@@ -248,8 +266,8 @@ export function PairBars({ c, bare = false }) {
         ))}
       </ul>
       <p className="sda-note">
-        {c.a} is the share of the account, {c.b.toLowerCase()} the share of measured variance, on
-        one scale of {axisText(c)}. {c.note}
+        {c.a} is the share of {c.basis}, {c.b.toLowerCase()} the share of measured variance, on one
+        scale of {axisText(c)}. {c.note}
       </p>
       <More
         open={open}
@@ -262,41 +280,63 @@ export function PairBars({ c, bare = false }) {
   );
 }
 
-/** Two counts per period, side by side on one axis. A period without a record is a gap. */
+const heading = (k) => `${k[0].toUpperCase()}${k.slice(1).replace(/_/g, ' ')}`;
+
+/**
+ * One or two values per period on one axis. A few single columns carry their figure above them;
+ * more than that are read from the table. A period without a record is a gap, never a zero.
+ */
 export function Columns({ c }) {
-  const H = 72;
+  const H = 84;
+  const few = c.keys.length === 1 && c.columns.length <= 6;
+  const text = (x, i) => x.texts?.[i] ?? x.values[i];
   return (
     <Section title={c.title} unit={c.unit} period={c.period}>
-      <p className="sda-key">
-        {c.keys.map((k, i) => (
-          <span key={k}>
-            <i className={`sda-dot ${i ? 'is-risk' : 'is-on'}`} aria-hidden="true" />
-            {k[0].toUpperCase() + k.slice(1).replace(/_/g, ' ')}
-          </span>
-        ))}
-      </p>
-      <div className="sda-cols" aria-hidden="true" style={{ height: H }}>
+      {c.keys.length > 1 ? (
+        <p className="sda-key">
+          {c.keys.map((k, i) => (
+            <span key={k}>
+              <i className={`sda-dot ${i ? 'is-risk' : 'is-on'}`} aria-hidden="true" />
+              {heading(k)}
+            </span>
+          ))}
+        </p>
+      ) : null}
+      <div className={`sda-cols${few ? ' is-few' : ''}`} aria-hidden="true">
         {c.columns.map((x) => (
-          <span key={x.x}>
+          <span key={x.x} className={x.open ? 'is-open' : undefined}>
             {x.values.map((v, i) => (
-              <i
-                key={c.keys[i]}
-                className={i ? 'is-risk' : ''}
-                style={{ height: ok(v) ? Math.max(v ? 2 : 0, (v / c.end) * H) : 0 }}
-              />
+              <span key={c.keys[i]}>
+                {few ? <b>{ok(v) ? text(x, i) : 'N/A'}</b> : null}
+                <i
+                  className={i ? 'is-risk' : ''}
+                  style={{ height: ok(v) ? Math.max(v ? 2 : 0, (v / c.end) * H) : 0 }}
+                />
+              </span>
             ))}
           </span>
         ))}
       </div>
-      <div className="sda-axis" aria-hidden="true">
-        <span>{c.columns[0].x}</span>
-        <span>{c.columns.at(-1).x}</span>
-      </div>
+      {few ? (
+        <div className="sda-cols-x" aria-hidden="true">
+          {c.columns.map((x) => (
+            <span key={x.x}>{x.x}</span>
+          ))}
+        </div>
+      ) : (
+        <div className="sda-axis" aria-hidden="true">
+          <span>{c.columns[0].x}</span>
+          <span>{c.columns.at(-1).x}</span>
+        </div>
+      )}
       <p className="sda-note">
-        Scale 0 to {c.end.toLocaleString('en-US')}.{c.note ? ` ${c.note}.` : ''}
+        Scale 0 to {c.endText || c.end.toLocaleString('en-US')}.{c.note ? ` ${c.note}.` : ''}
         {c.source ? ` ${c.source}.` : ''}
       </p>
-      <Figures head={['Period', ...c.keys]} rows={c.columns.map((x) => [x.x, ...x.values])} />
+      <Figures
+        head={['Period', ...c.keys]}
+        rows={c.columns.map((x) => [x.x, ...x.values.map((v, i) => (ok(v) ? text(x, i) : null))])}
+      />
     </Section>
   );
 }
@@ -505,6 +545,12 @@ export function Findings({ items, shown = 3, title = 'Key findings' }) {
           <li key={f.id || f.text}>
             {f.title ? <b>{f.title}</b> : null}
             <span>{f.text}</span>
+            {f.comparison ? <span>{f.comparison}</span> : null}
+            {f.implication ? (
+              <span>
+                <b>Why it matters:</b> {f.implication}
+              </span>
+            ) : null}
             {f.caveat ? <span className="sda-caveat">{f.caveat}</span> : null}
           </li>
         ))}
@@ -564,13 +610,14 @@ export function ResearchActions({ actions, onAsk, title = 'Explore this research
 
 export function Disclosure({
   title = 'Methodology, limitations and sources',
+  icon = 'bi-journal-text',
   open = false,
   children,
 }) {
   return (
     <details className="sda-disc" open={open || undefined}>
       <summary>
-        <i className="bi bi-journal-text" aria-hidden="true" />
+        <i className={`bi ${icon}`} aria-hidden="true" />
         <span>{title}</span>
         <i className="bi bi-chevron-down" aria-hidden="true" />
       </summary>

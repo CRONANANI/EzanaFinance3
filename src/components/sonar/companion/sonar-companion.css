@@ -591,7 +591,8 @@ body.scc-docked.scc-docked-left .dashboard-main {
   opacity: 0.55;
   cursor: default;
 }
-.scc-sr {
+.scc-sr,
+.scc-live.is-quiet {
   position: absolute;
   width: 1px;
   height: 1px;

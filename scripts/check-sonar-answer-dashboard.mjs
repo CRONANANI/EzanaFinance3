@@ -14,11 +14,14 @@ import {
   drawable,
   portfolioDashboard,
   researchDashboard,
+  shortLabel,
   technicalComponent,
 } from '../src/lib/sonar/presentation/answer-dashboard.js';
 import { runSynthetic } from '../src/lib/sonar/dev/portfolio-run.js';
 import { PORTFOLIOS, REFERENCE } from '../src/lib/sonar/dev/portfolio-fixtures.js';
-import { ANSWER_FIXTURES } from '../src/lib/sonar/dev/answer-fixtures.js';
+import { domainOf } from '../src/lib/sonar/presentation/answer-primitives.js';
+import { stateFromRunRow } from '../src/lib/sonar/saved.js';
+import { ANSWER_FIXTURES, testcoPanels } from '../src/lib/sonar/dev/answer-fixtures.js';
 import { PORTFOLIO_SCENARIOS } from '../src/lib/sonar/portfolio/scenarios.js';
 import { forMode, viewFromResearch } from '../src/lib/sonar/companion/view.js';
 import { relevantView } from '../src/lib/sonar/companion/relevance.js';
@@ -84,9 +87,10 @@ test('a missing figure is left out, never drawn as zero', () => {
     rows: [
       { label: 'A', value: 2, text: '2' },
       { label: 'B', value: null, text: 'N/A' },
+      { label: 'C', value: 1, text: '1' },
     ],
   });
-  assert.equal(b.rows.length, 1);
+  assert.equal(b.rows.length, 2);
   assert.equal(barsOf({ id: 'x', title: 'X', rows: [] }), null);
   const c = compactVisual({
     id: 'c',
@@ -190,6 +194,167 @@ test('technical analysis draws only what was calculated', () => {
   assert.match(view('missing').unavailable, /could not be loaded/);
 });
 
+/* ── what the run brought back ─────────────────────────────────────────── */
+
+const kinds = (d) => [d.primary, ...d.secondary].filter(Boolean).map((c) => c.id);
+
+test('the records behind an answer become its charts, by the kind of question', () => {
+  for (const [id, charts, first] of [
+    ['results', ['revenueYears', 'segments'], 'Revenue'],
+    ['valuation', ['peerGrowth', 'revenueYears', 'results'], 'Price to earnings'],
+    ['dependency', ['contractYears', 'holders', 'holderFacts'], 'Contract obligations'],
+    ['geography', ['regions', 'segments'], null],
+    ['risk', ['segments', 'regions', 'multiples'], 'Revenue'],
+  ]) {
+    const d = researchDashboard(view(id));
+    assert.deepEqual(kinds(d), charts, id);
+    assert.equal(d.kpis?.items[0].label ?? null, first, id);
+    for (const c of [d.primary, d.kpis, ...d.secondary].filter(Boolean)) assert.ok(drawable(c), id);
+    assert.doesNotMatch(JSON.stringify(d), /NaN|Infinity|undefined|null%/, id);
+  }
+});
+
+test('a panel figure is the engine’s own, printed and not worked out again', () => {
+  const p = testcoPanels();
+  const d = researchDashboard(view('results'));
+  const kpi = (id) => d.kpis.items.find((k) => k.id === id);
+  assert.equal(kpi('operating').text, '24.3%');
+  assert.equal(kpi('fcf').text, '$4.10B');
+  assert.deepEqual(
+    d.primary.columns.map((c) => c.values[0]),
+    p.financials.years.map((y) => y.revenue).reverse(),
+  );
+});
+
+test('a two-part question draws both parts, in the order asked', () => {
+  const v = view('dependency');
+  assert.deepEqual(v.objectives, ['government_dependency', 'ownership']);
+  const d = researchDashboard(v);
+  assert.ok(kinds(d).indexOf('contractYears') < kinds(d).indexOf('holders'));
+  assert.equal(d.beside.length, 2, 'the caveat of each part');
+});
+
+test('what arrived and was not drawn is named, and nothing written is lost', () => {
+  const v = view('results');
+  const d = researchDashboard(v);
+  assert.deepEqual(d.notDrawn, ['peer results', 'passages from company filings']);
+  assert.equal(d.findings[0].comparison, 'It was $3.80B a year before.');
+  assert.equal(d.findings[1].implication.length > 0, true);
+  assert.deepEqual(d.analysis, [
+    'Services grew more slowly than the rest.',
+    'Capital spending rose faster than revenue.',
+  ]);
+  assert.deepEqual(
+    d.actions.map((a) => a.question),
+    ['Which segment is growing fastest at Testco?'],
+    'an empty list of related questions falls back to the follow-on research',
+  );
+  assert.ok(researchDashboard(view('dependency')).notDrawn.includes('share price changes'));
+});
+
+test('every panel the engine sends is drawn, or has a name to be listed by', () => {
+  const src = ['', '-memo', '-positioning', '-fund', '-native']
+    .map((x) => read(`src/lib/sonar/engine/sources${x}.js`))
+    .join('\n');
+  const sent = new Set(
+    [...src.matchAll(/layout: (?:items\.length\s*\? )?\{\s*(\w+):/g)].map((m) => m[1]),
+  );
+  sent.delete('styleMix'); /* merged into positioning */
+  const known = read('src/lib/sonar/presentation/panel-components.js');
+  assert.ok(sent.size > 15, [...sent].join());
+  for (const k of sent) assert.match(known, new RegExp(`\\b${k}\\b`), k);
+});
+
+test('a broken or partial panel costs its own chart and never the answer', () => {
+  for (const bad of [null, [], 'x', 5, { rows: null }, { years: [{}] }, { regions: 3 }]) {
+    const keys = Object.keys(testcoPanels());
+    const panels = Object.fromEntries(keys.map((k) => [k, bad]));
+    for (const o of ['fundamentals', 'valuation', 'ownership', 'government_dependency', 'x'])
+      assert.doesNotThrow(
+        () => researchDashboard({ panels, objectives: [o], method: o }),
+        String(o),
+      );
+  }
+});
+
+test('one row is a figure and not a chart, and a lone zero is neither', () => {
+  const v = (value) => ({
+    method: 'fundamentals',
+    visuals: [
+      {
+        id: 'performance_leaders',
+        type: 'leaderboard',
+        title: 'YTD',
+        unit: 'percent',
+        rows: [{ label: 'TCO', value }],
+      },
+    ],
+  });
+  const d = researchDashboard(v(-24));
+  assert.deepEqual([d.primary, d.library.length, d.kpis.items[0].text], [null, 0, '-24.00%']);
+  assert.equal(researchDashboard(v(0)).kpis, null);
+});
+
+test('one small loss does not halve the other bars', () => {
+  const a = domainOf([0.3, 0.172, -0.004]);
+  assert.equal(a.end, 0.5);
+  assert.ok(a.lo < 0 && a.lo >= -0.05, String(a.lo));
+  const both = domainOf([-0.2, 0.2]);
+  assert.deepEqual([both.lo, both.end], [-0.2, 0.2]);
+});
+
+test('money beside risk uses the same measure of money as the figures above it', () => {
+  const p = ask(CONC);
+  const d = portfolioDashboard(p);
+  const top = d.drawn.risk.rows.find((r) => r.key === p.concentration.holdings[0].ticker);
+  assert.equal(top.a, p.concentration.holdings[0].weight);
+  assert.equal(d.drawn.risk.basis, 'invested value');
+  assert.equal(d.drawn.risk.end, 1, 'both are parts of a whole');
+});
+
+test('a past answer keeps its sources, subject, headline and kind', () => {
+  const st = stateFromRunRow({
+    id: 'r',
+    question: 'Is Testco cheap?',
+    subject: { id: 'TCO', kind: 'company', label: 'Testco' },
+    plan: { brief: { intent: 'valuation', also: [] } },
+    report: {
+      headline: 'H',
+      executiveConclusion: { text: 'C' },
+      keyFindings: [],
+      evidence: [{ id: 'e', title: 'Filing', url: 'https://example.com' }],
+      followOnResearch: ['Next?'],
+    },
+  });
+  const v = viewFromResearch(st);
+  assert.deepEqual(
+    [v.headline, v.method, v.subject.id, v.citations.length, v.related.length, v.fromHistory],
+    ['H', 'valuation', 'TCO', 1, 1, true],
+  );
+});
+
+test('a definition is an answer in words', () => {
+  const v = view('definition');
+  const d = researchDashboard(v);
+  assert.equal(d.category, 'Explained');
+  assert.equal(d.title, 'Free cash flow');
+  assert.match(d.lead, /cash a business has left/);
+  assert.equal(d.findings.length, 3);
+  assert.equal(d.primary, null);
+});
+
+test('a question about returns is answered with the return', () => {
+  const p = ask('How has my portfolio performed against SPY?');
+  assert.match(p.headline, /percentage points (?:behind|ahead of) SPY|^Level with SPY/);
+  assert.doesNotMatch(ask('Does my portfolio move like SPY?').headline, /percentage points/);
+});
+
+test('a label does not repeat the company it is under', () => {
+  assert.equal(shortLabel('Costco Wholesale revenue', ['Costco Wholesale', 'COST']), 'Revenue');
+  assert.equal(shortLabel('COST net margin', ['Costco Wholesale', 'COST']), 'Net margin');
+  assert.equal(shortLabel('Costly items', ['Costco', 'COST']), 'Costly items');
+});
+
 test('a simple explanation stays text', () => {
   const d = researchDashboard(view('education'));
   assert.deepEqual([d.plain, d.primary, d.kpis, d.insight], [true, null, null, null]);
@@ -197,8 +362,8 @@ test('a simple explanation stays text', () => {
 });
 
 test('a limit that changes the reading stays beside the figures', () => {
-  assert.match(researchDashboard(view('contracts')).beside, /not recognized revenue/);
-  assert.match(researchDashboard(view('congress')).beside, /not influence/);
+  assert.match(researchDashboard(view('contracts')).beside.join(' '), /not recognized revenue/);
+  assert.match(researchDashboard(view('congress')).beside.join(' '), /not influence/);
 });
 
 test('experience changes how much opens, not what is said', () => {

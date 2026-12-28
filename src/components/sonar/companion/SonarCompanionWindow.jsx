@@ -25,6 +25,8 @@ import { answerContext, contextItems } from '@/lib/sonar/companion/page-context'
 import { SuggestedQuestions } from './SuggestedQuestions';
 import { resizeStep, WIDTH_MIN, WIDTH_MAX } from '@/lib/sonar/companion/prefs';
 
+/* Said for screen readers; on screen the answer itself says it is finished. */
+const FINISHED = /finished the research\.$/;
 const CHIP_ICON = {
   portfolio: 'bi-briefcase',
   entity: 'bi-building',
@@ -213,7 +215,9 @@ export function SonarCompanionWindow() {
               <span key={i.key} className="scc-chip">
                 <i className={`bi ${CHIP_ICON[i.key] || 'bi-link-45deg'}`} aria-hidden="true" />
                 <b>{name}</b>
-                {rest.length ? <span className="scc-chip-d">{rest.join(' · ')}</span> : null}
+                {rest.length && !about ? (
+                  <span className="scc-chip-d">{rest.join(' · ')}</span>
+                ) : null}
                 {i.removable ? (
                   <button
                     type="button"
@@ -288,7 +292,11 @@ export function SonarCompanionWindow() {
         ) : null}
       </div>
 
-      <p className="scc-live" role="status" aria-live="polite">
+      <p
+        className={`scc-live${!c.streaming && FINISHED.test(c.notice || '') ? ' is-quiet' : ''}`}
+        role="status"
+        aria-live="polite"
+      >
         {c.streaming ? 'Sonar is researching.' : c.notice || ''}
       </p>
 

@@ -14,7 +14,11 @@
  * scripts/check-sonar-answer-dashboard.mjs.
  */
 import { MEASURES } from '../finance/interpretation.js';
+import { axisEnd, barsOf, domainOf, ok, pct } from './answer-primitives.js';
 import { formatFigure } from './contracts.js';
+import { panelComponents } from './panel-components.js';
+
+export { axisEnd, barsOf };
 
 export const DASHBOARD_VERSION = 'answer-dashboard-v1';
 export const COMPONENT_TYPES = [
@@ -27,18 +31,6 @@ export const COMPONENT_TYPES = [
   'technical',
   'visual',
 ];
-
-const ok = (x) => typeof x === 'number' && Number.isFinite(x);
-const pct = (x, d = 1) =>
-  ok(x) ? `${(x * 100).toFixed(d).replace(/^-(0(\.0+)?)$/, '$1')}%` : 'N/A';
-
-/** The end of a shared axis: the next round number at or above the largest value. */
-export function axisEnd(values) {
-  const top = Math.max(0, ...values.filter(ok).map(Math.abs));
-  if (!top) return null;
-  const k = 10 ** Math.floor(Math.log10(top));
-  return [1, 2, 2.5, 5, 10].map((m) => m * k).find((v) => v >= top * 0.999);
-}
 
 /** How much of an answer opens at once. Depth only: every figure and limit is the same. */
 export function depthFor(level) {
@@ -136,7 +128,7 @@ function sectorShare(p) {
     label: top.sector,
     value: top.weight,
     text: pct(top.weight),
-    restLabel: 'Everything else',
+    restLabel: 'Other sectors',
     restText: pct(1 - top.weight),
     basis: p.concentration.basis,
   };
@@ -155,30 +147,6 @@ function holdingShare(p) {
     restLabel: 'Other holdings',
     restText: pct(1 - h.weight),
     basis: p.concentration.basis,
-  };
-}
-
-/** Bars on one stated axis, the largest marked. `rows` keep the order they came in. */
-export function barsOf({ id, title, unit, rows, total = null, shown = 6, noun = 'rows', note }) {
-  const all = rows.filter((r) => ok(r.value));
-  if (!all.length) return null;
-  const end = axisEnd(all.map((r) => r.value));
-  if (!end) return null;
-  return {
-    id,
-    type: 'bars',
-    title,
-    unit,
-    end,
-    /* Only figures on both sides of zero need a middle. All losses share one side. */
-    diverging: all.some((r) => r.value < 0) && all.some((r) => r.value > 0),
-    below: all.every((r) => r.value <= 0),
-    rows: all,
-    shown: Math.min(shown, all.length),
-    /* A list that stops short of everything says so. */
-    total: total ?? all.length,
-    noun,
-    note: note || null,
   };
 }
 
@@ -205,19 +173,28 @@ function holdingBars(p, depth) {
 function riskPairs(p, depth) {
   const r = p.risk;
   if (r?.status !== 'ok') return null;
-  const rows = (r.holdings || [])
-    .filter((h) => ok(h.weight) && ok(h.riskShare))
+  /* The money is measured as everywhere else in the answer: of invested value where the payload
+     has it for every holding shown, else of the account. The two are never mixed. */
+  const invested = new Map((p.concentration?.holdings || []).map((h) => [h.ticker, h.weight]));
+  const all = (r.holdings || []).filter((h) => ok(h.weight) && ok(h.riskShare));
+  const same = all.length > 0 && all.every((h) => ok(invested.get(h.ticker)));
+  const rows = all
+    .map((h) => ({ ...h, weight: same ? invested.get(h.ticker) : h.weight }))
     .sort((a, b) => b.riskShare - a.riskShare);
   if (!rows.length) return null;
+  const least = Math.min(0, ...rows.map((h) => h.riskShare));
+  const most = Math.max(...rows.flatMap((h) => [h.weight, h.riskShare]));
   return {
     id: 'risk',
     type: 'pairs',
-    title: 'Capital exposure against risk',
-    unit: 'share of the account, share of measured variance',
+    title: 'Capital exposure and risk',
+    unit: 'share of measured variance',
+    basis: same ? 'invested value' : 'the account',
     a: 'Capital',
     b: 'Risk',
-    end: axisEnd(rows.flatMap((h) => [h.weight, h.riskShare])),
-    diverging: rows.some((h) => h.riskShare < 0),
+    /* Both are parts of a whole, so the axis is the whole. */
+    ...(least < 0 ? domainOf([least, Math.max(1, most)]) : { lo: 0, end: Math.max(1, most) }),
+    diverging: least < 0,
     rows: rows.map((h) => ({
       key: h.ticker,
       label: h.ticker,
@@ -313,12 +290,14 @@ const METHOD_TITLE = {
   government_dependency: ['Government spending', 'Government contract dependency'],
   ownership: ['Ownership', 'Institutional ownership'],
   political_regulatory: ['Politics and regulation', 'Political and regulatory activity'],
-  geopolitical_exposure: ['Geopolitics', 'Geographic exposure'],
+  geopolitical_exposure: ['Geographic exposure', 'Geographic exposure'],
   leadership_succession: ['Company research', 'Leadership and succession'],
   leadership: ['Company research', 'Leadership and succession'],
   macro: ['Macroeconomics', 'Economic research'],
   quant_strategy: ['Strategy research', 'Strategy evaluation'],
   scenario_analysis: ['Scenario analysis', 'What-if analysis'],
+  company_risk: ['Risk analysis', 'What could go wrong'],
+  definition: ['Explained', 'What the term means'],
 };
 /* A caveat that belongs beside the figures, not only in the folded section. */
 const BESIDE = {
@@ -460,26 +439,43 @@ export function researchDashboard(v, { level = null } = {}) {
     null,
   ];
   const tech = v.technical ? technicalComponent(v.technical) : null;
-  const drawn = (v.visuals || []).map((x) => ({ raw: x, c: compactVisual(x, depth.rows) }));
-  const charts = drawn.filter((x) => x.c).map((x) => x.c);
-  const kpis = tech?.kpis
-    ? tech.kpis
-    : v.metrics?.length
-      ? {
-          id: 'kpis',
-          type: 'kpis',
-          shown: depth.kpis,
-          items: v.metrics.map((m) => ({
-            id: m.id,
-            label: m.label,
-            text: m.text,
-            sub: m.period || null,
-            basis: m.method || null,
-            says: null,
-          })),
-        }
+  const objectives = v.objectives?.length ? v.objectives : [v.method].filter(Boolean);
+  const found = panelComponents(v.panels, objectives, {
+    ticker: v.subject?.kind === 'company' ? v.subject.id : null,
+    per: objectives.length > 1 ? 1 : 2,
+  });
+  /* A chart the panels already give is not drawn a second time. */
+  const drawn = (v.visuals || [])
+    .filter((x) => !found.draws.has(x?.id))
+    .map((x) => ({ raw: x, c: compactVisual(x, depth.rows), one: oneFigure(x) }));
+  const charts = [...found.charts, ...drawn.filter((x) => x.c).map((x) => x.c)];
+  const name = v.subject?.label || '';
+  const own = [
+    ...drawn.map((x) => x.one).filter(Boolean),
+    ...(v.metrics || []).map((m) => ({
+      id: m.id,
+      label: shortLabel(m.label, [name, v.subject?.id]),
+      text: m.text,
+      sub: m.period || null,
+      basis: m.method || null,
+      says: null,
+    })),
+  ];
+  const [lead, ...others] = [tech?.kpis, ...found.facts].filter(Boolean);
+  const said = new Set(
+    [lead, ...others].filter(Boolean).flatMap((k) => k.items.map((i) => i.text)),
+  );
+  const rest = own.filter((m) => !said.has(m.text));
+  const kpis = lead
+    ? { ...lead, id: 'kpis', shown: depth.kpis, items: [...lead.items, ...rest] }
+    : rest.length
+      ? { id: 'kpis', type: 'kpis', shown: depth.kpis, items: rest }
       : null;
-  const implications = (v.findings || []).map((f) => f.implication).filter(Boolean);
+  const all = tech ? [tech.chart, ...charts] : charts;
+  const findings = v.findings || [];
+  const implications = findings.map((f) => f.implication).filter(Boolean);
+  const beside = objectives.map((o) => BESIDE[o]).filter(Boolean);
+  const more = others.map((k) => ({ ...k, title: FACTS_TITLE[k.id] || 'More figures' }));
   return {
     version: DASHBOARD_VERSION,
     category,
@@ -487,14 +483,20 @@ export function researchDashboard(v, { level = null } = {}) {
     title: v.headline || title || null,
     topic: v.headline ? title : null,
     lead: v.summary,
-    primary: tech?.chart || charts[0] || null,
+    primary: all[0] || null,
     kpis,
-    secondary: tech ? charts : charts.slice(1),
+    /* A valuation question is answered by the multiples; its chart is context for them. */
+    kpisFirst: objectives[0] === 'valuation' && Boolean(lead),
+    /* The second part of a question gets its own chart and figures, in the order asked. */
+    secondary: [...all.slice(1), ...more],
     /* What only the research library can draw (heatmaps, tables, candles). */
-    library: drawn.filter((x) => !x.c).map((x) => x.raw),
-    findings: v.findings || [],
+    library: drawn.filter((x) => !x.c && !x.one && drawsAlone(x.raw)).map((x) => x.raw),
+    findings,
     insight: implications[0] || null,
-    beside: charts.length || kpis ? BESIDE[v.method] || null : null,
+    /* Every other implication stays with the finding it belongs to. */
+    analysis: v.analysis || [],
+    beside: charts.length || kpis ? beside : [],
+    notDrawn: found.notDrawn,
     actions: (v.related || []).map((q) => ({
       id: q,
       icon: 'bi-search',
@@ -503,9 +505,53 @@ export function researchDashboard(v, { level = null } = {}) {
       question: q,
     })),
     /* A short explanation with nothing to draw stays text. */
-    plain: !tech && !charts.length && !kpis && !(v.findings || []).length,
+    plain: !all.length && !kpis && !findings.length,
   };
 }
+
+const FACTS_TITLE = {
+  results: 'Latest results',
+  multiples: 'Valuation multiples',
+  contractFacts: 'Contract figures',
+  holderFacts: 'Who holds it',
+  congressFacts: 'Congressional trades',
+  returns: 'Share price change',
+  correlations: 'Movement together',
+};
+
+/** "Costco Wholesale revenue, year on year" under a Costco answer is "Revenue, year on year". */
+export function shortLabel(label, names = []) {
+  let out = String(label || '');
+  for (const n of names.filter((x) => x && String(x).length > 1)) {
+    const first = String(n).split(/\s+/)[0];
+    for (const x of [n, first]) {
+      const re = new RegExp(
+        `^${String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:'s|’s)?[ :,-]+`,
+        'i',
+      );
+      if (re.test(out)) out = out.replace(re, '');
+    }
+  }
+  return out ? out[0].toUpperCase() + out.slice(1) : String(label || '');
+}
+
+/** A ranking with one row is a figure and not a chart. Zero alone says nothing. */
+function oneFigure(v) {
+  if (!['leaderboard', 'bars'].includes(v?.type) || !Array.isArray(v.rows)) return null;
+  const rows = v.rows.filter((r) => r?.label && ok(r.value));
+  if (rows.length !== 1 || !rows[0].value) return null;
+  return {
+    id: v.id,
+    label: v.title,
+    text: figure(rows[0].value, v.unit),
+    sub: v.period?.label || rows[0].label,
+    basis: v.method || null,
+    says: null,
+  };
+}
+/* Those with a row or none are not handed to the library either. */
+const drawsAlone = (v) =>
+  !['leaderboard', 'bars'].includes(v?.type) || (Array.isArray(v.rows) && v.rows.length > 1);
 
 /** Only declared types with an id reach the screen. */
 export const drawable = (c) => Boolean(c?.id && COMPONENT_TYPES.includes(c.type));

@@ -106,6 +106,8 @@ export async function recordRun(
       executiveConclusion: run.executiveConclusion,
       keyFindings: run.keyFindings,
       analysis: run.analysis,
+      takeaways: run.takeaways,
+      followOnResearch: run.followOnResearch,
       limitations: run.limitations,
       confidence: run.confidence,
       /* Sonar 6.3: why the stated confidence was lowered, for production audit. */

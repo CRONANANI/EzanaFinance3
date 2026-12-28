@@ -688,6 +688,10 @@ function missing(p, d, id) {
 
 /* ── one answer per kind of question ───────────────────────────────────── */
 
+/* "How has my portfolio performed?" asks for the return; "does it move like the market?" does not. */
+const ASKS_RETURN =
+  /\b(?:perform\w*|returns?|beat\w*|(?:out|under)-?perform\w*|ahead|behind|lag\w*|trail\w*|keep(?:ing)? (?:up|pace)|do(?:ing|ne)? (?:well|badly|better|worse)|gain\w*|up or down|made|lost|losing)\b/i;
+
 export function words(p, d, params, focus, intent) {
   const sim = similarity(p);
   const conc = cap1(concentrationLine(d));
@@ -709,13 +713,17 @@ export function words(p, d, params, focus, intent) {
     case 'benchmark':
       headline = !p.study
         ? `No comparable history against ${B}`
-        : s
-          ? s.correlation >= 0.85
-            ? `Close to ${B} in direction${s.beta >= 1.15 ? ', larger in size' : ''}`
-            : s.correlation >= 0.6
-              ? `Similar direction to ${B}, not a mirror`
-              : `Not very similar to ${B}`
-          : `Too little history to compare with ${B}`;
+        : s && ASKS_RETURN.test(p.question || '') && isNum(s.activeReturn)
+          ? Math.abs(s.activeReturn) < 0.0005
+            ? `Level with ${B} over ${PERIOD_WORDS[p.context.period]}`
+            : `${points(s.activeReturn)} ${s.activeReturn < 0 ? 'behind' : 'ahead of'} ${B} over ${PERIOD_WORDS[p.context.period]}`
+          : s
+            ? s.correlation >= 0.85
+              ? `Close to ${B} in direction${s.beta >= 1.15 ? ', larger in size' : ''}`
+              : s.correlation >= 0.6
+                ? `Similar direction to ${B}, not a mirror`
+                : `Not very similar to ${B}`
+            : `Too little history to compare with ${B}`;
       if (sim) out.push(sim);
       if (s)
         out.push(

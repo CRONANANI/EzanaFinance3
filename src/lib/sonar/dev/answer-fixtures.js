@@ -4,6 +4,7 @@
  * through the same view code as a real one. Never shown to readers, never a real company.
  */
 import { technicalSnapshot, rsiReading } from '../adaptive/technical.js';
+import { definitionAsked, definitionReport } from '../finance/terms.js';
 
 const metric = (id, label, value, unit, period, method) => ({
   id,
@@ -15,14 +16,14 @@ const metric = (id, label, value, unit, period, method) => ({
 });
 const finding = (id, title, explanation, more = {}) => ({ id, title, explanation, ...more });
 const src = (id, title) => ({ id, title, url: 'https://example.com/filing' });
-const run = (question, intent, { subject = true, ...s }) => ({
+const run = (question, intent, { subject = true, also = [], ...s }) => ({
   status: 'done',
   runId: '00000000-0000-4000-8000-000000000001',
   plan: {
     runId: '00000000-0000-4000-8000-000000000001',
     subject: subject ? { kind: 'company', id: 'TCO', label: 'Testco Holdings' } : null,
     spec: { question },
-    plan: { brief: { intent } },
+    plan: { brief: { intent, also } },
   },
   tasks: {},
   panels: {},
@@ -70,7 +71,218 @@ function technicalSection() {
   };
 }
 
+/* The panels a run sends, in the engine's own field names (engine/sources*.js), all invented. */
+const year = (periodEnd, revenue, ocf, capex) => ({
+  periodEnd,
+  revenue,
+  operating_income: revenue * 0.24,
+  capex,
+  operating_cash_flow: ocf,
+  fcf: ocf - capex,
+});
+export const testcoPanels = () => {
+  const years = [
+    year('2026-09-30', 18.4e9, 5.6e9, 1.5e9),
+    year('2025-09-30', 16.9e9, 5.0e9, 1.2e9),
+    year('2024-09-30', 14.7e9, 4.1e9, 1.1e9),
+    year('2023-09-30', 12.7e9, 3.4e9, 0.9e9),
+  ];
+  const q = {
+    periodEnd: '2026-09-30',
+    revenue: 4.8e9,
+    net_income: 0.94e9,
+    grossMargin: 0.462,
+    operatingMargin: 0.243,
+  };
+  return {
+    financials: { ticker: 'TCO', name: 'Testco Holdings', quarters: [q], years },
+    capex: {
+      ticker: 'TCO',
+      years,
+      quarters: [{ periodEnd: '2026-09-30', revenueYoy: 0.087, capexYoy: 0.2, ocfYoy: 0.1 }],
+      rpo: null,
+    },
+    segments: {
+      ticker: 'TCO',
+      date: '2026-09-30',
+      unit: 'quarter',
+      segments: [
+        { segment: 'Industrial systems', value: 2.6e9, share: 0.542, growth: 0.12 },
+        { segment: 'Services', value: 1.5e9, share: 0.313, growth: 0.04 },
+        { segment: 'Components', value: 0.7e9, share: 0.145, growth: -0.03 },
+      ],
+    },
+    revenueGeo: [
+      {
+        ticker: 'TCO',
+        fiscalYear: '2026',
+        date: '2026-09-30',
+        total: 18.4e9,
+        chinaTaiwanShare: 0.14,
+        chinaTaiwanRegions: ['Greater China'],
+        regions: [
+          { region: 'Americas', value: 9.6e9, share: 0.522 },
+          { region: 'Europe', value: 4.4e9, share: 0.239 },
+          { region: 'Greater China', value: 2.6e9, share: 0.141 },
+          { region: 'Rest of the world', value: 1.8e9, share: 0.098 },
+        ],
+      },
+    ],
+    peers: {
+      ticker: 'TCO',
+      rows: [
+        ['TCO', 'Testco Holdings', 0.243, 0.089],
+        ['PRA', 'Peer A', 0.19, 0.041],
+        ['PRB', 'Peer B', 0.275, 0.132],
+        ['PRC', 'Peer C', 0.08, -0.024],
+      ].map(([ticker, name, operatingMargin, annualGrowth]) => ({
+        ticker,
+        name,
+        subject: ticker === 'TCO',
+        quarterEnd: '2026-09-30',
+        yearEnd: '2026-09-30',
+        operatingMargin,
+        annualGrowth,
+      })),
+    },
+    expectations: {
+      ticker: 'TCO',
+      asOf: '2026-12-24',
+      pe: 27.4,
+      evEbitda: 17.9,
+      ps: 5.1,
+      forward: [{ fiscalYearEnd: '2027-09-30', epsAvg: 9.42, analysts: 18 }],
+    },
+    performance: {
+      asOf: '2026-12-24',
+      count: 1,
+      rows: [{ ticker: 'TCO', name: 'Testco', m1: 2.4, m3: -6.1, ytd: 11.8, y1: 13.2 }],
+    },
+    contractsProfile: {
+      ticker: 'TCO',
+      years: [
+        [2022, 4.1e9],
+        [2023, 4.9e9],
+        [2024, 5.2e9],
+        [2025, 6.1e9],
+        [2026, 3.4e9],
+      ].map(([fy, amount]) => ({ fy, amount, awards: 120, complete: fy < 2026 })),
+      lastComplete: 2025,
+      growth: 0.173,
+      agencyWindow: { from: 2023, to: 2025, total: 16.2e9 },
+      agencies: [
+        { agency: 'Department of Defense', amount: 11.5e9, share: 0.71 },
+        { agency: 'NASA', amount: 2.6e9, share: 0.16 },
+        { agency: 'Department of Energy', amount: 2.1e9, share: 0.13 },
+      ],
+      awards: [],
+    },
+    positioning: {
+      ticker: 'TCO',
+      period: '2026-09-30',
+      previous_period: '2026-06-30',
+      holders: 812,
+      filers_in_period: 6204,
+      top10_share: 0.417,
+      added: 301,
+      reduced: 268,
+      new_positions: 44,
+      exits: 39,
+      top: [
+        ['Example Index Advisers', 4.4e9],
+        ['Sample Asset Management', 3.1e9],
+        ['Placeholder Capital', 2.2e9],
+      ].map(([filer, value_usd]) => ({ filer, value_usd, shares: 1e7 })),
+      trend: [
+        ['2026-03-31', 790],
+        ['2026-06-30', 804],
+        ['2026-09-30', 812],
+      ].map(([period, holders]) => ({ period, holders, filers: 6200 })),
+    },
+    disclosures: [{ kind: 'customers', label: 'customer concentration', quotes: [{ quote: 'x' }] }],
+  };
+};
+const pick = (...keys) => {
+  const p = testcoPanels();
+  return Object.fromEntries(keys.map((k) => [k, p[k]]));
+};
+const written = (headline, text, more = {}) => ({
+  headline,
+  executiveConclusion: { text },
+  keyFindings: [],
+  limitations: [],
+  related: [],
+  ...more,
+});
+
 export const ANSWER_FIXTURES = {
+  results: () =>
+    run('Is Testco in good shape?', 'fundamentals', {
+      panels: pick('financials', 'capex', 'segments', 'peers', 'disclosures'),
+      report: written(
+        'Testco is profitable and still growing',
+        'Revenue rose in each of the last three fiscal years and the operating margin is above most peers.',
+        {
+          keyFindings: [
+            finding('f1', 'Cash backs the profit', 'Free cash flow was $4.10B in fiscal 2026.', {
+              comparison: 'It was $3.80B a year before.',
+              implication: 'Growth has not needed new borrowing.',
+            }),
+            finding('f2', 'One segment leads', 'Industrial systems made 54.2% of the quarter.', {
+              implication: 'A slowdown there would reach the whole company.',
+            }),
+          ],
+          analysis: [{ text: 'Services grew more slowly than the rest [S2].' }],
+          takeaways: ['Capital spending rose faster than revenue.'],
+          followOnResearch: ['Which segment is growing fastest at Testco?'],
+        },
+      ),
+    }),
+  valuation: () =>
+    run('Would a value investor touch Testco?', 'valuation', {
+      also: ['fundamentals'],
+      panels: pick('expectations', 'peers', 'financials', 'capex', 'performance'),
+      report: written(
+        'The price asks for growth that a strict value test would not pay for',
+        'Testco trades at 27.4 times earnings. Its cash flow and margins pass the usual quality tests; its multiple does not.',
+      ),
+    }),
+  dependency: () =>
+    run(
+      'How dependent is Testco on government contracts, and who owns it?',
+      'government_dependency',
+      {
+        also: ['ownership'],
+        panels: pick('contractsProfile', 'financials', 'positioning', 'performance'),
+        report: written(
+          'Federal obligations were a third the size of revenue',
+          'The Department of Defense accounts for most of the obligations. Index managers are the largest holders.',
+        ),
+      },
+    ),
+  geography: () =>
+    run('How much of Testco comes from overseas?', 'geopolitical_exposure', {
+      panels: pick('revenueGeo', 'segments'),
+      report: written(
+        'About half of revenue is reported outside the Americas',
+        'Testco reports 47.8% of revenue in Europe, Greater China and the rest of the world.',
+      ),
+    }),
+  risk: () =>
+    run('What should keep a Testco shareholder up at night?', 'company_risk', {
+      panels: pick('segments', 'revenueGeo', 'financials', 'capex', 'expectations', 'disclosures'),
+      report: written(
+        'One segment and a full price are the largest documented exposures',
+        'Industrial systems made 54.2% of revenue and the shares trade at 27.4 times earnings.',
+      ),
+    }),
+  definition: () => {
+    const q = 'What does free cash flow mean?';
+    return run(q, 'definition', {
+      subject: false,
+      report: definitionReport(definitionAsked(q), q),
+    });
+  },
   fundamentals: () =>
     run('Is Testco financially healthy?', 'fundamentals', {
       report: {
