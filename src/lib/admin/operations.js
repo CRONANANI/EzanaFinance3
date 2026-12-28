@@ -69,6 +69,13 @@ export const ADMIN_OPERATIONS = {
     'sensitive',
     'organization',
   ),
+  'organizations.hold': op(
+    `${A}/organizations/hold`,
+    'POST',
+    'organizations.manage',
+    'sensitive',
+    'organization',
+  ),
 
   /* Partners */
   'partners.set': op(`${A}/users/partner-flag`, 'POST', 'partners.manage', 'sensitive', 'partner'),

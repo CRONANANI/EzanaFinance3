@@ -379,7 +379,7 @@
       "access": "server",
       "group": "market_and_operations"
     },
-    "council_archives": {
+    "council_decisions": {
       "access": "server",
       "group": "administration"
     },

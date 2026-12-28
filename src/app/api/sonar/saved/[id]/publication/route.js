@@ -2,7 +2,7 @@ import { withApiGuard, safeErrorResponse } from '@/lib/api-guard';
 import { getAdminClient, getUserClient } from '@/lib/supabase';
 import { requestContext } from '@/lib/app-context/server';
 import { isUuid, notMigrated, shareHref } from '@/lib/sonar/saved';
-import { PUBLICATION_RULE, preparePublication } from '@/lib/sonar/publication';
+import { preparePublication } from '@/lib/sonar/publication';
 import { SHARE_DAYS } from '@/lib/sonar/workspace';
 import {
   json,
@@ -106,8 +106,9 @@ async function publishable(user, id) {
  *                                                          was shown, if nothing private was found
  *
  * The content comes from the stored run. The reader may write another question for the public page and
- * leave the summary or the takeaways out; they cannot change Sonar's words. The link itself is made by
- * the database, which accepts it only from the server and only for a screened publication. Turning a
+ * leave the summary or the takeaways out; they cannot change Sonar's words. The page is kept as it was
+ * approved: later changes to the research never reach it. The link itself is made by the database, which
+ * accepts it only from the server and only for a page that belongs to this run, owner and screening. Turning a
  * link off is PATCH { share: false } on the item.
  */
 export const POST = withApiGuard(
@@ -133,9 +134,8 @@ export const POST = withApiGuard(
       const { data, error } = await getAdminClient()
         .from('sonar_saved_research')
         .update({
-          public_question: p.publicQuestion,
-          public_omit: p.omit,
-          public_check: PUBLICATION_RULE,
+          public_page: p.page,
+          public_digest: p.digest,
           share_token: newShareToken(),
           updated_at: new Date().toISOString(),
         })

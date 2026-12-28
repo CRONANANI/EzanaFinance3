@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { FmpAPI } from '@/lib/services/fmp';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
+import { archivedCouncilIds } from '@/lib/org-trading-server';
 import { computeHindsight } from '@/lib/org-hindsight';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +19,7 @@ async function run(request) {
   const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000).toISOString();
   const { data: targets, error } = await supabase
     .from('org_pitches')
-    .select('id, ticker, current_price_at_submission, decision, decision_at')
+    .select('id, org_id, ticker, current_price_at_submission, decision, decision_at')
     .not('decision', 'is', null)
     .not('decision_at', 'is', null)
     .lt('decision_at', thirtyDaysAgo);
@@ -27,6 +28,7 @@ async function run(request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  const closed = await archivedCouncilIds(supabase);
   let updated = 0;
   const errors = [];
 
@@ -38,6 +40,7 @@ async function run(request) {
   ]);
 
   for (const pitch of targets || []) {
+    if (closed.has(pitch.org_id)) continue;
     try {
       const [quote, tickerHistory] = await Promise.all([
         FmpAPI.getQuote(pitch.ticker).catch(() => null),

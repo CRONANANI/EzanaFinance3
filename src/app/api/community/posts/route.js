@@ -25,7 +25,7 @@ async function buildAttachment(admin, user, type, raw) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: 'Choose a Sonar report to share.' };
     const { data: r } = await admin
       .from('sonar_saved_research')
-      .select('id, user_id, run_id, share_token, shared_at, public_question')
+      .select('id, user_id, run_id, share_token, shared_at, public_page')
       .eq('id', id)
       .maybeSingle();
     if (!r || r.user_id !== user.id) return { error: 'That Sonar report was not found.' };
@@ -33,23 +33,27 @@ async function buildAttachment(admin, user, type, raw) {
       return {
         error: 'Make the report public by link in Sonar first (Share), then share it here.',
       };
-    /* The words come from the stored run, never from the saved copy, which the reader can write. */
+    /* The words are the approved public page's (lib/sonar/publication.js), never from the saved copy, which the reader can write. */
     const { data: run } = await admin
       .from('sonar_research_runs')
-      .select('user_id, org_id, attachment_name, question, subject, depth, report')
+      .select('user_id, org_id, attachment_name, subject, depth, report')
       .eq('id', r.run_id)
       .maybeSingle();
     if (!isPublishable(run, user.id))
       return { error: 'Only research made in Personal from public data can be shared here.' };
+    let shown = null;
+    try {
+      shown = JSON.parse(r.public_page).content;
+    } catch {
+      /* no approved page: nothing to post */
+    }
+    if (!shown?.headline) return { error: 'Share the report by link in Sonar again first.' };
     return {
       attachment: {
         kind: 'sonar',
         url: `/sonar/shared/${encodeURIComponent(r.share_token)}`,
-        title: String(
-          run.report.headline || r.public_question || run.question || 'Sonar research',
-        ).slice(0, 200),
-        /* The words the reader chose for the public page, when they changed them. */
-        question: String(r.public_question || run.question || '').slice(0, 300),
+        title: String(shown.headline).slice(0, 200),
+        question: String(shown.question || '').slice(0, 300),
         subject: run.subject?.label ? String(run.subject.label).slice(0, 120) : null,
         ticker:
           run.subject?.kind === 'company' && run.subject.id

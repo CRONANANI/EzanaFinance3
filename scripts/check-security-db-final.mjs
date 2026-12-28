@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { startPg } from './lib/pg-harness.mjs';
 import { catalogueSql } from './lib/live-catalogue.mjs';
 import { readList } from './protected-resources.mjs';
-import { publicContentOf } from '../src/lib/sonar/publication.js';
+import { pageDigest, publicContentOf, publicPageOf } from '../src/lib/sonar/publication.js';
 import { publicSnapshot } from '../src/lib/sonar/workspace.js';
 /* SQL 9 and SQL 11 (the count of Sonar's model calls) have their own local database and file: scripts/check-sonar-model-usage.mjs. */
 import './check-sonar-model-usage.mjs';
@@ -236,6 +236,7 @@ test.before(async () => {
     insert into sonar_saved_research (id, user_id, kind, question, title, run_id) values
       ('${id(80)}', '${P.former}', 'research', 'q', 'council', '${id(72)}'), ('${id(81)}', '${P.former}', 'research', 'q', 'own', '${id(73)}'),
       ('${id(82)}', '${P.personal}', 'ping', 'q', 'ping', null), ('${id(83)}', '${P.former}', 'research', 'q', 'run gone', null);
+    update sonar_research_runs set question = 'q';
   `);
 });
 test.after(() => pg?.stop());
@@ -476,7 +477,7 @@ test('SQL 8, 6 and 7 run in that order, twice, and quickly', (t) => {
   assert.match(db(blocks('6_COUNCIL_GOVERNANCE', 'Check')[0]), /^16\nt\|t\|t\|t\|t\n0$/);
   assert.equal(
     db(blocks('7_PRIVATE_BY_DEFAULT', 'Check')[0]),
-    'false|false|0|0|O 23|O 23|O 11,O 17|0|t',
+    'false|false|0|0|O 23|O 23|O 11,O 21|0|t',
   );
 });
 
@@ -597,7 +598,7 @@ test('hierarchy: the last executive stays, one at a time, in bulk, by account an
     /needs its own approval/,
   );
   db(
-    `update council_archives set purge_approved_by = '${P.owner}', purge_approved_at = now() where org_id::text like 'dddd%'; delete from organizations where id::text like 'dddd%'`,
+    `select decide_council_records(id, 'purge_approved_early', '${P.owner}', 'test councils') from organizations where id::text like 'dddd%'; delete from organizations where id::text like 'dddd%'`,
   );
   assert.equal(
     act(
@@ -1079,9 +1080,26 @@ test('SQL 7: journals and notes are private until their owner publishes them', (
   );
 });
 
+/* The page the server would keep for this run, as the app builds it, optionally spoilt. */
+const pageSql = (run, who, choices = {}, spoil = null) => {
+  const found = db(`select to_jsonb(r) from sonar_research_runs r where id = '${run}'`);
+  const stored = found ? JSON.parse(found) : { id: run, user_id: who, report: JSON.parse(REPORT) };
+  const page = JSON.parse(
+    publicPageOf({ ...stored, user_id: who }, publicContentOf(stored, choices)),
+  );
+  spoil?.(page);
+  const text = JSON.stringify(page);
+  return [text.replaceAll("'", "''"), pageDigest(text)];
+};
 /* `share`: as the server writes it, once the reader has seen and confirmed the page. */
-const saveRun = (who, run, share = false, check = 1) =>
-  `insert into sonar_saved_research (user_id, kind, question, title, run_id, snapshot, share_token, public_check) values ('${who}', 'research', 'FAKE question', 'FAKE title', '${run}', '{"headline":"FAKE","summary":"FAKE","sources":[{"name":"FAKE"}],"verified":true}', ${share ? `'${'a'.repeat(64)}', ${check}` : 'null, null'})`;
+const saveRun = (who, run, share = false, checked = true) => {
+  const [page, digest] = share && checked ? pageSql(run, who) : [];
+  return `insert into sonar_saved_research (user_id, kind, question, title, run_id, snapshot, share_token, public_page, public_digest) values ('${who}', 'research', 'FAKE question', 'FAKE title', '${run}', '{"headline":"FAKE","summary":"FAKE","sources":[{"name":"FAKE"}],"verified":true}', ${share ? `'${'a'.repeat(64)}'` : 'null'}, ${page ? `'${page}', '${digest}'` : 'null, null'})`;
+};
+const publishSql = (run, who, choices, spoil, digest) => {
+  const [page, real] = pageSql(run, who, choices, spoil);
+  return `update sonar_saved_research set share_token = '${'a'.repeat(64)}', public_page = '${page}', public_digest = '${digest || real}' where user_id = '${who}' and run_id = '${run}'`;
+};
 const run = (n, who, over = {}) => {
   const { org = null, parent = null, file = null, rep = REPORT, status = 'complete' } = over;
   const v = (x) => (x ? `'${x}'` : 'null');
@@ -1111,7 +1129,7 @@ test('SQL 7: anyone shares their own public Personal research, whatever else the
       `${kind}: public Personal research`,
     );
     assert.equal(could(name, saveRun(who, id(n), true)), 0, `${kind}: not past the preview`);
-    assert.equal(could('service', saveRun(who, id(n), true, 'null')), 0, `${kind}: not unscreened`);
+    assert.equal(could('service', saveRun(who, id(n), true, false)), 0, `${kind}: not unscreened`);
     assert.equal(last(db(`${actor(name)} select sonar_run_publishable('${id(n)}')`)), 't', kind);
     act('service', run(++n, who, { rep: report({ context: 'partner' }) }));
     assert.equal(could(name, saveRun(who, id(n), true)), 0, `${kind}: made in Partner`);
@@ -1186,17 +1204,11 @@ test('SQL 7: a link shows the stored answer, never the saved copy, and ends when
     `update sonar_research_runs set question = 'Real question', depth = 'deep' where id = '${id(74)}'`,
   );
   act('personal', saveRun(P.personal, id(74)));
-  const publish = (more = '') =>
-    act(
-      'service',
-      `update sonar_saved_research set share_token = '${'a'.repeat(64)}', public_check = 1${more} where user_id = '${P.personal}' and run_id = '${id(74)}'`,
-    );
+  const publish = (choices) => act('service', publishSql(id(74), P.personal, choices));
   /* The reader's own session cannot make the link, or decide what the page says. */
   for (const set of [
     `share_token = '${'a'.repeat(64)}'`,
-    'public_check = 1',
-    `public_question = 'x'`,
-    `public_omit = '{summary}'`,
+    `share_token = '${'a'.repeat(64)}', public_page = '{}', public_digest = encode(sha256('{}'), 'hex')`,
   ])
     assert.equal(
       could(
@@ -1235,7 +1247,10 @@ test('SQL 7: a link shows the stored answer, never the saved copy, and ends when
     summary: 'Real summary',
     depth: 'deep',
     takeaways: ['one', 'two'],
-    sources: [{ name: '10-K', url: 'https://www.sec.gov/x' }, { name: 'Prices' }],
+    sources: [
+      { name: '10-K', url: 'https://www.sec.gov/x' },
+      { name: 'Prices', url: null },
+    ],
   });
   assert.ok(
     !/FAKE|holdings|not shown|internal/.test(open(one)),
@@ -1250,18 +1265,75 @@ test('SQL 7: a link shows the stored answer, never the saved copy, and ends when
     const { answeredAt: a2, ...shown } = publicContentOf(stored, choices);
     assert.deepEqual(page, shown);
     assert.equal(Date.parse(a1), Date.parse(a2));
+    assert.deepEqual(
+      publicSnapshot(JSON.parse(open(token())).snapshot),
+      JSON.parse(open(token())).snapshot,
+      'the page shows the approved words as they are',
+    );
   };
   same({});
-  act(
-    'service',
-    `update sonar_saved_research set public_question = 'In other words', public_omit = '{summary,takeaways}' where ${mine}`,
-  );
-  same({ publicQuestion: 'In other words', omit: ['summary', 'takeaways'] });
+  const other = { publicQuestion: 'In other words', omit: ['summary', 'takeaways'] };
+  publish(other);
+  same(other);
   assert.ok(!open(token()).includes('Real question'), 'the first wording is nowhere on the page');
-  act(
-    'service',
-    `update sonar_saved_research set public_question = null, public_omit = '{}' where ${mine}`,
+  publish();
+  const approved = token();
+
+  /* Approved is approved. The research changes afterwards: the page does not. */
+  const before = open(approved);
+  db(
+    `update sonar_research_runs set question = 'Changed question', report = report || '{"headline":"Changed","summary":"Changed","takeaways":["Changed"],"evidence":[{"title":"Changed","url":"https://changed.example/x"}]}' where id = '${id(74)}'`,
   );
+  assert.equal(open(approved), before, 'later words never reach an approved page');
+  assert.throws(
+    () =>
+      act(
+        'service',
+        publishSql(id(74), P.personal, {}, (p) => (p.content = JSON.parse(before).snapshot)),
+      ),
+    /does not belong to this research/,
+    'nor is an old approval used for a new link',
+  );
+  /* Where it came from changes: the page closes, and stays closed. */
+  db(
+    `update sonar_research_runs set report = jsonb_set(report, '{dataScope,note}', '"x"') where id = '${id(74)}'`,
+  );
+  assert.equal(open(approved), '', 'another provenance needs another approval');
+  db(
+    `update sonar_research_runs set question = 'Real question', report = '${REPORT}' where id = '${id(74)}'`,
+  );
+  assert.equal(open(approved), before);
+  /* Not even the server changes the words behind a link, or publishes what does not fit. */
+  const [swapped, its] = pageSql(id(74), P.personal, {}, (p) => (p.content.summary = null));
+  assert.throws(
+    () =>
+      act(
+        'service',
+        `update sonar_saved_research set public_page = '${swapped}', public_digest = '${its}' where ${mine}`,
+      ),
+    /stays as it was approved/,
+  );
+  assert.throws(
+    () => act('service', publishSql(id(74), P.personal, {}, null, 'f'.repeat(64))),
+    /public_page/,
+  );
+  for (const [why, spoil] of Object.entries({
+    'another run': (p) => (p.run = id(75)),
+    'another owner': (p) => (p.owner = P.analyst),
+    'another provenance': (p) => (p.provenance = { ...p.provenance, rule: 3 }),
+    'an older screening': (p) => (p.rule = 1),
+    'no screening': (p) => delete p.rule,
+    'invented headline': (p) => (p.content.headline = 'Invented'),
+    'invented summary': (p) => (p.content.summary = 'Invented'),
+    'no question': (p) => delete p.content.question,
+    'no content': (p) => delete p.content,
+  }))
+    assert.throws(
+      () => act('service', publishSql(id(74), P.personal, {}, spoil)),
+      /does not belong to this research/,
+      why,
+    );
+  assert.equal(token(), approved, 'and the link is as it was');
 
   for (const change of [
     `snapshot = '{}'`,
@@ -1279,8 +1351,8 @@ test('SQL 7: a link shows the stored answer, never the saved copy, and ends when
       change,
     );
   act('personal', `update sonar_saved_research set title = 'My own title' where ${mine}`);
-  assert.ok(!open(one).includes('My own title'), 'a title of their own stays theirs');
-  assert.equal(token(), one, 'and does not change the link');
+  assert.ok(!open(approved).includes('My own title'), 'a title of their own stays theirs');
+  assert.equal(token(), approved, 'and does not change the link');
 
   act(
     'personal',
@@ -1296,15 +1368,28 @@ test('SQL 7: a link shows the stored answer, never the saved copy, and ends when
       `alter table sonar_saved_research disable trigger sonar_share_guard; update sonar_saved_research set shared_at = now() - interval '${d} days' where ${mine}; alter table sonar_saved_research enable trigger sonar_share_guard`,
     );
   age(89);
-  assert.notEqual(open(one), '');
+  assert.notEqual(open(approved), '');
   age(91);
-  assert.equal(open(one), '', 'expired');
-  act('service', `update sonar_saved_research set share_token = '${'c'.repeat(64)}' where ${mine}`);
+  assert.equal(open(approved), '', 'expired');
+  publish();
   const two = token();
-  assert.deepEqual([open(one), open(two) !== ''], ['', true], 'a new link; the old one is dead');
+  assert.deepEqual(
+    [open(approved), open(two) !== ''],
+    ['', true],
+    'a new link; the old one is dead',
+  );
   act('personal', `update sonar_saved_research set share_token = null where ${mine}`);
   assert.equal(open(two), '', 'revoked');
-  act('service', `update sonar_saved_research set share_token = '${two}' where ${mine}`);
+  assert.equal(
+    db(`select public_page is null from sonar_saved_research where ${mine}`),
+    't',
+    'and the page is gone with the link',
+  );
+  assert.throws(
+    () => act('service', `update sonar_saved_research set share_token = '${two}' where ${mine}`),
+    /has not been checked/,
+  );
+  act('service', publishSql(id(74), P.personal).replace('a'.repeat(64), two));
   assert.deepEqual([open(two), open(token()) !== ''], ['', true], 'an old key is never revived');
   db(`update profiles set is_disabled = true where id = '${P.personal}'`);
   assert.equal(open(token()), '', 'not from a locked account');
@@ -1646,11 +1731,26 @@ test('SQL 7: an archived council is closed to its members, and opening it gives 
   assert.equal(last(db(`${actor('executive')} select org_sonar_is_reviewer('${ONE}')`)), 'f');
   assert.equal(
     db(
-      `select keep_until > now() + interval '23 months', archived_by = '${P.owner}', reason from council_archives where org_id = '${ONE}'`,
+      `select keep_until > now() + interval '23 months', decided_by = '${P.owner}', reason from council_decisions where org_id = '${ONE}' and kind = 'archived' order by id desc limit 1`,
     ),
     't|t|left Ezana',
   );
   assert.equal(members(), roster, 'no membership was touched');
+  /* The server's key goes past the row rules. Nothing new begins here with it either. */
+  for (const stmt of [
+    `insert into org_members (user_id, org_id, role, tier, is_active) values ('${P.personal}', '${ONE}', 'analyst', 'analyst', true)`,
+    `insert into org_research_notes (org_id, author_id, title, body) values ('${ONE}', '${P.analyst}', 'x', 'x')`,
+    `insert into sonar_queries (user_id, org_id, query_text) values ('${P.analyst}', '${ONE}', 'x')`,
+    run(330, P.analyst, { org: ONE, rep: report({ scope: 'organization_private' }) }),
+  ])
+    assert.throws(() => act('service', stmt), /is archived/, stmt);
+  assert.equal(
+    db(`select is_active_member('${M.pm}', '${ONE}', null)`),
+    'f',
+    'no vote or approval',
+  );
+  /* A member's account can still be closed while the council is. */
+  db(`begin; delete from auth.users where id = '${user(21)}'; rollback`);
 
   /* While it is closed, one person leaves. Opening it does not bring them back. */
   db(`update org_members set is_active = false where id = '${M.pmB}'`);
@@ -1662,9 +1762,7 @@ test('SQL 7: an archived council is closed to its members, and opening it gives 
   );
   assert.deepEqual(seen(), open);
   assert.equal(reads('pmB', 'org_pitches'), 0);
-  assert.equal(db('select count(*) from council_archives'), '0');
   db(`update org_members set is_active = true where id = '${M.pmB}'`);
-  assert.equal(could('executive', `insert into council_archives (org_id) values ('${ONE}')`), 0);
   assert.throws(
     () =>
       db(
@@ -1672,6 +1770,102 @@ test('SQL 7: an archived council is closed to its members, and opening it gives 
       ),
     /permission denied/,
   );
+});
+
+test('SQL 7: records are kept until their date, a hold outlasts everything, and every decision stays', (t) => {
+  if (need(t)) return;
+  const C = id(340);
+  const by = `'${P.owner}'`;
+  const go = `delete from organizations where id = '${C}'`;
+  const log = () =>
+    db(`select string_agg(kind, ',' order by id) from council_decisions where org_id = '${C}'`);
+  const set = (f, on, who = 'service') =>
+    db(`${actor(who)} select ${f}('${C}', ${on}, ${by}, 'for the test')`);
+  const decide = (kind, more = '') =>
+    db(`select decide_council_records('${C}', '${kind}', ${by}, 'for the test'${more})`);
+  /* Closed before any of this existed: Part A gives it a date when it runs. */
+  db(`alter table organizations disable trigger council_archive_keep;
+      insert into organizations (id, name, university_name, email_domain, slug, is_active) values ('${C}', 'Closed long ago', 'Closed long ago', 'closed.test', 'closed-long-ago', false);
+      alter table organizations enable trigger council_archive_keep`);
+  assert.throws(() => db(go), /Archive the council/, 'closed, but nothing says since when');
+  db(blocks('7_PRIVATE_BY_DEFAULT', 'Run')[0]);
+  assert.equal(log(), 'archived');
+  db(blocks('7_PRIVATE_BY_DEFAULT', 'Run')[0]);
+  assert.equal(log(), 'archived', 'once');
+
+  /* The date, whoever asks, and an exception only as a decision of its own. */
+  assert.throws(() => decide('purge_approved'), /are kept until/);
+  decide('purge_approved_early');
+  /* A hold ends that approval, also after the hold itself has ended. */
+  set('set_council_hold', true);
+  for (const who of ['service', null])
+    assert.throws(() => (who ? act(who, go) : db(go)), /on legal hold/);
+  assert.throws(() => decide('purge_approved_early'), /on legal hold/);
+  /* Opening it keeps the hold, archiving it again does too, and neither shortens the date. */
+  decide('keep_longer', ", now() + interval '9 years'");
+  set('set_council_archived', false);
+  assert.throws(() => db(go), /on legal hold/);
+  set('set_council_archived', true);
+  assert.throws(() => db(go), /on legal hold/);
+  const now = () =>
+    db(
+      `select legal_hold, approval is null, keep_until > now() + interval '8 years' from council_records() where org_id = '${C}'`,
+    );
+  assert.equal(now(), 't|t|t');
+  set('set_council_hold', false);
+  assert.equal(now(), 'f|t|t');
+  assert.throws(() => db(go), /needs its own approval/, 'the earlier approval is spent');
+  /* Opening ends an approval. */
+  decide('purge_approved_early');
+  set('set_council_archived', false);
+  set('set_council_archived', true);
+  assert.throws(() => db(go), /needs its own approval/);
+  /* Doing the same twice records it once. */
+  const lines = log();
+  set('set_council_archived', true);
+  set('set_council_hold', false);
+  assert.equal(log(), lines);
+
+  /* The record: written by these steps only, changed by nobody. */
+  for (const w of [
+    `update council_decisions set reason = 'other'`,
+    `delete from council_decisions`,
+    `truncate council_decisions`,
+    `insert into council_decisions (org_id, kind, decided_by, reason) values ('${C}', 'purge_approved_early', ${by}, 'for the test')`,
+  ])
+    assert.throws(() => db(`${actor('service')} ${w}`), /permission denied/, w);
+  for (const w of [
+    `update council_decisions set reason = 'other'`,
+    `delete from council_decisions`,
+    `truncate council_decisions`,
+  ])
+    assert.throws(() => db(w), /stays on record/, w);
+  for (const who of ['visitor', 'analyst', 'executive', 'owner'])
+    for (const q of [
+      'select * from council_decisions',
+      'select * from council_records()',
+      `select set_council_hold('${C}', false, ${by}, 'for the test')`,
+      `select decide_council_records('${C}', 'purge_approved_early', ${by}, 'for the test')`,
+    ])
+      assert.throws(() => db(`${actor(who)} ${q}`), /permission denied/, `${who}: ${q}`);
+  assert.throws(
+    () =>
+      db(
+        `${actor('service')} select decide_council_records('${C}', 'purge_approved_early', ${by}, 'for the test')`,
+      ),
+    /permission denied/,
+    'the app cannot approve a deletion',
+  );
+  assert.throws(() => db(`select set_council_hold('${C}', true, null, 'for the test')`), /check/);
+  assert.throws(() => db(`select set_council_hold('${C}', true, ${by}, ' ')`), /check/);
+
+  /* Past its date an ordinary approval is enough. Nothing real is deleted here: a made-up council. */
+  db(`alter table council_decisions disable trigger council_decisions_stay;
+      update council_decisions set keep_until = now() - interval '1 day' where org_id = '${C}' and keep_until is not null;
+      alter table council_decisions enable trigger council_decisions_stay`);
+  decide('purge_approved');
+  db(go);
+  assert.match(log(), /purge_approved,deleted$/);
 });
 
 test('SQL 7: what moderation hid, and an administrator’s address, are not readable directly', (t) => {
@@ -1831,10 +2025,23 @@ test('leaving for good: a member account, then a whole council with all its reco
     .replaceAll('<council id>', ONE)
     .replaceAll('<owner id>', P.owner);
   db(`insert into sonar_research_memory (subject_key, scope, evidence_id, evidence) values ('k', 'org:${ONE}', 'e', '{}'), ('k', 'public', 'e', '{}');
-      update council_archives set legal_hold = true where org_id = '${ONE}'`);
+      select set_council_hold('${ONE}', true, '${P.owner}', 'a dispute')`);
   assert.throws(() => db(purge), /on legal hold/);
-  db(`update council_archives set legal_hold = false where org_id = '${ONE}'`);
-  db(purge);
+  db(`select set_council_hold('${ONE}', false, '${P.owner}', 'it was settled')`);
+  assert.throws(() => db(purge), /are kept until/, 'not before its date');
+  assert.throws(
+    () =>
+      db(purge.replace("'purge_approved'", "'purge_approved_early'").replace(P.owner, P.executive)),
+    /Only a Super Admin/,
+  );
+  db(purge.replace("'purge_approved'", "'purge_approved_early'"));
+  assert.equal(
+    db(
+      `select string_agg(kind, ',' order by id) ~ 'hold,hold_released,purge_approved_early,deleted$' from council_decisions where org_id = '${ONE}'`,
+    ),
+    't',
+    'the decisions outlive the council',
+  );
   assert.equal(db('select string_agg(scope, $$,$$) from sonar_research_memory'), 'public');
   for (const x of [
     'org_pitches',

@@ -75,7 +75,7 @@ export async function mayPublishRun(supabase, userId, runId) {
   if (!runId) return no;
   const { data: run, error } = await supabase
     .from('sonar_research_runs')
-    .select('user_id, org_id, attachment_name, question, depth, created_at, report')
+    .select('id, user_id, org_id, attachment_name, question, depth, created_at, report')
     .eq('id', runId)
     .maybeSingle();
   if (error || !isPublishable(run, userId)) return no;

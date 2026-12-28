@@ -27,7 +27,7 @@ A regular user has no row in `admin_users` and none of these.
 | `preview.samples`       | See sample content on empty pages                              | Yes            | Yes           | Yes         |
 | `preview.drafts`        | Preview unpublished and archived Echo articles                 | Yes            | Yes           | Yes         |
 
-## Routes (64)
+## Routes (65)
 
 | Route                                             | Operation                  | Capability             | Kind      | People | Machine credentials | Audit entry                                                    |
 | ------------------------------------------------- | -------------------------- | ---------------------- | --------- | ------ | ------------------- | -------------------------------------------------------------- |
@@ -45,6 +45,7 @@ A regular user has no row in `admin_users` and none of these.
 | `POST /api/admin/elo/backfill`                    | `elo.backfill`             | `maintenance.run`      | write     | Yes    | None                | Result                                                         |
 | `GET /api/admin/organizations`                    | `organizations.list`       | `organizations.manage` | read      | Yes    | None                | Yes: shows personal information                                |
 | `POST /api/admin/organizations`                   | `organizations.archive`    | `organizations.manage` | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |
+| `POST /api/admin/organizations/hold`              | `organizations.hold`       | `organizations.manage` | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |
 | `POST /api/admin/users/partner-flag`              | `partners.set`             | `partners.manage`      | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |
 | `GET /api/admin/partner-applications`             | `partners.applications`    | `partners.manage`      | read      | Yes    | None                | Yes: shows personal information                                |
 | `POST /api/admin/partner-applications/[id]`       | `partners.review`          | `partners.manage`      | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |

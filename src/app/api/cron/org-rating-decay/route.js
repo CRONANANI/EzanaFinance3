@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { applyDecay } from '@/lib/org-rating-engine';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
+import { archivedCouncilIds } from '@/lib/org-trading-server';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -31,6 +32,8 @@ async function run(request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  /* An archived council gets back exactly what it had. */
+  const closed = await archivedCouncilIds(supabase);
   const orgIds = new Set();
   let membersDecayed = 0;
   let membersScanned = 0;
@@ -38,6 +41,7 @@ async function run(request) {
   const errors = [];
 
   for (const r of rows || []) {
+    if (closed.has(r.org_id)) continue;
     orgIds.add(r.org_id);
     membersScanned += 1;
     try {

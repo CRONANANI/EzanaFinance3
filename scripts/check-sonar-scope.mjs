@@ -30,7 +30,8 @@ const {
   scopeOfStoredRun,
 } = await import('../src/lib/sonar/data-scope.js');
 const { rememberRun, recallEvidence } = await import('../src/lib/sonar/engine/memory.js');
-const { shareIsLive } = await import('../src/lib/sonar/workspace.js');
+const { shareIsLive, publicUrl } = await import('../src/lib/sonar/workspace.js');
+const { pageDigest } = await import('../src/lib/sonar/publication.js');
 const { validateArtifact } = await import('../src/lib/sonar/learning/schema.js');
 const { PRIVATE_SOURCES } = await import('../src/lib/sonar/learning/constants.js');
 const { SNAPSHOT } = await import('../src/lib/sonar/learning/snapshot.generated.js');
@@ -354,8 +355,14 @@ test('before a link is made the reader sees the page, and only that page is publ
   assert.equal(saved().share_token, undefined);
   const again = { publicQuestion: 'Is Apple expensive against its peers?' };
   assert.equal((await publish(b, ITEM, again)).status, 200);
-  assert.equal(saved().public_question, again.publicQuestion);
-  assert.equal(saved().public_check, 1);
+  const kept = () => JSON.parse(saved().public_page);
+  assert.equal(kept().content.question, again.publicQuestion);
+  assert.deepEqual([kept().run, kept().rule], [saved().run_id, 2]);
+  assert.equal(
+    saved().public_digest,
+    pageDigest(saved().public_page),
+    'what is kept is what was shown',
+  );
   assert.equal(
     (await publish(b, ITEM, { publicQuestion: 'Call me on 416-555-0199' })).data.ready,
     false,
@@ -368,7 +375,7 @@ test('before a link is made the reader sees the page, and only that page is publ
     { part: 'summary', kind: 'council', label: 'your organization' },
   ]);
   assert.equal((await publish(b, ITEM, { omit: ['summary'] })).status, 200);
-  assert.deepEqual(saved().public_omit, ['summary']);
+  assert.equal(kept().content.summary, null);
   setup('How does Apple compare?', { headline: `${theirs} Test Reader agrees` });
   assert.notEqual(
     (await publish(b, ITEM, { omit: ['summary', 'takeaways', 'headline'] })).status,
@@ -383,6 +390,36 @@ test('before a link is made the reader sees the page, and only that page is publ
   assert.notEqual((await publish(b, ITEM)).status, 200);
   stub.db.profiles = names;
   assert.equal(saved().share_token, undefined);
+});
+
+test('a source address never carries a key, a password or a private host', () => {
+  for (const ok of [
+    'https://www.sec.gov/Archives/edgar/data/320193/x.htm',
+    'https://fred.stlouisfed.org/series/GDP?cid=106#notes',
+    'http://example.com/a?page=2&author=x',
+  ])
+    assert.equal(publicUrl(ok), ok);
+  for (const no of [
+    'https://user:pass@example.com/x',
+    'https://api.stlouisfed.org/fred/series?series_id=GDP&api_key=abc',
+    'https://bucket.s3.amazonaws.com/x.pdf?X-Amz-Signature=abc',
+    'https://files.example.com/x.pdf?Expires=1&Signature=abc&Key-Pair-Id=K',
+    'https://storage.googleapis.com/x?X-Goog-Credential=a',
+    'https://abc.supabase.co/storage/v1/object/public/x.pdf',
+    'https://files.example.com/storage/v1/object/sign/x.pdf',
+    'https://example.com/x?token=abc',
+    'https://example.com/x#access_token=abc',
+    'https://example.com/eyJhbGciOiJIUzI1NiJ9.e30.x',
+    'http://localhost/x',
+    'http://10.0.0.4/x',
+    'https://example.com:8443/x',
+    'https://intranet/x',
+    'ftp://example.com/x',
+    '/internal',
+    `https://example.com/${'a'.repeat(600)}`,
+    null,
+  ])
+    assert.equal(publicUrl(no), null, String(no).slice(0, 80));
 });
 
 test('screening knows common private details, and leaves ordinary research alone', async () => {
@@ -520,7 +557,8 @@ test('a post about research uses the stored words, and only for research that ma
   );
   assert.match(part, /!isPublishable\(run, user\.id\)/);
   assert.doesNotMatch(part, /r\.(title|question|subject)/, 'never the saved copy');
-  assert.match(part, /r\.public_question \|\| run\.question/, 'the wording chosen for the page');
+  assert.match(part, /JSON\.parse\(r\.public_page\)\.content/, 'the approved page, as it is');
+  assert.doesNotMatch(part, /run\.(question|report)/, 'not what the research says today');
   assert.match(part, /!shareIsLive\(r\.shared_at\)/);
 });
 

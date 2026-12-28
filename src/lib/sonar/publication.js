@@ -16,12 +16,12 @@ import crypto from 'crypto';
 import { publicSnapshot } from './workspace.js';
 
 /** Raised when the screening changes. The database accepts a link only from this rule on. */
-export const PUBLICATION_RULE = 1;
+export const PUBLICATION_RULE = 2;
 export const PUBLIC_QUESTION_MAX = 300;
 /** Parts the reader may leave out. The headline and the sources are what makes it research. */
 export const MAY_OMIT = ['summary', 'takeaways'];
 
-/** The page's content, from the stored run alone. The database builds the same (docs/security/sql/7). */
+/** The page's content, from the stored run alone. Asked once: what is approved is kept as it is. */
 export function publicContentOf(run, { publicQuestion = null, omit = [] } = {}) {
   const r = run?.report || {};
   const evidence = Array.isArray(r.evidence) ? r.evidence : [];
@@ -125,9 +125,23 @@ export function screenContent(content, known) {
   );
 }
 
+/**
+ * The page as it will be kept: the content with its run, its owner, where the research came from and
+ * the screening it passed. The database keeps this text, checks it against its digest and the run, and
+ * serves `content` from it and nothing else (docs/security/sql/7). A string, so that both sides hash
+ * the same bytes.
+ */
+export const publicPageOf = (run, content) =>
+  JSON.stringify({
+    version: 1,
+    run: run.id,
+    owner: run.user_id,
+    provenance: run.report?.dataScope || null,
+    rule: PUBLICATION_RULE,
+    content,
+  });
 /** Ties the confirmation to what was shown. */
-export const contentDigest = (content) =>
-  crypto.createHash('sha256').update(JSON.stringify(content)).digest('hex');
+export const pageDigest = (page) => crypto.createHash('sha256').update(page, 'utf8').digest('hex');
 
 /** The reader's choices, cleaned. -> { ok, publicQuestion, omit } */
 export function cleanChoices(input, run) {
@@ -150,17 +164,19 @@ export function cleanChoices(input, run) {
 
 /**
  * What would be published, and what stands in the way.
- * @returns {{ content, digest, findings, publicQuestion, omit, ready: boolean }}
+ * @returns {{ content, page, digest, findings, publicQuestion, omit, ready: boolean }}
  */
 export function preparePublication(run, input, known) {
   const c = cleanChoices(input, run);
   const { publicQuestion, omit } = c.ok ? c : { publicQuestion: null, omit: [] };
   const content = publicContentOf(run, { publicQuestion, omit });
+  const page = publicPageOf(run, content);
   const findings = screenContent(content, known);
   if (!c.ok) findings.push({ part: 'question', kind: 'length', label: 'more than 300 characters' });
   return {
     content,
-    digest: contentDigest(content),
+    page,
+    digest: pageDigest(page),
     findings,
     publicQuestion,
     omit,

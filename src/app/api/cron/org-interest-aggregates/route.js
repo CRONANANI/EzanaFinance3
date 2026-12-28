@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
+import { archivedCouncilIds } from '@/lib/org-trading-server';
 
 /**
  * Compute org-level "attention" aggregates from members' interest profiles, so
@@ -53,9 +54,10 @@ async function run(request) {
   if (memErr) {
     return NextResponse.json({ ok: false, error: memErr.message }, { status: 500 });
   }
+  const closed = await archivedCouncilIds(admin);
   const orgUsers = new Map();
   for (const r of memberRows || []) {
-    if (!r.org_id || !r.user_id) continue;
+    if (!r.org_id || !r.user_id || closed.has(r.org_id)) continue;
     if (!orgUsers.has(r.org_id)) orgUsers.set(r.org_id, new Set());
     orgUsers.get(r.org_id).add(r.user_id);
   }

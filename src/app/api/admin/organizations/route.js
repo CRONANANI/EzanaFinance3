@@ -23,7 +23,7 @@ export const GET = withAdmin('organizations.list', async () => {
   const [orgs, members, kept] = await Promise.all([
     db.from('organizations').select('id, name, university_name, is_active').order('name'),
     db.from('org_members').select('org_id').eq('is_active', true).limit(20000),
-    db.from('council_archives').select('org_id, archived_at, keep_until, legal_hold'),
+    db.rpc('council_records'),
   ]);
   if (orgs.error || members.error) return bad('Could not load organizations.', 500);
   if (kept.error && !notMigrated(kept.error)) return bad('Could not load organizations.', 500);
@@ -34,14 +34,15 @@ export const GET = withAdmin('organizations.list', async () => {
     ok: true,
     ready: !kept.error,
     organizations: (orgs.data || []).map((o) => {
-      const a = o.is_active === false ? archive.get(o.id) : null;
+      const a = archive.get(o.id);
+      const archived = o.is_active !== true;
       return {
         id: o.id,
         name: o.university_name || o.name || 'Organization',
-        archived: o.is_active === false,
+        archived,
         members: count.get(o.id) || 0,
-        archivedAt: a?.archived_at || null,
-        keepUntil: a?.keep_until || null,
+        archivedAt: (archived && a?.archived_at) || null,
+        keepUntil: (archived && a?.keep_until) || null,
         legalHold: a?.legal_hold === true,
       };
     }),

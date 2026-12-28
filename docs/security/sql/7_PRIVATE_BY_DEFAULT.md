@@ -32,8 +32,9 @@ otherwise go dead without its owner knowing.
 
 Nothing here deletes anything. A council is **archived** at `/admin/organizations`: it is closed to its members at
 once, their memberships and its records stay as they were, and it can be opened again. The database refuses to
-delete a council that is open, on legal hold, or without its own approval, and one that has Sonar research. The
-policy, and the steps for deleting one for good, are in `docs/security/COUNCIL_RETENTION.md`.
+delete a council that is open, on legal hold, before its date, or without its own approval, and one that has Sonar
+research. Every such decision is one line in `council_decisions` that nobody can change. A legal hold stays when the
+council is opened again, and an approval ends. The policy, and the steps for deleting one for good, are in `docs/security/COUNCIL_RETENTION.md`.
 
 ## Running it again, or after it stopped
 
@@ -153,19 +154,58 @@ create trigger org_id_fixed before update of org_id on public.org_applicant_inte
 
 -- 3b. An archived council is closed: to its members, though their memberships stay as they were, and to
 --     deletion until its records may go (docs/security/COUNCIL_RETENTION.md).
-create table if not exists public.council_archives (
-  org_id uuid primary key references public.organizations(id) on delete cascade,
-  archived_at timestamptz not null default now(),
-  archived_by uuid,
-  reason text,
-  keep_until timestamptz not null default now() + interval '24 months',
-  legal_hold boolean not null default false,
-  purge_approved_by uuid,
-  purge_approved_at timestamptz,
-  check ((purge_approved_by is null) = (purge_approved_at is null))
+--     Every decision about a council's records is one line that is never changed or removed, whoever asks.
+--     It outlives the council, so it holds no reference to it. What holds now is read from the lines.
+create table if not exists public.council_decisions (
+  id bigint generated always as identity primary key,
+  org_id uuid not null,
+  council_name text,
+  kind text not null check (kind in ('archived', 'opened', 'hold', 'hold_released', 'keep_longer',
+    'purge_approved', 'purge_approved_early', 'purge_withdrawn', 'deleted')),
+  keep_until timestamptz,
+  decided_by uuid,
+  reason text check (char_length(reason) <= 300),
+  decided_at timestamptz not null default clock_timestamp(),
+  check ((kind in ('archived', 'keep_longer')) = (keep_until is not null)),
+  -- Closing and opening can also happen by hand. Everything else names a person and a reason.
+  check (kind in ('archived', 'opened', 'deleted') or (decided_by is not null and char_length(btrim(reason)) >= 5))
 );
-alter table public.council_archives enable row level security;
-revoke all on public.council_archives from public, anon, authenticated;
+create index if not exists council_decisions_org on public.council_decisions (org_id, id desc);
+alter table public.council_decisions enable row level security;
+revoke all on public.council_decisions from public, anon, authenticated, service_role;
+grant select on public.council_decisions to service_role;
+create or replace function public.council_decisions_stay()
+returns trigger language plpgsql set search_path = ''
+as $$ begin raise exception 'A decision about a council stays on record' using errcode = '42501'; end $$;
+drop trigger if exists council_decisions_stay on public.council_decisions;
+create trigger council_decisions_stay before update or delete on public.council_decisions
+  for each row execute function public.council_decisions_stay();
+drop trigger if exists council_decisions_stay_all on public.council_decisions;
+create trigger council_decisions_stay_all before truncate on public.council_decisions
+  for each statement execute function public.council_decisions_stay();
+
+-- What holds now. The date is the latest one ever promised, so closing a council again never shortens it.
+-- An approval counts only while it is the last decision: opening the council, a hold, or a hold that
+-- ended after it, each need a new one.
+create or replace function public.council_records()
+returns table (org_id uuid, archived_at timestamptz, keep_until timestamptz, legal_hold boolean, approval text)
+language sql stable security definer set search_path = ''
+as $$
+  select d.org_id,
+    max(d.decided_at) filter (where d.kind = 'archived'), max(d.keep_until),
+    coalesce((array_agg(d.kind order by d.id desc) filter (where d.kind in ('hold', 'hold_released')))[1] = 'hold', false),
+    case when (array_agg(d.kind order by d.id desc))[1] in ('purge_approved', 'purge_approved_early')
+      then (array_agg(d.kind order by d.id desc))[1] end
+  from public.council_decisions d group by d.org_id;
+$$;
+revoke all on function public.council_records() from public, anon, authenticated;
+grant execute on function public.council_records() to service_role;
+
+-- Councils that were already closed before this existed start their 24 months now.
+insert into public.council_decisions (org_id, council_name, kind, keep_until, reason)
+  select o.id, o.name, 'archived', now() + interval '24 months', 'Already closed when these records began'
+  from public.organizations o where o.is_active is not true and not exists (
+    select 1 from public.council_decisions d where d.org_id = o.id and d.kind = 'archived');
 
 create or replace function public.archived_council_ids()
 returns setof uuid language sql stable security definer set search_path = ''
@@ -173,58 +213,150 @@ as $$ select o.id from public.organizations o where o.is_active is not true $$;
 revoke all on function public.archived_council_ids() from public, anon;
 grant execute on function public.archived_council_ids() to authenticated, service_role;
 
--- However the switch is changed, the date and the retention follow it. Opening a council again ends the
--- archive and any approval to delete it.
+-- However the switch is changed, it is on record and the retention starts.
 create or replace function public.council_archive_keep()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
+declare
+  now_is text := case when new.is_active is true then 'opened' else 'archived' end;
+  last_was text;
 begin
-  if new.is_active is not true and old.is_active is true then
-    insert into public.council_archives (org_id) values (new.id) on conflict (org_id) do nothing;
-  elsif new.is_active is true and old.is_active is not true then
-    delete from public.council_archives a where a.org_id = new.id;
+  if tg_op = 'UPDATE' and (new.is_active is true) = (old.is_active is true) then return null; end if;
+  if tg_op = 'INSERT' and new.is_active is true then return null; end if;
+  select d.kind into last_was from public.council_decisions d
+    where d.org_id = new.id and d.kind in ('archived', 'opened') order by d.id desc limit 1;
+  if last_was is distinct from now_is then
+    insert into public.council_decisions (org_id, council_name, kind, keep_until)
+      values (new.id, new.name, now_is, case when now_is = 'archived' then now() + interval '24 months' end);
   end if;
   return null;
 end $$;
 drop trigger if exists council_archive_keep on public.organizations;
-create trigger council_archive_keep after update of is_active on public.organizations
+create trigger council_archive_keep after insert or update of is_active on public.organizations
   for each row execute function public.council_archive_keep();
 
+-- Deleting one: closed, not on hold, approved, and past its date unless the approval says why not.
 create or replace function public.council_archived_first()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
-declare a public.council_archives%rowtype;
+declare a record;
 begin
-  select * into a from public.council_archives x where x.org_id = old.id;
-  if old.is_active is not false or a.org_id is null then
-    raise exception 'Archive the council before deleting it' using errcode = '42501';
-  end if;
+  select * into a from public.council_records() x where x.org_id = old.id;
   if a.legal_hold then
     raise exception 'This council is on legal hold' using errcode = '42501';
   end if;
-  if a.purge_approved_at is null then
+  if old.is_active is true or a.archived_at is null then
+    raise exception 'Archive the council before deleting it' using errcode = '42501';
+  end if;
+  if a.approval is null then
     raise exception 'Deleting a council for good needs its own approval' using errcode = '42501';
   end if;
+  if (a.keep_until is null or a.keep_until > now()) and a.approval <> 'purge_approved_early' then
+    raise exception 'The records of this council are kept until %', a.keep_until::date using errcode = '42501';
+  end if;
+  insert into public.council_decisions (org_id, council_name, kind) values (old.id, old.name, 'deleted');
   return old;
 end $$;
 drop trigger if exists council_archived_first on public.organizations;
 create trigger council_archived_first before delete on public.organizations
   for each row execute function public.council_archived_first();
 
--- For the admin screen, which records who did it and why in the security log.
+-- For the admin screen: closing, opening and the legal hold, each with who and why.
 create or replace function public.set_council_archived(p_org uuid, p_archived boolean, p_by uuid, p_reason text)
 returns boolean language plpgsql security definer set search_path = ''
 as $$
+declare o record;
 begin
-  update public.organizations o set is_active = not p_archived, updated_at = now()
-    where o.id = p_org and p_archived is not null and o.is_active is distinct from not p_archived;
-  if p_archived and found then
-    update public.council_archives a set archived_by = p_by, reason = left(p_reason, 300) where a.org_id = p_org;
-  end if;
-  return exists (select 1 from public.organizations o where o.id = p_org);
+  select x.name, x.is_active into o from public.organizations x where x.id = p_org for update;
+  if not found or p_archived is null then return false; end if;
+  if (o.is_active is not true) = p_archived then return true; end if;
+  insert into public.council_decisions (org_id, council_name, kind, keep_until, decided_by, reason)
+    values (p_org, o.name, case when p_archived then 'archived' else 'opened' end,
+      case when p_archived then now() + interval '24 months' end, p_by, left(p_reason, 300));
+  update public.organizations x set is_active = not p_archived, updated_at = now() where x.id = p_org;
+  return true;
 end $$;
-revoke all on function public.set_council_archived(uuid, boolean, uuid, text) from public, anon, authenticated;
-grant execute on function public.set_council_archived(uuid, boolean, uuid, text) to service_role;
+create or replace function public.set_council_hold(p_org uuid, p_hold boolean, p_by uuid, p_reason text)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+declare o record;
+begin
+  select x.name into o from public.organizations x where x.id = p_org for update;
+  if not found or p_hold is null then return false; end if;
+  if coalesce((select r.legal_hold from public.council_records() r where r.org_id = p_org), false) <> p_hold then
+    insert into public.council_decisions (org_id, council_name, kind, decided_by, reason)
+      values (p_org, o.name, case when p_hold then 'hold' else 'hold_released' end, p_by, left(p_reason, 300));
+  end if;
+  return true;
+end $$;
+revoke all on function public.set_council_archived(uuid, boolean, uuid, text),
+  public.set_council_hold(uuid, boolean, uuid, text) from public, anon, authenticated;
+grant execute on function public.set_council_archived(uuid, boolean, uuid, text),
+  public.set_council_hold(uuid, boolean, uuid, text) to service_role;
+
+-- Not for the app: only a person working in the database. 'purge_approved' waits for the date;
+-- 'purge_approved_early' does not, and is a decision of its own.
+create or replace function public.decide_council_records(p_org uuid, p_kind text, p_by uuid, p_reason text,
+  p_until timestamptz default null)
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare o record; r record;
+begin
+  if p_kind is null or p_kind not in ('keep_longer', 'purge_approved', 'purge_approved_early', 'purge_withdrawn') then
+    raise exception 'Unknown decision' using errcode = '22023';
+  end if;
+  select x.name, x.is_active into o from public.organizations x where x.id = p_org for update;
+  if not found then raise exception 'That council was not found' using errcode = 'P0002'; end if;
+  if not exists (select 1 from public.admin_users a
+       where a.user_id = p_by and a.role = 'super_admin' and a.status = 'active') then
+    raise exception 'Only a Super Admin decides this' using errcode = '42501';
+  end if;
+  select * into r from public.council_records() x where x.org_id = p_org;
+  if p_kind in ('purge_approved', 'purge_approved_early') then
+    if o.is_active is true then raise exception 'Archive the council first' using errcode = '42501'; end if;
+    if r.legal_hold then raise exception 'This council is on legal hold' using errcode = '42501'; end if;
+    if p_kind = 'purge_approved' and r.keep_until > now() then
+      raise exception 'The records of this council are kept until %', r.keep_until::date using errcode = '42501';
+    end if;
+  end if;
+  insert into public.council_decisions (org_id, council_name, kind, keep_until, decided_by, reason)
+    values (p_org, o.name, p_kind, case when p_kind = 'keep_longer' then p_until end, p_by, left(p_reason, 300));
+end $$;
+revoke all on function public.decide_council_records(uuid, text, uuid, text, timestamptz)
+  from public, anon, authenticated, service_role;
+
+-- Votes, approvals and assignments ask this one question of whoever acts (SQL 6). In an archived council
+-- the answer is no, for the server's key too.
+create or replace function public.is_active_member(p_member uuid, p_org uuid, p_roles text[])
+returns boolean language sql volatile security definer set search_path = ''
+as $$
+  select exists (select 1 from public.org_members m where m.id = p_member and m.org_id = p_org
+                 and m.is_active and m.org_id not in (select public.archived_council_ids()) and (p_roles is null or m.role = any (p_roles)));
+$$;
+
+-- Nothing new begins in an archived council, whoever asks: the server's key goes past the row rules.
+create or replace function public.council_open_first()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  if new.org_id is not null and exists (
+       select 1 from public.organizations o where o.id = new.org_id and o.is_active is not true) then
+    raise exception 'This council is archived' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+do $$
+declare t text;
+begin
+  foreach t in array array['org_members', 'org_invites', 'org_applicants', 'org_pitches', 'org_ic_meetings',
+    'org_meetings', 'org_meeting_votes', 'org_positions', 'org_research_notes', 'org_sonar_reports', 'org_tasks',
+    'org_assignments', 'org_posts', 'org_direct_messages', 'org_reports', 'org_fund_snapshots',
+    'sonar_research_runs', 'sonar_queries'] loop
+    execute format('drop trigger if exists council_open_first on public.%I', t);
+    execute format('create trigger council_open_first before insert on public.%I
+      for each row execute function public.council_open_first()', t);
+  end loop;
+end $$;
 
 -- Every helper that says "you belong here" leaves archived councils out. Each is as it is on production,
 -- plus that one condition.
@@ -458,15 +590,16 @@ update public.sonar_saved_research s set
   where s.data_scope is null;
 alter table public.sonar_saved_research alter column data_scope set default 'unknown';
 alter table public.sonar_saved_research alter column data_scope set not null;
--- What the reader decided about the public page, written by the server after it screened the words.
+-- The page as the reader approved it: exactly these words, written by the server and never changed. It names
+-- its run, its owner, where the research came from and the screening it passed; the digest ties it together.
 alter table public.sonar_saved_research
-  add column if not exists public_question text,
-  add column if not exists public_omit text[] not null default '{}',
-  add column if not exists public_check smallint;
-alter table public.sonar_saved_research drop constraint if exists sonar_saved_research_public_check;
-alter table public.sonar_saved_research add constraint sonar_saved_research_public_check check (
-  (public_question is null or char_length(public_question) between 1 and 300)
-  and public_omit <@ array['summary', 'takeaways']);
+  add column if not exists public_page text,
+  add column if not exists public_digest text;
+alter table public.sonar_saved_research drop constraint if exists sonar_saved_research_public_page;
+alter table public.sonar_saved_research add constraint sonar_saved_research_public_page check (
+  (public_page is null) = (public_digest is null) and (share_token is null) = (public_page is null)
+  and char_length(public_page) <= 100000
+  and (public_page is null or public_digest = encode(sha256(convert_to(public_page, 'UTF8')), 'hex')));
 
 -- 4. A public link. The one question behind it, asked when it is made and every time it is opened: is
 --    this the person's own finished research, made in Personal, from public data only, and recorded so by
@@ -497,7 +630,7 @@ $$;
 create or replace function public.sonar_share_guard()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
-declare r record; owner uuid;
+declare r record; owner uuid; page jsonb; report jsonb;
 begin
   if tg_op = 'INSERT' then
     new.org_id := null; new.data_scope := 'user_private';
@@ -518,9 +651,9 @@ begin
   -- Whatever a page shows is decided by the server, after it showed the reader the page and screened it.
   if auth.uid() is not null and (
        (new.share_token is not null and (tg_op = 'INSERT' or new.share_token is distinct from old.share_token))
-       or (tg_op = 'INSERT' and (new.public_question is not null or new.public_omit <> '{}' or new.public_check is not null))
-       or (tg_op = 'UPDATE' and (new.public_question is distinct from old.public_question
-           or new.public_omit is distinct from old.public_omit or new.public_check is distinct from old.public_check))) then
+       or (tg_op = 'INSERT' and new.public_page is not null)
+       or (tg_op = 'UPDATE' and new.share_token is not null
+           and (new.public_page, new.public_digest) is distinct from (old.public_page, old.public_digest))) then
     raise exception 'Look at what will be public before sharing it' using errcode = '42501';
   end if;
   if new.collection_id is not null and not exists (
@@ -528,54 +661,59 @@ begin
     raise exception 'Choose one of your own folders' using errcode = '42501';
   end if;
   if new.share_token is null then
-    new.shared_at := null;
+    new.shared_at := null; new.public_page := null; new.public_digest := null;
   elsif tg_op = 'INSERT' or new.share_token is distinct from old.share_token then
     if new.run_id is null or new.data_scope <> 'public' or not public.sonar_run_public(new.run_id, new.user_id) then
       raise exception 'Only Personal research made from public data can be shared by link' using errcode = '42501';
     end if;
-    if coalesce(new.public_check, 0) < 1 then
+    -- The approval is for this research, this person and these words. Anything else needs a new look.
+    if new.public_page is null or new.public_digest is null then
       raise exception 'What will be public has not been checked' using errcode = '42501';
+    end if;
+    page := new.public_page::jsonb;
+    select q.report into report from public.sonar_research_runs q where q.id = new.run_id;
+    if (page ->> 'run' = new.run_id::text and page ->> 'owner' = new.user_id::text
+        and page -> 'rule' >= '2'::jsonb and jsonb_typeof(page -> 'rule') = 'number'
+        and page -> 'provenance' = report -> 'dataScope'
+        and page -> 'content' ->> 'question' <> '' and page -> 'content' ->> 'headline' <> ''
+        and starts_with(report ->> 'headline', page -> 'content' ->> 'headline')
+        and (page -> 'content' ->> 'summary' is null or starts_with(
+          coalesce(nullif(report ->> 'summary', ''), report -> 'executiveConclusion' ->> 'text'),
+          page -> 'content' ->> 'summary'))) is not true then
+      raise exception 'The approved page does not belong to this research' using errcode = '42501';
     end if;
     -- The key and the date are made here, whatever was sent, so an old link is never revived or extended.
     new.share_token := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
     new.shared_at := now();
   else
     new.shared_at := old.shared_at; -- the 90 days start once per link
+    if (new.public_page, new.public_digest) is distinct from (old.public_page, old.public_digest) then
+      raise exception 'A public page stays as it was approved' using errcode = '42501';
+    end if;
   end if;
   return new;
 end $$;
 create trigger sonar_share_guard before insert or update on public.sonar_saved_research
   for each row execute function public.sonar_share_guard();
 
--- Read by anyone with the link. The words come from the run the server stored, never from the saved copy,
--- which its owner's browser wrote. `verified` tells the page so.
+-- Read by anyone with the link: the approved page and nothing else. What the research says today is never
+-- shown; whether it may still be public is asked again every time. `verified` tells the page so.
 drop function if exists public.sonar_shared_research(text);
 create function public.sonar_shared_research(p_token text)
 returns table (question text, title text, depth text, snapshot jsonb, shared_at timestamptz, saved_at timestamptz, verified boolean)
 language sql stable security definer set search_path = ''
 as $$
-  select coalesce(s.public_question, r.question),
-    coalesce(nullif(r.report ->> 'headline', ''), s.public_question, r.question), r.depth,
-    jsonb_strip_nulls(jsonb_build_object(
-      'question', coalesce(s.public_question, r.question), 'headline', r.report -> 'headline',
-      'summary', case when not 'summary' = any (s.public_omit) then
-        coalesce(nullif(r.report ->> 'summary', ''), r.report -> 'executiveConclusion' ->> 'text') end,
-      'depth', r.depth, 'answeredAt', r.created_at,
-      'takeaways', (select coalesce(jsonb_agg(coalesce(x ->> 'text', x #>> '{}') order by n), '[]'::jsonb)
-        from jsonb_array_elements(case when jsonb_typeof(r.report -> 'takeaways') = 'array'
-          and not 'takeaways' = any (s.public_omit)
-          then r.report -> 'takeaways' else '[]'::jsonb end) with ordinality t(x, n) where n <= 5),
-      'sources', (select coalesce(jsonb_agg(jsonb_build_object('name', x ->> 'title',
-          'url', case when x ->> 'url' ~ '^https?://' then x ->> 'url' end) order by n), '[]'::jsonb)
-        from jsonb_array_elements(case when jsonb_typeof(r.report -> 'evidence') = 'array'
-          then r.report -> 'evidence' else '[]'::jsonb end) with ordinality t(x, n) where n <= 40))),
-    s.shared_at, s.created_at, true
+  select x.page -> 'content' ->> 'question', x.page -> 'content' ->> 'headline', x.page -> 'content' ->> 'depth',
+    x.page -> 'content', s.shared_at, s.created_at, true
   from public.sonar_saved_research s
+  cross join lateral (select s.public_page::jsonb as page) x
   join public.sonar_research_runs r on r.id = s.run_id
   join public.profiles p on p.id = s.user_id and p.is_disabled is not true and p.deleted_at is null
   where p_token ~ '^[0-9a-f]{64}$' and s.share_token = p_token
     and s.shared_at > now() - interval '90 days' and s.shared_at <= now()
-    and s.data_scope = 'public' and s.org_id is null and s.public_check >= 1
+    and s.data_scope = 'public' and s.org_id is null
+    and x.page ->> 'run' = r.id::text and x.page ->> 'owner' = s.user_id::text
+    and x.page -> 'provenance' = r.report -> 'dataScope'
     and public.sonar_run_public(r.id, s.user_id)
   limit 1
 $$;
@@ -614,7 +752,8 @@ do $$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in
-    ('sonar_run_scope', 'sonar_run_public', 'sonar_run_guard', 'sonar_share_guard', 'council_archived_first', 'council_archive_keep') loop
+    ('sonar_run_scope', 'sonar_run_public', 'sonar_run_guard', 'sonar_share_guard', 'council_archived_first', 'council_archive_keep',
+     'council_decisions_stay', 'council_open_first') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
@@ -709,7 +848,7 @@ insert into public.protected_resources (kind, name, access) select 'table', x, '
   congress_bill_subjects congress_bills congress_committee_members congress_committees
   congress_ingest_issues congress_meetings congress_members congress_trades congress_trades_snapshot
   congress_votes congressional_trades congressional_trades_cache contractor_recipients
-  contractor_ticker_prefixes contractor_tickers corporate_entity_relationships council_archives
+  contractor_ticker_prefixes contractor_tickers corporate_entity_relationships council_decisions
   country_indicator_observations country_indicator_revisions country_indicator_series country_scores_raw
   cron_locks crowd_forecasts data_subject_requests device_push_tokens dimension_metric_map
   earnings_transcript_analysis earnings_transcripts echo_article_chunks empire_countries
@@ -1137,7 +1276,7 @@ from public.second_step_gaps();
 ## Check
 
 Expect `false`, `false`, 0, 0, then `O 23` (the sharing rule is on, for new and changed rows), `O 23` for
-research runs, `O 11,O 17` for councils (deleting, archiving), 0, and `t` for both parts on record. Later, the third
+research runs, `O 11,O 21` for councils (deleting, archiving), 0, and `t` for both parts on record. Later, the third
 number is how many people published their journal.
 
 ```sql

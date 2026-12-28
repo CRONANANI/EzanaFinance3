@@ -34,6 +34,20 @@ export const councilIsOpen = (row) => {
 };
 
 /**
+ * The archived councils, for a job that works through every council with the server's key: their
+ * records stay as they were. Throws when they cannot be read, so the job does not run on a guess.
+ * @returns {Promise<Set<string>>}
+ */
+export async function archivedCouncilIds(admin) {
+  const { data, error } = await admin
+    .from('organizations')
+    .select('id')
+    .not('is_active', 'is', true);
+  if (error) throw new Error(`read archived councils: ${error.message}`);
+  return new Set((data || []).map((o) => o.id));
+}
+
+/**
  * Resolve `userId`'s active org membership with ANY client (user-bound or
  * service-role). Safe for users in several orgs: never `.maybeSingle()` over
  * multiple rows. `preferredOrgId` defaults to the `ez_org` cookie; pass null

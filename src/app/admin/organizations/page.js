@@ -28,22 +28,61 @@ import { SecondStep, SecurityNav, adminFetch, when } from '@/components/admin/sh
 
 const API = '/api/admin/organizations';
 
-function ChangeDialog({ org, onClose, onDone }) {
+/* The four changes: what the dialog says and what it sends. */
+const CHANGES = {
+  archive: {
+    title: (o) => `Archive ${o.name}`,
+    text: (o) =>
+      `Its ${o.members} members lose access at once, also on pages they have open. Nothing is deleted, and their roles are kept.`,
+    button: 'Archive',
+    done: (o) => `${o.name} is archived.`,
+    url: API,
+    body: { archived: true },
+  },
+  open: {
+    title: (o) => `Open ${o.name} again`,
+    text: () =>
+      'Each active member gets back what they had before, and nothing more. A legal hold stays.',
+    button: 'Open again',
+    done: (o) => `${o.name} is open again.`,
+    url: API,
+    body: { archived: false },
+  },
+  hold: {
+    title: (o) => `Put ${o.name} on legal hold`,
+    text: () =>
+      'Its records cannot be deleted until the hold ends. Nothing changes for its members.',
+    button: 'Put on hold',
+    done: (o) => `${o.name} is on legal hold.`,
+    url: `${API}/hold`,
+    body: { hold: true },
+  },
+  release: {
+    title: (o) => `End the legal hold on ${o.name}`,
+    text: () => 'Nothing is deleted. Deleting its records still needs a separate approval.',
+    button: 'End the hold',
+    done: (o) => `The legal hold on ${o.name} has ended.`,
+    url: `${API}/hold`,
+    body: { hold: false },
+  },
+};
+
+function ChangeDialog({ org, change, onClose, onDone }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [step, setStep] = useState(null);
-  const archiving = !org.archived;
+  const c = CHANGES[change];
 
   const send = async () => {
     setBusy(true);
     setError('');
-    const r = await adminFetch(API, {
+    const r = await adminFetch(c.url, {
       method: 'POST',
-      body: JSON.stringify({ organizationId: org.id, archived: archiving, reason: reason.trim() }),
+      body: JSON.stringify({ organizationId: org.id, ...c.body, reason: reason.trim() }),
     });
     setBusy(false);
-    if (r.ok) return onDone(archiving);
+    if (r.ok) return onDone(c.done(org));
     if (/^mfa_/.test(r.code || '')) return setStep(r.code);
     return setError(r.json.error || 'Nothing was changed. Try again.');
   };
@@ -52,7 +91,7 @@ function ChangeDialog({ org, onClose, onDone }) {
     <Modal
       open
       onClose={busy ? undefined : onClose}
-      title={archiving ? `Archive ${org.name}` : `Open ${org.name} again`}
+      title={c.title(org)}
       footer={
         step ? null : (
           <>
@@ -60,11 +99,11 @@ function ChangeDialog({ org, onClose, onDone }) {
               Cancel
             </Button>
             <Button
-              variant={archiving ? 'danger' : 'primary'}
+              variant={change === 'archive' ? 'danger' : 'primary'}
               onClick={send}
               disabled={busy || reason.trim().length < 5}
             >
-              {archiving ? 'Archive' : 'Open again'}
+              {c.button}
             </Button>
           </>
         )
@@ -74,11 +113,7 @@ function ChangeDialog({ org, onClose, onDone }) {
         <SecondStep code={step} onPassed={() => setStep(null)} />
       ) : (
         <>
-          <p className="sadm-note">
-            {archiving
-              ? `Its ${org.members} members lose access at once, also on pages they have open. Nothing is deleted, and their roles are kept.`
-              : 'Each active member gets back what they had before, and nothing more.'}
-          </p>
+          <p className="sadm-note">{c.text(org)}</p>
           <Input
             label="Reason"
             value={reason}
@@ -166,10 +201,10 @@ export default function OrganizationsPage() {
                       {o.archivedAt && (
                         <span className="sadm-sub">
                           Since {when(o.archivedAt)}. Records kept until at least{' '}
-                          {when(o.keepUntil)}
-                          {o.legalHold ? ', on legal hold' : ''}.
+                          {when(o.keepUntil)}.
                         </span>
                       )}
+                      {o.legalHold && <span className="sadm-sub">On legal hold.</span>}
                     </TD>
                     <TD className="sadm-mono">{o.members}</TD>
                     <TD>
@@ -177,9 +212,21 @@ export default function OrganizationsPage() {
                         size="sm"
                         variant="secondary"
                         disabled={!data.ready}
-                        onClick={() => setChosen(o)}
+                        onClick={() =>
+                          setChosen({ org: o, change: o.archived ? 'open' : 'archive' })
+                        }
                       >
                         {o.archived ? 'Open again' : 'Archive'}
+                      </Button>{' '}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={!data.ready}
+                        onClick={() =>
+                          setChosen({ org: o, change: o.legalHold ? 'release' : 'hold' })
+                        }
+                      >
+                        {o.legalHold ? 'End legal hold' : 'Legal hold'}
                       </Button>
                     </TD>
                   </TR>
@@ -191,10 +238,11 @@ export default function OrganizationsPage() {
       )}
       {chosen && (
         <ChangeDialog
-          org={chosen}
+          org={chosen.org}
+          change={chosen.change}
           onClose={() => setChosen(null)}
-          onDone={(archived) => {
-            setNotice(`${chosen.name} is ${archived ? 'archived' : 'open again'}.`);
+          onDone={(text) => {
+            setNotice(text);
             setChosen(null);
             load();
           }}
