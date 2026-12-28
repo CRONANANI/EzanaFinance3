@@ -41,7 +41,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.changed.outputs.run == 'true'
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - if: steps.changed.outputs.run == 'true'
         run: npm ci --no-audit --no-fund

@@ -332,7 +332,8 @@
     "test:context-menu-browser": "node --no-warnings --test scripts/check-context-menu-browser.mjs",
     "test:politician-profiles": "node --no-warnings --test scripts/check-politician-profiles.mjs",
     "test:geopolitical-risk": "node --no-warnings --test scripts/check-geopolitical-risk.mjs",
-    "empire:live": "node --import ./scripts/register-empire-loader.mjs scripts/empire-live.mjs"
+    "empire:live": "node --import ./scripts/register-empire-loader.mjs scripts/empire-live.mjs",
+    "check:dependencies": "node scripts/check-dependencies.mjs"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs}": [
@@ -360,6 +361,7 @@
     "@capacitor/share": "^8.0.3",
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.4",
+    "@e965/xlsx": "0.20.3",
     "@fontsource-variable/newsreader": "^5.3.0",
     "@fontsource-variable/nunito": "^5.3.0",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
@@ -382,7 +384,7 @@
     "@stripe/stripe-js": "^8.11.0",
     "@supabase/auth-js": "2.116.0",
     "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.98.0",
+    "@supabase/supabase-js": "2.116.0",
     "@tailwindcss/typography": "^0.5.20",
     "@turf/bbox": "^7.4.0",
     "@turf/boolean-point-in-polygon": "^7.4.0",
@@ -428,7 +430,6 @@
     "unpdf": "^1.8.1",
     "web-push": "^3.6.7",
     "world-atlas": "^2.0.2",
-    "xlsx": "^0.18.5",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
@@ -453,6 +454,15 @@
   },
   "overrides": {
     "sharp": "^0.35.5",
-    "axios": "^1.22.0"
+    "axios": "^1.22.0",
+    "next": {
+      "postcss": "^8.5.28"
+    },
+    "@next/eslint-plugin-next": {
+      "glob": "^10.5.0"
+    }
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

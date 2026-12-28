@@ -731,6 +731,28 @@ test('BCB: SGS 432 is the policy rate (% a year); an XML error page is retried, 
   assert.deepEqual(parseSgs('', b), []);
 });
 
+test('spreadsheets: both Excel formats read the same, with dates as numbers and gaps as null', async () => {
+  const X = await import('@e965/xlsx');
+  const lib = X.read ? X : X.default;
+  const rows = [
+    ['month', 'GPR', 'GPRC_UKR'],
+    [31048, 101.5, null],
+    [31079, 99.25, 0.31],
+  ];
+  const wb = lib.utils.book_new();
+  lib.utils.book_append_sheet(wb, lib.utils.aoa_to_sheet(rows), 'Sheet1');
+  for (const bookType of ['xls', 'xlsx'])
+    assert.deepEqual(
+      await F.readWorkbook(lib.write(wb, { type: 'buffer', bookType })),
+      { Sheet1: rows },
+      bookType,
+    );
+  await assert.rejects(async () => {
+    const out = await F.readWorkbook(Buffer.from('<html>down</html>'));
+    if (!out.Sheet1?.[0]?.includes('month')) throw new Error('not the sheet');
+  });
+});
+
 const GPR_FILE = new URL('./fixtures/data_gpr_export.xls', import.meta.url);
 test(
   'GPR: the real export parses (skips when the fixture file is absent)',

@@ -5,7 +5,7 @@
 
 definitions:
   node: &node
-    node: 22
+    node: 24
   install: &install
     - name: Install dependencies
       script: npm ci

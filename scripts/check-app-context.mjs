@@ -271,6 +271,47 @@ test('another person on the same browser starts clean', async () => {
   for (const c of [core.CONTEXT_COOKIE, 'ez_portal', 'ez_org']) assert.ok(!b.jar.has(c), c);
 });
 
+test('"use a different account" signs out first, and goes only to our own pages', async () => {
+  const { POST } = await api('auth/signout');
+  const send = async (fields) => {
+    const b = new Browser(account('personal'));
+    const shell = b.request('/api/auth/signout');
+    const res = await POST(
+      new shell.constructor(shell.url, {
+        method: 'POST',
+        headers: {
+          cookie: shell.headers.get('cookie'),
+          'content-type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams(fields).toString(),
+      }),
+    );
+    assert.equal(res.status, 303);
+    const to = new URL(res.headers.get('location'));
+    return to.pathname + to.search;
+  };
+  assert.equal(await send({}), '/auth/login');
+  assert.equal(
+    await send({ to: 'signin', next: '/watchlist' }),
+    '/auth/signin?redirect=%2Fwatchlist',
+  );
+  assert.equal(
+    await send({ to: 'signup', next: '/home', ref: 'ab12' }),
+    '/auth/signup?redirect=%2Fhome&ref=AB12',
+  );
+  for (const next of ['https://evil.test', '//evil.test', '/\\evil.test', 'javascript:alert(1)'])
+    assert.equal(await send({ to: 'signin', next }), '/auth/signin?redirect=%2Fhome', next);
+  assert.equal(await send({ to: 'https://evil.test' }), '/auth/login');
+  assert.equal(await send({ to: 'signup', ref: '<script>' }), '/auth/signup?redirect=%2Fhome');
+  /* Nothing answers a Server Action: there are none (scripts/check-security-invariants.mjs). */
+  const { middleware } = await import('../src/middleware.js');
+  const call = new Browser(account('personal')).request('/auth/continue', {
+    method: 'POST',
+    headers: { 'next-action': 'abc' },
+  });
+  assert.equal((await middleware(call)).status, 404);
+});
+
 /* ── tampering ─────────────────────────────────────────────────────────── */
 
 test('the record cannot be edited, moved, replayed in a new session or outlive its date', async () => {

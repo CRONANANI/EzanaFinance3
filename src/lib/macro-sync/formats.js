@@ -352,19 +352,19 @@ export function decodeJsonStat(js) {
 /* ------------------------------------------------------------------ Excel */
 
 /**
- * Read a workbook (xlsx or legacy xls) into { sheetName: rows[][] }. Requires SheetJS
- * ('xlsx', installed from the npm registry, 0.18.5; the official CDN build, 0.20.3,
- * will replace it once it can be downloaded). Imported lazily so routes that never
- * parse Excel don't load it; only the four spreadsheet adapters (gpr, epu, wui,
- * pinksheet) use it.
+ * Read a workbook (xlsx or legacy xls) into { sheetName: rows[][] }. Uses SheetJS 0.20.3, the version
+ * without the known faults of the one named 'xlsx' on npm (0.18.5, GHSA-4r6h-8v6p-xvw6 and
+ * GHSA-5pgg-2g8v-p4x9). SheetJS itself no longer publishes there, so this is the '@e965/xlsx' copy of
+ * the official build, at one exact version. Imported lazily so routes that never parse Excel don't
+ * load it; only the four spreadsheet adapters (gpr, epu, wui, pinksheet) use it.
  */
 export async function readWorkbook(buffer) {
   let XLSX;
   try {
-    XLSX = await import(/* webpackIgnore: true */ 'xlsx');
+    XLSX = await import(/* webpackIgnore: true */ '@e965/xlsx');
   } catch (e) {
     throw new Error(
-      `SheetJS ('xlsx') could not be loaded; run npm install so the xlsx dependency in package.json is present (${e.code || e.message})`,
+      `SheetJS ('@e965/xlsx') could not be loaded; run npm install (${e.code || e.message})`,
     );
   }
   const lib = XLSX.read ? XLSX : XLSX.default;
