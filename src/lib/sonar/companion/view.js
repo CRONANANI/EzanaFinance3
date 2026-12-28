@@ -89,6 +89,8 @@ export function viewFromResearch(state) {
     objectives: [
       ...new Set([brief?.intent, ...(brief?.also || []), ...(brief?.reading?.secondary || [])]),
     ].filter(Boolean),
+    /* The views of the capabilities the plan combined (engine/compose-plan.js). */
+    views: brief?.capabilities?.views || [],
     subject: subjectOf(
       state.plan?.subject || state.plan?.spec?.subject || run?.researchScope?.subject,
     ),
@@ -105,6 +107,10 @@ export function viewFromResearch(state) {
       .filter(Boolean)
       .map(plain)
       .filter((t, i, a) => t && a.indexOf(t) === i),
+    /* A past answer's own charts, and the datasets the reader's plan no longer covers. */
+    stored: state.stored || null,
+    withheld: state.withheld || [],
+    askedAt: state.run?.researchMetadata?.startedAt || null,
     fromHistory: state.origin === 'history' && !state.panels?.portfolio,
     technical: state.panels?.technical?.unavailable ? null : state.panels?.technical || null,
     unavailable: state.panels?.technical?.unavailable ? state.panels.technical.reason : null,

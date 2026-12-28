@@ -576,6 +576,53 @@
   padding-top: 12px;
   border-top: 1px solid var(--sda-rule);
 }
+.sda .sda-refresh {
+  color: var(--sda-deep);
+  font-weight: 600;
+}
+.sda .sda-refresh:hover {
+  text-decoration: underline;
+}
+.sda-records {
+  display: grid;
+}
+.sda-records li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--sda-rule);
+}
+.sda-record-w,
+.sda-record-s {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.sda-record-b {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sda-record-b a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--sda-rule);
+  text-underline-offset: 3px;
+}
+.sda-record-b a:hover {
+  text-decoration-color: currentColor;
+}
+@container (max-width: 380px) {
+  .sda-records li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sda-record-b {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
 .sda-caveat {
   font-size: 13px;
   color: var(--text-muted);

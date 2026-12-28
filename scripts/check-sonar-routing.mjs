@@ -28,12 +28,6 @@ import {
 import { companiesNamed } from '../src/lib/sonar/semantic/companies-named.js';
 import { intentFrame, namedDatasets } from '../src/lib/sonar/semantic/intent-frame.js';
 import {
-  OBJECTIVE_EXEMPLARS,
-  nearestObjective,
-  semanticMode,
-} from '../src/lib/sonar/semantic/nearest-objective.js';
-import { resetSemanticCache } from '../src/lib/sonar/insight/semantic.js';
-import {
   methodologySupport,
   supportOf,
 } from '../src/lib/sonar/capabilities/methodology-support.js';
@@ -348,7 +342,7 @@ test('each part of a question brings its own evidence, once', () => {
     'How much of Lockheed Martin comes from the Pentagon and which funds own most of it?',
   );
   const src = p.tasks.map((t) => t.source);
-  assert.ok(src.includes('contracts_history') && src.includes('institutional_13f'), src.join());
+  assert.ok(src.includes('contracts_profile') && src.includes('institutional_13f'), src.join());
   assert.equal(new Set(src).size, src.length);
   assert.deepEqual(
     p.brief.check.parts.map((x) => x.objective),
@@ -414,7 +408,7 @@ test('the fuller readers of a memo carry the gate of the dataset they read', () 
   }
 });
 
-test('what Ezana has no data for is named, with the nearest evidence', () => {
+test('what Ezana has no data for is named, and nothing is put in its place', () => {
   const ask = {
     options: 'What is the options flow in Tesla?',
     short_interest: 'How heavily shorted is Tesla?',
@@ -424,8 +418,9 @@ test('what Ezana has no data for is named, with the nearest evidence', () => {
   for (const [id, q] of Object.entries(ask)) {
     const r = routeQuestion({ q });
     assert.equal(r.reading.limits[0]?.id, id, q);
-    assert.ok(r.plan.brief.check.notices[0].includes(LIMITS[id].nearest), q);
-    assert.match(methodBlock(r.plan.brief, q), /Ezana has no/);
+    assert.ok(r.plan.brief.check.notices[0].includes(LIMITS[id].label), q);
+    /* Dec 28 2026: nothing stands in for it, so the answer says what was refused. */
+    assert.ok(methodBlock(r.plan.brief, q).includes(LIMITS[id].refuses), q);
   }
   const { payload } = runSynthetic('Run a Monte Carlo on my portfolio', REFERENCE(), {});
   assert.match(payload.summary[0], /Ezana has no simulation of a whole portfolio/);
@@ -481,27 +476,4 @@ test('seventeen methodologies, each with a state read from evidence', () => {
       ].includes(id)
     )
       assert.ok(supportOf(id), id);
-});
-
-/* ── the second stage ──────────────────────────────────────────────────── */
-
-test('the second stage only records, and can only choose a known objective', async () => {
-  assert.equal(semanticMode({}), 'shadow');
-  assert.equal(semanticMode({ SONAR_SEMANTIC_ROUTING: 'yes' }), 'shadow');
-  for (const x of OBJECTIVE_EXEMPLARS) assert.ok(OBJECTIVES[x.id], x.id);
-  const vec = (t) =>
-    /worth/.test(t) ? [1, 0, 0] : /healthy/.test(t) ? [0, 1, 0] : [0.1, 0.1, 0.9];
-  resetSemanticCache();
-  const n = await nearestObjective('worth?', { embed: async (t) => vec(t) });
-  assert.equal(n.id, 'valuation');
-  resetSemanticCache();
-  assert.equal(await nearestObjective('x', { embed: async () => null }), null);
-  assert.equal(
-    await nearestObjective('x', { embed: async () => [1, 1, 1] }),
-    null,
-    'a tie is no answer',
-  );
-  resetSemanticCache();
-  const engine = read('src/lib/sonar/engine/engine.js');
-  assert.match(engine, /reading\.status === 'unclear' && semMode !== 'off'/);
 });

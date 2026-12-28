@@ -148,8 +148,11 @@ function toEvents({ earnings, filings, news, tokens, from, to }) {
     out.push({
       kind: 'filing',
       date: d,
-      title: `Form ${form} filed`,
-      observed: `${f.filer || f.filer_name || 'The company'} filed a Form ${form} on ${d}.`,
+      title: f.event || `Form ${form} filed`,
+      observed: `${f.filer || f.filer_name || 'The company'} filed a Form ${form} on ${d}${
+        f.event ? `: ${f.event.charAt(0).toLowerCase()}${f.event.slice(1)}` : ''
+      }${f.eventDate && f.eventDate !== d ? ` (event dated ${f.eventDate})` : ''}.`,
+      type: f.type || null,
       provider: 'SEC EDGAR',
       url: f.url || f.primary_doc_url || f.index_url || null,
     });
@@ -234,6 +237,8 @@ function interpretationOf(c, dir, hasBenchmark, symbol) {
  * @param {Array} [input.news]     {date,title,url,publisher}
  * @param {object} [input.coverage] {newsFrom, earnings:boolean, filings:boolean, priceSource}
  * @param {number} [input.count]   catalysts asked for
+ * @param {boolean} [input.reactionsBeyondWindow]  measure an event on the window's first or last
+ *   day with the closes either side of the window
  */
 export function buildCatalystAnalysis(input = {}) {
   const ticker = String(input.ticker || '').toUpperCase();
@@ -274,8 +279,11 @@ export function buildCatalystAnalysis(input = {}) {
   /* 2. Events, reaction windows, excess over the benchmark. */
   const tokens = nameTokens(company, ticker);
   const events = toEvents({ ...input, tokens, from: w.start.date, to: w.end.date });
-  const cands = clusters(events, series).map((c) => {
-    const reaction = between(series, c.window.from, c.window.to);
+  /* A window that starts on a turn needs the close before it: results released on the evening of
+     the peak are the likeliest cause of the fall that follows. */
+  const around = input.reactionsBeyondWindow ? cleanBars(input.bars) : series;
+  const cands = clusters(events, around).map((c) => {
+    const reaction = between(around, c.window.from, c.window.to);
     const br = hasBenchmark ? between(bb, c.window.from, c.window.to) : null;
     const abnormal = reaction != null && br != null ? reaction - br : reaction;
     return { ...c, reaction, benchmarkReaction: br, abnormal };
@@ -390,7 +398,7 @@ export function buildCatalystAnalysis(input = {}) {
   if (marketWide)
     body = `Most of the move matches the broad market: ${bench} accounts for ${pct(bw.return)} of it, so company-specific catalysts explain at most ${pts(relative)}.`;
   else if (!catalysts.length)
-    body = `No dated earnings, filing or company news in the stored record lines up with an outsized move in the direction of the rally, so no catalyst is named.`;
+    body = `No dated earnings, filing or company news in the stored record lines up with an outsized move in the same direction, so no catalyst is named.`;
   else
     body =
       catalysts.length === want
@@ -414,7 +422,11 @@ export function buildCatalystAnalysis(input = {}) {
       'Earnings results and consensus were not available from the provider for this run.',
     );
   if (!events.some((e) => e.kind === 'filing'))
-    limitations.push(`No 8-K filings for ${ticker} are stored for this window.`);
+    limitations.push(
+      coverage.filings
+        ? `${ticker} filed no Form 8-K in this window.`
+        : `Form 8-K filings for ${ticker} could not be checked for this window.`,
+    );
   if (!hasBenchmark)
     limitations.push(
       `${bench} closes were not available, so reactions are not adjusted for the market.`,

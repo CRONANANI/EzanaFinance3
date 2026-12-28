@@ -19,6 +19,18 @@ import { researchDashboard } from '@/lib/sonar/presentation/answer-dashboard';
 const text = (l) =>
   typeof l === 'string' ? l : [l?.measure, l?.reason].filter(Boolean).join(': ');
 
+const savedOn = (iso) =>
+  new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+/** A figure's definition, what it is a share of, its source and its limit (finance/figure-contract.js). */
+const measureText = (m) =>
+  [
+    `${m.definition}${m.numerator && m.denominator ? ` (${m.numerator} over ${m.denominator})` : ''}`,
+    m.source,
+    m.limitation?.replace(/\.$/, ''),
+  ]
+    .filter(Boolean)
+    .join('. ') + '.';
+
 const FINDINGS_TITLE = { under: 'What else the research found', definition: 'What to know' };
 
 /* `under`: the answer follows the price-move card, which already has the heading and the first
@@ -27,8 +39,16 @@ export function ResearchAnswer({ v, level = null, running = false, onAsk = null,
   const d = researchDashboard(v, { level });
   const limits = (v.limitations || []).map(text).filter(Boolean);
   const methods = (v.metrics || []).filter((m) => m.method);
+  const measures = [d.primary, d.kpis, ...d.secondary]
+    .map((c) => c?.meta && { ...c.meta, title: c.title || c.meta.definition })
+    .filter(Boolean);
   const about =
-    v.citations.length || limits.length || methods.length || d.notDrawn.length || v.fromHistory;
+    measures.length ||
+    v.citations.length ||
+    limits.length ||
+    methods.length ||
+    d.notDrawn.length ||
+    v.fromHistory;
   /* The implication shown as the insight is not repeated beside its finding. */
   const findings = d.findings.map((f) =>
     f.implication && f.implication === d.insight ? { ...f, implication: null } : f,
@@ -47,6 +67,26 @@ export function ResearchAnswer({ v, level = null, running = false, onAsk = null,
             </StateNote>
           ) : null}
           {d.lead ? <p className={d.plain ? undefined : 'sda-lead'}>{d.lead}</p> : null}
+          {v.stored ? (
+            <p className="sda-note">
+              {`Saved answer, as it was on ${savedOn(v.stored.asOf)}. Figures are not updated.`}{' '}
+              {onAsk && v.question ? (
+                <button
+                  type="button"
+                  data-native-button
+                  className="sda-refresh"
+                  onClick={() => onAsk(v.question)}
+                >
+                  <i className="bi bi-arrow-repeat" aria-hidden="true" /> Refresh with current data
+                </button>
+              ) : null}
+            </p>
+          ) : null}
+          {v.withheld?.length ? (
+            <StateNote>
+              {`Your plan does not include ${v.withheld.join(' or ')} now, so what rested on it is not shown.`}
+            </StateNote>
+          ) : null}
           {v.qualification ? <p className="sda-note">{v.qualification}</p> : null}
         </AnswerHead>
       )}
@@ -97,6 +137,18 @@ export function ResearchAnswer({ v, level = null, running = false, onAsk = null,
               </ul>
             </div>
           ) : null}
+          {measures.length ? (
+            <div>
+              <h5>What each figure measures</h5>
+              <ul>
+                {measures.map((m) => (
+                  <li key={m.id}>
+                    <b>{m.title}</b>: {measureText(m)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {methods.length ? (
             <div>
               <h5>How the figures were calculated</h5>
@@ -115,7 +167,7 @@ export function ResearchAnswer({ v, level = null, running = false, onAsk = null,
               <p>{`${d.notDrawn.join(', ')}. The full Sonar page keeps the whole run.`}</p>
             </div>
           ) : null}
-          {v.fromHistory ? (
+          {v.fromHistory && !v.stored ? (
             <p>
               Charts are not stored with a past answer. Ask again to draw them from current data.
             </p>

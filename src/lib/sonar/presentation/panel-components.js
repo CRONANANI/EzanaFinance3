@@ -12,6 +12,7 @@
  * run found is dropped in silence. Pure. Tested in scripts/check-sonar-answer-dashboard.mjs.
  */
 import { axisEnd, barsOf, ok, pct } from './answer-primitives.js';
+import { figureContract } from '../finance/figure-contract.js';
 import { formatFigure } from './contracts.js';
 
 const num = (x) => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x));
@@ -68,6 +69,23 @@ const fact = (id, label, value, text, sub = null, basis = null) =>
 const facts = (id, items) => {
   const got = items.filter(Boolean);
   return got.length ? { id, type: 'kpis', items: got, shown: 4 } : null;
+};
+
+/** Dated records as a list: what happened, when, how firm it is and where it is written. */
+function records({ id, title, rows, noun, note = null, shown = 4 }) {
+  const got = rows.filter((r) => r?.text);
+  return got.length
+    ? { id, type: 'records', title, unit: null, noun, note, rows: got, total: got.length, shown }
+    : null;
+}
+const STATUS = {
+  in_post: 'On record',
+  took_effect: 'In effect',
+  departed: 'In effect',
+  announced: 'Announced',
+  reported: 'Reported',
+  market_opinion: 'Market opinion',
+  unconfirmed: 'Not read',
 };
 
 /* ── one builder per view ──────────────────────────────────────────────── */
@@ -603,6 +621,147 @@ export const PANEL_VIEWS = {
   },
 };
 
+/* The builders of Dec 28 2026, for the sources in engine/sources-corporate.js. */
+Object.assign(PANEL_VIEWS, {
+  balance: {
+    from: ['balanceSheet'],
+    build: (p) => {
+      const b = p.balanceSheet;
+      if (!b) return null;
+      const at = `at ${day(b.asOf)}`;
+      const partial = b.debtStatus !== 'complete';
+      return facts('balance', [
+        fact('cash', 'Cash and equivalents', num(b.cash), usd(num(b.cash)), at),
+        fact(
+          'debt',
+          partial ? 'Debt, in part' : 'Reported debt',
+          num(b.debt),
+          usd(num(b.debt)),
+          at,
+          'Borrowing the filing tags. Leases are not included',
+        ),
+        fact(
+          'net',
+          'Cash less debt',
+          num(b.netCash),
+          usd(num(b.netCash)),
+          at,
+          'Marketable securities are not included',
+        ),
+        fact(
+          'liabilities',
+          'Liabilities over assets',
+          num(b.liabilitiesOverAssets),
+          pct(num(b.liabilitiesOverAssets)),
+          at,
+        ),
+        fact('equity', 'Shareholders’ equity', num(b.equity), usd(num(b.equity)), at),
+      ]);
+    },
+  },
+  contractorExposure: {
+    from: ['contractorExposure'],
+    build: (p) => {
+      const k = p.contractorExposure;
+      const rows = list(k?.rows).filter((r) => ok(num(r.beside)));
+      return barsOf({
+        id: 'contractorExposure',
+        title: 'Federal obligations beside revenue',
+        unit: '% of revenue',
+        noun: 'companies',
+        shown: 7,
+        note: `Federal fiscal ${k?.fy}, among the largest listed contractors. A guide to size, not the share of revenue that comes from the government.`,
+        rows: rows
+          .map((r) => ({
+            key: r.ticker,
+            label: r.ticker,
+            title: `${r.name || r.ticker}, ${usd(num(r.obligations))} obligated`,
+            value: num(r.beside),
+            text: pct(num(r.beside)),
+          }))
+          .sort((a, b) => b.value - a.value),
+      });
+    },
+  },
+  leadershipRecords: {
+    from: ['leadership'],
+    build: (p) => {
+      const l = p.leadership;
+      const rows = list(l?.records);
+      /* The record that settles who is in charge comes first, opinions last. */
+      const order = ['form_8k', 'insider_filing', 'news_report', 'market_odds'];
+      const rank = (r) =>
+        r.role === 'chief_executive' && r.person === l.leader?.person && r.person
+          ? -1
+          : order.indexOf(r.evidenceType);
+      return records({
+        id: 'leadershipRecords',
+        title: 'Leadership on record',
+        noun: 'records',
+        note: l?.note || null,
+        rows: [...rows]
+          .sort((a, b) => rank(a) - rank(b))
+          .map((r, i) => ({
+            key: `${r.evidenceType}-${i}`,
+            when: day(r.effective || r.announced || r.asOf),
+            label: r.person ? `${r.person}, ${r.roleLabel}` : r.quote || r.roleLabel,
+            text:
+              r.status === 'market_opinion'
+                ? `${pct(num(r.probability))} on a prediction market. An opinion, not a decision`
+                : r.status === 'announced' && r.effective
+                  ? `Announced ${day(r.announced)}, effective ${day(r.effective)}`
+                  : r.source,
+            status: STATUS[r.status] || null,
+            url: r.url || null,
+          })),
+      });
+    },
+  },
+  corporateEvents: {
+    from: ['corporateEvents'],
+    build: (p) =>
+      records({
+        id: 'corporateEvents',
+        title: 'Company events filed with the SEC',
+        noun: 'events',
+        note: 'Typed by the item number of each Form 8-K. The text of the filings was not read.',
+        rows: list(p.corporateEvents?.events).map((e, i) => ({
+          key: `${e.filedAt}-${i}`,
+          when: day(e.filedAt),
+          label: e.label,
+          text:
+            e.eventDate && e.eventDate !== e.filedAt
+              ? `Form 8-K, event dated ${day(e.eventDate)}`
+              : 'Form 8-K',
+          status: null,
+          url: e.url || null,
+        })),
+      }),
+  },
+  filingPassages: {
+    from: ['disclosures'],
+    build: (p) =>
+      records({
+        id: 'filingPassages',
+        title: 'What the company discloses',
+        noun: 'passages',
+        shown: 3,
+        rows: list(p.disclosures).flatMap((d) =>
+          list(d.quotes)
+            .slice(0, 2)
+            .map((q, i) => ({
+              key: `${d.kind}-${i}`,
+              when: day(d.filedAt),
+              label: d.label,
+              text: q.quote?.length > 260 ? `${q.quote.slice(0, 257).trim()}...` : q.quote,
+              status: d.form ? `Form ${d.form}` : null,
+              url: d.url || null,
+            })),
+        ),
+      }),
+  },
+});
+
 function shareBars({ id, title, unit, noun, rows, note = null }) {
   const all = rows.filter((r) => ok(r.share)).sort((a, b) => b.share - a.share);
   return barsOf({
@@ -658,12 +817,15 @@ function peerBars(peers, key, title, date) {
 
 const FALLBACK = { charts: ['revenueYears', 'segments'], facts: ['results'] };
 export const OBJECTIVE_VIEWS = {
-  fundamentals: { charts: ['revenueYears', 'segments', 'peerMargins'], facts: ['results'] },
+  fundamentals: {
+    charts: ['revenueYears', 'segments', 'peerMargins'],
+    facts: ['results', 'balance'],
+  },
   valuation: { charts: ['peerGrowth', 'peerMargins'], facts: ['multiples'] },
   technical: { charts: [], facts: ['returns'] },
-  price_move: { charts: ['performance'], facts: ['returns'] },
+  price_move: { charts: ['performance', 'corporateEvents'], facts: ['returns'] },
   government_dependency: {
-    charts: ['contractYears', 'agencies', 'contractors'],
+    charts: ['contractorExposure', 'contractYears', 'agencies', 'contractors'],
     facts: ['contractFacts'],
   },
   ownership: { charts: ['holders', 'holderTrend'], facts: ['holderFacts'] },
@@ -672,9 +834,12 @@ export const OBJECTIVE_VIEWS = {
     facts: ['congressFacts'],
   },
   geopolitical_exposure: { charts: ['regions', 'regionShare', 'segments'], facts: [] },
-  company_risk: { charts: ['segments', 'regions', 'peerMargins'], facts: ['results', 'multiples'] },
-  leadership_succession: { charts: [], facts: [] },
-  leadership: { charts: [], facts: [] },
+  company_risk: {
+    charts: ['segments', 'regions', 'peerMargins', 'filingPassages'],
+    facts: ['results', 'multiples', 'balance'],
+  },
+  leadership_succession: { charts: ['leadershipRecords', 'corporateEvents'], facts: [] },
+  leadership: { charts: ['leadershipRecords', 'corporateEvents'], facts: [] },
   definition: { charts: [], facts: [] },
   macro: { charts: [], facts: [] },
   quant_strategy: { charts: [], facts: [] },
@@ -700,6 +865,10 @@ const PANEL_LABEL = {
   lobbyingProfile: 'lobbying spend',
   associations: 'trade associations',
   disclosures: 'passages from company filings',
+  balanceSheet: 'balance sheet',
+  contractorExposure: 'the largest federal contractors',
+  leadership: 'leadership records',
+  corporateEvents: 'company events filed with the SEC',
   exportControls: 'export controls',
   sanctions: 'sanctions records',
   customerCapex: 'customer capital spending',
@@ -722,10 +891,15 @@ const empty = (x) =>
 /**
  * @param {object} panels      a run's panels, merged by name
  * @param {string[]} objectives  what the question asks, the first leading
- * @param {{ ticker?: string|null, per?: number }} opts  `per`: charts for each part of a question
+ * @param {{ ticker?: string|null, per?: number, views?: string[] }} opts  `per`: charts for each
+ *   part of a question; `views`: those of the capabilities the plan combined, which come first
  * @returns {{ charts, facts, draws: Set<string>, notDrawn: string[] }}
  */
-export function panelComponents(panels, objectives = [], { ticker = null, per = 2 } = {}) {
+export function panelComponents(
+  panels,
+  objectives = [],
+  { ticker = null, per = 2, views: planned = [] } = {},
+) {
   const p = panels || {};
   const parts = objectives.filter((o) => OBJECTIVE_VIEWS[o]);
   const charts = [];
@@ -742,17 +916,41 @@ export function panelComponents(panels, objectives = [], { ticker = null, per = 
       /* A stored or changed panel costs its own chart and nothing else. */
     }
     if (!c) return null;
-    v.from.forEach((k) => used.add(k));
+    const from = v.from.filter((k) => !empty(p[k]));
+    from.forEach((k) => used.add(k));
     (v.draws || []).forEach((d) => draws.add(d));
-    return c;
+    /* What the figures are, and which panels they rest on (a stored answer is checked against
+       the reader's plan by them). */
+    return {
+      ...c,
+      panels: from,
+      draws: v.draws || [],
+      meta: figureContract(id, { entity: ticker, period: c.period }),
+    };
   };
   /* Asked for by its own question ("how closely do these move together"), whatever the method. */
   const together = build('correlations');
   if (together) (together.type === 'kpis' ? got : charts).push(together);
-  for (const views of parts.length ? parts.map((o) => OBJECTIVE_VIEWS[o]) : [FALLBACK]) {
+  /* The capabilities the plan combined say most precisely what the question is about. */
+  let first = 0;
+  for (const id of planned) {
+    if (first >= 2 || charts.some((c) => c.id === id) || got.some((f) => f?.id === id)) continue;
+    const c = build(id);
+    if (!c) continue;
+    if (c.type === 'kpis') got.push(c);
+    else {
+      charts.push(c);
+      first += 1;
+    }
+  }
+  for (const views of parts.length
+    ? parts.map((o) => OBJECTIVE_VIEWS[o])
+    : first
+      ? []
+      : [FALLBACK]) {
     let n = 0;
     for (const id of views.charts) {
-      if (n >= per) break;
+      if (n >= per || charts.length >= 5) break;
       if (charts.some((c) => c.id === id)) continue;
       const c = build(id);
       if (c) {
@@ -760,7 +958,7 @@ export function panelComponents(panels, objectives = [], { ticker = null, per = 
         n += 1;
       }
     }
-    for (const id of views.facts) if (!got.some((f) => f.id === id)) got.push(build(id));
+    for (const id of views.facts) if (!got.some((f) => f?.id === id)) got.push(build(id));
   }
   const facts = got.filter(Boolean);
   const notDrawn = [

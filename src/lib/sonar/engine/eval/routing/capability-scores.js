@@ -11,6 +11,7 @@ import {
   similarTo,
 } from '../../../semantic/capability-match.js';
 import { companiesNamed } from '../../../semantic/companies-named.js';
+import { COMPOSED } from './composed.js';
 import { DEVELOPMENT } from './development.js';
 import { VALIDATION_SET } from './validation.js';
 import { HELDOUT_1 } from './heldout-1.js';
@@ -29,6 +30,7 @@ export const SCORED_SETS = {
   h4: HELDOUT_4,
   h5: HELDOUT_5,
   il: INVESTOR_LANGUAGE,
+  mix: COMPOSED,
 };
 
 /** Every text to embed: the questions with their subject masked, and the descriptions. */

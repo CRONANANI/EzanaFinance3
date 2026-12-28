@@ -1,0 +1,332 @@
+/**
+ * What a figure is, attached to the figure (Dec 28 2026).
+ *
+ * A share needs its denominator, a region its definition and an obligation the word obligation.
+ * Those rules lived in the writer's instructions, which a writer can ignore. Here each figure the
+ * dashboards draw carries its contract (definition, numerator, denominator, unit, method, source,
+ * limitation), and three checks run on the written answer after the model, in code:
+ *
+ *   regions       "Americas" is not the United States: a complement of it is "outside the
+ *                 Americas", never "overseas" or "international"
+ *   obligations   federal obligations over revenue are not a share of revenue
+ *   market odds   a prediction market price is never written as a decision
+ *
+ * A check changes only a sentence whose figure matches the figure on record, and says it did.
+ * Pure. Tested in scripts/check-sonar-capabilities.mjs.
+ */
+export const FIGURE_CONTRACT_VERSION = 'figure-contract-v1';
+
+const F = (definition, x = {}) => ({
+  definition,
+  numerator: null,
+  denominator: null,
+  unit: 'USD',
+  method: 'reported',
+  source: 'Company filings (SEC)',
+  limitation: null,
+  ...x,
+});
+const SHARE = { unit: 'share' };
+
+export const FIGURES = {
+  revenueYears: F('Revenue recognized in each fiscal year'),
+  results: F('Latest reported results', {
+    limitation:
+      'Margins are of revenue in the same quarter. Free cash flow is for the fiscal year.',
+  }),
+  cashAndCapex: F('Cash from operations, and spending on property and equipment', {
+    limitation: 'Assets acquired under leases are not in capital spending.',
+  }),
+  multiples: F('Share price or company value over a result', {
+    numerator: 'market value or enterprise value',
+    denominator: 'the last twelve months’ result',
+    unit: 'multiple',
+    method: 'calculated by the data provider',
+    source: 'Market data',
+  }),
+  peerMargins: F('Operating income over revenue', {
+    ...SHARE,
+    numerator: 'operating income',
+    denominator: 'revenue in the same quarter',
+    method: 'calculated',
+  }),
+  peerGrowth: F('Change in annual revenue', {
+    ...SHARE,
+    numerator: 'change in revenue',
+    denominator: 'revenue a year before',
+    method: 'calculated',
+  }),
+  segments: F('Revenue of each reported segment', {
+    ...SHARE,
+    numerator: 'segment revenue',
+    denominator: 'total of the reported segments',
+    method: 'calculated',
+    limitation: 'Segments are the company’s own.',
+  }),
+  regions: F('Revenue of each reported region', {
+    ...SHARE,
+    numerator: 'revenue reported for the region',
+    denominator: 'total reported revenue',
+    method: 'calculated',
+    limitation: 'Regions are the company’s own and are often wider than a country.',
+  }),
+  regionShare: F('Revenue reported for China, Taiwan and Hong Kong', {
+    ...SHARE,
+    numerator: 'revenue reported there',
+    denominator: 'total reported revenue',
+    method: 'calculated',
+  }),
+  contractYears: F('Federal contract obligations signed in each federal fiscal year', {
+    source: 'USAspending.gov',
+    limitation: 'Commitments to pay. Not recognized revenue, and without subcontracts.',
+  }),
+  contractFacts: F('Federal contract obligations, beside company revenue', {
+    source: 'USAspending.gov and company filings',
+    limitation: 'Obligations and revenue cover different years and are not parts of one whole.',
+  }),
+  agencies: F('Obligations by awarding agency', {
+    ...SHARE,
+    numerator: 'the agency’s obligations',
+    denominator: 'the company’s federal obligations in the period',
+    method: 'calculated',
+    source: 'USAspending.gov',
+  }),
+  contractors: F('Federal contract obligations', { source: 'USAspending.gov' }),
+  contractorExposure: F('Federal obligations beside revenue', {
+    ...SHARE,
+    numerator: 'federal obligations in the federal fiscal year',
+    denominator: 'company revenue for the nearest fiscal year',
+    method: 'calculated',
+    source: 'USAspending.gov and company filings',
+    limitation: 'A guide to size. Not the share of revenue that comes from the government.',
+  }),
+  holders: F('Reported value of shares held', {
+    source: '13F filings',
+    limitation: 'Long positions at the quarter’s end, filed up to 45 days later.',
+  }),
+  holderFacts: F('Managers reporting a position', { unit: 'managers', source: '13F filings' }),
+  holderTrend: F('Managers reporting a position', { unit: 'managers', source: '13F filings' }),
+  congressMonths: F('Trades disclosed by members of Congress', {
+    unit: 'trades',
+    source: 'STOCK Act disclosures',
+    limitation: 'Disclosed up to 45 days late and as ranges.',
+  }),
+  congressFacts: F('Trades disclosed by members of Congress', {
+    unit: 'trades',
+    source: 'STOCK Act disclosures',
+  }),
+  lobbyingYears: F('Spending reported by the company and its lobbyists', {
+    source: 'Senate lobbying disclosures',
+    limitation: 'Spending does not show influence.',
+  }),
+  returns: F('Change in share price between two closes', {
+    ...SHARE,
+    numerator: 'change in close',
+    denominator: 'the earlier close',
+    method: 'calculated',
+    source: 'Daily prices',
+    limitation: 'Without dividends.',
+  }),
+  performance: F('Change in share price between two closes', {
+    ...SHARE,
+    denominator: 'the last close of the year before',
+    method: 'calculated',
+    source: 'Daily prices',
+    limitation: 'Without dividends.',
+  }),
+  customerSpend: F('Capital spending in the latest fiscal year'),
+  correlations: F('Correlation of daily returns', {
+    unit: 'correlation',
+    method: 'calculated',
+    source: 'Daily prices',
+    limitation: 'Moving together is not a cause.',
+  }),
+  balance: F('Balance sheet totals at one date', {
+    limitation:
+      'Debt is the borrowing the filing tags. Leases and marketable securities are not in it.',
+  }),
+  corporateEvents: F('Form 8-K filings, by the SEC’s item numbers', {
+    unit: 'events',
+    source: 'SEC EDGAR',
+  }),
+  leadershipRecords: F('Dated records about who holds a post', {
+    unit: 'records',
+    source: 'Insider filings, Form 8-K, news',
+    limitation: 'Each record shows its own date and source. A market price is an opinion.',
+  }),
+  filingPassages: F('Passages from the company’s own filings', { unit: 'text' }),
+};
+/** The contract of one drawn component, with what this answer adds to it. */
+export const figureContract = (id, more = {}) =>
+  FIGURES[id]
+    ? {
+        version: FIGURE_CONTRACT_VERSION,
+        id,
+        ...FIGURES[id],
+        currency: FIGURES[id].unit === 'USD' ? 'USD' : null,
+        entity: null,
+        period: null,
+        asOf: null,
+        ...more,
+      }
+    : null;
+
+/* ── what may stand in for what ────────────────────────────────────────── */
+
+/**
+ * For each thing asked: the evidence that establishes it, what may be offered instead and under
+ * what name, and what must never be put in its place. Read by the writer's instructions and by
+ * the checks below.
+ */
+export const EVIDENCE_RULES = {
+  government_dependency: {
+    wants: 'revenue recognized from government customers',
+    accepts: 'federal obligations beside revenue, called a guide to size',
+    refuses: 'obligations or awards called revenue',
+  },
+  political_regulatory: {
+    wants: 'an outcome in a rule or law',
+    accepts: 'lobbying spend, disclosed trades and rules, each as activity',
+    refuses: 'lobbying spend or trades presented as influence',
+  },
+  geopolitical_exposure: {
+    wants: 'revenue by country',
+    accepts: 'the regions the company reports, under its own names',
+    refuses: 'a country’s share estimated from a wider region',
+  },
+  ownership: {
+    wants: 'holdings today',
+    accepts: 'positions at the last quarter’s end, with the filing date',
+    refuses: '13F holdings presented as trading now, or as short interest',
+  },
+  leadership: {
+    wants: 'a dated company record of the appointment or departure',
+    accepts: 'news, named as reported and unconfirmed',
+    refuses: 'a prediction market price presented as a decision',
+  },
+  price_move: {
+    wants: 'a dated event on the days of the move',
+    accepts: 'a plausible explanation, called one',
+    refuses: 'timing presented as proof of cause',
+  },
+};
+
+/* ── checks on written text ────────────────────────────────────────────── */
+
+const percents = (s) =>
+  [...s.matchAll(/(\d+(?:\.\d+)?)\s?(?:%|percent\b)/g)].map((m) => Number(m[1]));
+const near = (xs, v, tol = 1) => v != null && xs.some((x) => Math.abs(x - v) <= tol);
+const sentences = (t) => String(t).split(/(?<=[.!?])\s+(?=[A-Z“"$])/);
+
+/** The figures a written answer is checked against, from the run's own panels. */
+export function guardFacts(layout = {}, ticker = null) {
+  const geo = (layout.revenueGeo || []).find((r) => !ticker || r.ticker === ticker);
+  const regions = geo?.regions || [];
+  const americas = regions.find((r) => /^americas\b/i.test(r.region));
+  const us = regions.some((r) => /^(?:u\.?s\.?a?\b|united states)/i.test(r.region));
+  const k = layout.contractsProfile;
+  const last = k?.years?.find((y) => y.fy === k.lastComplete);
+  const revenue = layout.financials?.years?.[0]?.revenue ?? layout.capex?.years?.[0]?.revenue;
+  const row = layout.contractorExposure?.rows || [];
+  return {
+    outsideAmericas: americas?.share > 0 && !us ? (1 - americas.share) * 100 : null,
+    obligationShares: [
+      last?.amount && revenue ? (last.amount / revenue) * 100 : null,
+      ...row.map((r) => (r.beside != null ? r.beside * 100 : null)),
+    ].filter((x) => x != null),
+  };
+}
+
+function guardSentence(s, facts) {
+  const ps = percents(s);
+  if (!ps.length) return s;
+  if (
+    near(ps, facts.outsideAmericas) &&
+    /\b(?:overseas|international\w*|foreign|abroad|outside (?:of )?(?:the )?(?:U\.?S\.?A?\b\.?|United States|America\b))/i.test(
+      s,
+    )
+  )
+    return s
+      .replace(
+        /\b(?:overseas|international|foreign) (revenue|sales|markets?|business|customers|operations)\b/gi,
+        '$1 outside the Americas',
+      )
+      .replace(
+        /\b(?:from )?(?:overseas|internationally|abroad|outside (?:of )?(?:the )?(?:United States|America\b|U\.S\.A?\.?(?=\s)|U\.S(?=\.$)|USA?\b))/gi,
+        (m) => `${/^from /i.test(m) ? 'from ' : ''}outside the Americas`,
+      );
+  if (
+    facts.obligationShares.some((x) => near(ps, x, 0.6)) &&
+    /\b(?:government|federal|pentagon|agenc\w+)\b/i.test(s) &&
+    /\brevenue\b/i.test(s) &&
+    !/\bobligat\w+|\bguide to size\b|\bnot (?:a|the) (?:share|percentage)/i.test(s)
+  ) {
+    const p = ps.find((x) => facts.obligationShares.some((y) => Math.abs(x - y) <= 0.6));
+    const cites = s.match(/(?:\s*\[[SM]:?[\w.-]+\])+/g)?.at(-1) || '';
+    return `Federal contract obligations equal ${p}% of revenue${cites}, which is a guide to size and not the share of revenue earned from the government.`;
+  }
+  return s;
+}
+
+/** @returns {{ text, changed: boolean }} */
+export function guardText(text, facts) {
+  if (!text || typeof text !== 'string') return { text, changed: false };
+  const out = sentences(text)
+    .map((s) => {
+      const t = guardSentence(s, facts);
+      return t === s ? s : t.charAt(0).toUpperCase() + t.slice(1);
+    })
+    .join(' ');
+  /* Joined again only when a sentence changed, so untouched text keeps its own spacing. */
+  const same = sentences(text).join(' ') === out;
+  return { text: same ? text : out, changed: !same };
+}
+
+const HEDGED =
+  /\b(?:prediction|markets?|odds|probabilit\w+|traders?|priced?|imply|implies|reported|unconfirmed)\b/i;
+const DECIDED =
+  /\b(?:will|has been|have been|is|was|to be) (?:be |been )?(?:appointed|named|replaced|chosen|succeeded|the next)\b|\bwill (?:succeed|replace|become|take over|step down|leave)\b/i;
+
+/** Applies the checks to a finished report in place, and lists what was corrected. */
+export function guardReport(report, { layout = {}, ticker = null, evidence = [] } = {}) {
+  if (!report) return [];
+  const facts = guardFacts(layout, ticker);
+  const done = [];
+  const fix = (obj, key) => {
+    const r = guardText(obj?.[key], facts);
+    if (r.changed) {
+      done.push({ field: key, id: obj.id || null });
+      obj[key] = r.text;
+    }
+  };
+  const opinion = new Set(
+    evidence
+      .filter(
+        (e) =>
+          e.source === 'prediction_markets' ||
+          /A market price is not a company decision/.test(e.text || ''),
+      )
+      .map((e) => e.marker),
+  );
+  const all = [
+    report.executiveConclusion,
+    ...(report.keyFindings || []),
+    ...(report.analysis || []),
+    ...(report.takeaways || []).filter((t) => typeof t === 'object'),
+  ].filter(Boolean);
+  for (const x of all) {
+    for (const k of ['text', 'explanation', 'implication', 'title', 'body']) fix(x, k);
+    const only = x.markers?.length && x.markers.every((m) => opinion.has(m));
+    const k = x.explanation ? 'explanation' : 'text';
+    if (only && x[k] && DECIDED.test(x[k]) && !HEDGED.test(x[k])) {
+      x[k] = `A prediction market price suggests this and does not confirm it: ${x[k]}`;
+      done.push({ field: k, id: x.id || null, rule: 'market_odds' });
+    }
+  }
+  for (const k of ['summary', 'headline']) fix(report, k);
+  if (Array.isArray(report.takeaways))
+    report.takeaways = report.takeaways.map((t) =>
+      typeof t === 'string' ? guardText(t, facts).text : t,
+    );
+  return done;
+}

@@ -34,6 +34,7 @@ import {
 import { resolveResearchAccess, clampDepth } from '@/lib/sonar/engine/access';
 import { runResearch, DEPTH_PROFILES } from '@/lib/sonar/engine/engine';
 import { recordRun } from '@/lib/sonar/engine/telemetry';
+import { buildStoredDashboard } from '@/lib/sonar/presentation/stored-dashboard';
 import {
   deepResearchEnabled,
   deepResearchForGuests,
@@ -103,6 +104,16 @@ import { readPreviousTurn } from '@/lib/sonar/semantic/previous-turn';
 import { cleanPageContext } from '@/lib/sonar/portfolio/context';
 import { runPortfolioResearch } from '@/lib/sonar/portfolio/run-server';
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
+
+/** The dashboard to keep with a run. A failure here never costs the run its record. */
+const storedDashboardOf = (state, question) => {
+  try {
+    return buildStoredDashboard(state, { question });
+  } catch {
+    return null;
+  }
+};
+
 /**
  * POST /api/sonar/research. Sonar research engine v3, streamed
  * (engine v3, Section 7). Body: { query, depth?, noCorrect?, force? }.
@@ -583,7 +594,7 @@ const POST_HANDLER = withApiGuard(
         let run = null;
         let failureCat = null;
         /* An org member's run keeps the state the analyst saw, to save it. */
-        let snap = orgId && !portfolioAsk ? EMPTY_RESEARCH_STATE : null;
+        let snap = !portfolioAsk ? EMPTY_RESEARCH_STATE : null;
 
         /* Sonar 5.0 (Nov 24 2026): a Research Composer composition runs here, as the first
            stage of this research run, so the engine receives its results as structured
@@ -1069,7 +1080,10 @@ const POST_HANDLER = withApiGuard(
             await withTimeout(failPing(admin, res), 800, 'ledger-fail');
           }
         }
-        const snapshot = answered && snap ? snapshotFromState(snap) : null;
+        /* A council's run keeps its full state; every signed-in reader's run keeps its dashboard. */
+        const snapshot = answered && snap && orgId ? snapshotFromState(snap) : null;
+        const dashboard =
+          answered && snap && !isGuest ? storedDashboardOf(snap, run.researchQuestion) : null;
         let saved = false;
         if (run && !(portfolioAsk && !answered)) {
           const madeFrom = { orgId, attachment: Boolean(attachment), parentScope };
@@ -1088,6 +1102,7 @@ const POST_HANDLER = withApiGuard(
                 /* A council member's personal portfolio is never filed under the council. */
                 orgId: portfolioAsk ? run.orgId : orgId,
                 snapshot,
+                dashboard,
                 controls,
                 parentRunId,
                 attachmentName: attachment ? attachName : null,

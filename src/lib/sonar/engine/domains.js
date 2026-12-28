@@ -196,6 +196,12 @@ export const SOURCES = {
   contracts_profile: { category: 'government_records', reliability: 0.9, needs: ['ticker'] },
   lobbying_profile: { category: 'government_records', reliability: 0.9, needs: ['ticker'] },
   value_chain: { category: 'ezana_datasets', reliability: 0.7, needs: ['ticker'] },
+  /* Dec 28 2026 (sources-corporate.js). No domain weight: they run when a method or a capability
+     asks for them (compose-plan.js). */
+  corporate_events: { category: 'corporate_filings', reliability: 0.95, needs: ['ticker'] },
+  leadership_records: { category: 'corporate_filings', reliability: 0.9, needs: ['ticker'] },
+  balance_sheet: { category: 'corporate_filings', reliability: 0.95, needs: ['ticker'] },
+  contractor_exposure: { category: 'government_records', reliability: 0.9, needs: [] },
   /* Sonar for organizations: the fund's IPS and mandate, checked (fund fit runs only). */
   fund_mandate: { category: 'ezana_datasets', reliability: 1, needs: ['ticker'] },
 };

@@ -36,6 +36,12 @@ const clip = (o) => {
   return s.length > MAX_JSON ? { truncated: true, size: s.length } : o;
 };
 
+/** Over the limit, the dashboard is dropped before the written answer is. */
+const clipReport = ({ dashboard, ...r }) =>
+  dashboard && JSON.stringify({ ...r, dashboard }).length <= MAX_JSON
+    ? { ...r, dashboard }
+    : clip(r);
+
 /**
  * Org runs (Nov 2026) also keep org_id and the folded research state
  * (`snapshot`), so the analyst can save the run as an org report. Until the
@@ -52,6 +58,9 @@ export async function recordRun(
     status = 'complete',
     orgId = null,
     snapshot = null,
+    /* Dec 28 2026: the answer's dashboard (presentation/stored-dashboard.js), so it reopens as it
+       was without a rerun. */
+    dashboard = null,
     /* Nov 13 (research workspace): what the run was asked with. Never an attached file's
        contents, only its name. */
     controls = null,
@@ -100,7 +109,7 @@ export async function recordRun(
       },
     }),
     evidence_decisions: clip(run.methodology?.evidence),
-    report: clip({
+    report: clipReport({
       headline: run.headline || null,
       summary: run.summary || null,
       executiveConclusion: run.executiveConclusion,
@@ -120,6 +129,7 @@ export async function recordRun(
       /* Dec 27 2026: a portfolio answer's calculated payload (the owner's row only), so it
          reopens in the full workspace without being calculated again. */
       ...(run.portfolio ? { portfolio: run.portfolio } : {}),
+      ...(dashboard ? { dashboard } : {}),
       /* Whose this answer is (data-scope.js), so anything built on it stays as private. */
       dataScope: run.dataScope || null,
     }),

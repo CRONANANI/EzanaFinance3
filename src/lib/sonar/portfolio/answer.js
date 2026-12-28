@@ -812,7 +812,8 @@ function addSecondParts(p, d, params, focus, intent) {
   const r = intent.reading;
   p.scenario.objective = r?.primary || null;
   const lost = (r?.limits || []).map(
-    (l) => `Ezana has no ${l.label}. The nearest evidence here is ${l.nearest}.`,
+    (l) =>
+      `Ezana has no ${l.label}.${l.nearest ? ` The nearest evidence here is ${l.nearest}.` : ''}`,
   );
   const asked = new Set(r?.secondary || []);
   const parts = r?.compound

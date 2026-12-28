@@ -323,7 +323,7 @@ export const CAPABILITIES = {
   /* ── Corporate ─────────────────────────────────────────────────────────────── */
   sec_fundamentals: {
     kind: 'engine',
-    engineSources: ['company_financials', 'peer_financials', 'capex_monetization'],
+    engineSources: ['company_financials', 'peer_financials', 'capex_monetization', 'balance_sheet'],
     tables: ['sec_fundamentals'],
     label: 'SEC XBRL reported financials (frames API)',
     unit: 'reporting currency',
@@ -335,7 +335,7 @@ export const CAPABILITIES = {
   },
   sec_filings: {
     kind: 'engine',
-    engineSources: ['sec_filings', 'disclosures'],
+    engineSources: ['sec_filings', 'disclosures', 'corporate_events', 'leadership_records'],
     tables: ['sec_filings', 'company_disclosures'],
     label: 'SEC filing index and disclosures',
     period: 'filing date',
@@ -431,7 +431,7 @@ export const CAPABILITIES = {
   /* ── Government and politics ─────────────────────────────────────────────── */
   contract_awards: {
     kind: 'engine',
-    engineSources: ['contracts_history', 'contracts_profile'],
+    engineSources: ['contracts_history', 'contracts_profile', 'contractor_exposure'],
     tables: [
       'usaspending_contract_awards',
       'company_contract_award_facts',

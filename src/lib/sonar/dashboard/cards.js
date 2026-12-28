@@ -97,6 +97,19 @@ export const CARD_TYPES = {
     interactions: ['hover-tooltip', 'table-view'],
     alt: 'table',
   },
+  /* Dec 28 2026: the widget's own components on the full page (presentation/board-panels.js):
+     reported results, balance sheet, segments, regions, leadership and filed events. Only those
+     the board does not already draw, so they are chosen before they get here. */
+  answer_panel: {
+    family: 'visual',
+    group: 4,
+    span: { wide: 6, min: 4, mid: 6 },
+    minHeight: 220,
+    pinned: true,
+    budgeted: false,
+    interactions: ['table-view'],
+    alt: 'table',
+  },
   activity: {
     family: 'specialized',
     group: 4,

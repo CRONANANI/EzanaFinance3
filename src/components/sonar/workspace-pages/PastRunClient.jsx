@@ -3,8 +3,8 @@
 /**
  * One of the reader's past research runs (Sonar research workspace, Nov 13 2026), opened from
  * Research history with the same report renderer as a live run (ResearchReport and its
- * ResearchBoard). A personal run keeps its report text, evidence and metrics, not its charts,
- * so a past run opens without them; saving an answer keeps the full board.
+ * ResearchBoard). Since Dec 28 2026 a run keeps its dashboard too, so its charts open as they were;
+ * an older run has its text, evidence and metrics only. Nothing is run again to open one.
  */
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -64,6 +64,16 @@ export default function PastRunClient({ id }) {
           Run again
         </Link>
       </div>
+      {research.stored || research.withheld.length ? (
+        <p className="srw-note srw-pad">
+          {research.stored
+            ? `Charts and figures are as they were on ${dateLabel(research.stored.asOf)}. Run again for current data. `
+            : ''}
+          {research.withheld.length
+            ? `Your plan does not include ${research.withheld.join(' or ')} now, so what rested on it is not shown.`
+            : ''}
+        </p>
+      ) : null}
       <ResearchReport state={research} />
     </div>
   );

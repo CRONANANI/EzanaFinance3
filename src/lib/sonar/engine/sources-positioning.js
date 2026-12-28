@@ -379,6 +379,7 @@ export async function contractsProfile({ ticker, name }, { admin, now = new Date
       .order('award_amount', { ascending: false })
       .limit(8),
   ]);
+  if (hist?.error) throw readError(hist.error);
   const k = buildContracts(hist?.data || [], { now });
   if (!k) return { items: [] };
   const ids = (top?.data || []).map((a) => a.generated_award_id);

@@ -7,7 +7,7 @@
  * Guests get the free-tier entitlements and quick research.
  */
 import { withTimeout } from '@/lib/with-timeout';
-import { getAuthUser, getUserClient } from '@/lib/supabase';
+import { getAdminClient, getAuthUser, getUserClient } from '@/lib/supabase';
 import { contextSeat } from '@/lib/app-context/server';
 import { getActivePlan, getPlanTier } from '@/lib/subscription';
 import { getReferralPlanOverride } from '@/lib/referrals-server';
@@ -70,4 +70,22 @@ export async function resolveResearchAccess(request, admin, { authMs = 1500 } = 
     planTier,
     version,
   };
+}
+
+/**
+ * The plan a reader has now, for limiting what a stored answer shows. It reads only their plan
+ * and seat. When it cannot be read, or the session is not theirs, the free plan's datasets apply:
+ * a check that cannot be answered refuses.
+ */
+export async function currentPlanFor(
+  request,
+  userId,
+  { resolve = resolveResearchAccess, admin = getAdminClient } = {},
+) {
+  const access = await Promise.resolve()
+    .then(() => resolve(request, admin()))
+    .catch(() => null);
+  return userId && access?.user?.id === userId
+    ? access.entitlements
+    : { ...getSonarEntitlements({ planTier: 0, version: 'regular' }), deepRunsPerDay: 0 };
 }

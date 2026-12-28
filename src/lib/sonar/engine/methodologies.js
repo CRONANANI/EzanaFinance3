@@ -19,6 +19,8 @@
  */
 import { LEVELS, levelGuide, levelOf } from '../capabilities/levels.js';
 import { readResearchIntent } from '../semantic/research-intent.js';
+import { RESEARCH_CAPABILITY } from '../capabilities/research-capabilities.js';
+import { EVIDENCE_RULES } from '../finance/figure-contract.js';
 import { definitionsFor, measuresIn } from '../finance/interpretation.js';
 
 export const METHODOLOGIES_VERSION = 'methodologies-v2';
@@ -36,8 +38,8 @@ export const METHODOLOGIES = [
     id: 'leadership_succession',
     label: 'Leadership succession',
     re: /\b(?:succeed(?:s|ed)?|success(?:or|ion)|replace\w*|next)\b.{0,50}\b(?:ceo|chief executive|cfo|chair\w*|founder|as (?:ceo|head))\b|\b(?:ceo|chief executive|founder|leadership) (?:succession|transition|change)\b/i,
-    needs: ['sec_filings', 'disclosures', 'news'],
-    supplementary: ['market_snapshot'],
+    needs: ['leadership_records', 'corporate_events', 'news', 'sec_filings'],
+    supplementary: ['disclosures', 'prediction_markets', 'market_snapshot'],
     off: ['revenue_geo', 'product_segments', 'company_financials', 'analysts', ...RECORDS],
     calculations: [],
     compare: 'none: candidates are described, not scored',
@@ -89,7 +91,7 @@ export const METHODOLOGIES = [
     label: 'Why a price moved',
     re: /\bwhy\b.{0,60}\b(?:stock|shares?|price|up|down|rise|rose|risen|fall|fell|fallen|drop\w*|jump\w*|surg\w*|slid|sank|rall\w+|plung\w*|declin\w*)\b|\bwhat (?:moved|drove|caused|is behind|is driving)\b.{0,50}\b(?:stock|shares?|price|move|rally|drop|decline|fall|sell-?off)\b/i,
     needs: ['price_performance', 'market_snapshot', 'news', 'sec_filings'],
-    supplementary: ['estimates', 'analysts', 'company_financials'],
+    supplementary: ['corporate_events', 'estimates', 'analysts', 'company_financials'],
     off: ['revenue_geo', 'product_segments', 'competitive_products', ...RECORDS],
     calculations: ['move over the window', 'move beside the market', 'reaction on event dates'],
     compare: 'the market on the same days',
@@ -356,6 +358,8 @@ export function researchBrief({
   plan,
   needs = methods[0]?.needs || [],
   reading = null,
+  composed = null,
+  roles = [],
 }) {
   const q = spec?.rawQuery || spec?.question || '';
   const lead = methods[0] || null;
@@ -380,8 +384,22 @@ export function researchBrief({
           ambiguity: reading.ambiguity,
           unsupported: reading.limits,
           lens: reading.lens || null,
+          scope: reading.scope || null,
+          resolution: reading.resolution || null,
         }
       : null,
+    /* The parts combined for this question, and the part each source plays (compose-plan.js). */
+    capabilities: composed
+      ? {
+          version: composed.version,
+          run: composed.capabilities,
+          supporting: composed.supporting,
+          unavailable: composed.unavailable,
+          limits: composed.limits,
+          views: composed.views,
+        }
+      : null,
+    evidence: roles,
     level,
     entities: uniq([
       resolution?.company?.ticker,
@@ -402,6 +420,7 @@ export function researchBrief({
     supplementary: uniq([...ran].filter((s) => !needs.includes(s))),
     calculations: uniq([
       ...methods.flatMap((m) => m.calculations),
+      ...(composed?.calculations || []),
       ...measuresIn({ text: q }).map((x) => x),
     ]),
     evidenceNeeded: LEVELS[level].requires,
@@ -431,6 +450,35 @@ export function planCheckLines(check) {
   return out;
 }
 
+const SOURCE_NAME = (s) => s.replace(/_/g, ' ');
+/** What each record is for, and what may not stand in for what was asked. */
+export function roleLines(brief) {
+  const caps = brief.capabilities;
+  if (!caps) return [];
+  const by = (role) => (brief.evidence || []).filter((e) => e.role === role);
+  const names = (xs) => xs.map((e) => SOURCE_NAME(e.source)).join(', ');
+  const parts = caps.run.map((id) => RESEARCH_CAPABILITY[id]?.label).filter(Boolean);
+  const out = [];
+  if (parts.length > 1)
+    out.push(
+      `This answer combines: ${parts.join('; ')}. Open with one conclusion for the whole question, then the strongest evidence, how the parts bear on each other, what points the other way, and what stays uncertain. Do not write one separate section for each dataset.`,
+    );
+  if (by('context').length)
+    out.push(`Context and not proof of the conclusion: ${names(by('context'))}.`);
+  if (by('leading').length)
+    out.push(
+      `May move before the event and confirms nothing: ${names(by('leading'))}. Name it as an opinion or an indicator.`,
+    );
+  const gone = by('unavailable').filter((e) => e.wanted === 'direct');
+  if (gone.length) out.push(`Not read for this answer: ${names(gone)}. Do not fill the gap.`);
+  for (const l of caps.limits.slice(0, 3)) out.push(`${l.label}: ${l.gap}`);
+  for (const o of [brief.reading?.primary, ...(brief.reading?.secondary || [])]) {
+    const r = EVIDENCE_RULES[o];
+    if (r) out.push(`Wanted: ${r.wants}. Acceptable: ${r.accepts}. Never: ${r.refuses}.`);
+  }
+  return out;
+}
+
 /** SONAR_METHOD_BLOCK=off leaves the writer's prompt as it was before Phase IV. */
 export const methodBlockEnabled = (env = process.env) => env.SONAR_METHOD_BLOCK !== 'off';
 
@@ -445,7 +493,9 @@ export function methodBlock(brief, question = '') {
     );
   for (const u of brief.reading?.unsupported || [])
     lines.push(
-      `Ezana has no ${u.label}. Say so in the first lines, do not estimate it, and offer the nearest evidence: ${u.nearest}.`,
+      `Ezana has no ${u.label}. Say so in the first lines and do not estimate it.${
+        u.nearest ? ` The nearest evidence, under its own name: ${u.nearest}.` : ''
+      }${u.refuses ? ` Never put in its place: ${u.refuses}.` : ''}`,
     );
   const lens = LENS[brief.reading?.lens];
   if (lens)
@@ -457,6 +507,7 @@ export function methodBlock(brief, question = '') {
       'This asks what a term means. Explain it in plain words, how it is worked out, how it is used and what it does not show. General knowledge is right here. Do not comment on what the evidence lacks, and label any example as an illustration.',
     );
   lines.push(...planCheckLines(brief.check));
+  lines.push(...roleLines(brief));
   if (brief.structure.length)
     lines.push(
       `Cover, where the evidence allows and in this order: ${brief.structure.join('; ')}.`,

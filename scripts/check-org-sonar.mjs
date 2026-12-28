@@ -264,7 +264,12 @@ test('recordRun keeps an org run snapshot, and never stores it as personal', asy
 test('the research route keeps a snapshot for org members only', () => {
   const src = fs.readFileSync('src/app/api/sonar/research/route.js', 'utf8');
   /* A question about the member's own portfolio is never kept for the council (Dec 27 2026). */
-  assert.match(src, /let snap = orgId && !portfolioAsk \? EMPTY_RESEARCH_STATE : null;/);
+  assert.match(src, /let snap = !portfolioAsk \? EMPTY_RESEARCH_STATE : null;/);
+  /* Dec 28 2026: every run is folded, to keep its dashboard; the full state only a council's. */
+  assert.match(
+    src,
+    /const snapshot = answered && snap && orgId \? snapshotFromState\(snap\) : null;/,
+  );
   assert.match(src, /snap = reduceEvent\(snap, \[event, data\]\)/);
   assert.match(
     src,

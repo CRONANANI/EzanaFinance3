@@ -63,14 +63,32 @@ export function maskSubject(question, companies = []) {
   return q.replace(/^[A-Z]{1,5}: /, '').replace(/^the company: /, '');
 }
 
-/** Raw similarities to lifts, best first. Pure: the calibration route and the tests use it too. */
-export function liftsOf(similar, calibration = CALIBRATION) {
-  return Object.entries(similar)
-    .map(([id, s]) => {
-      const u = calibration?.usual?.[id];
-      return { id, similarity: +s.toFixed(4), lift: u ? +((s - u.mean) / u.sd).toFixed(3) : null };
-    })
-    .sort((a, b) => (b.lift ?? b.similarity) - (a.lift ?? a.similarity));
+/**
+ * A question's similarities as shares of the objectives, and each capability's lift over its own
+ * usual place. Every similarity is first compared with the question's others. Pure: the tests
+ * run it on scores measured in production.
+ */
+export function readScores(similar, calibration = CALIBRATION) {
+  const ids = calibration.capabilities;
+  const raw = ids.map((id) => similar[id]);
+  if (!ids.length || raw.some((v) => !Number.isFinite(v))) return { objectives: [], ranked: [] };
+  const mean = raw.reduce((a, v) => a + v, 0) / raw.length;
+  const sd = Math.sqrt(raw.reduce((a, v) => a + (v - mean) ** 2, 0) / raw.length) || 1;
+  const z = raw.map((v, i) => ((v - mean) / sd - calibration.mean[i]) / calibration.sd[i]);
+  const logits = calibration.weights.map(
+    (w, k) => calibration.bias[k] + w.reduce((a, x, i) => a + x * z[i], 0),
+  );
+  const top = Math.max(...logits);
+  const e = logits.map((l) => Math.exp(l - top));
+  const sum = e.reduce((a, v) => a + v, 0);
+  return {
+    objectives: calibration.objectives
+      .map((id, k) => ({ id, share: +(e[k] / sum).toFixed(3) }))
+      .sort((a, b) => b.share - a.share),
+    ranked: ids
+      .map((id, i) => ({ id, similarity: +raw[i].toFixed(4), lift: +z[i].toFixed(2) }))
+      .sort((a, b) => b.lift - a.lift),
+  };
 }
 
 /** Best similarity to any of a capability's descriptions. */
@@ -90,8 +108,32 @@ const vectorOf = async (text, embed) => {
 };
 export const forgetDescriptions = () => memory.clear();
 
+const withObjective = (x) => ({ ...x, objective: RESEARCH_CAPABILITY[x.id].objective });
+/** Scores as a match: what fits the kind of subject, with uncalibrated scores marked as such. */
+export function matchOf(similar, { calibration = CALIBRATION, entities = null, ms = 0 } = {}) {
+  const calibrated = calibration?.key === descriptionsKey();
+  /* A question about a company is not about the reader's own holdings, and the reverse. */
+  const fits = (id) =>
+    !entities || RESEARCH_CAPABILITY[id].entities.some((e) => e === 'any' || entities.includes(e));
+  const read = calibrated
+    ? readScores(similar, calibration)
+    : {
+        objectives: [],
+        ranked: Object.entries(similar)
+          .map(([id, v]) => ({ id, similarity: +v.toFixed(4), lift: null }))
+          .sort((a, b) => b.similarity - a.similarity),
+      };
+  return {
+    version: MATCH_VERSION,
+    calibrated,
+    objectives: read.objectives,
+    ranked: read.ranked.filter((x) => fits(x.id)).map(withObjective),
+    ms,
+  };
+}
+
 /**
- * @returns {Promise<null | { ranked: Array<{ id, objective, similarity, lift }>, calibrated: boolean, ms }>}
+ * @returns {Promise<null | { ranked, objectives, calibrated, ms }>}
  *   null when the embedder is missing or slower than `timeoutMs`
  */
 export async function matchCapabilities(
@@ -100,7 +142,6 @@ export async function matchCapabilities(
 ) {
   if (typeof embed !== 'function' || !String(question || '').trim()) return null;
   const t0 = Date.now();
-  const calibrated = calibration?.key === descriptionsKey();
   const work = (async () => {
     const [q, ...sets] = await Promise.all([
       Promise.resolve(embed(maskSubject(question, companies))).catch(() => null),
@@ -109,17 +150,9 @@ export async function matchCapabilities(
     if (!Array.isArray(q)) return null;
     const similar = {};
     MATCHABLE.forEach((c, i) => {
-      if (sets[i].some(Array.isArray)) similar[c.id] = similarTo(q, sets[i]);
+      if (sets[i].every(Array.isArray)) similar[c.id] = similarTo(q, sets[i]);
     });
-    const ranked = liftsOf(similar, calibrated ? calibration : null)
-      .map((x) => ({ ...x, objective: RESEARCH_CAPABILITY[x.id].objective }))
-      /* A question about a company is not about the reader's own holdings, and the reverse. */
-      .filter(
-        (x) =>
-          !entities ||
-          RESEARCH_CAPABILITY[x.id].entities.some((e) => e === 'any' || entities.includes(e)),
-      );
-    return { version: MATCH_VERSION, ranked, calibrated, ms: Date.now() - t0 };
+    return matchOf(similar, { calibration, entities, ms: Date.now() - t0 });
   })();
   let timer;
   try {
@@ -135,24 +168,35 @@ export async function matchCapabilities(
 }
 
 /**
- * What the calibrated lifts settle.
- * @returns {{ lead: object|null, also: object[], reason: string }}
+ * What the calibrated scores settle: the objective, once its share reaches the accepted value,
+ * and the capabilities that stand out, those of that objective first. `against`: the rules hold a
+ * specific reading of their own, so more is asked before it is replaced.
+ * @returns {{ objective: string|null, lead: object|null, also: object[], reason: string }}
  */
-export function decideMatch(match, calibration = CALIBRATION) {
-  if (!match?.calibrated || !match.ranked.length)
-    return { lead: null, also: [], reason: match ? 'not_calibrated' : 'no_vector' };
-  const { accept, margin, also } = calibration.accept;
-  const [top] = match.ranked;
-  if (top.lift < accept) return { lead: null, also: [], reason: 'below_acceptance' };
-  const rival = match.ranked.find((x) => x.objective !== top.objective);
-  if (rival && top.lift - rival.lift < margin)
-    return { lead: null, also: [], reason: 'too_close', between: [top.id, rival.id] };
+export function decideMatch(match, calibration = CALIBRATION, { against = false } = {}) {
+  const none = (reason) => ({ objective: null, lead: null, also: [], reason });
+  if (!match) return none('no_vector');
+  if (!match.calibrated || !match.objectives.length) return none('not_calibrated');
+  const [top] = match.objectives;
+  /* Another capability joins only when it stands out and its objective is a real contender. */
+  const standout = (skip) =>
+    match.ranked
+      .filter(
+        (x) =>
+          x.id !== skip &&
+          x.lift >= calibration.alsoLift &&
+          (match.objectives.find((o) => o.id === x.objective)?.share ?? 0) >= 0.1,
+      )
+      .slice(0, 2);
+  if (top.share < (against ? calibration.acceptAgainst : calibration.accept))
+    return { ...none('below_acceptance'), also: standout(null) };
+  const lead = match.ranked.find((x) => x.objective === top.id);
+  if (!lead) return none('wrong_kind_of_subject');
   return {
-    lead: top,
-    also: match.ranked
-      .slice(1)
-      .filter((x) => x.lift >= also)
-      .slice(0, 3),
+    objective: top.id,
+    share: top.share,
+    lead,
+    also: standout(lead.id),
     reason: 'accepted',
   };
 }

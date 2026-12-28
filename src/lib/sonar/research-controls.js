@@ -77,13 +77,13 @@ export const SOURCE_OPTIONS = [
     key: 'filings',
     label: 'Filings and fundamentals',
     match:
-      /^(sec_filings|disclosures|company_financials|product_segments|peer_financials|revenue_geo|customer_capex|capex_monetization|hyperscaler_capex|institutional_13f|holder_positioning|ipo_filings)$/,
+      /^(sec_filings|disclosures|company_financials|product_segments|peer_financials|revenue_geo|customer_capex|capex_monetization|hyperscaler_capex|institutional_13f|holder_positioning|ipo_filings|corporate_events|leadership_records|balance_sheet)$/,
   },
   {
     key: 'government',
     label: 'Government and political data',
     match:
-      /^(congress_sector|congress_company|congress_activity|politician_dossier|lobbying_leaders|lobbying_company|lobbying_associations|lobbying_profile|contracts_history|contracts_profile|sanctions|export_controls|federal_rules|campaign_finance)$/,
+      /^(congress_sector|congress_company|congress_activity|politician_dossier|lobbying_leaders|lobbying_company|lobbying_associations|lobbying_profile|contracts_history|contracts_profile|contractor_exposure|sanctions|export_controls|federal_rules|campaign_finance)$/,
   },
   {
     key: 'macro',

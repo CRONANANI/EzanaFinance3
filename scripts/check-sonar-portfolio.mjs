@@ -1281,7 +1281,7 @@ test('widget and workspace draw the same payload; nothing can place a trade', ()
     read('src/components/sonar/research/ResearchReport.jsx'),
     /state\?\.panels\?\.portfolio/,
   );
-  assert.match(read('src/lib/sonar/saved.js'), /panels: r\.portfolio/);
+  assert.match(read('src/lib/sonar/saved.js'), /r\.portfolio \? \{ portfolio: r\.portfolio \}/);
 });
 
 /* ── the new analyses, on data with a known answer ─────────────────────── */

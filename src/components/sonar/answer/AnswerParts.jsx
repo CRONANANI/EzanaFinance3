@@ -378,6 +378,44 @@ function Figures({ head, rows }) {
   );
 }
 
+/** Dated records, each with how firm it is and where it is written. */
+export function RecordList({ c }) {
+  const [open, setOpen] = useState(false);
+  const rows = open ? c.rows : c.rows.slice(0, c.shown);
+  return (
+    <Section title={c.title} period={c.period}>
+      <ul className="sda-records">
+        {rows.map((r) => (
+          <li key={r.key}>
+            <span className="sda-record-w">{r.when}</span>
+            <span className="sda-record-b">
+              <b>
+                {r.url ? (
+                  <a href={r.url} target="_blank" rel="noopener noreferrer">
+                    {r.label}
+                  </a>
+                ) : (
+                  r.label
+                )}
+              </b>
+              <span>{r.text}</span>
+            </span>
+            {r.status ? <span className="sda-record-s">{r.status}</span> : null}
+          </li>
+        ))}
+      </ul>
+      {c.note ? <p className="sda-note">{c.note}</p> : null}
+      <More
+        open={open}
+        onToggle={() => setOpen((v) => !v)}
+        total={c.rows.length}
+        shown={c.shown}
+        noun={c.noun}
+      />
+    </Section>
+  );
+}
+
 /* ── lines ─────────────────────────────────────────────────────────────── */
 
 /**
@@ -650,6 +688,7 @@ const DRAW = {
   series: SeriesCard,
   technical: TechnicalCard,
   visual: LibraryVisual,
+  records: RecordList,
 };
 
 /** Draws one component, or nothing when its type is not one of ours. */

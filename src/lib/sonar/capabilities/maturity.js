@@ -78,6 +78,10 @@ const TABLES = {
   /* Read through a filing summary since Dec 27 2026; checked against production by query. */
   lobbying_company: 'lobbying filing summary',
   lobbying_leaders: 'lobbying filing summary',
+  /* Added Dec 28 2026. Their tables hold current records; no production run has used them yet. */
+  leadership_records: 'insider filings, company news and prediction markets',
+  balance_sheet: 'balance sheet facts from SEC filings',
+  contractor_exposure: 'federal obligations by company and fiscal year',
 };
 /* The way it is read was replaced after the runs above, so they prove nothing about it now. */
 const READ_CHANGED = new Set(['lobbying_company', 'lobbying_leaders', 'product_segments']);

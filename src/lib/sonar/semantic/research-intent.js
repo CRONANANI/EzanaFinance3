@@ -148,62 +148,82 @@ export const LIMITS = {
   },
   options: {
     label: 'options data',
-    re: /\b(?:options?(?: (?:flow|chain|activity|market|volume|contracts?|trad\w+)|(?=[?.!]*$))|implied vol\w*|iv (?:rank|percentile|crush)|put[- /]?call|(?:calls?|puts?) (?:open interest|volume)|open interest|gamma (?:exposure|squeeze)|gex|max pain|option greeks|unusual options?)\b/i,
+    re: /\b(?:options?(?: (?:flow|chain|activity|market|volume|contracts?|trad\w+|impl(?:y|ies|ied))|(?=[?.!]*$))|implied vol\w*|iv (?:rank|percentile|crush)|put[- /]?call|(?:calls?|puts?) (?:open interest|volume)|open interest|gamma (?:exposure|squeeze)|gex|max pain|option greeks|unusual options?)\b/i,
     serves: 'technical',
-    nearest: 'realized volatility and the price record',
+    nearest: null,
+    refuses: 'realized volatility presented as implied volatility or as options positioning',
+    other: 'How volatile has @ been?',
   },
   short_interest: {
     label: 'short interest data',
     re: /\b(?:short(?:ed)? (?:interest|sellers?|positions?|float|squeeze|percent\w*)|days to cover|borrow (?:fee|rate)s?|(?:heavily|most) shorted|who(?:'s| is) short(?:ing)?|how (?:heavily )?shorted)\b/i,
     serves: 'ownership',
-    nearest: '13F holdings, which list long positions only',
+    nearest: null,
+    refuses: '13F holdings, which list long positions only and say nothing about shorts',
+    other: 'Which institutions reported owning @?',
   },
   patents: {
     label: 'patent records',
     re: /\bpatents?\b|\bintellectual property filings?\b/i,
     serves: 'fundamentals',
-    nearest: 'research spending in company filings',
+    nearest: null,
+    refuses: 'research spending presented as patents',
+    other: 'How much does @ spend on research?',
   },
   social_sentiment: {
     label: 'social media sentiment',
     re: /\b(?:reddit|wsb|wallstreetbets|stocktwits|twitter|tiktok|social (?:media|sentiment)|(?:retail|crowd|online) (?:sentiment|chatter|buzz))\b/i,
-    nearest: 'news coverage and Wikipedia article views',
+    nearest: null,
+    refuses: 'news coverage or search interest presented as what investors feel',
+    other: 'What has been reported about @ recently?',
   },
   esg: {
     label: 'ESG and emissions data',
     re: /\b(?:esg|carbon (?:footprint|emissions?|intensity)|emissions? (?:score|data)|sustainability (?:score|rating)|climate score|greenhouse)\b/i,
     serves: 'fundamentals',
-    nearest: 'what the company states in its filings',
+    nearest: null,
+    refuses: 'a score worked out from company statements',
+    other: 'What does @ disclose in its filings?',
   },
   satellite: {
     label: 'satellite and foot-traffic data',
     re: /\b(?:satellite|foot[- ]?traffic|parking lots?|geolocation)\b/i,
     serves: 'fundamentals',
-    nearest: 'reported sales',
+    nearest: null,
+    refuses: 'reported sales presented as visits',
+    other: 'How fast are sales growing at @?',
   },
   consumer_panel: {
     label: 'card-spending, app and web-traffic data',
     re: /\b(?:credit[- ]card (?:data|spending|transactions?)|card (?:data|spending)|app (?:downloads?|usage|store)|web(?:site)? (?:traffic|visits)|daily active users)\b/i,
     serves: 'fundamentals',
-    nearest: 'reported revenue and article views',
+    nearest: null,
+    refuses: 'search interest presented as spending',
+    other: 'How fast are sales growing at @?',
   },
   hiring: {
     label: 'hiring and job-posting data',
     re: /\b(?:job (?:postings?|listings?|openings) (?:at|for|from)|job (?:postings?|listings?|openings)|hiring (?:data|trends?)|headcount|glassdoor|employee (?:reviews|sentiment))\b/i,
     serves: 'fundamentals',
-    nearest: 'headcount where a filing states it',
+    nearest: null,
+    refuses: 'spending figures presented as hiring',
+    other: 'What does @ disclose in its filings?',
   },
   credit: {
     label: 'credit default swap and credit rating data',
     re: /\b(?:cds(?: spreads?)?|credit default swaps?|credit ratings?|moody'?s|junk rated|bond spreads?)\b/i,
     serves: 'fundamentals',
-    nearest: 'debt and interest cover from filings',
+    nearest: null,
+    refuses: 'a rating or default probability estimated from the accounts',
+    other: 'How strong is the balance sheet at @?',
   },
   intraday: {
     label: 'order book and intraday tick data',
     re: /\b(?:order (?:book|flow)|level (?:2|ii)|dark pools?|tick data|bid[- ]ask|intraday (?:tape|flow))\b/i,
     serves: 'technical',
-    nearest: 'daily prices and volume',
+    nearest: null,
+    refuses: 'daily volume presented as order flow',
+    other: 'What does the technical picture look like for @?',
   },
 };
 
@@ -446,7 +466,35 @@ function score(ideas, subject) {
 export const limitsIn = (text, subject = null) =>
   Object.entries(LIMITS)
     .filter(([, l]) => (!l.subject || l.subject === subject) && l.re.test(tidy(text)))
-    .map(([id, l]) => ({ id, label: l.label, nearest: l.nearest }));
+    .map(([id, l]) => ({
+      id,
+      label: l.label,
+      /* What may be read instead, under its own name; null when nothing measures it. */
+      nearest: l.nearest,
+      refuses: l.refuses || null,
+      other: l.other || null,
+    }));
+
+/** Whether everything a question asks for is data that does not exist here. */
+function onlyMissing(text, subject, limits, names, ticker) {
+  if (!limits.length || limits.some((l) => LIMITS[l.id].subject)) return false;
+  return clausesOf(text).every((clause) => {
+    let rest = clause;
+    let hit = false;
+    for (const { id } of limits) {
+      const cut = rest.replace(LIMITS[id].re, ' ');
+      hit = hit || cut !== rest;
+      rest = cut;
+    }
+    const [top] = score(conceptsIn(rest, { names, ticker }), subject);
+    /* Beside the missing data a loose business word ("the most shorted names") asks for nothing. */
+    return !top || top.score < (hit ? 3.4 : CLEAR);
+  });
+}
+
+/* "Which companies would struggle if..." asks for a list, and names no company on purpose. */
+const LISTING =
+  /\b(?:which|what|name(?: the)?|list(?: the)?|top|any)\b(?: \w+){0,3} (?:companies|stocks|firms|businesses|contractors|corporations|names)\b|\bwho (?:depends?|relies|gets|receives|would|benefits?|suffers?|loses?|wins?)\b/i;
 
 /**
  * Read a question.
@@ -528,7 +576,9 @@ export function readResearchIntent(question, ctx = {}) {
     worded === 'descriptive' && primary === 'price_move' && whole.has('cause')
       ? 'diagnostic'
       : worded;
+  const market = !ctx.company && subject !== 'portfolio' && LISTING.test(text);
   const needsSubject =
+    !market &&
     !limits.length &&
     subject === 'unknown' &&
     primary !== 'quant_strategy' &&
@@ -548,6 +598,8 @@ export function readResearchIntent(question, ctx = {}) {
     level,
     levels: [...new Set(read.map((r) => levelOf(r.clause)))],
     limits,
+    unsupportedOnly: onlyMissing(text, subject, limits, names, ctx.company?.ticker),
+    scope: market ? 'market' : null,
     lens: subject === 'portfolio' ? null : lensOf(text),
     ambiguity: needsSubject
       ? { kind: 'subject', ask: 'Which company, fund or portfolio do you mean?' }

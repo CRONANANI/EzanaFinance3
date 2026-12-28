@@ -109,7 +109,11 @@ import { recallEvidence } from './memory';
 import { setCacheClient } from './cache';
 import { analyticalIntent, intentBlock } from '@/lib/sonar/insight/intent';
 import { readResearchIntent } from '@/lib/sonar/semantic/research-intent';
-import { nearestObjective, semanticMode } from '@/lib/sonar/semantic/nearest-objective';
+import { resolveIntent } from '@/lib/sonar/semantic/resolve-intent';
+import { unsupportedReport } from '@/lib/sonar/semantic/unsupported';
+import { guardReport } from '@/lib/sonar/finance/figure-contract';
+import { CORPORATE_RUNNERS, companyEvents } from './sources-corporate';
+import { PRICE_SOURCE, catalystItems, noMoveItem, technicalItems } from './panel-evidence';
 import { checkPlan } from './plan-check';
 import { methodBlock, methodBlockEnabled } from './methodologies';
 import { definitionAsked, definitionReport } from '@/lib/sonar/finance/terms';
@@ -481,7 +485,24 @@ export async function runResearch(query, opts = {}) {
     sector: resolution.industry?.id || null,
     previous: conversation?.carry || null,
   };
-  let reading = readResearchIntent(spec.rawQuery || query, readingCtx);
+  /* Rules first; where they are unsure, the meaning of the question against what each research
+     capability establishes; a model only when switched on (semantic/resolve-intent.js). A replay
+     and a quick run with a sure reading stay on the rules. */
+  const ruled = readResearchIntent(spec.rawQuery || query, readingCtx);
+  const reading = evidenceOverride
+    ? ruled
+    : await leg(
+        'intent',
+        () =>
+          resolveIntent(spec.rawQuery || query, ruled, {
+            embed: embedQuery,
+            call: synthesizeWithFallback,
+            companies: readingCtx.companies,
+            datasets: Object.keys(SOURCES),
+            onlyWhenOpen: depth === 'quick',
+          }),
+        (r) => r.resolution?.stage,
+      ).catch(() => ruled);
   const asks = new Set([reading.primary, ...reading.secondary]);
   /* "What does free cash flow mean?" is answered from fixed definitions (finance/terms.js):
      no source is read and no model is called. */
@@ -489,7 +510,12 @@ export async function runResearch(query, opts = {}) {
     reading.primary === 'definition' && !composition && !evidenceOverride
       ? definitionAsked(spec.rawQuery || query)
       : null;
-  const techTicker = resolution?.company?.ticker || null;
+  /* Everything asked for is data Ezana does not have: say so, and put nothing in its place. */
+  const missing =
+    reading.unsupportedOnly && !composition && !evidenceOverride ? reading.limits : null;
+  /* An answer built without sources: a fixed definition, or a named gap. */
+  const fixed = Boolean(definition || missing);
+  const techTicker = missing ? null : resolution?.company?.ticker || null;
   const technicalP =
     !evidenceOverride &&
     depth !== 'quick' &&
@@ -533,6 +559,11 @@ export async function runResearch(query, opts = {}) {
           admin,
           getOhlcv: getDailyOhlcv,
           getEarnings: fetchEarningsHistory,
+          /* The SEC filing list is part of the SEC filings dataset. */
+          getEvents:
+            !entitledDatasets || entitledDatasets.includes(SOURCE_DATASET.corporate_events)
+              ? (t) => companyEvents(admin, t, { now })
+              : null,
           ms: 6000,
         }).catch(() => null)
       : Promise.resolve(null);
@@ -568,24 +599,6 @@ export async function runResearch(query, opts = {}) {
     spec.domains = boosted.domains;
     learning.domainChanges = boosted.changes;
   }
-  /* The second stage, for a question the rules could not read. In shadow it only records what it
-     would have chosen (semantic/nearest-objective.js). */
-  const semMode = semanticMode();
-  let semanticRoute = null;
-  if (reading.status === 'unclear' && semMode !== 'off' && depth !== 'quick' && !evidenceOverride) {
-    const near = nearestObjective(spec.rawQuery || query, { embed: embedQuery }).catch(() => null);
-    if (semMode === 'on') {
-      semanticRoute = await near;
-      if (semanticRoute && !conversation?.carry)
-        reading = readResearchIntent(spec.rawQuery || query, {
-          ...readingCtx,
-          previous: { primary: semanticRoute.id },
-        });
-    } else
-      near.then((n) => {
-        if (plan?.brief) plan.brief.semantic = { mode: 'shadow', nearest: n };
-      });
-  }
   const plan = planResearch(spec, resolution, {
     config: config || undefined,
     depth,
@@ -593,8 +606,7 @@ export async function runResearch(query, opts = {}) {
     reading,
     frame: { from: conversation?.from || null },
   });
-  if (definition) plan.tasks = [];
-  if (semanticRoute) plan.brief.semantic = { mode: 'on', nearest: semanticRoute };
+  if (fixed) plan.tasks = [];
   /* Recorded on the plan (sonar_research_runs.plan), so every run says which lessons it used
      and why. */
   if (learning)
@@ -652,13 +664,17 @@ export async function runResearch(query, opts = {}) {
     orgId: scope.orgId || null,
     mode: teamMode,
   });
-  if (definition) team = { ...team, routing: { ...team.routing, lead: null, supporting: [] } };
+  if (fixed) team = { ...team, routing: { ...team.routing, lead: null, supporting: [] } };
   if (teamMode !== 'quick' && team.routing.lead) {
     const entitled = entitledDatasets ? new Set(entitledDatasets) : null;
     const planned = new Set(plan.tasks.map((t) => t.source));
     const room = () => (DEPTHS[depth] || DEPTHS.standard).maxTasks + 4 - plan.tasks.length;
+    /* Company records run when the question's own parts ask for them, never as a specialist's
+       standing request: a balance sheet says nothing about a price move. */
+    const asked = new Set((plan.brief?.evidence || []).map((e) => e.source));
     const addSource = (source, reason) => {
       if (planned.has(source) || !runnerFor(source)) return;
+      if (CORPORATE_RUNNERS[source] && !asked.has(source)) return;
       if (narrowedTo && !narrowedTo.has(source)) return;
       const ds = SOURCE_DATASET[source];
       if (entitled && ds && !entitled.has(ds)) return;
@@ -705,7 +721,7 @@ export async function runResearch(query, opts = {}) {
     }
   }
   /* Checked again: Research Controls may have narrowed the plan and the team widened it. */
-  if (plan.brief?.frame && !definition)
+  if (plan.brief?.frame && !fixed)
     plan.brief.check = checkPlan(plan, plan.brief.frame, resolution, {
       composed: Boolean(composition),
     });
@@ -779,7 +795,8 @@ export async function runResearch(query, opts = {}) {
   };
   emit('plan', phase1);
   /* What will not be answered is said before the answer, not left out of it. */
-  for (const message of plan.brief?.check?.notices || []) emit('notice', { message });
+  for (const message of (fixed ? null : plan.brief?.check?.notices) || [])
+    emit('notice', { message });
   const teamEvent = (routing) => {
     const v = teamView({ routing, specialists: [], audit: null, mode: teamMode });
     emit('team', {
@@ -803,7 +820,7 @@ export async function runResearch(query, opts = {}) {
   emit('stage', { stage: 'retrieving' });
   const memory = evidenceOverride
     ? evidenceOverride.memory || []
-    : definition
+    : fixed
       ? []
       : await recallEvidence(admin, { subject: resolution.subject, scope, now }).catch(() => []);
   const layout = {};
@@ -946,6 +963,8 @@ export async function runResearch(query, opts = {}) {
         },
       },
     });
+  /* The measured price move and readings, for the writer (panel-evidence.js). */
+  const priceItems = [];
   {
     /* The technical panel ran beside retrieval too; it never holds the run past 2s more. */
     let techTimer = null;
@@ -956,8 +975,10 @@ export async function runResearch(query, opts = {}) {
       }),
     ]);
     if (techTimer) clearTimeout(techTimer);
-    if (tech?.status === 'ok')
+    if (tech?.status === 'ok') {
       emit('panel', { source: 'technical', layout: { technical: tech.section } });
+      priceItems.push(...technicalItems(tech.section));
+    }
     /* The catalyst panel: up to 2s more, then its analysis or why it is unavailable. */
     let catTimer = null;
     const cat = await Promise.race([
@@ -967,9 +988,11 @@ export async function runResearch(query, opts = {}) {
       }),
     ]);
     if (catTimer) clearTimeout(catTimer);
-    if (cat?.status === 'ok')
+    if (cat?.horizon) priceItems.unshift(noMoveItem(techTicker, cat.horizon));
+    if (cat?.status === 'ok') {
       emit('panel', { source: 'catalysts', layout: { catalysts: cat.section } });
-    else if (cat?.status === 'unavailable')
+      priceItems.unshift(...catalystItems(cat.section));
+    } else if (cat?.status === 'unavailable')
       emit('panel', {
         source: 'catalysts',
         layout: { catalysts: { status: 'unavailable', reason: cat.reason } },
@@ -1044,6 +1067,12 @@ export async function runResearch(query, opts = {}) {
   const fulfillment = composition ? fulfillmentContract(composition) : null;
   const marked = withMarkers([
     ...composerEvidence,
+    /* Calculated for this question, so they are not weighed against retrieved records. */
+    ...priceItems.filter(Boolean).map((raw) => ({
+      evidence: toEvidence(raw, { source: PRICE_SOURCE }),
+      score: 1,
+      why: ['price_analysis'],
+    })),
     ...(mandate
       ? [
           { ...mandate, why: ['fund_mandate'] },
@@ -1188,6 +1217,11 @@ export async function runResearch(query, opts = {}) {
      allowed and unsupported conclusions, explicit unknowns), from the computed steps. */
   const contract = composition && useContract ? evidenceContract(composition.results || []) : null;
   if (definition) report = definitionReport(definition, spec.question);
+  else if (missing)
+    report = unsupportedReport(missing, {
+      question: spec.question,
+      company: resolution?.company || null,
+    });
   if (!report && marked.length && left() > 2_500 && !aborted()) {
     writerFailure = null;
     let synthError = null;
@@ -1348,7 +1382,7 @@ export async function runResearch(query, opts = {}) {
      and usefulness, restatements of the answer or a chart move to supporting facts, and the
      charts are planned so no two show the same comparison. No model call. */
   let insightRun = { diagnostics: null, visualPlan: null };
-  if (!memo && !definition) {
+  if (!memo && !fixed) {
     try {
       insightRun = applyInsightStep(report, {
         intent,
@@ -1565,7 +1599,7 @@ export async function runResearch(query, opts = {}) {
     });
     audit = mergeModelAudit(audit, auditParsed);
   }
-  if (!definition) report = applyAuditFixes(report, audit.fixes);
+  if (!fixed) report = applyAuditFixes(report, audit.fixes);
   /* Nov 29 2026: the audit shown is the delivered report's, with the pre-fix result kept. */
   audit = finalizeAudit(audit, {
     report,
@@ -1576,7 +1610,7 @@ export async function runResearch(query, opts = {}) {
   });
   /* Sonar 6.2: the stated confidence is audited against coverage and calculation
      validation (confidence.js); it can only be lowered. A definition states none. */
-  if (!definition) {
+  if (!fixed) {
     const stats = report.validation?.stats || null;
     const conf = auditConfidence({
       claimed: report.confidence,
@@ -1612,6 +1646,14 @@ export async function runResearch(query, opts = {}) {
     });
   }
 
+  /* What a figure is, held to in code after the model has written (finance/figure-contract.js). */
+  const corrected = fixed
+    ? []
+    : guardReport(report, {
+        layout,
+        ticker: resolution?.company?.ticker || null,
+        evidence: marked,
+      });
   /* The rendered text passes the existing grounding guard too. */
   const brief = await enforceGrounding(
     memo ? renderMemoBrief(report) : renderBrief(report),
@@ -1756,6 +1798,7 @@ export async function runResearch(query, opts = {}) {
           typedRejected: relevanceGate.typedRejected.slice(0, 40),
         },
         ...(insightRun.diagnostics || {}),
+        figureChecks: corrected,
       },
       trace,
       /* Telemetry only (never rendered): who ran, the audit, the pre-call cost estimate. */

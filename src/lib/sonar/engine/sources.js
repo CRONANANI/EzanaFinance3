@@ -47,6 +47,7 @@ import { POSITIONING_RUNNERS } from './sources-positioning';
 import { FUND_RUNNERS } from './sources-fund';
 import { codesForBuckets, companyLobbying } from './lobbying-read';
 import { NATIVE_RUNNERS } from './sources-native';
+import { CORPORATE_RUNNERS } from './sources-corporate';
 import { readError } from './read-error';
 
 const FMP_STABLE = 'https://financialmodelingprep.com/stable';
@@ -971,6 +972,7 @@ export const RUNNERS = {
   ...MEMO_RUNNERS,
   ...POSITIONING_RUNNERS,
   ...NATIVE_RUNNERS,
+  ...CORPORATE_RUNNERS,
   /* Sonar for organizations: a fund fit run only (added by the engine). */
   ...FUND_RUNNERS,
 };

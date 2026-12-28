@@ -111,6 +111,7 @@ const COMPOSER = {
 /* Records that can date an event beside a price move, which a "why" about a stock needs. */
 const DATED = new Set([
   'news',
+  'corporate_events',
   'sec_filings',
   'price_performance',
   'estimates',
@@ -119,6 +120,7 @@ const DATED = new Set([
 ]);
 /* Sources that return the same measure for several subjects. */
 const SEVERAL = new Set([
+  'contractor_exposure',
   'price_performance',
   'peer_financials',
   'contracts_history',

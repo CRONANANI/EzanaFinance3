@@ -980,7 +980,12 @@ test('every question reaches the evidence it names in a standard research run', 
     const named = liteResolution(u, [{ ticker: 'NFLX', name: 'Netflix' }]);
     const plan = planResearch(spec, r, { depth: 'standard', entitledDatasets: t.datasets });
     assert.ok(
-      plan.tasks.some((x) => x.source === t.evidence),
+      /* A company's fuller contract reader stands for the plain list (compose-plan.js). */
+      plan.tasks.some(
+        (x) =>
+          x.source === t.evidence ||
+          (t.evidence === 'contracts_history' && x.source === 'contracts_profile'),
+      ),
       `${text}: ${t.evidence} not in ${plan.tasks.map((x) => x.source)}`,
     );
     /* A comparison of two datasets plans both, and both are in the reader's plan. */
@@ -994,7 +999,11 @@ test('every question reaches the evidence it names in a standard research run', 
         { depth: 'standard', entitledDatasets: t.datasets },
       );
       assert.ok(
-        both.tasks.some((x) => x.source === source),
+        both.tasks.some(
+          (x) =>
+            x.source === source ||
+            (source === 'contracts_history' && x.source === 'contracts_profile'),
+        ),
         `${text}: ${source} not planned`,
       );
       const needs = SOURCE_DATASET[source];

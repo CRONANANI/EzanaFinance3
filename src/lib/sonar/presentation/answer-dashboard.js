@@ -30,6 +30,7 @@ export const COMPONENT_TYPES = [
   'series',
   'technical',
   'visual',
+  'records',
 ];
 
 /** How much of an answer opens at once. Depth only: every figure and limit is the same. */
@@ -424,7 +425,9 @@ export function technicalComponent(section) {
       })),
       note: [section.adjustment, section.staleNote].filter(Boolean).join(' '),
     },
-    kpis: items.length ? { id: 'kpis', type: 'kpis', items, shown: 4 } : null,
+    kpis: items.length
+      ? { id: 'kpis', type: 'kpis', items, shown: 4, panels: ['technical'] }
+      : null,
   };
 }
 
@@ -443,6 +446,7 @@ export function researchDashboard(v, { level = null } = {}) {
   const found = panelComponents(v.panels, objectives, {
     ticker: v.subject?.kind === 'company' ? v.subject.id : null,
     per: objectives.length > 1 ? 1 : 2,
+    views: v.views || [],
   });
   /* A chart the panels already give is not drawn a second time. */
   const drawn = (v.visuals || [])
@@ -451,7 +455,7 @@ export function researchDashboard(v, { level = null } = {}) {
   const charts = [...found.charts, ...drawn.filter((x) => x.c).map((x) => x.c)];
   const name = v.subject?.label || '';
   const own = [
-    ...drawn.map((x) => x.one).filter(Boolean),
+    ...drawn.map((x) => x.one && { ...x.one, analysis: true }).filter(Boolean),
     ...(v.metrics || []).map((m) => ({
       id: m.id,
       label: shortLabel(m.label, [name, v.subject?.id]),
@@ -459,6 +463,8 @@ export function researchDashboard(v, { level = null } = {}) {
       sub: m.period || null,
       basis: m.method || null,
       says: null,
+      /* From the analysis step, not from the panel beside it (stored-dashboard.js). */
+      analysis: true,
     })),
   ];
   const [lead, ...others] = [tech?.kpis, ...found.facts].filter(Boolean);
@@ -476,7 +482,7 @@ export function researchDashboard(v, { level = null } = {}) {
   const implications = findings.map((f) => f.implication).filter(Boolean);
   const beside = objectives.map((o) => BESIDE[o]).filter(Boolean);
   const more = others.map((k) => ({ ...k, title: FACTS_TITLE[k.id] || 'More figures' }));
-  return {
+  const out = {
     version: DASHBOARD_VERSION,
     category,
     /* A headline names the finding; the topic stands in when there is none. */
@@ -507,11 +513,16 @@ export function researchDashboard(v, { level = null } = {}) {
     /* A short explanation with nothing to draw stays text. */
     plain: !all.length && !kpis && !findings.length,
   };
+  /* A past answer shows the charts it was given, not charts drawn from data it did not have. */
+  return v.stored
+    ? { ...out, ...v.stored.dashboard, title: out.title || v.stored.dashboard.title, plain: false }
+    : out;
 }
 
 const FACTS_TITLE = {
   results: 'Latest results',
   multiples: 'Valuation multiples',
+  balance: 'Balance sheet',
   contractFacts: 'Contract figures',
   holderFacts: 'Who holds it',
   congressFacts: 'Congressional trades',
