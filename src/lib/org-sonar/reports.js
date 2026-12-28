@@ -266,6 +266,18 @@ export function stateFromSnapshot(snapshot) {
  * analytics never parse the snapshot: the subject, the conclusion and the
  * validation statistics.
  */
+/* The sources a conclusion cites, so a list can apply the reader's plan to it. */
+function leadSources(lead, evidence) {
+  const at = new Set([...(lead?.markers || []), ...(lead?.evidenceIds || [])]);
+  return [
+    ...new Set(
+      evidence
+        .filter((e) => at.has(e.id) || at.has(e.marker))
+        .flatMap((e) => [e.source, ...(e.restsOn || [])]),
+    ),
+  ];
+}
+
 export function summarizeSnapshot(snapshot) {
   const r = snapshot?.report || {};
   const run = snapshot?.run || {};
@@ -282,6 +294,7 @@ export function summarizeSnapshot(snapshot) {
     format: r.format || run.format || 'report',
     memoKind: r.memoKind || null,
     conclusion: clean(r.executiveConclusion?.text || '', 1200),
+    restsOn: leadSources(r.executiveConclusion, evidence),
     confidence: ['high', 'medium', 'low'].includes(r.confidence || run.confidence)
       ? r.confidence || run.confidence
       : null,

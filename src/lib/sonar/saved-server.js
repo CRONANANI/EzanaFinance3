@@ -7,7 +7,11 @@ import { NextResponse } from 'next/server';
 import { getCurrentOrgMember } from '@/lib/org-trading-server';
 import { isActivePartner } from '@/lib/partner-access';
 import { contextOrgMember, runInScope } from '@/lib/app-context/server';
+import { currentPlanFor } from './engine/access';
+import { SOURCE_DATASET } from './engine/planner';
+import { SONAR_DATASETS } from './entitlements';
 import { scopeOfStoredRun } from './data-scope';
+import { datasetsFor, limitSnapshot, limitSummary } from './presentation/stored-access';
 
 export const PRIVATE_HEADERS = { 'Cache-Control': 'private, no-store' };
 
@@ -84,6 +88,22 @@ export async function mayPublishRun(supabase, userId, runId) {
     .maybeSingle();
   if (error || !data || data.user_id !== userId) return false;
   return scopeOfStoredRun(data) === 'public';
+}
+
+/**
+ * A stored copy ({ depth, snapshot }) as this reader's plan shows it, with the names of what was
+ * withheld. A plan that cannot be read counts as the free one (engine/access.js).
+ */
+export async function limitForReader(request, userId, row, { planOf = currentPlanFor } = {}) {
+  const plan = await planOf(request, userId);
+  const depth = row?.depth || row?.snapshot?.plan?.spec?.depth || row?.snapshot?.depth || null;
+  const gates = { sourceDataset: SOURCE_DATASET };
+  const { snapshot, withheld } = limitSnapshot(row?.snapshot, datasetsFor(plan, depth), gates);
+  return {
+    snapshot: snapshot || null,
+    withheld: withheld.map((d) => SONAR_DATASETS[d]?.label).filter(Boolean),
+    summaryOf: (s) => limitSummary(s, plan.datasets, gates),
+  };
 }
 
 /** 32 random bytes as hex, made on the server only. Never logged. */

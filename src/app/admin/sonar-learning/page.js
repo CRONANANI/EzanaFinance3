@@ -37,6 +37,51 @@ function Kpi({ label, value }) {
 
 const share = (n, of) => (of ? `${Math.round((100 * n) / of)}%` : 'n/a');
 
+/* Patterns to look at. None of them changes an answer. */
+function Weaknesses({ w }) {
+  if (!w) return null;
+  return (
+    <>
+      <h2 className="scle-h2">Recurring weaknesses</h2>
+      <p className="scle-note">
+        Counted over {w.counted} recent personal runs made from public data. Council work, attached
+        files and portfolios are never counted. A candidate is a place to look: it changes nothing
+        until a person writes a lesson, its tests pass and it is approved.
+      </p>
+      {w.candidates.length ? (
+        <div className="scle-table-wrap">
+          <Table>
+            <THead>
+              <TR>
+                <TH>Kind</TH>
+                <TH>Pattern</TH>
+                <TH>About</TH>
+                <TH numeric>Runs</TH>
+                <TH numeric>Share</TH>
+                <TH>Where to look</TH>
+              </TR>
+            </THead>
+            <TBody>
+              {w.candidates.map((c) => (
+                <TR key={`${c.category}-${c.signal}-${c.about}`}>
+                  <TD>{w.categories[c.category]}</TD>
+                  <TD className="scle-small">{c.signal.replace(/_/g, ' ')}</TD>
+                  <TD className="scle-small">{c.about.replace(/_/g, ' ')}</TD>
+                  <TD numeric>{c.runs}</TD>
+                  <TD numeric>{share(c.runs, c.of)}</TD>
+                  <TD className="scle-small">{c.look}</TD>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        </div>
+      ) : (
+        <p className="scle-note">Nothing has come up often enough to be a pattern.</p>
+      )}
+    </>
+  );
+}
+
 /* Suggested questions: where they can appear, what each needs, and what came of them. */
 function SuggestedQuestions({ q }) {
   if (!q) return null;
@@ -344,6 +389,7 @@ export default function SonarLearningAdmin() {
         </Table>
       </div>
 
+      <Weaknesses w={data.weaknesses} />
       <SuggestedQuestions q={data.questions} />
 
       <h2 className="scle-h2">Protected principles</h2>

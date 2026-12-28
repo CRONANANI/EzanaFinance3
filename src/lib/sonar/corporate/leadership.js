@@ -4,7 +4,8 @@
  * One record per statement a source makes: a person, a post, the dates the source gives and what
  * kind of source it is. Records are never merged into a claim no source makes:
  *
- *   insider_filing  the officer's own title on a Form 3, 4 or 5. Shows who held the post on that date
+ *   insider_filing  the officer's own title on a Form 3, 4 or 5. Shows who signed with that title on
+ *                   that date. It is never enough, alone, to say who holds the post now
  *   form_8k         an officer change the company filed (item 5.02), in the filing's words
  *   news_report     a dated headline. Reported, not confirmed by the company here
  *   market_odds     a prediction market price. An opinion with money behind it, never a decision
@@ -102,7 +103,7 @@ export function fromInsiderFilings(rows, company) {
           roleLabel: role.label,
           title: r.reporter_title,
           asOf: String(r.filed_at).slice(0, 10),
-          status: 'in_post',
+          status: 'signed_as',
           source: `Insider filing (Form ${r.form_type || '4'})`,
           evidenceType: 'insider_filing',
         }),
@@ -249,8 +250,15 @@ export function fromMarkets(rows, company) {
 }
 
 /**
- * What the records settle.
- * @returns {{ records, leader: object|null, state: 'established'|'change_on_record'|'not_established', note }}
+ * What the records settle. Who holds a post now rests on a dated company disclosure; an insider
+ * filing's title says who signed that way on one day and nothing after it.
+ *
+ *   established        a Form 8-K appointment that has taken effect, with nothing later
+ *   last_seen          only a title on an insider filing: named with its date, not as current
+ *   change_on_record   a later record concerns the post
+ *   not_established    no dated filing names anyone
+ *
+ * @returns {{ records, leader: object|null, state, note }}
  */
 export function leadershipOf(records, { company }) {
   const all = records.filter(Boolean);
@@ -263,12 +271,19 @@ export function leadershipOf(records, { company }) {
   const joined = filed
     .filter((r) => r.status === 'took_effect' && r.person)
     .sort((a, b) => String(b.effective).localeCompare(String(a.effective)))[0];
-  const leader =
-    seat[0] && (!joined || seat[0].asOf >= joined.effective) ? seat[0] : joined || seat[0] || null;
-  const since = leader?.asOf || leader?.effective || null;
+  const same = (a, b) =>
+    a && b && a.split(/\s+/).at(-1).toLowerCase() === b.split(/\s+/).at(-1).toLowerCase();
+  /* A title signed after an appointment took effect, by someone else, puts the two at odds. */
+  const signedLater =
+    joined && seat[0] && seat[0].asOf >= joined.effective && !same(seat[0].person, joined.person)
+      ? seat[0]
+      : null;
+  const leader = joined || seat[0] || null;
+  const since = leader?.effective || leader?.asOf || null;
   const later = [...filed, ...reported].filter(
     (r) => since && r !== leader && (r.effective || r.announced) > since,
   );
+  if (signedLater) later.unshift(signedLater);
   if (!leader)
     return {
       records: all,
@@ -276,18 +291,21 @@ export function leadershipOf(records, { company }) {
       state: 'not_established',
       note: `No dated filing read here names ${company}’s chief executive.`,
     };
+  const only = leader.evidenceType === 'insider_filing';
   return {
     records: all,
     leader,
-    state: later.length ? 'change_on_record' : 'established',
+    state: later.length ? 'change_on_record' : only ? 'last_seen' : 'established',
     note: later.length
-      ? `A later record concerns the post (${later[0].source}, ${later[0].effective || later[0].announced}). Read it before relying on the name.`
-      : null,
+      ? `A later record concerns the post (${later[0].source}, ${later[0].effective || later[0].announced || later[0].asOf}). Read it before relying on the name.`
+      : only
+        ? `This is the title on an insider filing dated ${leader.asOf}. It does not show who holds the post today, and no company disclosure read here confirms it.`
+        : null,
   };
 }
 
 const say = {
-  in_post: (r) => `${r.person} signed as ${r.title || r.roleLabel} on ${r.asOf}`,
+  signed_as: (r) => `${r.person} signed as ${r.title || r.roleLabel} on ${r.asOf}`,
   took_effect: (r) =>
     `${r.person || 'The appointment'} as ${r.roleLabel.toLowerCase()} took effect ${r.effective} (announced ${r.announced})`,
   departed: (r) =>

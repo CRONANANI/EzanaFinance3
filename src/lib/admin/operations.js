@@ -201,6 +201,20 @@ export const ADMIN_OPERATIONS = {
     'write',
     'sonar_benchmark',
   ),
+  'sonar.models.read': op(
+    `${A}/sonar/models`,
+    'GET',
+    'platform.configure',
+    'read',
+    'sonar_model_limits',
+  ),
+  'sonar.models.set': op(
+    `${A}/sonar/models`,
+    'POST',
+    'platform.configure',
+    'sensitive',
+    'sonar_model_limits',
+  ),
   'rag.read': op(`${A}/rag`, 'GET', 'platform.configure', 'read', 'help_search'),
 
   /* Maintenance */

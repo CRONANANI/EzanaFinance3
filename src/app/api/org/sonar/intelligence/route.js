@@ -6,6 +6,7 @@ import { parseOrgIntent } from '@/lib/org-sonar/intelligence/intent';
 import { chooseOrg } from '@/lib/org-sonar/intelligence/context';
 import { validateOrgAttachment, ORG_CAPABILITIES } from '@/lib/sonar/composer/org-capabilities';
 import { runCouncilResearch } from '@/lib/org-sonar/intelligence-server';
+import { limitForReader } from '@/lib/sonar/saved-server';
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
 
 export const dynamic = 'force-dynamic';
@@ -60,6 +61,7 @@ const POST_HANDLER = withApiGuard(
     const removed = Array.isArray(body.removed) ? body.removed.map(String).slice(0, 12) : [];
     const { plan, result } = await runCouncilResearch(supabase, member, intent, params, {
       removed,
+      limit: (row) => limitForReader(request, first.user_id, row),
     });
     return NextResponse.json(
       {

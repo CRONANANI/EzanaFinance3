@@ -38,7 +38,6 @@ import {
 import {
   modelIntent,
   modelIntentMode,
-  resetModelIntentBudget,
   validateIntent,
 } from '../src/lib/sonar/semantic/model-intent.js';
 import { resolveIntent, semanticMode } from '../src/lib/sonar/semantic/resolve-intent.js';
@@ -179,7 +178,7 @@ test('the company is masked, whichever name is used, so its fame decides nothing
   );
 });
 
-test('the model stage is off, capped, and can only return what exists', async () => {
+test('the model stage is off, counted, and can only return what exists', async () => {
   assert.equal(modelIntentMode({}), 'off');
   let calls = 0;
   const call = async () => {
@@ -192,8 +191,7 @@ test('the model stage is off, capped, and can only return what exists', async ()
   const q = 'Is Microsoft a fair deal?';
   assert.equal(await modelIntent(q, { call, env: {} }), null);
   assert.equal(calls, 0);
-  resetModelIntentBudget();
-  const on = { SONAR_MODEL_INTENT: 'on', SONAR_MODEL_INTENT_DAILY: '1' };
+  const on = { SONAR_MODEL_INTENT: 'on' };
   const m = await modelIntent(q, { call, companies: [MSFT], env: on });
   assert.equal(m.primary, 'valuation');
   assert.deepEqual(m.secondary, ['fundamentals']);
@@ -203,10 +201,21 @@ test('the model stage is off, capped, and can only return what exists', async ()
   assert.equal(m.horizon, 'unspecified');
   assert.deepEqual(m.assumptions, []);
   assert.deepEqual(m.unsupported, ['options']);
-  assert.equal(await modelIntent(q, { call, env: on }), null, 'over the daily cap');
+  /* The count refuses inside the call (model-ledger.js), which then has no answer. */
+  assert.equal(await modelIntent(q, { call: async () => ({ answer: null }), env: on }), null);
+  const said = validateIntent(
+    '{"primary":"valuation","entities":["Nvidia"],"context_entities":["Apple"],"premises":[{"claim":"profits are collapsing","check":"profitability"},{"claim":"never said","check":"profitability"}]}',
+    {
+      question: 'Why pay up for Microsoft when profits are collapsing?',
+      companies: [MSFT],
+      context: [{ ticker: 'AAPL', name: 'Apple' }],
+    },
+  );
+  assert.deepEqual(said.entities, []);
+  assert.deepEqual(said.contextEntities, [], 'the page never replaces a named company');
+  assert.deepEqual(said.premises, [{ claim: 'profits are collapsing', check: 'profitability' }]);
   assert.equal(validateIntent('{"primary":"buy_it"}'), null);
   assert.equal(validateIntent('not json'), null);
-  resetModelIntentBudget();
 });
 
 /* ── composition ───────────────────────────────────────────────────────── */

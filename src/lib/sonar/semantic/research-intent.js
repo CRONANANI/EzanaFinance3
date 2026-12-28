@@ -54,6 +54,11 @@ export const CONCEPTS = {
   jolt: w(
     String.raw`(?:lifted|propelled|boosted|sank|sent|dragged|hammered|crushed|spooked|knocked|pushed|drove|moved|took|lit up) (?:@|it|(?:the )?(?:stock|shares?))(?: (?:\w+ing|up|down|higher|lower|off))`,
   ),
+  /* The company or its shares are what moved, whatever else the question mentions: "Why did @ fall
+     while revenue grew?" is about the price, "Why did its margins fall?" is not. */
+  itmoved: w(
+    String.raw`(?:did|has|have|is|are|does) (?:the )?(?:@|it|shares?|stock)(?:'s)?(?: (?:stock|shares?|share price|stock price))? (?:(?:really|now|so|still|suddenly|recently|sharply|going|trading|been|just|falling|far) ){0,2}(?:fall(?:en|ing)?|drop(?:ped|ping)?|declin(?:e|ed|ing)|slid(?:e|ing)?|sink(?:ing)?|sunk|tumbl(?:e|ed|ing)|plung(?:e|ed|ing)|rise|risen|rising|rall(?:y|ied|ying)|climb(?:ed|ing)?|jump(?:ed|ing)?|soar(?:ed|ing)?|down|lower|higher)`,
+  ),
   /* the state as a customer */
   state: w(
     String.raw`governments?|federal(?! reserve)|pentagon|defen[cs]e (?:department|budgets?|spending|contracts?|dollars|money)|dod|washington|uncle sam|taxpayers?|public[- ](?:sector|money|purse)|nasa|military|army|navy|air force|procurement|state contracts?|homeland security|medicare|medicaid|public-sector|agenc(?:y|ies)|tax dollars|budget cuts?|continuing resolution|government shutdown|doge`,
@@ -248,6 +253,7 @@ const RULES = [
   R('price_move', COMPANY, 3, ['cause', 'moved', 'business'], ['handover']),
   R('price_move', COMPANY, 2.6, ['cause']),
   R('price_move', COMPANY, 4.1, ['jolt']),
+  R('price_move', COMPANY, 4.1, ['cause', 'itmoved'], ['handover']),
   R('price_move', COMPANY, 1.5, ['moved', 'shares']),
   R('fundamentals', COMPANY, 3, ['business']),
   R('fundamentals', COMPANY, 3.8, ['cause', 'business'], ['shares']),

@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { runInScope } from '@/lib/app-context/server';
 import { hasCapability } from '@/lib/admin/identity';
 import { collectUsage } from '@/lib/sonar/llm-providers';
+import { withModelContext } from '@/lib/sonar/model-ledger';
 import { routingForRun } from '@/lib/sonar/model-routing';
 import { summarizeUsage } from '@/lib/sonar/model-usage';
 import { NextResponse } from 'next/server';
@@ -905,6 +906,18 @@ const POST_HANDLER = withApiGuard(
           send('notice', { message: controlsNotice });
           if (snap) snap = reduceEvent(snap, ['notice', { message: controlsNotice }]);
         }
+        /* Who and what the shared count of model calls records these under (model-ledger.js). */
+        const collectForRun = (fn) =>
+          withModelContext(
+            {
+              userId: access.user?.id || null,
+              orgId: access.scope?.orgId || null,
+              runId,
+              purpose: 'research',
+              exempt: quotaExempt,
+            },
+            () => collectUsage(fn),
+          );
         try {
           /* Nov 28 2026: the model routing is chosen here (staff canary needs the user), and
              every model call is collected for per-role cost and outcome telemetry. */
@@ -917,7 +930,7 @@ const POST_HANDLER = withApiGuard(
                 subject: { kind: 'portfolio', label: 'Portfolio' },
               },
             });
-            const made = await collectUsage(() =>
+            const made = await collectForRun(() =>
               runPortfolioResearch({
                 question: runQuery,
                 intent: portfolioAsk,
@@ -962,7 +975,7 @@ const POST_HANDLER = withApiGuard(
           });
           const collected = portfolioAsk
             ? { result: run, calls: [] }
-            : await collectUsage(() =>
+            : await collectForRun(() =>
                 runResearch(runQuery, {
                   admin,
                   runId,
@@ -1055,7 +1068,8 @@ const POST_HANDLER = withApiGuard(
         /* Charge exactly once: complete on an answer, release otherwise. */
         if (!settled) {
           settled = true;
-          if (answered) {
+          /* A question back to the reader read nothing, so it is given back to them. */
+          if (answered && !run.clarification) {
             await withTimeout(
               Promise.all([
                 completePing(admin, res, {

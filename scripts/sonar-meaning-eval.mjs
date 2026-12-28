@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { SCORED_SETS } from '../src/lib/sonar/engine/eval/routing/capability-scores.js';
 import { routeQuestion } from '../src/lib/sonar/engine/eval/routing/run.js';
+import { companiesNamed } from '../src/lib/sonar/semantic/companies-named.js';
 import { matchOf } from '../src/lib/sonar/semantic/capability-match.js';
 import { entitiesOf, resolveIntent } from '../src/lib/sonar/semantic/resolve-intent.js';
 
@@ -28,6 +29,7 @@ export async function evaluate(set, scores = kept()) {
     const similar = Object.fromEntries(scores.capabilities.map((id, j) => [id, raw[j]]));
     const now = await resolveIntent(r.question, r.reading, {
       match: matchOf(similar, { entities: entitiesOf(r.reading) }),
+      companies: companiesNamed(r.question),
       env: {},
     });
     rows.push({ k, rules: r.reading, now });

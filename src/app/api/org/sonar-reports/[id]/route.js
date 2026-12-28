@@ -16,6 +16,7 @@ import {
   orgUserIds,
   viewerRights,
 } from '@/lib/org-sonar/server';
+import { limitForReader } from '@/lib/sonar/saved-server';
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
 
 export const dynamic = 'force-dynamic';
@@ -40,7 +41,7 @@ async function loadReport(supabase, id) {
  * viewer's rights. RLS returns nothing for a report the caller cannot read.
  */
 const GET_HANDLER = withApiGuard(
-  async (request, _user, { params }) => {
+  async (request, user, { params }) => {
     const supabase = getUserClient();
     const viewer = await loadOrgViewer(supabase);
     if (!viewer) return NextResponse.json({ error: 'Not an org member' }, { status: 403 });
@@ -92,17 +93,22 @@ const GET_HANDLER = withApiGuard(
         .limit(100),
     ]);
 
+    /* A member reads the council's work as their own plan shows it (stored-access.js). */
+    const { snapshot, withheld, summaryOf } = await limitForReader(request, user.id, snap.data);
     const [named] = await attachNames(supabase, viewer.org_id, [report]);
     const namedChallenges = await attachNames(supabase, viewer.org_id, challenges.data || []);
     const cols = collections.data || [];
     return NextResponse.json({
-      report: named,
-      versions: versions.data || [],
+      report: { ...named, summary: summaryOf(named.summary) },
+      versions: (versions.data || []).map((v) => ({ ...v, summary: summaryOf(v.summary) })),
       version: snap.data?.version || null,
-      snapshot: snap.data?.snapshot || null,
-      anchors: anchorsOf(snap.data?.snapshot),
-      challenges: namedChallenges,
-      original: original.data || null,
+      snapshot,
+      withheld,
+      anchors: anchorsOf(snapshot),
+      challenges: namedChallenges.map((c) => ({ ...c, summary: summaryOf(c.summary) })),
+      original: original.data
+        ? { ...original.data, summary: summaryOf(original.data.summary) }
+        : null,
       pitch: pitch.data || null,
       collections: cols
         .filter((c) => (c.report_ids || []).includes(report.id))

@@ -4,6 +4,8 @@
  *   A  rules             semantic/research-intent.js. Certain and free, and final when it is sure
  *   B  meaning           semantic/capability-match.js. Asked when A found nothing, found something
  *                        weak or generic, or found two objectives about as strong
+ *   ?  uncertainty       semantic/uncertainty.js. When B accepts nothing: read what clearly fits,
+ *                        combine what stands out, or ask one short question
  *   C  a model           semantic/model-intent.js. Off unless switched on; asked only when A and B
  *                        both leave the question open
  *
@@ -16,7 +18,8 @@
  */
 import { DEFAULTS, RESEARCH_CAPABILITY } from '../capabilities/research-capabilities.js';
 import { levelOf } from '../capabilities/levels.js';
-import { decideMatch, matchCapabilities } from './capability-match.js';
+import { decideMatch, maskSubject, matchCapabilities } from './capability-match.js';
+import { uncertaintyOf } from './uncertainty.js';
 import { modelIntent, modelIntentMode } from './model-intent.js';
 import { clausesOf } from './research-intent.js';
 
@@ -85,6 +88,11 @@ export async function resolveIntent(question, reading, opts = {}) {
     env = process.env,
     timeoutMs = 700,
     onlyWhenOpen = false,
+    /* Who asks, what the conversation already resolved, and how a call is counted (stage C). */
+    reader = null,
+    context = [],
+    named = companies,
+    purpose = undefined,
     /* Scores already measured, for the evaluation. */
     match: given = null,
   } = opts;
@@ -135,6 +143,7 @@ export async function resolveIntent(question, reading, opts = {}) {
         }).catch(() => null)
       : null;
   const parts = (await partsP).filter((v) => v?.objective);
+  let unclear = null;
   if (match) {
     const verdict = decideMatch(match, undefined, {
       against: why !== 'no_objective',
@@ -149,20 +158,15 @@ export async function resolveIntent(question, reading, opts = {}) {
       top: match.ranked.slice(0, 4).map(({ id, lift, similarity }) => ({ id, lift, similarity })),
       ms: match.ms,
     };
-    /* Too unsure to say what is asked, sure enough to know where to look: the evidence of the two
-       nearest capabilities is read, and the reading stays open. */
-    if (mode === 'on' && why === 'no_objective' && verdict.reason === 'below_acceptance') {
-      const near = match.objectives
-        .filter((o) => o.share >= 0.15)
-        .slice(0, 2)
-        .map((o) => match.ranked.find((x) => x.objective === o.id)?.id)
-        .filter(Boolean);
-      if (near.length && modelIntentMode(env) !== 'on')
-        return done(reading, { ...base, stage: 'candidates' }, [
-          ...new Set([...near.slice(0, 1), ...verdict.also.map((x) => x.id), ...near]),
-        ]);
-      base.near = near;
-    }
+    /* No objective reached the accepted value: what kind of uncertainty it is decides what is
+       read, if anything (uncertainty.js). A model, when switched on, is asked first. */
+    if (mode === 'on' && why === 'no_objective' && verdict.reason === 'below_acceptance')
+      unclear = uncertaintyOf({
+        match,
+        masked: maskSubject(question, companies),
+        subject: reading.subject,
+        named: companies.length > 0,
+      });
     const extra = [verdict.lead?.id, ...verdict.also.map((x) => x.id)].filter(Boolean);
     if (mode === 'on' && verdict.lead) {
       if (why) {
@@ -200,7 +204,15 @@ export async function resolveIntent(question, reading, opts = {}) {
     if (mode === 'on' && !why && extra.length) return done(reading, base, extra);
   }
   if (why && !reading.primary && modelIntentMode(env) !== 'off') {
-    const m = await modelIntent(question, { call, companies, datasets, env }).catch(() => null);
+    const m = await modelIntent(question, {
+      call,
+      purpose,
+      companies: named,
+      context,
+      datasets,
+      reader,
+      env,
+    }).catch(() => null);
     base.model = m;
     if (m && modelIntentMode(env) === 'on')
       return done(
@@ -218,8 +230,24 @@ export async function resolveIntent(question, reading, opts = {}) {
           modelIntent: m,
         },
         { ...base, stage: 'model' },
-        m.capabilities,
+        [...m.capabilities, ...m.evidence.map((e) => e.capability)],
       );
+  }
+  if (unclear) {
+    base.uncertainty = unclear;
+    if (unclear.kind === 'tentative')
+      return done(
+        {
+          ...reading,
+          status: 'tentative',
+          primary: unclear.objective,
+          objectives: [{ id: unclear.objective, score: null, clause: reading.question }],
+        },
+        { ...base, stage: 'tentative' },
+        unclear.capabilities,
+      );
+    if (unclear.kind === 'several')
+      return done(reading, { ...base, stage: 'several' }, unclear.capabilities);
   }
   return done(reading, base);
 }

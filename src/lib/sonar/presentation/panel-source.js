@@ -1,0 +1,45 @@
+/** Which source fills each panel, so a stored or shared figure can be matched to a plan. */
+/* Which source fills each panel. A panel missing here cannot be matched to a plan, so anything
+   resting on it is withheld from a reader whose plan does not include every dataset. */
+export const PANEL_SOURCE = {
+  financials: 'company_financials',
+  balanceSheet: 'balance_sheet',
+  segments: 'product_segments',
+  capex: 'capex_monetization',
+  hyperscalers: 'hyperscaler_capex',
+  customerCapex: 'customer_capex',
+  peers: 'peer_financials',
+  expectations: 'estimates',
+  disclosures: 'disclosures',
+  revenueGeo: 'revenue_geo',
+  performance: 'price_performance',
+  technical: 'price_performance',
+  correlation: 'price_performance',
+  contracts: 'contracts_history',
+  contractsProfile: 'contracts_profile',
+  contractorExposure: 'contractor_exposure',
+  lobbyingProfile: 'lobbying_profile',
+  associations: 'lobbying_associations',
+  congress: 'congress_company',
+  congressActivity: 'congress_activity',
+  politician: 'politician_dossier',
+  positioning: 'holder_positioning',
+  holders: 'institutional_13f',
+  corporateEvents: 'corporate_events',
+  leadership: 'leadership_records',
+  /* Drawn on the full page only, or kept in a saved copy. */
+  exportControls: 'export_controls',
+  sanctions: 'sanctions',
+  macro: 'macro_series',
+  macroContext: 'macro_series',
+  commodity: 'commodity_series',
+  industry: 'industry_registry',
+  country: 'macro_country',
+  valueChain: 'value_chain',
+  competitors: 'competitive_products',
+  valuation: 'estimates',
+};
+/* Worked out from other panels: each entry inside names its own sources (reasoning/assess.js). */
+export const DERIVED_PANELS = new Set(['reasoning']);
+/* A status, with no figure from any dataset. */
+export const STATUS_PANELS = new Set(['valuationStatus']);

@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { DERIVED_PANELS } from '../src/lib/sonar/presentation/panel-source.js';
 import { createElement } from 'react';
 import { SOURCE_DATASET } from '../src/lib/sonar/engine/planner.js';
 import { SOURCES } from '../src/lib/sonar/engine/domains.js';
@@ -125,6 +126,8 @@ const drawn = (d) => [d.primary, d.kpis, ...(d.secondary || [])].filter(Boolean)
 test('every panel the widget draws has a source, so a plan can be checked', () => {
   for (const [id, v] of Object.entries(PANEL_VIEWS))
     for (const p of v.from) {
+      /* Worked out from other panels: its components name their own sources. */
+      if (DERIVED_PANELS.has(p)) continue;
       assert.ok(PANEL_SOURCE[p], `${id}: no source for panel ${p}`);
       assert.ok(SOURCES[PANEL_SOURCE[p]], PANEL_SOURCE[p]);
     }

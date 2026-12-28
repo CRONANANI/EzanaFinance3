@@ -13,6 +13,7 @@ import {
   summarizeSnapshot,
 } from '@/lib/org-sonar/reports';
 import { REPORT_COLUMNS, attachNames, loadOrgViewer, orgUserIds } from '@/lib/org-sonar/server';
+import { limitForReader } from '@/lib/sonar/saved-server';
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +27,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
  * The org research reports the caller can read (RLS decides), newest first.
  */
 const GET_HANDLER = withApiGuard(
-  async (request) => {
+  async (request, user) => {
     const supabase = getUserClient();
     const viewer = await loadOrgViewer(supabase);
     if (!viewer) return NextResponse.json({ error: 'Not an org member' }, { status: 403 });
@@ -79,10 +80,13 @@ const GET_HANDLER = withApiGuard(
         : Promise.resolve({ data: [] }),
     ]);
     if (error) return NextResponse.json({ error: 'Reports could not be loaded.' }, { status: 500 });
-    let rows = data || [];
+    /* Limited before the search, so a match cannot give away a withheld conclusion. */
+    const { summaryOf } = await limitForReader(request, user.id, null);
+    const seenBy = (list) => (list || []).map((r) => ({ ...r, summary: summaryOf(r.summary) }));
+    let rows = seenBy(data);
     if (text) {
       const seen = new Set(rows.map((r) => r.id));
-      const extra = (deeper?.error ? [] : deeper?.data || []).filter((r) => !seen.has(r.id));
+      const extra = (deeper?.error ? [] : seenBy(deeper?.data)).filter((r) => !seen.has(r.id));
       rows = [...rows, ...extra]
         .filter((r) =>
           `${r.title} ${r.question || ''} ${r.ticker || ''} ${r.summary?.conclusion || ''}`

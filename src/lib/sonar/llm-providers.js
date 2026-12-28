@@ -21,7 +21,8 @@
  * ─────────────────────────────────────────────────────────────────────────────────
  */
 
-import { requestShape } from './model-routing.js';
+import { callCostUsd, priceOf, requestShape } from './model-routing.js';
+import { finishModelCall, reserveModelCall } from './model-ledger.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { removeEmDashes } from '@/lib/text/em-dash';
 
@@ -507,6 +508,17 @@ function openaiCompatSynthesize({ id, baseURL, apiKey, model }) {
     const data = await res.json();
     const answer = (data?.choices?.[0]?.message?.content || '').trim();
     if (!answer) throw new ProviderUnavailableError(`${id}: empty reply`);
+    recordUsage({
+      provider: id,
+      requested: model(),
+      served: data?.model || model(),
+      ok: true,
+      status: 200,
+      ms: null,
+      inputTokens: data?.usage?.prompt_tokens ?? null,
+      outputTokens: data?.usage?.completion_tokens ?? null,
+      fellBackFrom: null,
+    });
     // No web search on these providers — dataset-grounded synthesis only.
     return { answer, webUsed: false, webSources: [] };
   };
@@ -667,13 +679,43 @@ async function synthesizeWithFallbackRaw(args) {
   return { answer: null, degraded: 'all providers unavailable', providerErrors };
 }
 
+/* Dec 28 2026: every call goes through the shared count (model-ledger.js). Refused means no
+   request is sent; the caller sees a failed synthesis and answers from the evidence. A call made
+   inside a counted one (the stream's own fallback) is part of it. */
+const counted = new AsyncLocalStorage();
+async function metered(args, fn) {
+  if (counted.getStore()) return fn();
+  const slot = await reserveModelCall(args, { price: priceOf(args?.model || HAIKU_MODEL) });
+  if (!slot.ok)
+    return {
+      answer: null,
+      degraded: 'model_limit',
+      refused: slot.reason,
+      providerErrors: [
+        { provider: 'sonar', status: null, type: 'model_limit', message: slot.reason },
+      ],
+    };
+  if (!slot.id) return fn();
+  const calls = [];
+  let ok = false;
+  try {
+    const out = await counted.run(true, () =>
+      usageStore.run({ calls, parent: usageStore.getStore() || null }, fn),
+    );
+    ok = Boolean(out?.answer);
+    return out;
+  } finally {
+    await finishModelCall(slot, calls, { ok, costOf: callCostUsd });
+  }
+}
+
 /**
  * Every model answer Sonar shows passes the house rule on its way out: no em
  * dashes (src/lib/text/em-dash.js), whichever provider wrote it. JSON answers
  * are safe: the rewrite never adds a quote or a backslash.
  */
 export async function synthesizeWithFallback(args) {
-  const out = await synthesizeWithFallbackRaw(args);
+  const out = await metered(args, () => synthesizeWithFallbackRaw(args));
   return out?.answer ? { ...out, answer: removeEmDashes(out.answer) } : out;
 }
 
@@ -683,7 +725,8 @@ export async function synthesizeWithFallback(args) {
  * snippets, not for private data (see COMPLIANCE above), so a failure here is a failure.
  */
 export async function synthesizePrivate(args) {
-  const out = await anthropicSynthesize({ ...args, webSearch: null });
+  const out = await metered(args, () => anthropicSynthesize({ ...args, webSearch: null }));
+  if (out?.refused) throw new ProviderUnavailableError(`model calls: ${out.refused}`);
   return out?.answer ? { ...out, answer: removeEmDashes(out.answer) } : out;
 }
 
@@ -810,7 +853,11 @@ async function* readSseJson(body) {
  *
  * Returns the synthesizeWithFallback shape plus { streamed: true|false }.
  */
-export async function streamSynthesis(
+export async function streamSynthesis(args, opts = {}) {
+  const out = await metered(args, () => streamSynthesisRaw(args, opts));
+  return out?.refused ? { ...out, streamed: false } : out;
+}
+async function streamSynthesisRaw(
   args,
   { onText = () => {}, onCitation = () => {}, signal = null } = {},
 ) {
@@ -938,6 +985,20 @@ export async function streamSynthesis(
   }
 
   const usage = asm.usage();
+  recordUsage({
+    provider: 'anthropic',
+    requested: model,
+    served: asm.model() || usedModel,
+    ok: !asm.error(),
+    status: 200,
+    ms: null,
+    inputTokens: usage?.input_tokens ?? null,
+    outputTokens: usage?.output_tokens ?? null,
+    cacheReadTokens: usage?.cache_read_input_tokens ?? 0,
+    cacheWriteTokens: usage?.cache_creation_input_tokens ?? 0,
+    webSearches: usage?.server_tool_use?.web_search_requests ?? 0,
+    fellBackFrom: usedModel === model ? null : { model, status: 400, detail: '' },
+  });
   if (usage) {
     console.log('[sonar] anthropic usage', {
       model: asm.model() || usedModel,

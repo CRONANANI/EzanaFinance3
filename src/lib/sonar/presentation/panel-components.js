@@ -79,7 +79,7 @@ function records({ id, title, rows, noun, note = null, shown = 4 }) {
     : null;
 }
 const STATUS = {
-  in_post: 'On record',
+  signed_as: 'Signed as',
   took_effect: 'In effect',
   departed: 'In effect',
   announced: 'Announced',
@@ -724,19 +724,145 @@ Object.assign(PANEL_VIEWS, {
         id: 'corporateEvents',
         title: 'Company events filed with the SEC',
         noun: 'events',
-        note: 'Typed by the item number of each Form 8-K. The text of the filings was not read.',
+        note: 'Typed by the item number of each Form 8-K. A quoted line is the filing’s own sentence.',
         rows: list(p.corporateEvents?.events).map((e, i) => ({
           key: `${e.filedAt}-${i}`,
           when: day(e.filedAt),
           label: e.label,
-          text:
+          text: [
             e.eventDate && e.eventDate !== e.filedAt
-              ? `Form 8-K, event dated ${day(e.eventDate)}`
-              : 'Form 8-K',
+              ? `Form 8-K, event dated ${day(e.eventDate)}${e.effective ? `, effective ${day(e.effective)}` : ''}`
+              : `Form 8-K${e.effective ? `, effective ${day(e.effective)}` : ''}`,
+            list(e.facts)[0]?.text ? `“${list(e.facts)[0].text}”` : null,
+          ]
+            .filter(Boolean)
+            .join('. '),
           status: null,
           url: e.url || null,
         })),
       }),
+  },
+  /* The reasoning panel (reasoning/assess.js). Each names the sources of the rows it shows, so a
+     stored copy can be checked against a plan. */
+  explanations: {
+    from: ['reasoning'],
+    build: (p) => {
+      const hs = list(p.reasoning?.hypotheses);
+      /* All open says nothing a sentence does not. */
+      if (!hs.some((h) => list(h.supporting).length || list(h.against).length)) return null;
+      return withSources(
+        hs,
+        records({
+          id: 'explanations',
+          title: 'Possible explanations',
+          noun: 'explanations',
+          shown: 3,
+          note: 'Tested against the figures and events read for this answer. Consistent with the evidence is not proof of cause.',
+          rows: hs.map((h) => ({
+            key: h.id,
+            label: h.hypothesis,
+            text: h.mechanism,
+            status: h.statusLabel,
+            points: [
+              ...list(h.supporting)
+                .slice(0, 2)
+                .map((f) => ({ kind: 'for', text: f.text })),
+              ...list(h.against)
+                .slice(0, 2)
+                .map((f) => ({ kind: 'against', text: f.text })),
+              ...list(h.unavailable)
+                .slice(0, 1)
+                .map((t) => ({ kind: 'missing', text: `Not read: ${t}` })),
+            ],
+          })),
+        }),
+      );
+    },
+  },
+  comparisons: {
+    from: ['reasoning'],
+    build: (p) => {
+      const rs = list(p.reasoning?.relationships);
+      const side = (x) => `${x.label} ${x.text}${x.period ? ` (${x.period})` : ''}`;
+      return withSources(
+        rs,
+        records({
+          id: 'comparisons',
+          title: 'How the figures relate',
+          noun: 'comparisons',
+          shown: 3,
+          rows: rs.map((r) => ({
+            key: r.id,
+            label: r.says,
+            text: `${side(r.left)}. ${side(r.right)}. ${r.limitation}`,
+          })),
+        }),
+      );
+    },
+  },
+  timeline: {
+    from: ['reasoning'],
+    build: (p) => {
+      const es = list(p.reasoning?.timeline);
+      const said = (e) =>
+        [
+          ['effective', 'takes effect'],
+          ['filed', 'filed'],
+          ['published', 'reported'],
+        ]
+          .filter(([k]) => e[k] && e[k] !== e.at.date)
+          .map(([k, w]) => `${w} ${day(e[k])}`);
+      const KIND = {
+        occurred: 'Happened on this date',
+        effective: 'Takes effect on this date',
+        filed: 'Filed on this date',
+        published: 'Reported on this date',
+        period: 'Period ended on this date',
+      };
+      return withSources(
+        es,
+        records({
+          id: 'timeline',
+          title: 'What happened when',
+          noun: 'events',
+          shown: 5,
+          note: 'Events close together in time are not linked by that alone.',
+          rows: es.map((e, i) => ({
+            key: `${e.at.date}-${i}`,
+            when: day(e.at.date),
+            label: e.label,
+            text: [`${[KIND[e.at.kind], ...said(e)].join(', ')}.`, e.detail]
+              .filter(Boolean)
+              .join(' '),
+            url: e.url || null,
+          })),
+        }),
+      );
+    },
+  },
+  coverage: {
+    from: ['reasoning'],
+    build: (p) => {
+      const cs = list(p.reasoning?.completeness);
+      /* One part, or all of them complete, needs no card. */
+      if (cs.length < 2 || cs.every((c) => c.state === 'complete')) return null;
+      return {
+        ...records({
+          id: 'coverage',
+          title: 'How far each part was answered',
+          noun: 'parts',
+          rows: cs.map((c) => ({
+            key: c.objective,
+            label: c.label,
+            text:
+              c.limitations?.[0] ||
+              (c.furtherResearch ? 'More research could add to this.' : 'Answered from records.'),
+            status: c.stateLabel,
+          })),
+        }),
+        sources: [],
+      };
+    },
   },
   filingPassages: {
     from: ['disclosures'],
@@ -761,6 +887,10 @@ Object.assign(PANEL_VIEWS, {
       }),
   },
 });
+
+/** A component made of rows that each name their sources rests on all of them. */
+const withSources = (rows, c) =>
+  c && { ...c, sources: [...new Set(rows.flatMap((r) => list(r.sources)))] };
 
 function shareBars({ id, title, unit, noun, rows, note = null }) {
   const all = rows.filter((r) => ok(r.share)).sort((a, b) => b.share - a.share);
@@ -893,7 +1023,7 @@ const empty = (x) =>
  * @param {string[]} objectives  what the question asks, the first leading
  * @param {{ ticker?: string|null, per?: number, views?: string[] }} opts  `per`: charts for each
  *   part of a question; `views`: those of the capabilities the plan combined, which come first
- * @returns {{ charts, facts, draws: Set<string>, notDrawn: string[] }}
+ * @returns {{ charts, facts, reasoned, draws: Set<string>, notDrawn: string[] }}
  */
 export function panelComponents(
   panels,
@@ -960,6 +1090,15 @@ export function panelComponents(
     }
     for (const id of views.facts) if (!got.some((f) => f?.id === id)) got.push(build(id));
   }
+  /* What the analysis step worked out, after the figures it rests on. A timeline replaces the
+     plain list of filings, and three of these are enough beside the charts. */
+  const reasoned = ['explanations', 'comparisons', 'timeline', 'coverage']
+    .map(build)
+    .filter(Boolean);
+  if (reasoned.some((c) => c.id === 'timeline')) {
+    const at = charts.findIndex((c) => c.id === 'corporateEvents');
+    if (at >= 0) charts.splice(at, 1);
+  }
   const facts = got.filter(Boolean);
   const notDrawn = [
     ...new Set(
@@ -968,5 +1107,5 @@ export function panelComponents(
         .map((k) => PANEL_LABEL[k]),
     ),
   ];
-  return { charts, facts, draws, notDrawn };
+  return { charts, facts, reasoned: reasoned.slice(0, 3), draws, notDrawn };
 }

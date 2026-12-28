@@ -6,6 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { eventsFrom, itemSection, itemsOf, plainText } from '../src/lib/sonar/corporate/events.js';
+import { factsFrom, pressReleaseUrl } from '../src/lib/sonar/corporate/filing-facts.js';
 import {
   fromForm8k,
   fromInsiderFilings,
@@ -148,6 +149,80 @@ test('a news report or a market price never becomes the current chief', () => {
   assert.equal(s.leader.person, 'John Doe');
   assert.equal(s.state, 'change_on_record');
   assert.match(s.note, /later record/);
+  /* The title on an insider filing alone names a signature and its date, never the person now. */
+  const alone = leadershipOf(seat, { company: 'Acme' });
+  assert.equal(alone.state, 'last_seen');
+  assert.match(alone.note, /does not show who holds the post today/);
+  assert.match(recordText(alone.leader), /signed as Chief Executive Officer on 2026-11-02/);
+  /* A company disclosure that has taken effect settles it, over an older signature. */
+  const filed = fromForm8k(plainText(FILING), {
+    company: 'Acme',
+    filedAt: '2026-12-10',
+    now: new Date('2027-02-02'),
+  });
+  const now = leadershipOf([...seat, ...filed], { company: 'Acme' });
+  assert.equal(now.leader.person, 'Jane Smith');
+  assert.equal(now.state, 'established');
+});
+
+/* ── what a filing says ────────────────────────────────────────────────── */
+
+const RESULTS = plainText(`<p>Item 2.02 Results of Operations and Financial Condition</p>
+<p>On October 28, 2026, Acme issued a press release announcing results. The release is furnished as Exhibit 99.1.</p>
+<p>Item 5.02 Departure of Directors</p><p>On October 27, 2026, John Doe notified the Board that he will retire as Chief Financial Officer, effective March 31, 2027.</p><p>Signatures</p>`);
+const RELEASE =
+  plainText(`<p>Acme reported revenue of $12.4 billion for the third quarter, an increase of 18%.</p>
+<p>For the fourth quarter, the company expects revenue between $13.0 billion and $13.4 billion.</p>
+<p>These forward-looking statements are subject to risks and uncertainties that could change revenue by $1 billion.</p>`);
+const EVENT = {
+  items: [
+    { item: '2.02', type: 'earnings' },
+    { item: '5.02', type: 'leadership' },
+  ],
+  filedAt: '2026-10-28',
+};
+
+test('facts are the filing’s own sentences, with the dates and figures in them', () => {
+  const r = factsFrom({ text: RESULTS, exhibit: RELEASE }, EVENT);
+  assert.equal(r.read, 'filing_and_release');
+  const kinds = r.facts.map((f) => f.kind);
+  assert.ok(
+    kinds.includes('results') && kinds.includes('guidance') && kinds.includes('leadership'),
+  );
+  const all = `${RESULTS} ${RELEASE}`.replace(/\n/g, ' ');
+  for (const f of r.facts) assert.ok(all.includes(f.text), f.text);
+  const lead = r.facts.find((f) => f.kind === 'leadership');
+  assert.equal(lead.effective, '2027-03-31');
+  assert.equal(lead.forward, true, 'not in effect when filed');
+  assert.deepEqual(r.facts.find((f) => f.kind === 'results').amounts, ['$12.4 billion', '18%']);
+  assert.equal(r.facts.find((f) => f.kind === 'guidance').forward, true);
+  assert.ok(!r.facts.some((f) => /risks and uncertainties/.test(f.text)));
+});
+
+test('what was not read is said', () => {
+  const none = factsFrom({ text: null }, EVENT);
+  assert.equal(none.read, 'none');
+  assert.equal(none.facts.length, 0);
+  assert.match(factsFrom({ text: RESULTS }, EVENT).limits.join(' '), /press release was not read/);
+  assert.match(
+    factsFrom({ text: 'Nothing here.' }, EVENT).limits.join(' '),
+    /section for item 2\.02 was not found/,
+  );
+});
+
+test('only a file of the same filing on sec.gov is opened', () => {
+  const at = 'https://www.sec.gov/Archives/edgar/data/1/2/main.htm';
+  assert.equal(
+    pressReleaseUrl('<a href="acme-ex991.htm">Press release</a>', at),
+    'https://www.sec.gov/Archives/edgar/data/1/2/acme-ex991.htm',
+  );
+  for (const href of [
+    'https://evil.example/ex991.htm',
+    '/Archives/edgar/data/9/9/ex991.htm',
+    'http://www.sec.gov/Archives/edgar/data/1/2/ex991.htm',
+    '../3/ex991.htm',
+  ])
+    assert.equal(pressReleaseUrl(`<a href="${href}">Exhibit 99.1</a>`, at), null, href);
 });
 
 /* A stand-in for the database client: every table returns its rows and records what was read. */

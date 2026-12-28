@@ -8,6 +8,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { startPg } from './lib/pg-harness.mjs';
+/* SQL 9 (the count of Sonar's model calls) has its own local database and its own file. */
+import './check-sonar-model-usage.mjs';
 
 const at = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const blocks = (file, head) => {

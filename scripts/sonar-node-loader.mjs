@@ -17,6 +17,8 @@ const STUBS = {
 
 export async function resolve(specifier, context, nextResolve) {
   if (STUBS[specifier]) return { url: STUBS[specifier], shortCircuit: true };
+  /* The package has no exports map, so Node needs the file name webpack adds. */
+  if (specifier === 'next/server') return nextResolve('next/server.js', context);
   if (specifier.startsWith('@/')) {
     const mapped = path.join(ROOT, 'src', specifier.slice(2));
     for (const candidate of [mapped, `${mapped}.js`, `${mapped}/index.js`]) {

@@ -4,7 +4,7 @@ import { getUserClient } from '@/lib/supabase';
 import { currentPlanFor } from '@/lib/sonar/engine/access';
 import { SOURCE_DATASET } from '@/lib/sonar/engine/planner';
 import { SONAR_DATASETS } from '@/lib/sonar/entitlements';
-import { limitStoredRun } from '@/lib/sonar/presentation/stored-dashboard';
+import { datasetsFor, limitStoredRun } from '@/lib/sonar/presentation/stored-access';
 import { HISTORY_PAGE, isUuid } from '@/lib/sonar/saved';
 import { json } from '@/lib/sonar/saved-server';
 
@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic';
  * deep research runs, newest first, 30 a page. RLS on sonar_research_runs returns own rows
  * only, and a council's runs are listed and opened only while the reader is using that council.
  * A stored answer comes with its dashboard, limited to the datasets of the reader's plan today
- * (presentation/stored-dashboard.js); opening one reads no source and counts no usage.
+ * (presentation/stored-access.js); opening one reads no source and counts no usage.
  * Quick pings are not stored on the server; the page reads those from this device.
  *
  * 200 { items: [{ id, question, subject, depth, status, created_at }], nextCursor }
@@ -48,11 +48,9 @@ export const GET = withApiGuard(async (request, user) => {
       /* A stored answer is limited by the plan the reader has now, by the rule a live run uses: a
          deep run reads every dataset while the plan still includes deep runs. */
       const plan = await currentPlanFor(request, user.id);
-      const { report, withheld } = limitStoredRun(
-        own.report,
-        own.depth === 'deep' && plan.deepRunsPerDay > 0 ? null : plan.datasets,
-        { sourceDataset: SOURCE_DATASET },
-      );
+      const { report, withheld } = limitStoredRun(own.report, datasetsFor(plan, own.depth), {
+        sourceDataset: SOURCE_DATASET,
+      });
       return json({
         run: {
           ...own,

@@ -12,6 +12,7 @@
 import { edgarUrls, getSubmissions, secFetchText } from '@/lib/sec-edgar';
 import { totalDebt } from '@/lib/sonar/composer/calc';
 import { eventsFrom, plainText } from '@/lib/sonar/corporate/events';
+import { factsFrom, pressReleaseUrl } from '@/lib/sonar/corporate/filing-facts';
 import {
   fromForm8k,
   fromInsiderFilings,
@@ -71,11 +72,40 @@ export async function companyEvents(admin, ticker, { now = new Date(), ms = 2500
   return out;
 }
 
+/**
+ * The text of one 8-K and the press release attached to it. A filing never changes once it is
+ * accepted, so both are kept for thirty days and shared: they are public records.
+ */
+async function filingText(e, { release = false, ms = 2500 } = {}) {
+  if (!e.url) return { text: null, exhibit: null };
+  const until = Date.now() + ms;
+  const key = `sec8ktext:v1:${e.accession}`;
+  let doc = await cacheGet(key);
+  if (doc === undefined) {
+    const html = await soft(secFetchText(e.url), ms, null);
+    if (!html) return { text: null, exhibit: null };
+    doc = { text: plainText(html).slice(0, 60_000), releaseUrl: pressReleaseUrl(html, e.url) };
+    await cacheSet(key, doc, 30 * 86400);
+  }
+  if (!release || !doc.releaseUrl) return { text: doc.text, exhibit: null };
+  const at = `sec8krelease:v1:${e.accession}`;
+  let exhibit = await cacheGet(at);
+  if (exhibit === undefined) {
+    const html = await soft(secFetchText(doc.releaseUrl), until - Date.now(), null);
+    exhibit = html ? plainText(html).slice(0, 40_000) : null;
+    if (exhibit) await cacheSet(at, exhibit, 30 * 86400);
+  }
+  return { text: doc.text, exhibit: exhibit || null };
+}
+/* How many filings are opened: a few, so the SEC's rate limit is never approached. */
+const READ = { few: 3, many: 6 };
+
 export async function corporateEvents(
   { ticker, name },
   { admin, now = new Date(), ms, maxItems = 5 },
 ) {
   const label = name || ticker;
+  const until = Date.now() + (ms || 2500);
   const { events, failed } = await companyEvents(admin, ticker, { now, ms });
   if (failed) throw readError('SEC filing list');
   if (!events.length) return { items: [] };
@@ -83,7 +113,23 @@ export async function corporateEvents(
   const recent = events
     .filter((e) => e.filedAt >= iso(now.getTime() - 365 * 864e5))
     .sort((a, b) => b.items[0].weight - a.items[0].weight || b.filedAt.localeCompare(a.filedAt));
-  const kept = (recent.length ? recent : events).slice(0, Math.max(6, maxItems));
+  const list = (recent.length ? recent : events).slice(0, Math.max(6, maxItems));
+  const opened = maxItems > 5 ? READ.many : READ.few;
+  const kept = await Promise.all(
+    list.map(async (e, i) => {
+      const left = until - Date.now() - 150;
+      if (i >= opened || left < 300) return { ...e, facts: [], limits: [], read: 'none' };
+      const doc = await soft(filingText(e, { release: true, ms: left }), left, { text: null });
+      return { ...e, ...factsFrom(doc, e) };
+    }),
+  );
+  const said = (e) =>
+    e.facts.length
+      ? ` The filing states: ${e.facts
+          .slice(0, 3)
+          .map((f) => `"${f.text}"`)
+          .join(' ')}${e.limits.length ? ` Not covered: ${e.limits[0]}` : ''}`
+      : " The filing's contents were not read here, so only the kind of event and its dates are known.";
   return {
     layout: {
       corporateEvents: {
@@ -92,20 +138,38 @@ export async function corporateEvents(
         events: kept
           .slice()
           .sort((a, b) => b.filedAt.localeCompare(a.filedAt))
-          .map(({ filedAt, eventDate, type, label: what, url, items }) => ({
-            filedAt,
-            eventDate,
-            type,
-            label: what,
-            items: items.map((i) => i.item),
-            url,
-          })),
+          .map(
+            ({
+              accession,
+              filedAt,
+              eventDate,
+              type,
+              label: what,
+              url,
+              items,
+              facts,
+              limits,
+              read,
+            }) => ({
+              accession,
+              filedAt,
+              eventDate,
+              type,
+              label: what,
+              items: items.map((i) => i.item),
+              url,
+              effective: facts.find((f) => f.effective)?.effective || null,
+              facts,
+              limits,
+              read,
+            }),
+          ),
       },
     },
     items: kept.map((e) => ({
       kind: 'record',
       title: `${label} Form 8-K: ${e.label.toLowerCase()}, ${e.filedAt}`,
-      text: `${label} (${ticker}) filed a Form 8-K on ${e.filedAt}${e.eventDate && e.eventDate !== e.filedAt ? ` for an event dated ${e.eventDate}` : ''}: ${e.items.map((i) => `${i.label.toLowerCase()} (item ${i.item})`).join('; ')}. The filing's contents were not read here.`,
+      text: `${label} (${ticker}) filed a Form 8-K on ${e.filedAt}${e.eventDate && e.eventDate !== e.filedAt ? ` for an event dated ${e.eventDate}` : ''}: ${e.items.map((i) => `${i.label.toLowerCase()} (item ${i.item})`).join('; ')}.${said(e)}`,
       url: e.url,
       date: e.filedAt,
       entities: [ticker, label],
@@ -178,14 +242,7 @@ export async function leadershipRecords(
       changes.map((e) =>
         e.url
           ? soft(
-              (async () => {
-                const key = `sec502:v1:${e.accession}`;
-                const hit = await cacheGet(key);
-                if (hit !== undefined) return hit;
-                const text = plainText(await secFetchText(e.url)).slice(0, 60_000);
-                await cacheSet(key, text, 30 * 86400);
-                return text;
-              })(),
+              filingText(e, { ms: left() }).then((d) => d.text),
               left(),
               null,
             ).then((text) => ({ e, text }))
@@ -229,7 +286,7 @@ export async function leadershipRecords(
         kind: 'aggregate',
         title: `${label} leadership on record`,
         text: sum.leader
-          ? `${label} (${t}) chief executive on record: ${recordText(sum.leader)} (${sum.leader.source}).${sum.note ? ` ${sum.note}` : ''}`
+          ? `${label} (${t}) chief executive: ${recordText(sum.leader)} (${sum.leader.source}).${sum.note ? ` ${sum.note}` : ''}`
           : `${sum.note} This says what was read, not that the post is empty.${filings ? '' : ' Filings were not read on this plan.'}`,
         date: sum.leader?.asOf || sum.leader?.effective || iso(now),
         entities: [t, label, sum.leader?.person].filter(Boolean),

@@ -483,7 +483,7 @@ export function roleLines(brief) {
 export const methodBlockEnabled = (env = process.env) => env.SONAR_METHOD_BLOCK !== 'off';
 
 /** The brief as instructions for the writer. Method only: no fact, figure or source text. */
-export function methodBlock(brief, question = '') {
+export function methodBlock(brief, question = '', reasoned = []) {
   if (!brief) return '';
   const lines = [levelGuide(brief.level)];
   const parts = (brief.reading?.secondary || []).length;
@@ -514,6 +514,7 @@ export function methodBlock(brief, question = '') {
     );
   if (brief.label && brief.comparisonGroup) lines.push(`Compare with: ${brief.comparisonGroup}.`);
   lines.push(...brief.limits);
+  lines.push(...reasoned);
   const defs = definitionsFor(measuresIn({ text: question }));
   if (defs.length)
     lines.push(

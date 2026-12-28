@@ -5,6 +5,7 @@ import { getCurrentOrgMember } from '@/lib/org-trading-server';
 import { loadMemberOverrides } from '@/lib/org-permissions-server';
 import { logOrgAction } from '@/lib/org-audit';
 import { authorizeAction, classify, findingMessage } from '@/lib/org-sonar/intelligence/actions';
+import { limitForReader } from '@/lib/sonar/saved-server';
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
 
 export const dynamic = 'force-dynamic';
@@ -75,7 +76,9 @@ const POST_HANDLER = withApiGuard(
       .eq('report_id', report.id)
       .eq('version', version)
       .maybeSingle();
-    const finding = (ver?.snapshot?.report?.keyFindings || []).find((f) => f.id === body.findingId);
+    /* Only a finding the sender's own plan shows can be sent on. */
+    const seen = ver ? (await limitForReader(request, member.user_id, ver)).snapshot : null;
+    const finding = (seen?.report?.keyFindings || []).find((f) => f.id === body.findingId);
     if (!finding)
       return NextResponse.json(
         { error: 'That finding is not in this report version.' },

@@ -27,7 +27,7 @@ A regular user has no row in `admin_users` and none of these.
 | `preview.samples`       | See sample content on empty pages                              | Yes            | Yes           | Yes         |
 | `preview.drafts`        | Preview unpublished and archived Echo articles                 | Yes            | Yes           | Yes         |
 
-## Routes (60)
+## Routes (62)
 
 | Route                                             | Operation                  | Capability            | Kind      | People | Machine credentials | Audit entry                                                    |
 | ------------------------------------------------- | -------------------------- | --------------------- | --------- | ------ | ------------------- | -------------------------------------------------------------- |
@@ -78,6 +78,8 @@ A regular user has no row in `admin_users` and none of these.
 | `GET /api/admin/sonar/learning`                   | `sonar.learning`           | `platform.configure`  | read      | Yes    | None                | No: nothing changes                                            |
 | `GET /api/admin/sonar/model-bench`                | `sonar.bench.read`         | `platform.configure`  | read      | Yes    | None                | No: nothing changes                                            |
 | `POST /api/admin/sonar/model-bench`               | `sonar.bench.run`          | `platform.configure`  | write     | Yes    | None                | Result                                                         |
+| `GET /api/admin/sonar/models`                     | `sonar.models.read`        | `platform.configure`  | read      | Yes    | None                | No: nothing changes                                            |
+| `POST /api/admin/sonar/models`                    | `sonar.models.set`         | `platform.configure`  | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |
 | `GET /api/admin/rag`                              | `rag.read`                 | `platform.configure`  | read      | Yes    | None                | No: nothing changes                                            |
 | `POST /api/admin/changelog/backfill`              | `changelog.backfill`       | `maintenance.run`     | write     | Yes    | cron                | Result                                                         |
 | `POST /api/admin/changelog/backfill-daily`        | `changelog.backfill-daily` | `maintenance.run`     | write     | Yes    | cron                | Result                                                         |

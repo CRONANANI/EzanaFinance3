@@ -10,6 +10,7 @@ import { SIGNALS, SIGNALS_VERSION } from '@/lib/sonar/companion/research-signals
 import { SIGNAL_SEMANTICS } from '@/lib/sonar/companion/signal-semantics';
 import { CONTRACTS_VERSION, contractFor } from '@/lib/sonar/capabilities/contracts';
 import { RANKING, RANKING_VERSION } from '@/lib/sonar/companion/question-ranking';
+import { CATEGORIES, learningCandidates } from '@/lib/sonar/learning/candidates';
 import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
@@ -43,6 +44,19 @@ export const GET = withAdmin('sonar.learning', async () => {
     .select('id', { count: 'exact', head: true })
     .gte('created_at', since)
     .not('plan->learning', 'is', null);
+
+  /* Recurring weaknesses (Phase V): personal runs made from public data only, and only the ids on
+     the plan. No question, answer, reader or council is read. */
+  const { data: outcomes } = await admin
+    .from('sonar_research_runs')
+    .select('plan, depth, org_id, attachment_name, scope:report->dataScope->>scope')
+    .is('org_id', null)
+    .is('attachment_name', null)
+    .eq('report->dataScope->>scope', 'public')
+    .gte('created_at', since)
+    .order('created_at', { ascending: false })
+    .limit(400);
+  const weaknesses = { categories: CATEGORIES, ...learningCandidates(outcomes || []) };
 
   /* Suggested questions (Dec 27 2026): templates, coverage and 30 days of counts. Totals only,
      no reader and no question context. */
@@ -81,6 +95,7 @@ export const GET = withAdmin('sonar.learning', async () => {
 
   return NextResponse.json({
     questions,
+    weaknesses,
     enabled: learningEnabled(),
     boosts: learningBoostsEnabled(),
     qualityVersion: QUALITY_EVALUATOR_VERSION,

@@ -594,6 +594,15 @@
   padding: 10px 0;
   border-top: 1px solid var(--sda-rule);
 }
+.sda-records.is-undated li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.sda-record-p {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 6px;
+  color: var(--text-secondary);
+}
 .sda-record-w,
 .sda-record-s {
   font-size: 12px;

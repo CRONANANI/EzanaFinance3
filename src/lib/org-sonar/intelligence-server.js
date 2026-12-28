@@ -25,7 +25,7 @@ async function rows(q) {
 }
 
 /** The frozen version a report was approved at (or its latest), read under RLS. */
-async function reportVersion(supabase, orgId, report, which = 'approved') {
+async function reportVersion(supabase, orgId, report, limit, which = 'approved') {
   if (!report) return null;
   const version =
     which === 'approved'
@@ -39,7 +39,8 @@ async function reportVersion(supabase, orgId, report, which = 'approved') {
     .eq('report_id', report.id)
     .eq('version', version)
     .maybeSingle();
-  return data || null;
+  /* Read as this member's plan shows it; without a rule to apply, not at all. */
+  return data && limit ? { ...data, snapshot: (await limit(data)).snapshot } : null;
 }
 
 const findingsOf = (snap) =>
@@ -53,13 +54,14 @@ const findingsOf = (snap) =>
  * @param member    the server-resolved active member
  * @param intent    parseOrgIntent() result (capability may come from a validated attachment)
  * @param params    validated attachment params
+ * @param opts.limit  the reader's plan applied to a stored copy (saved-server.js limitForReader)
  */
 export async function runCouncilResearch(
   supabase,
   member,
   intent,
   params = {},
-  { removed = [], now = Date.now() } = {},
+  { removed = [], now = Date.now(), limit = null } = {},
 ) {
   const orgId = member.org_id;
   const plan = contextPlan(intent, member, { removed });
@@ -187,7 +189,7 @@ export async function runCouncilResearch(
         .filter((r) => r.pitch_id === pick.id)
         .sort((a, b) => (b.status === 'approved') - (a.status === 'approved'))[0];
       if (linked) {
-        const v = await reportVersion(supabase, orgId, linked);
+        const v = await reportVersion(supabase, orgId, linked, limit);
         ctx.pitchReport = v ? { ...linked, snapshot: v.snapshot } : null;
         if (v) ctx.citedReports = [linked];
       }
@@ -212,7 +214,7 @@ export async function runCouncilResearch(
             Date.parse(a.approved_at || a.created_at) - Date.parse(b.approved_at || b.created_at),
         )[0];
     if (orig) {
-      const v = await reportVersion(supabase, orgId, orig);
+      const v = await reportVersion(supabase, orgId, orig, limit);
       if (v)
         ctx.originalVersion = {
           reportId: orig.id,
@@ -225,7 +227,7 @@ export async function runCouncilResearch(
         .filter((r) => r.id !== orig.id && r.ticker === orig.ticker && r.status === 'approved')
         .sort((a, b) => Date.parse(b.approved_at) - Date.parse(a.approved_at))[0];
       if (newer) {
-        const nv = await reportVersion(supabase, orgId, newer);
+        const nv = await reportVersion(supabase, orgId, newer, limit);
         ctx.currentEvidence = { asOf: newer.approved_at, findings: findingsOf(nv?.snapshot) };
       }
       ctx.citedReports = [orig, newer].filter(Boolean);

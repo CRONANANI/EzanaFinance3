@@ -51,7 +51,8 @@ export function boardPanels(state, has = {}) {
         const out = [];
         for (let i = 0; i < Math.max(p.charts.length, p.facts.length); i += 1)
           out.push(p.charts[i], p.facts[i]);
-        return out;
+        /* The reasoning has its own room: it is not one more chart. */
+        return [...out.filter(Boolean).slice(0, BOARD_PANELS_MAX), ...p.reasoned];
       })();
   const seen = new Set();
   return from
@@ -64,7 +65,7 @@ export function boardPanels(state, has = {}) {
         !drawn.has(c.id) &&
         !(c.draws || []).some((d) => drawn.has(d)),
     )
-    .slice(0, v.stored ? 6 : BOARD_PANELS_MAX)
+    .slice(0, v.stored ? 7 : BOARD_PANELS_MAX + 3)
     .map((c) => ({
       ...c,
       title: c.title || TITLE[c.id] || (c.type === 'kpis' ? 'Figures' : null),

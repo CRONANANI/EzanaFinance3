@@ -71,6 +71,7 @@ export const SOURCE_LABELS = {
   research_composer: 'Research Composer results',
   news: 'News',
   price_analysis: 'Price analysis (daily closes)',
+  analysis_step: 'Comparisons and explanations, calculated',
   ipo_filings: 'IPO filings',
   company_financials: 'Reported financials (SEC)',
   product_segments: 'Revenue by segment',

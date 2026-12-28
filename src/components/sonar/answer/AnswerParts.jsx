@@ -378,16 +378,22 @@ function Figures({ head, rows }) {
   );
 }
 
-/** Dated records, each with how firm it is and where it is written. */
+const POINT = {
+  for: ['bi-plus-circle', 'Supports it'],
+  against: ['bi-dash-circle', 'Counts against it'],
+  missing: ['bi-question-circle', 'Not read'],
+};
+/** Records, each with how firm it is and where it is written. Dated ones carry their date; an
+    explanation carries what supports it and what counts against it. */
 export function RecordList({ c }) {
   const [open, setOpen] = useState(false);
   const rows = open ? c.rows : c.rows.slice(0, c.shown);
   return (
     <Section title={c.title} period={c.period}>
-      <ul className="sda-records">
+      <ul className={`sda-records${c.rows.some((r) => r.when) ? '' : ' is-undated'}`}>
         {rows.map((r) => (
           <li key={r.key}>
-            <span className="sda-record-w">{r.when}</span>
+            {r.when ? <span className="sda-record-w">{r.when}</span> : null}
             <span className="sda-record-b">
               <b>
                 {r.url ? (
@@ -399,6 +405,16 @@ export function RecordList({ c }) {
                 )}
               </b>
               <span>{r.text}</span>
+              {r.points?.map((x) => (
+                <span key={`${x.kind}-${x.text}`} className="sda-record-p">
+                  <i
+                    className={`bi ${POINT[x.kind][0]}`}
+                    role="img"
+                    aria-label={POINT[x.kind][1]}
+                  />
+                  <span>{x.text}</span>
+                </span>
+              ))}
             </span>
             {r.status ? <span className="sda-record-s">{r.status}</span> : null}
           </li>

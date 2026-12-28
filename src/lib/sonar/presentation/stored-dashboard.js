@@ -17,9 +17,10 @@
 import { relevantView } from '../companion/relevance.js';
 import { viewFromResearch } from '../companion/view.js';
 import { researchDashboard } from './answer-dashboard.js';
+import { PANEL_SOURCE } from './panel-source.js';
 import { STORED_SCHEMA, readStoredDashboard } from './stored-record.js';
 
-export { readStoredDashboard };
+export { PANEL_SOURCE, readStoredDashboard };
 
 export const STORED_MAX_BYTES = 60_000;
 const FIELDS = [
@@ -35,35 +36,6 @@ const FIELDS = [
   'notDrawn',
 ];
 
-/* Which source fills each panel. A panel missing here cannot be matched to a plan, so anything
-   resting on it is withheld from a reader whose plan does not include every dataset. */
-export const PANEL_SOURCE = {
-  financials: 'company_financials',
-  balanceSheet: 'balance_sheet',
-  segments: 'product_segments',
-  capex: 'capex_monetization',
-  hyperscalers: 'hyperscaler_capex',
-  customerCapex: 'customer_capex',
-  peers: 'peer_financials',
-  expectations: 'estimates',
-  disclosures: 'disclosures',
-  revenueGeo: 'revenue_geo',
-  performance: 'price_performance',
-  technical: 'price_performance',
-  correlation: 'price_performance',
-  contracts: 'contracts_history',
-  contractsProfile: 'contracts_profile',
-  contractorExposure: 'contractor_exposure',
-  lobbyingProfile: 'lobbying_profile',
-  associations: 'lobbying_associations',
-  congress: 'congress_company',
-  congressActivity: 'congress_activity',
-  politician: 'politician_dossier',
-  positioning: 'holder_positioning',
-  holders: 'institutional_13f',
-  corporateEvents: 'corporate_events',
-  leadership: 'leadership_records',
-};
 /* Charts the analysis step draws, by their fixed id (engine/planner.js VIS_BY_SOURCE). */
 const VISUAL_SOURCE = {
   lobbying_leaders: 'lobbying_leaders',
@@ -182,76 +154,5 @@ export function buildStoredDashboard(state, { question = null, asOf = new Date()
   return bytes(record) > STORED_MAX_BYTES ? null : record;
 }
 
-/**
- * A stored run as the reader's current plan may see it. Two sources need more than one dataset
- * and are listed in full, so either missing withholds them.
- *
- * @param {object} report    sonar_research_runs.report
- * @param {string[]|null} datasets  the reader's datasets now; null: all of them
- * @param {{ sourceDataset: object }} gates  planner.js SOURCE_DATASET
- * @returns {{ report, withheld: string[] }}  `withheld`: dataset ids
- */
-export function limitStoredRun(report, datasets, { sourceDataset }) {
-  if (!report || typeof report !== 'object' || !datasets) return { report, withheld: [] };
-  const has = new Set(datasets);
-  const needs = (s) =>
-    s === 'leadership_records'
-      ? ['sec-filings', 'prediction-markets']
-      : sourceDataset[s]
-        ? [sourceDataset[s]]
-        : [];
-  const withheld = new Set();
-  const allowed = (sources) => {
-    if (!sources) return false;
-    const missing = sources.flatMap(needs).filter((d) => !has.has(d));
-    missing.forEach((d) => withheld.add(d));
-    return !missing.length;
-  };
-  const locked = new Set();
-  const evidence = (Array.isArray(report.evidence) ? report.evidence : []).filter((e) => {
-    const ok = !needs(e.source).some((d) => !has.has(d));
-    if (!ok) {
-      needs(e.source).forEach((d) => !has.has(d) && withheld.add(d));
-      [e.id, e.marker].filter(Boolean).forEach((x) => locked.add(x));
-    }
-    return ok;
-  });
-  const cites = (x) => [...(x?.markers || []), ...(x?.evidenceIds || []), ...(x?.inputs || [])];
-  /* A statement that rests on any withheld record is withheld with it. */
-  const free = (x) => typeof x !== 'object' || !cites(x).some((m) => locked.has(m));
-  const out = {
-    ...report,
-    evidence,
-    keyFindings: (report.keyFindings || []).filter(free),
-    analysis: (report.analysis || []).filter(free),
-    metrics: (Array.isArray(report.metrics) ? report.metrics : []).filter(free),
-  };
-  const st = readStoredDashboard(report.dashboard);
-  if (st) {
-    const d = st.dashboard;
-    const keep = (c) => (c && allowed(c.sources) ? c : null);
-    const items = (d.kpis?.items || []).filter((m) => allowed(m.sources));
-    const filed = (st.catalysts?.sources || []).some((s) => s.kind === 'filing');
-    out.dashboard = {
-      ...st,
-      dashboard: {
-        ...d,
-        primary: keep(d.primary),
-        kpis: d.kpis && items.length ? { ...d.kpis, items } : null,
-        secondary: d.secondary.map(keep).filter(Boolean),
-        library: d.library.filter((x) => keep(x)),
-      },
-      catalysts: st.catalysts && filed && !allowed(['corporate_events']) ? null : st.catalysts,
-    };
-  } else delete out.dashboard;
-  if (locked.size) {
-    const lead = report.executiveConclusion;
-    if (!free(lead)) {
-      out.executiveConclusion = null;
-      out.headline = null;
-      out.summary = null;
-    }
-    out.takeaways = [];
-  }
-  return { report: out, withheld: [...withheld] };
-}
+/* The plan's rule for what a stored answer shows lives in one place: stored-access.js. */
+export { limitStoredRun } from './stored-access.js';

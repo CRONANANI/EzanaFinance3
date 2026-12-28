@@ -154,6 +154,19 @@ export const FIGURES = {
     source: 'Insider filings, Form 8-K, news',
     limitation: 'Each record shows its own date and source. A market price is an opinion.',
   }),
+  explanations: F('Possible explanations, each tested against the figures and events read', {
+    unit: 'explanations',
+    limitation: 'Consistent with the evidence is not proof of cause. No likelihood is given.',
+  }),
+  comparisons: F('Two reported figures set side by side over periods that can be compared', {
+    unit: 'comparisons',
+    limitation: 'Moving together does not show that one caused the other.',
+  }),
+  timeline: F('Dated events from filings, prices and reports', {
+    unit: 'events',
+    limitation: 'Events close in time are not linked by that alone.',
+  }),
+  coverage: F('How far each part of the question was answered', { unit: 'parts' }),
   filingPassages: F('Passages from the company’s own filings', { unit: 'text' }),
 };
 /** The contract of one drawn component, with what this answer adds to it. */

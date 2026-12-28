@@ -6,6 +6,7 @@ import {
   mayPublishRun,
   NOT_READY,
   newShareToken,
+  limitForReader,
   savedInScope,
   sonarSeat,
 } from '@/lib/sonar/saved-server';
@@ -25,7 +26,7 @@ const view = (r) => {
  * /api/sonar/saved/[id] (Sonar research workspace, Nov 13 2026). The caller's own saved item
  * only (RLS and an explicit user filter).
  *
- * GET     the item with its snapshot.
+ * GET     the item with its snapshot, limited to the reader's plan today (stored-access.js).
  * PATCH   { title?, note?, collectionId? (the caller's folder or null), share?: boolean }.
  *         share: true makes a new random link on the server (never from the client) and
  *         share: false clears it, which kills the link. Organization and partner seats
@@ -49,7 +50,9 @@ export const GET = withApiGuard(async (request, user, context) => {
     }
     if (!data || !(await savedInScope(supabase, user.id, [data])).length)
       return json({ error: 'Not found.' }, 404);
-    return json({ item: view(data) });
+    /* The copy is the reader's; what it shows follows the plan they have now. */
+    const { snapshot, withheld } = await limitForReader(request, user.id, data);
+    return json({ item: { ...view(data), snapshot, withheld } });
   } catch (err) {
     return safeErrorResponse(err, {
       message: 'That saved answer is not available right now.',
@@ -98,7 +101,7 @@ export const PATCH = withApiGuard(
       if (clean.share !== false) {
         const { data: own, error: readError } = await supabase
           .from('sonar_saved_research')
-          .select('id, kind, run_id')
+          .select(clean.share === true ? 'id, kind, run_id, depth, snapshot' : 'id, kind, run_id')
           .eq('id', id)
           .eq('user_id', user.id)
           .maybeSingle();
@@ -110,6 +113,15 @@ export const PATCH = withApiGuard(
             {
               error:
                 'Only research made from public data can be shared by link. This one uses private data, or it was saved before Sonar recorded that.',
+            },
+            403,
+          );
+        /* A link shows its text to anyone, so it is made only from what the owner may read now. */
+        if (clean.share === true && (await limitForReader(request, user.id, own)).withheld.length)
+          return json(
+            {
+              error:
+                'This answer uses data your plan no longer includes, so it cannot be shared by link.',
             },
             403,
           );

@@ -29,6 +29,7 @@ import {
 } from './output-contracts.js';
 import { understandQuery } from '@/lib/sonar/understand';
 import { synthesizeWithFallback, HAIKU_MODEL, withUsageLabel } from '@/lib/sonar/llm-providers';
+import { withModelPurpose } from '@/lib/sonar/model-ledger';
 import { routingForRun, isCrossDomain, deepDirectorFor } from '@/lib/sonar/model-routing';
 import { enforceGrounding } from '@/lib/sonar/groundingGuard';
 import { getAdminClient } from '@/lib/supabase';
@@ -40,6 +41,7 @@ import {
   memoContextCountries,
   macroSeriesParams,
   paramsFor,
+  withPlanParts,
   SOURCE_DATASET,
   DEPTHS,
 } from './planner';
@@ -108,9 +110,19 @@ import { challengeAddendum, validateChallenge, CHALLENGE_PROMPT_SUFFIX } from '.
 import { recallEvidence } from './memory';
 import { setCacheClient } from './cache';
 import { analyticalIntent, intentBlock } from '@/lib/sonar/insight/intent';
-import { readResearchIntent } from '@/lib/sonar/semantic/research-intent';
+import { OBJECTIVES, readResearchIntent } from '@/lib/sonar/semantic/research-intent';
 import { resolveIntent } from '@/lib/sonar/semantic/resolve-intent';
 import { unsupportedReport } from '@/lib/sonar/semantic/unsupported';
+import { clarifyReport, readingNote } from '@/lib/sonar/semantic/uncertainty';
+import {
+  REASONING_SOURCE,
+  assess,
+  reasoningItems,
+  reasoningLines,
+  settle,
+} from '@/lib/sonar/reasoning/assess';
+import { RESEARCH_CAPABILITY } from '@/lib/sonar/capabilities/research-capabilities';
+import { nextSources, roundBudget } from '@/lib/sonar/reasoning/gaps';
 import { guardReport } from '@/lib/sonar/finance/figure-contract';
 import { CORPORATE_RUNNERS, companyEvents } from './sources-corporate';
 import { PRICE_SOURCE, catalystItems, noMoveItem, technicalItems } from './panel-evidence';
@@ -213,6 +225,8 @@ const embedQuery = (text) =>
 
 /* Output the research writer's Desk Summary fields add (headline, summary, takeaways,
    related), so a full report never truncates its JSON. */
+/* Second readings of a finished draft, counted apart from writing it (model-ledger.js). */
+const REVIEW_LEGS = new Set(['red-team', 'director-final', 'audit-review']);
 const DESK_JSON_TOKENS = 500;
 
 /* Research depth: model, output tokens, run budget, synthesis reserve. */
@@ -380,7 +394,9 @@ export async function runResearch(query, opts = {}) {
   const leg = async (name, fn, note) => {
     const t0 = Date.now();
     try {
-      const v = await withUsageLabel(name, fn);
+      const v = await withUsageLabel(name, () =>
+        REVIEW_LEGS.has(name) ? withModelPurpose('review', fn) : fn(),
+      );
       trace.push({ leg: name, ok: true, ms: Date.now() - t0, note: note ? note(v) : undefined });
       return v;
     } catch (e) {
@@ -488,6 +504,7 @@ export async function runResearch(query, opts = {}) {
   /* Rules first; where they are unsure, the meaning of the question against what each research
      capability establishes; a model only when switched on (semantic/resolve-intent.js). A replay
      and a quick run with a sure reading stay on the rules. */
+  const fromContext = ['previous', 'page'].includes(conversation?.from);
   const ruled = readResearchIntent(spec.rawQuery || query, readingCtx);
   const reading = evidenceOverride
     ? ruled
@@ -497,7 +514,13 @@ export async function runResearch(query, opts = {}) {
           resolveIntent(spec.rawQuery || query, ruled, {
             embed: embedQuery,
             call: synthesizeWithFallback,
+            purpose: withModelPurpose,
+            reader: scope?.userId || null,
             companies: readingCtx.companies,
+            /* A company the question names stands apart from one the conversation or the page
+               supplied, so the page never replaces it. */
+            named: fromContext ? [] : readingCtx.companies,
+            context: fromContext ? readingCtx.companies : [],
             datasets: Object.keys(SOURCES),
             onlyWhenOpen: depth === 'quick',
           }),
@@ -513,9 +536,23 @@ export async function runResearch(query, opts = {}) {
   /* Everything asked for is data Ezana does not have: say so, and put nothing in its place. */
   const missing =
     reading.unsupportedOnly && !composition && !evidenceOverride ? reading.limits : null;
-  /* An answer built without sources: a fixed definition, or a named gap. */
-  const fixed = Boolean(definition || missing);
-  const techTicker = missing ? null : resolution?.company?.ticker || null;
+  /* Phase V: materially different readings remain. One short question is asked and nothing is
+     read, instead of the nearest evidence being passed off as an answer (uncertainty.js). */
+  const unclear = reading.resolution?.uncertainty;
+  const asksBack =
+    unclear?.kind === 'objective' &&
+    resolution?.company?.ticker &&
+    !composition &&
+    !evidenceOverride &&
+    !missing &&
+    !spec.memoKind &&
+    !spec.challenge &&
+    ![wantsTechnical, wantsCatalysts, wantsCorrelation].some((w) => w(spec.rawQuery || query))
+      ? unclear.options
+      : null;
+  /* An answer built without sources: a fixed definition, a named gap or a question back. */
+  const fixed = Boolean(definition || missing || asksBack);
+  const techTicker = fixed ? null : resolution?.company?.ticker || null;
   const technicalP =
     !evidenceOverride &&
     depth !== 'quick' &&
@@ -533,7 +570,7 @@ export async function runResearch(query, opts = {}) {
      stocks or documented basket and computes the return correlation matrix
      (correlation-panel.js): bounded provider requests, no model call. */
   const correlationP =
-    !evidenceOverride && depth !== 'quick' && wantsCorrelation(spec.rawQuery || query)
+    !fixed && !evidenceOverride && depth !== 'quick' && wantsCorrelation(spec.rawQuery || query)
       ? buildCorrelationPanel({
           question: spec.rawQuery || query,
           tickers: (resolution?.companies || []).map((c) => c?.ticker).filter(Boolean),
@@ -797,6 +834,8 @@ export async function runResearch(query, opts = {}) {
   /* What will not be answered is said before the answer, not left out of it. */
   for (const message of (fixed ? null : plan.brief?.check?.notices) || [])
     emit('notice', { message });
+  if (reading.resolution?.stage === 'tentative' && OBJECTIVES[reading.primary])
+    emit('notice', { message: readingNote(OBJECTIVES[reading.primary].label) });
   const teamEvent = (routing) => {
     const v = teamView({ routing, specialists: [], audit: null, mode: teamMode });
     emit('team', {
@@ -826,37 +865,123 @@ export async function runResearch(query, opts = {}) {
   const layout = {};
   const raw = [];
   const ctxBase = { admin, now };
-  await Promise.all(
-    plan.tasks.map(async (t) => {
-      const run = runnerFor(t.source);
-      if (!run) return;
-      emit('task', { id: t.id, source: t.source, status: 'running' });
-      const ms = Math.min(t.budgetMs, left() - D.synthMs);
-      if (ms < 300 || aborted()) {
-        trace.push({ leg: `task:${t.source}`, ok: false, ms: 0, note: 'no_time' });
-        emit('task', { id: t.id, source: t.source, status: 'skipped' });
-        return;
+  /* How each source ended: read, empty, failed or skipped (reasoning/completeness.js). */
+  const outcomes = new Map();
+  const runTask = async (t) => {
+    const run = runnerFor(t.source);
+    if (!run) return;
+    emit('task', { id: t.id, source: t.source, status: 'running' });
+    const ms = Math.min(t.budgetMs, left() - D.synthMs);
+    if (ms < 300 || aborted()) {
+      trace.push({ leg: `task:${t.source}`, ok: false, ms: 0, note: 'no_time' });
+      outcomes.set(t.source, 'skipped');
+      emit('task', { id: t.id, source: t.source, status: 'skipped' });
+      return;
+    }
+    try {
+      const out = await leg(
+        `task:${t.source}`,
+        () => bounded(run(t.params, { ...ctxBase, ms, maxItems: t.maxItems }), ms),
+        (v) => `items=${v?.items?.length || 0}`,
+      );
+      const items = (out?.items || []).map((it) => toEvidence(it, { source: t.source }));
+      raw.push(...items);
+      Object.assign(layout, out?.layout || {});
+      outcomes.set(t.source, items.length || out?.layout ? 'read' : 'empty');
+      emit('task', { id: t.id, source: t.source, status: 'done', items: items.length });
+      if (out?.layout) emit('panel', { source: t.source, layout: out.layout });
+    } catch (e) {
+      outcomes.set(t.source, 'failed');
+      emit('task', {
+        id: t.id,
+        source: t.source,
+        status: e?.name === 'TimeoutError' ? 'timeout' : 'failed',
+      });
+    }
+  };
+  await Promise.all(plan.tasks.map(runTask));
+
+  /* ── Phase 2b: what is still missing (Phase V, reasoning/) ────────── */
+  /* The evidence is compared with what the question needs, and a named gap may be looked into
+     once more: a bounded number of sources, only those the reader's plan includes, nothing read
+     twice. A memo, a composed screen, a replay and a fixed answer keep their own plan. */
+  const reasons =
+    !fixed && !composition && !evidenceOverride && depth !== 'quick' && Boolean(plan.brief);
+  const aims = [reading.primary, ...reading.secondary].filter(Boolean);
+  const inquiry = {
+    question: spec.rawQuery || query,
+    objectives: aims,
+    capabilities: reading.capabilities || [],
+    ticker: resolution?.company?.ticker || null,
+    companies: (resolution?.companies || []).map((c) => c?.ticker).filter(Boolean),
+  };
+  /* Something the question takes as fact stays open unless the capability that could test it
+     returned records. */
+  const openPremises = () =>
+    (reading.modelIntent?.premises || [])
+      .filter(
+        (x) =>
+          !(RESEARCH_CAPABILITY[x.check]?.required || []).some(
+            (src) => outcomes.get(src) === 'read',
+          ),
+      )
+      .map((x) => x.claim);
+  const rounds = [];
+  if (reasons && spec.format !== 'investment_memo') {
+    const limit = roundBudget(depth);
+    const entitled = entitledDatasets ? new Set(entitledDatasets) : null;
+    const planned = new Set(plan.tasks.map((t) => t.source));
+    const blockedBy = (source) => {
+      const ds = SOURCE_DATASET[source];
+      if (!runnerFor(source) || !SOURCES[source]) return 'not_available';
+      if (entitled && ds && !entitled.has(ds)) return 'not_entitled';
+      if (narrowedTo && !narrowedTo.has(source)) return 'left_out_by_reader';
+      return paramsFor(source, resolution, spec) ? null : 'no_subject';
+    };
+    for (let n = 1; n <= limit.rounds && !aborted(); n += 1) {
+      const { gaps } = assess({
+        ...inquiry,
+        panels: layout,
+        premises: openPremises(),
+        pending: aims.includes('price_move') ? ['price_performance', 'corporate_events'] : [],
+      });
+      const next = nextSources(gaps, { planned, usable: blockedBy, max: limit.sources });
+      const ms = Math.min(limit.ms, left() - D.synthMs);
+      if (!next.run.length || ms < 800) {
+        if (next.blocked.length || next.run.length)
+          rounds.push({
+            round: n,
+            read: [],
+            blocked: next.blocked,
+            ...(next.run.length ? { note: 'no_time' } : {}),
+          });
+        break;
       }
-      try {
-        const out = await leg(
-          `task:${t.source}`,
-          () => bounded(run(t.params, { ...ctxBase, ms, maxItems: t.maxItems }), ms),
-          (v) => `items=${v?.items?.length || 0}`,
-        );
-        const items = (out?.items || []).map((it) => toEvidence(it, { source: t.source }));
-        raw.push(...items);
-        Object.assign(layout, out?.layout || {});
-        emit('task', { id: t.id, source: t.source, status: 'done', items: items.length });
-        if (out?.layout) emit('panel', { source: t.source, layout: out.layout });
-      } catch (e) {
-        emit('task', {
-          id: t.id,
-          source: t.source,
-          status: e?.name === 'TimeoutError' ? 'timeout' : 'failed',
-        });
-      }
-    }),
-  );
+      const more = next.run.map(({ source, gap }, i) => ({
+        id: `t${plan.tasks.length + 1 + i}_${source}`,
+        source,
+        params: withPlanParts(source, paramsFor(source, resolution, spec), entitled),
+        priority: 0.65,
+        maxItems: (DEPTHS[depth] || DEPTHS.standard).items,
+        budgetMs: ms,
+        dependsOn: [],
+        reason: `gap:${gap}`,
+        drivers: [{ domain: 'evidence_gap', contribution: 0.65 }],
+      }));
+      more.forEach((t) => planned.add(t.source));
+      plan.tasks.push(...more);
+      emit('stage', { stage: 'retrieving' });
+      await Promise.all(more.map(runTask));
+      rounds.push({
+        round: n,
+        read: next.run.map((x) => ({ ...x, outcome: outcomes.get(x.source) || 'skipped' })),
+        blocked: next.blocked,
+      });
+    }
+    if (rounds.some((r) => r.read.length) && plan.brief?.frame)
+      plan.brief.check = checkPlan(plan, plan.brief.frame, resolution, { composed: false });
+  }
+
   /* Company memo (Nov 2026): macro context for the countries the company reports revenue
      from, once the revenue, export-control and customer evidence has named them. Labelled
      as context, never as the company's exposure. */
@@ -965,6 +1090,9 @@ export async function runResearch(query, opts = {}) {
     });
   /* The measured price move and readings, for the writer (panel-evidence.js). */
   const priceItems = [];
+  /* The price panels, which are drawn from their own events and not from `layout`. */
+  const pricePanels = {};
+  let catalystHorizon = null;
   {
     /* The technical panel ran beside retrieval too; it never holds the run past 2s more. */
     let techTimer = null;
@@ -988,8 +1116,10 @@ export async function runResearch(query, opts = {}) {
       }),
     ]);
     if (catTimer) clearTimeout(catTimer);
+    if (cat?.horizon) catalystHorizon = cat.horizon;
     if (cat?.horizon) priceItems.unshift(noMoveItem(techTicker, cat.horizon));
     if (cat?.status === 'ok') {
+      pricePanels.catalysts = cat.section;
       emit('panel', { source: 'catalysts', layout: { catalysts: cat.section } });
       priceItems.unshift(...catalystItems(cat.section));
     } else if (cat?.status === 'unavailable')
@@ -1020,6 +1150,38 @@ export async function runResearch(query, opts = {}) {
         source: 'technical',
         layout: { technical: { unavailable: true, symbol: tech.symbol, reason: tech.reason } },
       });
+  }
+  /* The finished reasoning: relationships calculated, explanations tested, events placed in
+     time and each objective marked for how far it was answered. No model is called. */
+  let reasoning = null;
+  if (reasons) {
+    try {
+      const panels = { ...layout, ...pricePanels };
+      const found = assess({
+        ...inquiry,
+        panels,
+        premises: [
+          ...openPremises(),
+          ...(catalystHorizon?.premise === 'not_seen'
+            ? [catalystHorizon.note || 'No such move is in the daily closes.']
+            : []),
+        ],
+      });
+      reasoning = settle(found, {
+        ...inquiry,
+        panels,
+        parts: plan.brief.check?.parts || [],
+        outcomes,
+        depth,
+        rounds,
+      });
+    } catch {
+      reasoning = null; /* The answer stands without it. */
+    }
+  }
+  if (reasoning) {
+    layout.reasoning = reasoning;
+    emit('panel', { source: 'reasoning', layout: { reasoning } });
   }
   if (semantic) intent = analyticalIntent(query, { spec, understood, semantic });
   /* Nov 2026: every record is classified against the intent (direct, supporting,
@@ -1065,13 +1227,25 @@ export async function runResearch(query, opts = {}) {
       }))
     : [];
   const fulfillment = composition ? fulfillmentContract(composition) : null;
+  const memoFormat = spec.format === 'investment_memo';
   const marked = withMarkers([
     ...composerEvidence,
     /* Calculated for this question, so they are not weighed against retrieved records. */
     ...priceItems.filter(Boolean).map((raw) => ({
-      evidence: toEvidence(raw, { source: PRICE_SOURCE }),
+      evidence: {
+        ...toEvidence(raw, { source: PRICE_SOURCE }),
+        ...(raw.restsOn ? { restsOn: raw.restsOn } : {}),
+      },
       score: 1,
       why: ['price_analysis'],
+    })),
+    ...(memoFormat ? [] : reasoningItems(reasoning, inquiry.ticker)).map((raw) => ({
+      evidence: {
+        ...toEvidence(raw, { source: REASONING_SOURCE }),
+        restsOn: raw.restsOn || [],
+      },
+      score: 1,
+      why: ['analysis_step'],
     })),
     ...(mandate
       ? [
@@ -1222,6 +1396,11 @@ export async function runResearch(query, opts = {}) {
       question: spec.question,
       company: resolution?.company || null,
     });
+  else if (asksBack)
+    report = clarifyReport(asksBack, {
+      question: spec.question,
+      company: resolution?.company || null,
+    });
   if (!report && marked.length && left() > 2_500 && !aborted()) {
     writerFailure = null;
     let synthError = null;
@@ -1253,7 +1432,9 @@ export async function runResearch(query, opts = {}) {
             (withTeam ? directorBlock(specialists) : '') +
             methodologyBlock(methodology) +
             (memo ? '' : intentBlock(intent)) +
-            (memo || !methodBlockEnabled() ? '' : methodBlock(plan.brief, spec.rawQuery || query)) +
+            (memo || !methodBlockEnabled()
+              ? ''
+              : methodBlock(plan.brief, spec.rawQuery || query, reasoningLines(reasoning))) +
             (learning?.context ? `\n\n${learning.context}` : ''),
           /* A positioning memo writes sections per angle as well as risks. */
           maxTokens: Math.round(
@@ -1654,6 +1835,21 @@ export async function runResearch(query, opts = {}) {
         ticker: resolution?.company?.ticker || null,
         evidence: marked,
       });
+  /* Kept with the plan (sonar_research_runs.plan): which kinds of gap, which sources and which
+     states, as ids. No question, figure or company, so weaknesses can be counted later
+     (learning/candidates.js). */
+  phase1.plan.outcome = {
+    sources: Object.fromEntries(outcomes),
+    rounds: rounds.map((r) => ({
+      read: (r.read || []).map(({ source, gap, outcome }) => ({ source, gap, outcome })),
+      blocked: (r.blocked || []).map(({ source, gap, reason }) => ({ source, gap, reason })),
+    })),
+    gaps: [...new Set((reasoning?.gaps || []).map((g) => g.kind))],
+    relationships: (reasoning?.relationships || []).map((r) => r.id),
+    hypotheses: (reasoning?.hypotheses || []).map(({ id, status }) => ({ id, status })),
+    parts: (reasoning?.completeness || []).map(({ objective, state }) => ({ objective, state })),
+    corrections: [...new Set((corrected || []).map((c) => c?.rule || 'figure_meaning'))],
+  };
   /* The rendered text passes the existing grounding guard too. */
   const brief = await enforceGrounding(
     memo ? renderMemoBrief(report) : renderBrief(report),
@@ -1722,6 +1918,7 @@ export async function runResearch(query, opts = {}) {
       : null,
     intent: report.insight?.intent || null,
     supportingFacts: report.supportingFacts || [],
+    clarification: report.clarification || null,
     conclusionLimits: report.conclusionLimits || null,
     evidence: marked.map((e) => ({
       id: e.id,
@@ -1738,9 +1935,12 @@ export async function runResearch(query, opts = {}) {
       score: e.score,
       why: e.why,
       relevance: e.relevance || null,
+      /* What a calculated record rests on, so a plan limit reaches it when it is reopened. */
+      ...(e.restsOn ? { restsOn: e.restsOn } : {}),
     })),
     methodology: {
       plan: phase1.plan,
+      rounds,
       evidence: { retrieved: all.length, selected: marked.length, decisions },
       deterministic: Boolean(report.deterministic),
       /* For evaluation and telemetry; the reader sees titles through report.team. */

@@ -477,7 +477,9 @@ export function researchDashboard(v, { level = null } = {}) {
     : rest.length
       ? { id: 'kpis', type: 'kpis', shown: depth.kpis, items: rest }
       : null;
-  const all = tech ? [tech.chart, ...charts] : charts;
+  const drawnAll = tech ? [tech.chart, ...charts] : charts;
+  /* The reasoning follows the first chart, which it explains. */
+  const all = [...drawnAll.slice(0, 1), ...found.reasoned, ...drawnAll.slice(1)];
   const findings = v.findings || [];
   const implications = findings.map((f) => f.implication).filter(Boolean);
   const beside = objectives.map((o) => BESIDE[o]).filter(Boolean);

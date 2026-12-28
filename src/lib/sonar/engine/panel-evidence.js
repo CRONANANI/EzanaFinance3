@@ -51,6 +51,7 @@ export function catalystItems(s) {
       text: `${(c.observed || []).join(' ')} ${kind(c)}. Price: ${c.marketReaction}.`,
       url: (s.sources || []).find((x) => c.sourceIds?.includes(x.id) && x.url)?.url || null,
       date: c.date,
+      restsOn: [c.kind === 'filing' ? 'corporate_events' : 'price_performance'],
     })),
   ];
 }
