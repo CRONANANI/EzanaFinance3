@@ -90,14 +90,14 @@ refused. **It is off, and no account has a second step.** Steps to turn it on ar
 | ----------------------------------------------------------------------------- | ------------------------------------------------------ |
 | SQL 8, 6 and 7 as written, on a local Postgres with all 501 production tables | 27 of 27 tests; 243 tables get their rule in 10 runs   |
 | Each rule removed on purpose, 16 times                                        | A test noticed 14. Two tests were added for the others |
-| Every app suite                                                               | See the last line of this part                         |
+| Every app suite                                                               | 207 of 207, on `53a32e0`                               |
 | Where research is made, shared, followed up; sign-in; administrators          | 16, 42 and 32 tests                                    |
 | New resources without a decision                                              | 5 tests, on every push                                 |
 
 Rules that changed on purpose, so their tests changed too: a council member may share Personal research; a
 follow-up outside the council is refused, not moved into it; one's own profile and council seat need the code.
 
-Every app suite: run again after merging with the Sonar work of the same day; the result is in `CHANGE_REGISTER.md` (PC-07).
+Every app suite, on `53a32e0`, after merging with the Sonar work of the same day: 207 of 207.
 
 These are local results. Nobody has signed in to the live site as a test person.
 
