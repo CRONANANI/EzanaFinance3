@@ -30,6 +30,7 @@ import { liquidityStudy, volumeStats } from './liquidity.js';
 import { INDEX_FUND, fundMatrix, lookThrough, sectorsBesideIndex } from './lookthrough.js';
 import { objectivesText, readObjectives } from './objectives.js';
 import { optimizeHoldings } from './optimize.js';
+import { OBJECTIVE_OF } from './reading.js';
 import { rebalance, shock } from './rebalance.js';
 import { factorExposure, macroSensitivity } from './regress.js';
 import { SCENARIO, analysesFor, asksForChange } from './scenarios.js';
@@ -793,12 +794,45 @@ export function buildPortfolioAnswer(input) {
   payload.omitted = omitted;
   payload.metrics = payload.answers ? metricsFor(payload, d) : [];
   Object.assign(payload, words(payload, d, params, focus, intent));
-  payload.limitations = limitationsFor(payload, intent, flows, book);
+  addSecondParts(payload, d, params, focus, intent);
+  payload.limitations = [...payload.unsupported, ...limitationsFor(payload, intent, flows, book)];
   payload.actions = actionsFor(payload, d, intent);
   payload.evidence = evidenceFor(payload, val, extra);
   payload.facts = factSheet(payload);
   payload.synthesis = { by: 'rules' };
   return payload;
+}
+
+/**
+ * A question with several parts gets a line for each, in the order asked (Phase IV-B). The first
+ * part's headline and findings lead as before. Every other part is worded by the same code that
+ * would answer it alone, from the same figures; a part whose data did not arrive says so.
+ */
+function addSecondParts(p, d, params, focus, intent) {
+  const r = intent.reading;
+  p.scenario.objective = r?.primary || null;
+  const lost = (r?.limits || []).map(
+    (l) => `Ezana has no ${l.label}. The nearest evidence here is ${l.nearest}.`,
+  );
+  const asked = new Set(r?.secondary || []);
+  const parts = r?.compound
+    ? intent.scenarios.filter((s) => s !== intent.primary && asked.has(OBJECTIVE_OF[s]))
+    : [];
+  p.parts = parts.slice(0, 2).map((id) => {
+    const answers = answersIt(p, id);
+    const w = words({ ...p, answers }, d, params, focus, { ...intent, primary: id });
+    return { id, label: SCENARIO[id].label, answers, headline: w.headline, text: w.summary[0] };
+  });
+  p.unsupported = lost;
+  p.summary = [
+    ...lost,
+    ...p.summary,
+    ...p.parts.map((x) =>
+      x.answers
+        ? `${x.label}: ${x.headline}.${x.text ? ` ${x.text}` : ''}`
+        : `${x.label} could not be answered here: ${x.headline}.`,
+    ),
+  ];
 }
 
 /** Whether the data the question needs arrived. If not, the answer says so and stops there. */

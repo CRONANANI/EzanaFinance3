@@ -15,7 +15,10 @@ import { SOURCES, DEFAULT_CONFIG, weightOf } from './domains';
 import { topicForText } from '@/lib/lobbying/topics';
 import { routeMacro, findCountries, frameworksForRoute } from '@/lib/sonar/macro/route';
 import { FRAMEWORKS } from '@/lib/sonar/macro/playbook';
-import { methodologiesFor, researchBrief, sourcePreferences } from './methodologies';
+import { methodologiesFor, needsOf, researchBrief, sourcePreferences } from './methodologies';
+import { readResearchIntent } from '@/lib/sonar/semantic/research-intent';
+import { intentFrame, namedDatasets } from '@/lib/sonar/semantic/intent-frame';
+import { checkPlan } from './plan-check';
 import { withoutCompanyMeasures } from '@/lib/sonar/semantic/compositional';
 
 /* Dataset entitlement each gated source needs (entitlements.js ids). */
@@ -36,6 +39,12 @@ export const SOURCE_DATASET = {
      article page views are public statistics, like the macro series: no gate. */
   campaign_finance: 'congress',
   ipo_filings: 'ipo-filings',
+  /* Dec 27 2026: the richer readers of an investment memo read the same datasets, so they carry
+     the same gate. Without it a memo showed what a report on the same plan did not. */
+  contracts_profile: 'gov-contracts',
+  lobbying_profile: 'lobbying',
+  lobbying_associations: 'lobbying',
+  holder_positioning: '13f',
 };
 
 /* Per research depth: tasks allowed, items per source, time per task. */
@@ -308,7 +317,13 @@ function yearsFor(spec) {
 export function planResearch(
   spec,
   resolution,
-  { config = DEFAULT_CONFIG, depth = 'standard', entitledDatasets = null } = {},
+  {
+    config = DEFAULT_CONFIG,
+    depth = 'standard',
+    entitledDatasets = null,
+    reading: given = null,
+    frame = {},
+  } = {},
 ) {
   const D = DEPTHS[depth] || DEPTHS.standard;
   const threshold = Number(config.threshold) || 0.3;
@@ -318,8 +333,15 @@ export function planResearch(
   const memo = spec.format === 'investment_memo';
   /* The method of the question: its evidence first, and nothing that says nothing about it. */
   const question = spec.rawQuery || spec.question || '';
-  const methods = methodologiesFor(question, { company: resolution?.company });
-  const prefer = sourcePreferences(methods, question);
+  const subject = {
+    company: resolution?.company || null,
+    companies: resolution?.companies || (resolution?.company ? [resolution.company] : []),
+    sector: resolution?.industry?.id || null,
+  };
+  const reading = given || readResearchIntent(question, subject);
+  const methods = methodologiesFor(question, { ...subject, reading });
+  const prefer = sourcePreferences(methods, question, subject);
+  const named = new Set(namedDatasets(question).map((s) => (memo && MEMO_REPLACED[s]) || s));
   if (memo) {
     /* A memo keeps all its sources. The method only decides which come first: at the standard
        depth eight run, all at the same priority, and "How dependent is X on government
@@ -333,7 +355,7 @@ export function planResearch(
       excluded.push({ source, reason: `replaced:${MEMO_REPLACED[source]}` });
       continue;
     }
-    if (prefer.off.includes(source)) {
+    if (prefer.off.includes(source) && !named.has(source)) {
       excluded.push({ source, reason: `off_method:${methods[0].id}` });
       continue;
     }
@@ -355,8 +377,18 @@ export function planResearch(
       drivers.push({ domain: 'investment_memo', contribution: 0.85 });
     }
     if (prefer.first.includes(source)) {
-      priority = Math.max(priority, METHOD_PRIORITY);
-      drivers.push({ domain: `method:${methods[0].id}`, contribution: METHOD_PRIORITY });
+      /* The leading method's evidence before a second one's, so a cap cuts the second first. */
+      const k = methods.findIndex((m) =>
+        needsOf(m, subject).some((s) => s === source || (memo && MEMO_REPLACED[s] === source)),
+      );
+      const p = METHOD_PRIORITY - 0.005 * Math.max(0, k);
+      priority = Math.max(priority, p);
+      drivers.push({ domain: `method:${methods[Math.max(0, k)].id}`, contribution: p });
+    }
+    /* Asked for by name: read first, whatever the method. */
+    if (named.has(source)) {
+      priority = Math.max(priority, 0.97);
+      drivers.push({ domain: 'asked_by_name', contribution: 0.97 });
     }
     if (priority < threshold) {
       if (priority > 0)
@@ -416,8 +448,18 @@ export function planResearch(
     resolution,
     methods,
     plan,
-    needs: (methods[0]?.needs || []).map((s) => (memo && MEMO_REPLACED[s]) || s),
+    reading,
+    needs: (methods[0] ? needsOf(methods[0], subject) : []).map(
+      (s) => (memo && MEMO_REPLACED[s]) || s,
+    ),
   });
+  plan.brief.frame = intentFrame(reading, {
+    companies: subject.companies,
+    sector: resolution?.industry || null,
+    countries: (resolution?.countries || []).map((c) => c?.iso3 || c?.id || c).filter(Boolean),
+    ...frame,
+  });
+  plan.brief.check = checkPlan(plan, plan.brief.frame, resolution);
   return plan;
 }
 

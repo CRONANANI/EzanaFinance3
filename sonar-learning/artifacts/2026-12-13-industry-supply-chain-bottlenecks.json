@@ -159,7 +159,8 @@
           "benchmark": "supply-chain-generalization",
           "passed": true
         }
-      }
+      },
+      "class": "methodology"
     },
     {
       "id": "industry-question-needs-no-ticker",
@@ -221,7 +222,8 @@
           "benchmark": "supply-chain-generalization",
           "passed": true
         }
-      }
+      },
+      "class": "analytical_reasoning"
     },
     {
       "id": "research-before-asking",
@@ -282,7 +284,8 @@
           "benchmark": "supply-chain-generalization",
           "passed": true
         }
-      }
+      },
+      "class": "analytical_reasoning"
     },
     {
       "id": "supply-chain-visuals-follow-data",
@@ -374,7 +377,8 @@
           "benchmark": "supply-chain-generalization",
           "passed": true
         }
-      }
+      },
+      "class": "methodology"
     },
     {
       "id": "bottleneck-financial-relevance",
@@ -444,7 +448,8 @@
           "benchmark": "supply-chain-generalization",
           "passed": true
         }
-      }
+      },
+      "class": "methodology"
     },
     {
       "id": "no-unsourced-numeric-scores",
@@ -505,7 +510,8 @@
           "benchmark": "supply-chain-generalization",
           "passed": true
         }
-      }
+      },
+      "class": "financial_correctness"
     },
     {
       "id": "apparel-chain-stages",
@@ -568,7 +574,8 @@
           "benchmark": "supply-chain-generalization",
           "passed": true
         }
-      }
+      },
+      "class": "methodology"
     }
   ]
 }

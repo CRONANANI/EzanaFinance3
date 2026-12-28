@@ -95,6 +95,10 @@ import { readPreviousPortfolio } from '@/lib/sonar/portfolio/previous';
 import { checkSuggested } from '@/lib/sonar/companion/suggested-context';
 import { findCountries } from '@/lib/sonar/macro/route';
 import { getTickerMeta } from '@/lib/tickerSearchData';
+import { inConversation, properWords } from '@/lib/sonar/semantic/conversation';
+import { aliasCompany } from '@/lib/sonar/engine/resolution';
+import { companiesNamed } from '@/lib/sonar/semantic/companies-named';
+import { readPreviousTurn } from '@/lib/sonar/semantic/previous-turn';
 import { cleanPageContext } from '@/lib/sonar/portfolio/context';
 import { runPortfolioResearch } from '@/lib/sonar/portfolio/run-server';
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
@@ -495,6 +499,44 @@ const POST_HANDLER = withApiGuard(
     }
     const portfolioAsk =
       fund || challenge ? null : portfolioIntent(runQuery, pageCtx, previousPortfolio);
+    /* Phase IV-B: which company a follow-up is about. The engine used to get "Who would replace
+       him?" alone and find no company. Only the subject and the kind of question are carried;
+       nothing the last answer said is. */
+    let conversation = null;
+    let background = '';
+    if (!portfolioAsk && !fund && !challenge && !force) {
+      let before = followCtx?.ticker
+        ? { question: followCtx.question, ticker: followCtx.ticker, subject: followCtx.subject }
+        : null;
+      if (!before && access.user && pageCtx?.previousRunId) {
+        const pv = await withTimeout(
+          readPreviousTurn(admin, access.user.id, pageCtx.previousRunId, access.scope.orgId),
+          800,
+          'previous-turn',
+        );
+        before = pv.ok ? pv.value : null;
+      }
+      if (before?.ticker) {
+        /* A company only the alias table knows is a new subject, not a follow-up. */
+        const said = companiesNamed(runQuery);
+        const proper = said.length ? '' : properWords(runQuery);
+        if (proper) {
+          const al = await withTimeout(aliasCompany(admin, proper), 400, 'alias');
+          if (al.ok && al.value?.ticker)
+            said.push({ ticker: al.value.ticker, name: al.value.label });
+        }
+        const turn = inConversation(runQuery, {
+          companies: said,
+          previous: before,
+        });
+        if (turn.from === 'previous') runQuery = turn.question;
+        conversation = turn;
+        /* "What would that do to its valuation?": the question before, so "that" can be read.
+           The answer before is not passed. */
+        if (turn.from === 'previous' && before.question && !followCtx?.question)
+          background = `The reader's question before this one was: "${before.question.replace(/["\n]/g, ' ').slice(0, 240)}". Use it only to understand words such as "that" or "it". It is not evidence, and nothing it supposes has been established.`;
+      }
+    }
 
     const runId = crypto.randomUUID();
     const abort = new AbortController();
@@ -921,7 +963,8 @@ const POST_HANDLER = withApiGuard(
                   /* Nov 13: Research Controls and a follow-up's background (see above). */
                   allowedSources,
                   directive,
-                  preamble,
+                  preamble: [preamble, background].filter(Boolean).join('\n\n'),
+                  conversation,
                   /* Sonar 6.6 QA: an assumption-change follow-up ("change WACC to 10%") on a
                  stored parent reruns the parent's model; deterministic, no model call. */
                   modellingFollowUp:

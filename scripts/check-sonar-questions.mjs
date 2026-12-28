@@ -1326,9 +1326,10 @@ test('the learning benchmark passes, and its lessons are not active', () => {
     'claims-match-evidence',
     'interpretation-rules',
     'method-by-question',
+    'question-routing',
   ])
     for (const l of JSON.parse(read(`sonar-learning/artifacts/2026-12-27-${id}.json`)).lessons) {
-      assert.equal(l.status, 'pending_validation');
+      assert.ok(['pending_validation', 'rejected'].includes(l.status), l.id);
       assert.ok(!snapshot.includes(l.id), 'only a person activates a lesson');
     }
 });

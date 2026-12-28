@@ -181,7 +181,8 @@
           "benchmark": "industry-report-components",
           "passed": true
         }
-      }
+      },
+      "class": "methodology"
     }
   ]
 }

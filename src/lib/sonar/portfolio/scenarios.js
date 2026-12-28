@@ -147,7 +147,7 @@ export const PORTFOLIO_SCENARIOS = [
   S(
     'income',
     'Dividend and income',
-    /\b(dividends?|income|yield\w*)\b/i,
+    /\b(dividends?|income|(?<!(?:real|bond|treasury|higher|lower|rising|falling) )yield\w*)\b/i,
     ['income'],
     ['income'],
     'full',

@@ -1,0 +1,349 @@
+/**
+ * Phase IV-B: what a question means, whom a follow-up is about, what a plan covers and what it
+ * does not. No model, no network, no database.
+ *   npm run test:sonar-routing
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { DEVELOPMENT } from '../src/lib/sonar/engine/eval/routing/development.js';
+import { VALIDATION_SET } from '../src/lib/sonar/engine/eval/routing/validation.js';
+import { HELDOUT_1 } from '../src/lib/sonar/engine/eval/routing/heldout-1.js';
+import { HELDOUT_2 } from '../src/lib/sonar/engine/eval/routing/heldout-2.js';
+import { routeQuestion, runSet } from '../src/lib/sonar/engine/eval/routing/run.js';
+import {
+  LIMITS,
+  OBJECTIVES,
+  readResearchIntent,
+} from '../src/lib/sonar/semantic/research-intent.js';
+import {
+  inConversation,
+  namesSomethingElse,
+  properWords,
+} from '../src/lib/sonar/semantic/conversation.js';
+import { companiesNamed } from '../src/lib/sonar/semantic/companies-named.js';
+import { intentFrame, namedDatasets } from '../src/lib/sonar/semantic/intent-frame.js';
+import {
+  OBJECTIVE_EXEMPLARS,
+  nearestObjective,
+  semanticMode,
+} from '../src/lib/sonar/semantic/nearest-objective.js';
+import { resetSemanticCache } from '../src/lib/sonar/insight/semantic.js';
+import {
+  methodologySupport,
+  supportOf,
+} from '../src/lib/sonar/capabilities/methodology-support.js';
+import { checkPlan } from '../src/lib/sonar/engine/plan-check.js';
+import { methodBlock } from '../src/lib/sonar/engine/methodologies.js';
+import { SOURCE_DATASET, planResearch } from '../src/lib/sonar/engine/planner.js';
+import { SOURCES } from '../src/lib/sonar/engine/domains.js';
+import { buildResearchSpec } from '../src/lib/sonar/engine/research-spec.js';
+import { understandDeterministic } from '../src/lib/sonar/understand/index.js';
+import { runSynthetic } from '../src/lib/sonar/dev/portfolio-run.js';
+import { REFERENCE } from '../src/lib/sonar/dev/portfolio-fixtures.js';
+
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const LMT = { ticker: 'LMT', name: 'Lockheed Martin' };
+const plan = (q, { company = LMT, entitledDatasets = null, depth = 'standard' } = {}) => {
+  const resolution = {
+    company,
+    companies: [company],
+    subject: { kind: 'company', id: company.ticker, label: company.name },
+    universe: { tickers: [company.ticker], names: {} },
+    peers: [],
+  };
+  const spec = buildResearchSpec(understandDeterministic(q), {
+    query: q,
+    resolution,
+    depth,
+    now: new Date('2026-12-27'),
+  });
+  return planResearch(spec, resolution, { depth, entitledDatasets });
+};
+
+/* ── the benchmark ─────────────────────────────────────────────────────── */
+
+test('the benchmark has at least 150 different questions', () => {
+  const all = [...DEVELOPMENT, ...VALIDATION_SET, ...HELDOUT_1, ...HELDOUT_2];
+  assert.ok(all.length >= 150, String(all.length));
+  /* One held-out question ("my biggest risk") turned out to be a development one too. It is left
+     in place because the set is locked, and the report counts the result without it. */
+  assert.equal(new Set(all.map((c) => c.q.toLowerCase())).size, all.length - 1);
+  for (const c of all)
+    for (const id of [...c.primary, ...c.also])
+      assert.ok(id === 'general' || OBJECTIVES[id], `${c.q}: ${id}`);
+});
+
+test('questions already used keep their method, company and sources', () => {
+  for (const [set, least] of [
+    [DEVELOPMENT, 61],
+    [VALIDATION_SET, 45],
+    [HELDOUT_1, 65],
+  ]) {
+    const { rows, summary } = runSet(set);
+    const bad = rows.filter((r) => !r.grade.method).map((r) => r.case.q);
+    assert.ok(summary.methodology.ok >= least, bad.join(' | '));
+    assert.equal(summary.requiredSources.ok, summary.requiredSources.n);
+    assert.equal(summary.unsupportedDetected.ok, summary.unsupportedDetected.n);
+  }
+});
+
+test('the locked set is unchanged and its first result is the one on record', () => {
+  const record = JSON.parse(read('docs/sonar/evaluation/routing-2026-12-27.json'));
+  const locked = record.sets.find((s) => s.id === 'heldout-2');
+  assert.equal(locked.firstRun.questions, HELDOUT_2.length);
+  assert.equal(record.target.met, false, 'the target was missed and the record says so');
+  const sha = createHash('sha256')
+    .update(JSON.stringify(HELDOUT_2.map(({ q, primary, also }) => [q, primary, also])))
+    .digest('hex');
+  assert.equal(sha.slice(0, 16), '54ff656422c6d23b');
+});
+
+/* ── ideas, not phrases ────────────────────────────────────────────────── */
+
+test('one idea in several wordings gets one method', () => {
+  const say = {
+    valuation: ['Is Costco overvalued?', 'Is Costco too pricey?', 'Am I paying up for Costco?'],
+    leadership: [
+      'Who succeeds the Costco CEO?',
+      'If the Costco chief executive retires, who takes over?',
+    ],
+    government_dependency: [
+      'How dependent is Costco on government contracts?',
+      'What part of Costco revenue is federal?',
+    ],
+  };
+  for (const [id, qs] of Object.entries(say))
+    for (const q of qs) assert.equal(routeQuestion({ q }).reading.primary, id, q);
+});
+
+test('a question it cannot read is reported as unread, never forced into a method', () => {
+  const r = readResearchIntent('Tell me something interesting', {});
+  assert.deepEqual([r.status, r.primary, r.secondary], ['unclear', null, []]);
+});
+
+test('odd input does not break it', () => {
+  for (const q of ['', '   ', '???', 'a'.repeat(5000), '(', '\\', null, undefined])
+    assert.doesNotThrow(() => {
+      readResearchIntent(q);
+      inConversation(q, { previous: { question: '(', ticker: 'A' } });
+    });
+});
+
+/* ── a conversation ────────────────────────────────────────────────────── */
+
+test('five turns about one company keep the company and change the method', () => {
+  const turns = [
+    ['Is NVIDIA oversold right now?', 'technical'],
+    ['Why did the price move like that?', 'price_move'],
+    ['How dependent is the company on Jensen Huang?', 'leadership'],
+    ['Who would replace him?', 'leadership'],
+    ['What would that do to its valuation?', 'valuation'],
+  ];
+  let after = null;
+  for (const [q, primary] of turns) {
+    const r = routeQuestion({ q, after });
+    assert.deepEqual([r.entity, r.reading.primary], ['NVDA', primary], q);
+    /* The engine finds its subject in the words, so the words must name it. */
+    assert.match(r.question, /NVIDIA|NVDA/, q);
+    after = { question: r.question, ticker: 'NVDA', subject: 'NVIDIA' };
+  }
+  assert.match(
+    routeQuestion({
+      q: 'Who would replace him?',
+      after: {
+        question: 'How dependent is NVIDIA on Jensen Huang?',
+        ticker: 'NVDA',
+        subject: 'NVIDIA',
+      },
+    }).question,
+    /Jensen Huang at NVIDIA/,
+  );
+});
+
+test('a new subject drops the old one', () => {
+  const previous = { question: 'Is NVIDIA overvalued?', ticker: 'NVDA', subject: 'NVIDIA' };
+  const go = (q) => inConversation(q, { companies: companiesNamed(q), previous });
+  assert.equal(go('And Broadcom?').company.ticker, 'AVGO');
+  assert.equal(go('And Broadcom?').carry.primary, 'valuation', 'the same question of another name');
+  assert.equal(go('Is my portfolio diversified?').company, null);
+  assert.equal(go('Is my portfolio diversified?').carry, null);
+  assert.equal(go('Is inflation falling?').company, null);
+  /* A name it does not know is still a name. */
+  assert.equal(go('How is Zorbatech doing?').company, null);
+  assert.ok(namesSomethingElse('How is Zorbatech doing?'));
+  assert.equal(properWords("Zorbatech's margins?"), 'Zorbatech');
+  assert.equal(properWords('Why is it down since the Fed met?'), '');
+  const both = go('Compared with AMD?');
+  assert.deepEqual(
+    both.companies.map((c) => c.ticker),
+    ['NVDA', 'AMD'],
+  );
+});
+
+test('only the question and the subject of the turn before are read, for its owner', async () => {
+  const source = read('src/lib/sonar/semantic/previous-turn.js');
+  assert.match(source, /select\('user_id, org_id, question, subject'\)/, 'never the answer');
+  assert.match(source, /\.eq\('user_id', userId\)/);
+  assert.match(source, /runInScope\(data\.org_id, orgId\)/);
+  const route = read('src/app/api/sonar/research/route.js');
+  assert.match(route, /It is not evidence, and nothing it supposes has been established/);
+});
+
+/* ── a compound question ───────────────────────────────────────────────── */
+
+test('each part of a question brings its own evidence, once', () => {
+  const p = plan(
+    'How much of Lockheed Martin comes from the Pentagon and which funds own most of it?',
+  );
+  const src = p.tasks.map((t) => t.source);
+  assert.ok(src.includes('contracts_history') && src.includes('institutional_13f'), src.join());
+  assert.equal(new Set(src).size, src.length);
+  assert.deepEqual(
+    p.brief.check.parts.map((x) => x.objective),
+    ['government_dependency', 'ownership'],
+  );
+  assert.match(methodBlock(p.brief, ''), /The question has 2 parts/);
+});
+
+test('a portfolio question with two parts gets a line for each, in the order asked', () => {
+  const { payload: p } = runSynthetic(
+    'Am I beating the S&P 500, and which holding adds the most risk?',
+    REFERENCE(),
+    {},
+  );
+  assert.equal(p.scenario.primary, 'benchmark');
+  assert.deepEqual(
+    p.parts.map((x) => x.id),
+    ['risk_contribution'],
+  );
+  assert.ok(p.summary.some((t) => t.startsWith(`${p.parts[0].label}:`)));
+  const one = runSynthetic('Am I beating the S&P 500?', REFERENCE(), {}).payload;
+  assert.deepEqual(one.parts, []);
+});
+
+/* ── the plan is checked ───────────────────────────────────────────────── */
+
+test('a dataset asked for by name is read first', () => {
+  assert.deepEqual(namedDatasets('Use the 13F filings and the lobbying records'), [
+    'institutional_13f',
+    'lobbying_company',
+  ]);
+  assert.deepEqual(namedDatasets('Does defence spending matter to it?'), [], 'a topic');
+  const p = plan('Is Lockheed Martin expensive according to its SEC filings?');
+  assert.equal(p.tasks[0].source, 'sec_filings');
+});
+
+test('a plan gate is named, and no plan passes it', () => {
+  const free = ['echo', 'macro', 'sec-filings'];
+  for (const q of [
+    'Pull the lobbying records and 13F filings for Lockheed Martin',
+    'Write an investment memo on Lockheed Martin and its government contracts and lobbying',
+  ]) {
+    const p = plan(q, { entitledDatasets: free, depth: 'deep' });
+    for (const t of p.tasks) {
+      const ds = SOURCE_DATASET[t.source];
+      assert.ok(!ds || free.includes(ds), `${q}: ${t.source} needs ${ds}`);
+    }
+    assert.equal(p.brief.check.status, 'partial');
+    assert.ok(p.brief.check.notices.some((n) => /Your plan does not include/.test(n)));
+  }
+});
+
+test('the fuller readers of a memo carry the gate of the dataset they read', () => {
+  const pairs = {
+    contracts_profile: 'contracts_history',
+    lobbying_profile: 'lobbying_company',
+    lobbying_associations: 'lobbying_company',
+    holder_positioning: 'institutional_13f',
+  };
+  for (const [a, b] of Object.entries(pairs)) {
+    assert.ok(SOURCES[a] && SOURCE_DATASET[a], a);
+    assert.equal(SOURCE_DATASET[a], SOURCE_DATASET[b]);
+  }
+});
+
+test('what Ezana has no data for is named, with the nearest evidence', () => {
+  const ask = {
+    options: 'What is the options flow in Tesla?',
+    short_interest: 'How heavily shorted is Tesla?',
+    patents: 'How many patents did Tesla file?',
+    hiring: 'What do job postings say about Tesla?',
+  };
+  for (const [id, q] of Object.entries(ask)) {
+    const r = routeQuestion({ q });
+    assert.equal(r.reading.limits[0]?.id, id, q);
+    assert.ok(r.plan.brief.check.notices[0].includes(LIMITS[id].nearest), q);
+    assert.match(methodBlock(r.plan.brief, q), /Ezana has no/);
+  }
+  const { payload } = runSynthetic('Run a Monte Carlo on my portfolio', REFERENCE(), {});
+  assert.match(payload.summary[0], /Ezana has no simulation of a whole portfolio/);
+  assert.match(payload.limitations[0], /Ezana has no simulation/, 'kept if a model rewrites it');
+});
+
+test('a price rule is understood and said not to be tested', () => {
+  const r = routeQuestion({ q: 'Backtest a moving average crossover on Tesla' });
+  assert.equal(r.reading.primary, 'quant_strategy');
+  assert.equal(r.plan.brief.check.parts[0].state, 'not_covered');
+  const again = checkPlan(r.plan, r.plan.brief.frame, {}, { composed: true });
+  assert.deepEqual(again.notices, [], 'a strategy test that did run is not called missing');
+});
+
+test('the frame reports what the question says, and nothing it does not', () => {
+  const read1 = readResearchIntent(
+    'If rates rise 1%, how would Apple and Microsoft fare against the S&P 500 over the last two years?',
+    { company: { ticker: 'AAPL', name: 'Apple' }, companies: [{ ticker: 'AAPL', name: 'Apple' }] },
+  );
+  const f = intentFrame(read1, {
+    companies: [
+      { ticker: 'AAPL', name: 'Apple' },
+      { ticker: 'MSFT', name: 'Microsoft' },
+    ],
+  });
+  assert.equal(f.horizon.asked, 'over the last two years');
+  assert.equal(f.benchmark.asked, 'SPY');
+  assert.deepEqual(f.comparisonGroup, ['MSFT']);
+  assert.equal(f.assumptions.length, 1);
+  const bare = intentFrame(readResearchIntent('Is Apple cheap?', {}), {});
+  assert.deepEqual(
+    [bare.horizon.asked, bare.benchmark.asked, bare.assumptions, bare.userLevel],
+    [null, null, [], null],
+  );
+  assert.ok(!/confidence|probab/i.test(JSON.stringify(f)));
+});
+
+/* ── what is supported ─────────────────────────────────────────────────── */
+
+test('sixteen methodologies, each with a state read from evidence', () => {
+  const all = methodologySupport();
+  assert.equal(all.length, 16);
+  for (const m of all) assert.ok(['available', 'partial', 'unsupported'].includes(m.state), m.id);
+  assert.equal(supportOf('quant_strategy').state, 'partial');
+  for (const id of Object.keys(OBJECTIVES))
+    if (!['price_move', 'portfolio_exposure', 'portfolio_change', 'portfolio_income'].includes(id))
+      assert.ok(supportOf(id), id);
+});
+
+/* ── the second stage ──────────────────────────────────────────────────── */
+
+test('the second stage only records, and can only choose a known objective', async () => {
+  assert.equal(semanticMode({}), 'shadow');
+  assert.equal(semanticMode({ SONAR_SEMANTIC_ROUTING: 'yes' }), 'shadow');
+  for (const x of OBJECTIVE_EXEMPLARS) assert.ok(OBJECTIVES[x.id], x.id);
+  const vec = (t) =>
+    /worth/.test(t) ? [1, 0, 0] : /healthy/.test(t) ? [0, 1, 0] : [0.1, 0.1, 0.9];
+  resetSemanticCache();
+  const n = await nearestObjective('worth?', { embed: async (t) => vec(t) });
+  assert.equal(n.id, 'valuation');
+  resetSemanticCache();
+  assert.equal(await nearestObjective('x', { embed: async () => null }), null);
+  assert.equal(
+    await nearestObjective('x', { embed: async () => [1, 1, 1] }),
+    null,
+    'a tie is no answer',
+  );
+  resetSemanticCache();
+  const engine = read('src/lib/sonar/engine/engine.js');
+  assert.match(engine, /reading\.status === 'unclear' && semMode !== 'off'/);
+});

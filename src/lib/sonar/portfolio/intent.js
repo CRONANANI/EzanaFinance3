@@ -9,13 +9,16 @@
  * Pure, deterministic, client-safe. Tested in scripts/check-sonar-portfolio.mjs.
  */
 import { asksForChange, matchScenarios } from './scenarios.js';
+import { mentionedCompanies } from '../company-mentions.js';
+import { readResearchIntent } from '../semantic/research-intent.js';
+import { joinReading } from './reading.js';
 import { findTicker, readObjectives } from './objectives.js';
 import { SECTOR_WORDS } from './vocabulary.js';
 import { DEFAULT_BENCHMARK, DEFAULT_PERIOD, cleanPortfolioContext } from './context.js';
 
 /* "my portfolio", "our fund's holdings", "the holdings I own", "my technology exposure" */
 const OWN =
-  /\b(my|our)\b(?:\s+\w+){0,3}?\s+(portfolio|holdings?|positions?|allocation|investments|stocks|account|fund|exposure|dependence|diversification)\b|\b(stocks|shares|funds|holdings) (that )?I (own|hold)\b|\bwhat I (own|hold)\b/i;
+  /\b(my|our)\b(?:\s+\w+){0,3}?\s+(portfolio|holdings?|positions?|allocation|investments|stocks|account|fund|exposure|dependence|diversification)\b|\b(stocks|shares|funds|holdings) (that )?I (own|hold)\b|\bwhat I (own|hold)\b|\b(am|are) (I|we)\b.{0,30}\b(exposed|concentrated|diversified|overweight|underweight|hedged)\b/i;
 /* A pointer that only means something with a selection on the page. */
 const POINTER =
   /\b(this|these|the|here)\b(?:\s+\w+){0,2}?\s*(portfolio|holdings?|positions?|allocation|benchmark|chart|fund)\b|\b(diversif\w+|rebalanc\w+|stress[- ]?test) (this|it|these)\b/i;
@@ -81,7 +84,17 @@ export function portfolioIntent(question, page = null, previous = null) {
   /* "Has Congress been trading my holdings?" is about the reader's holdings. */
   if (OTHERS.test(q) && !(own && /\b(congress\w*|senators?)\b/i.test(q))) return null;
   const refersBack = Boolean(previous?.strategies?.length) && REFERS.test(q);
-  const matched = matchScenarios(q);
+  /* What the question means, beside the words it uses (reading.js). A company it names keeps
+     "Do I pay too much for Costco?" with the company. */
+  const companies = mentionedCompanies(q);
+  const read = readResearchIntent(q, {
+    portfolio: Boolean(selected),
+    company: own ? null : companies[0] || null,
+    companies,
+  });
+  const meansOwn = read.subject === 'portfolio' && Boolean(read.primary);
+  const joined = joinReading(matchScenarios(q), read, q);
+  const matched = joined.scenarios;
   /* "How would those have done historically?" compares them; "do those options fit my thesis?"
      asks about the thesis, with the same options. */
   const scenarios =
@@ -96,7 +109,7 @@ export function portfolioIntent(question, page = null, previous = null) {
     Boolean(previous?.portfolio) &&
     scenarios.some((s) => s !== 'overview' && s !== 'benchmark') &&
     (refersBack || BARE.test(q) || POINTER.test(q));
-  if (!own && !pointed && !continues) return null;
+  if (!own && !pointed && !continues && !meansOwn) return null;
 
   const named = /\b(mock|paper|simulat\w+|practice)\b/i.test(q)
     ? 'mock'
@@ -110,6 +123,8 @@ export function portfolioIntent(question, page = null, previous = null) {
     scenarios: scenarios.length ? scenarios : ['overview'],
     primary: scenarios[0] || 'overview',
     refersBack,
+    /* The question in the terms of semantic/research-intent.js, for the plan and the brief. */
+    reading: joined.reading,
     /* An explicitly named portfolio wins over the page; the page wins over the last answer. */
     source: named || base?.source || null,
     benchmark: BENCH_WORDS.find(([re]) => re.test(q))?.[1] || base?.benchmark || DEFAULT_BENCHMARK,

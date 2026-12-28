@@ -108,6 +108,9 @@ import { challengeAddendum, validateChallenge, CHALLENGE_PROMPT_SUFFIX } from '.
 import { recallEvidence } from './memory';
 import { setCacheClient } from './cache';
 import { analyticalIntent, intentBlock } from '@/lib/sonar/insight/intent';
+import { readResearchIntent } from '@/lib/sonar/semantic/research-intent';
+import { nearestObjective, semanticMode } from '@/lib/sonar/semantic/nearest-objective';
+import { checkPlan } from './plan-check';
 import { methodBlock, methodBlockEnabled } from './methodologies';
 import { semanticFamilyScores } from '@/lib/sonar/insight/semantic';
 import { gateEvidence } from '@/lib/sonar/insight/relevance';
@@ -329,6 +332,9 @@ export async function runResearch(query, opts = {}) {
        evidence, its fulfillment contract the writer's required outputs, and the answer is
        checked against it (lib/sonar/composer/fulfillment). Null for an ordinary run. */
     composition = null,
+    /* Phase IV-B (Dec 27 2026): what a follow-up is about, from semantic/conversation.js. Its
+       companies and the kind of question before; never the text of an earlier answer. */
+    conversation = null,
     /* Sonar 6.4 hardening: the typed evidence contract for the writer. On in production;
        the model benchmark turns it on per cell. */
     evidenceContract: useContract = true,
@@ -534,11 +540,45 @@ export async function runResearch(query, opts = {}) {
     spec.domains = boosted.domains;
     learning.domainChanges = boosted.changes;
   }
+  /* Phase IV-B: what the question means (semantic/research-intent.js), with the company this run
+     resolved and, for a follow-up, the kind of question the turn before asked. */
+  const readingCtx = {
+    company: resolution.company || null,
+    companies: conversation?.companies?.length
+      ? conversation.companies
+      : resolution.company
+        ? [resolution.company]
+        : [],
+    sector: resolution.industry?.id || null,
+    previous: conversation?.carry || null,
+  };
+  let reading = readResearchIntent(spec.rawQuery || query, readingCtx);
+  /* The second stage, for a question the rules could not read. In shadow it only records what it
+     would have chosen (semantic/nearest-objective.js). */
+  const semMode = semanticMode();
+  let semanticRoute = null;
+  if (reading.status === 'unclear' && semMode !== 'off' && depth !== 'quick' && !evidenceOverride) {
+    const near = nearestObjective(spec.rawQuery || query, { embed: embedQuery }).catch(() => null);
+    if (semMode === 'on') {
+      semanticRoute = await near;
+      if (semanticRoute && !conversation?.carry)
+        reading = readResearchIntent(spec.rawQuery || query, {
+          ...readingCtx,
+          previous: { primary: semanticRoute.id },
+        });
+    } else
+      near.then((n) => {
+        if (plan?.brief) plan.brief.semantic = { mode: 'shadow', nearest: n };
+      });
+  }
   const plan = planResearch(spec, resolution, {
     config: config || undefined,
     depth,
     entitledDatasets,
+    reading,
+    frame: { from: conversation?.from || null },
   });
+  if (semanticRoute) plan.brief.semantic = { mode: 'on', nearest: semanticRoute };
   /* Recorded on the plan (sonar_research_runs.plan), so every run says which lessons it used
      and why. */
   if (learning)
@@ -647,6 +687,11 @@ export async function runResearch(query, opts = {}) {
       };
     }
   }
+  /* Checked again: Research Controls may have narrowed the plan and the team widened it. */
+  if (plan.brief?.frame)
+    plan.brief.check = checkPlan(plan, plan.brief.frame, resolution, {
+      composed: Boolean(composition),
+    });
   const titled = (s) => (s ? { id: s.id, title: ANALYSTS[s.id]?.title, score: s.score } : null);
 
   const phase1 = {
@@ -716,6 +761,8 @@ export async function runResearch(query, opts = {}) {
     },
   };
   emit('plan', phase1);
+  /* What will not be answered is said before the answer, not left out of it. */
+  for (const message of plan.brief?.check?.notices || []) emit('notice', { message });
   const teamEvent = (routing) => {
     const v = teamView({ routing, specialists: [], audit: null, mode: teamMode });
     emit('team', {

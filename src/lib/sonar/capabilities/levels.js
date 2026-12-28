@@ -67,13 +67,13 @@ export const LEVELS = {
 };
 
 const STRATEGIC =
-  /\b(strateg\w+|(?:how|what) (?:could|can|should|might) (?:i|we)\b|ways? to|options? (?:for|to)|\b(?:ideas?|suggestions?) (?:to|for|on)|help me (?:diversify|reduce|improve|build)|optimi[sz]\w+|rebalanc\w+|should (?:i|we)|(?:reduce|lower|cut) my|diversify)\b/i;
+  /\b(strateg\w+|(?:how|what) (?:could|can|should|might) (?:i|we)\b|ways? to|options? (?:for|to)|\b(?:ideas?|suggestions?) (?:to|for|on)|what would make\b|help me (?:diversify|reduce|improve|build)|optimi[sz]\w+|rebalanc\w+|should (?:i|we)|(?:reduce|lower|cut) my|diversify)\b/i;
 const SCENARIO_Q =
-  /\bwhat (?:happens|would happen|could happen|if)\b|\bif\b.{0,60}\b(?:falls?|fell|rises?|rose|drops?|declines?|cuts?|raises?|imposes?|crash\w*|doubles?|loses?|bans?)\b|\b(?:might|could|would)\b.{0,40}\b(?:respond|react|behave|perform)\b|\bstress[- ]?test\w*|\b(?:downturn|shock|sell-?off)\b|\bscenario\b/i;
+  /\bwhat (?:happens|would happen|could happen|if)\b|\bif\b.{0,60}\b(?:falls?|fell|rises?|rose|drops?|declines?|cuts?|raises?|imposes?|crash\w*|doubles?|loses?|bans?)\b|\b(?:might|could|would)\b.{0,40}\b(?:respond|react|behave|perform)\b|\bif\b[^?.]{0,60}\bwere\b|\bhow would\b[^?.]{0,60}\bif\b|\bstress[- ]?test\w*|\b(?:in|during|through) an? (?:\w+ )?(?:crash|recession|bear market|crisis|slump)\b|\b(?:downturn|shock|sell-?off)\b|\bscenario\b/i;
 const DIAGNOSTIC =
   /\bwhy\b|\bwhat makes\b|\bwhat (?:caused|drove|explains?|is driving|is behind|moved|contributed)\b|\breasons? (?:for|behind)\b|\bcatalysts?\b|\battribution\b|\bwhich\b.{0,40}\b(?:hurt|helped|dragged|cost|drove)\b/i;
 const COMPARATIVE =
-  /\bcompar\w+\b|\bversus\b|\bvs\.?(?=\s)|\brelative to\b|\b(?:more|less|higher|lower|larger|smaller|better|worse)\b.{0,40}\bthan\b|\bagainst\b|\bdiffer\w*\b|\b(?:over|under)(?:valued|perform\w*|weight\w*)\b|\bpeers?\b|\b(?:next to|beside) (?:other|its|the)\b|\b(?:below|above) (?:fair|intrinsic) value\b|\b(?:beaten|beat|kept up with|ahead of|behind) (?:the )?\w+|\boutpace\w*|\btrack(?:s|ing)? (?:the|an)\b/i;
+  /\bcompar\w+\b|\bversus\b|\bvs\.?(?=\s)|\brelative to\b|\b(?:more|less|higher|lower|larger|smaller|better|worse)\b.{0,40}\bthan\b|\bagainst\b|\b(?:more|less) (?:expensive|risky|volatile|exposed|profitable|diversified)\b|\b(?:cheaper|pricier|riskier|safer|bigger|smaller|faster|slower)\b|\bdiffer\w*\b|\b(?:over|under)(?:valued|perform\w*|weight\w*)\b|\bpeers?\b|\b(?:next to|beside) (?:other|its|the)\b|\b(?:below|above) (?:fair|intrinsic) value\b|\b(?:beaten|beat|kept up with|ahead of|behind) (?:the )?\w+|\boutpace\w*|\btrack(?:s|ing)? (?:the|an)\b/i;
 
 /** The level a question asks for. When several fit, the one with the most demanding evidence. */
 export function levelOf(question) {

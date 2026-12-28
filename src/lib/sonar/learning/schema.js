@@ -18,6 +18,7 @@ import {
   SHAREABLE_SOURCES,
   PRIVATE_SOURCES,
   BOUNDS,
+  LESSON_CLASSES,
 } from './constants.js';
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{2,80}$/;
@@ -125,6 +126,8 @@ export function validateLesson(l, { specificTerms = [], artifactId = '' } = {}) 
     errors.push(
       `${where}: layer ${l.layer} is not allowed in an artifact (universal is protected, private never ships)`,
     );
+  if (l.class !== undefined && !LESSON_CLASSES.includes(l.class))
+    errors.push(`${where}: class ${l.class}`);
   if (!l.title || !l.principle) errors.push(`${where}: title and principle are required`);
   if (!STATES.includes(l.status)) errors.push(`${where}: status ${l.status}`);
   if (!Number.isInteger(l.version) || l.version < 1) errors.push(`${where}: version`);

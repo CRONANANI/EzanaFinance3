@@ -80,7 +80,8 @@
           "at": "2026-12-27",
           "by": "scle-schema-v1"
         }
-      ]
+      ],
+      "class": "analytical_reasoning"
     },
     {
       "id": "portfolio-strategies-follow-diagnosis",
@@ -124,7 +125,8 @@
           "at": "2026-12-27",
           "by": "scle-schema-v1"
         }
-      ]
+      ],
+      "class": "methodology"
     },
     {
       "id": "portfolio-one-valuation-date",
@@ -165,7 +167,8 @@
           "at": "2026-12-27",
           "by": "scle-schema-v1"
         }
-      ]
+      ],
+      "class": "financial_correctness"
     }
   ]
 }

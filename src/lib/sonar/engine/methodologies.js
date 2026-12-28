@@ -11,12 +11,17 @@
  * keeps the holdings. A question that matches two methods keeps what either needs. An investment
  * memo has its own source list and only takes the brief.
  *
+ * Phase IV-B: which methods a question calls for comes from what it means
+ * (semantic/research-intent.js). The phrase patterns below stay as the fast, certain signal: they
+ * add a method the reading missed and never remove one.
+ *
  * Pure. Tested in scripts/check-sonar-methodologies.mjs.
  */
 import { LEVELS, levelGuide, levelOf } from '../capabilities/levels.js';
+import { readResearchIntent } from '../semantic/research-intent.js';
 import { definitionsFor, measuresIn } from '../finance/interpretation.js';
 
-export const METHODOLOGIES_VERSION = 'methodologies-v1';
+export const METHODOLOGIES_VERSION = 'methodologies-v2';
 
 const RECORDS = [
   'contracts_history',
@@ -163,6 +168,78 @@ export const METHODOLOGIES = [
     limits:
       'A high multiple is not proof of overvaluation. Estimates are analysts’ opinions and change.',
   },
+  {
+    id: 'ownership',
+    label: 'Institutional ownership',
+    sector: true,
+    re: /\b13-?fs?\b|\binstitutional (?:owner\w*|holders?|investors?)\b/i,
+    needs: ['institutional_13f', 'market_snapshot'],
+    sectorNeeds: ['institutional_13f', 'price_performance'],
+    supplementary: ['news', 'sec_filings'],
+    off: [
+      'revenue_geo',
+      'product_segments',
+      'competitive_products',
+      'contracts_history',
+      'lobbying_company',
+      'congress_company',
+      'echo',
+    ],
+    calculations: ['change in reported shares by quarter', 'share held by the largest holders'],
+    compare: 'the same holders one quarter earlier',
+    horizon: 'the last two filed quarters',
+    structure: [
+      'who holds it and how much, with the filing date',
+      'what changed since the quarter before',
+      'how concentrated the holding is',
+      'what the filings leave out',
+    ],
+    visuals: ['largest holders'],
+    limits:
+      '13F filings arrive up to 45 days after the quarter ends and list long positions only. A change since then is not known.',
+  },
+  {
+    id: 'political_regulatory',
+    label: 'Politics and regulation',
+    sector: true,
+    re: /\blobby\w*\b|\bcongress\w* (?:trad\w+|buy\w*|sell\w*|own\w*)\b/i,
+    needs: ['congress_company', 'lobbying_company', 'news', 'sec_filings'],
+    sectorNeeds: ['congress_sector', 'lobbying_leaders', 'news'],
+    supplementary: ['federal_rules', 'disclosures'],
+    off: ['institutional_13f', 'revenue_geo', 'product_segments', 'analysts', 'estimates'],
+    calculations: ['reported trades by month', 'lobbying spend by year'],
+    compare: 'the same company in earlier years',
+    horizon: 'the last three years of records',
+    structure: [
+      'reported trades and spending, with dates',
+      'the rules or cases on record',
+      'what the company discloses about them',
+      'what the records do not show',
+    ],
+    visuals: ['lobbying spend by year'],
+    limits:
+      'Trades are reported up to 45 days late and as ranges. Records show activity, not influence or intent.',
+  },
+  {
+    id: 'fundamentals',
+    label: 'Company fundamentals',
+    re: /\bfundamentals?\b|\bbalance sheet\b|\bcash flows?\b/i,
+    needs: ['company_financials', 'sec_filings', 'peer_financials'],
+    supplementary: ['product_segments', 'estimates', 'disclosures', 'market_snapshot', 'news'],
+    off: ['institutional_13f', 'contracts_history', 'congress_company', 'lobbying_company', 'echo'],
+    calculations: ['growth by period', 'margins', 'cash conversion', 'debt against earnings'],
+    compare: 'the company’s own earlier periods, then listed peers',
+    horizon: 'the last four to eight reported quarters',
+    structure: [
+      'the figures asked for, with their period',
+      'how they have changed',
+      'what drives them, as the company reports it',
+      'the main strength and the main risk in the accounts',
+    ],
+    visuals: ['revenue and margin by period'],
+    limits:
+      'Reported figures lag the business by a quarter, and definitions differ between companies.',
+  },
 ];
 export const METHODOLOGY = Object.fromEntries(METHODOLOGIES.map((m) => [m.id, m]));
 
@@ -187,24 +264,40 @@ const NAMES_SOURCE = {
 };
 const named = (source, text) => Boolean(NAMES_SOURCE[source]?.test(text));
 
-/** The methods a question about one listed company calls for, first match leading. */
-export function methodologiesFor(question, { company = null } = {}) {
+/* Objectives whose method has another name here. */
+const METHOD_OF = { leadership: 'leadership_succession' };
+
+/**
+ * The methods a question about one listed company (or a sector) calls for, first one leading:
+ * those the question means, in the order asked, then any whose own phrases it uses.
+ */
+export function methodologiesFor(question, { company = null, sector = null, reading = null } = {}) {
   const q = String(question || '');
-  if (!company?.ticker) return [];
-  return METHODOLOGIES.filter((m) => m.re.test(q));
+  if (!company?.ticker && !sector) return [];
+  const r =
+    reading || readResearchIntent(q, { company, companies: company ? [company] : [], sector });
+  const meant = [r.primary, ...r.secondary]
+    .map((id) => METHODOLOGY[METHOD_OF[id] || id])
+    .filter(Boolean);
+  const all = [...new Set([...meant, ...METHODOLOGIES.filter((m) => m.re.test(q))])];
+  return company?.ticker ? all : all.filter((m) => m.sector);
 }
+
+/** What a method reads first: a sector has no single company's accounts. */
+export const needsOf = (m, { company = null } = {}) =>
+  company?.ticker ? m.needs : m.sectorNeeds || m.needs;
 
 /**
  * What the methods change in a source list: evidence to put first, and evidence to leave out.
  * @returns {{ first: string[], off: string[] }}
  */
-export function sourcePreferences(methods, question) {
+export function sourcePreferences(methods, question, { company = { ticker: '-' } } = {}) {
   if (!methods.length) return { first: [], off: [] };
-  const wanted = new Set(methods.flatMap((m) => [...m.needs, ...m.supplementary]));
+  const wanted = new Set(methods.flatMap((m) => [...needsOf(m, { company }), ...m.supplementary]));
   const off = methods[0].off.filter(
     (s) => methods.every((m) => m.off.includes(s)) && !wanted.has(s) && !named(s, question),
   );
-  return { first: [...new Set(methods.flatMap((m) => m.needs))], off };
+  return { first: [...new Set(methods.flatMap((m) => needsOf(m, { company })))], off };
 }
 
 /** What the plan set out to do, in one record: read by the run, the tests and the writer. */
@@ -214,17 +307,32 @@ export function researchBrief({
   methods,
   plan,
   needs = methods[0]?.needs || [],
+  reading = null,
 }) {
   const q = spec?.rawQuery || spec?.question || '';
   const lead = methods[0] || null;
   const ran = new Set((plan?.tasks || []).map((t) => t.source));
-  const level = levelOf(q);
+  const level = reading?.level || levelOf(q);
   const uniq = (l) => [...new Set(l.filter(Boolean))];
   return {
     version: METHODOLOGIES_VERSION,
-    intent: lead?.id || spec?.intent || 'general',
+    intent: lead?.id || reading?.primary || spec?.intent || 'general',
     label: lead?.label || null,
     also: methods.slice(1).map((m) => m.id),
+    /* The question's own reading: what it asks, in parts, and what Sonar has no data for. */
+    reading: reading
+      ? {
+          version: reading.version,
+          status: reading.status,
+          primary: reading.primary,
+          secondary: reading.secondary,
+          compound: reading.compound,
+          carried: reading.carried,
+          subject: reading.subject,
+          ambiguity: reading.ambiguity,
+          unsupported: reading.limits,
+        }
+      : null,
     level,
     entities: uniq([
       resolution?.company?.ticker,
@@ -258,6 +366,22 @@ export function researchBrief({
   };
 }
 
+/** The check as lines for the writer: which parts it must not answer from general knowledge. */
+export function planCheckLines(check) {
+  if (!check) return [];
+  const out = check.parts
+    .filter((p) => p.state === 'not_covered')
+    .map(
+      (p) =>
+        `There is no evidence for the part about ${p.label.toLowerCase()}. Say that it is not covered here and why; do not answer it from general knowledge.`,
+    );
+  for (const d of check.datasets.filter((x) => !x.planned))
+    out.push(
+      `The question asks for a dataset that was not read (${d.source.replace(/_/g, ' ')}). Say so plainly.`,
+    );
+  return out;
+}
+
 /** SONAR_METHOD_BLOCK=off leaves the writer's prompt as it was before Phase IV. */
 export const methodBlockEnabled = (env = process.env) => env.SONAR_METHOD_BLOCK !== 'off';
 
@@ -265,6 +389,16 @@ export const methodBlockEnabled = (env = process.env) => env.SONAR_METHOD_BLOCK 
 export function methodBlock(brief, question = '') {
   if (!brief) return '';
   const lines = [levelGuide(brief.level)];
+  const parts = (brief.reading?.secondary || []).length;
+  if (brief.reading?.compound && parts)
+    lines.push(
+      `The question has ${parts + 1} parts. Answer each in the order asked, then say how they bear on each other, or that the evidence does not connect them.`,
+    );
+  for (const u of brief.reading?.unsupported || [])
+    lines.push(
+      `Ezana has no ${u.label}. Say so in the first lines, do not estimate it, and offer the nearest evidence: ${u.nearest}.`,
+    );
+  lines.push(...planCheckLines(brief.check));
   if (brief.structure.length)
     lines.push(
       `Cover, where the evidence allows and in this order: ${brief.structure.join('; ')}.`,

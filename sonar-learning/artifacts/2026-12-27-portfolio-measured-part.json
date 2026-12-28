@@ -125,7 +125,8 @@
           "benchmark": "portfolio-intelligence",
           "passed": true
         }
-      }
+      },
+      "class": "financial_correctness"
     },
     {
       "id": "portfolio-replay-is-not-history",
@@ -194,7 +195,8 @@
           "benchmark": "portfolio-intelligence",
           "passed": true
         }
-      }
+      },
+      "class": "financial_correctness"
     },
     {
       "id": "portfolio-four-measures-apart",
@@ -266,7 +268,8 @@
           "benchmark": "portfolio-intelligence",
           "passed": true
         }
-      }
+      },
+      "class": "financial_correctness"
     }
   ]
 }

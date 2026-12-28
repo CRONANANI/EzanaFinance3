@@ -45,7 +45,7 @@
       "id": "counts-from-public-records-are-activity",
       "layer": "error_prevention",
       "version": 1,
-      "status": "pending_validation",
+      "status": "rejected",
       "confidence": 0.7,
       "title": "Counts of rules, views or donations are activity, not effect",
       "principle": "A rise in published rules, article views or money raised says that activity rose over a stated window. It does not say that a company is affected, that demand changed or that a vote was influenced. Name the window, what it is compared with and who is covered.",
@@ -82,14 +82,21 @@
           "state": "pending_validation",
           "at": "2026-12-27",
           "by": "scle-schema-v1"
+        },
+        {
+          "state": "rejected",
+          "at": "2026-12-27",
+          "by": "founder brief",
+          "note": "Version 1 closed. Version 2 is in 2026-12-27-question-routing."
         }
-      ]
+      ],
+      "class": "financial_correctness"
     },
     {
       "id": "answer-the-finding-that-was-asked-about",
       "layer": "scenario",
       "version": 1,
-      "status": "pending_validation",
+      "status": "rejected",
       "confidence": 0.7,
       "title": "A question about a gap explains that gap first",
       "principle": "When a question asks why a measure is above or below its usual level or its peers, the answer first confirms the measure, its reference and the period, then separates what the records show from what is only consistent with them.",
@@ -128,8 +135,23 @@
           "state": "pending_validation",
           "at": "2026-12-27",
           "by": "scle-schema-v1"
+        },
+        {
+          "state": "rejected",
+          "at": "2026-12-27",
+          "by": "founder brief",
+          "note": "Rejected in the Phase IV-B brief: covered by test-the-premise-of-why."
         }
-      ]
+      ],
+      "class": "analytical_reasoning",
+      "review": {
+        "at": "2026-12-27",
+        "decision": "reject",
+        "scope": "Covered by test-the-premise-of-why, which says it with a narrower match.",
+        "waitsFor": null,
+        "tests": [],
+        "rollback": "Set status to rejected (or rolled_back once active), run npm run learning:compile, commit. SONAR_LEARNING=off turns every lesson off."
+      }
     }
   ]
 }

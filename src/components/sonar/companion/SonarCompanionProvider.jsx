@@ -350,10 +350,10 @@ export function SonarCompanionProvider({ children, enabled = true }) {
   /** An explicit question: the only thing that starts research. */
   const ask = useCallback(
     (text, { entity = null } = {}) => {
-      /* The last portfolio answer in this scope, so "this position" can be resolved. */
+      /* The last answer in this scope, so "this position" or "its valuation" can be resolved.
+         Only its id travels; the server reads what it was about, for this reader only. */
       const active = entries.find((e) => e.id === activeId && e.scope === scope);
-      const previous =
-        active?.runId && results.current.get(active.id)?.portfolio ? active.runId : null;
+      const previous = active?.runId || null;
       const about = ctx.entity || !entity ? ctx : { ...ctx, entity };
       const from = active && suggestedEntries.current.get(active.id);
       const started = start(

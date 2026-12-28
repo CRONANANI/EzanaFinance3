@@ -1,0 +1,209 @@
+{
+  "schema": "scle-artifact-v1",
+  "id": "2026-12-27-question-routing",
+  "kind": "correction",
+  "createdAt": "2026-12-27",
+  "source": {
+    "type": "founder_correction",
+    "visibility": "public",
+    "containsPrivateData": false,
+    "note": "Phase IV-B product brief written by the founder, and misses recorded in Phase IV held-out questions. Every question was written for the benchmark; no reader’s question is stored here."
+  },
+  "trigger": {
+    "question": "Who takes over if the chief executive retires? Is it expensive, and who has been buying it?",
+    "observedFailure": "Questions were read by exact phrases, so a paraphrase got the general plan. The second half of a two-part question was dropped. A follow-up reached the engine without its company.",
+    "expected": "Read the idea behind the words, plan every part, keep the company across a conversation without carrying earlier statements as facts, and name what cannot be answered.",
+    "specificTerms": []
+  },
+  "event": {
+    "state": "pending_validation",
+    "history": [
+      {
+        "state": "captured",
+        "at": "2026-12-27",
+        "by": "founder brief"
+      },
+      {
+        "state": "extracted",
+        "at": "2026-12-27",
+        "by": "claude (engineering session)",
+        "note": "Generalised from the Phase IV-B brief and from recorded misses. Awaiting review by a person."
+      },
+      {
+        "state": "pending_validation",
+        "at": "2026-12-27",
+        "by": "scle-schema-v1"
+      }
+    ]
+  },
+  "regression": {
+    "benchmark": "question-routing",
+    "codeChange": "Enforced in code: src/lib/sonar/semantic/, src/lib/sonar/engine/plan-check.js and src/lib/sonar/engine/methodologies.js. Tested in scripts/check-sonar-routing.mjs. The lessons add method text for the written answer only and stay inactive until a person approves them."
+  },
+  "lessons": [
+    {
+      "id": "counts-from-public-records-are-activity",
+      "layer": "error_prevention",
+      "version": 2,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "Counts from public records are activity among those covered",
+      "principle": "A rise in published rules, article views or money raised says that activity rose over a stated window, among the records collected. It does not say that a company is affected, that demand changed or that a vote was influenced. Name the window, what it is compared with, who is covered and who is not.",
+      "applies": {
+        "domains": ["regulation", "attention", "campaign_finance"],
+        "keywordsAny": [
+          "rules?\\b",
+          "(wikipedia|search|public) attention",
+          "campaign|donat\\w*",
+          "rais(ed|ing)"
+        ]
+      },
+      "directives": {
+        "checklist": [
+          "State the window and the comparison window.",
+          "State who or what is covered, the last date, and which obvious members of the group are missing."
+        ],
+        "guards": [
+          "Do not present one comparison of two windows as a trend.",
+          "Do not infer motive, influence, sales or sentiment from a count.",
+          "Do not present a tracked list as the whole market or every candidate."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-question-routing"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Version 2: takes the coverage checks of name-who-the-data-covers and narrows the match on attention."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ],
+      "class": "financial_correctness",
+      "review": {
+        "at": "2026-12-27",
+        "decision": "ready_for_live_evaluation",
+        "scope": "Federal rules, Wikipedia attention, campaign finance.",
+        "waitsFor": "an approved live evaluation",
+        "tests": ["PHRASING in src/lib/sonar/capabilities/contracts.js"],
+        "rollback": "Set status to rejected (or rolled_back once active), run npm run learning:compile, commit. SONAR_LEARNING=off turns every lesson off."
+      }
+    },
+    {
+      "id": "say-what-was-not-run",
+      "layer": "error_prevention",
+      "version": 2,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "title": "Name an analysis that was not run as not run",
+      "principle": "When the question asks for an analysis or a dataset by name and no result of it is in the evidence, the answer says it was not performed, once, with the nearest evidence that was. An analysis nobody asked for is not listed.",
+      "applies": {
+        "domains": ["company_financials", "regulation", "geopolitics"],
+        "keywordsAny": [
+          "back-?test\\w*|monte carlo|simulat\\w*",
+          "patents?\\b|satellite|foot.?traffic",
+          "options? (flow|chain|activity)|short interest",
+          "job postings?|app downloads?"
+        ]
+      },
+      "directives": {
+        "checklist": ["Name the requested analysis or dataset that was not performed, once."],
+        "guards": [
+          "Do not describe a method as applied when its result is not in the evidence.",
+          "Do not list analyses the question did not ask for."
+        ]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-question-routing"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Version 2: limited to an analysis the question names."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ],
+      "class": "financial_correctness",
+      "review": {
+        "at": "2026-12-27",
+        "decision": "ready_for_live_evaluation",
+        "scope": "Questions that name an analysis or dataset Sonar did not run.",
+        "waitsFor": "an approved live evaluation",
+        "tests": [
+          "scripts/check-sonar-routing.mjs unsupported parts",
+          "capability_not_run in the answer rubric"
+        ],
+        "rollback": "Set status to rejected (or rolled_back once active), run npm run learning:compile, commit. SONAR_LEARNING=off turns every lesson off."
+      }
+    },
+    {
+      "id": "read-every-part-of-the-question",
+      "layer": "scenario",
+      "version": 1,
+      "status": "pending_validation",
+      "confidence": 0.7,
+      "class": "methodology",
+      "title": "A question with two parts gets two answers",
+      "principle": "Read what each clause asks before choosing evidence. Answer the parts in the order asked, each from its own evidence, then say how they bear on each other or that the evidence does not connect them. A part with no evidence is named as unanswered.",
+      "applies": {
+        "domains": ["company_financials", "valuation", "ownership", "government_contracts"],
+        "keywordsAny": ["\\band (is|are|has|have|who|what|which|why|how)\\b"]
+      },
+      "directives": {
+        "checklist": ["Answer each part in the order asked.", "Name a part that has no evidence."],
+        "guards": ["Do not merge two findings into a cause."]
+      },
+      "provenance": {
+        "artifact": "2026-12-27-question-routing"
+      },
+      "history": [
+        {
+          "state": "captured",
+          "at": "2026-12-27",
+          "by": "founder brief"
+        },
+        {
+          "state": "extracted",
+          "at": "2026-12-27",
+          "by": "claude (engineering session)",
+          "note": "Generalised from questions whose second half was dropped by planning."
+        },
+        {
+          "state": "pending_validation",
+          "at": "2026-12-27",
+          "by": "scle-schema-v1"
+        }
+      ],
+      "review": {
+        "at": "2026-12-27",
+        "decision": "ready_for_live_evaluation",
+        "scope": "Compound questions about one company.",
+        "waitsFor": "a person’s approval, then a live evaluation",
+        "tests": ["scripts/check-sonar-routing.mjs compound tests"],
+        "rollback": "Set status to rejected (or rolled_back once active), run npm run learning:compile, commit. SONAR_LEARNING=off turns every lesson off."
+      }
+    }
+  ]
+}

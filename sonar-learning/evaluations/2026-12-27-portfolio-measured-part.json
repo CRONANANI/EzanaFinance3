@@ -13,7 +13,7 @@
     "lessons": { "checks": 15, "passed": 4 },
     "privacy": { "checks": 140, "passed": 140 },
     "strategies": { "checks": 17, "passed": 17 },
-    "synthesis": { "checks": 21, "passed": 21 },
+    "synthesis": { "checks": 20, "passed": 20 },
     "tools": { "checks": 6, "passed": 6 },
     "unsupported": { "checks": 6, "passed": 6 }
   },

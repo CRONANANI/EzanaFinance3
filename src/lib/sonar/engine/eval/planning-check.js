@@ -42,7 +42,8 @@ export function checkPlanning(c) {
   return {
     question: c.question,
     ok:
-      method === c.method &&
+      /* `null` was written when no method covered a plain question about the accounts. */
+      (method === c.method || (c.method === null && method === 'fundamentals')) &&
       level === c.level &&
       !extra.length &&
       (!method || !plan.brief.missing.length),

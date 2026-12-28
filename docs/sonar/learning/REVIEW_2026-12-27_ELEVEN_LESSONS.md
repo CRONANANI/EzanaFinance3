@@ -1,5 +1,7 @@
 # Review of the eleven pending lessons (December 27, 2026)
 
+> **Later the same day (Phase IV-B):** 5 is rejected, 8 is merged into version 2 of 4, 11 is narrowed in version 2, 10 is held for a person's review, and 4, 6, 7 and 9 are ready for a live evaluation. No further lesson was activated. See `docs/sonar/SONAR_PHASE_4B_REPORT.md`, section 12.
+
 **Three are active:** the portfolio lessons Noah approved. The other eight stay inactive. A lesson adds method text to the prompt of the questions it matches. It changes no figure, source or chart, and no model is retrained.
 
 "Regression test" means the code already enforces the behaviour and a test guards it. "Live answers" means the effect is on written text, so only a live evaluation can show whether the lesson helps.

@@ -57,6 +57,17 @@ export const LAYERS = [
 ];
 export const ARTIFACT_LAYERS = ['scenario', 'industry', 'entity', 'exemplar', 'error_prevention'];
 
+/**
+ * What kind of thing a lesson teaches (Phase IV-B). A financial correctness rule belongs in code
+ * first (finance/interpretation.js, plan-check.js); its lesson only explains it to the writer.
+ */
+export const LESSON_CLASSES = [
+  'financial_correctness',
+  'methodology',
+  'analytical_reasoning',
+  'personalization',
+];
+
 /** Where a learning event came from. Only the first group may become shared knowledge. */
 export const SHAREABLE_SOURCES = [
   'founder_correction',

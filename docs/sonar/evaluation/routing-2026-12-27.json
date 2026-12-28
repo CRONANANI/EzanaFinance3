@@ -1,0 +1,365 @@
+{
+  "about": "First-run results of the Phase IV-B routing sets. Expectations were written before each first run. Development is not listed: it was used while building. No model, network or database: production also resolves companies through its alias table.",
+  "at": "2026-12-27",
+  "target": {
+    "methodology": 0.9,
+    "met": false
+  },
+  "sets": [
+    {
+      "id": "validation",
+      "use": "Run while building; its misses were read by kind.",
+      "firstRun": {
+        "questions": 45,
+        "primaryIntent": "40/45",
+        "secondaryIntent": "4/4",
+        "entity": "39/45",
+        "methodology": "40/45",
+        "requiredSources": "6/10",
+        "level": "43/45",
+        "unsupportedDetected": "3/3",
+        "falselyUnsupported": "0/42",
+        "clarifiedWhenNeeded": "1/1",
+        "unnecessaryClarification": "4/44",
+        "wrongGeneralFallback": "3/43",
+        "latencyMs": {
+          "median": 1.88,
+          "p95": 22.61
+        },
+        "byCategory": {
+          "paraphrase": "8/9",
+          "short": "5/5",
+          "informal": "4/5",
+          "advanced": "5/6",
+          "compound": "4/4",
+          "follow_up": "2/3",
+          "method_change": "2/2",
+          "ambiguous_entity": "1/1",
+          "named_dataset": "1/2",
+          "unsupported": "3/3",
+          "false_premise": "2/2",
+          "page_aware": "3/3"
+        }
+      },
+      "missed": [
+        {
+          "question": "How much would Booz Allen lose if Washington stopped spending?",
+          "measures": ["primary", "entity", "method", "sources", "needlessAsk"],
+          "readAs": "leadership"
+        },
+        {
+          "question": "Is Starbucks still able to grow profits?",
+          "measures": ["entity", "sources", "needlessAsk"],
+          "readAs": "fundamentals"
+        },
+        {
+          "question": "What would make my portfolio less bumpy?",
+          "measures": ["level"],
+          "readAs": "portfolio_risk"
+        },
+        {
+          "question": "Nike China risk",
+          "measures": ["entity", "sources"],
+          "readAs": "geopolitical_exposure"
+        },
+        {
+          "question": "what's up with Moderna lately",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "Run a Monte Carlo on my portfolio for the next year",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "Is Nike cheap, and has management changed recently?",
+          "measures": ["entity", "sources", "needlessAsk"],
+          "readAs": "valuation"
+        },
+        {
+          "question": "How much of its revenue is at stake?",
+          "measures": ["primary", "method"],
+          "readAs": "ownership"
+        },
+        {
+          "question": "Look at the SEC filings of Ford for new risks",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "What does Reddit think of GameStop?",
+          "measures": ["entity"],
+          "readAs": null
+        },
+        {
+          "question": "Why did Tim Cook resign?",
+          "measures": ["entity", "needlessAsk"],
+          "readAs": "leadership"
+        },
+        {
+          "question": "How would this hold up in a crash?",
+          "measures": ["level"],
+          "readAs": "scenario_analysis"
+        }
+      ]
+    },
+    {
+      "id": "heldout-1",
+      "use": "Run once after a freeze. Its misses then widened the vocabulary, so it is a regression set now.",
+      "firstRun": {
+        "questions": 65,
+        "primaryIntent": "49/65",
+        "secondaryIntent": "5/6",
+        "entity": "62/65",
+        "methodology": "49/65",
+        "requiredSources": "11/11",
+        "level": "62/65",
+        "unsupportedDetected": "2/3",
+        "falselyUnsupported": "0/62",
+        "clarifiedWhenNeeded": "2/2",
+        "unnecessaryClarification": "2/63",
+        "wrongGeneralFallback": "10/63",
+        "latencyMs": {
+          "median": 1.96,
+          "p95": 20
+        },
+        "byCategory": {
+          "paraphrase": "10/18",
+          "short": "5/5",
+          "informal": "2/5",
+          "advanced": "4/6",
+          "compound": "5/6",
+          "follow_up": "6/6",
+          "ambiguous_entity": "2/2",
+          "named_dataset": "4/4",
+          "unsupported": "3/4",
+          "false_premise": "3/3",
+          "page_aware": "4/4",
+          "method_change": "1/2"
+        }
+      },
+      "missed": [
+        {
+          "question": "Does the current price of Salesforce make sense given what it earns?",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "Is there any upside left in Chevron or is the good news already in the price?",
+          "measures": ["primary", "method"],
+          "readAs": "leadership"
+        },
+        {
+          "question": "Could Intel run out of cash?",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "How would Northrop Grumman cope if defense budgets were slashed?",
+          "measures": ["level"],
+          "readAs": "government_dependency"
+        },
+        {
+          "question": "Is Tesla too tied to one man?",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "Who is being groomed to run JPMorgan next?",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "Has Netflix stock run too far too fast?",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "What knocked Boeing shares lower this week?",
+          "measures": ["primary", "method", "level", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "whats dragging nike down",
+          "measures": ["primary", "method", "level", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "is uber even making money",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "am i basically just long tech",
+          "measures": ["primary", "entity", "method", "needlessAsk", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "What growth rate is implied by Broadcom's current enterprise value?",
+          "measures": ["primary", "method"],
+          "readAs": "fundamentals"
+        },
+        {
+          "question": "How sensitive are my holdings to a 100 basis point move in real yields?",
+          "measures": ["primary", "method"],
+          "readAs": "portfolio_income"
+        },
+        {
+          "question": "What sectors am I in, and what happens if the market falls 20%?",
+          "measures": ["primary", "secondary", "entity", "method", "needlessAsk"],
+          "readAs": "price_move"
+        },
+        {
+          "question": "How heavily shorted is Carvana?",
+          "measures": ["entity"],
+          "readAs": "ownership"
+        },
+        {
+          "question": "Is Meta hiring more engineers according to job postings?",
+          "measures": ["primary", "method", "limit", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "Forget the chart, is the business any good?",
+          "measures": ["primary", "method"],
+          "readAs": "technical"
+        },
+        {
+          "question": "Do my stocks all go up and down at the same time?",
+          "measures": ["primary", "method"],
+          "readAs": "portfolio_performance"
+        }
+      ]
+    },
+    {
+      "id": "heldout-2",
+      "use": "Run once after the second freeze. Locked: nothing was changed for it.",
+      "firstRun": {
+        "questions": 50,
+        "primaryIntent": "36/50",
+        "secondaryIntent": "4/4",
+        "entity": "46/50",
+        "methodology": "36/50",
+        "requiredSources": "8/9",
+        "level": "47/50",
+        "unsupportedDetected": "1/2",
+        "falselyUnsupported": "0/48",
+        "clarifiedWhenNeeded": "1/1",
+        "unnecessaryClarification": "4/49",
+        "wrongGeneralFallback": "8/48",
+        "latencyMs": {
+          "median": 1.95,
+          "p95": 35.96
+        },
+        "byCategory": {
+          "paraphrase": "11/20",
+          "short": "4/4",
+          "informal": "3/4",
+          "advanced": "3/4",
+          "compound": "4/4",
+          "follow_up": "4/4",
+          "ambiguous_entity": "1/1",
+          "named_dataset": "2/2",
+          "unsupported": "1/2",
+          "false_premise": "0/1",
+          "page_aware": "3/3",
+          "method_change": "0/1"
+        }
+      },
+      "missed": [
+        {
+          "question": "Would a value investor touch Walmart today?",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "Do the numbers at Target back up the turnaround story?",
+          "measures": ["entity", "sources", "needlessAsk"],
+          "readAs": "fundamentals"
+        },
+        {
+          "question": "Which famous investors have a position in American Express?",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "Is Berkshire prepared for life after Buffett?",
+          "measures": ["primary", "method"],
+          "readAs": "ownership"
+        },
+        {
+          "question": "Has Starbucks had too much turnover in the corner office?",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "How much of Caterpillar is sold outside America?",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "Does Salesforce look like it is finding a floor?",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "What set off the rally in Oracle?",
+          "measures": ["primary", "method", "level", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "Would I have been better off in an index fund?",
+          "measures": ["primary", "entity", "method", "needlessAsk"],
+          "readAs": "ownership"
+        },
+        {
+          "question": "Which of my stocks keeps me up at night, statistically speaking?",
+          "measures": ["primary", "method"],
+          "readAs": "portfolio_performance"
+        },
+        {
+          "question": "who even owns gamestop anymore",
+          "measures": ["primary", "method", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "how screwed am i if tech tanks",
+          "measures": ["entity", "level", "needlessAsk"],
+          "readAs": "scenario_analysis"
+        },
+        {
+          "question": "Is Abbott's free cash flow conversion deteriorating?",
+          "measures": ["entity", "needlessAsk"],
+          "readAs": "fundamentals"
+        },
+        {
+          "question": "What terminal growth does the market assume for Microsoft?",
+          "measures": ["primary", "method"],
+          "readAs": "fundamentals"
+        },
+        {
+          "question": "Should I worry about Atlas?",
+          "measures": ["level"],
+          "readAs": null
+        },
+        {
+          "question": "How many downloads did the Uber app get?",
+          "measures": ["primary", "method", "limit", "fallback"],
+          "readAs": null
+        },
+        {
+          "question": "Why did Costco cut its dividend?",
+          "measures": ["primary", "method"],
+          "readAs": "price_move"
+        },
+        {
+          "question": "Okay, but is it a good company?",
+          "measures": ["primary", "method"],
+          "readAs": "technical"
+        }
+      ],
+      "note": "\"my biggest risk\" was also a development question. Without it: 35 of 49."
+    }
+  ]
+}

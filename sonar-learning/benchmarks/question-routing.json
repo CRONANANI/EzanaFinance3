@@ -1,0 +1,13 @@
+{
+  "id": "question-routing",
+  "version": 1,
+  "runner": "scripts/check-sonar-routing.mjs",
+  "description": "Whether a question reaches the right method, company, datasets and depth. The cases are code, so the same file is read by the runner and the report: development and validation questions were used while building; heldout-1 was run once before it became a regression set; heldout-2 is locked. First results are in docs/sonar/evaluation/routing-2026-12-27.json.",
+  "caseFiles": [
+    "src/lib/sonar/engine/eval/routing/development.js",
+    "src/lib/sonar/engine/eval/routing/validation.js",
+    "src/lib/sonar/engine/eval/routing/heldout-1.js",
+    "src/lib/sonar/engine/eval/routing/heldout-2.js"
+  ],
+  "cases": []
+}

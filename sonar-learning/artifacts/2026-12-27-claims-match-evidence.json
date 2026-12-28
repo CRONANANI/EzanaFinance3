@@ -82,7 +82,16 @@
           "at": "2026-12-27",
           "by": "scle-schema-v1"
         }
-      ]
+      ],
+      "class": "financial_correctness",
+      "review": {
+        "at": "2026-12-27",
+        "decision": "ready_for_live_evaluation",
+        "scope": "Growth and margin questions.",
+        "waitsFor": "an approved live evaluation",
+        "tests": ["scripts/check-sonar-questions.mjs claim checks"],
+        "rollback": "Set status to rejected (or rolled_back once active), run npm run learning:compile, commit. SONAR_LEARNING=off turns every lesson off."
+      }
     },
     {
       "id": "test-the-premise-of-why",
@@ -123,13 +132,25 @@
           "at": "2026-12-27",
           "by": "scle-schema-v1"
         }
-      ]
+      ],
+      "class": "analytical_reasoning",
+      "review": {
+        "at": "2026-12-27",
+        "decision": "ready_for_live_evaluation",
+        "scope": "Questions that ask why something happened.",
+        "waitsFor": "an approved live evaluation",
+        "tests": [
+          "scripts/check-sonar-questions.mjs premise test",
+          "routing false_premise category"
+        ],
+        "rollback": "Set status to rejected (or rolled_back once active), run npm run learning:compile, commit. SONAR_LEARNING=off turns every lesson off."
+      }
     },
     {
       "id": "name-who-the-data-covers",
       "layer": "error_prevention",
       "version": 1,
-      "status": "pending_validation",
+      "status": "rejected",
       "confidence": 0.7,
       "title": "Name the population before ranking or totalling it",
       "principle": "A ranking or total describes only the records collected. State who is in them and who is missing in the same sentence as the result, when the question could be read more widely.",
@@ -163,8 +184,23 @@
           "state": "pending_validation",
           "at": "2026-12-27",
           "by": "scle-schema-v1"
+        },
+        {
+          "state": "rejected",
+          "at": "2026-12-27",
+          "by": "founder brief",
+          "note": "Merged into counts-from-public-records-are-activity version 2."
         }
-      ]
+      ],
+      "class": "financial_correctness",
+      "review": {
+        "at": "2026-12-27",
+        "decision": "merge",
+        "scope": "Its two checks moved into counts-from-public-records-are-activity version 2.",
+        "waitsFor": null,
+        "tests": [],
+        "rollback": "Set status to rejected (or rolled_back once active), run npm run learning:compile, commit. SONAR_LEARNING=off turns every lesson off."
+      }
     },
     {
       "id": "two-datasets-need-a-match",
@@ -208,7 +244,16 @@
           "at": "2026-12-27",
           "by": "scle-schema-v1"
         }
-      ]
+      ],
+      "class": "methodology",
+      "review": {
+        "at": "2026-12-27",
+        "decision": "ready_for_live_evaluation",
+        "scope": "Ownership, contracts and lobbying compared.",
+        "waitsFor": "an approved live evaluation",
+        "tests": ["scripts/check-sonar-answers.mjs pair tests"],
+        "rollback": "Set status to rejected (or rolled_back once active), run npm run learning:compile, commit. SONAR_LEARNING=off turns every lesson off."
+      }
     },
     {
       "id": "depth-is-method-not-words",
@@ -249,13 +294,22 @@
           "at": "2026-12-27",
           "by": "scle-schema-v1"
         }
-      ]
+      ],
+      "class": "personalization",
+      "review": {
+        "at": "2026-12-27",
+        "decision": "hold_for_human_review",
+        "scope": "Valuation and company questions.",
+        "waitsFor": "a person reading answers at each experience level",
+        "tests": [],
+        "rollback": "Set status to rejected (or rolled_back once active), run npm run learning:compile, commit. SONAR_LEARNING=off turns every lesson off."
+      }
     },
     {
       "id": "say-what-was-not-run",
       "layer": "error_prevention",
       "version": 1,
-      "status": "pending_validation",
+      "status": "rejected",
       "confidence": 0.7,
       "title": "Name an analysis that was not run as not run",
       "principle": "An answer lists only analyses whose results are in the evidence. A dataset or calculation that is unavailable, failed or was left out is named as such, with what it would have shown.",
@@ -286,8 +340,15 @@
           "state": "pending_validation",
           "at": "2026-12-27",
           "by": "scle-schema-v1"
+        },
+        {
+          "state": "rejected",
+          "at": "2026-12-27",
+          "by": "founder brief",
+          "note": "Version 1 closed: its match was too wide. Version 2 is in 2026-12-27-question-routing."
         }
-      ]
+      ],
+      "class": "financial_correctness"
     }
   ]
 }
