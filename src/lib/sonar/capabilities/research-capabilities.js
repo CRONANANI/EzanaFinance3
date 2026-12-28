@@ -1,0 +1,460 @@
+/**
+ * Research capabilities that can be combined (Dec 28 2026).
+ *
+ * A method (engine/methodologies.js) answers one kind of question. An unfamiliar question often
+ * needs parts of several: "Is the market underestimating the risks of Microsoft's AI spending?"
+ * is capital spending, margins, cash flow, expectations and risk together. Each entry here is one
+ * such part, small enough to combine. The planner picks the parts a question needs
+ * (engine/compose-plan.js) and reads each source once, whichever parts asked for it.
+ *
+ *   describes   what the capability establishes, in financial terms. These sentences are what an
+ *               unfamiliar question is compared with (semantic/capability-match.js). They define
+ *               the concept; they are not example questions and hold no figures of speech.
+ *   objective   the research objective it serves (semantic/research-intent.js)
+ *   required    sources without which it says nothing
+ *   context     sources that help to interpret it
+ *   leading     sources that can move first and prove nothing alone
+ *   calculates  figures worked out from the records, by code
+ *   builds      other capabilities whose result it needs to be interpreted
+ *   views       panel views that can draw it (presentation/panel-components.js)
+ *   gap         a limit of the capability itself; `available: false` when nothing here does it
+ *
+ * Maturity, plan restrictions and data dependencies are derived from the registries that run the
+ * research (contractOf), never stated twice, so an unproven capability cannot be listed as proven.
+ *
+ * Pure. Tested in scripts/check-sonar-capabilities.mjs.
+ */
+import { maturityOf } from './maturity.js';
+
+export const RESEARCH_CAPABILITIES_VERSION = 'research-capabilities-v1';
+
+const C = (id, label, objective, describes, x = {}) => ({
+  id,
+  label,
+  objective,
+  describes,
+  entities: ['company'],
+  required: [],
+  context: [],
+  leading: [],
+  calculates: [],
+  builds: [],
+  views: [],
+  gap: null,
+  available: true,
+  ...x,
+});
+
+export const RESEARCH_CAPABILITIES = [
+  C(
+    'financial_statements',
+    'Financial statement analysis',
+    'fundamentals',
+    [
+      'the overall financial condition and quality of a business from its reported accounts',
+      'whether a company is a strong, well-run business that makes money',
+    ],
+    {
+      required: ['company_financials'],
+      context: ['sec_filings', 'peer_financials'],
+      calculates: ['growth by period', 'margins'],
+      views: ['results', 'revenueYears'],
+    },
+  ),
+  C(
+    'revenue_growth',
+    'Revenue growth',
+    'fundamentals',
+    [
+      'how fast a company is growing its sales and whether demand is accelerating or slowing',
+      'which products or business segments drive revenue growth',
+    ],
+    {
+      required: ['company_financials', 'product_segments'],
+      context: ['estimates', 'peer_financials'],
+      calculates: ['revenue change by year and quarter', 'segment share and growth'],
+      views: ['revenueYears', 'segments'],
+    },
+  ),
+  C(
+    'profitability',
+    'Profitability and margins',
+    'fundamentals',
+    [
+      'how much profit a company keeps from its sales, and whether margins are rising or falling',
+      'cost control, pricing power and operating efficiency',
+    ],
+    {
+      required: ['company_financials'],
+      context: ['peer_financials', 'product_segments'],
+      calculates: ['gross margin', 'operating margin'],
+      views: ['results', 'peerMargins'],
+    },
+  ),
+  C(
+    'capital_investment',
+    'Capital investment and cash flow',
+    'fundamentals',
+    [
+      'how much a company spends on capital investment and infrastructure, and whether the spending pays off',
+      'free cash flow after capital expenditure, and whether investment exceeds the cash a business generates',
+    ],
+    {
+      required: ['capex_monetization', 'company_financials'],
+      context: ['disclosures', 'peer_financials', 'product_segments', 'hyperscaler_capex'],
+      calculates: ['free cash flow', 'capital spending over revenue and operating cash flow'],
+      builds: ['profitability'],
+      views: ['cashAndCapex', 'results'],
+    },
+  ),
+  C(
+    'balance_sheet',
+    'Balance sheet strength',
+    'fundamentals',
+    [
+      'a company’s debt, cash, liabilities and ability to pay what it owes',
+      'solvency, leverage and the risk that a company runs short of money',
+    ],
+    {
+      required: ['balance_sheet'],
+      context: ['company_financials', 'sec_filings'],
+      calculates: ['cash less reported debt', 'liabilities over assets'],
+      views: ['balance'],
+      gap: 'Debt is the borrowing the filing tags. Leases and maturities by year are not read.',
+    },
+  ),
+  C(
+    'valuation_multiples',
+    'Comparative valuation',
+    'valuation',
+    [
+      'whether a share price is high or low relative to earnings, sales and cash flow',
+      'how a company’s valuation compares with similar companies and whether an investor would be overpaying',
+      'whether a stock is attractive to investors who look for a low price relative to worth',
+    ],
+    {
+      required: ['estimates', 'market_snapshot', 'peer_financials'],
+      context: ['company_financials', 'analysts'],
+      calculates: ['price to earnings, sales and EBITDA'],
+      builds: ['growth_expectations'],
+      views: ['multiples', 'peerGrowth'],
+    },
+  ),
+  C(
+    'growth_expectations',
+    'What the price already expects',
+    'valuation',
+    [
+      'how much future growth investors have already built into the current share price',
+      'whether good results are fully reflected in the stock and expectations are too optimistic or too pessimistic',
+    ],
+    {
+      required: ['estimates', 'market_snapshot'],
+      context: ['analysts', 'company_financials', 'peer_financials'],
+      calculates: ['price over expected earnings'],
+      views: ['multiples', 'peerGrowth'],
+    },
+  ),
+  C(
+    'valuation_history',
+    'Historical valuation',
+    'valuation',
+    ['how a company’s valuation multiple today compares with its own past range'],
+    {
+      required: ['estimates', 'price_performance'],
+      depth: 'deep',
+      gap: 'Past multiples are built only in a deep run (the valuation model). A standard run has today’s multiples.',
+    },
+  ),
+  C(
+    'price_technicals',
+    'Technical analysis',
+    'technical',
+    [
+      'the trend, momentum and turning points of a stock price read from its chart',
+      'whether a falling share price has stabilized, stopped declining or is likely to find buyers at a level',
+      'whether a stock has risen too fast or lost momentum',
+    ],
+    {
+      required: ['price_performance'],
+      context: ['market_snapshot'],
+      calculates: ['moving averages', 'RSI', 'MACD', 'realized volatility'],
+      views: ['returns'],
+    },
+  ),
+  C(
+    'price_catalysts',
+    'Price catalysts',
+    'price_move',
+    [
+      'the event, news or announcement that caused a stock price to rise or fall',
+      'the reason a share price moved sharply on particular days',
+    ],
+    {
+      required: ['price_performance', 'news'],
+      context: ['corporate_events', 'market_snapshot', 'estimates', 'sec_filings'],
+      calculates: ['the recent move and its dates', 'reaction beside the market on event days'],
+      views: ['returns'],
+      gap: 'Daily closes only: a move inside one session is not seen.',
+    },
+  ),
+  C(
+    'corporate_risk',
+    'Company risk',
+    'company_risk',
+    [
+      'the threats, weaknesses and problems that could damage a company or its shareholders',
+      'the negative case against owning a stock and what could go wrong with the business',
+    ],
+    {
+      required: ['disclosures', 'company_financials'],
+      context: ['revenue_geo', 'estimates', 'export_controls', 'corporate_events', 'news'],
+      calculates: ['largest segment and region as a share of revenue'],
+      builds: ['growth_expectations'],
+      views: ['segments', 'regions', 'filingPassages'],
+    },
+  ),
+  C(
+    'leadership',
+    'Leadership and succession',
+    'leadership',
+    [
+      'who runs a company, its chief executive and senior management',
+      'what happens to a company when its founder or chief executive leaves, and who takes over',
+      'how much a company depends on one person',
+    ],
+    {
+      required: ['leadership_records'],
+      context: ['corporate_events', 'news', 'sec_filings'],
+      leading: ['prediction_markets'],
+      views: ['leadershipRecords'],
+      gap: 'Officer titles come from insider filings, so an officer who has not traded since October 2026 may be missing.',
+    },
+  ),
+  C(
+    'competitive_position',
+    'Competitive position',
+    'fundamentals',
+    [
+      'how a company compares with its rivals and whether it is gaining or losing market position',
+      'whether a company must keep spending to stay ahead of competitors',
+    ],
+    {
+      required: ['peer_financials'],
+      context: ['competitive_products', 'product_segments', 'news'],
+      calculates: ['growth and margin beside peers'],
+      views: ['peerGrowth', 'peerMargins'],
+      gap: 'Peers are compared on reported results. Market share is not in the data.',
+    },
+  ),
+  C(
+    'geographic_revenue',
+    'Geographic revenue exposure',
+    'geopolitical_exposure',
+    [
+      'which countries and regions a company earns its revenue from',
+      'how much of a company’s business is domestic and how much is international',
+      'a company’s exposure to foreign markets, tariffs, trade restrictions and conflict',
+    ],
+    {
+      required: ['revenue_geo'],
+      context: ['disclosures', 'export_controls', 'sanctions', 'news'],
+      calculates: ['share of revenue by reported region'],
+      views: ['regions', 'regionShare'],
+      gap: 'Regions are the company’s own and are often wider than a country.',
+    },
+  ),
+  C(
+    'government_dependency',
+    'Government revenue dependency',
+    'government_dependency',
+    [
+      'how much a company relies on government customers and public spending',
+      'what cuts to federal budgets would do to a company that sells to the government',
+    ],
+    {
+      required: ['contracts_profile', 'company_financials'],
+      context: ['disclosures', 'news'],
+      calculates: ['obligations by fiscal year', 'share of the largest agency'],
+      views: ['contractYears', 'contractFacts', 'agencies'],
+      gap: 'Obligations are not recognized revenue, and subcontracts are not included.',
+    },
+  ),
+  C(
+    'federal_procurement',
+    'Federal procurement by company',
+    'government_dependency',
+    [
+      'which listed companies receive the most federal contract money and lean on government spending the most',
+    ],
+    {
+      entities: ['market', 'industry'],
+      required: ['contractor_exposure'],
+      context: ['news'],
+      calculates: ['obligations beside revenue for the same year'],
+      views: ['contractorExposure'],
+      gap: 'Listed companies matched to a ticker only. Obligations beside revenue is a guide to size, not a revenue share.',
+    },
+  ),
+  C(
+    'lobbying',
+    'Lobbying activity',
+    'political_regulatory',
+    ['how much a company spends to lobby the federal government and on which issues'],
+    {
+      required: ['lobbying_company'],
+      context: ['federal_rules', 'news'],
+      calculates: ['spend by year'],
+      views: ['lobbyingYears'],
+      gap: 'Spending does not show influence.',
+    },
+  ),
+  C(
+    'institutional_ownership',
+    'Institutional ownership',
+    'ownership',
+    ['which large funds and institutions own a stock and whether they are adding or reducing'],
+    {
+      required: ['institutional_13f'],
+      context: ['sec_filings', 'news'],
+      calculates: ['change in reported shares by quarter'],
+      views: ['holders', 'holderFacts', 'holderTrend'],
+      gap: 'Quarter-end long positions, filed up to 45 days later.',
+    },
+  ),
+  C(
+    'congressional_trading',
+    'Congressional trading',
+    'political_regulatory',
+    ['stock trades that members of Congress disclosed'],
+    {
+      required: ['congress_company'],
+      calculates: ['purchases and sales by month'],
+      views: ['congressMonths', 'congressFacts'],
+      gap: 'Disclosed up to 45 days late and as ranges.',
+    },
+  ),
+  C(
+    'regulatory_exposure',
+    'Regulatory exposure',
+    'political_regulatory',
+    [
+      'new laws, regulation, antitrust cases and government investigations that could affect a company',
+    ],
+    {
+      required: ['news', 'sec_filings'],
+      context: ['federal_rules', 'lobbying_company', 'disclosures', 'corporate_events'],
+      views: ['filingPassages'],
+      gap: 'Rules are tagged by sector. Court cases are read only from filings and news.',
+    },
+  ),
+  C(
+    'macro',
+    'Macroeconomic analysis',
+    'macro',
+    [
+      'the state of the economy: inflation, interest rates, employment, growth and recession',
+      'what a central bank is likely to do with interest rates',
+    ],
+    {
+      entities: ['economy', 'country'],
+      required: ['macro_series'],
+      context: ['macro_country', 'news'],
+    },
+  ),
+  C(
+    'strategy_test',
+    'Testing a trading rule',
+    'quant_strategy',
+    ['testing a rule for buying and selling on historical prices'],
+    {
+      entities: ['any'],
+      available: false,
+      gap: 'Sonar can test following a member of Congress’s disclosed purchases. It does not test price rules.',
+    },
+  ),
+  C(
+    'portfolio_concentration',
+    'Portfolio concentration',
+    'portfolio_diversification',
+    [
+      'whether an investor’s own holdings are spread out or depend on a few positions or one sector',
+    ],
+    { entities: ['portfolio'], portfolio: 'sector_concentration' },
+  ),
+  C(
+    'portfolio_risk',
+    'Portfolio risk attribution',
+    'portfolio_risk',
+    ['which of an investor’s own holdings account for the risk and volatility of the portfolio'],
+    { entities: ['portfolio'], portfolio: 'risk_contribution' },
+  ),
+  C(
+    'portfolio_benchmark',
+    'Portfolio benchmarking',
+    'portfolio_performance',
+    ['how an investor’s own portfolio has performed compared with the market'],
+    { entities: ['portfolio'], portfolio: 'benchmark' },
+  ),
+  C(
+    'scenario',
+    'Scenario analysis',
+    'scenario_analysis',
+    ['what an investor’s own portfolio might lose in a market fall or an economic shock'],
+    { entities: ['portfolio'], portfolio: 'stress_test' },
+  ),
+];
+export const RESEARCH_CAPABILITY = Object.fromEntries(RESEARCH_CAPABILITIES.map((c) => [c.id, c]));
+
+/* What each objective starts from when only the objective is known. The first leads. */
+export const DEFAULTS = {
+  fundamentals: ['financial_statements', 'profitability'],
+  valuation: ['valuation_multiples', 'growth_expectations'],
+  technical: ['price_technicals'],
+  price_move: ['price_catalysts'],
+  government_dependency: ['government_dependency'],
+  ownership: ['institutional_ownership'],
+  political_regulatory: ['lobbying', 'congressional_trading', 'regulatory_exposure'],
+  geopolitical_exposure: ['geographic_revenue'],
+  leadership: ['leadership'],
+  company_risk: ['corporate_risk'],
+  macro: ['macro'],
+  quant_strategy: ['strategy_test'],
+};
+
+/* Several datasets read together for one question. Not a source of its own: the pairs that may be
+   compared, and what each can never show, are in pairs.js. */
+export const CROSS_DATASET = {
+  id: 'cross_dataset',
+  label: 'Cross-dataset evidence',
+  rule: 'Two datasets naming one company is not a relationship. Only a listed pair is compared, and moving together is not a cause.',
+};
+
+/** Plan restriction and proof of a capability, read from the registries that own them. */
+export function contractOf(id, { sourceDataset = {}, sources = {} } = {}) {
+  const c = RESEARCH_CAPABILITY[id];
+  if (!c) return null;
+  const all = [...new Set([...c.required, ...c.context, ...c.leading])];
+  const proofs = c.portfolio
+    ? [maturityOf({ id: `portfolio:${c.portfolio}`, kind: 'portfolio' })]
+    : c.required.map((s) => maturityOf({ id: s, kind: 'source' }));
+  const level = c.available && proofs.length ? Math.min(...proofs.map((m) => m.level)) : 0;
+  return {
+    id: c.id,
+    label: c.label,
+    objective: c.objective,
+    inputs: c.portfolio
+      ? ['holdings']
+      : [...new Set(c.required.flatMap((s) => sources[s]?.needs || []))],
+    entities: c.entities,
+    evidence: { required: c.required, context: c.context, leading: c.leading },
+    calculations: c.calculates,
+    dependencies: all,
+    restrictions: [...new Set(c.required.map((s) => sourceDataset[s]).filter(Boolean))],
+    output: ['findings', 'figures', 'evidence', 'limitations'],
+    views: c.views,
+    limitation: c.gap,
+    state: !c.available ? 'unavailable' : level >= 2 && !c.gap ? 'available' : 'partial',
+    maturity: level,
+  };
+}
