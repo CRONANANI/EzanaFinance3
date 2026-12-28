@@ -56,6 +56,18 @@ There are 26. Each declares its entities, required and context evidence, calcula
 
 A plan reads each source once, gives each part a turn before any gets a second, and allows ten sources instead of eight when three or more parts are combined. There is no handler for any single question.
 
+Scored with the live embedder, the brief's questions combine these parts:
+
+| Question | Capabilities |
+| --- | --- |
+| Is the market underestimating the risks of Microsoft's AI spending? | Risk, competitive position, capital investment, expectations |
+| Is Amazon spending too much to stay ahead? | Competitive position, capital investment, expectations, profitability |
+| How much of Broadcom's success is already priced in? | Expectations, multiples, competitive position, profitability |
+| Which companies would struggle if Washington stopped spending so freely? | Federal procurement across listed companies |
+| Why has Oracle's rally weakened? | Price catalysts, over the move found |
+
+These were used in development, so they show that the parts combine and are not a measure of accuracy.
+
 ## Company events and leadership
 
 | Source | Reads | Cost |

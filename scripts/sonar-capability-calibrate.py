@@ -57,6 +57,6 @@ out = {
     "bias": r3(fit.intercept_),
     "accept": 0.5,
     "acceptAgainst": 0.6,
-    "alsoLift": 1.5,
+    "alsoLift": 1.25,
 }
 print(json.dumps(out))

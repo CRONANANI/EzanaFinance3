@@ -158,7 +158,9 @@ export async function resolveIntent(question, reading, opts = {}) {
         .map((o) => match.ranked.find((x) => x.objective === o.id)?.id)
         .filter(Boolean);
       if (near.length && modelIntentMode(env) !== 'on')
-        return done(reading, { ...base, stage: 'candidates' }, near);
+        return done(reading, { ...base, stage: 'candidates' }, [
+          ...new Set([...near.slice(0, 1), ...verdict.also.map((x) => x.id), ...near]),
+        ]);
       base.near = near;
     }
     const extra = [verdict.lead?.id, ...verdict.also.map((x) => x.id)].filter(Boolean);

@@ -133,5 +133,5 @@ export const CALIBRATION = {
   bias: [-0.006, 1.326, 0.326, -1.112, 0.578, -1.249, 0.386, -1.444, -0.072, -1.488, 1.172, 1.582],
   accept: 0.5,
   acceptAgainst: 0.6,
-  alsoLift: 1.5,
+  alsoLift: 1.25,
 };

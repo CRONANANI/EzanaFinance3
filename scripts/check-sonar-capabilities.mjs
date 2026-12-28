@@ -125,6 +125,13 @@ test('meaning reads questions the rules cannot, and the recorded first results s
   assert.ok(lost <= 4, `${lost} questions lost`);
 });
 
+test('questions that need several capabilities find them by meaning', async () => {
+  const { rows } = await evaluate('mix');
+  for (const { k, now } of rows)
+    for (const id of k.needs)
+      assert.ok(now.capabilities.includes(id), `${k.q}: ${now.capabilities}`);
+});
+
 test('a sure reading, a slow embedder and the off switch all leave the rules in charge', async () => {
   const sure = read('Is Microsoft overvalued?', MSFT);
   const opts = { companies: [MSFT] };
