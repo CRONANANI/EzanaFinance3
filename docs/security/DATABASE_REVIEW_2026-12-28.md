@@ -58,6 +58,15 @@ again as personal research after a storage error; the app no longer does that.
 
 These are local results. Nothing was tried on production, and nobody has signed in there as a test person.
 
+## Release
+
+Code: `8a569f6` on `main`, live on December 28, 2026. GitHub: security gates, build, format and lint, Sonar
+learning, CodeQL and audit all pass. No new server error since. One old one goes on, unrelated: the
+`politician-realized-returns` job has failed on a wrong id type since November 22.
+
+Council pages were opened in a real browser against a stand-in for Supabase, at 1280 and 390 pixels. Fourteen
+browser tests need a real test account and were skipped.
+
 ## What changes for people now, with the app
 
 - A portfolio manager no longer sees applicants until an executive gives "Manage recruiting". Giving it
