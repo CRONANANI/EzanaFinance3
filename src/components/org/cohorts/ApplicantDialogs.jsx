@@ -804,7 +804,9 @@ export function FormBuilderDialog({ cohort, form, canManage, request, sample, on
           </div>
         </div>
       )}
-      {!canManage && <p className="coh-hint">Executives and portfolio managers edit the form.</p>}
+      {!canManage && (
+        <p className="coh-hint">Members with the Manage recruiting right edit the form.</p>
+      )}
       <ErrorLine>{err}</ErrorLine>
     </Modal>
   );

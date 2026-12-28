@@ -142,6 +142,11 @@ export const POST = withApiGuard(
     const pitch = await fetchPitchRaw(supabase, orgId, context?.params?.pitchId);
     if (!pitch) return NextResponse.json({ error: 'Pitch not found' }, { status: 404 });
 
+    if (pitch.stage !== 'cross_desk_review')
+      return NextResponse.json(
+        { error: 'Desk reviews are open only at Cross-Desk Review.' },
+        { status: 409 },
+      );
     const { decision, reason } = await request.json();
 
     if (!DECISIONS.includes(decision)) {

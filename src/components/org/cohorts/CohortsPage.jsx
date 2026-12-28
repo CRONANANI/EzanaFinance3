@@ -216,7 +216,9 @@ export function CohortsPage({ initialData = null, sampleViewer = false, initialA
       <div className="coh-control__left">
         {(sampleActive || src.sampleAvailable) && (
           <span className="coh-samplebox">
-            {sampleActive && <span className="tcc-sample coh-samplelabel">{DEMO_COUNCIL_LABEL}</span>}
+            {sampleActive && (
+              <span className="tcc-sample coh-samplelabel">{DEMO_COUNCIL_LABEL}</span>
+            )}
             {src.sampleAvailable && (
               <button
                 type="button"
@@ -428,7 +430,7 @@ export function CohortsPage({ initialData = null, sampleViewer = false, initialA
         key={`a-${selected.id}-${sampleActive}`}
         cohort={selected}
         applicants={applicants}
-        canManage={canManage}
+        canManage={!!applicants.data?.viewer?.canManage}
         request={request}
         version={version}
         sample={sampleActive}

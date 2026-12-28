@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
+import { isThesisFrozen } from '@/lib/pitch/stages';
 import { getPitchContext, fetchPitchRaw } from '@/lib/org-pitch-api-helpers';
 
 export const dynamic = 'force-dynamic';
@@ -161,6 +162,14 @@ export const POST = withApiGuard(
 
     const pitch = await fetchPitchRaw(supabase, orgId, params.pitchId);
     if (!pitch) return NextResponse.json({ error: 'Pitch not found' }, { status: 404 });
+
+    if (pitch.analyst_member_id === member.id)
+      return NextResponse.json({ error: 'You cannot sign off your own pitch.' }, { status: 403 });
+    if (isThesisFrozen(pitch.stage))
+      return NextResponse.json(
+        { error: 'Sign-offs are fixed from Cross-Desk Review onward.' },
+        { status: 409 },
+      );
 
     const body = await request.json().catch(() => ({}));
     const scope = body.scope;

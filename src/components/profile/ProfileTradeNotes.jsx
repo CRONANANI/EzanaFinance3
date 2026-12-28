@@ -32,7 +32,7 @@ export function ProfileTradeNotes({ userId, isOwn }) {
     loadNotes();
   };
 
-  const handleSave = async (ticker, body, isPublic = true) => {
+  const handleSave = async (ticker, body, isPublic = false) => {
     const res = await fetch('/api/trade-notes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -69,7 +69,9 @@ export function ProfileTradeNotes({ userId, isOwn }) {
         )}
       </header>
 
-      {isOwn && showAddForm && <NoteForm onSave={handleSave} onCancel={() => setShowAddForm(false)} />}
+      {isOwn && showAddForm && (
+        <NoteForm onSave={handleSave} onCancel={() => setShowAddForm(false)} />
+      )}
 
       {notes.length === 0 && isOwn && !showAddForm && (
         <div className="ptn-empty">
@@ -99,7 +101,11 @@ export function ProfileTradeNotes({ userId, isOwn }) {
                     )}
                     {isOwn && (
                       <div className="ptn-item-actions">
-                        <button type="button" onClick={() => setEditingTicker(n.ticker)} title="Edit">
+                        <button
+                          type="button"
+                          onClick={() => setEditingTicker(n.ticker)}
+                          title="Edit"
+                        >
                           <i className="bi bi-pencil" />
                         </button>
                         <button
@@ -135,7 +141,7 @@ export function ProfileTradeNotes({ userId, isOwn }) {
 function NoteForm({ initial, onSave, onCancel, isEdit }) {
   const [ticker, setTicker] = useState(initial?.ticker || '');
   const [body, setBody] = useState(initial?.body || '');
-  const [isPublic, setIsPublic] = useState(initial?.is_public !== false);
+  const [isPublic, setIsPublic] = useState(initial?.is_public === true);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
@@ -159,7 +165,11 @@ function NoteForm({ initial, onSave, onCancel, isEdit }) {
           className="ptn-form-ticker"
         />
         <label className="ptn-form-public">
-          <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={isPublic}
+            onChange={(e) => setIsPublic(e.target.checked)}
+          />
           Public
         </label>
       </div>

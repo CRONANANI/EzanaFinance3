@@ -54,8 +54,16 @@ Details: `sonar-learning/README.md`, `docs/sonar/learning/SCLE_ARCHITECTURE.md`.
 - A sensitive operation needs its permission and an audit entry, or it does not run.
 - Nobody changes another member's vote, or the words of another member's research.
 - No secret in the repository, a log, a report or a chat.
+- A governance rule in the database holds for the service role too. No exemption for "the server", for
+  `pg_trigger_depth()` or for a setting a caller could send. When a rule and a route disagree, fix the route.
+- A pitch changes stage only in `/advance`, `/decision` and `/stage` (exit only). A decision needs its
+  closed vote. A missing meeting is not an open vote, a missing run is not public research.
+- Applicants, scores and application forms are read with the server's client after `applicantScope` or
+  `isRecruiter` (`src/lib/org-interviewers.js`), never with the member's own client.
+- Recovery never leaves a rule switched off: correct forward, pause the feature, or one supervised
+  transaction with the owner's yes (`docs/security/README.md`).
 - A production database change is a file in `docs/security/sql/` with a check and a recovery section, a
-  test in `test:security-db`, and the owner's approval. Correct forward; never reopen one council to
+  test in `test:security-db` or `test:security-db-final`, and the owner's approval. Correct forward; never reopen one council to
   another.
 - `npm run test:security-invariants` keeps a test behind each rule. What a test cannot judge needs a
   person's security review. `docs/security/README.md`.

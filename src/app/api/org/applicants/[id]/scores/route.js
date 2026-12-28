@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
-import { getCurrentOrgMember, assertOrgRole } from '@/lib/org-trading-server';
-import { applicantScope, mayOpenApplicant } from '@/lib/org-interviewers';
+import { getCurrentOrgMember } from '@/lib/org-trading-server';
+import { applicantScope, assignedApplicantIds, mayOpenApplicant } from '@/lib/org-interviewers';
 import { RUBRIC_CRITERIA, scoresView } from '../../ats-helpers';
 
 export const dynamic = 'force-dynamic';
@@ -35,10 +35,10 @@ export const GET = withApiGuard(
       .maybeSingle();
     if (!applicant) return NextResponse.json({ error: 'Applicant not found' }, { status: 404 });
 
-    // RLS: an interviewer reads only their own rows; managers read all rows.
-    const { data: rows, error } = await supabase
+    const { data: rows, error } = await scope.db
       .from('org_applicant_scores')
       .select('interviewer_id, criterion, score, weight, notes, submitted_at')
+      .eq('org_id', member.org_id)
       .eq('applicant_id', id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
@@ -54,7 +54,12 @@ export const GET = withApiGuard(
       nameById = new Map((mem || []).map((m) => [m.id, m.display_name]));
     }
 
-    return NextResponse.json(scoresView(all, { memberId: member.id, role: member.role, nameById }));
+    /* A recruiter who is also assigned as an interviewer scores first, like any interviewer. */
+    const reviewer =
+      scope.recruiter && !(await assignedApplicantIds(member, scope.db)).includes(id);
+    return NextResponse.json(
+      scoresView(all, { memberId: member.id, role: reviewer ? 'executive' : 'analyst', nameById }),
+    );
   },
   { requireAuth: true },
 );
@@ -115,7 +120,18 @@ export const POST = withApiGuard(
       upserts.push(row);
     }
 
-    const { error } = await supabase
+    /* A submitted rubric is final: the others may already have been shown to this person. */
+    const { count: done, error: doneError } = await scope.db
+      .from('org_applicant_scores')
+      .select('id', { count: 'exact', head: true })
+      .eq('org_id', member.org_id)
+      .eq('applicant_id', id)
+      .eq('interviewer_id', member.id)
+      .not('submitted_at', 'is', null);
+    if (doneError) return NextResponse.json({ error: 'Could not save' }, { status: 500 });
+    if (done) return NextResponse.json({ error: 'Your rubric is submitted.' }, { status: 409 });
+
+    const { error } = await scope.db
       .from('org_applicant_scores')
       .upsert(upserts, { onConflict: 'applicant_id,interviewer_id,criterion' });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });

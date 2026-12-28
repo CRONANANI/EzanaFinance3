@@ -1,7 +1,7 @@
 /**
  * Applicant provisioning authorization (QA ORG-3). Pure: decides which role
  * and tier a manager may give a provisioned applicant.
- *   - Only an executive can provision an executive.
+ *   - Only an executive can provision an executive or a portfolio manager.
  *   - A tier, when given, must be a real tier the provisioner may assign
  *     (strictly below their own rank; the President may assign any). This is the starting
  *     rank of a new member; changing it later is for executives.
@@ -19,6 +19,9 @@ export function resolveProvisionRoleTier(provisioner, body) {
   const role = PROVISION_ROLES.includes(body?.role) ? body.role : 'analyst';
   if (role === 'executive' && provisioner?.role !== 'executive') {
     return { ok: false, status: 403, error: 'Only an executive can provision an executive' };
+  }
+  if (role !== 'analyst' && provisioner?.role !== 'executive') {
+    return { ok: false, status: 403, error: 'Only an executive can appoint a portfolio manager' };
   }
   let tier = null;
   if (body?.tier != null && body.tier !== '') {

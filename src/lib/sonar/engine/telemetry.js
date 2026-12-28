@@ -148,16 +148,7 @@ export async function recordRun(
     delete row.attachment_name;
     ({ error } = await admin.from('sonar_research_runs').upsert(row, { onConflict: 'id' }));
   }
-  if (
-    error &&
-    (row.org_id || row.snapshot) &&
-    /org_id|snapshot|column/i.test(error.message || '')
-  ) {
-    /* The org columns are not migrated yet: keep the telemetry anyway. */
-    const { org_id: _o, snapshot: _s, ...plain } = row;
-    snapshotStored = false;
-    ({ error } = await admin.from('sonar_research_runs').upsert(plain, { onConflict: 'id' }));
-  }
+  /* A council run that cannot be stored as the council's is not stored: never as personal. */
   if (error) {
     snapshotStored = false;
     console.warn('[sonar-engine] run telemetry failed', error.message);

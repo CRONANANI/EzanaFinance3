@@ -106,8 +106,15 @@ export const PATCH = withApiGuard(
         { status: 403 },
       );
     }
-    if (isAuthor && note.status === 'archived' && CONTENT.some((k) => k in body)) {
-      return NextResponse.json({ error: 'Archived research is not edited.' }, { status: 409 });
+    if (
+      isAuthor &&
+      ['superseded', 'archived'].includes(note.status) &&
+      CONTENT.some((k) => k in body)
+    ) {
+      return NextResponse.json(
+        { error: 'Archived and superseded research is not edited.' },
+        { status: 409 },
+      );
     }
 
     const update = { updated_at: new Date().toISOString() };
@@ -117,6 +124,12 @@ export const PATCH = withApiGuard(
     // Review-workflow transitions only. Publishing goes through /publish (gated);
     // superseding through /supersede. Here we only allow the draft↔review hop.
     if ('status' in body && ['draft', 'under_review'].includes(body.status)) {
+      /* Approved research keeps its approval: it is revised as a new version, or archived. */
+      if (!['draft', 'under_review'].includes(note.status))
+        return NextResponse.json(
+          { error: 'Approved research does not go back to draft. Edit it as a new version.' },
+          { status: 409 },
+        );
       update.status = body.status;
     }
 
@@ -175,7 +188,7 @@ export const PATCH = withApiGuard(
         edited_by: member.user_id,
       });
       /* No copy, no edit: the history is never missing a version. */
-      if (keepError)
+      if (keepError && keepError.code !== '23505' /* already kept */)
         return NextResponse.json(
           { error: 'The previous version could not be kept, so nothing was changed. Try again.' },
           { status: 500 },

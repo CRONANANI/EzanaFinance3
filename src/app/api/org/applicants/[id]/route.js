@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
-import { getUserClient } from '@/lib/supabase';
-import { getCurrentOrgMember, assertOrgRole } from '@/lib/org-trading-server';
-import { MANAGER_ROLES, ATS_STAGES, cohortBlindScreening, shapeApplicant } from '../ats-helpers';
+import { getAdminClient, getUserClient } from '@/lib/supabase';
+import { getCurrentOrgMember } from '@/lib/org-trading-server';
+import { isRecruiter } from '@/lib/org-interviewers';
+import { ATS_STAGES, cohortBlindScreening, shapeApplicant } from '../ats-helpers';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -20,9 +21,13 @@ export const PATCH = withApiGuard(
     const supabase = getUserClient();
     const member = await getCurrentOrgMember(supabase);
     if (!member) return NextResponse.json({ error: 'Not an org member' }, { status: 403 });
-    if (!assertOrgRole(member, MANAGER_ROLES)) {
-      return NextResponse.json({ error: 'Manager role required' }, { status: 403 });
+    if (!(await isRecruiter(supabase, member))) {
+      return NextResponse.json(
+        { error: 'You need the Manage recruiting right for this' },
+        { status: 403 },
+      );
     }
+    const admin = getAdminClient();
     const { id } = await resolveParams(context);
 
     let body;
@@ -32,7 +37,7 @@ export const PATCH = withApiGuard(
       return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
     }
 
-    const { data: applicant } = await supabase
+    const { data: applicant } = await admin
       .from('org_applicants')
       .select('id, stage, provisioned_member_id, cohort_id')
       .eq('id', id)
@@ -73,7 +78,7 @@ export const PATCH = withApiGuard(
       return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await admin
       .from('org_applicants')
       .update(update)
       .eq('id', id)
@@ -83,7 +88,7 @@ export const PATCH = withApiGuard(
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     // Same redaction as the board: a pre-interview applicant under blind
     // screening never comes back with a name, even to the manager who moved it.
-    const blind = await cohortBlindScreening(supabase, member.org_id, data.cohort_id);
+    const blind = await cohortBlindScreening(admin, member.org_id, data.cohort_id);
     return NextResponse.json({ applicant: shapeApplicant(data, { blind }) });
   },
   { requireAuth: true },

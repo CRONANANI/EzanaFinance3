@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { hasPitchPermission } from '@/lib/org-pitches';
+import { votingOpen } from '@/lib/pitch/vote-rules';
 import {
   getPitchContext,
   fetchPitchRaw,
@@ -56,19 +57,24 @@ export const POST = withApiGuard(
 
     const pitch = await fetchPitchRaw(supabase, orgId, params.pitchId);
     if (!pitch) return NextResponse.json({ error: 'Pitch not found' }, { status: 404 });
-    if (pitch.stage !== 'ic_vote') {
-      return NextResponse.json({ error: 'Voting is not open' }, { status: 400 });
-    }
-    if (pitch.ic_meeting_id) {
-      const { data: mtg } = await supabase
-        .from('org_ic_meetings')
-        .select('status')
-        .eq('id', pitch.ic_meeting_id)
-        .eq('org_id', orgId)
-        .maybeSingle();
-      if (mtg?.status === 'closed') {
-        return NextResponse.json({ error: 'Voting is closed' }, { status: 400 });
-      }
+    const { data: meeting } = pitch.ic_meeting_id
+      ? await supabase
+          .from('org_ic_meetings')
+          .select('id, status')
+          .eq('id', pitch.ic_meeting_id)
+          .eq('org_id', orgId)
+          .maybeSingle()
+      : { data: null };
+    if (!votingOpen(pitch, meeting)) {
+      return NextResponse.json(
+        {
+          error:
+            meeting?.status === 'closed'
+              ? 'Voting is closed'
+              : 'Voting opens when the committee meeting is in session',
+        },
+        { status: 400 },
+      );
     }
 
     const body = await request.json();

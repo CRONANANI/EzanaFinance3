@@ -2,8 +2,8 @@ import { withApiGuard, safeErrorResponse } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
 import { cleanSavedPatch, isUuid, notMigrated, seatCanShare, shareHref } from '@/lib/sonar/saved';
 import {
-  isCouncilRun,
   json,
+  mayPublishRun,
   NOT_READY,
   newShareToken,
   savedInScope,
@@ -98,15 +98,21 @@ export const PATCH = withApiGuard(
       if (clean.share !== false) {
         const { data: own, error: readError } = await supabase
           .from('sonar_saved_research')
-          .select('id, run_id')
+          .select('id, kind, run_id')
           .eq('id', id)
           .eq('user_id', user.id)
           .maybeSingle();
         if (readError && !notMigrated(readError)) throw readError;
         if (!own || !(await savedInScope(supabase, user.id, [own])).length)
           return json({ error: 'Not found.' }, 404);
-        if (clean.share === true && own.run_id && (await isCouncilRun(supabase, own.run_id)))
-          return json({ error: 'Council research is shared inside the council.' }, 403);
+        if (clean.share === true && !(await mayPublishRun(supabase, user.id, own.run_id)))
+          return json(
+            {
+              error:
+                'Only research made from public data can be shared by link. This one uses private data, or it was saved before Sonar recorded that.',
+            },
+            403,
+          );
       }
       patch.updated_at = new Date().toISOString();
       const { data, error } = await supabase

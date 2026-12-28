@@ -173,6 +173,38 @@ test('leaving a council closes its research at once: list, item, change and publ
   assert.equal(stub.db.sonar_saved_research[0].share_token, undefined, 'no link was made');
 });
 
+test('a link needs research proven public, and its owner to ask for it', async () => {
+  const { PATCH: change } = await import('../src/app/api/sonar/saved/[id]/route.js');
+  const who = account('personal');
+  const RUN = '00000000-0000-4000-8000-000000000911';
+  const ITEM = '00000000-0000-4000-8000-000000000912';
+  const b = new Browser(who);
+  await b.door('user');
+  const share = async (run, itemOver = {}) => {
+    stub.db.sonar_research_runs = run ? [{ id: RUN, user_id: who.id, question: 'q', ...run }] : [];
+    stub.db.sonar_saved_research = [
+      { id: ITEM, user_id: who.id, kind: 'research', run_id: RUN, title: 't', ...itemOver },
+    ];
+    const url = `/api/sonar/saved/${ITEM}`;
+    const r = await b.call(change, url, {
+      method: 'PATCH',
+      body: { share: true },
+      params: { id: ITEM },
+    });
+    assert.equal(Boolean(stub.db.sonar_saved_research[0].share_token), r.status === 200);
+    return r.status;
+  };
+  const scope = (s) => ({ report: { dataScope: { scope: s } } });
+  assert.equal(await share(scope('public')), 200);
+  assert.equal(await share(scope('user_private')), 403, 'own portfolio');
+  assert.equal(await share({ report: {} }), 403, 'no provenance');
+  assert.equal(await share({ ...scope('public'), attachment_name: 'mine.pdf' }), 403, 'a file');
+  assert.notEqual(await share({ ...scope('public'), org_id: ORG_A }), 200, 'a council');
+  assert.notEqual(await share({ ...scope('public'), user_id: 'someone' }), 200, 'not theirs');
+  assert.notEqual(await share(null), 200, 'the run is gone');
+  assert.equal(await share(null, { kind: 'ping', run_id: null }), 403, 'a quick answer');
+});
+
 test('a public link ends after 90 days, and an unreadable date is not live', () => {
   const day = 86_400_000;
   const now = Date.parse('2026-12-28');

@@ -71,7 +71,14 @@ export default function SavedItemClient({ id }) {
       </div>
     );
   }
-  const actions = <SonarSaveActions initial={item} question={item.question} getSave={() => null} />;
+  const actions = (
+    <SonarSaveActions
+      shareable={item.kind !== 'ping'}
+      initial={item}
+      question={item.question}
+      getSave={() => null}
+    />
+  );
   return (
     <div className="srw-saved">
       <div className="srw-saved-bar">

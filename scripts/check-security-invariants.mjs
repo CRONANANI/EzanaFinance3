@@ -51,7 +51,24 @@ const RULES = {
     ['admin-security', 'a sensitive operation that cannot be recorded does not run'],
     ['admin-security', 'anything that changes something is audited'],
   ],
-  "nobody changes another member's vote": [['security-db', 'SQL 6: every gap is closed']],
+  "nobody changes another member's vote": [
+    ['security-db-final', 'SQL 6: every gap is closed'],
+    ['security-db-final', 'committee vote, everyone at once'],
+  ],
+  'a rule holds for the server too': [
+    ['security-db-final', 'SQL 6: every gap is closed'],
+    ['security-db-final', 'hierarchy: the last executive stays'],
+    ['security-db-final', 'SQL 8: a Super Admin who can sign in always remains'],
+  ],
+  'a decision needs its vote, and history is kept': [
+    ['security-db-final', 'pitch workflow: one stage at a time'],
+    ['security-db-final', 'research: the database keeps every version'],
+    ['council-governance', 'a pitch is approved only by a closed vote that passed'],
+  ],
+  'a public link shows public work only': [
+    ['security-db-final', 'SQL 7: journals, council research, and what a public link may show'],
+    ['sonar-scope', 'a link needs research proven public'],
+  ],
 };
 
 test('every rule has its tests, and they run in the security job', () => {
@@ -75,7 +92,7 @@ test('every rule has its tests, and they run in the security job', () => {
 });
 
 test('a vote: the database test covers changing, moving and late votes', () => {
-  const s = read('scripts/check-security-db.mjs');
+  const s = read('scripts/check-security-db-final.mjs');
   for (const t of ['org_meeting_votes', 'org_pitch_votes']) assert.ok(s.includes(t), t);
 });
 
@@ -159,13 +176,17 @@ test('no secret is printed or sent to the browser', () => {
 test('every production database change can be checked, and has a way to recover', () => {
   const dir = 'docs/security/sql';
   const register = read('docs/security/CHANGE_REGISTER.md');
-  const tests = read('scripts/check-security-db.mjs');
+  const tests = read('scripts/check-security-db.mjs') + read('scripts/check-security-db-final.mjs');
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.md'))) {
     const s = read(`${dir}/${f}`);
     assert.match(s, /\*\*Status: /, `${f}: status`);
     assert.match(s, /^## Check/m, `${f}: how to check it`);
     assert.match(s, /^## (Undo|If something breaks|A\. Clear)/m, `${f}: how to recover`);
     assert.ok(register.includes(f), `${f} is not in the change register`);
+    /* Recovery is a correction, a pause or a supervised step, never a rule left off. */
+    for (const [sql] of s.matchAll(/```sql\n[\s\S]*?```/g))
+      if (/disable trigger/i.test(sql))
+        assert.match(sql, /begin;[\s\S]*disable trigger[\s\S]*enable trigger[\s\S]*commit;/i, f);
     if (!f.startsWith('3_')) assert.ok(tests.includes(`SQL ${f[0]}`), `${f} has no test`);
   }
 });
