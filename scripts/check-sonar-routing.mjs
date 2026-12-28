@@ -38,6 +38,7 @@ import {
   supportOf,
 } from '../src/lib/sonar/capabilities/methodology-support.js';
 import { TERMS, definitionAsked, definitionReport } from '../src/lib/sonar/finance/terms.js';
+import { dollarTicker, providerSymbol } from '../src/lib/sonar/share-class.js';
 import { companyByPerson } from '../src/lib/sonar/semantic/company-people.js';
 import { checkPlan } from '../src/lib/sonar/engine/plan-check.js';
 import { runResearch } from '../src/lib/sonar/engine/engine.js';
@@ -197,6 +198,33 @@ test('a person stands for a company only when the question is about running or l
   const m = METHODOLOGY.leadership_succession;
   assert.match(m.structure[0], /who holds the post now/);
   assert.match(m.limits, /Do not assume a change is still to come/);
+});
+
+test('a share class keeps its letter, here and at the provider', () => {
+  assert.equal(dollarTicker('$BRK.B'), 'BRK.B');
+  assert.equal(dollarTicker('$BRK-B'), 'BRK.B');
+  assert.equal(dollarTicker('$NVDA. And then'), 'NVDA');
+  assert.equal(dollarTicker('$MA.'), 'MA');
+  assert.equal(providerSymbol('BRK.B'), 'BRK-B');
+  assert.equal(providerSymbol('NVDA'), 'NVDA');
+});
+
+test('a question about Berkshire reaches its sources, even with the profile lookup down', async () => {
+  const p = new Proxy(function () {}, {
+    get: (_, k) => (k === 'then' ? (r) => r({ data: [], error: null }) : () => p),
+    apply: () => p,
+  });
+  let plan = null;
+  await runResearch('What does life after Buffett look like?', {
+    admin: { from: () => p, rpc: () => p },
+    runId: '00000000-0000-4000-8000-000000000010',
+    emit: (t, d) => {
+      if (t === 'plan') plan = d;
+    },
+  });
+  assert.equal(plan.subject.id, 'BRK.B');
+  assert.equal(plan.plan.brief.intent, 'leadership_succession');
+  assert.ok(plan.plan.tasks.some((t) => t.source === 'sec_filings'));
 });
 
 test('a style of investing brings its tests and no verdict', () => {

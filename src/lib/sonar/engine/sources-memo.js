@@ -22,6 +22,7 @@
  * SERVER ONLY. Each runner is bounded by the executor and fails soft. No
  * vendor name in any text.
  */
+import { providerParams } from '@/lib/sonar/share-class';
 import { fetchWithTimeout } from '@/lib/http/fetch-json';
 import { getFmpKey } from '@/lib/fmp/upcoming-events';
 import { cacheGet, cacheSet } from './cache';
@@ -56,7 +57,7 @@ export async function fmp(path, params, ms) {
   const hit = await cacheGet(cacheKey);
   if (hit !== undefined) return hit;
   try {
-    const qs = new URLSearchParams({ ...params, apikey: key }).toString();
+    const qs = new URLSearchParams({ ...providerParams(params), apikey: key }).toString();
     const res = await fetchWithTimeout(`${FMP_STABLE}/${path}?${qs}`, { cache: 'no-store' }, ms);
     if (!res.ok) return null;
     const data = await res.json();

@@ -16,6 +16,7 @@
  * SERVER ONLY. Every runner is bounded by the executor and fails soft (a
  * throw costs that task, never the run). No vendor name in any text.
  */
+import { providerParams } from '@/lib/sonar/share-class';
 import { currencyInsights } from '@/lib/sonar/insight/derived';
 import { orchestrate } from '@/lib/research-copilot/orchestrate';
 import { fetchWithTimeout } from '@/lib/http/fetch-json';
@@ -66,7 +67,7 @@ const iso = (d) => new Date(d).toISOString().slice(0, 10);
 async function fmpJson(path, params, ms) {
   const key = getFmpKey();
   if (!key) return null;
-  const qs = new URLSearchParams({ ...params, apikey: key }).toString();
+  const qs = new URLSearchParams({ ...providerParams(params), apikey: key }).toString();
   const cacheKey = `fmp:${path}:${JSON.stringify(params)}`;
   const hit = await cacheGet(cacheKey);
   if (hit !== undefined) return hit;

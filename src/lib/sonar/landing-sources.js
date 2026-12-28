@@ -2,7 +2,8 @@
  * Sonar landing sources shared with the research engine (Nov 2026): Echo
  * archive matches and the live market snapshot. Split out of
  * landing-pipeline.js so src/lib/sonar/engine/sources.js can use them
- * without an import cycle (the pipeline also reuses the engine's lobbying
+ * without an import { providerSymbol } from '@/lib/sonar/share-class';
+import cycle (the pipeline also reuses the engine's lobbying
  * runner). Behaviour is unchanged.
  */
 import { getFmpKey } from '@/lib/fmp/upcoming-events';
@@ -86,7 +87,7 @@ export async function marketSnapshot(ticker, ms = 1_200) {
   const key = getFmpKey();
   if (!key || !ticker) return null;
   const k = encodeURIComponent(key);
-  const sym = encodeURIComponent(ticker);
+  const sym = encodeURIComponent(providerSymbol(ticker));
   const [q, p] = await Promise.all([
     fetchWithStatus(`${FMP_STABLE}/quote?symbol=${sym}&apikey=${k}`, ms),
     fetchWithStatus(`${FMP_STABLE}/profile?symbol=${sym}&apikey=${k}`, ms),

@@ -196,6 +196,11 @@ export async function resolveResearch(understood, { query, admin, ms = 1100, dom
 
   const [company, politician, registry] = await Promise.all([companyP, politicianP, registryP]);
   if (company?.ticker) out.company = company;
+  else if (mention) {
+    /* The profile lookup was down or slow. The name was already matched to its ticker. */
+    out.company = { ticker: mention.ticker, name: mention.name };
+    out.notes.push('company:from_name');
+  }
   if (politician) out.politician = politician;
 
   out.countries = entities('country').map((e) => ({

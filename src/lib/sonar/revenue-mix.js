@@ -23,6 +23,7 @@
  * SERVER ONLY. Bounded, cached 12 hours, fails soft. No vendor name in any
  * text a visitor sees.
  */
+import { providerParams } from '@/lib/sonar/share-class';
 import { fetchWithTimeout } from '@/lib/http/fetch-json';
 import { getFmpKey } from '@/lib/fmp/upcoming-events';
 import { cacheGet, cacheSet } from '@/lib/sonar/engine/cache';
@@ -132,7 +133,7 @@ async function fmpJson(path, params, ms) {
   const key = getFmpKey();
   if (!key) return null;
   try {
-    const qs = new URLSearchParams({ ...params, apikey: key }).toString();
+    const qs = new URLSearchParams({ ...providerParams(params), apikey: key }).toString();
     const res = await fetchWithTimeout(`${FMP_STABLE}/${path}?${qs}`, { cache: 'no-store' }, ms);
     if (!res.ok) {
       /* 402/403: the plan does not include segment revenue. Logged once per
