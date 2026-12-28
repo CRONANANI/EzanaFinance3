@@ -31,6 +31,9 @@ const REFERS =
 /* Someone else's portfolio is a different question. */
 const OTHERS =
   /\b(buffett|berkshire|ackman|burry|dalio|pelosi|congress\w*|senator|hedge funds?|institution\w*|13f)\b.{0,40}\b(portfolio|holdings?|positions?)|\b(portfolio|holdings?|positions?) of (?!my|our)\w+/i;
+/* Doing something to the account with the company named. */
+const CHANGES =
+  /\b(add(?:ing)?|swap\w*|replac\w*|trim\w*|cut\w*|reduc\w*|sell\w*|rebalanc\w*|hedg\w*|diversif\w*|offset\w*)\b/i;
 const WATCHLIST = /\bwatch-?lists?\b/i;
 
 const BENCH_WORDS = [
@@ -102,7 +105,8 @@ export function portfolioIntent(question, page = null, previous = null) {
     !own &&
     !POINTER.test(q) &&
     read.objectives.some((o) => OBJECTIVES[o.id]?.subject === 'company' && o.score >= 3.4) &&
-    !['change', 'spread', 'alike', 'suppose'].some((i) => read.ideas.includes(i));
+    !CHANGES.test(q) &&
+    !['spread', 'alike', 'suppose'].some((i) => read.ideas.includes(i));
   if (aboutCompany) return null;
   const meansOwn = read.subject === 'portfolio' && Boolean(read.primary);
   const joined = joinReading(matchScenarios(q), read, q);

@@ -148,7 +148,7 @@ const BY_NAME = new Map(ENTRIES.map((e) => [e.n, e]));
  * @returns {{ ticker: string, name: string, surface: string } | null}
  */
 export function mentionedCompany(text) {
-  const t = String(text || '');
+  const t = String(text || '').replace(/’/g, "'");
   const m = t.match(RE);
   if (!m) return companyByPerson(t);
   const hit = BY_NAME.get(m[2].toLowerCase());
@@ -167,7 +167,7 @@ const RE_ALL = new RegExp(RE.source, 'giu');
  * @returns {Array<{ ticker: string, name: string, surface: string }>}
  */
 export function mentionedCompanies(text) {
-  const t = String(text || '');
+  const t = String(text || '').replace(/’/g, "'");
   const out = [];
   const seen = new Set();
   for (const m of t.matchAll(RE_ALL)) {

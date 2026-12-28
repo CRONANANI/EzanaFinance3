@@ -1,0 +1,902 @@
+{
+  "set": "heldout-3",
+  "at": "2026-12-27",
+  "routingCommit": "2720331dc00aaaa2144e298b2d73ad4c243f81d9",
+  "sha": "8f7c6d83e39c0964",
+  "firstRun": {
+    "questions": 54,
+    "primaryIntent": {
+      "n": 54,
+      "ok": 29
+    },
+    "secondaryIntent": {
+      "n": 3,
+      "ok": 1
+    },
+    "entity": {
+      "n": 54,
+      "ok": 51
+    },
+    "methodology": {
+      "n": 54,
+      "ok": 27
+    },
+    "requiredSources": {
+      "n": 5,
+      "ok": 3
+    },
+    "level": {
+      "n": 54,
+      "ok": 51
+    },
+    "unsupportedDetected": {
+      "n": 0,
+      "ok": 0
+    },
+    "falselyUnsupported": {
+      "n": 54,
+      "ok": 0
+    },
+    "clarifiedWhenNeeded": {
+      "n": 0,
+      "ok": 0
+    },
+    "unnecessaryClarification": {
+      "n": 54,
+      "ok": 3
+    },
+    "wrongGeneralFallback": {
+      "n": 53,
+      "ok": 21
+    },
+    "byCategory": {
+      "paraphrase": {
+        "n": 39,
+        "ok": 17
+      },
+      "informal": {
+        "n": 4,
+        "ok": 2
+      },
+      "false_premise": {
+        "n": 1,
+        "ok": 1
+      },
+      "page_aware": {
+        "n": 4,
+        "ok": 3
+      },
+      "compound": {
+        "n": 3,
+        "ok": 1
+      },
+      "follow_up": {
+        "n": 3,
+        "ok": 3
+      }
+    }
+  },
+  "questions": [
+    {
+      "q": "Who or what is responsible for the pop in Netflix this month?",
+      "expected": [
+        "price_move"
+      ],
+      "also": [],
+      "got": [
+        "price_move"
+      ],
+      "entity": "NFLX",
+      "level": "diagnostic",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "What's got people so excited about Micron all of a sudden?",
+      "expected": [
+        "price_move"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "MU",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "boeing took off like a rocket, how come",
+      "expected": [
+        "price_move"
+      ],
+      "also": [],
+      "got": [
+        "price_move"
+      ],
+      "entity": "BA",
+      "level": "diagnostic",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Was it earnings that sent Adobe tumbling?",
+      "expected": [
+        "price_move"
+      ],
+      "also": [],
+      "got": [
+        "fundamentals"
+      ],
+      "entity": "ADBE",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Can you trace what happened to PayPal shares last quarter?",
+      "expected": [
+        "price_move"
+      ],
+      "also": [],
+      "got": [
+        "price_move"
+      ],
+      "entity": "PYPL",
+      "level": "diagnostic",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "What triggered the collapse in Costco this year?",
+      "expected": [
+        "price_move"
+      ],
+      "also": [],
+      "got": [
+        "price_move"
+      ],
+      "entity": "COST",
+      "level": "diagnostic",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Does Pfizer pass the value test?",
+      "expected": [
+        "valuation"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "PFE",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Is there anything here for a Benjamin Graham disciple in Intel?",
+      "expected": [
+        "valuation"
+      ],
+      "also": [],
+      "got": [
+        "valuation",
+        "fundamentals"
+      ],
+      "entity": "INTC",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Would a dividend investor be happy with Verizon?",
+      "expected": [
+        "valuation",
+        "fundamentals"
+      ],
+      "also": [],
+      "got": [
+        "valuation",
+        "fundamentals"
+      ],
+      "entity": "VZ",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Am I getting ripped off at this price for Palantir?",
+      "expected": [
+        "valuation"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "PLTR",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "How much of a premium does Chipotle carry over its rivals?",
+      "expected": [
+        "valuation"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "CMG",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "is starbucks on sale rn",
+      "expected": [
+        "valuation"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "SBUX",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Do I have to hold my nose at the price to own Eli Lilly?",
+      "expected": [
+        "valuation"
+      ],
+      "also": [],
+      "got": [
+        "valuation"
+      ],
+      "entity": "LLY",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Has Nike finally hit rock bottom?",
+      "expected": [
+        "technical"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "NKE",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Is the slide in Boeing running out of sellers?",
+      "expected": [
+        "technical"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "BA",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Where might buyers step in on Salesforce?",
+      "expected": [
+        "technical"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "CRM",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "intel still a falling knife?",
+      "expected": [
+        "technical"
+      ],
+      "also": [],
+      "got": [
+        "technical"
+      ],
+      "entity": "INTC",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Is Disney starting to level off after the drop?",
+      "expected": [
+        "technical"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "DIS",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Does the chart say PayPal is turning a corner?",
+      "expected": [
+        "technical"
+      ],
+      "also": [],
+      "got": [
+        "technical"
+      ],
+      "entity": "PYPL",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "What would make you nervous about holding Tesla?",
+      "expected": [
+        "company_risk"
+      ],
+      "also": [],
+      "got": [
+        "company_risk"
+      ],
+      "entity": "TSLA",
+      "level": "strategic",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": false
+    },
+    {
+      "q": "Where is Microsoft most exposed if things turn sour?",
+      "expected": [
+        "company_risk"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "MSFT",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "What are bulls ignoring about Palantir?",
+      "expected": [
+        "company_risk"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "PLTR",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Give me the case against owning Netflix",
+      "expected": [
+        "company_risk"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "NFLX",
+      "level": "comparative",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": false
+    },
+    {
+      "q": "What could blow up in the face of Uber investors?",
+      "expected": [
+        "company_risk"
+      ],
+      "also": [],
+      "got": [
+        "fundamentals"
+      ],
+      "entity": "UBER",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "whats the catch with broadcom",
+      "expected": [
+        "company_risk"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "AVGO",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "What are the biggest threats facing Eli Lilly over the next few years?",
+      "expected": [
+        "company_risk"
+      ],
+      "also": [],
+      "got": [
+        "company_risk"
+      ],
+      "entity": "LLY",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "How would JPMorgan cope once Jamie Dimon is out of the picture?",
+      "expected": [
+        "leadership"
+      ],
+      "also": [],
+      "got": [
+        "leadership"
+      ],
+      "entity": "JPM",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Is Tesla anything without Elon Musk?",
+      "expected": [
+        "leadership"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "TSLA",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Who carries the torch when Tim Cook goes?",
+      "expected": [
+        "leadership"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": null,
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": false,
+      "levelOk": true
+    },
+    {
+      "q": "Can Amazon keep its edge now that Bezos has moved on?",
+      "expected": [
+        "leadership"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "AMZN",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Who is steering Berkshire these days?",
+      "expected": [
+        "leadership"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "BRK.B",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Does Oracle have a plan for the day Larry Ellison hangs it up?",
+      "expected": [
+        "leadership"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "ORCL",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Is McDonald’s mostly an American business?",
+      "expected": [
+        "geopolitical_exposure"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": null,
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": false,
+      "levelOk": true
+    },
+    {
+      "q": "How global is Coca-Cola, really?",
+      "expected": [
+        "geopolitical_exposure"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "KO",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "What slice of Nike sales is made in Asia?",
+      "expected": [
+        "geopolitical_exposure"
+      ],
+      "also": [],
+      "got": [
+        "geopolitical_exposure"
+      ],
+      "entity": "NKE",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Does Procter & Gamble lean on emerging markets?",
+      "expected": [
+        "geopolitical_exposure"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "PG",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Break down Caterpillar revenue by part of the world",
+      "expected": [
+        "geopolitical_exposure"
+      ],
+      "also": [],
+      "got": [
+        "technical"
+      ],
+      "entity": "CAT",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "If the dollar strengthens, how much of Microsoft is hit because it sells abroad?",
+      "expected": [
+        "geopolitical_exposure"
+      ],
+      "also": [],
+      "got": [
+        "geopolitical_exposure"
+      ],
+      "entity": "MSFT",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Did I overpay for Oracle?",
+      "expected": [
+        "valuation"
+      ],
+      "also": [],
+      "got": [
+        "valuation"
+      ],
+      "entity": "ORCL",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Is Walmart too rich for my blood?",
+      "expected": [
+        "valuation"
+      ],
+      "also": [],
+      "got": [
+        "valuation"
+      ],
+      "entity": "WMT",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "What should I be losing sleep over with AMD?",
+      "expected": [
+        "company_risk"
+      ],
+      "also": [],
+      "got": [
+        "portfolio_performance"
+      ],
+      "entity": "portfolio",
+      "level": "strategic",
+      "methodOk": false,
+      "entityOk": false,
+      "levelOk": false
+    },
+    {
+      "q": "What in here should worry me most?",
+      "expected": [
+        "portfolio_risk"
+      ],
+      "also": [],
+      "got": [
+        "portfolio_risk"
+      ],
+      "entity": "portfolio",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "What lifted Oracle, and could it all come undone?",
+      "expected": [
+        "price_move"
+      ],
+      "also": [
+        "company_risk"
+      ],
+      "got": [
+        "price_move"
+      ],
+      "entity": "ORCL",
+      "level": "diagnostic",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Is Costco worth the premium, and how much of it is sold outside the US?",
+      "expected": [
+        "valuation"
+      ],
+      "also": [
+        "geopolitical_exposure"
+      ],
+      "got": [
+        "valuation",
+        "geopolitical_exposure"
+      ],
+      "entity": "COST",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Has Nike bottomed, and who has been buying?",
+      "expected": [
+        "technical"
+      ],
+      "also": [
+        "ownership"
+      ],
+      "got": [
+        "technical"
+      ],
+      "entity": "NKE",
+      "level": "descriptive",
+      "methodOk": false,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "What would worry you about it?",
+      "expected": [
+        "company_risk"
+      ],
+      "also": [],
+      "got": [
+        "company_risk"
+      ],
+      "entity": "NVDA",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "And how much of that is made overseas?",
+      "expected": [
+        "geopolitical_exposure"
+      ],
+      "also": [],
+      "got": [
+        "geopolitical_exposure"
+      ],
+      "entity": "NVDA",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Is it finding its feet yet?",
+      "expected": [
+        "technical"
+      ],
+      "also": [],
+      "got": [
+        "technical"
+      ],
+      "entity": "NVDA",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "What do people mean by margin of safety?",
+      "expected": [
+        "definition"
+      ],
+      "also": [],
+      "got": [
+        "definition"
+      ],
+      "entity": null,
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "In plain English, what is a drawdown?",
+      "expected": [
+        "definition"
+      ],
+      "also": [],
+      "got": [
+        "definition"
+      ],
+      "entity": null,
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "How is gross margin different from operating margin?",
+      "expected": [
+        "definition"
+      ],
+      "also": [],
+      "got": [
+        "definition"
+      ],
+      "entity": null,
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "What is Buffett buying these days?",
+      "expected": [
+        "ownership"
+      ],
+      "also": [],
+      "got": [
+        "ownership"
+      ],
+      "entity": null,
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "Is Walmart opening more floor space?",
+      "expected": [
+        "general",
+        "fundamentals"
+      ],
+      "also": [],
+      "got": [
+        "general"
+      ],
+      "entity": "WMT",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    },
+    {
+      "q": "What is the free cash flow of Apple?",
+      "expected": [
+        "fundamentals"
+      ],
+      "also": [],
+      "got": [
+        "fundamentals"
+      ],
+      "entity": "AAPL",
+      "level": "descriptive",
+      "methodOk": true,
+      "entityOk": true,
+      "levelOk": true
+    }
+  ]
+}

@@ -40,13 +40,28 @@ const RE = new RegExp(`(?<![\\w])(${ENTRIES.map((e) => e.n).join('|')})(?![\\w-]
 
 /* Running it, leaving it, or what is left behind. */
 const ROLE =
-  /\b(?:after|without|post|succe(?:ed\w*|ss\w+)|heirs?|replac\w+|step(?:s|ped|ping)? (?:down|aside|back)|resign\w*|retir\w+|leav(?:e|es|ing)|left|quits?|depart\w*|tak(?:e|es|ing) over|hand(?:s|ed|ing)? over|gone|ceo|chief executive|chair\w*|founder|(?:run|runs|running|lead|leads|leading) (?:the|his|her)|key[- ](?:man|person)|his (?:company|firm|business|stock)|her (?:company|firm|business|stock)|(?:fill\w*|step\w* into) .{0,20}shoes|outlast\w*|era|legacy)\b/i;
+  /\b(?:after|without|post|succe(?:ed\w*|ss\w+)|heirs?|replac\w+|step(?:s|ped|ping)? (?:down|aside|back)|resign\w*|retir\w+|leav(?:e|es|ing)|left|quits?|depart\w*|tak(?:e|es|ing) over|hand(?:s|ed|ing)? over|gone|ceo|chief executive|chair\w*|founder|(?:run|runs|running|lead|leads|leading) (?:the|his|her)|key[- ](?:man|person)|his (?:company|firm|business|stock)|her (?:company|firm|business|stock)|(?:fill\w*|step\w* into) .{0,20}shoes|outlast\w*|era|legacy|goes|moved on|moves on|out of the picture|torch|baton|hangs? (?:it )?up|bows? out|exits?|dies|once|when)\b/i;
+
+/* What the person buys, says or thinks is not about running the company. */
+const INVESTS =
+  /\b(?:buy\w*|bought|sell\w*|sold|own\w*|hold\w*|held|portfolio|stakes?|positions?|invest\w*|pick\w*|bet\w*|say\w*|said|think\w*|thinks|net worth)\b/i;
+
+/** Whether a text names the person known for this company. */
+export const knownFor = (text, ticker) =>
+  Boolean(ticker) &&
+  ENTRIES.some(
+    (e) =>
+      e.ticker === ticker &&
+      e.n.length > 4 &&
+      new RegExp(`(?<![\\w])${e.n}(?![\\w-])`, 'i').test(text),
+  ) &&
+  !INVESTS.test(text);
 
 /** The company a question means by naming the person known for it, or null. */
 export function companyByPerson(text) {
   const t = String(text || '');
   const m = t.match(RE);
-  if (!m || !ROLE.test(t)) return null;
+  if (!m || !ROLE.test(t) || INVESTS.test(t)) return null;
   const hit = BY_NAME.get(m[1].toLowerCase());
   return { ticker: hit.ticker, name: hit.name, surface: m[1], person: m[1] };
 }
