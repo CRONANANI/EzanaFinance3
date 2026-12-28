@@ -10,6 +10,8 @@
  * "Amazon" never counts next to the rainforest or the river.
  */
 
+import { companyByPerson } from './semantic/company-people.js';
+
 /* [names, ticker, display name] */
 const COMPANIES = [
   [['nvidia'], 'NVDA', 'NVIDIA'],
@@ -148,7 +150,7 @@ const BY_NAME = new Map(ENTRIES.map((e) => [e.n, e]));
 export function mentionedCompany(text) {
   const t = String(text || '');
   const m = t.match(RE);
-  if (!m) return null;
+  if (!m) return companyByPerson(t);
   const hit = BY_NAME.get(m[2].toLowerCase());
   if (!hit) return null;
   const guard = NOT_THE_COMPANY[hit.n];
@@ -175,6 +177,10 @@ export function mentionedCompanies(text) {
     if (guard && guard.test(t)) continue;
     seen.add(hit.ticker);
     out.push({ ticker: hit.ticker, name: hit.name, surface: m[2] });
+  }
+  if (!out.length) {
+    const known = companyByPerson(t);
+    if (known) out.push(known);
   }
   return out;
 }

@@ -30,6 +30,7 @@ export const OBJECTIVE_EXEMPLARS = [
   ...X('political_regulatory', 'Could new laws hurt this company?', 'Are politicians trading it?'),
   ...X('geopolitical_exposure', 'What would a trade conflict do to this company?'),
   ...X('leadership', 'What happens if the person running the company leaves?'),
+  ...X('company_risk', 'What could go wrong for this company?', 'What are the main threats?'),
   ...X('macro', 'Where is the economy heading?', 'What will interest rates do?'),
 ];
 

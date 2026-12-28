@@ -10,7 +10,7 @@
  */
 import { asksForChange, matchScenarios } from './scenarios.js';
 import { mentionedCompanies } from '../company-mentions.js';
-import { readResearchIntent } from '../semantic/research-intent.js';
+import { OBJECTIVES, readResearchIntent } from '../semantic/research-intent.js';
 import { joinReading } from './reading.js';
 import { findTicker, readObjectives } from './objectives.js';
 import { SECTOR_WORDS } from './vocabulary.js';
@@ -92,6 +92,18 @@ export function portfolioIntent(question, page = null, previous = null) {
     company: own ? null : companies[0] || null,
     companies,
   });
+  /* "Explain beta to me" asks what beta is, on a portfolio page too. */
+  if (read.primary === 'definition' && !own && !POINTER.test(q)) return null;
+  /* "How dependent is Lockheed on contracts, and who owns most of it?": "it" is the company the
+     question names, not the portfolio the page has open. A question about adding, swapping or
+     spreading keeps the portfolio. */
+  const aboutCompany =
+    companies.length > 0 &&
+    !own &&
+    !POINTER.test(q) &&
+    read.objectives.some((o) => OBJECTIVES[o.id]?.subject === 'company' && o.score >= 3.4) &&
+    !['change', 'spread', 'alike', 'suppose'].some((i) => read.ideas.includes(i));
+  if (aboutCompany) return null;
   const meansOwn = read.subject === 'portfolio' && Boolean(read.primary);
   const joined = joinReading(matchScenarios(q), read, q);
   const matched = joined.scenarios;

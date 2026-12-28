@@ -43,6 +43,7 @@ export const METHODOLOGIES = [
     compare: 'none: candidates are described, not scored',
     horizon: 'the next annual meeting to several years',
     structure: [
+      'who holds the post now and since when, from the latest dated filing or news item',
       'what the company has disclosed about succession',
       'the named executives and their roles, from filings',
       'what is reported but not confirmed',
@@ -50,7 +51,7 @@ export const METHODOLOGIES = [
     ],
     visuals: [],
     limits:
-      'No dataset here records board succession plans, so a named successor is a possibility and not a finding unless a filing says so.',
+      'Do not assume a change is still to come: if a dated record says it has happened, describe what followed. If no record here settles who is in charge today, say so. No dataset here records board succession plans, so a named successor is a possibility and not a finding unless a filing says so.',
   },
   {
     id: 'technical',
@@ -72,10 +73,16 @@ export const METHODOLOGIES = [
     calculations: ['moving averages', 'momentum', 'realized volatility', 'distance from range'],
     compare: 'the same stock’s own history',
     horizon: 'daily prices over up to 620 days',
-    structure: ['trend', 'momentum', 'volatility', 'the levels that would change the reading'],
+    structure: [
+      'trend',
+      'momentum',
+      'volatility',
+      'price levels where earlier falls or rises stopped',
+      'the levels that would change the reading',
+    ],
     visuals: ['price with moving averages', 'momentum'],
     limits:
-      'Indicators describe past prices. They do not say why the price moved or where it goes.',
+      'Indicators describe past prices. They do not say why the price moved or where it goes. A fall that has slowed is stabilization and not a confirmed reversal: say which of the two the record shows.',
   },
   {
     id: 'price_move',
@@ -88,14 +95,14 @@ export const METHODOLOGIES = [
     compare: 'the market on the same days',
     horizon: 'the window of the move',
     structure: [
-      'the size and dates of the move',
+      'whether the move in the question happened: its size and dates, and the market’s over the same days',
       'dated events beside it, by size of reaction',
       'how much the market moved on those days',
       'what remains unexplained',
     ],
     visuals: ['price with dated events'],
     limits:
-      'An event on the same day as a move is timing, not proof of cause. If no dated event fits, say that the reason is not established.',
+      'If the prices show no such move, or the opposite, say that first. Separate events confirmed by a dated record from explanations that are only plausible. An event on the same day as a move is timing, not proof of cause. If no dated event fits, say that the reason is not established.',
   },
   {
     id: 'government_dependency',
@@ -146,7 +153,7 @@ export const METHODOLOGIES = [
     ],
     visuals: ['revenue by region'],
     limits:
-      'Reported region is often where a customer is billed, not where the product is used. Supply-side exposure is disclosed in words, seldom as a figure.',
+      'Use the company’s own region names: "Americas" usually includes Canada and Latin America and is not the United States alone, so give the domestic share only where the company reports it. Reported region is often where a customer is billed, not where the product is used. Supply-side exposure is disclosed in words, seldom as a figure.',
   },
   {
     id: 'valuation',
@@ -166,7 +173,7 @@ export const METHODOLOGIES = [
     ],
     visuals: ['multiples beside peers'],
     limits:
-      'A high multiple is not proof of overvaluation. Estimates are analysts’ opinions and change.',
+      'Give a margin of safety only when a valuation model for this company is in the evidence. A high multiple is not proof of overvaluation. Estimates are analysts’ opinions and change.',
   },
   {
     id: 'ownership',
@@ -221,6 +228,39 @@ export const METHODOLOGIES = [
       'Trades are reported up to 45 days late and as ranges. Records show activity, not influence or intent.',
   },
   {
+    id: 'company_risk',
+    label: 'What could go wrong',
+    re: /\b(?:up at night|bear case|red flags?|risk factors?|what could go wrong)\b/i,
+    needs: [
+      'disclosures',
+      'sec_filings',
+      'company_financials',
+      'market_snapshot',
+      'estimates',
+      'revenue_geo',
+      'export_controls',
+    ],
+    supplementary: ['product_segments', 'news', 'peer_financials', 'competitive_products'],
+    off: ['institutional_13f', 'congress_company', 'lobbying_company', 'echo'],
+    calculations: [
+      'largest segment and region as a share of revenue',
+      'change in growth and margin',
+      'price against estimated earnings',
+    ],
+    compare: 'the company’s own earlier periods; peers where the same figure exists',
+    horizon: 'the next one to three years, from what is on record now',
+    structure: [
+      'the risks this company’s own records show, largest documented exposure first',
+      'for each: the figure that shows its size, with its date',
+      'which are already happening and which are only possible',
+      'what the price already expects',
+      'what to watch, and what is not disclosed',
+    ],
+    visuals: ['revenue by segment', 'revenue by region', 'margin by period'],
+    limits:
+      'A risk factor in a filing is a warning and not a forecast. Order risks by the exposure on record, never by a probability that was not calculated, and leave out generic risks with no figure or disclosure behind them.',
+  },
+  {
     id: 'fundamentals',
     label: 'Company fundamentals',
     re: /\bfundamentals?\b|\bbalance sheet\b|\bcash flows?\b/i,
@@ -265,6 +305,14 @@ const NAMES_SOURCE = {
 const named = (source, text) => Boolean(NAMES_SOURCE[source]?.test(text));
 
 /* Objectives whose method has another name here. */
+/* Whose tests a question asks for. Each is a set of tests, not a verdict its followers share. */
+const LENS = {
+  value:
+    'the price against earnings, free cash flow and its own past range, debt, and how steady profits have been',
+  growth: 'how fast revenue and earnings grow, whether that is slowing, and what the price expects',
+  quality: 'returns on capital, margins and how steady they are, and debt',
+  income: 'the dividend, whether free cash flow covers it, and debt',
+};
 const METHOD_OF = { leadership: 'leadership_succession' };
 
 /**
@@ -331,6 +379,7 @@ export function researchBrief({
           subject: reading.subject,
           ambiguity: reading.ambiguity,
           unsupported: reading.limits,
+          lens: reading.lens || null,
         }
       : null,
     level,
@@ -397,6 +446,15 @@ export function methodBlock(brief, question = '') {
   for (const u of brief.reading?.unsupported || [])
     lines.push(
       `Ezana has no ${u.label}. Say so in the first lines, do not estimate it, and offer the nearest evidence: ${u.nearest}.`,
+    );
+  const lens = LENS[brief.reading?.lens];
+  if (lens)
+    lines.push(
+      `The question asks how this looks through ${brief.reading.lens} investing. Go through its usual tests one at a time, each with a figure or "not in the evidence": ${lens}. Say that such investors differ on what is enough, and do not say whether to buy.`,
+    );
+  if (brief.reading?.primary === 'definition')
+    lines.push(
+      'This asks what a term means. Explain it in plain words, how it is worked out, how it is used and what it does not show. General knowledge is right here. Do not comment on what the evidence lacks, and label any example as an illustration.',
     );
   lines.push(...planCheckLines(brief.check));
   if (brief.structure.length)

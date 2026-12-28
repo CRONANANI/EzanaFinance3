@@ -11,6 +11,7 @@ import { DEVELOPMENT } from '../src/lib/sonar/engine/eval/routing/development.js
 import { VALIDATION_SET } from '../src/lib/sonar/engine/eval/routing/validation.js';
 import { HELDOUT_1 } from '../src/lib/sonar/engine/eval/routing/heldout-1.js';
 import { HELDOUT_2 } from '../src/lib/sonar/engine/eval/routing/heldout-2.js';
+import { INVESTOR_LANGUAGE } from '../src/lib/sonar/engine/eval/routing/investor-language.js';
 import { routeQuestion, runSet } from '../src/lib/sonar/engine/eval/routing/run.js';
 import {
   LIMITS,
@@ -34,8 +35,11 @@ import {
   methodologySupport,
   supportOf,
 } from '../src/lib/sonar/capabilities/methodology-support.js';
+import { TERMS, definitionAsked, definitionReport } from '../src/lib/sonar/finance/terms.js';
+import { companyByPerson } from '../src/lib/sonar/semantic/company-people.js';
 import { checkPlan } from '../src/lib/sonar/engine/plan-check.js';
-import { methodBlock } from '../src/lib/sonar/engine/methodologies.js';
+import { runResearch } from '../src/lib/sonar/engine/engine.js';
+import { METHODOLOGY, methodBlock } from '../src/lib/sonar/engine/methodologies.js';
 import { SOURCE_DATASET, planResearch } from '../src/lib/sonar/engine/planner.js';
 import { SOURCES } from '../src/lib/sonar/engine/domains.js';
 import { buildResearchSpec } from '../src/lib/sonar/engine/research-spec.js';
@@ -129,6 +133,95 @@ test('odd input does not break it', () => {
       readResearchIntent(q);
       inConversation(q, { previous: { question: '(', ticker: 'A' } });
     });
+});
+
+/* ── investors' own words ──────────────────────────────────────────────── */
+
+test('every investor-language question keeps its method, company, parts and sources', () => {
+  const { rows, summary } = runSet(INVESTOR_LANGUAGE);
+  const bad = rows.filter((r) => !r.grade.method || !r.grade.entity).map((r) => r.case.q);
+  assert.deepEqual(bad, []);
+  assert.equal(summary.requiredSources.ok, summary.requiredSources.n);
+  assert.equal(summary.unnecessaryClarification.ok, 0);
+});
+
+test('the idea is read, not the company or the sentence it came in', () => {
+  const say = {
+    price_move: ['What lit a fire under Netflix shares?', 'What is behind the slide in Nike?'],
+    valuation: ['Would Graham buy Pfizer at this price?', 'Is Adobe one for value investors?'],
+    technical: ['Has Intel stopped falling?', 'Is Boeing putting in a bottom?'],
+    company_risk: ['What are the red flags at Palantir?', 'What is the bear case for Uber?'],
+    leadership: ['Is Apple ready for life after Tim Cook?', 'What happens once Dimon retires?'],
+    geopolitical_exposure: [
+      'What share of Coca-Cola sales are made outside the US?',
+      'Which regions bring in the most money for Nike?',
+    ],
+  };
+  for (const [id, qs] of Object.entries(say))
+    for (const q of qs) assert.equal(routeQuestion({ q }).reading.primary, id, q);
+});
+
+test('a person stands for a company only when the question is about running or leaving it', () => {
+  assert.equal(companyByPerson('What does life after Buffett look like?').ticker, 'BRK.B');
+  assert.equal(companyByPerson('What is Buffett buying?'), null);
+  assert.equal(companyByPerson('Who won the Tim Hortons bid?'), null);
+  const m = METHODOLOGY.leadership_succession;
+  assert.match(m.structure[0], /who holds the post now/);
+  assert.match(m.limits, /Do not assume a change is still to come/);
+});
+
+test('a style of investing brings its tests and no verdict', () => {
+  const p = plan('Would a value investor touch Lockheed Martin?');
+  assert.equal(p.brief.reading.lens, 'value');
+  const block = methodBlock(p.brief, 'Would a value investor touch Lockheed Martin?');
+  assert.match(block, /free cash flow/);
+  assert.match(block, /investors differ/);
+  assert.match(block, /do not say whether to buy/);
+  assert.match(block, /margin of safety only when a valuation model/);
+});
+
+test('a question about a term is a definition; a question about a figure is not', () => {
+  for (const q of [
+    'What does free cash flow mean?',
+    'What is a P/E ratio?',
+    'Explain beta to me',
+    'How is ROIC calculated?',
+    'what is ebitda',
+    'What is the difference between free cash flow and operating cash flow?',
+  ])
+    assert.ok(definitionAsked(q), q);
+  for (const q of [
+    "What is NVIDIA's P/E ratio?",
+    'What does the drawdown this month mean for me?',
+    'Why is volatility rising?',
+    'What does life after Buffett look like?',
+    'What is the correlation between NVIDIA and AMD?',
+  ])
+    assert.equal(definitionAsked(q), null, q);
+  for (const t of TERMS) {
+    const r = definitionReport({ kind: 'definition', terms: [t] });
+    assert.equal(r.keyFindings.length, 3, t.id);
+    for (const n of t.next)
+      assert.ok(routeQuestion({ q: n }).reading.primary, `${t.id}: ${n} can be answered`);
+  }
+});
+
+test('a definition runs no source and no model', async () => {
+  const p = new Proxy(function () {}, {
+    get: (_, k) => (k === 'then' ? (r) => r({ data: [], error: null }) : () => p),
+    apply: () => p,
+  });
+  const events = [];
+  const run = await runResearch('What does free cash flow mean?', {
+    admin: { from: () => p, rpc: () => p },
+    runId: '00000000-0000-4000-8000-000000000009',
+    emit: (t, d) => events.push([t, d]),
+  });
+  const { report } = events.find(([t]) => t === 'findings')[1];
+  assert.match(report.executiveConclusion.text, /^Free cash flow is the cash/);
+  assert.equal(run.researchMetadata.outcomes.calls, 0);
+  assert.equal(events.filter(([t]) => t === 'task' || t === 'notice').length, 0);
+  assert.doesNotMatch(JSON.stringify(report), /evidence pack|no analysis of/i);
 });
 
 /* ── a conversation ────────────────────────────────────────────────────── */
@@ -315,13 +408,21 @@ test('the frame reports what the question says, and nothing it does not', () => 
 
 /* ── what is supported ─────────────────────────────────────────────────── */
 
-test('sixteen methodologies, each with a state read from evidence', () => {
+test('seventeen methodologies, each with a state read from evidence', () => {
   const all = methodologySupport();
-  assert.equal(all.length, 16);
+  assert.equal(all.length, 17);
   for (const m of all) assert.ok(['available', 'partial', 'unsupported'].includes(m.state), m.id);
   assert.equal(supportOf('quant_strategy').state, 'partial');
   for (const id of Object.keys(OBJECTIVES))
-    if (!['price_move', 'portfolio_exposure', 'portfolio_change', 'portfolio_income'].includes(id))
+    if (
+      ![
+        'price_move',
+        'portfolio_exposure',
+        'portfolio_change',
+        'portfolio_income',
+        'definition',
+      ].includes(id)
+    )
       assert.ok(supportOf(id), id);
 });
 

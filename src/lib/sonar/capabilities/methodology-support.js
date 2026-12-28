@@ -63,6 +63,12 @@ export const METHOD_SUPPORT = [
     'There is no record of internal succession candidates beyond what the company has published.',
   ),
   M(
+    'company_risk',
+    'Company risk analysis',
+    src('sec_filings', 'company_financials'),
+    'Risks are ordered by the exposure on record. No probability is calculated for them.',
+  ),
+  M(
     'quant_strategy',
     'Quantitative strategy evaluation',
     [{ id: 'composer:backtesting', kind: 'composer' }],

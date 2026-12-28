@@ -83,9 +83,11 @@ export async function buildCatalystPanel({
   getOhlcv,
   getEarnings = null,
   ms = 6000,
+  /* The question was read as asking why a price moved, in words this module does not list. */
+  asked = false,
 }) {
   const t = String(ticker || '').toUpperCase();
-  if (!t || !wantsCatalysts(question)) return null;
+  if (!t || !(asked || wantsCatalysts(question))) return null;
   const win = parseWindow(question, now);
   /* A few sessions before the window so the start close exists on a weekend or holiday. */
   const padFrom = shift(win.from, -7);
