@@ -6,11 +6,11 @@ December 28, 2026. No paid model request was made for this work. The widget's lo
 
 | Part | State |
 | --- | --- |
-| Count of model requests (SQL 9) | Built and tested. It runs on production after this code is live. |
+| Count of model requests (SQL 9) | Built and tested. **Running on production** since December 28, 2026, 16:14 UTC |
 | Money and request limits | **Not set.** The amounts are the owner's |
 | Reading questions with a model (Stage C) | Built. **Off**, in code, in the database and in Vercel |
 | Financial methods, dated leadership record | **On** |
-| Council licences (SQL 10) | Resolver on. The table is added on production after this code is live. No council has a licence, so nobody's access changed |
+| Council licences (SQL 10) | Resolver on. The table is on production, empty. No council has a licence, so nobody's access changed |
 | Public links | Stricter check **on**. Links themselves do not open until SQL 7 has run (another workstream) |
 | Learning signals | **On**, as counts for a person to look at. No lesson was activated |
 
@@ -24,7 +24,7 @@ December 28, 2026. No paid model request was made for this work. The widget's lo
    free plan sees less of a council report than the colleague who wrote it. The decision is which datasets a
    site licence and a pilot include. 13F and lobbying are the two that cost the reader most.
 4. **Whether answers built on paid datasets may be published by link.** Today they may not.
-5. **`SONAR_MODEL_LEDGER=required`** in Vercel, once SQL 9 has run. From then on a missing count stops model
+5. **`SONAR_MODEL_LEDGER=required`** in Vercel, then redeploy. SQL 9 has run. From then on a missing count stops model
    requests.
 
 ## 1. Model accounting
@@ -134,6 +134,8 @@ read. Fewer than five runs is not shown. A lesson still needs a person's review 
 
 New: `test:sonar-model-usage`, `test:sonar-methods`, `test:sonar-entitlement-scope`. SQL 9 and SQL 10 are run
 exactly as written on a local database, with the wrong people refused. The full suite (every script in `npm test`), lint, the branding checks and a production build pass.
+After SQL 9 ran, the app's own role reserved a request, was refused the same one twice and was refused `intent`,
+in a rehearsal that was undone. No provider was called.
 
 ## Files
 

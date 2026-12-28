@@ -1,7 +1,9 @@
 # SQL 9: one count of Sonar's model requests
 
-**Status: rewritten December 28, 2026 (second version). Not run.** The first version was never run, so
-this is a fresh install and replaces it. Tested on a local database (`npm run test:sonar-model-usage`).
+**Status: run on production December 28, 2026, 16:14 UTC**, with the owner's permission, after the matching
+code was live. The check gave the expected 5, `f`, `0`, `f`, `f`, `t`. A rehearsal as the app's own role, undone
+afterwards, reserved once, refused the same request twice and refused `intent`. No limit is set. It is the second
+version; the first was never run. Tested on a local database (`npm run test:sonar-model-usage`).
 Needs nothing from the other files.
 
 ## Why
