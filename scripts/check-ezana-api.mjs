@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 
 register('./mobile-node-loader.mjs', import.meta.url);
-process.env.API_KEY_PEPPER = 'test-pepper-0123456789abcdef';
+process.env.API_KEY_PEPPER = 'test-pepper-0123456789abcdef'; // gitleaks:allow
 
 const keys = await import('../src/lib/ezana-api/keys.js');
 const { TIERS, TIER_ORDER, ALL_SCOPES, RESTRICTED_SCOPES } =

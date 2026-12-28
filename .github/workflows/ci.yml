@@ -21,18 +21,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node 22
+      - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-
-      - name: Security audit
-        run: npm audit --audit-level=high
-        continue-on-error: true
 
       - name: Prettier (check formatting on adopted paths)
         # Phase 1 introduces Prettier incrementally. `format:check` only
@@ -134,6 +130,24 @@ jobs:
         run: npm run lint:dead
         continue-on-error: true
 
+  tests:
+    name: Regression tests
+    # Its own job: a badly formatted document stopped every test from running on December 28, 2026.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
       - name: PostgreSQL with pgvector for the database suites
         # The RLS, reliability and org-guard suites apply the real migrations to
         # a throwaway local Postgres. Some migrations create a vector column, so
@@ -176,10 +190,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node 22
+      - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -224,10 +238,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node 22
+      - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -266,10 +280,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Node 22
+      - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -284,3 +298,56 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: npm run learning:policy
+
+  dependencies:
+    name: Dependency weaknesses
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: No critical or high weakness that reaches the app
+        # The few accepted ones, why, and until when: scripts/check-dependencies.mjs.
+        run: npm run check:dependencies
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      VERSION: 8.30.1
+      SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Gitleaks
+        # Beside our own check (test:security-invariants). Values are never printed. A line that only looks
+        # like a secret carries "gitleaks:allow".
+        run: |
+          curl -fsSL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v$VERSION/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA256  /tmp/gitleaks.tgz" | sha256sum -c -
+          tar xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          /tmp/gitleaks dir . --no-banner --redact --verbose
+
+  release-gate:
+    name: Release gate
+    # The one check Vercel waits for before it gives ezana.world a new version (docs/security/RELEASES.md).
+    # It passes only when every job above it passed: skipped and cancelled count as no.
+    if: always()
+    needs: [format-and-lint, tests, security, build, sonar-learning, dependencies, secrets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done

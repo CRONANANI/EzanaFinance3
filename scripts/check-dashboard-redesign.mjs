@@ -267,8 +267,8 @@ test('wiring: one snapshot, shared pieces, copy rules', () => {
   const page = read('src/components/dashboard/home/DashboardPage.jsx');
   assert.match(page, /buildDashboardData\(/);
   assert.match(page, /className="ez-canvas"/);
-  for (const hook of ['useMockPortfolio', 'usePlaidPortfolioSummary', 'usePerformanceComparison'])
-    assert.match(page, new RegExp(hook), `${hook} feeds the page`);
+  const hooks = 'useMockPortfolio usePlaidPortfolioSummary usePerformanceComparison'.split(' ');
+  for (const hook of hooks) assert.match(page, new RegExp(hook), `${hook} feeds the page`);
   assert.match(
     page,
     /s\.row1[\s\S]*<Greeting[\s\S]*<MetricRow[\s\S]*<DashboardActions[\s\S]*<PerformanceCard[\s\S]*s\.row2[\s\S]*<HoldingsCard[\s\S]*<OverviewCard[\s\S]*<SectorCard[\s\S]*<TransactionsCard[\s\S]*<ProfitsCard/,

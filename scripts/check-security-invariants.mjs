@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { ACCEPTED, broken, open } from './check-dependencies.mjs';
 
 const read = (f) => readFileSync(f, 'utf8');
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], {
@@ -219,4 +220,77 @@ test('every production database change can be checked, and has a way to recover'
     if (!f.startsWith('3_'))
       assert.ok(tests.includes(`SQL ${f.split('_')[0]}`), `${f} has no test`);
   }
+});
+
+test('no Server Actions while Next.js 14 is in use', () => {
+  const major = Number(
+    JSON.parse(read('package-lock.json')).packages['node_modules/next'].version.split('.')[0],
+  );
+  if (major > 14) return; // the upgrade brings the patches: then this rule may go
+  for (const f of files.filter((x) => /^src\/.*\.(js|jsx|ts|tsx)$/.test(x)))
+    assert.doesNotMatch(code(read(f)), /['"]use server['"]/, `${f}: use a route handler`);
+  assert.match(read('src/middleware.js'), /headers\.has\('next-action'\)/);
+});
+
+test('the accepted weaknesses still do not reach the app, and each ends', () => {
+  assert.deepEqual(broken(), []);
+  const audit = (id, severity) => ({
+    metadata: {},
+    vulnerabilities: {
+      x: {
+        via: ['y', { severity, name: 'x', title: 't', url: `https://github.com/advisories/${id}` }],
+      },
+    },
+  });
+  const known = Object.keys(ACCEPTED)[0];
+  assert.equal(open(audit(known, 'critical'), { today: new Date('2027-01-01') }).length, 0);
+  assert.equal(
+    open(audit(known, 'critical'), { today: new Date('2027-03-01') }).length,
+    1,
+    'until its date',
+  );
+  assert.equal(open(audit('GHSA-new', 'high')).length, 1);
+  assert.equal(open(audit('GHSA-new', 'moderate')).length, 0);
+  assert.throws(() => open({ error: 'offline' }), /no answer/);
+});
+
+test('nothing is released before every check passed', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const jobs = [...ci.slice(ci.indexOf('\njobs:')).matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
+  const gate = ci.slice(ci.indexOf('\n  release-gate:'));
+  const needs = /needs: \[([^\]]+)\]/
+    .exec(gate)[1]
+    .split(',')
+    .map((x) => x.trim());
+  assert.deepEqual([...needs, 'release-gate'].sort(), jobs.sort(), 'every job is behind the gate');
+  assert.match(gate, /if: always\(\)/);
+  assert.match(gate, /name: Release gate/, 'the name Vercel waits for');
+  for (const id of ['tests', 'security', 'build', 'dependencies', 'secrets', 'sonar-learning']) {
+    const job = ci.slice(ci.indexOf(`\n  ${id}:`)).split(/\n {2}[\w-]+:\n/)[1] || '';
+    assert.doesNotMatch(job, /continue-on-error/, `${id} counts`);
+  }
+});
+
+test('one Node.js version everywhere', () => {
+  const major = read('.nvmrc').trim();
+  assert.equal(JSON.parse(read('package.json')).engines.node, `${major}.x`, 'Vercel follows this');
+  for (const f of files.filter((x) => /^\.github\/workflows\/.*\.yml$/.test(x)))
+    assert.doesNotMatch(read(f), /node-version:/, `${f}: use node-version-file: .nvmrc`);
+  assert.match(read('codemagic.yaml'), new RegExp(`node: ${major}\\b`));
+});
+
+test('one set of Supabase client libraries', () => {
+  const pkgs = JSON.parse(read('package-lock.json')).packages;
+  const own = JSON.parse(read('package.json')).dependencies;
+  assert.equal(
+    own['@supabase/auth-js'],
+    own['@supabase/supabase-js'],
+    'they are released together',
+  );
+  for (const name of ['auth-js', 'supabase-js'])
+    assert.equal(
+      Object.keys(pkgs).filter((k) => k.endsWith(`node_modules/@supabase/${name}`)).length,
+      1,
+      `two copies of ${name} keep two sessions`,
+    );
 });
