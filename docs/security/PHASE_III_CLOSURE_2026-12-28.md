@@ -5,14 +5,14 @@ off, and nobody has tried the live site with a test account. Those three need th
 
 | #   | Item                                | State                         | Detail                                                                    |
 | --- | ----------------------------------- | ----------------------------- | ------------------------------------------------------------------------- |
-| 1   | Application commit                  | Verified in production        | See `CHANGE_REGISTER.md` for the commit and its deployment                |
+| 1   | Application commit                  | Verified in production        | `9aa1874`                                                                 |
 | 2   | Deployment                          | Verified in production        | Built by Vercel from `main`                                               |
 | 3   | SQL 4, 6, 8, 9 and 10               | Verified in production        | Their functions, triggers and rules were read there on December 28        |
 | 4   | SQL 7                               | Pending owner action          | Waits for one look at the backup list (`OPERATIONS.md`)                   |
 | 5   | Its batches                         | Not applicable                | 0 of 10 run. Progress is kept in `security_changes` once it starts        |
 | 6   | List of protected resources         | Verified locally              | 504 tables, 5 views, 41 functions by full signature, 5 buckets            |
 | 7   | Database tests                      | Verified locally              | SQL 6 to 10 on a real local Postgres, all pass                            |
-| 8   | App tests                           | Verified locally              | Every suite; the count is in `CHANGE_REGISTER.md`                         |
+| 8   | App tests                           | Verified locally              | 209 of 209 suites on `9aa1874`                                            |
 | 9   | Rules removed on purpose            | Verified locally              | 16 of 16 noticed, and 8 of 8 for the new rules. All put back              |
 | 10  | Live site with a signed-in person   | Pending owner action          | 16 steps ready in `OPERATIONS.md`. None done                              |
 | 11  | Archived councils                   | Implemented but not activated | The app closes them now. The database does from SQL 7 on                  |

@@ -39,3 +39,13 @@ and the first log clean-up had not run yet.
 
 Promoting or removing an administrator, joining a council, deleting security records, changing a
 secret, turning on required two-step sign-in, buying infrastructure, or changing customers' money data.
+
+## Production as read on December 28, 2026, 16:26 UTC
+
+Before SQL 7. Journals 0, trade notes 0, public links 0. "Show my trades" on for 70 of 70 profiles. SQL 4, 6, 8, 9 and
+10 present; nothing of SQL 7. 506 tables. One active administrator, no second factor on any account, 29 councils, all
+open.
+
+App: commit `9aa1874`, deployment `dpl_466pvbcQJ1zpEinw77onCDakbhdZ`, live since 16:30 UTC. 209 of 209 suites passed on
+that commit. No runtime error in the hour around it. A visitor is refused at `/admin/organizations` and its API. No
+signed-in check was done on the live site.
