@@ -2,11 +2,11 @@
  * Sonar landing sources shared with the research engine (Nov 2026): Echo
  * archive matches and the live market snapshot. Split out of
  * landing-pipeline.js so src/lib/sonar/engine/sources.js can use them
- * without an import { providerSymbol } from '@/lib/sonar/share-class';
-import cycle (the pipeline also reuses the engine's lobbying
+ * without an import cycle (the pipeline also reuses the engine's lobbying
  * runner). Behaviour is unchanged.
  */
 import { getFmpKey } from '@/lib/fmp/upcoming-events';
+import { providerSymbol } from '@/lib/sonar/share-class';
 import { usd } from '@/lib/research-copilot/retrievers/shared';
 
 const FMP_STABLE = 'https://financialmodelingprep.com/stable';
