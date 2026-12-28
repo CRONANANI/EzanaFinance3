@@ -48,6 +48,8 @@ const INDEX_CONFIGS = {
   wti: { avFunction: 'WTI', avSymbol: null, fmpSymbol: 'CLUSD', name: 'WTI Crude' },
   brent: { avFunction: 'BRENT', avSymbol: null, fmpSymbol: 'BZUSD', name: 'Brent Crude' },
   tnx: { avFunction: 'TREASURY_YIELD', avSymbol: null, fmpSymbol: '^TNX', name: '10Y Treasury' },
+  /* Spot gold, daily (the Dashboard's comparison chart). No first-source series: FMP only. */
+  gold: { avFunction: null, avSymbol: null, fmpSymbol: 'GCUSD', name: 'Gold' },
 };
 
 const INDEX_KEYS = Object.keys(INDEX_CONFIGS);
@@ -318,7 +320,7 @@ export const GET = withApiGuard(
       INDEX_KEYS.map(async (key) => {
         const config = INDEX_CONFIGS[key];
 
-        if (avKey) {
+        if (avKey && config.avFunction) {
           const avData = await fetchAvSeries(config);
           if (avData) {
             const points = parseAvResponse(avData, config);

@@ -27,6 +27,7 @@ import {
 } from 'recharts';
 import { CHART } from '@/lib/chart-theme';
 import { DateSelector } from '@/components/ui/DateSelector';
+import './portfolio-comparison-chart.css';
 import { formatPoints, formatSignedPct, measureWindow } from '@/lib/home/range-measure';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -136,6 +137,12 @@ function MeasureCard({ result, formatTick, settled }) {
  *   onTimeframeChange
  *   formatTick  (at) => string, for the axis, the tooltip and the readout
  *   loading
+ *   Optional, for hosts other than /home:
+ *   onCustomDateChange  ({ start, end }) when a custom range is picked
+ *   disabledRanges      ranges longer than the history
+ *   showChip            the change chip above the plot (default true)
+ *   summary             one sentence for screen readers
+ *   emptyText           shown when there is nothing to draw
  */
 export function PortfolioComparisonChart({
   data,
@@ -146,6 +153,11 @@ export function PortfolioComparisonChart({
   formatTick,
   loading = false,
   height = 240,
+  onCustomDateChange,
+  disabledRanges,
+  showChip = true,
+  summary,
+  emptyText = 'No data for this range',
 }) {
   const [dragStart, setDragStart] = useState(null);
   const [dragEnd, setDragEnd] = useState(null);
@@ -240,7 +252,9 @@ export function PortfolioComparisonChart({
   );
   const leadLast = lead ? lastReading(data, lead.key) : null;
   const up = !isNum(leadLast) || leadLast >= 0;
-  const leadColor = up ? 'var(--emerald)' : 'var(--negative)';
+  /* A host that says `lead: false` is showing a benchmark first: it keeps its own colour, so it
+     is never mistaken for the portfolio. */
+  const leadColor = lead?.lead === false ? lead.color : up ? 'var(--emerald)' : 'var(--negative)';
   /* The readout's dots match the lines as drawn. */
   const paint = (result) =>
     result && {
@@ -259,7 +273,7 @@ export function PortfolioComparisonChart({
   return (
     <div className="bs-cmp">
       <div className="bs-cmp-head">
-        {isNum(leadLast) && lead ? (
+        {!showChip ? null : isNum(leadLast) && lead ? (
           <span className={`bs-cmp-chip ${up ? 'is-up' : 'is-down'}`}>
             <i className={`bi ${up ? 'bi-arrow-up-right' : 'bi-arrow-down-right'}`} aria-hidden />
             <span className="bs-cmp-num">{formatSignedPct(leadLast)}</span>
@@ -274,10 +288,13 @@ export function PortfolioComparisonChart({
           ranges={ranges}
           value={timeframe}
           onChange={onTimeframeChange}
+          onCustomDateChange={onCustomDateChange}
+          disabledRanges={disabledRanges}
           size="xs"
         />
       </div>
 
+      {summary ? <p className="bs-cmp-sr">{summary}</p> : null}
       <div className="bs-cmp-body" style={{ height }}>
         {loading ? (
           <div className="bs-cmp-state">Loading chart…</div>
@@ -390,7 +407,7 @@ export function PortfolioComparisonChart({
             ) : null}
           </>
         ) : (
-          <div className="bs-cmp-state">No data for this range</div>
+          <div className="bs-cmp-state">{emptyText}</div>
         )}
       </div>
       <p className="bs-cmp-hint">Drag across the chart to compare returns over any period.</p>

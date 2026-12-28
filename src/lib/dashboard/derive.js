@@ -17,7 +17,7 @@ export const HOLDING_RANGES = ['1D', '1W', '1M', '3M', '6M', '1Y', 'ALL'];
 export const HOLDINGS_PAGE = 10;
 export const WATCHLIST_ROWS = 5;
 export const TXN_ROWS = 5;
-export const PROFIT_ROWS = 6;
+export const PROFIT_ROWS = 10;
 export const NA = 'N/A';
 
 const fin = (n) => typeof n === 'number' && Number.isFinite(n);
@@ -245,6 +245,52 @@ export function diversificationBadge(score) {
   return { label: 'Concentrated', tone: 'down' };
 }
 
+/* ── Asset classes and transaction types ────────────────────────────── */
+
+export const ASSET_CLASSES = [
+  'Stocks',
+  'ETFs',
+  'Options',
+  'Crypto',
+  'Commodities',
+  'Funds',
+  'Bonds',
+];
+
+/** The asset class of a holding, from its recorded type (else its sector label). */
+export function assetClassOf({ type, sector } = {}) {
+  const t = String(type || '').toLowerCase();
+  const sec = String(sector || '').toLowerCase();
+  if (/option|derivative/.test(t)) return 'Options';
+  if (/\betf\b/.test(t) || sec === 'etf') return 'ETFs';
+  if (/crypto/.test(t) || sec === 'crypto') return 'Crypto';
+  if (/commodit/.test(t) || sec === 'commodity') return 'Commodities';
+  if (/fund/.test(t)) return 'Funds';
+  if (/bond|fixed/.test(t)) return 'Bonds';
+  return 'Stocks';
+}
+
+/** Filters worth showing: only the classes the user actually holds. */
+export function assetFilters(holdings) {
+  const held = new Set((holdings || []).map((h) => h.assetClass || 'Stocks'));
+  return ['All', ...ASSET_CLASSES.filter((c) => held.has(c))];
+}
+
+const TXN_TYPES = {
+  buy: { label: 'Buy', tone: 'up' },
+  sell: { label: 'Sell', tone: 'down' },
+  deposit: { label: 'Deposit', tone: 'up' },
+  withdrawal: { label: 'Withdrawal', tone: 'down' },
+  dividend: { label: 'Dividend', tone: 'up' },
+};
+
+/** The recorded classification, never guessed from the sign of the amount. */
+export function txnType(side) {
+  const k = String(side || '').toLowerCase();
+  if (TXN_TYPES[k]) return TXN_TYPES[k];
+  return { label: k ? k[0].toUpperCase() + k.slice(1) : NA, tone: 'flat' };
+}
+
 /* ── Series ─────────────────────────────────────────────────────────── */
 
 /**
@@ -346,12 +392,29 @@ export function buildDashboardData(input) {
   const profitRows = [...withPnl]
     .sort((a, b) => Math.abs(b.unrealizedPnl) - Math.abs(a.unrealizedPnl))
     .slice(0, PROFIT_ROWS)
-    .map((h) => ({ ticker: h.ticker, pnl: h.unrealizedPnl }));
+    .map((h) => ({
+      ticker: h.ticker,
+      company: h.company,
+      pnl: h.unrealizedPnl,
+      returnPct: h.unrealizedPnlPct,
+      weightPct: h.weightPct,
+    }));
   const maxAbs = profitRows.reduce((m, r) => Math.max(m, Math.abs(r.pnl)), 0) || 1;
   for (const r of profitRows) r.widthPct = (Math.abs(r.pnl) / maxAbs) * 100;
   const unrealizedTotal = withPnl.reduce((s, h) => s + h.unrealizedPnl, 0);
+  /* Against cost, a holding with no live price is carried at the value the total uses, so the
+     rest of total P&L is still exactly what was realized. */
+  const againstCost = holdings.map((h) =>
+    fin(h.unrealizedPnl)
+      ? h.unrealizedPnl
+      : fin(h.avgCost)
+        ? h.value - h.avgCost * h.quantity
+        : null,
+  );
   const realized =
-    fin(totalPnl) && withPnl.length === holdings.length ? totalPnl - unrealizedTotal : null;
+    fin(totalPnl) && againstCost.every(fin)
+      ? totalPnl - againstCost.reduce((sum, v) => sum + v, 0)
+      : null;
   const topWeights = holdings.slice(0, 3).map((h) => ({
     ticker: h.ticker,
     weightPct: h.weightPct,
@@ -391,6 +454,7 @@ export function buildDashboardData(input) {
         ticker: t.ticker,
         company: t.company || byTicker.get(t.ticker)?.company || '',
         amount,
+        type: txnType(t.side),
         ts,
         date: fmtDate(ts),
         ref: `#${String(t.id ?? ts)
@@ -417,7 +481,13 @@ export function buildDashboardData(input) {
     bestPerformer: best ? { ticker: best.ticker, returnPct: best.unrealizedPnlPct } : null,
     holdings,
     watchlist,
-    profits: { rows: profitRows, realized, topWeights },
+    profits: {
+      rows: profitRows,
+      realized,
+      topWeights,
+      count: withPnl.length,
+      unrealized: withPnl.length ? unrealizedTotal : null,
+    },
     sectors,
     sectorCount: sectorList.length,
     transactions,

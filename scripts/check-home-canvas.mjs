@@ -19,9 +19,9 @@ const PAGES = [
     name: 'Dashboard',
     page: 'src/app/(dashboard)/home-dashboard/page.js',
     root: 'src/components/dashboard/home/DashboardPage.jsx',
-    // Nov 2026 redesign: cards come from dashboard.module.css, which lays
-    // them flat itself (see the module-card test below), so there are no
-    // shared shells to flatten here.
+    // Dec 27 2026: cards come from dashboard.module.css with one subtle
+    // outline (see the module-card test below), so there are no shared
+    // shells to flatten here.
     shells: [],
   },
   {
@@ -106,18 +106,15 @@ test('community root no longer paints its own ground', () => {
   );
 });
 
-test('Dashboard: module cards are flat (transparent, no border, no shadow, no radius)', () => {
+test('Dashboard: one subtle outline per card, no fill or shadow (guide section 28)', () => {
   const mod = read('src/app/(dashboard)/home-dashboard/dashboard.module.css');
   const m = mod.match(/\n\.card \{([^}]*)\}/);
   assert.ok(m, '.card rule exists');
-  const body = m[1];
   for (const decl of [
     'background: transparent',
-    'border: 0',
+    'border: 1px solid var(--db-rule)',
     'box-shadow: none',
-    'border-radius: 0',
+    'border-radius: var(--radius-lg)',
   ])
-    assert.ok(body.includes(decl), `.card has ${decl}`);
-  /* --db-card-gap (the card gap) is not the old tint token. */
-  assert.ok(!/--db-card(?![\w-])/.test(mod), 'the --db-card tint is gone');
+    assert.ok(m[1].includes(decl), `.card has ${decl}`);
 });

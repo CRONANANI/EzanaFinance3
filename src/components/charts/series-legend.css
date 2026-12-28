@@ -1,0 +1,54 @@
+/* Chart legend with visibility toggles (SeriesLegend.jsx). Tokens only. */
+.ez-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.ez-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 500 12px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ez-legend__item:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+.ez-legend__dot {
+  width: 8px;
+  height: 8px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.ez-legend__item[aria-pressed='true'] .ez-legend__dot {
+  background: currentColor;
+}
+.ez-legend__item[aria-pressed='false'] {
+  color: var(--text-muted);
+}
+.ez-legend__item:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ez-legend__pct {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.ez-legend__item[aria-pressed='true'] .ez-legend__pct.is-up {
+  color: var(--emerald-text);
+}
+.ez-legend__item[aria-pressed='true'] .ez-legend__pct.is-down {
+  color: var(--negative);
+}
+@media (max-width: 767px) {
+  .ez-legend__item {
+    min-height: 36px;
+  }
+}

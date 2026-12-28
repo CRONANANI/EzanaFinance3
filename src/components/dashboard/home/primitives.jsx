@@ -1,8 +1,9 @@
 'use client';
 
-/** Small shared pieces for the home dashboard (Nov 2026 redesign). */
+/** Small shared pieces for the home dashboard (Dec 2026 redesign). */
 import { useEffect, useId, useRef, useState } from 'react';
 import s from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
+import { ActionButton } from '@/components/ds';
 import { tone as toneOf } from '@/lib/dashboard/derive';
 
 export const cx = (...c) => c.filter(Boolean).join(' ');
@@ -54,10 +55,10 @@ export function InfoTip({ label, text }) {
   );
 }
 
-/** Segmented time-range control. */
-export function Segmented({ options, value, onChange, label, small }) {
+/** Text-only options: emerald when selected. `words` sets sans labels instead of range codes. */
+export function Segmented({ options, value, onChange, label, words }) {
   return (
-    <div className={cx(s.seg, small && s.segSm)} role="group" aria-label={label}>
+    <div className={cx(s.seg, words && s.segWords)} role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o} type="button" aria-pressed={value === o} onClick={() => onChange(o)}>
           {o}
@@ -73,11 +74,11 @@ export function Badge({ badge }) {
 }
 
 /** A card. `title` renders as an h2; `tools` sit on the right of the header. */
-export function Card({ title, titleExtra, tools, className, centerTitle, children, ...rest }) {
+export function Card({ title, titleExtra, tools, className, children, ...rest }) {
   return (
     <section className={cx(s.card, className)} {...rest}>
       {title ? (
-        <div className={cx(s.cardHead, centerTitle && s.cardHeadCenter)}>
+        <div className={s.cardHead}>
           <h2 className={s.cardTitle}>
             {title}
             {titleExtra}
@@ -107,10 +108,9 @@ export function ErrorState({ message = "Couldn't load this section.", onRetry })
       <i className="bi bi-exclamation-circle" aria-hidden="true" />
       <span>{message}</span>
       {onRetry ? (
-        <button type="button" className={s.btn} onClick={onRetry}>
-          <i className="bi bi-arrow-clockwise" aria-hidden="true" />
+        <ActionButton size="sm" icon="bi-arrow-clockwise" onClick={onRetry}>
           Retry
-        </button>
+        </ActionButton>
       ) : null}
     </div>
   );

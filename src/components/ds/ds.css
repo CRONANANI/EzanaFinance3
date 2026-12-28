@@ -125,6 +125,103 @@
   margin: 0 1px;
 }
 
+/* ═══ ActionButton (Dec 27 2026): the dashboard action buttons ══
+   primary    filled emerald, one per group
+   secondary  neutral outline
+   row        compact emerald outline, for a button repeated on every table row
+   No hover lift and no glow. The name avoids "btn" so the app-wide button skin
+   (styles/affect-buttons.css) leaves these three looks alone. */
+.ds-act {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font: 600 14px/1 var(--font-sans);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.ds-act i {
+  font-size: 15px;
+  line-height: 1;
+}
+.ds-act--sm {
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 13px;
+}
+.ds-act--sm i {
+  font-size: 12px;
+}
+.ds-act--primary {
+  background: var(--emerald);
+  color: var(--bg-primary);
+}
+.ds-act--primary:hover {
+  background: color-mix(in srgb, var(--emerald) 88%, var(--text-primary));
+}
+/* White on the lighter emerald misses text contrast, so light mode fills one step deeper. */
+body.light-mode .ds-act--primary {
+  background: var(--emerald-hover);
+  color: var(--btn-primary-fg);
+}
+body.light-mode .ds-act--primary:hover {
+  background: color-mix(in srgb, var(--emerald-hover) 88%, var(--text-primary));
+}
+.ds-act--secondary {
+  border-color: color-mix(in srgb, var(--text-primary) 16%, transparent);
+}
+.ds-act--secondary:hover {
+  border-color: color-mix(in srgb, var(--text-primary) 28%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+.ds-act--row {
+  height: 30px;
+  min-width: 62px;
+  padding: 0 12px;
+  border-color: color-mix(in srgb, var(--emerald) 38%, transparent);
+  color: var(--emerald-text);
+  font-size: 13px;
+}
+.ds-act--row:hover {
+  border-color: var(--emerald);
+  background: color-mix(in srgb, var(--emerald) 8%, transparent);
+}
+/* 30 to 40px to look at, 44px to hit. */
+.ds-act::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+}
+.ds-act--row::after,
+.ds-act--sm::after {
+  inset: -7px 0;
+}
+.ds-act:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.ds-act:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-act {
+    transition: none;
+  }
+}
+
 /* ═══ Input / Select / Textarea ════════════════════════════════ */
 .ds-input,
 .ds-select,
@@ -689,6 +786,43 @@
   text-align: right;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* The dashboard standard for holdings, transactions and any other money table. */
+.ds-table.ds-table--finance thead th {
+  height: 40px;
+  font-family: var(--font-sans);
+  padding: 0 8px;
+  font-weight: 600;
+  letter-spacing: var(--type-label-tracking);
+  color: var(--text-muted);
+  white-space: nowrap;
+  background: transparent;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
+}
+.ds-table--finance tbody td {
+  color: var(--text-primary);
+}
+.ds-table.ds-table--finance tbody td {
+  height: 52px;
+  padding: 0 8px;
+  vertical-align: middle;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent);
+}
+.ds-table.ds-table--finance :is(th, td):first-child {
+  padding-left: 0;
+}
+.ds-table.ds-table--finance :is(th, td):last-child {
+  padding-right: 0;
+}
+.ds-table.ds-table--finance tbody tr {
+  border-bottom: 0;
+}
+.ds-table.ds-table--finance tbody tr:last-child td {
+  border-bottom: 0;
+}
+.ds-table.ds-table--finance tbody tr:hover {
+  background: color-mix(in srgb, var(--emerald) 5%, transparent);
 }
 
 /* ═══ Skeleton ═════════════════════════════════════════════════ */

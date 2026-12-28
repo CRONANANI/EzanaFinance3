@@ -2,9 +2,9 @@
 
 One guide for how Ezana looks and how its interface is built. Part A is the brand and design rules, for anyone drawing a screen (Claude Design, ChatGPT, a designer). Part B is the UI guide, for anyone building or rebuilding one (Claude Code, an engineer). Read both before a page is redesigned or a new page is built.
 
-This guide replaces every earlier Ezana branding guide and design-system guide. If an older guide, a reference image, or a mock from another tool disagrees with it, this guide wins. Values were read from the live codebase (`src/app/theme-variables.css`, `src/styles/home-canvas.css`, `src/components/ds/`, the Dashboard and the top navigation). Last updated November 18, 2026.
+This guide replaces every earlier Ezana branding guide and design-system guide. If an older guide, a reference image, or a mock from another tool disagrees with it, this guide wins. Values were read from the live codebase (`src/app/theme-variables.css`, `src/styles/home-canvas.css`, `src/components/ds/`, the Dashboard and the top navigation). Last updated December 27, 2026.
 
-The template for how the whole app looks is the `/home` page. The Dashboard (`/home-dashboard`) is the reference for component cards.
+The template for how the whole app looks is the `/home` page. The Dashboard (`/home-dashboard`) is the reference for dashboard pages: **section 28, approved by the owner on December 27, 2026, is the standard for the Dashboard and for every dashboard page redesigned after it. Where section 28 differs from an earlier section, section 28 wins on those pages.** Pages not yet redesigned keep the earlier rules.
 
 ---
 
@@ -615,3 +615,66 @@ Charts read their presentation props from `CHART` in `src/lib/chart-theme.js`.
 11. Works in dark and light, in the partner scope, with the keyboard, and at phone width with no sideways scroll.
 12. Every figure on the page is real data. Nothing is a placeholder.
 13. Every dropdown is `EzDropdown` (or a native select carrying the standard look), checked in light, dark and on Sonar (section 6.7).
+
+---
+
+## 28. Dashboard design standard (Dec 27 2026)
+
+From the owner's approved Dashboard wireframe and brief. `/home-dashboard` is built to it. Use it for every dashboard page that is redesigned from here on, so pages stop defining their own margins, buttons, tables and charts.
+
+### 28.1 What it changes
+
+These replace the earlier rules on dashboard pages only:
+
+| Earlier rule                       | On a dashboard page                                                                                  |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Cards have no outline (4.1)        | One 1px outline at 11% of the text colour, `--radius-lg`. Still no fill, shadow, glow or hover lift. |
+| Card text sits on the canvas lines | The card's outline sits on the two canvas lines, and its text is 20px inside.                        |
+| 64px between cards (3.4)           | 24px between cards, 32px between rows of the page.                                                   |
+| No outlined buttons (6.3)          | Secondary buttons are a neutral outline. Repeated row buttons are a compact emerald outline.         |
+| App-wide dark button skin          | The one primary action is filled emerald.                                                            |
+| No company logos (11)              | Small issuer logos (28px, `AssetLogo`) beside a ticker in a holdings table, with a letter fallback.  |
+| A donut's legend sits beneath (10) | The legend sits to the right when there is room.                                                     |
+
+Page headers carry function only: a small section label, a heading, one supporting line and the page's controls. **No decorative graphics in a dashboard header**: no mountains, financial landscapes, background charts or illustrations (owner's decision, Dec 27 2026). Real charts are not decoration.
+
+Everything else in this guide still applies: no nested boxes, text-only tabs and period selectors, Bootstrap Icons, tokens only, no em dashes, no invented data.
+
+### 28.2 Measurements
+
+| Element            | Standard                                                         |
+| ------------------ | ---------------------------------------------------------------- |
+| Page margins       | The shell's canvas (section 3). Never set per page.              |
+| Between page rows  | 32px (24px on phones)                                            |
+| Between components | 24px (16px on phones)                                            |
+| Inside a component | 20px (16px on phones). Compact metric tiles use 12px.            |
+| Money table row    | 52px, 40px header                                                |
+| Action button      | 40px tall, small 32px, table row 30px. All have a 44px tap area. |
+| Light and dark     | One layout. Only tokens differ.                                  |
+
+### 28.3 Shared pieces
+
+| Need                   | Use                                                                                                             |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Action buttons         | `ActionButton` (`@/components/ds`): `variant` primary, secondary or row; `size="sm"`; `icon`, `iconEnd`, `href` |
+| Money table            | `<Table variant="finance">` with `TH` / `TD numeric`                                                            |
+| Performance comparison | `PortfolioComparisonChart` (`src/components/home/`). Home and the Dashboard share it. Do not restyle a copy.    |
+| Rows for that chart    | `src/lib/home/comparison-rows.js` (every line rebased to 0% on one session)                                     |
+| Legend that toggles    | `SeriesLegend` (`src/components/charts/`)                                                                       |
+| Period selector        | `DateSelector` (`src/components/ui/`), with `disabledRanges` for ranges longer than the history                 |
+| Donut                  | `EzDonut` (`src/components/charts/`)                                                                            |
+| Contribution chart     | `ContributionBars` (`src/components/charts/`): losses run left of a shared zero line                            |
+
+### 28.4 Tables
+
+- One figure per column. Never stack a price and a share count in one cell.
+- Text columns left, figures right, in tabular mono. The company name takes the spare width and truncates first.
+- A missing figure reads `N/A`, never zero and never a stand-in (a position with no live price has no return).
+- On phones the table scrolls inside its card and the ticker column stays in view.
+
+### 28.5 Performance charts
+
+- Every line starts at 0% on the same trading session. Days without a session carry the last close.
+- The portfolio line is the member's own record or it is not drawn. A sample curve is never shown as theirs. The card says why a line is missing.
+- One day is the prior close against the latest price. No intraday path is drawn, because none is stored.
+- For linked accounts the line is a change in value, which deposits and withdrawals also move. The info tip says so.

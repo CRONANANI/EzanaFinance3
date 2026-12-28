@@ -1,62 +1,62 @@
 /* ═══════════════════════════════════════════════════════════════════
-   Home dashboard (Nov 2026 redesign). Page-scoped; tokens only.
+   Dashboard (Dec 27 2026 redesign). Page-scoped; tokens only.
 
-   Order A to I: greeting and actions, KPI strip, portfolio snapshot,
-   holdings and watchlist, then profits, sectors and transactions.
-   Cards sit flat on the canvas (the ez-canvas rule): transparent
-   background, no border, outline, shadow or rounded panel. Inner dividers
-   stay hairlines. The accent is
-   --emerald, which turns gold in the partner scope; gains and losses use
-   --positive and --negative and always carry their sign.
+   Built from the founder's approved wireframe to the dashboard standard in
+   docs/EZANA_BRANDING_GUIDE.md section 28: 32px between rows, 24px between
+   cards, 20px inside a card, one subtle outline per card, nothing nested in
+   a second box. Light and dark share this one layout. Buttons and tables
+   come from the ds library; the chart is the Home page's.
 
    The page root takes the shell's width and gutters (page canvas rule,
    scripts/check-page-canvas.mjs), so there is no max-width here.
    ═══════════════════════════════════════════════════════════════════ */
 
 .page {
-  --db-accent: var(--emerald);
-  --db-on-accent: var(--bg-primary);
   --db-up: var(--positive);
   --db-down: var(--negative);
   --db-warn: var(--warning);
   --db-ink: var(--text-primary);
   --db-body: var(--text-secondary);
   --db-muted: var(--text-muted);
-  --db-well: color-mix(in srgb, var(--emerald) 10%, transparent);
-  --db-rule: color-mix(in srgb, var(--text-primary) 9%, transparent);
-  --db-rule-soft: color-mix(in srgb, var(--text-primary) 5%, transparent);
-  --db-hover: color-mix(in srgb, var(--emerald) 6%, transparent);
-  --db-track: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  --db-rule: color-mix(in srgb, var(--text-primary) 11%, transparent);
   --db-skel: color-mix(in srgb, var(--text-primary) 7%, transparent);
-  --db-gap: 20px;
-  /* Shared by Holdings and Sector distribution so their last rows line up. */
-  --db-card-gap: 14px;
-  --db-foot-h: 36px;
+  --db-row-gap: 32px;
+  --db-gap: 24px;
+  --db-pad: 20px;
 
   display: flex;
   flex-direction: column;
-  gap: var(--db-gap);
+  gap: var(--db-row-gap);
   padding-block: 8px 48px;
   color: var(--db-ink);
   font-family: var(--font-sans);
   font-size: 14px;
   min-width: 0;
 }
+/* Gains and losses as small text need the deeper light-mode green. */
+:global(body.light-mode) .page {
+  --db-up: var(--emerald-text);
+}
 
-.mono,
 .num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.up {
+.strong {
+  font-weight: 600;
+}
+.r {
+  text-align: right !important;
+}
+.up,
+.page td.up {
   color: var(--db-up);
 }
-.down {
+.down,
+.page td.down {
   color: var(--db-down);
 }
-.flat {
-  color: var(--db-muted);
-}
+.flat,
 .muted {
   color: var(--db-muted);
 }
@@ -72,90 +72,91 @@
   border: 0;
 }
 
-/* ── Shared controls ─────────────────────────────────────────────── */
+/* ── Rows ────────────────────────────────────────────────────────── */
 
-.btn {
+.row1,
+.row2 {
+  display: grid;
+  gap: var(--db-gap);
+  align-items: stretch;
+}
+.row1 {
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+}
+.row2 {
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+}
+.insights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
+  gap: var(--db-gap);
+  min-width: 0;
+}
+.txns {
+  grid-column: 1 / -1;
+}
+
+/* ── Cards and states ────────────────────────────────────────────── */
+
+.card {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: var(--db-pad);
+  /* One subtle outline on the page ground: no fill, shadow or glow. */
+  background: transparent;
+  border: 1px solid var(--db-rule);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+}
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 32px;
+}
+.cardTitle {
+  margin: 0;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--emerald) 28%, transparent);
-  background: transparent;
-  color: var(--db-ink);
-  font: 600 14px var(--font-sans);
-  text-decoration: none;
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
-}
-.btn:hover:not(:disabled) {
-  background: var(--db-hover);
-}
-.btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.btnPrimary {
-  border-color: transparent;
-  background: var(--db-accent);
-  color: var(--db-on-accent);
+  gap: 6px;
+  font-size: 18px;
   font-weight: 700;
-  padding: 0 24px;
-}
-.btnPrimary:hover:not(:disabled) {
-  background: var(--emerald-hover);
-}
-.btn:focus-visible,
-.iconBtn:focus-visible,
-.seg button:focus-visible,
-.rangeCustom:focus-visible,
-.link:focus-visible,
-.pager button:focus-visible,
-.select:focus-visible,
-.info:focus-visible {
-  outline: 2px solid var(--db-accent);
-  outline-offset: 2px;
-}
-
-/* 36px to look at, 44px to hit. */
-.iconBtn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--emerald) 22%, transparent);
-  background: transparent;
+  letter-spacing: -0.01em;
   color: var(--db-ink);
-  font-size: 16px;
-  cursor: pointer;
-  text-decoration: none;
-  flex: none;
 }
-.iconBtn::after,
-.pager button::after,
-.linkBox::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
+.count {
+  font-weight: 500;
+  color: var(--db-muted);
 }
-.iconBtn:hover {
-  background: var(--db-hover);
+.headTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
-
+.subTitle {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--db-body);
+}
+.note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--db-muted);
+}
 .link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
+  min-height: 32px;
   color: var(--emerald-text);
   font-weight: 600;
   font-size: 13px;
@@ -165,35 +166,52 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.linkBox {
-  position: relative;
-  min-height: 36px;
-  padding: 0 12px;
+.skel {
   border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--emerald) 28%, transparent);
-  color: var(--db-ink);
+  background: var(--db-skel);
+  animation: dbPulse 1.4s ease-in-out infinite;
 }
-.linkBox:hover {
-  text-decoration: none;
-  background: var(--db-hover);
+@keyframes dbPulse {
+  50% {
+    opacity: 0.55;
+  }
 }
-.cardFoot {
-  margin-top: auto;
+.state {
+  flex: 1;
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 140px;
+  padding: 12px;
+  text-align: center;
+  color: var(--db-muted);
+  font-size: 13px;
+}
+.state > i {
+  font-size: 22px;
 }
 
-/* Time range (Nov 2026): plain text buttons, no fill, border or track. The
-   selected range is emerald text; the focus ring stays for keyboard users. */
+/* ── Small controls ──────────────────────────────────────────────── */
+
+.seg button:focus-visible,
+.link:focus-visible,
+.pager button:focus-visible,
+.info:focus-visible,
+.scrollX:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
 .seg {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 2px;
 }
 .seg button {
-  min-width: 36px;
+  min-width: 32px;
   height: 30px;
-  padding: 0 8px;
+  padding: 0 7px;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -206,57 +224,30 @@
   color: var(--db-ink);
 }
 .seg button[aria-pressed='true'] {
-  background: transparent;
   color: var(--emerald-text);
   font-weight: 700;
 }
-/* Custom range: same plain button, always emerald (icon and label). */
-.rangeCustom {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--emerald-text);
-  font: 600 12px var(--font-sans);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.rangeCustom:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.rangeCustom[aria-pressed='true'] {
-  font-weight: 700;
-}
-.segSm button {
-  min-width: 34px;
-  height: 28px;
-  font-size: 11px;
-}
-
-.select {
-  height: 44px;
-  min-width: 150px;
-  max-width: 100%;
+.segWords button {
   padding: 0 10px;
-  border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--emerald) 22%, transparent);
-  background: var(--bg-primary);
-  color: var(--db-ink);
-  font: 500 13px var(--font-sans);
+  font: 600 13px var(--font-sans);
 }
-
+/* The first label starts on the card's text edge, and the last ends on it. */
+.segWords button:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.toolbarEnd .seg button:last-child {
+  padding-right: 0;
+}
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: 3px 8px;
   border-radius: var(--radius-sm);
-  font-size: 11px;
+  font-family: var(--font-sans);
+  font-size: 12px;
   font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
 }
 .badge_up {
@@ -264,20 +255,16 @@
   background: color-mix(in srgb, var(--positive) 12%, transparent);
 }
 .badge_warn {
-  color: var(--db-warn);
-  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  color: color-mix(in srgb, var(--warning) 72%, var(--text-primary));
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
 }
 .badge_down {
   color: var(--db-down);
-  background: color-mix(in srgb, var(--negative) 12%, transparent);
+  background: color-mix(in srgb, var(--negative) 11%, transparent);
 }
-.chip {
-  font-family: var(--font-mono);
-  font-size: 11px;
+.badge_flat {
   color: var(--db-muted);
-  border: 1px solid var(--db-rule);
-  border-radius: var(--radius-sm);
-  padding: 1px 6px;
+  background: var(--db-skel);
 }
 
 /* Info tooltips */
@@ -292,6 +279,9 @@
   justify-content: center;
   width: 24px;
   height: 24px;
+  /* Beats the app's 44px phone minimum: .info::after is the hit area. */
+  min-width: 0 !important;
+  min-height: 0 !important;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -326,125 +316,37 @@
   white-space: normal;
 }
 
-/* ── Cards and states ────────────────────────────────────────────── */
+/* ── Summary: greeting, metrics, actions ─────────────────────────── */
 
-.card {
-  position: relative;
+.intro {
   display: flex;
   flex-direction: column;
-  gap: var(--db-card-gap);
+  justify-content: space-between;
+  gap: 24px;
   min-width: 0;
-  /* Page canvas (Nov 2026): no side padding. A card's text starts on the left
-     edge of the Ezana logo and ends on the right edge of the logout icon. */
-  padding: 20px 0;
-  /* Flat on the canvas: no fill, outline, border, shadow or radius. */
-  background: transparent;
-  border: 0;
-  outline: 0;
-  box-shadow: none;
-  border-radius: 0;
-}
-.cardHead {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px 12px;
-}
-/* A centred title (Sector distribution): the title sits on the card's centre
-   line and any tools keep to the right edge. */
-.cardHeadCenter {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-}
-.cardHeadCenter > .cardTitle {
-  grid-column: 2;
-  justify-content: center;
-  text-align: center;
-}
-.cardHeadCenter > .headTools {
-  grid-column: 3;
-  justify-self: end;
-}
-.cardTitle {
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--db-ink);
-}
-.headTools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-/* A text-only control that ends a card header gives back its own 8px of
-   button padding, so its label (not its hit area) ends on the canvas edge. */
-.headTools > :is(.seg, .rangeCustom):last-child {
-  margin-right: -8px;
-}
-.skel {
-  border-radius: var(--radius-md);
-  background: var(--db-skel);
-  animation: dbPulse 1.4s ease-in-out infinite;
-}
-@keyframes dbPulse {
-  50% {
-    opacity: 0.55;
-  }
-}
-.state {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 140px;
-  padding: 12px;
-  text-align: center;
-  color: var(--db-muted);
-  font-size: 13px;
-}
-.state i {
-  font-size: 22px;
-}
-
-/* ── B · Greeting and actions ────────────────────────────────────── */
-
-.greetRow {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
 }
 .greet {
-  display: flex;
-  gap: 16px;
-  align-items: stretch;
-  min-width: 0;
+  padding-block: 8px;
 }
-.greetText {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--db-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: var(--type-label-tracking);
+  line-height: 1.3;
+  text-transform: uppercase;
 }
 .h1 {
   margin: 0;
-  font-size: 28px;
+  font-size: 34px;
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.2;
   color: var(--db-ink);
 }
 .sub {
-  margin: 0;
+  margin: 8px 0 0;
   color: var(--db-body);
   font-size: 14px;
   line-height: 1.5;
@@ -452,586 +354,312 @@
 .sub strong {
   font-weight: 600;
 }
+.metrics {
+  /* Takes up the height of the chart beside it, within reason. */
+  flex: 1;
+  max-height: 152px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  min-height: 112px;
+  justify-content: center;
+  padding: 14px 12px;
+  border: 1px solid var(--db-rule);
+  border-radius: var(--radius-lg);
+}
+.metricHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+  color: var(--db-body);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.metricHead > i {
+  color: var(--emerald-text);
+  font-size: 14px;
+}
+/* 16px to look at; .info::after still gives the larger hit area. */
+.metricHead .info {
+  width: 16px;
+  height: 16px;
+  font-size: 12px;
+  margin-left: -2px;
+}
+.metricValue {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.metricOf {
+  color: var(--db-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.metricSub {
+  min-height: 21px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 21px;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-/* Nov 2026: Deposit funds, Rebalance and Trade are about 35% shorter
-   (44px to 29px). The invisible ::before keeps a 45px tap target, so
-   touch users lose nothing. */
-.actions .btn {
-  min-height: 29px;
-  padding: 0 12px;
-  gap: 6px;
-  font-size: 13px;
-  /* No outline on Deposit funds, Rebalance or Trade (Trade keeps its fill). */
-  border-color: transparent;
-}
-.actions .btnPrimary {
-  padding: 0 16px;
-}
-.actions .btn::before {
-  content: '';
-  position: absolute;
-  inset: -8px 0;
+  gap: 12px;
 }
 
-/* ── C · KPI strip ───────────────────────────────────────────────── */
+/* ── Portfolio performance: the Home chart on theme tokens ───────── */
 
-/* Nov 2026: the strip is compact (about half its old height) and only as
-   wide as its four metrics, so the actions share its row on the right. */
-.kpiRow {
+.perf {
+  --bs-green: var(--db-up);
+  --bs-red: var(--db-down);
+  --bs-text-label: var(--text-muted);
+  --bs-text-dark: var(--text-primary);
+  --bs-bg-light: var(--bg-primary);
+  --bs-border-rule: var(--db-rule);
+  gap: 12px;
+}
+.chartHold {
+  display: flex;
+  height: 310px;
+}
+
+/* ── Holdings and transactions ───────────────────────────────────── */
+
+.toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px var(--db-gap);
+  gap: 4px 16px;
 }
-.kpiRow .actions {
-  margin-left: auto;
-}
-.kpis {
-  flex: 0 1 auto;
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  padding: 0;
-  gap: 0;
-}
-.kpi {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  min-width: 0;
-  padding: 4px 16px;
-}
-/* The first metric starts on the canvas edge, like every card's text. */
-.kpi:first-child {
-  padding-left: 0;
-}
-.kpiSkel {
-  min-width: 190px;
-}
-.kpi + .kpi {
-  box-shadow: inset 1px 0 0 var(--db-rule);
-}
-.kpiIcon {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
+.toolbarEnd {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  background: var(--db-well);
-  color: var(--emerald-text);
-  font-size: 14px;
+  gap: 8px;
 }
-.kpiText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.kpiLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
+.toolbarLabel {
   color: var(--db-muted);
   font-size: 12px;
-  line-height: 16px;
-  white-space: nowrap;
-}
-/* 16px to look at; .info::after still gives the 36px hit area. */
-.kpiLabel .info {
-  width: 16px;
-  height: 16px;
-  font-size: 12px;
-}
-.kpiValue {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-.kpiExtra {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--db-muted);
-}
-.kpiOf {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--db-muted);
-}
-
-/* ── D · Portfolio snapshot ──────────────────────────────────────── */
-
-.snapBody {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 28px;
-}
-.snapLeft {
-  flex: 1 1 440px;
-  max-width: 560px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.snapLabel {
-  color: var(--db-muted);
-  font-size: 13px;
-}
-.snapValue {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 36px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-.delta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  min-height: 22px;
-}
-/* One line, always: sizes scale with the row's own width. */
-.stats {
-  container-type: inline-size;
-  margin-top: 12px;
-  padding-top: 14px;
-  border-top: 1px solid var(--db-rule);
-}
-.statsRow {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-}
-.stat {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.stat + .stat {
-  margin-left: clamp(8px, 3.4cqi, 18px);
-  padding-left: clamp(8px, 3.4cqi, 18px);
-  border-left: 1px solid var(--db-rule);
-}
-.statLabel {
-  color: var(--db-muted);
-  font-size: clamp(11px, 3.4cqi, 12px);
-  white-space: nowrap;
-}
-.statValue {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(12px, 4.2cqi, 16px);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.chart {
-  flex: 999 1 480px;
-  min-width: 0;
-  margin: 0;
-  height: 200px;
-  position: relative;
-}
-.chartState {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--db-muted);
-  font-size: 13px;
-}
-.tooltip {
-  padding: 8px 10px;
-  border-radius: var(--radius-md);
-  background: var(--bg-tertiary);
-  border: 1px solid var(--db-rule);
-  box-shadow: var(--shadow-md);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--db-body);
-}
-.tooltip strong {
-  display: block;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  color: var(--db-ink);
-}
-
-/* ── Tables (holdings, watchlist, transactions) ─────────────────── */
-
-.tableWrap {
-  min-width: 0;
 }
 .scrollX {
+  min-width: 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
-.page .table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
+.holdTable {
+  min-width: 640px;
 }
-.page .table th {
-  padding: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--type-label-tracking);
-  text-transform: uppercase;
-  text-align: left;
-  color: var(--db-muted);
-  border-bottom: 1px solid var(--db-rule);
-  background: transparent;
-  white-space: nowrap;
+.holdTable :is(th, td):first-child {
+  width: 1%;
 }
-.page .table td {
-  padding: 9px 8px;
-  vertical-align: middle;
+.asset {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
-/* Outer cells are flush with the card: the first column's text starts on
-   the card's left edge and the last column's text ends on its right edge. */
-.page .table th:first-child,
-.page .table td:first-child {
-  padding-left: 0;
-}
-.page .table th:last-child,
-.page .table td:last-child {
-  padding-right: 0;
-}
-.page .table tbody tr {
-  border-bottom: 1px solid var(--db-rule-soft);
-}
-.page .table tbody tr:last-child {
-  border-bottom: 0;
-}
-.page .table tbody tr:hover {
-  background: var(--db-hover);
-}
-.page .table .r {
-  text-align: right;
-}
-/* Ticker is flush with its header: same padding, nothing before it. */
 .ticker {
   font-family: var(--font-mono);
   font-weight: 600;
   white-space: nowrap;
 }
-.ticker a {
-  color: inherit;
-  text-decoration: none;
-}
-.ticker a:hover {
-  color: var(--emerald-text);
-}
-.company {
+/* The company takes the space the figures leave, and truncates before it crowds them. */
+.holdTable td.company {
+  width: 99%;
+  max-width: 0;
+  overflow: hidden;
   color: var(--db-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.holdTable td {
+  white-space: nowrap;
 }
 .tableFoot {
+  margin-top: auto;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  /* Same height with or without the pager (Sector distribution reserves it). */
-  min-height: var(--db-foot-h);
   color: var(--db-muted);
   font-size: 12px;
 }
 .pager {
   display: flex;
-  gap: 8px;
+  gap: 4px;
 }
 .pager button {
-  position: relative;
-  min-width: 36px;
-  height: 36px;
+  min-width: 32px;
+  height: 32px;
   padding: 0 6px;
+  border: 0;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--db-rule);
   background: transparent;
   color: var(--db-muted);
-  font-family: var(--font-mono);
+  font: 600 12px var(--font-mono);
   cursor: pointer;
 }
-.pager button[aria-current='page'] {
-  border-color: var(--db-accent);
-  background: var(--db-well);
+.pager button:hover:not(:disabled) {
   color: var(--db-ink);
+}
+.pager button[aria-current='page'] {
+  color: var(--emerald-text);
 }
 .pager button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
+.txTable td {
+  white-space: nowrap;
+}
 
-/* Recent transactions: never scrolls; cells wrap. */
-.page .txTable td {
-  padding: 8px 6px;
-}
-.page .txTable th {
-  padding: 6px;
-}
-.txCompany {
+/* ── Portfolio overview ──────────────────────────────────────────── */
+
+.current {
   display: flex;
-  gap: 8px;
-  align-items: center;
-  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
 }
-.txLogo {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-sm);
+.factLabel {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  background: var(--db-well);
+  gap: 8px;
+  color: var(--db-body);
+  font-size: 13px;
+  font-weight: 500;
+}
+.factLabel i {
   color: var(--emerald-text);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 15px;
 }
-.txNames {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.txName {
-  font-size: 11px;
-  color: var(--db-muted);
-}
-.txWhen {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  text-align: right;
-}
-.txRef {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--db-muted);
-}
-.txAmount {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-/* ── E/F and G/H/I rows ──────────────────────────────────────────── */
-
-.row2,
-.row3 {
-  display: flex;
-  flex-wrap: wrap;
-  /* Cards carry no side padding, so the column gap keeps the old 64px
-     between neighbours (it was 22px + 20px + 22px). */
-  gap: var(--db-gap) calc(var(--db-gap) + 44px);
-  align-items: stretch;
-}
-.holdings {
-  flex: 999 1 640px;
-}
-/* Sector distribution sits beside Holdings (where the Watchlist was). */
-.sectors {
-  flex: 1 1 340px;
-}
-.profits {
-  flex: 1 1 340px;
-}
-.txns {
-  flex: 1.3 1 400px;
-}
-
-/* ── G · Total profits ───────────────────────────────────────────── */
-
-.profitTop {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4px 10px;
-}
-.profitBig {
+.currentValue {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 600;
-  line-height: 1.2;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
 }
-.bars {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.currentChange {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 600;
 }
-.bar {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
-  gap: 10px;
+.facts {
+  margin: 0;
+}
+.facts > div {
+  display: flex;
   align-items: center;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-}
-.barTrack {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--db-track);
-  position: relative;
-  overflow: hidden;
-}
-.barFill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 999px;
-  background: var(--db-accent);
-}
-.barFillDown {
-  background: var(--db-down);
-}
-.barValue {
-  text-align: right;
-  min-width: 96px;
-}
-.note {
-  margin: 0;
-  font-size: 12px;
-  color: var(--db-muted);
-}
-.weights {
-  margin-top: auto;
-  padding-top: 12px;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
   border-top: 1px solid var(--db-rule);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
+}
+.facts dd {
+  margin: 0;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  color: var(--db-muted);
-}
-.weights strong {
-  color: var(--db-ink);
+  font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
+}
+.overview .facts {
+  margin-top: auto;
+}
+.facts > div:last-child {
+  margin-bottom: -8px;
 }
 
-/* ── H · Sector distribution ─────────────────────────────────────── */
+/* ── Sector distribution ─────────────────────────────────────────── */
 
 .sectorBody {
   flex: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 16px;
-  /* Beside Holdings the card is narrow (about 300px of content): reserve the
-     height of the Holdings footer so the last legend row ends level with the
-     last holdings row. Stacked under Holdings the card is wide and the clamp
-     resolves to 0 (a % in padding is measured against the card's width). */
-  padding-bottom: clamp(
-    0px,
-    calc((420px - 100%) * 999),
-    calc(var(--db-foot-h) + var(--db-card-gap))
-  );
+  gap: 12px;
 }
 .donut {
-  /* Centered across the card and in the space above the legend. */
-  margin: auto;
+  flex: none;
+  margin: 0;
+}
+/* The grey track showed as an outline in the gaps between slices. */
+.donut :global(.ezd-track) {
+  stroke: transparent;
 }
 .donutLabel {
-  max-width: 120px;
+  max-width: 72px;
   overflow: hidden;
-  color: var(--db-muted, var(--text-muted));
-  font-size: 12px;
+  color: var(--text-muted);
+  font-size: 11px;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .donutTotal {
+  color: var(--text-primary);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 20px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--db-ink);
+  letter-spacing: -0.02em;
 }
 .donutPct {
+  color: var(--text-muted);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  color: var(--db-muted, var(--text-muted));
+  font-size: 12px;
 }
 .legend {
-  list-style: none;
+  flex: 1;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
   margin: 0;
   padding: 0;
-  width: 100%;
-  max-width: 420px;
-  display: flex;
-  flex-direction: column;
+  list-style: none;
   font-size: 13px;
+  line-height: 1.3;
 }
-/* A legend row has the box of a holdings row (.page .table td and its rule),
-   so the two columns share one row rhythm. */
 .legend li {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: baseline;
+  gap: 8px;
   min-width: 0;
-  padding-block: 9px;
-  border-bottom: 1px solid transparent;
-}
-.legend li:last-child {
-  border-bottom: 0;
 }
 .legend li[data-active='true'] .legendName {
   color: var(--emerald-text);
 }
-/* Five or more slices: smaller donut and tighter rows, so the legend still
-   ends on the last holdings row. The last row keeps the table's padding. */
-.sectorBody[data-dense='true'] {
-  gap: 12px;
-}
-.sectorBody[data-dense='true'] .donutTotal {
-  font-size: 16px;
-}
-.sectorBody[data-dense='true'] .legend li {
-  padding-block: 5px;
-}
-.sectorBody[data-dense='true'] .legend li:last-child {
-  padding-bottom: 9px;
-}
-.swatch {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-}
 .legendName {
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+.swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
 }
 /* Accent shades that differ in lightness, plus a neutral for Other. */
 .s0 {
@@ -1055,403 +683,114 @@
 .sCash {
   color: color-mix(in srgb, var(--text-primary) 30%, var(--bg-primary));
 }
-.swatch {
-  background: currentColor;
+
+/* ── Total profits ───────────────────────────────────────────────── */
+
+.profitBody {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 3fr);
+  gap: 24px 48px;
+}
+.profitSide {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.profitSide .facts {
+  margin-top: 20px;
+}
+.profitBig {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+}
+.profitSide .sub {
+  margin-top: 0;
+}
+.profitChart {
+  min-width: 0;
 }
 
 /* ── Responsive ──────────────────────────────────────────────────── */
 
-@media (max-width: 1100px) {
-  .kpis {
-    flex: 1 1 100%;
+@media (max-width: 1399px) {
+  .metrics {
+    max-height: none;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .kpi,
-  .kpi:first-child {
-    padding: 8px 16px;
+}
+/* Laptop: the holdings columns need the room, so the insights move under them. */
+@media (max-width: 1439px) {
+  .row2 {
+    grid-template-columns: minmax(0, 1fr);
   }
-  /* Two columns: the left column stays on the canvas edge. */
-  .kpi:nth-child(odd) {
-    padding-left: 0;
+  .insights {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr);
+    grid-template-rows: auto;
   }
-  .kpi + .kpi {
-    box-shadow: none;
+  .txns {
+    grid-column: auto;
   }
-  .kpi:nth-child(even) {
-    box-shadow: inset 1px 0 0 var(--db-rule);
+}
+@media (max-width: 1099px) {
+  .row1 {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .kpi:nth-child(n + 3) {
-    box-shadow: inset 0 1px 0 var(--db-rule);
+  .metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .kpi:nth-child(4) {
-    box-shadow:
-      inset 1px 0 0 var(--db-rule),
-      inset 0 1px 0 var(--db-rule);
+  .insights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .txns {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 767px) {
   .page {
+    --db-row-gap: 24px;
     --db-gap: 16px;
+    --db-pad: 16px;
   }
-  .card {
-    padding: 16px;
+  .metrics {
+    max-height: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .h1 {
-    font-size: 24px;
-  }
-  .snapValue {
-    font-size: 30px;
-  }
-  .snapLeft {
-    flex-basis: 100%;
-  }
-  .chart {
-    flex-basis: 100%;
-  }
-  .holdings,
-  .profits,
-  .sectors,
-  .txns {
-    flex-basis: 100%;
-  }
-  /* Cards are stacked here, so there is no Holdings footer to match. */
-  .sectorBody {
-    padding-bottom: 0;
-  }
-}
-@media (max-width: 479px) {
-  .kpis {
+  .insights,
+  .profitBody {
     grid-template-columns: minmax(0, 1fr);
   }
-  .kpi:nth-child(n) {
-    box-shadow: none;
-    padding-left: 0;
+  .h1 {
+    font-size: 26px;
   }
-  .kpi + .kpi {
-    box-shadow: inset 0 1px 0 var(--db-rule);
-  }
-  .actions {
-    width: 100%;
-  }
-  .actions .btn {
+  .actions > * {
     flex: 1 1 auto;
+  }
+  .seg button {
+    min-height: 36px;
+  }
+  .toolbarEnd {
+    max-width: 100%;
+  }
+  /* The ticker stays in view while the figures scroll under it. */
+  .holdTable :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding-right: 12px;
+    background: var(--bg-primary);
+  }
+  .holdTable :is(th, td):nth-child(2) {
+    display: none;
+  }
+  .holdTable {
+    min-width: 580px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .skel {
     animation: none;
-  }
-  .btn,
-  .seg button {
-    transition: none;
-  }
-}
-
-/* ── Nov 18: phones ────────────────────────────────────────────────────
-   Key metrics: one row of four, each metric read top to bottom (icon,
-   label, value), split by hairlines. */
-@media (max-width: 767px) {
-  .kpis,
-  .kpis.card {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .kpi,
-  .kpi:first-child,
-  .kpi:nth-child(n) {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    padding: 4px 8px;
-    box-shadow: inset 1px 0 0 var(--db-rule);
-  }
-  .kpi:first-child {
-    padding-left: 0;
-    box-shadow: none;
-  }
-  .kpi:last-child {
-    padding-right: 0;
-  }
-  .kpiSkel {
-    min-width: 0;
-  }
-  .kpiIcon {
-    width: 24px;
-    height: 24px;
-    font-size: 12px;
-  }
-  .kpiLabel {
-    white-space: normal;
-    font-size: 11px;
-    line-height: 14px;
-  }
-  .kpiValue {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    font-size: 15px;
-  }
-  .kpiExtra,
-  .kpiOf {
-    font-size: 11px;
-  }
-  .kpiValue .badge {
-    font-size: 11px;
-  }
-
-  /* Card headers: the title on its own line, the tools on one unbroken line
-     under it. The range buttons scroll sideways if they ever outgrow it;
-     Custom and View full portfolio stay on its right. */
-  .headTools {
-    flex: 1 1 100%;
-    flex-wrap: nowrap;
-    min-width: 0;
-  }
-  .seg {
-    flex: 1 1 auto;
-    flex-wrap: nowrap;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 0;
-  }
-  .seg::-webkit-scrollbar {
-    display: none;
-  }
-  .seg button {
-    flex: 0 0 auto;
-    min-width: 0;
-    padding: 0 6px;
-    font-size: 11px;
-  }
-  /* The first range sits on the text edge, like the title above it. */
-  .seg button:first-child {
-    padding-left: 0;
-    text-align: left;
-  }
-  .rangeCustom,
-  .headTools > .linkBox {
-    flex: 0 0 auto;
-    margin-left: auto;
-  }
-  .headTools > :is(.seg, .rangeCustom):last-child {
-    margin-right: 0;
-  }
-
-  /* The snapshot chart runs to the card's edges. */
-  .chart {
-    margin: 0 -8px;
-    height: 220px;
-  }
-}
-
-/* ── Nov 29, 2026 (founder request) ──────────────────────────────────
-   1. The greeting and the KPI row are centred: the greeting (bar and text)
-      sits in the middle of the canvas, and the four metrics and the
-      actions are centred as one group.
-   2. My holdings rows drop their tile (fill, border, shadow and hover
-      lift) on the dashboard only; the Watchlist keeps its tiles. The rows
-      lose their side padding so logos sit on the card's left line.
-   3. The sector donut's background track is hidden: it showed as a grey
-      outline in the gaps between segments. */
-.greetRow {
-  justify-content: center;
-}
-.greetText {
-  align-items: center;
-  text-align: center;
-}
-.kpiRow {
-  justify-content: center;
-}
-.kpiRow .actions {
-  margin-left: 0;
-  justify-content: center;
-}
-
-.holdings :global(.ds-asset-row),
-.holdings :global(.ds-asset-row:hover),
-.holdings :global(.ds-asset-row.is-selected) {
-  padding-inline: 0;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  transform: none;
-}
-
-.donut :global(.ezd-track) {
-  stroke: transparent;
-}
-
-/* ── Nov 30, 2026 (founder request) ──────────────────────────────────
-   My holdings rows at half their height (about 37px from 68px): less
-   padding, a smaller logo, no gaps inside the stacked labels, a slimmer
-   Trade button. The price and share count read as two right-aligned lines
-   (.hMeta). Dashboard only; the Watchlist rows are unchanged. */
-.holdings :global(.ds-asset-list) {
-  gap: 2px;
-}
-.holdings :global(.ds-asset-row) {
-  min-height: 0;
-  padding-block: 2px;
-}
-.holdings :global(.ds-asset-row .ds-asset-logo) {
-  width: 28px !important;
-  height: 28px !important;
-  font-size: 11px !important;
-}
-.holdings :global(.ds-asset-row__id) {
-  gap: 10px;
-}
-.holdings :global(:is(.ds-asset-row__names, .ds-asset-row__quote)) {
-  gap: 0;
-}
-.holdings
-  :global(:is(.ds-asset-row__sym, .ds-asset-row__px, .ds-asset-row__name, .ds-asset-row__chg)) {
-  line-height: 1.15;
-}
-.holdings :global(.ds-asset-row__buy) {
-  min-height: 28px;
-  padding: 0 12px;
-}
-.hMeta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  color: var(--text-muted);
-  font-family: var(--font-sans);
-  font-size: var(--type-caption-size);
-  line-height: 1.15;
-}
-.hMeta b {
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-/* ── Dec 3, 2026 (founder request): the top in two sections ──────────
-   Left: the greeting, the four metrics as a 2x2 grid, then Deposit funds,
-   Rebalance and Trade, all left-aligned. Right: a compact portfolio
-   snapshot (value and change, the three stats stacked below them, the
-   chart beside). A vertical rule splits them; below 1100px they stack and
-   the rule turns horizontal. Overrides the Nov 29 centring for this block. */
-.topSplit {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  align-items: stretch;
-  gap: 0;
-}
-.topLeft {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 20px;
-  min-width: 0;
-  padding: 20px 40px 20px 0;
-}
-.topRight {
-  min-width: 0;
-  padding-left: 40px;
-  border-left: 1px solid var(--db-rule);
-}
-.topLeft .greetRow {
-  justify-content: flex-start;
-}
-.topLeft .greetText {
-  align-items: flex-start;
-  text-align: left;
-}
-.topLeft .kpis {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 0;
-  align-self: stretch;
-}
-.topLeft .kpi {
-  padding: 4px 16px;
-}
-.topLeft .kpi:nth-child(odd) {
-  padding-left: 0;
-  box-shadow: none;
-}
-.topLeft .kpi:nth-child(even) {
-  box-shadow: inset 1px 0 0 var(--db-rule);
-}
-.topLeft .actions {
-  justify-content: flex-start;
-}
-
-/* The compact snapshot: value block on the left, chart filling the rest. */
-.snapCompact {
-  flex-wrap: nowrap;
-  gap: 24px;
-}
-.snapCompact .snapLeft {
-  flex: 0 0 220px;
-  max-width: 220px;
-  gap: 8px;
-}
-.snapCompact .snapValue {
-  font-size: 28px;
-}
-.snapCompact .stats {
-  margin-top: 6px;
-  padding-top: 10px;
-}
-.snapCompact .statsRow {
-  flex-direction: column;
-  gap: 10px;
-}
-.snapCompact .stat {
-  width: 100%;
-  flex-direction: row;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.snapCompact .stat + .stat {
-  margin-left: 0;
-  padding-left: 0;
-  border-left: 0;
-}
-.snapCompact .statLabel {
-  font-size: 12px;
-}
-.snapCompact .statValue {
-  font-size: 14px;
-}
-.snapCompact > :last-child {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-@media (max-width: 1100px) {
-  .topSplit {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .topLeft {
-    padding-right: 0;
-  }
-  .topRight {
-    padding-left: 0;
-    border-left: 0;
-    border-top: 1px solid var(--db-rule);
-  }
-}
-@media (max-width: 640px) {
-  .snapCompact {
-    flex-wrap: wrap;
-  }
-  .snapCompact .snapLeft {
-    flex-basis: 100%;
-    max-width: none;
-  }
-  .topLeft .kpis {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .topLeft .kpi:nth-child(even) {
-    box-shadow: none;
-    padding-left: 0;
   }
 }
