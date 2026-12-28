@@ -117,6 +117,11 @@
 - A check that cannot be answered refuses. Never treat an error as "allowed" or "not locked".
 - Private Sonar work never enters shared memory: classify it in `src/lib/sonar/data-scope.js`. A new
   source is private until it is added to `PUBLIC_SOURCES` on purpose.
+- Research is published by link only from the server's record of where and from what it was made
+  (`isPublishable`, `sonar_run_public`). What else the account may open never helps or hinders. A follow-up is
+  never less private than what it follows. A public page never shows what a browser saved.
+- A new table, view, browser-callable function or bucket needs a line in
+  `docs/security/protected-resources.json` (`npm run test:protected-resources`).
 - A sensitive operation needs its permission and an audit entry, or it does not run.
 - Nobody changes another member's vote, or the words of another member's research.
 - No secret in the repository, a log, a report or a chat.

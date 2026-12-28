@@ -20,15 +20,30 @@ Object.assign(process.env, {
 });
 register('./app-context/loader.mjs', import.meta.url);
 test.after(() => stub.close());
-const { SCOPES, PUBLIC_SOURCES, classifyRun, isSharedRow, scopeOfStoredRun } =
-  await import('../src/lib/sonar/data-scope.js');
+const {
+  SCOPES,
+  PUBLIC_SOURCES,
+  classifyRun,
+  isPublishable,
+  isSharedRow,
+  reasonsOfStoredRun,
+  scopeOfStoredRun,
+} = await import('../src/lib/sonar/data-scope.js');
 const { rememberRun, recallEvidence } = await import('../src/lib/sonar/engine/memory.js');
 const { shareIsLive } = await import('../src/lib/sonar/workspace.js');
 const { validateArtifact } = await import('../src/lib/sonar/learning/schema.js');
 const { PRIVATE_SOURCES } = await import('../src/lib/sonar/learning/constants.js');
 const { SNAPSHOT } = await import('../src/lib/sonar/learning/snapshot.generated.js');
 const Browser = await browserClass();
+/* The database's own answer (SQL 7), for the caller's own runs. The real one is tried in
+   test:security-db-final. */
+const publishable = ({ p_run }, me, db) =>
+  isPublishable(
+    db.sonar_research_runs.find((x) => x.id === p_run),
+    me,
+  );
 test.beforeEach(() => {
+  stub.rpc.sonar_run_publishable = publishable;
   stub.reset();
   stub.db.rate_limit_buckets = [];
 });
@@ -74,7 +89,7 @@ test('public research is remembered for everyone, with its provenance and no rea
   const rows = await remembered(run(), {});
   assert.equal(rows.length, 1);
   assert.equal(rows[0].scope, 'public');
-  assert.deepEqual(rows[0].evidence.provenance, { classification: 'public', rule: 1, runId: 'r1' });
+  assert.deepEqual(rows[0].evidence.provenance, { classification: 'public', rule: 2, runId: 'r1' });
   assert.ok(!/user|question|org_/.test(JSON.stringify(rows[0])));
 });
 
@@ -194,8 +209,20 @@ test('a link needs research proven public, and its owner to ask for it', async (
     assert.equal(Boolean(stub.db.sonar_saved_research[0].share_token), r.status === 200);
     return r.status;
   };
-  const scope = (s) => ({ report: { dataScope: { scope: s } } });
+  const scope = (s, over) => ({
+    report: { dataScope: { scope: s, context: 'personal', rule: 2, reasons: [], ...over } },
+  });
   assert.equal(await share(scope('public')), 200);
+  assert.equal(await share(scope('public', { context: 'partner' })), 403, 'made in Partner');
+  assert.equal(await share(scope('public', { context: 'unknown' })), 403, 'made who knows where');
+  assert.equal(await share(scope('public', { rule: 1 })), 403, 'an older record');
+  assert.equal(await share(scope('public', { reasons: ['private_source'] })), 403, 'a reason');
+  /* The database has the last word, and until it has the rule nothing is shared. */
+  stub.rpc.sonar_run_publishable = () => false;
+  assert.equal(await share(scope('public')), 403);
+  delete stub.rpc.sonar_run_publishable;
+  assert.equal(await share(scope('public')), 503);
+  stub.rpc.sonar_run_publishable = publishable;
   assert.equal(await share(scope('user_private')), 403, 'own portfolio');
   assert.equal(await share({ report: {} }), 403, 'no provenance');
   assert.equal(await share({ ...scope('public'), attachment_name: 'mine.pdf' }), 403, 'a file');
@@ -203,6 +230,167 @@ test('a link needs research proven public, and its owner to ask for it', async (
   assert.notEqual(await share({ ...scope('public'), user_id: 'someone' }), 200, 'not theirs');
   assert.notEqual(await share(null), 200, 'the run is gone');
   assert.equal(await share(null, { kind: 'ping', run_id: null }), 403, 'a quick answer');
+});
+
+test('every kind of account shares its own public Personal research, and only that', async () => {
+  const { PATCH: change } = await import('../src/app/api/sonar/saved/[id]/route.js');
+  const RUN = '00000000-0000-4000-8000-000000000921';
+  const ITEM = '00000000-0000-4000-8000-000000000922';
+  for (const key of ['personal', 'personal-partner', 'personal-council', 'all-three', 'super']) {
+    const who = account(key);
+    const share = async (door, context, over = {}) => {
+      stub.reset();
+      stub.db.rate_limit_buckets = [];
+      stub.db.sonar_research_runs = [
+        {
+          id: RUN,
+          user_id: who.id,
+          question: 'q',
+          report: { dataScope: { scope: 'public', rule: 2, reasons: [], context } },
+          ...over,
+        },
+      ];
+      stub.db.sonar_saved_research = [{ id: ITEM, user_id: who.id, kind: 'research', run_id: RUN }];
+      const b = new Browser(who);
+      await b.door(door);
+      const url = `/api/sonar/saved/${ITEM}`;
+      const opts = { method: 'PATCH', body: { share: true }, params: { id: ITEM } };
+      return (await b.call(change, url, opts)).status;
+    };
+    assert.equal(await share('user', 'personal'), 200, key);
+    assert.equal(await share('user', 'partner'), 403, `${key}: partner work from Personal`);
+    assert.equal(await share('user', 'organization'), 403, `${key}: council work from Personal`);
+    assert.notEqual(await share('user', 'organization', { org_id: ORG_A }), 200, `${key}: council`);
+    if (who.orgs.length)
+      assert.equal(await share('org', 'personal'), 403, `${key}: while in a council`);
+    if (who.partner)
+      assert.equal(await share('partner', 'personal'), 403, `${key}: while in Partner`);
+  }
+});
+
+test('evidence that is not public makes a run private, and says why', () => {
+  const from = (source, over) =>
+    classifyRun(run({ evidence: [{ id: 'e1', source }] }), { context: 'personal', ...over });
+  assert.deepEqual(from('sec_filings'), {
+    scope: 'public',
+    orgId: null,
+    reasons: [],
+    context: 'personal',
+    rule: 2,
+  });
+  assert.equal(from('price_analysis').scope, 'public', 'worked out from public prices');
+  for (const source of ['fund_mandate', 'research_composer', 'portfolio', 'new'])
+    assert.deepEqual(
+      [from(source).scope, from(source).reasons],
+      ['user_private', ['private_source']],
+    );
+  /* An attached analysis is public only when the server saw that it reads published data. */
+  assert.equal(from('research_composer', { publicComposition: true }).scope, 'public');
+  assert.equal(from('sec_filings', { context: 'made up' }).context, 'unknown');
+  assert.equal(from('sec_filings', { context: undefined }).context, 'unknown');
+});
+
+test('a follow-up keeps every reason its parent was private', async () => {
+  const parent = {
+    user_id: 'u',
+    attachment_name: 'x.pdf',
+    report: { dataScope: { scope: 'user_private', reasons: ['own_portfolio'] } },
+  };
+  const child = classifyRun(run(), {
+    parentScope: scopeOfStoredRun(parent),
+    parentReasons: reasonsOfStoredRun(parent),
+    context: 'personal',
+  });
+  assert.equal(child.scope, 'user_private');
+  assert.deepEqual(child.reasons, ['follows_private_work', 'attached_file', 'own_portfolio']);
+  assert.equal(
+    classifyRun(run(), { parentScope: 'partner_private', context: 'partner' }).scope,
+    'partner_private',
+  );
+  /* A question read with the turn before it is as private as that turn. */
+  const { readPreviousTurn } = await import('../src/lib/sonar/semantic/previous-turn.js');
+  const db = {
+    from: () => {
+      const q = {
+        select: () => q,
+        eq: () => q,
+        maybeSingle: async () => ({ data: { ...parent, label: parent.report.dataScope } }),
+      };
+      return q;
+    },
+  };
+  const before = await readPreviousTurn(db, 'u', 'r');
+  assert.deepEqual(
+    [before.scope, before.reasons],
+    ['user_private', ['attached_file', 'own_portfolio']],
+  );
+  const route = readFileSync('src/app/api/sonar/research/route.js', 'utf8');
+  assert.match(route, /parentScope = before\.scope;/);
+  assert.match(
+    route,
+    /if \(run && !crossing && /,
+    'personal holdings after council work: not kept',
+  );
+  /* What the database refuses is not stored in a weaker form. */
+  const { recordRun } = await import('../src/lib/sonar/engine/telemetry.js');
+  const tries = [];
+  const admin = {
+    from: () => ({
+      upsert: async (row) => (
+        tries.push({ ...row }),
+        { error: { code: '42501', message: 'parent_run_id column' } }
+      ),
+      insert: async () => ({ error: null }),
+    }),
+  };
+  await recordRun(admin, run(), {
+    userId: 'u',
+    parentRunId: 'p',
+    attachmentName: 'x.pdf',
+    controls: {},
+  });
+  assert.equal(tries.length, 1);
+  assert.equal(tries[0].parent_run_id, 'p');
+});
+
+test('a post about research uses the stored words, and only for research that may be shared', async () => {
+  const src = readFileSync('src/app/api/community/posts/route.js', 'utf8');
+  const part = src.slice(
+    src.indexOf("if (type === 'sonar_share')"),
+    src.indexOf("if (type === 'echo_discussion')"),
+  );
+  assert.match(part, /!isPublishable\(run, user\.id\)/);
+  assert.doesNotMatch(part, /r\.(title|question|subject)/, 'never the saved copy');
+});
+
+test('the key of a share link stays out of logs, error reports and page statistics', async () => {
+  const { SENTRY_WITHOUT_TOKENS, withoutShareToken } =
+    await import('../src/lib/security/share-links.js');
+  const key = 'ab'.repeat(32);
+  const url = `https://ezana.world/sonar/shared/${key}?x=1`;
+  assert.equal(withoutShareToken(url), 'https://ezana.world/sonar/shared/[link]?x=1');
+  for (const f of Object.values(SENTRY_WITHOUT_TOKENS))
+    assert.ok(
+      !JSON.stringify(f({ request: { url }, spans: [{ description: `GET ${url}` }] })).includes(
+        key,
+      ),
+    );
+  assert.deepEqual(SENTRY_WITHOUT_TOKENS.beforeSend({ a: 1 }), { a: 1 });
+  for (const f of ['client', 'server', 'edge'])
+    assert.match(readFileSync(`sentry.${f}.config.js`, 'utf8'), /\.\.\.SENTRY_WITHOUT_TOKENS/, f);
+  assert.doesNotMatch(readFileSync('src/app/layout.js', 'utf8'), /<SpeedInsights/);
+  assert.match(
+    readFileSync('src/app/sonar/shared/[token]/page.js', 'utf8'),
+    /referrer: 'no-referrer'/,
+  );
+});
+
+test('deleting an account deletes its Sonar runs, not the council’s', () => {
+  const src = readFileSync('src/app/api/cron/hard-delete-accounts/route.js', 'utf8');
+  const runs = src.indexOf(
+    ".from('sonar_research_runs').delete().eq('user_id', acct.id).is('org_id', null)",
+  );
+  assert.ok(runs > 0 && runs < src.indexOf('deleteUser(acct.id)'));
 });
 
 test('a public link ends after 90 days, and an unreadable date is not live', () => {
@@ -217,7 +405,11 @@ test('a public link ends after 90 days, and an unreadable date is not live', () 
     'src/app/sonar/shared/[token]/page.js',
     'src/app/api/sonar/shared/[token]/route.js',
   ])
-    assert.match(readFileSync(f, 'utf8'), /!shareIsLive\(row\.shared_at\)/, f);
+    assert.match(
+      readFileSync(f, 'utf8'),
+      /row\.verified !== true \|\| !shareIsLive\(row\.shared_at\)[\s\S]*publicSnapshot\(row\.snapshot\)/,
+      `${f}: only what the database built from the stored run`,
+    );
 });
 
 test('approved lessons keep working, and none carries private material', () => {
@@ -247,6 +439,19 @@ test('gate: one door in, one door out', () => {
       assert.match(f, /index-sonar-exemplary/, f);
   }
   const route = readFileSync('src/app/api/sonar/research/route.js', 'utf8');
-  assert.match(route, /madeFrom = \{ orgId, attachment: Boolean\(attachment\), parentScope \}/);
+  const from = route.slice(route.indexOf('const madeFrom = {'), route.indexOf('classifyRun(run,'));
+  for (const k of [
+    'orgId: filedUnder',
+    'attachment: Boolean(attachment)',
+    'parentScope',
+    'parentReasons',
+    'publicComposition',
+    'context: madeIn',
+  ])
+    assert.ok(from.includes(k), k);
+  assert.ok(
+    route.indexOf('const madeIn =') < route.indexOf('new ReadableStream('),
+    'read while the request is open, or it would always say Personal',
+  );
   assert.match(route, /rememberRun\(admin, run, madeFrom\)/);
 });

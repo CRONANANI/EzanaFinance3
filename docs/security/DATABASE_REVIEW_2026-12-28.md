@@ -1,7 +1,8 @@
 # Final database review, December 28, 2026
 
 SQL 6, 7 and 8 are rewritten and tested against the live structure. **SQL 8 and SQL 6 ran on production on
-December 28, 2026 and were checked there. SQL 7 has not run** (`CHANGE_REGISTER.md`). The
+December 28, 2026 and were checked there. SQL 7 has not run**; it has been corrected since, see
+`SQL7_READINESS_2026-12-28.md`. The
 matching app changes work with and without them. This page covers this review only; earlier work is in
 `PHASE_III_REPORT_2026-12-27.md`.
 

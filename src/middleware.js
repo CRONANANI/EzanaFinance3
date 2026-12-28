@@ -19,13 +19,15 @@ import {
   signLoginOtpCookie,
 } from '@/lib/auth/login-otp';
 import { logger } from '@/lib/logger';
-import { mfaEnforced } from '@/lib/auth/assurance';
+import { assurance, hasSecondFactor, mfaEnforced } from '@/lib/auth/assurance';
+import { withoutShareToken } from '@/lib/security/share-links';
 import {
   ACCOUNT_HEADER,
   LOCK_REFUSAL,
   isPublicRead,
   lockState,
   readLock,
+  readLockSeen,
 } from '@/lib/auth/account-lock';
 import {
   CONTEXT_COOKIE,
@@ -77,7 +79,7 @@ function warnTimeout(res, pathname, requestId) {
     label: res.label,
     timedOut: Boolean(res.timedOut),
     error: res.error?.message,
-    pathname,
+    pathname: withoutShareToken(pathname),
     requestId,
   });
 }
@@ -427,7 +429,7 @@ async function handle(request, requestId) {
        two). It is awaited where it always was, below. withTimeout never
        rejects, so leaving it unawaited on a 429 is safe. */
     const apiProfilePromise =
-      user && !pathname.startsWith('/api/auth/') ? readLock(supabase, user.id, T_DB_MS) : null;
+      user && !pathname.startsWith('/api/auth/') ? readLockSeen(supabase, user.id, T_DB_MS) : null;
     const RL_SKIP = [
       '/api/auth/',
       '/api/webhooks/',
@@ -523,15 +525,18 @@ async function handle(request, requestId) {
       });
     };
     if (apiProfilePromise) {
-      const lock = await apiProfilePromise;
+      const { state: lock, seen } = await apiProfilePromise;
       if (lock === 'locked') {
         const apiResponse = refuseLock('locked');
         await signOutOn(request, apiResponse, pathname, requestId);
         return apiResponse;
       }
       if (lock === 'active') {
-        forwardedHeaders.set(ACCOUNT_HEADER, user.id);
-        response = nextWith(response, forwardedHeaders);
+        /* No profile seen: the route checks for itself (account-lock.js). */
+        if (seen) {
+          forwardedHeaders.set(ACCOUNT_HEADER, user.id);
+          response = nextWith(response, forwardedHeaders);
+        }
       } else {
         console.warn('[middleware] account lock not checked', requestId, pathname);
         if (!isPublicRead(request.method, pathname)) return refuseLock('unknown');
@@ -550,6 +555,30 @@ async function handle(request, requestId) {
      /home to Team Hub whatever door they had used, and a session with no recorded choice was
      shown the Partner app. */
   let context = null;
+  /* A session that still owes its second step goes to the code page before anything else is read:
+     the database shows it nothing, its own profile and memberships included (docs/security/sql/7).
+     The later gate stays as it was. */
+  const owesSecondStep =
+    MFA_ENFORCED &&
+    Boolean(user) &&
+    hasSecondFactor(user) &&
+    (await assurance({ supabase }).catch(() => ({ aal: null }))).aal !== 'aal2';
+  if (
+    owesSecondStep &&
+    !pathname.startsWith('/auth') &&
+    pathname !== '/trading' &&
+    pathname !== '/trading/mock' &&
+    (contextForPath(pathname) ||
+      matchesRoutePrefix(pathname, PARTNER_DASHBOARD_ROUTES) ||
+      (matchesRoutePrefix(pathname, USER_DASHBOARD_ROUTES) &&
+        !matchesRoutePrefix(pathname, PUBLIC_ROUTE_EXCEPTIONS)))
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/auth/mfa';
+    url.search = '';
+    url.searchParams.set('redirect', pathname + (request.nextUrl.search || ''));
+    return NextResponse.redirect(url);
+  }
   if (user) {
     const sess = await withTimeout(supabase.auth.getSession(), T_DB_MS, 'auth.getSession.context');
     const session = sess.ok ? sess.value?.data?.session : null;
@@ -557,7 +586,7 @@ async function handle(request, requestId) {
     context = await readContext(request.cookies.get(CONTEXT_COOKIE)?.value, ids);
     const inApp =
       matchesRoutePrefix(pathname, USER_DASHBOARD_ROUTES) || Boolean(contextForPath(pathname));
-    if (!context && inApp && !competitionOnly) {
+    if (!context && inApp && !competitionOnly && !owesSecondStep) {
       context = await firstContext(supabase, user, pathname);
       const value = context ? await signContext({ context, ...ids }) : null;
       if (value) response.cookies.set(CONTEXT_COOKIE, value, contextCookieOptions);

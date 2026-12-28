@@ -1,6 +1,6 @@
 import { failureCategory } from '@/lib/sonar/execution/synthesis';
 import crypto from 'crypto';
-import { runInScope } from '@/lib/app-context/server';
+import { requestContext, runInScope } from '@/lib/app-context/server';
 import { hasCapability } from '@/lib/admin/identity';
 import { collectUsage } from '@/lib/sonar/llm-providers';
 import { withModelContext } from '@/lib/sonar/model-ledger';
@@ -46,7 +46,7 @@ import { logModeEvent, fromClassification } from '@/lib/sonar/mode-events';
 import { SONAR_QUERY_MAX } from '@/lib/sonar/limits';
 import { cleanSonarQuery } from '@/lib/sonar/estimate';
 import { rememberRun } from '@/lib/sonar/engine/memory';
-import { classifyRun, scopeOfStoredRun } from '@/lib/sonar/data-scope';
+import { MADE_IN, classifyRun, reasonsOfStoredRun, scopeOfStoredRun } from '@/lib/sonar/data-scope';
 import { EMPTY_RESEARCH_STATE, reduceEvent } from '@/lib/sonar/research-state';
 import { snapshotFromState } from '@/lib/org-sonar/reports';
 import {
@@ -392,6 +392,10 @@ const POST_HANDLER = withApiGuard(
     let parentRunId = null;
     /* Whose the earlier answer is. Unknown (only the page's copy) counts as private. */
     let parentScope = null;
+    let parentReasons = [];
+    let parentOrgId = null;
+    /* An earlier answer the caller may not build on here. Its words are not taken from the page. */
+    let parentRefused = false;
     let parentQuestion = null;
     /* Sonar 6.6 QA: the parent's ticker and frozen model snapshot (see modellingFollowUp). */
     let parentTicker = null;
@@ -411,10 +415,14 @@ const POST_HANDLER = withApiGuard(
       if (
         parent &&
         parent.user_id === access.user.id &&
-        runInScope(parent.org_id, access.scope.orgId)
+        runInScope(parent.org_id, access.scope.orgId) &&
+        /* A reader's own private work is not carried into a council's record. */
+        (parent.org_id || !access.scope.orgId || scopeOfStoredRun(parent) === 'public')
       ) {
         parentRunId = parent.id;
+        parentOrgId = parent.org_id || null;
         parentScope = scopeOfStoredRun(parent);
+        parentReasons = reasonsOfStoredRun(parent);
         parentQuestion = parent.question || null;
         parentTicker = parent.subject?.kind === 'company' ? parent.subject?.id || null : null;
         parentModel = parent.report?.modelSnapshot || null;
@@ -426,9 +434,10 @@ const POST_HANDLER = withApiGuard(
             typeof parent.subject === 'string' ? parent.subject : parent.subject?.label || null,
           ticker: parent.subject?.kind === 'company' ? parent.subject?.id || null : null,
         });
-      }
+      } else parentRefused = Boolean(parent) || Boolean(access.scope.orgId);
     }
-    if (fu && !followCtx) {
+    if (parentRefused) parentScope = 'unknown';
+    if (fu && !followCtx && !parentRefused) {
       const clientCtx = fu.context && typeof fu.context === 'object' ? fu.context : {};
       followCtx = followUpContext(clientCtx);
       parentQuestion = followCtx.question || null;
@@ -452,6 +461,8 @@ const POST_HANDLER = withApiGuard(
 
     /* Sonar for organizations: fund fit and challenge runs (deep, org only). */
     const orgId = access.scope?.orgId || null;
+    /* Read here, while the request is still open: the answer is stored after it has been sent. */
+    const madeIn = access.user ? MADE_IN[requestContext()] : null;
     let fund = null;
     let challenge = null;
     let runQuery = query;
@@ -531,7 +542,8 @@ const POST_HANDLER = withApiGuard(
           800,
           'previous-turn',
         );
-        before = pv.ok ? pv.value : null;
+        /* A council's question is not read with a turn of the reader's own private work. */
+        before = pv.ok && (!orgId || pv.value?.scope !== 'user_private') ? pv.value : null;
       }
       if (before?.ticker) {
         /* A company only the alias table knows is a new subject, not a follow-up. */
@@ -547,6 +559,11 @@ const POST_HANDLER = withApiGuard(
           previous: before,
         });
         if (turn.from === 'previous') runQuery = turn.question;
+        /* The question is read with the turn before it, so it is as private as that turn was. */
+        if (turn.from === 'previous' && before.scope && !parentScope) {
+          parentScope = before.scope;
+          parentReasons = before.reasons;
+        }
         conversation = turn;
         /* "What would that do to its valuation?": the question before, so "that" can be read.
            The answer before is not passed. */
@@ -603,6 +620,7 @@ const POST_HANDLER = withApiGuard(
            reader (private EzanaQL datasets run with the reader's id). Its typed results go to
            the report at once, so they render even if the written analysis fails. */
         let composition = null;
+        let publicComposition = false;
         const compIn =
           body?.composition && typeof body.composition === 'object' && !portfolioAsk
             ? body.composition
@@ -724,6 +742,7 @@ const POST_HANDLER = withApiGuard(
               a?.kind === 'analysis' &&
               (a.capability === OWNERSHIP_CAPABILITY || PUBLIC_ANALYTICS.has(a.capability)),
           );
+        publicComposition = publicOnly;
         if (compAttachments.length) {
           if (!access.user && !publicOnly) {
             send('notice', {
@@ -1099,8 +1118,20 @@ const POST_HANDLER = withApiGuard(
         const dashboard =
           answered && snap && !isGuest ? storedDashboardOf(snap, run.researchQuestion) : null;
         let saved = false;
-        if (run && !(portfolioAsk && !answered)) {
-          const madeFrom = { orgId, attachment: Boolean(attachment), parentScope };
+        /* A question about the reader's own portfolio that follows a council answer belongs to both:
+           it is shown, and kept by neither. */
+        const crossing = Boolean(portfolioAsk && parentOrgId && !run?.orgId);
+        if (run && !crossing && !(portfolioAsk && !answered)) {
+          /* A council member's personal portfolio is never filed under the council. */
+          const filedUnder = portfolioAsk ? run.orgId || null : orgId;
+          const madeFrom = {
+            orgId: filedUnder,
+            attachment: Boolean(attachment),
+            parentScope,
+            parentReasons,
+            publicComposition,
+            context: madeIn,
+          };
           run.dataScope = classifyRun(run, madeFrom);
           const tele = await withTimeout(
             Promise.all([
@@ -1113,8 +1144,7 @@ const POST_HANDLER = withApiGuard(
                     ? 'partial'
                     : 'complete'
                   : 'failed',
-                /* A council member's personal portfolio is never filed under the council. */
-                orgId: portfolioAsk ? run.orgId : orgId,
+                orgId: filedUnder,
                 snapshot,
                 dashboard,
                 controls,

@@ -126,6 +126,7 @@ const OWN = {
 
 export function startStub(port = 0) {
   const db = tables();
+  const rpc = {};
   const log = [];
   const test = (v, e) => {
     if (e.startsWith('not.')) return !test(v, e.slice(4));
@@ -191,7 +192,12 @@ export function startStub(port = 0) {
       if (u.pathname.startsWith('/auth/v1/')) return J({});
       if (!u.pathname.startsWith('/rest/v1/')) return J({}, 404);
       const t = u.pathname.slice('/rest/v1/'.length);
-      if (t.startsWith('rpc/')) return J({ message: 'no function', code: 'PGRST202' }, 404);
+      if (t.startsWith('rpc/')) {
+        /* A test may stand in for a database function: (arguments, caller id, tables). */
+        const fn = rpc[t.slice(4)];
+        if (!fn) return J({ message: 'no function', code: 'PGRST202' }, 404);
+        return J(fn(JSON.parse(body || '{}'), me?.id || null, db));
+      }
       const f = [...u.searchParams].filter(
         ([k]) =>
           !['select', 'order', 'limit', 'offset', 'or', 'on_conflict', 'columns'].includes(k),
@@ -224,6 +230,15 @@ export function startStub(port = 0) {
         (db[t] ||= []).push(...add);
         return J(single ? add[0] : add, 201);
       }
+      /* As the database does since SQL 7: a password alone reads nothing of an account that has a
+         second step. */
+      if (
+        me &&
+        claims?.aal !== 'aal2' &&
+        (me.factors || []).some((x) => x.status === 'verified') &&
+        ['profiles', 'partners', 'org_members', 'sonar_research_runs'].includes(t)
+      )
+        rows = [];
       if (me && OWN[t]) rows = rows.filter((r) => r[OWN[t]] === me.id);
       if (me && (t === 'org_positions' || t === 'org_members')) {
         const mine = db.org_members
@@ -265,6 +280,7 @@ export function startStub(port = 0) {
         url: `http://127.0.0.1:${server.address().port}`,
         db,
         log,
+        rpc,
         reset: () => Object.assign(db, tables()),
         close: () => server.close(),
       }),

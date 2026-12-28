@@ -11,13 +11,13 @@
 
 ## What it adds
 
-| Object | Purpose |
-| --- | --- |
-| `sonar_model_calls` | One row for each model call: purpose, person, council, tokens, attempts, cost. No question, prompt or answer |
-| `sonar_model_controls` | One row for each purpose: on or off, and its daily limits |
-| `reserve_sonar_model_call` | Counts and reserves in one step, so two copies cannot both take the last place |
-| `finish_sonar_model_call` | Records what the call used |
-| `sonar_model_usage` | Totals for one UTC day |
+| Object                     | Purpose                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `sonar_model_calls`        | One row for each model call: purpose, person, council, tokens, attempts, cost. No question, prompt or answer |
+| `sonar_model_controls`     | One row for each purpose: on or off, and its daily limits                                                    |
+| `reserve_sonar_model_call` | Counts and reserves in one step, so two copies cannot both take the last place                               |
+| `finish_sonar_model_call`  | Records what the call used                                                                                   |
+| `sonar_model_usage`        | Totals for one UTC day                                                                                       |
 
 **Reading intent with a model stays off.** Its row starts as `enabled = false`, and the setting
 `SONAR_MODEL_INTENT` in Vercel must be on as well.
@@ -194,6 +194,14 @@ revoke all on function public.reserve_sonar_model_call(text, uuid, uuid, uuid, t
 grant execute on function public.reserve_sonar_model_call(text, uuid, uuid, uuid, text, text, bigint, boolean),
   public.finish_sonar_model_call(uuid, boolean, integer, text, text, integer, integer, integer, integer, bigint),
   public.sonar_model_usage(date) to service_role;
+-- On the list of protected resources, when SQL 7 has already run (it adds them itself otherwise).
+do $$ begin
+  if to_regclass('public.protected_resources') is not null then
+    insert into public.protected_resources (kind, name, access) values
+      ('table', 'sonar_model_calls', 'server'), ('table', 'sonar_model_controls', 'server')
+      on conflict do nothing;
+  end if;
+end $$;
 commit;
 ```
 

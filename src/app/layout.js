@@ -30,7 +30,7 @@ import LegalModalHost from '@/components/legal/LegalModalHost';
 import { getServerTheme } from '@/lib/user-preferences/server';
 import { resolveRouteShellClasses } from '@/lib/route-shell';
 import { BRAND, BRAND_COPY, brandJsonLd } from '@/lib/brand';
-import { SpeedInsights } from '@vercel/speed-insights/next';
+import { PageSpeed } from '@/components/analytics/PageSpeed';
 import { MetaPixel } from '@/components/analytics/MetaPixel';
 
 /* Force dynamic rendering on every route. The root layout reads `cookies()`
@@ -360,7 +360,7 @@ export default async function RootLayout({ children }) {
           </AuthProvider>
         </ThemeProvider>
         {/* Real-user Core Web Vitals per route (Vercel Speed Insights). */}
-        <SpeedInsights />
+        <PageSpeed />
         {/* Meta Pixel: loads only after marketing-cookie consent. */}
         <MetaPixel />
       </body>

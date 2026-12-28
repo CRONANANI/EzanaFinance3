@@ -1,36 +1,22 @@
 // src/lib/sonar/saved-server.js
 // Server-only helpers for saved research and share links (Sonar research workspace,
-// Nov 13 2026): the caller's seat, the share token and the shared JSON response headers.
+// Nov 13 2026): what may be published, the share token and the shared JSON response headers.
 
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
-import { getCurrentOrgMember } from '@/lib/org-trading-server';
-import { isActivePartner } from '@/lib/partner-access';
 import { contextOrgMember, runInScope } from '@/lib/app-context/server';
 import { currentPlanFor } from './engine/access';
 import { SOURCE_DATASET } from './engine/planner';
 import { SONAR_DATASETS } from './entitlements';
-import { scopeOfStoredRun } from './data-scope';
+import { isPublishable } from './data-scope';
 import { datasetsFor, limitSnapshot, limitSummary } from './presentation/stored-access';
+import { notMigrated } from './saved';
 
 export const PRIVATE_HEADERS = { 'Cache-Control': 'private, no-store' };
 
 /** JSON with Cache-Control: private, no-store. */
 export const json = (body, status = 200) =>
   NextResponse.json(body, { status, headers: PRIVATE_HEADERS });
-
-/**
- * 'org' | 'partner' | 'regular' for the sharing rule, from what the account IS and not what it
- * is using: a council member may not publish research by link, and switching to Personal must
- * not get around that.
- */
-export async function sonarSeat(userClient, user) {
-  const member = await getCurrentOrgMember(userClient).catch(
-    () => true,
-  ); /* unreadable: may not share */
-  if (member) return 'org';
-  return (await isActivePartner(userClient, user).catch(() => true)) ? 'partner' : 'regular';
-}
 
 /**
  * The saved items the reader may see in the version they are using. One saved from a council's
@@ -75,19 +61,24 @@ export async function savedInScope(supabase, userId, items) {
 }
 
 /**
- * Whether a saved answer may be published by link: its run exists, is the reader's own and was
- * made from public data only (data-scope.js). A council's work, an attached file, the reader's own
- * portfolio, a quick answer with no run, and a run that does not say are not. Unreadable is no.
+ * Whether a saved answer may be published by link, and the stored run behind it: { may, run }, where
+ * may is 'yes', 'no', or 'not_ready' while the database lacks the rule (docs/security/sql/7). Its run must exist, be the reader's own and have
+ * been made in Personal from public data only (data-scope.js isPublishable). A council's or a
+ * partner's work, an attached file, the reader's own portfolio, a quick answer with no run, and a
+ * run that does not say are not. Unreadable is no.
  */
 export async function mayPublishRun(supabase, userId, runId) {
-  if (!runId) return false;
-  const { data, error } = await supabase
+  const no = { may: 'no', run: null };
+  if (!runId) return no;
+  const { data: run, error } = await supabase
     .from('sonar_research_runs')
-    .select('user_id, org_id, attachment_name, report')
+    .select('user_id, org_id, attachment_name, depth, report')
     .eq('id', runId)
     .maybeSingle();
-  if (error || !data || data.user_id !== userId) return false;
-  return scopeOfStoredRun(data) === 'public';
+  if (error || !isPublishable(run, userId)) return no;
+  const said = await supabase.rpc('sonar_run_publishable', { p_run: runId });
+  if (said.error) return notMigrated(said.error) ? { may: 'not_ready', run: null } : no;
+  return said.data === true ? { may: 'yes', run } : no;
 }
 
 /**

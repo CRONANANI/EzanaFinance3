@@ -147,18 +147,19 @@ export async function recordRun(
   if (attachmentName) row.attachment_name = String(attachmentName).slice(0, 120);
   let snapshotStored = Boolean(row.snapshot);
   let { error } = await admin.from('sonar_research_runs').upsert(row, { onConflict: 'id' });
-  /* The workspace columns are not migrated yet: keep the run without them. */
+  /* The controls column is not migrated yet: keep the run without it. */
   if (
     error &&
-    ('controls' in row || 'parent_run_id' in row || 'attachment_name' in row) &&
-    /controls|parent_run_id|attachment_name|column/i.test(error.message || '')
+    'controls' in row &&
+    ['42703', 'PGRST204'].includes(error.code) &&
+    /controls/.test(error.message || '')
   ) {
+    /* Never the link to the earlier run or the file's name: those say who may read this one. */
     delete row.controls;
-    delete row.parent_run_id;
-    delete row.attachment_name;
     ({ error } = await admin.from('sonar_research_runs').upsert(row, { onConflict: 'id' }));
   }
-  /* A council run that cannot be stored as the council's is not stored: never as personal. */
+  /* A run the database refuses (a council's kept as personal, a follow-up to someone else's work)
+     is not stored at all: never in a weaker form. */
   if (error) {
     snapshotStored = false;
     console.warn('[sonar-engine] run telemetry failed', error.message);

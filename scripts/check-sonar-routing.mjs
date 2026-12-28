@@ -328,7 +328,11 @@ test('a new subject drops the old one', () => {
 
 test('only the question and the subject of the turn before are read, for its owner', async () => {
   const source = read('src/lib/sonar/semantic/previous-turn.js');
-  assert.match(source, /select\('user_id, org_id, question, subject'\)/, 'never the answer');
+  assert.match(
+    source,
+    /select\('user_id, org_id, question, subject, attachment_name, label:report->dataScope'\)/,
+    'whose it is, never the answer',
+  );
   assert.match(source, /\.eq\('user_id', userId\)/);
   assert.match(source, /runInScope\(data\.org_id, orgId\)/);
   const route = read('src/app/api/sonar/research/route.js');

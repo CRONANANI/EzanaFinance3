@@ -66,8 +66,22 @@ const RULES = {
     ['council-governance', 'a pitch is approved only by a closed vote that passed'],
   ],
   'a public link shows public work only': [
-    ['security-db-final', 'SQL 7: journals, council research, and what a public link may show'],
+    ['security-db-final', 'SQL 7: what is not proven public cannot be shared'],
+    ['security-db-final', 'SQL 7: a link shows the stored answer, never the saved copy'],
     ['sonar-scope', 'a link needs research proven public'],
+  ],
+  'where research was made decides, not what else the account may open': [
+    ['security-db-final', 'SQL 7: anyone shares their own public Personal research'],
+    ['sonar-scope', 'every kind of account shares its own public Personal research'],
+  ],
+  'a follow-up is never less private': [
+    ['security-db-final', 'SQL 7: a follow-up is never less private than what it follows'],
+    ['sonar-scope', 'a follow-up keeps every reason its parent was private'],
+  ],
+  'a second step is asked by the database too': [
+    ['security-db-final', 'SQL 7: a password alone reads nothing private'],
+    ['security-db-final', 'SQL 7: something new that nobody classified is reported'],
+    ['protected-resources', 'a new table, function or bucket needs a decision first'],
   ],
 };
 

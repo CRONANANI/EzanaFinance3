@@ -419,15 +419,22 @@ test('Sonar history: a council’s questions are listed and opened only in that 
   assert.equal((await b.call(GET, `/api/sonar/history?id=${councilRun.id}`)).status, 404);
 });
 
-test('sharing: a council member cannot publish research by switching to Personal', async () => {
-  const { sonarSeat } = await import('../src/lib/sonar/saved-server.js');
-  const { getUserClient } = await import('../src/lib/supabase/index.js');
-  const b = new Browser(account('personal-council'));
-  await b.door('user');
-  await b.call(async () => {
-    assert.equal(await sonarSeat(getUserClient(), b.user), 'org');
-    return Response.json({});
-  }, '/api/sonar/saved');
+/* Dec 28 2026, the owner's decision: what else an account may open neither helps nor hinders
+   sharing. Where the research was made does, so switching to Personal still publishes nothing of a
+   council's (test:sonar-scope has every kind of account). */
+test('sharing: a council’s research stays put when its author switches to Personal', async () => {
+  const { isPublishable } = await import('../src/lib/sonar/data-scope.js');
+  const me = account('personal-council').id;
+  const made = (context, org_id = null) => ({
+    user_id: me,
+    org_id,
+    report: { dataScope: { scope: 'public', rule: 2, reasons: [], context } },
+  });
+  assert.equal(isPublishable(made('organization', ORG_A), me), false);
+  assert.equal(isPublishable(made('organization'), me), false, 'even with the council left off');
+  assert.equal(isPublishable(made('partner'), me), false);
+  assert.equal(isPublishable(made('personal'), me), true);
+  assert.equal(isPublishable(made('personal'), account('super').id), false, 'not their own');
 });
 
 test('plans: Personal uses the Personal plan; admin access is one documented exception', async () => {
@@ -474,8 +481,37 @@ test('second factor: a door can be chosen before the code; nothing else is told'
   assert.equal((await b.choose('partner')).status, 200);
   assert.equal((await b.call(getContext, '/api/app-context')).data.error, 'mfa_required');
   assert.match((await b.page('/partner-home')).to, /^\/auth\/mfa\?/);
+  /* Before the code the database shows it nothing, so no page may decide anything from that: not
+     which version this is, not that the account is new, locked or no longer a partner. */
+  for (const page of [
+    '/home',
+    '/home-dashboard',
+    '/partner-dashboard',
+    '/org-team-hub',
+    '/settings',
+  ]) {
+    const fresh = new Browser(a);
+    const r = await fresh.page(page);
+    assert.match(r.to, /^\/auth\/mfa\?redirect=/, page);
+    assert.equal(fresh.jar.has(core.CONTEXT_COOKIE), false, `${page}: nothing recorded`);
+  }
+  assert.equal((await b.page('/auth/mfa')).to, null, 'the code page itself opens');
+  /* With the code: the version chosen at the door. */
+  const door = new Browser(a, 'same-session');
+  assert.equal((await door.choose('partner')).status, 200);
+  const jar = new Map(door.jar);
+  door.signIn(a, 'same-session', 'aal2');
+  door.jar.set(core.CONTEXT_COOKIE, jar.get(core.CONTEXT_COOKIE));
+  assert.equal((await door.open('/home')).context, 'partner');
   delete a.factors;
   delete process.env.MFA_ENFORCED;
+});
+
+test('second factor: a backup authenticator can be added, and its codes are accepted', () => {
+  const panel = readFileSync('src/components/settings/MfaSetupPanel.jsx', 'utf8');
+  assert.match(panel, /factors\.length === 1 &&[\s\S]*Add a backup authenticator/);
+  const card = readFileSync('src/components/auth/MfaChallengeCard.jsx', 'utf8');
+  assert.match(card, /for \(const factorId of factorIds\)/);
 });
 
 test('tabs: another tab hears about a switch; the one that switched does not', async () => {

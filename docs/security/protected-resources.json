@@ -1,0 +1,2321 @@
+{
+  "_about": "Every table, view, function and file bucket the browser could reach on production, and whether an account that has a second sign-in step must have passed it. The list is decided by people; second_step_gaps() (docs/security/sql/7) compares it with the database, and npm run test:protected-resources with the repository. Change it with: node scripts/protected-resources.mjs --write",
+  "access": {
+    "private": {
+      "assurance": "aal2 when the account has a second step",
+      "reads": "second step",
+      "changes": "second step",
+      "publicReads": false,
+      "mixed": false,
+      "enforcedBy": "restrictive rule \"second sign-in step\"",
+      "test": "security-db-final"
+    },
+    "drafts": {
+      "assurance": "aal2 when the account has a second step, except for published rows",
+      "reads": "published rows: open; the rest: second step",
+      "changes": "second step",
+      "publicReads": true,
+      "mixed": true,
+      "enforcedBy": "restrictive rules \"second sign-in step: read\", \"add\", \"update\", \"delete\"",
+      "test": "security-db-final"
+    },
+    "posts": {
+      "assurance": "none to read; aal2 to change when the account has a second step",
+      "reads": "open: every row is published by design",
+      "changes": "second step",
+      "publicReads": true,
+      "mixed": false,
+      "enforcedBy": "restrictive rules \"second sign-in step: add\", \"update\", \"delete\"",
+      "test": "security-db-final"
+    },
+    "public": {
+      "assurance": "none",
+      "reads": "open",
+      "changes": "never from a browser",
+      "publicReads": true,
+      "mixed": false,
+      "enforcedBy": "no rule accepts a change",
+      "test": "security-db-final"
+    },
+    "server": {
+      "assurance": "decided by the route: withApiGuard for people, withAdmin for administrators",
+      "reads": "never from a browser",
+      "changes": "never from a browser",
+      "publicReads": false,
+      "mixed": false,
+      "enforcedBy": "row rules on, none for people",
+      "test": "security-db-final"
+    },
+    "personal": {
+      "assurance": "aal2 when the account has a second step",
+      "reads": "second step, asked inside the function",
+      "changes": "second step, asked inside the function",
+      "publicReads": false,
+      "mixed": false,
+      "enforcedBy": "second_step_done() in the function",
+      "test": "security-db-final"
+    },
+    "helper": {
+      "assurance": "none",
+      "reads": "yes or no, or the caller's own ids, for use inside row rules",
+      "changes": "none",
+      "publicReads": false,
+      "mixed": false,
+      "enforcedBy": "the tables it guards ask for the second step",
+      "test": "security-db-final"
+    }
+  },
+  "groups": {
+    "administration": {
+      "whose": "administrators, through withAdmin",
+      "adminAssurance": "aal2 always for sensitive operations once ADMIN_MFA_ENFORCED is on",
+      "test": "admin-security"
+    },
+    "sign_in": {
+      "whose": "the account",
+      "adminAssurance": "as administration",
+      "test": "admin-security"
+    },
+    "brokerage": {
+      "whose": "the account",
+      "adminAssurance": "as administration",
+      "test": "security-db-final"
+    },
+    "portfolio": {
+      "whose": "the account; a journal or note also when its owner published it",
+      "adminAssurance": "as administration",
+      "test": "security-db-final"
+    },
+    "research": {
+      "whose": "the account; council work: active members of that council",
+      "adminAssurance": "as administration",
+      "test": "sonar-scope"
+    },
+    "council_governance": {
+      "whose": "active members of that council; administrators get no access",
+      "adminAssurance": "as administration",
+      "test": "council-governance"
+    },
+    "partner_and_publishing": {
+      "whose": "the partner or author; everyone once published",
+      "adminAssurance": "as administration",
+      "test": "admin-security"
+    },
+    "account_and_community": {
+      "whose": "the account, or the people in the conversation",
+      "adminAssurance": "as administration",
+      "test": "security-db-final"
+    },
+    "market_and_operations": {
+      "whose": "nobody in particular",
+      "adminAssurance": "as administration",
+      "test": "security-db-final"
+    }
+  },
+  "routes": {
+    "/api/admin/**": {
+      "enforcedBy": "withAdmin: active role, capability, second step, audit, before any service-role client",
+      "test": "admin-security"
+    },
+    "/api/** with a signed-in person": {
+      "enforcedBy": "withApiGuard or requireUser: second step before the handler, so a service-role read cannot skip it",
+      "test": "admin-security"
+    },
+    "signed file links": {
+      "enforcedBy": "made only after the route has checked the person; they end by themselves within the hour",
+      "test": "security-db-final"
+    }
+  },
+  "tables": {
+    "account_deletion_log": {
+      "access": "private",
+      "group": "administration"
+    },
+    "active_copies": {
+      "access": "private",
+      "group": "partner_and_publishing"
+    },
+    "activity_breadcrumbs": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "adb_ingest_state": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "adb_kidb_values": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "admin_users": {
+      "access": "server",
+      "group": "administration"
+    },
+    "alerts": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "alpaca_accounts": {
+      "access": "private",
+      "group": "brokerage"
+    },
+    "alpaca_events": {
+      "access": "server",
+      "group": "brokerage"
+    },
+    "alpaca_transfers": {
+      "access": "private",
+      "group": "brokerage"
+    },
+    "analysis_sessions": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "anonymous_breadcrumbs": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "api_access_requests": {
+      "access": "server",
+      "group": "sign_in"
+    },
+    "api_keys": {
+      "access": "private",
+      "group": "sign_in"
+    },
+    "api_request_log": {
+      "access": "server",
+      "group": "administration"
+    },
+    "api_usage_daily": {
+      "access": "private",
+      "group": "sign_in"
+    },
+    "auto_invest_rules": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "backtest_results": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "badge_definitions": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "badges": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "bank_connections": {
+      "access": "private",
+      "group": "brokerage"
+    },
+    "brokerage_accounts": {
+      "access": "private",
+      "group": "brokerage"
+    },
+    "capitol_signal_rules": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "community_events": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "community_narratives": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "community_posts": {
+      "access": "posts",
+      "group": "account_and_community"
+    },
+    "community_pulse_snapshots": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "community_session_rsvps": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "community_sessions": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "community_topic_follows": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "community_topics": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "company_contract_award_facts": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "company_contract_history": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "company_contract_top_awards": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "company_disclosure_ingest": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "company_disclosures": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "company_industry": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "competition_org_entries": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "competition_participants": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "competitions": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "competitive_products": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "congress_bill_actions": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "congress_bill_subjects": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "congress_bills": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "congress_committee_members": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "congress_committees": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "congress_ingest_issues": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "congress_meetings": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "congress_members": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "congress_trades": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "congress_trades_snapshot": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "congress_votes": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "congressional_trades": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "congressional_trades_cache": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "content_reports": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "contractor_recipients": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "contractor_ticker_prefixes": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "contractor_tickers": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "conversations": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "copy_requests": {
+      "access": "private",
+      "group": "partner_and_publishing"
+    },
+    "copy_trade_subscriptions": {
+      "access": "private",
+      "group": "partner_and_publishing"
+    },
+    "corporate_actions": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "corporate_entity_relationships": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "council_elo": {
+      "access": "public",
+      "group": "council_governance"
+    },
+    "council_elo_transactions": {
+      "access": "public",
+      "group": "council_governance"
+    },
+    "council_fund_metrics": {
+      "access": "posts",
+      "group": "council_governance"
+    },
+    "country_indicator_observations": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "country_indicator_revisions": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "country_indicator_series": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "country_scores_raw": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "course_videos": {
+      "access": "drafts",
+      "group": "partner_and_publishing",
+      "publicRows": "status = 'ready'"
+    },
+    "courses": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "creator_call_votes": {
+      "access": "posts",
+      "group": "partner_and_publishing"
+    },
+    "creator_calls": {
+      "access": "posts",
+      "group": "partner_and_publishing"
+    },
+    "cron_locks": {
+      "access": "server",
+      "group": "administration"
+    },
+    "crowd_forecasts": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "data_subject_requests": {
+      "access": "server",
+      "group": "administration"
+    },
+    "dataset_snapshots": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "debrief_items": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "demo_investor_positions": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "device_push_tokens": {
+      "access": "server",
+      "group": "sign_in"
+    },
+    "dimension_metric_map": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "earnings_transcript_analysis": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "earnings_transcripts": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "echo_article_chunks": {
+      "access": "server",
+      "group": "partner_and_publishing"
+    },
+    "echo_article_coauthors": {
+      "access": "public",
+      "group": "partner_and_publishing"
+    },
+    "echo_article_comments": {
+      "access": "posts",
+      "group": "partner_and_publishing"
+    },
+    "echo_article_likes": {
+      "access": "posts",
+      "group": "partner_and_publishing"
+    },
+    "echo_article_sentiment": {
+      "access": "posts",
+      "group": "partner_and_publishing"
+    },
+    "echo_article_status": {
+      "access": "posts",
+      "group": "partner_and_publishing"
+    },
+    "echo_articles": {
+      "access": "drafts",
+      "group": "partner_and_publishing",
+      "publicRows": "article_status = 'published'"
+    },
+    "echo_saved_articles": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "echo_series": {
+      "access": "posts",
+      "group": "partner_and_publishing"
+    },
+    "echo_subscriptions": {
+      "access": "private",
+      "group": "partner_and_publishing"
+    },
+    "echo_writer_applications": {
+      "access": "private",
+      "group": "partner_and_publishing"
+    },
+    "elo_transactions": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "email_verification_codes": {
+      "access": "private",
+      "group": "sign_in"
+    },
+    "empire_countries": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "empire_dimension_scores": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "empire_dimensions": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "empire_indicators": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "empire_ingest_log": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "empire_rankings": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "empire_snapshot_scores": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "empire_snapshots": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "export_control_entries": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "export_control_rules": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "eyes_assignee_aliases": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "eyes_chokepoint_transits": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "eyes_chokepoints": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "eyes_ingest_state": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "eyes_night_lights": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "eyes_patents": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "eyes_port_activity": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "eyes_ports": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "eyes_regions": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "eyes_series": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "eyes_series_obs": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "ezanaql_saved_reports": {
+      "access": "private",
+      "group": "research"
+    },
+    "failed_jobs": {
+      "access": "server",
+      "group": "administration"
+    },
+    "fec_candidate_donors": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "fec_candidate_outside": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "fec_candidate_totals": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "federal_toptier_agencies": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "filer_style_overrides": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "filer_style_patterns": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "friend_requests": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "funnel_events": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "fx_daily_rates": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "fx_monthly": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "gov_contract_agency_rollup": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "gov_contract_award_analyses": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "gov_contract_coverage": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "gov_contract_recent_awards": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "gov_contract_recipient_rollup": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "help_article_feedback": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "help_article_reads": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "help_article_views": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "help_center_articles": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "help_search_events": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_accounts": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_announcements": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_assignments": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_audit_log": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_cash_ledger": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_cohosts": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_corporate_actions": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_divisions": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_fills": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_holdings": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_integrity_flags": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_invites": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_orders": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_participants": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_rule_versions": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_standings": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_team_members": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_teams": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competition_valuations": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "hosted_competitions": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "house_bq_sync_log": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "house_disclosure_coverage": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "house_disclosure_filings": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "house_trades": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "industries": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "industry_associations": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "industry_companies": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "industry_facilities": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "industry_metrics": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "industry_risks": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "industry_stage_links": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "industry_stages": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "ingest_progress": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "ingest_runs": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "institution_registry": {
+      "access": "server",
+      "group": "brokerage"
+    },
+    "institutional_holdings_cache": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "kairos_commodity_cache_status": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "kairos_commodity_prices": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "kairos_correlations": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "kairos_geopolitical_events": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "landing_demo_cache": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "leaderboard_snapshots": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "lighthouse_observations": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "lobbying_client_tickers": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "lobbying_constants": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "lobbying_contribution_ingest_state": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "lobbying_contribution_items": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "lobbying_contribution_reports": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "lobbying_filings": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "lobbying_ingest_state": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "lobbying_topic_ingest": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "login_attempts": {
+      "access": "server",
+      "group": "sign_in"
+    },
+    "macro_countries": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "macro_indicators": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "macro_ingest_state": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "macro_series_values": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "market_city_news_articles": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "market_city_news_matches": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "market_city_news_provider_state": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "market_city_subscriptions": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "market_daily_bars": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "market_instruments": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "market_last_prices": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "marketing_subscribers": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "messages": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "ml_content_rankings": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "ml_model_registry": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "mock_portfolios": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "mock_theses": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "mock_trades": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "monthly_portfolio_perf": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "news_articles_cache": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "news_poll_state": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "newsletter_subscribers": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "notification_delivery_log": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "oecd_series_coverage": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "oecd_series_observations": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "ofac_actions": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "onboarding_task_completions": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "ops_gates": {
+      "access": "server",
+      "group": "administration"
+    },
+    "org_advisor_oversight": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_alumni_records": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_applicant_interviewers": {
+      "access": "server",
+      "group": "council_governance"
+    },
+    "org_applicant_scores": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_applicants": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_application_forms": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_assignment_assignees": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_assignment_attachments": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_assignment_comments": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_assignment_submissions": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_assignment_templates": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_assignments": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_audit_log": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_cohorts": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_competition_badges": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_coverage_lineage": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_cross_desk_approval": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_desk_config": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_desk_meeting": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_direct_messages": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_dossier_deliverable_versions": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_dossier_deliverables": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_dossier_members": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_dossier_requirement_sets": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_dossier_reviews": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_dossier_revisions": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_dossier_viewer_state": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_event_deliverables": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_events": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_flag_attachments": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_flag_evidence": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_flag_messages": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_flag_outcome": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_flag_response": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_fund_config": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_fund_snapshots": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_governance_settings": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_grade_changes": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_grades": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_ic_meetings": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_interest_aggregates": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_invites": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_ips_rules": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_ips_violations": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_learning_assignments": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_learning_content": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_meeting_attendees": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_meeting_deliverables": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_meeting_sentiment": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_meeting_votes": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_meetings": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_member_permissions": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_member_rating": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_members": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_mentions": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_notification_preferences": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_onboarding_tasks": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_pitch_deliverables": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_pitch_discussion_messages": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_pitch_hindsight": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_pitch_model": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_pitch_signoff": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_pitch_stage_history": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_pitch_stage_transition": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_pitch_templates": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_pitch_votes": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_pitches": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_position_flags": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_position_threads": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_positions": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_posts": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_rating_categories": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_rating_transactions": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_rating_weights": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_reactions": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_recognition": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_recorder_integrations": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_reports": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_research_attachments": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_research_collections": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_research_comments": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_research_dossiers": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_research_methodology": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_research_notes": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_research_templates": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_research_versions": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_role_changes": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_sector_coverage": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_sonar_allocations": {
+      "access": "private",
+      "group": "research"
+    },
+    "org_sonar_budget": {
+      "access": "private",
+      "group": "research"
+    },
+    "org_sonar_report_comments": {
+      "access": "private",
+      "group": "research"
+    },
+    "org_sonar_report_versions": {
+      "access": "private",
+      "group": "research"
+    },
+    "org_sonar_reports": {
+      "access": "private",
+      "group": "research"
+    },
+    "org_tasks": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_team_portfolios": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_teams": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "org_vote_results": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "organizations": {
+      "access": "public",
+      "group": "council_governance"
+    },
+    "partner_applications": {
+      "access": "server",
+      "group": "partner_and_publishing"
+    },
+    "partner_badges": {
+      "access": "private",
+      "group": "partner_and_publishing"
+    },
+    "partner_invites": {
+      "access": "server",
+      "group": "partner_and_publishing"
+    },
+    "partner_payout_accounts": {
+      "access": "private",
+      "group": "partner_and_publishing"
+    },
+    "partner_payouts": {
+      "access": "private",
+      "group": "partner_and_publishing"
+    },
+    "partners": {
+      "access": "private",
+      "group": "partner_and_publishing"
+    },
+    "pending_plaid_syncs": {
+      "access": "server",
+      "group": "brokerage"
+    },
+    "persona_responses": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "personas": {
+      "access": "server",
+      "group": "portfolio"
+    },
+    "pitch_announcements": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_competition_config": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_competitions": {
+      "access": "drafts",
+      "group": "council_governance",
+      "publicRows": "is_public"
+    },
+    "pitch_consent_audit": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_deliverables": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_join_requests": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_judges": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_results": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_room_judges": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_rooms": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_rounds": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_rubric_criteria": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_score_summaries": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_scores": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_sponsors": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_talent_flags": {
+      "access": "server",
+      "group": "council_governance"
+    },
+    "pitch_talent_optin": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_team_members": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "pitch_teams": {
+      "access": "private",
+      "group": "council_governance"
+    },
+    "plaid_accounts": {
+      "access": "private",
+      "group": "brokerage"
+    },
+    "plaid_holdings": {
+      "access": "private",
+      "group": "brokerage"
+    },
+    "plaid_items": {
+      "access": "private",
+      "group": "brokerage"
+    },
+    "plaid_securities": {
+      "access": "public",
+      "group": "brokerage"
+    },
+    "plaid_transactions": {
+      "access": "private",
+      "group": "brokerage"
+    },
+    "platform_changelog_entries": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "platform_feedback": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "platform_return_aggregates": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "politician_annual_performance": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "politician_realized_returns": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "politician_realized_trades": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "poll_votes": {
+      "access": "posts",
+      "group": "account_and_community"
+    },
+    "polymarket_market_index": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "portfolio_balance_snapshots": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "portfolio_connections": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "portfolio_holdings": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "portfolio_position_snapshots": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "portfolio_transactions": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "portfolio_value_snapshots": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "post_convictions": {
+      "access": "posts",
+      "group": "account_and_community"
+    },
+    "post_likes": {
+      "access": "posts",
+      "group": "account_and_community"
+    },
+    "post_saves": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "prediction_market_index": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "prediction_market_snapshots": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "price_data_cache": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "profile_trade_notes": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "profiles": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "push_subscriptions": {
+      "access": "private",
+      "group": "sign_in"
+    },
+    "quant_backtest_presets": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_backtest_runs": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_experiments": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_factor_studies": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_pair_scans": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_paper_deployments": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_paper_equity": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_paper_events": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_paper_orders": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_paper_portfolios": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_paper_positions": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_paper_signals": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_strategies": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_strategy_versions": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "quant_universe": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "quant_validation_runs": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "query_embedding_cache": {
+      "access": "server",
+      "group": "research"
+    },
+    "rag_eval_runs": {
+      "access": "server",
+      "group": "research"
+    },
+    "rag_request_timings": {
+      "access": "server",
+      "group": "research"
+    },
+    "rag_zero_results": {
+      "access": "server",
+      "group": "research"
+    },
+    "rate_limit_buckets": {
+      "access": "server",
+      "group": "sign_in"
+    },
+    "reddit_post_log": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "reddit_subreddit_config": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sanctions_aliases": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sanctions_entries": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sanctions_identifiers": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sanctions_intl_entries": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "sanctions_links": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sanctions_listing_dates": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sanctions_news": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_13f_backfill_days": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_13f_backfill_filers": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_13f_backfill_quarters": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_13f_effective_filings": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_13f_holdings": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_activist_positions": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_cusip_map": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_etf_funds": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_etf_holdings": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_exec_comp": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_filings": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_fundamentals": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_insider_transactions": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sec_registrant_successions": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "security_audit_log": {
+      "access": "server",
+      "group": "administration"
+    },
+    "senate_disclosure_coverage": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "senate_disclosure_filings": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "senate_trades": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "sentinel_reports": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "smart_watchlist_events": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "smart_watchlist_rules": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "snaptrade_account_sync_state": {
+      "access": "server",
+      "group": "brokerage"
+    },
+    "snaptrade_accounts": {
+      "access": "private",
+      "group": "brokerage"
+    },
+    "snaptrade_brokerages_cache": {
+      "access": "server",
+      "group": "brokerage"
+    },
+    "snaptrade_connections": {
+      "access": "private",
+      "group": "brokerage"
+    },
+    "snaptrade_users": {
+      "access": "server",
+      "group": "brokerage"
+    },
+    "sonar_cache": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_engine_configs": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_entity_aliases": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_exemplars": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_exemplary_briefs": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_learning_audit": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_learning_evaluations": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_learning_events": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_learning_lessons": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_learning_snapshots": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_mode_events": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_queries": {
+      "access": "private",
+      "group": "research"
+    },
+    "sonar_research_collections": {
+      "access": "private",
+      "group": "research"
+    },
+    "sonar_research_evaluations": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_research_events": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_research_feedback": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_research_memory": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_research_relationships": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_research_runs": {
+      "access": "private",
+      "group": "research"
+    },
+    "sonar_saved_research": {
+      "access": "private",
+      "group": "research"
+    },
+    "sonar_threads": {
+      "access": "private",
+      "group": "research"
+    },
+    "sonar_validation_results": {
+      "access": "server",
+      "group": "research"
+    },
+    "sonar_validation_runs": {
+      "access": "server",
+      "group": "research"
+    },
+    "strategy_leaderboard": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "stripe_events": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "ticker_sectors": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "titans_13f_filers": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "titans_13f_positions": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "titans_snapshots": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "trade_history": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "ucdp_ged_events": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "unified_accounts": {
+      "access": "private",
+      "group": "brokerage"
+    },
+    "unified_positions": {
+      "access": "private",
+      "group": "brokerage"
+    },
+    "unified_transactions": {
+      "access": "private",
+      "group": "brokerage"
+    },
+    "usaspending_award_transaction_sync": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "usaspending_contract_awards": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "usaspending_contract_transactions": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "user_activity_stats": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "user_blocks": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_boards": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_course_bookmarks": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_course_progress": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_daily_quests": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_elo": {
+      "access": "public",
+      "group": "market_and_operations"
+    },
+    "user_event_watches": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_follows": {
+      "access": "posts",
+      "group": "account_and_community"
+    },
+    "user_interest_profiles": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_learning_badges": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_learning_streaks": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_login_history": {
+      "access": "private",
+      "group": "sign_in"
+    },
+    "user_notifications": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_portfolios": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "user_profiles": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_rewards": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_segments": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_similarity_cache": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_strategies": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "user_track_progress": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_trade_bookmarks": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "user_trades": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "user_watchlist_items": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "user_watchlist_notes": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "user_watchlists": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "waitlist": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "watchlists": {
+      "access": "private",
+      "group": "portfolio"
+    },
+    "whale_moves": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "whispers_radar_domains": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "whispers_radar_observations": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "whispers_wiki_pageviews": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "whispers_wiki_topics": {
+      "access": "server",
+      "group": "market_and_operations"
+    },
+    "xp_transactions": {
+      "access": "private",
+      "group": "account_and_community"
+    },
+    "protected_resources": {
+      "access": "server",
+      "group": "administration"
+    }
+  },
+  "views": {
+    "public_profiles": {
+      "access": "public"
+    },
+    "country_dimension_scores": {
+      "access": "public"
+    },
+    "country_dimension_scores_mat": {
+      "access": "public"
+    },
+    "echo_article_engagement_counts": {
+      "access": "public"
+    },
+    "post_conviction_stats": {
+      "access": "public"
+    }
+  },
+  "functions": {
+    "auth_can_grant_right": {
+      "access": "helper"
+    },
+    "auth_can_revoke_right": {
+      "access": "helper"
+    },
+    "auth_direct_report_ids": {
+      "access": "helper"
+    },
+    "auth_executive_org_ids": {
+      "access": "helper"
+    },
+    "auth_manager_org_ids": {
+      "access": "helper"
+    },
+    "auth_member_ids": {
+      "access": "helper"
+    },
+    "auth_org_ids": {
+      "access": "helper"
+    },
+    "auth_pitch_participant_comp_ids": {
+      "access": "helper"
+    },
+    "auth_targeted_assignment_ids": {
+      "access": "helper"
+    },
+    "auth_team_ids": {
+      "access": "helper"
+    },
+    "community_leaderboard": {
+      "access": "public"
+    },
+    "community_page_stats": {
+      "access": "public"
+    },
+    "community_session_rsvp": {
+      "access": "personal"
+    },
+    "community_sessions_list": {
+      "access": "personal"
+    },
+    "community_top_contributors": {
+      "access": "public"
+    },
+    "council_owns": {
+      "access": "helper"
+    },
+    "help_center_trending": {
+      "access": "public"
+    },
+    "my_quick_step_progress": {
+      "access": "personal"
+    },
+    "note_gone": {
+      "access": "helper"
+    },
+    "org_dossier_insider": {
+      "access": "helper"
+    },
+    "org_dossier_readable": {
+      "access": "helper"
+    },
+    "org_for_email_domain": {
+      "access": "public"
+    },
+    "org_meeting_ballot_counts": {
+      "access": "personal"
+    },
+    "org_member_holds_right": {
+      "access": "helper"
+    },
+    "org_pitch_ballot_counts": {
+      "access": "personal"
+    },
+    "org_sonar_is_reviewer": {
+      "access": "helper"
+    },
+    "org_sonar_report_readable": {
+      "access": "helper"
+    },
+    "org_sonar_report_visible": {
+      "access": "helper"
+    },
+    "org_upload_removable": {
+      "access": "helper"
+    },
+    "pitch_member_ok": {
+      "access": "helper"
+    },
+    "profile_allows": {
+      "access": "public"
+    },
+    "profile_follower_count": {
+      "access": "public"
+    },
+    "quant_dataset_stats": {
+      "access": "public"
+    },
+    "quant_universe_daily_closes": {
+      "access": "public"
+    },
+    "quant_universe_month_ends": {
+      "access": "public"
+    },
+    "second_step_done": {
+      "access": "helper"
+    },
+    "sonar_run_publishable": {
+      "access": "personal"
+    },
+    "sonar_run_readable": {
+      "access": "helper"
+    },
+    "sonar_shared_research": {
+      "access": "public"
+    },
+    "thirteen_f_filing_progress": {
+      "access": "public"
+    }
+  },
+  "buckets": {
+    "avatars": {
+      "access": "public"
+    },
+    "congress-photos": {
+      "access": "public"
+    },
+    "org-uploads": {
+      "access": "private"
+    },
+    "pitch-deliverables": {
+      "access": "private"
+    },
+    "org-dossiers": {
+      "access": "private"
+    }
+  },
+  "notOnProduction": [
+    "org_roles",
+    "org_member_roles",
+    "referral_codes",
+    "referrals",
+    "referral_rewards",
+    "br_candidates",
+    "br_candidate_assets",
+    "chips_awards",
+    "recipient_aliases",
+    "chips_award_facilities",
+    "industry_review_queue",
+    "industry_audit",
+    "community-images",
+    "prediction_market_resolutions",
+    "quant_model_votes"
+  ],
+  "planned": {
+    "docs/security/sql/9_SONAR_MODEL_USAGE.md": {
+      "sonar_model_calls": "server",
+      "sonar_model_controls": "server"
+    }
+  }
+}

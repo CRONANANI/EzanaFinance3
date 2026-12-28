@@ -111,8 +111,8 @@ Nobody is signed out for it, and no answer is remembered: a lock counts on the n
   sees only the applicants assigned to them. A submitted score is final.
 - Every read and write names one council, and the caller is an active member of it.
 
-The app holds these rules today. The database holds them too, for the app's own server as well, once
-`sql/6_COUNCIL_GOVERNANCE.md` runs.
+The app holds these rules, and since `sql/6_COUNCIL_GOVERNANCE.md` ran on December 28, 2026 the database
+holds them too, for the app's own server as well.
 
 ## Private and shared in Sonar
 
@@ -130,6 +130,21 @@ the run behind it is gone.
 
 **Files.** A signed link to a private file works for 5 minutes (10 for competition judges) and cannot be
 called back in that time. A former member gets no new one.
+
+### Who may share research by link
+
+Where it was made decides, not what else the account may open. `isPublishable()` in
+`src/lib/sonar/data-scope.js` and `sonar_run_public()` in the database ask the same: the person's own finished
+run, made in Personal, from public sources only, recorded so by the server. A partner, a council member and a
+Super Admin are treated like anyone else. The public page is built from the stored run, never the saved copy.
+
+### What needs the second step in the database
+
+`protected-resources.json` is the list, decided by people. For a new table, view, browser-callable function or
+bucket: add it there, run `node scripts/protected-resources.mjs --write`, and put its rule and its line for
+`protected_resources` in the migration that creates it. `npm run test:protected-resources` fails without the
+decision, and `select * from second_step_gaps()` on production shows what does not match. A zero there means the
+database matches the list, not that the list is right.
 
 ## Secrets
 

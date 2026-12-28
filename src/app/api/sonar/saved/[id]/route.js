@@ -1,6 +1,7 @@
 import { withApiGuard, safeErrorResponse } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
-import { cleanSavedPatch, isUuid, notMigrated, seatCanShare, shareHref } from '@/lib/sonar/saved';
+import { cleanSavedPatch, isUuid, notMigrated, shareHref } from '@/lib/sonar/saved';
+import { requestContext } from '@/lib/app-context/server';
 import {
   json,
   mayPublishRun,
@@ -8,7 +9,6 @@ import {
   newShareToken,
   limitForReader,
   savedInScope,
-  sonarSeat,
 } from '@/lib/sonar/saved-server';
 
 export const runtime = 'nodejs';
@@ -29,8 +29,9 @@ const view = (r) => {
  * GET     the item with its snapshot, limited to the reader's plan today (stored-access.js).
  * PATCH   { title?, note?, collectionId? (the caller's folder or null), share?: boolean }.
  *         share: true makes a new random link on the server (never from the client) and
- *         share: false clears it, which kills the link. Organization and partner seats
- *         cannot share: their research is shared through the organization's own workflow.
+ *         share: false clears it, which kills the link. A link publishes Personal research and is
+ *         made while using Personal. Council and partner research goes through their own workflow.
+ *         What else the account may open does not matter.
  * DELETE  removes the item.
  */
 export const GET = withApiGuard(async (request, user, context) => {
@@ -80,18 +81,20 @@ export const PATCH = withApiGuard(
         if (!folder) return json({ error: 'Unknown folder.' }, 404);
       }
       if (clean.share === true) {
-        const seat = await sonarSeat(supabase, user);
-        if (!seatCanShare(seat)) {
+        const using = requestContext();
+        if (using !== 'member') {
           return json(
             {
               error:
-                "Research from an organization seat is shared through your organization's reports, not a public link.",
+                using === 'org'
+                  ? "Council research is shared through your organization's reports. Switch to Personal to share research you made there."
+                  : 'Partner research is published through your partner pages. Switch to Personal to share research you made there.',
             },
             403,
           );
         }
+        /* The database sets shared_at, so nobody can extend a link. */
         patch.share_token = newShareToken();
-        patch.shared_at = new Date().toISOString();
       } else if (clean.share === false) {
         patch.share_token = null;
         patch.shared_at = null;
@@ -108,14 +111,24 @@ export const PATCH = withApiGuard(
         if (readError && !notMigrated(readError)) throw readError;
         if (!own || !(await savedInScope(supabase, user.id, [own])).length)
           return json({ error: 'Not found.' }, 404);
-        if (clean.share === true && !(await mayPublishRun(supabase, user.id, own.run_id)))
-          return json(
-            {
-              error:
-                'Only research made from public data can be shared by link. This one uses private data, or it was saved before Sonar recorded that.',
-            },
-            403,
-          );
+        if (clean.share === true) {
+          const { may, run } = await mayPublishRun(supabase, user.id, own.run_id);
+          if (may === 'not_ready')
+            return json({ error: 'Sharing by link is being updated. Please try again soon.' }, 503);
+          if (may !== 'yes')
+            return json(
+              {
+                error:
+                  'Only research made in Personal from public data can be shared by link. This one uses private data, or was made before Sonar recorded that. Ask it again in Personal to share it.',
+              },
+              403,
+            );
+          /* The page shows the stored answer, so that is what the plan is checked against. */
+          Object.assign(own, {
+            depth: run.depth,
+            snapshot: { report: run.report, run: run.report },
+          });
+        }
         /* A link shows its text to anyone, so it is made only from what the owner may read now. */
         if (clean.share === true && (await limitForReader(request, user.id, own)).withheld.length)
           return json(
@@ -136,6 +149,7 @@ export const PATCH = withApiGuard(
         .maybeSingle();
       if (error) {
         if (notMigrated(error)) return json(NOT_READY, 503);
+        if (error.code === '42501') return json({ error: 'That change is not allowed.' }, 403);
         throw error;
       }
       if (!data) return json({ error: 'Not found.' }, 404);

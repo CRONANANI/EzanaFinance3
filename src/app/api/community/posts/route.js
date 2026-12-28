@@ -13,6 +13,8 @@ import { validateTitle, normalizeTopic } from '@/lib/community/redesign';
 import { V3_POST_TYPES, canUseType, isTypeRejected, isMissingSchema } from '@/lib/community/v3';
 import { hasCapability } from '@/lib/admin/identity';
 import { isActivePartner } from '@/lib/partner-access';
+import { isPublishable } from '@/lib/sonar/data-scope';
+import { shareIsLive } from '@/lib/sonar/workspace';
 
 /* Community v3 (Nov 23, 2026): what a post may link to, built here from the
    source after an ownership and sharing check. Never the private object. */
@@ -23,23 +25,34 @@ async function buildAttachment(admin, user, type, raw) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: 'Choose a Sonar report to share.' };
     const { data: r } = await admin
       .from('sonar_saved_research')
-      .select('id, user_id, title, question, subject, ticker, depth, share_token, shared_at')
+      .select('id, user_id, run_id, share_token, shared_at')
       .eq('id', id)
       .maybeSingle();
     if (!r || r.user_id !== user.id) return { error: 'That Sonar report was not found.' };
-    if (!r.share_token || !r.shared_at)
+    if (!r.share_token || !shareIsLive(r.shared_at))
       return {
         error: 'Make the report public by link in Sonar first (Share), then share it here.',
       };
+    /* The words come from the stored run, never from the saved copy, which the reader can write. */
+    const { data: run } = await admin
+      .from('sonar_research_runs')
+      .select('user_id, org_id, attachment_name, question, subject, depth, report')
+      .eq('id', r.run_id)
+      .maybeSingle();
+    if (!isPublishable(run, user.id))
+      return { error: 'Only research made in Personal from public data can be shared here.' };
     return {
       attachment: {
         kind: 'sonar',
         url: `/sonar/shared/${encodeURIComponent(r.share_token)}`,
-        title: String(r.title || r.question || 'Sonar research').slice(0, 200),
-        question: String(r.question || '').slice(0, 300),
-        subject: r.subject ? String(r.subject).slice(0, 120) : null,
-        ticker: r.ticker ? String(r.ticker).toUpperCase().slice(0, 12) : null,
-        depth: r.depth ? String(r.depth).slice(0, 20) : null,
+        title: String(run.report.headline || run.question || 'Sonar research').slice(0, 200),
+        question: String(run.question || '').slice(0, 300),
+        subject: run.subject?.label ? String(run.subject.label).slice(0, 120) : null,
+        ticker:
+          run.subject?.kind === 'company' && run.subject.id
+            ? String(run.subject.id).toUpperCase().slice(0, 12)
+            : null,
+        depth: run.depth ? String(run.depth).slice(0, 20) : null,
       },
     };
   }

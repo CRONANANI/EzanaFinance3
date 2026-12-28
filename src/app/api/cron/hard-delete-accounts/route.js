@@ -37,6 +37,14 @@ async function run(request) {
         metadata: { deleted_at: now },
       });
 
+      /* Sonar's own records are not tied to the account, so they would outlive it. What was made in
+         a council stays the council's. Before the account, so a failure is tried again. */
+      const [runs, asked] = await Promise.all([
+        admin.from('sonar_research_runs').delete().eq('user_id', acct.id).is('org_id', null),
+        admin.from('sonar_mode_events').delete().eq('user_id', acct.id),
+      ]);
+      if (runs.error || asked.error) throw runs.error || asked.error;
+
       const { error: authErr } = await admin.auth.admin.deleteUser(acct.id);
       if (authErr) {
         throw authErr;

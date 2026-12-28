@@ -24,8 +24,12 @@ export const SCOPES = [
   'admin_restricted',
 ];
 
-/** Raised when the rule below changes, so older rows can be told apart. */
-export const SCOPE_RULE = 1;
+/** Raised when the rule below changes, so older rows can be told apart. 2 (Dec 28 2026): a run
+    says where it was made, and evidence from a source that is not public makes it private. */
+export const SCOPE_RULE = 2;
+
+/** The environment a run was made in, from the verified context of its request. */
+export const MADE_IN = { member: 'personal', partner: 'partner', org: 'organization' };
 
 /* Evidence made only of published data. A source that is not on this list is not public, so a
    new one stays out of shared memory until someone adds it here on purpose. Left out on purpose:
@@ -78,14 +82,20 @@ export const PUBLIC_SOURCES = new Set([
   'value_chain',
 ]);
 export const isPublicEvidence = (e) => PUBLIC_SOURCES.has(e?.source);
+/* Worked out from public prices for one question: public, but not worth remembering for others. */
+const PUBLIC_WORKINGS = new Set(['price_analysis']);
 
 /**
  * The scope of a research run, from its inputs.
  * @param {object} run the finished run ({ private, orgId, evidence })
  * @param {{ orgId?: string|null, attachment?: boolean, partnerDraft?: boolean,
- *   parentScope?: string|null }} from what it was made from; parentScope is the scope of the run
- *   it follows, so an answer built on private work is private too
- * @returns {{ scope: string, orgId: string|null, reasons: string[] }}
+ *   parentScope?: string|null, parentReasons?: string[], context?: string|null,
+ *   publicComposition?: boolean }} from what it was made from. parentScope is the scope of the run
+ *   it follows, so an answer built on private work is private too, for all of that run's reasons as
+ *   well as its own. context is the environment (MADE_IN). publicComposition says the attached
+ *   analyses read published data only; without it their results count as private.
+ * @returns {{ scope: string, orgId: string|null, reasons: string[], context: string, rule: number }}
+ *   Every restriction is kept in reasons; scope is only the strictest of them.
  */
 export function classifyRun(run, from = {}) {
   const orgId = from.orgId || run?.orgId || null;
@@ -95,11 +105,50 @@ export function classifyRun(run, from = {}) {
   if (run?.private) reasons.push('own_portfolio');
   if (from.partnerDraft) reasons.push('partner_draft');
   if (from.parentScope && !['public', 'global_learning'].includes(from.parentScope))
-    reasons.push('follows_private_work');
-  if (!run || (run.evidence || []).some((e) => !e?.source)) reasons.push('unknown_source');
-  if (!reasons.length) return { scope: 'public', orgId: null, reasons };
-  if (orgId) return { scope: 'organization_private', orgId, reasons };
-  return { scope: from.partnerDraft ? 'partner_private' : 'user_private', orgId: null, reasons };
+    reasons.push('follows_private_work', ...(from.parentReasons || []));
+  const evidence = run?.evidence || [];
+  if (!run || evidence.some((e) => !e?.source)) reasons.push('unknown_source');
+  const open = (e) =>
+    !e?.source ||
+    isPublicEvidence(e) ||
+    PUBLIC_WORKINGS.has(e.source) ||
+    (from.publicComposition === true && e.source === 'research_composer');
+  if (!evidence.every(open)) reasons.push('private_source');
+  const said = (scope, org = null) => ({
+    scope,
+    orgId: org,
+    reasons: [...new Set(reasons)],
+    context: Object.values(MADE_IN).includes(from.context) ? from.context : 'unknown',
+    rule: SCOPE_RULE,
+  });
+  if (!reasons.length) return said('public');
+  if (orgId) return said('organization_private', orgId);
+  return said(
+    from.partnerDraft || from.parentScope === 'partner_private'
+      ? 'partner_private'
+      : 'user_private',
+  );
+}
+
+/**
+ * Whether a stored run may be published by its owner with a Personal link: made in Personal, from
+ * public data only, and recorded by the current rule. What else the account may open (a council,
+ * the partner program, administration) is not asked: it neither helps nor hinders. The database
+ * checks the same again (sonar_run_publishable, docs/security/sql/7).
+ */
+export function isPublishable(row, userId) {
+  const d = row?.report?.dataScope;
+  return Boolean(
+    userId &&
+    row?.user_id === userId &&
+    !row.org_id &&
+    !row.attachment_name &&
+    d?.rule >= SCOPE_RULE &&
+    d.scope === 'public' &&
+    d.context === 'personal' &&
+    Array.isArray(d.reasons) &&
+    !d.reasons.length,
+  );
 }
 
 /** The scope a stored run carries, for whatever is built on it next. A run that does not say
@@ -110,6 +159,13 @@ export function scopeOfStoredRun(row) {
   const said = row?.report?.dataScope?.scope;
   return SCOPES.includes(said) ? said : 'unknown';
 }
+
+/** Why a stored run is private, for the run that follows it. */
+export const reasonsOfStoredRun = (row) => [
+  ...(row?.org_id ? ['council'] : []),
+  ...(row?.attachment_name ? ['attached_file'] : []),
+  ...(Array.isArray(row?.report?.dataScope?.reasons) ? row.report.dataScope.reasons : []),
+];
 
 /** The evidence of a run that may be kept for everyone: none unless the whole run is public. */
 export function mayEnterShared(run, from = {}) {

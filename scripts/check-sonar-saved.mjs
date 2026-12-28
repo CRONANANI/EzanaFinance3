@@ -168,18 +168,21 @@ test('folders and patches are validated', () => {
   assert.deepEqual(cleanSavedPatch({ collectionId: null }).patch, { collection_id: null });
 });
 
-test('organization and partner seats are refused sharing on the server', () => {
+test('a link is made while using Personal, and never from council or partner work', () => {
   assert.equal(seatCanShare('regular'), true);
   assert.equal(seatCanShare('org'), false);
   assert.equal(seatCanShare('partner'), false);
   const src = read(ROUTES.savedId);
-  const seat = src.indexOf('const seat = await sonarSeat(supabase, user);');
-  const refuse = src.indexOf('if (!seatCanShare(seat))');
+  const using = src.indexOf('const using = requestContext();');
+  const refuse = src.indexOf("if (using !== 'member')");
   const token = src.indexOf('patch.share_token = newShareToken();');
+  const proof = src.indexOf('await mayPublishRun(supabase, user.id, own.run_id)');
+  const write = src.indexOf('.update(patch)');
   assert.ok(
-    seat > 0 && refuse > seat && token > refuse,
-    'the seat is checked before a link is made',
+    using > 0 && refuse > using && token > refuse && proof > token && write > proof,
+    'where they are, then the research itself, before anything is written',
   );
+  assert.doesNotMatch(src, /patch\.shared_at = new Date/, 'the database sets the date');
   assert.match(src, /status|403/);
   assert.match(
     read('src/lib/sonar/saved-server.js'),
