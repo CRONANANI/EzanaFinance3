@@ -124,7 +124,7 @@ test('parity catalog covers every HTMW setting with a valid status', () => {
   for (const s of SETTINGS_CATALOG) assert.ok(statuses.has(s.status), s.setting);
   const doc = 'docs/competitions/HOW_THE_MARKET_WORKS_PARITY_MATRIX.md';
   if (existsSync(doc)) {
-    const text = read(doc);
+    const text = read(doc).replace(/ +/g, ' '); /* Prettier pads table cells */
     for (const s of SETTINGS_CATALOG)
       assert.ok(text.includes(`| ${s.setting} |`), `matrix row ${s.setting}`);
   }
