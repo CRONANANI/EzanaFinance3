@@ -7,17 +7,17 @@ found it correct. **Nothing further needs to be applied.** Every statement in th
 
 ## What was checked, and the result
 
-| Check | Result |
-| --- | --- |
-| CUSIP check digits (all 19) | Valid (Luhn-style CUSIP check computed offline) |
-| `G25457105` in `sec_cusip_map` | `CRDO`, `CREDO TECHNOLOGY GROUP HOLDING LTD`, mapped, manual |
-| Other CUSIPs mapped to `CRDO` | None (no duplicate or conflicting mapping) |
-| 13F issuer names filed under `G25457105` | 773 of 777 rows name Credo; one filer reports ISIN `KYG254571055`, which embeds this CUSIP |
-| The 4 rows not named Credo | 1 misspelling of Credo (Burkett, Q3 2026, price consistent with CRDO); 1 "Consumer Staples Select Sector" row in a **superseded** Q2 filing (`is_latest = false`, not counted); 2 rows (one "Consumer Staples", one "Nokia") in filings outside the effective-filings set (not counted) |
-| SEC registrant and industry | CIK `0001807794`, SIC 3674 (Semiconductors & Related Devices), `company_industry` |
-| Operating margin, latest fiscal year | FY ending 2026-05-02: operating income $445.0M / revenue $1,335.1M = **33.3%** (accession `0001628280-26-043303`) |
-| Comparable 13F managers (screen's own `sonar_13f_ownership`) | Q2 2026 **158** to Q3 2026 **164** (+6); 172 managers in total; 28 opened, 22 closed; 1,569 comparable filers |
-| The 18 other CUSIPs | All mapped (manual); each CUSIP's dominant 13F issuer name matches the proposed company; no ticker has a second CUSIP |
+| Check                                                        | Result                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CUSIP check digits (all 19)                                  | Valid (Luhn-style CUSIP check computed offline)                                                                                                                                                                                                                                         |
+| `G25457105` in `sec_cusip_map`                               | `CRDO`, `CREDO TECHNOLOGY GROUP HOLDING LTD`, mapped, manual                                                                                                                                                                                                                            |
+| Other CUSIPs mapped to `CRDO`                                | None (no duplicate or conflicting mapping)                                                                                                                                                                                                                                              |
+| 13F issuer names filed under `G25457105`                     | 773 of 777 rows name Credo; one filer reports ISIN `KYG254571055`, which embeds this CUSIP                                                                                                                                                                                              |
+| The 4 rows not named Credo                                   | 1 misspelling of Credo (Burkett, Q3 2026, price consistent with CRDO); 1 "Consumer Staples Select Sector" row in a **superseded** Q2 filing (`is_latest = false`, not counted); 2 rows (one "Consumer Staples", one "Nokia") in filings outside the effective-filings set (not counted) |
+| SEC registrant and industry                                  | CIK `0001807794`, SIC 3674 (Semiconductors & Related Devices), `company_industry`                                                                                                                                                                                                       |
+| Operating margin, latest fiscal year                         | FY ending 2026-05-02: operating income $445.0M / revenue $1,335.1M = **33.3%** (accession `0001628280-26-043303`)                                                                                                                                                                       |
+| Comparable 13F managers (screen's own `sonar_13f_ownership`) | Q2 2026 **158** to Q3 2026 **164** (+6); 172 managers in total; 28 opened, 22 closed; 1,569 comparable filers                                                                                                                                                                           |
+| The 18 other CUSIPs                                          | All mapped (manual); each CUSIP's dominant 13F issuer name matches the proposed company; no ticker has a second CUSIP                                                                                                                                                                   |
 
 ## Conclusion
 

@@ -1,14 +1,14 @@
 # SQL: remove the demo standings attached to eight real universities
 
 **What this fixes.** Migration `20260824110000_seed_council_rankings_demo.sql` wrote demonstration
-Council Rankings data against eight *real* university organisations (Toronto, Waterloo, McGill,
+Council Rankings data against eight _real_ university organisations (Toronto, Waterloo, McGill,
 Queen's, UBC, Western, McMaster, Calgary). As of 6 Dec 2026 production holds, for exactly those eight:
 
-| table | rows | what they are |
-|---|---|---|
-| `council_fund_metrics` | 8 | all `period_label = 'Demo · FY2026'`, `self_reported = true` |
-| `council_elo_transactions` | 40 | 16 tagged `metadata.demo = true`, 24 written by the nightly recompute *from* those demo ratios |
-| `council_elo` | 8 | ratings derived entirely from the above |
+| table                      | rows | what they are                                                                                  |
+| -------------------------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `council_fund_metrics`     | 8    | all `period_label = 'Demo · FY2026'`, `self_reported = true`                                   |
+| `council_elo_transactions` | 40   | 16 tagged `metadata.demo = true`, 24 written by the nightly recompute _from_ those demo ratios |
+| `council_elo`              | 8    | ratings derived entirely from the above                                                        |
 
 There are **no** real `pitch_results` for any of the eight (checked: 0 rows), so every one of these
 rows is demonstration data. The public rankings page currently shows them as standings.

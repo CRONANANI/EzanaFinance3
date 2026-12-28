@@ -12,23 +12,23 @@ Host games live in `hosted_competitions*`, not in `public.competitions`:
 
 ## Layers
 
-| Layer | Where |
-|---|---|
-| Rules, presets, parity catalog (pure) | `src/lib/competitions/retail/rules.js` |
-| NYSE calendar 2026 to 2027, hours, early closes (pure) | `market-calendar.js` |
-| Order checks, valuation, drawdown, ledger replay (pure) | `engine.js` |
-| Ranking and tie rules (pure) | `leaderboard.js` |
-| Game phase from dates and status (pure) | `phase.js` |
-| Server quotes: provider order and refusals (`price-sources.js`), last saved price in `market_last_prices` (`pricing.js`) | `price-sources.js`, `pricing.js` |
-| Host and participant checks | `access.js` |
-| Games, joining, sign-up | `service-games.js` |
-| Desk, orders, resets, standings | `service-trading.js` |
-| Host console, invites, messages, exports | `service-host.js` |
-| Partner invites | `partner-invites.js` |
-| Scheduler (every 5 minutes) | `cron.js`, job `retail-competitions` in `src/lib/cron/dispatch-registry.js` |
-| Fictional demo game | `demo.js` |
-| Competition-only scope | `src/lib/auth/competition-scope.js`, enforced in `src/middleware.js` |
-| Database | `supabase/migrations/20261207100000_hosted_competitions.sql` (copy-paste scripts in `docs/competitions/sql/`) |
+| Layer                                                                                                                    | Where                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Rules, presets, parity catalog (pure)                                                                                    | `src/lib/competitions/retail/rules.js`                                                                        |
+| NYSE calendar 2026 to 2027, hours, early closes (pure)                                                                   | `market-calendar.js`                                                                                          |
+| Order checks, valuation, drawdown, ledger replay (pure)                                                                  | `engine.js`                                                                                                   |
+| Ranking and tie rules (pure)                                                                                             | `leaderboard.js`                                                                                              |
+| Game phase from dates and status (pure)                                                                                  | `phase.js`                                                                                                    |
+| Server quotes: provider order and refusals (`price-sources.js`), last saved price in `market_last_prices` (`pricing.js`) | `price-sources.js`, `pricing.js`                                                                              |
+| Host and participant checks                                                                                              | `access.js`                                                                                                   |
+| Games, joining, sign-up                                                                                                  | `service-games.js`                                                                                            |
+| Desk, orders, resets, standings                                                                                          | `service-trading.js`                                                                                          |
+| Host console, invites, messages, exports                                                                                 | `service-host.js`                                                                                             |
+| Partner invites                                                                                                          | `partner-invites.js`                                                                                          |
+| Scheduler (every 5 minutes)                                                                                              | `cron.js`, job `retail-competitions` in `src/lib/cron/dispatch-registry.js`                                   |
+| Fictional demo game                                                                                                      | `demo.js`                                                                                                     |
+| Competition-only scope                                                                                                   | `src/lib/auth/competition-scope.js`, enforced in `src/middleware.js`                                          |
+| Database                                                                                                                 | `supabase/migrations/20261207100000_hosted_competitions.sql` (copy-paste scripts in `docs/competitions/sql/`) |
 
 All tables have RLS on and **no policies**: only the service role reads or writes them, through `/api/retail-competitions/*`, which check host, co-host or participant on the server.
 
@@ -52,17 +52,17 @@ Every 5 minutes, idempotent, under the cron lock:
 
 ## Pages
 
-| Page | Who |
-|---|---|
-| `/c` | Public directory of public games |
-| `/c/[slug]` | Game page: sign up, sign in, confirm email, join, trade, standings, rules, announcements |
-| `/c/full-access` | Where a competition-only account lands if it tries the rest of Ezana |
-| `/partner/join?invite=` | Private partner invite redemption (password only) |
-| `/partner-dashboard/welcome` | Six-step partner walkthrough, ending on the studio |
-| `/partner-dashboard/competitions` | A host's games, plus the fictional demo game |
-| `/partner-dashboard/competitions/new`, `/[id]/edit` | Six-step creation studio |
-| `/partner-dashboard/competitions/[id]` | Host console |
-| `/admin/partner-invites` | Admins create and revoke partner invites |
+| Page                                                | Who                                                                                      |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `/c`                                                | Public directory of public games                                                         |
+| `/c/[slug]`                                         | Game page: sign up, sign in, confirm email, join, trade, standings, rules, announcements |
+| `/c/full-access`                                    | Where a competition-only account lands if it tries the rest of Ezana                     |
+| `/partner/join?invite=`                             | Private partner invite redemption (password only)                                        |
+| `/partner-dashboard/welcome`                        | Six-step partner walkthrough, ending on the studio                                       |
+| `/partner-dashboard/competitions`                   | A host's games, plus the fictional demo game                                             |
+| `/partner-dashboard/competitions/new`, `/[id]/edit` | Six-step creation studio                                                                 |
+| `/partner-dashboard/competitions/[id]`              | Host console                                                                             |
+| `/admin/partner-invites`                            | Admins create and revoke partner invites                                                 |
 
 ## Before it works
 

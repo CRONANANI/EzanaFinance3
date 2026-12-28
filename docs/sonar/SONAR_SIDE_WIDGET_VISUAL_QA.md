@@ -22,13 +22,13 @@ congress chart), the flat inline source list.
 
 ## Matrix run (Playwright, dev server)
 
-| Viewport | Widget width | Theme | Height | Overflow | Title colour on surface |
-| --- | --- | --- | --- | --- | --- |
-| 1440 | 320 (narrow) | light / dark | 1416 | none | rgb(17,24,39) on white / white on rgb(15,20,25) |
-| 1440 | 400 (standard) | light / dark | 1281 | none | same |
-| 1440 | 560 (expanded) | light / dark | 1080 | none | same |
-| 820 (tablet) | 400 | light / dark | 1281 | none | same |
-| 390 (mobile) | 358 | light / dark | 1419 | none | same |
+| Viewport     | Widget width   | Theme        | Height | Overflow | Title colour on surface                         |
+| ------------ | -------------- | ------------ | ------ | -------- | ----------------------------------------------- |
+| 1440         | 320 (narrow)   | light / dark | 1416   | none     | rgb(17,24,39) on white / white on rgb(15,20,25) |
+| 1440         | 400 (standard) | light / dark | 1281   | none     | same                                            |
+| 1440         | 560 (expanded) | light / dark | 1080   | none     | same                                            |
+| 820 (tablet) | 400            | light / dark | 1281   | none     | same                                            |
+| 390 (mobile) | 358            | light / dark | 1419   | none     | same                                            |
 
 Screenshots: `docs/sonar/side-widget/widget-<theme>-<viewport>-<width>.webp`.
 

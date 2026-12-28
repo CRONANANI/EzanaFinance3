@@ -32,10 +32,10 @@ and never counts toward Verified.
 
 ## Strategies
 
-| Slug | Market | Status | Data |
-|---|---|---|---|
-| `pm-late-favourite` | Prediction markets | In backtest | `prediction_market_snapshots` (from Oct 19 2026) via `strategy_pm_late_favourite` (docs/sql/SQL_strategy_desk_pm_backtest.md) |
-| `nba-3pt-matchup` | NBA player props | Awaiting data | Needs historical box scores and historical prop prices |
+| Slug                | Market             | Status        | Data                                                                                                                          |
+| ------------------- | ------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `pm-late-favourite` | Prediction markets | In backtest   | `prediction_market_snapshots` (from Oct 19 2026) via `strategy_pm_late_favourite` (docs/sql/SQL_strategy_desk_pm_backtest.md) |
+| `nba-3pt-matchup`   | NBA player props   | Awaiting data | Needs historical box scores and historical prop prices                                                                        |
 
 First research read (Nov 18 2026), late favourite: 52 bets, 49 won (94%),
 average price 92.6 cents, about +1.8% per bet. Far short of 300 bets; the

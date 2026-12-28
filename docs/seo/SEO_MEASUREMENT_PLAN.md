@@ -18,13 +18,13 @@ here reports traffic or rankings.
 
 ## Weekly report (same structure each week)
 
-| Section | Source | Fields |
-| --- | --- | --- |
-| Indexing | GSC Pages report, filtered to `/politicians/` | submitted, indexed, crawled not indexed, reasons |
-| Queries | GSC Performance, query filter | impressions, clicks, CTR, average position for the query set below |
-| Pages | GSC Performance, page filter `/politicians/` | same metrics per page |
-| Core Web Vitals | GSC CWV report and Vercel Speed Insights | LCP, CLS, INP for `/politicians/*` |
-| Freshness | `ingest_runs`, newest House index filing | days since last ingest; index lag |
+| Section         | Source                                        | Fields                                                             |
+| --------------- | --------------------------------------------- | ------------------------------------------------------------------ |
+| Indexing        | GSC Pages report, filtered to `/politicians/` | submitted, indexed, crawled not indexed, reasons                   |
+| Queries         | GSC Performance, query filter                 | impressions, clicks, CTR, average position for the query set below |
+| Pages           | GSC Performance, page filter `/politicians/`  | same metrics per page                                              |
+| Core Web Vitals | GSC CWV report and Vercel Speed Insights      | LCP, CLS, INP for `/politicians/*`                                 |
+| Freshness       | `ingest_runs`, newest House index filing      | days since last ingest; index lag                                  |
 
 Query set: nancy pelosi trades · nancy pelosi stock trades · nancy pelosi
 stock portfolio · nancy pelosi latest trades · pelosi nvidia trades · pelosi

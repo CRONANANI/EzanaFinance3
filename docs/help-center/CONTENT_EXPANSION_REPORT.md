@@ -4,32 +4,32 @@ December 9 2026. First implementation run of the Help Center expansion brief. Th
 
 ## Completion matrix
 
-| Batch | Scope | Status |
-|---|---|---|
-| 1 | Audit, standards, relationship map, worst accuracy problems | **Done.** Inventory, style guide, linking map and coverage docs are generated from the live content. Accuracy fixes listed below. |
-| 2 | Core user journeys (Getting Started, account, portfolio, watchlists, billing) | **Partly done.** Account creation and navigation rewritten against the current code; Settings navigation corrected in 3 user articles and 1 partner article. Portfolio, watchlists and billing not re-verified. |
-| 3 | Research and investing (Sonar, congressional, company research, Quant Lab, datasets) | **Not started**, apart from contextual links added to several of these articles. |
-| 4 | Retail competitions (user) | **Done.** New category, 9 articles. |
-| 5 | Partner essentials | **Partly done.** Onboarding articles now cover admin-issued invites, competition hosting and the Partner Launch tour; Settings navigation corrected. Dashboard, Content Studio, community and API articles not re-verified. |
-| 6 | Partner competition hosting | **Done.** New category, 15 articles. |
-| 7 | Cross-linking and navigation | **Partly done.** Every article now meets the two-inline-link floor (27 were below it), and no article is orphaned (5 were). Prerequisite/next-step navigation UI not changed. |
-| 8 | Final verification | **Done for this run's changes** (tests below). Browser QA, and the Ask index refresh, are not done (see below). |
+| Batch | Scope                                                                                | Status                                                                                                                                                                                                                      |
+| ----- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Audit, standards, relationship map, worst accuracy problems                          | **Done.** Inventory, style guide, linking map and coverage docs are generated from the live content. Accuracy fixes listed below.                                                                                           |
+| 2     | Core user journeys (Getting Started, account, portfolio, watchlists, billing)        | **Partly done.** Account creation and navigation rewritten against the current code; Settings navigation corrected in 3 user articles and 1 partner article. Portfolio, watchlists and billing not re-verified.             |
+| 3     | Research and investing (Sonar, congressional, company research, Quant Lab, datasets) | **Not started**, apart from contextual links added to several of these articles.                                                                                                                                            |
+| 4     | Retail competitions (user)                                                           | **Done.** New category, 9 articles.                                                                                                                                                                                         |
+| 5     | Partner essentials                                                                   | **Partly done.** Onboarding articles now cover admin-issued invites, competition hosting and the Partner Launch tour; Settings navigation corrected. Dashboard, Content Studio, community and API articles not re-verified. |
+| 6     | Partner competition hosting                                                          | **Done.** New category, 15 articles.                                                                                                                                                                                        |
+| 7     | Cross-linking and navigation                                                         | **Partly done.** Every article now meets the two-inline-link floor (27 were below it), and no article is orphaned (5 were). Prerequisite/next-step navigation UI not changed.                                               |
+| 8     | Final verification                                                                   | **Done for this run's changes** (tests below). Browser QA, and the Ask index refresh, are not done (see below).                                                                                                             |
 
 ## Counts
 
-| | Before | After |
-|---|---|---|
-| User articles | 106 | 115 |
-| Partner articles | 43 | 58 |
-| User categories | 10 | 11 (new: Stock Market Competitions) |
-| Partner categories | 7 | 8 (new: Hosting Stock Market Competitions) |
-| User words (average / median) | 442 / 408.5 | 456 / 421 |
-| Partner words (average / median) | 436 / 406 | 415 / 392.5 |
-| User inline links | 209 | 282 |
-| Partner inline links | 108 | 164 |
-| Articles under the two-inline-link floor | 27 | 0 |
-| Orphan articles (no inbound links) | 5 | 0 |
-| Broken links | 0 | 0 |
+|                                          | Before      | After                                      |
+| ---------------------------------------- | ----------- | ------------------------------------------ |
+| User articles                            | 106         | 115                                        |
+| Partner articles                         | 43          | 58                                         |
+| User categories                          | 10          | 11 (new: Stock Market Competitions)        |
+| Partner categories                       | 7           | 8 (new: Hosting Stock Market Competitions) |
+| User words (average / median)            | 442 / 408.5 | 456 / 421                                  |
+| Partner words (average / median)         | 436 / 406   | 415 / 392.5                                |
+| User inline links                        | 209         | 282                                        |
+| Partner inline links                     | 108         | 164                                        |
+| Articles under the two-inline-link floor | 27          | 0                                          |
+| Orphan articles (no inbound links)       | 5           | 0                                          |
+| Broken links                             | 0           | 0                                          |
 
 The partner average fell because the 15 new hosting articles are focused, single-task guides; no article was padded to raise counts. Exact per-article numbers are in ARTICLE_CONTENT_AUDIT.md.
 
@@ -43,13 +43,13 @@ Preset values, defaults and the drawdown rule are read from `rules.js` and `lead
 
 ## Existing articles corrected
 
-| Article | Problem | Fix |
-|---|---|---|
-| creating-your-account | Described direct sign-up with an immediate verification code. Sign-up is now a waitlist, then an emailed invite (14 days, single use), then account creation, then a first sign-in code. | Rewritten from `src/app/auth/signup/page.js` and `src/lib/auth/login-otp.js`. |
-| understanding-the-navbar | Described a bar of section links with a gear and log-out icon. The bar is now notifications and checklist, the Ezana mark opening a navigation dial, and a profile menu. | Rewritten from `Navbar.js`, `NavDial.jsx`, `ProfileMenu.jsx`. |
-| setting-up-alerts, trade-alerts (alert steps), account-settings, and the partner setting-up-profile steps | "Click the gear" to open Settings; the gear no longer exists. | Now "profile icon, then Settings". |
-| referral-program (user) | Described account referral codes in Settings, then Referrals. The tables behind it are not in production; the live programme is the waitlist share code. | Rewritten from `src/lib/waitlist/referrals.js`. |
-| becoming-a-partner, partner-vs-user, partner-onboarding-checklist | Assumed every partner applies. Admin-issued invites, the hosting permission and the Partner Launch tour were missing. | Sections added. |
+| Article                                                                                                   | Problem                                                                                                                                                                                  | Fix                                                                           |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| creating-your-account                                                                                     | Described direct sign-up with an immediate verification code. Sign-up is now a waitlist, then an emailed invite (14 days, single use), then account creation, then a first sign-in code. | Rewritten from `src/app/auth/signup/page.js` and `src/lib/auth/login-otp.js`. |
+| understanding-the-navbar                                                                                  | Described a bar of section links with a gear and log-out icon. The bar is now notifications and checklist, the Ezana mark opening a navigation dial, and a profile menu.                 | Rewritten from `Navbar.js`, `NavDial.jsx`, `ProfileMenu.jsx`.                 |
+| setting-up-alerts, trade-alerts (alert steps), account-settings, and the partner setting-up-profile steps | "Click the gear" to open Settings; the gear no longer exists.                                                                                                                            | Now "profile icon, then Settings".                                            |
+| referral-program (user)                                                                                   | Described account referral codes in Settings, then Referrals. The tables behind it are not in production; the live programme is the waitlist share code.                                 | Rewritten from `src/lib/waitlist/referrals.js`.                               |
+| becoming-a-partner, partner-vs-user, partner-onboarding-checklist                                         | Assumed every partner applies. Admin-issued invites, the hosting permission and the Partner Launch tour were missing.                                                                    | Sections added.                                                               |
 
 ## Product issues found while writing (fixed in code)
 

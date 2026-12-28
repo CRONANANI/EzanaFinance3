@@ -4,13 +4,13 @@ Dec 19, 2026. Controlled deprecation approved; deletion is **not** approved.
 
 ## What it is
 
-| Object | Rows (production, Dec 19) | Contents |
-|---|---|---|
-| `empire_rankings` | 11 | Hand-entered Dalio-style headline scores (0-1 scale), `as_of_year` 2021, trajectory up/flat/down, `computed_at` 2026-04-05. USA 0.87, CHN 0.75, EUR 0.55, DEU 0.37, JPN 0.30, IND 0.27, GBR 0.27, FRA 0.25, NLD 0.25, RUS 0.23, ESP 0.20. Not provider data; not comparable with Empire composites (0-100, World Bank inputs). |
-| `empire_dimension_scores` | 0 | Never populated |
-| `empire_indicators` | 0 | Never populated |
-| `empire_ingest_log` | 0 | Never written; RLS with a deny-all read policy |
-| `GET /api/empire/data` | n/a | Reads the four tables (`src/lib/empire-db-server.js`) |
+| Object                    | Rows (production, Dec 19) | Contents                                                                                                                                                                                                                                                                                                                       |
+| ------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `empire_rankings`         | 11                        | Hand-entered Dalio-style headline scores (0-1 scale), `as_of_year` 2021, trajectory up/flat/down, `computed_at` 2026-04-05. USA 0.87, CHN 0.75, EUR 0.55, DEU 0.37, JPN 0.30, IND 0.27, GBR 0.27, FRA 0.25, NLD 0.25, RUS 0.23, ESP 0.20. Not provider data; not comparable with Empire composites (0-100, World Bank inputs). |
+| `empire_dimension_scores` | 0                         | Never populated                                                                                                                                                                                                                                                                                                                |
+| `empire_indicators`       | 0                         | Never populated                                                                                                                                                                                                                                                                                                                |
+| `empire_ingest_log`       | 0                         | Never written; RLS with a deny-all read policy                                                                                                                                                                                                                                                                                 |
+| `GET /api/empire/data`    | n/a                       | Reads the four tables (`src/lib/empire-db-server.js`)                                                                                                                                                                                                                                                                          |
 
 Created by `supabase/migrations/20260405_empire_ranking_schema.sql`.
 

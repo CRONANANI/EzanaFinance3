@@ -10,16 +10,16 @@ unavailable.
 
 The 6.5.2 activation measured the problem (`backfill-usaspending:count`, Nov 29 2026, 11:25 UTC):
 
-| Fact | Value |
-| --- | --- |
-| Contract awards with activity, FY2008 to FY2027 to date | 82,754,926 award-years |
-| FY2026 | 4,718,894 awards |
-| FY2027 to date (Oct 1 to Nov 29 2026) | 201,130 |
-| Stored row size today (`raw` jsonb dominates) | about 3.6 to 3.7 KB |
-| FY2026 at that size | about 17 GB |
-| All years at that size | about 300 GB |
-| Database today | about 4.8 GB |
-| FY2026 average per day | about 13,000 awards, above the API's 10,000-record page ceiling |
+| Fact                                                    | Value                                                           |
+| ------------------------------------------------------- | --------------------------------------------------------------- |
+| Contract awards with activity, FY2008 to FY2027 to date | 82,754,926 award-years                                          |
+| FY2026                                                  | 4,718,894 awards                                                |
+| FY2027 to date (Oct 1 to Nov 29 2026)                   | 201,130                                                         |
+| Stored row size today (`raw` jsonb dominates)           | about 3.6 to 3.7 KB                                             |
+| FY2026 at that size                                     | about 17 GB                                                     |
+| All years at that size                                  | about 300 GB                                                    |
+| Database today                                          | about 4.8 GB                                                    |
+| FY2026 average per day                                  | about 13,000 awards, above the API's 10,000-record page ceiling |
 
 The legacy route stores every award with its raw JSON and partitions only by date. At FY2026
 volume even single-day windows exceed the page ceiling, so a date-only walk cannot reach

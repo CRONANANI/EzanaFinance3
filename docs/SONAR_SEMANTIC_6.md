@@ -4,13 +4,13 @@ Canonical Research Intent, structural query equivalence, and what changed in the
 
 ## 1. Audit of the existing semantic architecture
 
-| Stage | Where | What it did before 6.0 |
-| --- | --- | --- |
-| Composer intent detection | `src/lib/sonar/composer/intents.js` (`OPS`) | One regular expression per capability. Institutional ownership needed one of eight exact phrasings. |
-| Server-side inference | `src/app/api/sonar/research/route.js` | Ran `inferComposition` when the page sent no composition; only an ownership attachment with a subject ran. |
-| Semantic family scores | `src/lib/sonar/insight/semantic.js` | gte-small embeddings through `embedViaSupabaseCached`, cosine to 2 to 5 exemplars per family, 700 ms cap, standard and deep runs only. Lexical cues must agree, otherwise only a very close exemplar (0.86 or higher) counts. |
-| Analytical intent | `src/lib/sonar/insight/intent.js` | Objective and family for the writer's plan. It did not decide whether a composer analysis runs. |
-| Research spec | `src/lib/sonar/engine/research-spec.js` | Ranking metric = the first metric word found (`holdings_value` for any ownership wording). |
+| Stage                     | Where                                       | What it did before 6.0                                                                                                                                                                                                        |
+| ------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Composer intent detection | `src/lib/sonar/composer/intents.js` (`OPS`) | One regular expression per capability. Institutional ownership needed one of eight exact phrasings.                                                                                                                           |
+| Server-side inference     | `src/app/api/sonar/research/route.js`       | Ran `inferComposition` when the page sent no composition; only an ownership attachment with a subject ran.                                                                                                                    |
+| Semantic family scores    | `src/lib/sonar/insight/semantic.js`         | gte-small embeddings through `embedViaSupabaseCached`, cosine to 2 to 5 exemplars per family, 700 ms cap, standard and deep runs only. Lexical cues must agree, otherwise only a very close exemplar (0.86 or higher) counts. |
+| Analytical intent         | `src/lib/sonar/insight/intent.js`           | Objective and family for the writer's plan. It did not decide whether a composer analysis runs.                                                                                                                               |
+| Research spec             | `src/lib/sonar/engine/research-spec.js`     | Ranking metric = the first metric word found (`holdings_value` for any ownership wording).                                                                                                                                    |
 
 **Root cause of the Query A / Query B divergence.** The two questions split at the **first** stage, composer intent detection, before embeddings, the spec or synthesis were involved:
 
@@ -36,12 +36,12 @@ Stages: normalization (politeness, typos, quote marks; holder classes become `<i
 
 Ownership measures and defaults:
 
-| Measure | Metric | Composer metric | Supported |
-| --- | --- | --- | --- |
-| breadth (default when nothing is stated) | distinct_reporting_manager_count | managers | yes |
-| value | aggregate_reported_value | value | yes |
-| change (increase or decrease) | distinct_manager_count_change | change | yes |
-| percentage | institutional_ownership_pct | none | no: recorded as unsupported, never swapped |
+| Measure                                  | Metric                           | Composer metric | Supported                                  |
+| ---------------------------------------- | -------------------------------- | --------------- | ------------------------------------------ |
+| breadth (default when nothing is stated) | distinct_reporting_manager_count | managers        | yes                                        |
+| value                                    | aggregate_reported_value         | value           | yes                                        |
+| change (increase or decrease)            | distinct_manager_count_change    | change          | yes                                        |
+| percentage                               | institutional_ownership_pct      | none            | no: recorded as unsupported, never swapped |
 
 The defaults: the reporting period is the latest adequately covered 13F quarter, the holdings universe is estimated disclosed public equities, and the direction is descending.
 
@@ -76,13 +76,13 @@ Invalidate on a new disclosure, a newly covered 13F quarter, an identifier fix, 
 
 ## 7. Before and after traces
 
-| | Query A | Query B, before | Query B, after |
-| --- | --- | --- | --- |
-| normalized | what stocks nancy pelosi owns that are most owned by `<inst>` | n/a | what stocks owned by nancy pelosi are also owned the most by `<inst>` |
-| subject | Nancy Pelosi | null | Nancy Pelosi |
-| attachment | institutional-ownership (managers) | none | institutional-ownership (managers) |
-| family / measure | institutional_ownership / breadth | generic report | institutional_ownership / breadth |
-| signature (resolved P000197) | cri1-51e5e6fac0a6e734 | n/a | cri1-51e5e6fac0a6e734 |
+|                              | Query A                                                       | Query B, before | Query B, after                                                        |
+| ---------------------------- | ------------------------------------------------------------- | --------------- | --------------------------------------------------------------------- |
+| normalized                   | what stocks nancy pelosi owns that are most owned by `<inst>` | n/a             | what stocks owned by nancy pelosi are also owned the most by `<inst>` |
+| subject                      | Nancy Pelosi                                                  | null            | Nancy Pelosi                                                          |
+| attachment                   | institutional-ownership (managers)                            | none            | institutional-ownership (managers)                                    |
+| family / measure             | institutional_ownership / breadth                             | generic report  | institutional_ownership / breadth                                     |
+| signature (resolved P000197) | cri1-51e5e6fac0a6e734                                         | n/a             | cri1-51e5e6fac0a6e734                                                 |
 
 ## 8. Tests and measurements
 

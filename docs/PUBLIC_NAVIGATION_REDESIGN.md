@@ -50,11 +50,11 @@ desktop, on the 1400px marketing envelope.
 ## 3. Platform menu
 
 | Investment intelligence | Community & resources |
-| --- | --- |
-| Portfolio Intelligence | Community |
-| Market Intelligence | Learning Center |
-| Datasets | Ezana Echo |
-| API & AI Tools | |
+| ----------------------- | --------------------- |
+| Portfolio Intelligence  | Community             |
+| Market Intelligence     | Learning Center       |
+| Datasets                | Ezana Echo            |
+| API & AI Tools          |                       |
 
 Each entry: a Bootstrap icon in an emerald tile, title, one-line description,
 whole row clickable, hover wash, visible focus ring. The menu is data-driven:
@@ -75,21 +75,21 @@ Signed-out visitors get `href`; signed-in visitors get `authedHref` where one
 is set. Protected pages keep the middleware's sign-in redirect (with
 `?redirect=` back to the page).
 
-| Item | Signed out | Signed in | Access |
-| --- | --- | --- | --- |
-| Sonar | `/#sonar` (landing section) | `/sonar` | `/sonar` protected |
-| Quant Lab | `/#quant` (landing section) | `/for-the-quants` | protected, entitlements unchanged |
-| Organizations | `/organizations` | same | public |
-| Pricing | `/pricing` | same | public |
-| Portfolio Intelligence | `/home-dashboard` | same | protected, redirects to sign-in |
-| Market Intelligence | `/market-analysis` | same | protected, redirects to sign-in |
-| Datasets | `/datasets` | same | public |
-| API & AI Tools | `/ezana-api` | same | public |
-| Community | `/#social` (the old "Social" target) | `/community` | protected |
-| Learning Center | `/learning-center` | same | protected, redirects to sign-in |
-| Ezana Echo | `/ezana-echo` | same | public |
-| Log in | `/auth/continue` | same | |
-| Get started | `/auth/continue?intent=signup` | same | |
+| Item                   | Signed out                           | Signed in         | Access                            |
+| ---------------------- | ------------------------------------ | ----------------- | --------------------------------- |
+| Sonar                  | `/#sonar` (landing section)          | `/sonar`          | `/sonar` protected                |
+| Quant Lab              | `/#quant` (landing section)          | `/for-the-quants` | protected, entitlements unchanged |
+| Organizations          | `/organizations`                     | same              | public                            |
+| Pricing                | `/pricing`                           | same              | public                            |
+| Portfolio Intelligence | `/home-dashboard`                    | same              | protected, redirects to sign-in   |
+| Market Intelligence    | `/market-analysis`                   | same              | protected, redirects to sign-in   |
+| Datasets               | `/datasets`                          | same              | public                            |
+| API & AI Tools         | `/ezana-api`                         | same              | public                            |
+| Community              | `/#social` (the old "Social" target) | `/community`      | protected                         |
+| Learning Center        | `/learning-center`                   | same              | protected, redirects to sign-in   |
+| Ezana Echo             | `/ezana-echo`                        | same              | public                            |
+| Log in                 | `/auth/continue`                     | same              |                                   |
+| Get started            | `/auth/continue?intent=signup`       | same              |                                   |
 
 `scripts/check-public-nav.mjs` checks that every one of these resolves to a
 page file (or a landing element id for `/#` links) in both states.

@@ -3,10 +3,11 @@
 **Not required now, and nothing reads these columns yet.** Run it only when the price-contract migration is approved (step 3 of the price plan in `docs/SONAR_6_4_INTEGRATION_COMPATIBILITY.md`). The columns are additive and nullable: no writer or reader breaks, and existing rows stay null, which the contract reads as "unknown".
 
 **Why:** the cache's writers disagree on what `close` means.
+
 - FMP end-of-day rows hold the unadjusted close, with FMP's adjusted close in `adj_close`.
-- Alpaca rows from `sync-award-prices` (`adjustment=all`) hold the *adjusted* close in `close`.
+- Alpaca rows from `sync-award-prices` (`adjustment=all`) hold the _adjusted_ close in `close`.
 - Quant-universe rows copy `close` into `adj_close`.
-- Screen-price rows store an FMP *quote* as a close.
+- Screen-price rows store an FMP _quote_ as a close.
 
 Today no row records which of these it is.
 

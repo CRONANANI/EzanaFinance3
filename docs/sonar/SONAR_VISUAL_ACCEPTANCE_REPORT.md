@@ -7,6 +7,7 @@ This file holds the latest acceptance report first. The earlier report from the 
 **Why.** Noah found the cards still grey on the live answer (the 78% #0f151c card). He named the NVIDIA risks company-research board as the look every Sonar card must have.
 
 **What changed.**
+
 - Every card is now that board's `--san-card`: a 5% emerald veil, with no outline, shadow or blur.
 - Panels inside a card are one more 5% veil.
 - The board scrim is gone.
@@ -14,13 +15,14 @@ This file holds the latest acceptance report first. The earlier report from the 
 
 **Measured on the production ground (8, 16, 13).**
 
-| Surface | Colour |
-| --- | --- |
-| Card, this change | (8, 24, 19) |
-| Reference card | (8, 25, 19) |
-| Grey card before | (14, 20, 26) |
+| Surface           | Colour       |
+| ----------------- | ------------ |
+| Card, this change | (8, 24, 19)  |
+| Reference card    | (8, 25, 19)  |
+| Grey card before  | (14, 20, 26) |
 
 **Checks.**
+
 - No opaque grey surface is left on a card in the five fixtures.
 - 0 of 1,603 text nodes are below 4.5:1, in both account modes.
 - All Sonar suites pass, and the build passes.
@@ -104,12 +106,12 @@ Roles, status chips, source badges and chart marks are unchanged. Two inks were 
 
 Five fixtures at six widths (1440, 1280, 1024, 768, 390, 320):
 
-| Check | Result |
-| --- | --- |
-| Element overflow | 0 |
-| Page horizontal scroll | None |
-| SVG text outside its rendered box | 0 |
-| Implicit grid tracks | None |
+| Check                             | Result |
+| --------------------------------- | ------ |
+| Element overflow                  | 0      |
+| Page horizontal scroll            | None   |
+| SVG text outside its rendered box | 0      |
+| Implicit grid tracks              | None   |
 
 The narrowest Desk Summary evidence column is 230px.
 
@@ -117,24 +119,24 @@ The narrowest Desk Summary evidence column is 230px.
 
 Every visible text node on the board was measured on the five fixtures, 1,603 nodes per pass. Foregrounds were composited over the effective background, including the translucent card and the board scrim.
 
-| Account / ground | Nodes below 4.5:1 |
-| --- | --- |
-| Dark accounts | 0 |
-| Light-mode accounts (forced-dark Sonar over the takeover ground) | 0 |
-| Worst case, the brightest band stop (#086049) | 0 |
+| Account / ground                                                 | Nodes below 4.5:1 |
+| ---------------------------------------------------------------- | ----------------- |
+| Dark accounts                                                    | 0                 |
+| Light-mode accounts (forced-dark Sonar over the takeover ground) | 0                 |
+| Worst case, the brightest band stop (#086049)                    | 0                 |
 
 **Worst cases** (dark / light):
 
-| Element | Ratio |
-| --- | --- |
-| Faint zone label | 5.11 / 5.02 |
-| Source badge | 5.35 |
-| Card titles in muted grey | 5.64 |
-| Axis and muted subtitles | 6.04 / 5.94 |
-| Status chip | 6.48 / 6.34 |
-| Role eyebrow | 6.83 / 6.71 |
-| Body | 10.5 or more |
-| Headline | 16.8 or more |
+| Element                   | Ratio        |
+| ------------------------- | ------------ |
+| Faint zone label          | 5.11 / 5.02  |
+| Source badge              | 5.35         |
+| Card titles in muted grey | 5.64         |
+| Axis and muted subtitles  | 6.04 / 5.94  |
+| Status chip               | 6.48 / 6.34  |
+| Role eyebrow              | 6.83 / 6.71  |
+| Body                      | 10.5 or more |
+| Headline                  | 16.8 or more |
 
 ## 12. Interaction checks
 
@@ -250,26 +252,29 @@ The "25% bar" label was clipped by about 4px at 1440 and 1280. This was fixed be
 ## 11. Contrast (computed WCAG, both account themes)
 
 **Method**
+
 - Every visible text node on the board was swept on the five fixtures: 1,575 nodes per theme.
 - Foregrounds were composited over the effective background.
 
 **Results**
+
 - In dark accounts, 0 nodes were below 4.5:1.
 - In light-mode accounts (`html.light-mode` and `body.light-mode`), 0 nodes were below 4.5:1 inside the forced-dark Sonar run.
 
 **Worst cases** (same in both themes)
 
-| Element | Ratio |
-| --- | --- |
-| Faint legend and zone label (#7d8796 on #0f151c) | 5.05 |
-| Registry badge | 5.35 |
-| Muted labels (#8b949e on card) | 5.97 |
-| Slate load chip | 6.37 |
-| Violet explore eyebrow | 6.74 |
-| Body text | 11.3 |
-| Headline | 16.86 |
+| Element                                          | Ratio |
+| ------------------------------------------------ | ----- |
+| Faint legend and zone label (#7d8796 on #0f151c) | 5.05  |
+| Registry badge                                   | 5.35  |
+| Muted labels (#8b949e on card)                   | 5.97  |
+| Slate load chip                                  | 6.37  |
+| Violet explore eyebrow                           | 6.74  |
+| Body text                                        | 11.3  |
+| Headline                                         | 16.86 |
 
 **Harness note**
+
 - In light mode, the harness's own page body is white, while `/sonar` paints its dark takeover ground behind the run.
 - The light-mode sweep therefore painted that ground (#032a21).
 - Without it, the transparent "Read as" strip measured low against the white harness page. That is a harness artifact, and it does not occur on `/sonar`.

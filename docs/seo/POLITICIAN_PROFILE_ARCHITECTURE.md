@@ -2,11 +2,11 @@
 
 ## Routes
 
-| Route | File | Notes |
-| --- | --- | --- |
-| `/politicians/[slug]` | `src/app/politicians/[slug]/page.js` | Server component. 200 for a known member, 404 for an unknown slug, 308 from a bioguide id (`/politicians/p000197`) or a mixed-case slug to the canonical lowercase slug. |
-| `/politicians` | `src/app/politicians/page.js` | Directory of indexable members (House and Senate tables). |
-| `/politicians/[slug]/og` | `src/app/politicians/[slug]/og/route.js` | 1200×630 social image from the same cached profile. |
+| Route                    | File                                     | Notes                                                                                                                                                                    |
+| ------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/politicians/[slug]`    | `src/app/politicians/[slug]/page.js`     | Server component. 200 for a known member, 404 for an unknown slug, 308 from a bioguide id (`/politicians/p000197`) or a mixed-case slug to the canonical lowercase slug. |
+| `/politicians`           | `src/app/politicians/page.js`            | Directory of indexable members (House and Senate tables).                                                                                                                |
+| `/politicians/[slug]/og` | `src/app/politicians/[slug]/og/route.js` | 1200×630 social image from the same cached profile.                                                                                                                      |
 
 Not under any protected prefix, so anonymous requests render; robots.txt does
 not disallow them. `/inside-the-capitol` stays signed in.
@@ -32,14 +32,14 @@ profile is invented.
 `src/lib/politicians/public-profile-store.js` (server only), each read wrapped
 in `unstable_cache` with tag `politician-profiles`:
 
-| Function | Reads | TTL |
-| --- | --- | --- |
-| `getMembers` / `getSlugIndex` | `congress_members` (paged, ≤5,000) | 6 h |
-| `getIndexableMembers` | `politician_rankings` RPC over all disclosures, filtered by `passesIndexGate` | 1 h |
-| `getProfile(bioguide)` | member row; `congress_trades` (≤6,000 rows); filing dates from `house_disclosure_filings` / `senate_disclosure_filings` by URL; asset codes from `house_trades` by report id; committee roster | 1 h |
-| `getFreshness` | last `ingest-congress-trades` run; newest House PTR in the index | 1 h |
-| `getConnections(tickers, fy, year)` | contract rollup (bounded `ilike` per mapped ticker), lobbying reports for verified ticker clients | 6 h |
-| `getLastChanged` | newest `created_at` per indexable member, for the sitemap | 6 h |
+| Function                            | Reads                                                                                                                                                                                          | TTL |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- |
+| `getMembers` / `getSlugIndex`       | `congress_members` (paged, ≤5,000)                                                                                                                                                             | 6 h |
+| `getIndexableMembers`               | `politician_rankings` RPC over all disclosures, filtered by `passesIndexGate`                                                                                                                  | 1 h |
+| `getProfile(bioguide)`              | member row; `congress_trades` (≤6,000 rows); filing dates from `house_disclosure_filings` / `senate_disclosure_filings` by URL; asset codes from `house_trades` by report id; committee roster | 1 h |
+| `getFreshness`                      | last `ingest-congress-trades` run; newest House PTR in the index                                                                                                                               | 1 h |
+| `getConnections(tickers, fy, year)` | contract rollup (bounded `ilike` per mapped ticker), lobbying reports for verified ticker clients                                                                                              | 6 h |
+| `getLastChanged`                    | newest `created_at` per indexable member, for the sitemap                                                                                                                                      | 6 h |
 
 `/api/cron/ingest-congress-trades` calls `revalidateTag('politician-profiles')`
 after each run, so profiles and sitemap dates follow new disclosures.

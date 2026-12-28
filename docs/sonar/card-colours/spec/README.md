@@ -4,12 +4,12 @@ Each card gets one role colour that says what kind of content it holds. Emerald 
 
 ## Files
 
-| File | What it is |
-|---|---|
-| `sonar-card-colors.css` | CSS custom properties plus ready classes (`.sonar-card`, `.role-*`, `.status--*`, `.source-badge--*`) |
-| `sonar-card-colors.json` | The same values as JSON, for a Tailwind config, a theme file or chart code |
-| `preview.html` | Open it in a browser to see every role, status chip and source badge |
-| `canvas-source/` | The two artboards from the Claude Design canvas (`.dc.html`), for reference only |
+| File                     | What it is                                                                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `sonar-card-colors.css`  | CSS custom properties plus ready classes (`.sonar-card`, `.role-*`, `.status--*`, `.source-badge--*`) |
+| `sonar-card-colors.json` | The same values as JSON, for a Tailwind config, a theme file or chart code                            |
+| `preview.html`           | Open it in a browser to see every role, status chip and source badge                                  |
+| `canvas-source/`         | The two artboards from the Claude Design canvas (`.dc.html`), for reference only                      |
 
 ## Rules
 
@@ -20,18 +20,18 @@ Each card gets one role colour that says what kind of content it holds. Emerald 
 
 ## Role map
 
-| Role | Ink | Cards |
-|---|---|---|
-| Answer | `#34d399` | Desk summary, key metrics, takeaways, ranking chart |
-| Evidence | `#60a5fa` | Evidence and sources, evidence explorer |
-| Method | `#94a3b8` | Screen checks, how the screen narrowed, read-as, methodology |
-| Caveat | `#fbbf24` | Coverage and data gaps, risks and counterevidence |
-| Explore | `#a78bfa` | Suggested follow-ups, next steps, scenarios, deep research |
+| Role     | Ink       | Cards                                                        |
+| -------- | --------- | ------------------------------------------------------------ |
+| Answer   | `#34d399` | Desk summary, key metrics, takeaways, ranking chart          |
+| Evidence | `#60a5fa` | Evidence and sources, evidence explorer                      |
+| Method   | `#94a3b8` | Screen checks, how the screen narrowed, read-as, methodology |
+| Caveat   | `#fbbf24` | Coverage and data gaps, risks and counterevidence            |
+| Explore  | `#a78bfa` | Suggested follow-ups, next steps, scenarios, deep research   |
 
 ## Usage
 
 ```html
-<link rel="stylesheet" href="sonar-card-colors.css">
+<link rel="stylesheet" href="sonar-card-colors.css" />
 
 <section class="sonar-card role-caveat">
   <div class="sonar-card__header">

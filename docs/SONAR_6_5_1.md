@@ -13,6 +13,7 @@ fixtures and hand-worked expected outputs were committed first (`00d0a57`).
 
 See `docs/SONAR_6_5_1_BASELINE.md` for each query: intent, attachment, filters, universe,
 ranking and unsupported requirements.
+
 - **Three queries produced no plan:** A, A3 and A4 (contracts relative to revenue), and D (obligation growth).
 - **A2 ranked by revenue,** not by contract exposure.
 - **B2 read "Department of Energy" as the energy sector.**
@@ -29,6 +30,7 @@ executor.
 attach them to. Agency names collided with sector words.
 
 **Execution and identity gaps.**
+
 - Congressional trades and sector rows were keyed by ticker string only.
 - The 13F cap kept companies in alphabetical order.
 
@@ -41,20 +43,22 @@ corrected.
 
 These measures are defined in `composer/screen.js` and computed by `execution/contracts.js`.
 
-| Measure | Definition |
-| --- | --- |
-| `federal_contract_obligations_to_revenue` | Obligations divided by the latest filed annual revenue. **Obligations:** awards that started in the latest complete federal fiscal year, using USAspending "Award Amount" (obligated to date, never the ceiling). **Revenue:** must end within 365 days before that year ends. Methodology: `obligations_to_latest_filed_revenue_proxy`. |
-| `federal_obligations_current_period` / `_prior_period` | Net obligations per federal fiscal year. |
-| `federal_obligations_change` / `_growth_pct` | Current year minus prior year. Growth is computed only when prior net obligations are positive. |
-| `federal_awarding_agency_concentration` | The largest agency's share of positive obligations. |
+| Measure                                                | Definition                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `federal_contract_obligations_to_revenue`              | Obligations divided by the latest filed annual revenue. **Obligations:** awards that started in the latest complete federal fiscal year, using USAspending "Award Amount" (obligated to date, never the ceiling). **Revenue:** must end within 365 days before that year ends. Methodology: `obligations_to_latest_filed_revenue_proxy`. |
+| `federal_obligations_current_period` / `_prior_period` | Net obligations per federal fiscal year.                                                                                                                                                                                                                                                                                                 |
+| `federal_obligations_change` / `_growth_pct`           | Current year minus prior year. Growth is computed only when prior net obligations are positive.                                                                                                                                                                                                                                          |
+| `federal_awarding_agency_concentration`                | The largest agency's share of positive obligations.                                                                                                                                                                                                                                                                                      |
 
 **The ratio is unavailable (with a reason) when:**
+
 - obligations or revenue are missing;
 - revenue is zero or negative;
 - the currencies differ;
 - the revenue year falls outside the alignment window.
 
 **Each company's result carries:**
+
 - obligations, revenue and the ratio;
 - the contract period and the revenue period;
 - the attribution;
@@ -75,6 +79,7 @@ stays an unsupported requirement (`gov_revenue_share`).
 `awarding_agency` and `funding_agency`. There is no code column.
 
 **How matching works.**
+
 - Matching is exact on that canonical name; there is no fuzzy matching.
 - Codes take over automatically once SQL 03 adds code columns.
 - The basis is awarding by default, labelled as such. "Funded by" switches to the funding basis.
@@ -92,6 +97,7 @@ year (FY2026 against FY2025 on Nov 28, 2026). A trailing-12-month pair exists in
 is not wired.
 
 **How awards are counted.**
+
 - There is one row per award (upsert key `generated_award_id`), so transactions are never double-counted.
 - Modifications are netted into the award amount.
 - A net deobligation is kept as a negative amount.
@@ -111,6 +117,7 @@ ingested.
 resolver; there is no new alias registry.
 
 **How a trade resolves.**
+
 - It resolves by the transaction date, never by the filing date.
 - A reused symbol resolves only to a holder whose period is verified for that date. Otherwise the trade is unresolved.
 - A date range that spans a reassignment stays uncertain.
@@ -119,6 +126,7 @@ resolver; there is no new alias registry.
 - A verified succession (changed CIK, same security) is noted as `registrantChange`. It never moves the trade to another security.
 
 **PARA.**
+
 - On or before 2025-08-06 it resolves to Paramount Global (CIK 813828), which is not today's security.
 - From 2025-08-07 on, it is unresolved until Parabolic Technologies' listing date is verified.
 
@@ -146,6 +154,7 @@ when the filing CIK is 2041610.
 ## 8. Coverage and universe limits
 
 **Stage A (the screen).** The result gains `universeReport`:
+
 - eligible;
 - evaluated;
 - unchecked, with the tickers;
@@ -158,6 +167,7 @@ companies are taken largest by filed revenue first, not alphabetically. The note
 result is not exhaustive.
 
 **Stage B (follow-on research).** `universeFromComposition` returns `research`:
+
 - the selection method (`top_ranked_passing`, or `first_page_unranked`, labelled "not a representative sample");
 - the follow-on count;
 - the total qualified;
@@ -167,17 +177,20 @@ result is not exhaustive.
 **Caps.** Neither cap was raised, and no new fan-out was added.
 
 **Other fixes.**
+
 - A ranking with no condition is evaluated per company, so a company without the value is unknown, never dropped.
 - The ranking read is isolated: a failure becomes a provider-error step, never a thrown screen.
 
 ## 9. Price-contract readiness
 
 **Added, all off by default.**
+
 - `src/lib/prices/price-shadow.js` compares the legacy stored-close selection with the adapter's selection on the same cached rows. Verdicts: `same`, `price_differs`, `legacy_only`, `contract_only`, `neither`. Flags: `adjusted_close_differs`, `quote_row`, `sample`.
 - The screen-price path (`pricesFor`) goes through the adapter only with `SONAR_PRICE_CONTRACT=1`.
 - With the flag off, both `pricesFor` and `storedClose` behave exactly as before.
 
 **Tests confirm:**
+
 - zero prices are rejected;
 - prices older than 10 days are rejected;
 - adjusted versus unadjusted mismatches are detected;
@@ -191,6 +204,7 @@ writer, because Alpaca rows store the adjusted close in `close`. Approve SQL 09 
 with writer changes that fill it, or every row stays "unknown."
 
 **Side-by-side plan (no paid calls).**
+
 1. Run SQL 01 query 7 to size the mismatch classes.
 2. On a read replica or a service-role script, load a week of `price_data_cache` rows and run `comparePriceSelection` per day.
 3. Accept enabling the flag only if `price_differs` comes only from rows flagged `adjusted_close_differs`, with a methodology decision recorded for those.
@@ -199,6 +213,7 @@ with writer changes that fill it, or every row stays "unknown."
 ## 10. SEC succession deployment checklist
 
 **Code status.**
+
 - `filedFiguresPaged` applies `preferSuccessorFacts` per SEC **frame** (changed in 6.5.1 from period end: a 52/53-week predecessor year and the successor's calendar year share a frame).
 - It keeps the filing `cik` and `accession_no` on every figure.
 - It drops null rows before the rule.
@@ -206,6 +221,7 @@ with writer changes that fill it, or every row stays "unknown."
 - Lobbying identity checks pass (`test:6-4-compat`).
 
 **Staged procedure (6.4 report section 5). Not executed:**
+
 1. SQL 03: hardening plus DMRC date.
 2. SQL 08: lobbying rule.
 3. SQL 04: preflight, with expected outputs (a) to (e).
@@ -224,6 +240,7 @@ with writer changes that fill it, or every row stays "unknown."
 All changes are in `execution/requirements.js` and `composer/intents.js`.
 
 **New patterns.**
+
 - Contracts relative to revenue, in many phrasings, including named companies.
 - "The most obligations" from an agency.
 - Increasing or declining obligations.
@@ -244,6 +261,7 @@ now uses a second agency.
 ## 12. Research execution telemetry
 
 `execution/synthesis.js` `telemetry` gains aggregate counts:
+
 - plan generated;
 - executed requirements;
 - unknown conditions;
@@ -261,14 +279,15 @@ the category and sends it with the error event; provider text never reaches the 
 
 ## 13. Deterministic test results
 
-| Suite | Result |
-| --- | --- |
-| `test:sonar-6-5-1` (new, A to P) | 23 pass |
-| `test:sonar-6-5` | 33 pass (2 assertions updated, see section 11) |
-| `test:6-4-compat`, `test:registrant-map`, `test:revenue-growth`, `test:debt-equity`, `test:price-contract`, `test:provider-isolation`, `test:market-sample`, `test:sonar-model-routing` | pass |
-| All `test:sonar*`, `test:org*` and `test:research*` | pass, except the failures below |
+| Suite                                                                                                                                                                                   | Result                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `test:sonar-6-5-1` (new, A to P)                                                                                                                                                        | 23 pass                                        |
+| `test:sonar-6-5`                                                                                                                                                                        | 33 pass (2 assertions updated, see section 11) |
+| `test:6-4-compat`, `test:registrant-map`, `test:revenue-growth`, `test:debt-equity`, `test:price-contract`, `test:provider-isolation`, `test:market-sample`, `test:sonar-model-routing` | pass                                           |
+| All `test:sonar*`, `test:org*` and `test:research*`                                                                                                                                     | pass, except the failures below                |
 
 **Failures, none caused by this work:**
+
 - `test:research-company` (test 10): failing before this work.
 - `test:org-sonar` (test 19): asserts an `orgDeep` source line that commit `1b08fe3` (another session) changed.
 - `test:rls` and `test:middleware`: this environment's Postgres lacks pgvector.
@@ -280,23 +299,24 @@ a valid ticker, so the seed dropped it. No expected value changed.
 
 ## 14. Before and after
 
-| Query | Before | After |
-| --- | --- | --- |
-| A: rank by obligations / revenue | no plan | plan; 5 ranked, 3 unavailable with reasons (period, missing revenue, zero revenue) |
-| A2: defense, exposure vs revenue | ranked by revenue | ranked by the obligations ratio over the defense universe |
-| A3: Palantir | no plan | PLTR, obligations ratio |
-| A4: LMT, RTX, NOC | no plan | the three named companies |
-| B: new DoD awards, 12 months | agency unsupported | DoD (awarding) applied to the seed; Energy- and Homeland-awarded companies excluded |
-| B2: most obligations from Energy | energy sector | DOE agency, ranked by FY obligations |
-| C: Congress + DoD + 13F | DoD unsupported, ranked by level | all three conditions plus DoD executed: pass XLMT, fail XNOC and XRTX, unknown XPLTR |
-| D: increasing obligations | no plan | FY2026 vs FY2025: pass 1, fail 2, unknown 5 |
-| E: rising obligations, falling margin | "any award" | intersection: pass XLMT, fail XGRP and XRTX, unknown XNOC |
-| PARA trade, March 2025 | counted for today's PARA | Paramount Global, excluded from today's PARA |
-| PSKY and SKYD in a sector | listed twice | listed once (SKYD), merge noted |
+| Query                                 | Before                           | After                                                                                |
+| ------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------ |
+| A: rank by obligations / revenue      | no plan                          | plan; 5 ranked, 3 unavailable with reasons (period, missing revenue, zero revenue)   |
+| A2: defense, exposure vs revenue      | ranked by revenue                | ranked by the obligations ratio over the defense universe                            |
+| A3: Palantir                          | no plan                          | PLTR, obligations ratio                                                              |
+| A4: LMT, RTX, NOC                     | no plan                          | the three named companies                                                            |
+| B: new DoD awards, 12 months          | agency unsupported               | DoD (awarding) applied to the seed; Energy- and Homeland-awarded companies excluded  |
+| B2: most obligations from Energy      | energy sector                    | DOE agency, ranked by FY obligations                                                 |
+| C: Congress + DoD + 13F               | DoD unsupported, ranked by level | all three conditions plus DoD executed: pass XLMT, fail XNOC and XRTX, unknown XPLTR |
+| D: increasing obligations             | no plan                          | FY2026 vs FY2025: pass 1, fail 2, unknown 5                                          |
+| E: rising obligations, falling margin | "any award"                      | intersection: pass XLMT, fail XGRP and XRTX, unknown XNOC                            |
+| PARA trade, March 2025                | counted for today's PARA         | Paramount Global, excluded from today's PARA                                         |
+| PSKY and SKYD in a sector             | listed twice                     | listed once (SKYD), merge noted                                                      |
 
 ## 15. Files changed
 
 **New.**
+
 - `src/lib/contractors/agencies.js`
 - `src/lib/sonar/execution/contracts.js`
 - `src/lib/prices/price-shadow.js`
@@ -307,6 +327,7 @@ a valid ticker, so the seed dropped it. No expected value changed.
 - `docs/sql/sonar-6-5-1/SQL_01` to `SQL_04`
 
 **Extended.**
+
 - `src/lib/sec/security-identity.js` (`tradeSecurity`, `dedupeByEntity`)
 - `src/lib/sonar/composer/analytics-server.js`
 - `screen.js`

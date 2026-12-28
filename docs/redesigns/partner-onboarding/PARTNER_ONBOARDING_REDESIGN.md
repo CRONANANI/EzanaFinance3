@@ -20,14 +20,14 @@ The main area has a fixed floor (540px on desktop), so the footer sits in the sa
 
 ## The six steps
 
-| # | Title | Headline | Preview |
-|---|---|---|---|
-| 1 | Your partner journey starts here. | Bring your investing community together. | Competition overview: status, starting balance, players, duration, leader's portfolio chart, top three, host actions |
-| 2 | Everything you need, in one place. | Five areas, one top bar. | Partner workspace with numbered areas (Home, Dashboard, Competitions, Community, Content Studio) and the profile menu; choosing an area shows a caption. Link: Open partner home |
-| 3 | Your competition. Your community. | Every game gets its own page and standings. | Competition page led by the standings table, with players, invite link, chart; "Unrated, no prizes" |
-| 4 | Set the rules. Make it yours. | Six short steps, three presets. | Mini creation studio: six steps, Casual/Classroom/Strict switch, starting cash, dates, securities, joining modes, rule toggles |
-| 5 | Stay in control, from start to finish. | Run the whole game from one console. | Mini host console: players, waiting, trades, flags, approvals, invite links, recent trades, announcement, standings; "Rules locked" |
-| 6 | You're ready to launch. | Let's create your first competition. | Completion mark, the sample competition, a three-step invite flow, standings |
+| #   | Title                                  | Headline                                    | Preview                                                                                                                                                                          |
+| --- | -------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Your partner journey starts here.      | Bring your investing community together.    | Competition overview: status, starting balance, players, duration, leader's portfolio chart, top three, host actions                                                             |
+| 2   | Everything you need, in one place.     | Five areas, one top bar.                    | Partner workspace with numbered areas (Home, Dashboard, Competitions, Community, Content Studio) and the profile menu; choosing an area shows a caption. Link: Open partner home |
+| 3   | Your competition. Your community.      | Every game gets its own page and standings. | Competition page led by the standings table, with players, invite link, chart; "Unrated, no prizes"                                                                              |
+| 4   | Set the rules. Make it yours.          | Six short steps, three presets.             | Mini creation studio: six steps, Casual/Classroom/Strict switch, starting cash, dates, securities, joining modes, rule toggles                                                   |
+| 5   | Stay in control, from start to finish. | Run the whole game from one console.        | Mini host console: players, waiting, trades, flags, approvals, invite links, recent trades, announcement, standings; "Rules locked"                                              |
+| 6   | You're ready to launch.                | Let's create your first competition.        | Completion mark, the sample competition, a three-step invite flow, standings                                                                                                     |
 
 ## Shared preview data
 

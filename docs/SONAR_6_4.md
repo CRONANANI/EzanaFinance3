@@ -7,14 +7,14 @@ structure; 6.4 adds executors, data and verification.
 
 ## 1. What is now implemented (calculations run and render)
 
-| Capability | Calculation | Data | Verified |
-|---|---|---|---|
-| **Valuation screens and comparisons**: P/E, P/S, earnings yield, market cap | TTM = latest 10-K + later 10-Q quarters - the same quarters a year earlier (no Q4 needed, no look-ahead, gaps never filled); market cap = authorized price x latest filed share count | `sec_fundamentals` (quarterly net income 5,260 tickers, revenue 4,003, shares 5,323) + FMP quote (per symbol; the bulk endpoint answers 402 on the plan) | Live: AMPY P/E 5.71 = $141.2M / TTM $24.7M (10-K $44.0M + Q1-Q3 2026 -$39.7M - Q1-Q3 2025 -$20.4M), $3.53 x 40.0M shares |
-| Negative earnings, stale inputs | P/E not meaningful (shown with negative earnings yield, listed by name); filed periods > 270 days, share counts > 200 days, prices > 7 days withhold the ratio and are named | | Live: 41 Energy loss-makers listed; AR withheld (no quarterly net income filed after its 10-K) |
-| **Industry universes** | SEC SIC codes (13 industries); defense = SIC defense codes + companies with >= $100M of DoD prime awards, >= 50% of their federal awards; exact GICS sectors kept; unknown industries (solar, cybersecurity, AI) unsupported | `company_industry` (new, from EDGAR submissions) + `company_contract_history` | Live: "defense contractors" = 31 companies, ranked; semiconductors honestly refused (table not filled yet, section 5) |
-| **Macro executors** | Inflation y/y (t vs t-12, both observed), 3-month annualised, y/y six months earlier, trend; real policy rate on a paired month; policy changes from BIS daily (effective dates) or monthly | IMF CPI (monthly, 210 countries), BIS policy rates (monthly, daily) | Live: US 3.74% y/y Sep 2026 = 154.520/148.953; 3m 3.63%; Oct 2025 missing in the IMF series, said so; trend "mixed" |
-| **Claim-level verification** | Sentence removal for mislabeled numbers, unverified negative assertions, contradictions, unsupported numbers; claim kept ("rewritten") or removed | Report claims vs cited sources | Tests reproduce both live Palantir errors; live runs show sentences removed before display |
-| **Screen quality** | Size column (market cap or revenue), FY end, notes: small base, revenue more than doubled (acquisitions), stale filing, negative earnings; rows never dropped | | Live: AVAV +140.9% flagged "revenue more than doubled (check for acquisitions)" (BlueHalo acquisition) |
+| Capability                                                                  | Calculation                                                                                                                                                                                                                  | Data                                                                                                                                                     | Verified                                                                                                                 |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Valuation screens and comparisons**: P/E, P/S, earnings yield, market cap | TTM = latest 10-K + later 10-Q quarters - the same quarters a year earlier (no Q4 needed, no look-ahead, gaps never filled); market cap = authorized price x latest filed share count                                        | `sec_fundamentals` (quarterly net income 5,260 tickers, revenue 4,003, shares 5,323) + FMP quote (per symbol; the bulk endpoint answers 402 on the plan) | Live: AMPY P/E 5.71 = $141.2M / TTM $24.7M (10-K $44.0M + Q1-Q3 2026 -$39.7M - Q1-Q3 2025 -$20.4M), $3.53 x 40.0M shares |
+| Negative earnings, stale inputs                                             | P/E not meaningful (shown with negative earnings yield, listed by name); filed periods > 270 days, share counts > 200 days, prices > 7 days withhold the ratio and are named                                                 |                                                                                                                                                          | Live: 41 Energy loss-makers listed; AR withheld (no quarterly net income filed after its 10-K)                           |
+| **Industry universes**                                                      | SEC SIC codes (13 industries); defense = SIC defense codes + companies with >= $100M of DoD prime awards, >= 50% of their federal awards; exact GICS sectors kept; unknown industries (solar, cybersecurity, AI) unsupported | `company_industry` (new, from EDGAR submissions) + `company_contract_history`                                                                            | Live: "defense contractors" = 31 companies, ranked; semiconductors honestly refused (table not filled yet, section 5)    |
+| **Macro executors**                                                         | Inflation y/y (t vs t-12, both observed), 3-month annualised, y/y six months earlier, trend; real policy rate on a paired month; policy changes from BIS daily (effective dates) or monthly                                  | IMF CPI (monthly, 210 countries), BIS policy rates (monthly, daily)                                                                                      | Live: US 3.74% y/y Sep 2026 = 154.520/148.953; 3m 3.63%; Oct 2025 missing in the IMF series, said so; trend "mixed"      |
+| **Claim-level verification**                                                | Sentence removal for mislabeled numbers, unverified negative assertions, contradictions, unsupported numbers; claim kept ("rewritten") or removed                                                                            | Report claims vs cited sources                                                                                                                           | Tests reproduce both live Palantir errors; live runs show sentences removed before display                               |
+| **Screen quality**                                                          | Size column (market cap or revenue), FY end, notes: small base, revenue more than doubled (acquisitions), stale filing, negative earnings; rows never dropped                                                                |                                                                                                                                                          | Live: AVAV +140.9% flagged "revenue more than doubled (check for acquisitions)" (BlueHalo acquisition)                   |
 
 ## 2. Authenticated production validation
 
@@ -22,16 +22,16 @@ Run in the account holder's own signed-in Chrome session (plan tier 2) through
 `/api/sonar/research`, standard mode, deployment `12b29d21`; every run counted against that
 account's quota. Source records were recomputed with read-only SQL.
 
-| Question | Result | Objective | Latency | Claim support (kept / claims; sentences rewritten) |
-|---|---|---|---|---|
-| Energy stocks with P/E below 10 | 212 → 132 filed → 25 pass (75 without a valuation, each reason listed) | met | 30.3 s | 7/7; 5 rewritten |
-| Compare AMD, Intel, Qualcomm on P/E | AMD 91.4, QCOM 14.1, INTC not meaningful (losses) | met; **bug found and fixed** (below) | 26.8 s | 6/7; 2 |
-| Semiconductors with margin > 25% | Refused: "No companies are classified as Semiconductors (SIC 3674) ... Sonar does not substitute a broader sector" | correct refusal (data not loaded) | 17.2 s | 3/3 |
-| Rank defense contractors by revenue growth | 31-company universe (contract-defined), 23 with filings, ranked, acquisition flag | met | 33.2 s | 6/7; 3 |
-| Is US inflation re-accelerating? | 3.7% y/y (Sep), 3m 3.6%, mixed; gap disclosed | met | 30.1 s | 7/7; 7 (one false positive, fixed) |
-| Has the Bank of Canada cut rates this year? | **Wrong: 75 "changes"**, then the run failed | not met; **two bugs found and fixed** | 2.0 s | |
-| (re-run on `aece38d3`) Has the Bank of Canada cut rates in 2026? | "No. The Bank of Canada raised its policy rate by 0.25 points on 2026-10-29" (one change, from BIS daily data; matches the series exactly) | met | 25.4 s (composition 70 ms) | 2/7: verification removed 5 unsupported claims; confidence claimed high, audited **low** |
-| How dependent is Palantir on government revenue? | $1.34B FY2026 awards (+31.3%); 22.8% paired indicator; recognized share "not available in this research"; no mislabeled ratio, no "does not disclose" | met | 26.3 s | 12/13 |
+| Question                                                         | Result                                                                                                                                                | Objective                             | Latency                    | Claim support (kept / claims; sentences rewritten)                                       |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| Energy stocks with P/E below 10                                  | 212 → 132 filed → 25 pass (75 without a valuation, each reason listed)                                                                                | met                                   | 30.3 s                     | 7/7; 5 rewritten                                                                         |
+| Compare AMD, Intel, Qualcomm on P/E                              | AMD 91.4, QCOM 14.1, INTC not meaningful (losses)                                                                                                     | met; **bug found and fixed** (below)  | 26.8 s                     | 6/7; 2                                                                                   |
+| Semiconductors with margin > 25%                                 | Refused: "No companies are classified as Semiconductors (SIC 3674) ... Sonar does not substitute a broader sector"                                    | correct refusal (data not loaded)     | 17.2 s                     | 3/3                                                                                      |
+| Rank defense contractors by revenue growth                       | 31-company universe (contract-defined), 23 with filings, ranked, acquisition flag                                                                     | met                                   | 33.2 s                     | 6/7; 3                                                                                   |
+| Is US inflation re-accelerating?                                 | 3.7% y/y (Sep), 3m 3.6%, mixed; gap disclosed                                                                                                         | met                                   | 30.1 s                     | 7/7; 7 (one false positive, fixed)                                                       |
+| Has the Bank of Canada cut rates this year?                      | **Wrong: 75 "changes"**, then the run failed                                                                                                          | not met; **two bugs found and fixed** | 2.0 s                      |                                                                                          |
+| (re-run on `aece38d3`) Has the Bank of Canada cut rates in 2026? | "No. The Bank of Canada raised its policy rate by 0.25 points on 2026-10-29" (one change, from BIS daily data; matches the series exactly)            | met                                   | 25.4 s (composition 70 ms) | 2/7: verification removed 5 unsupported claims; confidence claimed high, audited **low** |
+| How dependent is Palantir on government revenue?                 | $1.34B FY2026 awards (+31.3%); 22.8% paired indicator; recognized share "not available in this research"; no mislabeled ratio, no "does not disclose" | met                                   | 26.3 s                     | 12/13                                                                                    |
 
 Bugs the live checks found, all fixed in `0b857008` (with tests):
 
@@ -63,15 +63,15 @@ about $0.02 to $0.03 per research run (Haiku 4.5 writer), Sonnet 5.5 about $0.05
 15 new held-out cases (valuation, industry, macro) were written and committed with their
 fixtures **before any 6.4 code** (`49ff4b9c`); routing was not tuned on them.
 
-| | 6.3 baseline (`2ff32eee`) | 6.4 |
-|---|---|---|
-| Objective met (55 cases) | 35 | **45** |
-| Planned correctly | 40 | 49 |
-| Executed (29 executable) | 14 | 23 |
-| Correct numbers | 11 | 21 |
-| Lead analyst (14) | 12 | 12 |
-| Analyst eval (routing, 253) | 143 | **153** (central-bank resolution) |
-| Held-out routing (20) | 15 | 15 |
+|                             | 6.3 baseline (`2ff32eee`) | 6.4                               |
+| --------------------------- | ------------------------- | --------------------------------- |
+| Objective met (55 cases)    | 35                        | **45**                            |
+| Planned correctly           | 40                        | 49                                |
+| Executed (29 executable)    | 14                        | 23                                |
+| Correct numbers             | 11                        | 21                                |
+| Lead analyst (14)           | 12                        | 12                                |
+| Analyst eval (routing, 253) | 143                       | **153** (central-bank resolution) |
+| Held-out routing (20)       | 15                        | 15                                |
 
 Gains: V01, V02, V04, V05 (valuation), I01, I04 (industry), M01 to M04 (macro).
 
@@ -94,10 +94,10 @@ suites, the analyst eval, lint, branding and architecture checks pass.
 
 ## 4. Model benchmark integrity
 
-| Failure | Cause | Kind |
-|---|---|---|
-| `multi_dataset_screen` "members" missed by every model | The objective required "Rep.", "Sen.", "Representative" or "Senator". The frozen evidence names members without titles ("Kevin Hern", "Lisa C. McClain") and every model named them that way: 20 of 20 runs named a member, 0 used a title | **Expected-outcome error.** Fixed: members named in the frozen evidence meet the objective (`evidenceTerms` from the snapshot) |
-| Haiku 5.5 misses "institutional" on the Pelosi ownership case | Output stopped at exactly the output budget (1,500 tokens quick, 2,900 standard); the truncated answer fell back to the records-only report, which has no ranking narrative | **Model or budget failure**, not the scorer: Haiku 5.5 is more verbose than 4.5 at the same caps |
+| Failure                                                       | Cause                                                                                                                                                                                                                                      | Kind                                                                                                                           |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `multi_dataset_screen` "members" missed by every model        | The objective required "Rep.", "Sen.", "Representative" or "Senator". The frozen evidence names members without titles ("Kevin Hern", "Lisa C. McClain") and every model named them that way: 20 of 20 runs named a member, 0 used a title | **Expected-outcome error.** Fixed: members named in the frozen evidence meet the objective (`evidenceTerms` from the snapshot) |
+| Haiku 5.5 misses "institutional" on the Pelosi ownership case | Output stopped at exactly the output budget (1,500 tokens quick, 2,900 standard); the truncated answer fell back to the records-only report, which has no ranking narrative                                                                | **Model or budget failure**, not the scorer: Haiku 5.5 is more verbose than 4.5 at the same caps                               |
 
 ## 5. Data actions needed
 
@@ -117,16 +117,16 @@ suites, the analyst eval, lint, branding and architecture checks pass.
 
 Paths that read 13F data, re-audited:
 
-| Path | Access today | Gate |
-|---|---|---|
-| Sonar research, ownership analysis | guests and every plan | none (`publicOnly`) |
-| Sonar engine 13F evidence | tier 2 | `entitledDatasets` |
-| Research Composer `run` | any signed-in user | none for ownership; plan gate for screen, comparison, dependence, macro (6.3/6.4) |
-| Research Composer `resolve` | public | filer name, period, holdings count |
-| EzanaQL `titans.holdings_13f` | guests (20/min per IP) and users | none |
-| Titans `/api/titans/fund`, `/security` | public (60/min per IP) | none |
-| Quiver `/api/quiver/sec13f` | public, no auth, global 100/min per IP | none; each call can make 5 upstream requests on Ezana's paid key |
-| Ezana API `institutional.*` | API keys | key tiers |
+| Path                                   | Access today                           | Gate                                                                              |
+| -------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------- |
+| Sonar research, ownership analysis     | guests and every plan                  | none (`publicOnly`)                                                               |
+| Sonar engine 13F evidence              | tier 2                                 | `entitledDatasets`                                                                |
+| Research Composer `run`                | any signed-in user                     | none for ownership; plan gate for screen, comparison, dependence, macro (6.3/6.4) |
+| Research Composer `resolve`            | public                                 | filer name, period, holdings count                                                |
+| EzanaQL `titans.holdings_13f`          | guests (20/min per IP) and users       | none                                                                              |
+| Titans `/api/titans/fund`, `/security` | public (60/min per IP)                 | none                                                                              |
+| Quiver `/api/quiver/sec13f`            | public, no auth, global 100/min per IP | none; each call can make 5 upstream requests on Ezana's paid key                  |
+| Ezana API `institutional.*`            | API keys                               | key tiers                                                                         |
 
 Recommended policy, one server function (`institutionalAccess(path, access)`) every path calls:
 
@@ -145,13 +145,13 @@ the other paths need the shared function. **Nothing changes until the commercial
 
 ## 7. Security findings
 
-| Severity | Finding | Status |
-|---|---|---|
-| Medium | `/api/quiver/sec13f` is unauthenticated and proxies a paid feed (up to 5 upstream calls per request); exposure is the global 100/min per-IP limit only; redistribution terms unchecked | Reported; not changed (commercial access) |
-| Low | `/api/sonar/composer` `resolve` returns filer and member resolution publicly (name, period, holdings count) | Reported |
-| Low | Composer `run` had no plan check for public analytics (fixed in 6.3 for screen, comparison, dependence; macro gated on `macro` in 6.4) | Fixed |
-| Info | `company_industry`: RLS on, read-only for anon and authenticated, writes by service role only | By design |
-| Info | Prices come only from the server (FMP key never leaves it); no user input reaches a query except validated tickers and ISO codes | By design |
+| Severity | Finding                                                                                                                                                                                | Status                                    |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Medium   | `/api/quiver/sec13f` is unauthenticated and proxies a paid feed (up to 5 upstream calls per request); exposure is the global 100/min per-IP limit only; redistribution terms unchecked | Reported; not changed (commercial access) |
+| Low      | `/api/sonar/composer` `resolve` returns filer and member resolution publicly (name, period, holdings count)                                                                            | Reported                                  |
+| Low      | Composer `run` had no plan check for public analytics (fixed in 6.3 for screen, comparison, dependence; macro gated on `macro` in 6.4)                                                 | Fixed                                     |
+| Info     | `company_industry`: RLS on, read-only for anon and authenticated, writes by service role only                                                                                          | By design                                 |
+| Info     | Prices come only from the server (FMP key never leaves it); no user input reaches a query except validated tickers and ISO codes                                                       | By design                                 |
 
 ## 8. Changed files
 

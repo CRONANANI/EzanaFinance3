@@ -10,23 +10,23 @@ real Federal Register documents.
 
 ## API
 
-| | |
-|---|---|
-| Endpoint | `GET https://www.federalregister.gov/api/v1/documents.json` |
-| Authentication | None. No key, token or environment variable. |
-| Called from | The server only (`src/lib/federal-register/source.js`). The browser never calls the provider. |
+|                |                                                                                               |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| Endpoint       | `GET https://www.federalregister.gov/api/v1/documents.json`                                   |
+| Authentication | None. No key, token or environment variable.                                                  |
+| Called from    | The server only (`src/lib/federal-register/source.js`). The browser never calls the provider. |
 
 ### Query parameters (verified against the live API, Dec 4 2026)
 
-| Parameter | Value |
-|---|---|
-| `per_page` | `1000` (the API maximum) |
-| `page` | 1 to 3 (bounded) |
-| `order` | `newest` |
-| `conditions[publication_date][gte]` | today minus 60 days (UTC) |
-| `conditions[type][]` | `RULE`, `PRORULE`, `NOTICE` (or `RULE`, `PRORULE` for the rules-only group) |
-| `conditions[agencies][]` | the tracked agency slugs (27; see `AGENCIES` in `normalize.js`) |
-| `fields[]` | `document_number, title, abstract, agencies, type, action, publication_date, effective_on, comments_close_on, docket_ids, html_url, significant` |
+| Parameter                           | Value                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `per_page`                          | `1000` (the API maximum)                                                                                                                         |
+| `page`                              | 1 to 3 (bounded)                                                                                                                                 |
+| `order`                             | `newest`                                                                                                                                         |
+| `conditions[publication_date][gte]` | today minus 60 days (UTC)                                                                                                                        |
+| `conditions[type][]`                | `RULE`, `PRORULE`, `NOTICE` (or `RULE`, `PRORULE` for the rules-only group)                                                                      |
+| `conditions[agencies][]`            | the tracked agency slugs (27; see `AGENCIES` in `normalize.js`)                                                                                  |
+| `fields[]`                          | `document_number, title, abstract, agencies, type, action, publication_date, effective_on, comments_close_on, docket_ids, html_url, significant` |
 
 Two queries per refresh:
 
@@ -91,6 +91,7 @@ company associations are assigned.
    - Industrials & transportation: FAA, FMCSA, FRA, NHTSA, Surface Transportation Board, PHMSA.
 
    Reason recorded: `Published by <agency>`.
+
 2. **Keywords (secondary).** Specific phrases in the title or abstract can add a sector
    (for example "semiconductors", "natural gas", "bank holding company", "medical device",
    "railroad"). Reason recorded: `Mentions "<phrase>" in the <title|abstract>`.
@@ -120,19 +121,19 @@ effect on any particular company.
 
 ## Files changed
 
-| File | Change |
-|---|---|
-| `src/lib/federal-register/normalize.js` | New. Contract, classification, exclusions, dataset builder. |
-| `src/lib/federal-register/source.js` | New. Bounded fetch, retries, schema checks, cache. |
-| `src/app/datasets/agency-rulings/page.js` | Reads the cached dataset instead of the preview. |
-| `src/app/datasets/agency-rulings/AgencyRulingsClient.jsx` | New. The page UI. |
-| `src/app/datasets/agency-rulings/agency-rulings.css` | New. `far-` styles, tokens only. |
-| `src/app/api/datasets/agency-rulings/[id]/route.js` | New. Abstract on demand from the cache. |
-| `scripts/check-federal-register.mjs` | New. 15 tests. |
-| `scripts/fixtures/federal-register-sample.json` | New. Real API responses. |
-| `src/lib/datasets/taxonomy.js` | Agency Rulings `live: true`, source and description; Regulatory Winds blurb. |
-| `src/lib/sonar/sources/registry.js` | `agency-rulings` in `EXCLUDED` with its reason. |
-| `src/app/datasets/sonar/derive.js` | Retired the regulatory "on the roadmap" override (its guard required it once a dataset went live). |
+| File                                                      | Change                                                                                             |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `src/lib/federal-register/normalize.js`                   | New. Contract, classification, exclusions, dataset builder.                                        |
+| `src/lib/federal-register/source.js`                      | New. Bounded fetch, retries, schema checks, cache.                                                 |
+| `src/app/datasets/agency-rulings/page.js`                 | Reads the cached dataset instead of the preview.                                                   |
+| `src/app/datasets/agency-rulings/AgencyRulingsClient.jsx` | New. The page UI.                                                                                  |
+| `src/app/datasets/agency-rulings/agency-rulings.css`      | New. `far-` styles, tokens only.                                                                   |
+| `src/app/api/datasets/agency-rulings/[id]/route.js`       | New. Abstract on demand from the cache.                                                            |
+| `scripts/check-federal-register.mjs`                      | New. 15 tests.                                                                                     |
+| `scripts/fixtures/federal-register-sample.json`           | New. Real API responses.                                                                           |
+| `src/lib/datasets/taxonomy.js`                            | Agency Rulings `live: true`, source and description; Regulatory Winds blurb.                       |
+| `src/lib/sonar/sources/registry.js`                       | `agency-rulings` in `EXCLUDED` with its reason.                                                    |
+| `src/app/datasets/sonar/derive.js`                        | Retired the regulatory "on the roadmap" override (its guard required it once a dataset went live). |
 
 ## Page
 

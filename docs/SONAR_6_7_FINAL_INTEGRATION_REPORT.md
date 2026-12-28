@@ -85,13 +85,13 @@ Prettier, ESLint, the branding guard and the em-dash check are clean. `next buil
 
 The harness was run at widths 1440, 1280, 1024, 768, 390 and 320. No case had a console error.
 
-| Case | Cards | Elements wider than their box |
-| --- | --- | --- |
-| corr-semis | exec, correlation | 0 at every width |
-| live-semis-screen | exec, composition, additional context | 23 at 768 to 1280, 0 at 390 and 320 (identical on main before this commit) |
-| msft-dcf | valuation parts lead, full-width cash flow | 1 (2 at 320) |
-| nvda-technical | exec, full-width technical, relative, limits | 4 |
-| pltr-government | coverage-first notice, 8 cards | 1 |
+| Case              | Cards                                        | Elements wider than their box                                              |
+| ----------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
+| corr-semis        | exec, correlation                            | 0 at every width                                                           |
+| live-semis-screen | exec, composition, additional context        | 23 at 768 to 1280, 0 at 390 and 320 (identical on main before this commit) |
+| msft-dcf          | valuation parts lead, full-width cash flow   | 1 (2 at 320)                                                               |
+| nvda-technical    | exec, full-width technical, relative, limits | 4                                                                          |
+| pltr-government   | coverage-first notice, 8 cards               | 1                                                                          |
 
 Superseded by the release remediation (`docs/SONAR_6_7_RELEASE_REMEDIATION_REPORT.md`): the overflow counts above were root-caused and fixed; screenshots are in `docs/sonar/benchmark-validation/release/`.
 

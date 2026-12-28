@@ -4,49 +4,49 @@ Nov 28, 2026. The adaptive component library for Ezana Sonar answers, the unifie
 
 ## 1. Render paths audited
 
-| Path | Host | Shell before | Shell now |
-| --- | --- | --- | --- |
-| Quick ping (company, topic) | `landing/SonarPingBoard.jsx` | `SonarAnswerFrame` | unchanged |
-| Country / macro ping | `landing/SonarCountryBoard.jsx` | `SonarAnswerFrame` | unchanged |
-| Congress profile ping | `congress/CongressProfileReport.jsx` inside the ping board | `SonarAnswerFrame` | unchanged |
-| Standard / deep research with an answer | `research/ResearchReport.jsx` to `ResearchBoard.jsx` | `SonarAnswerFrame` | composed results moved under the Desk Summary |
-| Research Composer result, 13F ownership report | `CompositionReport.jsx`, `OwnershipReport.jsx` | above the Desk Summary (board `lead`) or at the top of the legacy report | first cell after the Desk Summary |
-| Investment memo (positioning, fund fit, risk) | `ResearchReport.jsx` legacy branch | separate markup with `ReportContents`, no Desk Summary | `SonarAnswerFrame` + `ReportDeskSummary` |
-| Run in progress, partial, failed, unsupported | `ResearchReport.jsx` legacy branch | separate markup, legend hidden under 3 sections | `SonarAnswerFrame` + `ReportDeskSummary` |
-| Saved research, history (past runs) | `workspace-pages/SavedItemClient`, `PastRunClient`, `SavedAnswerView` | via `ResearchReport` / frame | inherits the above |
-| Organizational Sonar report | `org/sonar/SonarReportPage.jsx` | via `ResearchReport` | inherits the above |
+| Path                                           | Host                                                                  | Shell before                                                             | Shell now                                     |
+| ---------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------- |
+| Quick ping (company, topic)                    | `landing/SonarPingBoard.jsx`                                          | `SonarAnswerFrame`                                                       | unchanged                                     |
+| Country / macro ping                           | `landing/SonarCountryBoard.jsx`                                       | `SonarAnswerFrame`                                                       | unchanged                                     |
+| Congress profile ping                          | `congress/CongressProfileReport.jsx` inside the ping board            | `SonarAnswerFrame`                                                       | unchanged                                     |
+| Standard / deep research with an answer        | `research/ResearchReport.jsx` to `ResearchBoard.jsx`                  | `SonarAnswerFrame`                                                       | composed results moved under the Desk Summary |
+| Research Composer result, 13F ownership report | `CompositionReport.jsx`, `OwnershipReport.jsx`                        | above the Desk Summary (board `lead`) or at the top of the legacy report | first cell after the Desk Summary             |
+| Investment memo (positioning, fund fit, risk)  | `ResearchReport.jsx` legacy branch                                    | separate markup with `ReportContents`, no Desk Summary                   | `SonarAnswerFrame` + `ReportDeskSummary`      |
+| Run in progress, partial, failed, unsupported  | `ResearchReport.jsx` legacy branch                                    | separate markup, legend hidden under 3 sections                          | `SonarAnswerFrame` + `ReportDeskSummary`      |
+| Saved research, history (past runs)            | `workspace-pages/SavedItemClient`, `PastRunClient`, `SavedAnswerView` | via `ResearchReport` / frame                                             | inherits the above                            |
+| Organizational Sonar report                    | `org/sonar/SonarReportPage.jsx`                                       | via `ResearchReport`                                                     | inherits the above                            |
 
 `ReportContents.jsx` and `report-sections.js` were removed: the legend returned `null` below three sections, so a short report lost its navigation and shifted left. The frame's persistent navigation (`answer-sections.js`) replaces it, with stable `sa-<key>` anchors in live and saved reports.
 
 ## 2. Existing Ezana chart inventory
 
-| Component | Location | Type | Data | Interaction | Styling | Reuse | Sonar use |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `EzDonut` | `components/charts/` | donut | segments `{key,label,value}` | hover, controlled active | `ez-donut.css`, tokens | reusable | `SonarExposureBreakdown` wraps it |
-| `EzRadar` | `components/charts/` | radar (Recharts) | rows per axis, series | legend isolate, tooltip | tokens, glow | reusable | factor profiles (future registry entry) |
-| `EzScatterBrush` | `components/charts/` | canvas scatter + marginals | points `{x,y}` | brush, keyboard | tokens | reusable | correlation (future entry) |
-| `EzSentimentBar` | `components/charts/` | segmented share bar | parts with tone | none | tokens | reusable | buy/sell distribution (future entry) |
-| `EzContourStrata` | `components/charts/` | canvas band (drawdown) | stations base/top | crosshair, pin | tokens | reusable | backtest drawdown (quant template) |
-| `GradientAreaChart` | `components/ui/` | area (Recharts) | rows + dataKey | tooltip | `CHART` theme | reusable | price and metric trends |
-| `StockHeatmap` | `components/company-research/` | treemap | hardcoded sector data | hover, keys, click | tokens | coupled to its page | layout extracted to `lib/charts/squarify.js` and shared |
-| Research board `LineChart`, `RankingModule` | `sonar/research/ResearchBoard.jsx` | SVG line, ranked bars + table view | analysis visualizations | chart/table toggle | `research-board.css` | mature, kept | still render line and single rankings |
-| `ResearchChart` | `sonar/research/ResearchReport.jsx` | fallback SVG | any vis | none | `research-report.css` | fallback | unknown types |
-| `CHART` | `lib/chart-theme.js` | Recharts props | | | | shared | all Recharts charts |
+| Component                                   | Location                            | Type                               | Data                         | Interaction              | Styling                | Reuse               | Sonar use                                               |
+| ------------------------------------------- | ----------------------------------- | ---------------------------------- | ---------------------------- | ------------------------ | ---------------------- | ------------------- | ------------------------------------------------------- |
+| `EzDonut`                                   | `components/charts/`                | donut                              | segments `{key,label,value}` | hover, controlled active | `ez-donut.css`, tokens | reusable            | `SonarExposureBreakdown` wraps it                       |
+| `EzRadar`                                   | `components/charts/`                | radar (Recharts)                   | rows per axis, series        | legend isolate, tooltip  | tokens, glow           | reusable            | factor profiles (future registry entry)                 |
+| `EzScatterBrush`                            | `components/charts/`                | canvas scatter + marginals         | points `{x,y}`               | brush, keyboard          | tokens                 | reusable            | correlation (future entry)                              |
+| `EzSentimentBar`                            | `components/charts/`                | segmented share bar                | parts with tone              | none                     | tokens                 | reusable            | buy/sell distribution (future entry)                    |
+| `EzContourStrata`                           | `components/charts/`                | canvas band (drawdown)             | stations base/top            | crosshair, pin           | tokens                 | reusable            | backtest drawdown (quant template)                      |
+| `GradientAreaChart`                         | `components/ui/`                    | area (Recharts)                    | rows + dataKey               | tooltip                  | `CHART` theme          | reusable            | price and metric trends                                 |
+| `StockHeatmap`                              | `components/company-research/`      | treemap                            | hardcoded sector data        | hover, keys, click       | tokens                 | coupled to its page | layout extracted to `lib/charts/squarify.js` and shared |
+| Research board `LineChart`, `RankingModule` | `sonar/research/ResearchBoard.jsx`  | SVG line, ranked bars + table view | analysis visualizations      | chart/table toggle       | `research-board.css`   | mature, kept        | still render line and single rankings                   |
+| `ResearchChart`                             | `sonar/research/ResearchReport.jsx` | fallback SVG                       | any vis                      | none                     | `research-report.css`  | fallback            | unknown types                                           |
+| `CHART`                                     | `lib/chart-theme.js`                | Recharts props                     |                              |                          |                        | shared              | all Recharts charts                                     |
 
 ## 3. Supplied 21st.dev components: compatibility and mapping
 
 The source files were referenced but not attached to the request; the adaptations follow the brief's description of each and the earlier 21st.dev ports already in the repo (`StockHeatmap`, `EzScatterBrush`, `EzContourStrata`). The repo is JavaScript, no TypeScript, no Tailwind, no shadcn (CLAUDE.md and the branding guide), so every adaptation is plain JSX with scoped CSS and JSDoc contracts. No dependency was added.
 
-| Source | Sonar component | Kept | Removed |
-| --- | --- | --- | --- |
-| `market-watchlist.tsx` | `SonarResearchSecuritiesMonitor` | sortable rows, selection, sparkline | 5 hardcoded assets, blue accent, live ticking |
-| `creator-dashboard.tsx` | `SonarActivityTimeline` (activity family) | annotated series, period metrics, event markers, event feed | creator metrics, payouts, synthetic generators, full-page wrapper |
-| `leads-data-table.tsx` | `SonarFinancialResearchTable` | sort, filter, search, column visibility, selection, pagination, export | CRM fields, probability scores, status pills, row animation |
-| `bar-race-chart.tsx` | `SonarRankingEvolutionChart` | rank movement, play | interpolation; animates only across real snapshots, static for one |
-| `c-chart-20.tsx` | `SonarExposureBreakdown` | donut + legend | its own donut (uses `EzDonut`); donut only for exclusive categories |
-| `led-matrix-sales.tsx` (supplied twice, one design) | `SonarFinancialActivityMatrix` | dot-matrix per period | orange gradients, commerce styling; absent data is hatched, never zero |
-| `progress-metric-card.tsx` (+ `metric-chart`, `metric-controls`) | `SonarFinancialMetricCard` | value, change, sparkline | goal/progress semantics; tone follows metric polarity |
-| `market-heatmap.tsx` | `SonarInvestmentUniverseHeatmap` | treemap, hover, keys | second treemap engine (shares `squarify`); area and colour must be labelled measures |
+| Source                                                           | Sonar component                           | Kept                                                                   | Removed                                                                              |
+| ---------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `market-watchlist.tsx`                                           | `SonarResearchSecuritiesMonitor`          | sortable rows, selection, sparkline                                    | 5 hardcoded assets, blue accent, live ticking                                        |
+| `creator-dashboard.tsx`                                          | `SonarActivityTimeline` (activity family) | annotated series, period metrics, event markers, event feed            | creator metrics, payouts, synthetic generators, full-page wrapper                    |
+| `leads-data-table.tsx`                                           | `SonarFinancialResearchTable`             | sort, filter, search, column visibility, selection, pagination, export | CRM fields, probability scores, status pills, row animation                          |
+| `bar-race-chart.tsx`                                             | `SonarRankingEvolutionChart`              | rank movement, play                                                    | interpolation; animates only across real snapshots, static for one                   |
+| `c-chart-20.tsx`                                                 | `SonarExposureBreakdown`                  | donut + legend                                                         | its own donut (uses `EzDonut`); donut only for exclusive categories                  |
+| `led-matrix-sales.tsx` (supplied twice, one design)              | `SonarFinancialActivityMatrix`            | dot-matrix per period                                                  | orange gradients, commerce styling; absent data is hatched, never zero               |
+| `progress-metric-card.tsx` (+ `metric-chart`, `metric-controls`) | `SonarFinancialMetricCard`                | value, change, sparkline                                               | goal/progress semantics; tone follows metric polarity                                |
+| `market-heatmap.tsx`                                             | `SonarInvestmentUniverseHeatmap`          | treemap, hover, keys                                                   | second treemap engine (shares `squarify`); area and colour must be labelled measures |
 
 ## 4. Shell and spacing standard
 

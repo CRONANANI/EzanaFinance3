@@ -14,6 +14,7 @@ Date: Dec 1 2026. Brief: "Sonar 6.7 final UI refinement: consistent spacing, gla
 Measured on that screenshot, the ground is (7, 17, 14) and a card is (8, 25, 19).
 
 **What every Sonar card now uses:**
+
 - `--sonar-card-surface: color-mix(in srgb, var(--emerald) 5%, transparent)`, the same formula as `--san-card`.
 - Panels inside a card (the evidence list, tiles, insets) add one more 5% veil (`--sonar-inset-surface`). The opaque #141b23 inset is no longer used for them.
 - Outline, highlight, drop shadow and blur are all off. The radius is the reference's 12px (`--radius-lg`).
@@ -26,22 +27,23 @@ Measured on that screenshot, the ground is (7, 17, 14) and a card is (8, 25, 19)
 
 **Contrast**, measured on the production ground (`--dsi-ground-deep`, the same in light-mode and dark-mode accounts): 0 of 1,603 text nodes are below 4.5:1 in either account mode.
 
-| Element | Ratio |
-| --- | --- |
-| Faint zone label | 5.00 |
-| Source badge | 5.25 |
-| Card title in muted grey | 5.52 |
-| Muted subtitles and axis text | 5.91 |
-| Status chip | 6.31 |
-| Role eyebrow | 6.68 |
-| Body | 10.45 |
-| Headline | 16.70 |
+| Element                       | Ratio |
+| ----------------------------- | ----- |
+| Faint zone label              | 5.00  |
+| Source badge                  | 5.25  |
+| Card title in muted grey      | 5.52  |
+| Muted subtitles and axis text | 5.91  |
+| Status chip                   | 6.31  |
+| Role eyebrow                  | 6.68  |
+| Body                          | 10.45 |
+| Headline                      | 16.70 |
 
 The sections below describe the first version and are kept for the record. Where they give the 78% card, the white outline or the blur, this revision replaces them.
 
 ## What was taken from the reference, and what was not
 
 **Taken (principles only):**
+
 - semi-transparent panel backgrounds;
 - a soft white outline;
 - a one-pixel inner highlight on the top edge;
@@ -51,6 +53,7 @@ The sections below describe the first version and are kept for the record. Where
 - accessible contrast, with reduced-transparency and forced-colours fallbacks.
 
 **Not taken:**
+
 - none of the component's code, sample data or navigation;
 - not its background photograph or its Manrope font;
 - not its GSAP animations;
@@ -62,14 +65,14 @@ GSAP was already in `package.json` before this change, and Sonar still does not 
 
 The values live in `src/components/sonar/sonar-card-colors.css`, the single colour authority. They are scoped to the forced-dark Sonar answer and never declared on `:root`.
 
-| Token | Value | Role |
-| --- | --- | --- |
-| `--sonar-card-surface` | rgba(15, 21, 28, 0.78) | The canonical card colour at 78%: a trace of the Sonar ground shows through |
-| `--sonar-card-outline` | rgba(255, 255, 255, 0.11) | Restrained white outline on every top-level card |
-| `--sonar-card-outline-hover` | rgba(255, 255, 255, 0.17) | Hover |
-| `--sonar-card-highlight` | inset 0 1px 0 rgba(255, 255, 255, 0.045) | Top-edge highlight |
-| `--sonar-card-depth` | 0 6px 18px rgba(0, 0, 0, 0.08) | Faint drop |
-| `--sonar-card-blur` | blur(8px) | Backdrop blur |
+| Token                        | Value                                    | Role                                                                        |
+| ---------------------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
+| `--sonar-card-surface`       | rgba(15, 21, 28, 0.78)                   | The canonical card colour at 78%: a trace of the Sonar ground shows through |
+| `--sonar-card-outline`       | rgba(255, 255, 255, 0.11)                | Restrained white outline on every top-level card                            |
+| `--sonar-card-outline-hover` | rgba(255, 255, 255, 0.17)                | Hover                                                                       |
+| `--sonar-card-highlight`     | inset 0 1px 0 rgba(255, 255, 255, 0.045) | Top-edge highlight                                                          |
+| `--sonar-card-depth`         | 0 6px 18px rgba(0, 0, 0, 0.08)           | Faint drop                                                                  |
+| `--sonar-card-blur`          | blur(8px)                                | Backdrop blur                                                               |
 
 **How the values were tuned.** The brief suggested 76% opacity, a 12% outline, a 4.5% highlight, an 8% drop and 8px blur. These were tuned against renders on two grounds:
 
@@ -96,6 +99,7 @@ The tuned values are 78% opacity (one step darker, so muted text keeps 5:1) and 
 A card inside a card is an opaque inset (`--sonar-inset`), with no outline, shadow or blur. A chart therefore never sits on two layers of glass, and the blur only ever samples the page ground, never chart content.
 
 **What this replaces:**
+
 - the opaque #0f151c card with a 7% outline on some families and none on others (valuation, library, deep blocks and the inspector had no outline);
 - the Desk Summary's emerald frame.
 
@@ -103,13 +107,13 @@ There is now one coordinated outline on every card. On the Desk Summary, emerald
 
 ### Fallbacks
 
-| Condition | Result |
-| --- | --- |
-| `prefers-reduced-transparency: reduce` or `prefers-contrast: more` | Opaque canonical card, no blur, no highlight |
-| `forced-colors: active` | Canvas surface, CanvasText outline (Highlight on hover), no shadow, no blur |
-| Screens up to 760px | No blur (cost on low-power GPUs); the translucency stays |
-| `prefers-reduced-motion: reduce` | No outline transition |
-| Outside the forced-dark answer (a saved org report on the app surface) | The variables are undefined, so the earlier surfaces stay |
+| Condition                                                              | Result                                                                      |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `prefers-reduced-transparency: reduce` or `prefers-contrast: more`     | Opaque canonical card, no blur, no highlight                                |
+| `forced-colors: active`                                                | Canvas surface, CanvasText outline (Highlight on hover), no shadow, no blur |
+| Screens up to 760px                                                    | No blur (cost on low-power GPUs); the translucency stays                    |
+| `prefers-reduced-motion: reduce`                                       | No outline transition                                                       |
+| Outside the forced-dark answer (a saved org report on the app surface) | The variables are undefined, so the earlier surfaces stay                   |
 
 ### Performance
 
@@ -117,10 +121,10 @@ The Sonar ground is a static gradient: it has no animation and nothing repaints 
 
 I scrolled the semis screen at 1440 for 240 frames over the band ground, with and without the blur. This was headless Chrome with software compositing, so treat the numbers as indicative only.
 
-| | Median frame | 95th percentile frame |
-| --- | --- | --- |
-| Blur on | 33.4ms | 50 to 67ms |
-| Blur off | 33.4ms | 50ms |
+|          | Median frame | 95th percentile frame |
+| -------- | ------------ | --------------------- |
+| Blur on  | 33.4ms       | 50 to 67ms            |
+| Blur off | 33.4ms       | 50ms                  |
 
 - Main-thread task time was not higher with the blur.
 - Layout and style recalculation were unchanged.
@@ -143,6 +147,7 @@ Two inks were raised where the translucent card lowered contrast:
 ## Files
 
 **Changed**
+
 - `src/components/sonar/sonar-card-colors.css`: material tokens and fallbacks.
 - `src/components/sonar/research/research-board.css`:
   - the material rule and the nested reset;
@@ -154,5 +159,6 @@ Two inks were raised where the translucent card lowered contrast:
 - `src/components/sonar/charts/sonar-dashboard-cards.css`: "Behind" chip ink.
 
 **Tests**
+
 - New: `scripts/check-sonar-glass-spacing.mjs` (12 tests, chained into `npm test`).
 - Updated: `check-sonar-card-colors.mjs` (no card wears a role frame now).

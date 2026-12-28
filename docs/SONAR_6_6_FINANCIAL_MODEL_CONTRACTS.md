@@ -6,17 +6,17 @@ Money is in currency units (not thousands or millions). Rates, margins and growt
 
 ## Statuses
 
-| Status | Meaning |
-| --- | --- |
-| `complete` | Every output computed from verified inputs |
-| `complete_with_limitations` | Computed, with disclosed warnings (for example a dominant terminal value) |
-| `partial` | Some outputs withheld (for example equity value without debt) |
-| `missing_critical_input` | A required input is absent; no value is produced |
-| `unsupported_business_type` | The model does not apply to this kind of company |
-| `invalid_assumptions` | Assumptions are inconsistent (WACC at or below terminal growth, currency mismatch, bad horizon) |
-| `provider_unavailable` | The data provider failed |
-| `calculation_failed` | Arithmetic produced a non-finite number |
-| `price_basis_unverified` | The intrinsic value stands, but the comparison with the share price is withheld |
+| Status                      | Meaning                                                                                         |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| `complete`                  | Every output computed from verified inputs                                                      |
+| `complete_with_limitations` | Computed, with disclosed warnings (for example a dominant terminal value)                       |
+| `partial`                   | Some outputs withheld (for example equity value without debt)                                   |
+| `missing_critical_input`    | A required input is absent; no value is produced                                                |
+| `unsupported_business_type` | The model does not apply to this kind of company                                                |
+| `invalid_assumptions`       | Assumptions are inconsistent (WACC at or below terminal growth, currency mismatch, bad horizon) |
+| `provider_unavailable`      | The data provider failed                                                                        |
+| `calculation_failed`        | Arithmetic produced a non-finite number                                                         |
+| `price_basis_unverified`    | The intrinsic value stands, but the comparison with the share price is withheld                 |
 
 `worstStatus()` combines statuses by severity.
 
@@ -47,28 +47,28 @@ Terminal value: perpetuity `FCFF_N x (1 + g) / (WACC - g)`, requiring WACC - g o
 
 ## Withholding rules
 
-| Condition | Withheld | Kept |
-| --- | --- | --- |
-| Cash or debt missing | Equity value, value per share | Enterprise value |
-| Non-positive enterprise value | Equity value, value per share | Enterprise value, disclosure |
-| Share count missing, stale (over 200 days) or not diluted | Value per share | Equity value |
-| Price stale (over 10 days), in another currency, without a source, or not split-adjusted | Upside against the price | Intrinsic value |
-| Revenue currency differs from model currency | Everything (`invalid_assumptions`) | |
-| Business type unsupported | DCF and (for insurers and banks) EV multiples | Equity multiples where they apply |
+| Condition                                                                                | Withheld                                      | Kept                              |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------- |
+| Cash or debt missing                                                                     | Equity value, value per share                 | Enterprise value                  |
+| Non-positive enterprise value                                                            | Equity value, value per share                 | Enterprise value, disclosure      |
+| Share count missing, stale (over 200 days) or not diluted                                | Value per share                               | Equity value                      |
+| Price stale (over 10 days), in another currency, without a source, or not split-adjusted | Upside against the price                      | Intrinsic value                   |
+| Revenue currency differs from model currency                                             | Everything (`invalid_assumptions`)            |                                   |
+| Business type unsupported                                                                | DCF and (for insurers and banks) EV multiples | Equity multiples where they apply |
 
 Missing values are never treated as zero.
 
 ## Comparable multiples
 
-| Key | Numerator | Denominator |
-| --- | --- | --- |
-| `ev_revenue` | Enterprise value | Revenue |
-| `ev_ebitda` | Enterprise value | EBITDA |
-| `ev_ebit` | Enterprise value | EBIT |
-| `ev_fcf` | Enterprise value | Unlevered FCF |
-| `pe` | Market capitalisation | Net income |
-| `p_fcf` | Market capitalisation | Free cash flow |
-| `fcf_yield` | Free cash flow | Market capitalisation |
+| Key          | Numerator             | Denominator           |
+| ------------ | --------------------- | --------------------- |
+| `ev_revenue` | Enterprise value      | Revenue               |
+| `ev_ebitda`  | Enterprise value      | EBITDA                |
+| `ev_ebit`    | Enterprise value      | EBIT                  |
+| `ev_fcf`     | Enterprise value      | Unlevered FCF         |
+| `pe`         | Market capitalisation | Net income            |
+| `p_fcf`      | Market capitalisation | Free cash flow        |
+| `fcf_yield`  | Free cash flow        | Market capitalisation |
 
 Enterprise value never divides an equity-only denominator, and market capitalisation never divides a pre-debt denominator (`validateMultipleDef`). A zero or negative denominator is NM and excluded from statistics. Peers on another period basis or currency are excluded with a reason. Outliers are flagged beyond 1.5 interquartile ranges; the median includes them and the flag is shown. Implied values use the peer median times the subject's denominator, bridged with the subject's own cash and debt. Comparable values are never averaged with the DCF.
 

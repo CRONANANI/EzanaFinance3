@@ -9,6 +9,7 @@ Traces are in `docs/SONAR_DASHBOARD_INTEGRATION_VALIDATION.md` and screenshots i
 The brief describes eleven screenshots of one Microsoft DCF answer. The image files themselves were not attached to this session, only the written brief, so the findings below come from its descriptions (problems A to H).
 
 I reproduced the answer faithfully with the `msft-dcf-memo` fixture. It is the same question, classified the same way, and it runs through the real 6.6 engine. The reproduction showed:
+
 - a document-style memo ("Investment view", "Material risks, ranked", transparent sections);
 - no valuation cards, even though the 6.6 workbench was in the data;
 - no charts;
@@ -52,6 +53,7 @@ The workbench was in the data but not displayed (question 14). Quick, standard a
 ## 5. Missing visualization candidates
 
 Added deterministic adapters over existing verified values:
+
 - **`valuation_kpis`:** value per share; the market comparison, or why it is withheld; WACC; terminal share of EV.
 - **`valuation_capex`:** reported fiscal-year capex windows from `history.capexHistory` (now kept on the model), then the model's capex path and projected FCFF.
 
@@ -83,14 +85,14 @@ Breaking the summary paragraph into a different structure was not done: the boar
 
 The 6.6 parts compose as cards. A DCF, free cash flow and capex question gets:
 
-| Row | Cards |
-| --- | --- |
-| 1 | KPI row |
-| 2 | Summary and equity bridge (5) beside the forecast cash flows (7) |
-| 3 | Capex intensity and FCF (5) beside the capex sensitivity grid (7), preselected |
-| 4 | Drivers |
-| 5 | Scenarios |
-| 6 | Assumptions and methodology, with the editor |
+| Row | Cards                                                                          |
+| --- | ------------------------------------------------------------------------------ |
+| 1   | KPI row                                                                        |
+| 2   | Summary and equity bridge (5) beside the forecast cash flows (7)               |
+| 3   | Capex intensity and FCF (5) beside the capex sensitivity grid (7), preselected |
+| 4   | Drivers                                                                        |
+| 5   | Scenarios                                                                      |
+| 6   | Assumptions and methodology, with the editor                                   |
 
 A plain intrinsic-value question gets no capex card and the WACC grid.
 
@@ -103,6 +105,7 @@ The first row's padding was removed. `.sdr-report:has(.san)` draws no outline or
 ## 11. Query-aware report navigation
 
 `subNavFor` lists the composed cards under their section:
+
 - valuation: Value and equity bridge, Cash flow, Capex intensity, Sensitivities, Drivers, Scenarios, Assumptions;
 - technical: Price and momentum.
 
@@ -115,6 +118,7 @@ Memo answers now get the board's tools row: Research controls, Evidence and sour
 ## 13. Follow-up suggestion logic
 
 `lib/sonar/dashboard/followups.js` is deterministic and makes no model call. Suggestions are built from the theme, the subject, what the answer holds and the run's own related questions, with near-duplicates removed. Each suggestion has a kind:
+
 - **model:** parsed by `finmodel/followup.js`. It is sent as a follow-up to this run (`parentRunId`), so the saved DCF snapshot is reused.
 - **ask:** a follow-up on this research.
 - **new:** a new research run.
@@ -124,6 +128,7 @@ Model changes are offered only when a DCF exists.
 ## 14 and 15. Uniform cards, density and opacity
 
 The new cards and blocks use the 6.7 tokens:
+
 - `--sonar-gap` of 10px, dense gap of 8px;
 - `--srb-panel` surfaces;
 - radius tokens.
@@ -158,6 +163,7 @@ Ten families compose to distinct, valid dashboards: valuation (memo), technical,
 ## 20 and 21. Browser screenshots and responsive results
 
 `docs/sonar/response-repair/` holds:
+
 - before and after for the Microsoft memo;
 - the Microsoft memo at 1440, 768 and 390;
 - NVIDIA, Palantir, lobbying and rates at 1440;
@@ -170,6 +176,7 @@ Across 60 renders at 1440, 1280, 1024, 768, 390 and 320 px there was no horizont
 ## 22. Regression tests
 
 All 73 `scripts/check-sonar*.mjs` suites pass, including:
+
 - the new `check-sonar-response-repair.mjs` (13 tests);
 - 6.6 (59);
 - 6.7 (63);
@@ -181,6 +188,7 @@ Lint and the branding guard are clean, and `npm run build` succeeds.
 ## 23. Files changed
 
 **Library**
+
 - `src/lib/sonar/research-board.js`: `isBoardReport`, plain methodology text.
 - `src/lib/sonar/plain-method.js`: new.
 - `src/lib/sonar/dashboard/followups.js`: new.
@@ -195,6 +203,7 @@ Lint and the branding guard are clean, and `npm run build` succeeds.
 - `src/lib/sonar/composer/execute.js`: plain debt basis in the limitation.
 
 **Components**
+
 - `ResearchReport.jsx`: memo on the board.
 - `DeepResearch.jsx`: `isBoardReport`.
 - `ResearchBoard.jsx`: supporting detail, suggestions, sub-navigation, coverage.
@@ -205,6 +214,7 @@ Lint and the branding guard are clean, and `npm run build` succeeds.
 - `ValuationSection.jsx`.
 
 **CSS**
+
 - `research-board.css`
 - `sonar-answer-frame.css`
 - `deep-research.css`
@@ -213,6 +223,7 @@ Lint and the branding guard are clean, and `npm run build` succeeds.
 - `valuation.css`
 
 **Tests and docs**
+
 - `scripts/check-sonar-response-repair.mjs`, `check-sonar-6-7.mjs`, `check-sonar-research-board.mjs`, `package.json`.
 - The two docs and the screenshots.
 

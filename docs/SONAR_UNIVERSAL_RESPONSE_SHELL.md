@@ -4,12 +4,12 @@ Every Sonar route ends in one of two states: an answer that passed the query-evi
 contract, or a transparent state that says what the question needs and offers the run that
 computes it. There is no third state where a mismatched answer is shown as a success.
 
-| Route | Answer | Honest state |
-| --- | --- | --- |
-| Quick ping (landing band, /sonar) | Desk Summary over admitted evidence | `SonarComputedRequired`: universe, conditions and how each is read, "Run the screen as research" |
-| Quick ping (/api/sonar/query) | Live briefing over admitted evidence | Same component, from `computedRequired` |
-| Standard and deep research | ResearchBoard with the Composer's computed tables and charts | Engine audit, valuation gap, coverage notes (unchanged) |
-| Saved, history, follow-ups | Rebuilt from the saved run | Same as their source route |
+| Route                             | Answer                                                       | Honest state                                                                                     |
+| --------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Quick ping (landing band, /sonar) | Desk Summary over admitted evidence                          | `SonarComputedRequired`: universe, conditions and how each is read, "Run the screen as research" |
+| Quick ping (/api/sonar/query)     | Live briefing over admitted evidence                         | Same component, from `computedRequired`                                                          |
+| Standard and deep research        | ResearchBoard with the Composer's computed tables and charts | Engine audit, valuation gap, coverage notes (unchanged)                                          |
+| Saved, history, follow-ups        | Rebuilt from the saved run                                   | Same as their source route                                                                       |
 
 Header controls (Research Controls, Evidence and Sources, Next Steps) are the existing
 `SonarAnswerFrame` tools row on research routes. Next Steps on a computed Quick state are the

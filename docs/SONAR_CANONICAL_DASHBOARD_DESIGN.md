@@ -70,15 +70,15 @@ behind dense figures.
 
 The shell and the language are fixed; the analytical cards follow the question and the data:
 
-| Family | Primary cards |
-| --- | --- |
-| Financial screen | Ranked measure bars with threshold and prior period, holder flows, condition scatter, funnel, matches and near misses, checks, gaps (`ScreenDashboard`) |
-| DCF and valuation | Cash-flow trend, capex intensity, assumption editor, sensitivity heatmap, scenarios, equity bridge, terminal value (6.6 single model) |
-| Technical | Price and volume from validated OHLCV, RSI, moving averages, MACD where supported |
-| Government contracts | Exposure, agency concentration, fiscal-year obligations (never revenue), coverage |
-| Lobbying | Spend trend, rankings, issue concentration, filings |
-| Ownership | Manager counts, position changes, concentration, comparable periods |
-| Macro | Series, country comparisons, drivers, events |
+| Family               | Primary cards                                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Financial screen     | Ranked measure bars with threshold and prior period, holder flows, condition scatter, funnel, matches and near misses, checks, gaps (`ScreenDashboard`) |
+| DCF and valuation    | Cash-flow trend, capex intensity, assumption editor, sensitivity heatmap, scenarios, equity bridge, terminal value (6.6 single model)                   |
+| Technical            | Price and volume from validated OHLCV, RSI, moving averages, MACD where supported                                                                       |
+| Government contracts | Exposure, agency concentration, fiscal-year obligations (never revenue), coverage                                                                       |
+| Lobbying             | Spend trend, rankings, issue concentration, filings                                                                                                     |
+| Ownership            | Manager counts, position changes, concentration, comparable periods                                                                                     |
+| Macro                | Series, country comparisons, drivers, events                                                                                                            |
 
 ## Anti-patterns
 

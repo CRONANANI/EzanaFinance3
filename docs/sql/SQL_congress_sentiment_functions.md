@@ -6,6 +6,7 @@ and nothing else: no table, column or policy changes. Execution is limited to
 `service_role` (the API routes call them through the admin client).
 
 Counting rules:
+
 - A buy is `type = 'purchase'`. A sell is `type in ('sale', 'sale_partial')`.
   Exchanges are left out.
 - Dollars are the midpoint of the disclosed range (`amount_mid`), so dollar

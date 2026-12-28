@@ -15,35 +15,35 @@ The label was wrong; the failure was not a timeout.
 
 ## 2. Fixes
 
-| Area | Change |
-| --- | --- |
-| Writer budget | Standard profile: 2,400 tokens (cap 2,900), a 55 s budget, 32 s reserved for the writer, and a 34 s hop. The synthesis input carries a length budget. |
-| Truncation | The provider now returns `stop_reason`. A cut reply is repaired by `repairTruncatedJson`: only complete array items and top-level keys survive, so no half-written finding is kept. The report says when it was shortened. |
-| Honest labels | The fallback states the real cause: truncated, timeout, provider, invalid or skipped (`WRITER_FAILURE`). It is recorded on the run in `plan.writer`. |
-| Required tasks | A supported ownership ranking is required. The server adds it when the page omitted it, unless the reader removed it (the composer now sends its dismissed capabilities). |
-| Fulfillment | `intentFulfillment` checks holdings, 13F data, the computed ranking and the reporting period. When any check fails, the reader gets a notice. |
-| Safe reuse | `result-reuse.js` (section 5). |
-| Entity candidates | Lower-case surnames ("which pelosi holdings") and possessives without an apostrophe ("Pelosis holdings") become candidates and are tried by server resolution. A lower-case candidate counts only if it resolves to a member of Congress. If none resolves, the ranking does not run on a guess. |
-| Compositional intent | `compositional.js` (section 4). |
-| Follow-ups | `followUpIntent`: a short follow-up that swaps the entity ("What about Tommy Tuberville?") or the ranking method ("rank by dollar value instead") inherits the parent's intent. |
-| Typos | Corrected against the domain vocabulary (one edit, words of 7+ letters). Names are never corrected. |
-| Telemetry | `plan.canonicalIntent` (signature, family, measure, operations, reuse source) and `plan.writer` on every run. There is no query text in the signature. |
+| Area                 | Change                                                                                                                                                                                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Writer budget        | Standard profile: 2,400 tokens (cap 2,900), a 55 s budget, 32 s reserved for the writer, and a 34 s hop. The synthesis input carries a length budget.                                                                                                                                            |
+| Truncation           | The provider now returns `stop_reason`. A cut reply is repaired by `repairTruncatedJson`: only complete array items and top-level keys survive, so no half-written finding is kept. The report says when it was shortened.                                                                       |
+| Honest labels        | The fallback states the real cause: truncated, timeout, provider, invalid or skipped (`WRITER_FAILURE`). It is recorded on the run in `plan.writer`.                                                                                                                                             |
+| Required tasks       | A supported ownership ranking is required. The server adds it when the page omitted it, unless the reader removed it (the composer now sends its dismissed capabilities).                                                                                                                        |
+| Fulfillment          | `intentFulfillment` checks holdings, 13F data, the computed ranking and the reporting period. When any check fails, the reader gets a notice.                                                                                                                                                    |
+| Safe reuse           | `result-reuse.js` (section 5).                                                                                                                                                                                                                                                                   |
+| Entity candidates    | Lower-case surnames ("which pelosi holdings") and possessives without an apostrophe ("Pelosis holdings") become candidates and are tried by server resolution. A lower-case candidate counts only if it resolves to a member of Congress. If none resolves, the ranking does not run on a guess. |
+| Compositional intent | `compositional.js` (section 4).                                                                                                                                                                                                                                                                  |
+| Follow-ups           | `followUpIntent`: a short follow-up that swaps the entity ("What about Tommy Tuberville?") or the ranking method ("rank by dollar value instead") inherits the parent's intent.                                                                                                                  |
+| Typos                | Corrected against the domain vocabulary (one edit, words of 7+ letters). Names are never corrected.                                                                                                                                                                                              |
+| Telemetry            | `plan.canonicalIntent` (signature, family, measure, operations, reuse source) and `plan.writer` on every run. There is no query text in the signature.                                                                                                                                           |
 
 Still marked unsupported and never substituted: institutional ownership percentage, lowest-first ranking, and recent-trades-only universes. The reader sees a notice.
 
 ## 3. Live execution traces (production, guest, built-in browser)
 
-| | Query A, before | Query B, before | Query A, after | Query B, after |
-| --- | --- | --- | --- | --- |
-| deployment | a2bb190e | a2bb190e | 4dec9176 | 4dec9176 |
-| run (UTC) | 11:26:21 | 11:27:29 | 11:55:48 | 11:57:14 |
-| ownership ranking | yes | yes | yes | yes, reused from 11:55:17 |
-| 13F quarter / eligible / matched | 2026-09-30 / 20 / 20 | same | same | same |
-| ranks 1 to 5 | MSFT 1,255, AAPL 1,244, AMZN 1,218, NVDA 1,195, GOOGL 1,129 | identical | identical | identical |
-| written analysis | failed (deterministic) | failed | completed (2,727 output tokens) | completed |
-| confidence shown | Medium | Medium | High | High |
-| plan signature | n/a | n/a | cri1-80316b515b0a073f (resolved) | cri1-80316b515b0a073f |
-| duration | 23.5 s | 22.1 s | 31.3 s | 29.5 s |
+|                                  | Query A, before                                             | Query B, before | Query A, after                   | Query B, after            |
+| -------------------------------- | ----------------------------------------------------------- | --------------- | -------------------------------- | ------------------------- |
+| deployment                       | a2bb190e                                                    | a2bb190e        | 4dec9176                         | 4dec9176                  |
+| run (UTC)                        | 11:26:21                                                    | 11:27:29        | 11:55:48                         | 11:57:14                  |
+| ownership ranking                | yes                                                         | yes             | yes                              | yes, reused from 11:55:17 |
+| 13F quarter / eligible / matched | 2026-09-30 / 20 / 20                                        | same            | same                             | same                      |
+| ranks 1 to 5                     | MSFT 1,255, AAPL 1,244, AMZN 1,218, NVDA 1,195, GOOGL 1,129 | identical       | identical                        | identical                 |
+| written analysis                 | failed (deterministic)                                      | failed          | completed (2,727 output tokens)  | completed                 |
+| confidence shown                 | Medium                                                      | Medium          | High                             | High                      |
+| plan signature                   | n/a                                                         | n/a             | cri1-80316b515b0a073f (resolved) | cri1-80316b515b0a073f     |
+| duration                         | 23.5 s                                                      | 22.1 s          | 31.3 s                           | 29.5 s                    |
 
 Query B, after, showed: "Sonar reused the ownership calculation it completed at 11:55 UTC on the same data: no new disclosures or 13F filings have arrived since."
 

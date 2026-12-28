@@ -8,17 +8,18 @@ Companion to `docs/SONAR_RESPONSE_EXPERIENCE_REPAIR.md`. These are the actual ca
 
 Every case below was rendered through `ResearchReport` at 1440, 1280, 1024, 768, 390 and 320 px. That is 60 renders.
 
-| Check | Result |
-| --- | --- |
-| Horizontal overflow | None |
-| Console errors | None (only the harness's missing font files returned 404) |
-| Contents menu top versus query bar top (desktop) | Level at 1024 px and wider |
-| Suggested follow-ups | Present on every case |
-| Composition inspector | Present (development only) |
+| Check                                            | Result                                                    |
+| ------------------------------------------------ | --------------------------------------------------------- |
+| Horizontal overflow                              | None                                                      |
+| Console errors                                   | None (only the harness's missing font files returned 404) |
+| Contents menu top versus query bar top (desktop) | Level at 1024 px and wider                                |
+| Suggested follow-ups                             | Present on every case                                     |
+| Composition inspector                            | Present (development only)                                |
 
 The rendered card ids (`.srb-grid > .srb-cell[data-card]`) matched the selected cards in every trace, in order.
 
 Before the repair, the same Microsoft memo state rendered no dashboard:
+
 - `data-dashboard` was absent and the document path `.srr-body` was used;
 - no tools row and no suggestions;
 - the contents menu sat at y=80 under a query bar at y=49.
@@ -26,6 +27,7 @@ Before the repair, the same Microsoft memo state rendered no dashboard:
 Every board, not only the memo, had the menu 56px lower than the query bar (80 against 24). Screenshots: `docs/sonar/response-repair/`.
 
 Interaction, Microsoft memo at 1440 px:
+
 - **Capex edit.** Adding 3 points of capex intensity moved the KPI value ($163.58 to $144.64), the sensitivity base cell (same value) and the capex chart's year 5 point (22.7% to 25.7%, FCFF $80.3B to $70.7B) together, with **0 network requests**.
 - **Model suggestion.** Clicking a model suggestion ("How does a 10% WACC change the valuation?") went to the follow-up path with `parentRunId` set to the run, so the saved DCF snapshot is reused.
 - **New-research suggestion.** "Compare Microsoft's valuation with its closest peers" went to a new run.
@@ -45,21 +47,21 @@ Question: "Build a discounted cash flow valuation of Microsoft. Show the free ca
 - Requested dimensions: DCF valuation covered (valuation-kpis, valuation-summary); Free cash flow covered (valuation-forecast, valuation-capex); Capex intensity covered (valuation-capex); Discount rate covered (valuation-kpis, valuation-summary, valuation-assumptions); Terminal value covered (valuation-kpis, valuation-summary); Sensitivity covered (valuation-sensitivity, valuation-drivers)
 - Suggested follow-ups: "How does a 10% WACC change the valuation?" [model]; "What happens if Microsoft's capex stays at 23% of revenue for five years?" [model]; "Which assumptions contribute most to Microsoft's downside?" [ask]; "Compare Microsoft's valuation with its closest peers" [new]
 
-| # | Selected card | Type | Span (wide/mid) | Row | Reason |
-|---|---|---|---|---|---|
-| 1 | exec | desk_summary | 12/6 | 0 | Direct answer, findings and sources (always first) |
-| 2 | valuation-kpis | valuation_kpis | 12/6 | 1 | The headline figures of the model, each with its basis |
-| 3 | valuation-summary | valuation_summary | 5/6 | 2 | The model’s value and its bridge to equity |
-| 4 | valuation-forecast | valuation_forecast | 7/6 | 2 | The projected cash flows the value rests on |
-| 5 | valuation-capex | valuation_capex | 5/6 | 3 | Capex intensity and the free cash flow it leaves, as the question asks |
-| 6 | valuation-sensitivity | valuation_sensitivity | 7/6 | 3 | How the value moves with the input the question is about |
-| 7 | valuation-drivers | valuation_drivers | 12/6 | 4 | What moves the value between assumption sets |
-| 8 | valuation-scenarios | valuation_scenarios | 12/6 | 5 | Bear, base and bull with the assumptions each uses |
-| 9 | valuation-assumptions | valuation_assumptions | 12/6 | 6 | The assumptions, method and safeguards behind the value |
-| 10 | kpis | kpi_strip | 12/6 | 7 | Research metrics, after the valuation figures |
-| 11 | findings | findings | 7/6 | 8 | Key findings with their evidence |
-| 12 | team | research_team | 5/6 | 8 | Research team, confidence and method |
-| 13 | limits | methodology | 12/6 | 9 | Methodology and limitations stay visible |
+| #   | Selected card         | Type                  | Span (wide/mid) | Row | Reason                                                                 |
+| --- | --------------------- | --------------------- | --------------- | --- | ---------------------------------------------------------------------- |
+| 1   | exec                  | desk_summary          | 12/6            | 0   | Direct answer, findings and sources (always first)                     |
+| 2   | valuation-kpis        | valuation_kpis        | 12/6            | 1   | The headline figures of the model, each with its basis                 |
+| 3   | valuation-summary     | valuation_summary     | 5/6             | 2   | The model’s value and its bridge to equity                             |
+| 4   | valuation-forecast    | valuation_forecast    | 7/6             | 2   | The projected cash flows the value rests on                            |
+| 5   | valuation-capex       | valuation_capex       | 5/6             | 3   | Capex intensity and the free cash flow it leaves, as the question asks |
+| 6   | valuation-sensitivity | valuation_sensitivity | 7/6             | 3   | How the value moves with the input the question is about               |
+| 7   | valuation-drivers     | valuation_drivers     | 12/6            | 4   | What moves the value between assumption sets                           |
+| 8   | valuation-scenarios   | valuation_scenarios   | 12/6            | 5   | Bear, base and bull with the assumptions each uses                     |
+| 9   | valuation-assumptions | valuation_assumptions | 12/6            | 6   | The assumptions, method and safeguards behind the value                |
+| 10  | kpis                  | kpi_strip             | 12/6            | 7   | Research metrics, after the valuation figures                          |
+| 11  | findings              | findings              | 7/6             | 8   | Key findings with their evidence                                       |
+| 12  | team                  | research_team         | 5/6             | 8   | Research team, confidence and method                                   |
+| 13  | limits                | methodology           | 12/6            | 9   | Methodology and limitations stay visible                               |
 
 ### NVIDIA technical analysis
 
@@ -73,21 +75,21 @@ Question: "Is NVIDIA technically oversold?"
 - Requested dimensions: Price history covered (chart:technical, chart:nvda_rel); RSI covered (chart:technical)
 - Suggested follow-ups: "How has NVIDIA's RSI behaved after past oversold readings?" [new]; "How volatile has NVIDIA been over the last three months?" [new]; "How has NVIDIA performed against its sector this quarter?" [new]; "What are the main risks for NVIDIA right now?" [new]
 
-| # | Selected card | Type | Span (wide/mid) | Row | Reason |
-|---|---|---|---|---|---|
-| 1 | exec | desk_summary | 12/6 | 0 | Direct answer, findings and sources (always first) |
-| 2 | kpis | kpi_strip | 12/6 | 1 | Headline metrics for the question |
-| 3 | chart:technical | visual: candlestick | 6/6 | 2 | Candlestick (OHLC) for technical |
-| 4 | chart:nvda_rel | visual: relative | 6/6, natural height | 2 | Relative performance (rebased) for technical |
-| 5 | findings | findings | 7/6 | 3 | Key findings with their evidence |
-| 6 | team | research_team | 5/6 | 3 | Research team, confidence and method |
-| 7 | limits | methodology | 12/6 | 4 | Methodology and limitations stay visible |
+| #   | Selected card   | Type                | Span (wide/mid)     | Row | Reason                                             |
+| --- | --------------- | ------------------- | ------------------- | --- | -------------------------------------------------- |
+| 1   | exec            | desk_summary        | 12/6                | 0   | Direct answer, findings and sources (always first) |
+| 2   | kpis            | kpi_strip           | 12/6                | 1   | Headline metrics for the question                  |
+| 3   | chart:technical | visual: candlestick | 6/6                 | 2   | Candlestick (OHLC) for technical                   |
+| 4   | chart:nvda_rel  | visual: relative    | 6/6, natural height | 2   | Relative performance (rebased) for technical       |
+| 5   | findings        | findings            | 7/6                 | 3   | Key findings with their evidence                   |
+| 6   | team            | research_team       | 5/6                 | 3   | Research team, confidence and method               |
+| 7   | limits          | methodology         | 12/6                | 4   | Methodology and limitations stay visible           |
 
-| Rejected | Code | Why |
-|---|---|---|
-| NVIDIA daily OHLC | redundant | shows the same relationship as a card already selected |
+| Rejected           | Code      | Why                                                    |
+| ------------------ | --------- | ------------------------------------------------------ |
+| NVIDIA daily OHLC  | redundant | shows the same relationship as a card already selected |
 | NVIDIA daily close | redundant | shows the same relationship as a card already selected |
-| RSI (14) | redundant | shows the same relationship as a card already selected |
+| RSI (14)           | redundant | shows the same relationship as a card already selected |
 
 ### Palantir government exposure
 
@@ -101,16 +103,16 @@ Question: "How dependent is Palantir on government spending?"
 - Requested dimensions: none named beyond the theme
 - Suggested follow-ups: "Which agencies account for most of Palantir's contract awards?" [ask]; "How have Palantir's federal awards changed by fiscal year?" [ask]; "Which competitors win similar government contracts to Palantir?" [new]; "How complete is the government contract coverage for Palantir?" [ask]
 
-| # | Selected card | Type | Span (wide/mid) | Row | Reason |
-|---|---|---|---|---|---|
-| 1 | exec | desk_summary | 12/6 | 0 | Direct answer, findings and sources (always first) |
-| 2 | kpis | kpi_strip | 4/3 | 1 | Headline metrics for the question |
-| 3 | chart:pltr_alloc | visual: composition | 8/3 | 1 | Composition for government |
-| 4 | chart:pltr_agency | visual: ranking | 6/6 | 2 | Ranked bars for government |
-| 5 | chart:pltr_hist | visual: time_series | 6/6 | 2 | Time series for government |
-| 6 | findings | findings | 7/6 | 3 | Key findings with their evidence |
-| 7 | team | research_team | 5/6 | 3 | Research team, confidence and method |
-| 8 | limits | methodology | 12/6 | 4 | Methodology and limitations stay visible |
+| #   | Selected card     | Type                | Span (wide/mid) | Row | Reason                                             |
+| --- | ----------------- | ------------------- | --------------- | --- | -------------------------------------------------- |
+| 1   | exec              | desk_summary        | 12/6            | 0   | Direct answer, findings and sources (always first) |
+| 2   | kpis              | kpi_strip           | 4/3             | 1   | Headline metrics for the question                  |
+| 3   | chart:pltr_alloc  | visual: composition | 8/3             | 1   | Composition for government                         |
+| 4   | chart:pltr_agency | visual: ranking     | 6/6             | 2   | Ranked bars for government                         |
+| 5   | chart:pltr_hist   | visual: time_series | 6/6             | 2   | Time series for government                         |
+| 6   | findings          | findings            | 7/6             | 3   | Key findings with their evidence                   |
+| 7   | team              | research_team       | 5/6             | 3   | Research team, confidence and method               |
+| 8   | limits            | methodology         | 12/6            | 4   | Methodology and limitations stay visible           |
 
 ### AI regulation lobbying
 
@@ -124,19 +126,19 @@ Question: "Who is lobbying hardest on AI regulation?"
 - Requested dimensions: Lobbying evidence covered (chart:lob_rank, chart:lob_filings, chart:lob_trend)
 - Suggested follow-ups: "How has lobbying spending on AI regulation changed since 2020?" [ask]; "Which bills appear most often in AI regulation lobbying filings?" [ask]; "Which government agencies are lobbied most on AI regulation?" [ask]
 
-| # | Selected card | Type | Span (wide/mid) | Row | Reason |
-|---|---|---|---|---|---|
-| 1 | exec | desk_summary | 12/6 | 0 | Direct answer, findings and sources (always first) |
-| 2 | kpis | kpi_strip | 4/3 | 1 | Headline metrics for the question |
-| 3 | chart:lob_rank | visual: ranking | 8/3 | 1 | Ranked bars for lobbying |
-| 4 | chart:lob_filings | visual: table | 12/6 | 2 | Table for lobbying |
-| 5 | chart:lob_trend | visual: time_series | 12/6 | 3 | Time series for trend |
-| 6 | findings | findings | 7/6 | 4 | Key findings with their evidence |
-| 7 | team | research_team | 5/6 | 4 | Research team, confidence and method |
-| 8 | limits | methodology | 12/6 | 5 | Methodology and limitations stay visible |
+| #   | Selected card     | Type                | Span (wide/mid) | Row | Reason                                             |
+| --- | ----------------- | ------------------- | --------------- | --- | -------------------------------------------------- |
+| 1   | exec              | desk_summary        | 12/6            | 0   | Direct answer, findings and sources (always first) |
+| 2   | kpis              | kpi_strip           | 4/3             | 1   | Headline metrics for the question                  |
+| 3   | chart:lob_rank    | visual: ranking     | 8/3             | 1   | Ranked bars for lobbying                           |
+| 4   | chart:lob_filings | visual: table       | 12/6            | 2   | Table for lobbying                                 |
+| 5   | chart:lob_trend   | visual: time_series | 12/6            | 3   | Time series for trend                              |
+| 6   | findings          | findings            | 7/6             | 4   | Key findings with their evidence                   |
+| 7   | team              | research_team       | 5/6             | 4   | Research team, confidence and method               |
+| 8   | limits            | methodology         | 12/6            | 5   | Methodology and limitations stay visible           |
 
-| Rejected | Code | Why |
-|---|---|---|
+| Rejected         | Code                  | Why                                       |
+| ---------------- | --------------------- | ----------------------------------------- |
 | Meta daily close | unrelated_to_question | does not address any part of the question |
 
 ### Apple institutional ownership
@@ -151,16 +153,16 @@ Question: "How has institutional ownership of Apple changed?"
 - Requested dimensions: Institutional ownership covered (chart:aapl_top, chart:aapl_held, chart:aapl_changes)
 - Suggested follow-ups: "Which institutions increased their Apple positions most last quarter?" [ask]; "How concentrated is Apple's institutional ownership?" [ask]
 
-| # | Selected card | Type | Span (wide/mid) | Row | Reason |
-|---|---|---|---|---|---|
-| 1 | exec | desk_summary | 12/6 | 0 | Direct answer, findings and sources (always first) |
-| 2 | kpis | kpi_strip | 4/3 | 1 | Headline metrics for the question |
-| 3 | chart:aapl_top | visual: ranking | 8/3 | 1 | Ranked bars for ownership |
-| 4 | chart:aapl_held | visual: time_series | 12/6 | 2 | Time series for ownership |
-| 5 | chart:aapl_changes | visual: table | 12/6 | 3 | Table for ownership |
-| 6 | findings | findings | 7/6 | 4 | Key findings with their evidence |
-| 7 | team | research_team | 5/6 | 4 | Research team, confidence and method |
-| 8 | limits | methodology | 12/6 | 5 | Methodology and limitations stay visible |
+| #   | Selected card      | Type                | Span (wide/mid) | Row | Reason                                             |
+| --- | ------------------ | ------------------- | --------------- | --- | -------------------------------------------------- |
+| 1   | exec               | desk_summary        | 12/6            | 0   | Direct answer, findings and sources (always first) |
+| 2   | kpis               | kpi_strip           | 4/3             | 1   | Headline metrics for the question                  |
+| 3   | chart:aapl_top     | visual: ranking     | 8/3             | 1   | Ranked bars for ownership                          |
+| 4   | chart:aapl_held    | visual: time_series | 12/6            | 2   | Time series for ownership                          |
+| 5   | chart:aapl_changes | visual: table       | 12/6            | 3   | Table for ownership                                |
+| 6   | findings           | findings            | 7/6             | 4   | Key findings with their evidence                   |
+| 7   | team               | research_team       | 5/6             | 4   | Research team, confidence and method               |
+| 8   | limits             | methodology         | 12/6            | 5   | Methodology and limitations stay visible           |
 
 ### Interest rates and the dollar
 
@@ -174,19 +176,19 @@ Question: "How are interest rates affecting the dollar?"
 - Requested dimensions: Macro time series covered (chart:mac_board, chart:mac_y2, chart:mac_dxy)
 - Suggested follow-ups: "Which related indicators move with the US dollar?" [new]; "How did the US dollar behave during the 2022 rate hikes?" [new]; "What happens to the US dollar if rates stay higher for longer?" [new]
 
-| # | Selected card | Type | Span (wide/mid) | Row | Reason |
-|---|---|---|---|---|---|
-| 1 | exec | desk_summary | 12/6 | 0 | Direct answer, findings and sources (always first) |
-| 2 | kpis | kpi_strip | 4/3 | 1 | Headline metrics for the question |
-| 3 | chart:mac_board | visual: spark_table | 8/3 | 1 | Measures with sparklines for macro |
-| 4 | chart:mac_y2 | visual: time_series | 12/6 | 2 | Time series for macro |
-| 5 | chart:mac_dxy | visual: time_series | 12/6 | 3 | Time series for macro |
-| 6 | findings | findings | 7/6 | 4 | Key findings with their evidence |
-| 7 | team | research_team | 5/6 | 4 | Research team, confidence and method |
-| 8 | limits | methodology | 12/6 | 5 | Methodology and limitations stay visible |
+| #   | Selected card   | Type                | Span (wide/mid) | Row | Reason                                             |
+| --- | --------------- | ------------------- | --------------- | --- | -------------------------------------------------- |
+| 1   | exec            | desk_summary        | 12/6            | 0   | Direct answer, findings and sources (always first) |
+| 2   | kpis            | kpi_strip           | 4/3             | 1   | Headline metrics for the question                  |
+| 3   | chart:mac_board | visual: spark_table | 8/3             | 1   | Measures with sparklines for macro                 |
+| 4   | chart:mac_y2    | visual: time_series | 12/6            | 2   | Time series for macro                              |
+| 5   | chart:mac_dxy   | visual: time_series | 12/6            | 3   | Time series for macro                              |
+| 6   | findings        | findings            | 7/6             | 4   | Key findings with their evidence                   |
+| 7   | team            | research_team       | 5/6             | 4   | Research team, confidence and method               |
+| 8   | limits          | methodology         | 12/6            | 5   | Methodology and limitations stay visible           |
 
-| Rejected | Code | Why |
-|---|---|---|
+| Rejected                     | Code               | Why                                                                    |
+| ---------------------------- | ------------------ | ---------------------------------------------------------------------- |
 | Yield and dollar on one axis | incompatible_units | the series use different units and were not transformed onto one scale |
 
 ### Microsoft, Alphabet and Amazon
@@ -201,19 +203,19 @@ Question: "Compare Microsoft, Alphabet and Amazon as investments."
 - Requested dimensions: Peer comparison covered (chart:cmp_margin, chart:cmp_growth, chart:cmp_table)
 - Suggested follow-ups: "Which of these companies has the strongest free cash flow margin?" [ask]; "How do their valuations compare on EV/EBITDA?" [ask]; "How have they performed against the S&P 500 this year?" [new]
 
-| # | Selected card | Type | Span (wide/mid) | Row | Reason |
-|---|---|---|---|---|---|
-| 1 | exec | desk_summary | 12/6 | 0 | Direct answer, findings and sources (always first) |
-| 2 | kpis | kpi_strip | 4/3, natural height | 1 | Headline metrics for the question |
-| 3 | chart:cmp_margin | visual: ranking | 8/3 | 1 | Ranked bars for comparison |
-| 4 | chart:cmp_growth | visual: ranking | 6/6 | 2 | Ranked bars for comparison |
-| 5 | chart:cmp_table | visual: table | 6/6 | 2 | Table for comparison |
-| 6 | findings | findings | 7/6 | 3 | Key findings with their evidence |
-| 7 | team | research_team | 5/6 | 3 | Research team, confidence and method |
-| 8 | limits | methodology | 12/6 | 4 | Methodology and limitations stay visible |
+| #   | Selected card    | Type            | Span (wide/mid)     | Row | Reason                                             |
+| --- | ---------------- | --------------- | ------------------- | --- | -------------------------------------------------- |
+| 1   | exec             | desk_summary    | 12/6                | 0   | Direct answer, findings and sources (always first) |
+| 2   | kpis             | kpi_strip       | 4/3, natural height | 1   | Headline metrics for the question                  |
+| 3   | chart:cmp_margin | visual: ranking | 8/3                 | 1   | Ranked bars for comparison                         |
+| 4   | chart:cmp_growth | visual: ranking | 6/6                 | 2   | Ranked bars for comparison                         |
+| 5   | chart:cmp_table  | visual: table   | 6/6                 | 2   | Table for comparison                               |
+| 6   | findings         | findings        | 7/6                 | 3   | Key findings with their evidence                   |
+| 7   | team             | research_team   | 5/6                 | 3   | Research team, confidence and method               |
+| 8   | limits           | methodology     | 12/6                | 4   | Methodology and limitations stay visible           |
 
-| Rejected | Code | Why |
-|---|---|---|
+| Rejected                | Code                 | Why                                 |
+| ----------------------- | -------------------- | ----------------------------------- |
 | Valuation versus growth | too_few_observations | too few observations for this chart |
 
 ### Apple supply-chain risk
@@ -228,14 +230,14 @@ Question: "What are the supply chain risks for Apple?"
 - Requested dimensions: none named beyond the theme
 - Suggested follow-ups: "Which suppliers or regions concentrate Apple's exposure?" [ask]; "How have past disruptions affected Apple?" [new]; "What should be monitored for Apple over the next quarter?" [ask]
 
-| # | Selected card | Type | Span (wide/mid) | Row | Reason |
-|---|---|---|---|---|---|
-| 1 | exec | desk_summary | 12/6 | 0 | Direct answer, findings and sources (always first) |
-| 2 | kpis | kpi_strip | 4/3 | 1 | Headline metrics for the question |
-| 3 | chart:aapl_sup_geo | visual: ranking | 8/3 | 1 | Ranked bars for ranking |
-| 4 | findings | findings | 7/6 | 2 | Key findings with their evidence |
-| 5 | team | research_team | 5/6 | 2 | Research team, confidence and method |
-| 6 | limits | methodology | 12/6 | 3 | Methodology and limitations stay visible |
+| #   | Selected card      | Type            | Span (wide/mid) | Row | Reason                                             |
+| --- | ------------------ | --------------- | --------------- | --- | -------------------------------------------------- |
+| 1   | exec               | desk_summary    | 12/6            | 0   | Direct answer, findings and sources (always first) |
+| 2   | kpis               | kpi_strip       | 4/3             | 1   | Headline metrics for the question                  |
+| 3   | chart:aapl_sup_geo | visual: ranking | 8/3             | 1   | Ranked bars for ranking                            |
+| 4   | findings           | findings        | 7/6             | 2   | Key findings with their evidence                   |
+| 5   | team               | research_team   | 5/6             | 2   | Research team, confidence and method               |
+| 6   | limits             | methodology     | 12/6            | 3   | Methodology and limitations stay visible           |
 
 ### Leadership succession
 
@@ -249,14 +251,14 @@ Question: "Who could replace NVIDIA's CEO?"
 - Requested dimensions: none named beyond the theme
 - Suggested follow-ups: "What has NVIDIA disclosed about succession planning?" [ask]; "How did NVIDIA stock react to past leadership changes?" [new]; "Who are the longest-serving executives at NVIDIA?" [new]
 
-| # | Selected card | Type | Span (wide/mid) | Row | Reason |
-|---|---|---|---|---|---|
-| 1 | exec | desk_summary | 12/6 | 0 | Direct answer, findings and sources (always first) |
-| 2 | kpis | kpi_strip | 4/3 | 1 | Headline metrics for the question |
-| 3 | chart:lead_exec | visual: table | 8/3 | 1 | Table for leadership |
-| 4 | findings | findings | 7/6 | 2 | Key findings with their evidence |
-| 5 | team | research_team | 5/6 | 2 | Research team, confidence and method |
-| 6 | limits | methodology | 12/6 | 3 | Methodology and limitations stay visible |
+| #   | Selected card   | Type          | Span (wide/mid) | Row | Reason                                             |
+| --- | --------------- | ------------- | --------------- | --- | -------------------------------------------------- |
+| 1   | exec            | desk_summary  | 12/6            | 0   | Direct answer, findings and sources (always first) |
+| 2   | kpis            | kpi_strip     | 4/3             | 1   | Headline metrics for the question                  |
+| 3   | chart:lead_exec | visual: table | 8/3             | 1   | Table for leadership                               |
+| 4   | findings        | findings      | 7/6             | 2   | Key findings with their evidence                   |
+| 5   | team            | research_team | 5/6             | 2   | Research team, confidence and method               |
+| 6   | limits          | methodology   | 12/6            | 3   | Methodology and limitations stay visible           |
 
 ### Geopolitical macro exposure
 
@@ -270,12 +272,11 @@ Question: "Which countries is the semiconductor sector most exposed to geopoliti
 - Requested dimensions: none named beyond the theme
 - Suggested follow-ups: "Which suppliers or regions concentrate the semiconductor sector's exposure?" [ask]; "How have past disruptions affected the semiconductor sector?" [new]; "What should be monitored for the semiconductor sector over the next quarter?" [ask]
 
-| # | Selected card | Type | Span (wide/mid) | Row | Reason |
-|---|---|---|---|---|---|
-| 1 | exec | desk_summary | 12/6 | 0 | Direct answer, findings and sources (always first) |
-| 2 | kpis | kpi_strip | 4/3, natural height | 1 | Headline metrics for the question |
-| 3 | chart:geo_cap | visual: ranking | 8/3 | 1 | Ranked bars for ranking |
-| 4 | findings | findings | 7/6 | 2 | Key findings with their evidence |
-| 5 | team | research_team | 5/6 | 2 | Research team, confidence and method |
-| 6 | limits | methodology | 12/6 | 3 | Methodology and limitations stay visible |
-
+| #   | Selected card | Type            | Span (wide/mid)     | Row | Reason                                             |
+| --- | ------------- | --------------- | ------------------- | --- | -------------------------------------------------- |
+| 1   | exec          | desk_summary    | 12/6                | 0   | Direct answer, findings and sources (always first) |
+| 2   | kpis          | kpi_strip       | 4/3, natural height | 1   | Headline metrics for the question                  |
+| 3   | chart:geo_cap | visual: ranking | 8/3                 | 1   | Ranked bars for ranking                            |
+| 4   | findings      | findings        | 7/6                 | 2   | Key findings with their evidence                   |
+| 5   | team          | research_team   | 5/6                 | 2   | Research team, confidence and method               |
+| 6   | limits        | methodology     | 12/6                | 3   | Methodology and limitations stay visible           |

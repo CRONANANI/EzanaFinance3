@@ -2,16 +2,16 @@
 
 ## Lifecycle (existing components, no second engine)
 
-| Stage | Where |
-| --- | --- |
+| Stage     | Where                                                                                                                                        |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Interpret | `answer-contract.js` `questionContract` (family, computed, conditions, macro admissibility, readings), `canonicalIntent`, `inferComposition` |
-| Plan | landing-query route hands computed questions to standard research; research route attaches the inferred Composer analysis |
-| Retrieve | `orchestrate` (Quick), engine readers (research); `admitEvidence` rejects off-topic rows with reasons |
-| Compute | Composer `runScreen` and the other executors; the 6.6 valuation model |
-| Validate | `answerOutcome` (valid, partial, clarification, insufficient, mismatched); screen condition matrix; engine audit |
-| Compose | `composeDashboard` (theme `screen` added in `dashboard/tasks.js`); `screenBlueprint` for screens |
-| Render | `ResearchBoard` in `SonarAnswerFrame`; `CompositionReport` renders `ScreenDashboard` |
-| Audit | Composition inspector coverage; visibility audit; checks card |
+| Plan      | landing-query route hands computed questions to standard research; research route attaches the inferred Composer analysis                    |
+| Retrieve  | `orchestrate` (Quick), engine readers (research); `admitEvidence` rejects off-topic rows with reasons                                        |
+| Compute   | Composer `runScreen` and the other executors; the 6.6 valuation model                                                                        |
+| Validate  | `answerOutcome` (valid, partial, clarification, insufficient, mismatched); screen condition matrix; engine audit                             |
+| Compose   | `composeDashboard` (theme `screen` added in `dashboard/tasks.js`); `screenBlueprint` for screens                                             |
+| Render    | `ResearchBoard` in `SonarAnswerFrame`; `CompositionReport` renders `ScreenDashboard`                                                         |
+| Audit     | Composition inspector coverage; visibility audit; checks card                                                                                |
 
 ## Shared vs divergent (audit)
 

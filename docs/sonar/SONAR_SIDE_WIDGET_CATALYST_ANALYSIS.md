@@ -14,13 +14,13 @@ YTD, else three months. Standard and deep runs about one resolved company only.
 
 ## Evidence (catalyst-panel.js)
 
-| Source | Call | Timeout |
-| --- | --- | --- |
-| Stock closes | `getDailyOhlcv(ticker, from - 7d, to)` (FMP split-adjusted, then Alpaca, then cache) | 6s |
-| SPY closes | `getDailyOhlcv('SPY', ...)` | 6s |
-| Earnings | `fetchEarningsHistory(ticker, 8)` (FMP earnings surprises) | 6s |
-| 8-K filings | `sec_filings` where ticker, form `8-K%`, filed in window | 6s |
-| Company news | `news_articles_cache` where tickers overlap, published in window; earliest stored date for coverage | 6s |
+| Source       | Call                                                                                                | Timeout |
+| ------------ | --------------------------------------------------------------------------------------------------- | ------- |
+| Stock closes | `getDailyOhlcv(ticker, from - 7d, to)` (FMP split-adjusted, then Alpaca, then cache)                | 6s      |
+| SPY closes   | `getDailyOhlcv('SPY', ...)`                                                                         | 6s      |
+| Earnings     | `fetchEarningsHistory(ticker, 8)` (FMP earnings surprises)                                          | 6s      |
+| 8-K filings  | `sec_filings` where ticker, form `8-K%`, filed in window                                            | 6s      |
+| Company news | `news_articles_cache` where tickers overlap, published in window; earliest stored date for coverage | 6s      |
 
 The engine waits at most 2s more after retrieval, like the technical and correlation panels.
 
@@ -42,7 +42,7 @@ The engine waits at most 2s more after retrieval, like the technical and correla
    of excess. Score = materiality weight (earnings 3, 8-K 2, news 1) x (0.004 + |excess|).
    Top N, distinct windows.
 7. **Strength.** Strong: earnings or 8-K with |excess| >= 3 pts. Moderate: earnings or 8-K with
-   >= 1.2 pts, or news with >= 2.5 pts. Tentative otherwise.
+   > = 1.2 pts, or news with >= 2.5 pts. Tentative otherwise.
 8. **Labels.** Each card carries Observed (the event record), Market reaction (closes, SPY,
    excess), Interpretation (a template that never claims causation) and its source ids.
 9. **Not catalysts.** Opposite-direction events are listed as offsetting. Sessions with an

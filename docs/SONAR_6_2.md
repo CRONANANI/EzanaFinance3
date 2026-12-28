@@ -14,22 +14,23 @@ measurement gap, and section 5 adds the execution evals that close it.
 
 Failure breakdown of the 181 failing cases at baseline (one primary cause per case):
 
-| Cause | Cases | Category |
-|---|---|---|
-| Wrong lead analyst | 108 | incorrect planning |
-| Supporting or boundary analysts wrong | 44 | incorrect planning |
-| Malformed eval case (red team asked for in standard/quick mode, support in quick mode) | 15 | eval defect |
-| Required capability owned by no analyst (`committee_members`, `contractor_tickers`, `lobbying_client_tickers`, `org_research_notes`) | 10 | unsupported capability |
-| Required analyst never scored | 4 | incorrect planning |
-| Missing datasets, failed calculations, poor synthesis, missing citations, incomplete output | 0 measured | not measured by this harness |
+| Cause                                                                                                                                | Cases      | Category                     |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ---------------------------- |
+| Wrong lead analyst                                                                                                                   | 108        | incorrect planning           |
+| Supporting or boundary analysts wrong                                                                                                | 44         | incorrect planning           |
+| Malformed eval case (red team asked for in standard/quick mode, support in quick mode)                                               | 15         | eval defect                  |
+| Required capability owned by no analyst (`committee_members`, `contractor_tickers`, `lobbying_client_tickers`, `org_research_notes`) | 10         | unsupported capability       |
+| Required analyst never scored                                                                                                        | 4          | incorrect planning           |
+| Missing datasets, failed calculations, poor synthesis, missing citations, incomplete output                                          | 0 measured | not measured by this harness |
 
 Root cause of the planning failures: the lead was chosen by topical keyword scores, so a
 question that names a company but asks what Congress traded in it went to equity research.
-The question's *evidence demand* (what it asks the data to show) was not modelled.
+The question's _evidence demand_ (what it asks the data to show) was not modelled.
 
 ## 2. What changed
 
 ### Routing (incorrect planning)
+
 - `analysts/evidence-demand.js`: 23 typed concepts (congress trades, 13F holdings, contract
   awards, lobbying, valuation, statistical tests, sovereign debt, food security...) each with
   an owner analyst and capabilities, ordered by first mention; framing concepts (valuation,
@@ -40,13 +41,14 @@ The question's *evidence demand* (what it asks the data to show) was not modelle
   in `check-sonar-execution.mjs`.
 
 ### Real executors (unsupported capabilities)
+
 All read validated public datasets through the composer; numbers are computed in code.
 
-| Capability | Calculation | Data |
-|---|---|---|
-| `financial-screen` | Sector universe (GICS), filters on filed ratios first, then ranking by federal obligations, insider purchases, members of Congress buying, lobbying spend or 13F breadth; funnel with counts and companies without the data | `ticker_sectors`, `sec_fundamentals`, `company_contract_history`, `sec_insider_transactions` (code P), `congress_trades`, `lobbying_*`, 13F |
-| `company-comparison` | Revenue and net income growth, gross/operating/net/FCF margin, ROE, debt to equity from filed annual figures; leaders per metric; fiscal-year alignment check | `sec_fundamentals` |
-| `government-dependence` | Obligations by federal fiscal year (complete years only), growth, ratio to filed revenue, agency shares and concentration | `company_contract_history`, `sec_fundamentals` |
+| Capability              | Calculation                                                                                                                                                                                                                 | Data                                                                                                                                        |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `financial-screen`      | Sector universe (GICS), filters on filed ratios first, then ranking by federal obligations, insider purchases, members of Congress buying, lobbying spend or 13F breadth; funnel with counts and companies without the data | `ticker_sectors`, `sec_fundamentals`, `company_contract_history`, `sec_insider_transactions` (code P), `congress_trades`, `lobbying_*`, 13F |
+| `company-comparison`    | Revenue and net income growth, gross/operating/net/FCF margin, ROE, debt to equity from filed annual figures; leaders per metric; fiscal-year alignment check                                                               | `sec_fundamentals`                                                                                                                          |
+| `government-dependence` | Obligations by federal fiscal year (complete years only), growth, ratio to filed revenue, agency shares and concentration                                                                                                   | `company_contract_history`, `sec_fundamentals`                                                                                              |
 
 Canonical intent gains a `company_comparison` family ("Compare AMD, Intel and Qualcomm on
 revenue growth", "How do Microsoft and Alphabet compare on free cash flow"), which used to
@@ -55,6 +57,7 @@ compute (P/E, short interest, ESG) or an index universe is reported unsupported 
 is substituted.
 
 ### Execution graph and partial results
+
 - `runResearchComposition` takes `deadlineAt`. A step that would start after it is recorded
   as failed with `timedOut` ("Not run: the time limit was reached before this step
   started."); a running step is cut at it; finished steps are kept and reported.
@@ -62,6 +65,7 @@ is substituted.
   ("Intel" is INTC, never Intellicheck; "AMD" never AMDOCS). Unmatched names are listed.
 
 ### Fulfillment contracts
+
 `composer/required-outputs.js` names the outputs each capability must produce (screen:
 universe, funnel, ranked rows; comparison: two or more companies with metrics, leaders;
 dependence: obligations by year, revenue ratio, agency mix; ownership, fundamentals, DCF).
@@ -69,6 +73,7 @@ A step that returns without them is `limited` and the missing outputs are named.
 conclusion rules per capability go into the fulfillment block.
 
 ### Confidence audit
+
 `engine/confidence.js`: the writer's confidence is a claim. High survives only with citation
 coverage of 80% or more, claim support of 80% or more, at least 3 evidence items, an audit
 pass rate of 80% or more, a written answer that finished (not truncated, not the
@@ -77,31 +82,35 @@ citation coverage under 50%, mean low. Confidence is never raised. The reasons a
 the run (`confidenceAudit`).
 
 ### Cache invalidation
+
 The reuse epoch now also carries, for the two newest 13F periods, the newest refresh and
 filing times and the count of amendment add-ons; for an institution, the accession and filing
 time of its current rows; for a member of Congress, the newest ingestion time (a corrected
 disclosure keeps its dates but gets a new row); and `OWNERSHIP_METHOD_VERSION`.
 
 ### Entitlements, RLS and quotas
+
 Nothing is bypassed. The new analyses run only when every plan dataset they read is
 entitled (`analyticsDatasets` in `registry.js`): the free plan does not include SEC
 fundamentals, so guests and free users get a notice instead of a screen. Deep mode reads
 every dataset, as the engine does. Daily and deep quotas are checked before any of this.
 
 ### Report UI
+
 `CompositionReport.jsx` renders any analysis that names its columns as a table, the screen
 funnel through the existing pipeline steps, and dependence tiles. Tokens only.
 
 ## 3. Results
 
 ### Analyst eval (routing)
-| | Before | After |
-|---|---|---|
-| Cases passing | 72 / 253 | **143 / 253** |
-| Lead correct | 134 | 218 |
-| Support correct | 143 | 182 |
-| Required capabilities used | 124 | 189 |
-| Boundary respected | 34 / 38 | 34 / 38 |
+
+|                            | Before   | After         |
+| -------------------------- | -------- | ------------- |
+| Cases passing              | 72 / 253 | **143 / 253** |
+| Lead correct               | 134      | 218           |
+| Support correct            | 143      | 182           |
+| Required capabilities used | 124      | 189           |
+| Boundary respected         | 34 / 38  | 34 / 38       |
 
 Remaining 110: support or boundary 45, lead 29 (7 ask for the methodology auditor as lead,
 which the architecture does not allow), eval-case defects 15, analyst not routed 13,
@@ -116,6 +125,7 @@ commodity, a euro-area recession, a sector momentum backtest that got no lead) a
 and left unfixed on purpose.
 
 ### Execution evals (new)
+
 `npm run test:sonar-execution`, 12 tests on frozen fixtures with hand-worked numbers:
 question to intent to attachment to executor to fulfillment for a two-stage screen, a
 three-company comparison and a dependence read; failures for one company and no contract
@@ -123,6 +133,7 @@ history; the plan gate; the confidence rules; deadline recovery; name resolution
 drift. All pass.
 
 ### Real data spot check (read-only SQL, production)
+
 Palantir government dependence, recomputed by hand from the same tables: federal obligations
 FY2026 $1.340B vs FY2025 $1.021B (+31.3%); filed revenue FY2025 $4.475B, so obligations are
 29.9% of revenue (an exposure indicator, and the fiscal years differ, which the report
@@ -130,10 +141,11 @@ states); Department of Defense 73.0% of FY2026 obligations. Energy screen univer
 tickers, 132 with filed annual revenue in the window.
 
 ### Production runs (`sonar_research_runs`, last 14 days)
-| | Runs | Written answer | Deterministic fallback |
-|---|---|---|---|
-| Before 6.1 writer fix | 21 | 5 | 16 |
-| After 6.1 (Nov 28, from 11:55 UTC) | 2 | 2 | 0 |
+
+|                                    | Runs | Written answer | Deterministic fallback |
+| ---------------------------------- | ---- | -------------- | ---------------------- |
+| Before 6.1 writer fix              | 21   | 5              | 16                     |
+| After 6.1 (Nov 28, from 11:55 UTC) | 2    | 2              | 0                      |
 
 Latency: deterministic runs averaged 26.8 s, written runs 23.7 s (standard depth). The
 after-6.1 sample is two runs; it shows the fix working, not a rate. Two of seven written runs
@@ -141,6 +153,7 @@ were stated "high"; under the 6.2 audit a run is high only if its stored coverag
 thresholds, which the next runs record in `confidenceAudit`.
 
 ### Model costs
+
 Not measurable for runs before `1ce67edb` (per-call usage capture landed there today). From
 that commit each call records requested and served model, tokens, searches and latency;
 6.2 adds no model calls (all three executors are code). The standard writer budget stays

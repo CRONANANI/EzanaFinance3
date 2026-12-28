@@ -10,13 +10,13 @@ copied.
 The sparse view (`[DEMO] HC stand-up`, `[DEMO] Onboarding`, no times, no agenda, no attendees)
 is **not a rendering bug**. It is the real data of the council the founder account is in:
 
-| Check | Result |
-| --- | --- |
-| Auth user | `noah@raymondleigh.com`, id `e9a6277b-7cc2-4395-b85b-6de8ddbada83` |
-| Active membership | executive in `a0000000-0000-0000-0000-000000000001` (Ezana Test University Investment Council); an inactive executive row in Ezana Test University |
-| That council's meetings | 4 rows, all titled `[DEMO] …`, `scheduled_at` null, no agenda, no attendees |
-| `app_metadata.role` | null (one other account has `admin`) |
-| Sample gate | `isCommunityDemoViewer`: `app_metadata.role = 'admin'`, or `ADMIN_EMAILS`, or `COMMUNITY_DEMO_EMAILS` |
+| Check                   | Result                                                                                                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth user               | `noah@raymondleigh.com`, id `e9a6277b-7cc2-4395-b85b-6de8ddbada83`                                                                                 |
+| Active membership       | executive in `a0000000-0000-0000-0000-000000000001` (Ezana Test University Investment Council); an inactive executive row in Ezana Test University |
+| That council's meetings | 4 rows, all titled `[DEMO] …`, `scheduled_at` null, no agenda, no attendees                                                                        |
+| `app_metadata.role`     | null (one other account has `admin`)                                                                                                               |
+| Sample gate             | `isCommunityDemoViewer`: `app_metadata.role = 'admin'`, or `ADMIN_EMAILS`, or `COMMUNITY_DEMO_EMAILS`                                              |
 
 The page only asks for the demonstration council when the server says the viewer is a master
 admin or demo account. The account has no admin flag in the database, and the live page showing
@@ -77,14 +77,14 @@ quorum at risk). Two completed IC meetings with final counts (V accepted 4-1, DE
 
 ## 4. Cross-page ids
 
-| From the meeting | To | Id |
-| --- | --- | --- |
-| Council meeting (Dec 10) pitch, agenda pitch and vote rows | Pitch Pipeline | `sample-pitch-015` (COST, analyst `sample-member-009`, Health Care) |
-| Council meeting (Dec 15) | Pitch Pipeline | `sample-pitch-023` (LIN, `sample-member-019`) |
-| Industrials team review agenda | Pitch Pipeline | `sample-pitch-017` (ETN), `sample-pitch-023` (LIN) |
-| COST pre-read "Committee minutes: COST vote preparation" | Research Library | `sample-doc-037` (`?d=`) |
-| Every pitch row | Research Library ticker view | `?view=ticker&symbol=<ticker>` |
-| Attendees | Org Chart cast | `sample-member-<nnn>` |
+| From the meeting                                           | To                           | Id                                                                  |
+| ---------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------- |
+| Council meeting (Dec 10) pitch, agenda pitch and vote rows | Pitch Pipeline               | `sample-pitch-015` (COST, analyst `sample-member-009`, Health Care) |
+| Council meeting (Dec 15)                                   | Pitch Pipeline               | `sample-pitch-023` (LIN, `sample-member-019`)                       |
+| Industrials team review agenda                             | Pitch Pipeline               | `sample-pitch-017` (ETN), `sample-pitch-023` (LIN)                  |
+| COST pre-read "Committee minutes: COST vote preparation"   | Research Library             | `sample-doc-037` (`?d=`)                                            |
+| Every pitch row                                            | Research Library ticker view | `?view=ticker&symbol=<ticker>`                                      |
+| Attendees                                                  | Org Chart cast               | `sample-member-<nnn>`                                               |
 
 Documents without a library record say "No file linked". No download, recording or media link is
 invented (the old sample recording URL was removed).

@@ -1,6 +1,7 @@
 # SQL 04: predecessor backfill preflight (read-only)
 
 Run before the staged backfill and keep the output. It changes nothing. The expected baseline as of Nov 28 2026:
+
 - **(a)** zero rows under the three predecessor CIKs;
 - **(b)** XOM, DMRC and XPRO have quarterly rows only, from their successor CIKs;
 - **(c)** one ticker (SUPN) already has two CIKs;

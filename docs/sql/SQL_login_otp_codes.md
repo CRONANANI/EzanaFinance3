@@ -5,6 +5,7 @@ sign-in code gate stays off (the middleware fails open on the missing columns) a
 Settings toggle stays hidden.
 
 What it does:
+
 - adds `profiles.login_otp_enabled` (the Settings toggle) and
   `profiles.login_otp_first_verified_at` (null = the account has never passed a code);
 - backfills every existing profile as already verified, so only accounts created from now on

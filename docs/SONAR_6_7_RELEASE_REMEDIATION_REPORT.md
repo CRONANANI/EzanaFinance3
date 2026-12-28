@@ -22,13 +22,13 @@ label's bounding box falls outside its `viewBox`.
 
 ### Root causes found and fixed
 
-| Report | Element | Root cause | Fix |
-| --- | --- | --- | --- |
+| Report                          | Element                                                                                 | Root cause                                                                                                                                                                                                                                       | Fix                                                                                                                                                    |
+| ------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 23 in the screen at 768 to 1280 | `.srb-cell--exec` (Desk Summary) squeezed to **50 px**, its 14 descendants, plus 8 more | The "Additional context" cell was given `mid: 12` on the **6-column** mid grid. The browser added 6 implicit columns, and the Desk Summary's span landed in 0 px tracks. This was a visible defect: the summary was unreadable at tablet widths. | `mid: 6` for that cell. Every span is now clamped where it is written (`clampSpan`: wide ≤ 12, mid ≤ 6), so no cell can create implicit columns again. |
-| 4 in the technical chart | `.sar-tech`, `.sar-tech-grid`, `.sxb-chart-x` (+15 px) | The last x-axis label sat at `left: 99%` with a left anchor, so "Nov" ran 15 px past the plot. | In `SonarTechnicalChart` only, a label past 85% of the axis is right-anchored (`translateX(-100%)`). The approved exemplary chart is unchanged. |
-| (same count) | `p` inside `.ds-sr-only` | Screen-reader-only text, clipped by design. | Not a defect; excluded from the detector. |
-| 1 in valuation at 320 | `section.vsn-mw-block` (+12 px) | The assumptions `<fieldset>` defaults to `min-inline-size: min-content`, and its `minmax(220px, 1fr)` column cannot fit inside a 320 px card. | `min-width: 0` and `minmax(min(100%, 220px), 1fr)`. |
-| 1 to 2 in screen / government | `text.ssd-axis` (SVG text) | False positive: `scrollWidth` on SVG text does not measure clipping. The label's bounding box is inside the `viewBox`. | Detector excludes SVG elements; a separate viewBox-bounds check runs instead. |
+| 4 in the technical chart        | `.sar-tech`, `.sar-tech-grid`, `.sxb-chart-x` (+15 px)                                  | The last x-axis label sat at `left: 99%` with a left anchor, so "Nov" ran 15 px past the plot.                                                                                                                                                   | In `SonarTechnicalChart` only, a label past 85% of the axis is right-anchored (`translateX(-100%)`). The approved exemplary chart is unchanged.        |
+| (same count)                    | `p` inside `.ds-sr-only`                                                                | Screen-reader-only text, clipped by design.                                                                                                                                                                                                      | Not a defect; excluded from the detector.                                                                                                              |
+| 1 in valuation at 320           | `section.vsn-mw-block` (+12 px)                                                         | The assumptions `<fieldset>` defaults to `min-inline-size: min-content`, and its `minmax(220px, 1fr)` column cannot fit inside a 320 px card.                                                                                                    | `min-width: 0` and `minmax(min(100%, 220px), 1fr)`.                                                                                                    |
+| 1 to 2 in screen / government   | `text.ssd-axis` (SVG text)                                                              | False positive: `scrollWidth` on SVG text does not measure clipping. The label's bounding box is inside the `viewBox`.                                                                                                                           | Detector excludes SVG elements; a separate viewBox-bounds check runs instead.                                                                          |
 
 The technical chart also turned out to be at 6 of 12 columns, despite the earlier full-width
 intent. The composer's "lead plus next visual" rule halved both visuals. A lead that asks for the
@@ -36,14 +36,14 @@ full width (`preferSpan.wide === 12`) now keeps it.
 
 ### Result
 
-| Case | 1440 | 1280 | 1024 | 768 | 390 | 320 |
-| --- | --- | --- | --- | --- | --- | --- |
-| live-semis-screen | 0 | 0 | 0 | 0 | 0 | 0 |
-| corr-semis | 0 | 0 | 0 | 0 | 0 | 0 |
-| msft-dcf | 0 | 0 | 0 | 0 | 0 | 0 |
-| nvda-technical | 0 | 0 | 0 | 0 | 0 | 0 |
-| pltr-government | 0 | 0 | 0 | 0 | 0 | 0 |
-| gov-coverage-states | 0 | 0 | 0 | 0 | 0 | 0 |
+| Case                | 1440 | 1280 | 1024 | 768 | 390 | 320 |
+| ------------------- | ---- | ---- | ---- | --- | --- | --- |
+| live-semis-screen   | 0    | 0    | 0    | 0   | 0   | 0   |
+| corr-semis          | 0    | 0    | 0    | 0   | 0   | 0   |
+| msft-dcf            | 0    | 0    | 0    | 0   | 0   | 0   |
+| nvda-technical      | 0    | 0    | 0    | 0   | 0   | 0   |
+| pltr-government     | 0    | 0    | 0    | 0   | 0   | 0   |
+| gov-coverage-states | 0    | 0    | 0    | 0   | 0   | 0   |
 
 Overflowing elements are 0 in every cell, page-level horizontal scroll is 0 in every cell, and no
 SVG label falls outside its viewBox. No `overflow: hidden` was added. Screenshots of all 36:
@@ -70,13 +70,13 @@ Layout fidelity is PASS **for fixtures only**. Production layout with live data 
   These records join `run.evidence` ahead of retrieval, and `researchResources` lists the
   provider. So the Desk Summary count and source list, the Evidence and sources menu, and the
   evidence section all read the same records.
+
 - **Card:** "Scope and method" now states the overlapping returns per pair, and adds a "Price data
   used" table: stock, source, sessions, missing, first to last.
 - **Adjustment basis of the provider:** FMP's `stable/historical-price-eod/full` is split-adjusted
   and not dividend-adjusted. FMP's own documentation contrasts its separate non-split-adjusted
   endpoint with "adjusted series" (site.financialmodelingprep.com, historical price APIs guide).
-  This is documentation-based. A live spot check against a known split (NVDA, 10-for-1, June
-  2024) needs an authenticated production run: BLOCKED.
+  This is documentation-based. A live spot check against a known split (NVDA, 10-for-1, June 2024) needs an authenticated production run: BLOCKED.
 
 Browser interaction (fixture): the Evidence and sources menu shows "Financial Modeling Prep", and
 a matrix cell's tooltip reads "NVDA and AVGO: 0.80 over 226 sessions".
@@ -85,13 +85,13 @@ a matrix cell's tooltip reads "NVDA and AVGO: 0.80 over 226 sessions".
 
 `contractYearStates(vis, { now })` classifies each federal fiscal year (FY ends September 30):
 
-| State | Meaning | Mark in the chart |
-| --- | --- | --- |
-| observed | record with obligations above zero | solid bar with value |
-| observed_zero | record with zero obligations | baseline mark, "$0" |
-| missing | inside the recorded span, no record | hatched outline, "no record" |
-| incomplete | fiscal year in progress (or flagged partial) | lighter dashed bar, value "to date" |
-| unknown | in the requested window, outside the dataset's declared coverage | dashed outline, "unknown" |
+| State         | Meaning                                                          | Mark in the chart                   |
+| ------------- | ---------------------------------------------------------------- | ----------------------------------- |
+| observed      | record with obligations above zero                               | solid bar with value                |
+| observed_zero | record with zero obligations                                     | baseline mark, "$0"                 |
+| missing       | inside the recorded span, no record                              | hatched outline, "no record"        |
+| incomplete    | fiscal year in progress (or flagged partial)                     | lighter dashed bar, value "to date" |
+| unknown       | in the requested window, outside the dataset's declared coverage | dashed outline, "unknown"           |
 
 `ContractYearsChart` draws the states in the chart itself. Below 520 px of card width it switches
 to one row per fiscal year, because the vertical bars' labels would be unreadable. The
@@ -163,11 +163,11 @@ volume is not used, and production technical runs with live bars are BLOCKED for
 **This run:** 98 scripts; **1,754 TAP tests passed, 1 failed, 0 skipped**. Three scripts are
 evaluation reports, not pass/fail suites:
 
-| Script | Result |
-| --- | --- |
+| Script                     | Result                |
+| -------------------------- | --------------------- |
 | `test:sonar-analyst-evals` | 153 of 253 cases pass |
-| `test:sonar-heldout` | lead accuracy 15/20 |
-| `test:sonar-objectives` | objective met 59/63 |
+| `test:sonar-heldout`       | lead accuracy 15/20   |
+| `test:sonar-objectives`    | objective met 59/63   |
 
 Exact command for every script, plus per-script results:
 `docs/sonar/benchmark-validation/release/TEST_INVENTORY.md`.

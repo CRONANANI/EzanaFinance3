@@ -8,18 +8,19 @@ Date: Dec 1 2026. This is a presentation-layer change only. No calculation, thre
 
 **Before (measured on the five fixtures):**
 
-| Where | Gap | Cause |
-| --- | --- | --- |
-| KPI row to Desk Summary | 22px | 10px margin plus 12px board gap |
-| KPI tiles | 8px | |
-| Follow-ups, the follow-up composer, each deep block | 22px | A margin added to the board gap |
-| Around the follow-up composer | 100px | A margin added to the board gap |
-| Correlation cards | 16px | |
-| Technical chart to its price levels | 0px | |
+| Where                                               | Gap   | Cause                           |
+| --------------------------------------------------- | ----- | ------------------------------- |
+| KPI row to Desk Summary                             | 22px  | 10px margin plus 12px board gap |
+| KPI tiles                                           | 8px   |                                 |
+| Follow-ups, the follow-up composer, each deep block | 22px  | A margin added to the board gap |
+| Around the follow-up composer                       | 100px | A margin added to the board gap |
+| Correlation cards                                   | 16px  |                                 |
+| Technical chart to its price levels                 | 0px   |                                 |
 
 **Token.** `--sonar-research-card-gap: 10px` is declared in `src/components/sonar/sonar-tokens.css` and is the same at every width. `--sonar-gap` and `--sonar-section-gap` read it. On phones, only the inner dense gap and the card padding tighten.
 
 **Applied to:**
+
 - the board column (`.srb`);
 - the KPI row;
 - grid cells holding two cards;
@@ -43,6 +44,7 @@ Date: Dec 1 2026. This is a presentation-layer change only. No calculation, thre
 `SonarDeskSummary.jsx` is now one grid with two columns.
 
 **Left:**
+
 - the Desk Summary heading;
 - provenance ("3 sources used");
 - the headline conclusion, which stays dominant;
@@ -51,6 +53,7 @@ Date: Dec 1 2026. This is a presentation-layer change only. No calculation, thre
 - then the board's actions and Market Context, where present.
 
 **Right:**
+
 - Save, Share and More on the heading row;
 - Evidence and sources directly beneath them, top-aligned.
 
@@ -58,15 +61,16 @@ The length of the summary therefore never pushes the evidence down, and there is
 
 **Columns by card width:**
 
-| Card width | Columns |
-| --- | --- |
-| Above 960px | `minmax(0, 1fr) minmax(260px, 32%)` |
-| 600 to 960px | `minmax(0, 1fr) minmax(230px, 38%)` |
-| Below 600px | Stacked; the actions stay on the heading row and the evidence follows the takeaways |
+| Card width   | Columns                                                                             |
+| ------------ | ----------------------------------------------------------------------------------- |
+| Above 960px  | `minmax(0, 1fr) minmax(260px, 32%)`                                                 |
+| 600 to 960px | `minmax(0, 1fr) minmax(230px, 38%)`                                                 |
+| Below 600px  | Stacked; the actions stay on the heading row and the evidence follows the takeaways |
 
 At the 1024px viewport, the Desk Summary measures 724px wide and still shows two columns. At 390px it stacks.
 
 **Kept as it was:**
+
 - the evidence list is not duplicated;
 - the evidence registry, citation markers and "View all sources" are unchanged;
 - Save, Share and More are the same `SonarSaveActions` component.
@@ -88,10 +92,12 @@ At the 1024px viewport, the Desk Summary measures 724px wide and still shows two
 ## 4. Key takeaways
 
 **Removed:**
+
 - the hairline above the block (an inset box-shadow on `.sds-card`);
 - the row separators between items (an inset box-shadow on each `li`, plus its `:last-child` reset).
 
 **How the block is separated now:**
+
 - spacing (4px before the block, 4px of padding per item);
 - the quiet mono label.
 
@@ -115,11 +121,13 @@ Table and chart dividers elsewhere are untouched.
 ## 6. Files
 
 **Components**
+
 - `src/components/sonar/SonarDeskSummary.jsx`
 - `src/components/sonar/research/ScreenDashboard.jsx`
 - `src/components/sonar/charts/SonarBubbleScatter.jsx`
 
 **Styles**
+
 - `src/components/sonar/sonar-desk-summary.css`
 - `src/components/sonar/sonar-tokens.css`
 - `src/components/sonar/research/research-board.css`
@@ -130,10 +138,12 @@ Table and chart dividers elsewhere are untouched.
 - `src/components/sonar/charts/sonar-bubble-scatter.css`
 
 **Logic**
+
 - `src/lib/charts/bubble-scatter-model.js` (`sizeKeyCompact`)
 - `src/lib/sonar/dashboard/screen-charts.js` (scatter estimate)
 
 **Tests:** seven existing suites updated where they encoded the superseded rules:
+
 - borderless takeaways with row rules;
 - the rail;
 - the opaque surface;
@@ -141,5 +151,6 @@ Table and chart dividers elsewhere are untouched.
 - the emerald Desk Summary frame.
 
 **Docs**
+
 - skill `sonar-dashboard-composition`, `DESIGN_STANDARD.md`
 - `docs/EZANA_BRANDING_GUIDE.md`

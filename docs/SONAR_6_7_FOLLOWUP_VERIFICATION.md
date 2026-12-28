@@ -18,15 +18,15 @@ Date: 2026-11-29. Commit verified: `a9034b6`, Sonar 6.7 as pushed by a parallel 
 
 ## Results
 
-| # | Requirement | Result on `a9034b6` |
-| --- | --- | --- |
-| 1 | One authoritative DCF | One "Valuation summary" and one per-share value on the Microsoft dashboard. No v2 DCF card beside the workbench. |
-| 2 | Reuse the corrected workbench and contracts | The valuation card is `ValuationSection` with `ModellingWorkbench`; 6.6 suite 59/59 |
-| 3 | Saved model context for follow-ups | 6.6 follow-up tests pass (QA11 and QA13: snapshot rerun, telemetry `modelSnapshot`, route wiring) |
-| 4 | Assumption changes update the visuals, never the facts | WACC 10% in the editor: summary $158.46 → $130.36, sensitivity base cell $130.36, "Modified by you" shown, 0 network requests. Facts unchanged (6.6 QA9). |
-| 5 | Financial safeguards kept | 6.6 suite (price provenance, WACC completeness, peer comparability, missing data): 59/59 |
-| 6 | No mobile overflow, clipped tables or overlapping metrics | 48 runs with 0 horizontal page overflow and 0 console errors; 0 label/value overlaps. At 1440px no table is clipped. At 1024 and 390px the wide valuation tables scroll inside their own cards (`.vsn-tablewrap`, as in 6.6), never past the page. |
-| 7 | Run the 6.6 regressions with the 6.7 tests | `test:sonar-6-6` 59/59, `test:sonar-6-7` 43/43, `test:sonar-valuation` 22/22. All 75 `check-sonar-*` and `check-org-sonar*` suites: 1,289 passed, 0 failed. |
+| #   | Requirement                                               | Result on `a9034b6`                                                                                                                                                                                                                                |
+| --- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | One authoritative DCF                                     | One "Valuation summary" and one per-share value on the Microsoft dashboard. No v2 DCF card beside the workbench.                                                                                                                                   |
+| 2   | Reuse the corrected workbench and contracts               | The valuation card is `ValuationSection` with `ModellingWorkbench`; 6.6 suite 59/59                                                                                                                                                                |
+| 3   | Saved model context for follow-ups                        | 6.6 follow-up tests pass (QA11 and QA13: snapshot rerun, telemetry `modelSnapshot`, route wiring)                                                                                                                                                  |
+| 4   | Assumption changes update the visuals, never the facts    | WACC 10% in the editor: summary $158.46 → $130.36, sensitivity base cell $130.36, "Modified by you" shown, 0 network requests. Facts unchanged (6.6 QA9).                                                                                          |
+| 5   | Financial safeguards kept                                 | 6.6 suite (price provenance, WACC completeness, peer comparability, missing data): 59/59                                                                                                                                                           |
+| 6   | No mobile overflow, clipped tables or overlapping metrics | 48 runs with 0 horizontal page overflow and 0 console errors; 0 label/value overlaps. At 1440px no table is clipped. At 1024 and 390px the wide valuation tables scroll inside their own cards (`.vsn-tablewrap`, as in 6.6), never past the page. |
+| 7   | Run the 6.6 regressions with the 6.7 tests                | `test:sonar-6-6` 59/59, `test:sonar-6-7` 43/43, `test:sonar-valuation` 22/22. All 75 `check-sonar-*` and `check-org-sonar*` suites: 1,289 passed, 0 failed.                                                                                        |
 
 The NVIDIA technical dashboard carries no valuation cards; the Microsoft dashboard carries no share-price chart.
 

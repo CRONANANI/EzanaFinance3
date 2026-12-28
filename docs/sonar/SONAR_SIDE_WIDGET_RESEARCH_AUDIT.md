@@ -25,17 +25,17 @@ list of 13 sources. It named no dated catalyst and did not verify the move.
 
 ## Code paths (after the fix)
 
-| Step | File |
-| --- | --- |
-| Page window registered | `src/components/research/StockPriceChart.jsx` (`onWindowChange`), `CompanyHero.jsx`, `src/app/(dashboard)/company-research/page.js` (`useSonarPageContext`) |
-| Context merge and question | `src/lib/sonar/companion/page-context.js` (`mergeContext` carries `view` for its own entity only; `composeQuestion` appends the plain-words page hint to price-move questions) |
-| Intent and window | `src/lib/sonar/catalysts/intent.js` |
-| Evidence fetch (bounded, no model) | `src/lib/sonar/engine/catalyst-panel.js` |
-| Analysis (pure) | `src/lib/sonar/catalysts/analysis.js` |
-| Engine wiring | `src/lib/sonar/engine/engine.js` (`catalystP` beside retrieval, `emit('panel', { source: 'catalysts' })`) |
-| Client state | `src/lib/sonar/research-state.js` (`panels.catalysts`, unchanged reducer) |
-| Widget view and relevance | `src/lib/sonar/companion/view.js`, `src/lib/sonar/companion/relevance.js` |
-| Widget UI | `src/components/sonar/companion/CompanionCatalystAnswer.jsx`, `SonarCompanionRenderer.jsx`, `sonar-companion.css` |
+| Step                               | File                                                                                                                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Page window registered             | `src/components/research/StockPriceChart.jsx` (`onWindowChange`), `CompanyHero.jsx`, `src/app/(dashboard)/company-research/page.js` (`useSonarPageContext`)                    |
+| Context merge and question         | `src/lib/sonar/companion/page-context.js` (`mergeContext` carries `view` for its own entity only; `composeQuestion` appends the plain-words page hint to price-move questions) |
+| Intent and window                  | `src/lib/sonar/catalysts/intent.js`                                                                                                                                            |
+| Evidence fetch (bounded, no model) | `src/lib/sonar/engine/catalyst-panel.js`                                                                                                                                       |
+| Analysis (pure)                    | `src/lib/sonar/catalysts/analysis.js`                                                                                                                                          |
+| Engine wiring                      | `src/lib/sonar/engine/engine.js` (`catalystP` beside retrieval, `emit('panel', { source: 'catalysts' })`)                                                                      |
+| Client state                       | `src/lib/sonar/research-state.js` (`panels.catalysts`, unchanged reducer)                                                                                                      |
+| Widget view and relevance          | `src/lib/sonar/companion/view.js`, `src/lib/sonar/companion/relevance.js`                                                                                                      |
+| Widget UI                          | `src/components/sonar/companion/CompanionCatalystAnswer.jsx`, `SonarCompanionRenderer.jsx`, `sonar-companion.css`                                                              |
 
 ## Context passing and leakage
 

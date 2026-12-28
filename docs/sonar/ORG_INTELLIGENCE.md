@@ -4,32 +4,32 @@ Nov 28, 2026. Council research on a fund's own records, inside the standard Sona
 
 ## 1. Audit: what already existed and is reused
 
-| Area | Where | Reused for |
-| --- | --- | --- |
-| Active org resolution (multi-org, `ez_org` cookie, server-side) | `getCurrentOrgMember` in `org-trading-server.js` | the only source of the active org |
+| Area                                                                              | Where                                                                    | Reused for                                           |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------- |
+| Active org resolution (multi-org, `ez_org` cookie, server-side)                   | `getCurrentOrgMember` in `org-trading-server.js`                         | the only source of the active org                    |
 | Versioned reports, draft to approved to superseded, five visibilities, RLS mirror | `org-sonar/reports.js`, `org_sonar_reports`, `org_sonar_report_versions` | research memory, coverage, briefing, finding sharing |
-| Canonical position book (at cost when unpriced) | `org-position-book.js` | every fund figure |
-| IPS engine (`holdingsSummary`, `evaluateHoldings`, `evaluateProposal`) | `org-compliance-model.js` | policy observations and scenarios |
-| Fund fit mandate checks | `org-sonar/fund-fit.js` | unchanged (still runs in deep research) |
-| Permission tiers and overrides | `org-permissions-config.js`, `org-permissions-server.js` | action authorization by permission key |
-| Pitch state machine | `org-pitch-state-machine.js` | untouched; Sonar never moves stages |
-| Hindsight | `org-hindsight.js`, `org_pitch_hindsight` | unchanged; `knowableAt` adds a look-ahead guard |
-| Direct messages | `org_direct_messages` | delivery of a shared finding |
-| Audit log | `org-audit.js` | finding sent, governance refused |
+| Canonical position book (at cost when unpriced)                                   | `org-position-book.js`                                                   | every fund figure                                    |
+| IPS engine (`holdingsSummary`, `evaluateHoldings`, `evaluateProposal`)            | `org-compliance-model.js`                                                | policy observations and scenarios                    |
+| Fund fit mandate checks                                                           | `org-sonar/fund-fit.js`                                                  | unchanged (still runs in deep research)              |
+| Permission tiers and overrides                                                    | `org-permissions-config.js`, `org-permissions-server.js`                 | action authorization by permission key               |
+| Pitch state machine                                                               | `org-pitch-state-machine.js`                                             | untouched; Sonar never moves stages                  |
+| Hindsight                                                                         | `org-hindsight.js`, `org_pitch_hindsight`                                | unchanged; `knowableAt` adds a look-ahead guard      |
+| Direct messages                                                                   | `org_direct_messages`                                                    | delivery of a shared finding                         |
+| Audit log                                                                         | `org-audit.js`                                                           | finding sent, governance refused                     |
 
 Tables verified in migrations: `org_positions`, `org_ips_rules`, `org_pitches`, `org_meetings`, `org_assignments`, `org_sector_coverage`, `org_research_notes` (visibility org/team/private, RLS), `org_position_flags`, `org_direct_messages`, `org_audit_log`.
 
 ## 2. Workflow matrix
 
-| Workflow | Sonar reads | Sonar summarizes | Sonar proposes | Sonar never |
-| --- | --- | --- | --- | --- |
-| Pitch idea, screening, deep dive | pitch, linked report version | thesis checklist, bull/base/bear | thesis sections, diligence questions | edits the pitch |
-| Cross-desk review, committee pitch | pitch, policy, reports | committee questions with motives | review request (existing route) | approves, rejects |
-| Committee vote, approval | none | none | none | votes, approves |
-| Portfolio monitoring, position review | book, flags, IPS | concentration, exposure, rule comparisons | research updates | trades, adds positions |
-| Coverage | book, reports, notes, coverage, assignments | coverage map and gaps | assignments (proposal only) | assigns tasks |
-| Meetings | meeting, pitches, reports, flags, IPS | briefing from records | none | invents agenda or decisions |
-| Exit and hindsight | report versions, monitors | version comparison | monitors | grades analysts |
+| Workflow                              | Sonar reads                                 | Sonar summarizes                          | Sonar proposes                       | Sonar never                 |
+| ------------------------------------- | ------------------------------------------- | ----------------------------------------- | ------------------------------------ | --------------------------- |
+| Pitch idea, screening, deep dive      | pitch, linked report version                | thesis checklist, bull/base/bear          | thesis sections, diligence questions | edits the pitch             |
+| Cross-desk review, committee pitch    | pitch, policy, reports                      | committee questions with motives          | review request (existing route)      | approves, rejects           |
+| Committee vote, approval              | none                                        | none                                      | none                                 | votes, approves             |
+| Portfolio monitoring, position review | book, flags, IPS                            | concentration, exposure, rule comparisons | research updates                     | trades, adds positions      |
+| Coverage                              | book, reports, notes, coverage, assignments | coverage map and gaps                     | assignments (proposal only)          | assigns tasks               |
+| Meetings                              | meeting, pitches, reports, flags, IPS       | briefing from records                     | none                                 | invents agenda or decisions |
+| Exit and hindsight                    | report versions, monitors                   | version comparison                        | monitors                             | grades analysts             |
 
 ## 3. What was built
 

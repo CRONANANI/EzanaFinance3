@@ -30,19 +30,19 @@ institutional ownership breadth?"
   - `--text-primary`, `--text-secondary`, `--text-muted`, `--text-faint`;
   - `--sonar-surface`, `--sonar-surface-2`, `--sonar-surface-3`;
   - `--sonar-rule`, `--sonar-grid`, `--sonar-axis-text`.
-  Components that do not opt into a class still land on the right colours.
+    Components that do not opt into a class still land on the right colours.
 - **Branding guard.** The file is on the `scripts/check-branding.mjs` EXEMPT list, because it is the colour source. Component CSS still uses tokens only.
 - **Imports.** `SonarAnswerFrame.jsx` imports the file after `sonar-tokens.css`, and `ResearchBoard.jsx` imports it for saved reports.
 
 ## 2. Classes
 
-| Class | What it is |
-| --- | --- |
-| `.role-answer`, `-evidence`, `-method`, `-caveat`, `-explore` | Set `--role-ink`, `--role-tint` and `--role-border` on a header |
-| `.sonar-card__icon` | A 28px tile with 8px radius and a 16px Bootstrap icon, in the role tint and border |
-| `.sonar-card__eyebrow` | A mono 11px uppercase label in the role ink |
-| `.status` plus `.status--pass`, `--flag`, `--load`, `--fail`, `--nodata`, `--count` | A pill that reads `--chip-*`; load and nodata are dashed |
-| `.source-badge` plus `--ezana`, `--filing`, `--research`, `--registry` | A 20px letter tile that reads `--badge-*` |
+| Class                                                                               | What it is                                                                         |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `.role-answer`, `-evidence`, `-method`, `-caveat`, `-explore`                       | Set `--role-ink`, `--role-tint` and `--role-border` on a header                    |
+| `.sonar-card__icon`                                                                 | A 28px tile with 8px radius and a 16px Bootstrap icon, in the role tint and border |
+| `.sonar-card__eyebrow`                                                              | A mono 11px uppercase label in the role ink                                        |
+| `.status` plus `.status--pass`, `--flag`, `--load`, `--fail`, `--nodata`, `--count` | A pill that reads `--chip-*`; load and nodata are dashed                           |
+| `.source-badge` plus `--ezana`, `--filing`, `--research`, `--registry`              | A 20px letter tile that reads `--badge-*`                                          |
 
 Component rules read these variables, with their earlier look as the fallback. A component rule
 therefore never has to win a specificity contest against the token file.
@@ -84,6 +84,7 @@ therefore never has to win a specificity contest against the token file.
   - nodata to nodata.
 
   The industry classification that is still loading used to show as a red-looking warning. It is now `load`, the slate dashed chip. Red is reserved for a genuine failure.
+
 - **Source badges.** `sourceType()` and `CATEGORY_SOURCE_TYPE` in `src/lib/sonar/desk-summary.js` choose the badge:
   - **I (registry):** registry text.
   - **S (filing):** SEC, EDGAR, XBRL, 13F, 10-K or 10-Q.
@@ -91,6 +92,7 @@ therefore never has to win a specificity contest against the token file.
   - **E (Ezana):** everything else.
 
   The letter comes from `SOURCE_BADGE`. The Desk Summary, the tools row, the skeleton and the board's evidence strip all use the same function.
+
 - **Takeaway markers.** `takeawayStatus()` reads each takeaway's own words:
   - held for review gives an amber dashed ring;
   - missed a condition gives a slate dot;
@@ -98,14 +100,14 @@ therefore never has to win a specificity contest against the token file.
 
 ## 5. Chart marks
 
-| Mark | Token | Value |
-| --- | --- | --- |
-| Qualifies | `--chart-qualifies-fill` / `-stroke` | rgba(16,185,129,.28) / #10b981 |
-| Missed | `--chart-missed-fill` / `-stroke` | rgba(100,116,139,.22) / #64748b |
-| Held for review | `--chart-held-stroke`, dashed, no fill | #f59e0b |
-| Threshold | `--chart-threshold`, dashed | #475569 |
-| Zone | `--chart-zone` | rgba(16,185,129,.05) |
-| Funnel steps / result | `--chart-funnel-step` / `-result` | #64748b / #10b981 |
+| Mark                  | Token                                  | Value                           |
+| --------------------- | -------------------------------------- | ------------------------------- |
+| Qualifies             | `--chart-qualifies-fill` / `-stroke`   | rgba(16,185,129,.28) / #10b981  |
+| Missed                | `--chart-missed-fill` / `-stroke`      | rgba(100,116,139,.22) / #64748b |
+| Held for review       | `--chart-held-stroke`, dashed, no fill | #f59e0b                         |
+| Threshold             | `--chart-threshold`, dashed            | #475569                         |
+| Zone                  | `--chart-zone`                         | rgba(16,185,129,.05)            |
+| Funnel steps / result | `--chart-funnel-step` / `-result`      | #64748b / #10b981               |
 
 These marks apply in the following places:
 
@@ -131,11 +133,13 @@ These marks apply in the following places:
 ## 7. Files
 
 **New**
+
 - `sonar-card-colors.css`
 - `scripts/check-sonar-card-colors.mjs` (11 tests, chained into `npm test`)
 - `docs/sonar/card-colours/` (spec, before and after screenshots)
 
 **Changed**
+
 - `ResearchBoard.jsx`, `research-board.css`
 - `ScreenDashboard.jsx`, `screen-dashboard.css`
 - `SonarDeskSummary.jsx`, `sonar-desk-summary.css`

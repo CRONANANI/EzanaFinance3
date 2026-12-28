@@ -6,12 +6,12 @@ No Anthropic API calls were made for this work. Everything is verified with dete
 
 The Nov 27 fallback served synthetic data to every visitor whenever FMP refused a request (the invoice-related 403). It now runs only where it is allowed:
 
-| Context | FMP refuses (401/402/403) |
-|---|---|
-| `FMP_SAMPLE_MODE` unset or `off` (the default) | the route returns its `unavailable` state: 503 or an empty, labelled payload, `x-ezana-data-state: unavailable`, no-store |
-| `FMP_SAMPLE_MODE=demo`, preview or development deployment | sample data, labelled |
-| `FMP_SAMPLE_MODE=demo`, production, verified staff (`app_metadata.role = 'admin'` or the `ADMIN_EMAILS` allowlist) | sample data, labelled |
-| `FMP_SAMPLE_MODE=demo`, production, everyone else | unavailable state |
+| Context                                                                                                            | FMP refuses (401/402/403)                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `FMP_SAMPLE_MODE` unset or `off` (the default)                                                                     | the route returns its `unavailable` state: 503 or an empty, labelled payload, `x-ezana-data-state: unavailable`, no-store |
+| `FMP_SAMPLE_MODE=demo`, preview or development deployment                                                          | sample data, labelled                                                                                                     |
+| `FMP_SAMPLE_MODE=demo`, production, verified staff (`app_metadata.role = 'admin'` or the `ADMIN_EMAILS` allowlist) | sample data, labelled                                                                                                     |
+| `FMP_SAMPLE_MODE=demo`, production, everyone else                                                                  | unavailable state                                                                                                         |
 
 `user_metadata` (which the user can edit) is never read. A client cannot ask for sample data: the server decides and reports the result in a header.
 
@@ -22,6 +22,7 @@ What the audit checked, with a test for each: 12 wrapped routes (research compan
 `src/lib/market-sample/state.js` defines three states: `live`, `sample` and `unavailable`. The header is `x-ezana-data-state`. A wrapped route that reads another Ezana route takes on that route's state, so index history built from index week stays labelled. The client observer (`client-state.js`) reads only that header and sets `body[data-market-data]`.
 
 When the state is sample, the user sees:
+
 - a sticky disclosure banner;
 - "SAMPLE DATA" on every chart;
 - a tooltip label "Sample data, not market data";
@@ -37,10 +38,12 @@ When the state is sample, the user sees:
 ## 4. Registrant mapping (predecessor and successor CIKs)
 
 **The cause:** SEC's ticker list puts XOM on ExxonMobil Holdings Corp (CIK 2115436, Form 8-K12B effective 2026-07-01). The FY2025 10-K sits under Exxon Mobil Corp (CIK 34088). The frames ingest therefore dropped Exxon's annual facts. In total, 173 tickers have recent quarterly revenue but no CY2025 annual revenue. Scanning their filings found 8-K12B or 8-K12G3 filings for:
+
 - XOM, DMRC, XPRO, REAX, SKYD, XTND, CLYD and UMEW, which are recent;
 - STX, DBRHP, EAI and BLMH, which are old and already settled.
 
 **What changed:**
+
 - `SQL_01_sec_registrant_successions_table.md` creates the table. It records the current ticker, successor and predecessor CIK, effective date, relationship type, source accession and form, verified status, `applies_from`/`applies_to`, provenance and notes. RLS allows reads; only the service role writes.
 - `SQL_02_sec_registrant_successions_seed.md` adds:
   - three verified rows: XOM 34088 to 2115436, DMRC 1438231 to 2119322, XPRO 1575828 to 2126198;
@@ -58,6 +61,7 @@ The tests cover Exxon, the day before and on the effective date, unverified Para
 **Estimated after:** about 226 more companies once the 06:40 UTC ingest runs, 13 of them in Energy (132 to 145 of 212). The v2 concepts come after the v1 concepts, so they only fill gaps and never replace a value already filed.
 
 **New comparability rule** (`revenueGrowth` in calc.js), with the reason kept:
+
 - Growth needs two consecutive fiscal years, 330 to 400 days apart.
 - The prior year must be positive. Missing is never zero.
 - Both years must use the same XBRL concept, so gross revenue is never divided by net revenue.
@@ -69,6 +73,7 @@ The tests cover Exxon, the day before and on the effective date, unverified Para
 ## 6. Total debt and D/E regression results
 
 The debt tests now number 11, all passing. They cover:
+
 - Amplify (AMPY) qualified, Halliburton (HAL) complete, Exxon (XOM) with leases flagged and commercial paper not counted twice, Valero (VLO) qualified;
 - commercial paper versus short-term borrowings, and finance leases flagged;
 - every single zero component, which never gives a definitive 0.00x;
@@ -91,6 +96,7 @@ The audit also found that the screen-price sync stores FMP quotes with `adj_clos
 ## 8. Quiver verification
 
 These are now tested:
+
 - A 403 is remembered per route for an hour. Every caller gets 503 `provider_unavailable` after a single upstream attempt.
 - Congress trades on the same key keep working.
 - No Quiver route or the proxy writes to the database.
@@ -104,6 +110,7 @@ These are now tested:
 The `S55W` profile is the `current` profile with only the standard writer changed, to `claude-sonnet-5-5`. Nobody gets it unless a flag names it.
 
 **Evidence** (existing suite `model-bench-2026-11-28-contract`, no new runs):
+
 - claim survival 0.946 versus 0.830 for the Haiku writer with the same contract;
 - judge pairs 45 to 7;
 - writer cost $0.050 versus $0.030 a run;
@@ -112,13 +119,16 @@ The `S55W` profile is the `current` profile with only the standard writer change
 Caveat: the contract activated in only 2 of 13 cases, so the quality gap is mostly the model itself.
 
 **Enable for staff only:**
+
 ```
 SONAR_MODEL_CANARY_PROFILE=S55W
 SONAR_MODEL_CANARY_STAFF=1
 ```
+
 (Optionally add named users with `SONAR_MODEL_CANARY_USERS`; leave `SONAR_MODEL_CANARY_PERCENT` at 0.)
 
 **Monitor:**
+
 - `sonar_research_runs.plan.models`: requested versus served models and usage;
 - cost per standard run, against the expected +$0.02;
 - p50 and p95 latency;
@@ -131,6 +141,7 @@ SONAR_MODEL_CANARY_STAFF=1
 All Sonar, semantic and composer suites pass. Analyst evaluations: 153 of 253 pass, unchanged.
 
 Suite results:
+
 - market-sample 10
 - debt-equity 11
 - typed-relevance 6
@@ -143,6 +154,7 @@ Suite results:
 - cron-dispatch 4
 
 **Changed files:**
+
 - `src/lib/market-sample/{state,index,client-state}.js`
 - `src/app/api/market-data/sample-status/route.js`
 - `src/components/market-sample/*`

@@ -171,11 +171,11 @@ Held-out v3 (written before the hardening code): 13 new cases; 9 v2 and v3 cases
 development examples (5 named in the brief, 4 whose failures were inspected; each replaced
 before further changes).
 
-| | baseline b8aa1071 | after |
-|---|---|---|
-| all 63 cases, objective met | 47 | 56 |
-| the 13 new cases | 2 | 10 |
-| the 50 earlier cases | 45 | 46 |
+|                             | baseline b8aa1071 | after |
+| --------------------------- | ----------------- | ----- |
+| all 63 cases, objective met | 47                | 56    |
+| the 13 new cases            | 2                 | 10    |
+| the 50 earlier cases        | 45                | 46    |
 
 Still failing: H8 (refused with a notice, correct behaviour but not the expected set), H10 ("in
 order of" not read as ranking), H11 ("as well as" not split), C02, C04. Analyst routing evals

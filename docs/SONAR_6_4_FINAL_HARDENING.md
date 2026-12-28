@@ -23,15 +23,15 @@ with stored closes and report the rest as unchecked (bounded). Nothing is substi
 
 ## 1. Production ingestion status (17:05 UTC)
 
-| | |
-|---|---|
-| eligible companies (ticker_sectors) | 6,518 |
-| rows in company_industry | 2,282 (two hourly runs) |
-| classified with a SIC code | 2,140 |
-| registrants with no SIC (funds, trusts) | 142 |
-| stale (older than 90 days) | 0 |
-| last synchronization | 2026-11-28 17:03 UTC |
-| runs | 16:00 1,157 written; 17:00 1,125 of 1,200 queued (75 tickers have no CIK in SEC's list) |
+|                                         |                                                                                         |
+| --------------------------------------- | --------------------------------------------------------------------------------------- |
+| eligible companies (ticker_sectors)     | 6,518                                                                                   |
+| rows in company_industry                | 2,282 (two hourly runs)                                                                 |
+| classified with a SIC code              | 2,140                                                                                   |
+| registrants with no SIC (funds, trusts) | 142                                                                                     |
+| stale (older than 90 days)              | 0                                                                                       |
+| last synchronization                    | 2026-11-28 17:03 UTC                                                                    |
+| runs                                    | 16:00 1,157 written; 17:00 1,125 of 1,200 queued (75 tickers have no CIK in SEC's list) |
 
 At 1,200 a run the backfill completes in about four more hourly runs (around 21:00 UTC). Until
 then industry screens are reported as bounded with the unclassified count.
@@ -93,14 +93,14 @@ until they arrive, debt to equity reports as unavailable rather than using the m
 
 80 of 212 Energy companies had no filed annual revenue:
 
-| cause | count | examples |
-|---|---|---|
-| delisted, merged, warrants or units, royalty trusts (no SEC facts) | 33 | PXD, MMP, SHLX, ETP, METCB, NUAIW |
-| foreign private issuers (20-F/40-F, IFRS; only dei facts) | about 20 | BP, SHEL, TTE, EQNR, CNQ, SU, PBR |
-| revenue under a concept the map lacked | 13 | VLO, HAL, RES, TTI, CAPL, METC, LFUS, MGEE, HCC, DWSN, DMLP, EPSN, UFG |
-| successor registrant: annual facts filed under the old CIK, ticker now maps to a new CIK | at least 5 | XOM (34088 -> 2115436), XPRO, EROC, EROK, NRT |
-| revenue only with XBRL dimensions or a company extension | several | APA |
-| stale | 1 | VIST (2023) |
+| cause                                                                                    | count      | examples                                                               |
+| ---------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------- |
+| delisted, merged, warrants or units, royalty trusts (no SEC facts)                       | 33         | PXD, MMP, SHLX, ETP, METCB, NUAIW                                      |
+| foreign private issuers (20-F/40-F, IFRS; only dei facts)                                | about 20   | BP, SHEL, TTE, EQNR, CNQ, SU, PBR                                      |
+| revenue under a concept the map lacked                                                   | 13         | VLO, HAL, RES, TTI, CAPL, METC, LFUS, MGEE, HCC, DWSN, DMLP, EPSN, UFG |
+| successor registrant: annual facts filed under the old CIK, ticker now maps to a new CIK | at least 5 | XOM (34088 -> 2115436), XPRO, EROC, EROK, NRT                          |
+| revenue only with XBRL dimensions or a company extension                                 | several    | APA                                                                    |
+| stale                                                                                    | 1          | VIST (2023)                                                            |
 
 Concept map v2 (`src/lib/sec/concept-map.js`, versioned, appended so existing values do not
 change) adds RevenueFromContractWithCustomerIncludingAssessedTax and
@@ -122,6 +122,7 @@ Alpaca IEX -> cache), trading quotes (FMP; Alpha Vantage fallback), batch quotes
 then Finnhub), Sonar valuation (stored closes first, then capped FMP quotes).
 
 Proposal, no new ingestion system: one price service over `price_data_cache`:
+
 1. write-through: every authorized close Ezana already fetches (quotes for pages, Sonar valuation,
    charts) is stored with its source and date, so demand fills the cache
 2. batched end-of-day refresh for the screenable universe through Alpaca's multi-symbol daily
@@ -130,10 +131,10 @@ Proposal, no new ingestion system: one price service over `price_data_cache`:
 3. freshness metadata (date, source, adjusted or raw) on every price; screens keep reporting
    unpriced companies as unchecked
 4. per-provider ceilings in the dispatcher (requests per run and per day)
-Before activation: confirm Alpaca's market-data terms allow displaying IEX closes to Ezana
-users (the award charts already do), and the FMP plan's batch endpoint after the invoice.
-Expected coverage: every US listing with an IEX print; cost: Alpaca's free IEX tier if the
-terms allow display (to confirm), otherwise the FMP batch tier.
+   Before activation: confirm Alpaca's market-data terms allow displaying IEX closes to Ezana
+   users (the award charts already do), and the FMP plan's batch endpoint after the invoice.
+   Expected coverage: every US listing with an IEX print; cost: Alpaca's free IEX tier if the
+   terms allow display (to confirm), otherwise the FMP batch tier.
 
 ## 6. Evidence relevance
 
@@ -146,17 +147,17 @@ results are never gated. `npm run test:typed-relevance`.
 
 ## 7. Writer benchmark (identical frozen evidence, 13 standard cases, 4 conditions)
 
-| | Haiku 4.5 | Haiku 4.5 + contract | Sonnet 5.5 | Sonnet 5.5 + contract |
-|---|---|---|---|---|
-| claims written | 7.77 | 8.08 | 8.23 | 7.77 |
-| claims kept | 6.77 | 6.69 | 7.77 | 7.38 |
-| claim survival | 0.888 | 0.830 | 0.938 | 0.946 |
-| objectives met | 0.955 | 0.974 | 0.929 | 0.955 |
-| number fidelity | 0.990 | 0.970 | 0.996 | 0.992 |
-| sentences with untraced numbers | 0.54 | 1.15 | 0.31 | 0.23 |
-| citation validity | 0.955 | 1.000 | 1.000 | 1.000 |
-| writer time | 25.9 s | 27.0 s | 14.8 s | 14.9 s |
-| cost per run (all calls) | $0.030 | $0.030 | $0.050 | $0.050 |
+|                                 | Haiku 4.5 | Haiku 4.5 + contract | Sonnet 5.5 | Sonnet 5.5 + contract |
+| ------------------------------- | --------- | -------------------- | ---------- | --------------------- |
+| claims written                  | 7.77      | 8.08                 | 8.23       | 7.77                  |
+| claims kept                     | 6.77      | 6.69                 | 7.77       | 7.38                  |
+| claim survival                  | 0.888     | 0.830                | 0.938      | 0.946                 |
+| objectives met                  | 0.955     | 0.974                | 0.929      | 0.955                 |
+| number fidelity                 | 0.990     | 0.970                | 0.996      | 0.992                 |
+| sentences with untraced numbers | 0.54      | 1.15                 | 0.31       | 0.23                  |
+| citation validity               | 0.955     | 1.000                | 1.000      | 1.000                 |
+| writer time                     | 25.9 s    | 27.0 s               | 14.8 s     | 14.9 s                |
+| cost per run (all calls)        | $0.030    | $0.030               | $0.050     | $0.050                |
 
 Paired judgments (2 judges, both orders): contract vs none, Haiku 23-29, Sonnet 27-25 (no
 difference); Sonnet + contract vs Haiku + contract 45-7.
@@ -184,10 +185,10 @@ Only the Inside the Capitol 13F card used the Quiver feed.
 
 ## 9. Objective evaluation (held-out, cases written before each change)
 
-| | |
-|---|---|
-| baseline b8aa1071 | 47/63 |
-| after 6.4 hardening | 56/63 |
+|                       |       |
+| --------------------- | ----- |
+| baseline b8aa1071     | 47/63 |
+| after 6.4 hardening   | 56/63 |
 | after final hardening | 59/63 |
 
 Retired as development examples this round and replaced first: C02, C04, H10, H11 (phrasings

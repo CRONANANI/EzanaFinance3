@@ -7,34 +7,34 @@ Detail for every item: `docs/SONAR_6_7_RELEASE_REMEDIATION_REPORT.md`.
 
 ## Gates
 
-| Gate | Requirement | Status | Evidence |
-| --- | --- | --- | --- |
-| 1 | Deterministic suites | PASS | 98 Sonar-pattern scripts, 1,754 tests passed; one failure, `test:quant`, has failed since it entered the repo and is unrelated (report section 6) |
-| 2 | Production build | PASS | `next build` exit 0 |
-| 3 | Lint, format, branding, em dash | PASS | ESLint, Prettier, `lint:branding`, `test:em-dash` clean |
-| 4 | No paid model calls; no flags, routing or RLS changed; no backfill | PASS | No-LLM guard in tests; no env, flag, profile or policy change |
-| 5 | Fixture layout at 1440, 1280, 1024, 768, 390, 320 | PASS (fixtures) | 0 overflowing elements, 0 page scroll and 0 clipped SVG labels in all 36 case/width combinations |
-| 6 | Every benchmark family at least PARTIAL, none FAIL | PASS | See the matrix |
-| 7 | Security and data constraints | PASS | Read-only database queries on public market-data tables only; no mutation; inspector dev-only |
-| 8 | Authenticated production research run per family | **BLOCKED** | No signed-in session; Claude may not enter credentials |
+| Gate | Requirement                                                        | Status          | Evidence                                                                                                                                          |
+| ---- | ------------------------------------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Deterministic suites                                               | PASS            | 98 Sonar-pattern scripts, 1,754 tests passed; one failure, `test:quant`, has failed since it entered the repo and is unrelated (report section 6) |
+| 2    | Production build                                                   | PASS            | `next build` exit 0                                                                                                                               |
+| 3    | Lint, format, branding, em dash                                    | PASS            | ESLint, Prettier, `lint:branding`, `test:em-dash` clean                                                                                           |
+| 4    | No paid model calls; no flags, routing or RLS changed; no backfill | PASS            | No-LLM guard in tests; no env, flag, profile or policy change                                                                                     |
+| 5    | Fixture layout at 1440, 1280, 1024, 768, 390, 320                  | PASS (fixtures) | 0 overflowing elements, 0 page scroll and 0 clipped SVG labels in all 36 case/width combinations                                                  |
+| 6    | Every benchmark family at least PARTIAL, none FAIL                 | PASS            | See the matrix                                                                                                                                    |
+| 7    | Security and data constraints                                      | PASS            | Read-only database queries on public market-data tables only; no mutation; inspector dev-only                                                     |
+| 8    | Authenticated production research run per family                   | **BLOCKED**     | No signed-in session; Claude may not enter credentials                                                                                            |
 
 ## Five-family matrix
 
-| Dimension | 01 Screen | 02 Correlation | 03 Valuation | 04 Technical | 05 Gov contracts |
-| --- | --- | --- | --- | --- | --- |
-| **Deterministic calculation correctness** | PASS | PASS | PASS | PASS | PASS |
-| **Fixture rendering** | PASS | PASS | PASS | PASS | PASS |
-| **Browser interaction (fixture harness)** | PASS | PASS | PASS | PASS | PASS |
-| **Authenticated production research** | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
-| Route | PASS | PASS | PASS | PASS | PASS |
-| Evidence attribution | PASS | PASS (fixture) | PASS | PASS | PASS |
-| Coverage disclosure | PASS | PASS | PASS | PASS | PARTIAL |
-| Composition ownership | PASS | PASS | PASS | PASS | PASS |
-| Card relevance | PASS | PASS | PASS | PASS | PASS |
-| Chart rendering | PASS | PASS | PASS | PASS | PASS (fixture) |
-| Layout fidelity (no visible overflow) | PASS (fixture) | PASS (fixture) | PASS (fixture) | PASS (fixture) | PASS (fixture) |
-| Responsive, 6 widths | PASS (fixture) | PASS (fixture) | PASS (fixture) | PASS (fixture) | PASS (fixture) |
-| Live financial data | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
+| Dimension                                 | 01 Screen      | 02 Correlation | 03 Valuation   | 04 Technical   | 05 Gov contracts |
+| ----------------------------------------- | -------------- | -------------- | -------------- | -------------- | ---------------- |
+| **Deterministic calculation correctness** | PASS           | PASS           | PASS           | PASS           | PASS             |
+| **Fixture rendering**                     | PASS           | PASS           | PASS           | PASS           | PASS             |
+| **Browser interaction (fixture harness)** | PASS           | PASS           | PASS           | PASS           | PASS             |
+| **Authenticated production research**     | BLOCKED        | BLOCKED        | BLOCKED        | BLOCKED        | BLOCKED          |
+| Route                                     | PASS           | PASS           | PASS           | PASS           | PASS             |
+| Evidence attribution                      | PASS           | PASS (fixture) | PASS           | PASS           | PASS             |
+| Coverage disclosure                       | PASS           | PASS           | PASS           | PASS           | PARTIAL          |
+| Composition ownership                     | PASS           | PASS           | PASS           | PASS           | PASS             |
+| Card relevance                            | PASS           | PASS           | PASS           | PASS           | PASS             |
+| Chart rendering                           | PASS           | PASS           | PASS           | PASS           | PASS (fixture)   |
+| Layout fidelity (no visible overflow)     | PASS (fixture) | PASS (fixture) | PASS (fixture) | PASS (fixture) | PASS (fixture)   |
+| Responsive, 6 widths                      | PASS (fixture) | PASS (fixture) | PASS (fixture) | PASS (fixture) | PASS (fixture)   |
+| Live financial data                       | BLOCKED        | BLOCKED        | BLOCKED        | BLOCKED        | BLOCKED          |
 
 What each verification level covered, by family:
 

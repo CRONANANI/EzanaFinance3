@@ -131,13 +131,13 @@ The score runs from 0 to 100:
 score = 50 relevance + 20 quality + 15 primary + 10 interaction + 5 (1 - complexity)
 ```
 
-| Component | How it is valued |
-| --- | --- |
-| Relevance | Task fit between the representation and the weighted tasks |
-| Quality | 1 when ready, 0.6 when partial |
-| Primary | Set when the research plan marked the chart as primary |
-| Interaction | 1 when the card has a table view |
-| Complexity | Matrix and table 0.6, metric 0.1, otherwise 0.3 |
+| Component   | How it is valued                                           |
+| ----------- | ---------------------------------------------------------- |
+| Relevance   | Task fit between the representation and the weighted tasks |
+| Quality     | 1 when ready, 0.6 when partial                             |
+| Primary     | Set when the research plan marked the chart as primary     |
+| Interaction | 1 when the card has a table view                           |
+| Complexity  | Matrix and table 0.6, metric 0.1, otherwise 0.3            |
 
 Ties break on the research order, then on the id, so the ordering is fully deterministic. The
 composition inspector shows each score.
@@ -146,14 +146,14 @@ composition inspector shows each score.
 
 `dashboard/cards.js` (`sonar-cards-6.7`) registers 15 types:
 
-| Group | Card types |
-| --- | --- |
-| Summary and context | `desk_summary`, `lead`, `composition_result` |
-| At a glance | `ranking_snapshot`, `valuation_snapshot`, `kpi_strip` |
-| Visual | `visual`, `activity` |
-| Evidence | `findings`, `research_team` |
-| Valuation | `valuation_model` |
-| Methodology and sources | `unavailable`, `methodology`, `sources`, `gaps` |
+| Group                   | Card types                                            |
+| ----------------------- | ----------------------------------------------------- |
+| Summary and context     | `desk_summary`, `lead`, `composition_result`          |
+| At a glance             | `ranking_snapshot`, `valuation_snapshot`, `kpi_strip` |
+| Visual                  | `visual`, `activity`                                  |
+| Evidence                | `findings`, `research_team`                           |
+| Valuation               | `valuation_model`                                     |
+| Methodology and sources | `unavailable`, `methodology`, `sources`, `gaps`       |
 
 Each type defines:
 
@@ -217,27 +217,27 @@ The spec references data by `dataRef`; it never copies data arrays.
 `src/components/sonar/sonar-tokens.css` is declared on `.san`, `.srb` and `.snr-band`, so
 `var(--card-bg)` resolves in each container's own theme:
 
-| Token group | Tokens |
-| --- | --- |
-| Surfaces | `--sonar-surface`, `--sonar-surface-2`, `--sonar-surface-3` |
-| Shadow and radius | `--sonar-shadow`, `--sonar-radius` (12px), `--sonar-radius-tile` |
-| Text | `--sonar-text`, `--sonar-text-2`, `--sonar-text-3` |
-| Rhythm | `--sonar-gap` (10px), `--sonar-gap-dense` (8px), `--sonar-pad` (16px 18px), `--sonar-pad-chart`, `--sonar-title-gap` (10px), `--sonar-section-gap` (12px) |
-| Chart palette | `--sonar-series-primary`, `--sonar-series-benchmark`, `--sonar-series-compare`, `--sonar-forecast`, `--sonar-uncertainty`, `--sonar-pos`, `--sonar-neg`, `--sonar-neutral`, `--sonar-focus` |
+| Token group       | Tokens                                                                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surfaces          | `--sonar-surface`, `--sonar-surface-2`, `--sonar-surface-3`                                                                                                                                 |
+| Shadow and radius | `--sonar-shadow`, `--sonar-radius` (12px), `--sonar-radius-tile`                                                                                                                            |
+| Text              | `--sonar-text`, `--sonar-text-2`, `--sonar-text-3`                                                                                                                                          |
+| Rhythm            | `--sonar-gap` (10px), `--sonar-gap-dense` (8px), `--sonar-pad` (16px 18px), `--sonar-pad-chart`, `--sonar-title-gap` (10px), `--sonar-section-gap` (12px)                                   |
+| Chart palette     | `--sonar-series-primary`, `--sonar-series-benchmark`, `--sonar-series-compare`, `--sonar-forecast`, `--sonar-uncertainty`, `--sonar-pos`, `--sonar-neg`, `--sonar-neutral`, `--sonar-focus` |
 
 On phones, the gaps drop to 8px and padding to 12px 14px. Every value derives from
 `theme-variables.css`, and the branding guard is clean.
 
 ## 13. Card opacity changes
 
-| Surface | Before | After |
-| --- | --- | --- |
-| Research board card (`--srb-panel`, dark) | black 34% transparent | `--card-bg`, opaque (measured `rgb(15, 21, 25)`) |
-| Tiles inside cards (`--srb-row`) | black 24% transparent | emerald 5% over `--card-bg`, opaque |
-| Answer frame panel and row (`--san-panel`, `--san-row`), so the Desk Summary too | black 34% / 22% | `--sonar-surface` / `--sonar-surface-2` |
-| Valuation and workbench cards (`.vsn-card`) | `--surface-card` (transparent in dark mode) | `--sonar-surface` |
-| `/datasets` band answer cards (`--snr-panel`) | alpha 0.54 | alpha 0.96 |
-| Run bar under the board, evidence button | black 30% / 26% | Sonar surfaces |
+| Surface                                                                          | Before                                      | After                                            |
+| -------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------ |
+| Research board card (`--srb-panel`, dark)                                        | black 34% transparent                       | `--card-bg`, opaque (measured `rgb(15, 21, 25)`) |
+| Tiles inside cards (`--srb-row`)                                                 | black 24% transparent                       | emerald 5% over `--card-bg`, opaque              |
+| Answer frame panel and row (`--san-panel`, `--san-row`), so the Desk Summary too | black 34% / 22%                             | `--sonar-surface` / `--sonar-surface-2`          |
+| Valuation and workbench cards (`.vsn-card`)                                      | `--surface-card` (transparent in dark mode) | `--sonar-surface`                                |
+| `/datasets` band answer cards (`--snr-panel`)                                    | alpha 0.54                                  | alpha 0.96                                       |
+| Run bar under the board, evidence button                                         | black 30% / 26%                             | Sonar surfaces                                   |
 
 Modals, tooltips and overlays were not changed. That includes the deep research overlay, the
 sign-up overlay and the chart hover cards.
@@ -260,11 +260,11 @@ Colour is never the only distinction: units, labels and the table view carry it 
 The board was measured in a real browser at 1440, 1024, 390 and 320px across all eight
 scenarios. There was no horizontal overflow at any width.
 
-| Width | Layout |
-| --- | --- |
-| 1440 | Dense multi-column bento |
-| 1024 | Six columns: cards stack in reading order and the primary visual keeps full width |
-| 390 and 320 | One column, 8px gaps, tables scroll with edge shadows |
+| Width       | Layout                                                                            |
+| ----------- | --------------------------------------------------------------------------------- |
+| 1440        | Dense multi-column bento                                                          |
+| 1024        | Six columns: cards stack in reading order and the primary visual keeps full width |
+| 390 and 320 | One column, 8px gaps, tables scroll with edge shadows                             |
 
 The KPI side rail applies only at the 12-column width.
 
@@ -386,6 +386,7 @@ Fixes the browser pass surfaced:
 ## 25. Files changed
 
 **New:**
+
 - `src/lib/sonar/dashboard/compose.js`, `grammar.js`, `tasks.js`, `cards.js`, `fixtures.js`
   (fixtures are test and development only).
 - `src/components/sonar/dashboard/SonarCardBoundary.jsx`,
@@ -396,6 +397,7 @@ Fixes the browser pass surfaced:
 - `docs/SONAR_6_7_*.md` and `docs/sonar/6-7-qa/*.webp`.
 
 **Changed:**
+
 - `src/components/sonar/research/ResearchBoard.jsx`: composer integration, per-chart cells,
   error boundaries, inspector.
 - `research-board.css`, `sonar-answer-frame.css`, `sonar-desk-summary.css`,
@@ -413,14 +415,14 @@ third-party colour themes. The analytical patterns worth having were rebuilt as 
 JavaScript components on the Sonar tokens, registered in the presentation registry and the
 dashboard grammar, so the composer selects them only when the evidence has the right shape.
 
-| Card (component id) | Visualization type | Adapted from | Draws only when |
-|---|---|---|---|
-| Candlestick (`price-candlestick`) | `candlestick`, `ohlc` | Finance crypto OHLC rows | every session has finite open, high, low, close; high and low bracket the body |
+| Card (component id)                           | Visualization type     | Adapted from                                                    | Draws only when                                                                                                    |
+| --------------------------------------------- | ---------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Candlestick (`price-candlestick`)             | `candlestick`, `ohlc`  | Finance crypto OHLC rows                                        | every session has finite open, high, low, close; high and low bracket the body                                     |
 | Relative performance (`relative-performance`) | `relative_performance` | Web3 portfolio vs benchmark, Creator previous-period comparison | a subject and at least one benchmark share at least two dates; lines rebased to 100, benchmark dashed, range pills |
-| Measures with sparklines (`spark-table`) | `spark_table` | Spark Table | at least two measures share an axis; one crosshair moves every row; change chip coloured by `goodDirection` |
-| Opposing flows (`mirrored-flow`) | `mirrored_flow` | Analytics mirrored sessions, Finance cash-flow waves | both flows are non-negative magnitudes in one unit; drawn as exact bars, not smoothed waves |
-| Allocation (`allocation-bar`) | `allocation` | Web3 allocation bar, Finance tick gauge | parts are mutually exclusive and sum to the stated total; overlapping categories fall back to values, never shares |
-| Activity calendar (`activity-calendar`) | `calendar` | Creator activity calendar with streak and best day | at least 14 dated, non-negative daily counts; a missing day is blank, a zero day is muted |
+| Measures with sparklines (`spark-table`)      | `spark_table`          | Spark Table                                                     | at least two measures share an axis; one crosshair moves every row; change chip coloured by `goodDirection`        |
+| Opposing flows (`mirrored-flow`)              | `mirrored_flow`        | Analytics mirrored sessions, Finance cash-flow waves            | both flows are non-negative magnitudes in one unit; drawn as exact bars, not smoothed waves                        |
+| Allocation (`allocation-bar`)                 | `allocation`           | Web3 allocation bar, Finance tick gauge                         | parts are mutually exclusive and sum to the stated total; overlapping categories fall back to values, never shares |
+| Activity calendar (`activity-calendar`)       | `calendar`             | Creator activity calendar with streak and best day              | at least 14 dated, non-negative daily counts; a missing day is blank, a zero day is muted                          |
 
 Every card has a table view (`table-views.js`), keyboard scrubbing or focus where it has a
 readout, an `aria-live` readout, a text equivalent, and honours `prefers-reduced-motion`.
@@ -443,7 +445,6 @@ close-only candlestick is still refused); Palantir adds an award-type allocation
 dollar adds a related-measures spark table; a ninth scenario, Tesla insider filings, exercises
 the calendar and opposing flows. QA captures: `docs/sonar/6-7-qa/cards-*.webp`.
 
-
 ## 27. Gas, liquidity range, staking, block stream and live feed tiles (Nov 29 2026)
 
 At the founder's request the five Web3 dashboard tiles were added. Each is generalised so it
@@ -453,13 +454,13 @@ chain data source is connected today, so in production these render only for evi
 already exists (RSI, 52-week ranges, dividends, award actions, insider trades); the Ethereum
 scenario is fixture data on the development page only.
 
-| Tile (component id) | Visualization type | Draws only when | Sonar uses |
-|---|---|---|---|
-| Gauge (`gauge-tile`) | `gauge` | min and max are stated and the reading sits inside them; optional labelled bands | gas against its 30-day range, RSI 0 to 100, percentiles, utilisation |
-| Position in range (`range-tile`) | `range` | low below high; out-of-range values are labelled, not clipped; optional marks | 52-week range, analyst target range, DCF value range, liquidity band |
-| Yield and payments (`yield-tile`) | `yield` | a rate between 0 and 100%; amount non-negative; per year = amount x rate, stated | staking APR, dividend yield and next payment, coupons |
-| Latest records (`event-stream`) | `sequence`, `block_stream` | at least three dated records; sizes non-negative; ages from the payload's as-of time | blocks, award actions, filings |
-| Activity feed (`live-feed`) | `feed`, `live_feed` | at least three dated records with a title; "Live" only when the source is live and the newest record is inside its freshness window | transfers, insider and congressional trades, award actions |
+| Tile (component id)               | Visualization type         | Draws only when                                                                                                                     | Sonar uses                                                           |
+| --------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Gauge (`gauge-tile`)              | `gauge`                    | min and max are stated and the reading sits inside them; optional labelled bands                                                    | gas against its 30-day range, RSI 0 to 100, percentiles, utilisation |
+| Position in range (`range-tile`)  | `range`                    | low below high; out-of-range values are labelled, not clipped; optional marks                                                       | 52-week range, analyst target range, DCF value range, liquidity band |
+| Yield and payments (`yield-tile`) | `yield`                    | a rate between 0 and 100%; amount non-negative; per year = amount x rate, stated                                                    | staking APR, dividend yield and next payment, coupons                |
+| Latest records (`event-stream`)   | `sequence`, `block_stream` | at least three dated records; sizes non-negative; ages from the payload's as-of time                                                | blocks, award actions, filings                                       |
+| Activity feed (`live-feed`)       | `feed`, `live_feed`        | at least three dated records with a title; "Live" only when the source is live and the newest record is inside its freshness window | transfers, insider and congressional trades, award actions           |
 
 Each tile has a table view and a text equivalent. Amounts in native units keep their label and
 sensible decimals (`fmtAmount`: 9.4 gwei, 0.214 ETH). Grammar: new representations `gauge`,
@@ -478,6 +479,7 @@ QA captures: `docs/sonar/6-7-qa/tiles-*.webp`. Tests: 52 to 59.
 Additive changes to the composer above. Nothing in the 6.7 selection rules was replaced.
 
 **Valuation parts as separate cards.** `src/lib/sonar/dashboard/valuation-parts.js` breaks a 6.6 modelling result into composable cards: summary, forecast, scenarios, sensitivity, drivers, assumptions with integrity, comps, and context.
+
 - Every card is a view of the same `WorkbenchProvider` state, mounted once per answer in `ResearchBoard`. That state holds the snapshot spec, the edits, and the live `recalculate` result. A WACC, margin or capex edit therefore moves every card to the same numbers, and none of them calculates on its own.
 - `selectValuationParts` picks parts from the 6.6 plan (ops, focus, preferred sensitivity) and the question:
   - a DCF question gets summary, forecast, sensitivity, scenarios and assumptions;
@@ -488,6 +490,7 @@ Additive changes to the composer above. Nothing in the 6.7 selection rules was r
 - When the 6.6 run did not produce a DCF, the single 6.6 card is kept.
 
 **Height-aware bento.** `layout.js packBento` keeps reading order and only changes geometry:
+
 - one tall card can sit beside two stacked short cards (`data-rows="2"`);
 - a short card in a row with a much taller one keeps its natural height (`data-natural`) instead of stretching into an empty panel;
 - extreme height pairs are split across rows.
@@ -495,6 +498,7 @@ Additive changes to the composer above. Nothing in the 6.7 selection rules was r
 It is CSS grid only (no masonry), active at the 1080px container width. The 10px and 8px gaps are unchanged.
 
 **Candlestick and RSI.** `technical.js` validates an adaptive `ohlcv_technical` section and does no computation of its own:
+
 - dates must be ordered and closes finite; OHLC must be consistent; RSI must be in 0..100; at least 30 bars.
 - When the section is valid, the board shows the existing `SonarTechnicalChart` (candles, volume, the server-computed RSI and averages). That card then supersedes the separate RSI line and the bare candlestick as redundant.
 - When there is no section, nothing changes. When the section has closes only, the card is a line, never candles.
@@ -503,6 +507,7 @@ It is CSS grid only (no masonry), active at the 1080px container width. The 10px
 Fixtures: `nvda-technical` now carries a technical section computed by the production `adaptive/technical.js` from its own bars. Its computed RSI therefore differs from the fixture's hand-written RSI line; both are illustrative. A new `amzn-sensitivity` fixture was added.
 
 Validation:
+
 - Suites: 6.6 59/59, 6.7 56/56, valuation 22/22, research board 13/13, and all 72 Sonar suites pass. Lint and the branding guard are clean, and `npm run build` succeeds.
 - Browser fixture (production components) at 1440/1024/390/320 for MSFT DCF, NVIDIA technical, Amazon sensitivity, and the three-company comparison: no horizontal overflow and no console errors.
 - Setting WACC to 10% moved the summary, the sensitivity base cell and the base scenario together from $163.58 to $134.42, with 0 network requests.
