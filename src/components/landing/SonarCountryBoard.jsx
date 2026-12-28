@@ -172,7 +172,11 @@ function ExecutiveAnswer({ live, intel, deepAction, notice, saveable = false }) 
       mode="quick"
       answeredAt={live?.answeredAt || null}
       dataAsOf={intel?.asOf || null}
-      actions={saveable ? <SonarSaveActions getSave={getSave} question={question} /> : null}
+      actions={
+        saveable ? (
+          <SonarSaveActions shareable={false} getSave={getSave} question={question} />
+        ) : null
+      }
       notice={notice}
       headline={headline || null}
       question="Desk summary"

@@ -390,6 +390,7 @@ export function SonarPingBoard({
   const sources = pingResources(live, { max: Infinity });
   const saveActions = (
     <SonarSaveActions
+      shareable={false}
       getSave={() => pingSave(live, sources, identity)}
       question={live?.rawQuery || live?.query || ''}
     />

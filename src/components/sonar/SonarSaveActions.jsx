@@ -128,9 +128,10 @@ function LibraryDialog({ open, onClose, current, onPick }) {
  * getSave()  -> the save body { kind, runId?, question, subject?, ticker?, depth?, controls?,
  *               snapshot }, or null when the answer cannot be saved
  * question   the question, for Copy question
+ * shareable  false for an answer with no research run behind it: it cannot be shared by link
  * initial    an already saved item ({ id, shared, shareUrl, collection_id }), on a saved page
  */
-export function SonarSaveActions({ getSave, question = '', initial = null }) {
+export function SonarSaveActions({ getSave, question = '', initial = null, shareable = true }) {
   const plan = useSonarPlan();
   const [item, setItem] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -138,7 +139,7 @@ export function SonarSaveActions({ getSave, question = '', initial = null }) {
   const [shareOpen, setShareOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [copied, setCopied] = useState(null);
-  const canShare = !plan.isGuest && plan.ready && seatCanShare(plan.version);
+  const canShare = shareable && !plan.isGuest && plan.ready && seatCanShare(plan.version);
 
   const ensureSaved = useCallback(async () => {
     if (item) return item;
@@ -268,8 +269,9 @@ export function SonarSaveActions({ getSave, question = '', initial = null }) {
               }}
             />
             <p className="ssa-muted">
-              The question, the answer and its sources. Not your name, notes or settings. The link
-              stops working after 90 days; turn it off and on for a new one.
+              Only an answer made from public data can be shared. The page shows the question, the
+              answer and its sources. Not your name, notes or settings. The link stops working after
+              90 days; turn it off and on for a new one.
             </p>
             {shareUrl ? (
               <div className="ssa-row">

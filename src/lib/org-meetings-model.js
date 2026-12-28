@@ -217,7 +217,8 @@ export function quorumOf({ eligible = 0, confirmed = 0, pct = DEFAULT_QUORUM_PCT
 
 /** A voting member who replied yes or was marked as attended. */
 export const confirmsQuorum = (a) =>
-  isVoterRole(a?.role) && (a.attended === true || a.rsvp === 'yes');
+  isVoterRole(a?.role) &&
+  (a.attended === true || (a.attended == null && a.rsvp === 'yes')); /* marked absent is absent */
 
 /**
  * Replies for one meeting from its attendee rows ({ member_id, role, rsvp,

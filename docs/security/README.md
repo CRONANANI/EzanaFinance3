@@ -43,6 +43,8 @@ ownership check.
 
 ## Two-step sign-in
 
+- **Today: no account has one.** An administrator without a second step does not meet the rule, whatever
+  the switch below says.
 - An account with a second step must use it, on pages and on every API. `MFA_ENFORCED=false` is the
   emergency switch for both.
 - Changing roles always needs a second step from the last hour.
@@ -95,22 +97,39 @@ Nobody is signed out for it, and no answer is remembered: a lock counts on the n
 
 ## Councils
 
-- Ranks, titles, reporting lines, terms and permissions: executives only. The last one stays.
-- Research: only the author changes the words. Managers review. Approved work is archived, never
-  deleted, and each change keeps the earlier version.
-- A file is deleted by whoever uploaded it or an executive, never from approved research.
-- A vote belongs to the person who cast it, while voting is open.
-- An interviewer sees and scores only the applicants a manager assigned to them.
+- Ranks, titles, reporting lines, terms and permissions: executives only. The last one stays, also
+  when an account is closed.
+- A pitch moves one stage at a time, through one route. The thesis, the models and the sign-offs are
+  fixed from Cross-Desk Review on. Approval needs a closed vote that met quorum and passed.
+- A vote belongs to the person who cast it, and counts only when cast in an open session. A recusal
+  stands. The terms are fixed once the session opens.
+- Research: only the author changes the words. Approved work never goes back to draft and is archived,
+  never deleted, and each change keeps the whole earlier version.
+- A file is read with its document, and deleted by whoever uploaded it or an executive, never from
+  approved research.
+- Recruiting: executives, and a portfolio manager an executive gave "Manage recruiting". Everyone else
+  sees only the applicants assigned to them. A submitted score is final.
 - Every read and write names one council, and the caller is an active member of it.
 
-The app holds these rules today. The database holds them too once `sql/6_COUNCIL_GOVERNANCE.md` runs.
+The app holds these rules today. The database holds them too, for the app's own server as well, once
+`sql/6_COUNCIL_GOVERNANCE.md` runs.
 
 ## Private and shared in Sonar
 
 `src/lib/sonar/data-scope.js` puts every run in one scope: public, personal, council, partner or
 attachment. Only a public run, built only on sources in its `PUBLIC_SOURCES` list, enters shared
 memory. An unknown source, and anything built on a private run, is private. A stored row is checked
-again when it is read. A public link ends after 90 days, and never opens council research.
+again when it is read.
+
+**Public links.** Only the owner makes one, only for a run recorded as public, and never while they are a
+council member or partner. So a council cannot publish research by link at all today: it shares inside,
+through its own reports. If someone made a link and then joined a council, the link still shows their
+earlier personal research. A link shows the question, headline, summary, takeaways and sources, nothing
+else. It ends after 90 days, when the owner turns it off, when the account is locked or closed, or when
+the run behind it is gone.
+
+**Files.** A signed link to a private file works for 5 minutes (10 for competition judges) and cannot be
+called back in that time. A former member gets no new one.
 
 ## Secrets
 
@@ -141,8 +160,21 @@ Every database change is a file in `sql/` and follows the same order. `CHANGE_RE
 5. Run it when few people are on. Each file sets a short lock timeout: if it cannot get the lock it
    stops with nothing changed. Try again later.
 6. Run its "Check" part, then one ordinary action as a member, a manager and an outsider.
-7. If something breaks, correct the one rule or switch that feature off. Do not bring back a rule that
-   let one council see another.
+7. If something breaks, in this order: correct the one rule with a small new file; pause that one
+   feature; or, with the owner's yes, one supervised correction in one transaction. Never leave a rule
+   switched off, and never bring back one that let one council see another. Run the "Check" part again.
+
+## Required two-step sign-in for administrators
+
+In this order. Nobody else can do steps 1 to 3 for you, and no code or password goes into a chat.
+
+1. Turn on two-step sign-in on Supabase, Vercel and GitHub. They are the way back in.
+2. In Ezana: Settings, Password and security, two-step sign-in. Add an authenticator app, then a second
+   one on another device.
+3. Sign out and in again. The code is asked for. Open `/admin/access`.
+4. Every other administrator does the same, or loses the role.
+5. In Vercel set `ADMIN_MFA_ENFORCED=true` for Production and redeploy.
+6. Open `/admin/access` once more. If you cannot get in, step 4 of the next section.
 
 ## If the owner is locked out
 
@@ -151,6 +183,9 @@ Every database change is a file in `sql/` and follows the same order. `CHANGE_RE
 3. If the second step is lost: in Supabase, Authentication, Users, remove that account's factor,
    then set up a new one.
 4. If `ADMIN_MFA_ENFORCED` is on and nobody can pass it, set it to `false` in Vercel and redeploy.
+
+The database keeps one Super Admin who can sign in. It cannot stop whoever owns the Supabase project,
+and removing someone's second step there is always possible: that is step 3, and it is logged.
 
 There is no back door in the app. Keep two people able to reach the Supabase project, each with
 two-step sign-in on Supabase, Vercel and GitHub.
@@ -176,8 +211,10 @@ new service-role query on private data, and any access rule in the database.
 On GitHub these run in their own job, "Security gates", so an unrelated formatting problem cannot keep
 them from running.
 
-`npm run test:security-db` runs the proposed SQL on a throwaway local Postgres with a copy of the
-live council rules.
+`npm run test:security-db` (SQL 1 to 5) and `npm run test:security-db-final` (SQL 6 to 8) run the
+files as written on a throwaway local Postgres. The second one is built from the live structure
+(`scripts/lib/live-council-schema-full.sql`), acts as fifteen kinds of person, and has real
+connections compete: two executives leaving, sixteen voters against a closing vote, two Super Admins.
 
 ## The rules that must hold
 
@@ -194,7 +231,10 @@ live council rules.
 | Private Sonar work never reaches shared memory                | `sonar-scope`                                         |
 | Nothing sensitive goes on when the permission check fails     | `fail-closed`, `admin-security`                       |
 | Nothing sensitive an administrator does goes unrecorded       | `admin-security`                                      |
-| Nobody changes another member's vote                          | `security-db`                                         |
+| Nobody changes another member's vote                          | `security-db-final`                                   |
+| A rule holds for the app's own server too                     | `security-db-final`                                   |
+| A decision needs its vote, and history is kept                | `security-db-final`, `council-governance`             |
+| A public link shows public work only                          | `security-db-final`, `sonar-scope`                    |
 | No secret in the repository, and none printed                 | `security-invariants`                                 |
 | No database change without a check and a way back             | `security-invariants`                                 |
 

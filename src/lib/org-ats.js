@@ -49,6 +49,23 @@ export function blindIdFor(id) {
   return tail ? `A-${tail}` : null;
 }
 
+const HIDDEN = 'Hidden until the interview stage';
+/* The applicant's own answers may name them. While screening is blind, an answer that holds their
+   name, email or a link (a file, a profile page) is not sent. */
+function blindResponses(a) {
+  const words = [...String(a.full_name || '').split(/\s+/), String(a.email || '')]
+    .map((w) => w.toLowerCase())
+    .filter((w) => w.length > 2);
+  return Object.fromEntries(
+    Object.entries(a.responses || {}).map(([k, v]) => {
+      const text = (typeof v === 'string' ? v : JSON.stringify(v ?? '')).toLowerCase();
+      const tells =
+        /https?:|www\.|@|linkedin|github/.test(text) || words.some((w) => text.includes(w));
+      return [k, tells ? HIDDEN : v];
+    }),
+  );
+}
+
 /* Redact PII for blind screening. When the cohort's form has blind_screening ON
    and the applicant is still pre-interview, name, initials, school, files and
    contact are stripped from the payload entirely: the client never receives
@@ -73,6 +90,7 @@ export function shapeApplicant(a, { blind }) {
   if (redacted) {
     return {
       ...base,
+      responses: blindResponses(a),
       full_name: null,
       initials: null,
       email: null,

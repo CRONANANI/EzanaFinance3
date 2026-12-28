@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getAdminClient } from '@/lib/supabase';
-import { getPitchContext, fetchPitchRaw, fetchPitchDetail } from '@/lib/org-pitch-api-helpers';
+import {
+  getPitchContext,
+  fetchPitchRaw,
+  fetchPitchDetail,
+  loadVoteBasis,
+} from '@/lib/org-pitch-api-helpers';
+import { decisionBlocker, ruleRefusal } from '@/lib/pitch/vote-rules';
 import { STAGE_CONFIG, canAdvanceStage, canOverrideStage } from '@/lib/pitch/stage-config';
 import { evaluateGates, allGatesPass } from '@/lib/pitch/gates';
 import { buildGateContext } from '@/lib/pitch/gate-context';
@@ -46,15 +52,9 @@ export const POST = withApiGuard(
       if (!canAdvanceStage(fromStage, actor)) {
         return NextResponse.json({ error: 'Your role cannot move this pitch.' }, { status: 403 });
       }
+      const blocked = decisionBlocker('rejected', await loadVoteBasis(orgId, pitch));
+      if (blocked) return NextResponse.json({ error: blocked }, { status: 409 });
       const nowIso = new Date().toISOString();
-      await supabase.from('org_pitch_stage_transition').insert({
-        pitch_id: pitch.id,
-        org_id: orgId,
-        from_stage: fromStage,
-        to_stage: 'rejected',
-        actor_member_id: viewer.id,
-        gate_snapshot: [],
-      });
       // canAdvanceStage above authorizes this (tier-based, so the actor may not
       // be a manager); workflow columns are DB-guarded (ORG-8) -> service role.
       const { error: rejErr } = await getAdminClient()
@@ -70,7 +70,20 @@ export const POST = withApiGuard(
         })
         .eq('org_id', orgId)
         .eq('id', pitch.id);
-      if (rejErr) return NextResponse.json({ error: rejErr.message }, { status: 500 });
+      if (rejErr)
+        return NextResponse.json(
+          { error: ruleRefusal(rejErr) || 'Could not reject the pitch' },
+          { status: ruleRefusal(rejErr) ? 409 : 500 },
+        );
+      /* Recorded once it has happened, by the server. */
+      await getAdminClient().from('org_pitch_stage_transition').insert({
+        pitch_id: pitch.id,
+        org_id: orgId,
+        from_stage: fromStage,
+        to_stage: 'rejected',
+        actor_member_id: viewer.id,
+        gate_snapshot: [],
+      });
       const detail = await fetchPitchDetail(supabase, orgId, pitch.id, {
         viewerMemberId: viewer?.id,
       });
@@ -123,19 +136,6 @@ export const POST = withApiGuard(
 
     const toStage = cfg.next;
 
-    // Append-only transition with the full immutable gate snapshot.
-    const { error: transErr } = await supabase.from('org_pitch_stage_transition').insert({
-      pitch_id: pitch.id,
-      org_id: orgId,
-      from_stage: fromStage,
-      to_stage: toStage,
-      actor_member_id: viewer.id,
-      gate_snapshot: gateResults,
-      override,
-      override_reason: override ? (body.override_reason || '').trim() : null,
-    });
-    if (transErr) return NextResponse.json({ error: transErr.message }, { status: 500 });
-
     // Side effects on transition (spec §3.3, minimal set).
     const updates = { stage: toStage, stage_entered_at: new Date().toISOString() };
     if (toStage === 'approved') {
@@ -153,7 +153,24 @@ export const POST = withApiGuard(
       .update(updates)
       .eq('org_id', orgId)
       .eq('id', pitch.id);
-    if (updErr) return NextResponse.json({ error: updErr.message }, { status: 500 });
+    if (updErr)
+      return NextResponse.json(
+        { error: ruleRefusal(updErr) || 'Could not move the pitch' },
+        { status: ruleRefusal(updErr) ? 409 : 500 },
+      );
+
+    // Append-only transition with the full immutable gate snapshot, once the move has happened.
+    const { error: transErr } = await admin.from('org_pitch_stage_transition').insert({
+      pitch_id: pitch.id,
+      org_id: orgId,
+      from_stage: fromStage,
+      to_stage: toStage,
+      actor_member_id: viewer.id,
+      gate_snapshot: gateResults,
+      override,
+      override_reason: override ? (body.override_reason || '').trim() : null,
+    });
+    if (transErr) console.error('[pitch-transition]', transErr.message);
 
     // Side effects (spec §3.3): best-effort, never rolls back the transition.
     await applyTransitionSideEffects(admin, orgId, pitch, fromStage, toStage, actor);

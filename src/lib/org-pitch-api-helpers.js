@@ -322,14 +322,17 @@ export async function patchPitch(supabase, orgId, pitchId, patch) {
   return { pitch: data };
 }
 
-export async function appendHistory(supabase, pitchId, fromStage, toStage, actorId, note) {
-  await supabase.from('org_pitch_stage_history').insert({
-    pitch_id: pitchId,
-    from_stage: fromStage,
-    to_stage: toStage,
-    actor_member_id: actorId,
-    note: note || null,
-  });
+/* Written by the server: a member cannot add to the history of a pitch. */
+export async function appendHistory(_supabase, pitchId, fromStage, toStage, actorId, note) {
+  await getAdminClient()
+    .from('org_pitch_stage_history')
+    .insert({
+      pitch_id: pitchId,
+      from_stage: fromStage,
+      to_stage: toStage,
+      actor_member_id: actorId,
+      note: note || null,
+    });
 }
 
 /**
@@ -576,6 +579,25 @@ export async function icEligibleVoters(supabase, orgId) {
 export function computeQuorum(eligibleCount, castCount, quorumPct = 50) {
   const needed = Math.ceil((quorumPct / 100) * eligibleCount);
   return { eligibleCount, castCount, needed, met: castCount >= needed && eligibleCount > 0 };
+}
+
+/** What a decision on a pitch rests on: its meeting, every ballot and who may vote. Server only. */
+export async function loadVoteBasis(orgId, pitch) {
+  const admin = getAdminClient();
+  const [meeting, votes, eligible] = await Promise.all([
+    pitch.ic_meeting_id
+      ? admin
+          .from('org_ic_meetings')
+          .select('id, status, quorum_pct, threshold, ballot_type')
+          .eq('id', pitch.ic_meeting_id)
+          .eq('org_id', orgId)
+          .maybeSingle()
+      : { data: null },
+    admin.from('org_pitch_votes').select('vote, recused').eq('pitch_id', pitch.id),
+    icEligibleVoters(admin, orgId),
+  ]);
+  if (meeting.error || votes.error) throw new Error('The vote could not be read.');
+  return { pitch, meeting: meeting.data, votes: votes.data || [], eligible: eligible.length };
 }
 
 // ── IC meetings ──────────────────────────────────────────────────────────────

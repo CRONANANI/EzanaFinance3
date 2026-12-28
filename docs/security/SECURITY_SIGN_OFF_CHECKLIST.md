@@ -22,7 +22,8 @@ Four kinds of evidence, never mixed:
 | Locked or unknown accounts are stopped, also with a direct token | Local                                                        |
 | Former members read and write nothing in the council             | Local; production, read only (rules are in place)            |
 | Two councils with the same roles do not see each other           | Local                                                        |
-| Ranks, permissions, research, files, interviewers                | Local (app). In the database after SQL 6                     |
+| Ranks, permissions, pitches, votes, research, files, applicants  | Local (app). In the database after SQL 6                     |
+| The same rules against the server itself, and all at once        | Local (SQL 6 to 8 on the live structure). Not in production  |
 | Private Sonar work stays out of shared memory                    | Local; production, read only (81 rows, all from public runs) |
 | A partner flag or a paid plan opens nothing private              | Local                                                        |
 | No secret in the repository                                      | Local (every push)                                           |
@@ -32,7 +33,7 @@ Four kinds of evidence, never mixed:
 
 | Item                                                                        | Where                             |
 | --------------------------------------------------------------------------- | --------------------------------- |
-| Approve SQL 6, 7 and 8                                                      | `sql/`, `CHANGE_REGISTER.md`      |
+| Approve SQL 8, 6 and 7, in that order                                       | `sql/`, `CHANGE_REGISTER.md`      |
 | Decide on the two earlier administrators                                    | `/admin/access`                   |
 | Set up two-step sign-in, and keep the recovery route written down           | Settings, Password and security   |
 | Then turn on `ADMIN_MFA_ENFORCED`                                           | Vercel                            |

@@ -7,6 +7,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentOrgMember } from '@/lib/org-trading-server';
 import { isActivePartner } from '@/lib/partner-access';
 import { contextOrgMember, runInScope } from '@/lib/app-context/server';
+import { scopeOfStoredRun } from './data-scope';
 
 export const PRIVATE_HEADERS = { 'Cache-Control': 'private, no-store' };
 
@@ -20,9 +21,11 @@ export const json = (body, status = 200) =>
  * not get around that.
  */
 export async function sonarSeat(userClient, user) {
-  const member = await getCurrentOrgMember(userClient).catch(() => null);
+  const member = await getCurrentOrgMember(userClient).catch(
+    () => true,
+  ); /* unreadable: may not share */
   if (member) return 'org';
-  return (await isActivePartner(userClient, user).catch(() => false)) ? 'partner' : 'regular';
+  return (await isActivePartner(userClient, user).catch(() => true)) ? 'partner' : 'regular';
 }
 
 /**
@@ -31,24 +34,56 @@ export async function sonarSeat(userClient, user) {
  */
 export async function savedInScope(supabase, userId, items) {
   const ids = [...new Set(items.map((i) => i.run_id).filter(Boolean))];
-  if (!ids.length) return items;
+  /* Research whose run cannot be found is shown only when the saved copy itself says whose it is. */
+  const lost = (i) => !i.run_id && i.kind !== 'ping';
+  if (!ids.length && !items.some(lost)) return items;
   const [{ data: runs, error }, member] = await Promise.all([
-    supabase.from('sonar_research_runs').select('id, org_id').eq('user_id', userId).in('id', ids),
+    ids.length
+      ? supabase
+          .from('sonar_research_runs')
+          .select('id, org_id')
+          .eq('user_id', userId)
+          .in('id', ids)
+      : { data: [] },
     contextOrgMember(supabase),
   ]);
   if (error) throw error;
-  const orgOf = new Map((runs || []).map((r) => [r.id, r.org_id]));
-  return items.filter((i) => runInScope(orgOf.get(i.run_id) || null, member?.org_id || null));
+  const orgOf = new Map((runs || []).map((r) => [r.id, r.org_id || null]));
+  const unplaced = items.filter((i) => lost(i) || (i.run_id && !orgOf.has(i.run_id)));
+  const own = new Map();
+  if (unplaced.length) {
+    const { data } = await supabase
+      .from('sonar_saved_research')
+      .select('id, org_id, data_scope')
+      .eq('user_id', userId)
+      .in(
+        'id',
+        unplaced.map((i) => i.id),
+      );
+    for (const r of data || [])
+      if (r.data_scope && r.data_scope !== 'unknown') own.set(r.id, r.org_id || null);
+  }
+  const here = member?.org_id || null;
+  return items.filter((i) => {
+    if (unplaced.includes(i)) return own.has(i.id) && runInScope(own.get(i.id), here);
+    return runInScope(i.run_id ? orgOf.get(i.run_id) : null, here);
+  });
 }
 
-/** Whether a run was made inside a council. Unreadable counts as yes: it is not published. */
-export async function isCouncilRun(supabase, runId) {
+/**
+ * Whether a saved answer may be published by link: its run exists, is the reader's own and was
+ * made from public data only (data-scope.js). A council's work, an attached file, the reader's own
+ * portfolio, a quick answer with no run, and a run that does not say are not. Unreadable is no.
+ */
+export async function mayPublishRun(supabase, userId, runId) {
+  if (!runId) return false;
   const { data, error } = await supabase
     .from('sonar_research_runs')
-    .select('id, org_id')
+    .select('user_id, org_id, attachment_name, report')
     .eq('id', runId)
     .maybeSingle();
-  return Boolean(error) || !data || Boolean(data.org_id);
+  if (error || !data || data.user_id !== userId) return false;
+  return scopeOfStoredRun(data) === 'public';
 }
 
 /** 32 random bytes as hex, made on the server only. Never logged. */

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
-import { getUserClient } from '@/lib/supabase';
+import { getAdminClient, getUserClient } from '@/lib/supabase';
 import { getCurrentOrgMember, assertOrgRole } from '@/lib/org-trading-server';
 import { MANAGER_ROLES } from '../../_shared';
 
@@ -33,7 +33,7 @@ export const POST = withApiGuard(
 
     const { data: note } = await supabase
       .from('org_research_notes')
-      .select('id, author_id, org_id')
+      .select('id, author_id, org_id, status')
       .eq('id', id)
       .eq('org_id', member.org_id)
       .maybeSingle();
@@ -43,6 +43,12 @@ export const POST = withApiGuard(
     if (!isAuthor && !assertOrgRole(member, MANAGER_ROLES)) {
       return NextResponse.json({ error: 'Not allowed' }, { status: 403 });
     }
+
+    if (note.status !== 'published' || successorId === id)
+      return NextResponse.json(
+        { error: 'Only published research can be replaced, by another document.' },
+        { status: 409 },
+      );
 
     // Validate the successor belongs to the same org (if provided).
     if (successorId) {
@@ -55,7 +61,7 @@ export const POST = withApiGuard(
       if (!succ) return NextResponse.json({ error: 'Successor doc not found' }, { status: 400 });
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await getAdminClient()
       .from('org_research_notes')
       .update({
         status: 'superseded',
@@ -63,6 +69,7 @@ export const POST = withApiGuard(
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
+      .eq('org_id', member.org_id)
       .select('id, status, superseded_by')
       .single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });

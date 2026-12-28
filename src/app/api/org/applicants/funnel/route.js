@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
 import { getCurrentOrgMember } from '@/lib/org-trading-server';
+import { applicantScope } from '@/lib/org-interviewers';
 import { BOARD_STAGES } from '../ats-helpers';
 
 export const dynamic = 'force-dynamic';
@@ -23,11 +24,15 @@ export const GET = withApiGuard(
     const cohortId = searchParams.get('cohort_id');
     if (!cohortId) return NextResponse.json({ error: 'cohort_id required' }, { status: 400 });
 
-    const { data: applicants, error } = await supabase
+    /* Counts for the whole cohort are for recruiters; an interviewer sees only their own list. */
+    const scope = await applicantScope(supabase, member);
+    let q = scope.db
       .from('org_applicants')
       .select('stage, source')
       .eq('org_id', member.org_id)
       .eq('cohort_id', cohortId);
+    if (scope.ids) q = q.in('id', scope.ids);
+    const { data: applicants, error } = scope.ids?.length === 0 ? { data: [] } : await q;
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
     const rows = applicants || [];

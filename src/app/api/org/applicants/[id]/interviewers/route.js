@@ -1,5 +1,5 @@
 /**
- * /api/org/applicants/:id/interviewers, for executives and portfolio managers.
+ * /api/org/applicants/:id/interviewers, for recruiters (org-interviewers.js).
  *   GET                      who is assigned, and who could be
  *   PUT { member_ids: [] }   sets the list. Members of the same council only.
  * Being assigned is what lets someone else read and score this applicant.
@@ -22,11 +22,11 @@ const notReady = (e) => ['42P01', 'PGRST205'].includes(e?.code);
 async function open(context) {
   const supabase = getUserClient();
   const member = await getCurrentOrgMember(supabase);
-  if (!isRecruiter(member)) return { refused: no('Manager role required', 403) };
+  if (!(await isRecruiter(supabase, member)))
+    return { refused: no('You need the Manage recruiting right for this', 403) };
   const { id } = (await context?.params) || {};
   if (!isValidUuid(id)) return { refused: no('Applicant not found', 404) };
-  /* The member's own client: an applicant of another council is not there. */
-  const { data } = await supabase
+  const { data } = await getAdminClient()
     .from('org_applicants')
     .select('id')
     .eq('id', id)
@@ -60,7 +60,7 @@ export const GET = withApiGuard(async (request, user, context) => {
     members: s.roster.map((m) => ({
       id: m.id,
       name: m.display_name || 'Member',
-      manager: isRecruiter(m),
+      manager: m.role === 'executive',
     })),
   });
 });

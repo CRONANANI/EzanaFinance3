@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
-import { getUserClient } from '@/lib/supabase';
+import { getAdminClient, getUserClient } from '@/lib/supabase';
 import { getCurrentOrgMember } from '@/lib/org-trading-server';
 
 export const dynamic = 'force-dynamic';
@@ -38,8 +38,8 @@ export const GET = withApiGuard(
         return null;
       }
     };
-    const head = (table) =>
-      supabase.from(table).select('id', { count: 'exact', head: true }).eq('org_id', orgId);
+    const head = (table, client = supabase) =>
+      client.from(table).select('id', { count: 'exact', head: true }).eq('org_id', orgId);
 
     const [
       asgTotal,
@@ -64,7 +64,13 @@ export const GET = withApiGuard(
       cnt(() => head('org_meetings').eq('status', 'scheduled')),
       cnt(() => head('org_recognition').gt('created_at', weekAgoIso)),
       isExec
-        ? cnt(() => head('org_applicants').not('stage', 'in', '(accepted,rejected,declined)'))
+        ? cnt(() =>
+            head('org_applicants', getAdminClient()).not(
+              'stage',
+              'in',
+              '(accepted,rejected,declined)',
+            ),
+          )
         : Promise.resolve(null),
       isManager
         ? cnt(() => head('org_ips_violations').eq('resolved', false))

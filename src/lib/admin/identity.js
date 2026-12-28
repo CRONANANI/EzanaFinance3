@@ -71,6 +71,17 @@ export async function hasCapability(user, capability) {
   return can(identity, capability);
 }
 
+/** Whether this account is the only Super Admin. Null when it cannot be told. */
+export async function isOnlySuperAdmin(userId, client) {
+  const { data, error } = await (client || getAdminClient())
+    .from(ADMIN_AUTHORITY)
+    .select('user_id')
+    .eq('role', 'super_admin')
+    .eq('status', 'active');
+  if (error) return null;
+  return data.length === 1 && data[0].user_id === userId;
+}
+
 /** Forget the short-lived answers of this instance (a role changed, or a test). */
 export const forgetCapabilities = (userId) => (userId ? kept.delete(userId) : kept.clear());
 

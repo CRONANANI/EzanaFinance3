@@ -25,33 +25,16 @@ export const POST = withApiGuard(
     const toStage = body.to_stage;
     if (!toStage) return NextResponse.json({ error: 'to_stage required' }, { status: 400 });
 
-    // validateTransition returns ok for 'rejected' before any role check, so gate
-    // rejection here: only a PM or executive may reject a pitch.
-    if (toStage === 'rejected' && !['portfolio_manager', 'executive'].includes(viewer.role)) {
+    /* Closing a held position is the one move made here. Every other stage goes through
+       /advance, which checks its gates; there is no second way in. */
+    if (toStage !== 'exited') {
       return NextResponse.json(
-        { error: 'Only a PM or executive can reject a pitch' },
-        { status: 403 },
+        { error: 'Use Advance or Reject. A stage cannot be set directly.' },
+        { status: 409 },
       );
     }
 
-    // Gate context: deliverable count + kinds for the model+memo gate.
-    const { data: dels } = await supabase
-      .from('org_pitch_deliverables')
-      .select('kind')
-      .eq('pitch_id', pitch.id);
-    const { count: voteCount } = await supabase
-      .from('org_pitch_votes')
-      .select('id', { count: 'exact', head: true })
-      .eq('pitch_id', pitch.id);
-
-    const validation = validateTransition(pitch, toStage, {
-      viewer,
-      deliverableCount: (dels || []).length,
-      deliverableKinds: (dels || []).map((d) => d.kind),
-      note: body.note,
-      committee_meeting_at: body.committee_meeting_at,
-      voteCount: voteCount || 0,
-    });
+    const validation = validateTransition(pitch, toStage, { viewer, note: body.note });
     if (!validation.ok) {
       return NextResponse.json({ error: validation.error, gate: validation.gate }, { status: 400 });
     }
@@ -64,12 +47,6 @@ export const POST = withApiGuard(
     const result = await applyStageTransitionDb(getAdminClient(), orgId, pitch, targetStage, {
       actorId: viewer.id,
       note: body.note,
-      research_due_at: body.research_due_at,
-      committee_meeting_at: body.committee_meeting_at,
-      position_size_pct: body.position_size_pct,
-      monitor_member_id: body.monitor_member_id,
-      terminalStatus:
-        validation.terminalStatus || (toStage === 'rejected' ? 'rejected' : undefined),
     });
     if (result.error) return NextResponse.json({ error: result.error }, { status: 400 });
 

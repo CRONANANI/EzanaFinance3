@@ -243,7 +243,7 @@ const RUN = {
   researchMetadata: { trace: [] },
 };
 
-test('recordRun keeps an org run snapshot, and degrades before the migration', async () => {
+test('recordRun keeps an org run snapshot, and never stores it as personal', async () => {
   const ok = fakeAdmin();
   const r1 = await recordRun(ok, RUN, { orgId: ORG, snapshot: { v: 1 } });
   assert.equal(r1.snapshotStored, true);
@@ -252,8 +252,8 @@ test('recordRun keeps an org run snapshot, and degrades before the migration', a
   const old = fakeAdmin({ failColumns: true });
   const r2 = await recordRun(old, RUN, { orgId: ORG, snapshot: { v: 1 } });
   assert.equal(r2.snapshotStored, false);
-  assert.equal(old.calls.length, 2);
-  assert.equal('snapshot' in old.calls[1].row, false);
+  /* Dec 28 2026: it used to be stored again without its council, as personal research. */
+  for (const c of old.calls) assert.equal(c.row.org_id, ORG);
 
   const retail = fakeAdmin();
   const r3 = await recordRun(retail, RUN, {});

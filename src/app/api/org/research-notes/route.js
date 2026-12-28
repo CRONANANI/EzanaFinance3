@@ -4,7 +4,7 @@ import { getUserClient } from '@/lib/supabase';
 import { getCurrentOrgMember } from '@/lib/org-trading-server';
 import { libraryTags } from '@/lib/tag-input';
 import { embedViaSupabase, supaEmbedConfigured } from '@/lib/embeddings-gte';
-import { librarySearch, buildEmbedText, sanitizeDocType, sanitizeStatus } from './_shared';
+import { librarySearch, buildEmbedText, sanitizeDocType } from './_shared';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -80,7 +80,8 @@ export const POST = withApiGuard(
        case-insensitive duplicates dropped, at most twelve. */
     const tags = Array.isArray(body?.tags) ? libraryTags(body.tags.map((t) => String(t))) : [];
     const abstract = body?.abstract ? String(body.abstract).trim().slice(0, 800) : null;
-    const status = sanitizeStatus(body?.status || 'draft');
+    /* A note starts as a draft. Publishing goes through /publish and its checks. */
+    const status = body?.status === 'under_review' ? 'under_review' : 'draft';
     const docType = sanitizeDocType(body?.doc_type);
 
     // Linked pitch: only a pitch of the same council, read with the member's
@@ -120,7 +121,6 @@ export const POST = withApiGuard(
       pitch_id: pitchId,
       assignment_id: body?.assignment_id || null,
       position_id: body?.position_id || null,
-      published_at: status === 'published' ? new Date().toISOString() : null,
     };
 
     // Embed on write (best-effort; degrade to null vector).

@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getUserClient, getAdminClient, isServerSupabaseConfigured } from '@/lib/supabase';
 
-import { getCurrentOrgMember, assertOrgRole } from '@/lib/org-trading-server';
+import { getCurrentOrgMember } from '@/lib/org-trading-server';
 import { logOrgAction } from '@/lib/org-audit';
-import { MANAGER_ROLES } from '../../ats-helpers';
+import { isRecruiter } from '@/lib/org-interviewers';
 import { resend } from '@/lib/services/resend';
 import { resolveProvisionRoleTier } from '@/lib/org-provision';
 import { defaultSubRole } from '@/lib/org-permissions-config';
@@ -75,12 +75,15 @@ export const POST = withApiGuard(
     const supabase = getUserClient();
     const member = await getCurrentOrgMember(supabase);
     if (!member) return NextResponse.json({ error: 'Not an org member' }, { status: 403 });
-    if (!assertOrgRole(member, MANAGER_ROLES)) {
-      return NextResponse.json({ error: 'Manager role required' }, { status: 403 });
+    if (!(await isRecruiter(supabase, member))) {
+      return NextResponse.json(
+        { error: 'You need the Manage recruiting right for this' },
+        { status: 403 },
+      );
     }
     const { id } = await resolveParams(context);
 
-    const { data: applicant } = await supabase
+    const { data: applicant } = await getAdminClient()
       .from('org_applicants')
       .select('*')
       .eq('id', id)
