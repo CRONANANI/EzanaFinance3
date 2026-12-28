@@ -753,7 +753,7 @@
 .vsn-cx-axis {
   fill: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
 }
 .vsn-cx-bar {
   fill: var(--sonar-forecast, var(--emerald-bg));

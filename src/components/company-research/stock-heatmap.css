@@ -117,7 +117,7 @@
 }
 .shm-sector {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
   fill: var(--text-muted);
@@ -130,13 +130,13 @@
   pointer-events: none;
 }
 .shm-sym--sm {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 600;
   fill: color-mix(in srgb, var(--text-primary) 80%, transparent);
 }
 .shm-chg {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   fill: color-mix(in srgb, var(--text-primary) 88%, transparent);
   font-variant-numeric: tabular-nums;
@@ -177,7 +177,7 @@
 .shm-tip__hint {
   margin-top: 6px;
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   color: var(--text-faint);
 }
 

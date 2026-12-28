@@ -73,7 +73,7 @@
 .hc-label {
   display: inline-block;
   font-size: var(--type-micro-size);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--hc-accent);
   font-weight: 600;

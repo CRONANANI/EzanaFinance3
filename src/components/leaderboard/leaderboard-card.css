@@ -223,7 +223,7 @@ a.lbc-step-name:hover {
   border-bottom: 1px solid var(--lbc-rule);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
 }

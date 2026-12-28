@@ -194,9 +194,9 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--emerald) 16%, transparent);
   color: var(--emerald-text, var(--emerald));
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
 }
 .ecs-tip__grid {
@@ -329,7 +329,7 @@
   background: var(--surface-card, var(--bg-primary));
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
 }

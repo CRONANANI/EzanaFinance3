@@ -54,7 +54,7 @@
 .far-stat dt {
   font-size: var(--type-micro-size);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   color: var(--text-faint);
 }
 .far-stat dd {
@@ -233,7 +233,7 @@
   font-size: var(--type-micro-size);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--type-label-tracking);
   color: var(--text-faint);
   border-bottom: 1px solid var(--border-primary);
   white-space: nowrap;
@@ -359,7 +359,7 @@
 .far-facts dt {
   font-size: var(--type-micro-size);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--type-label-tracking);
   color: var(--text-faint);
 }
 .far-facts dd {
@@ -377,7 +377,7 @@
   margin: 14px 0 6px;
   font-size: var(--type-micro-size);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--type-label-tracking);
   color: var(--text-faint);
   font-weight: 600;
 }

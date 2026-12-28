@@ -300,7 +300,7 @@ body.scc-docked.scc-docked-left .dashboard-main {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--scc-muted);
 }
@@ -424,7 +424,7 @@ body.scc-docked.scc-docked-left .dashboard-main {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--emerald-text);
 }
@@ -523,7 +523,7 @@ body.scc-docked.scc-docked-left .dashboard-main {
 .scc-sugg-tag {
   flex: none;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--scc-muted);
 }
 
@@ -792,7 +792,7 @@ body.scc-docked.scc-docked-left .dashboard-main {
 .scc-cat-body dt {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--scc-muted);
 }
@@ -850,7 +850,7 @@ a.scc-cat-cite:hover {
 .scc-cat-marker text {
   fill: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
 }
 .scc-cat-chart figcaption {

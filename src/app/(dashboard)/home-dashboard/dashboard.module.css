@@ -1193,10 +1193,10 @@
   }
   .kpiExtra,
   .kpiOf {
-    font-size: 10px;
+    font-size: 11px;
   }
   .kpiValue .badge {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   /* Card headers: the title on its own line, the tools on one unbroken line

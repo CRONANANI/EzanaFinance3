@@ -177,8 +177,8 @@
 }
 .sdc-st-h {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--sdc-text-3);
   padding-bottom: 6px;
@@ -360,8 +360,8 @@
 }
 .sdc-stats dt {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-size: 11px;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--sdc-text-3);
 }
@@ -404,8 +404,8 @@
 .sdc-eyebrow {
   display: block;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--sdc-text-3);
 }
@@ -516,8 +516,8 @@
 .sdc-range-ends em {
   font-style: normal;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--sdc-text-3);
 }
@@ -619,7 +619,7 @@
   opacity: 0.75;
 }
 .sdc-block-age {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--sdc-text-3);
 }
 .sdc-feed {

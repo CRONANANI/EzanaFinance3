@@ -714,7 +714,7 @@ body.light-mode .ez-canvas.wlm-page {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
   color: var(--wl-soft);
   white-space: nowrap;
@@ -726,13 +726,13 @@ body.light-mode .ez-canvas.wlm-page {
 }
 .wlm-pill--xs {
   padding: 1px 8px;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   background: transparent;
 }
 .wlm-pill--muted {
   padding: 2px 10px;
-  font-size: 10px;
+  font-size: 11px;
 }
 .wlm-tick {
   display: inline-flex;
@@ -757,7 +757,7 @@ body.light-mode .ez-canvas.wlm-page {
   margin: 0;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--wl-head);
 }
@@ -854,7 +854,7 @@ body.light-mode .ez-canvas.wlm-page {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--wl-head);
 }
@@ -1483,7 +1483,7 @@ body.light-mode .ez-canvas.wlm-page {
   color: var(--text-primary);
 }
 .wlm-sort .bi {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--emerald-text);
 }
 .wlm-rowbtn {
@@ -1731,8 +1731,8 @@ body.light-mode .ez-canvas.wlm-page {
 .wlm-alerts__state {
   flex: none;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
+  font-size: 11px;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--emerald-text);
 }
@@ -1906,7 +1906,7 @@ body.light-mode .ez-canvas.wlm-page {
   font-weight: 500;
 }
 .wlm-smart__when {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400 !important;
   color: var(--text-muted);
 }
@@ -2007,7 +2007,7 @@ body.light-mode .ez-canvas.wlm-page {
   flex: none;
 }
 .wlm-explain__when {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 .wlm-explain__actions {

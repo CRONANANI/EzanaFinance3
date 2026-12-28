@@ -12,7 +12,7 @@
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
   color: var(--emerald-text);
 }
@@ -135,7 +135,7 @@
   content: '\F282';
   font-family: 'bootstrap-icons';
   margin-left: 6px;
-  font-size: 10px;
+  font-size: 11px;
   vertical-align: 1px;
 }
 .atr-how[open] summary::after {

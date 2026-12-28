@@ -100,7 +100,7 @@ nav.mobile-bottom-nav {
   height: var(--mbn-h);
   padding: 0 2px;
   border-radius: var(--radius-md);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 12px;
   color: var(--text-muted);
   -webkit-touch-callout: none;
@@ -221,7 +221,7 @@ nav.mobile-bottom-nav {
   border-bottom: 2px solid transparent;
   background: transparent;
   font-family: inherit;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -252,7 +252,7 @@ nav.mobile-bottom-nav {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
 }

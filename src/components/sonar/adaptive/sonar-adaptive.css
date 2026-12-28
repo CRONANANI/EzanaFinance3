@@ -1965,7 +1965,7 @@
   display: none;
 }
 .sfx-reading-more > summary .bi {
-  font-size: 10px;
+  font-size: 11px;
   transition: transform 0.15s ease;
 }
 .sfx-reading-more[open] > summary .bi {
@@ -2123,7 +2123,7 @@
 .sfx-table--compact tbody th {
   font-family: var(--font-mono);
   font-size: var(--type-label-size);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-secondary);
 }
@@ -2459,7 +2459,7 @@
 }
 .src-measure-note {
   margin-top: 6px;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--sxb-muted);
   text-align: center;
 }
@@ -2609,12 +2609,12 @@
 .sar-explore-label {
   font-size: var(--type-label-size);
   font-weight: var(--weight-strong);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--sxb-muted);
 }
 .sar .sar-explore .sxb-related-q .bi {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--emerald-text);
 }
 .sar .sar-explore .sxb-related-q:focus-visible,
@@ -2921,7 +2921,7 @@
   text-align: left;
   font-size: var(--type-label-size);
   font-weight: var(--weight-strong);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--sxb-muted);
   border-bottom: 1px solid var(--sxb-rule);
@@ -3140,8 +3140,8 @@
 .sind-bn-fin span {
   display: block;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--sxb-muted);
 }
@@ -3266,8 +3266,8 @@
 .sind-mm-label {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--sxb-muted);
 }
@@ -3420,8 +3420,8 @@
   display: block;
   margin: 0 0 2px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--sxb-muted);
 }
@@ -3481,7 +3481,7 @@ a.sind-tag:hover {
   position: absolute;
   top: 0;
   right: 12px;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .sind-km-card {
   display: flex;
@@ -3644,7 +3644,7 @@ a.sind-km-card:focus-visible {
   color: var(--sxb-muted);
 }
 .sind-rb-more {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--sxb-muted);
 }
 .sind-rel {
@@ -3659,7 +3659,7 @@ a.sind-km-card:focus-visible {
 }
 .sind-rel-kind {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   text-transform: uppercase;
   color: var(--sxb-muted);
 }
@@ -3697,7 +3697,7 @@ a.sind-km-card:focus-visible {
 }
 .sind-table thead th {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   text-transform: uppercase;
   color: var(--sxb-muted);
 }
@@ -3714,8 +3714,8 @@ a.sind-km-card:focus-visible {
   padding: 0 0 4px;
   border-bottom: 1px solid var(--sxb-rule);
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
+  font-size: 11px;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--sxb-muted);
 }
@@ -3896,7 +3896,7 @@ a.sind-km-card:focus-visible {
 }
 .sind-tick {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   fill: var(--sxb-muted);
 }
 .sind-bar {
@@ -4143,7 +4143,7 @@ a.sind-km-card:focus-visible {
 .sind-co-basis {
   align-self: flex-start;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
   text-transform: uppercase;
   color: var(--sxb-muted);
 }

@@ -41,7 +41,7 @@
 .pfw-h3 {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -142,7 +142,7 @@
 .pfw-kpi dt {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -308,7 +308,7 @@
 .pfw .pfw-table thead th {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
   border-bottom-color: var(--pfw-rule);
@@ -391,7 +391,7 @@ td.pfw-rowacts .pfw-link + .pfw-link {
   cursor: pointer;
 }
 .pfw-sort i {
-  font-size: 9px;
+  font-size: 11px;
 }
 .pfw-search {
   display: inline-flex;
@@ -465,7 +465,7 @@ td.pfw-rowacts .pfw-link + .pfw-link {
 .pfw-stats dt {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
 }

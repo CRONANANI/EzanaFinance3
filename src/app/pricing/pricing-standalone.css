@@ -237,7 +237,7 @@
   color: #ffffff;
   font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   text-align: center;
   line-height: 1;
@@ -411,7 +411,7 @@
   margin: 0 0 0.4rem;
   font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   text-align: center;
   color: var(--text-muted);
@@ -549,7 +549,7 @@
   border-top: 1px solid var(--border-primary);
   font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--emerald-text, var(--emerald-hover));
 }
@@ -762,7 +762,7 @@
   font-family: var(--font-sans);
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
   color: var(--emerald-text, var(--emerald-hover));
   margin-bottom: 0.5rem;
@@ -857,7 +857,7 @@
   font-family: var(--font-sans);
   font-size: 0.5625rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--warning, var(--amber));
   background: rgba(245, 158, 11, 0.14);
@@ -1160,7 +1160,7 @@ body:not(.light-mode) .pricing-page--standalone .pricing-h1 {
     font-family: var(--font-mono);
     font-size: 0.625rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: var(--type-label-tracking);
     text-transform: uppercase;
   }
   .plan-row-chip {
@@ -1766,7 +1766,7 @@ body:not(.light-mode) .pricing-page--standalone .pricing-h1 {
   text-align: center;
   font-size: var(--type-eyebrow-size);
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
   color: var(--emerald-text);
 }
@@ -2017,7 +2017,7 @@ body:not(.light-mode) .pricing-page--standalone .pricing-h1 {
 }
 .comparison-table thead th.comp-feature-col {
   font-size: var(--type-eyebrow-size);
-  letter-spacing: 0.12em;
+  letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.7);
 }
@@ -2429,6 +2429,6 @@ body:not(.light-mode) .pricing-page--standalone .plan-card:not(.plan-card--highl
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--type-label-tracking);
   color: var(--text-muted);
 }

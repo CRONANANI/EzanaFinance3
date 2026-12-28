@@ -129,9 +129,9 @@
   gap: 8px;
   margin: 0;
   font-family: var(--san-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
   color: var(--san-faint);
 }
@@ -191,7 +191,7 @@
   opacity: 0.8;
 }
 .san .san-lock {
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   opacity: 0.8;
 }
 /* Available but not run on this question: legible, not clickable, no lock. */
@@ -208,12 +208,12 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--san-text) 8%, transparent);
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.04em;
   color: var(--san-faint);
 }
 .san .san-status .bi {
-  font-size: 0.5625rem;
+  font-size: 0.6875rem;
 }
 .san .san-status--available,
 .san .san-status--complete {
@@ -259,7 +259,7 @@
 .san .san-cta-count {
   margin: 0;
   font-family: var(--san-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--san-accent);
 }
 .san .san-cta-line,

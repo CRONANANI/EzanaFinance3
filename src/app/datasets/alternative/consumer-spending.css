@@ -35,7 +35,7 @@
 .csp-cap {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -115,7 +115,7 @@
 .csp-kpi dt {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -227,7 +227,7 @@
   margin: 12px 0 4px;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -380,7 +380,7 @@
 .csp-sig thead th {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
   border-bottom-color: var(--ez-rule);
@@ -642,7 +642,7 @@
 .csp-table thead th {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
   border-bottom-color: var(--ez-rule);
@@ -692,7 +692,7 @@
   cursor: pointer;
 }
 .csp-sort i {
-  font-size: 9px;
+  font-size: 11px;
 }
 .csp-cat {
   border: 0;
@@ -723,7 +723,7 @@
 .csp-stats dt {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -743,7 +743,7 @@
 .csp-recent thead th {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
 }
