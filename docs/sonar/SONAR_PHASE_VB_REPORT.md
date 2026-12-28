@@ -8,7 +8,7 @@ December 28, 2026. No paid model request was made for this work. The widget's lo
 | --- | --- |
 | Count of model requests (SQL 9) | Built and tested. **Running on production** since December 28, 2026, 16:14 UTC |
 | Money and request limits | **Not set.** The amounts are the owner's |
-| Reading questions with a model (Stage C) | Built. **Off**, in code, in the database and in Vercel |
+| Reading questions with a model (Stage C) | Built. **Off** by default in the code, and refused by the database |
 | Financial methods, dated leadership record | **On** |
 | Council licences (SQL 10) | Resolver on. The table is on production, empty. No council has a licence, so nobody's access changed |
 | Public links | Stricter check **on**. Links themselves do not open until SQL 7 has run (another workstream) |
@@ -134,7 +134,7 @@ read. Fewer than five runs is not shown. A lesson still needs a person's review 
 
 New: `test:sonar-model-usage`, `test:sonar-methods`, `test:sonar-entitlement-scope`. SQL 9 and SQL 10 are run
 exactly as written on a local database, with the wrong people refused. The full suite (every script in `npm test`), lint, the branding checks and a production build pass.
-After SQL 9 ran, the app's own role reserved a request, was refused the same one twice and was refused `intent`,
+After joining another change to the interface, the related tests, lint and the build were run again. After SQL 9 ran, the app's own role reserved a request, was refused the same one twice and was refused `intent`,
 in a rehearsal that was undone. No provider was called.
 
 ## Files
