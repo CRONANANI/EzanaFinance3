@@ -102,7 +102,7 @@ export function submissionRunId(principal, requestId) {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 /**
- * Take a submission once. One that was cut off or failed can be taken again (docs/security/sql/11):
+ * Take a submission once. One that was cut off or failed can be taken again (docs/security/sql/13):
  * `try` is 2 or 3 then, and `state` says why one was not taken.
  * @returns {Promise<{ claimed: boolean, runId: string|null, counted: boolean, try: number, state: string|null }>}
  */

@@ -11,7 +11,7 @@ the council or the account is missing. Running it twice changes nothing.
 insert into public.org_members (org_id, user_id, role, is_active)
 select o.id, u.id, 'executive', true
 from public.organizations o
-join auth.users u on u.id = 'ab8ba1cb-3ea7-4c9f-835e-a9665eb9be75'
+join auth.users u on u.id = 'ab8ba1cb-3ea7-4c9f-835e-a9665eb9be75' -- gitleaks:allow
 where o.id = 'a0000000-0000-0000-0000-000000000001'
   and o.name = 'Ezana Test University Investment Council'
   and not exists (

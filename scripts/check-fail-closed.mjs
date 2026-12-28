@@ -167,3 +167,32 @@ test('every route that reads the session by itself is behind the middleware chec
     assert.ok(!s.includes('x-ezana-account-ok'), `${f} trusts the header itself`);
   }
 });
+
+test('emailed sign-in codes: asked for when on, and an answer that does not come is not a pass', async () => {
+  const who = account('personal');
+  const me = () => stub.db.profiles.find((p) => p.id === who.id);
+  const open = async (b = new Browser(who)) => {
+    const res = await middleware(b.request('/watchlist'));
+    b.keep(res);
+    const to = res.headers.get('location');
+    return {
+      b,
+      status: res.status,
+      to: to && new URL(to).pathname,
+      runs: res.headers.has('x-middleware-next'),
+    };
+  };
+  const off = await open();
+  assert.deepEqual([off.to, off.runs], [null, true]);
+  me().login_otp_enabled = true;
+  assert.deepEqual([(await open()).to], ['/auth/sign-in-code']);
+  /* Asked, and no clear answer. */
+  const src = readFileSync('src/middleware.js', 'utf8');
+  const gate = src.slice(src.indexOf('Email sign-in code gate'), src.indexOf('MFA gate'));
+  assert.match(
+    gate,
+    /!missing && \(!flags\.ok \|\| flags\.value\?\.error\)\) \{[^}]*return unavailablePage/s,
+  );
+  assert.match(gate, /if \(!sessRes\.ok\) return unavailablePage/);
+  assert.match(gate, /catch \(e\) \{[^}]*return unavailablePage/s);
+});

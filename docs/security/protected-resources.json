@@ -2348,6 +2348,9 @@
       "sonar_model_controls": "server",
       "sonar_model_leases": "server",
       "sonar_model_runs": "server"
+    },
+    "docs/security/sql/13_SIGN_IN_CODES.md": {
+      "auth_login_codes": "server"
     }
   },
   "reviewed": {

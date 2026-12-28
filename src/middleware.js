@@ -200,6 +200,11 @@ async function handle(request, requestId) {
      directly and reject any redirect, so they pass through untouched. */
   if (pathname.startsWith('/.well-known/')) return NextResponse.next();
 
+  /* Ezana has no Server Actions (src/app/api/auth/signout/route.js says why), so nobody has a
+     reason to call one. Refused here, before Next.js reads the request. */
+  if (request.headers.has('next-action'))
+    return new NextResponse(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+
   /* Ezana API v1 and its MCP server: keys authenticate and rate-limit per key
      in the route, so skip the session lookup, profile gates, CSP nonce and
      per-IP limit here (next.config.js still adds the security headers). */
@@ -784,8 +789,9 @@ async function handle(request, requestId) {
   // "Email me a sign-in code" in Settings, must pass a six-digit emailed code
   // (src/lib/auth/login-otp.js). The pass is a signed cookie bound to this user and this
   // Supabase session, so a new sign-in is a new check. 'na' caches "not needed" for the
-  // session so the profile is read once per session. Fails OPEN on a missing secret, a
-  // timeout or a missing column (migration not applied) so nobody is locked out.
+  // session so the profile is read once per session. An answer that does not come is not a
+  // pass: the page waits, as for an account that cannot be checked. Only a database that does
+  // not have the feature (docs/security/sql/13) has nobody to ask.
   const onCodeRoute = pathname === LOGIN_OTP_PAGE;
   if (
     user &&
@@ -800,12 +806,13 @@ async function handle(request, requestId) {
       const sessionId = sessRes.ok
         ? sessionIdFromAccessToken(sessRes.value?.data?.session?.access_token)
         : null;
+      if (!sessRes.ok) return unavailablePage(response);
       const passed = sessionId
         ? await readLoginOtpCookie(request.cookies.get(LOGIN_OTP_COOKIE)?.value, {
             userId: user.id,
             sessionId,
           })
-        : 'na';
+        : null;
       if (!passed) {
         const flags = await withTimeout(
           supabase
@@ -816,20 +823,28 @@ async function handle(request, requestId) {
           T_DB_MS,
           'profiles.login_otp',
         );
-        if (flags.ok && !flags.value?.error) {
-          if (needsLoginOtp(flags.value?.data)) {
-            const url = request.nextUrl.clone();
-            url.pathname = LOGIN_OTP_PAGE;
-            url.search = '';
-            url.searchParams.set('redirect', pathname + (request.nextUrl.search || ''));
-            return NextResponse.redirect(url);
-          }
-          const na = await signLoginOtpCookie({ userId: user.id, sessionId, kind: 'na' });
-          if (na) response.cookies.set(LOGIN_OTP_COOKIE, na, loginOtpCookieOptions);
+        /* A database without the feature is remembered like any other "not needed", so it is asked
+           once per sign-in and not on every page (it was, some 580 times a day). */
+        const missing = flags.value?.error?.code === '42703';
+        if (!missing && (!flags.ok || flags.value?.error)) {
+          warnTimeout(flags, pathname, requestId);
+          return unavailablePage(response);
         }
+        if (!missing && needsLoginOtp(flags.value?.data)) {
+          const url = request.nextUrl.clone();
+          url.pathname = LOGIN_OTP_PAGE;
+          url.search = '';
+          url.searchParams.set('redirect', pathname + (request.nextUrl.search || ''));
+          return NextResponse.redirect(url);
+        }
+        const na = sessionId
+          ? await signLoginOtpCookie({ userId: user.id, sessionId, kind: 'na' })
+          : null;
+        if (na) response.cookies.set(LOGIN_OTP_COOKIE, na, loginOtpCookieOptions);
       }
     } catch (e) {
       console.warn('[middleware-login-otp] check failed:', e?.message);
+      return unavailablePage(response);
     }
   }
 

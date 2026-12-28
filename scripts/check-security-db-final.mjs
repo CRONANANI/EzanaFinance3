@@ -417,7 +417,24 @@ test('SQL 8, 6 and 7 run in that order, twice, and quickly', (t) => {
     ),
     't',
   );
+  /* On a database that never had it: it runs whole. */
+  db(r7.replace(/commit;\s*$/, 'rollback;'));
+  /* As production is: the first version of Part A and of the list ran there on December 28, 2026, and these are its
+     exact words. What it recorded is carried over, and the switch is not turned off a second time. */
+  db(at('./fixtures/sql7-part-a-2026-12-28.sql'));
+  db(at('./fixtures/sql7-part-b-list-2026-12-28.sql'));
+  const switched = () => db(`select done_at, details from security_changes where id like '7A%'`);
+  const first = switched();
+  db(`select set_council_archived('${TWO}', true, '${P.owner}', 'before the upgrade')`);
   timed('SQL 7 part A', r7);
+  assert.equal(switched(), first);
+  assert.equal(
+    db(
+      `select legal_hold, approval is null, keep_until > now() + interval '23 months', to_regclass('council_archives') is null from council_records() where org_id = '${TWO}'`,
+    ),
+    'f|t|t|t',
+  );
+  db(`select set_council_archived('${TWO}', false, '${P.owner}', 'and open again')`);
   timed('SQL 7 part B, the list', list);
   /* Every production table is here, and nothing is unclassified before the rules go on. */
   assert.match(db(look), /^rule missing\|\d+\|$/);
@@ -1772,6 +1789,47 @@ test('SQL 7: an archived council is closed to its members, and opening it gives 
   );
 });
 
+test('SQL 13: sign-in codes: nobody is newly asked, and only the server reads or changes anything', (t) => {
+  if (need(t)) return;
+  const [r] = blocks('13_SIGN_IN_CODES', 'Run');
+  const [before] = blocks('13_SIGN_IN_CODES', 'Before');
+  assert.equal(db(before), '0|f');
+  db(r);
+  db(r);
+  assert.equal(db(blocks('13_SIGN_IN_CODES', 'Check')[0]), '0|0|f|f|t');
+  assert.equal(db('select count(*) from second_step_gaps()'), '0', 'on the list');
+  const me = `id = '${P.personal}'`;
+  assert.equal(
+    last(db(`${actor('personal')} select login_otp_enabled from profiles where ${me}`)),
+    'f',
+    'the middleware reads it as the person',
+  );
+  for (const set of ['login_otp_enabled = true', 'login_otp_first_verified_at = null'])
+    assert.throws(
+      () => db(`${actor('personal')} update profiles set ${set} where ${me}`),
+      /permission denied/,
+      set,
+    );
+  assert.equal(act('service', `update profiles set login_otp_enabled = true where ${me}`), 1);
+  assert.throws(
+    () => db(`${actor('personal')} select * from auth_login_codes`),
+    /permission denied/,
+  );
+  act(
+    'service',
+    `insert into auth_login_codes (user_id, code_hash, expires_at) values ('${P.personal}', 'x', now())`,
+  );
+  /* A new account is not asked, until the owner decides so. */
+  assert.equal(
+    db(
+      `select column_default is not null from information_schema.columns where table_name = 'profiles' and column_name = 'login_otp_first_verified_at'`,
+    ),
+    't',
+  );
+  db(blocks('13_SIGN_IN_CODES', 'If something breaks')[0]);
+  assert.equal(db('select count(*) from profiles where login_otp_enabled'), '0');
+});
+
 test('SQL 7: records are kept until their date, a hold outlasts everything, and every decision stays', (t) => {
   if (need(t)) return;
   const C = id(340);
@@ -1858,6 +1916,12 @@ test('SQL 7: records are kept until their date, a hold outlasts everything, and 
   );
   assert.throws(() => db(`select set_council_hold('${C}', true, null, 'for the test')`), /check/);
   assert.throws(() => db(`select set_council_hold('${C}', true, ${by}, ' ')`), /check/);
+
+  /* An ordinary approval written past the steps, by hand, still does not go around the date. */
+  db(
+    `insert into council_decisions (org_id, kind, decided_by, reason) values ('${C}', 'purge_approved', ${by}, 'for the test')`,
+  );
+  assert.throws(() => db(go), /are kept until/);
 
   /* Past its date an ordinary approval is enough. Nothing real is deleted here: a made-up council. */
   db(`alter table council_decisions disable trigger council_decisions_stay;

@@ -1,7 +1,9 @@
 # SQL 7: private by default, and the second sign-in step in the database
 
-**Status: Part A run on production December 28, 2026, 23:18 UTC. Part B: the list was run and step 2 was not (243 tables
-left), so the second sign-in step is not yet required by the database. Part A must not be run again.** Tested on a local database with every production table and rule
+**Status: the first version of Part A (December 28, 2026, 23:18 UTC) and of the Part B list (23:32) ran on production.
+This corrected version has not run, and neither has Part B, step 2 (243 tables left), so the database does not yet ask
+for the second sign-in step.** Start again here with Part A: it goes on from the first version and keeps what that did,
+the journal switch included. Tested from that exact state, with every production table and rule
 (`npm run test:security-db-final`). Needs SQL 4, 6 and 8, which are all on production.
 
 ## Why
@@ -46,7 +48,7 @@ council is opened again, and an approval ends. The policy, and the steps for del
 
 ## Before
 
-Expect 0, 0, 0, then `t`, `t`, `t` for SQL 4, 6 and 8. Note the last number.
+Expect 0, 0, 0, then `t`, `t`, `t` for SQL 4, 6 and 8. The last number is 0 since the first version ran.
 
 ```sql
 select (select count(*) from public.user_trades) as journal_entries,
@@ -183,6 +185,20 @@ create trigger council_decisions_stay before update or delete on public.council_
 drop trigger if exists council_decisions_stay_all on public.council_decisions;
 create trigger council_decisions_stay_all before truncate on public.council_decisions
   for each statement execute function public.council_decisions_stay();
+
+-- The first version of this part, run on December 28, 2026, kept one row for each archived council and
+-- deleted it when the council was opened again. What it held is carried over. It held nothing then.
+do $$ begin
+  if to_regclass('public.council_archives') is not null then
+    if exists (select 1 from public.council_archives where legal_hold or purge_approved_at is not null) then
+      raise exception 'A hold or an approval exists: record it with its owner first' using errcode = 'P0001';
+    end if;
+    insert into public.council_decisions (org_id, council_name, kind, keep_until, decided_by, reason, decided_at)
+      select a.org_id, o.name, 'archived', a.keep_until, a.archived_by, a.reason, a.archived_at
+      from public.council_archives a join public.organizations o on o.id = a.org_id;
+    drop table public.council_archives;
+  end if;
+end $$;
 
 -- What holds now. The date is the latest one ever promised, so closing a council again never shortens it.
 -- An approval counts only while it is the last decision: opening the council, a hold, or a hold that
@@ -595,6 +611,16 @@ alter table public.sonar_saved_research alter column data_scope set not null;
 alter table public.sonar_saved_research
   add column if not exists public_page text,
   add column if not exists public_digest text;
+-- The first version kept the reader's choices and built the page again each time. A link made that way has
+-- no approved page, so nothing says what its owner agreed to.
+do $$ begin
+  if exists (select 1 from public.sonar_saved_research where share_token is not null and public_page is null) then
+    raise exception 'A public link without an approved page exists: decide with its owner first' using errcode = 'P0001';
+  end if;
+end $$;
+alter table public.sonar_saved_research drop constraint if exists sonar_saved_research_public_check;
+alter table public.sonar_saved_research
+  drop column if exists public_question, drop column if exists public_omit, drop column if exists public_check;
 alter table public.sonar_saved_research drop constraint if exists sonar_saved_research_public_page;
 alter table public.sonar_saved_research add constraint sonar_saved_research_public_page check (
   (public_page is null) = (public_digest is null) and (share_token is null) = (public_page is null)
@@ -960,6 +986,7 @@ insert into public.protected_resources (kind, name, access) select 'table', 'son
 insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_controls', 'server' where to_regclass('public.sonar_model_controls') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_leases', 'server' where to_regclass('public.sonar_model_leases') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_runs', 'server' where to_regclass('public.sonar_model_runs') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'auth_login_codes', 'server' where to_regclass('public.auth_login_codes') is not null;
 -- list: end
 
 -- Files: every bucket except the two public ones, so a new bucket starts closed.
