@@ -74,6 +74,21 @@ const RULES = {
     ['security-db-final', 'SQL 7: anyone shares their own public Personal research'],
     ['sonar-scope', 'every kind of account shares its own public Personal research'],
   ],
+  'an archived council is closed, and nothing is deleted by accident': [
+    ['security-db-final', 'SQL 7: an archived council is closed to its members'],
+    ['security-db-final', 'leaving for good'],
+    ['app-context', 'an archived council is closed everywhere at once'],
+    ['app-context', 'every place that decides a council seat asks whether the council is open'],
+    ['admin-security', 'organizations: an administrator closes and opens a council'],
+  ],
+  'the reader sees a page before it is public': [
+    ['sonar-scope', 'before a link is made the reader sees the page'],
+    ['sonar-scope', 'screening knows common private details'],
+  ],
+  'a change to the database is safe to run again': [
+    ['security-db-final', 'SQL 8, 6 and 7 run in that order, twice'],
+    ['security-db-final', 'SQL 7: two people running it at once'],
+  ],
   'a follow-up is never less private': [
     ['security-db-final', 'SQL 7: a follow-up is never less private than what it follows'],
     ['sonar-scope', 'a follow-up keeps every reason its parent was private'],

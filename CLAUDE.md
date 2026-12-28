@@ -122,6 +122,12 @@
   never less private than what it follows. A public page never shows what a browser saved.
 - A new table, view, browser-callable function or bucket needs a line in
   `docs/security/protected-resources.json` (`npm run test:protected-resources`).
+- An archived council (`organizations.is_active = false`) admits nobody. Resolve a seat with `getOrgMemberForUser`
+  or check `councilIsOpen`; a database helper leaves out `archived_council_ids()`. Nothing deletes a council's records
+  automatically (`docs/security/COUNCIL_RETENTION.md`).
+- A link is made only by `/api/sonar/saved/[id]/publication`, after the reader saw the page and it was screened
+  (`src/lib/sonar/publication.js`). Never send private research to a model to screen it.
+- A database change that alters people's choices runs once, recorded in `security_changes`, never judged by the data.
 - A sensitive operation needs its permission and an audit entry, or it does not run.
 - Nobody changes another member's vote, or the words of another member's research.
 - No secret in the repository, a log, a report or a chat.

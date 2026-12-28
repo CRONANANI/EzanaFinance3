@@ -178,9 +178,9 @@ test('a public link shows only what anyone may read, whoever makes it', () => {
     ],
   };
   assert.equal(notForPublic({ report: derived }).length, 1);
-  const route = read('src/app/api/sonar/saved/[id]/route.js');
-  assert.ok(route.indexOf("using !== 'member'") < route.indexOf('mayPublishRun(supabase'));
-  assert.ok(route.indexOf('mayPublishRun(supabase') < route.indexOf('notForPublic(run)'));
+  const route = read('src/app/api/sonar/saved/[id]/publication/route.js');
+  assert.ok(route.indexOf("using !== 'member'") < route.indexOf('mayPublishRun(db'));
+  assert.ok(route.indexOf('mayPublishRun(db') < route.indexOf('notForPublic(run)'));
 });
 
 /* ── the database ───────────────────────────────────────────────────── */

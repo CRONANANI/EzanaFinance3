@@ -1,6 +1,7 @@
 # SQL 6: who may change what inside a council
 
-**Status: run on December 28, 2026, and checked.** Tested on a local database built from the live structure
+**Status: run on December 28, 2026, and checked.** Run it again only together with SQL 7, Part A,
+which adds the rule for archived councils to one of its functions (`second_step_gaps()` says when it is missing). Tested on a local database built from the live structure
 (`npm run test:security-db-final`). Needs SQL 4 and SQL 8.
 
 ## Why

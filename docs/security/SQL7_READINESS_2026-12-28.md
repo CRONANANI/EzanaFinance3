@@ -1,5 +1,7 @@
 # SQL 7 readiness, December 28, 2026
 
+**Replaced by `PHASE_III_CLOSURE_2026-12-28.md` the same day.** Archiving, publishing and running it twice changed since.
+
 **Ready to run. Not run.** It needs the owner's yes. The app code it goes with is on `main` first; until SQL 7
 runs, new share links are paused with a message, and everything else works as before.
 

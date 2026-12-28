@@ -6,9 +6,9 @@
  *
  *   Save   saves the answer as the reader saw it (POST /api/sonar/saved); a research run is
  *          saved with its run id, a quick ping with its snapshot. A guest gets the sign-up path.
- *   Share  personal accounts only (organization and partner seats share through their
- *          organization's reports; the server refuses them too). A switch makes or kills a
- *          link; sharing an unsaved answer saves it first.
+ *   Share  while using Personal only (the server refuses the rest too). Shows what will be
+ *          public and asks for a confirmation (PublishDialog); a switch then kills the link.
+ *          Sharing an unsaved answer saves it first.
  *   More   Add to library (pick or create a folder), Copy question, Remove from saved.
  *
  * Buttons are 34px, borderless, on a surface tint, with the emerald focus ring.
@@ -20,6 +20,7 @@ import Link from 'next/link';
 import { Modal, Toggle, Dropdown, MenuItem } from '@/components/ds';
 import { useSonarPlan } from './useSonarPlan';
 import { seatCanShare } from '@/lib/sonar/saved';
+import { PublishDialog } from './PublishDialog';
 import './sonar-save-actions.css';
 
 const send = async (url, method, body) => {
@@ -252,26 +253,37 @@ export function SonarSaveActions({ getSave, question = '', initial = null, share
         </p>
       ) : null}
 
-      {canShare ? (
-        <Modal open={shareOpen} onClose={() => setShareOpen(false)} title="Share" size="460px">
+      {canShare && !item?.shared ? (
+        <PublishDialog
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          ensureSaved={ensureSaved}
+          onPublished={setItem}
+        />
+      ) : null}
+      {canShare && item?.shared ? (
+        <Modal
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          title="Share by public link"
+          size="460px"
+        >
           <div className="ssa-dialog">
             <Toggle
               label="Anyone with the link can view"
-              checked={Boolean(item?.shared)}
+              checked
               disabled={busy}
-              onChange={(e) => {
-                const on = e.target.checked;
+              onChange={() =>
                 run(async () => {
-                  const saved = await ensureSaved();
-                  const j = await send(`/api/sonar/saved/${saved.id}`, 'PATCH', { share: on });
+                  const j = await send(`/api/sonar/saved/${item.id}`, 'PATCH', { share: false });
                   setItem(j.item);
-                });
-              }}
+                  setShareOpen(false);
+                })
+              }
             />
             <p className="ssa-muted">
-              Only an answer made from public data can be shared. The page shows the question, the
-              answer and its sources. Not your name, notes or settings. The link stops working after
-              90 days; turn it off and on for a new one.
+              The link stops working after 90 days, or when you turn it off here. Turning it on
+              again makes a new one.
             </p>
             {shareUrl ? (
               <div className="ssa-row">

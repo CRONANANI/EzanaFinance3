@@ -1,3 +1,4 @@
+import { councilIsOpen } from '@/lib/org-trading-server';
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getAdminClient, getAuthUser, isServerSupabaseConfigured } from '@/lib/supabase';
@@ -36,13 +37,15 @@ async function loadInvite(service, token) {
   const { data: invite } = await service
     .from('org_invites')
     .select(
-      'id, org_id, email, role, sub_role, team_id, cohort_id, status, expires_at, can_invite, invited_by',
+      'id, org_id, email, role, sub_role, team_id, cohort_id, status, expires_at, can_invite, invited_by, organizations (is_active)',
     )
     .eq('token', token)
     .maybeSingle();
   if (!invite) return { error: 'invalid' };
   if (invite.status === 'accepted') return { error: 'used' };
   if (invite.status !== 'pending') return { error: 'invalid' };
+  /* An archived council takes nobody in. The invite is kept, for if it opens again. */
+  if (!councilIsOpen(invite)) return { error: 'archived' };
   if (invite.expires_at && new Date(invite.expires_at).getTime() < Date.now()) {
     await service.from('org_invites').update({ status: 'expired' }).eq('id', invite.id);
     return { error: 'expired' };
@@ -52,6 +55,7 @@ async function loadInvite(service, token) {
 
 const MESSAGES = {
   invalid: 'This invite link is invalid or has been revoked.',
+  archived: 'This organization is no longer active on Ezana.',
   used: 'This invite has already been used. Sign in to continue.',
   expired: 'This invite link has expired. Ask whoever invited you for a new one.',
 };

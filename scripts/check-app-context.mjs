@@ -473,6 +473,121 @@ test('council routes check membership whatever version is claimed', async () => 
   }
 });
 
+test('an archived council is closed everywhere at once, and opening it gives back the same access', async () => {
+  const { GET: status } = await api('org/status');
+  const { POST: switchOrg } = await api('org/switch');
+  const { GET: history } = await api('sonar/history');
+  const { GET: invite } = await api('org/invites/accept');
+  const { getOrgMemberForUser } = await import('../src/lib/org-trading-server.js');
+  const { councilMemberPostingRefusal } =
+    await import('../src/lib/community/council-member-gate.js');
+  const { getAdminClient } = await import('../src/lib/supabase/index.js');
+  const set = (open) => {
+    for (const m of stub.db.org_members)
+      if (m.org_id === ORG_A) m.organizations = { ...m.organizations, is_active: open };
+    stub.db.org_invites = [
+      {
+        id: 'i',
+        token: 'a'.repeat(32),
+        org_id: ORG_A,
+        email: 'n@example.test',
+        role: 'analyst',
+        status: 'pending',
+        organizations: { is_active: open },
+      },
+    ];
+  };
+  const look = async (key) => {
+    const b = new Browser(account(key));
+    const door = await b.door('org');
+    const s = (await b.call(status, '/api/org/status')).data;
+    const envs = (await b.call(getContext, '/api/app-context')).data;
+    const sw = await b.call(switchOrg, '/api/org/switch', {
+      method: 'POST',
+      body: { orgId: ORG_A },
+    });
+    const runs = (await b.call(history, '/api/sonar/history')).data.items.map((i) => i.question);
+    /* The server's own key does not see past it either. */
+    const byServer = await getOrgMemberForUser(getAdminClient(), b.user.id, {
+      preferredOrgId: ORG_A,
+    });
+    return {
+      door: door.refused || 'open',
+      member: s.isOrgUser === true,
+      offered: envs.organizations.map((o) => o.id),
+      switched: sw.status,
+      runs,
+      byServer: byServer?.org_id || null,
+      blockedFromCommunity: Boolean(await councilMemberPostingRefusal(getAdminClient(), b.user.id)),
+    };
+  };
+  set(true);
+  const before = {
+    one: await look('council'),
+    three: await look('all-three'),
+    left: await look('revoked'),
+  };
+  assert.deepEqual([before.one.door, before.one.member, before.one.switched], ['open', true, 200]);
+  /* A page already open, in a session that chose the council. */
+  const open = new Browser(account('council'));
+  await open.door('org');
+  assert.equal((await open.call(status, '/api/org/status')).data.isOrgUser, true);
+
+  set(false);
+  assert.equal((await open.call(status, '/api/org/status')).data.isOrgUser, false, 'at once');
+  assert.deepEqual(
+    (await open.call(history, '/api/sonar/history')).data.items.map((i) => i.question),
+    ['personal question'],
+  );
+  for (const key of ['council', 'all-three', 'super']) {
+    const r = await look(key);
+    assert.equal(r.door, 403, key);
+    assert.deepEqual(
+      [r.member, r.offered, r.switched, r.byServer, r.blockedFromCommunity],
+      [false, [], 403, null, false],
+      key,
+    );
+    assert.ok(!r.runs.some((q) => /council/.test(q)), key);
+  }
+  const two = await look('two-councils');
+  assert.deepEqual([two.offered, two.byServer], [[ORG_B], ORG_B], 'the other council stays');
+  const inv = await new Browser().call(invite, `/api/org/invites/accept?token=${'a'.repeat(32)}`);
+  assert.deepEqual([inv.status, inv.data.code], [410, 'archived']);
+
+  set(true);
+  assert.deepEqual(
+    {
+      one: await look('council'),
+      three: await look('all-three'),
+      left: await look('revoked'),
+    },
+    before,
+  );
+  /* A state that cannot be read is closed. */
+  for (const m of stub.db.org_members) if (m.org_id === ORG_A) m.organizations = null;
+  assert.equal((await look('council')).door, 403);
+});
+
+test('every place that decides a council seat asks whether the council is open', () => {
+  /* The caller's own seat: a membership looked up by the signed-in person's id. */
+  const files = readdirSync('src', { recursive: true }).filter((f) => /\.jsx?$/.test(f));
+  const seats = files.filter((f) => {
+    const s = readFileSync(`src/${f}`, 'utf8');
+    return [...s.matchAll(/from\('org_members'\)[\s\S]{0,260}?;/g)].some(
+      (m) =>
+        /\.eq\('user_id', (?:user\.id|userId|user\?\.id)\)/.test(m[0]) &&
+        !/is_active \)|organizations|councilIsOpen/.test(m[0]),
+    );
+  });
+  assert.deepEqual(seats.sort(), [
+    'app/(dashboard)/onboarding/page.js' /* which questionnaire to show; the database hides an archived seat */,
+    'app/api/org/invites/accept/route.js' /* whether they joined before; the invite was checked */,
+    'app/api/sonar/research/route.js' /* after the seat was resolved for the same council */,
+    'components/TutorialWalkthrough.js' /* which tour to show; as above */,
+    'lib/account/last-in-charge.js' /* who may close their account */,
+  ]);
+});
+
 test('second factor: a door can be chosen before the code; nothing else is told', async () => {
   process.env.MFA_ENFORCED = 'true';
   const a = account('super');

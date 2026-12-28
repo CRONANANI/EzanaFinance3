@@ -59,8 +59,8 @@ test('the list is the live database, table by table, and matches what its rules 
     [],
   );
   for (const f of live.functions) {
-    const n = f.f.slice(0, f.f.indexOf('('));
-    assert.ok(list.functions[n], `function ${n}`);
+    const n = f.f.replace(/,(?! )/g, ', ');
+    assert.ok(list.functions[n], `function ${n}, by its full signature`);
   }
   /* Nothing with a person's rows is listed as open, whatever the list says. */
   for (const { t, p } of live.tables) {

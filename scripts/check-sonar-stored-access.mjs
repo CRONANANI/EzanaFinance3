@@ -230,10 +230,10 @@ test('every route that returns a stored answer applies the rule on the server', 
     'src/app/api/org/sonar-reports/[id]/route.js',
   ])
     assert.doesNotMatch(read(f), /snapshot: (?:data|snap\.data)\??\.snapshot/, f);
-  const share = read('src/app/api/sonar/saved/[id]/route.js');
+  const share = read('src/app/api/sonar/saved/[id]/publication/route.js');
   /* A link is checked against what anyone may read, before it exists. */
   const gate = share.indexOf('notForPublic(run)');
-  assert.ok(gate > 0 && gate < share.indexOf('.update(patch)'));
+  assert.ok(gate > 0 && gate < share.indexOf('.update({'));
   const council = read('src/lib/org-sonar/intelligence-server.js');
   assert.match(council, /data && limit \? .* : null/, 'no rule, no report');
 });

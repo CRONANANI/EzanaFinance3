@@ -142,3 +142,50 @@
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
+
+/* ── what will be public ───────────────────────────────────────────── */
+.ssa-btn--primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ssa-preview,
+.ssa-found {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-tertiary, var(--bg-secondary));
+  color: var(--text-primary);
+  font-size: var(--type-body-size);
+}
+.ssa-preview {
+  max-height: 240px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.ssa-preview p,
+.ssa-found p {
+  margin: 0 0 8px;
+  color: inherit;
+  font-size: var(--type-caption-size);
+  line-height: 1.5;
+}
+.ssa-preview ul,
+.ssa-found ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  font-size: var(--type-caption-size);
+  line-height: 1.5;
+  list-style: disc;
+}
+.ssa-preview-lead {
+  font-weight: 600;
+}
+.ssa-found {
+  color: var(--negative);
+}
+/* On a phone the app's bottom bar stays above dialogs: the buttons end above it. */
+@media (max-width: 768px) {
+  .ds-modal.ssa-publish {
+    max-height: calc(100dvh - 180px);
+    margin-bottom: 84px;
+  }
+}

@@ -7,7 +7,7 @@
  * the database every time, and routes under /api/org check membership as before.
  */
 import { headers } from 'next/headers';
-import { getCurrentOrgMember } from '@/lib/org-trading-server';
+import { councilIsOpen, getCurrentOrgMember } from '@/lib/org-trading-server';
 import { isActivePartner } from '@/lib/partner-access';
 import { CONTEXT_HEADER, DEFAULT_CONTEXT, isContext } from './core';
 
@@ -52,11 +52,12 @@ export async function environmentsFor(db, user) {
     isActivePartner(db, user).catch(() => false),
     db
       .from('org_members')
-      .select('org_id, role, organizations (id, name, university_name)')
+      .select('org_id, role, organizations (id, name, university_name, is_active)')
       .eq('user_id', user.id)
       .eq('is_active', true)
       .order('joined_at', { ascending: true })
-      .then((r) => r.data || []),
+      /* An archived council is not offered. */
+      .then((r) => (r.data || []).filter(councilIsOpen)),
   ]);
   const organizations = orgs.map((m) => ({
     id: m.org_id,

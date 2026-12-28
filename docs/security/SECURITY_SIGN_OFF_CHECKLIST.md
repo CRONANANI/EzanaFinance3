@@ -31,17 +31,17 @@ Four kinds of evidence, never mixed:
 
 ## Waiting for the owner
 
-| Item                                                                                          | Where                                  |
-| --------------------------------------------------------------------------------------------- | -------------------------------------- |
-| Approve SQL 7 (8 and 6 have run)                                                              | `SQL7_READINESS_2026-12-28.md`         |
-| Decide how long an archived council's research is kept                                        | `SQL7_READINESS_2026-12-28.md`, part 7 |
-| Decide on the two earlier administrators                                                      | `/admin/access`                        |
-| Set up two-step sign-in with a backup authenticator, and keep the recovery route written down | Settings, Password and security        |
-| Then turn on `ADMIN_MFA_ENFORCED`                                                             | Vercel                                 |
-| Add `APP_CONTEXT_SECRET`; change `ADMIN_LOCK_SECRET`; delete `ADMIN_EMAILS`                   | Vercel, steps in `README.md`           |
-| Turn on leaked-password protection                                                            | Supabase, Authentication               |
-| Decide on staging                                                                             | `STAGING_PLAN.md`                      |
-| Decide when to do the framework upgrade                                                       | `FRAMEWORK_MODERNIZATION_PLAN.md`      |
+| Item                                                                                          | Where                             |
+| --------------------------------------------------------------------------------------------- | --------------------------------- |
+| Look at the backup list, then SQL 7 runs                                                      | `OPERATIONS.md`                   |
+| Try the live site with test accounts, 16 steps                                                | `OPERATIONS.md`                   |
+| Decide on the two earlier administrators                                                      | `/admin/access`                   |
+| Set up two-step sign-in with a backup authenticator, and keep the recovery route written down | Settings, Password and security   |
+| Then turn on `ADMIN_MFA_ENFORCED`                                                             | Vercel                            |
+| Add `APP_CONTEXT_SECRET`; change `ADMIN_LOCK_SECRET`; delete `ADMIN_EMAILS`                   | Vercel, steps in `README.md`      |
+| Turn on leaked-password protection                                                            | Supabase, Authentication          |
+| Decide on staging                                                                             | `STAGING_PLAN.md`                 |
+| Decide when to do the framework upgrade                                                       | `FRAMEWORK_MODERNIZATION_PLAN.md` |
 
 ## The live check, for the owner
 

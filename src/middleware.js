@@ -167,11 +167,14 @@ async function firstContext(supabase, user, pathname) {
       ? isActivePartner(supabase, user)
       : supabase
           .from('org_members')
-          .select('id')
+          .select('id, organizations (is_active)')
           .eq('user_id', user.id)
           .eq('is_active', true)
-          .limit(1)
-          .then((r) => (r.error ? Promise.reject(r.error) : Boolean(r.data?.length))),
+          .then((r) =>
+            r.error
+              ? Promise.reject(r.error)
+              : (r.data || []).some((m) => m.organizations?.is_active === true),
+          ),
     T_DB_MS,
     'app-context.first',
   );

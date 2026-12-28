@@ -172,17 +172,28 @@ test('a link is made while using Personal, and never from council or partner wor
   assert.equal(seatCanShare('regular'), true);
   assert.equal(seatCanShare('org'), false);
   assert.equal(seatCanShare('partner'), false);
-  const src = read(ROUTES.savedId);
-  const using = src.indexOf('const using = requestContext();');
-  const refuse = src.indexOf("if (using !== 'member')");
-  const token = src.indexOf('patch.share_token = newShareToken();');
-  const proof = src.indexOf('await mayPublishRun(supabase, user.id, own.run_id)');
-  const write = src.indexOf('.update(patch)');
+  const src = read('src/app/api/sonar/saved/[id]/publication/route.js');
+  const at = (t) => {
+    const i = src.indexOf(t);
+    assert.ok(i > 0, t);
+    return i;
+  };
+  const using = at("if (using !== 'member')");
+  const proof = at('await mayPublishRun(db, user.id, own.run_id)');
+  const words = at('if (!p.ready)');
+  const shown = at('if (body.digest !== p.digest)');
+  const write = at('.update({');
   assert.ok(
-    using > 0 && refuse > using && token > refuse && proof > token && write > proof,
-    'where they are, then the research itself, before anything is written',
+    using < proof && proof < words && words < shown && shown < write,
+    'where they are, the research, the words, what was shown, then the write',
   );
-  assert.doesNotMatch(src, /patch\.shared_at = new Date/, 'the database sets the date');
+  assert.match(src.slice(write, write + 700), /\.eq\('id', id\)\s*\.eq\('user_id', user\.id\)/);
+  assert.doesNotMatch(
+    src.slice(write, src.indexOf(".eq('id', id)", write)),
+    /shared_at/,
+    'the database sets the date',
+  );
+  assert.doesNotMatch(read(ROUTES.savedId), /share_token = new/, 'and this is the only way');
   assert.match(src, /status|403/);
   assert.match(
     read('src/lib/sonar/saved-server.js'),

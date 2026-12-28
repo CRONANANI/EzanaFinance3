@@ -162,6 +162,23 @@ test('on the way out: a questionable shared row is never used, and stays where i
 });
 
 /* ── a council's research after someone leaves, through the real routes ───────────────────── */
+/** Publishing as the page does it: look, then confirm what was shown. */
+const publishRoute = () => import('../src/app/api/sonar/saved/[id]/publication/route.js');
+const PUBLIC_REPORT = {
+  headline: 'Apple grew faster than its peers',
+  summary: 'Revenue rose 6 percent.',
+  takeaways: ['Services led.', 'Margins held.'],
+  evidence: [{ title: '10-K', url: 'https://www.sec.gov/x', source: 'news' }],
+};
+const publish = async (b, id, choices = {}) => {
+  const { POST } = await publishRoute();
+  const call = (body) =>
+    b.call(POST, `/api/sonar/saved/${id}/publication`, { method: 'POST', body, params: { id } });
+  const seen = await call(choices);
+  if (seen.status !== 200) return seen;
+  return call({ ...choices, confirm: true, digest: seen.data.digest });
+};
+
 test('leaving a council closes its research at once: list, item, change and public link', async () => {
   const { GET: list } = await import('../src/app/api/sonar/saved/route.js');
   const { GET: one, PATCH: change } = await import('../src/app/api/sonar/saved/[id]/route.js');
@@ -178,18 +195,18 @@ test('leaving a council closes its research at once: list, item, change and publ
     b.call(h, `/api/sonar/saved/${ITEM}`, { method, body, params: { id: ITEM } });
   assert.equal((await b.call(list, '/api/sonar/saved')).data.items.length, 1);
   assert.equal((await item(one)).status, 200);
-  assert.equal((await item(change, 'PATCH', { share: true })).status, 403, 'members never publish');
+  assert.equal((await publish(b, ITEM)).status, 403, 'not from a council');
 
   stub.db.org_members.find((m) => m.user_id === who.id).is_active = false;
   await b.door('user');
   assert.equal((await b.call(list, '/api/sonar/saved')).data.items.length, 0);
   assert.equal((await item(one)).status, 404);
+  assert.notEqual((await publish(b, ITEM)).status, 200);
   assert.notEqual((await item(change, 'PATCH', { share: true })).status, 200);
   assert.equal(stub.db.sonar_saved_research[0].share_token, undefined, 'no link was made');
 });
 
 test('a link needs research proven public, and its owner to ask for it', async () => {
-  const { PATCH: change } = await import('../src/app/api/sonar/saved/[id]/route.js');
   const who = account('personal');
   const RUN = '00000000-0000-4000-8000-000000000911';
   const ITEM = '00000000-0000-4000-8000-000000000912';
@@ -200,17 +217,15 @@ test('a link needs research proven public, and its owner to ask for it', async (
     stub.db.sonar_saved_research = [
       { id: ITEM, user_id: who.id, kind: 'research', run_id: RUN, title: 't', ...itemOver },
     ];
-    const url = `/api/sonar/saved/${ITEM}`;
-    const r = await b.call(change, url, {
-      method: 'PATCH',
-      body: { share: true },
-      params: { id: ITEM },
-    });
+    const r = await publish(b, ITEM);
     assert.equal(Boolean(stub.db.sonar_saved_research[0].share_token), r.status === 200);
     return r.status;
   };
   const scope = (s, over) => ({
-    report: { dataScope: { scope: s, context: 'personal', rule: 2, reasons: [], ...over } },
+    report: {
+      ...PUBLIC_REPORT,
+      dataScope: { scope: s, context: 'personal', rule: 2, reasons: [], ...over },
+    },
   });
   assert.equal(await share(scope('public')), 200);
   assert.equal(await share(scope('public', { context: 'partner' })), 403, 'made in Partner');
@@ -233,7 +248,6 @@ test('a link needs research proven public, and its owner to ask for it', async (
 });
 
 test('every kind of account shares its own public Personal research, and only that', async () => {
-  const { PATCH: change } = await import('../src/app/api/sonar/saved/[id]/route.js');
   const RUN = '00000000-0000-4000-8000-000000000921';
   const ITEM = '00000000-0000-4000-8000-000000000922';
   for (const key of ['personal', 'personal-partner', 'personal-council', 'all-three', 'super']) {
@@ -246,16 +260,17 @@ test('every kind of account shares its own public Personal research, and only th
           id: RUN,
           user_id: who.id,
           question: 'q',
-          report: { dataScope: { scope: 'public', rule: 2, reasons: [], context } },
+          report: {
+            ...PUBLIC_REPORT,
+            dataScope: { scope: 'public', rule: 2, reasons: [], context },
+          },
           ...over,
         },
       ];
       stub.db.sonar_saved_research = [{ id: ITEM, user_id: who.id, kind: 'research', run_id: RUN }];
       const b = new Browser(who);
       await b.door(door);
-      const url = `/api/sonar/saved/${ITEM}`;
-      const opts = { method: 'PATCH', body: { share: true }, params: { id: ITEM } };
-      return (await b.call(change, url, opts)).status;
+      return (await publish(b, ITEM)).status;
     };
     assert.equal(await share('user', 'personal'), 200, key);
     assert.equal(await share('user', 'partner'), 403, `${key}: partner work from Personal`);
@@ -266,6 +281,150 @@ test('every kind of account shares its own public Personal research, and only th
     if (who.partner)
       assert.equal(await share('partner', 'personal'), 403, `${key}: while in Partner`);
   }
+});
+
+test('before a link is made the reader sees the page, and only that page is published', async () => {
+  const { PATCH: change } = await import('../src/app/api/sonar/saved/[id]/route.js');
+  const { POST } = await publishRoute();
+  const who = account('personal-council');
+  const RUN = '00000000-0000-4000-8000-000000000931';
+  const ITEM = '00000000-0000-4000-8000-000000000932';
+  const b = new Browser(who);
+  await b.door('user');
+  const setup = (question, report = {}) => {
+    stub.db.rate_limit_buckets = [];
+    stub.db.sonar_research_runs = [
+      {
+        id: RUN,
+        user_id: who.id,
+        question,
+        depth: 'deep',
+        created_at: '2026-12-28T10:00:00Z',
+        report: {
+          ...PUBLIC_REPORT,
+          ...report,
+          dataScope: { scope: 'public', rule: 2, reasons: [], context: 'personal' },
+        },
+      },
+    ];
+    stub.db.sonar_saved_research = [
+      { id: ITEM, user_id: who.id, kind: 'research', run_id: RUN, snapshot: { headline: 'FAKE' } },
+    ];
+  };
+  const saved = () => stub.db.sonar_saved_research[0];
+  const call = (body) =>
+    b.call(POST, `/api/sonar/saved/${ITEM}/publication`, {
+      method: 'POST',
+      body,
+      params: { id: ITEM },
+    });
+
+  setup('How does Apple compare with its peers?');
+  const look = await call({ snapshot: { headline: 'mine' }, headline: 'mine' });
+  assert.equal(look.data.ready, true);
+  assert.equal(
+    look.data.content.headline,
+    PUBLIC_REPORT.headline,
+    'never what the browser sent or saved',
+  );
+  assert.equal(saved().share_token, undefined, 'looking publishes nothing');
+  assert.equal((await call({ confirm: true })).status, 409, 'not without what was shown');
+  assert.equal((await call({ confirm: true, digest: 'x' })).status, 409);
+  stub.db.sonar_research_runs[0].report.summary = 'Changed since.';
+  assert.equal(
+    (await call({ confirm: true, digest: look.data.digest })).status,
+    409,
+    'nor something newer',
+  );
+  assert.equal(saved().share_token, undefined);
+  /* The switch alone no longer makes a link. */
+  const old = await b.call(change, `/api/sonar/saved/${ITEM}`, {
+    method: 'PATCH',
+    body: { share: true },
+    params: { id: ITEM },
+  });
+  assert.equal(old.status, 409);
+  assert.equal(saved().share_token, undefined);
+
+  /* The reader's own words about themselves stop it, until they are put another way. */
+  setup('Should I sell my 500 shares of Apple in my TFSA?');
+  const stop = await call({});
+  assert.deepEqual([stop.data.ready, stop.data.findings.map((f) => f.part)], [false, ['question']]);
+  assert.equal((await call({ confirm: true, digest: stop.data.digest })).status, 422);
+  assert.equal(saved().share_token, undefined);
+  const again = { publicQuestion: 'Is Apple expensive against its peers?' };
+  assert.equal((await publish(b, ITEM, again)).status, 200);
+  assert.equal(saved().public_question, again.publicQuestion);
+  assert.equal(saved().public_check, 1);
+  assert.equal(
+    (await publish(b, ITEM, { publicQuestion: 'Call me on 416-555-0199' })).data.ready,
+    false,
+  );
+
+  /* Something private in the answer: that part can be left out; a headline cannot. */
+  const theirs = 'As Council Alpha noted, revenue rose.';
+  setup('How does Apple compare?', { summary: theirs });
+  assert.deepEqual((await call({})).data.findings, [
+    { part: 'summary', kind: 'council', label: 'your organization' },
+  ]);
+  assert.equal((await publish(b, ITEM, { omit: ['summary'] })).status, 200);
+  assert.deepEqual(saved().public_omit, ['summary']);
+  setup('How does Apple compare?', { headline: `${theirs} Test Reader agrees` });
+  assert.notEqual(
+    (await publish(b, ITEM, { omit: ['summary', 'takeaways', 'headline'] })).status,
+    200,
+  );
+  assert.equal(saved().share_token, undefined);
+
+  /* What cannot be checked is not published. */
+  setup('How does Apple compare with its peers?');
+  const names = stub.db.profiles;
+  stub.db.profiles = 'down';
+  assert.notEqual((await publish(b, ITEM)).status, 200);
+  stub.db.profiles = names;
+  assert.equal(saved().share_token, undefined);
+});
+
+test('screening knows common private details, and leaves ordinary research alone', async () => {
+  const { screenText, publicContentOf } = await import('../src/lib/sonar/publication.js');
+  const known = [
+    { kind: 'name', label: 'your name', text: 'Dana Whitfield' },
+    { kind: 'council', label: 'your organization', text: 'Council Alpha' },
+  ];
+  const kinds = (t, written = true) => screenText(t, { known, written }).map((f) => f.kind);
+  for (const [text, kind] of [
+    ['mail dana@example.com the answer', 'email'],
+    ['call (416) 555-0199', 'phone'],
+    ['card 4111 1111 1111 1111', 'card'],
+    ['SSN 123-45-6789', 'id_number'],
+    ['account number 00123456', 'account'],
+    ['IBAN DE89 3704 0044 0532 0130 00', 'iban'],
+    ['password: hunter22', 'secret'],
+    ['I live at 12 Elm Street', 'address'],
+    ['Is my portfolio too heavy in chips?', 'personal'],
+    ['I own 200 shares of Nvidia', 'personal'],
+    ['We hold a large position in Shopify', 'personal'],
+    ["What does my client's fund own?", 'personal'],
+    ['what Dana Whitfield bought', 'name'],
+    ['council alpha and its book', 'council'],
+  ])
+    assert.ok(kinds(text).includes(kind), `${text}: ${kinds(text)}`);
+  for (const text of [
+    'How much of Lockheed Martin comes from the Pentagon?',
+    'Compare Apple with Microsoft on 10-year returns, 2015-2025',
+    'Which funds hold NVIDIA, and did they add in Q3 2026?',
+    'What is the net worth of Elon Musk?',
+    'Revenue rose to $391,035,000,000 in fiscal 2024 (0000320193-24-000123).',
+    'Is the S&P 500 expensive at 6,852.34?',
+    'Who owns the most Tesla shares?',
+  ])
+    assert.deepEqual(kinds(text), [], text);
+  /* The rules about a person apply to what a person wrote. */
+  assert.deepEqual(kinds('Our view: margins at the company held.', false), []);
+  assert.equal(
+    publicContentOf({ question: 'q', report: { portfolio: { x: 1 }, holdings: ['A'] } }).portfolio,
+    undefined,
+  );
 });
 
 test('evidence that is not public makes a run private, and says why', () => {
@@ -361,6 +520,8 @@ test('a post about research uses the stored words, and only for research that ma
   );
   assert.match(part, /!isPublishable\(run, user\.id\)/);
   assert.doesNotMatch(part, /r\.(title|question|subject)/, 'never the saved copy');
+  assert.match(part, /r\.public_question \|\| run\.question/, 'the wording chosen for the page');
+  assert.match(part, /!shareIsLive\(r\.shared_at\)/);
 });
 
 test('the key of a share link stays out of logs, error reports and page statistics', async () => {

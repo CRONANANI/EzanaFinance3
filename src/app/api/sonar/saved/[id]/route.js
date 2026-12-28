@@ -1,16 +1,7 @@
 import { withApiGuard, safeErrorResponse } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
 import { cleanSavedPatch, isUuid, notMigrated, shareHref } from '@/lib/sonar/saved';
-import { requestContext } from '@/lib/app-context/server';
-import {
-  json,
-  mayPublishRun,
-  NOT_READY,
-  newShareToken,
-  limitForReader,
-  notForPublic,
-  savedInScope,
-} from '@/lib/sonar/saved-server';
+import { json, NOT_READY, limitForReader, savedInScope } from '@/lib/sonar/saved-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,11 +19,9 @@ const view = (r) => {
  * only (RLS and an explicit user filter).
  *
  * GET     the item with its snapshot, limited to the reader's plan today (stored-access.js).
- * PATCH   { title?, note?, collectionId? (the caller's folder or null), share?: boolean }.
- *         share: true makes a new random link on the server (never from the client) and
- *         share: false clears it, which kills the link. A link publishes Personal research and is
- *         made while using Personal. Council and partner research goes through their own workflow.
- *         What else the account may open does not matter.
+ * PATCH   { title?, note?, collectionId? (the caller's folder or null), share?: false }.
+ *         share: false kills the link, always. Making one is POST …/publication, which shows what
+ *         will be public first.
  * DELETE  removes the item.
  */
 export const GET = withApiGuard(async (request, user, context) => {
@@ -81,59 +70,27 @@ export const PATCH = withApiGuard(
           .maybeSingle();
         if (!folder) return json({ error: 'Unknown folder.' }, 404);
       }
-      if (clean.share === true) {
-        const using = requestContext();
-        if (using !== 'member') {
-          return json(
-            {
-              error:
-                using === 'org'
-                  ? "Council research is shared through your organization's reports. Switch to Personal to share research you made there."
-                  : 'Partner research is published through your partner pages. Switch to Personal to share research you made there.',
-            },
-            403,
-          );
-        }
-        /* The database sets shared_at, so nobody can extend a link. */
-        patch.share_token = newShareToken();
-      } else if (clean.share === false) {
+      if (clean.share === true)
+        return json(
+          { error: 'Look at what will be public first. Nothing was published.', code: 'review' },
+          409,
+        );
+      if (clean.share === false) {
         patch.share_token = null;
         patch.shared_at = null;
       }
-      /* A council's research is changed, and above all published, only by someone who may still
+      /* A council's research is changed, and changed only by someone who may still
          read it. Turning a link off is always allowed. */
       if (clean.share !== false) {
         const { data: own, error: readError } = await supabase
           .from('sonar_saved_research')
-          .select(clean.share === true ? 'id, kind, run_id, depth, snapshot' : 'id, kind, run_id')
+          .select('id, kind, run_id')
           .eq('id', id)
           .eq('user_id', user.id)
           .maybeSingle();
         if (readError && !notMigrated(readError)) throw readError;
         if (!own || !(await savedInScope(supabase, user.id, [own])).length)
           return json({ error: 'Not found.' }, 404);
-        if (clean.share === true) {
-          const { may, run } = await mayPublishRun(supabase, user.id, own.run_id);
-          if (may === 'not_ready')
-            return json({ error: 'Sharing by link is being updated. Please try again soon.' }, 503);
-          if (may !== 'yes')
-            return json(
-              {
-                error:
-                  'Only research made in Personal from public data can be shared by link. This one uses private data, or was made before Sonar recorded that. Ask it again in Personal to share it.',
-              },
-              403,
-            );
-          /* Anyone can open a link, so nothing in it may rest on data a visitor could not read. */
-          const closed = notForPublic(run);
-          if (closed.length)
-            return json(
-              {
-                error: `This answer rests on ${closed.join(' and ')}, which is not public in Ezana, so it cannot be shared by link.`,
-              },
-              403,
-            );
-        }
       }
       patch.updated_at = new Date().toISOString();
       const { data, error } = await supabase

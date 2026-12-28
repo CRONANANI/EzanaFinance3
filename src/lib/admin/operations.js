@@ -53,6 +53,23 @@ export const ADMIN_OPERATIONS = {
   'elo.self-test': op(`${A}/elo/self-test`, 'POST', 'maintenance.run', 'write', 'user'),
   'elo.backfill': op(`${A}/elo/backfill`, 'POST', 'maintenance.run', 'write', 'user_elo'),
 
+  /* Councils: whether one is open. Never what is in it. */
+  'organizations.list': op(
+    `${A}/organizations`,
+    'GET',
+    'organizations.manage',
+    'read',
+    'organization',
+    { auditRead: true },
+  ),
+  'organizations.archive': op(
+    `${A}/organizations`,
+    'POST',
+    'organizations.manage',
+    'sensitive',
+    'organization',
+  ),
+
   /* Partners */
   'partners.set': op(`${A}/users/partner-flag`, 'POST', 'partners.manage', 'sensitive', 'partner'),
   'partners.applications': op(

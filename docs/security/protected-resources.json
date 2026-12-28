@@ -379,6 +379,10 @@
       "access": "server",
       "group": "market_and_operations"
     },
+    "council_archives": {
+      "access": "server",
+      "group": "administration"
+    },
     "council_elo": {
       "access": "public",
       "group": "council_governance"
@@ -1622,6 +1626,10 @@
       "access": "private",
       "group": "account_and_community"
     },
+    "protected_resources": {
+      "access": "server",
+      "group": "administration"
+    },
     "push_subscriptions": {
       "access": "private",
       "group": "sign_in"
@@ -1803,6 +1811,10 @@
       "group": "market_and_operations"
     },
     "security_audit_log": {
+      "access": "server",
+      "group": "administration"
+    },
+    "security_changes": {
       "access": "server",
       "group": "administration"
     },
@@ -2133,10 +2145,6 @@
     "xp_transactions": {
       "access": "private",
       "group": "account_and_community"
-    },
-    "protected_resources": {
-      "access": "server",
-      "group": "administration"
     }
   },
   "views": {
@@ -2157,124 +2165,143 @@
     }
   },
   "functions": {
-    "auth_can_grant_right": {
+    "archived_council_ids()": {
       "access": "helper"
     },
-    "auth_can_revoke_right": {
+    "auth_can_grant_right(uuid, text, uuid)": {
       "access": "helper"
     },
-    "auth_direct_report_ids": {
+    "auth_can_revoke_right(uuid, text)": {
       "access": "helper"
     },
-    "auth_executive_org_ids": {
+    "auth_direct_report_ids()": {
       "access": "helper"
     },
-    "auth_manager_org_ids": {
+    "auth_executive_org_ids()": {
+      "access": "helper",
+      "visitors": true
+    },
+    "auth_manager_org_ids()": {
+      "access": "helper",
+      "visitors": true
+    },
+    "auth_member_ids()": {
+      "access": "helper",
+      "visitors": true
+    },
+    "auth_org_ids()": {
+      "access": "helper",
+      "visitors": true
+    },
+    "auth_pitch_participant_comp_ids()": {
+      "access": "helper",
+      "visitors": true
+    },
+    "auth_targeted_assignment_ids()": {
+      "access": "helper",
+      "visitors": true
+    },
+    "auth_team_ids()": {
       "access": "helper"
     },
-    "auth_member_ids": {
-      "access": "helper"
-    },
-    "auth_org_ids": {
-      "access": "helper"
-    },
-    "auth_pitch_participant_comp_ids": {
-      "access": "helper"
-    },
-    "auth_targeted_assignment_ids": {
-      "access": "helper"
-    },
-    "auth_team_ids": {
-      "access": "helper"
-    },
-    "community_leaderboard": {
+    "community_leaderboard(text, integer)": {
       "access": "public"
     },
-    "community_page_stats": {
+    "community_page_stats(text)": {
       "access": "public"
     },
-    "community_session_rsvp": {
+    "community_session_rsvp(uuid, boolean)": {
       "access": "personal"
     },
-    "community_sessions_list": {
+    "community_sessions_list(text, integer)": {
+      "access": "personal",
+      "visitors": true
+    },
+    "community_top_contributors(integer, integer)": {
+      "access": "public",
+      "visitors": true
+    },
+    "council_owns(text, uuid, uuid)": {
+      "access": "helper"
+    },
+    "help_center_trending(text, integer, integer)": {
+      "access": "public",
+      "visitors": true
+    },
+    "my_quick_step_progress()": {
       "access": "personal"
     },
-    "community_top_contributors": {
-      "access": "public"
-    },
-    "council_owns": {
+    "note_gone(uuid)": {
       "access": "helper"
     },
-    "help_center_trending": {
-      "access": "public"
+    "org_dossier_insider(uuid)": {
+      "access": "helper"
     },
-    "my_quick_step_progress": {
+    "org_dossier_readable(uuid)": {
+      "access": "helper"
+    },
+    "org_for_email_domain(text)": {
+      "access": "public",
+      "visitors": true
+    },
+    "org_meeting_ballot_counts(uuid[])": {
       "access": "personal"
     },
-    "note_gone": {
+    "org_member_holds_right(uuid, text)": {
       "access": "helper"
     },
-    "org_dossier_insider": {
-      "access": "helper"
-    },
-    "org_dossier_readable": {
-      "access": "helper"
-    },
-    "org_for_email_domain": {
-      "access": "public"
-    },
-    "org_meeting_ballot_counts": {
+    "org_pitch_ballot_counts(uuid[])": {
       "access": "personal"
     },
-    "org_member_holds_right": {
+    "org_sonar_is_reviewer(uuid)": {
+      "access": "helper",
+      "visitors": true
+    },
+    "org_sonar_report_readable(uuid)": {
+      "access": "helper",
+      "visitors": true
+    },
+    "org_sonar_report_visible(uuid, uuid, text, uuid, uuid[], text)": {
+      "access": "helper",
+      "visitors": true
+    },
+    "org_upload_removable(text, text)": {
       "access": "helper"
     },
-    "org_pitch_ballot_counts": {
+    "pitch_member_ok(uuid, uuid)": {
+      "access": "helper"
+    },
+    "profile_allows(uuid, text)": {
+      "access": "public",
+      "visitors": true
+    },
+    "profile_follower_count(uuid)": {
+      "access": "public",
+      "visitors": true
+    },
+    "quant_dataset_stats()": {
+      "access": "public"
+    },
+    "quant_universe_daily_closes(date, text)": {
+      "access": "public"
+    },
+    "quant_universe_month_ends(date)": {
+      "access": "public"
+    },
+    "second_step_done()": {
+      "access": "helper"
+    },
+    "sonar_run_publishable(uuid)": {
       "access": "personal"
     },
-    "org_sonar_is_reviewer": {
+    "sonar_run_readable(uuid)": {
       "access": "helper"
     },
-    "org_sonar_report_readable": {
-      "access": "helper"
+    "sonar_shared_research(text)": {
+      "access": "public",
+      "visitors": true
     },
-    "org_sonar_report_visible": {
-      "access": "helper"
-    },
-    "org_upload_removable": {
-      "access": "helper"
-    },
-    "pitch_member_ok": {
-      "access": "helper"
-    },
-    "profile_allows": {
-      "access": "public"
-    },
-    "profile_follower_count": {
-      "access": "public"
-    },
-    "quant_dataset_stats": {
-      "access": "public"
-    },
-    "quant_universe_daily_closes": {
-      "access": "public"
-    },
-    "quant_universe_month_ends": {
-      "access": "public"
-    },
-    "second_step_done": {
-      "access": "helper"
-    },
-    "sonar_run_publishable": {
-      "access": "personal"
-    },
-    "sonar_run_readable": {
-      "access": "helper"
-    },
-    "sonar_shared_research": {
-      "access": "public"
-    },
-    "thirteen_f_filing_progress": {
+    "thirteen_f_filing_progress(date, date, integer)": {
       "access": "public"
     }
   },
@@ -2322,5 +2349,16 @@
       "sonar_model_leases": "server",
       "sonar_model_runs": "server"
     }
+  },
+  "reviewed": {
+    "public_profiles": "Name, picture, bio, links and the person's own privacy switches, for profiles that are not hidden, locked or deleted. No email, plan, phone or birth date.",
+    "organizations": "Name, university, colours and email domains, for every signed-in person: sign-up matches a school address to its council.",
+    "council_fund_metrics, council_elo, council_elo_transactions": "The public ranking a council reports itself. No positions, no members.",
+    "user_elo, leaderboard_snapshots, competition_participants": "The public rankings. A person who left the leaderboard is left out by the job that writes them.",
+    "community_posts, echo_article_comments": "Published by their author. Hidden ones: the author only (SQL 7).",
+    "post_likes, poll_votes, post_convictions, creator_call_votes, user_follows, echo_article_likes, echo_article_sentiment": "Who reacted to what is public by design, as in the app.",
+    "echo_article_status, platform_changelog_entries": "The administrator's email address and notes are no longer readable (SQL 7).",
+    "demo_investor_positions": "Made-up investors for the demonstration.",
+    "partners": "Private. The public page of a partner is made by the server from chosen fields."
   }
 }

@@ -49,7 +49,7 @@ test.beforeEach(() => {
     is_active: true,
     display_name: a.key,
     joined_at: '2026-01-01',
-    organizations: { id: org_id, name: 'x' },
+    organizations: { id: org_id, name: 'x', is_active: true },
   }));
 });
 const as = async (who) => {

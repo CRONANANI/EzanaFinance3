@@ -29,10 +29,18 @@ otherwise go dead without its owner knowing.
 
 ## When a council leaves
 
-Nothing here deletes research. A council with Sonar research, and any council still active, can no longer be
-deleted by accident: the database refuses. The routine way out is to **archive** it (`is_active = false`);
-the research stays the council's. Deleting for good is a separate step, with the owner's yes, for a request
-the law or a contract requires ("Deleting a council for good", below).
+Nothing here deletes anything. A council is **archived** at `/admin/organizations`: it is closed to its members at
+once, their memberships and its records stay as they were, and it can be opened again. The database refuses to
+delete a council that is open, on legal hold, or without its own approval, and one that has Sonar research. The
+policy, and the steps for deleting one for good, are in `docs/security/COUNCIL_RETENTION.md`.
+
+## Running it again, or after it stopped
+
+- **Part A twice**: the switch is turned off once, ever; `security_changes` says so. People's later choices, their
+  journals and their links stay. The rest of Part A only puts the same rules back.
+- **Stopped half way**: each block is one transaction, so a block has run or it has not. Part B step 2 goes on where
+  it stopped. `select * from security_changes` says what is done and what is left.
+- **Twice at the same moment**: the second one stops at once and changes nothing.
 
 ## Before
 
@@ -57,21 +65,44 @@ begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '60s';
 
--- 1. Journals and trade notes are private until their owner publishes them. Nobody can add one while
---    this runs, so the counts below stay true until the end.
-lock table public.user_trades, public.profile_trade_notes, public.sonar_saved_research in share row exclusive mode;
+-- 0. One at a time, and a record of what has run. Steps that change someone's choice run once, ever: the
+--    record says so, not the state of the data.
 do $$ begin
-  if exists (select 1 from public.user_trades) or exists (select 1 from public.profile_trade_notes) then
-    raise exception 'Journal entries exist now: decide with their owners before changing the switch' using errcode = 'P0001';
+  if not pg_try_advisory_xact_lock(hashtext('ezana:sql-7')) then
+    raise exception 'SQL 7 is already running somewhere else' using errcode = '55P03';
   end if;
-  if to_regprocedure('public.sonar_run_public(uuid,uuid)') is null
-     and exists (select 1 from public.sonar_saved_research where share_token is not null) then
-    raise exception 'A public link exists now: decide with its owner before changing the rule' using errcode = 'P0001';
+end $$;
+create table if not exists public.security_changes (
+  id text primary key,
+  done_at timestamptz,
+  updated_at timestamptz not null default now(),
+  details jsonb not null default '{}'::jsonb
+);
+alter table public.security_changes enable row level security;
+revoke all on public.security_changes from public, anon, authenticated;
+
+-- 1. Journals and trade notes are private until their owner publishes them. Nobody can add one while
+--    this runs, so the counts below stay true until the end. Run again later, this leaves every
+--    person's switch, entry and link as it is.
+do $$
+declare n int;
+begin
+  if not exists (select 1 from public.security_changes where id = '7A journals private') then
+    lock table public.user_trades, public.profile_trade_notes, public.sonar_saved_research in share row exclusive mode;
+    if exists (select 1 from public.user_trades) or exists (select 1 from public.profile_trade_notes) then
+      raise exception 'Journal entries exist now: decide with their owners before changing the switch' using errcode = 'P0001';
+    end if;
+    if exists (select 1 from public.sonar_saved_research where share_token is not null) then
+      raise exception 'A public link exists now: decide with its owner before changing the rule' using errcode = 'P0001';
+    end if;
+    update public.profiles set privacy_show_trades = false where privacy_show_trades is distinct from false;
+    get diagnostics n = row_count;
+    insert into public.security_changes (id, done_at, details)
+      values ('7A journals private', now(), jsonb_build_object('switched_off', n));
   end if;
 end $$;
 alter table public.profiles alter column privacy_show_trades set default false;
 alter table public.profile_trade_notes alter column is_public set default false;
-update public.profiles set privacy_show_trades = false where privacy_show_trades is distinct from false;
 create or replace function public.profile_allows(p_user_id uuid, p_what text)
 returns boolean language sql stable security definer set search_path = 'public'
 as $$
@@ -111,18 +142,249 @@ alter table public.sonar_saved_research add constraint sonar_saved_research_org_
   foreign key (org_id) references public.organizations(id) on delete restrict;
 create index if not exists sonar_saved_research_org on public.sonar_saved_research (org_id) where org_id is not null;
 
-create or replace function public.council_archived_first()
+-- SQL 6 made these two tables after it had put its rule on the others: a row stays in its council.
+drop trigger if exists org_id_fixed on public.org_vote_results;
+create trigger org_id_fixed before update of org_id on public.org_vote_results
+  for each row execute function public.org_id_fixed();
+drop trigger if exists org_id_fixed on public.org_applicant_interviewers;
+create trigger org_id_fixed before update of org_id on public.org_applicant_interviewers
+  for each row execute function public.org_id_fixed();
+
+-- 3b. An archived council is closed: to its members, though their memberships stay as they were, and to
+--     deletion until its records may go (docs/security/COUNCIL_RETENTION.md).
+create table if not exists public.council_archives (
+  org_id uuid primary key references public.organizations(id) on delete cascade,
+  archived_at timestamptz not null default now(),
+  archived_by uuid,
+  reason text,
+  keep_until timestamptz not null default now() + interval '24 months',
+  legal_hold boolean not null default false,
+  purge_approved_by uuid,
+  purge_approved_at timestamptz,
+  check ((purge_approved_by is null) = (purge_approved_at is null))
+);
+alter table public.council_archives enable row level security;
+revoke all on public.council_archives from public, anon, authenticated;
+
+create or replace function public.archived_council_ids()
+returns setof uuid language sql stable security definer set search_path = ''
+as $$ select o.id from public.organizations o where o.is_active is not true $$;
+revoke all on function public.archived_council_ids() from public, anon;
+grant execute on function public.archived_council_ids() to authenticated, service_role;
+
+-- However the switch is changed, the date and the retention follow it. Opening a council again ends the
+-- archive and any approval to delete it.
+create or replace function public.council_archive_keep()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
-  if old.is_active is not false then
+  if new.is_active is not true and old.is_active is true then
+    insert into public.council_archives (org_id) values (new.id) on conflict (org_id) do nothing;
+  elsif new.is_active is true and old.is_active is not true then
+    delete from public.council_archives a where a.org_id = new.id;
+  end if;
+  return null;
+end $$;
+drop trigger if exists council_archive_keep on public.organizations;
+create trigger council_archive_keep after update of is_active on public.organizations
+  for each row execute function public.council_archive_keep();
+
+create or replace function public.council_archived_first()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare a public.council_archives%rowtype;
+begin
+  select * into a from public.council_archives x where x.org_id = old.id;
+  if old.is_active is not false or a.org_id is null then
     raise exception 'Archive the council before deleting it' using errcode = '42501';
+  end if;
+  if a.legal_hold then
+    raise exception 'This council is on legal hold' using errcode = '42501';
+  end if;
+  if a.purge_approved_at is null then
+    raise exception 'Deleting a council for good needs its own approval' using errcode = '42501';
   end if;
   return old;
 end $$;
 drop trigger if exists council_archived_first on public.organizations;
 create trigger council_archived_first before delete on public.organizations
   for each row execute function public.council_archived_first();
+
+-- For the admin screen, which records who did it and why in the security log.
+create or replace function public.set_council_archived(p_org uuid, p_archived boolean, p_by uuid, p_reason text)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.organizations o set is_active = not p_archived, updated_at = now()
+    where o.id = p_org and p_archived is not null and o.is_active is distinct from not p_archived;
+  if p_archived and found then
+    update public.council_archives a set archived_by = p_by, reason = left(p_reason, 300) where a.org_id = p_org;
+  end if;
+  return exists (select 1 from public.organizations o where o.id = p_org);
+end $$;
+revoke all on function public.set_council_archived(uuid, boolean, uuid, text) from public, anon, authenticated;
+grant execute on function public.set_council_archived(uuid, boolean, uuid, text) to service_role;
+
+-- Every helper that says "you belong here" leaves archived councils out. Each is as it is on production,
+-- plus that one condition.
+create or replace function public.auth_org_ids()
+ RETURNS SETOF uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT org_id FROM public.org_members WHERE user_id = auth.uid() AND is_active = true
+     AND org_id not in (select public.archived_council_ids());
+$function$;
+
+create or replace function public.auth_team_ids()
+ RETURNS SETOF uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT team_id FROM public.org_members
+   WHERE user_id = auth.uid() AND is_active = true
+     AND org_id not in (select public.archived_council_ids()) AND team_id IS NOT NULL;
+$function$;
+
+create or replace function public.auth_member_ids()
+ RETURNS SETOF uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT id FROM public.org_members WHERE user_id = auth.uid() AND is_active = true
+     AND org_id not in (select public.archived_council_ids());
+$function$;
+
+create or replace function public.auth_manager_org_ids()
+ RETURNS SETOF uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT org_id FROM public.org_members WHERE user_id = auth.uid() AND is_active = true
+     AND org_id not in (select public.archived_council_ids())
+     AND role IN ('executive', 'portfolio_manager');
+$function$;
+
+create or replace function public.auth_executive_org_ids()
+ RETURNS SETOF uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT org_id FROM public.org_members WHERE user_id = auth.uid() AND is_active = true
+     AND org_id not in (select public.archived_council_ids())
+     AND role = 'executive';
+$function$;
+
+create or replace function public.auth_direct_report_ids()
+ RETURNS SETOF uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select t.id
+    from public.org_members t
+    join public.org_members mgr on mgr.id = t.reports_to and mgr.org_id = t.org_id
+   where mgr.user_id = auth.uid() and mgr.is_active = true and mgr.org_id not in (select public.archived_council_ids())
+     and t.is_active = true and t.id <> mgr.id
+     and t.user_id is distinct from auth.uid();
+$function$;
+
+create or replace function public.auth_targeted_assignment_ids()
+ RETURNS SETOF uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT aa.assignment_id
+  FROM public.org_assignment_assignees aa
+  JOIN public.org_members m
+    ON m.user_id = auth.uid()
+   AND m.is_active = true
+   AND m.org_id not in (select public.archived_council_ids())
+   AND m.org_id = aa.org_id
+  WHERE aa.target_type = 'org'
+     OR (aa.target_type = 'member' AND aa.target_id = m.id)
+     OR (aa.target_type = 'team'   AND aa.target_id = m.team_id)
+     OR (aa.target_type = 'cohort' AND aa.target_id = m.cohort_id)
+     OR (aa.target_type = 'role'   AND (aa.target_role = m.role
+                                     OR aa.target_role = m.title
+                                     OR aa.target_role = m.sub_role));
+$function$;
+
+create or replace function public.org_sonar_is_reviewer(p_org uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (
+    select 1 from public.org_members m
+     where m.user_id = auth.uid() and m.org_id = p_org and m.is_active = true and m.org_id not in (select public.archived_council_ids())
+       and (m.role in ('executive', 'portfolio_manager')
+            or exists (select 1 from public.org_member_permissions p
+                        where p.org_member_id = m.id
+                          and p.permission_key = 'approve_deliverables'))
+  );
+$function$;
+
+create or replace function public.org_sonar_report_visible(p_org uuid, p_author uuid, p_visibility text, p_team uuid, p_shared uuid[], p_status text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (
+    select 1 from public.org_members m
+     where m.user_id = auth.uid() and m.org_id = p_org and m.is_active = true and m.org_id not in (select public.archived_council_ids())
+       and (p_author = auth.uid()
+            or (m.role in ('executive', 'portfolio_manager') and p_status <> 'draft')
+            or p_visibility = 'org'
+            or (p_visibility = 'team' and p_team is not null and m.team_id = p_team)
+            or (p_visibility = 'executives' and m.role in ('executive', 'portfolio_manager'))
+            or (p_visibility = 'members' and auth.uid() = any (p_shared)))
+  );
+$function$;
+
+create or replace function public.auth_can_revoke_right(p_target uuid, p_key text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select p_key is not null and exists (
+    select 1 from public.org_members t
+    join public.org_members e on e.org_id = t.org_id and e.user_id = auth.uid() and e.is_active and e.role = 'executive'
+      and e.org_id not in (select public.archived_council_ids())
+    where t.id = p_target and t.role <> 'executive' and t.user_id is distinct from auth.uid());
+$function$;
+
+-- The rules that ask the membership table themselves see no membership in an archived council, and every
+-- council table with a council on the row asks once more.
+drop policy if exists "archived council" on public.org_members;
+create policy "archived council" on public.org_members as restrictive for all to authenticated
+  using (org_id not in (select public.archived_council_ids()))
+  with check (org_id not in (select public.archived_council_ids()));
+do $$
+declare t text;
+begin
+  for t in select c.relname from pg_class c
+           join pg_attribute a on a.attrelid = c.oid and a.attname = 'org_id' and not a.attisdropped
+           where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relrowsecurity
+             and (c.relname like 'org\_%' or c.relname like 'pitch\_%' or c.relname like 'competition\_org%') and c.relname <> 'org_members'
+             and exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
+                         and p.permissive = 'PERMISSIVE' and p.roles && array['public', 'authenticated']::name[])
+             and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
+                             and p.policyname = 'archived council') loop
+    execute format('create policy "archived council" on public.%I as restrictive for all to authenticated
+      using (org_id is null or org_id not in (select public.archived_council_ids()))
+      with check (org_id is null or org_id not in (select public.archived_council_ids()))', t);
+  end loop;
+end $$;
 
 create or replace function public.sonar_run_scope(p_run uuid, out org uuid, out scope text)
 language sql volatile security definer set search_path = ''
@@ -195,6 +457,15 @@ update public.sonar_saved_research s set
   where s.data_scope is null;
 alter table public.sonar_saved_research alter column data_scope set default 'unknown';
 alter table public.sonar_saved_research alter column data_scope set not null;
+-- What the reader decided about the public page, written by the server after it screened the words.
+alter table public.sonar_saved_research
+  add column if not exists public_question text,
+  add column if not exists public_omit text[] not null default '{}',
+  add column if not exists public_check smallint;
+alter table public.sonar_saved_research drop constraint if exists sonar_saved_research_public_check;
+alter table public.sonar_saved_research add constraint sonar_saved_research_public_check check (
+  (public_question is null or char_length(public_question) between 1 and 300)
+  and public_omit <@ array['summary', 'takeaways']);
 
 -- 4. A public link. The one question behind it, asked when it is made and every time it is opened: is
 --    this the person's own finished research, made in Personal, from public data only, and recorded so by
@@ -243,6 +514,14 @@ begin
      or (new.run_id is distinct from old.run_id and new.run_id is not null) then
     raise exception 'A saved answer stays as it was saved' using errcode = '42501';
   end if;
+  -- Whatever a page shows is decided by the server, after it showed the reader the page and screened it.
+  if auth.uid() is not null and (
+       (new.share_token is not null and (tg_op = 'INSERT' or new.share_token is distinct from old.share_token))
+       or (tg_op = 'INSERT' and (new.public_question is not null or new.public_omit <> '{}' or new.public_check is not null))
+       or (tg_op = 'UPDATE' and (new.public_question is distinct from old.public_question
+           or new.public_omit is distinct from old.public_omit or new.public_check is distinct from old.public_check))) then
+    raise exception 'Look at what will be public before sharing it' using errcode = '42501';
+  end if;
   if new.collection_id is not null and not exists (
        select 1 from public.sonar_research_collections c where c.id = new.collection_id and c.user_id = new.user_id) then
     raise exception 'Choose one of your own folders' using errcode = '42501';
@@ -252,6 +531,9 @@ begin
   elsif tg_op = 'INSERT' or new.share_token is distinct from old.share_token then
     if new.run_id is null or new.data_scope <> 'public' or not public.sonar_run_public(new.run_id, new.user_id) then
       raise exception 'Only Personal research made from public data can be shared by link' using errcode = '42501';
+    end if;
+    if coalesce(new.public_check, 0) < 1 then
+      raise exception 'What will be public has not been checked' using errcode = '42501';
     end if;
     -- The key and the date are made here, whatever was sent, so an old link is never revived or extended.
     new.share_token := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
@@ -271,13 +553,16 @@ create function public.sonar_shared_research(p_token text)
 returns table (question text, title text, depth text, snapshot jsonb, shared_at timestamptz, saved_at timestamptz, verified boolean)
 language sql stable security definer set search_path = ''
 as $$
-  select r.question, coalesce(nullif(r.report ->> 'headline', ''), r.question), r.depth,
+  select coalesce(s.public_question, r.question),
+    coalesce(nullif(r.report ->> 'headline', ''), s.public_question, r.question), r.depth,
     jsonb_strip_nulls(jsonb_build_object(
-      'question', r.question, 'headline', r.report -> 'headline',
-      'summary', coalesce(nullif(r.report ->> 'summary', ''), r.report -> 'executiveConclusion' ->> 'text'),
+      'question', coalesce(s.public_question, r.question), 'headline', r.report -> 'headline',
+      'summary', case when not 'summary' = any (s.public_omit) then
+        coalesce(nullif(r.report ->> 'summary', ''), r.report -> 'executiveConclusion' ->> 'text') end,
       'depth', r.depth, 'answeredAt', r.created_at,
       'takeaways', (select coalesce(jsonb_agg(coalesce(x ->> 'text', x #>> '{}') order by n), '[]'::jsonb)
         from jsonb_array_elements(case when jsonb_typeof(r.report -> 'takeaways') = 'array'
+          and not 'takeaways' = any (s.public_omit)
           then r.report -> 'takeaways' else '[]'::jsonb end) with ordinality t(x, n) where n <= 5),
       'sources', (select coalesce(jsonb_agg(jsonb_build_object('name', x ->> 'title',
           'url', case when x ->> 'url' ~ '^https?://' then x ->> 'url' end) order by n), '[]'::jsonb)
@@ -289,7 +574,8 @@ as $$
   join public.profiles p on p.id = s.user_id and p.is_disabled is not true and p.deleted_at is null
   where p_token ~ '^[0-9a-f]{64}$' and s.share_token = p_token
     and s.shared_at > now() - interval '90 days' and s.shared_at <= now()
-    and s.data_scope = 'public' and s.org_id is null and public.sonar_run_public(r.id, s.user_id)
+    and s.data_scope = 'public' and s.org_id is null and s.public_check >= 1
+    and public.sonar_run_public(r.id, s.user_id)
   limit 1
 $$;
 revoke all on function public.sonar_shared_research(text), public.sonar_run_publishable(uuid) from public, anon, authenticated;
@@ -327,7 +613,7 @@ do $$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in
-    ('sonar_run_scope', 'sonar_run_public', 'sonar_run_guard', 'sonar_share_guard', 'council_archived_first') loop
+    ('sonar_run_scope', 'sonar_run_public', 'sonar_run_guard', 'sonar_share_guard', 'council_archived_first', 'council_archive_keep') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
@@ -350,11 +636,20 @@ the lines between the two marks are written from that file by `node scripts/prot
 begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
+do $$ begin
+  if not pg_try_advisory_xact_lock(hashtext('ezana:sql-7')) then
+    raise exception 'SQL 7 is already running somewhere else' using errcode = '55P03';
+  end if;
+  if not exists (select 1 from public.security_changes where id = '7A journals private') then
+    raise exception 'Part A has not run' using errcode = 'P0001';
+  end if;
+end $$;
 create table if not exists public.protected_resources (
   kind text not null check (kind in ('table', 'view', 'function', 'bucket')),
   name text not null,
   access text not null check (access in ('private', 'drafts', 'posts', 'public', 'server', 'personal', 'helper')),
   public_rows text,
+  visitors boolean not null default false, -- whether someone who is signed out may use it
   primary key (kind, name),
   check ((access = 'drafts') = (public_rows is not null))
 );
@@ -362,7 +657,7 @@ alter table public.protected_resources enable row level security;
 revoke all on public.protected_resources from public, anon, authenticated;
 delete from public.protected_resources;
 -- list: start
-insert into public.protected_resources select 'table', x, 'private' from regexp_split_to_table('account_deletion_log active_copies activity_breadcrumbs alerts alpaca_accounts alpaca_transfers
+insert into public.protected_resources (kind, name, access) select 'table', x, 'private' from regexp_split_to_table('account_deletion_log active_copies activity_breadcrumbs alerts alpaca_accounts alpaca_transfers
   analysis_sessions api_keys api_usage_daily auto_invest_rules backtest_results bank_connections
   brokerage_accounts capitol_signal_rules community_session_rsvps community_topic_follows
   competition_org_entries content_reports conversations copy_requests copy_trade_subscriptions debrief_items
@@ -407,13 +702,13 @@ insert into public.protected_resources select 'table', x, 'private' from regexp_
   user_portfolios user_profiles user_rewards user_segments user_similarity_cache user_strategies
   user_track_progress user_trade_bookmarks user_trades user_watchlist_items user_watchlist_notes
   user_watchlists watchlists xp_transactions', '\s+') x;
-insert into public.protected_resources select 'table', x, 'server' from regexp_split_to_table('adb_ingest_state admin_users alpaca_events anonymous_breadcrumbs api_access_requests api_request_log
+insert into public.protected_resources (kind, name, access) select 'table', x, 'server' from regexp_split_to_table('adb_ingest_state admin_users alpaca_events anonymous_breadcrumbs api_access_requests api_request_log
   company_contract_award_facts company_contract_history company_contract_top_awards
   company_disclosure_ingest company_disclosures competitive_products congress_bill_actions
   congress_bill_subjects congress_bills congress_committee_members congress_committees
   congress_ingest_issues congress_meetings congress_members congress_trades congress_trades_snapshot
   congress_votes congressional_trades congressional_trades_cache contractor_recipients
-  contractor_ticker_prefixes contractor_tickers corporate_entity_relationships
+  contractor_ticker_prefixes contractor_tickers corporate_entity_relationships council_archives
   country_indicator_observations country_indicator_revisions country_indicator_series country_scores_raw
   cron_locks crowd_forecasts data_subject_requests device_push_tokens dimension_metric_map
   earnings_transcript_analysis earnings_transcripts echo_article_chunks empire_countries
@@ -439,23 +734,23 @@ insert into public.protected_resources select 'table', x, 'server' from regexp_s
   ml_model_registry news_poll_state newsletter_subscribers oecd_series_coverage oecd_series_observations
   ofac_actions ops_gates org_applicant_interviewers partner_applications partner_invites pending_plaid_syncs
   personas pitch_talent_flags platform_feedback politician_annual_performance polymarket_market_index
-  prediction_market_index prediction_market_snapshots price_data_cache query_embedding_cache rag_eval_runs
-  rag_request_timings rag_zero_results rate_limit_buckets reddit_post_log reddit_subreddit_config
-  sanctions_aliases sanctions_entries sanctions_identifiers sanctions_links sanctions_listing_dates
-  sanctions_news sec_13f_backfill_days sec_13f_backfill_filers sec_13f_backfill_quarters
-  sec_13f_effective_filings sec_13f_holdings sec_activist_positions sec_cusip_map sec_etf_funds
-  sec_etf_holdings sec_exec_comp sec_filings sec_fundamentals sec_insider_transactions security_audit_log
-  senate_disclosure_coverage senate_disclosure_filings senate_trades snaptrade_account_sync_state
-  snaptrade_brokerages_cache snaptrade_users sonar_cache sonar_engine_configs sonar_entity_aliases
-  sonar_exemplars sonar_exemplary_briefs sonar_learning_audit sonar_learning_evaluations
-  sonar_learning_events sonar_learning_lessons sonar_learning_snapshots sonar_mode_events
-  sonar_research_evaluations sonar_research_events sonar_research_feedback sonar_research_memory
-  sonar_research_relationships sonar_validation_results sonar_validation_runs stripe_events ticker_sectors
-  titans_13f_filers titans_13f_positions titans_snapshots ucdp_ged_events usaspending_award_transaction_sync
-  usaspending_contract_awards usaspending_contract_transactions user_activity_stats waitlist whale_moves
-  whispers_radar_domains whispers_radar_observations whispers_wiki_pageviews whispers_wiki_topics
-  protected_resources', '\s+') x;
-insert into public.protected_resources select 'table', x, 'public' from regexp_split_to_table('adb_kidb_values badge_definitions badges community_events community_narratives community_pulse_snapshots
+  prediction_market_index prediction_market_snapshots price_data_cache protected_resources
+  query_embedding_cache rag_eval_runs rag_request_timings rag_zero_results rate_limit_buckets
+  reddit_post_log reddit_subreddit_config sanctions_aliases sanctions_entries sanctions_identifiers
+  sanctions_links sanctions_listing_dates sanctions_news sec_13f_backfill_days sec_13f_backfill_filers
+  sec_13f_backfill_quarters sec_13f_effective_filings sec_13f_holdings sec_activist_positions sec_cusip_map
+  sec_etf_funds sec_etf_holdings sec_exec_comp sec_filings sec_fundamentals sec_insider_transactions
+  security_audit_log security_changes senate_disclosure_coverage senate_disclosure_filings senate_trades
+  snaptrade_account_sync_state snaptrade_brokerages_cache snaptrade_users sonar_cache sonar_engine_configs
+  sonar_entity_aliases sonar_exemplars sonar_exemplary_briefs sonar_learning_audit
+  sonar_learning_evaluations sonar_learning_events sonar_learning_lessons sonar_learning_snapshots
+  sonar_mode_events sonar_research_evaluations sonar_research_events sonar_research_feedback
+  sonar_research_memory sonar_research_relationships sonar_validation_results sonar_validation_runs
+  stripe_events ticker_sectors titans_13f_filers titans_13f_positions titans_snapshots ucdp_ged_events
+  usaspending_award_transaction_sync usaspending_contract_awards usaspending_contract_transactions
+  user_activity_stats waitlist whale_moves whispers_radar_domains whispers_radar_observations
+  whispers_wiki_pageviews whispers_wiki_topics', '\s+') x;
+insert into public.protected_resources (kind, name, access) select 'table', x, 'public' from regexp_split_to_table('adb_kidb_values badge_definitions badges community_events community_narratives community_pulse_snapshots
   community_sessions community_topics company_industry competition_participants competitions
   corporate_actions council_elo council_elo_transactions courses dataset_snapshots demo_investor_positions
   echo_article_coauthors empire_ingest_log federal_toptier_agencies fx_daily_rates help_center_articles
@@ -466,31 +761,65 @@ insert into public.protected_resources select 'table', x, 'public' from regexp_s
   news_articles_cache organizations plaid_securities platform_changelog_entries platform_return_aggregates
   politician_realized_returns politician_realized_trades quant_universe sanctions_intl_entries
   sec_registrant_successions user_elo', '\s+') x;
-insert into public.protected_resources select 'table', x, 'posts' from regexp_split_to_table('community_posts council_fund_metrics creator_call_votes creator_calls echo_article_comments
+insert into public.protected_resources (kind, name, access) select 'table', x, 'posts' from regexp_split_to_table('community_posts council_fund_metrics creator_call_votes creator_calls echo_article_comments
   echo_article_likes echo_article_sentiment echo_article_status echo_series poll_votes post_convictions
   post_likes user_follows', '\s+') x;
-insert into public.protected_resources values ('table', 'course_videos', 'drafts', 'status = ''ready''');
-insert into public.protected_resources values ('table', 'echo_articles', 'drafts', 'article_status = ''published''');
-insert into public.protected_resources values ('table', 'pitch_competitions', 'drafts', 'is_public');
-insert into public.protected_resources select 'view', x, 'public' from regexp_split_to_table('public_profiles country_dimension_scores country_dimension_scores_mat echo_article_engagement_counts
+insert into public.protected_resources (kind, name, access, public_rows) values ('table', 'course_videos', 'drafts', 'status = ''ready''');
+insert into public.protected_resources (kind, name, access, public_rows) values ('table', 'echo_articles', 'drafts', 'article_status = ''published''');
+insert into public.protected_resources (kind, name, access, public_rows) values ('table', 'pitch_competitions', 'drafts', 'is_public');
+insert into public.protected_resources (kind, name, access) select 'view', x, 'public' from regexp_split_to_table('public_profiles country_dimension_scores country_dimension_scores_mat echo_article_engagement_counts
   post_conviction_stats', '\s+') x;
-insert into public.protected_resources select 'function', x, 'helper' from regexp_split_to_table('auth_can_grant_right auth_can_revoke_right auth_direct_report_ids auth_executive_org_ids
-  auth_manager_org_ids auth_member_ids auth_org_ids auth_pitch_participant_comp_ids
-  auth_targeted_assignment_ids auth_team_ids council_owns note_gone org_dossier_insider org_dossier_readable
-  org_member_holds_right org_sonar_is_reviewer org_sonar_report_readable org_sonar_report_visible
-  org_upload_removable pitch_member_ok second_step_done sonar_run_readable', '\s+') x;
-insert into public.protected_resources select 'function', x, 'public' from regexp_split_to_table('community_leaderboard community_page_stats community_top_contributors help_center_trending
-  org_for_email_domain profile_allows profile_follower_count quant_dataset_stats quant_universe_daily_closes
-  quant_universe_month_ends sonar_shared_research thirteen_f_filing_progress', '\s+') x;
-insert into public.protected_resources select 'function', x, 'personal' from regexp_split_to_table('community_session_rsvp community_sessions_list my_quick_step_progress org_meeting_ballot_counts
-  org_pitch_ballot_counts sonar_run_publishable', '\s+') x;
-insert into public.protected_resources select 'bucket', x, 'public' from regexp_split_to_table('avatars congress-photos', '\s+') x;
-insert into public.protected_resources select 'bucket', x, 'private' from regexp_split_to_table('org-uploads pitch-deliverables org-dossiers', '\s+') x;
-insert into public.protected_resources select 'table', 'organization_licences', 'server' where to_regclass('public.organization_licences') is not null;
-insert into public.protected_resources select 'table', 'sonar_model_attempts', 'server' where to_regclass('public.sonar_model_attempts') is not null;
-insert into public.protected_resources select 'table', 'sonar_model_controls', 'server' where to_regclass('public.sonar_model_controls') is not null;
-insert into public.protected_resources select 'table', 'sonar_model_leases', 'server' where to_regclass('public.sonar_model_leases') is not null;
-insert into public.protected_resources select 'table', 'sonar_model_runs', 'server' where to_regclass('public.sonar_model_runs') is not null;
+insert into public.protected_resources (kind, name, access, visitors) values
+  ('function', 'archived_council_ids()', 'helper', false),
+  ('function', 'auth_can_grant_right(uuid, text, uuid)', 'helper', false),
+  ('function', 'auth_can_revoke_right(uuid, text)', 'helper', false),
+  ('function', 'auth_direct_report_ids()', 'helper', false),
+  ('function', 'auth_executive_org_ids()', 'helper', true),
+  ('function', 'auth_manager_org_ids()', 'helper', true),
+  ('function', 'auth_member_ids()', 'helper', true),
+  ('function', 'auth_org_ids()', 'helper', true),
+  ('function', 'auth_pitch_participant_comp_ids()', 'helper', true),
+  ('function', 'auth_targeted_assignment_ids()', 'helper', true),
+  ('function', 'auth_team_ids()', 'helper', false),
+  ('function', 'council_owns(text, uuid, uuid)', 'helper', false),
+  ('function', 'note_gone(uuid)', 'helper', false),
+  ('function', 'org_dossier_insider(uuid)', 'helper', false),
+  ('function', 'org_dossier_readable(uuid)', 'helper', false),
+  ('function', 'org_member_holds_right(uuid, text)', 'helper', false),
+  ('function', 'org_sonar_is_reviewer(uuid)', 'helper', true),
+  ('function', 'org_sonar_report_readable(uuid)', 'helper', true),
+  ('function', 'org_sonar_report_visible(uuid, uuid, text, uuid, uuid[], text)', 'helper', true),
+  ('function', 'org_upload_removable(text, text)', 'helper', false),
+  ('function', 'pitch_member_ok(uuid, uuid)', 'helper', false),
+  ('function', 'second_step_done()', 'helper', false),
+  ('function', 'sonar_run_readable(uuid)', 'helper', false);
+insert into public.protected_resources (kind, name, access, visitors) values
+  ('function', 'community_leaderboard(text, integer)', 'public', false),
+  ('function', 'community_page_stats(text)', 'public', false),
+  ('function', 'community_top_contributors(integer, integer)', 'public', true),
+  ('function', 'help_center_trending(text, integer, integer)', 'public', true),
+  ('function', 'org_for_email_domain(text)', 'public', true),
+  ('function', 'profile_allows(uuid, text)', 'public', true),
+  ('function', 'profile_follower_count(uuid)', 'public', true),
+  ('function', 'quant_dataset_stats()', 'public', false),
+  ('function', 'quant_universe_daily_closes(date, text)', 'public', false),
+  ('function', 'quant_universe_month_ends(date)', 'public', false),
+  ('function', 'sonar_shared_research(text)', 'public', true),
+  ('function', 'thirteen_f_filing_progress(date, date, integer)', 'public', false);
+insert into public.protected_resources (kind, name, access, visitors) values
+  ('function', 'community_session_rsvp(uuid, boolean)', 'personal', false),
+  ('function', 'community_sessions_list(text, integer)', 'personal', true),
+  ('function', 'my_quick_step_progress()', 'personal', false),
+  ('function', 'org_meeting_ballot_counts(uuid[])', 'personal', false),
+  ('function', 'org_pitch_ballot_counts(uuid[])', 'personal', false),
+  ('function', 'sonar_run_publishable(uuid)', 'personal', false);
+insert into public.protected_resources (kind, name, access) select 'bucket', x, 'public' from regexp_split_to_table('avatars congress-photos', '\s+') x;
+insert into public.protected_resources (kind, name, access) select 'bucket', x, 'private' from regexp_split_to_table('org-uploads pitch-deliverables org-dossiers', '\s+') x;
+insert into public.protected_resources (kind, name, access) select 'table', 'organization_licences', 'server' where to_regclass('public.organization_licences') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_attempts', 'server' where to_regclass('public.sonar_model_attempts') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_controls', 'server' where to_regclass('public.sonar_model_controls') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_leases', 'server' where to_regclass('public.sonar_model_leases') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_runs', 'server' where to_regclass('public.sonar_model_runs') is not null;
 -- list: end
 
 -- Files: every bucket except the two public ones, so a new bucket starts closed.
@@ -507,6 +836,22 @@ create policy "second sign-in step: update" on storage.objects as restrictive fo
 drop policy if exists "second sign-in step: delete" on storage.objects;
 create policy "second sign-in step: delete" on storage.objects as restrictive for delete to authenticated
   using ((select public.second_step_done()));
+
+-- Rows and columns that were open by accident. Hidden posts and comments: only their author still reads
+-- them. An administrator's email address is not part of an article or a changelog entry.
+drop policy if exists "hidden by moderation" on public.community_posts;
+create policy "hidden by moderation" on public.community_posts as restrictive for select to anon, authenticated
+  using (moderation_hidden_at is null or user_id = (select auth.uid()));
+drop policy if exists "hidden by moderation" on public.echo_article_comments;
+create policy "hidden by moderation" on public.echo_article_comments as restrictive for select to anon, authenticated
+  using (moderation_hidden_at is null or user_id = (select auth.uid()));
+revoke select on public.echo_article_status, public.platform_changelog_entries from anon, authenticated;
+grant select (article_id, is_archived, archived_at, republished_at, created_at, updated_at) on public.echo_article_status to authenticated;
+grant select (id, title, body, category, is_pinned, is_published, released_at, created_at, updated_at)
+  on public.platform_changelog_entries to authenticated;
+-- Emptying a table goes past the row rules. No browser role needs it, now or on a new table.
+revoke truncate, references, trigger on all tables in schema public from anon, authenticated;
+alter default privileges in schema public revoke truncate, references, trigger on tables from anon, authenticated;
 
 -- Functions that read past the row rules and answer about the caller ask for the step themselves. Each is
 -- as it is on production, plus that one condition.
@@ -657,6 +1002,14 @@ as $$
       coalesce(p.qual, '(auth.role() = ''service_role''::text)') <> '(auth.role() = ''service_role''::text)'
         or coalesce(p.with_check, '(auth.role() = ''service_role''::text)') <> '(auth.role() = ''service_role''::text)' as opens
     from pg_catalog.pg_policies p where p.schemaname = 'public'
+  ), fns as materialized (
+    -- By full signature: two functions with one name are two decisions.
+    select p.oid, p.proname || '(' || oidvectortypes(p.proargtypes) || ')' as sig, p.prosrc,
+      has_function_privilege('anon', p.oid, 'execute') as anon, p.proconfig,
+      p.prosrc ~ 'org_members' and p.prosrc ~ 'auth\.uid' and p.prosrc !~ 'archived_council_ids' as members
+    from pg_catalog.pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prorettype <> 'trigger'::regtype
+      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
   ), sums as materialized (
     select t,
       bool_or(permissive = 'PERMISSIVE' and people and opens) as opened,
@@ -693,12 +1046,20 @@ as $$
       and (has_table_privilege('anon', c.oid, 'select') or has_table_privilege('authenticated', c.oid, 'select'))
       and not exists (select 1 from public.protected_resources x where x.kind = 'view' and x.name = c.relname)
   union all
-  select distinct 'function', p.proname::text, r.access,
-      case when r.name is null then 'not in the list' else 'does not ask for the second step' end
-    from pg_catalog.pg_proc p left join public.protected_resources r on r.kind = 'function' and r.name = p.proname
-    where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prorettype <> 'trigger'::regtype
-      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
-      and (r.name is null or r.access = 'personal' and p.prosrc !~ 'second_step_done')
+  select 'function', coalesce(f.sig, r.name), r.access, case
+      when r.name is null then 'not in the list'
+      when f.sig is null then 'not in the database'
+      when f.anon and not r.visitors then 'open to visitors'
+      when f.proconfig is null then 'no fixed search path'
+      when f.members then 'does not close archived councils'
+      else 'does not ask for the second step' end
+    from fns f full join (select * from public.protected_resources x where x.kind = 'function') r on r.name = f.sig
+    where r.name is null or f.sig is null or f.anon and not r.visitors or f.proconfig is null or f.members
+      or r.access = 'personal' and f.prosrc !~ 'second_step_done'
+  union all
+  select 'table', c.relname::text, null, 'a browser role may empty it'
+    from pg_catalog.pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
+      and (has_table_privilege('anon', c.oid, 'truncate') or has_table_privilege('authenticated', c.oid, 'truncate'))
   union all
   select 'bucket', coalesce(b.id, r.name), r.access,
       case when r.name is null then 'not in the list' else 'public, listed as private' end
@@ -732,6 +1093,9 @@ do $$
 declare t record; c text;
 begin
   perform set_config('lock_timeout', '3s', true), set_config('statement_timeout', '30s', true);
+  if not pg_try_advisory_xact_lock(hashtext('ezana:sql-7')) then
+    raise exception 'SQL 7 is already running somewhere else' using errcode = '55P03';
+  end if;
   for t in select g.name, g.access, r.public_rows from public.second_step_gaps() g
            join public.protected_resources r on r.kind = 'table' and r.name = g.name
            where g.kind = 'table' and g.problem = 'rule missing' limit 25 loop
@@ -755,17 +1119,25 @@ begin
         using ((select public.second_step_done()))', c, t.name, c);
     end loop;
   end loop;
+  -- How far this is, on record: done_at stays empty until nothing is left.
+  insert into public.security_changes as x (id, done_at, details)
+    select '7B second step', case when count(*) = 0 then now() end, jsonb_build_object('runs', 1, 'left', count(*))
+    from public.second_step_gaps()
+    on conflict (id) do update set done_at = case when (excluded.details ->> 'left')::int = 0 then coalesce(x.done_at, now()) end,
+      updated_at = now(), details = excluded.details || jsonb_build_object('runs', (x.details ->> 'runs')::int + 1);
 end $$;
 ```
 
 ```sql
-select count(*) as still_to_do from public.second_step_gaps();
+select count(*) as still_to_do, (select done_at is not null from public.security_changes where id = '7B second step') as finished
+from public.second_step_gaps();
 ```
 
 ## Check
 
 Expect `false`, `false`, 0, 0, then `O 23` (the sharing rule is on, for new and changed rows), `O 23` for
-research runs, `O 11` for councils, and 0.
+research runs, `O 11,O 17` for councils (deleting, archiving), 0, and `t` for both parts on record. Later, the third
+number is how many people published their journal.
 
 ```sql
 select (select column_default from information_schema.columns where table_schema = 'public'
@@ -779,27 +1151,14 @@ select (select column_default from information_schema.columns where table_schema
           and t.tgfoid = 'public.sonar_share_guard()'::regprocedure and not t.tgisinternal) as sharing_rule,
        (select string_agg(t.tgenabled::text || ' ' || t.tgtype, ',') from pg_trigger t where t.tgrelid = 'public.sonar_research_runs'::regclass
           and t.tgfoid = 'public.sonar_run_guard()'::regprocedure and not t.tgisinternal) as research_rule,
-       (select string_agg(t.tgenabled::text || ' ' || t.tgtype, ',') from pg_trigger t where t.tgrelid = 'public.organizations'::regclass
-          and t.tgfoid = 'public.council_archived_first()'::regprocedure and not t.tgisinternal) as council_rule,
-       (select count(*) from public.second_step_gaps()) as not_as_listed;
+       (select string_agg(t.tgenabled::text || ' ' || t.tgtype, ',' order by t.tgtype) from pg_trigger t where t.tgrelid = 'public.organizations'::regclass
+          and t.tgfoid in ('public.council_archived_first()'::regprocedure, 'public.council_archive_keep()'::regprocedure) and not t.tgisinternal) as council_rule,
+       (select count(*) from public.second_step_gaps()) as not_as_listed,
+       (select count(*) = 2 from public.security_changes where id in ('7A journals private', '7B second step') and done_at is not null) as on_record;
 ```
 
 A 0 at the end means the database matches the list. Whether the list is right is a person's judgement, and
 the tests try each kind of table as a real person would.
-
-## Deleting a council for good
-
-Only with the owner's written yes, for one council, after it has been archived and its members told. Run it
-in one piece; it stops if the council is still active.
-
-```sql
-begin;
-delete from public.sonar_saved_research where org_id = '<council id>';
-delete from public.sonar_research_runs where org_id = '<council id>';
-delete from public.sonar_queries where org_id = '<council id>';
-delete from public.organizations where id = '<council id>';
-commit;
-```
 
 ## If something breaks
 

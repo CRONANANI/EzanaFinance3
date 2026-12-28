@@ -22,10 +22,19 @@ export function listSql(list) {
     const by = {};
     for (const [name, r] of Object.entries(all)) (by[r.access] ||= []).push([name, r.publicRows]);
     for (const [access, rows] of Object.entries(by)) {
-      if (access === 'drafts')
+      /* One per line: a signature has spaces in it. */
+      if (kind === 'function')
+        out.push(
+          `insert into public.protected_resources (kind, name, access, visitors) values\n  ${rows
+            .map(
+              ([name]) => `('function', ${q(name)}, ${q(access)}, ${all[name].visitors === true})`,
+            )
+            .join(',\n  ')};`,
+        );
+      else if (access === 'drafts')
         for (const [name, rule] of rows)
           out.push(
-            `insert into public.protected_resources values (${[kind, name, access, rule].map(q).join(', ')});`,
+            `insert into public.protected_resources (kind, name, access, public_rows) values (${[kind, name, access, rule].map(q).join(', ')});`,
           );
       else {
         const lines = [''];
@@ -34,7 +43,7 @@ export function listSql(list) {
           lines[lines.length - 1] += `${lines.at(-1) ? ' ' : ''}${name}`;
         }
         out.push(
-          `insert into public.protected_resources select ${q(kind)}, x, ${q(access)} from regexp_split_to_table('${lines.join('\n  ')}', '\\s+') x;`,
+          `insert into public.protected_resources (kind, name, access) select ${q(kind)}, x, ${q(access)} from regexp_split_to_table('${lines.join('\n  ')}', '\\s+') x;`,
         );
       }
     }
@@ -43,7 +52,7 @@ export function listSql(list) {
   for (const tables of Object.values(list.planned))
     for (const [name, access] of Object.entries(tables))
       out.push(
-        `insert into public.protected_resources select 'table', ${q(name)}, ${q(access)} where to_regclass(${q(`public.${name}`)}) is not null;`,
+        `insert into public.protected_resources (kind, name, access) select 'table', ${q(name)}, ${q(access)} where to_regclass(${q(`public.${name}`)}) is not null;`,
       );
   return `${out.join('\n')}\n`;
 }

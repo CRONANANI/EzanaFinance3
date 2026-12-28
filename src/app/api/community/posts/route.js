@@ -25,7 +25,7 @@ async function buildAttachment(admin, user, type, raw) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: 'Choose a Sonar report to share.' };
     const { data: r } = await admin
       .from('sonar_saved_research')
-      .select('id, user_id, run_id, share_token, shared_at')
+      .select('id, user_id, run_id, share_token, shared_at, public_question')
       .eq('id', id)
       .maybeSingle();
     if (!r || r.user_id !== user.id) return { error: 'That Sonar report was not found.' };
@@ -45,8 +45,11 @@ async function buildAttachment(admin, user, type, raw) {
       attachment: {
         kind: 'sonar',
         url: `/sonar/shared/${encodeURIComponent(r.share_token)}`,
-        title: String(run.report.headline || run.question || 'Sonar research').slice(0, 200),
-        question: String(run.question || '').slice(0, 300),
+        title: String(
+          run.report.headline || r.public_question || run.question || 'Sonar research',
+        ).slice(0, 200),
+        /* The words the reader chose for the public page, when they changed them. */
+        question: String(r.public_question || run.question || '').slice(0, 300),
         subject: run.subject?.label ? String(run.subject.label).slice(0, 120) : null,
         ticker:
           run.subject?.kind === 'company' && run.subject.id
