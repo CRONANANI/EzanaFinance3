@@ -1318,7 +1318,6 @@ body.light-mode .mobile-auth-drawer .mobile-drawer-logout:hover {
    CAROUSEL / SCROLL CONTAINERS - touch support
    ============================================ */
 .research-models-carousel,
-.metrics-carousel-track,
 .profile-carousel-track,
 .profile-carousel,
 .legendary-investors-track,
@@ -1684,9 +1683,6 @@ body.light-mode .mobile-auth-drawer .mobile-drawer-logout:hover {
   }
   .ptr-page {
     padding: 0.75rem 1rem;
-  }
-  .ptr-stats-row {
-    grid-template-columns: 1fr;
   }
   .ptr-page-header {
     flex-direction: column;

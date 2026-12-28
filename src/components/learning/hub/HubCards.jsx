@@ -7,6 +7,7 @@
  * in with a status ('loading' | 'ready' | 'error') per data source, so each section draws its own
  * skeleton, empty line and inline error with Retry.
  */
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -196,16 +197,19 @@ export function PageActions({ status, resume, savedCount, onSaved }) {
 /* Metrics strip                                                       */
 /* ------------------------------------------------------------------ */
 
-function Kpi({ icon, label, info, status, children }) {
+function Kpi({ icon, label, info, status, context, words, children }) {
   return (
-    <div className="lh-kpi">
-      <i className={`bi ${icon}`} aria-hidden="true" />
-      <dt>
-        {label}
-        {info}
-      </dt>
-      <dd>{status === 'loading' ? <Skel w={72} h={22} /> : status === 'error' ? NA : children}</dd>
-    </div>
+    <SummaryMetric
+      icon={icon}
+      label={label}
+      info={info}
+      loading={status === 'loading'}
+      na={status === 'error'}
+      context={status === 'error' ? null : context}
+      words={words}
+    >
+      {status === 'error' ? NA : children}
+    </SummaryMetric>
   );
 }
 
@@ -238,7 +242,7 @@ export function KpiStrip({
 }) {
   return (
     <section className="lh-strip" aria-label="Learning summary">
-      <dl className="lh-kpis">
+      <SummaryMetrics label="Learning figures">
         <Kpi
           icon="bi-lightning-charge"
           label="LearningELO"
@@ -249,10 +253,11 @@ export function KpiStrip({
               text="Rating earned from passed courses and daily quest rewards, across all tracks."
             />
           }
+          context={<Delta change={change} />}
         >
-          {fmtInt(rating)} <Delta change={change} />
+          {fmtInt(rating)}
         </Kpi>
-        <Kpi icon="bi-award" label="Current tier" status={ratingStatus}>
+        <Kpi icon="bi-award" label="Current tier" status={ratingStatus} words>
           {tier ? (
             <span className="lh-kpi__words">
               <TierMark tierKey={tier.key} />
@@ -274,7 +279,7 @@ export function KpiStrip({
         <Kpi icon="bi-layers" label="Active tracks" status={coursesStatus}>
           {fmtRatio(activeTracks, totalTracks)}
         </Kpi>
-      </dl>
+      </SummaryMetrics>
       {sampleAvailable ? (
         <p className="lh-sample">
           {sampleOn ? (

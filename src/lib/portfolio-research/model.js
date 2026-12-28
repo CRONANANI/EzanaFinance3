@@ -215,6 +215,36 @@ export function allocation(positions, mode = 'sector') {
   return { invested, rows, unclassifiedWeight: un ? un.value / invested : 0 };
 }
 
+/** Holdings whose ticker, name or sector contains the text. No text, every holding. */
+export function matchHoldings(positions, query) {
+  const term = String(query || '')
+    .trim()
+    .toLowerCase();
+  if (!term) return positions || [];
+  return (positions || []).filter((p) =>
+    [p.ticker, p.name, p.sector].filter(Boolean).join(' ').toLowerCase().includes(term),
+  );
+}
+
+/**
+ * Holdings whose recorded price is stale, oldest first by date:
+ * { count, total, oldest, sameDay }. `sameDay` is true when they share one price date.
+ */
+export function stalePrices(positions, isStale) {
+  const stale = (positions || []).filter((p) => isStale(p.asOf));
+  const days = [...new Set(stale.map((p) => String(p.asOf).slice(0, 10)))].sort();
+  return {
+    count: stale.length,
+    total: (positions || []).length,
+    oldest: days[0] || null,
+    sameDay: days.length === 1,
+  };
+}
+
+/** What a set of modeling results was run on, so a later change can be told apart. */
+export const holdingsKey = (positions) =>
+  (positions || []).map((p) => `${p.ticker || p.name}:${Math.round(p.value)}`).join('|');
+
 /* ── Series ──────────────────────────────────────────────────────── */
 
 const dayOf = (at) => String(at || '').slice(0, 10);

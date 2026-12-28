@@ -108,6 +108,7 @@
     "test:profile-menu": "node --no-warnings --test scripts/check-profile-menu.mjs",
     "test:loading-system": "node --no-warnings --test scripts/check-loading-system.mjs",
     "test:sector-heatmap": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-sector-heatmap.mjs",
+    "test:us-equities-views": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-us-equities-views.mjs",
     "test:portfolio-research": "node --no-warnings --test scripts/check-portfolio-research.mjs",
     "test:org-task-board": "node --no-warnings --test scripts/check-org-task-board.mjs",
     "test:tag-input": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-tag-input.mjs",

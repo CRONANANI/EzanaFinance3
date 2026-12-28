@@ -2,10 +2,9 @@
 
 /**
  * Sector view of US Equities (Dec 6 2026): the Company view's format for sectors. The sector
- * heatmap leads in the same card as the Stock Market Heatmap; the theme research panel
- * (ObsidianPanel) follows it, as the stock tools follow the company map. A tile opens the
- * existing sector panel (SectorDetailModal) at the period being viewed; ?sector= deep links
- * still open it.
+ * heatmap is the view. A tile opens the existing sector panel (SectorDetailModal) at the
+ * period being viewed; ?sector= links open it too, which is how the page's sector search
+ * works. Dec 28 2026: the theme research panel is no longer shown here.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -13,7 +12,6 @@ import { PinnableCard } from '@/components/ui/PinnableCard';
 import { SectorReturnHeatmap } from '@/components/company-research/SectorReturnHeatmap';
 import { resolveSectorQuery } from '@/lib/fmp/sector-performance';
 import { HEATMAP_DEFAULT_PERIOD } from '@/lib/research/heatmap-universe';
-import { ObsidianPanel } from './ObsidianPanel';
 import { SectorDetailModal } from './SectorDetailModal';
 
 export function SectorView({ direction = 'all' }) {
@@ -90,8 +88,6 @@ export function SectorView({ direction = 'all' }) {
           </div>
         </div>
       </section>
-
-      <ObsidianPanel />
 
       <SectorDetailModal
         sector={modal?.sector || null}

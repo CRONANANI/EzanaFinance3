@@ -145,6 +145,7 @@ function MeasureCard({ result, formatTick, settled }) {
  *   showChip            the change chip above the plot (default true)
  *   summary             one sentence for screen readers
  *   emptyText           shown when there is nothing to draw
+ *   showRanges          false when the page draws the period selector in its own header
  *   showCustom          offer a custom date range (default true)
  *   formatDate          (at) => string for the tooltip and readout, when it differs from the axis
  *   detail              (row, seriesKey) => string shown after the percentage in the tooltip,
@@ -167,6 +168,7 @@ export function PortfolioComparisonChart({
   summary,
   emptyText = 'No data for this range',
   interactive = true,
+  showRanges = true,
   showCustom = true,
   formatDate = formatTick,
   detail,
@@ -284,7 +286,7 @@ export function PortfolioComparisonChart({
 
   return (
     <div className="bs-cmp">
-      {interactive ? (
+      {interactive && (showRanges || showChip) ? (
         <div className="bs-cmp-head">
           {!showChip ? null : isNum(leadLast) && lead ? (
             <span className={`bs-cmp-chip ${up ? 'is-up' : 'is-down'}`}>
@@ -296,16 +298,18 @@ export function PortfolioComparisonChart({
           ) : (
             <span />
           )}
-          <DateSelector
-            className="bs-cmp-ranges"
-            ranges={ranges}
-            value={timeframe}
-            onChange={onTimeframeChange}
-            onCustomDateChange={onCustomDateChange}
-            showCustomDateButton={showCustom}
-            disabledRanges={disabledRanges}
-            size="xs"
-          />
+          {showRanges ? (
+            <DateSelector
+              className="bs-cmp-ranges"
+              ranges={ranges}
+              value={timeframe}
+              onChange={onTimeframeChange}
+              onCustomDateChange={onCustomDateChange}
+              showCustomDateButton={showCustom}
+              disabledRanges={disabledRanges}
+              size="xs"
+            />
+          ) : null}
         </div>
       ) : null}
 

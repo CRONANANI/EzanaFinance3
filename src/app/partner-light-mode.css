@@ -108,36 +108,6 @@ body.light-mode .ptr-link-card:hover .ptr-link-arrow {
 }
 
 /* ── STAT CARDS ── */
-body.light-mode .ptr-stat-card {
-  background: transparent;
-  border-color: transparent;
-}
-body.light-mode .ptr-stat-card.ptr-stat-gold {
-  background: transparent;
-  border-color: transparent;
-}
-body.light-mode .ptr-stat-card > i {
-  color: #94a3b8;
-}
-body.light-mode .ptr-stat-card.ptr-stat-gold > i {
-  color: #92731d;
-}
-body.light-mode .ptr-stat-value {
-  color: #0f172a;
-}
-body.light-mode .ptr-stat-label {
-  color: #94a3b8;
-}
-body.light-mode .ptr-stat-mini {
-  background: transparent;
-  border-color: rgba(0, 0, 0, 0.06);
-}
-body.light-mode .ptr-stat-mini-value {
-  color: #0f172a;
-}
-body.light-mode .ptr-stat-mini-label {
-  color: #94a3b8;
-}
 
 /* ── TABS ── */
 body.light-mode .ptr-tab {
@@ -456,7 +426,6 @@ body.light-mode .ptr-page {
 
 /* P&L positive stays green (universal profit indicator) */
 body.light-mode .ptr-strategy-return-total.positive,
-body.light-mode .ptr-copier-pnl .positive,
-body.light-mode .ptr-stat-change.positive {
+body.light-mode .ptr-copier-pnl .positive {
   color: var(--emerald);
 }

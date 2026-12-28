@@ -44,34 +44,6 @@
   gap: 12px;
   margin-bottom: 18px;
 }
-.pcf-stat {
-  background: var(--surface-card);
-  border-radius: 0.85rem;
-  padding: 14px 16px;
-}
-.pcf-stat-label {
-  font-family: var(--font-mono);
-  font-size: var(--ds-type-eyebrow-size);
-  font-weight: var(--ds-type-eyebrow-weight);
-  letter-spacing: var(--ds-type-eyebrow-tracking);
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-faint);
-}
-.pcf-stat-value {
-  margin-top: 6px;
-  font-family: var(--font-mono);
-  font-weight: var(--type-value-lg-weight);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--type-value-lg-size);
-  color: var(--text-primary);
-  line-height: 1.1;
-}
-.pcf-stat-sub {
-  margin-top: 4px;
-  font-size: var(--ds-type-disclaimer-size);
-  color: var(--text-muted);
-}
 
 /* ── Cards ── */
 .pcf-grid {

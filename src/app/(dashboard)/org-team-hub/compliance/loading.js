@@ -29,11 +29,10 @@ export default function ComplianceLoading() {
       className="dashboard-page-inset ez-canvas tcc-page cmp-page"
     >
       <div className="tcc-top">
-        <div className="tcc-kpis">
-          <div className="tcc-kpistrip">
+        <div className="ds-smetrics">
+          <div className="ds-smetrics">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="tcc-kpi">
-                <span className="tcc-kpi__icon">{bar(20, 20)}</span>
+              <div key={i} className="ds-smetric">
                 {bar(80, 10)}
                 {bar(32, 16)}
               </div>

@@ -17,57 +17,6 @@
   grid-template-columns: repeat(4, 1fr);
   gap: 0.75rem;
 }
-.itc-stat {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 1rem 1.25rem;
-  background: transparent;
-  border-radius: var(--radius-xl);
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
-}
-.itc-stat-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: var(--radius-lg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.125rem;
-  flex-shrink: 0;
-  background: color-mix(in srgb, var(--emerald) 6%, transparent);
-  border: 1px solid color-mix(in srgb, var(--emerald) 10%, transparent);
-  color: var(--emerald);
-}
-.itc-stat-val {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #f0f6fc;
-  letter-spacing: -0.03em;
-  font-feature-settings: 'tnum' 1;
-  line-height: 1.1;
-}
-.itc-stat-lbl {
-  font-size: var(--type-label-size);
-  font-weight: 600;
-  color: #6b7280;
-  text-transform: uppercase;
-  letter-spacing: var(--type-label-tracking);
-  margin-top: 1px;
-}
-.itc-stat-chg {
-  font-size: var(--type-micro-size);
-  font-weight: 600;
-  margin-top: 2px;
-}
-.itc-stat-chg.positive {
-  color: var(--emerald);
-}
-.itc-stat-chg.neutral {
-  color: #6b7280;
-}
 
 /* ── Grids ── */
 .itc-grid-2x2 {
@@ -1171,14 +1120,12 @@ a.itc-sf {
 }
 
 /* ── Light mode ── */
-body.light-mode .itc-stat,
 body.light-mode .itc-card {
   background: transparent;
 }
 body.light-mode .itc-hdr {
   border-bottom-color: rgba(0, 0, 0, 0.04);
 }
-body.light-mode .itc-stat-val,
 body.light-mode .itc-hdr h3,
 body.light-mode .itc-tr-co-name,
 body.light-mode .itc-tr-mem-name,
@@ -1241,11 +1188,6 @@ body.light-mode .itc-filter-clear {
 }
 body.light-mode .itc-filter-tag {
   color: #374151;
-}
-body.light-mode .itc-stat-icon {
-  background: rgba(16, 185, 129, 0.08);
-  border-color: rgba(16, 185, 129, 0.15);
-  color: var(--emerald);
 }
 
 body.light-mode .itc-new-card {

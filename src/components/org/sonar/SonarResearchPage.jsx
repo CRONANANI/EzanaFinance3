@@ -207,7 +207,7 @@ export function SonarResearchPage({ sampleViewer = false, initial = {} }) {
 
       <div className="tcc-top osp-top">
         <div className="tcc-kpis">
-          <div className="tcc-kpistrip osp-kpistrip" role="list" aria-label="Research figures">
+          <div className="ds-smetrics" role="list" aria-label="Research figures">
             <Kpi
               icon="bi-inbox"
               label={kpis.reviewer ? 'Awaiting your review' : 'Yours under review'}

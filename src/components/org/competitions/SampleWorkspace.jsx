@@ -1,5 +1,6 @@
 'use client';
 
+import { OrgKpi } from '@/components/org/shared/OrgKpi';
 import { useEffect, useMemo, useState } from 'react';
 import { applySampleAction } from '@/lib/org-competitions-sample';
 import {
@@ -378,18 +379,14 @@ export function SampleWorkspace({ slug, initialTab }) {
 
   const hostOverview = () => (
     <>
-      <div className="tcc-kpistrip pcx-kpis" role="list" aria-label="Event figures">
+      <div className="ds-smetrics" role="list" aria-label="Event figures">
         {[
           ['bi-people', 'Teams', ev.counts.teams],
           ['bi-upload', 'Submitted', ev.counts.teamsSubmitted ?? 0],
           ['bi-person-badge', 'Judges', ev.counts.judges],
           ['bi-door-open', 'Rooms', ev.counts.rooms],
         ].map(([icon, label, v]) => (
-          <div className="tcc-kpi" role="listitem" key={label}>
-            <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-            <span className="tcc-kpi__label">{label}</span>
-            <span className="tcc-kpi__value tcc-mono">{v ?? 0}</span>
-          </div>
+          <OrgKpi key={label} icon={icon} label={label} value={v ?? 0} />
         ))}
       </div>
       <div className="pcx-split">

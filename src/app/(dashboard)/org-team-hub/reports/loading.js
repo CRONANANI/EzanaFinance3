@@ -28,11 +28,10 @@ export default function ReportsLoading() {
       className="dashboard-page-inset ez-canvas tcc-page rpt-page"
     >
       <div className="tcc-top rpt-top">
-        <div className="tcc-kpis">
-          <div className="tcc-kpistrip rpt-kpistrip">
+        <div className="ds-smetrics">
+          <div className="ds-smetrics">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="tcc-kpi">
-                <span className="tcc-kpi__icon">{bar(20, 20)}</span>
+              <div key={i} className="ds-smetric">
                 {bar(80, 10)}
                 {bar(64, 16)}
               </div>

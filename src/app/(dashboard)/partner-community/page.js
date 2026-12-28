@@ -1,5 +1,6 @@
 'use client';
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { supabase } from '@/lib/supabase-browser';
 import { BadgeRow } from '@/components/partner/BadgeDisplay';
@@ -273,20 +274,11 @@ export default function PartnerCommunityPage() {
         </div>
       </div>
 
-      <div className="ptr-stats-row ptr-stats-compact">
-        <div className="ptr-stat-mini">
-          <span className="ptr-stat-mini-value">{statValue(posts.length)}</span>
-          <span className="ptr-stat-mini-label">Posts</span>
-        </div>
-        <div className="ptr-stat-mini">
-          <span className="ptr-stat-mini-value">{statValue(totalLikes)}</span>
-          <span className="ptr-stat-mini-label">Total Likes</span>
-        </div>
-        <div className="ptr-stat-mini">
-          <span className="ptr-stat-mini-value">{statValue(totalComments)}</span>
-          <span className="ptr-stat-mini-label">Comments</span>
-        </div>
-      </div>
+      <SummaryMetrics label="Community figures" className="ptr-summary">
+        <SummaryMetric label="Posts">{statValue(posts.length)}</SummaryMetric>
+        <SummaryMetric label="Total likes">{statValue(totalLikes)}</SummaryMetric>
+        <SummaryMetric label="Comments">{statValue(totalComments)}</SummaryMetric>
+      </SummaryMetrics>
 
       {activeTab === 'feed' && (
         <div className="ptr-row-2">

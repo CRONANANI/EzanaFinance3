@@ -1,5 +1,6 @@
 'use client';
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -598,25 +599,22 @@ function InsideTheCapitolContent() {
   return (
     <div className="itc-page dashboard-page-inset">
       {/* ── Stats ── */}
-      <div className="itc-stats">
+      <SummaryMetrics label="Capitol activity" className="itc-stats">
         {STAT_CARDS_BASE.map((s) => {
           const live = statsData[s.id] || {};
           return (
-            <div key={s.id} className="itc-stat">
-              <div className="itc-stat-icon">
-                <i className={`bi ${s.icon}`} />
-              </div>
-              <div>
-                <div className="itc-stat-val">{live.value ?? '–'}</div>
-                <div className="itc-stat-lbl">{s.label}</div>
-                <div className={`itc-stat-chg ${live.changeType ?? 'neutral'}`}>
-                  {live.change ?? ''}
-                </div>
-              </div>
-            </div>
+            <SummaryMetric
+              key={s.id}
+              icon={s.icon}
+              label={s.label}
+              context={live.change || null}
+              na={live.value == null}
+            >
+              {live.value ?? 'N/A'}
+            </SummaryMetric>
           );
         })}
-      </div>
+      </SummaryMetrics>
 
       {/* Row 2: Top Performing Politicians — full width.
           Driven by the precomputed politician_annual_performance table

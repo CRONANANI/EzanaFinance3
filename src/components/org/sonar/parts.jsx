@@ -17,17 +17,7 @@ import {
   visibilityLabel,
 } from '@/lib/org-sonar-research-model';
 
-export function Kpi({ icon, label, loading, tone, title, children }) {
-  return (
-    <div className="tcc-kpi" role="listitem" title={title}>
-      <i className={`bi ${icon} tcc-kpi__icon${tone ? ` tcc-${tone}` : ''}`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${tone ? ` tcc-${tone}` : ''}`}>
-        {loading ? <Skel w={48} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
+export { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 
 export function StatusText({ status }) {
   const v = STATUS_VIEW[status];

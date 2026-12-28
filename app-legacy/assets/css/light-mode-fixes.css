@@ -203,7 +203,7 @@ body.light-mode .card-header h3 i:where(:not(.force-dark-theme *, .ds-shell--sea
   color: #059669 !important;
 }
 
-body.light-mode p:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode p:where(:not(.pfw *, .force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
 body.light-mode .stat-label:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
 body.light-mode .stat-change:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
 body.light-mode .member-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
@@ -480,14 +480,14 @@ body.light-mode .stock-filters-header:where(:not(.force-dark-theme *, .ds-shell-
 /* ── Tables ── */
 body.light-mode .watchlist-table thead th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
 body.light-mode .data-table thead th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
-body.light-mode th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
+body.light-mode th:where(:not(.pfw *, .force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
   border-bottom-color: #e2e8f0 !important;
 }
 
 body.light-mode .watchlist-table tbody td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
 body.light-mode .data-table tbody td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
-body.light-mode td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
+body.light-mode td:where(:not(.pfw *, .force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #374151 !important;
   border-bottom-color: #f1f5f9 !important;
 }

@@ -539,11 +539,6 @@
   align-items: center;
   gap: 4px 16px;
 }
-.wlm-metric-sub {
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
 .wlm-tag {
   display: inline-flex;
   align-items: center;

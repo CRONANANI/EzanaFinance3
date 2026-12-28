@@ -599,79 +599,8 @@ body.light-mode .ptr-hero-avatar-initials {
 }
 
 /* ── Stats Row ── */
-.ptr-stats-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem 2rem;
+.ptr-summary {
   margin-bottom: 2rem;
-}
-.ptr-stats-compact {
-  margin-bottom: 1.25rem;
-}
-
-.ptr-stat-card {
-  padding: 1.25rem 0;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-xl);
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-.ptr-stat-card > i {
-  font-size: 1.5rem;
-  color: #6b7280;
-}
-.ptr-stat-card.ptr-stat-gold {
-  border-color: transparent;
-  background: transparent;
-}
-.ptr-stat-card.ptr-stat-gold > i {
-  color: var(--gold);
-}
-.ptr-stat-info {
-  display: flex;
-  flex-direction: column;
-}
-.ptr-stat-value {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--type-value-lg-size);
-  font-weight: var(--type-value-lg-weight);
-  color: #f0f6fc;
-}
-.ptr-stat-label {
-  font-size: 0.6875rem;
-  color: #6b7280;
-}
-.ptr-stat-change {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--type-value-sm-size);
-  font-weight: var(--type-value-sm-weight);
-  margin-left: 0.25rem;
-}
-.ptr-stat-change.positive {
-  color: var(--emerald);
-}
-
-.ptr-stat-mini {
-  display: flex;
-  flex-direction: column;
-  padding: 0.875rem 0;
-  background: transparent;
-  border-radius: var(--radius-lg);
-}
-.ptr-stat-mini-value {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--type-value-sm-size);
-  font-weight: var(--type-value-sm-weight);
-  color: #f0f6fc;
-}
-.ptr-stat-mini-label {
-  font-size: var(--type-caption-size);
-  color: #6b7280;
 }
 
 /* ── Row layouts ── */
@@ -792,15 +721,6 @@ body.light-mode .ptr-hero-avatar-initials {
 .ptr-strategy-return-mo {
   font-size: var(--type-caption-size);
   color: #6b7280;
-}
-.ptr-status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.ptr-status-dot.active {
-  background: var(--emerald);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--emerald) 40%, transparent);
 }
 
 /* ── Copiers ── */
@@ -1577,9 +1497,6 @@ body.light-mode .ptr-hero-avatar-initials {
   .ptr-links-grid {
     grid-template-columns: 1fr 1fr;
   }
-  .ptr-stats-row {
-    grid-template-columns: 1fr 1fr;
-  }
   .ptr-row-2 {
     grid-template-columns: 1fr;
   }
@@ -1615,9 +1532,6 @@ body.light-mode .ptr-hero-avatar-initials {
     font-size: 1.5rem;
   }
   .ptr-links-grid {
-    grid-template-columns: 1fr;
-  }
-  .ptr-stats-row {
     grid-template-columns: 1fr;
   }
   .ptr-page-header {

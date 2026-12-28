@@ -33,13 +33,12 @@ export default function OrgTradingLoading() {
       className="dashboard-page-inset ez-canvas tcc-page otd-page"
     >
       <div className="tcc-top otd-top">
-        <div className="tcc-kpis">
-          <div className="tcc-kpistrip">
+        <div className="ds-smetrics">
+          <div className="ds-smetrics">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="tcc-kpi">
-                <span className="tcc-kpi__icon">{bar(18, 18)}</span>
-                <span className="tcc-kpi__label">{bar(72, 10)}</span>
-                <span className="tcc-kpi__value">{bar(64, 16)}</span>
+              <div key={i} className="ds-smetric">
+                <span className="ds-smetric__label">{bar(72, 10)}</span>
+                <span className="ds-smetric__value">{bar(64, 16)}</span>
               </div>
             ))}
           </div>

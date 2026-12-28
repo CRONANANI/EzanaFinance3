@@ -29,10 +29,12 @@ The design rules for every signed-in page of Ezana: retail, datasets, partner an
 | Between                   | Desktop                                                                             | Phone         |
 | ------------------------- | ----------------------------------------------------------------------------------- | ------------- |
 | Rows of the page          | 40px (`--db-row-gap`)                                                               | 32px          |
-| Components side by side   | 32px (`--db-gap`)                                                                   | 32px, stacked |
+| Components side by side   | 24px (`--db-gap`)                                                                   | 32px, stacked |
 | Metrics in a strip        | 24px                                                                                | 16 to 24px    |
 | A heading and its content | 16px                                                                                | 16px          |
 | Inside a component        | None. 20 to 24px only where it has a fill (a banner, a nested item uses 12 to 16px) | Same          |
+
+Two columns of different content are two independent stacks. Neither is stretched to match the other, and a row of the page never waits for the taller side.
 
 ## 4. Cards have no outline and no shadow
 
@@ -75,6 +77,9 @@ Inline styles are not read by the guard. Do not write `border:` or `boxShadow:` 
 - A selected button or pill is emerald text on a light emerald tint. No black fill.
 - Use `Segmented` (dashboard kit) for tabs and `DateSelector` (`src/components/ui`) for periods. The order is `1D 1W 1M 3M 6M 1Y 3Y 5Y 10Y ALL`, using only ranges that have data.
 
+- Several tools that share one input (stress test, allocation models, simulation) sit behind one row of tabs, not one under another. Use `Segmented` with `tabs`. Panels stay mounted, so inputs and results survive a change of tab. A result from earlier inputs says so.
+- A tool shows its inputs first. There is no empty results panel before a run.
+
 ## 7. Charts
 
 Home's portfolio comparison (`PortfolioComparisonChart`) is the reference.
@@ -86,6 +91,8 @@ Home's portfolio comparison (`PortfolioComparisonChart`) is the reference.
 - `SeriesLegend` for legends, `Sparkline` for small lines, `DonutLegend` for donuts.
 - A rating that changes only on an event (LearningELO) is a **stepped** line. Do not smooth it.
 
+- A chart's period control sits in the chart's own header. If it also changes other figures, the chart says which.
+
 ## 8. Tables
 
 - 52 to 56px rows, 40px header, a hairline between rows, no outer frame and no zebra stripes.
@@ -95,13 +102,43 @@ Home's portfolio comparison (`PortfolioComparisonChart`) is the reference.
 
 ## 9. Metrics
 
-Metrics are an open strip or grid: label, value, change. No box around a metric and none around the group. Use `Metric` with `k.metrics` or `k.metricBand`.
+The row of figures at the top of a dashboard is one component everywhere: `SummaryMetrics` holding `SummaryMetric` (`src/components/ds/SummaryMetric.jsx`, styles under "Summary metrics" in `src/components/ds/ds.css`). Never write a new KPI tile.
+
+```jsx
+<SummaryMetrics label="Portfolio summary">
+  <SummaryMetric label="Market value" context="9 holdings">
+    $4.92M
+  </SummaryMetric>
+  <SummaryMetric label="1Y change" tone="pos" context="Simulated return">
+    +18.4%
+  </SummaryMetric>
+</SummaryMetrics>
+```
+
+| Part       | Standard                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| Height     | 104px, never under 96px. Every metric in a row is the same height                                       |
+| Order      | Label, value, one line of context, all centred                                                          |
+| Padding    | 14px 20px (12px on phones)                                                                              |
+| Gap        | 24px between metrics (12px on phones)                                                                   |
+| Surface    | `--surface-nested` with `--radius-lg`. No outline, shadow, stripe or glow, in light or dark             |
+| Columns    | Equal, chosen from how many metrics the row holds. Five sit in one row on desktop and wrap when narrow  |
+| Colour     | `tone` only when the sign or state means something. The sign is always in the text too                  |
+| Missing    | `na` with N/A and a reason in the context. Never zero and never a guess                                 |
+| Loading    | `loading`, or `SummaryMetricsSkeleton` for the row. Same height, so nothing moves                       |
+| Long notes | A sentence goes in a line under the row, not in the tile. A stale-price warning is visible, not a hover |
+
+Variants: `icon`, `visual` (a small chart under the context) and `words` (the value is a phrase). Council pages use `OrgKpi`, a thin wrapper over the same component.
+
+Not summary metrics, and so not this component: the eight-figure grid inside Risk diagnostics, dense report strips in Quant Lab, clickable tiles that act as buttons (Global Empire), figures drawn over a map, and the ledger's strip on Home, which is the reference page.
 
 ## 10. Search, filters and fields
 
 - Page search is `SearchCombo`: 40px tall, neutral 1px outline, `--radius-md`, visible focus.
-- Fields and selects keep their outline (`--border-input`). `EzDropdown` is the dropdown.
-- The command bar on US Equities keeps its borderless pill.
+- Fields and selects keep their outline (`--border-input`). `EzDropdown` is the dropdown: 8px corners, no shadow, never a pill.
+- One search per page. It searches what the page is showing, and its placeholder says so. US Equities uses "Search company or ticker", "Search sectors or sector ETFs" and "Search portfolio holdings", one per view. A table on that page does not add a second search.
+- A row that holds a search and a view switch puts the field on the left margin and the switch on the right. The switch is outside the field.
+- A dropdown that says its own value ("Mock portfolio") needs no visible label beside it. It keeps an accessible name through `label`.
 
 ## 11. Icons, themes and accessibility
 
@@ -113,17 +150,17 @@ Metrics are an open strip or grid: label, value, change. No box around a metric 
 
 ## 12. Where things live
 
-| Piece                                                      | Location                                                                                               |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Tokens                                                     | `src/app/theme-variables.css`                                                                          |
-| Page, `Card`, `Metric`, `Segmented`, `SearchCombo`, states | `src/components/dashboard/kit/`                                                                        |
-| `ActionButton`, `Table`, dialogs, fields                   | `src/components/ds/`                                                                                   |
-| App-wide button skin                                       | `src/styles/affect-buttons.css`                                                                        |
-| Charts and legends                                         | `src/components/charts/`, `src/components/home/PortfolioComparisonChart.jsx`, `src/lib/chart-theme.js` |
-| Period selector, dropdown                                  | `src/components/ui/DateSelector.jsx`, `EzDropdown`                                                     |
-| Older pages placed on the canvas                           | `src/styles/home-canvas.css` (imported last)                                                           |
-| Dataset page alignment                                     | `src/app/datasets/ds-align.css`                                                                        |
-| Sonar palette and layout                                   | `docs/sonar/design/SONAR_WHITE_THEME.md`                                                               |
+| Piece                                                     | Location                                                                                               |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Tokens                                                    | `src/app/theme-variables.css`                                                                          |
+| Page, `Card`, `Segmented`, `SearchCombo`, states          | `src/components/dashboard/kit/`                                                                        |
+| `SummaryMetric`, `ActionButton`, `Table`, dialogs, fields | `src/components/ds/`                                                                                   |
+| App-wide button skin                                      | `src/styles/affect-buttons.css`                                                                        |
+| Charts and legends                                        | `src/components/charts/`, `src/components/home/PortfolioComparisonChart.jsx`, `src/lib/chart-theme.js` |
+| Period selector, dropdown                                 | `src/components/ui/DateSelector.jsx`, `EzDropdown`                                                     |
+| Older pages placed on the canvas                          | `src/styles/home-canvas.css` (imported last)                                                           |
+| Dataset page alignment                                    | `src/app/datasets/ds-align.css`                                                                        |
+| Sonar palette and layout                                  | `docs/sonar/design/SONAR_WHITE_THEME.md`                                                               |
 
 ## 13. Lines that stay, and why
 

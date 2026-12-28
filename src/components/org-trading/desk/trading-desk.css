@@ -773,18 +773,6 @@ button.otd-flag:hover .otd-flag__who {
 /* The desk's figures are full dollar amounts, so its strip drops to two
    columns earlier than the Command Center's. */
 @container tcc (max-width: 900px) {
-  .otd-page .tcc-kpistrip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .otd-page .tcc-kpi,
-  .otd-page .tcc-kpi:nth-child(4n + 1) {
-    padding: 0 0 0 16px;
-    border-left: 1px solid var(--ez-rule);
-  }
-  .otd-page .tcc-kpi:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
-  }
   .otd-page .tcc-kpis {
     flex: 1 1 100%;
   }

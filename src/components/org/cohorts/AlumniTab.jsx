@@ -305,7 +305,7 @@ export function AlumniTab({
           </div>
         </div>
         <div className="coh-kpis" aria-busy={loading || undefined}>
-          <div className="tcc-kpistrip coh-kpistrip--4" role="list" aria-label="Alumni figures">
+          <div className="ds-smetrics" role="list" aria-label="Alumni figures">
             <Kpi icon="bi-mortarboard" label="Total alumni" loading={loading} na={failed}>
               {failed ? NA : sum.total}
             </Kpi>

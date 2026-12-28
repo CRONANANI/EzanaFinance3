@@ -234,8 +234,7 @@ blocks render.
 
 `lucide-react` spans 146 files, including shared `src/components/ui/*`
 (`contact-support-dialog`, `pricing-module`, `faq1`, `profile-carousel`,
-`footer-section`, `database-with-rest-api`, `floating-input`,
-`animated-glowing-search-bar`). Because these are shared components, their
+`footer-section`, `database-with-rest-api`, `floating-input`). Because these are shared components, their
 icon imports reach common chunks. `optimizePackageImports` includes
 `lucide-react` (`next.config.js:33`), which helps tree-shaking but does not
 remove the dependency from the shell.

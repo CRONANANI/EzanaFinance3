@@ -5,6 +5,11 @@
  * section reads the one derived snapshot from src/lib/dashboard/derive.js, so the same number
  * never disagrees with itself across cards.
  */
+import {
+  SummaryMetric,
+  SummaryMetrics,
+  SummaryMetricsSkeleton,
+} from '@/components/ds/SummaryMetric';
 import { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -37,7 +42,6 @@ import {
   EmptyState,
   ErrorState,
   InfoTip,
-  Metric,
   Pager,
   Segmented,
   Signed,
@@ -128,76 +132,63 @@ const TIPS = {
   div: 'How evenly your money is spread across holdings and sectors. Ten or more similar-sized holdings across five or more sectors scores 100.',
 };
 
-const Missing = () => <span className={cx(s.metricValue, s.muted)}>{NA}</span>;
-
-function Score({ value, of, badge }) {
-  if (value == null) return <Missing />;
-  return (
-    <>
-      <span className={s.metricValue}>
-        {value} <span className={s.metricOf}>/ {of}</span>
-      </span>
-      <span className={s.metricSub}>
-        <Badge badge={badge} />
-      </span>
-    </>
-  );
-}
-
 export function MetricRow({ data, loading }) {
-  if (loading || !data) {
-    return (
-      <section className={s.metrics} aria-label="Key metrics" aria-busy="true">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className={s.metric}>
-            <div className={s.skel} style={{ height: 14, width: '80%' }} />
-            <div className={s.skel} style={{ height: 24, width: '65%' }} />
-            <div className={s.skel} style={{ height: 16, width: '75%' }} />
-          </div>
-        ))}
-      </section>
-    );
-  }
+  if (loading || !data) return <SummaryMetricsSkeleton count={4} label="Loading key metrics" />;
   const { totals, scores, bestPerformer } = data;
+  const risk = scores.risk == null ? null : riskBadge(scores.risk);
+  const div = scores.diversification == null ? null : diversificationBadge(scores.diversification);
+  const toneOf = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : undefined);
   return (
-    <section className={s.metrics} aria-label="Key metrics">
-      <Metric icon="bi-graph-up-arrow" label="Portfolio return" tip={TIPS.return}>
-        {totals.totalReturnPct == null ? (
-          <Missing />
+    <SummaryMetrics label="Key metrics" className={s.keyMetrics}>
+      <SummaryMetric
+        label="Portfolio return"
+        info={<InfoTip label="portfolio return" text={TIPS.return} />}
+        na={totals.totalReturnPct == null}
+        tone={toneOf(totals.totalReturnPct)}
+        context={totals.totalReturnPct == null ? null : fmtSignedMoney(totals.totalPnl)}
+      >
+        {totals.totalReturnPct == null ? NA : fmtSignedPct(totals.totalReturnPct)}
+      </SummaryMetric>
+      <SummaryMetric
+        label="Best performer"
+        na={!bestPerformer}
+        context={
+          bestPerformer ? (
+            <Signed value={bestPerformer.returnPct}>{fmtSignedPct(bestPerformer.returnPct)}</Signed>
+          ) : null
+        }
+      >
+        {bestPerformer ? bestPerformer.ticker : NA}
+      </SummaryMetric>
+      <SummaryMetric
+        label="Risk score"
+        info={<InfoTip label="risk score" text={TIPS.risk} />}
+        na={scores.risk == null}
+        context={risk?.label}
+      >
+        {scores.risk == null ? (
+          NA
         ) : (
           <>
-            <Signed value={totals.totalReturnPct} className={s.metricValue}>
-              {fmtSignedPct(totals.totalReturnPct)}
-            </Signed>
-            <Signed value={totals.totalPnl} className={s.metricSub}>
-              {fmtSignedMoney(totals.totalPnl)}
-            </Signed>
+            {scores.risk.toFixed(1)} <small>/ 10</small>
           </>
         )}
-      </Metric>
-      <Metric icon="bi-trophy" label="Best performer">
-        {bestPerformer ? (
-          <>
-            <span className={s.metricValue}>{bestPerformer.ticker}</span>
-            <Signed value={bestPerformer.returnPct} className={s.metricSub}>
-              {fmtSignedPct(bestPerformer.returnPct)}
-            </Signed>
-          </>
+      </SummaryMetric>
+      <SummaryMetric
+        label="Diversification"
+        info={<InfoTip label="diversification" text={TIPS.div} />}
+        na={scores.diversification == null}
+        context={div?.label}
+      >
+        {scores.diversification == null ? (
+          NA
         ) : (
-          <Missing />
+          <>
+            {scores.diversification} <small>/ 100</small>
+          </>
         )}
-      </Metric>
-      <Metric icon="bi-shield" label="Risk score" tip={TIPS.risk}>
-        <Score value={scores.risk?.toFixed(1)} of={10} badge={riskBadge(scores.risk)} />
-      </Metric>
-      <Metric icon="bi-layers" label="Diversification" tip={TIPS.div}>
-        <Score
-          value={scores.diversification}
-          of={100}
-          badge={diversificationBadge(scores.diversification)}
-        />
-      </Metric>
-    </section>
+      </SummaryMetric>
+    </SummaryMetrics>
   );
 }
 

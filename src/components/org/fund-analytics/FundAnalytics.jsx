@@ -16,6 +16,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { VisuallyHidden } from '@/components/ds';
@@ -55,18 +56,6 @@ import '@/components/org/command-center/command-center.css';
 import './fund-analytics.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
-
-function Kpi({ icon, label, loading, tone, title, children }) {
-  return (
-    <div className="tcc-kpi" role="listitem">
-      <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${tone ? ` tcc-${tone}` : ''}`} title={title}>
-        {loading ? <Skel w={64} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
 
 function Notice({ children }) {
   return (
@@ -216,7 +205,7 @@ export function FundAnalytics({ initialData = null, sampleViewer = false }) {
       <div className="tcc-top ofa-top">
         <div className="tcc-kpis" aria-busy={kpiBusy || undefined}>
           <div
-            className={`tcc-kpistrip ofa-kpistrip${fund.refreshing ? ' ofa-refreshing' : ''}`}
+            className={`ds-smetrics${fund.refreshing ? ' ofa-refreshing' : ''}`}
             role="list"
             aria-label="Fund figures"
           >

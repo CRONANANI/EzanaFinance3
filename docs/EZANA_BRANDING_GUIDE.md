@@ -192,12 +192,11 @@ How to build each one is in section 21.
 
 ### 6.4 Search pills
 
-Page search is `SearchCombo` from the dashboard kit: a neutral 1px outline, 40px tall, `--radius-md`, and `--border-focus` when focused. The pill below is the US Equities command bar's own.
+Page search is `SearchCombo` from the dashboard kit: a neutral 1px outline, 40px tall, `--radius-md`, and `--border-focus` when focused. US Equities uses it too since Dec 28 2026; there is no pill-shaped search left.
 
-- No fill and no shadow. The command bar's pill has no outline; every other search field does.
-- A search icon (`bi-search`) on the left, grey placeholder text, and a thin blinking bar where typing starts while the field is empty.
-- Filters inside the pill, on the right, are text only: the selected one is emerald text and icon, the others are grey text and icon. No outline around the selected filter.
-- A filter icon (`bi-sliders`) may sit at the far right, borderless.
+- One search per page, and it searches what the page is showing. The placeholder says what.
+- Filters sit beside the field, never inside it. A filter icon (`bi-sliders`) may follow the field, borderless.
+- A view switch on the same row goes to the right margin. The selected view is emerald text on an emerald tint, with no container around the group.
 
 ### 6.5 Focus and touch
 
@@ -223,7 +222,7 @@ Every dropdown in the app (a field that picks one value from a list) uses one de
 
 **Trigger**
 
-- Fully rounded (`var(--radius-xl)` on a 36px control), a 1px border at 14% of the text colour, a translucent ground (60% of the page ground) with a 12px backdrop blur, and `var(--shadow-sm)`.
+- 8px corners (`var(--radius-md)`), a 1px border at 14% of the text colour, a translucent ground (60% of the page ground) with a 12px backdrop blur, and no shadow. Never a pill.
 - Label in the body sans at 14px in the text colour; a placeholder in muted grey.
 - A chevron on the right in muted grey that turns over when the menu is open. An optional leading icon (Bootstrap Icons, or a flag in the language selector only).
 - Hover deepens the ground slightly. Keyboard focus shows a 2px emerald ring with a 2px offset. Disabled is 55% opacity.
@@ -636,7 +635,7 @@ Everything else in this guide still applies: no nested boxes, text-only tabs and
 | ------------------ | ---------------------------------------------------------------- |
 | Page margins       | The shell's canvas (section 3). Never set per page.              |
 | Between page rows  | 40px (32px on phones)                                            |
-| Between components | 32px. 24px between metrics.                                      |
+| Between components | 24px, and 24px between metrics.                                  |
 | Inside a component | No padding. 20px only where a tinted panel (a banner) has a fill |
 | Money table row    | 52px, 40px header                                                |
 | Action button      | 40px tall, small 32px, table row 30px. All have a 44px tap area. |
@@ -654,7 +653,7 @@ Everything else in this guide still applies: no nested boxes, text-only tabs and
 | Rows for that chart    | `src/lib/home/comparison-rows.js` (every line rebased to 0% on one session)                                                     |
 | Legend that toggles    | `SeriesLegend` (`src/components/charts/`)                                                                                       |
 | Period selector        | `DateSelector` (`src/components/ui/`), with `disabledRanges` for ranges longer than the history                                 |
-| Header and metric band | `k.pageHead` with `k.pageActions`; `cx(k.metrics, k.metricBand)` for a full-width row of metrics                                |
+| Header and metric band | `k.pageHead` with `k.pageActions`; `SummaryMetrics` for a full-width row of metrics                                             |
 | Page search            | `SearchCombo` from the kit: the field, Cmd or Ctrl K, and a grouped result menu. The page supplies the results                  |
 | Donut and its legend   | `DonutLegend` (`src/components/charts/`), over `EzDonut`                                                                        |
 | Small line of closes   | `Sparkline` (`src/components/charts/`), in tables and in posts (`fluid`)                                                        |
@@ -712,7 +711,7 @@ Community is the reference.
 The Learning Center is the reference.
 
 - A page with no title opens with its controls. The search, the actions and the workspace share **one grid**, so the search has exactly the width of the centre column. Never match it with margins. The `h1` stays for screen readers.
-- A short row of metrics that belongs to one person is a strip, not a row of cards: icon, label, value, and a hairline between them.
+- A short row of metrics is `SummaryMetrics`, as on every other dashboard. See section 9 of the design system.
 - The page search covers everything on offer. A filter inside a list covers that list only, and its card says how many match.
 - A rating that moves only when something happens is a **stepped** line (`stepAfter`), with the shared grid, gradient, tooltip, period selector and end tag (`EndTag`). Never smooth it and never fill gaps.
 - Structured rows use fixed columns for figures and status, and the text column takes the rest. In a narrow column the figures move under the title (a container query, not a window width).

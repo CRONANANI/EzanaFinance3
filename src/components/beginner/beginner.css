@@ -219,17 +219,6 @@ body.light-mode .beginner-first-analysis p {
   color: #525252;
 }
 
-.beginner-first-analysis button {
-  padding: 10px 18px;
-  border-radius: var(--radius-md);
-  border: none;
-  background: var(--emerald, var(--emerald));
-  color: #062117;
-  font-weight: 700;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
 .beginner-model-chip {
   display: inline-block;
   margin-left: 6px;

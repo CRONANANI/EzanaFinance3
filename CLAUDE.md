@@ -172,6 +172,8 @@
 - Component cards have no outline, ring, accent stripe, glow or shadow, in light or dark, and do
   not get a grey box instead. `npm run lint:cards` enforces it in CI. An exception needs a
   functional reason and an entry in `scripts/card-border-exceptions.json`.
+- Summary figures use `SummaryMetrics` and `SummaryMetric` (`src/components/ds/SummaryMetric.jsx`;
+  `OrgKpi` on council pages). Never write a new KPI tile or strip. Section 9 lists the exceptions.
 - Primary buttons are emerald, never black. Secondary buttons are a neutral outline. Charts have
   no glow.
 - Fix the shared rule. No blanket `border: none !important` and no override stylesheet.

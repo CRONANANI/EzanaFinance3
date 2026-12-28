@@ -66,22 +66,44 @@ export function InfoTip({ label, text }) {
  * { value, label, icon }. `words` sets sans labels instead of range codes; `large` matches the
  * height of the action buttons beside it.
  */
-export function Segmented({ options, value, onChange, label, words, large }) {
+export function Segmented({ options, value, onChange, label, words, large, tabs }) {
+  /* `tabs` is an id prefix: the row becomes a tablist for panels named `${tabs}-panel-${value}`,
+     with arrow keys, Home and End. */
+  const onKeyDown = (e) => {
+    const list = [...e.currentTarget.querySelectorAll('[role="tab"]')];
+    const i = list.indexOf(document.activeElement);
+    const to = {
+      ArrowRight: (i + 1) % list.length,
+      ArrowLeft: (i - 1 + list.length) % list.length,
+      Home: 0,
+      End: list.length - 1,
+    }[e.key];
+    if (i < 0 || to === undefined) return;
+    e.preventDefault();
+    list[to].focus();
+    list[to].click();
+  };
   return (
     <div
       className={cx(s.seg, words && s.segWords, large && s.segLarge)}
-      role="group"
+      role={tabs ? 'tablist' : 'group'}
       aria-label={label}
+      onKeyDown={tabs ? onKeyDown : undefined}
     >
       {options.map((opt) => {
         const o = typeof opt === 'string' ? { value: opt, label: opt } : opt;
+        const on = value === o.value;
+        const state = tabs
+          ? {
+              role: 'tab',
+              id: `${tabs}-tab-${o.value}`,
+              'aria-selected': on,
+              'aria-controls': `${tabs}-panel-${o.value}`,
+              tabIndex: on ? 0 : -1,
+            }
+          : { 'aria-pressed': on };
         return (
-          <button
-            key={o.value}
-            type="button"
-            aria-pressed={value === o.value}
-            onClick={() => onChange(o.value)}
-          >
+          <button key={o.value} type="button" onClick={() => onChange(o.value)} {...state}>
             {o.icon ? <i className={`bi ${o.icon}`} aria-hidden="true" /> : null}
             {o.label}
           </button>
@@ -145,20 +167,6 @@ export function EmptyState({ icon = 'bi-inbox', message, action }) {
       <i className={`bi ${icon}`} aria-hidden="true" />
       <span>{message}</span>
       {action}
-    </div>
-  );
-}
-
-/** One metric tile: icon (or `mark`) and label on top, the figures under it. */
-export function Metric({ icon, mark, label, tip, children, className }) {
-  return (
-    <div className={cx(s.metric, className)}>
-      <div className={s.metricHead}>
-        {mark || <i className={`bi ${icon}`} aria-hidden="true" />}
-        <span>{label}</span>
-        {tip ? <InfoTip label={label.toLowerCase()} text={tip} /> : null}
-      </div>
-      {children}
     </div>
   );
 }

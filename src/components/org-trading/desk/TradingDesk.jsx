@@ -17,6 +17,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -52,18 +53,6 @@ const FlagComposerModal = dynamic(
   () => import('../FlagComposerModal').then((m) => ({ default: m.FlagComposerModal })),
   { loading: () => null },
 );
-
-function Kpi({ icon, label, loading, tone, title, children }) {
-  return (
-    <div className="tcc-kpi" role="listitem">
-      <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${tone ? ` tcc-${tone}` : ''}`} title={title}>
-        {loading ? <Skel w={64} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
 
 const UNREALIZED_LABEL = {
   fund: 'Unrealized gain',
@@ -274,7 +263,7 @@ export function TradingDesk() {
       {/* Row 1: KPI strips and the page actions */}
       <div className="tcc-top otd-top">
         <div className="tcc-kpis" aria-busy={sLoading || bLoading || undefined}>
-          <div className="tcc-kpistrip" role="list" aria-label="Fund and review figures">
+          <div className="ds-smetrics" role="list" aria-label="Fund and review figures">
             <Kpi icon="bi-wallet2" label="Fund value" loading={sLoading}>
               {fmtMoney(perf?.total_value)}
             </Kpi>

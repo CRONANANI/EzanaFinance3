@@ -4,7 +4,10 @@ import { useEffect, useRef, useState, useCallback, useMemo, Suspense } from 'rea
 import dynamic from 'next/dynamic';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { StockHeatmap } from '@/components/company-research/StockHeatmap';
-import { AnimatedGlowingSearchBar } from '@/components/ui/animated-glowing-search-bar';
+import { ActionButton } from '@/components/ds';
+import { SearchCombo } from '@/components/dashboard/kit';
+import { searchSectors } from '@/lib/research/sector-search';
+import { matchHoldings } from '@/lib/portfolio-research/model';
 import { CompanyNews } from '@/components/research';
 import { ViewToggle } from '@/components/research/dossier/ViewToggle';
 import { ResearchFilterMenu } from '@/components/research/ResearchFilterMenu';
@@ -203,6 +206,15 @@ function CompanyResearchPageInner() {
     createList,
   } = useWatchlists();
   const searchRef = useRef(null);
+  /* Dec 28 2026: the search follows the view. The Sector and Portfolio searches read what the
+     page already holds, and each starts empty when its view opens. */
+  const [sectorQuery, setSectorQuery] = useState('');
+  const [holdingQuery, setHoldingQuery] = useState('');
+  const [holdings, setHoldings] = useState([]);
+  useEffect(() => {
+    setSectorQuery('');
+    setHoldingQuery('');
+  }, [view]);
   /* Section tabs (Overview, Valuation Models, Financials, Ownership & Flows,
      News & Sentiment, Filings & Events, Sonar Research): in-place panels with
      pinning. The tool choice and each card's data live
@@ -278,8 +290,7 @@ function CompanyResearchPageInner() {
   /* A ticker that arrives from another page (?ticker=) shows in the pill as
      already chosen: no suggestion dropdown until the reader edits it. */
   const [settledQuery, setSettledQuery] = useState('');
-  const showSuggestions =
-    suggestions.length > 0 && !(settledQuery && query.trim().toUpperCase() === settledQuery);
+  const settled = Boolean(settledQuery) && query.trim().toUpperCase() === settledQuery;
 
   useEffect(() => {
     const q = searchParams.get('q') || searchParams.get('ticker') || searchParams.get('symbol');
@@ -321,14 +332,6 @@ function CompanyResearchPageInner() {
       }
     },
     [view, setView, setQuery, clearSuggestions, completeTask],
-  );
-
-  const handleSearchInput = useCallback(
-    (eOrValue) => {
-      const q = typeof eOrValue === 'string' ? eOrValue : (eOrValue?.target?.value ?? '');
-      setQuery(q);
-    },
-    [setQuery],
   );
 
   const handleSelectSuggestion = useCallback(
@@ -496,37 +499,107 @@ function CompanyResearchPageInner() {
     }
   };
 
-  /* Search pill (Nov 10 2026): the page title and subtitle are gone; the
-     Company / Sector / Portfolio toggle sits inside the pill, left of the
-     filter icon, on every view. The h1 stays for screen readers only. */
+  /* A sector opens through ?sector=, the same way a heatmap tile and a shared link do. */
+  const openSector = useCallback(
+    (sector) => {
+      const sp = new URLSearchParams(searchParams.toString());
+      sp.set('view', 'sector');
+      sp.set('sector', sector);
+      router.replace(`${pathname}?${sp.toString()}`, { scroll: false });
+      setSectorQuery('');
+    },
+    [pathname, router, searchParams],
+  );
+  const showHolding = useCallback((text) => {
+    setHoldingQuery(text);
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document
+      .getElementById('portfolio-holdings')
+      ?.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+  }, []);
+
+  /* One search field for the three views; what it searches follows the view. */
+  const search = {
+    company: {
+      label: 'Search company or ticker',
+      placeholder: 'Search company or ticker',
+      query,
+      onQuery: setQuery,
+      busy: searchLoading,
+      onSubmit: (q) => handleSelectStock(q.toUpperCase()),
+      groups: [
+        {
+          title: 'Companies',
+          items: (settled ? [] : suggestions).map((c) => ({
+            key: c.symbol,
+            label: c.name || c.symbol,
+            meta: c.symbol,
+            onSelect: () => handleSelectSuggestion(c),
+          })),
+        },
+      ],
+    },
+    industry: {
+      label: 'Search sectors or sector ETFs',
+      placeholder: 'Search sectors or sector ETFs',
+      query: sectorQuery,
+      onQuery: setSectorQuery,
+      emptyText: 'No sector matches. Try a sector name or an ETF such as XLE.',
+      onSubmit: (q) => {
+        const best = searchSectors(q)[0];
+        if (best) openSector(best.sector);
+      },
+      groups: [
+        {
+          title: 'Sectors',
+          items: searchSectors(sectorQuery).map((x) => ({
+            key: x.etf,
+            label: x.name,
+            meta: x.etf,
+            onSelect: () => openSector(x.sector),
+          })),
+        },
+      ],
+    },
+    portfolio: {
+      label: 'Search portfolio holdings',
+      placeholder: 'Search portfolio holdings',
+      query: holdingQuery,
+      onQuery: setHoldingQuery,
+      emptyText: 'No holding in this portfolio matches.',
+      onSubmit: showHolding,
+      groups: [
+        {
+          title: 'Holdings',
+          items: matchHoldings(holdings, holdingQuery)
+            .slice(0, 8)
+            .map((h) => ({
+              key: h.ticker || h.name,
+              label: h.name || h.ticker,
+              meta: h.ticker,
+              onSelect: () => showHolding(h.ticker || h.name),
+            })),
+        },
+      ],
+    },
+  }[view];
+
+  /* The field starts on the left margin and the view switch ends on the right one. The h1 stays
+     for screen readers only. */
   const searchPill = (
     <>
       <h1 className="crx-visually-hidden">US Equities</h1>
-      <div
-        className="company-search-wrapper crx-search"
-        ref={searchRef}
-        data-task-target="research-search-bar"
-      >
-        <AnimatedGlowingSearchBar
-          value={query}
-          onChange={handleSearchInput}
-          onSearch={(q) => q && handleSelectStock(q.toUpperCase())}
-          placeholder="Search company or ticker (e.g., NVDA, Apple Inc.)"
-          suggestions={suggestions}
-          onSelectSuggestion={handleSelectSuggestion}
-          showSuggestions={showSuggestions}
-          onFocus={() => {}}
-          loading={searchLoading}
-          trailing={<ViewToggle view={view} setView={setView} />}
-          filter={
-            <ResearchFilterMenu
-              view={view}
-              filters={filters}
-              onChoose={handleChooseFilter}
-              onReset={handleResetFilters}
-            />
-          }
-        />
+      <div className="crx-topbar">
+        <div className="crx-topbar__find" ref={searchRef} data-task-target="research-search-bar">
+          <SearchCombo key={view} className="crx-topbar__search" {...search} />
+          <ResearchFilterMenu
+            view={view}
+            filters={filters}
+            onChoose={handleChooseFilter}
+            onReset={handleResetFilters}
+          />
+        </div>
+        <ViewToggle view={view} setView={setView} />
       </div>
     </>
   );
@@ -542,6 +615,9 @@ function CompanyResearchPageInner() {
             filters={filters}
             onOpenCompany={handleSelectStock}
             onPortfolioSelection={setPortfolioSelection}
+            holdingQuery={holdingQuery}
+            onHoldingQuery={setHoldingQuery}
+            onHoldings={setHoldings}
           />
           {councilReady && <CouncilSleeves council={council} />}
         </div>
@@ -558,9 +634,9 @@ function CompanyResearchPageInner() {
               New here? Let&apos;s analyze Apple together. We&apos;ll walk you through the models
               and key metrics.
             </p>
-            <button type="button" onClick={handleStartAppleAnalysis}>
-              Analyze AAPL together →
-            </button>
+            <ActionButton variant="primary" onClick={handleStartAppleAnalysis}>
+              Analyze AAPL together
+            </ActionButton>
           </div>
         )}
 

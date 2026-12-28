@@ -1823,3 +1823,165 @@ body:not(.light-mode) .ds-metric__foot {
   gap: 6px;
   font-size: var(--type-micro-size);
 }
+
+/* ── Summary metrics (SummaryMetric.jsx, Dec 28 2026) ────────────────────
+   The only place their sizes are set. 104px tall as a rule, 96px at least on
+   a phone, taller when the words need it: nothing is clipped to hold the
+   height. Equal columns, 24px apart (12px on a phone). */
+.ds-smetrics {
+  --smetric-cols: 4;
+  --smetric-gap: 24px;
+  --smetric-min: 160px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      min(
+        100%,
+        max(
+          var(--smetric-min),
+          (100% - (var(--smetric-cols) - 1) * var(--smetric-gap)) / var(--smetric-cols)
+        )
+      ),
+      1fr
+    )
+  );
+  gap: var(--smetric-gap);
+  margin: 0;
+  min-width: 0;
+}
+/* Columns from the count, so a row never leaves one metric alone on a wide screen. */
+.ds-smetrics:has(> :nth-child(2):last-child) {
+  --smetric-cols: 2;
+}
+.ds-smetrics:has(> :nth-child(3):last-child) {
+  --smetric-cols: 3;
+}
+.ds-smetrics:has(> :nth-child(5):last-child),
+.ds-smetrics:has(> :nth-child(9):last-child),
+.ds-smetrics:has(> :nth-child(10):last-child) {
+  --smetric-cols: 5;
+}
+.ds-smetrics:has(> :nth-child(6):last-child) {
+  --smetric-cols: 6;
+}
+/* Five on a tablet read as three and two, never four and one. */
+@media (max-width: 1023px) {
+  .ds-smetrics:has(> :nth-child(5):last-child) {
+    --smetric-cols: 3;
+  }
+}
+.ds-smetric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 104px;
+  padding: 14px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-nested);
+  text-align: center;
+  container-type: inline-size;
+}
+.ds-smetric__label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.ds-smetric__label > .bi {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.ds-smetric__value {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 6px;
+  max-width: 100%;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(16px, 11.5cqi, 22px); /* a long figure in a narrow tile shrinks, never breaks */
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 28px;
+}
+.ds-smetric__value.is-words {
+  font-family: var(--font-sans);
+  font-size: 18px;
+}
+.ds-smetric__value.is-pos {
+  color: var(--positive);
+}
+body.light-mode .ds-smetric__value.is-pos {
+  color: var(--emerald-text);
+}
+.ds-smetric__value.is-neg {
+  color: var(--negative);
+}
+.ds-smetric__value.is-warn {
+  color: color-mix(in srgb, var(--warning) 72%, var(--text-primary));
+}
+.ds-smetric__value.is-muted {
+  color: var(--text-muted);
+}
+/* A unit or a second figure beside the value. */
+.ds-smetric__value :is(small, .ds-smetric__unit) {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.ds-smetric__context {
+  max-width: 100%;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+}
+.ds-smetric__visual {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 8px;
+}
+.ds-smetric__skel {
+  width: 96px;
+  height: 22px;
+  margin: 9px 0 3px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.ds-smetric__skel.is-label {
+  width: 64px;
+  height: 12px;
+  margin: 2px 0;
+}
+@media (max-width: 767px) {
+  .ds-smetrics {
+    --smetric-gap: 12px;
+    --smetric-min: 140px;
+  }
+  .ds-smetric {
+    min-height: 96px;
+    padding: 12px;
+  }
+  .ds-smetric__value {
+    font-size: clamp(16px, 14cqi, 20px);
+  }
+}

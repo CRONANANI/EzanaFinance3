@@ -549,59 +549,6 @@
 }
 
 /* ── Metric cards (centered, with a visual — compact ~half height) ── */
-.gcx-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-.gcx-metric {
-  display: flex;
-  flex-direction: column;
-  align-items: center; /* centered per design direction */
-  justify-content: center;
-  gap: 2px;
-  text-align: center;
-  padding: 7px 12px;
-  border-radius: var(--radius-lg, 12px);
-  background: transparent;
-  min-height: 52px; /* was 96px — the real driver of the change */
-}
-.gcx-metric-label {
-  font-family: var(--font-mono);
-  font-size: var(--ds-type-eyebrow-size);
-  font-weight: var(--ds-type-eyebrow-weight);
-  letter-spacing: var(--ds-type-eyebrow-tracking);
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-}
-.gcx-metric-value {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--type-value-sm-size);
-  font-weight: var(--type-value-sm-weight);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  color: var(--text-primary);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.gcx-metric-name {
-  font-size: var(--ds-type-disclaimer-size);
-  font-weight: var(--ds-type-strong);
-  line-height: 1.2;
-  color: var(--gcx-accent, var(--emerald));
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-.gcx-metric-meta {
-  font-family: var(--font-mono);
-  font-size: var(--ds-type-eyebrow-size);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-faint);
-}
 
 /* Composition strip (card 1) */
 .gcx-mstrip {
@@ -1215,9 +1162,6 @@
 }
 
 @media (max-width: 900px) {
-  .gcx-stats {
-    grid-template-columns: 1fr;
-  }
   .gcx-body {
     flex-direction: column;
     /* align-items: flex-start is a ROW-axis alignment on the desktop layout;
@@ -1244,9 +1188,6 @@
 /* ── tablet / large phone ── */
 @media (max-width: 768px) {
   /* Stat cards: 3-up is too cramped for a 22px numeric value on a phone. */
-  .gcx-stats {
-    grid-template-columns: repeat(2, 1fr);
-  }
   /* Donut + legend stack instead of fighting for width in one flex row. */
   .gcx-donut-wrap {
     flex-direction: column;
@@ -1282,9 +1223,6 @@
     padding: 0 16px 48px;
   }
   /* One stat per row so the value + label never clip at 360px. */
-  .gcx-stats {
-    grid-template-columns: 1fr;
-  }
   /* Recipient rows: drop the mini category bar and keep name + value legible. */
   .gcx-row {
     grid-template-columns: 22px 1fr auto;
@@ -1661,8 +1599,6 @@
   50% {
     opacity: 0;
   }
-}
-@media (prefers-reduced-motion: reduce) {
 }
 
 .gcx-spin {

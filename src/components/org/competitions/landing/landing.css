@@ -9,17 +9,6 @@
 .ocp-page {
   container: ocp / inline-size;
 }
-.ocp-kpistrip {
-  grid-template-columns: repeat(5, auto);
-}
-.ocp-kpistrip .tcc-kpi:nth-child(4n + 1) {
-  padding-left: 24px;
-  border-left: 1px solid var(--ez-rule);
-}
-.ocp-kpistrip .tcc-kpi:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
 
 /* ── Page tabs: text only, emerald when selected ─────────────────────────── */
 .ocp-tabs {
@@ -499,30 +488,12 @@
     margin-top: 16px;
     border-top: 1px solid var(--ez-rule);
   }
-  .ocp-kpistrip {
-    grid-template-columns: repeat(3, auto);
-  }
-  .ocp-kpistrip .tcc-kpi:nth-child(3n + 1) {
-    padding-left: 0;
-    border-left: 0;
-  }
 }
 @container ocp (max-width: 620px) {
   .ocp-col-admission,
   .ocp-col-field,
   .ocp-col-ends {
     display: none;
-  }
-  .ocp-kpistrip {
-    grid-template-columns: repeat(2, auto);
-  }
-  .ocp-kpistrip .tcc-kpi {
-    padding-left: 24px;
-    border-left: 1px solid var(--ez-rule);
-  }
-  .ocp-kpistrip .tcc-kpi:nth-child(2n + 1) {
-    padding-left: 0;
-    border-left: 0;
   }
   .ocp-table {
     table-layout: auto;

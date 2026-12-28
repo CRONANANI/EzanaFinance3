@@ -1,5 +1,6 @@
 'use client';
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button, Input, Modal } from '@/components/ds';
@@ -139,19 +140,19 @@ export function CommandCenterClient({
 
       {tab === 'overview' && (
         <>
-          <div className="tcc-kpistrip pcx-kpis" role="list" aria-label="Event figures">
+          <div className="ds-smetrics" role="list" aria-label="Event figures">
             <Kpi
               icon="bi-people"
               label="Teams"
-              value={c.teams}
+              value={c.teams ?? 0}
               sub={`${c.teamsRegistered || 0} registered`}
             />
-            <Kpi icon="bi-upload" label="Submitted" value={c.teamsSubmitted} />
-            <Kpi icon="bi-person-badge" label="Judges" value={c.judges} />
+            <Kpi icon="bi-upload" label="Submitted" value={c.teamsSubmitted ?? 0} />
+            <Kpi icon="bi-person-badge" label="Judges" value={c.judges ?? 0} />
             <Kpi
               icon="bi-door-open"
               label="Rooms"
-              value={c.rooms}
+              value={c.rooms ?? 0}
               sub={`${c.rounds || 0} rounds`}
             />
           </div>
@@ -209,16 +210,6 @@ export function CommandCenterClient({
           }}
         />
       )}
-    </div>
-  );
-}
-
-function Kpi({ icon, label, value, sub }) {
-  return (
-    <div className="tcc-kpi" role="listitem" title={sub}>
-      <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className="tcc-kpi__value tcc-mono">{value ?? 0}</span>
     </div>
   );
 }

@@ -315,7 +315,7 @@ export function CohortsPage({ initialData = null, sampleViewer = false, initialA
 
   const kpis = (
     <div className="coh-kpis coh-kpis--top" aria-busy={listLoading || undefined}>
-      <div className="tcc-kpistrip coh-kpistrip--5" role="list" aria-label="Cohort figures">
+      <div className="ds-smetrics" role="list" aria-label="Cohort figures">
         <Kpi icon="bi-pin-angle" label="Current cohort" loading={listLoading} na={!current} text>
           {current ? current.name : 'None set'}
         </Kpi>

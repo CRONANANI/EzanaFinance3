@@ -25,6 +25,9 @@ export function pts(v, d = 1) {
 
 export const tone = (v) => (!ok(v) || v === 0 ? '' : v > 0 ? 'pfw-pos' : 'pfw-neg');
 
+/** The summary metric's tone name for a signed figure. */
+export const sign = (v) => (!ok(v) || v === 0 ? undefined : v > 0 ? 'pos' : 'neg');
+
 export function day(d, style = 'short') {
   if (!d) return NA;
   const t = new Date(String(d).length === 10 ? `${d}T12:00:00Z` : d);
@@ -33,6 +36,18 @@ export function day(d, style = 'short') {
     'en-US',
     style === 'short'
       ? { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }
+      : { month: 'short', year: '2-digit', timeZone: 'UTC' },
+  );
+}
+
+/** A chart axis label: day and month inside about a year, month and year beyond. */
+export function tick(d, spanDays) {
+  const t = new Date(`${String(d).slice(0, 10)}T12:00:00Z`);
+  if (Number.isNaN(t.getTime())) return '';
+  return t.toLocaleDateString(
+    'en-US',
+    spanDays <= 400
+      ? { month: 'short', day: 'numeric', timeZone: 'UTC' }
       : { month: 'short', year: '2-digit', timeZone: 'UTC' },
   );
 }

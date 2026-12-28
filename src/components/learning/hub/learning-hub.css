@@ -406,62 +406,6 @@ body.light-mode .lh-gem {
   gap: 16px 24px;
   padding-block: 8px;
 }
-.lh-kpis {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  gap: 16px 0;
-  margin: 0;
-}
-.lh-kpi {
-  display: grid;
-  grid-template-areas:
-    'icon label'
-    'icon value';
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 14px;
-  align-items: center;
-  padding: 0 28px;
-}
-.lh-kpi:first-child {
-  padding-left: 0;
-}
-.lh-kpi + .lh-kpi {
-  border-left: 1px solid var(--db-rule);
-}
-.lh-kpi > i {
-  grid-area: icon;
-  color: var(--emerald-text);
-  font-size: 24px;
-  line-height: 1;
-}
-.lh-kpi dt {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 24px;
-  color: var(--text-muted);
-  font-size: 13px;
-  white-space: nowrap;
-}
-.lh-kpi dd {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.35;
-  white-space: nowrap;
-}
-.lh-kpi .lh-delta {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0;
-}
 .lh-kpi__words {
   display: inline-flex;
   align-items: center;
@@ -1033,9 +977,6 @@ body.light-mode .lh-gem {
   .lh-actions .ds-act {
     font-size: 13px;
   }
-  .lh-kpi {
-    padding: 0 20px;
-  }
 }
 /* Two columns: the tracks become a compact selector across the top. */
 @media (max-width: 1199px) {
@@ -1059,17 +1000,6 @@ body.light-mode .lh-gem {
   }
 }
 @media (max-width: 959px) {
-  .lh-kpis {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: 100%;
-  }
-  .lh-kpi {
-    padding: 0;
-  }
-  .lh-kpi + .lh-kpi {
-    border-left: 0;
-  }
   .lh-layout.lh-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1084,12 +1014,6 @@ body.light-mode .lh-gem {
   .lh-right,
   .lh-path {
     gap: 16px;
-  }
-  .lh-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .lh-kpi:first-child {
-    grid-column: 1 / -1;
   }
   .lh-hero__icon {
     display: none;

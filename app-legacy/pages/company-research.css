@@ -1131,10 +1131,6 @@ body.light-mode .suggestion-item.highlighted {
 
 .heatmap-container {
   position: relative;
-  min-height: 480px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: #0a0f14;
 }
 
 .heatmap-grid {
@@ -1248,9 +1244,6 @@ body.light-mode .suggestion-item.highlighted {
     width: 100%;
     justify-content: space-between;
   }
-  .heatmap-container {
-    min-height: 400px;
-  }
 }
 
 @media (max-width: 768px) {
@@ -1262,9 +1255,6 @@ body.light-mode .suggestion-item.highlighted {
   }
   .market-chart-footer {
     justify-content: center;
-  }
-  .heatmap-container {
-    min-height: 320px;
   }
 }
 
@@ -1284,10 +1274,6 @@ body.light-mode .market-chart-section .chart-container.compact {
 
 body.light-mode .chart-loading {
   background: rgba(255, 255, 255, 0.8);
-}
-
-body.light-mode .heatmap-container {
-  background: #f0f0ec;
 }
 
 body.light-mode .model-metric-card {
@@ -1359,8 +1345,7 @@ body.light-mode .model-metric-card:hover {
 }
 
 .cr-heatmap-layout--full .cr-heatmap-main .heatmap-container {
-  /* Slightly taller now that the layout has more horizontal real estate. */
-  min-height: 520px;
+  min-height: 0;
 }
 
 .cr-heatmap-main {
@@ -1385,7 +1370,6 @@ body.light-mode .model-metric-card:hover {
 
 .cr-heatmap-main .heatmap-container {
   flex: 1;
-  min-height: 420px;
 }
 
 /*
@@ -1587,9 +1571,6 @@ body.light-mode .model-metric-card:hover {
     max-height: 50vh;
   }
 
-  .cr-heatmap-layout--full .cr-heatmap-main .heatmap-container {
-    min-height: 380px;
-  }
 }
 
 @media (max-width: 768px) {

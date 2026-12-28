@@ -1,5 +1,6 @@
 'use client';
 
+import { OrgKpi as Stat } from '@/components/org/shared/OrgKpi';
 import { useEffect, useRef, useState } from 'react';
 import {
   NA,
@@ -12,18 +13,6 @@ import { Section, SectionError, Skel } from '@/components/org/command-center/par
 import { DocumentBody } from './DocumentBody';
 import { Flags, Mono, OpenTitle, StatusText } from './parts';
 import { Spinner } from '@/components/ds/Spinner';
-
-function Stat({ icon, label, children, loading, tone }) {
-  return (
-    <div className="tcc-kpi" role="listitem">
-      <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${tone ? ` tcc-${tone}` : ''}`}>
-        {loading ? <Skel w={40} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
 
 /**
  * The ticker dossier: every document the viewer can read on one ticker,
@@ -172,7 +161,7 @@ export function TickerView({
               Summarize all
             </button>
           </div>
-          <div className="tcc-kpistrip orl-kpis orl-kpis--dossier" role="list" aria-busy={loading}>
+          <div className="ds-smetrics" role="list" aria-busy={loading}>
             <Stat icon="bi-journal-text" label="Documents" loading={loading}>
               {s?.docCount ?? 0}
             </Stat>

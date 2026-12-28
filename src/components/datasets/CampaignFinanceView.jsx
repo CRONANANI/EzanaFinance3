@@ -16,6 +16,7 @@
  * labeled on every card. Reuses the shared headshot resolver + pol-campaign-
  * finance.css — no forked section logic.
  */
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { resolveHeadshot } from '@/lib/politicians/headshots';
@@ -210,17 +211,13 @@ function MoneyMapStrip({ cycle }) {
     },
   ];
   return (
-    <div className="pcf-strip">
+    <SummaryMetrics label="Campaign finance figures" className="pcf-strip">
       {cards.map((c) => (
-        <div key={c.label} className="pcf-stat">
-          <div className="pcf-stat-label">{c.label}</div>
-          <div className="pcf-stat-value">
-            {loading ? '–' : c.count ? Number(c.value || 0) : fmtMoney(c.value)}
-          </div>
-          <div className="pcf-stat-sub">{c.sub}</div>
-        </div>
+        <SummaryMetric key={c.label} label={c.label} context={c.sub} loading={loading}>
+          {c.count ? Number(c.value || 0) : fmtMoney(c.value)}
+        </SummaryMetric>
       ))}
-    </div>
+    </SummaryMetrics>
   );
 }
 

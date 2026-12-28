@@ -7,6 +7,8 @@
  *   query / onQuery   the controlled text
  *   groups            [{ title, items: [{ key, lead?, label, extra?, meta?, onSelect }] }]
  *   busy              results are still loading
+ *   onSubmit          Enter with no result highlighted: (text) => void
+ *   emptyText         what the menu says when nothing matches
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import s from './kit.module.css';
@@ -28,6 +30,8 @@ export function SearchCombo({
   onQuery,
   groups,
   busy = false,
+  onSubmit,
+  emptyText,
   className = '',
 }) {
   const isMac = useIsMac();
@@ -75,6 +79,12 @@ export function SearchCombo({
   const onKeyDown = (e) => {
     if (e.key === 'Escape') {
       setOpen(false);
+      return;
+    }
+    if (e.key === 'Enter' && active < 0 && onSubmit && term) {
+      e.preventDefault();
+      setOpen(false);
+      onSubmit(term);
       return;
     }
     if (!items.length) return;
@@ -138,7 +148,7 @@ export function SearchCombo({
         <div className={s.searchMenu} id={listId} role="listbox" aria-label="Search results">
           {items.length ? null : (
             <div className={s.searchEmpty} role="status">
-              {busy ? 'Searching…' : `No matches for “${term}”.`}
+              {busy ? 'Searching…' : emptyText || `No matches for “${term}”.`}
             </div>
           )}
           {shown.map((g) => (

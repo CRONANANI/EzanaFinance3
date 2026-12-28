@@ -52,25 +52,6 @@
 }
 
 /* ── Market overview ─────────────────────────────────────────────── */
-.am2-metric-body {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-}
-.am2-metric-figures {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.am2-metric-sub.am2-metric-sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
-  font-family: var(--font-sans);
-}
 .am2-chip,
 .am2-tag {
   display: inline-flex;
@@ -335,18 +316,9 @@
 }
 
 /* ── Responsive ──────────────────────────────────────────────────── */
-@media (max-width: 1439px) {
-  .am2-metric-body .am2-spark {
-    width: 72px;
-  }
-}
 @media (max-width: 767px) {
   .am2-side {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .am2-metric-body {
-    flex-direction: column;
-    align-items: flex-start;
   }
   /* The headline takes the row; its time and topic sit above it, its source below. */
   .am2-news thead {

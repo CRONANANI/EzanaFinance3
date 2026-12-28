@@ -23,12 +23,12 @@ export default function CouncilRankingsLoading() {
           <div className="crx-actions__links">{bar(220, 14)}</div>
         </div>
         <div className="crx-kpis">
-          <div className="tcc-kpistrip crx-kpistrip" aria-hidden="true">
+          <div className="ds-smetrics" aria-hidden="true">
             {[0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="tcc-kpi crx-kpi">
-                <span className="tcc-kpi__icon" />
-                <span className="tcc-kpi__label">{bar(80, 10)}</span>
-                <span className="tcc-kpi__value">{bar(48, 16)}</span>
+              <div key={i} className="ds-smetric">
+                <span className="ds-smetric__icon" />
+                <span className="ds-smetric__label">{bar(80, 10)}</span>
+                <span className="ds-smetric__value">{bar(48, 16)}</span>
               </div>
             ))}
           </div>

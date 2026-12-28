@@ -13,18 +13,9 @@
   font-size: 12px;
   font-weight: 600;
 }
-.oas-page .tcc-kpi__icon.tcc-neg {
-  color: var(--negative);
-}
 /* Four figures and the page actions share one line at desktop width. */
 .oas-top {
   column-gap: 20px;
-}
-.oas-page .tcc-kpi {
-  padding: 0 16px;
-}
-.oas-page .tcc-kpi:nth-child(4n + 1) {
-  padding-left: 0;
 }
 .oas-actions {
   gap: 12px 20px;

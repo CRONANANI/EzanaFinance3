@@ -17,6 +17,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { VisuallyHidden } from '@/components/ds';
@@ -57,18 +58,6 @@ import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 /* Where invitations really happen: the Organization tab of Settings, which
    only executives have. */
 const INVITE_HREF = '/settings?tab=organization';
-
-function Kpi({ icon, label, loading, tone, title, children }) {
-  return (
-    <div className="tcc-kpi" role="listitem">
-      <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${tone ? ` tcc-${tone}` : ''}`} title={title}>
-        {loading ? <Skel w={56} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
 
 function Notice({ children }) {
   return (
@@ -230,7 +219,7 @@ export function OrgChart({ initialData = null, sampleViewer = false }) {
       {/* Row 1: the council's figures and the page actions */}
       <div className="tcc-top ooc-top">
         <div className="tcc-kpis" aria-busy={loading || undefined}>
-          <div className="tcc-kpistrip" role="list" aria-label="Council figures">
+          <div className="ds-smetrics" role="list" aria-label="Council figures">
             <Kpi icon="bi-people" label="Members" loading={loading} tone={failed ? 'na' : ''}>
               {count(counts.members)}
             </Kpi>

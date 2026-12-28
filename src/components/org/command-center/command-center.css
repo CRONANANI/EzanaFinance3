@@ -216,66 +216,16 @@
   border-bottom: 1px solid var(--ez-rule);
 }
 .tcc-kpis {
+  /* The figures take the whole row; the page's actions follow beneath, on the right. */
+  flex: 1 1 100%;
   min-width: 0;
 }
 /* Four cells to a row, columns only as wide as their content. */
-.tcc-kpistrip {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  justify-content: start;
-  row-gap: 12px;
-}
-.tcc-kpi {
-  display: grid;
-  grid-template-columns: 28px auto;
-  grid-template-rows: auto auto;
-  column-gap: 10px;
-  align-items: center;
-  justify-content: start;
-  min-height: 48px;
-  padding: 0 24px;
-  border-left: 1px solid var(--ez-rule);
-}
-.tcc-kpi:nth-child(4n + 1) {
-  padding-left: 0;
-  border-left: 0;
-}
-.tcc-kpi__icon {
-  grid-row: 1 / 3;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  font-size: 16px;
-  color: var(--text-muted);
-}
-.tcc-kpi__label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-.tcc-kpi__value {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-height: 24px;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--text-primary);
-  white-space: nowrap;
-}
-.tcc-kpi__value.tcc-pos,
-.tcc-kpi__value .tcc-pos {
+.ds-smetric__value .tcc-pos {
   color: var(--positive);
 }
-.tcc-kpi__value.tcc-neg,
-.tcc-kpi__value .tcc-neg {
+.ds-smetric__value .tcc-neg {
   color: var(--negative);
-}
-.tcc-kpi__value.tcc-na {
-  color: var(--text-muted);
 }
 
 .tcc-actions {
@@ -894,18 +844,6 @@
     align-items: flex-start;
     text-align: left;
     flex: 1 1 100%;
-  }
-  .tcc-kpistrip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .tcc-kpi,
-  .tcc-kpi:nth-child(4n + 1) {
-    padding: 0 0 0 16px;
-    border-left: 1px solid var(--ez-rule);
-  }
-  .tcc-kpi:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
   }
   .tcc-perf__body {
     display: block;

@@ -11,6 +11,7 @@
  *  - YoY and quarterly series → derived from the loaded award dates where the
  *    data supports it, else an honest empty state.
  */
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useMemo, useState, useEffect, useCallback, useId, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -478,11 +479,10 @@ export default function GovContractsClient({
 
         {/* main column */}
         <main className="gcx-main">
-          <div className="gcx-stats">
+          <SummaryMetrics label="Contract totals">
             <MetricCard
               label="Total obligated"
               value={fmtUSD(totalObligatedTrue)}
-              accent="var(--emerald)"
               visual={
                 <ShareStrip ranking={viewRanking} colorOf={colorOf} total={totalObligatedTrue} />
               }
@@ -491,12 +491,11 @@ export default function GovContractsClient({
             <MetricCard
               label="Awards"
               value={fmtInt(totalAwards)}
-              accent="var(--info)"
               visual={<CountSpark series={countSeries} />}
               meta="in current selection"
             />
-            <DispersionCard agencyTotals={agencyTotals} colorOf={colorOf} />
-          </div>
+            <DispersionCard agencyTotals={agencyTotals} />
+          </SummaryMetrics>
 
           <AgencyLegend
             ranking={viewRanking}
@@ -1072,14 +1071,11 @@ function AgencyRow({ agency, count, share, color, active, onClick }) {
  * Centered metric card. `visual` is an optional node rendered between the value
  * and the meta line.
  */
-function MetricCard({ label, value, meta, visual, accent }) {
+function MetricCard({ label, value, meta, visual }) {
   return (
-    <div className="gcx-metric" style={accent ? { '--gcx-accent': accent } : undefined}>
-      <div className="gcx-metric-label">{label}</div>
-      <div className="gcx-metric-value gcx-mono">{value}</div>
-      {visual}
-      {meta && <div className="gcx-metric-meta">{meta}</div>}
-    </div>
+    <SummaryMetric label={label} context={meta} visual={visual}>
+      {value}
+    </SummaryMetric>
   );
 }
 
@@ -1155,7 +1151,7 @@ function CountSpark({ series }) {
  * revealing cut — an agency can hold a small share of dollars while issuing the
  * overwhelming majority of individual awards.
  */
-function DispersionCard({ agencyTotals, colorOf }) {
+function DispersionCard({ agencyTotals }) {
   const stat = useMemo(() => {
     if (!agencyTotals.length) return null;
     const totalAwards = agencyTotals.reduce((s, a) => s + a.count, 0);
@@ -1170,15 +1166,13 @@ function DispersionCard({ agencyTotals, colorOf }) {
   }, [agencyTotals]);
 
   if (!stat) {
-    return <MetricCard label="Award concentration" value="–" meta="" />;
+    return <MetricCard label="Award concentration" value="N/A" />;
   }
   return (
     <MetricCard
       label="Most awards issued"
       value={`${stat.pct}%`}
-      accent={colorOf(stat.agency)}
-      visual={<div className="gcx-metric-name">{stat.agency}</div>}
-      meta={`${fmtUSD(stat.avg)} average award`}
+      meta={`${stat.agency}, ${fmtUSD(stat.avg)} average award`}
     />
   );
 }

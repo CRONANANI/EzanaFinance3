@@ -9,6 +9,7 @@
  * sync across the ranking, matrix, table, findings and the selected-category panel.
  * Flat canvas (ez-canvas, home-canvas.css imported last), hairlines and whitespace only.
  */
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { EzanaQLButton } from '@/components/datasets/ezanaql-popup/EzanaQLPopup';
@@ -121,39 +122,29 @@ function Controls({ model, meta, ingest, onExport }) {
 function Kpis({ model }) {
   const { kpis, period } = model;
   return (
-    <dl className="csp-kpis">
-      <div className="csp-kpi">
-        <dt>Retail and food services</dt>
-        <dd>
-          <Money value={kpis.total} className="csp-kpi-v" />
-        </dd>
-        <span className="csp-kpi-s">Total sales, {month(period)}, seasonally adjusted</span>
-      </div>
-      <div className="csp-kpi">
-        <dt>Month over month</dt>
-        <dd>
-          <Pct value={kpis.mom} className="csp-kpi-v" />
-        </dd>
-        <span className="csp-kpi-s">vs {month(shiftMonth(period, -1))}</span>
-      </div>
-      <div className="csp-kpi">
-        <dt>Year over year</dt>
-        <dd>
-          <Pct value={kpis.yoy} className="csp-kpi-v" />
-        </dd>
-        <span className="csp-kpi-s">vs {month(shiftMonth(period, -12))}, nominal</span>
-      </div>
-      <div className="csp-kpi">
-        <dt>Leading category</dt>
-        <dd className="csp-kpi-lead">
-          <span className="csp-kpi-name" title={kpis.leader?.label}>
-            {kpis.leader ? kpis.leader.label : NA}
-          </span>
-          <Pct value={kpis.leader?.yoy} className="csp-kpi-v" />
-        </dd>
-        <span className="csp-kpi-s">Highest YoY growth, {month(period)}</span>
-      </div>
-    </dl>
+    <SummaryMetrics label="Retail sales summary">
+      <SummaryMetric
+        label="Retail and food services"
+        context={`Total sales, ${month(period)}, seasonally adjusted`}
+      >
+        <Money value={kpis.total} />
+      </SummaryMetric>
+      <SummaryMetric label="Month over month" context={`vs ${month(shiftMonth(period, -1))}`}>
+        <Pct value={kpis.mom} />
+      </SummaryMetric>
+      <SummaryMetric
+        label="Year over year"
+        context={`vs ${month(shiftMonth(period, -12))}, nominal`}
+      >
+        <Pct value={kpis.yoy} />
+      </SummaryMetric>
+      <SummaryMetric
+        label="Leading category"
+        context={`${kpis.leader ? kpis.leader.label : NA}. Highest YoY growth, ${month(period)}`}
+      >
+        <Pct value={kpis.leader?.yoy} />
+      </SummaryMetric>
+    </SummaryMetrics>
   );
 }
 

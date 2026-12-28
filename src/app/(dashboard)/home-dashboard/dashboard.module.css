@@ -132,3 +132,7 @@
     min-width: 580px;
   }
 }
+/* Two by two beside the chart. */
+.intro .keyMetrics {
+  --smetric-cols: 2;
+}

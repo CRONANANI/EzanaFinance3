@@ -20,10 +20,9 @@ export default function PitchesLoading() {
       className="dashboard-page-inset ez-canvas tcc-page opp-page"
     >
       <div className="tcc-top">
-        <div className="tcc-kpistrip">
+        <div className="ds-smetrics">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="tcc-kpi">
-              <span className="tcc-kpi__icon">{bar(20, 20)}</span>
+            <div key={i} className="ds-smetric">
               {bar(72, 10)}
               {bar(48, 16)}
             </div>
