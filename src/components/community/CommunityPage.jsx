@@ -32,7 +32,7 @@ import {
   ContributorsCard,
 } from './CommunityRail';
 import { PanelHead, TopicsPanel, MembersPanel, EventsPanel } from './CommunityPanels';
-import { useStickyColumn } from './useStickyColumn';
+import { useStickyColumn } from '@/hooks/useStickyColumn';
 import { CreatePostDialog } from './CreatePostDialog';
 import { useCommunityResource, sendJson } from './useCommunityResource';
 import { normalizeTopic } from '@/lib/community/redesign';
@@ -164,6 +164,7 @@ export function CommunityPage() {
         <div className={s.layout}>
           <h1 className={s.heading}>Ezana Community</h1>
           <CommunitySearch
+            className={s.search}
             topics={topics}
             onTopic={onTopic}
             onOpenPost={(id) =>

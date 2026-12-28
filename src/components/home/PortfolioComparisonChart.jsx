@@ -41,14 +41,13 @@ function lastReading(rows, key) {
 }
 
 /** Width of the end pill for a value (the chart reserves it as a right gutter). */
-const endTagWidth = (value) => formatSignedPct(value).length * 6.6 + 12;
+export const endTagWidth = (text) => text.length * 6.6 + 12;
 
 /** Pill at the lead line's latest value, in the gutter right of the plot (Dec 2 2026: it sat
     inside the plot, where the lines were drawn over it). */
-function EndTag({ viewBox, value, color }) {
-  if (!viewBox || !isNum(value)) return null;
-  const text = formatSignedPct(value);
-  const w = endTagWidth(value);
+export function EndTag({ viewBox, text, color }) {
+  if (!viewBox || !text) return null;
+  const w = endTagWidth(text);
   const x = viewBox.x + viewBox.width + 6;
   const y = viewBox.y - 9;
   return (
@@ -321,7 +320,9 @@ export function PortfolioComparisonChart({
                 data={data}
                 margin={{
                   top: 12,
-                  right: isNum(leadLast) ? Math.ceil(endTagWidth(leadLast)) + 10 : 4,
+                  right: isNum(leadLast)
+                    ? Math.ceil(endTagWidth(formatSignedPct(leadLast))) + 10
+                    : 4,
                   left: 0,
                   bottom: 0,
                 }}
@@ -391,7 +392,7 @@ export function PortfolioComparisonChart({
                     y={leadLast}
                     stroke="transparent"
                     ifOverflow="extendDomain"
-                    label={<EndTag value={leadLast} color={leadColor} />}
+                    label={<EndTag text={formatSignedPct(leadLast)} color={leadColor} />}
                   />
                 )}
                 {band && band.x1 && band.x2 && (

@@ -10,6 +10,7 @@ import { ActionButton } from '@/components/ds';
 import { tone as toneOf } from '@/lib/dashboard/derive';
 
 export { s as k };
+export { SearchCombo } from './SearchCombo';
 
 export const cx = (...c) => c.filter(Boolean).join(' ');
 
