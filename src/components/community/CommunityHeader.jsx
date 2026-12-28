@@ -1,19 +1,15 @@
 'use client';
 
 /**
- * Community page header (Nov 15 2026): a borderless search with a Cmd/Ctrl K
- * shortcut on the left; on the right, Messages as a text button (with an
- * unread dot) and New post, the page's one filled button. The eyebrow, title and subtitle
- * were removed (Nov 10); the h1 stays for screen readers only. Master admin
- * and demo accounts get a "Sample content" label.
- * Search is debounced (250ms) against /api/community/search/all and shows
- * People and Posts, five each, with arrow-key navigation; Esc closes.
+ * Community search (Dec 27 2026): the outlined field over the central column, with a Cmd/Ctrl K
+ * shortcut. Debounced (250ms) against /api/community/search/all: people and posts, five each.
+ * Topics are matched against the topic list the page already holds. Arrow keys move, Enter
+ * opens, Esc closes.
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import s from '@/app/(dashboard)/community/community.module.css';
-import { Avatar, VerifiedBadge } from './primitives';
+import { Avatar, TopicMark, VerifiedBadge } from './primitives';
 import { relativeTime } from '@/lib/community/redesign';
 
 function useIsMac() {
@@ -24,7 +20,7 @@ function useIsMac() {
   return mac;
 }
 
-export function CommunitySearch({ onOpenPost }) {
+export function CommunitySearch({ onOpenPost, topics = [], onTopic }) {
   const router = useRouter();
   const isMac = useIsMac();
   const inputRef = useRef(null);
@@ -88,12 +84,22 @@ export function CommunitySearch({ onOpenPost }) {
     return () => document.removeEventListener('mousedown', onDown);
   }, [open]);
 
+  const topicHits = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    if (term.length < 2) return [];
+    return topics
+      .map((t, index) => ({ ...t, index }))
+      .filter((t) => t.label.toLowerCase().includes(term))
+      .slice(0, 5);
+  }, [q, topics]);
+
   const items = useMemo(
     () => [
+      ...topicHits.map((t) => ({ kind: 'topic', key: `t-${t.slug}`, p: t })),
       ...results.people.map((p) => ({ kind: 'person', key: `u-${p.id}`, p })),
       ...results.posts.map((p) => ({ kind: 'post', key: `p-${p.id}`, p })),
     ],
-    [results],
+    [results, topicHits],
   );
 
   const choose = (item) => {
@@ -105,6 +111,9 @@ export function CommunitySearch({ onOpenPost }) {
           ? `/profile/${encodeURIComponent(item.p.username)}`
           : `/community/profile/${item.p.id}`,
       );
+    } else if (item.kind === 'topic') {
+      setQ('');
+      onTopic?.(item.p.slug);
     } else {
       onOpenPost?.(item.p.id);
     }
@@ -135,11 +144,10 @@ export function CommunitySearch({ onOpenPost }) {
 
   return (
     <div className={s.search} ref={wrapRef}>
-      <label className={`${s.searchField} ds-search`}>
+      <label className={s.searchField}>
         <i className="bi bi-search" aria-hidden="true" />
         <span className={s.srOnly}>Search the community</span>
         <input
-          className="ds-search-input"
           ref={inputRef}
           type="search"
           value={q}
@@ -149,7 +157,7 @@ export function CommunitySearch({ onOpenPost }) {
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Search for people, posts or discussions"
+          placeholder="Search for people, posts or topics"
           role="combobox"
           aria-expanded={showMenu}
           aria-controls={listId}
@@ -157,16 +165,51 @@ export function CommunitySearch({ onOpenPost }) {
           aria-activedescendant={active >= 0 ? optionId(active) : undefined}
           autoComplete="off"
         />
-        <kbd className={s.kbd} aria-hidden="true">
-          {isMac ? 'Cmd K' : 'Ctrl K'}
-        </kbd>
+        {q ? null : (
+          <kbd className={s.kbd} aria-hidden="true">
+            {isMac ? 'Cmd K' : 'Ctrl K'}
+          </kbd>
+        )}
       </label>
+      {q ? (
+        <button
+          type="button"
+          className={s.searchClear}
+          aria-label="Clear search"
+          onClick={() => {
+            setQ('');
+            inputRef.current?.focus();
+          }}
+        >
+          <i className="bi bi-x-lg" aria-hidden="true" />
+        </button>
+      ) : null}
       {showMenu ? (
         <div className={s.searchMenu} id={listId} role="listbox" aria-label="Search results">
           {busy && !items.length ? <div className={s.searchEmpty}>Searching…</div> : null}
           {!busy && !items.length ? (
             <div className={s.searchEmpty}>No matches for “{q.trim()}”.</div>
           ) : null}
+          {topicHits.length ? <div className={s.searchGroup}>Topics</div> : null}
+          {topicHits.map((t) => {
+            idx += 1;
+            const i = idx;
+            return (
+              <button
+                key={t.slug}
+                type="button"
+                id={optionId(i)}
+                role="option"
+                aria-selected={active === i}
+                className={s.searchItem}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => choose(items[i])}
+              >
+                <TopicMark index={t.index} />
+                <span className={s.ellipsis}>{t.label}</span>
+              </button>
+            );
+          })}
           {results.people.length ? <div className={s.searchGroup}>People</div> : null}
           {results.people.map((p) => {
             idx += 1;
@@ -215,39 +258,5 @@ export function CommunitySearch({ onOpenPost }) {
         </div>
       ) : null}
     </div>
-  );
-}
-
-export function CommunityHeader({ hasUnreadMessages, onNewPost, onOpenPost, demo = false }) {
-  return (
-    <header className={s.header}>
-      <h1 className={s.srOnly}>Community</h1>
-      <div className={s.headTools}>
-        <CommunitySearch onOpenPost={onOpenPost} />
-        <div className={s.headActions}>
-          {demo ? (
-            <span className={s.sampleTag} title="Only admin accounts see this sample activity.">
-              Sample content
-            </span>
-          ) : null}
-          <Link href="/community/messages" className={s.btn}>
-            Messages
-            {hasUnreadMessages ? (
-              <>
-                <span className={s.dot} aria-hidden="true" />
-                <span className={s.srOnly}>, unread messages</span>
-              </>
-            ) : null}
-          </Link>
-          <button
-            type="button"
-            className={`${s.btn} ${s.btnPrimary} ${s.newPostDesktop}`}
-            onClick={onNewPost}
-          >
-            New post
-          </button>
-        </div>
-      </div>
-    </header>
   );
 }

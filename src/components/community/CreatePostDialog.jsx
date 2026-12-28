@@ -227,7 +227,7 @@ export function CreatePostDialog({
           <h2 className={s.dialogTitle} id="cv3-create-title">
             Create post
           </h2>
-          <button type="button" className={s.iconBtn} aria-label="Close" onClick={onClose}>
+          <button type="button" className={s.iconAct} aria-label="Close" onClick={onClose}>
             <i className="bi bi-x-lg" aria-hidden="true" />
           </button>
         </div>

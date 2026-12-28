@@ -13,6 +13,8 @@ import { BUILD_KINDS } from '@/lib/community/v3';
 
 export const dynamic = 'force-dynamic';
 const cache = ttlCache(60_000);
+/** A count, or null when it could not be read: the card shows N/A, never a false zero. */
+const countOf = (v) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
 
 export async function GET(request) {
   return withSession(request, 'overview', async ({ supabase }) => {
@@ -30,9 +32,9 @@ export async function GET(request) {
       if (stats.error) throw new Error(stats.error.message);
       const row = (Array.isArray(stats.data) ? stats.data[0] : stats.data) || {};
       body = {
-        members: Number(row.total_members) || 0,
-        builds: builds.error ? 0 : Number(builds.count) || 0,
-        discussions: Number(row.discussions) || 0,
+        members: countOf(row.total_members),
+        builds: builds.error ? null : countOf(builds.count),
+        discussions: countOf(row.discussions),
       };
       cache.set('overview', body);
     }

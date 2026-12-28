@@ -329,10 +329,6 @@
 
 /* Avatars, sparkline */
 
-.wlm-spark {
-  display: block;
-  flex-shrink: 0;
-}
 .wlm-spark.is-up path {
   stroke: var(--positive);
 }
@@ -1022,10 +1018,6 @@
   letter-spacing: inherit;
   text-transform: inherit;
   cursor: pointer;
-}
-.wlm-spark {
-  display: inline-block;
-  vertical-align: middle;
 }
 .wlm-added {
   display: inline-block;

@@ -1,36 +1,38 @@
 'use client';
 
 /**
- * Community page (v3, Nov 23 2026): "Research. Discuss. Build Together."
- *   hero        eyebrow, heading, one line
- *   nav row     Feed / Topics / Research Builds / Members / Events, and the
- *               Create Post button (with a post-type menu) on the right
- *   Feed        the editorially featured Echo article, filter chips (All
- *               Posts, Research, Analysis, Ideas, Data, Product,
- *               Announcements), Saved, a sort menu, then posts
- *   right rail  about 272px: Community Overview, Trending, Upcoming Events,
- *               Top Contributors
+ * Community page (Dec 27 2026), three columns on the dashboard kit
+ * (docs/EZANA_BRANDING_GUIDE.md section 28):
+ *   header   the heading, the search over the central column, Messages and
+ *            Create Post over the right one
+ *   left     Feed / Topics / Research Builds / Members / Events / Saved, then
+ *            the member's topics
+ *   centre   Feed: the featured Echo article, the filters and sort, then posts.
+ *            The other sections show their own panel, without the banner.
+ *   right    Community overview, Trending topics, Upcoming events, Recent
+ *            research builds, Top contributors
  * Section, filter, sort, topic, saved and a shared post (?post=) live in the
- * URL, so back and forward work. Every section loads and fails on its own,
- * and nothing shows a number it cannot back. Search and Messages stay in the
- * nav row's tools.
+ * URL, so back and forward work. Every card loads and fails on its own, and
+ * nothing shows a number it cannot back.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import s from '@/app/(dashboard)/community/community.module.css';
 import { useAuth } from '@/components/AuthProvider';
+import { ActionButton } from '@/components/ds';
+import { cx, k } from '@/components/dashboard/kit';
 import { CommunityFeed } from './CommunityFeed';
 import { CommunitySearch } from './CommunityHeader';
+import { CommunityNav, CreatePostButton, FeaturedBanner, FeedFilterBar } from './CommunityHub';
 import {
-  CommunityHero,
-  HubTabs,
-  CreatePostButton,
-  FeaturedBanner,
-  FeedFilterBar,
-} from './CommunityHub';
-import { OverviewCard, TrendingCard, EventsCard, ContributorsCard } from './CommunityRail';
-import { TopicsPanel, MembersPanel, EventsPanel } from './CommunityPanels';
+  OverviewCard,
+  TrendingCard,
+  EventsCard,
+  BuildsCard,
+  ContributorsCard,
+} from './CommunityRail';
+import { PanelHead, TopicsPanel, MembersPanel, EventsPanel } from './CommunityPanels';
+import { useStickyColumn } from './useStickyColumn';
 import { CreatePostDialog } from './CreatePostDialog';
 import { useCommunityResource, sendJson } from './useCommunityResource';
 import { normalizeTopic } from '@/lib/community/redesign';
@@ -86,36 +88,38 @@ export function CommunityPage() {
     });
   }, []);
 
-  const setParams = useCallback(
-    (patch, { push = false } = {}) => {
+  /* This page's address with some query parameters changed (empty ones dropped). */
+  const hrefFor = useCallback(
+    (patch) => {
       const next = new URLSearchParams(params.toString());
-      for (const [k, v] of Object.entries(patch)) {
-        if (v) next.set(k, v);
-        else next.delete(k);
+      for (const [key, v] of Object.entries(patch)) {
+        if (v) next.set(key, v);
+        else next.delete(key);
       }
       const q = next.toString();
-      const url = q ? `${pathname}?${q}` : pathname;
-      if (push) router.push(url, { scroll: false });
-      else router.replace(url, { scroll: false });
+      return q ? `${pathname}?${q}` : pathname;
     },
-    [params, pathname, router],
+    [params, pathname],
   );
-
-  /* Sections push history (back returns to the last section); filters replace. */
-  const onHub = useCallback(
-    (t) => setParams({ tab: t === 'feed' ? null : t, post: null }, { push: true }),
-    [setParams],
+  /* Sections and topics push history (they are links); filters replace. */
+  const setParams = useCallback(
+    (patch, { push = false } = {}) =>
+      router[push ? 'push' : 'replace'](hrefFor(patch), { scroll: false }),
+    [hrefFor, router],
   );
   const onTopic = useCallback(
-    (slug) => setParams({ topic: slug, tab: null, view: null }, { push: true }),
+    (slug) => setParams({ topic: slug, tab: null, view: null, post: null }, { push: true }),
     [setParams],
   );
   const onFilter = useCallback(
     (f) => setParams({ filter: f === 'all' ? null : f, view: null }),
     [setParams],
   );
-  const onSort = useCallback((k) => setParams({ sort: k === 'relevant' ? null : k }), [setParams]);
-  const onSaved = useCallback((on) => setParams({ view: on ? 'saved' : null }), [setParams]);
+  const onSort = useCallback(
+    (key) => setParams({ sort: key === 'relevant' ? null : key }),
+    [setParams],
+  );
+  const sectionHref = (key) => hrefFor({ tab: key, topic: null, view: null, post: null });
 
   const onToggleFollowTopic = async (t) => {
     const next = !t.followed;
@@ -147,142 +151,154 @@ export function CommunityPage() {
   const feedQuery = useMemo(() => ({ sort, filter }), [sort, filter]);
   const buildsQuery = useMemo(() => ({ sort: 'recent', builds: true }), []);
 
+  const demo = Boolean(me.data?.demo);
+  const unread = Boolean(me.data?.has_unread_messages);
+  const inFeed = hub === 'feed';
+  const current = !inFeed ? hub : saved ? 'saved' : topicLabel ? 'topic' : 'feed';
+  const sideRef = useStickyColumn();
+  const railRef = useStickyColumn();
+
   return (
     <div className="ez-canvas">
-      <div className={`${s.page} ${s.cv3Page}`}>
-        <div className={s.cv3Layout}>
-          <main className={s.cv3Main}>
-            <CommunityHero demo={Boolean(me.data?.demo)}>
-              <CommunitySearch onOpenPost={(id) => setParams({ tab: null, post: id })} />
-            </CommunityHero>
+      <div className={cx(k.page, s.page)}>
+        <div className={s.layout}>
+          <h1 className={s.heading}>Ezana Community</h1>
+          <CommunitySearch
+            topics={topics}
+            onTopic={onTopic}
+            onOpenPost={(id) =>
+              setParams({ tab: null, view: null, topic: null, post: id }, { push: true })
+            }
+          />
+          <div className={s.headActions}>
+            <span className={s.messages}>
+              <ActionButton
+                iconOnly
+                icon="bi-chat-dots"
+                href="/community/messages"
+                aria-label={unread ? 'Messages, unread messages' : 'Messages'}
+              />
+              {unread ? <span className={s.dot} aria-hidden="true" /> : null}
+            </span>
+            <CreatePostButton who={who} onCreate={(t) => setComposer(t)} />
+          </div>
 
-            <HubTabs tab={hub} onTab={onHub}>
-              <div className={s.cv3NavTools}>
-                <Link
-                  href="/community/messages"
-                  className={s.cv3IconLink}
-                  aria-label={
-                    me.data?.has_unread_messages ? 'Messages, unread messages' : 'Messages'
-                  }
-                >
-                  <i className="bi bi-chat-dots" aria-hidden="true" />
-                  {me.data?.has_unread_messages ? (
-                    <span className={s.dot} aria-hidden="true" />
-                  ) : null}
-                </Link>
-                <CreatePostButton who={who} onCreate={(t) => setComposer(t)} />
-              </div>
-            </HubTabs>
+          <div className={s.sideCol} ref={sideRef}>
+            <CommunityNav
+              current={current}
+              topic={topic}
+              topics={topics}
+              loading={topicsRes.loading}
+              hrefFor={hrefFor}
+            />
+          </div>
 
-            <div id="hub-panel" role="tabpanel" aria-labelledby={`hub-tab-${hub}`}>
-              {hub === 'feed' ? (
-                <>
-                  <FeaturedBanner />
-                  <FeedFilterBar
-                    filter={filter}
-                    onFilter={onFilter}
-                    sort={sort}
-                    onSort={onSort}
-                    saved={saved}
-                    onSaved={onSaved}
-                  />
-                  {topicLabel ? (
-                    <p className={s.cv3TopicNotice}>
-                      <i className="bi bi-hash" aria-hidden="true" />
-                      Showing <strong>{topicLabel}</strong>
-                      <button
-                        type="button"
-                        className={`${s.btn} ${s.btnLink}`}
-                        onClick={() => setParams({ topic: null })}
-                      >
-                        Clear
-                      </button>
-                    </p>
-                  ) : null}
-                  <CommunityFeed
-                    tab={saved ? 'saved' : 'latest'}
-                    onTab={(t) => onSaved(t === 'saved')}
-                    topic={topic}
-                    onTopic={onTopic}
-                    topics={topics}
-                    refreshKey={refreshKey}
-                    myId={me.data?.user_id}
-                    pinnedPostId={pinned}
-                    onClosePinned={() => setParams({ post: null })}
-                    onNewPost={() => setComposer('discussion')}
-                    query={saved ? null : feedQuery}
-                    followingIds={followingIds}
-                    onFollowChange={onFollowChange}
-                  />
-                </>
-              ) : null}
-
-              {hub === 'topics' ? (
-                <TopicsPanel
-                  topics={topics}
-                  loading={topicsRes.loading}
-                  onOpenTopic={onTopic}
-                  onToggleFollow={onToggleFollowTopic}
-                />
-              ) : null}
-
-              {hub === 'builds' ? (
-                <section>
-                  <div className={s.cv3PanelHead}>
-                    <div>
-                      <h2 className={s.cv3PanelTitle}>Research Builds</h2>
-                      <p className={s.cv3Note}>
-                        Sonar research members chose to publish here. A build shows only its public
-                        share page; private notes, controls and saved reports are never listed.
-                      </p>
-                    </div>
+          <main className={s.main}>
+            {inFeed ? (
+              <>
+                {saved ? (
+                  <PanelHead title="Saved" sub="Posts you bookmarked." />
+                ) : (
+                  <>
+                    <FeaturedBanner />
+                    <FeedFilterBar
+                      filter={filter}
+                      onFilter={onFilter}
+                      sort={sort}
+                      onSort={onSort}
+                    />
+                  </>
+                )}
+                {demo && !saved ? (
+                  <p className={s.sampleNote}>
+                    <span className={s.sampleTag}>Sample content</span>
+                    Posts marked Sample are made up for this preview account. Members never see
+                    them.
+                  </p>
+                ) : null}
+                {topicLabel ? (
+                  <p className={s.cv3TopicNotice}>
+                    <i className="bi bi-hash" aria-hidden="true" />
+                    Showing <strong>{topicLabel}</strong>
                     <button
                       type="button"
-                      className={`${s.btn} ${s.btnLink}`}
-                      onClick={() => setComposer('sonar_share')}
+                      className={s.textAct}
+                      onClick={() => setParams({ topic: null })}
                     >
-                      <i className="bi bi-plus-lg" aria-hidden="true" />
-                      Share a build
+                      Clear
                     </button>
-                  </div>
-                  <CommunityFeed
-                    tab="latest"
-                    onTab={() => {}}
-                    topic={null}
-                    onTopic={onTopic}
-                    topics={topics}
-                    refreshKey={refreshKey}
-                    myId={me.data?.user_id}
-                    onNewPost={() => setComposer('sonar_share')}
-                    query={buildsQuery}
-                    followingIds={followingIds}
-                    onFollowChange={onFollowChange}
-                    emptyText="No research builds shared yet"
-                  />
-                </section>
-              ) : null}
+                  </p>
+                ) : null}
+                <CommunityFeed
+                  tab={saved ? 'saved' : 'latest'}
+                  onTab={(t) => setParams({ view: t === 'saved' ? 'saved' : null })}
+                  topic={topic}
+                  onTopic={onTopic}
+                  topics={topics}
+                  refreshKey={refreshKey}
+                  myId={me.data?.user_id}
+                  pinnedPostId={pinned}
+                  onClosePinned={() => setParams({ post: null })}
+                  onNewPost={() => setComposer('discussion')}
+                  query={saved ? null : feedQuery}
+                  followingIds={followingIds}
+                  onFollowChange={onFollowChange}
+                />
+              </>
+            ) : null}
 
-              {hub === 'members' ? <MembersPanel /> : null}
-              {hub === 'events' ? <EventsPanel /> : null}
-            </div>
+            {hub === 'topics' ? (
+              <TopicsPanel
+                topics={topics}
+                loading={topicsRes.loading}
+                onOpenTopic={onTopic}
+                onToggleFollow={onToggleFollowTopic}
+              />
+            ) : null}
+
+            {hub === 'builds' ? (
+              <>
+                <PanelHead
+                  title="Research Builds"
+                  sub="Sonar research members chose to publish here. A build shows only its public share page; private notes, controls and saved reports are never listed."
+                >
+                  <ActionButton icon="bi-plus-lg" onClick={() => setComposer('sonar_share')}>
+                    Share a build
+                  </ActionButton>
+                </PanelHead>
+                <CommunityFeed
+                  tab="latest"
+                  onTab={() => {}}
+                  topic={null}
+                  onTopic={onTopic}
+                  topics={topics}
+                  refreshKey={refreshKey}
+                  myId={me.data?.user_id}
+                  onNewPost={() => setComposer('sonar_share')}
+                  query={buildsQuery}
+                  followingIds={followingIds}
+                  onFollowChange={onFollowChange}
+                  emptyText="No research builds published yet"
+                />
+              </>
+            ) : null}
+
+            {hub === 'members' ? <MembersPanel /> : null}
+            {hub === 'events' ? <EventsPanel /> : null}
           </main>
 
-          <aside className={s.cv3Rail} aria-label="Community highlights">
+          <aside className={s.rail} ref={railRef} aria-label="Community highlights">
             <OverviewCard />
-            <TrendingCard onTopic={onTopic} />
-            <EventsCard onViewAll={() => onHub('events')} />
+            <TrendingCard onTopic={onTopic} demo={demo} />
+            <EventsCard viewAllHref={sectionHref('events')} />
+            <BuildsCard
+              refreshKey={refreshKey}
+              viewAllHref={sectionHref('builds')}
+              postHref={(id) => hrefFor({ tab: null, view: null, topic: null, post: id })}
+            />
             <ContributorsCard />
           </aside>
         </div>
-
-        <button
-          type="button"
-          className={s.fab}
-          aria-label="Create post"
-          onClick={() => setComposer('discussion')}
-        >
-          <i className="bi bi-plus-lg" aria-hidden="true" />
-        </button>
 
         <CreatePostDialog
           open={Boolean(composer)}

@@ -12,9 +12,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import s from '@/app/(dashboard)/community/community.module.css';
+import { Sparkline } from '@/components/charts/Sparkline';
 
 const RANGE = { '1D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '6M', '1Y': '1Y' };
 const CACHE = new Map();
+const NONE = { closes: [], asOf: null };
 
 export function PostAttachment({ attachment }) {
   if (!attachment?.url) return null;
@@ -61,10 +63,10 @@ export function PostAttachment({ attachment }) {
 export function PostChart({ symbol, period = '1M' }) {
   const range = RANGE[period] || '1M';
   const key = `${symbol}:${range}`;
-  const [closes, setCloses] = useState(() => CACHE.get(key) || null);
+  const [series, setSeries] = useState(() => CACHE.get(key) || null);
   useEffect(() => {
     if (!symbol || CACHE.has(key)) {
-      setCloses(CACHE.get(key) || null);
+      setSeries(CACHE.get(key) || null);
       return undefined;
     }
     let alive = true;
@@ -73,56 +75,54 @@ export function PostChart({ symbol, period = '1M' }) {
     })
       .then((r) => (r.ok ? r.json() : { candles: [] }))
       .then((d) => {
-        const v = (d.candles || [])
-          .map((c) => Number(c.price ?? c.close))
-          .filter((n) => Number.isFinite(n));
+        const list = (d.candles || []).filter((c) => Number.isFinite(Number(c.price ?? c.close)));
+        const t = Number(list[list.length - 1]?.t);
+        const v = {
+          closes: list.map((c) => Number(c.price ?? c.close)),
+          asOf: Number.isFinite(t)
+            ? new Date(t * 1000).toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                timeZone: 'UTC',
+              })
+            : null,
+        };
         CACHE.set(key, v);
-        if (alive) setCloses(v);
+        if (alive) setSeries(v);
       })
       .catch(() => {
-        CACHE.set(key, []);
-        if (alive) setCloses([]);
+        CACHE.set(key, NONE);
+        if (alive) setSeries(NONE);
       });
     return () => {
       alive = false;
     };
   }, [symbol, range, key]);
 
-  if (!closes || closes.length < 2) return null;
-  const min = Math.min(...closes);
-  const max = Math.max(...closes);
-  const span = max - min || 1;
-  const pts = closes.map((v, i) => [(i / (closes.length - 1)) * 100, 38 - ((v - min) / span) * 34]);
-  const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const closes = series?.closes || [];
+  if (closes.length < 2) return null;
   const first = closes[0];
   const last = closes[closes.length - 1];
   const pct = ((last - first) / first) * 100;
   const up = pct >= 0;
-  const label = `${symbol} closing price over ${range}: ${first.toFixed(2)} to ${last.toFixed(2)}, ${up ? 'up' : 'down'} ${Math.abs(pct).toFixed(1)}%`;
   return (
     <figure className={s.cv3Chart}>
       <figcaption className={s.cv3ChartCap}>
-        <span className={s.num}>{symbol}</span>
+        <span className={`${s.num} ${s.strong}`}>{symbol}</span>
         <span className={s.muted}>{range}</span>
         <span className={`${s.num} ${up ? s.up : s.down}`}>
-          {up ? '+' : '−'}
+          {up ? '+' : '-'}
           {Math.abs(pct).toFixed(1)}%
         </span>
       </figcaption>
-      <svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={label}>
-        <path
-          d={`${d} L100 40 L0 40 Z`}
-          className={up ? s.cv3ChartFillUp : s.cv3ChartFillDown}
-          stroke="none"
-        />
-        <path
-          d={d}
-          fill="none"
-          className={up ? s.cv3ChartLineUp : s.cv3ChartLineDown}
-          strokeWidth="1.6"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
+      <Sparkline
+        fluid
+        points={closes}
+        width={260}
+        height={92}
+        label={`${symbol} closing price over ${range}: ${first.toFixed(2)} to ${last.toFixed(2)}, ${up ? 'up' : 'down'} ${Math.abs(pct).toFixed(1)}%`}
+      />
+      <p className={s.cv3Note}>Daily closes{series.asOf ? ` to ${series.asOf}` : ''}</p>
     </figure>
   );
 }

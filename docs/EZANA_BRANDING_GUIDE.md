@@ -657,6 +657,7 @@ Everything else in this guide still applies: no nested boxes, text-only tabs and
 | Period selector        | `DateSelector` (`src/components/ui/`), with `disabledRanges` for ranges longer than the history                                 |
 | Header and metric band | `k.pageHead` with `k.pageActions`; `cx(k.metrics, k.metricBand)` for a full-width row of metrics                                |
 | Donut and its legend   | `DonutLegend` (`src/components/charts/`), over `EzDonut`                                                                        |
+| Small line of closes   | `Sparkline` (`src/components/charts/`), in tables and in posts (`fluid`)                                                        |
 | Donut alone            | `EzDonut` (`src/components/charts/`)                                                                                            |
 | Score on a scale       | `ScoreGauge` (`src/components/charts/`), always beside its number and label                                                     |
 | Contribution chart     | `ContributionBars` (`src/components/charts/`): losses run left of a shared zero line                                            |
@@ -693,3 +694,15 @@ The Watchlist is the reference.
 - A list is not a portfolio: composition is a count of names, unclassified names are their own slice, and the card says so.
 - Quarterly filings carry their reporting period and "not current ownership".
 - A card with no data source for the selected asset class is left out, not shown empty.
+
+### 28.8 Feed pages
+
+Community is the reference.
+
+- Three columns: the page's own navigation (about 17%), the feed (58%), discovery cards (25%), 24px apart. The header is three elements on the same columns: a compact heading, the search over the feed at its exact width, the actions. No tagline.
+- Page navigation is a list of links with an icon and a label, 40px tall. The current one has a light emerald wash with emerald text and carries `aria-current`. Below 1200px it becomes a strip above the feed.
+- One post card for every post type: byline, topic, title, preview, one line of financial context, attachments, then actions. Its height comes from its content. A compact chart sits beside the text and moves under it on phones.
+- Side columns use `useStickyColumn`: a short column sticks under the top bar, a tall one scrolls until its last card is in view. Never a second scrollbar.
+- Poll bars show each option's share. The member's own choice is emerald with a check. The card says it is a member view, not a forecast.
+- Topic colours appear only as a 9px square beside the topic name.
+- Made-up content carries a Sample tag on every item, beside any note at the top.

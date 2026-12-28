@@ -32,7 +32,8 @@ import {
   sortItems,
 } from '@/lib/watchlist/watchlist-view';
 import { useAskSonar } from './useAskSonar';
-import { Change, Sparkline } from './MonitorParts';
+import { Sparkline } from '@/components/charts/Sparkline';
+import { Change } from './MonitorParts';
 
 /** Rows shown before "Show all" (the wireframe's compact view). */
 const COLLAPSED_ROWS = 6;
