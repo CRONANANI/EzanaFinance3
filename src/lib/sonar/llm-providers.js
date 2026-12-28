@@ -21,8 +21,8 @@
  * ─────────────────────────────────────────────────────────────────────────────────
  */
 
-import { callCostUsd, priceOf, requestShape } from './model-routing.js';
-import { finishModelCall, reserveModelCall } from './model-ledger.js';
+import { requestShape } from './model-routing.js';
+import { ModelLimitError, sendModelRequest, usageOf, withModelOperation } from './model-ledger.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { removeEmDashes } from '@/lib/text/em-dash';
 
@@ -168,7 +168,7 @@ function classifyProviderError(id, status, detail) {
  * slow call consume the route's entire 60s budget.
  */
 function callAnthropic(body, apiKey, timeoutMs) {
-  return fetch('https://api.anthropic.com/v1/messages', {
+  const init = {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -188,7 +188,8 @@ function callAnthropic(body, apiKey, timeoutMs) {
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
-  });
+  };
+  return sendModelRequest('https://api.anthropic.com/v1/messages', init, { leaseMs: timeoutMs });
 }
 
 /* AbortSignal.timeout rejects with TimeoutError; an explicit abort gives
@@ -484,7 +485,8 @@ function openaiCompatSynthesize({ id, baseURL, apiKey, model }) {
     // stacks onto the next. 12s each keeps the pair inside the chain deadline.
     let res;
     try {
-      res = await fetch(`${baseURL}/chat/completions`, {
+      const hop = guardHop(12_000, deadlineAt, { minHopMs, reserveMs });
+      const init = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
         body: JSON.stringify({
@@ -495,7 +497,11 @@ function openaiCompatSynthesize({ id, baseURL, apiKey, model }) {
             { role: 'user', content: user },
           ],
         }),
-        signal: AbortSignal.timeout(guardHop(12_000, deadlineAt, { minHopMs, reserveMs })),
+        signal: AbortSignal.timeout(hop),
+      };
+      res = await sendModelRequest(`${baseURL}/chat/completions`, init, {
+        provider: id,
+        leaseMs: hop,
       });
     } catch (e) {
       if (isAbort(e)) throw new ProviderUnavailableError(`${id}: timed out`);
@@ -640,6 +646,8 @@ async function synthesizeWithFallbackRaw(args) {
         elapsedMs: Date.now() - startedAt,
       });
     } catch (err) {
+      /* A limit is an answer, not an outage: no other provider is tried. */
+      if (err instanceof ModelLimitError) throw err;
       lastErr = err;
       providerErrors.push({
         provider: err?.provider || provider.id,
@@ -679,33 +687,20 @@ async function synthesizeWithFallbackRaw(args) {
   return { answer: null, degraded: 'all providers unavailable', providerErrors };
 }
 
-/* Dec 28 2026: every call goes through the shared count (model-ledger.js). Refused means no
-   request is sent; the caller sees a failed synthesis and answers from the evidence. A call made
-   inside a counted one (the stream's own fallback) is part of it. */
-const counted = new AsyncLocalStorage();
+/* Dec 28 2026: every request is counted before it is sent (model-ledger.js). One answer is one
+   operation, and its retries, second model and second provider are attempts of it. Refused means
+   nothing more is sent; the caller sees a failed synthesis and answers from the evidence. */
 async function metered(args, fn) {
-  if (counted.getStore()) return fn();
-  const slot = await reserveModelCall(args, { price: priceOf(args?.model || HAIKU_MODEL) });
-  if (!slot.ok)
+  try {
+    return await withModelOperation(args, fn);
+  } catch (e) {
+    if (!(e instanceof ModelLimitError)) throw e;
     return {
       answer: null,
       degraded: 'model_limit',
-      refused: slot.reason,
-      providerErrors: [
-        { provider: 'sonar', status: null, type: 'model_limit', message: slot.reason },
-      ],
+      refused: e.reason,
+      providerErrors: [{ provider: 'sonar', status: null, type: 'model_limit', message: e.reason }],
     };
-  if (!slot.id) return fn();
-  const calls = [];
-  let ok = false;
-  try {
-    const out = await counted.run(true, () =>
-      usageStore.run({ calls, parent: usageStore.getStore() || null }, fn),
-    );
-    ok = Boolean(out?.answer);
-    return out;
-  } finally {
-    await finishModelCall(slot, calls, { ok, costOf: callCostUsd });
   }
 }
 
@@ -900,7 +895,7 @@ async function streamSynthesisRaw(
   const open = (body, ms) => {
     const timeout = AbortSignal.timeout(ms);
     const sig = signal ? AbortSignal.any([timeout, signal]) : timeout;
-    return fetch('https://api.anthropic.com/v1/messages', {
+    const init = {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -912,6 +907,10 @@ async function streamSynthesisRaw(
       },
       body: JSON.stringify(body),
       signal: sig,
+    };
+    return sendModelRequest('https://api.anthropic.com/v1/messages', init, {
+      stream: true,
+      leaseMs: ms,
     });
   };
 
@@ -941,6 +940,7 @@ async function streamSynthesisRaw(
       res = await open({ ...baseBody, model: safeFallback }, guardHop(20_000, deadlineAt, hop));
     }
   } catch (e) {
+    if (e instanceof ModelLimitError) throw e;
     if (signal?.aborted) return { answer: null, degraded: 'client_abort', streamed: true };
     return fallback(isAbort(e) ? 'timed out' : e?.message || 'network');
   }
@@ -969,6 +969,7 @@ async function streamSynthesisRaw(
       if (ev?.type === 'error') break;
     }
   } catch (e) {
+    await res.settleUsage?.(null);
     if (signal?.aborted) {
       const parsed = parseAnthropicContent(asm.content());
       return {
@@ -985,6 +986,10 @@ async function streamSynthesisRaw(
   }
 
   const usage = asm.usage();
+  /* A stream that ended in an error is not known to be whole, whatever it counted so far. */
+  await res.settleUsage?.(
+    asm.error() || !usage ? null : usageOf({ usage, model: asm.model() || usedModel }),
+  );
   recordUsage({
     provider: 'anthropic',
     requested: model,

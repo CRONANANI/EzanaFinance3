@@ -77,7 +77,9 @@ const POST_HANDLER = withApiGuard(
       .eq('version', version)
       .maybeSingle();
     /* Only a finding the sender's own plan shows can be sent on. */
-    const seen = ver ? (await limitForReader(request, member.user_id, ver)).snapshot : null;
+    const seen = ver
+      ? (await limitForReader(request, member.user_id, ver, { orgId: member.org_id })).snapshot
+      : null;
     const finding = (seen?.report?.keyFindings || []).find((f) => f.id === body.findingId);
     if (!finding)
       return NextResponse.json(

@@ -162,7 +162,68 @@ test('a news report or a market price never becomes the current chief', () => {
   });
   const now = leadershipOf([...seat, ...filed], { company: 'Acme' });
   assert.equal(now.leader.person, 'Jane Smith');
-  assert.equal(now.state, 'established');
+  assert.equal(now.state, 'last_confirmed');
+  assert.equal(now.confirmedOn, '2027-02-01');
+  assert.match(now.note, /shows the day it covers and not the present/);
+});
+
+test('a post is followed through its filings: interim, moved dates, successors and departures', () => {
+  const filed = (text, filedAt, now = '2027-06-01') =>
+    fromForm8k(`Item 5.02 Officers\n${text}\nSignatures`, {
+      company: 'Acme',
+      filedAt,
+      url: filedAt,
+      now,
+    });
+  const at = (...rs) => leadershipOf(rs.flat(), { company: 'Acme', checkedThrough: '2027-06-01' });
+  const interim = filed(
+    'The Board appointed Ann Lee as interim Chief Executive Officer, effective March 1, 2027.',
+    '2027-02-20',
+  );
+  const first = at(interim);
+  assert.equal(first.leader.interim, true);
+  assert.match(first.note, /as interim/);
+  assert.match(first.note, /officer filings up to 2027-06-01 were checked/);
+  const next = filed(
+    'The Board appointed Bob Ray as Chief Executive Officer, effective May 1, 2027.',
+    '2027-04-02',
+  );
+  const both = at(interim, next);
+  assert.equal(both.leader.person, 'Bob Ray');
+  assert.deepEqual(
+    both.history.held.map((x) => [x.person, x.from, x.until]),
+    [
+      ['Ann Lee', '2027-03-01', '2027-05-01'],
+      ['Bob Ray', '2027-05-01', null],
+    ],
+  );
+  /* The start moved: one appointment, on the later date. */
+  const moved = filed(
+    'The Board appointed Bob Ray as Chief Executive Officer, effective May 20, 2027.',
+    '2027-04-25',
+  );
+  const m = at(interim, next, moved);
+  assert.equal(m.confirmedOn, '2027-05-20');
+  assert.equal(m.records.filter((r) => r.status === 'superseded').length, 1);
+  /* A signature by the same person confirms a later day; one by someone else does not settle it. */
+  const signs = (name, filed_at) =>
+    fromInsiderFilings(
+      [{ is_officer: true, reporter_title: 'CEO', reporter_name: name, filed_at, form_type: '4' }],
+      'Acme',
+    );
+  assert.equal(at(next, signs('RAY BOB', '2027-05-25')).confirmedOn, '2027-05-25');
+  assert.equal(at(next, signs('OTHER JO', '2027-05-25')).state, 'change_on_record');
+  const gone = filed(
+    'Bob Ray resigned as Chief Executive Officer, effective May 28, 2027.',
+    '2027-05-27',
+  );
+  const left = at(next, gone);
+  assert.equal(left.state, 'left');
+  assert.match(left.note, /No filing read here shows a successor/);
+  assert.match(
+    leadershipOf(next, { company: 'Acme', checkedThrough: '2027-06-01', unread: 2 }).note,
+    /2 later officer filings could not be read/,
+  );
 });
 
 /* ── what a filing says ────────────────────────────────────────────────── */

@@ -64,6 +64,10 @@ const LEAVES = {
   holder_concentration: 'missing_materiality',
   multiple_vs_peer_profitability: 'missing_peer_comparison',
   growth_vs_price: 'missing_history',
+  ownership_matched: 'missing_history',
+  free_cash_yield: 'missing_denominator',
+  government_revenue_reported: 'missing_denominator',
+  debt_vs_operating_cash: 'missing_denominator',
 };
 const list = (x) => (Array.isArray(x) ? x : []);
 

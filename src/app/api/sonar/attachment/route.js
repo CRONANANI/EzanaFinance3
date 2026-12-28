@@ -1,3 +1,4 @@
+import { sendModelRequest } from '@/lib/sonar/model-ledger';
 import { NextResponse } from 'next/server';
 import Papa from 'papaparse';
 import { withApiGuard, safeErrorResponse } from '@/lib/api-guard';
@@ -55,34 +56,38 @@ const IMAGE_PROMPT =
 async function imageText(buf, media) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw Object.assign(new Error('no key'), { code: 'NO_VISION' });
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      ...(process.env.ANTHROPIC_WORKSPACE_ID
-        ? { 'anthropic-workspace-id': process.env.ANTHROPIC_WORKSPACE_ID }
-        : {}),
+  const res = await sendModelRequest(
+    'https://api.anthropic.com/v1/messages',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        ...(process.env.ANTHROPIC_WORKSPACE_ID
+          ? { 'anthropic-workspace-id': process.env.ANTHROPIC_WORKSPACE_ID }
+          : {}),
+      },
+      body: JSON.stringify({
+        model: HAIKU_MODEL,
+        max_tokens: 1500,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'image',
+                source: { type: 'base64', media_type: media, data: buf.toString('base64') },
+              },
+              { type: 'text', text: IMAGE_PROMPT },
+            ],
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(25_000),
     },
-    body: JSON.stringify({
-      model: HAIKU_MODEL,
-      max_tokens: 1500,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'image',
-              source: { type: 'base64', media_type: media, data: buf.toString('base64') },
-            },
-            { type: 'text', text: IMAGE_PROMPT },
-          ],
-        },
-      ],
-    }),
-    signal: AbortSignal.timeout(25_000),
-  });
+    { leaseMs: 25_000 },
+  );
   if (!res.ok) throw new Error(`vision ${res.status}`);
   const data = await res.json();
   return (data?.content || [])

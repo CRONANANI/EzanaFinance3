@@ -43,6 +43,13 @@ export async function evaluate(set, scores = kept()) {
     rules: rows.filter((r) => right(r.k, r.rules)).length,
     withMeaning: rows.filter((r) => right(r.k, r.now)).length,
     lost: rows.filter((r) => right(r.k, r.rules) && !right(r.k, r.now)).map((r) => r.k.q),
+    /* Stage C is off. This is how often it would be asked if it were on, by reason. */
+    wouldAskModel: rows.reduce((o, r) => {
+      const why = r.now.resolution?.modelReason;
+      return why ? { ...o, [why]: (o[why] || 0) + 1 } : o;
+    }, {}),
+    /* Asked although the answer without it was right. */
+    askedWhenRight: rows.filter((r) => r.now.resolution?.modelReason && right(r.k, r.now)).length,
     missed: rows
       .filter((r) => !right(r.k, r.now))
       .map((r) => ({

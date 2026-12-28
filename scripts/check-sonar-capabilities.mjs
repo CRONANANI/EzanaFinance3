@@ -40,7 +40,11 @@ import {
   modelIntentMode,
   validateIntent,
 } from '../src/lib/sonar/semantic/model-intent.js';
-import { resolveIntent, semanticMode } from '../src/lib/sonar/semantic/resolve-intent.js';
+import {
+  modelReason,
+  resolveIntent,
+  semanticMode,
+} from '../src/lib/sonar/semantic/resolve-intent.js';
 import { unsupportedReport } from '../src/lib/sonar/semantic/unsupported.js';
 import { evaluate } from './sonar-meaning-eval.mjs';
 
@@ -191,7 +195,7 @@ test('the model stage is off, counted, and can only return what exists', async (
   const q = 'Is Microsoft a fair deal?';
   assert.equal(await modelIntent(q, { call, env: {} }), null);
   assert.equal(calls, 0);
-  const on = { SONAR_MODEL_INTENT: 'on' };
+  const on = { SONAR_MODEL_INTENT: 'on', SONAR_MODEL_INTENT_ROLLOUT: 'everyone' };
   const m = await modelIntent(q, { call, companies: [MSFT], env: on });
   assert.equal(m.primary, 'valuation');
   assert.deepEqual(m.secondary, ['fundamentals']);
@@ -216,6 +220,61 @@ test('the model stage is off, counted, and can only return what exists', async (
   assert.deepEqual(said.premises, [{ claim: 'profits are collapsing', check: 'profitability' }]);
   assert.equal(validateIntent('{"primary":"buy_it"}'), null);
   assert.equal(validateIntent('not json'), null);
+});
+
+test('a model is asked for a reason, by approved testers first, and never for a clear question', async () => {
+  const on = { SONAR_MODEL_INTENT: 'on' };
+  assert.equal(modelIntentMode(on), 'off', 'not everyone');
+  assert.equal(modelIntentMode(on, { tester: true }), 'on');
+  assert.equal(modelIntentMode({ SONAR_MODEL_INTENT: 'yes' }, { tester: true }), 'off');
+  const reading = (primary, more = {}) => ({ primary, secondary: [], limits: [], ...more });
+  const why = (q) =>
+    modelReason({
+      question: 'Is it worth it?',
+      reading: reading(null),
+      settled: reading(null),
+      ...q,
+    });
+  const clear = reading('valuation');
+  assert.equal(why({ reading: clear, settled: clear, facts: {} }), null);
+  assert.equal(
+    why({ reading: clear, settled: clear, facts: { verdict: { objective: 'leadership' } } }),
+    'readings_conflict',
+  );
+  assert.equal(why({ facts: { unclear: { kind: 'objective' } } }), 'would_ask_the_reader');
+  assert.equal(why({ facts: { unclear: { kind: 'general' } } }), null, 'an overview was asked for');
+  const generic = reading('fundamentals');
+  assert.equal(
+    why({ reading: generic, settled: generic, facts: { why: 'generic' } }),
+    'generic_answer_to_a_specific_question',
+  );
+  assert.equal(
+    why({
+      question: 'Acme revenue',
+      reading: generic,
+      settled: generic,
+      facts: { why: 'generic' },
+    }),
+    null,
+  );
+  assert.equal(why({ reading: reading('definition'), settled: reading('definition') }), null);
+  /* Shadow is asked, recorded and changes nothing; off is not asked and says what it would be. */
+  const q = 'Is Microsoft deep enough in the pockets?';
+  const open = { ...reading(null), question: q, subject: 'company', objectives: [] };
+  let asked = 0;
+  const call = async () => ((asked += 1), { answer: '{"primary":"valuation"}' });
+  const at = (env, tester) =>
+    resolveIntent(q, open, { companies: [MSFT], embed: async () => null, call, env, tester });
+  const off = await at({}, true);
+  assert.deepEqual([asked, off.primary, off.resolution.modelReason], [0, null, 'not_understood']);
+  const shadow = await at({ SONAR_MODEL_INTENT: 'shadow' }, true);
+  assert.deepEqual(
+    [asked, shadow.primary, shadow.resolution.model.primary],
+    [1, null, 'valuation'],
+  );
+  await at(on, false);
+  assert.equal(asked, 1);
+  assert.equal((await at(on, true)).primary, 'valuation');
 });
 
 /* ── composition ───────────────────────────────────────────────────────── */

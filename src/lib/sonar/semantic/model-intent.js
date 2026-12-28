@@ -6,7 +6,9 @@
  *   SONAR_MODEL_INTENT=off      (default) not called. Turning it on spends money on model calls,
  *                               which needs the owner's approval
  *                      shadow   called and recorded, changes nothing
- *                      on       used when stages A and B found nothing
+ *                      on       used for the reasons in resolve-intent.js modelReason()
+ *   SONAR_MODEL_INTENT_ROLLOUT  testers (default): administrators who may configure the platform.
+ *                               everyone: every reader. Both modes cost money, shadow too
  *   SONAR_INTENT_MODEL          the model; the fast research model when unset
  *
  * Phase V (Dec 28 2026): every call is reserved in the shared count first (model-ledger.js), with
@@ -27,8 +29,12 @@ import {
 import { LIMITS, OBJECTIVES } from './research-intent.js';
 
 export const MODEL_INTENT_VERSION = 'model-intent-v2';
-export const modelIntentMode = (env = process.env) =>
-  ['shadow', 'on'].includes(env.SONAR_MODEL_INTENT) ? env.SONAR_MODEL_INTENT : 'off';
+/** off | shadow | on, for this reader. Anything unclear is off. */
+export function modelIntentMode(env = process.env, { tester = false } = {}) {
+  const mode = env.SONAR_MODEL_INTENT;
+  if (!['shadow', 'on'].includes(mode)) return 'off';
+  return env.SONAR_MODEL_INTENT_ROLLOUT === 'everyone' || tester === true ? mode : 'off';
+}
 
 const HORIZONS = ['intraday', 'days', 'weeks', 'months', 'quarters', 'years', 'unspecified'];
 const DEPTHS = ['quick', 'standard', 'deep'];
@@ -160,10 +166,11 @@ export async function modelIntent(
     datasets = [],
     reader = null,
     env = process.env,
+    mode = modelIntentMode(env),
     timeoutMs = 2500,
   } = {},
 ) {
-  if (modelIntentMode(env) === 'off' || typeof call !== 'function') return null;
+  if (mode === 'off' || typeof call !== 'function') return null;
   const names = (list) => list.map((c) => `${c.name} (${c.ticker})`).join(', ') || 'none';
   const shown = companies.length ? [] : context;
   const user = `QUESTION: ${String(question).slice(0, 500)}\nRESOLVED: ${names(companies)}\nCONTEXT: ${names(shown)}`;

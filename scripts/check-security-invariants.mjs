@@ -201,6 +201,7 @@ test('every production database change can be checked, and has a way to recover'
     for (const [sql] of s.matchAll(/```sql\n[\s\S]*?```/g))
       if (/disable trigger/i.test(sql))
         assert.match(sql, /begin;[\s\S]*disable trigger[\s\S]*enable trigger[\s\S]*commit;/i, f);
-    if (!f.startsWith('3_')) assert.ok(tests.includes(`SQL ${f[0]}`), `${f} has no test`);
+    if (!f.startsWith('3_'))
+      assert.ok(tests.includes(`SQL ${f.split('_')[0]}`), `${f} has no test`);
   }
 });

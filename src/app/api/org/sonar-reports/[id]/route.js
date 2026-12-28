@@ -94,7 +94,9 @@ const GET_HANDLER = withApiGuard(
     ]);
 
     /* A member reads the council's work as their own plan shows it (stored-access.js). */
-    const { snapshot, withheld, summaryOf } = await limitForReader(request, user.id, snap.data);
+    const { snapshot, withheld, summaryOf } = await limitForReader(request, user.id, snap.data, {
+      orgId: viewer.org_id,
+    });
     const [named] = await attachNames(supabase, viewer.org_id, [report]);
     const namedChallenges = await attachNames(supabase, viewer.org_id, challenges.data || []);
     const cols = collections.data || [];

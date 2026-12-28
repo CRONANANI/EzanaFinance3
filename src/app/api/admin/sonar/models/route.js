@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 const COLUMNS =
-  'purpose, enabled, daily_requests, user_daily, org_daily, daily_cost_micros, max_in_flight, updated_at';
+  'purpose, enabled, daily_requests, user_daily, org_daily, daily_cost_micros, max_in_flight, max_attempts, updated_at';
 const missing = (e) =>
   ['42P01', '42883', 'PGRST202', 'PGRST205'].includes(e?.code) ||
   /does not exist|schema cache/i.test(e?.message || '');
@@ -18,7 +18,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  *
  *   GET  ?day=YYYY-MM-DD   { ready, settings, controls, usage }. A UTC day; totals by purpose, no person
  *   POST { purpose, enabled?, daily_requests?, user_daily?, org_daily?, daily_cost_micros?,
- *          max_in_flight?, confirm? }   changes one purpose. Works on the next call
+ *          max_in_flight?, max_attempts?, confirm? }   changes one purpose. Works on the next call
  */
 export const GET = withAdmin('sonar.models.read', async (request) => {
   const day = new URL(request.url).searchParams.get('day') || today();
@@ -27,6 +27,7 @@ export const GET = withAdmin('sonar.models.read', async (request) => {
   const admin = getAdminClient();
   const settings = {
     calls: process.env.SONAR_MODEL_CALLS === 'off' ? 'off' : 'on',
+    ledger: process.env.SONAR_MODEL_LEDGER === 'required' ? 'required' : 'optional',
     intent: process.env.SONAR_MODEL_INTENT || 'off',
   };
   const [controls, usage] = await Promise.all([

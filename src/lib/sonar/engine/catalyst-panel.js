@@ -172,6 +172,8 @@ export async function buildCatalystPanel({
     section: {
       ...section,
       windowSource: win.source,
+      /* Whether dividends are in the closes: a price return and a total return are not the same. */
+      returnBasis: /dividend/.test(px?.adjustment || '') ? 'total' : 'price',
       horizon,
       ...(win.sessions
         ? {

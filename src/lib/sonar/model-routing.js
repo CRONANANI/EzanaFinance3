@@ -327,14 +327,21 @@ const PRICING = [
   [/opus-5(?!-)/, 5, 0.5, 25],
   [/opus-4-[5-8]/, 5, 0.5, 25],
 ];
-const WEB_SEARCH_USD = 0.01;
+export const WEB_SEARCH_USD = 0.01;
 const LONG_PROMPT_TOKENS = 100_000;
 
 /** Price row for a model id, or null when unknown. */
 export function priceOf(model) {
   const row = PRICING.find(([re]) => re.test(String(model || '')));
   return row
-    ? { input: row[1], cacheRead: row[2], output: row[3], longInput: row[4], longOutput: row[5] }
+    ? {
+        input: row[1],
+        cacheRead: row[2],
+        output: row[3],
+        longInput: row[4],
+        longOutput: row[5],
+        longFrom: LONG_PROMPT_TOKENS,
+      }
     : null;
 }
 

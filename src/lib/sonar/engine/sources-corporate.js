@@ -194,7 +194,9 @@ export async function leadershipRecords(
   const { cik, events } = filings
     ? await companyEvents(admin, t, { now, ms: Math.min(1800, left()) })
     : { cik: null, events: [] };
-  const changes = events.filter((e) => e.items.some((i) => i.item === '5.02')).slice(0, 4);
+  const officer = events.filter((e) => e.items.some((i) => i.item === '5.02'));
+  const officerFilings = officer.length;
+  const changes = officer.slice(0, 4);
   const [insiders, news, markets, docs] = await Promise.all([
     filings
       ? soft(
@@ -277,7 +279,11 @@ export async function leadershipRecords(
     ...fromMarkets(markets, label),
   ];
   if (!records.length) return { items: [] };
-  const sum = leadershipOf(records, { company: label });
+  const sum = leadershipOf(records, {
+    company: label,
+    checkedThrough: filings && events.length ? iso(now) : null,
+    unread: unread.length + Math.max(0, officerFilings - changes.length),
+  });
   const kept = sum.records.slice(0, 14);
   return {
     layout: { leadership: { ticker: t, name: label, ...sum, records: kept } },
@@ -286,7 +292,7 @@ export async function leadershipRecords(
         kind: 'aggregate',
         title: `${label} leadership on record`,
         text: sum.leader
-          ? `${label} (${t}) chief executive: ${recordText(sum.leader)} (${sum.leader.source}).${sum.note ? ` ${sum.note}` : ''}`
+          ? `${label} (${t}) chief executive, last position on file: ${recordText(sum.leader)} (${sum.leader.source}).${sum.note ? ` ${sum.note}` : ''}`
           : `${sum.note} This says what was read, not that the post is empty.${filings ? '' : ' Filings were not read on this plan.'}`,
         date: sum.leader?.asOf || sum.leader?.effective || iso(now),
         entities: [t, label, sum.leader?.person].filter(Boolean),

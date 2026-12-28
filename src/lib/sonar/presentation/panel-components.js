@@ -83,6 +83,7 @@ const STATUS = {
   took_effect: 'In effect',
   departed: 'In effect',
   announced: 'Announced',
+  superseded: 'Replaced',
   reported: 'Reported',
   market_opinion: 'Market opinion',
   unconfirmed: 'Not read',

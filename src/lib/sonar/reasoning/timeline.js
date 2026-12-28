@@ -76,7 +76,7 @@ export function timelineOf(panels = {}, { max = 12 } = {}) {
     );
   }
   for (const r of list(panels.leadership?.records)) {
-    if (r.evidenceType !== 'form_8k' || !r.person) continue;
+    if (r.evidenceType !== 'form_8k' || !r.person || r.status === 'superseded') continue;
     if (out.some((e) => e.filed === day(r.announced) && e.type === 'leadership')) {
       const e = out.find((x) => x.filed === day(r.announced) && x.type === 'leadership');
       e.effective = e.effective || day(r.effective);
@@ -86,7 +86,7 @@ export function timelineOf(panels = {}, { max = 12 } = {}) {
     out.push(
       entry({
         type: 'leadership',
-        label: `${r.person}, ${String(r.roleLabel || 'officer').toLowerCase()}`,
+        label: `${r.person}, ${r.interim ? 'interim ' : ''}${String(r.roleLabel || 'officer').toLowerCase()}`,
         filed: day(r.announced),
         effective: day(r.effective),
         url: r.url || null,

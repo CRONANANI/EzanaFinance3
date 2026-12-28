@@ -8,6 +8,7 @@ import {
   NOT_READY,
   newShareToken,
   limitForReader,
+  notForPublic,
   savedInScope,
 } from '@/lib/sonar/saved-server';
 
@@ -123,21 +124,16 @@ export const PATCH = withApiGuard(
               },
               403,
             );
-          /* The page shows the stored answer, so that is what the plan is checked against. */
-          Object.assign(own, {
-            depth: run.depth,
-            snapshot: { report: run.report, run: run.report },
-          });
+          /* Anyone can open a link, so nothing in it may rest on data a visitor could not read. */
+          const closed = notForPublic(run);
+          if (closed.length)
+            return json(
+              {
+                error: `This answer rests on ${closed.join(' and ')}, which is not public in Ezana, so it cannot be shared by link.`,
+              },
+              403,
+            );
         }
-        /* A link shows its text to anyone, so it is made only from what the owner may read now. */
-        if (clean.share === true && (await limitForReader(request, user.id, own)).withheld.length)
-          return json(
-            {
-              error:
-                'This answer uses data your plan no longer includes, so it cannot be shared by link.',
-            },
-            403,
-          );
       }
       patch.updated_at = new Date().toISOString();
       const { data, error } = await supabase

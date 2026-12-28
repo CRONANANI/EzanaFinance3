@@ -46,7 +46,7 @@ export function assess({
   premises = [],
   pending = [],
 }) {
-  const q = { objectives, ticker };
+  const q = { objectives, ticker, question };
   const first = relate(panels, { ...q, capabilities });
   const about = aboutOf({ question, objectives, relations: first, panels });
   const relations = relate(panels, { ...q, capabilities, also: relationsFor(about) });
@@ -123,8 +123,15 @@ export function reasoningItems(record, ticker) {
         title: `Possible explanation: ${h.hypothesis.toLowerCase()}`,
         text: [
           `${h.statusLabel}. ${h.mechanism}`,
-          h.supporting.length ? `For it: ${h.supporting.map((f) => f.text).join(' ')}` : null,
+          h.assumptions.length ? `It assumes: ${h.assumptions.join('; ').toLowerCase()}.` : null,
+          h.supporting.length
+            ? `For it: ${h.supporting.map((f) => `${f.text}${f.grade === 'indirect' ? ' (indirect)' : ''}`).join(' ')}`
+            : null,
           h.against.length ? `Against it: ${h.against.map((f) => f.text).join(' ')}` : null,
+          h.immaterial.length ? `Too small to count: ${h.immaterial.join(' ')}` : null,
+          h.alternatives.length
+            ? `The evidence also fits: ${h.alternatives.join('; ').toLowerCase()}.`
+            : null,
           h.unavailable.length ? `Not read: ${h.unavailable.join('; ')}.` : null,
           `Limit: ${h.limitation}`,
         ]
@@ -157,7 +164,7 @@ export function reasoningLines(record) {
       .filter(([xs]) => xs.length)
       .map(([xs, label]) => `${label}: ${xs.join('; ')}`);
     out.push(
-      `Weigh these explanations and keep the status given, which code has tested. ${say.join('. ')}. Say what would settle it. Do not add a probability.`,
+      `Weigh these explanations and keep the status given, which code has tested. ${say.join('. ')}. Say what would settle it. Do not add a probability. An indirect finding moved the expected way for any of several reasons, so never present it as the explanation.`,
     );
   }
   const clash = record.gaps.filter((g) => g.kind === 'contradictory_evidence');

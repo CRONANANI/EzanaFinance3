@@ -6,6 +6,7 @@ export const LIMIT_FIELDS = {
   org_daily: 1_000_000,
   daily_cost_micros: 10_000_000_000,
   max_in_flight: 1_000,
+  max_attempts: 10,
 };
 
 /** -> { ok: true, purpose, patch } | { ok: false, error } */
@@ -22,6 +23,8 @@ export function cleanControl(body) {
     /* null is no limit, and is only ever written on purpose. */
     if (b[k] !== null && !(Number.isInteger(b[k]) && b[k] >= 0 && b[k] <= max))
       return { ok: false, error: `${k} is a whole number from 0 to ${max}, or null for no limit.` };
+    if (k === 'max_attempts' && !b[k])
+      return { ok: false, error: 'max_attempts is a whole number from 1 to 10.' };
     patch[k] = b[k];
   }
   if (!Object.keys(patch).length) return { ok: false, error: 'Nothing to change.' };

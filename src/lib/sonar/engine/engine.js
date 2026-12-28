@@ -516,6 +516,7 @@ export async function runResearch(query, opts = {}) {
             call: synthesizeWithFallback,
             purpose: withModelPurpose,
             reader: scope?.userId || null,
+            tester: scope?.tester === true,
             companies: readingCtx.companies,
             /* A company the question names stands apart from one the conversation or the page
                supplied, so the page never replaces it. */
@@ -1154,9 +1155,10 @@ export async function runResearch(query, opts = {}) {
   /* The finished reasoning: relationships calculated, explanations tested, events placed in
      time and each objective marked for how far it was answered. No model is called. */
   let reasoning = null;
+  let unlike = [];
   if (reasons) {
     try {
-      const panels = { ...layout, ...pricePanels };
+      const panels = { ...layout, ...pricePanels, ...(valuation ? { valuation } : {}) };
       const found = assess({
         ...inquiry,
         panels,
@@ -1167,6 +1169,7 @@ export async function runResearch(query, opts = {}) {
             : []),
         ],
       });
+      unlike = found.relations.filter((r) => r.status === 'incompatible').map((r) => r.id);
       reasoning = settle(found, {
         ...inquiry,
         panels,
@@ -1848,6 +1851,18 @@ export async function runResearch(query, opts = {}) {
     relationships: (reasoning?.relationships || []).map((r) => r.id),
     hypotheses: (reasoning?.hypotheses || []).map(({ id, status }) => ({ id, status })),
     parts: (reasoning?.completeness || []).map(({ objective, state }) => ({ objective, state })),
+    /* Two figures that were read and could not be set side by side, and why. */
+    unlike,
+    cohort: layout.positioning?.cohort?.status || null,
+    asked: Boolean(report?.clarification),
+    unsupported: (report?.unsupported?.limits || []).slice(0, 6),
+    /* Filings on the list whose text was not read. */
+    unopened: [
+      (layout.corporateEvents?.events || []).some((e) => e.read === 'none' || e.limits?.length)
+        ? 'corporate_events'
+        : null,
+      layout.leadership?.unread ? 'leadership_records' : null,
+    ].filter(Boolean),
     corrections: [...new Set((corrected || []).map((c) => c?.rule || 'figure_meaning'))],
   };
   /* The rendered text passes the existing grounding guard too. */

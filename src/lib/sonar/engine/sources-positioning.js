@@ -50,7 +50,20 @@ const CAPEX_NOTE =
 
 /* ── capex_monetization ─────────────────────────────────────────────── */
 
-const FLOW = ['revenue', 'operating_income', 'operating_cash_flow', 'capex', 'depreciation'];
+const FLOW = [
+  'revenue',
+  'operating_income',
+  'operating_cash_flow',
+  'capex',
+  'depreciation',
+  'sbc',
+  /* Kept apart from capital expenditure: buying a company or writing software is not equipment. */
+  'acquisitions',
+  'capitalized_software',
+  'financing_cash_flow',
+  'dividends_paid',
+  'buybacks',
+];
 
 /**
  * Pure: sec_fundamentals rows -> fiscal years and quarters, newest first,
@@ -141,6 +154,10 @@ const flowLine = (p) => {
   if (p.fcf != null) parts.push(`free cash flow ${usdB(p.fcf)}`);
   if (Number.isFinite(p.depreciation))
     parts.push(`depreciation and amortization ${usdB(p.depreciation)}`);
+  if (Number.isFinite(p.sbc)) parts.push(`stock-based pay ${usdB(p.sbc)}`);
+  if (p.acquisitions > 0) parts.push(`acquisitions ${usdB(p.acquisitions)}`);
+  if (p.capitalized_software > 0)
+    parts.push(`software development ${usdB(p.capitalized_software)}`);
   return parts.join(', ');
 };
 
@@ -153,7 +170,7 @@ export async function capexMonetization({ ticker, name }, { admin }) {
     .in('concept', [...FLOW, 'rpo'])
     .in('period_type', ['annual', 'quarter', 'instant'])
     .order('period_end', { ascending: false })
-    .limit(400);
+    .limit(900);
   if (error) throw readError(error);
   if (!data?.length) return { items: [] };
   const s = buildCapexSeries(data);
@@ -311,13 +328,22 @@ export async function hyperscalerCapex({ ticker }, { admin, ms }) {
 /* ── contracts_profile ──────────────────────────────────────────────── */
 
 /** Pure: company_contract_history rows -> fiscal years, agencies, completeness. */
+/* Shares are of what agencies committed. One that took back more than it gave has none, and does not
+   push the others above the whole. */
+function shareOf(amount, agencies) {
+  const given = [...agencies.values()].reduce((s, v) => s + Math.max(0, v), 0);
+  return amount > 0 && given > 0 ? amount / given : 0;
+}
+
 export function buildContracts(rows, { now = new Date() } = {}) {
   const fy = new Map();
   for (const r of rows || []) {
     const y = Number(r.fiscal_year);
-    const p = fy.get(y) || { fy: y, amount: 0, awards: 0, agencies: new Map() };
+    const p = fy.get(y) || { fy: y, amount: 0, takenBack: 0, awards: 0, agencies: new Map() };
     const amt = Number(r.total_amount) || 0;
     p.amount += amt;
+    /* A negative total is money an agency took back from earlier awards. */
+    if (amt < 0) p.takenBack += amt;
     p.awards += Number(r.award_count) || 0;
     p.agencies.set(r.awarding_agency, (p.agencies.get(r.awarding_agency) || 0) + amt);
     fy.set(y, p);
@@ -327,11 +353,12 @@ export function buildContracts(rows, { now = new Date() } = {}) {
     .map((p) => ({
       fy: p.fy,
       amount: p.amount,
+      takenBack: p.takenBack,
       awards: p.awards,
       complete: contractYearComplete(p.fy, now),
       agencies: [...p.agencies.entries()]
         .sort((a, b) => b[1] - a[1])
-        .map(([agency, amount]) => ({ agency, amount, share: p.amount ? amount / p.amount : 0 })),
+        .map(([agency, amount]) => ({ agency, amount, share: shareOf(amount, p.agencies) })),
     }));
   if (!years.length) return null;
   const complete = years.filter((y) => y.complete);
@@ -348,6 +375,7 @@ export function buildContracts(rows, { now = new Date() } = {}) {
     awards: years.reduce((s, y) => s + y.awards, 0),
     lastComplete: last?.fy ?? null,
     growth: last && prior?.amount ? last.amount / prior.amount - 1 : null,
+    takenBack: window.reduce((s, y) => s + y.takenBack, 0),
     incomplete: years.filter((y) => !y.complete).map((y) => y.fy),
     agencyWindow: window.length
       ? { from: window[0].fy, to: window[window.length - 1].fy, total: windowTotal }
@@ -357,7 +385,7 @@ export function buildContracts(rows, { now = new Date() } = {}) {
       .map(([name, amount]) => ({
         agency: name,
         amount,
-        share: windowTotal ? amount / windowTotal : 0,
+        share: shareOf(amount, agency),
       })),
   };
 }

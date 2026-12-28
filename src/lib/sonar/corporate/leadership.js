@@ -187,6 +187,10 @@ export function fromForm8k(text, { company, filedAt, url = null, now = new Date(
         person,
         role: role.id,
         roleLabel: role.label,
+        /* "Interim" belongs to the post when it stands beside it. */
+        interim:
+          /\b(?:interim|acting)\b(?:[\s-]+\w+){0,3}[\s-]+(?:ceo|chief|president|chair)/i.test(s),
+        leaving: leaves && !joins,
         announced: filedAt,
         effective,
         appointed: joins && done ? effective : null,
@@ -249,67 +253,168 @@ export function fromMarkets(rows, company) {
     );
 }
 
+const surname = (n) =>
+  String(n || '')
+    .replace(/,?\s+(?:jr|sr|ii|iii|iv)\.?$/i, '')
+    .split(/\s+/)
+    .at(-1)
+    .toLowerCase();
+const same = (a, b) => Boolean(a && b) && surname(a) === surname(b);
+const last = (xs) => xs.filter(Boolean).sort().at(-1) || null;
+
 /**
- * What the records settle. Who holds a post now rests on a dated company disclosure; an insider
- * filing's title says who signed that way on one day and nothing after it.
+ * One post over time, from the company's own filings. A later filing about the same person and step
+ * replaces the earlier one: a start date that moved is one appointment, not two.
+ * @returns {{ held: Array<{ person, interim, from, until, confirmedOn, record }>, coming: Array, superseded: Array }}
+ */
+export function postHistory(records, role = 'chief_executive') {
+  const filed = records
+    .filter((r) => r.role === role && r.evidenceType === 'form_8k' && r.person)
+    .sort((a, b) => String(a.announced).localeCompare(String(b.announced)));
+  const signed = records.filter((r) => r.role === role && r.evidenceType === 'insider_filing');
+  const superseded = [];
+  const now = [];
+  const step = (r) => (r.leaving ? 'out' : 'in');
+  for (const r of filed) {
+    const i = now.findIndex((x) => same(x.person, r.person) && step(x) === step(r));
+    /* Not the same step when the earlier one had already taken effect long before. */
+    if (i >= 0 && !(now[i].effective && r.announced > now[i].effective)) {
+      superseded.push({ ...now[i], status: 'superseded', supersededOn: r.announced });
+      now.splice(i, 1);
+    }
+    now.push(r);
+  }
+  const ins = now
+    .filter((r) => step(r) === 'in' && r.status === 'took_effect')
+    .sort((a, b) => a.effective.localeCompare(b.effective));
+  const outs = now.filter((r) => step(r) === 'out' && r.status === 'departed');
+  const held = ins.map((r, i) => {
+    const next = ins[i + 1] || null;
+    const out = outs
+      .filter((o) => same(o.person, r.person) && o.effective >= r.effective)
+      .map((o) => o.effective)[0];
+    const until = [out, next?.effective].filter(Boolean).sort()[0] || null;
+    /* The same person's later signature confirms the post on that day, and only that day. */
+    const seen = signed
+      .filter(
+        (x) => same(x.person, r.person) && x.asOf >= r.effective && (!until || x.asOf <= until),
+      )
+      .map((x) => x.asOf);
+    return {
+      person: r.person,
+      interim: Boolean(r.interim),
+      from: r.effective,
+      until,
+      confirmedOn: until || last([r.effective, ...seen]),
+      record: r,
+    };
+  });
+  return { held, coming: now.filter((r) => r.status === 'announced'), superseded, outs };
+}
+
+/**
+ * What the records settle about the chief executive. An appointment that took effect shows that it
+ * took effect. It does not show that the person is still there, so the answer is the last position
+ * confirmed and its date, never "is".
  *
- *   established        a Form 8-K appointment that has taken effect, with nothing later
- *   last_seen          only a title on an insider filing: named with its date, not as current
+ *   last_confirmed     a filed appointment, or a filed appointment and a later signature
+ *   last_seen          only a title on an insider filing: not conclusive by itself
  *   change_on_record   a later record concerns the post
+ *   left               the last person confirmed has left, with no successor in effect
  *   not_established    no dated filing names anyone
  *
- * @returns {{ records, leader: object|null, state, note }}
+ * @param {{ company, checkedThrough?: string|null, unread?: number }} opts  how far the company's officer
+ *   filings were read, and how many of them could not be
+ * @returns {{ records, leader, state, note, confirmedOn, history }}
  */
-export function leadershipOf(records, { company }) {
+export function leadershipOf(records, { company, checkedThrough = null, unread = 0 }) {
   const all = records.filter(Boolean);
-  const posts = all.filter((r) => r.role === 'chief_executive');
-  const seat = posts
-    .filter((r) => r.evidenceType === 'insider_filing')
-    .sort((a, b) => b.asOf.localeCompare(a.asOf));
-  const filed = posts.filter((r) => r.evidenceType === 'form_8k');
-  const reported = posts.filter((r) => r.evidenceType === 'news_report');
-  const joined = filed
-    .filter((r) => r.status === 'took_effect' && r.person)
-    .sort((a, b) => String(b.effective).localeCompare(String(a.effective)))[0];
-  const same = (a, b) =>
-    a && b && a.split(/\s+/).at(-1).toLowerCase() === b.split(/\s+/).at(-1).toLowerCase();
-  /* A title signed after an appointment took effect, by someone else, puts the two at odds. */
-  const signedLater =
-    joined && seat[0] && seat[0].asOf >= joined.effective && !same(seat[0].person, joined.person)
-      ? seat[0]
-      : null;
-  const leader = joined || seat[0] || null;
-  const since = leader?.effective || leader?.asOf || null;
-  const later = [...filed, ...reported].filter(
-    (r) => since && r !== leader && (r.effective || r.announced) > since,
+  const h = postHistory(all);
+  const kept = all.map(
+    (r) =>
+      h.superseded.find(
+        (x) => x.url === r.url && x.quote === r.quote && x.announced === r.announced,
+      ) || r,
   );
-  if (signedLater) later.unshift(signedLater);
-  if (!leader)
-    return {
-      records: all,
-      leader: null,
+  const history = {
+    held: h.held.map(({ record, ...x }) => ({ ...x, url: record.url })),
+    coming: h.coming.map(({ person, effective, announced, interim, leaving, url }) => ({
+      person,
+      effective,
+      announced,
+      interim: Boolean(interim),
+      leaving: Boolean(leaving),
+      url,
+    })),
+  };
+  const out = (x) => ({ records: kept, leader: null, confirmedOn: null, history, unread, ...x });
+  const seat = all
+    .filter((r) => r.role === 'chief_executive' && r.evidenceType === 'insider_filing')
+    .sort((a, b) => b.asOf.localeCompare(a.asOf));
+  const top = h.held.at(-1) || null;
+  if (!top && !seat[0])
+    return out({
       state: 'not_established',
       note: `No dated filing read here names ${company}’s chief executive.`,
-    };
-  const only = leader.evidenceType === 'insider_filing';
-  return {
-    records: all,
+    });
+  const leader = top?.record || seat[0];
+  const since = top ? top.from : seat[0].asOf;
+  /* Someone else signing with the title later puts the two at odds. */
+  const other = top && seat.find((r) => r.asOf >= top.from && !same(r.person, top.person));
+  /* A departure of anyone but the person named is old news about someone before them. */
+  const later = all.filter(
+    (r) =>
+      r !== leader &&
+      r.role === 'chief_executive' &&
+      (['form_8k', 'news_report'].includes(r.evidenceType) || r === other) &&
+      !h.superseded.some((x) => x.quote === r.quote && x.announced === r.announced) &&
+      (r.effective || r.announced || r.asOf) > since,
+  );
+  if (other && !later.includes(other)) later.unshift(other);
+  const read = checkedThrough
+    ? unread
+      ? ` ${unread} later officer ${unread > 1 ? 'filings' : 'filing'} could not be read.`
+      : ` The company’s officer filings up to ${checkedThrough} were checked.`
+    : '';
+  if (
+    top?.until &&
+    !later.some((r) => r.evidenceType === 'form_8k' && !r.leaving && r.status === 'took_effect')
+  )
+    return out({
+      leader,
+      confirmedOn: top.until,
+      state: 'left',
+      note: `${top.person} left the post on ${top.until}. No filing read here shows a successor in the post.${read}`,
+    });
+  if (later.length)
+    return out({
+      leader,
+      confirmedOn: top?.confirmedOn || seat[0].asOf,
+      state: 'change_on_record',
+      note: `A later record concerns the post (${later[0].source}, ${later[0].effective || later[0].announced || later[0].asOf}). Read it before relying on the name.`,
+    });
+  if (!top)
+    return out({
+      leader,
+      confirmedOn: seat[0].asOf,
+      state: 'last_seen',
+      note: `This is the title on an insider filing dated ${leader.asOf}. It does not show who holds the post today, and no company disclosure read here confirms it.`,
+    });
+  return out({
     leader,
-    state: later.length ? 'change_on_record' : only ? 'last_seen' : 'established',
-    note: later.length
-      ? `A later record concerns the post (${later[0].source}, ${later[0].effective || later[0].announced || later[0].asOf}). Read it before relying on the name.`
-      : only
-        ? `This is the title on an insider filing dated ${leader.asOf}. It does not show who holds the post today, and no company disclosure read here confirms it.`
-        : null,
-  };
+    confirmedOn: top.confirmedOn,
+    state: 'last_confirmed',
+    note: `Last confirmed in the post on ${top.confirmedOn}${top.interim ? ', as interim' : ''}. A filing shows the day it covers and not the present.${read}`,
+  });
 }
 
 const say = {
   signed_as: (r) => `${r.person} signed as ${r.title || r.roleLabel} on ${r.asOf}`,
   took_effect: (r) =>
-    `${r.person || 'The appointment'} as ${r.roleLabel.toLowerCase()} took effect ${r.effective} (announced ${r.announced})`,
+    `${r.person || 'The appointment'} as ${r.interim ? 'interim ' : ''}${r.roleLabel.toLowerCase()} took effect ${r.effective} (announced ${r.announced})`,
   departed: (r) =>
     `${r.person || 'The officer'} left the post of ${r.roleLabel.toLowerCase()} effective ${r.effective} (announced ${r.announced})`,
+  superseded: (r) => `Announced ${r.announced} and replaced by a later filing on ${r.supersededOn}`,
   announced: (r) =>
     `Announced ${r.announced}${r.effective ? `, effective ${r.effective}, which has not passed` : ', with no effective date read'}`,
   reported: (r) => `Reported ${r.announced} by ${r.source}, not confirmed by a filing read here`,

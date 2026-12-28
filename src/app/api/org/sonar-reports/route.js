@@ -81,7 +81,7 @@ const GET_HANDLER = withApiGuard(
     ]);
     if (error) return NextResponse.json({ error: 'Reports could not be loaded.' }, { status: 500 });
     /* Limited before the search, so a match cannot give away a withheld conclusion. */
-    const { summaryOf } = await limitForReader(request, user.id, null);
+    const { summaryOf } = await limitForReader(request, user.id, null, { orgId: viewer.org_id });
     const seenBy = (list) => (list || []).map((r) => ({ ...r, summary: summaryOf(r.summary) }));
     let rows = seenBy(data);
     if (text) {

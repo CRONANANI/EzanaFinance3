@@ -18,7 +18,7 @@
  *
  * Pure. Tested in scripts/check-sonar-reasoning.mjs.
  */
-export const CANDIDATES_VERSION = 'candidates-v1';
+export const CANDIDATES_VERSION = 'candidates-v2';
 export const CATEGORIES = {
   deterministic_safeguard: 'Checks in code',
   semantic_routing: 'Reading the question',
@@ -45,6 +45,16 @@ const LOOK = {
   unmet_gap: 'Check whether any source could close this gap',
   failed: 'Check the source’s time limit and errors',
   empty: 'Check what the source covers before it is planned',
+  ambiguous: 'Read questions written for the purpose and check which meanings compete',
+  asked_back: 'Check whether the question could have been answered without asking the reader',
+  wrong_capability:
+    'Compare the capability with what the question needed: none of its parts closed',
+  not_offered: 'Check that nothing else was put in its place, and whether a source exists',
+  unlike_periods: 'Check the periods and units this comparison is given',
+  unmatched_managers: 'Check the coverage of the two quarters before the change is read',
+  wrong_denominator: 'Check what the share is a share of, in the evidence and the instruction',
+  wasted_request: 'Check why the second round asks a source that has nothing',
+  not_opened: 'Check the reading limit for this kind of filing',
   part_open: 'Check which evidence would settle this objective',
   cut: 'Check the length limit for this depth',
   no_text: 'Check the writer’s failures for this depth',
@@ -55,17 +65,30 @@ function signalsOf(plan, row) {
   const add = (category, signal, about) =>
     ID.test(String(about)) && out.push([category, signal, String(about)]);
   const o = plan?.outcome;
-  for (const c of new Set(list(o?.corrections))) add('deterministic_safeguard', 'correction', c);
+  for (const c of new Set(list(o?.corrections)))
+    if (c === 'wrong_denominator') add('deterministic_safeguard', 'wrong_denominator', 'share');
+    else add('deterministic_safeguard', 'correction', c);
   const res = plan?.brief?.reading?.resolution;
   if (
     res?.uncertainty?.kind === 'objective' ||
     (res?.open === 'no_objective' && res?.stage === 'rules')
   )
     add('semantic_routing', 'unread', res?.uncertainty?.kind || 'none');
+  if (res?.modelReason) add('semantic_routing', 'ambiguous', res.modelReason);
+  if (o?.asked) add('semantic_routing', 'asked_back', res?.uncertainty?.kind || 'question');
+  const parts = list(o?.parts);
+  if (parts.length && !o.asked && parts.every((p) => p.state === 'unresolved'))
+    add('semantic_routing', 'wrong_capability', plan?.brief?.reading?.primary);
+  for (const u of new Set(list(o?.unsupported))) add('semantic_routing', 'not_offered', u);
   if (res?.stage === 'tentative') add('semantic_routing', 'tentative', plan.brief.reading.primary);
   for (const r of list(o?.rounds))
     for (const x of list(r.read))
       if (x.outcome === 'read') add('planning', 'second_round', x.source);
+      else if (x.outcome === 'empty') add('evidence_acquisition', 'wasted_request', x.source);
+  for (const r of new Set(list(o?.unlike))) add('planning', 'unlike_periods', r);
+  if (o?.cohort && o.cohort !== 'matched')
+    add('evidence_acquisition', 'unmatched_managers', o.cohort);
+  for (const s of list(o?.unopened)) add('evidence_acquisition', 'not_opened', s);
   for (const g of new Set(list(o?.gaps))) add('planning', 'unmet_gap', g);
   for (const [source, how] of Object.entries(o?.sources || {})) {
     if (how === 'failed' || how === 'skipped') add('evidence_acquisition', 'failed', source);

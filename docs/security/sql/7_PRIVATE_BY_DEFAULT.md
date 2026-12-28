@@ -486,8 +486,11 @@ insert into public.protected_resources select 'function', x, 'personal' from reg
   org_pitch_ballot_counts sonar_run_publishable', '\s+') x;
 insert into public.protected_resources select 'bucket', x, 'public' from regexp_split_to_table('avatars congress-photos', '\s+') x;
 insert into public.protected_resources select 'bucket', x, 'private' from regexp_split_to_table('org-uploads pitch-deliverables org-dossiers', '\s+') x;
-insert into public.protected_resources select 'table', 'sonar_model_calls', 'server' where to_regclass('public.sonar_model_calls') is not null;
+insert into public.protected_resources select 'table', 'organization_licences', 'server' where to_regclass('public.organization_licences') is not null;
+insert into public.protected_resources select 'table', 'sonar_model_attempts', 'server' where to_regclass('public.sonar_model_attempts') is not null;
 insert into public.protected_resources select 'table', 'sonar_model_controls', 'server' where to_regclass('public.sonar_model_controls') is not null;
+insert into public.protected_resources select 'table', 'sonar_model_leases', 'server' where to_regclass('public.sonar_model_leases') is not null;
+insert into public.protected_resources select 'table', 'sonar_model_runs', 'server' where to_regclass('public.sonar_model_runs') is not null;
 -- list: end
 
 -- Files: every bucket except the two public ones, so a new bucket starts closed.

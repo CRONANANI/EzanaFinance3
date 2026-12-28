@@ -55,6 +55,7 @@ const PANELS = {
         title: 'Quarterly results',
         date: '2026-10-28',
         reaction: -0.08,
+        abnormal: -0.07,
         marketReaction: '-8.0% close to close',
       },
     ],
@@ -110,29 +111,15 @@ test('periods that do not match are not compared, and a loss gives no growth rat
   gov.financials.years.unshift(year('2025-12-31', { revenue: 100 }));
   assert.match(
     at(gov, 'obligations_vs_revenue', ['government_dependency']).says,
-    /not the share earned/,
+    /not the share of revenue earned/,
   );
-  const held = (shares, value_usd, filers) => ({ shares, value_usd, filers });
-  const own = (a, b) => ({
-    positioning: {
-      trend: [
-        { period: '2026-09-30', ...b },
-        { period: '2026-06-30', ...a },
-      ],
-    },
-  });
-  assert.equal(
-    at(own(held(100, 1000, 1000), held(90, 1200, 1010)), 'ownership_vs_price', ['ownership'])
-      .reading,
-    'price_led',
-    'read oldest first whatever the order given',
-  );
-  assert.equal(
-    at(own(held(100, 1000, 1000), held(150, 1500, 1500)), 'ownership_vs_price', ['ownership'])
-      .status,
-    'incompatible',
-    'half again as many managers in the data',
-  );
+  /* A year's price change arrives in percent. */
+  const past = {
+    financials: PANELS.financials,
+    performance: { asOf: '2026-12-01', rows: [{ ticker: 'ACME', y1: -12.5 }] },
+  };
+  const year1 = by(relate(past, { objectives: ['price_move'], ticker: 'ACME' }), 'growth_vs_price');
+  assert.equal(year1.right.text, '-12.5%');
 });
 
 test('every relationship names a real source and real capabilities', () => {
@@ -140,7 +127,8 @@ test('every relationship names a real source and real capabilities', () => {
     if (r.source) assert.ok(SOURCES[r.source], `${r.id}: ${r.source}`);
     for (const c of r.capabilities) assert.ok(RESEARCH_CAPABILITY[c], `${r.id}: ${c}`);
     const empty = r.calculate({}, {});
-    assert.equal(empty.status, 'missing', r.id);
+    /* One is asked for only by a question that gives its own multiple. */
+    if (r.id !== 'multiple_at_stated_assumption') assert.equal(empty.status, 'missing', r.id);
     for (const s of empty.needs) assert.ok(SOURCES[s], `${r.id} needs ${s}`);
   }
 });
@@ -152,11 +140,22 @@ test('competing explanations: for, against, and a status with no number on it', 
   assert.equal(s.spending_absorbed_cash, 'supported');
   assert.equal(s.market_wide, 'contradicted');
   assert.equal(s.price_led_expectations, 'unresolved');
+  /* The same figures without a dated reaction are related, and no more than that. */
+  const undated = structuredClone(PANELS);
+  undated.catalysts.catalysts = [];
+  const weak = by(assess({ ...Q, panels: undated }).hypotheses, 'margins_disappointed');
+  assert.equal(weak.status, 'partially_supported', 'figures that only moved the expected way');
+  assert.ok(weak.supporting.every((f) => f.grade === 'indirect'));
+  assert.ok(weak.assumptions.length && weak.alternatives.length);
+  const tiny = structuredClone(PANELS);
+  tiny.financials.quarters[0].operatingMargin = 0.294;
+  const small = by(assess({ ...Q, panels: tiny }).hypotheses, 'margins_disappointed');
+  assert.equal(small.immaterial.length, 1, 'set aside and named');
   for (const h of hypotheses) {
     assert.ok(!('probability' in h) && !('confidence' in h));
     assert.ok(h.mechanism && h.limitation);
   }
-  assert.match(by(hypotheses, 'price_led_expectations').unavailable[0], /price to earnings/);
+  assert.match(by(hypotheses, 'price_led_expectations').unavailable.join(' '), /price to earnings/);
   /* Shares that moved with the market are not put down to the company. */
   const wide = structuredClone(PANELS);
   wide.catalysts.benchmark.return = -0.18;
@@ -214,7 +213,7 @@ test('a gap names its kind and asks only for a source that addresses it', () => 
     ),
   });
   assert.equal(
-    gov.find((g) => g.about.startsWith('Federal obligations')).kind,
+    gov.find((g) => g.about.startsWith('Federal procurement')).kind,
     'missing_denominator',
   );
   const both = findGaps({
@@ -434,9 +433,19 @@ test('weaknesses are counted from public personal runs, as ids, and activate not
         ],
         gaps: ['missing_peer_comparison'],
         parts: [{ objective: 'price_move', state: 'unresolved' }],
-        corrections: ['market_odds'],
+        corrections: ['market_odds', 'wrong_denominator'],
+        unlike: ['ownership_matched'],
+        cohort: 'no_match',
+        asked: false,
+        unsupported: ['short_interest'],
+        unopened: ['corporate_events'],
       },
-      brief: { reading: { primary: 'valuation', resolution: { stage: 'tentative' } } },
+      brief: {
+        reading: {
+          primary: 'valuation',
+          resolution: { stage: 'tentative', modelReason: 'several_readings' },
+        },
+      },
       writer: { truncated: true, failure: null },
     },
     ...x,
@@ -454,6 +463,25 @@ test('weaknesses are counted from public personal runs, as ids, and activate not
     ]),
   );
   assert.ok(out.candidates.every((c) => c.state === 'candidate' && c.look));
+  const signals = new Set(out.candidates.map((c) => c.signal));
+  for (const s of [
+    'ambiguous',
+    'wrong_capability',
+    'not_offered',
+    'unlike_periods',
+    'unmatched_managers',
+    'wrong_denominator',
+    'not_opened',
+  ])
+    assert.ok(signals.has(s), s);
+  const again = Array.from({ length: 6 }, () => {
+    const r = run();
+    r.plan.outcome.asked = true;
+    r.plan.outcome.rounds[0].read[0].outcome = 'empty';
+    return r;
+  });
+  const more = new Set(learningCandidates(again).candidates.map((c) => c.signal));
+  assert.ok(more.has('asked_back') && more.has('wasted_request') && !more.has('wrong_capability'));
   assert.ok(!JSON.stringify(out).includes('SECRET'));
   assert.deepEqual(learningCandidates(six.slice(0, 4)).candidates, [], 'four runs are an incident');
   for (const x of [

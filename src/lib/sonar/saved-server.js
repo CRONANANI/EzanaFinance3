@@ -5,9 +5,12 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { contextOrgMember, runInScope } from '@/lib/app-context/server';
+import { getAdminClient } from '@/lib/supabase';
 import { currentPlanFor } from './engine/access';
 import { SOURCE_DATASET } from './engine/planner';
 import { SONAR_DATASETS } from './entitlements';
+import { PUBLIC_DATASETS, entitlementsFor } from './entitlement-scope';
+import { organizationLicence } from './licence-server';
 import { isPublishable } from './data-scope';
 import { datasetsFor, limitSnapshot, limitSummary } from './presentation/stored-access';
 import { notMigrated } from './saved';
@@ -84,9 +87,30 @@ export async function mayPublishRun(supabase, userId, runId) {
 /**
  * A stored copy ({ depth, snapshot }) as this reader's plan shows it, with the names of what was
  * withheld. A plan that cannot be read counts as the free one (engine/access.js).
+ * @param {{ orgId?: string, kind?: string }} opts  the council the copy belongs to, whose membership the
+ *   caller has checked. Its licence decides, when it has one, whatever the reader is using
  */
-export async function limitForReader(request, userId, row, { planOf = currentPlanFor } = {}) {
-  const plan = await planOf(request, userId);
+export async function limitForReader(
+  request,
+  userId,
+  row,
+  {
+    planOf = currentPlanFor,
+    orgId = null,
+    kind = 'council_library',
+    licenceOf = (id) => organizationLicence(getAdminClient(), id),
+  } = {},
+) {
+  const own = await planOf(request, userId);
+  const plan = orgId
+    ? entitlementsFor(own, {
+        kind,
+        member: true,
+        licence: await Promise.resolve()
+          .then(() => licenceOf(orgId))
+          .catch(() => null),
+      })
+    : own;
   const depth = row?.depth || row?.snapshot?.plan?.spec?.depth || row?.snapshot?.depth || null;
   const gates = { sourceDataset: SOURCE_DATASET };
   const { snapshot, withheld } = limitSnapshot(row?.snapshot, datasetsFor(plan, depth), gates);
@@ -95,6 +119,19 @@ export async function limitForReader(request, userId, row, { planOf = currentPla
     withheld: withheld.map((d) => SONAR_DATASETS[d]?.label).filter(Boolean),
     summaryOf: (s) => limitSummary(s, plan.datasets, gates),
   };
+}
+
+/**
+ * What stands in the way of showing a stored answer to anyone: the names of the datasets it rests on
+ * that a visitor may not read. The words of a summary cite nothing, so one restricted record is enough
+ * to keep the whole answer private. Because it is asked before a link exists, a link never outlives the
+ * plan it was made on: nothing in it needed one.
+ */
+export function notForPublic({ report }) {
+  const { withheld } = limitSnapshot({ report, run: report }, PUBLIC_DATASETS, {
+    sourceDataset: SOURCE_DATASET,
+  });
+  return withheld.map((d) => SONAR_DATASETS[d]?.label || d);
 }
 
 /** 32 random bytes as hex, made on the server only. Never logged. */

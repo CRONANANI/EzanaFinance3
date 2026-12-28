@@ -555,7 +555,7 @@ test('the research route sanitizes controls, never widens, and owns the follow-u
   assert.match(route, /narrowDatasets\(entitledSrc, universe, controls\)/);
   assert.match(
     route,
-    /entitledDatasets: deepMode \? null : access\.entitlements\.datasets/,
+    /entitledDatasets: datasetsFor\(access\.entitlements, depth\)/,
     'entitlement unchanged',
   );
   /* The narrowed list only ever comes out of the entitled one. */

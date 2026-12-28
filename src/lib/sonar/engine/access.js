@@ -12,6 +12,8 @@ import { contextSeat } from '@/lib/app-context/server';
 import { getActivePlan, getPlanTier } from '@/lib/subscription';
 import { getReferralPlanOverride } from '@/lib/referrals-server';
 import { getSonarEntitlements } from '@/lib/sonar/entitlements';
+import { entitlementsFor } from '@/lib/sonar/entitlement-scope';
+import { organizationLicence } from '@/lib/sonar/licence-server';
 
 const DEPTH_ORDER = ['quick', 'standard', 'deep'];
 const DEPTH_OF = { summary: 'quick', standard: 'standard', deep: 'deep' };
@@ -56,12 +58,20 @@ export async function resolveResearchAccess(request, admin, { authMs = 1500 } = 
   ]);
   const planTier = getPlanTier(getActivePlan(profile, referralPlan));
   const { member, isPartner, version } = seat;
-  const entitlements = getSonarEntitlements({
+  const plan = getSonarEntitlements({
     planTier,
     version,
     isPartner,
     orgRole: member?.role || null,
   });
+  /* Using a council: its licence decides the datasets, when it has one (entitlement-scope.js). */
+  const entitlements = member
+    ? entitlementsFor(plan, {
+        kind: 'organization',
+        member: true,
+        licence: await organizationLicence(admin, member.org_id),
+      })
+    : plan;
   return {
     user,
     entitlements,

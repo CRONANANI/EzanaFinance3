@@ -2313,9 +2313,14 @@
     "quant_model_votes"
   ],
   "planned": {
+    "docs/security/sql/10_ORGANIZATION_LICENCES.md": {
+      "organization_licences": "server"
+    },
     "docs/security/sql/9_SONAR_MODEL_USAGE.md": {
-      "sonar_model_calls": "server",
-      "sonar_model_controls": "server"
+      "sonar_model_attempts": "server",
+      "sonar_model_controls": "server",
+      "sonar_model_leases": "server",
+      "sonar_model_runs": "server"
     }
   }
 }

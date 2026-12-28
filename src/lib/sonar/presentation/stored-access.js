@@ -243,4 +243,6 @@ export function limitSummary(summary, datasets, gates) {
 
 /** The rule a live run uses: a deep run reads every dataset while the plan includes deep runs. */
 export const datasetsFor = (plan, depth) =>
-  depth === 'deep' && plan.deepRunsPerDay > 0 ? null : plan.datasets;
+  depth === 'deep' && plan.deepRunsPerDay > 0 && !licensed(plan) ? null : plan.datasets;
+/** A council's licence covers its deep runs too: they read what it includes and no more. */
+export const licensed = (plan) => ['organization', 'both'].includes(plan?.governedBy);

@@ -61,7 +61,7 @@ const POST_HANDLER = withApiGuard(
     const removed = Array.isArray(body.removed) ? body.removed.map(String).slice(0, 12) : [];
     const { plan, result } = await runCouncilResearch(supabase, member, intent, params, {
       removed,
-      limit: (row) => limitForReader(request, first.user_id, row),
+      limit: (row) => limitForReader(request, first.user_id, row, { orgId: member.org_id }),
     });
     return NextResponse.json(
       {

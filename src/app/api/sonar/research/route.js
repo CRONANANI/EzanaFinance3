@@ -3,7 +3,12 @@ import crypto from 'crypto';
 import { requestContext, runInScope } from '@/lib/app-context/server';
 import { hasCapability } from '@/lib/admin/identity';
 import { collectUsage } from '@/lib/sonar/llm-providers';
-import { withModelContext } from '@/lib/sonar/model-ledger';
+import {
+  claimSubmission,
+  submissionKey,
+  submissionRunId,
+  withModelContext,
+} from '@/lib/sonar/model-ledger';
 import { routingForRun } from '@/lib/sonar/model-routing';
 import { summarizeUsage } from '@/lib/sonar/model-usage';
 import { NextResponse } from 'next/server';
@@ -43,6 +48,7 @@ import {
 } from '@/lib/sonar/deep-research';
 import { classifyResearchMode, coverageFromPlan } from '@/lib/sonar/research-mode';
 import { logModeEvent, fromClassification } from '@/lib/sonar/mode-events';
+import { datasetsFor } from '@/lib/sonar/presentation/stored-access';
 import { SONAR_QUERY_MAX } from '@/lib/sonar/limits';
 import { cleanSonarQuery } from '@/lib/sonar/estimate';
 import { rememberRun } from '@/lib/sonar/engine/memory';
@@ -273,6 +279,30 @@ const POST_HANDLER = withApiGuard(
         ? 'standard'
         : clampDepth(DEPTHS.has(body?.depth) ? body.depth : access.maxDepth, access.maxDepth);
 
+    /* One submission is one run, however often it arrives: a resend after a lost connection or a
+       platform retry carries the same id. The person is part of the run's id, so nobody can name
+       another reader's run. Taken before anything is charged. */
+    const requestId = isUuid(body?.requestId) ? body.requestId.toLowerCase() : null;
+    const principal = access.user?.id ? `user:${access.user.id}` : `guest:${ipHash}`;
+    const runId = requestId ? submissionRunId(principal, requestId) : crypto.randomUUID();
+    if (requestId) {
+      const claim = await claimSubmission({
+        key: submissionKey(principal, requestId),
+        runId,
+        userId: access.user?.id || null,
+      });
+      if (!claim.claimed)
+        return NextResponse.json(
+          {
+            error:
+              'This question was already sent, so it was not run again. Open it from your research history, or ask it again.',
+            reason: 'already_sent',
+            runId: isGuest ? null : claim.runId,
+          },
+          { status: 409 },
+        );
+    }
+
     /* Choosing deep cancelled a standard answer to the same question that
        had not finished: release its row first, so the deep run is the only
        charge (and the member's daily count has room for it). */
@@ -376,7 +406,7 @@ const POST_HANDLER = withApiGuard(
     /* Deep mode reads every dataset; it is narrowed only when the reader chose a family. */
     const entitledSrc = entitledSources(
       universe,
-      deepMode ? null : access.entitlements.datasets,
+      datasetsFor(access.entitlements, depth),
       SOURCE_DATASET,
     );
     const narrow = narrowDatasets(entitledSrc, universe, controls);
@@ -572,7 +602,6 @@ const POST_HANDLER = withApiGuard(
       }
     }
 
-    const runId = crypto.randomUUID();
     const abort = new AbortController();
     request.signal?.addEventListener?.('abort', () => abort.abort());
     const encoder = new TextEncoder();
@@ -719,7 +748,8 @@ const POST_HANDLER = withApiGuard(
         }
         /* Plan datasets: an analytics attachment reads only what the plan includes (deep
            mode reads every dataset, as the engine does). Never run past an entitlement. */
-        const entitled = deepMode ? null : new Set(access.entitlements.datasets || []);
+        const allowed = datasetsFor(access.entitlements, depth);
+        const entitled = allowed ? new Set(allowed) : null;
         if (entitled) {
           const locked = compAttachments.filter(
             (a) =>
@@ -855,7 +885,9 @@ const POST_HANDLER = withApiGuard(
                  (ownership-preview.js). 'full' (the default) changes nothing. */
               {
                 const gate = applyOwnershipAccess(composition, {
-                  entitlements: deepMode ? null : access.entitlements,
+                  entitlements: datasetsFor(access.entitlements, depth)
+                    ? access.entitlements
+                    : null,
                   mode: unentitledOwnershipMode(),
                 });
                 composition = gate.composition;
@@ -1007,7 +1039,7 @@ const POST_HANDLER = withApiGuard(
                     startedAt + (maxDuration - 6) * 1000,
                   ),
                   /* Deep mode reads every dataset, as a quick ping does for anyone. */
-                  entitledDatasets: deepMode ? null : access.entitlements.datasets,
+                  entitledDatasets: datasetsFor(access.entitlements, depth),
                   /* Nov 13: Research Controls and a follow-up's background (see above). */
                   allowedSources,
                   directive,
@@ -1043,7 +1075,7 @@ const POST_HANDLER = withApiGuard(
                     }
                   },
                   signal: abort.signal,
-                  scope: access.scope,
+                  scope: { ...access.scope, tester: canaryStaff },
                   noCorrect: body?.noCorrect === true,
                   force,
                   fund,

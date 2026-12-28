@@ -6,8 +6,8 @@
  *                        weak or generic, or found two objectives about as strong
  *   ?  uncertainty       semantic/uncertainty.js. When B accepts nothing: read what clearly fits,
  *                        combine what stands out, or ask one short question
- *   C  a model           semantic/model-intent.js. Off unless switched on; asked only when A and B
- *                        both leave the question open
+ *   C  a model           semantic/model-intent.js. Off unless switched on; asked only for the
+ *                        reasons in modelReason() below
  *
  * The result is the same reading the planner already takes, with the capabilities the question
  * needs and a record of which stage decided and what the others said.
@@ -73,26 +73,103 @@ export const entitiesOf = (reading) =>
     ? ['market', 'industry', 'company']
     : (ENTITIES[reading.subject] ?? null);
 
+/* A question that points at an analysis, whatever company it names. */
+const ANALYTICAL =
+  /\b(?:why|how much|how well|whether|compare\w*|versus|vs|justif\w+|sustain\w*|worth|afford\w*|depend\w*|expos\w+|impact|affect\w*|implications?|afraid|worr\w+|bet|gamble|ahead of (?:itself|themselves)|priced)\b/i;
+
+/**
+ * Why a model should be asked to read this question, or null: the rules and the meaning match have
+ * settled it. A straightforward question never gets here.
+ * @param {{ question, reading, settled, facts, carried }} q
+ *   reading   by the rules; settled  after the meaning match; facts  what the match saw
+ */
+export function modelReason({ question, reading, settled, facts = {}, carried = false }) {
+  if (reading.primary === 'definition' || reading.limits?.length) return null;
+  const { why = null, verdict = null, unclear = null, clauses = [], parts = [] } = facts;
+  const found = [settled.primary, ...(settled.secondary || [])].filter(Boolean);
+  if (unclear?.kind === 'objective') return 'would_ask_the_reader';
+  if (unclear?.kind === 'several' || unclear?.kind === 'tentative') return 'several_readings';
+  if (!settled.primary) return unclear?.kind === 'general' ? null : 'not_understood';
+  if (!why && verdict?.objective && !found.includes(verdict.objective)) return 'readings_conflict';
+  if (carried && reading.carried && !verdict?.objective) return 'depends_on_the_conversation';
+  if (why === 'generic' && !verdict?.objective && ANALYTICAL.test(question))
+    return 'generic_answer_to_a_specific_question';
+  if (why === 'competing' && !verdict?.objective) return 'several_readings';
+  if (why && clauses.length > 1 && !parts.length && found.length < 2) return 'parts_not_separated';
+  return null;
+}
+
+/**
+ * What a question asks. Rules and meaning first (settleIntent); a model only when it is switched on
+ * for this reader and modelReason() gives a reason.
+ * @param {{ tester?: boolean, ...}} opts  see settleIntent; `tester`: the reader is an approved tester
+ */
+export async function resolveIntent(question, reading, opts = {}) {
+  const env = opts.env || process.env;
+  const facts = {};
+  const settled = await settleIntent(question, reading, { ...opts, env }, facts);
+  const reason = modelReason({
+    question,
+    reading,
+    settled,
+    facts,
+    carried: Boolean(opts.context?.length),
+  });
+  const mode = modelIntentMode(env, { tester: opts.tester });
+  /* Recorded in every mode, so what switching it on would ask, and cost, is known beforehand. */
+  const resolution = { ...settled.resolution, modelReason: reason, modelMode: mode };
+  if (!reason || mode === 'off') return { ...settled, resolution };
+  const companies = opts.companies || [];
+  const m = await modelIntent(question, {
+    call: opts.call,
+    purpose: opts.purpose,
+    companies: opts.named || companies,
+    context: opts.context || [],
+    datasets: opts.datasets || [],
+    reader: opts.reader || null,
+    mode,
+    env,
+  }).catch(() => null);
+  resolution.model = m;
+  if (!m || mode !== 'on') return { ...settled, resolution };
+  /* Where the rules were sure and the meaning match disagreed, the model settles between the two. A
+     third answer is not evidence against both. */
+  if (
+    reason === 'readings_conflict' &&
+    ![reading.primary, facts.verdict.objective].includes(m.primary)
+  )
+    return { ...settled, resolution };
+  const objectives = [m.primary, ...m.secondary];
+  return {
+    ...reading,
+    status: 'clear',
+    primary: m.primary,
+    secondary: m.secondary,
+    carried: false,
+    objectives: objectives.map((id) => ({ id, score: null, clause: reading.question })),
+    modelIntent: m,
+    capabilities: capabilitiesFor(
+      objectives,
+      [...m.capabilities, ...m.evidence.map((e) => e.capability)],
+      { market: reading.scope === 'market' },
+    ),
+    resolution: { ...resolution, stage: 'model', uncertainty: null },
+  };
+}
+
 /**
  * @param {string} question
  * @param {object} reading   readResearchIntent()
  * @param {{ embed?, call?, companies?, datasets?, env?, timeoutMs? }} opts
  * @returns {Promise<object>} the reading, with `capabilities` and `resolution`
  */
-export async function resolveIntent(question, reading, opts = {}) {
+async function settleIntent(question, reading, opts, facts) {
   const {
     embed,
-    call,
     companies = [],
-    datasets = [],
     env = process.env,
     timeoutMs = 700,
     onlyWhenOpen = false,
-    /* Who asks, what the conversation already resolved, and how a call is counted (stage C). */
-    reader = null,
-    context = [],
-    named = companies,
-    purpose = undefined,
     /* Scores already measured, for the evaluation. */
     match: given = null,
   } = opts;
@@ -105,6 +182,7 @@ export async function resolveIntent(question, reading, opts = {}) {
     match: null,
     model: null,
   };
+  facts.why = why;
   const objectives = [reading.primary, ...(reading.secondary || [])].filter(Boolean);
   const done = (r, resolution, extra = []) => ({
     ...r,
@@ -143,11 +221,13 @@ export async function resolveIntent(question, reading, opts = {}) {
         }).catch(() => null)
       : null;
   const parts = (await partsP).filter((v) => v?.objective);
+  Object.assign(facts, { clauses: clausesOf(reading.question || question), parts });
   let unclear = null;
   if (match) {
     const verdict = decideMatch(match, undefined, {
       against: why !== 'no_objective',
     });
+    facts.verdict = mode === 'on' ? verdict : null;
     base.match = {
       mode,
       reason: verdict.reason,
@@ -159,7 +239,7 @@ export async function resolveIntent(question, reading, opts = {}) {
       ms: match.ms,
     };
     /* No objective reached the accepted value: what kind of uncertainty it is decides what is
-       read, if anything (uncertainty.js). A model, when switched on, is asked first. */
+       read, if anything (uncertainty.js). */
     if (mode === 'on' && why === 'no_objective' && verdict.reason === 'below_acceptance')
       unclear = uncertaintyOf({
         match,
@@ -203,37 +283,8 @@ export async function resolveIntent(question, reading, opts = {}) {
     /* The rules are sure of the objective; what else stands out adds its evidence. */
     if (mode === 'on' && !why && extra.length) return done(reading, base, extra);
   }
-  if (why && !reading.primary && modelIntentMode(env) !== 'off') {
-    const m = await modelIntent(question, {
-      call,
-      purpose,
-      companies: named,
-      context,
-      datasets,
-      reader,
-      env,
-    }).catch(() => null);
-    base.model = m;
-    if (m && modelIntentMode(env) === 'on')
-      return done(
-        {
-          ...reading,
-          status: 'clear',
-          primary: m.primary,
-          secondary: m.secondary,
-          carried: false,
-          objectives: [m.primary, ...m.secondary].map((id) => ({
-            id,
-            score: null,
-            clause: reading.question,
-          })),
-          modelIntent: m,
-        },
-        { ...base, stage: 'model' },
-        [...m.capabilities, ...m.evidence.map((e) => e.capability)],
-      );
-  }
   if (unclear) {
+    facts.unclear = unclear;
     base.uncertainty = unclear;
     if (unclear.kind === 'tentative')
       return done(

@@ -12,6 +12,8 @@ import { catalogueSql } from './lib/live-catalogue.mjs';
 import { readList } from './protected-resources.mjs';
 /* SQL 9 (the count of Sonar's model calls) has its own local database and its own file. */
 import './check-sonar-model-usage.mjs';
+/* So has SQL 10 (council licences). */
+import './check-sonar-entitlement-scope.mjs';
 
 const at = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const blocks = (file, head) => {

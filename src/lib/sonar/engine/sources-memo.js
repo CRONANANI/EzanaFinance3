@@ -22,6 +22,8 @@
  * SERVER ONLY. Each runner is bounded by the executor and fails soft. No
  * vendor name in any text.
  */
+import { cohortOf, cohortText } from '@/lib/sonar/finance/ownership-cohort';
+import { earningsBase } from '@/lib/sonar/finance/earnings-base';
 import { providerParams } from '@/lib/sonar/share-class';
 import { fetchWithTimeout } from '@/lib/http/fetch-json';
 import { getFmpKey } from '@/lib/fmp/upcoming-events';
@@ -156,12 +158,27 @@ function periodLine(p, label) {
   return `${label}: ${parts.join(', ')}`;
 }
 
+/** Trailing earnings a share with the day each could be read (finance/earnings-base.js). */
+async function trailingEarnings(admin, t) {
+  const { data, error } = await admin
+    .from('sec_fundamentals')
+    .select('concept, period_type, period_end, value')
+    .eq('ticker', t)
+    .in('concept', ['net_income', 'shares_outstanding'])
+    .order('period_end', { ascending: false })
+    .limit(80);
+  return error ? [] : earningsBase(data).slice(0, 10);
+}
+
 /* ── company_financials ─────────────────────────────────────────────── */
 
 export async function companyFinancials({ ticker, name }, { admin }) {
   const t = String(ticker || '').toUpperCase();
   if (!t) return { items: [] };
-  const all = await reportedPeriods(admin, [t]);
+  const [all, earnings] = await Promise.all([
+    reportedPeriods(admin, [t]),
+    trailingEarnings(admin, t).catch(() => []),
+  ]);
   const f = all[t];
   if (!f || (!f.quarters.length && !f.years.length)) return { items: [] };
   const label = name || f.name || t;
@@ -207,7 +224,12 @@ export async function companyFinancials({ ticker, name }, { admin }) {
     data: { metric: 'financials', ticker: t, quarters: q, years: y },
     entities: [t, label],
   });
-  return { items, layout: { financials: { ticker: t, name: label, quarters: q, years: y } } };
+  return {
+    items,
+    layout: {
+      financials: { ticker: t, name: label, quarters: q, years: y, earningsBase: earnings },
+    },
+  };
 }
 
 /* ── product_segments ───────────────────────────────────────────────── */
@@ -395,12 +417,105 @@ export async function holderPositioning({ ticker, name }, { admin }) {
       entities: [t, ...adds.map((a) => a.filer), ...cuts.map((c) => c.filer)],
     });
   }
-  const st = await styleTrend(admin, t, label);
+  const [st, cohort] = await Promise.all([
+    styleTrend(admin, t, label),
+    matchedCohort(admin, t).catch(() => null),
+  ]);
   items.push(...st.items);
+  if (cohort)
+    items.push({
+      kind: 'aggregate',
+      title: `${label}: the same managers in both quarters`,
+      text: cohortText(cohort, label),
+      date: cohort.period,
+      period: {
+        from: cohort.priorPeriod,
+        to: cohort.period,
+        label: cohort.priorPeriod
+          ? `${cohort.priorPeriod} to ${cohort.period}`
+          : `quarter ending ${cohort.period}`,
+      },
+      data: { metric: 'ownership_cohort', ...cohort },
+      entities: [t, label],
+    });
   return {
     items,
-    layout: { positioning: { ticker: t, name: label, ...data, ...(st.layout || {}) } },
+    layout: { positioning: { ticker: t, name: label, ...data, ...(st.layout || {}), cohort } },
   };
+}
+
+/**
+ * The holding compared through managers that filed for both of the last two quarters
+ * (finance/ownership-cohort.js). Two calls to the ownership function that the composer already uses.
+ */
+async function matchedCohort(admin, t) {
+  const { data: cov } = await admin.rpc('sonar_13f_period_coverage', { p_limit: 4 });
+  const quarters = (Array.isArray(cov) ? cov : []).filter((c) => Number(c.filers) > 0);
+  const most = Math.max(0, ...quarters.map((c) => Number(c.filers)));
+  /* A quarter still being filed is not one to compare. */
+  const full = quarters.filter((c) => Number(c.filers) >= 0.5 * most).map((c) => String(c.period));
+  const [period, before] = full.sort().reverse();
+  if (!period) return null;
+  const days = before ? (new Date(period) - new Date(before)) / 864e5 : null;
+  const priorPeriod = days && days < 100 ? before : null;
+  const { data: rows, error } = await admin
+    .from('sec_13f_holdings')
+    .select('cusip')
+    .in('ticker', [...new Set([t, t.replace('.', '-'), t.replace('-', '.')])])
+    .eq('share_type', 'SH')
+    .is('put_call', null)
+    .order('id', { ascending: false })
+    .limit(1000);
+  if (error || !rows?.length) return null;
+  const by = new Map();
+  for (const r of rows) by.set(r.cusip, (by.get(r.cusip) || 0) + 1);
+  const cusips = [...by].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  const own = (p, q) =>
+    admin
+      .rpc('sonar_13f_ownership', {
+        p_cusips: cusips.slice(0, 5),
+        p_period: p,
+        p_prior: q,
+        p_top: 0,
+      })
+      .then((r) => (r.error ? null : r.data));
+  const [now, prior, counts] = await Promise.all([
+    own(period, priorPeriod),
+    priorPeriod ? own(priorPeriod, null) : null,
+    admin
+      .from('sec_fundamentals')
+      .select('period_end, value')
+      .eq('ticker', t)
+      .eq('concept', 'shares_outstanding')
+      .order('period_end', { ascending: false })
+      .limit(8)
+      .then((r) => r.data || []),
+  ]);
+  const top = (d) =>
+    [...(d?.rows || [])]
+      .filter((r) => Number(r.shares) > 0)
+      .sort((a, b) => Number(b.managers) - Number(a.managers))[0] || null;
+  const main = top(now);
+  if (!main) return null;
+  const count = (day) =>
+    counts.find(
+      (c) =>
+        String(c.period_end).slice(0, 10) >= day &&
+        new Date(c.period_end) - new Date(day) < 75 * 864e5,
+    )?.value;
+  return cohortOf({
+    now: main,
+    prior: (prior?.rows || []).find((r) => r.cusip === main.cusip) || null,
+    cusipPrior: top(prior)?.cusip || null,
+    period,
+    priorPeriod,
+    filers: now.filers,
+    filersPrior: now.filers_prior,
+    matchedFilers: now.comparable_filers,
+    outstandingNow: count(period),
+    outstandingPrior: priorPeriod ? count(priorPeriod) : null,
+    otherClasses: (now?.rows || []).filter((r) => r !== main && Number(r.shares) > 0).length,
+  });
 }
 
 export const STYLE_LABEL = {
@@ -689,6 +804,7 @@ export function estimatesFromPayload({ est, ratios, metrics }, { ticker, name, n
             pe: Number.isFinite(pe) ? pe : null,
             evEbitda: Number.isFinite(evEbitda) ? evEbitda : null,
             ps: Number.isFinite(ps) ? ps : null,
+            marketCap: Number(m0?.marketCap) > 0 ? Number(m0.marketCap) : null,
           },
         }
       : undefined,
@@ -759,7 +875,12 @@ export async function disclosures({ ticker, name }, { admin }) {
         form: rows[0].form_type,
         filedAt: rows[0].filed_at,
         url: rows[0].source_url,
-        quotes: rows.map((r) => ({ quote: r.quote, party: r.party, figures: r.figures || [] })),
+        quotes: rows.map((r) => ({
+          quote: r.quote,
+          party: r.party,
+          period: r.period_label || null,
+          figures: r.figures || [],
+        })),
       })),
     },
   };

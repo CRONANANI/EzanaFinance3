@@ -308,7 +308,11 @@ export function guardReport(report, { layout = {}, ticker = null, evidence = [] 
   const fix = (obj, key) => {
     const r = guardText(obj?.[key], facts);
     if (r.changed) {
-      done.push({ field: key, id: obj.id || null });
+      /* A share of the wrong whole, or a region under the wrong name. */
+      const rule = r.text.includes('Federal contract obligations equal')
+        ? 'wrong_denominator'
+        : 'region_name';
+      done.push({ field: key, id: obj.id || null, rule });
       obj[key] = r.text;
     }
   };
