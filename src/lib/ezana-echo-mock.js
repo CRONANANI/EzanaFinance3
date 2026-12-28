@@ -69,6 +69,7 @@ import { canadaOilConsolidation2026 } from './ezana-echo-article-canada-oil-cons
 import { banksOnchainRails2026 } from './ezana-echo-article-banks-onchain-rails-2026.js';
 import { bestSp500Stocks26Years2026 } from './ezana-echo-article-best-sp500-stocks-26-years-2026.js';
 import { usStrikesCubaNickelCobaltColtan2026 } from './ezana-echo-article-us-strikes-cuba-nickel-cobalt-coltan-2026.js';
+import { chinaReactorBuildout2026 } from './ezana-echo-article-china-reactor-buildout-2026.js';
 
 const ARTICLES = [
   johnnyMnemonicConsolidation2026,
@@ -117,6 +118,7 @@ const ARTICLES = [
   banksOnchainRails2026,
   bestSp500Stocks26Years2026,
   usStrikesCubaNickelCobaltColtan2026,
+  chinaReactorBuildout2026,
 ];
 
 export { AOTM_HISTORY } from './echo/aotm.js';

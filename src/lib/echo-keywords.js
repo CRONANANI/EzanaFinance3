@@ -4383,6 +4383,88 @@ export const KEYWORDS = {
     realWorld:
       'Moa Bay Mining holds a certified claim tied to the Moa nickel mine. In September 2026 it agreed to allow interim fuel shipments in return for fees.',
   },
+
+  /* China reactor build-out article (Dec 28 2026) */
+  'first-concrete': {
+    id: 'first-concrete',
+    term: 'First Concrete',
+    definition:
+      'The pouring of the first permanent concrete for the building that will hold a reactor. It is the point at which a nuclear plant officially counts as under construction. Clearing land and putting up other buildings do not count.',
+    template: 'comparison',
+    templateData: {
+      title: 'When does a reactor count?',
+      headers: ['Stage', 'What has happened', 'Counted as'],
+      rows: [
+        {
+          label: 'Planned',
+          cells: ['Approval, funding or commitment in place', 'Not yet building'],
+        },
+        { label: 'First concrete', cells: ['Reactor building begun', 'Under construction'] },
+      ],
+    },
+    realWorld:
+      'TerraPower announced the start of construction in Wyoming in April 2026, but trackers still list no US reactor under construction because its first safety-related concrete is planned for 2027.',
+  },
+
+  'net-gross-capacity': {
+    id: 'net-gross-capacity',
+    term: 'Net and Gross Capacity',
+    definition:
+      'Gross capacity is all the power a plant generates. Net capacity is what is left for the grid after the plant runs its own pumps and equipment, so it is always a little lower.',
+    template: 'comparison',
+    templateData: {
+      title: 'Net vs. gross',
+      headers: ['Measure', 'What it counts', 'Often used for'],
+      rows: [
+        { label: 'Gross', cells: ['Everything generated', 'Plants being built'] },
+        { label: 'Net', cells: ['Power sent to the grid', 'Plants in service'] },
+      ],
+    },
+    realWorld:
+      'The World Nuclear Association lists operating reactors in net terms and those under construction in gross terms, so adding the two slightly overstates the result.',
+  },
+
+  'small-modular-reactor': {
+    id: 'small-modular-reactor',
+    term: 'Small Modular Reactor',
+    definition:
+      'A nuclear reactor of up to about 300 megawatts, designed to be built largely in a factory and assembled on site. The hope is lower risk and faster building; few have been completed so far.',
+    template: 'comparison',
+    templateData: {
+      title: 'Small vs. large reactors',
+      headers: ['Type', 'Typical size', 'Main trade-off'],
+      rows: [
+        {
+          label: 'Small modular',
+          cells: ['Up to about 300 MW', 'Cheaper each, unproven cost per unit of power'],
+        },
+        {
+          label: 'Large',
+          cells: ['About 1,000 MW or more', 'Proven, but costly and slow to build'],
+        },
+      ],
+    },
+    realWorld:
+      'Four of the six reactors listed as planned in the United States in December 2026 are units of about 90 megawatts each at one site in Texas.',
+  },
+
+  'uranium-term-price': {
+    id: 'uranium-term-price',
+    term: 'Uranium Term Price',
+    definition:
+      'The price for uranium delivered over several years under contracts between miners and power companies. Most uranium is bought this way, so it often says more about demand than the spot price for quick delivery.',
+    template: 'comparison',
+    templateData: {
+      title: 'Term vs. spot',
+      headers: ['Price', 'What it covers', 'How it moves'],
+      rows: [
+        { label: 'Term', cells: ['Deliveries over years', 'Slowly'] },
+        { label: 'Spot', cells: ['Delivery soon', 'Quickly, on small volumes'] },
+      ],
+    },
+    realWorld:
+      'Cameco’s published term price rose from $86.50 a pound in December 2025 to $98.50 in November 2026 without falling in any month.',
+  },
 };
 
 export function getKeywordById(id) {
