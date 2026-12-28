@@ -122,7 +122,6 @@
   display: flex;
   flex-wrap: wrap;
   background: var(--inset);
-  border: 1px solid var(--border-secondary);
   border-radius: var(--radius-lg);
   overflow: hidden;
 }

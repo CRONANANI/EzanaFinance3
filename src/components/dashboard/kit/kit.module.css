@@ -2,8 +2,9 @@
    Dashboard kit (Dec 27 2026): the shared page, card, metric and control
    styles of docs/EZANA_BRANDING_GUIDE.md section 28. Used by the Dashboard
    and Alternative Markets; use it for every dashboard page redesigned after
-   them. 32px between rows, 24px between cards, 20px inside a card, one
-   subtle outline per card. Tokens only; light and dark share one layout.
+   them. 40px between rows, 32px between the sections in a row, no outline, fill
+   or shadow on any of them: a heading and the space around it are the card
+   (docs/EZANA_DESIGN_SYSTEM.md). Tokens only; light and dark share one layout.
 
    The page root takes the shell's width and gutters (page canvas rule,
    scripts/check-page-canvas.mjs), so there is no max-width here.
@@ -18,9 +19,8 @@
   --db-muted: var(--text-muted);
   --db-rule: color-mix(in srgb, var(--text-primary) 11%, transparent);
   --db-skel: color-mix(in srgb, var(--text-primary) 7%, transparent);
-  --db-row-gap: 32px;
-  --db-gap: 24px;
-  --db-pad: 20px;
+  --db-row-gap: 40px;
+  --db-gap: 32px;
 
   display: flex;
   flex-direction: column;
@@ -99,12 +99,6 @@
   flex-direction: column;
   gap: 16px;
   min-width: 0;
-  padding: var(--db-pad);
-  /* One subtle outline on the page ground: no fill, shadow or glow. */
-  background: transparent;
-  border: 1px solid var(--db-rule);
-  border-radius: var(--radius-lg);
-  box-shadow: none;
 }
 .cardHead {
   display: flex;
@@ -341,7 +335,7 @@
   max-height: 152px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 24px;
 }
 .metric {
   display: flex;
@@ -351,9 +345,7 @@
   min-width: 0;
   min-height: 112px;
   justify-content: center;
-  padding: 14px 12px;
-  border: 1px solid var(--db-rule);
-  border-radius: var(--radius-lg);
+  padding: 14px 0;
 }
 .metricHead {
   display: flex;
@@ -550,9 +542,8 @@
 }
 @media (max-width: 767px) {
   .page {
-    --db-row-gap: 24px;
-    --db-gap: 16px;
-    --db-pad: 16px;
+    --db-row-gap: 32px;
+    --db-gap: 32px;
   }
   .metrics {
     max-height: none;
@@ -601,7 +592,8 @@
   align-items: stretch;
   justify-content: flex-start;
   gap: 8px;
-  padding: 16px 20px;
+  min-height: 0;
+  padding: 0;
 }
 .metricBand .metricValue {
   font-size: 24px;
@@ -637,9 +629,6 @@
 @media (max-width: 767px) {
   .metricBand.metricBand {
     gap: 12px;
-  }
-  .metricBand .metric {
-    padding: 12px;
   }
 }
 

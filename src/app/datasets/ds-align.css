@@ -128,12 +128,10 @@
 }
 
 /* ── 3. open tables open and close on the edges ────────────────────────── */
-.ds-shell
-  :is(th, td):first-child:not(:is(.mkt-ds-table-wrap, .gcx-exp-tablewrap, .bw-table-wrap) *) {
+.ds-shell.ds-shell :is(th, td):first-child {
   padding-inline-start: 0;
 }
-.ds-shell
-  :is(th, td):last-child:not(:is(.mkt-ds-table-wrap, .gcx-exp-tablewrap, .bw-table-wrap) *) {
+.ds-shell.ds-shell :is(th, td):last-child {
   padding-inline-end: 0;
 }
 

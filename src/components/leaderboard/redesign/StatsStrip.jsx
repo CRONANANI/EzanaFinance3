@@ -52,9 +52,7 @@ export function StatsStrip({ stats }) {
       className="elo-stats-strip"
       style={{
         background: page.surface,
-        border: `1px solid ${page.border}`,
         borderRadius: shape.radius.card,
-        boxShadow: shape.shadow.card,
         padding: '14px 20px',
         display: 'flex',
         alignItems: 'center',

@@ -3224,7 +3224,7 @@ html:has(.landing-page) .landing-footer button {
    the ticker keep their own borders and backgrounds.
    ============================================================================ */
 .ez-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-lg, 12px);
   box-shadow: none;

@@ -467,7 +467,7 @@ body.light-mode .ds-act--primary:hover {
 
 /* ═══ Card ═════════════════════════════════════════════════════ */
 .ds-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
   transition:
@@ -489,6 +489,7 @@ body.light-mode .ds-act--primary:hover {
   background: var(--card-bg-hover);
 }
 .ds-card--elevated {
+  background: var(--bg-primary);
   box-shadow: var(--shadow-md);
 }
 .ds-card-header {
@@ -928,7 +929,6 @@ body.light-mode .ds-act--primary:hover {
   flex-direction: column;
   min-width: 0;
   max-width: 100%;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   background: var(--card-bg, var(--bg-primary));
   color: var(--text-primary);
@@ -1255,7 +1255,6 @@ body.light-mode .ds-act--primary:hover {
   border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--text-primary) 2%, var(--surface-card));
-  box-shadow: 0 1px 2px color-mix(in srgb, black 5%, transparent);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
@@ -1576,8 +1575,7 @@ body.light-mode .ds-act--primary:hover {
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
   border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--text-primary) 2%, var(--surface-card));
-  box-shadow: 0 2px 10px color-mix(in srgb, black 4%, transparent);
+  background: transparent;
   font-family: var(--font-sans);
 }
 .ds-metric.is-up {

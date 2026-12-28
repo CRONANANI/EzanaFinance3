@@ -60,12 +60,6 @@ body.light-mode .metric-card,
 body.light-mode .quick-action-btn {
   background: var(--bg-card);
   backdrop-filter: blur(10px);
-  box-shadow: var(--shadow-sm);
-}
-
-body.light-mode .component-card:hover,
-body.light-mode .metric-card:hover {
-  box-shadow: var(--shadow-md);
 }
 
 body.light-mode input,

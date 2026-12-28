@@ -11,10 +11,8 @@
 .wm-sample-note {
   margin: 4px 0 8px;
   padding: 10px 14px;
-  border: 1px solid var(--border-primary);
-  border-left: 3px solid var(--amber);
   border-radius: var(--radius-md, 8px);
-  background: var(--bg-secondary);
+  background: var(--surface-nested);
   color: var(--text-secondary);
   font-size: var(--ds-type-body-size);
   line-height: var(--ds-type-body-lh);
@@ -163,7 +161,6 @@
 }
 .wm-hl {
   padding: 14px;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg, 12px);
   background: var(--bg-secondary);
   display: flex;
@@ -206,7 +203,6 @@
 
 /* ── explainer ── */
 .wm-explainer {
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg, 12px);
   background: var(--bg-secondary);
   padding: 18px;
@@ -262,9 +258,8 @@
 
 /* ── source ── */
 .wm-source {
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg, 12px);
-  background: var(--bg-secondary);
+  background: var(--surface-nested);
   padding: 18px;
 }
 .wm-source p {
@@ -296,10 +291,8 @@
 /* ── Burry Watcher (bw-) ── standard Ezana card, tokens only. */
 .bw-card {
   background: var(--surface-card, var(--bg-primary));
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg, 12px);
   padding: 1.5rem;
-  box-shadow: var(--shadow-md);
   color: var(--text-primary);
   font-family: var(--font-sans);
   display: flex;
@@ -345,8 +338,6 @@
   gap: 10px;
   align-items: flex-start;
   padding: 10px 14px;
-  border: 1px solid var(--border-primary);
-  border-left: 3px solid var(--warning);
   border-radius: var(--radius-md, 8px);
   background: color-mix(in srgb, var(--warning) 6%, transparent);
 }
@@ -387,7 +378,6 @@
 /* holdings table */
 .bw-table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md, 8px);
 }
 .bw-table-wrap:focus-visible {
@@ -578,7 +568,6 @@ th.bw-num {
   align-items: flex-start;
   gap: 10px;
   padding: 14px;
-  border: 1px dashed var(--border-primary);
   border-radius: var(--radius-md, 8px);
   background: var(--bg-secondary);
   color: var(--text-secondary);

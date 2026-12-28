@@ -314,7 +314,6 @@
 /* Results: a compact light table under the line, scrolling inside itself. */
 .eqb-results {
   margin-top: 10px;
-  border: 1px solid var(--eqb-rule);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -637,7 +636,6 @@
   width: 100%;
   max-width: var(--eqb-w);
   padding: 6px 12px;
-  border: 1px solid var(--eqb-rule);
   border-radius: var(--radius-md);
   background: var(--bg-primary);
 }

@@ -53,7 +53,6 @@
   max-height: 240px;
   overflow: auto;
   padding: 12px;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   background: var(--bg-secondary);
   font-family: var(--font-mono);
@@ -117,7 +116,6 @@
   max-height: 640px;
   overflow: auto;
   padding: 12px;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   background: var(--bg-secondary);
   font-size: var(--type-body-size);

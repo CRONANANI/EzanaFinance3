@@ -159,6 +159,17 @@
 - A husky `pre-push` hook (`.husky/pre-push`) enforces this: pushes to any remote whose URL is not `EzanaFinance3` are blocked. If a push is blocked, the fix is `git remote set-url origin https://github.com/CRONANANI/EzanaFinance3.git` — not bypassing the hook. `ALLOW_MIRROR_PUSH=1` remains as an explicit escape hatch.
 - After every push, sanity check: the commit SHA at the top of `git log origin/main` should appear in the next Vercel deployment's "Cloning …" log line.
 
+## Design system (permanent)
+
+- `docs/EZANA_DESIGN_SYSTEM.md` decides how every signed-in page looks. The signed-in Home page is
+  the visual reference. Read it before building or changing any page or component.
+- Component cards have no outline, ring, accent stripe, glow or shadow, in light or dark, and do
+  not get a grey box instead. `npm run lint:cards` enforces it in CI. An exception needs a
+  functional reason and an entry in `scripts/card-border-exceptions.json`.
+- Primary buttons are emerald, never black. Secondary buttons are a neutral outline. Charts have
+  no glow.
+- Fix the shared rule. No blanket `border: none !important` and no override stylesheet.
+
 ## Branding contract
 
 - Typography, colour and radius run off the tokens in `src/app/theme-variables.css`:

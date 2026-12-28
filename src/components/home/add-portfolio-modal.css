@@ -171,7 +171,6 @@ body:not(.light-mode) .apm-broker-logo-img {
   gap: 14px;
   align-items: flex-start;
   padding: 16px;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   margin-bottom: 12px;
 }

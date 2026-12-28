@@ -79,10 +79,8 @@
   flex-direction: column;
   gap: 0.6rem;
   padding: 1.25rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   background: var(--surface-card);
-  box-shadow: var(--shadow-md);
 }
 .srm-risk + .srm-risk,
 .srm-section > div + div > .srm-risk {
@@ -159,7 +157,6 @@
 /* Tables */
 .srm-table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
 }
 .srm-table {
@@ -331,9 +328,8 @@
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.9rem 1rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
-  background: var(--surface-card);
+  background: var(--surface-nested);
 }
 .srm-expect-val {
   font-size: 1.25rem;
@@ -352,9 +348,8 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 1rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
-  background: var(--surface-card);
+  background: var(--surface-nested);
 }
 .srm-scenario-title {
   margin: 0;

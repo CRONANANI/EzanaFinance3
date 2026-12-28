@@ -106,15 +106,9 @@ test('community root no longer paints its own ground', () => {
   );
 });
 
-test('Dashboard: one subtle outline per card, no fill or shadow (guide section 28)', () => {
+test('Dashboard: a card has no outline, fill or shadow (docs/EZANA_DESIGN_SYSTEM.md)', () => {
   const mod = read('src/components/dashboard/kit/kit.module.css');
   const m = mod.match(/\n\.card \{([^}]*)\}/);
   assert.ok(m, '.card rule exists');
-  for (const decl of [
-    'background: transparent',
-    'border: 1px solid var(--db-rule)',
-    'box-shadow: none',
-    'border-radius: var(--radius-lg)',
-  ])
-    assert.ok(m[1].includes(decl), `.card has ${decl}`);
+  assert.doesNotMatch(m[1], /border|box-shadow|background|outline/);
 });

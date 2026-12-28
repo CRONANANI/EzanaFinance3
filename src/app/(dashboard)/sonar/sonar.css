@@ -242,7 +242,6 @@
   margin: 28px auto 0;
   padding: 12px 14px;
   border-radius: var(--radius-xl);
-  border: 1px solid var(--border-primary);
   background: color-mix(in srgb, var(--bg-primary) 72%, transparent);
   backdrop-filter: blur(10px);
   text-align: left;
@@ -575,7 +574,6 @@
 }
 .sonar-module {
   position: relative;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--bg-primary) 74%, transparent);
   backdrop-filter: blur(8px);
@@ -671,8 +669,6 @@ a.sonar-mod-rowtitle:hover {
   gap: 12px;
 }
 .sonar-metric {
-  border: 1px solid var(--border-primary);
-  border-top: 3px solid var(--emerald);
   border-radius: var(--radius-lg);
   padding: 14px 16px;
   background: transparent;
@@ -744,7 +740,6 @@ a.sonar-mod-rowtitle:hover {
 
 /* Relevant News — divided rows with a placeholder thumbnail */
 .sonar-news {
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
@@ -901,9 +896,9 @@ a.sonar-mod-rowtitle:hover {
 .sonar-note {
   padding: 12px 14px;
   border-radius: var(--radius-lg);
-  border: 1px dashed var(--border-primary);
   font-size: 13px;
   color: var(--text-muted);
+  background: var(--surface-nested);
 }
 .sonar-error {
   margin-top: 16px;

@@ -96,7 +96,6 @@
   min-width: 0;
   padding: 18px;
   background: var(--surface-card, var(--bg-primary));
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
 }
 .far-card-title {
@@ -119,7 +118,6 @@
 .far-empty {
   margin: 16px 0;
   padding: 18px;
-  border: 1px dashed var(--border-primary);
   border-radius: var(--radius-md);
   color: var(--text-muted);
   font-size: var(--type-body-size);

@@ -1642,13 +1642,6 @@ function WeatherMarketImpactCard({ weatherData, region }) {
                   : item.direction === 'bearish'
                     ? 'rgba(239,68,68,0.05)'
                     : 'rgba(107,114,128,0.05)',
-              border: `1px solid ${
-                item.direction === 'bullish'
-                  ? 'rgba(16,185,129,0.15)'
-                  : item.direction === 'bearish'
-                    ? 'rgba(239,68,68,0.15)'
-                    : 'rgba(107,114,128,0.1)'
-              }`,
             }}
           >
             <span style={{ fontSize: '1.25rem', flexShrink: 0, lineHeight: 1 }}>{item.icon}</span>

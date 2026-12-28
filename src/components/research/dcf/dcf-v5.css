@@ -11,8 +11,7 @@
   padding: 1rem 1.25rem;
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
-  background: var(--card-bg);
-  box-shadow: var(--ledger-shadow);
+  background: transparent;
   font-family: var(--font-sans);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
@@ -226,7 +225,6 @@
   display: flex;
   flex-wrap: wrap;
   overflow: hidden;
-  border: 1px solid var(--border-secondary);
   border-radius: var(--radius-lg);
   background: var(--inset);
 }

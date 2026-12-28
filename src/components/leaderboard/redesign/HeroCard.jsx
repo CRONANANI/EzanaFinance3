@@ -19,9 +19,7 @@ export function HeroCard({ user, weeklyDelta, streakDays }) {
       className="elo-hero-card"
       style={{
         background: page.surface,
-        border: `1px solid ${page.border}`,
         borderRadius: shape.radius.card,
-        boxShadow: shape.shadow.card,
         padding: `${density.cardPaddingY}px ${density.cardPaddingX}px`,
         display: 'flex',
         alignItems: 'center',
@@ -111,7 +109,6 @@ export function HeroCard({ user, weeklyDelta, streakDays }) {
               style={{
                 height: 6,
                 background: page.surfaceAlt,
-                border: `1px solid ${page.border}`,
                 borderRadius: 999,
                 overflow: 'hidden',
               }}

@@ -118,7 +118,6 @@ body.light-mode .beta-lock-subtitle {
 
 .beta-lock-meta {
   background: color-mix(in srgb, var(--emerald) 5%, transparent);
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-lg);
   padding: 0.875rem 1rem;
   margin-bottom: 1.5rem;

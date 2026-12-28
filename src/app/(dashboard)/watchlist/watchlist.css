@@ -389,7 +389,6 @@
 }
 .wlm-cond {
   padding: 0.75rem;
-  border: 1px solid var(--ez-rule);
   border-radius: var(--radius-md);
 }
 .wlm-cond__head {

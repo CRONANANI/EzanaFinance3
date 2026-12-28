@@ -172,16 +172,7 @@ body.light-mode .badge-card:where(:not(.force-dark-theme *, .ds-shell--search *,
 body.light-mode .resource-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
 body.light-mode .learning-opportunities:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
-  border-color: #e2e8f0 !important;
   color: #111827 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02) !important;
-}
-
-body.light-mode .component-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
-body.light-mode .metric-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
-body.light-mode .stat-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.03) !important;
-  border-color: #cbd5e1 !important;
 }
 
 /* ── Card headers & body ── */

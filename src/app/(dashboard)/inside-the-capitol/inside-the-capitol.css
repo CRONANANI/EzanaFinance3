@@ -22,16 +22,11 @@
   align-items: center;
   gap: 0.875rem;
   padding: 1rem 1.25rem;
-  background: var(--surface-card);
-  border: 1px solid var(--border-primary);
+  background: transparent;
   border-radius: var(--radius-xl);
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
-}
-.itc-stat:hover {
-  border-color: color-mix(in srgb, var(--emerald) 20%, transparent);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 }
 .itc-stat-icon {
   width: 42px;
@@ -124,7 +119,7 @@
 
 /* Row 5 — insight cards (match .db-card) */
 .itc-new-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
   padding: 1.25rem 1.25rem 1.5rem;
@@ -310,7 +305,7 @@
 
 /* ── Card shell (match .db-card / .db-card-header) ── */
 .itc-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
   display: flex;
@@ -320,7 +315,6 @@
 }
 .itc-card:hover {
   border-color: transparent;
-  background-color: var(--card-bg-hover);
 }
 
 /* header */
@@ -1179,9 +1173,7 @@ a.itc-sf {
 /* ── Light mode ── */
 body.light-mode .itc-stat,
 body.light-mode .itc-card {
-  background: var(--card-bg);
-  border-color: transparent;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  background: transparent;
 }
 body.light-mode .itc-hdr {
   border-bottom-color: rgba(0, 0, 0, 0.04);
@@ -1257,7 +1249,7 @@ body.light-mode .itc-stat-icon {
 }
 
 body.light-mode .itc-new-card {
-  background: var(--card-bg);
+  background: transparent;
   border-color: transparent;
 }
 body.light-mode .itc-new-card-title,
@@ -1494,7 +1486,6 @@ body.light-mode .itc-13f-filed {
   line-height: 1.55;
   color: #8b949e;
   background: var(--emerald-bg-subtle);
-  border: 1px solid var(--emerald-bg-hover);
   border-radius: var(--radius-lg);
   padding: 0.65rem 0.85rem;
 }

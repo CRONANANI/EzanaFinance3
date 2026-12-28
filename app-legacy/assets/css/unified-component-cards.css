@@ -3,21 +3,13 @@
    ============================================ */
 
 .component-card {
-  background: var(--card);
+  background: transparent;
   backdrop-filter: blur(12px);
-  border: 1px solid var(--card-border);
   border-radius: var(--legacy-radius-lg);
   padding: 2rem;
-  box-shadow: var(--shadow-sm);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
-}
-
-.component-card:hover {
-  border-color: var(--primary);
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
 }
 
 .card-header {
@@ -82,19 +74,12 @@
 
 .stat-card {
   background: var(--card);
-  border: 1px solid var(--card-border);
   border-radius: var(--legacy-radius-lg);
   padding: 1.5rem;
   display: flex;
   gap: 1rem;
   transition: all 0.3s ease;
   font-family: var(--font-sans);
-}
-
-.stat-card:hover {
-  border-color: var(--primary);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
 }
 
 .stat-icon {

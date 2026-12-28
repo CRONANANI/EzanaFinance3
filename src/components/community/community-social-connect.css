@@ -47,7 +47,6 @@
   padding: 0.55rem 0.65rem;
   border-radius: var(--radius-lg);
   background: var(--comm-sc-accent-glow);
-  border: 1px solid var(--comm-sc-accent-border);
   transition:
     border-color 0.15s ease,
     background 0.15s ease;
@@ -67,7 +66,6 @@
   justify-content: center;
   flex-shrink: 0;
   font-size: 1.1rem;
-  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .comm-social-connect .comm-social-connect__meta {

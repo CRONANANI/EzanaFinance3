@@ -139,7 +139,7 @@ html.light-mode .ezana-theme {
 }
 
 .ez-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
   transition:
@@ -148,7 +148,6 @@ html.light-mode .ezana-theme {
 }
 .ez-card:hover {
   border-color: transparent;
-  background: var(--card-bg-hover);
 }
 
 /* ===== COMMUNITY LEDGER ===== */
@@ -445,17 +444,15 @@ html.light-mode .ezana-theme .lpill.on {
 }
 
 .ezana-theme .ledger-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
-  box-shadow: var(--ledger-shadow);
   padding: 16px 18px;
   margin-bottom: 0;
   transition: border-color 0.15s;
 }
 .ezana-theme .ledger-card:hover {
   border-color: transparent;
-  background-color: var(--card-bg-hover);
 }
 
 .ezana-theme .cardhdr {
@@ -479,7 +476,7 @@ html.light-mode .ezana-theme .lpill.on {
 
 .ezana-theme .ctile {
   padding: 12px;
-  background: var(--bg-tertiary);
+  background: var(--surface-nested);
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
   cursor: pointer;
@@ -612,18 +609,15 @@ html.light-mode .ezana-theme .lpill.on {
 .ezana-theme .embed {
   margin-top: 12px;
   padding: 12px;
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-secondary);
+  background: var(--surface-nested);
   border-radius: var(--radius-lg);
 }
 
 .ezana-theme .briefing-strip {
   padding: 16px 18px;
   margin-bottom: 0;
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-xl);
   background: linear-gradient(135deg, var(--emerald-bg), transparent 70%);
-  box-shadow: var(--ledger-shadow);
 }
 .ezana-theme .briefing-icon {
   width: 40px;
@@ -1042,6 +1036,10 @@ html.light-mode .ezana-theme .lpill.on {
   border-left: 3px solid var(--emerald);
 }
 
+/* The post menu is an overlay: it keeps a solid surface. */
+.ez-card.evo-post-menu {
+  background: var(--bg-primary);
+}
 .evo-post-menu-item:hover:not(:disabled) {
   background: var(--surface-card-hover);
 }

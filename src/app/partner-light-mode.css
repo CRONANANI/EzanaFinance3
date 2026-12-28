@@ -53,13 +53,6 @@ body.light-mode .partner-nav .theme-toggle-btn:hover {
 }
 
 /* ── HERO ── */
-body.light-mode .ptr-hero {
-  background: linear-gradient(135deg, rgba(184, 146, 47, 0.06) 0%, transparent 100%);
-  border-color: rgba(0, 0, 0, 0.06);
-}
-body.light-mode .ptr-hero-glow {
-  opacity: 0.5;
-}
 body.light-mode .ptr-hero-title {
   color: #0f172a;
 }
@@ -80,9 +73,7 @@ body.light-mode .ptr-verified-badge {
 
 /* ── CARDS ── */
 body.light-mode .ptr-card {
-  background: var(--card-bg);
-  border-color: transparent;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  background: transparent;
 }
 body.light-mode .ptr-card-header {
   border-bottom-color: rgba(0, 0, 0, 0.05);
@@ -96,7 +87,7 @@ body.light-mode .ptr-card-count {
 
 /* ── QUICK LINKS ── */
 body.light-mode .ptr-link-card {
-  background: var(--card-bg);
+  background: transparent;
   border-color: transparent;
 }
 body.light-mode .ptr-link-card:hover {
@@ -118,11 +109,11 @@ body.light-mode .ptr-link-card:hover .ptr-link-arrow {
 
 /* ── STAT CARDS ── */
 body.light-mode .ptr-stat-card {
-  background: var(--card-bg);
+  background: transparent;
   border-color: transparent;
 }
 body.light-mode .ptr-stat-card.ptr-stat-gold {
-  background: rgba(184, 146, 47, 0.04);
+  background: transparent;
   border-color: transparent;
 }
 body.light-mode .ptr-stat-card > i {
@@ -138,7 +129,7 @@ body.light-mode .ptr-stat-label {
   color: #94a3b8;
 }
 body.light-mode .ptr-stat-mini {
-  background: #fff;
+  background: transparent;
   border-color: rgba(0, 0, 0, 0.06);
 }
 body.light-mode .ptr-stat-mini-value {
@@ -363,7 +354,7 @@ body.light-mode .ptr-unread-dot {
 
 /* ── ANALYTICS ── */
 body.light-mode .ptr-analytics-card {
-  background: var(--card-bg);
+  background: transparent;
   border-color: transparent;
 }
 body.light-mode .ptr-analytics-card h4 {

@@ -120,7 +120,6 @@
   gap: 18px;
   min-height: 34px;
   padding: 6px 12px;
-  border: 1px dashed var(--border-hover);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--emerald) 3%, transparent);
 }
@@ -251,7 +250,6 @@
   position: relative;
   /* Pinned to the outlined, transparent card the datasets pages use; the app's
      --card-* tokens now describe borderless filled cards. */
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   background: transparent;
   padding: 12px 14px;
@@ -1013,7 +1011,6 @@
   gap: 6px;
 }
 .oecd-era {
-  border: 1px solid var(--border-secondary);
   border-radius: var(--radius-sm);
   padding: 8px;
   display: flex;
@@ -1292,7 +1289,6 @@
   font-size: var(--ds-type-fine-size);
   line-height: var(--ds-type-fine-lh);
   color: var(--text-muted);
-  border: 1px dashed var(--border-primary);
   border-radius: var(--radius-md);
   background: var(--surface-card);
 }
@@ -1425,7 +1421,6 @@
   font-size: var(--ds-type-disclaimer-size);
   color: var(--text-muted);
   padding: 6px 10px;
-  border: 1px dashed var(--border-primary);
   border-radius: var(--radius-sm);
   background: var(--surface-card);
 }
@@ -1806,7 +1801,6 @@
   width: 100%;
   margin-top: 12px;
   padding: 11px 12px 12px;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   background: var(--surface-card);
   animation: oecd-axexp-in 160ms ease-out;

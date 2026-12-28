@@ -121,7 +121,6 @@
 /* Progress: real events only */
 .srr-progress {
   padding: 1rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   background: var(--surface-card);
 }
@@ -215,7 +214,6 @@
 }
 .srr-conclusion {
   padding: 1.25rem 1.5rem;
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-lg);
   background: var(--emerald-bg-subtle);
 }
@@ -235,7 +233,6 @@
   flex-direction: column;
   gap: 4px;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
 }
 .srr-metric-val {
@@ -351,7 +348,6 @@
 .srr-chart {
   margin: 0;
   padding: 1rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
 }
 .srr-chart-title {

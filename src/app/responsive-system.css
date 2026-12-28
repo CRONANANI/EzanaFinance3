@@ -573,7 +573,6 @@
     break-inside: avoid;
     box-shadow: none !important;
     border: 1px solid transparent !important;
-    background-color: var(--card-bg);
   }
 }
 
@@ -599,7 +598,6 @@
   .centaur-card {
     border-width: 2px !important;
     border-color: transparent !important;
-    background-color: var(--card-bg);
   }
 }
 

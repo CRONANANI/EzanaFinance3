@@ -124,8 +124,7 @@
 
 .op-column {
   min-width: 140px;
-  background: var(--surface-card);
-  border: 1px solid var(--border-secondary);
+  background: var(--surface-nested);
   border-radius: var(--radius-xl);
   display: flex;
   flex-direction: column;
@@ -158,7 +157,7 @@
   display: block;
   padding: 0.55rem 0.6rem;
   border-radius: var(--radius-md);
-  background: var(--card-bg);
+  background: var(--surface-nested);
   border: 1px solid transparent;
   text-decoration: none;
   color: inherit;
@@ -203,7 +202,7 @@
   padding: 1rem 1.1rem;
   border-radius: var(--radius-md);
   border: 1px solid transparent;
-  background: var(--card-bg);
+  background: var(--surface-nested);
   text-decoration: none;
   color: inherit;
   display: block;
@@ -602,7 +601,7 @@
   padding: 0.75rem;
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
-  background: var(--card-bg);
+  background: transparent;
 }
 
 .op-fmp-card h3 {
@@ -666,7 +665,6 @@
 
 .op-compare-col {
   padding: 1rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
 }
 
@@ -684,7 +682,6 @@
 
 .op-report-body {
   padding: 1.5rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
 }
 

@@ -33,7 +33,7 @@
 }
 
 .ftq-stat-card {
-  background: rgba(212, 175, 55, 0.02);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
   padding: 0.35rem 0.75rem;
@@ -162,7 +162,6 @@
 }
 
 .ftq-strategy-list {
-  border: 1px solid rgba(212, 175, 55, 0.08);
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: rgba(0, 0, 0, 0.15);
@@ -309,7 +308,6 @@
   margin: 0.75rem 0;
   border-radius: var(--radius-md);
   background: rgba(212, 175, 55, 0.04);
-  border: 1px solid rgba(212, 175, 55, 0.08);
   overflow: hidden;
 }
 
@@ -503,7 +501,6 @@
 }
 
 .ftq-betting-list {
-  border: 1px solid rgba(212, 175, 55, 0.08);
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: rgba(0, 0, 0, 0.12);
@@ -655,7 +652,7 @@ body.light-mode .ftq-subtitle {
 
 body.light-mode .ftq-stat-card,
 body.light-mode .db-card {
-  background: var(--card-bg);
+  background: transparent;
   border-color: transparent;
 }
 
@@ -826,7 +823,6 @@ body.light-mode .ftq-pm-input {
 .ftq-vb-summary {
   padding: 0.6rem 0.75rem;
   background: var(--emerald-bg-subtle);
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-md);
   margin-top: 0.5rem;
 }
@@ -966,8 +962,7 @@ body.light-mode .ftq-pm-input {
   display: flex;
   gap: 0.6rem;
   padding: 0.6rem;
-  background: var(--bg-tertiary);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--surface-nested);
   border-radius: var(--radius-md);
   align-items: flex-start;
 }
@@ -1122,9 +1117,9 @@ body.light-mode .ftq-pm-input {
 
 .ftq-expl-trade {
   margin-bottom: 0.4rem;
-  border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: var(--radius-md);
   overflow: hidden;
+  background: var(--surface-nested);
 }
 
 .ftq-expl-trade-header {

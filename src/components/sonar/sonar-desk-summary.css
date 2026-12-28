@@ -19,7 +19,6 @@
   padding: 16px 20px 16px;
   border-radius: var(--radius-lg);
   background: var(--sds-panel);
-  box-shadow: var(--snr-soft, var(--shadow-sm));
   color: var(--sds-text);
 }
 

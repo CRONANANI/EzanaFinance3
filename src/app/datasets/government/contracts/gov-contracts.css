@@ -197,9 +197,7 @@
 /* ── card base ── */
 .gcx-card {
   background: var(--surface-card, var(--bg-primary));
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg, 12px);
-  box-shadow: var(--shadow-sm, 0 1px 3px rgba(15, 23, 42, 0.06));
 }
 
 /* ── body layout ── */
@@ -564,11 +562,8 @@
   gap: 2px;
   text-align: center;
   padding: 7px 12px;
-  border: 1px solid var(--border-primary);
-  border-top: 3px solid var(--gcx-accent, var(--emerald));
   border-radius: var(--radius-lg, 12px);
   background: transparent;
-  box-shadow: var(--shadow-sm);
   min-height: 52px; /* was 96px — the real driver of the change */
 }
 .gcx-metric-label {
@@ -999,8 +994,7 @@
   margin-bottom: 18px;
 }
 .gcx-ministat {
-  background: var(--bg-primary);
-  border: 1px solid var(--border-primary);
+  background: var(--surface-nested);
   border-radius: var(--radius-md, 8px);
   padding: 9px 11px;
 }
@@ -1045,7 +1039,6 @@
   align-items: center;
   gap: 10px;
   background: var(--bg-primary);
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md, 8px);
   padding: 10px 12px;
 }
@@ -1116,8 +1109,7 @@
   gap: 10px;
   width: 100%;
   padding: 8px 10px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-primary);
+  background: var(--surface-nested);
   border-radius: var(--radius-md, 8px);
   cursor: pointer;
   text-align: left;
@@ -1333,7 +1325,6 @@
   background: var(--bg-primary);
   border: none;
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
   color: var(--gx-ink);
 }
 .gcx-exp-head {
@@ -1429,7 +1420,6 @@
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   max-width: 100%;
-  border: 1px solid var(--gx-hair);
   border-radius: var(--radius-lg);
   background: var(--gx-well);
 }
@@ -2332,7 +2322,6 @@ body.light-mode .gcx-award-ghost.is-on {
   letter-spacing: 0.05em;
   color: var(--text-faint);
   background: var(--bg-primary);
-  border: 1px dashed var(--border-primary);
   border-radius: var(--radius-lg);
 }
 .gcx-dossier-contracts {

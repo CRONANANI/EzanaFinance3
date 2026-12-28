@@ -606,13 +606,6 @@ body.light-mode .mkt-card {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   max-width: 100%;
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-xl);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-md);
-}
-body.light-mode .mkt-ds-table-wrap {
-  background: var(--surface-card);
 }
 .mkt-ds-table {
   width: 100%;

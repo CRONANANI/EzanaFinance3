@@ -152,6 +152,7 @@
     "test:recruiting": "node scripts/check-recruiting-consent.mjs",
     "test:council": "node scripts/check-council-elo.mjs",
     "lint:perf": "node scripts/check-route-budgets.mjs",
+    "lint:cards": "node scripts/check-card-borders.mjs",
     "lint:branding": "node scripts/check-branding.mjs",
     "lint:type": "node scripts/check-type-scale.mjs",
     "check:help-links": "node --no-warnings scripts/check-help-links.mjs",

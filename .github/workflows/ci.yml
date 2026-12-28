@@ -67,6 +67,10 @@ jobs:
         # script.
         run: npm run lint:branding
 
+      # Component cards have no outline and no shadow (docs/EZANA_DESIGN_SYSTEM.md, section 4).
+      - name: Borderless card guard
+        run: npm run lint:cards && node --no-warnings --test scripts/check-card-borders-rules.mjs
+
       - name: Type scale ratchet
         # Per-file counts of sub-11px text, 800/900 weights and raw caps
         # tracking may only go down. Baseline: scripts/type-scale-baseline.json.

@@ -152,7 +152,7 @@
   padding: 1rem 1.1rem;
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
-  background: var(--card-bg);
+  background: var(--surface-nested);
 }
 .sc2-note-card.is-pinned {
   border-color: transparent;
@@ -397,9 +397,8 @@
 }
 .sc2-comment {
   padding: 0.7rem 0.85rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
-  background: var(--surface-card, transparent);
+  background: var(--surface-nested);
 }
 .sc2-comment--reply {
   margin-left: 1.6rem;
@@ -452,7 +451,6 @@
 
 /* ── Activity digest ────────────────────────────────────────────────────── */
 .sc2-digest {
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-xl);
   background: var(--surface-card, transparent);
   padding: 1.1rem 1.25rem;
@@ -511,7 +509,7 @@
   padding: 1.1rem;
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
-  background: var(--card-bg);
+  background: var(--surface-nested);
   text-align: center;
   align-items: center;
 }
@@ -563,7 +561,7 @@
 .sc2-panel {
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
-  background: var(--card-bg);
+  background: transparent;
   padding: 1rem 1.1rem;
 }
 .sc2-panel-title {
@@ -578,9 +576,9 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   margin-bottom: 0.5rem;
+  background: var(--surface-nested);
 }
 .sc2-status {
   font-size: var(--type-label-size);

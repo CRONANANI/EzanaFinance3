@@ -29,8 +29,8 @@
 }
 .mod-item {
   padding: 14px;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
+  background: var(--surface-nested);
 }
 .mod-head {
   display: flex;

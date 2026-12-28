@@ -122,7 +122,6 @@ export function IdentityHero({ user }) {
             style={{
               height: 8,
               background: page.surfaceAlt,
-              border: `1px solid ${page.border}`,
               borderRadius: shape.radius.pill,
               overflow: 'hidden',
             }}

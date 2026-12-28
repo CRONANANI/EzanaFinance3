@@ -20,7 +20,6 @@
     var(--emerald-bg-subtle) 50%,
     rgba(10, 14, 19, 0.9) 100%
   );
-  border: 1px solid rgba(212, 175, 55, 0.15);
   padding: 1.25rem 2rem 1.35rem;
 }
 
@@ -130,19 +129,13 @@
 
 /* ── Cards ─────────────────────────────────────────────────── */
 .kairos-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
   overflow: hidden;
   transition:
     border-color 0.25s ease,
     box-shadow 0.25s ease;
-}
-
-.kairos-card:hover {
-  border-color: transparent;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
-  background-color: var(--card-bg-hover);
 }
 
 .kairos-card--wide {
@@ -542,7 +535,7 @@
 
 /* ── Light mode ────────────────────────────────────────────── */
 body.light-mode .kairos-card {
-  background: #fafafa;
+  background: transparent;
   border-color: transparent;
 }
 

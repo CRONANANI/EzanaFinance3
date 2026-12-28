@@ -7,13 +7,7 @@ export function LegendaryTakes({ takes = [] }) {
   if (!takes.length) return null;
 
   return (
-    <div
-      className="ez-card ledger-card evo-legendary-takes"
-      style={{
-        borderColor: 'var(--gold-border)',
-        boxShadow: '0 0 0 1px var(--gold-border)',
-      }}
-    >
+    <div className="ez-card ledger-card evo-legendary-takes">
       <div
         className="cardhdr"
         style={{

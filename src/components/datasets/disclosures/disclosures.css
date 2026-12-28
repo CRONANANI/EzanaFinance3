@@ -222,8 +222,8 @@
   border-left: 0;
 }
 .dsc-seg-btn.is-on {
-  background: var(--dsc-ink);
-  color: #fff;
+  background: color-mix(in srgb, var(--emerald) 12%, transparent);
+  color: var(--emerald-text);
 }
 .dsc-checks {
   display: flex;
@@ -555,9 +555,6 @@
 }
 .dsc-row-selected td {
   background: var(--dsc-pos-row);
-}
-.dsc-row-selected td:first-child {
-  box-shadow: inset 3px 0 0 var(--dsc-pos-mark);
 }
 .dsc-row-selected .dsc-member {
   font-weight: 700;
@@ -1029,6 +1026,9 @@
   }
   .dsc-asset {
     white-space: normal;
+  }
+  .dsc-row-selected td:first-child {
+    box-shadow: none;
   }
   .dsc-row-selected td:first-child {
     box-shadow: none;

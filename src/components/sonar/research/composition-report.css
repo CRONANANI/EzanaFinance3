@@ -6,7 +6,6 @@
   flex-direction: column;
   gap: 1rem;
   padding: 1.25rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   background: var(--surface-card);
   color: var(--text-secondary);
@@ -62,7 +61,6 @@
 }
 .scr5-tile {
   padding: 0.75rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
 }
 .scr5-tile-label,
@@ -310,7 +308,6 @@
   margin: 0;
   padding: 0.75rem;
   min-width: 0;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
 }
 .scr5-chart-t {

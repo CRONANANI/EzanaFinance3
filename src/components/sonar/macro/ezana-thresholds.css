@@ -67,7 +67,6 @@
 
 .ezt .ezt-scroll {
   overflow-x: auto;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
 }
 .ezt .ezt-scroll:focus-visible {

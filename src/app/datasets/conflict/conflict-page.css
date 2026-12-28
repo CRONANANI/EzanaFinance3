@@ -69,7 +69,6 @@
   min-width: 0;
   padding: 16px 18px;
   background: var(--surface-card, var(--bg-primary));
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
 }
 .cfx-card-head {

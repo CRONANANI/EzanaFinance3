@@ -7,12 +7,13 @@
    How every button is reached without editing 2,500 call sites: a button is any button, link
    or role="button" whose class names "btn" or "button" (BEM, CSS-module and Tailwind-built
    alike), and the variant is read from the class name:
-     primary      primary / accent / cta / submit / confirm / emerald fills  -> the dark chip
-                  (a light chip in dark mode), as in affectUI
+     primary      primary / accent / cta / submit / confirm / emerald fills  -> Ezana emerald,
+                  the same fill as ds ActionButton (Dec 28 2026; it was a black chip)
      secondary    every other button class                                    -> surface + hairline
      ghost        text / link / ghost / icon / close / back                   -> transparent + wash
      destructive  danger / delete / destructive / remove                      -> light red fill
-     selected     aria-pressed / aria-selected / .active / .is-active         -> the dark chip
+     selected     aria-pressed / aria-selected / .active / .is-active         -> emerald text on
+                  a light emerald tint, never a black fill
    Plain unclassed buttons keep their look and get the affectUI interaction layer (press scale,
    focus ring, transitions). Size is never touched: borders stay (transparent) so no box shrinks.
    affectUI components carry their own styles (.ui-*) and are left alone, as are switches,
@@ -20,17 +21,25 @@
    ══════════════════════════════════════════════════════════════════════════════════════ */
 
 :root,
+body,
 body.light-mode .force-dark-theme {
   /* Dark (the app default): affectUI's dark values */
   --abtn-solid: rgba(255, 255, 255, 0.9);
   --abtn-solid-hover: rgba(255, 255, 255, 0.82);
   --abtn-on-solid: rgba(10, 14, 19, 0.96);
+  --abtn-primary: var(--emerald);
+  --abtn-primary-hover: color-mix(in srgb, var(--emerald) 88%, var(--text-primary));
+  --abtn-on-primary: var(--bg-primary);
+  --abtn-selected: color-mix(in srgb, var(--emerald) 16%, transparent);
+  --abtn-on-selected: var(--emerald-text);
   --abtn-title: rgba(255, 255, 255, 0.9);
   --abtn-ink: rgba(255, 255, 255, 0.9);
   --abtn-muted: rgba(255, 255, 255, 0.62);
   --abtn-surface: rgba(255, 255, 255, 0.04);
-  --abtn-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --abtn-shadow-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  /* The neutral outline of a secondary button, drawn as a 1px ring so no box changes size. The
+     same strength as ds ActionButton's secondary. */
+  --abtn-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  --abtn-shadow-hover: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
   --abtn-wash: rgba(255, 255, 255, 0.06);
   --abtn-danger: rgba(255, 138, 122, 1);
   --abtn-danger-bg: rgba(255, 107, 95, 0.14);
@@ -47,16 +56,17 @@ body.light-mode,
   --abtn-solid: rgba(0, 0, 0, 0.88);
   --abtn-solid-hover: rgba(0, 0, 0, 0.8);
   --abtn-on-solid: rgba(252, 252, 252, 1);
+  --abtn-primary: var(--emerald-hover);
+  --abtn-primary-hover: color-mix(in srgb, var(--emerald-hover) 88%, var(--text-primary));
+  --abtn-on-primary: var(--btn-primary-fg);
+  --abtn-selected: color-mix(in srgb, var(--emerald) 12%, transparent);
+  --abtn-on-selected: var(--emerald-text);
   --abtn-title: rgba(0, 0, 0, 1);
   --abtn-ink: rgba(0, 0, 0, 0.88);
   --abtn-muted: rgba(0, 0, 0, 0.61);
   --abtn-surface: rgba(255, 255, 255, 1);
-  --abtn-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1),
-    0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --abtn-shadow-hover:
-    0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 1px 1px -1px rgba(0, 0, 0, 0.12),
-    0 1px 3px 0 rgba(0, 0, 0, 0.07);
+  --abtn-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  --abtn-shadow-hover: inset 0 0 0 1px rgba(0, 0, 0, 0.26);
   --abtn-wash: rgba(0, 0, 0, 0.03);
   --abtn-danger: rgba(196, 50, 10, 1);
   --abtn-danger-bg: rgba(240, 68, 56, 0.08);
@@ -66,6 +76,32 @@ body.light-mode,
 /* The light-mode scope above re-darkens inside force-dark surfaces (Sonar boards). */
 body.light-mode .force-dark-theme {
   --abtn-radius: calc(var(--radius-sm) + 2px);
+}
+
+/* The top navigation, the floating Sonar assistant and the public landing page keep the chip
+   they had: they are outside the application's design system. */
+:is(.main-nav, [class*='mobile-drawer'], .scc, .landing-page) {
+  --abtn-primary: var(--abtn-solid);
+  --abtn-primary-hover: var(--abtn-solid-hover);
+  --abtn-on-primary: var(--abtn-on-solid);
+  --abtn-selected: var(--abtn-solid);
+  --abtn-on-selected: var(--abtn-on-solid);
+  --abtn-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --abtn-shadow-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+}
+body.light-mode :is(.main-nav, [class*='mobile-drawer'], .scc, .landing-page) {
+  --abtn-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1),
+    0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --abtn-shadow-hover:
+    0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 1px 1px -1px rgba(0, 0, 0, 0.12),
+    0 1px 3px 0 rgba(0, 0, 0, 0.07);
+}
+
+/* Options in one switch are told apart by the selected tint, not by an outline each. */
+:is([role='tablist'], [role='radiogroup']) {
+  --abtn-shadow: none;
+  --abtn-shadow-hover: none;
 }
 
 /* ── Interaction layer: every button ─────────────────────────────────────────────────── */
@@ -230,9 +266,12 @@ body.light-mode .force-dark-theme {
   color: var(--emerald-text) !important;
 }
 
-/* primary: the dark chip (light chip in dark mode); also emerald-filled Tailwind buttons */
+/* primary: Ezana emerald; also emerald-filled Tailwind buttons */
 :is(button, a, [role='button'], input[type='submit']):is(
     [class*='btn'][class*='primary'],
+    [class*='sl-btn-pri'],
+    [class*='ref-btn--solid'],
+    [class*='gate-btn-solid'],
     [class*='btn'][class*='Primary'],
     [class*='Btn'][class*='Primary'],
     [class*='button'][class*='primary'],
@@ -254,7 +293,15 @@ body.light-mode .force-dark-theme {
     [role='switch'],
     [role='tab'],
     [role='slider']
-  ),
+  ) {
+  border-color: transparent !important;
+  border-radius: var(--abtn-radius) !important;
+  background-color: var(--abtn-primary) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--abtn-on-primary) !important;
+}
+/* selected: a quiet emerald tint with emerald text */
 :is(button, a, [role='button']):is(
     [class*='btn'],
     [class*='Btn'],
@@ -281,13 +328,16 @@ body.light-mode .force-dark-theme {
   ) {
   border-color: transparent !important;
   border-radius: var(--abtn-radius) !important;
-  background-color: var(--abtn-solid) !important;
+  background-color: var(--abtn-selected) !important;
   background-image: none !important;
   box-shadow: none !important;
-  color: var(--abtn-on-solid) !important;
+  color: var(--abtn-on-selected) !important;
 }
 :is(button, a, [role='button'], input[type='submit']):is(
     [class*='btn'][class*='primary'],
+    [class*='sl-btn-pri'],
+    [class*='ref-btn--solid'],
+    [class*='gate-btn-solid'],
     [class*='btn'][class*='Primary'],
     [class*='Btn'][class*='Primary'],
     [class*='button'][class*='primary'],
@@ -310,7 +360,7 @@ body.light-mode .force-dark-theme {
     [role='tab'],
     [role='slider']
   ):hover:not(:disabled) {
-  background-color: var(--abtn-solid-hover) !important;
+  background-color: var(--abtn-primary-hover) !important;
   box-shadow: none !important;
 }
 

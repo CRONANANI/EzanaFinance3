@@ -6,7 +6,6 @@
   margin: 1.25rem 0;
   padding: 1rem;
   background: var(--emerald-bg-subtle);
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-lg);
   color: #1f2937;
 }
@@ -277,7 +276,6 @@ body.dark-mode .lc3-feedback.wrong,
   margin: 1.25rem 0;
   padding: 1rem;
   background: var(--emerald-bg-subtle);
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-lg);
 }
 

@@ -263,7 +263,6 @@ body.light-mode .cqv-root {
 
 /* market card */
 .cqv-market-card {
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   padding: 14px 16px;
 }

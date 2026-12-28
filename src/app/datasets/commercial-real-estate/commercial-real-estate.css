@@ -87,7 +87,6 @@
   min-width: 0;
   padding: 18px;
   background: var(--surface-card, var(--bg-primary));
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
 }
 .cre-card-title {
@@ -270,7 +269,6 @@
   text-align: center;
   font-size: var(--type-body-size);
   color: var(--text-muted);
-  border: 1px dashed var(--border-primary);
   border-radius: var(--radius-lg);
 }
 .cre-skel {
@@ -361,7 +359,6 @@
   min-width: 0;
   padding: 14px 16px;
   background: var(--surface-card, var(--bg-primary));
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
 }
 .cre-tile dt {
@@ -405,7 +402,6 @@
   font: inherit;
   color: var(--text-secondary);
   background: var(--surface-card, var(--bg-primary));
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   cursor: pointer;
 }

@@ -9,11 +9,8 @@ function TakeCard({ side, take, tone }) {
       className={`ledger-card evo-bull-bear-card evo-bull-bear-card--${side}`}
       style={{
         flex: 1,
-        background: 'var(--bg-tertiary)',
-        border: '1px solid var(--border-primary)',
+        background: 'var(--surface-nested)',
         borderRadius: 12,
-        borderTopWidth: 3,
-        borderTopColor: tone === 'bull' ? 'var(--emerald-ink)' : 'var(--negative)',
       }}
     >
       <div

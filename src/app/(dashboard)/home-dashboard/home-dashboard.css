@@ -107,7 +107,7 @@ body.light-mode .db-page {
    SHARED CARD STYLES
    ══════════════════════════════ */
 .db-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
   overflow: hidden;
@@ -117,7 +117,7 @@ body.light-mode .db-page {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.25rem;
+  padding: 1rem 0;
   border-bottom: 1px solid color-mix(in srgb, var(--emerald) 5%, transparent);
 }
 
@@ -208,7 +208,7 @@ body.light-mode .db-tf-group-sm .db-tf-btn-sm.active {
    HERO CARD (Portfolio Value)
    ══════════════════════════════ */
 .db-hero-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
   padding: 1.5rem;
@@ -418,7 +418,7 @@ body.light-mode .db-tf-group-sm .db-tf-btn-sm.active {
 
 .db-holding-card {
   padding: 0.625rem 0.875rem;
-  background: var(--card-bg);
+  background: var(--surface-nested);
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
   transition: all 0.15s;
@@ -492,7 +492,6 @@ body.light-mode .db-tf-group-sm .db-tf-btn-sm.active {
   display: block;
   text-decoration: none;
   color: inherit;
-  border-left: 3px solid transparent;
 }
 .db-holding-card-link.db-holding-positive {
   border-left-color: var(--emerald);
@@ -501,9 +500,7 @@ body.light-mode .db-tf-group-sm .db-tf-btn-sm.active {
   border-left-color: var(--negative);
 }
 .db-holding-card:hover {
-  border-color: transparent;
   background: var(--card-bg-hover);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
 }
 .db-holding-view-details {
   position: absolute;
@@ -1239,9 +1236,7 @@ body.light-mode .db-greeting-highlight {
 
 /* ── Shared card shell ── */
 body.light-mode .db-card {
-  background: var(--card-bg);
-  border-color: transparent;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  background: transparent;
 }
 body.light-mode .db-card-header {
   border-bottom-color: rgba(0, 0, 0, 0.06);
@@ -1279,9 +1274,7 @@ body.light-mode .db-tf-btn-sm.active {
 
 /* ── Hero card (portfolio value) ── */
 body.light-mode .db-hero-card {
-  background: var(--card-bg);
-  border-color: transparent;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  background: transparent;
 }
 body.light-mode .db-hero-value {
   color: #0f172a;
@@ -1469,9 +1462,8 @@ body.light-mode .db-tx-scroll {
 
 /* ── Skeleton loading ── */
 body.light-mode .db-skel-card {
-  background: var(--card-bg);
+  background: transparent;
   border-color: transparent;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 body.light-mode .db-skel-bar {
   background: rgba(0, 0, 0, 0.06);
@@ -1864,7 +1856,7 @@ body.light-mode .db-sector-legend-pct {
 }
 
 .db-skel-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
   padding: 1.5rem;

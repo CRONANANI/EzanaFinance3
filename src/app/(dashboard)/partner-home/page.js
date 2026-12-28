@@ -139,8 +139,6 @@ export default function PartnerHomePage() {
             <PartnerBadges />
           </div>
         </div>
-
-        <div className="ptr-hero-glow" />
       </div>
 
       <div className="ptr-links-grid">

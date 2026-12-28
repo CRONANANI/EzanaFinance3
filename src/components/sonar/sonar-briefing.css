@@ -114,7 +114,6 @@
 /* matches */
 .snb-match {
   background: var(--bg-tertiary);
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   padding: 10px 12px;
   display: flex;
@@ -161,7 +160,6 @@
 }
 .snb-kpi {
   background: var(--bg-tertiary);
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   padding: 9px 12px;
   display: flex;

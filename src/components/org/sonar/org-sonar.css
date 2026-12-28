@@ -62,7 +62,6 @@
 .osr-empty {
   margin: 0;
   padding: 1.25rem;
-  border: 1px dashed var(--border-primary);
   border-radius: var(--radius-md);
   font-size: 13px;
   color: var(--text-muted);
@@ -261,7 +260,7 @@
   padding: 0.85rem 1rem;
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
-  background: var(--card-bg);
+  background: var(--surface-nested);
   color: inherit;
   text-decoration: none;
 }
@@ -304,9 +303,8 @@
   flex-direction: column;
   gap: 0.6rem;
   padding: 1rem 1.1rem;
-  border: 1px solid var(--card-border);
   border-radius: var(--radius-lg);
-  background: var(--card-bg);
+  background: transparent;
 }
 .osr-note {
   margin: 0;
@@ -327,7 +325,6 @@
   flex-direction: column;
   gap: 0.6rem;
   padding: 0.85rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   background: var(--bg-secondary);
 }
@@ -344,7 +341,6 @@
   padding: 0.6rem;
   max-height: 12rem;
   overflow-y: auto;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-sm);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
@@ -367,7 +363,6 @@
   flex-direction: column;
   gap: 0.4rem;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
 }
 .osr-body {
@@ -418,9 +413,8 @@
   flex-direction: column;
   gap: 0.6rem;
   padding: 0.9rem;
-  border: 1px solid var(--card-border);
   border-radius: var(--radius-lg);
-  background: var(--card-bg);
+  background: transparent;
 }
 .osr-comment-form {
   display: flex;
@@ -432,8 +426,8 @@
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.6rem 0.7rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-sm);
+  background: var(--surface-nested);
 }
 .osr-comment.is-resolved {
   opacity: 0.6;
@@ -460,7 +454,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   padding: 0.9rem 1rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
 }
 .osr-compare > div {
@@ -518,7 +511,6 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-md);
   background: var(--emerald-bg-subtle);
   font-size: 13px;
@@ -565,9 +557,8 @@
   gap: 0.6rem;
   margin-bottom: 1rem;
   padding: 0.9rem 1rem;
-  border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
-  background: var(--card-bg);
+  background: transparent;
 }
 .osr-pitch-head {
   display: flex;
@@ -587,9 +578,8 @@
   flex-direction: column;
   gap: 0.7rem;
   padding: 1rem 1.1rem;
-  border: 1px solid var(--card-border);
   border-radius: var(--radius-lg);
-  background: var(--card-bg);
+  background: transparent;
 }
 .osr-meter-top {
   display: flex;
@@ -725,9 +715,8 @@
   flex-direction: column;
   gap: 0.2rem;
   padding: 0.75rem 0.85rem;
-  border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
-  background: var(--card-bg);
+  background: transparent;
 }
 .osr-tile-val {
   font-size: 1.35rem;

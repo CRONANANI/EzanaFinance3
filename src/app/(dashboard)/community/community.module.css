@@ -269,7 +269,6 @@
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   min-height: 208px;
   overflow: hidden;
-  border: 1px solid var(--db-rule);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--emerald) 6%, transparent);
 }
@@ -432,14 +431,12 @@
 .posts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
 }
 .feedEmpty {
   display: grid;
   justify-items: center;
   gap: 4px;
   padding: 40px 20px;
-  border: 1px solid var(--db-rule);
   border-radius: var(--radius-lg);
   color: var(--text-secondary);
   font-size: 14px;
@@ -454,9 +451,14 @@
 .post {
   display: flex;
   gap: 14px;
-  padding: 20px;
-  border: 1px solid var(--db-rule);
-  border-radius: var(--radius-lg);
+  padding-block: 24px;
+}
+/* Posts are divided by a hairline, like rows; nothing is boxed. */
+.post + .post {
+  border-top: 1px solid var(--db-rule);
+}
+.post:first-child {
+  padding-top: 0;
 }
 .postAvatar {
   flex: none;
@@ -898,9 +900,6 @@
 .cv3SessionWide {
   grid-template-columns: 52px minmax(0, 1fr) auto;
   gap: 16px;
-  padding: 20px;
-  border: 1px solid var(--db-rule);
-  border-radius: var(--radius-lg);
 }
 .cv3SessionWide .cv3SessionAction {
   grid-column: 3;
@@ -1027,15 +1026,14 @@
 .cv3TopicGrid,
 .cv3MemberGrid {
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  column-gap: 32px;
 }
 .cv3TopicCard,
 .cv3MemberCard {
   display: flex;
   gap: 12px;
   min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--db-rule);
-  border-radius: var(--radius-lg);
+  padding-block: 8px;
 }
 .cv3TopicCard {
   align-items: center;
@@ -1301,11 +1299,11 @@
   margin-top: 14px;
   padding: 12px;
   overflow: hidden;
-  border: 1px solid var(--db-rule);
   border-radius: var(--radius-md);
   color: inherit;
   text-decoration: none;
   transition: background-color 150ms ease;
+  background: var(--surface-nested);
 }
 .cv3Attach:hover {
   background: var(--c-wash);

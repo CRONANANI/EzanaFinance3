@@ -1,5 +1,7 @@
 # Ezana Branding and UI Guide
 
+> **For application pages, [`EZANA_DESIGN_SYSTEM.md`](EZANA_DESIGN_SYSTEM.md) decides (Dec 28 2026).** The signed-in Home page is the visual reference and that document records its rules: borderless cards, emerald primary buttons, neutral outlined secondary buttons, outlined search fields. This guide has been brought into line with it. If you find a difference, the design system wins.
+
 One guide for how Ezana looks and how its interface is built. Part A is the brand and design rules, for anyone drawing a screen (Claude Design, ChatGPT, a designer). Part B is the UI guide, for anyone building or rebuilding one (Claude Code, an engineer). Read both before a page is redesigned or a new page is built.
 
 This guide replaces every earlier Ezana branding guide and design-system guide. If an older guide, a reference image, or a mock from another tool disagrees with it, this guide wins. Values were read from the live codebase (`src/app/theme-variables.css`, `src/styles/home-canvas.css`, `src/components/ds/`, the Dashboard and the top navigation). Last updated December 27, 2026.
@@ -18,8 +20,8 @@ Wireframes drawn from generic dashboard habits get these wrong. Check every artb
 2. **The canvas runs from the Ezana logo to the account icon.** Page content starts on the left edge of the logo and ends on the right edge of the account (profile) icon, the last icon in the top navigation bar.
 3. **Card text sits on those two lines.** It is the text inside the cards that aligns to the logo and the account icon, not an inset box around the text. Cards have no side padding at the page's outer edges.
 4. **Toggles, tabs and time selectors are text only.** No track, no border, no fill. The selected option is emerald text. The others are grey text.
-5. **Buttons have no outlines.** A secondary button is plain text. A primary button is a solid emerald fill with no border.
-6. **Search pills have no border.** Transparent, no outline, no focus ring.
+5. **Three kinds of button.** Primary is a solid emerald fill, never black. Secondary is a neutral 1px outline. Tertiary is plain text.
+6. **Search fields have a quiet 1px outline** and a visible focus state. The borderless pill inside the US Equities command bar is the one exception.
 7. **No header block at the top of a page.** No eyebrow, no big title, no intro sentence. Go straight to the content.
 8. **Bootstrap Icons only.** No other icon set, no emoji, no company logos.
 9. **No em dashes anywhere.** Use a comma, a period, a colon or parentheses.
@@ -174,12 +176,13 @@ An icon next to a label takes the label's colour: emerald when selected, grey wh
 | Kind        | Look                                                                                              | Examples                                    |
 | ----------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | Primary     | Solid emerald fill, white text, **no border**, 8px radius. No hover glow, no lift. One per group. | Trade, Add asset, Review order, Place order |
-| Secondary   | Plain text, transparent, **no border**. Primary text colour, emerald text on hover.               | Create list, Deposit funds, Export, Cancel  |
+| Secondary   | Neutral 1px outline, transparent fill, primary text colour. Never an emerald outline.             | Create list, Deposit funds, Export, Cancel  |
 | Text link   | Emerald text, optional trailing arrow.                                                            | View all courses, View full portfolio       |
 | Icon button | A single Bootstrap Icon, no border, no fill. Grey, primary text colour on hover.                  | Row menu (`bi-three-dots-vertical`), star   |
 | Destructive | Plain text in the negative colour, confirmed in a modal.                                          | Reset portfolio, Delete                     |
 
-- Never draw an outlined ("ghost") button.
+- An outline is for a secondary action only. Minor navigation (View all, Learn more) is a text link, not an outlined button.
+- No primary button or selected control is black. The shared skin (`src/styles/affect-buttons.css`) fills a primary button with emerald and gives a selected one emerald text on a light emerald tint.
 - Buttons on a page are compact: about 30 to 36px tall, 13px semibold text.
 - A leading icon sits 6px before the label and takes the label's colour.
 - One primary button per group. If two actions compete, one of them is a text button.
@@ -189,9 +192,9 @@ How to build each one is in section 21.
 
 ### 6.4 Search pills
 
-Every search field in the app uses the US Equities search pill.
+Page search is `SearchCombo` from the dashboard kit: a neutral 1px outline, 40px tall, `--radius-md`, and `--border-focus` when focused. The pill below is the US Equities command bar's own.
 
-- No border, no outline, no fill, no shadow, at rest, on hover and when focused. The only focus cue is the text cursor.
+- No fill and no shadow. The command bar's pill has no outline; every other search field does.
 - A search icon (`bi-search`) on the left, grey placeholder text, and a thin blinking bar where typing starts while the field is empty.
 - Filters inside the pill, on the right, are text only: the selected one is emerald text and icon, the others are grey text and icon. No outline around the selected filter.
 - A filter icon (`bi-sliders`) may sit at the far right, borderless.
@@ -326,7 +329,7 @@ Number rules:
 
 ## 10. Charts
 
-- Main line in emerald with a soft gradient fill fading to transparent. Losses in the negative colour.
+- Main line in emerald, thin, with a soft gradient fill fading to transparent. Losses in the negative colour. **No glow** in either theme (the dark-mode line glow was removed on Dec 28 2026).
 - A benchmark or comparison line is neutral grey and dotted, so it differs by pattern as well as by colour.
 - Axis ticks are 11px grey mono. Gridlines are faint and dashed. No chart border, no chart background.
 - A donut is centred in its card, with its total in the middle and its legend beneath. Legend rows share the row rhythm of the table beside them, and the last legend row ends level with the last table row.
@@ -349,13 +352,13 @@ Number rules:
   - Every bar list states its scale and, when it is cut short, how many there are.
 - **Sonar is permanently white** (Dec 14 2026; `docs/sonar/design/SONAR_WHITE_THEME.md`). Every Sonar surface (the homepage, every research answer, Deep Research, saved research, loading, empty and error states) carries `.sonar-theme` and renders the same way in light and dark accounts:
   - a pure white page; the green dotted backdrop kept as the signature, at one layer and one opacity (`--sonar-wave-opacity`, softer behind research), decorative, `aria-hidden`, `pointer-events: none`;
-  - translucent white cards (`--sonar-card-background`, 93% white) with a green-grey hairline and the lightest shadow; the background is translucent, never the element; chart cards, tables and overlays are more opaque;
+  - translucent white cards (`--sonar-card-background`, 93% white) with no outline and no shadow (Dec 28 2026); the background is translucent, never the element; chart cards, tables and overlays are more opaque;
   - near-black ink for primary information, dark green-grey for support, dark emerald for active controls and classifications; values in ink, the change beside them carries the tone; no pale green, white or light grey text;
   - the palette is the `--sonar-*` set in `theme-variables.css` (the only place its values live); never a literal in a component, and never `.force-dark-theme` on a Sonar surface;
   - metric strips are dense: title, period and evidence reference on one line, value and change on the next;
   - new Sonar components inherit all of this from the shared layer (`src/components/sonar/sonar-white.css`); no scenario gets its own light stylesheet.
 - **Sonar answer cards use the Sonar card colour system** (Dec 1 2026; one token file, `src/components/sonar/sonar-card-colors.css`, never `:root`; the canonical spec is `docs/sonar/card-colours/spec`). Since Dec 14 2026 the white block of that file is the one Sonar uses; the dark block remains for legacy hosts only. In short:
-  - every card is the translucent white surface (`--san-card`, `--sonar-card-background`) with a green-grey hairline, 12px radius; a panel inside a card is the secondary surface; the opaque card returns for reduced transparency, more contrast and forced colours;
+  - every card is the translucent white surface (`--san-card`, `--sonar-card-background`) with no outline or shadow, 12px radius (more contrast and forced colours put the line back); a panel inside a card is the secondary surface; the opaque card returns for reduced transparency, more contrast and forced colours;
   - cards sit one gap apart, `--sonar-research-card-gap` (10px), at every width;
   - the card's role colour lives only in its header: a 28px icon tile and a mono eyebrow (answer emerald, evidence blue, method slate, caveat amber, explore violet); the Desk Summary keeps emerald there, not as a frame;
   - status chips are separate from roles: pass, flag, load (slate dashed), fail (red, a genuine failure only), no data (dashed), count;
@@ -461,7 +464,7 @@ Every card needs these drawn or described, and built:
 - Do not inset card text from the logo and logout lines.
 - Do not draw pill or segmented controls with a track or a filled selected state. (The standard dropdown trigger in 6.7 is the one rounded, bordered control, and only for dropdowns.)
 - Do not hand-roll a dropdown, or draw one any other way than section 6.7.
-- Do not draw outlined buttons or bordered search fields.
+- Do not draw a black primary button, a black selected state or an emerald-outlined secondary button.
 - Do not add a page title block or explainer paragraphs under titles.
 - Do not put an accent bar, a rule, a wash or a border on or against text.
 - Do not use any icon set other than Bootstrap Icons, or any company logo.
@@ -509,7 +512,7 @@ Interface elements come from `src/components/ds` (`import { Button, Modal } from
 | Kind        | Build it with                                                                                                                                                                            |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Primary     | `<Button variant="primary" icon="bi-plus-lg">Add asset</Button>`, or a page-scoped class filled with `var(--btn-primary-bg)` and `var(--btn-primary-fg)`, `var(--radius-md)`, no border. |
-| Secondary   | A page-scoped text button: transparent, no border, zero side padding where it sits on a canvas line, `var(--text-secondary)`, `var(--emerald-text)` on hover.                            |
+| Secondary   | `<ActionButton variant="secondary">` or `<Button variant="secondary">`: neutral 1px outline.                                                                                             |
 | Text link   | `next/link` styled as emerald text (`var(--emerald-text)`), optional `bi-arrow-right` after the label.                                                                                   |
 | Icon button | `<IconButton icon="bi-three-dots-vertical" label="Actions for clean energy" />`.                                                                                                         |
 | Destructive | `<MenuItem danger>` inside a menu, or a text button in `var(--negative)`. Always confirmed in a `Modal`.                                                                                 |
@@ -519,7 +522,6 @@ States every button has: hover (0.15s colour change only), keyboard focus (2px r
 
 **Known gaps between this guide and the library today.** The library predates the flat canvas, so on canvas pages do not use these as they ship:
 
-- `Button variant="secondary"` draws a border. The guide says no outlined buttons. Use the page-scoped text button above.
 - `Button variant="primary"` lifts 1px and glows on hover. The guide says no lift and no glow. Cancel both on canvas pages (`transform: none; box-shadow: none`).
 - `Button variant="ghost"` shows a faint wash on hover. The guide says emerald text on hover.
 
@@ -597,7 +599,8 @@ Charts read their presentation props from `CHART` in `src/lib/chart-theme.js`.
 2. Left-most and right-most text sit on the logo and logout lines at 1440px and 1920px.
 3. No card has a fill, border, shadow or radius. No hairline curves at its ends.
 4. Tabs, toggles and time selectors are text only, emerald when selected.
-5. One primary button per group. No outlined buttons. No hover lift or glow.
+5. One primary button per group, in emerald. Secondary actions are a neutral outline. No hover lift or glow.
+   `npm run lint:cards` passes: no component card has an outline or a shadow.
 6. No mark touches text: no accent bar on flush rows, 24px beside a vertical rule (section 6.6).
 7. Every element comes from `@/components/ds` where the library has it.
 8. Tokens only. No raw hex, no tokens from the "do not exist" list.
@@ -615,17 +618,13 @@ From the owner's approved Dashboard wireframe and brief. `/home-dashboard` is bu
 
 ### 28.1 What it changes
 
-These replace the earlier rules on dashboard pages only:
+Cards follow section 4.1 here as everywhere: no outline, fill, shadow or glow, and their text sits on the canvas lines. (From Dec 27 to Dec 28 2026 this section allowed one 1px outline per card. The owner withdrew it.) These differ on dashboard pages only:
 
-| Earlier rule                       | On a dashboard page                                                                                  |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Cards have no outline (4.1)        | One 1px outline at 11% of the text colour, `--radius-lg`. Still no fill, shadow, glow or hover lift. |
-| Card text sits on the canvas lines | The card's outline sits on the two canvas lines, and its text is 20px inside.                        |
-| 64px between cards (3.4)           | 24px between cards, 32px between rows of the page.                                                   |
-| No outlined buttons (6.3)          | Secondary buttons are a neutral outline. Repeated row buttons are a compact emerald outline.         |
-| App-wide dark button skin          | The one primary action is filled emerald.                                                            |
-| No company logos (11)              | Small issuer logos (28px, `AssetLogo`) beside a ticker in a holdings table, with a letter fallback.  |
-| A donut's legend sits beneath (10) | The legend sits to the right when there is room.                                                     |
+| Earlier rule                       | On a dashboard page                                                                                 |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 64px between cards (3.4)           | 32px between sections in a row, 40px between rows (32px on phones).                                 |
+| No company logos (11)              | Small issuer logos (28px, `AssetLogo`) beside a ticker in a holdings table, with a letter fallback. |
+| A donut's legend sits beneath (10) | The legend sits to the right when there is room.                                                    |
 
 Page headers carry function only: a small section label, a heading, one supporting line and the page's controls. **No decorative graphics in a dashboard header**: no mountains, financial landscapes, background charts or illustrations (owner's decision, Dec 27 2026). Real charts are not decoration.
 
@@ -636,9 +635,9 @@ Everything else in this guide still applies: no nested boxes, text-only tabs and
 | Element            | Standard                                                         |
 | ------------------ | ---------------------------------------------------------------- |
 | Page margins       | The shell's canvas (section 3). Never set per page.              |
-| Between page rows  | 32px (24px on phones)                                            |
-| Between components | 24px (16px on phones)                                            |
-| Inside a component | 20px (16px on phones). Compact metric tiles use 12px.            |
+| Between page rows  | 40px (32px on phones)                                            |
+| Between components | 32px. 24px between metrics.                                      |
+| Inside a component | No padding. 20px only where a tinted panel (a banner) has a fill |
 | Money table row    | 52px, 40px header                                                |
 | Action button      | 40px tall, small 32px, table row 30px. All have a 44px tap area. |
 | Light and dark     | One layout. Only tokens differ.                                  |
@@ -700,9 +699,9 @@ The Watchlist is the reference.
 
 Community is the reference.
 
-- Three columns: the page's own navigation (about 17%), the feed (58%), discovery cards (25%), 24px apart. The header is three elements on the same columns: a compact heading, the search over the feed at its exact width, the actions. No tagline.
+- Three columns: the page's own navigation (about 17%), the feed (58%), discovery cards (25%), 32px apart. The header is three elements on the same columns: a compact heading, the search over the feed at its exact width, the actions. No tagline.
 - Page navigation is a list of links with an icon and a label, 40px tall. The current one has a light emerald wash with emerald text and carries `aria-current`. Below 1200px it becomes a strip above the feed.
-- One post card for every post type: byline, topic, title, preview, one line of financial context, attachments, then actions. Its height comes from its content. A compact chart sits beside the text and moves under it on phones.
+- Posts are divided by a hairline, not boxed. One post layout for every post type: byline, topic, title, preview, one line of financial context, attachments, then actions. Its height comes from its content. A compact chart sits beside the text and moves under it on phones.
 - Side columns use `useStickyColumn` (`src/hooks/`): a short column sticks under the top bar, a tall one scrolls until its last card is in view. Never a second scrollbar.
 - Poll bars show each option's share. The member's own choice is emerald with a check. The card says it is a member view, not a forecast.
 - Topic colours appear only as a 9px square beside the topic name.

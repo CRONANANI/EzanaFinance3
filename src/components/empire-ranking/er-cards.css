@@ -59,7 +59,6 @@ body.light-mode .er-page {
     color-mix(in srgb, var(--emerald) 3%, transparent) 50%,
     rgba(10, 14, 19, 0.95) 100%
   );
-  border: 1px solid rgba(212, 175, 55, 0.15);
   padding: 2.75rem 1.75rem 1.5rem;
   display: block;
 }
@@ -171,7 +170,6 @@ body.light-mode .er-page {
   padding: 1rem 1.25rem;
   border-radius: var(--radius-xl);
   background: rgba(139, 92, 246, 0.08);
-  border: 1px solid rgba(139, 92, 246, 0.28);
 }
 
 .er-layers-from-map-dismiss {
@@ -309,19 +307,13 @@ body.light-mode .er-pill-toggle--active {
 
 /* ── Cards ─────────────────────────────────────────────── */
 .er-card {
-  background: var(--er-surface);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
   overflow: hidden;
   transition:
     border-color 0.25s ease,
     box-shadow 0.25s ease;
-}
-
-.er-card:hover {
-  border-color: transparent;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
-  background-color: var(--card-bg-hover);
 }
 
 .er-card--wide {

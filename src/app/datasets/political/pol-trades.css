@@ -120,9 +120,7 @@
 /* ── card base + buttons ── */
 .ptx-card {
   background: var(--surface-card, var(--bg-primary));
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg, 12px);
-  box-shadow: var(--shadow-sm, 0 1px 3px rgba(15, 23, 42, 0.06));
 }
 .ptx-btn {
   display: inline-flex;
@@ -387,8 +385,7 @@
   align-items: center;
   text-align: center;
   gap: 4px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-primary);
+  background: var(--surface-nested);
   border-radius: var(--radius-lg, 12px);
   padding: 14px 12px;
   cursor: pointer;
@@ -704,8 +701,7 @@
   text-align: left;
 }
 .ptx-ministat {
-  background: var(--bg-primary);
-  border: 1px solid var(--border-primary);
+  background: var(--surface-nested);
   border-radius: var(--radius-md, 8px);
   padding: 9px 11px;
 }
@@ -745,7 +741,6 @@
   align-items: center;
   gap: 10px;
   background: var(--bg-primary);
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md, 8px);
   padding: 10px 12px;
 }

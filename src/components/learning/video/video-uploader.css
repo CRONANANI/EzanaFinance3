@@ -5,7 +5,7 @@
   gap: 10px;
   padding: 16px;
   border-radius: var(--radius-lg);
-  background: var(--card-bg);
+  background: transparent;
 }
 .lvu-file {
   font-size: 13px;

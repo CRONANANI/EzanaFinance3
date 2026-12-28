@@ -499,15 +499,15 @@ body.light-mode .lh-gem {
 .lh-tracks__list {
   display: grid;
   gap: 4px;
-  margin: 0 -10px -8px;
+  margin-bottom: -8px;
 }
 .lh-track {
   display: flex;
   align-items: center;
   gap: 14px;
   width: 100%;
-  padding: 12px 10px;
-  border: 1px solid transparent;
+  padding: 12px;
+  border: 0;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
@@ -519,7 +519,6 @@ body.light-mode .lh-gem {
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
 }
 .lh-track[aria-pressed='true'] {
-  border-color: color-mix(in srgb, var(--emerald) 40%, transparent);
   background: var(--lh-tint);
 }
 .lh-track > i {
@@ -615,7 +614,6 @@ body.light-mode .lh-gem {
   gap: 24px;
   overflow: hidden;
   padding: 20px;
-  border: 1px solid color-mix(in srgb, var(--emerald) 22%, transparent);
   border-radius: var(--radius-lg);
   background: linear-gradient(
     90deg,

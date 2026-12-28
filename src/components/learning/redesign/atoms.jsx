@@ -74,7 +74,6 @@ export function ProgressBar({ value = 0, max = 100, tone = 'emerald' }) {
         height: 6,
         borderRadius: 999,
         background: 'var(--surface-2)',
-        border: '1px solid var(--border)',
         overflow: 'hidden',
       }}
     >

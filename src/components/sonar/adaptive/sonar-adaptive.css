@@ -1133,7 +1133,6 @@
 .sfx-scope {
   margin-top: 10px;
   padding: 16px 18px;
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-md);
   background: var(--emerald-bg-subtle);
 }
@@ -1169,7 +1168,6 @@
 .sfx-conclusion {
   margin: 0;
   padding: 16px 18px;
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-md);
   background: var(--emerald-bg-subtle);
   font-size: var(--type-body-size);
@@ -1287,7 +1285,6 @@
 /* ---- country intelligence overview: the one tinted zone */
 .sfx-overview {
   padding: 18px 20px;
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-lg);
   background: var(--emerald-bg-subtle);
 }
@@ -2108,7 +2105,6 @@
 .sfx-card--country .sfx-metric:nth-child(odd),
 .sfx-card--country .sfx-metric:nth-child(n + 3) {
   padding: 10px 12px;
-  border: 1px solid var(--sxb-rule);
   border-radius: var(--radius-md);
 }
 .sfx-card--country .sfx-metric-value {
@@ -4096,9 +4092,8 @@ a.sind-km-card:focus-visible {
   height: 100%;
   min-height: 56px;
   padding: 8px 10px;
-  border: 1px solid var(--sxb-rule);
   border-radius: var(--radius-md);
-  background: transparent;
+  background: var(--surface-nested);
   color: var(--sxb-ink);
   font: inherit;
   text-align: left;

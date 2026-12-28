@@ -21,12 +21,11 @@
 .org-card {
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
-  background: var(--card-bg);
+  background: transparent;
   transition: border-color 0.15s ease-out;
 }
 .org-card:hover {
   border-color: transparent;
-  background-color: var(--card-bg-hover);
 }
 .org-card-head {
   display: flex;

@@ -40,7 +40,6 @@
     color-mix(in srgb, var(--emerald) 6%, transparent),
     color-mix(in srgb, var(--emerald) 2%, transparent)
   );
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-lg);
   padding: 0.75rem 1rem;
   margin-bottom: 1.5rem;
@@ -127,7 +126,7 @@
 
 /* ── Form card ── */
 .sa-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
   padding: 1.25rem 1.5rem;
@@ -359,7 +358,7 @@
 
 /* ── Light mode ── */
 body.light-mode .sa-card {
-  background: var(--card-bg);
+  background: transparent;
   border-color: transparent;
 }
 body.light-mode .sa-input,

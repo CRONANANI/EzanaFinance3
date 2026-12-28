@@ -72,8 +72,8 @@ export const shape = {
   },
   border: { width: '1px', color: 'var(--border-primary, #ededed)' },
   shadow: {
-    card: 'var(--shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.04))',
-    hero: 'var(--shadow-md, 0 1px 2px rgba(15, 23, 42, 0.04))',
+    card: 'none',
+    hero: 'none',
     button: 'var(--shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.08))',
     none: 'none',
   },

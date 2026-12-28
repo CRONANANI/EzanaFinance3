@@ -62,7 +62,7 @@
 .sorg-row-card {
   border-radius: var(--radius-md);
   border: 1px solid transparent;
-  background: var(--card-bg);
+  background: transparent;
 }
 .sorg-row-card--current {
   border-color: transparent;
@@ -70,8 +70,8 @@
 }
 .sorg-archived-row {
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-secondary);
   color: var(--text-muted);
+  background: var(--surface-nested);
 }
 
 /* ---- toggle switch ---- */

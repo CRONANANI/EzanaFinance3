@@ -154,7 +154,7 @@
   gap: 0.75rem;
   padding: 1rem 1.1rem;
   border-radius: var(--radius-lg);
-  background: var(--card-bg);
+  background: var(--surface-nested);
   border: 1px solid transparent;
   text-align: left;
   cursor: pointer;
@@ -164,9 +164,6 @@
 }
 
 .bp-tile:hover {
-  transform: translateY(-2px);
-  border-color: transparent;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
   background-color: var(--card-bg-hover);
 }
 
@@ -189,7 +186,6 @@
   align-items: center;
   justify-content: center;
   font-size: 1.1rem;
-  border: 2px solid;
 }
 
 .bp-tile-icon.tier-bronze.on {
@@ -453,7 +449,7 @@ body.light-mode .bp-title {
   color: #0f172a;
 }
 body.light-mode .bp-tile {
-  background: var(--card-bg);
+  background: var(--surface-nested);
   border-color: transparent;
 }
 body.light-mode .bp-tile-name {

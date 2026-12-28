@@ -139,7 +139,6 @@ body.light-mode .beginner-edu-card__body {
 
 .beginner-community-intro {
   border-radius: var(--radius-xl);
-  border: 1px solid var(--border-secondary);
   background: var(--bg-secondary);
   padding: 18px 20px;
   margin-bottom: 18px;
@@ -204,7 +203,6 @@ body.light-mode .beginner-lc-banner__text {
 
 .beginner-first-analysis {
   border-radius: var(--radius-lg);
-  border: 1px dashed var(--emerald-border, color-mix(in srgb, var(--emerald) 35%, transparent));
   background: var(--emerald-bg, color-mix(in srgb, var(--emerald) 6%, transparent));
   padding: 20px;
   text-align: center;

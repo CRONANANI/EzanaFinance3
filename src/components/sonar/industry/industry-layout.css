@@ -122,7 +122,6 @@
 }
 .ind-empty {
   padding: 14px 16px;
-  border: 1px dashed var(--ind-line);
   border-radius: var(--radius-md);
 }
 .ind .ind-empty-title {
