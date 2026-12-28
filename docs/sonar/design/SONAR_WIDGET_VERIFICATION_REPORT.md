@@ -88,7 +88,7 @@ These are ideas and not seven handlers: a style of investing, a worry, a price f
 **Two faults found on the live site and fixed:**
 
 - "How dependent is Lockheed Martin on government contracts, and which funds own the most of it?" was answered about the reader's portfolio, because "it" was taken to mean the open portfolio.
-- "What does free cash flow mean?" was run as a company study and said the evidence did not cover it. Thirty terms now have reviewed definitions, with no model call.
+- "What does free cash flow mean?" was run as a company study and said the evidence did not cover it. Thirty terms now have fixed definitions, with no model call. They were written for this change and still need a person's review (`src/lib/sonar/finance/terms.js`).
 
 ## 4. Routing results
 
@@ -119,7 +119,7 @@ Suggested order: definitions, fundamentals and geography first, since the board 
 
 ## 6. Tests
 
-- All 198 test suites in `npm test` pass, as do lint, the branding guard, the type-size guard and the production build. After the last small wording and styling edits, the six affected suites were run again.
+- All 199 test suites in `npm test` pass, as do lint, the branding guard, the type-size guard and the production build. The full suite was run again on the final code.
 - The suggested question overlapped no card on the three pages checked, at desktop and phone width.
 - New tests cover panels, dropped fields, partial or broken data, two-part questions, reopened answers, definitions and the unseen sets.
 

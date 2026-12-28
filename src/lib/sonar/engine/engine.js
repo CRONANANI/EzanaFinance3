@@ -483,7 +483,7 @@ export async function runResearch(query, opts = {}) {
   };
   let reading = readResearchIntent(spec.rawQuery || query, readingCtx);
   const asks = new Set([reading.primary, ...reading.secondary]);
-  /* "What does free cash flow mean?" is answered from reviewed definitions (finance/terms.js):
+  /* "What does free cash flow mean?" is answered from fixed definitions (finance/terms.js):
      no source is read and no model is called. */
   const definition =
     reading.primary === 'definition' && !composition && !evidenceOverride

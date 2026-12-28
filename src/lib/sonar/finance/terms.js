@@ -3,7 +3,8 @@
  *
  * "What does free cash flow mean?" was run as a company study with no company. It found
  * unrelated news, and the answer said the evidence did not cover free cash flow. A definition
- * needs no evidence and no model: these entries are reviewed copy, each with what the term is,
+ * needs no evidence and no model: these entries are fixed copy (written Dec 27 2026, not yet
+ * reviewed by a person), each with what the term is,
  * how it is worked out, how it is used and what it does not say. None carries a number for a
  * real company; the follow-up question asks for one.
  *
