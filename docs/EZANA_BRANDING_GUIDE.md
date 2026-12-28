@@ -656,6 +656,7 @@ Everything else in this guide still applies: no nested boxes, text-only tabs and
 | Legend that toggles    | `SeriesLegend` (`src/components/charts/`)                                                                                       |
 | Period selector        | `DateSelector` (`src/components/ui/`), with `disabledRanges` for ranges longer than the history                                 |
 | Header and metric band | `k.pageHead` with `k.pageActions`; `cx(k.metrics, k.metricBand)` for a full-width row of metrics                                |
+| Page search            | `SearchCombo` from the kit: the field, Cmd or Ctrl K, and a grouped result menu. The page supplies the results                  |
 | Donut and its legend   | `DonutLegend` (`src/components/charts/`), over `EzDonut`                                                                        |
 | Small line of closes   | `Sparkline` (`src/components/charts/`), in tables and in posts (`fluid`)                                                        |
 | Donut alone            | `EzDonut` (`src/components/charts/`)                                                                                            |
@@ -702,7 +703,19 @@ Community is the reference.
 - Three columns: the page's own navigation (about 17%), the feed (58%), discovery cards (25%), 24px apart. The header is three elements on the same columns: a compact heading, the search over the feed at its exact width, the actions. No tagline.
 - Page navigation is a list of links with an icon and a label, 40px tall. The current one has a light emerald wash with emerald text and carries `aria-current`. Below 1200px it becomes a strip above the feed.
 - One post card for every post type: byline, topic, title, preview, one line of financial context, attachments, then actions. Its height comes from its content. A compact chart sits beside the text and moves under it on phones.
-- Side columns use `useStickyColumn`: a short column sticks under the top bar, a tall one scrolls until its last card is in view. Never a second scrollbar.
+- Side columns use `useStickyColumn` (`src/hooks/`): a short column sticks under the top bar, a tall one scrolls until its last card is in view. Never a second scrollbar.
 - Poll bars show each option's share. The member's own choice is emerald with a check. The card says it is a member view, not a forecast.
 - Topic colours appear only as a 9px square beside the topic name.
 - Made-up content carries a Sample tag on every item, beside any note at the top.
+
+### 28.9 Learning pages
+
+The Learning Center is the reference.
+
+- A page with no title opens with its controls. The search, the actions and the workspace share **one grid**, so the search has exactly the width of the centre column. Never match it with margins. The `h1` stays for screen readers.
+- A short row of metrics that belongs to one person is a strip, not a row of cards: icon, label, value, and a hairline between them.
+- The page search covers everything on offer. A filter inside a list covers that list only, and its card says how many match.
+- A rating that moves only when something happens is a **stepped** line (`stepAfter`), with the shared grid, gradient, tooltip, period selector and end tag (`EndTag`). Never smooth it and never fill gaps.
+- Structured rows use fixed columns for figures and status, and the text column takes the rest. In a narrow column the figures move under the title (a container query, not a window width).
+- Rating tiers say "tier", course levels say "level".
+- Status marks that the server sets are circles with a check, never checkboxes.

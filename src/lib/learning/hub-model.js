@@ -262,13 +262,17 @@ export function pathRows(trackId, level, progressById, bookmarked = new Set()) {
 /**
  * The whole catalogue as rows, for the course filter: every course whose
  * title or description contains `query` (case-insensitive), optionally only
- * saved ones. Tracks keep their curriculum order, and each track still has
+ * saved ones or only one track's. Tracks keep their curriculum order, and each track still has
  * exactly one 'next' course.
  */
-export function catalogueRows({ query = '', savedOnly = false }, progressById, bookmarked) {
+export function catalogueRows(
+  { query = '', savedOnly = false, track = null },
+  progressById,
+  bookmarked,
+) {
   const q = String(query).trim().toLowerCase();
   const out = [];
-  for (const t of TRACK_IDS) {
+  for (const t of track ? [track] : TRACK_IDS) {
     const next = nextCourse(t, progressById);
     for (const c of orderedCourses(t)) {
       if (savedOnly && !bookmarked.has(c.id)) continue;
@@ -278,6 +282,26 @@ export function catalogueRows({ query = '', savedOnly = false }, progressById, b
   }
   return out;
 }
+
+/**
+ * The page search: tracks and courses across the whole catalogue. Every word typed must appear
+ * somewhere in the course's title, description, track or level; title matches come first.
+ * Returns { tracks, courses, total }.
+ */
+export function searchCatalogue(query, limit = 8) {
+  const words = String(query).trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return { tracks: [], courses: [], total: 0 };
+  const has = (text) => words.every((w) => text.toLowerCase().includes(w));
+  const tracks = TRACKS.filter((t) => has(`${t.label} ${t.shortLabel}`)).map((t) => t.id);
+  const hits = TRACK_IDS.flatMap((t) => orderedCourses(t)).filter((c) =>
+    has(`${c.title} ${c.description || ''} ${trackName(c.track)} ${levelName(c.level)}`),
+  );
+  const courses = [...hits.filter((c) => has(c.title)), ...hits.filter((c) => !has(c.title))];
+  return { tracks, courses: courses.slice(0, limit), total: hits.length };
+}
+
+/** 0 for Monday to 6 for Sunday, in UTC like the streak days. */
+export const utcWeekday = (now = Date.now()) => (new Date(now).getUTCDay() + 6) % 7;
 
 /**
  * "Recommended for you": uncompleted courses after the next one in the

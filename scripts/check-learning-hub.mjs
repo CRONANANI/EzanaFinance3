@@ -31,10 +31,12 @@ import {
   ratingSeries,
   recommendations,
   resumeTarget,
+  searchCatalogue,
   streaksFromDays,
   tierFor,
   tierRows,
   trackStats,
+  utcWeekday,
   validTrack,
   yTicks,
   COURSE_REWARD,
@@ -271,10 +273,9 @@ test('page: hub on the flat canvas, real endpoints, no synthesized history', () 
 
 test('quests: tasks are status marks, not inputs; rewards only on the server', () => {
   const cards = read(CARDS);
-  /* Nov 2026 flat-canvas redesign: the read-only checkboxes became status
-     icons, so there is nothing a member could tick. */
+  /* Status icons, so there is nothing a member could tick. */
   assert.doesNotMatch(cards, /type="checkbox"|onChange=\{[^}]*task/i);
-  assert.match(cards, /bi-check-square-fill/);
+  assert.match(cards, /bi-check-circle-fill/);
   assert.doesNotMatch(cards, /awardELO|quests\/daily['"`],\s*\{\s*method: 'POST'/);
   const server = read('src/lib/learning/hub-server.js');
   assert.match(server, /awardELO\(/);
@@ -376,16 +377,59 @@ test('sample content is gated on the server and never saved', () => {
   assert.match(read(CARDS), /Sample content/);
 });
 
-test('flat canvas: one filled button, per-section errors with Retry, no title block', () => {
+test('layout: controls share the workspace grid; per-section errors with Retry; no title block', () => {
   const cards = read(CARDS);
   const hub = read(HUB);
-  assert.equal((cards.match(/className="lh-primary"/g) || []).length, 1);
-  assert.doesNotMatch(cards + hub, /Welcome back|lh-eyebrow|lh-hero/);
+  assert.doesNotMatch(cards + hub, /Welcome back|lh-eyebrow/);
+  assert.match(
+    hub,
+    /<VisuallyHidden>\s*<h1>Learning Center<\/h1>/,
+    'the title is for screen readers',
+  );
   assert.match(cards, /function SectionError/);
   assert.ok((cards.match(/<SectionError/g) || []).length >= 7);
   for (const k of ['rating', 'quest', 'streak', 'courses', 'bookmarks'])
     assert.match(hub, new RegExp(`retry\\('${k}'\\)`), k);
   const css = read(CSS).replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(css, /\.lh-search \{\s*grid-column: 2;/, 'search sits on the centre column');
+  assert.match(css, /\.lh-actions \{[^}]*grid-column: 3;/, 'actions sit on the right column');
   assert.doesNotMatch(css, /inset 2px|border-left: [23]px/);
-  assert.match(css, /--btn-primary-fg/);
+  const order = [
+    'LearningSearch',
+    'PageActions',
+    'KpiStrip',
+    'TracksCard',
+    'RatingHistory',
+    'ActivePath',
+    'DailyQuest',
+    'ProgressCard',
+    'RecommendedCard',
+  ].map((n) => (hub.indexOf(`<${n}\n`) >= 0 ? hub.indexOf(`<${n}\n`) : hub.indexOf(`<${n} `)));
+  assert.ok(
+    order.every((n, i) => n > 0 && (!i || n > order[i - 1])),
+    'document order is the phone order',
+  );
+});
+
+test('rating chart: shared styles, a stepped line, real points only', () => {
+  const cards = read(CARDS);
+  assert.match(cards, /type="stepAfter"/);
+  assert.match(cards, /<DateSelector/);
+  assert.match(cards, /CHART\.gradientFromOpacity/);
+  assert.match(cards, /bs-chart-tooltip/);
+  assert.match(cards, /tierRows\(\)/, 'the full tier ladder stays available');
+});
+
+test('search covers the catalogue; the list filter covers one track', () => {
+  const gold = searchCatalogue('crypto gold', 3);
+  assert.equal(gold.courses.length, 3);
+  assert.ok(gold.total > 3);
+  assert.ok(gold.courses.every((c) => c.track === 'crypto' && c.level === 'advanced'));
+  assert.deepEqual(searchCatalogue('betting').tracks, ['betting']);
+  assert.match(searchCatalogue('short selling').courses[0].title, /Short Selling/, 'title first');
+  assert.deepEqual(searchCatalogue('  '), { tracks: [], courses: [], total: 0 });
+  const one = catalogueRows({ query: 'risk', track: 'stocks' }, MAP, new Set());
+  assert.ok(one.length > 0 && one.every((r) => r.track === 'stocks'));
+  assert.equal(utcWeekday(Date.parse('2026-12-28T00:30:00Z')), 0, 'Monday');
+  assert.equal(utcWeekday(Date.parse('2026-12-27T23:30:00Z')), 6, 'Sunday');
 });
