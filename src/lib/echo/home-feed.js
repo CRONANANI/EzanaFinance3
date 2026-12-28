@@ -59,6 +59,7 @@ export const DEFAULT_FILTERS = Object.freeze({
    article's source file. It is the tile TAG; without one the tile shows the
    short section name. When adding an article, tag it in BOTH places. */
 export const ARTICLE_SUBCATEGORY = {
+  'us-strikes-cuba-nickel-cobalt-coltan-2026': 'Critical Minerals',
   'best-sp500-stocks-26-years-2026': 'Equities',
   'banks-onchain-rails-2026': 'Stablecoins',
   'canada-oil-consolidation-2026': 'Oil & Gas',
