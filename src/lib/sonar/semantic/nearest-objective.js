@@ -22,15 +22,43 @@ export const MARGIN = 0.02;
 const X = (id, ...texts) => texts.map((text) => ({ id, text }));
 export const OBJECTIVE_EXEMPLARS = [
   ...X('fundamentals', 'How healthy is this business?', 'Is the company making more money?'),
-  ...X('valuation', 'Is the stock priced too high?', 'What is this company worth?'),
-  ...X('technical', 'What does the price chart suggest?', 'Has the stock lost momentum?'),
-  ...X('price_move', 'What caused the stock to move?', 'Why is the share price down?'),
+  ...X(
+    'valuation',
+    'Is the stock priced too high?',
+    'What is this company worth?',
+    'Would a value investor buy this?',
+  ),
+  ...X(
+    'technical',
+    'What does the price chart suggest?',
+    'Has the stock lost momentum?',
+    'Is the share price finding a floor?',
+  ),
+  ...X(
+    'price_move',
+    'What caused the stock to move?',
+    'Why is the share price down?',
+    'What set off the rally?',
+  ),
   ...X('government_dependency', 'How much does the company rely on the government as a customer?'),
   ...X('ownership', 'Which large investors own this stock?', 'Are funds buying or selling it?'),
   ...X('political_regulatory', 'Could new laws hurt this company?', 'Are politicians trading it?'),
-  ...X('geopolitical_exposure', 'What would a trade conflict do to this company?'),
-  ...X('leadership', 'What happens if the person running the company leaves?'),
-  ...X('company_risk', 'What could go wrong for this company?', 'What are the main threats?'),
+  ...X(
+    'geopolitical_exposure',
+    'What would a trade conflict do to this company?',
+    'How much is sold overseas?',
+  ),
+  ...X(
+    'leadership',
+    'What happens if the person running the company leaves?',
+    'What does life after the founder look like?',
+  ),
+  ...X(
+    'company_risk',
+    'What could go wrong for this company?',
+    'What are the main threats?',
+    'What should keep a shareholder up at night?',
+  ),
   ...X('macro', 'Where is the economy heading?', 'What will interest rates do?'),
 ];
 

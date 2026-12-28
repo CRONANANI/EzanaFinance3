@@ -11,6 +11,8 @@ import { DEVELOPMENT } from '../src/lib/sonar/engine/eval/routing/development.js
 import { VALIDATION_SET } from '../src/lib/sonar/engine/eval/routing/validation.js';
 import { HELDOUT_1 } from '../src/lib/sonar/engine/eval/routing/heldout-1.js';
 import { HELDOUT_2 } from '../src/lib/sonar/engine/eval/routing/heldout-2.js';
+import { HELDOUT_3 } from '../src/lib/sonar/engine/eval/routing/heldout-3.js';
+import { HELDOUT_4 } from '../src/lib/sonar/engine/eval/routing/heldout-4.js';
 import { INVESTOR_LANGUAGE } from '../src/lib/sonar/engine/eval/routing/investor-language.js';
 import { routeQuestion, runSet } from '../src/lib/sonar/engine/eval/routing/run.js';
 import {
@@ -69,7 +71,14 @@ const plan = (q, { company = LMT, entitledDatasets = null, depth = 'standard' } 
 /* ── the benchmark ─────────────────────────────────────────────────────── */
 
 test('the benchmark has at least 150 different questions', () => {
-  const all = [...DEVELOPMENT, ...VALIDATION_SET, ...HELDOUT_1, ...HELDOUT_2];
+  const all = [
+    ...DEVELOPMENT,
+    ...VALIDATION_SET,
+    ...HELDOUT_1,
+    ...HELDOUT_2,
+    ...HELDOUT_3,
+    ...HELDOUT_4,
+  ];
   assert.ok(all.length >= 150, String(all.length));
   /* One held-out question ("my biggest risk") turned out to be a development one too. It is left
      in place because the set is locked, and the report counts the result without it. */
@@ -91,6 +100,26 @@ test('questions already used keep their method, company and sources', () => {
     assert.equal(summary.requiredSources.ok, summary.requiredSources.n);
     assert.equal(summary.unsupportedDetected.ok, summary.unsupportedDetected.n);
   }
+});
+
+test('the investor-language record is the first run of a set that has not changed since', () => {
+  const sha = (set) =>
+    createHash('sha256')
+      .update(JSON.stringify(set.map(({ q, primary, also }) => [q, primary, also])))
+      .digest('hex')
+      .slice(0, 16);
+  const [a, b] = ['', '-2'].map((n) =>
+    JSON.parse(read(`docs/sonar/evaluation/routing-investor-language${n}-2026-12-27.json`)),
+  );
+  assert.equal(a.sha, sha(HELDOUT_3));
+  assert.equal(b.sha, sha(HELDOUT_4));
+  assert.equal(b.sha, 'c72856cb6afd3a75', 'locked');
+  assert.deepEqual(
+    [a, b].map((x) => x.firstRun.methodology.ok),
+    [27, 25],
+  );
+  const { summary } = runSet(HELDOUT_3);
+  assert.ok(summary.methodology.ok >= 53, 'used once, now a regression set');
 });
 
 test('the locked set is unchanged and its first result is the one on record', () => {
