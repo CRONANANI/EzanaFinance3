@@ -700,7 +700,12 @@ export function ProfilePanel({ onSave, settings, updateSetting, saveSettings, sa
         </div>
         <div className="settings-toggle-row">
           <div className="settings-toggle-info">
-            <span className="settings-toggle-label">Show my trades publicly</span>
+            <span className="settings-toggle-label">Publish my trade journal</span>
+            <span className="settings-toggle-desc">
+              {settings?.privacy_show_trades
+                ? 'Public: anyone signed in can see your entries, prices, sizes and notes.'
+                : 'Private: only you can see it.'}
+            </span>
           </div>
           <button
             type="button"

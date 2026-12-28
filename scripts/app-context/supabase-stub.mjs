@@ -110,14 +110,18 @@ export function tables() {
       { id: 'c0000000-0000-4000-8000-000000000001', name: 'Test', status: 'upcoming' },
     ],
     /* null = the table has not been created yet; 'down' = it cannot be read. */
-    admin_users: null,
+    admin_users: ACCOUNTS.filter((a) => a.admin).map((a) => ({
+      user_id: a.id,
+      role: 'super_admin',
+      status: 'active',
+      extra_capabilities: [],
+    })),
   };
 }
 const OWN = {
   profiles: 'id',
   partners: 'user_id',
   sonar_research_runs: 'user_id',
-  org_members: 'user_id',
 };
 
 export function startStub(port = 0) {
@@ -133,6 +137,12 @@ export function startStub(port = 0) {
     if (op === 'in') return x.slice(1, -1).replace(/"/g, '').split(',').includes(String(v));
     if (op === 'gte') return String(v ?? '') >= x;
     if (op === 'lt') return String(v ?? '') < x;
+    if (op === 'lte') return String(v ?? '') <= x;
+    if (op === 'neq') return String(v) !== x;
+    if (op === 'like')
+      return new RegExp(
+        `^${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%|\\\*/g, '.*')}$`,
+      ).test(String(v ?? ''));
     return true;
   };
   const server = http.createServer((q, s) => {
@@ -172,6 +182,10 @@ export function startStub(port = 0) {
       }
       if (u.pathname === '/auth/v1/admin/users' && token === SERVICE_KEY)
         return J({ users: ACCOUNTS.map(authUser), aud: 'authenticated' });
+      if (u.pathname.startsWith('/auth/v1/admin/users/') && token === SERVICE_KEY) {
+        const a = ACCOUNTS.find((x) => x.id === u.pathname.split('/').pop());
+        return a ? J(authUser(a)) : J({ code: 'user_not_found', msg: 'User not found' }, 404);
+      }
       if (u.pathname === '/auth/v1/user')
         return me ? J(authUser(me)) : J({ msg: 'bad token' }, 401);
       if (u.pathname.startsWith('/auth/v1/')) return J({});
@@ -211,13 +225,17 @@ export function startStub(port = 0) {
         return J(single ? add[0] : add, 201);
       }
       if (me && OWN[t]) rows = rows.filter((r) => r[OWN[t]] === me.id);
-      if (me && t === 'org_positions') {
+      if (me && (t === 'org_positions' || t === 'org_members')) {
         const mine = db.org_members
           .filter((m) => m.user_id === me.id && m.is_active)
           .map((m) => m.org_id);
         rows = rows.filter((r) => mine.includes(r.org_id));
       }
-      for (const [k, e] of f) rows = rows.filter((r) => test(r[k], e));
+      const field = (r, k) =>
+        k.includes('->>') ? r[k.split('->>')[0]]?.[k.split('->>')[1]] : r[k];
+      for (const [k, e] of f) rows = rows.filter((r) => test(field(r, k), e));
+      if ((u.searchParams.get('order') || '') === 'created_at.desc')
+        rows = [...rows].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       if (q.method === 'PATCH' && t !== 'rate_limit_buckets') {
         rows.forEach((r) => Object.assign(r, JSON.parse(body || '{}')));
         return J(rows);

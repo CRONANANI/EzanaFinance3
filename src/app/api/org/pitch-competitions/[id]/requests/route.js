@@ -9,7 +9,11 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 async function loadCompMeta(supabase, id) {
-  const { data } = await supabase.from('pitch_competitions').select('id, host_org_id').eq('id', id).maybeSingle();
+  const { data } = await supabase
+    .from('pitch_competitions')
+    .select('id, host_org_id')
+    .eq('id', id)
+    .maybeSingle();
   return data || null;
 }
 
@@ -42,7 +46,10 @@ export const POST = withApiGuard(
     const comp = await loadCompMeta(supabase, id);
     if (!comp) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     if (!canManageCompetition(member, comp)) {
-      return NextResponse.json({ error: 'Only host executives and VPs can decide requests.' }, { status: 403 });
+      return NextResponse.json(
+        { error: 'Only host executives and VPs can decide requests.' },
+        { status: 403 },
+      );
     }
 
     let body;
@@ -63,7 +70,8 @@ export const POST = withApiGuard(
       .eq('competition_id', comp.id)
       .maybeSingle();
     if (!reqRow) return NextResponse.json({ error: 'Request not found' }, { status: 404 });
-    if (reqRow.status !== 'pending') return NextResponse.json({ error: 'Request already decided' }, { status: 409 });
+    if (reqRow.status !== 'pending')
+      return NextResponse.json({ error: 'Request already decided' }, { status: 409 });
 
     const { error: updErr } = await supabase
       .from('pitch_join_requests')

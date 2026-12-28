@@ -11,6 +11,8 @@ import {
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
+const MANAGER_FIELDS = ['position_size_pct', 'last_reaffirmed_at'];
+
 export const GET = withApiGuard(
   async (request, user, context) => {
     const params = context?.params ?? {};
@@ -35,9 +37,6 @@ export const PATCH = withApiGuard(
     const pitch = await fetchPitchRaw(supabase, orgId, params.pitchId);
     if (!pitch) return NextResponse.json({ error: 'Pitch not found' }, { status: 404 });
 
-    if (pitch.analyst_member_id !== viewer.id && viewer.role === 'analyst') {
-      return NextResponse.json({ error: 'Only the authoring analyst can edit' }, { status: 403 });
-    }
     // The thesis freezes at cross_desk_review: cross-desk PMs and the IC vote
     // on a thesis that cannot change. Post-freeze edits go via Request Changes.
     if (isThesisFrozen(pitch.stage)) {
@@ -48,6 +47,18 @@ export const PATCH = withApiGuard(
     }
 
     const body = await request.json();
+    /* The research is the author's. Portfolio managers and executives set the size and
+       reaffirm the pitch; anything else goes through a comment or Request Changes. */
+    const isAuthor = pitch.analyst_member_id === viewer.id;
+    if (!isAuthor && viewer.role === 'analyst') {
+      return NextResponse.json({ error: 'Only the authoring analyst can edit' }, { status: 403 });
+    }
+    if (!isAuthor && Object.keys(body || {}).some((k) => !MANAGER_FIELDS.includes(k))) {
+      return NextResponse.json(
+        { error: 'Only the author can change the research. Comment or request changes instead.' },
+        { status: 403 },
+      );
+    }
     const patch = {};
     for (const key of [
       'thesis_short',

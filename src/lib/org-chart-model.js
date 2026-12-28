@@ -425,7 +425,7 @@ export function withEditRights(members, viewerMemberId) {
     members: all.map((m) => ({
       ...m,
       tier: tierOf(m).id,
-      editable: viewerRow ? canEditMember(viewerRow, m, byId) : false,
+      editable: viewerRow ? canEditMember(viewerRow, m) : false,
     })),
     viewer: viewerRow
       ? {
@@ -434,6 +434,7 @@ export function withEditRights(members, viewerMemberId) {
           subRole: viewerRow.sub_role || null,
           tier: tierOf(viewerRow).id,
           canManage: MANAGER_ROLES.includes(viewerRow.role),
+          canEditStructure: viewerRow.role === 'executive',
           assignableTiers: assignableTiers(viewerRow),
         }
       : null,
@@ -456,9 +457,10 @@ export function scopeNote(viewer, members) {
     n === 0
       ? 'You cannot change anyone’s rank.'
       : `You can change the rank of ${n} member${n === 1 ? '' : 's'}.`;
+  if (viewer.canEditStructure) return `You can edit member details and sector coverage. ${ranks}`;
   return viewer.canManage
-    ? `You can edit member details and sector coverage. ${ranks}`
-    : `Member details and sector coverage are edited by executives and portfolio managers. ${ranks}`;
+    ? 'You can edit sector coverage. Ranks, titles and reporting lines are changed by executives.'
+    : 'Ranks, titles and reporting lines are changed by executives, and sector coverage by executives and portfolio managers.';
 }
 
 /* ── Edits ──────────────────────────────────────────────────────────────── */
@@ -569,7 +571,7 @@ export function applyRankChange(chart, memberId, tierId, now = Date.now()) {
   const viewerRow = byId.get(chart?.viewer?.memberId);
   const target = byId.get(memberId);
   if (!viewerRow || !target) return null;
-  if (!canEditMember(viewerRow, target, byId)) return null;
+  if (!canEditMember(viewerRow, target)) return null;
   if (!assignableTiers(viewerRow).includes(tierId)) return null;
   const oldTier = tierOf(target).id;
   if (oldTier === tierId) return chart;

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard, safeErrorResponse } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
-import { isShareToken, publicSnapshot } from '@/lib/sonar/workspace';
+import { isShareToken, publicSnapshot, shareIsLive } from '@/lib/sonar/workspace';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,7 +32,7 @@ export const GET = withApiGuard(
       });
       if (error) return GONE();
       const row = Array.isArray(data) ? data[0] : data;
-      if (!row) return GONE();
+      if (!row || !shareIsLive(row.shared_at)) return GONE();
       const pub = publicSnapshot({
         ...(row.snapshot || {}),
         question: row.snapshot?.question || row.question,

@@ -1,7 +1,14 @@
 import { withApiGuard, safeErrorResponse } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
 import { cleanSavedPatch, isUuid, notMigrated, seatCanShare, shareHref } from '@/lib/sonar/saved';
-import { json, NOT_READY, newShareToken, savedInScope, sonarSeat } from '@/lib/sonar/saved-server';
+import {
+  isCouncilRun,
+  json,
+  NOT_READY,
+  newShareToken,
+  savedInScope,
+  sonarSeat,
+} from '@/lib/sonar/saved-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -85,6 +92,21 @@ export const PATCH = withApiGuard(
       } else if (clean.share === false) {
         patch.share_token = null;
         patch.shared_at = null;
+      }
+      /* A council's research is changed, and above all published, only by someone who may still
+         read it. Turning a link off is always allowed. */
+      if (clean.share !== false) {
+        const { data: own, error: readError } = await supabase
+          .from('sonar_saved_research')
+          .select('id, run_id')
+          .eq('id', id)
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (readError && !notMigrated(readError)) throw readError;
+        if (!own || !(await savedInScope(supabase, user.id, [own])).length)
+          return json({ error: 'Not found.' }, 404);
+        if (clean.share === true && own.run_id && (await isCouncilRun(supabase, own.run_id)))
+          return json({ error: 'Council research is shared inside the council.' }, 403);
       }
       patch.updated_at = new Date().toISOString();
       const { data, error } = await supabase

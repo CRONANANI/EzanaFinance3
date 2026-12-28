@@ -3,6 +3,7 @@ import { withApiGuard } from '@/lib/api-guard';
 import { getUserClient, getAdminClient, isServerSupabaseConfigured } from '@/lib/supabase';
 
 import { getCurrentOrgMember } from '@/lib/org-trading-server';
+import { logOrgAccess } from '@/lib/security-audit';
 import { defaultSubRole, normalizeSubRole } from '@/lib/org-permissions-config';
 import {
   tierOf,
@@ -15,16 +16,17 @@ import {
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
+const LAST_EXECUTIVE = 'This is the last active executive. Make someone else an executive first.';
+
 async function resolveParams(context) {
   return (await context?.params) || {};
 }
 
 /* PATCH /api/org/members/:memberId/role — change a member's council tier.
-   Permission ladder (see lib/org-hierarchy.js): President edits anyone;
-   everyone else edits only strictly-lower tiers inside their reporting
-   subtree or on their own desk. The write goes through the service-role
-   client because the rule is hierarchical, not expressible in the existing
-   coarse RLS policy — authorization happens here, in code, every time. */
+   Executives only (lib/org-hierarchy.js): the President edits anyone, other
+   executives only lower ranks. The write goes through the service-role client
+   because the rank rule is not in the row policies, so authorization happens
+   here, in code, every time. The database keeps the last executive. */
 export const PATCH = withApiGuard(
   async (request, user, context) => {
     const supabase = getUserClient();
@@ -61,8 +63,7 @@ export const PATCH = withApiGuard(
     if (!canEditMember(editorRow, target, membersById)) {
       return NextResponse.json(
         {
-          error:
-            'You can only change roles for members below you in your reporting line or on your desk',
+          error: 'Only an executive can change ranks, and only for members below their own rank',
         },
         { status: 403 },
       );
@@ -88,6 +89,9 @@ export const PATCH = withApiGuard(
       );
     }
     const service = getAdminClient();
+    const executives = (members || []).filter((m) => m.role === 'executive').length;
+    if (target.role === 'executive' && roleForTier(newTier) !== 'executive' && executives <= 1)
+      return NextResponse.json({ error: LAST_EXECUTIVE }, { status: 409 });
 
     // Keep custom titles ("Head of Research"); refresh default ones.
     const update = { tier: newTier, role: newRole };
@@ -114,7 +118,17 @@ export const PATCH = withApiGuard(
       .eq('org_id', editor.org_id)
       .select('id, display_name, role, sub_role, tier, title, team_id, reports_to')
       .single();
-    if (updErr) return NextResponse.json({ error: 'Failed to update role' }, { status: 500 });
+    if (updErr)
+      return updErr.code === 'P0001'
+        ? NextResponse.json({ error: LAST_EXECUTIVE }, { status: 409 })
+        : NextResponse.json({ error: 'Failed to update role' }, { status: 500 });
+    await logOrgAccess(request, {
+      action: 'rank_changed',
+      actorId: editor.user_id,
+      targetId: target.user_id,
+      orgId: editor.org_id,
+      details: { from: oldRole, to: newRole },
+    });
 
     await service.from('org_role_changes').insert({
       org_id: editor.org_id,

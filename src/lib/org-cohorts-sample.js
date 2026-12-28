@@ -62,7 +62,17 @@ const NEW_N = new Set(DEMO_MEMBERS.filter((p) => p.cohort === 'new').map((p) => 
 /* Next year's class: [n, name, program, year, source, stage, reason,
    email, [interviewer member n, [tech, comm, culture, prior], submitted, notes][]]. */
 const APPLICANTS = [
-  [1, DEMO_PEOPLE.okonkwo.name, 'Economics', 'Second year', 'Campus events', 'accepted', null, true, []],
+  [
+    1,
+    DEMO_PEOPLE.okonkwo.name,
+    'Economics',
+    'Second year',
+    'Campus events',
+    'accepted',
+    null,
+    true,
+    [],
+  ],
   [2, DEMO_PEOPLE.ruiz.name, 'Finance', 'Second year', 'Referrals', 'accepted', null, true, []],
   [
     3,

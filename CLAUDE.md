@@ -108,6 +108,24 @@
 - Every feature that differs between versions needs a case in `npm run test:app-context`; every admin tool
   passes `npm run test:admin-security`.
 
+## Security invariants (permanent)
+
+- One system decides who administers: `admin_users`, through `src/lib/admin`. No list, claim, secret or
+  fallback beside it. Empty, missing or unreadable means nobody.
+- Never decide access from anything a user can edit, from a paid plan alone, from administrator status
+  (for a council) or from a partner flag. Private data needs proven ownership or active membership.
+- A check that cannot be answered refuses. Never treat an error as "allowed" or "not locked".
+- Private Sonar work never enters shared memory: classify it in `src/lib/sonar/data-scope.js`. A new
+  source is private until it is added to `PUBLIC_SOURCES` on purpose.
+- A sensitive operation needs its permission and an audit entry, or it does not run.
+- Nobody changes another member's vote, or the words of another member's research.
+- No secret in the repository, a log, a report or a chat.
+- A production database change is a file in `docs/security/sql/` with a check and a recovery section, a
+  test in `test:security-db`, and the owner's approval. Correct forward; never reopen one council to
+  another.
+- `npm run test:security-invariants` keeps a test behind each rule. What a test cannot judge needs a
+  person's security review. `docs/security/README.md`.
+
 ## Org (university) surface
 
 - `src/lib/orgMockData.js` was deleted in the QA remediation (ORG-6): the Team

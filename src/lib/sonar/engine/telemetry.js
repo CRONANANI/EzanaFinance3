@@ -118,6 +118,8 @@ export async function recordRun(
       /* Dec 27 2026: a portfolio answer's calculated payload (the owner's row only), so it
          reopens in the full workspace without being calculated again. */
       ...(run.portfolio ? { portfolio: run.portfolio } : {}),
+      /* Whose this answer is (data-scope.js), so anything built on it stays as private. */
+      dataScope: run.dataScope || null,
     }),
     validation: m.validation,
     deterministic: Boolean(run.methodology?.deterministic),

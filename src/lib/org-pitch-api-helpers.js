@@ -9,7 +9,7 @@
  * (org-pitch-state-machine.js) stays authoritative for transitions.
  */
 
-import { getUserClient } from '@/lib/supabase';
+import { getAdminClient, getUserClient } from '@/lib/supabase';
 import { getCurrentOrgMember } from '@/lib/org-trading-server';
 import { hasPitchPermission } from '@/lib/org-pitch-permissions';
 import { designStageLabel } from '@/lib/org-pitch-state-machine';
@@ -504,7 +504,8 @@ export async function castVoteDb(supabase, orgId, pitch, payload) {
      the council can read. During a blind vote it is therefore not written at
      all: closing the meeting writes it (see the meeting route). */
   if (await isPitchSealed(supabase, orgId, pitch)) return { vote: data };
-  await recalcVoteTally(supabase, orgId, pitch.id);
+  /* The total is the server's to write: nobody can set it by asking the database directly. */
+  await recalcVoteTally(getAdminClient(), orgId, pitch.id);
   return { vote: data };
 }
 

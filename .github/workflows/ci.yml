@@ -207,7 +207,7 @@ jobs:
         # Every suite runs even when one fails, so one failure does not hide another.
         run: |
           failed=0
-          for s in admin-security app-context security security-db rls middleware oauth-gate partner sonar-portfolio-db sonar-quota-exempt; do
+          for s in security-invariants admin-security app-context fail-closed council-governance sonar-scope security security-db rls middleware oauth-gate partner sonar-portfolio-db sonar-quota-exempt; do
             npm run "test:$s" || { echo "::error::test:$s failed"; failed=1; }
           done
           exit $failed

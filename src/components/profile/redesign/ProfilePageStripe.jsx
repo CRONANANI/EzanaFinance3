@@ -274,7 +274,7 @@ export function ProfilePageStripe({ username }) {
       }
 
       const viewerIsOwner = user?.id === prof.id;
-      const showTrades = viewerIsOwner || prof.privacy_show_trades !== false;
+      const showTrades = viewerIsOwner || prof.privacy_show_trades === true;
 
       if (!showTrades) {
         setPrivacyBlocked(true);
@@ -396,8 +396,7 @@ export function ProfilePageStripe({ username }) {
   /* The Total return card draws the year's cumulative return behind its
      figure (the same series the performance chart uses). */
   const returnSeries = useMemo(
-    () =>
-      (userSeriesFull ?? []).map((r) => ({ date: r.date, value: Number(r.cumReturnPct) || 0 })),
+    () => (userSeriesFull ?? []).map((r) => ({ date: r.date, value: Number(r.cumReturnPct) || 0 })),
     [userSeriesFull],
   );
 

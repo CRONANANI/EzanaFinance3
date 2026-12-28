@@ -190,7 +190,7 @@ const decode = (s) =>
 /** Inline XBRL contexts -> Map id -> { end, dims: { axis: member } }. */
 function ixContexts(html) {
   const out = new Map();
-  const re = /<xbrli:context\b[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/xbrli:context>/g;
+  const re = /<xbrli:context\b[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/xbrli:context\s*>/g;
   let m;
   while ((m = re.exec(html)) !== null) {
     const body = m[2];
@@ -239,7 +239,7 @@ export function pvpFromInlineXbrl(html, { accessionNo = null } = {}) {
     return fy ? { fy, peoKey: c.dims['ecd:IndividualAxis'] || '' } : null;
   };
 
-  const nf = /<ix:nonFraction\b([^>]*)>([\s\S]*?)<\/ix:nonFraction>/g;
+  const nf = /<ix:nonFraction\b([^>]*)>([\s\S]*?)<\/ix:nonFraction\s*>/g;
   let m;
   while ((m = nf.exec(doc)) !== null) {
     const attrs = m[1];
@@ -254,7 +254,7 @@ export function pvpFromInlineXbrl(html, { accessionNo = null } = {}) {
       rowFor(w.fy, w.peoKey)[PVP[name.slice(4)]] = v;
   }
 
-  const nn = /<ix:nonNumeric\b([^>]*)>([\s\S]*?)<\/ix:nonNumeric>/g;
+  const nn = /<ix:nonNumeric\b([^>]*)>([\s\S]*?)<\/ix:nonNumeric\s*>/g;
   const names = [];
   let measureName = null;
   while ((m = nn.exec(doc)) !== null) {
@@ -306,7 +306,7 @@ export function pvpFromInlineXbrl(html, { accessionNo = null } = {}) {
 export function ixDei(html) {
   const get = (n) => {
     const m = new RegExp(
-      `<ix:nonNumeric\\b[^>]*name="dei:${n}"[^>]*>([\\s\\S]*?)</ix:nonNumeric>`,
+      `<ix:nonNumeric\\b[^>]*name="dei:${n}"[^>]*>([\\s\\S]*?)</ix:nonNumeric\\s*>`,
     ).exec(String(html || ''));
     return m ? decode(m[1]) : null;
   };

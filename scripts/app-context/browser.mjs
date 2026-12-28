@@ -80,6 +80,9 @@ export async function browserClass() {
         headers: {
           ...headers,
           ...(verified ? { [core.CONTEXT_HEADER]: verified } : {}),
+          ...(pre.headers.get('x-middleware-request-x-ezana-account-ok')
+            ? { 'x-ezana-account-ok': pre.headers.get('x-middleware-request-x-ezana-account-ok') }
+            : {}),
           'x-request-id': pre.headers.get('x-middleware-request-x-request-id'),
         },
       });

@@ -268,7 +268,8 @@ export function SonarSaveActions({ getSave, question = '', initial = null }) {
               }}
             />
             <p className="ssa-muted">
-              The question, the answer and its sources. Not your name, notes or settings.
+              The question, the answer and its sources. Not your name, notes or settings. The link
+              stops working after 90 days; turn it off and on for a new one.
             </p>
             {shareUrl ? (
               <div className="ssa-row">

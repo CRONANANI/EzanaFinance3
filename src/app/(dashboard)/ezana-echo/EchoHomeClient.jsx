@@ -21,8 +21,7 @@
  *     finished): the "For our council" band (loaded on demand), the Our names
  *     tab (?ours=1) and a Team Hub link in the masthead. Nothing council
  *     related is fetched or drawn for anyone else.
- *   - masthead: wordmark + utilities only (search, Team
- *     Hub for council members, Login for signed-out readers, Subscribe). The
+ *   - masthead: the mark, and Team Hub for council members. The
  *     category links live in the one filter row under Editors' Picks.
  *   - no archive controls here: admins archive and restore articles in
  *     Settings → Echo articles (Nov 19, 2026).

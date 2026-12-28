@@ -203,27 +203,20 @@ test('team rows join the fund book and never invent a figure', () => {
 });
 
 test('rank rules are the server rules', () => {
+  /* Dec 28 2026: managing analysts is not a right to change their rank. */
   const asPm = withEditRights(COUNCIL, 'pm-fin');
-  const editable = asPm.members.filter((x) => x.editable).map((x) => x.id);
-  assert.deepEqual(editable.sort(), ['an-fin', 'pm-late-senior']);
-  assert.equal(asPm.viewer.canManage, true);
-  const opts = rankOptions(
-    asPm.members.find((x) => x.id === 'an-fin'),
-    asPm.viewer,
-  ).map((t) => t.id);
-  assert.deepEqual(opts, [
-    'junior_portfolio_manager',
-    'senior_analyst',
-    'quant_analyst',
-    'junior_analyst',
-  ]);
+  assert.equal(asPm.members.filter((x) => x.editable).length, 0);
+  assert.deepEqual([asPm.viewer.canManage, asPm.viewer.canEditStructure], [true, false]);
+  assert.deepEqual(asPm.viewer.assignableTiers, []);
   assert.deepEqual(
-    rankOptions(
-      asPm.members.find((x) => x.id === 'vp'),
-      asPm.viewer,
-    ),
+    rankOptions({ ...asPm.members.find((x) => x.id === 'an-fin'), editable: true }, asPm.viewer),
     [],
+    'even if the page says the member can be edited',
   );
+  const asVp = withEditRights(COUNCIL, 'vp');
+  assert.equal(asVp.members.find((x) => x.id === 'an-fin').editable, true);
+  assert.equal(asVp.members.find((x) => x.id === 'pres').editable, false, 'never someone above');
+  assert.ok(!asVp.viewer.assignableTiers.includes('vice_president'));
   const asPres = withEditRights(COUNCIL, 'pres');
   assert.equal(asPres.members.filter((x) => x.editable).length, COUNCIL.length - 1);
   assert.equal(asPres.members.find((x) => x.id === 'pres').editable, false, 'never your own rank');
@@ -231,7 +224,7 @@ test('rank rules are the server rules', () => {
   assert.equal(asAnalyst.viewer.canManage, false);
   assert.match(
     scopeNote(asAnalyst.viewer, asAnalyst.members),
-    /edited by executives and portfolio managers/,
+    /reporting lines are changed by executives/,
   );
 
   /* Sample rank change: role group and default title follow, custom title stays, logged. */

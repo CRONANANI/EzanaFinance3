@@ -3,9 +3,10 @@
  * and tier a manager may give a provisioned applicant.
  *   - Only an executive can provision an executive.
  *   - A tier, when given, must be a real tier the provisioner may assign
- *     (strictly below their own rank; the President may assign any).
+ *     (strictly below their own rank; the President may assign any). This is the starting
+ *     rank of a new member; changing it later is for executives.
  */
-import { isValidTier, assignableTiers } from '@/lib/org-hierarchy';
+import { isValidTier, tiersBelow } from '@/lib/org-hierarchy';
 
 export const PROVISION_ROLES = ['executive', 'portfolio_manager', 'analyst'];
 
@@ -22,7 +23,7 @@ export function resolveProvisionRoleTier(provisioner, body) {
   let tier = null;
   if (body?.tier != null && body.tier !== '') {
     tier = String(body.tier);
-    const allowed = new Set(assignableTiers(provisioner));
+    const allowed = new Set(tiersBelow(provisioner));
     if (!isValidTier(tier) || !allowed.has(tier)) {
       return { ok: false, status: 403, error: 'You cannot assign that tier' };
     }

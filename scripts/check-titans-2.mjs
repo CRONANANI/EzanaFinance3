@@ -113,7 +113,14 @@ test('XBRL: first concept wins per company and period', () => {
   assert.equal(picked.get('1').val, 100);
   assert.equal(picked.get('1').concept, 'us-gaap:Revenues');
   assert.equal(picked.get('2').val, 50);
-  assert.equal(METRICS.find((m) => m.key === 'revenue').concepts.length, 3);
+  /* Order is the rule: the general tag first. The last two came with concept map v2. */
+  assert.deepEqual(METRICS.find((m) => m.key === 'revenue').concepts, [
+    'us-gaap:Revenues',
+    'us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax',
+    'us-gaap:SalesRevenueNet',
+    'us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax',
+    'us-gaap:RegulatedAndUnregulatedOperatingRevenue',
+  ]);
 });
 
 test('XBRL: frame periods and period types', () => {

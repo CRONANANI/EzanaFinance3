@@ -2380,7 +2380,7 @@ html:has(.ech-hero) > body {
   color: var(--ech-deep-fg, white) !important;
 }
 .ech-hero--photo .ech-hero__dek {
-  color: var(--ech-deep-mute, rgba(255, 255, 255, 0.72)) !important;
+  color: var(--ech-deep-mute) !important;
 }
 
 /* ══════════════════════════════════════════════════════════════

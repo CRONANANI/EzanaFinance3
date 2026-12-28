@@ -40,7 +40,7 @@ export const GET = withApiGuard(
       const { data: profilesRaw, error: pe } = await admin
         .from('profiles')
         .select(
-          'id, username, full_name, display_name, avatar_url, is_partner, privacy_show_on_leaderboard',
+          'id, username, full_name, display_name, avatar_url, is_partner, privacy_show_on_leaderboard, privacy_show_trades',
         )
         .not('username', 'is', null);
 
@@ -55,7 +55,9 @@ export const GET = withApiGuard(
         return NextResponse.json({ rows: [], averages: null, meta: { period } });
       }
 
-      let tradesQuery = admin.from('user_trades').select('*').in('user_id', userIds);
+      /* Results come only from journals their owners published. */
+      const published = profiles.filter((p) => p.privacy_show_trades === true).map((p) => p.id);
+      let tradesQuery = admin.from('user_trades').select('*').in('user_id', published);
       const startIso = getPeriodStartIso(period);
       if (startIso) {
         tradesQuery = tradesQuery.gte('opened_at', startIso);

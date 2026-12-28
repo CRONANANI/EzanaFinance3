@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+/* The permanent security rules (docs/security/README.md, "The rules that must hold"). Each names the
+   tests behind it, and this fails when one is gone or no longer runs in CI. The rules no other suite
+   covers are tested here. Usage: npm run test:security-invariants */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+
+const read = (f) => readFileSync(f, 'utf8');
+const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], {
+  encoding: 'utf8',
+  maxBuffer: 1e8,
+})
+  .split('\n')
+  .filter(Boolean);
+const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+const RULES = {
+  'one administrative authority': [
+    ['admin-security', 'nobody decides admin rights outside src/lib/admin'],
+    ['admin-security', 'the switch is one way'],
+  ],
+  'nothing a user can edit': [
+    ['admin-security', 'what a user can edit never helps'],
+    ['app-context', 'admin status never comes from what a user can edit'],
+  ],
+  'administrators are not council members': [
+    ['admin-security', 'a Super Admin gets no version, council, partner or private data'],
+  ],
+  'a partner flag is a label': [
+    ['admin-security', 'a partner flag or claim never decides access'],
+    ['admin-security', 'partner access needs an active partner record'],
+  ],
+  'ownership or membership': [
+    ['admin-security', 'service-role reads of council and personal tables name whose rows'],
+    ['council-governance', 'interviewers read and score only who they are assigned to'],
+    ['security-db', 'SQL 4: every gap is closed'],
+    ['app-context', 'council routes check membership'],
+  ],
+  'private Sonar work stays private': [
+    ['sonar-scope', 'nothing private enters shared memory'],
+    ['sonar-scope', 'a source nobody classified is not public'],
+  ],
+  'an unanswered check refuses': [
+    ['fail-closed', 'accounts cannot be checked'],
+    ['admin-security', 'a role that cannot be read is refused'],
+  ],
+  'sensitive work is recorded or does not run': [
+    ['admin-security', 'a sensitive operation that cannot be recorded does not run'],
+    ['admin-security', 'anything that changes something is audited'],
+  ],
+  "nobody changes another member's vote": [['security-db', 'SQL 6: every gap is closed']],
+};
+
+test('every rule has its tests, and they run in the security job', () => {
+  const scripts = JSON.parse(read('package.json')).scripts;
+  const ci = read('.github/workflows/ci.yml');
+  const job = ci.slice(ci.indexOf('\n  security:'), ci.indexOf('\n  build:'));
+  for (const [rule, tests] of Object.entries(RULES))
+    for (const [suite, title] of tests) {
+      const file = /scripts\/check-[\w-]+\.mjs/.exec(scripts[`test:${suite}`] || '')?.[0];
+      assert.ok(file, `${rule}: test:${suite} is gone`);
+      const at = read(file).indexOf(title);
+      assert.ok(at > 0, `${rule}: "${title}" is gone from ${file}`);
+      const line = read(file).slice(read(file).lastIndexOf('\n', at) + 1, at);
+      assert.match(line, /^\s*(test\(|['"`])/, `${rule}: "${title}" is skipped`);
+      assert.ok(job.includes(` ${suite} `), `test:${suite} left the security job`);
+    }
+  assert.ok(
+    !/needs:|continue-on-error/.test(job),
+    'the security job waits for nothing, and counts',
+  );
+});
+
+test('a vote: the database test covers changing, moving and late votes', () => {
+  const s = read('scripts/check-security-db.mjs');
+  for (const t of ['org_meeting_votes', 'org_pitch_votes']) assert.ok(s.includes(t), t);
+});
+
+test('a paid plan never opens private data', () => {
+  /* Whoever pays may use a tool; whose rows it reads is decided by user or council id. So a plan
+     module never touches private rows other than the caller's own plan, usage and seat. */
+  const PRIVATE =
+    /from\(['"](sonar_(?!usage|daily|ping)\w+|user_\w*(positions|holdings|trades|portfolio)\w*|org_(?!members)\w+|brokerage\w*|plaid\w*)['"]\)/;
+  const plans = files.filter(
+    (f) =>
+      /^src\/lib\/.*(entitlement|subscription|paywall|plan-?(features|access|limits))/i.test(f) &&
+      /\.js$/.test(f),
+  );
+  assert.ok(plans.length > 2, `plan modules not found: ${plans}`);
+  for (const f of plans) assert.ok(!PRIVATE.test(code(read(f))), `${f} reads private rows`);
+  /* And no database rule grants a row for a plan. */
+  for (const f of files.filter((x) => /^supabase\/migrations\/.*\.sql$/.test(x)))
+    for (const [p] of read(f).matchAll(/create policy[\s\S]*?;/gi))
+      assert.ok(
+        !/subscription_(tier|status|plan)|\bplan_tier\b/i.test(p),
+        `${f}: ${p.slice(0, 80)}`,
+      );
+});
+
+const SECRET = [
+  /-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----\s+[A-Za-z0-9+/]{40}/,
+  /\bsk_live_[A-Za-z0-9]{20,}/,
+  /\brk_live_[A-Za-z0-9]{16,}/,
+  /\bwhsec_[A-Za-z0-9]{24,}/,
+  /\bsk-ant-[a-z0-9]+-[A-Za-z0-9_-]{40,}/,
+  /\bre_[A-Za-z0-9]{8}_[A-Za-z0-9]{20,}/,
+  /\bgh[pousr]_[A-Za-z0-9]{36}/,
+  /\bgithub_pat_[A-Za-z0-9_]{60,}/,
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /\bsb_secret_[A-Za-z0-9_-]{20,}/,
+  /\bvcp_[A-Za-z0-9]{24,}/,
+];
+/** A Supabase service key is a JWT whose middle part says so. */
+const serviceJwt = (s) =>
+  [...s.matchAll(/\beyJ[\w-]{10,}\.(eyJ[\w-]{10,})\.[\w-]{20,}/g)].some(([, body]) =>
+    /"role":"(service_role|supabase_admin)"/.test(Buffer.from(body, 'base64url').toString()),
+  );
+test('no secret in the repository', () => {
+  const jwt = (role) =>
+    `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.${'a'.repeat(30)}`;
+  assert.ok(serviceJwt(jwt('service_role')) && !serviceJwt(jwt('anon')), 'the check works');
+  for (const f of files) {
+    if (/\.(png|jpe?g|webp|gif|ico|woff2?|ttf|otf|pdf|mp4|glb|zip|gz|wasm)$/i.test(f)) continue;
+    let s;
+    try {
+      s = read(f);
+    } catch {
+      continue; /* deleted in the working tree */
+    }
+    const hit = SECRET.find((re) => re.test(s));
+    assert.ok(!hit && !serviceJwt(s), `${f} holds something shaped like a live secret`);
+    assert.ok(
+      !/^\.env(?!\.example)/.test(path.basename(f)),
+      `${f} should not be in the repository`,
+    );
+  }
+});
+
+test('no secret is printed or sent to the browser', () => {
+  const NAME = '[A-Z_]*(SECRET|SERVICE_ROLE_KEY|PRIVATE_KEY|ENCRYPTION_KEY|API_KEY|TOKEN)\\b';
+  const shown = new RegExp(
+    `(console\\.\\w+|logger\\.\\w+|NextResponse\\.json)\\((?:[^()]|\\([^()]*\\))*\\$?\\{?\\s*(?<!!|Boolean\\()process\\.env\\.(?!NEXT_PUBLIC)${NAME}(?!\\s*(\\)|\\?|&&|\\|\\||===|!==|\\.length))`,
+  );
+  for (const f of files.filter((x) => /^src\/.*\.jsx?$/.test(x))) {
+    const s = code(read(f));
+    assert.ok(!shown.test(s), `${f} may print a secret`);
+    /* The API docs pages show customers sample code that reads their own key. */
+    if (/^\s*['"]use client['"]/.test(s) && !f.startsWith('src/app/ezana-api/'))
+      assert.ok(
+        !new RegExp(`process\\.env\\.(?!NEXT_PUBLIC)${NAME}`).test(s),
+        `${f} reads a server secret in the browser`,
+      );
+  }
+});
+
+test('every production database change can be checked, and has a way to recover', () => {
+  const dir = 'docs/security/sql';
+  const register = read('docs/security/CHANGE_REGISTER.md');
+  const tests = read('scripts/check-security-db.mjs');
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.md'))) {
+    const s = read(`${dir}/${f}`);
+    assert.match(s, /\*\*Status: /, `${f}: status`);
+    assert.match(s, /^## Check/m, `${f}: how to check it`);
+    assert.match(s, /^## (Undo|If something breaks|A\. Clear)/m, `${f}: how to recover`);
+    assert.ok(register.includes(f), `${f} is not in the change register`);
+    if (!f.startsWith('3_')) assert.ok(tests.includes(`SQL ${f[0]}`), `${f} has no test`);
+  }
+});

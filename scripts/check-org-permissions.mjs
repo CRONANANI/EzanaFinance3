@@ -63,79 +63,32 @@ test('the page lists exactly the rights the route accepts', () => {
   );
 });
 
-test('a grantor may grant only rights they hold (finding 1)', () => {
-  for (const key of ['view_analytics', 'create_events', 'approve_deliverables']) {
-    refused(decideChange({ viewer: pm, target: an, key, action: 'grant' }), 403);
-  }
-  ok(decideChange({ viewer: pm, target: an, key: 'manage_positions', action: 'grant' }));
-  ok(decideChange({ viewer: pm, target: an, key: 'flag_positions', action: 'grant' }));
-  /* An extra the grantor holds can be passed on. */
-  ok(
-    decideChange({
-      viewer: pm,
-      viewerExtras: ['approve_deliverables'],
-      target: an,
-      key: 'approve_deliverables',
-      action: 'grant',
-    }),
-  );
-  /* Executives hold all eight. */
+/* Dec 28 2026: only executives give or take back rights. Managing analysts does not include it. */
+test('only an executive gives or takes back rights', () => {
+  for (const viewer of [pm, { ...pm, sub_role: 'Senior PM' }, jpm, an])
+    for (const action of ['grant', 'revoke'])
+      for (const key of RIGHT_KEYS)
+        refused(decideChange({ viewer, target: other, key, action }), 403);
   ok(decideChange({ viewer: exec, target: pm, key: 'view_analytics', action: 'grant' }));
-  ok(decideChange({ viewer: exec, target: pm, key: 'approve_deliverables', action: 'grant' }));
-  assert.deepEqual(grantableRights(pm, []), [
-    'flag_positions',
-    'manage_positions',
-    'view_team_analytics',
-    'send_to_team',
-  ]);
+  ok(decideChange({ viewer: exec, target: an, key: 'manage_positions', action: 'grant' }));
+  assert.deepEqual(grantableRights(pm, ['approve_deliverables']), []);
+  assert.equal(grantableRights(exec, []).length, MATRIX_RIGHTS.length);
 });
 
-test('only direct reports, same council, active, never yourself', () => {
-  refused(decideChange({ viewer: pm, target: other, key: 'flag_positions', action: 'grant' }), 403);
-  refused(
-    decideChange({ viewer: exec, target: exec, key: 'view_analytics', action: 'grant' }),
-    403,
-  );
-  refused(
-    decideChange({
-      viewer: exec,
-      target: { ...pm, id: 'pm-other', user_id: 'u-ex' },
-      key: 'view_analytics',
-      action: 'grant',
-    }),
-    403,
-  );
-  refused(
-    decideChange({
-      viewer: pm,
-      target: { ...an, org_id: 'org-2' },
-      key: 'flag_positions',
-      action: 'grant',
-    }),
-    403,
-  );
-  refused(
-    decideChange({
-      viewer: pm,
-      target: { ...an, is_active: false },
-      key: 'flag_positions',
-      action: 'grant',
-    }),
-    403,
-  );
-  refused(decideChange({ viewer: pm, target: null, key: 'flag_positions', action: 'grant' }), 404);
-  refused(
-    decideChange({
-      viewer: { ...pm, is_active: false },
-      target: an,
-      key: 'flag_positions',
-      action: 'grant',
-    }),
-    403,
-  );
+test('anyone below in the same council, active, never yourself or another executive', () => {
+  ok(decideChange({ viewer: exec, target: other, key: 'flag_positions', action: 'grant' }));
+  const no = (target, viewer = exec) =>
+    decideChange({ viewer, target, key: 'flag_positions', action: 'grant' });
+  refused(no(exec), 403);
+  refused(no({ ...pm, id: 'pm-other', user_id: 'u-ex' }), 403);
+  refused(no({ ...exec, id: 'ex2', user_id: 'u-ex2' }), 403);
+  refused(no({ ...an, org_id: 'org-2' }), 403);
+  refused(no({ ...an, is_active: false }), 403);
+  refused(no(null), 404);
+  refused(no(an, { ...exec, is_active: false }), 403);
 });
 
-test('only role defaults make a grantor; a stored extra never does', () => {
+test('only the role makes a grantor; a stored extra never does', () => {
   refused(
     decideChange({
       viewer: { ...an, reports_to: null },
@@ -146,32 +99,23 @@ test('only role defaults make a grantor; a stored extra never does', () => {
     }),
     403,
   );
-  refused(
-    decideChange({
-      viewer: jpm,
-      target: { ...an, reports_to: 'jpm' },
-      key: 'flag_positions',
-      action: 'grant',
-    }),
-    403,
-  );
   assert.equal(viewerCanGrant(an, ['grant_permissions']), false);
-  assert.equal(viewerCanGrant(pm), true);
-  assert.equal(viewerCanGrant(jpm), false);
+  assert.equal(viewerCanGrant(exec), true);
+  assert.equal(viewerCanGrant(pm, ['grant_permissions']), false);
 });
 
 test('defaults, unknown rights and manager-only rights are refused', () => {
-  refused(decideChange({ viewer: pm, target: an, key: 'send_to_team', action: 'grant' }), 400);
-  refused(decideChange({ viewer: pm, target: an, key: 'manage_members', action: 'grant' }), 400);
-  refused(decideChange({ viewer: pm, target: an, key: 'mentor_juniors', action: 'grant' }), 400);
-  refused(decideChange({ viewer: pm, target: an, key: 'flag_positions', action: 'toggle' }), 400);
+  refused(decideChange({ viewer: exec, target: an, key: 'send_to_team', action: 'grant' }), 400);
+  refused(decideChange({ viewer: exec, target: an, key: 'manage_members', action: 'grant' }), 400);
+  refused(decideChange({ viewer: exec, target: an, key: 'mentor_juniors', action: 'grant' }), 400);
+  refused(decideChange({ viewer: exec, target: an, key: 'flag_positions', action: 'toggle' }), 400);
   const junior = { ...an, sub_role: 'Junior Analyst' };
   refused(
-    decideChange({ viewer: pm, target: junior, key: 'view_team_analytics', action: 'grant' }),
+    decideChange({ viewer: exec, target: junior, key: 'view_team_analytics', action: 'grant' }),
     400,
   );
   /* Revoking an extra the grantor could not give (a former manager's) is allowed. */
-  ok(decideChange({ viewer: pm, target: an, key: 'view_analytics', action: 'revoke' }));
+  ok(decideChange({ viewer: exec, target: an, key: 'view_analytics', action: 'revoke' }));
 });
 
 test('manage positions is a role default for executives and portfolio managers', () => {
@@ -181,11 +125,12 @@ test('manage positions is a role default for executives and portfolio managers',
   /* Readers elsewhere are unchanged. */
   assert.equal(canFlagPositions(an), false);
   assert.equal(canFlagPositions(an, ['flag_positions']), true);
-  assert.ok(getMemberPermissions(pm).includes('grant_permissions'));
+  assert.ok(getMemberPermissions(exec).includes('grant_permissions'));
+  assert.ok(!getMemberPermissions(pm).includes('grant_permissions'));
 });
 
-test('cell states: five for a grantor, text for each', () => {
-  const g = grantableRights(pm, []);
+test('cell states: text for each', () => {
+  const g = grantableRights(exec, []).filter((k) => k !== 'view_analytics');
   const member = { ...an, defaults: roleDefaults(an), extras: [{ key: 'flag_positions' }] };
   const junior = {
     ...an,
@@ -242,60 +187,26 @@ const seed = () => ({
 
 test('server check reads the database, not the page', async () => {
   const db = createMockSupabase({ seed: seed() });
-  refused(
-    await checkGrantChange(db, pm, {
-      memberId: 'an',
-      permissionKey: 'view_analytics',
-      action: 'grant',
-    }),
-    403,
-  );
-  ok(
-    await checkGrantChange(db, pm, {
-      memberId: 'an',
-      permissionKey: 'manage_positions',
-      action: 'grant',
-    }),
-  );
-  ok(
-    await checkGrantChange(db, pm, {
-      memberId: 'an',
-      permissionKey: 'view_analytics',
-      action: 'revoke',
-    }),
-  );
-  refused(
-    await checkGrantChange(db, pm, {
-      memberId: 'an2',
-      permissionKey: 'flag_positions',
-      action: 'grant',
-    }),
-    403,
-  );
-  refused(
-    await checkGrantChange(db, exec, {
-      memberId: 'ex',
-      permissionKey: 'view_analytics',
-      action: 'grant',
-    }),
-    403,
-  );
-  refused(
-    await checkGrantChange(db, pm, {
-      memberId: 'nobody',
-      permissionKey: 'flag_positions',
-      action: 'grant',
-    }),
-    404,
-  );
+  const check = (viewer, memberId, permissionKey, action) =>
+    checkGrantChange(db, viewer, { memberId, permissionKey, action });
+  refused(await check(pm, 'an', 'manage_positions', 'grant'), 403);
+  refused(await check(pm, 'an', 'view_analytics', 'revoke'), 403);
+  ok(await check(exec, 'an', 'manage_positions', 'grant'));
+  ok(await check(exec, 'an2', 'flag_positions', 'grant'));
+  ok(await check(exec, 'an', 'view_analytics', 'revoke'));
+  refused(await check(exec, 'ex', 'view_analytics', 'grant'), 403);
+  refused(await check(exec, 'nobody', 'flag_positions', 'grant'), 404);
 });
 
 test('matrix payload: reports, extras with grantor names, review list', async () => {
   const db = createMockSupabase({ seed: seed() });
-  const p = await loadPermissionsMatrix(db, { ...pm, display_name: 'Pm One' });
+  /* A portfolio manager sees their own reports and changes nothing. */
+  const own = await loadPermissionsMatrix(db, { ...pm, display_name: 'Pm One' });
+  assert.deepEqual([own.viewer.canGrant, own.reports.map((m) => m.id)], [false, ['an']]);
+  const p = await loadPermissionsMatrix(db, { ...exec, display_name: 'Exec One' });
   assert.equal(p.viewer.canGrant, true);
-  assert.equal(p.reports.length, 1);
-  const r = p.reports[0];
+  assert.deepEqual(p.reports.map((m) => m.id).sort(), ['an', 'an2', 'pm']);
+  const r = p.reports.find((m) => m.id === 'an');
   assert.equal(r.roleLabel, 'Analyst');
   assert.deepEqual(r.extras.map((e) => e.key).sort(), ['flag_positions', 'view_analytics']);
   assert.equal(r.extras.find((e) => e.key === 'view_analytics').grantedByName, 'Exec One');
@@ -309,7 +220,7 @@ test('matrix payload: reports, extras with grantor names, review list', async ()
   );
 });
 
-test('sample: same council, reporting lines by team, flagged, all five states', () => {
+test('sample: same council, reporting lines by team, flagged, every state', () => {
   const now = Date.UTC(2026, 10, 16);
   const seen = new Set();
   for (const role of ['executive', 'portfolio_manager', 'analyst']) {
@@ -344,9 +255,9 @@ test('sample: same council, reporting lines by team, flagged, all five states', 
       /* Every analyst on the Health Care desk reports to its PM. */
       ['Mikael Bekele', 'Nikolai Petrov', 'Tomas Alvarez', 'Yuki Tanabe'],
     );
-    assert.equal(ingrid.viewer.grantable.includes('view_analytics'), false);
+    assert.equal(ingrid.viewer.canGrant, false);
     assert.equal(s.payloads['sample-member-002'].viewer.canGrant, false);
   }
-  for (const st of ['default', 'extra', 'grant', 'needs_manager', 'cannot'])
+  for (const st of ['default', 'extra', 'grant', 'needs_manager', 'none'])
     assert.ok(seen.has(st), st);
 });

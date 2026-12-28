@@ -131,13 +131,14 @@ test('routes: member-only, user client, sample gated, published only', () => {
   assert.match(sample, /sample: null/);
 });
 
-test('page: council parts only for council members once known; Login only signed out', () => {
+test('page: council parts only for council members once known; the masthead has no Login', () => {
   const page = read('src/app/(dashboard)/ezana-echo/EchoHomeClient.jsx');
   assert.match(page, /councilReady = Boolean\(user && isOrgUser && !orgLoading\)/);
   assert.match(page, /useCouncilEcho\(councilReady\)/);
   assert.match(page, /councilReady \? \(\s*<EchoCouncilBand/);
   assert.match(page, /ourNames=\{councilReady\}/);
-  assert.match(page, /!authLoading && !user \?/);
+  /* Login left the masthead with the Nov 20 2026 redesign (the mark alone, plus Team Hub). */
+  assert.doesNotMatch(page, /\/auth\/signin|>\s*Login\s*</);
   const hook = read('src/components/echo/council/useCouncilEcho.js');
   assert.doesNotMatch(hook, /org-ezana-echo-model/, 'public bundle carries no model');
   const band = read('src/components/echo/council/EchoCouncilBand.jsx');

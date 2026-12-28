@@ -13,8 +13,6 @@
  *   resource    what it acts on, for the audit entry
  *   auditRead   a read that shows personal information: also audited
  *   services    machine credentials that may run it (service.js); servicesOnly = no person can
- *   legacyRole  until admin_users takes over, `app_metadata.role = 'admin'` is accepted too,
- *               as it was. No effect afterwards.
  *   mfa         'always' = a second step is required now, not only once enforced
  */
 const op = (route, method, capability, kind, resource, extra = {}) => ({
@@ -27,7 +25,6 @@ const op = (route, method, capability, kind, resource, extra = {}) => ({
 });
 const A = '/api/admin';
 const E = '/api/echo/admin';
-const LEGACY = { legacyRole: true };
 
 export const ADMIN_OPERATIONS = {
   /* Roles and the security log */
@@ -43,7 +40,7 @@ export const ADMIN_OPERATIONS = {
   /* Accounts */
   'users.list': op(`${A}/users/list`, 'GET', 'users.read', 'read', 'user', { auditRead: true }),
   'users.list.probe': op(`${A}/users/list`, 'OPTIONS', 'users.read', 'read', 'user'),
-  'users.lock': op(`${A}/lock-user`, 'POST', 'users.manage', 'sensitive', 'user', LEGACY),
+  'users.lock': op(`${A}/lock-user`, 'POST', 'users.manage', 'sensitive', 'user'),
   'users.reset-brokerage': op(
     `${A}/snaptrade/reset-user`,
     'POST',
@@ -51,10 +48,10 @@ export const ADMIN_OPERATIONS = {
     'sensitive',
     'user',
   ),
-  'elo.award': op(`${A}/elo/award`, 'POST', 'users.manage', 'write', 'user', LEGACY),
-  'elo.reconcile': op(`${A}/elo/reconcile`, 'POST', 'users.manage', 'write', 'user', LEGACY),
-  'elo.self-test': op(`${A}/elo/self-test`, 'POST', 'maintenance.run', 'write', 'user', LEGACY),
-  'elo.backfill': op(`${A}/elo/backfill`, 'POST', 'maintenance.run', 'write', 'user_elo', LEGACY),
+  'elo.award': op(`${A}/elo/award`, 'POST', 'users.manage', 'write', 'user'),
+  'elo.reconcile': op(`${A}/elo/reconcile`, 'POST', 'users.manage', 'write', 'user'),
+  'elo.self-test': op(`${A}/elo/self-test`, 'POST', 'maintenance.run', 'write', 'user'),
+  'elo.backfill': op(`${A}/elo/backfill`, 'POST', 'maintenance.run', 'write', 'user_elo'),
 
   /* Partners */
   'partners.set': op(`${A}/users/partner-flag`, 'POST', 'partners.manage', 'sensitive', 'partner'),
@@ -64,7 +61,7 @@ export const ADMIN_OPERATIONS = {
     'partners.manage',
     'read',
     'partner_application',
-    { ...LEGACY, auditRead: true },
+    { auditRead: true },
   ),
   'partners.review': op(
     `${A}/partner-applications/[id]`,
@@ -72,7 +69,6 @@ export const ADMIN_OPERATIONS = {
     'partners.manage',
     'sensitive',
     'partner_application',
-    LEGACY,
   ),
   'partners.invites': op(
     `${A}/partner-invites`,
@@ -115,17 +111,9 @@ export const ADMIN_OPERATIONS = {
 
   /* Community */
   'moderation.queue': op(`${A}/moderation`, 'GET', 'moderation.manage', 'read', 'content_report', {
-    ...LEGACY,
     auditRead: true,
   }),
-  'moderation.act': op(
-    `${A}/moderation`,
-    'POST',
-    'moderation.manage',
-    'write',
-    'content_report',
-    LEGACY,
-  ),
+  'moderation.act': op(`${A}/moderation`, 'POST', 'moderation.manage', 'write', 'content_report'),
 
   /* Waitlist */
   'waitlist.list': op(`${A}/waitlist`, 'GET', 'waitlist.manage', 'read', 'waitlist'),
@@ -182,7 +170,6 @@ export const ADMIN_OPERATIONS = {
     'api_key',
   ),
   'industries.read': op(`${A}/industries`, 'GET', 'platform.configure', 'read', 'industry_data', {
-    ...LEGACY,
     hide: true,
   }),
   'industries.change': op(
@@ -191,7 +178,7 @@ export const ADMIN_OPERATIONS = {
     'platform.configure',
     'write',
     'industry_data',
-    { ...LEGACY, hide: true },
+    { hide: true },
   ),
   'sonar.learning': op(
     `${A}/sonar/learning`,
@@ -223,7 +210,7 @@ export const ADMIN_OPERATIONS = {
     'maintenance.run',
     'write',
     'changelog',
-    { ...LEGACY, services: ['cron'] },
+    { services: ['cron'] },
   ),
   'changelog.backfill-daily': op(
     `${A}/changelog/backfill-daily`,
@@ -231,7 +218,7 @@ export const ADMIN_OPERATIONS = {
     'maintenance.run',
     'write',
     'changelog',
-    { ...LEGACY, services: ['cron'] },
+    { services: ['cron'] },
   ),
   'changelog.diagnose': op(
     `${A}/changelog/diagnose`,
@@ -239,7 +226,7 @@ export const ADMIN_OPERATIONS = {
     'maintenance.run',
     'read',
     'changelog',
-    { ...LEGACY, services: ['cron'] },
+    { services: ['cron'] },
   ),
   'portfolio-snapshot.run': op(
     `${A}/portfolio-snapshot/run`,
@@ -247,7 +234,7 @@ export const ADMIN_OPERATIONS = {
     'maintenance.run',
     'write',
     'maintenance_job',
-    { ...LEGACY, services: ['cron'] },
+    { services: ['cron'] },
   ),
   'avatars-bucket.ensure': op(
     `${A}/ensure-avatars-bucket`,
@@ -255,7 +242,7 @@ export const ADMIN_OPERATIONS = {
     'maintenance.run',
     'write',
     'storage_bucket',
-    { ...LEGACY, services: ['cron'] },
+    { services: ['cron'] },
   ),
   'institutions.refresh': op(
     `${A}/institutions/refresh`,
@@ -270,7 +257,6 @@ export const ADMIN_OPERATIONS = {
     'maintenance.run',
     'read',
     'brokerage_list',
-    LEGACY,
   ),
   'snaptrade.diagnose': op(
     `${A}/snaptrade/diag`,
@@ -296,5 +282,5 @@ export const ADMIN_OPERATIONS = {
 
   /* Outside /api/admin, for administrators only */
   'personas.create': op('/api/personas', 'POST', 'platform.configure', 'write', 'persona'),
-  'sonar.health': op('/api/sonar/health', 'GET', 'maintenance.run', 'read', 'sonar', LEGACY),
+  'sonar.health': op('/api/sonar/health', 'GET', 'maintenance.run', 'read', 'sonar'),
 };

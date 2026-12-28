@@ -10,12 +10,13 @@
  *   - is shown as "from prior research, retrieved <date>"
  *   - is never treated as current truth: the report says when it was retrieved
  *
- * Scope keeps research separate: 'public' memory comes only from public
- * datasets (every engine source today); a member's or an organization's
- * memory is readable only by that member or organization (RLS on the table,
- * plus the scope filter here). Memory older than MAX_AGE_DAYS is not recalled.
+ * Scope keeps research separate (../data-scope.js): 'public' memory holds only
+ * evidence from published datasets, of runs made from nothing private, each
+ * with its provenance; a member's or an organization's memory is readable only
+ * by that member or organization. Memory older than MAX_AGE_DAYS is not recalled.
  */
 import { toEvidence } from './evidence';
+import { classifyRun, isSharedRow, mayEnterShared, provenanceOf } from '../data-scope';
 
 const MAX_AGE_DAYS = 120;
 const MAX_RECALL = 6;
@@ -41,11 +42,14 @@ export async function recallEvidence(admin, { subject, scope = {}, now = new Dat
   q = q.in('scope', scopes);
   const { data, error } = await q;
   if (error || !data?.length) return [];
-  return data.map((r) => ({
+  /* Checked again on the way out: a shared row whose source is not public, or whose provenance
+     says otherwise, is left where it is and never used. */
+  const usable = data.filter((r) => r.scope !== 'public' || isSharedRow(r));
+  return usable.map((r) => ({
     ...toEvidence(
       { ...r.evidence, title: `${r.evidence.title} (from prior research)` },
       {
-        source: r.evidence.source || 'echo',
+        source: r.evidence.source,
         retrievedAt: r.retrieved_at,
         historical: { runId: r.run_id, retrievedAt: r.retrieved_at },
       },
@@ -56,21 +60,22 @@ export async function recallEvidence(admin, { subject, scope = {}, now = new Dat
 }
 
 /**
- * Remember the cited evidence of a finished run, for everyone. So only a run made of public
- * data qualifies: never a reader's portfolio (`private`), never a council's run (`orgId`), and
- * never a run that read an attached file. The caller checks this too.
+ * Remember the cited evidence of a finished run, for everyone. `from` says what the run was made
+ * from (data-scope.js classifyRun): a council, an attached file, the reader's own portfolio, a
+ * partner's draft, or an earlier private run all keep it out, whatever the evidence looks like.
  */
-export async function rememberRun(admin, run, { orgId = null, attachment = false } = {}) {
+export async function rememberRun(admin, run, from = {}) {
   const scope = 'public';
   const key = subjectKey(run?.researchScope?.subject);
-  if (!admin || !key || run.private || run.orgId || orgId || attachment) return;
+  if (!admin || !key || classifyRun(run, from).scope !== scope) return;
+  const shareable = mayEnterShared(run, from);
   const cited = new Set(
     [run.executiveConclusion, ...(run.keyFindings || [])]
       .filter(Boolean)
       .flatMap((c) => c.evidenceIds || []),
   );
   const rows = (run.evidence || [])
-    .filter((e) => cited.has(e.id) && !e.historical)
+    .filter((e) => cited.has(e.id) && !e.historical && shareable(e))
     .slice(0, 8)
     .map((e) => ({
       subject_key: key,
@@ -86,6 +91,7 @@ export async function rememberRun(admin, run, { orgId = null, attachment = false
         url: e.url,
         date: e.date,
         period: e.period,
+        provenance: provenanceOf(run),
       },
     }));
   if (!rows.length) return;

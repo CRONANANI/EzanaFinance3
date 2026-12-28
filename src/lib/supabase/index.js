@@ -32,6 +32,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { mfaRequired } from '../auth/assurance.js';
+import { accountState, LOCK_REFUSAL } from '../auth/account-lock.js';
 import { getServerSupabase as _getServerSupabase } from './server';
 
 /**
@@ -170,11 +171,17 @@ export async function getAuthContext(request) {
 
 /* A session that still owes its second step is not signed in yet: the account's data stays
    closed until the code is entered, on every route. The few routes that run before the code
-   (finishing sign-in) say so with { beforeSecondStep: true }. */
+   (finishing sign-in) say so with { beforeSecondStep: true }.
+   A locked account, or one whose lock could not be checked, is refused too: `blocked` says which
+   ('locked' or 'unknown'), so a caller can tell "no" from "not now". */
 export async function getSignedInContext(request, { beforeSecondStep = false } = {}) {
   const ctx = await getAuthContext(request);
   if (ctx.user && !beforeSecondStep && (await mfaRequired(ctx)))
     return { user: null, supabase: null };
+  if (ctx.user) {
+    const state = await accountState(request, ctx.user.id, getAdminClient);
+    if (state !== 'active') return { user: null, supabase: null, blocked: state };
+  }
   return ctx;
 }
 
@@ -196,7 +203,11 @@ export async function getAuthUser(request, options) {
  * catch it explicitly.
  */
 export async function requireUser(request, options) {
-  const { user, supabase } = await getSignedInContext(request, options);
+  const { user, supabase, blocked } = await getSignedInContext(request, options);
+  if (blocked) {
+    const { status, body } = LOCK_REFUSAL[blocked];
+    throw Object.assign(new Error(body.error), { status, code: body.code });
+  }
   if (!user || !supabase) {
     const err = new Error('Unauthorized');
     err.status = 401;

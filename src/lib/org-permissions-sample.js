@@ -20,7 +20,7 @@
  * Pure: no React, no fetch, no server imports. Every payload carries is_demo.
  */
 import { buildOrgChartSample } from './org-chart-sample.js';
-import { buildPayload, roleLabel } from './org-permissions-model.js';
+import { buildPayload, roleLabel, seesRightsOf } from './org-permissions-model.js';
 
 const DAY = 86400000;
 const memberOf = (n) => `sample-member-${String(n).padStart(3, '0')}`;
@@ -38,8 +38,8 @@ const EXTRAS = [
 
 /* Viewpoints offered by "Preview as", besides the viewer's own. */
 const PREVIEWS = [
-  [5, 'Ingrid Lindqvist, portfolio manager'],
-  [3, 'Selam Haile, senior portfolio manager'],
+  [5, 'Ingrid Lindqvist, portfolio manager (view only)'],
+  [3, 'Selam Haile, senior portfolio manager (view only)'],
   [2, 'Mikael Bekele, analyst (view only)'],
 ];
 
@@ -79,7 +79,7 @@ export function buildPermissionsSample(viewer) {
   }).filter((r) => byId.has(r.org_member_id));
 
   const payloadFor = (viewerRow) => {
-    const reports = people.filter((p) => p.reports_to === viewerRow.id && p.id !== me);
+    const reports = people.filter((p) => seesRightsOf(viewerRow)(p) && p.id !== me);
     const ids = new Set(reports.map((r) => r.id));
     return {
       ...buildPayload({

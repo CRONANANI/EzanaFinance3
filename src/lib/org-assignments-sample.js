@@ -42,7 +42,10 @@ const userOf = (n) => id('user', n);
 
 /* The demonstration council's people (src/lib/org-demo/people.js). */
 const PEOPLE = Object.fromEntries(
-  DEMO_MEMBERS.map((p) => [p.key, { n: p.n, name: p.name, role: p.role, sub: p.sub, team: p.team }]),
+  DEMO_MEMBERS.map((p) => [
+    p.key,
+    { n: p.n, name: p.name, role: p.role, sub: p.sub, team: p.team },
+  ]),
 );
 const TEAMS = [
   { n: 1, name: 'Financials' },
@@ -390,7 +393,8 @@ const WORK = [
     due: 9,
     status: 'in_progress',
     progress: 30,
-    instructions: 'HON came into the book with no pitch and no coverage. Write the first note and propose a thesis.',
+    instructions:
+      'HON came into the book with no pitch and no coverage. Write the first note and propose a thesis.',
     comments: [['nwosu', 50, 'First draft is in the Research Library for review.']],
   },
   {
@@ -401,7 +405,8 @@ const WORK = [
     to: ['mehta', 'qureshi'],
     by: 'okoye',
     due: 14,
-    instructions: 'Utilities has no covering analyst. One page on whether the fund should hold the sector at all.',
+    instructions:
+      'Utilities has no covering analyst. One page on whether the fund should hold the sector at all.',
   },
   {
     n: 26,

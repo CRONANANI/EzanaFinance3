@@ -857,7 +857,9 @@ export function DocumentPanel({
                         </span>
                       </div>
                       {files.map((f) => {
-                        const canDelete = isManager || f.uploaded_by === viewer?.userId;
+                        const canDelete =
+                          ['draft', 'under_review'].includes(note.status) &&
+                          (viewer?.role === 'executive' || f.uploaded_by === viewer?.userId);
                         return (
                           <div key={f.id} className="orl-row orl-row--files" role="row">
                             <span role="cell" className="orl-filename" title={f.file_name}>

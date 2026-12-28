@@ -21,10 +21,17 @@ export const POST = withApiGuard(
     const member = await getCurrentOrgMember(supabase);
     if (!member) return NextResponse.json({ error: 'Not an org member' }, { status: 403 });
 
-    const { data: comp } = await supabase.from('pitch_competitions').select('id, host_org_id').eq('id', id).maybeSingle();
+    const { data: comp } = await supabase
+      .from('pitch_competitions')
+      .select('id, host_org_id')
+      .eq('id', id)
+      .maybeSingle();
     if (!comp) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     if (!canManageCompetition(member, comp)) {
-      return NextResponse.json({ error: 'Only host executives and VPs can manage judge links.' }, { status: 403 });
+      return NextResponse.json(
+        { error: 'Only host executives and VPs can manage judge links.' },
+        { status: 403 },
+      );
     }
 
     // The judge must belong to this competition.
@@ -45,7 +52,10 @@ export const POST = withApiGuard(
     const action = body?.action || 'generate';
 
     if (action === 'revoke') {
-      const { error } = await supabase.from('pitch_judges').update({ token_revoked: true }).eq('id', judge.id);
+      const { error } = await supabase
+        .from('pitch_judges')
+        .update({ token_revoked: true })
+        .eq('id', judge.id);
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
       return NextResponse.json({ ok: true, revoked: true });
     }
@@ -72,7 +82,11 @@ export const POST = withApiGuard(
         origin = '';
       }
       // The raw token is returned ONCE — it is never stored or retrievable again.
-      return NextResponse.json({ ok: true, link: `${origin}/judge/${raw}`, expires_at: expires.toISOString() });
+      return NextResponse.json({
+        ok: true,
+        link: `${origin}/judge/${raw}`,
+        expires_at: expires.toISOString(),
+      });
     }
 
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 });

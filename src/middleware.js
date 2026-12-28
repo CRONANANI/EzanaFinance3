@@ -21,6 +21,13 @@ import {
 import { logger } from '@/lib/logger';
 import { mfaEnforced } from '@/lib/auth/assurance';
 import {
+  ACCOUNT_HEADER,
+  LOCK_REFUSAL,
+  isPublicRead,
+  lockState,
+  readLock,
+} from '@/lib/auth/account-lock';
+import {
   CONTEXT_COOKIE,
   CONTEXT_HEADER,
   PAGE_CONTEXT_HEADER,
@@ -55,9 +62,9 @@ const MFA_REQUIRE_ENROLLMENT = process.env.MFA_REQUIRE_ENROLLMENT === 'true';
    platform kill this middleware 58 times for not answering within 25s when
    the database was saturated; a hung call must never hang the request.
    Per call: rate limit fails open, a session lookup that times out treats
-   protected pages as signed out (API routes pass through; withApiGuard
-   re-checks), profile / org gating reads fail open (the page's own server
-   gate still runs), and the MFA assurance check fails closed. */
+   protected pages as signed out, and the account-lock and MFA checks fail closed: a private
+   page or API answers 503 "try again" (src/lib/auth/account-lock.js). Public market data and
+   editorial reads go on. */
 const T_RATE_LIMIT_MS = 800;
 const T_AUTH_MS = 1500;
 /* API routes re-authenticate in withApiGuard; here the session only feeds
@@ -133,6 +140,19 @@ function refusalHeaders(response, extra = {}) {
   return headers;
 }
 
+/* What a private page says while accounts cannot be checked. No script and nothing personal. */
+function unavailablePage(response) {
+  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="10"><title>One moment | Ezana Finance</title><body style="font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:20vh auto 0;padding:0 1.25rem;text-align:center"><main><h1 style="font-size:1.375rem">One moment</h1><p>We could not check your account just now, so this page is not open yet. You are still signed in. It will try again by itself in a few seconds.</p><p><a href="">Try again now</a></p></main></body></html>`;
+  return new NextResponse(html, {
+    status: 503,
+    headers: refusalHeaders(response, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Retry-After': '10',
+    }),
+  });
+}
+
 /* A session with no choice yet (an email link, for example): opening an environment's own page
    chooses it, if the account is allowed there now. Anything else is Personal. The unsigned
    cookie from before Dec 27 2026 is not read at all: nothing shows who wrote it.
@@ -186,6 +206,7 @@ async function handle(request, requestId) {
   ) {
     const h = new Headers(request.headers);
     h.delete('x-ezana-uid');
+    h.delete(ACCOUNT_HEADER);
     h.delete(CONTEXT_HEADER);
     h.set('x-request-id', requestId);
     return NextResponse.next({ request: { headers: h } });
@@ -221,6 +242,7 @@ async function handle(request, requestId) {
   /* x-ezana-uid is set ONLY by this middleware, after getUser() verifies the
      session (see the /api branch). Strip any client-supplied copy. */
   forwardedHeaders.delete('x-ezana-uid');
+  forwardedHeaders.delete(ACCOUNT_HEADER);
   /* The same for the active application context (src/lib/app-context). */
   forwardedHeaders.delete(CONTEXT_HEADER);
   forwardedHeaders.set('x-pathname', pathname);
@@ -332,6 +354,7 @@ async function handle(request, requestId) {
      protected pages send the visitor to sign in (reason=timeout), API routes
      pass through to withApiGuard, which authenticates on its own. */
   const authUnknown = !authRes.ok;
+  const hasSession = request.cookies.getAll().some((c) => /^sb-.+-auth-token/.test(c.name));
   if (authUnknown) warnTimeout(authRes, pathname, requestId);
   let user = null;
   /* app_metadata of the verified session, for the competition-only scope. */
@@ -404,13 +427,7 @@ async function handle(request, requestId) {
        two). It is awaited where it always was, below. withTimeout never
        rejects, so leaving it unawaited on a 429 is safe. */
     const apiProfilePromise =
-      user && !pathname.startsWith('/api/auth/')
-        ? withTimeout(
-            supabase.from('profiles').select('is_disabled').eq('id', user.id).maybeSingle(),
-            T_DB_MS,
-            'profiles.is_disabled',
-          )
-        : null;
+      user && !pathname.startsWith('/api/auth/') ? readLock(supabase, user.id, T_DB_MS) : null;
     const RL_SKIP = [
       '/api/auth/',
       '/api/webhooks/',
@@ -496,19 +513,33 @@ async function handle(request, requestId) {
       response = nextWith(response, forwardedHeaders);
     }
 
+    /* Nothing private is answered until the account is known not to be locked. "Locked" and
+       "could not check" are different answers, and only the first signs anyone out. */
+    const refuseLock = (state) => {
+      const { status, body } = LOCK_REFUSAL[state];
+      return NextResponse.json(body, {
+        status,
+        headers: refusalHeaders(response, status === 503 ? { 'Retry-After': '10' } : {}),
+      });
+    };
     if (apiProfilePromise) {
-      const apiProfileRes = await apiProfilePromise;
-      /* Fail open: route handlers still authorise every request. */
-      if (!apiProfileRes.ok) warnTimeout(apiProfileRes, pathname, requestId);
-      const apiProfile = apiProfileRes.ok ? apiProfileRes.value?.data : null;
-      if (apiProfile?.is_disabled === true) {
-        const apiResponse = NextResponse.json(
-          { error: 'Account locked', code: 'ACCOUNT_DISABLED' },
-          { status: 403, headers: refusalHeaders(response) },
-        );
+      const lock = await apiProfilePromise;
+      if (lock === 'locked') {
+        const apiResponse = refuseLock('locked');
         await signOutOn(request, apiResponse, pathname, requestId);
         return apiResponse;
       }
+      if (lock === 'active') {
+        forwardedHeaders.set(ACCOUNT_HEADER, user.id);
+        response = nextWith(response, forwardedHeaders);
+      } else {
+        console.warn('[middleware] account lock not checked', requestId, pathname);
+        if (!isPublicRead(request.method, pathname)) return refuseLock('unknown');
+      }
+    } else if (authUnknown && hasSession && !pathname.startsWith('/api/auth/')) {
+      /* A session cookie that could not be read: the same rule. */
+      if (!RL_SKIP.some((s) => pathname.startsWith(s)) && !isPublicRead(request.method, pathname))
+        return refuseLock('unknown');
     }
 
     return response;
@@ -633,10 +664,15 @@ async function handle(request, requestId) {
           T_DB_MS,
           'profiles.gates',
         );
-    /* Fail open: skip every profile gate below rather than guess (a missing
-       profile would otherwise send a verified user to /auth/verify-email).
-       The page's own server gate still runs. */
-    if (!profileGate.ok) warnTimeout(profileGate, pathname, requestId);
+    /* A private page is not shown until the account is known not to be locked. One more try,
+       then "try again" (503): not a redirect, a sign-out or a guess. */
+    if (lockState(profileGate) === 'unknown') {
+      warnTimeout(profileGate, pathname, requestId);
+      const lock = await readLock(supabase, user.id, T_DB_MS);
+      if (lock === 'unknown') return unavailablePage(response);
+      profileGate =
+        lock === 'locked' ? { ok: true, value: { data: { is_disabled: true } } } : { ok: false };
+    }
   }
   if (profileGate?.ok) {
     const profile = profileGate.value?.data ?? null;

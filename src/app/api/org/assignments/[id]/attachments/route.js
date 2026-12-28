@@ -101,7 +101,7 @@ export const GET = withApiGuard(
     const attachments = await withSignedUrls(supabase, rows);
     return NextResponse.json({
       attachments,
-      viewer: { userId: member.user_id, canManage: assertOrgRole(member, MANAGER_ROLES) },
+      viewer: { userId: member.user_id, canManage: assertOrgRole(member, ['executive']) },
     });
   },
   { requireAuth: true },
@@ -184,8 +184,8 @@ export const POST = withApiGuard(
 );
 
 /* DELETE /api/org/assignments/[id]/attachments?attachmentId=… — removes the
-   storage object then the metadata row. Uploader or a manager only (RLS also
-   gates the delete). */
+   storage object then the metadata row. Uploader or an executive only (the
+   database holds the same rule). */
 export const DELETE = withApiGuard(
   async (request, _user, context) => {
     const supabase = getUserClient();
@@ -206,15 +206,17 @@ export const DELETE = withApiGuard(
       .maybeSingle();
     if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-    const isManager = assertOrgRole(member, MANAGER_ROLES);
-    if (row.uploaded_by !== member.user_id && !isManager) {
+    if (row.uploaded_by !== member.user_id && !assertOrgRole(member, ['executive'])) {
       return NextResponse.json(
-        { error: 'Only the uploader or a manager can delete.' },
+        { error: 'Only the uploader or an executive can delete.' },
         { status: 403 },
       );
     }
 
-    await supabase.storage.from(BUCKET).remove([row.storage_path]);
+    /* The file first: if storage refuses, the record stays and still points at it. */
+    const { error: fileErr } = await supabase.storage.from(BUCKET).remove([row.storage_path]);
+    if (fileErr)
+      return NextResponse.json({ error: 'The file was not deleted. Try again.' }, { status: 500 });
     const { error: delErr } = await supabase
       .from('org_assignment_attachments')
       .delete()

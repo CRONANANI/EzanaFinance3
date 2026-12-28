@@ -20,7 +20,6 @@ Object.assign(process.env, {
   NEXT_PUBLIC_SUPABASE_URL: stub.url,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon',
   SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
-  ADMIN_EMAILS,
   CRON_SECRET: CRON,
   COMPETITIONS_SERVICE_SECRET: COMP,
   ADMIN_LOCK_SECRET: SHARED,
@@ -131,15 +130,28 @@ test('once the table decides, the email list and token roles count for nothing',
   assert.equal((await run(new Browser(claimed), 'moderation.queue')).status, 403);
 });
 
-test('before the table: the email list decides as it did, and managing roles is impossible', async () => {
-  assert.equal(stub.db.admin_users, null);
-  const listed = new Browser(account('super'));
-  assert.equal((await run(listed, 'waitlist.list')).status, 200);
-  assert.equal((await run(listed, 'roles.list')).status, 403);
-  assert.equal((await run(new Browser(account('personal')), 'waitlist.list')).status, 403);
-  /* A table with no Super Admin yet is not an authority: nobody is locked out half way. */
-  stub.db.admin_users = [roleRow('personal', 'staff')];
-  assert.equal((await run(listed, 'waitlist.list')).status, 200);
+test('the switch is one way: an empty, missing or broken table opens nothing to anyone', async () => {
+  const { adminIdentity, ADMIN_AUTHORITY } = await import('../src/lib/admin/identity.js');
+  assert.equal(ADMIN_AUTHORITY, 'admin_users');
+  /* On the old list, confirmed, and carrying the old token role. */
+  process.env.ADMIN_EMAILS = ADMIN_EMAILS;
+  const old = { ...account('super'), app_metadata: { role: 'admin' } };
+  for (const [state, status] of [
+    [[], 403],
+    [[roleRow('personal', 'staff')], 403],
+    [[roleRow('super', 'super_admin', 'revoked')], 403],
+    [[roleRow('super', 'owner')], 403],
+    [null, 503],
+    ['down', 503],
+  ]) {
+    stub.db.admin_users = state;
+    forgetCapabilities();
+    assert.equal((await run(new Browser(old), 'waitlist.list')).status, status);
+    assert.equal(await hasCapability(old, 'console.access'), false);
+  }
+  /* The rule is written down in code, and nothing in the module reads a setting. */
+  assert.doesNotMatch(read('src/lib/admin/identity.js'), /process\.env/);
+  assert.equal((await adminIdentity(null)).role, null);
 });
 
 test('what a user can edit never helps', async () => {
@@ -438,20 +450,77 @@ test('audit: ids and short codes only', () => {
   );
 });
 
-test('the log can be read in pages, by whoever may, and reading it is recorded', async () => {
+test('the log can be read in pages and by category, by whoever may, and reading it is recorded', async () => {
   authority(roleRow('personal', 'administrator'), roleRow('partner', 'staff'));
   const { GET } = await load('/api/admin/audit');
   const b = new Browser(account('personal'));
   for (let i = 0; i < 3; i += 1) await run(b, 'waitlist.approve');
+  const list = async (q = '') => (await b.call(GET, `/api/admin/audit?${q}`)).data.rows;
   const { status, data } = await b.call(GET, '/api/admin/audit?limit=2');
   assert.deepEqual([status, data.rows.length, Boolean(data.next)], [200, 2, true]);
   assert.equal(rows('admin_read').length, 1);
   assert.equal((await new Browser(account('partner')).call(GET, '/api/admin/audit')).status, 403);
+
+  stub.db.security_audit_log.push(
+    { id: 'n', event_type: 'global_rate_limit_hit', created_at: '2026-12-01', details: {} },
+    {
+      id: 's',
+      event_type: 'admin_started',
+      created_at: '2026-12-02T00:00:00Z',
+      details: { operation: 'users.lock', request_id: 'lost', outcome: 'started' },
+    },
+    {
+      id: 'x',
+      event_type: 'admin_action',
+      created_at: '2026-12-03T00:00:00Z',
+      details: { operation: 'partners.set', token: 'abc', email: 'a@b.co', note: 'private words' },
+    },
+  );
+  const ids = (l) => l.map((r) => r.id);
+  assert.ok(!ids(await list('limit=100')).includes('n'), 'noise stays out of the main list');
+  assert.deepEqual(ids(await list('category=limits')), ['n']);
+  assert.deepEqual(ids(await list('category=partners')), ['x']);
+  assert.equal((await list('category=denied')).length, 1);
+  assert.deepEqual(ids(await list('from=2026-12-03&to=2026-12-03')), ['x']);
+  assert.equal((await list('outcome=started')).find((r) => r.id === 's').unfinished, true);
+  assert.deepEqual((await list('category=partners'))[0].details, { operation: 'partners.set' });
+  assert.ok(Array.isArray(await list("category=';drop&severity=x&actor=1 or 1")), 'odd input');
+
   const route = await load('/api/admin/audit');
   assert.deepEqual(
     Object.keys(route).filter((k) => /^(POST|PUT|PATCH|DELETE)$/.test(k)),
     [],
   );
+});
+
+test('the access page: who holds a role, how safely, and every change by name', async () => {
+  authority();
+  const { GET, POST, DELETE } = await load('/api/admin/roles');
+  const me = account('super-no-council');
+  me.factors = [{ id: 'f', status: 'verified', factor_type: 'totp' }];
+  const b = new Browser(me);
+  b.signIn(me, 'stepped', 'aal2', [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) }]);
+  const send = (h, method, body) => b.call(h, '/api/admin/roles', { method, body });
+  const why = { reason: 'support rota' };
+  const add = await send(POST, 'POST', { ...why, email: account('council').email, role: 'staff' });
+  assert.equal(add.status, 200);
+  assert.equal(
+    (await send(POST, 'POST', { ...why, email: 'no@one.test', role: 'staff' })).status,
+    404,
+  );
+  assert.equal((await send(POST, 'POST', { ...why, email: me.email, role: 'staff' })).status, 403);
+  const { data } = await b.call(GET, '/api/admin/roles');
+  const [own, other] = [me, account('council')].map((a) =>
+    data.people.find((p) => p.user_id === a.id),
+  );
+  assert.deepEqual([own.self, own.secondStep, own.role], [true, true, 'super_admin']);
+  assert.deepEqual([other.self, other.secondStep, other.role], [false, false, 'staff']);
+  assert.ok(other.attention.includes('no_second_step'));
+  assert.equal(data.history[0].change, 'staff');
+  assert.equal((await send(DELETE, 'DELETE', { ...why, userId: other.user_id })).status, 200);
+  assert.equal((await b.call(GET, '/api/admin/roles')).data.history[0].change, 'removed');
+  assert.ok(!/factor_type|"factors"|access_token/.test(JSON.stringify(data)));
+  delete me.factors;
 });
 
 /* ── roles and locking ─────────────────────────────────────────────────── */
@@ -583,9 +652,10 @@ test('gate: anything that changes something is audited, and the riskiest are for
 });
 
 test('gate: nobody decides admin rights outside src/lib/admin', () => {
+  for (const f of SRC) assert.ok(!/ADMIN_EMAILS/.test(code(f)), `${f} brings the email list back`);
   for (const f of SRC.filter((x) => !x.startsWith('src/lib/admin/'))) {
     const s = code(f);
-    assert.ok(!/ADMIN_EMAILS|ADMIN_LOCK_SECRET/.test(s), `${f} reads an admin setting itself`);
+    assert.ok(!/ADMIN_LOCK_SECRET/.test(s), `${f} reads an admin setting itself`);
     assert.ok(!/app_metadata\??\.role\b/.test(s), `${f} reads an admin role itself`);
     assert.ok(!/from\('admin_users'\)/.test(s) || f === 'src/app/api/admin/roles/route.js', f);
     assert.ok(

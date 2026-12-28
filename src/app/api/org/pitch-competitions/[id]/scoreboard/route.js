@@ -28,12 +28,19 @@ export const GET = withApiGuard(
       return NextResponse.json({ error: 'Host manager role required' }, { status: 403 });
     }
 
-    const [{ data: teams }, { data: criteria }, { data: scores }, { data: summaries }] = await Promise.all([
-      supabase.from('pitch_teams').select('id, team_name, ticker, side, status').eq('competition_id', comp.id),
-      supabase.from('pitch_rubric_criteria').select('id, weight, max_score').eq('competition_id', comp.id),
-      supabase.from('pitch_scores').select('team_id, judge_id, criterion_id, score'),
-      supabase.from('pitch_score_summaries').select('team_id, judge_id, submitted'),
-    ]);
+    const [{ data: teams }, { data: criteria }, { data: scores }, { data: summaries }] =
+      await Promise.all([
+        supabase
+          .from('pitch_teams')
+          .select('id, team_name, ticker, side, status')
+          .eq('competition_id', comp.id),
+        supabase
+          .from('pitch_rubric_criteria')
+          .select('id, weight, max_score')
+          .eq('competition_id', comp.id),
+        supabase.from('pitch_scores').select('team_id, judge_id, criterion_id, score'),
+        supabase.from('pitch_score_summaries').select('team_id, judge_id, submitted'),
+      ]);
 
     // Group scores: team -> judge -> { criterionId: score }.
     const byTeamJudge = new Map();
@@ -67,7 +74,11 @@ export const GET = withApiGuard(
     });
     rows.sort((a, b) => (b.mean ?? -1) - (a.mean ?? -1));
 
-    return NextResponse.json({ results_visible: comp.results_visible, status: comp.status, teams: rows });
+    return NextResponse.json({
+      results_visible: comp.results_visible,
+      status: comp.status,
+      teams: rows,
+    });
   },
   { requireAuth: true },
 );

@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { checkRateLimit } from './persistent-rate-limit';
-import { getAuthContext } from './supabase';
+import { getAdminClient, getAuthContext } from './supabase';
 import * as Sentry from '@sentry/nextjs';
 import { logger, requestIdOf } from './logger';
 import { logSecurityEvent } from './security-audit';
 import { getClientIp } from './client-ip';
 import { routePattern } from './route-pattern';
 import { mfaRequired } from './auth/assurance';
+import { accountState, LOCK_REFUSAL } from './auth/account-lock';
 
 export { routePattern };
 
@@ -115,6 +116,14 @@ export function withApiGuard(handler, options = {}) {
         }
         if (await mfaRequired(ctx)) {
           return NextResponse.json({ error: 'mfa_required' }, { status: 401 });
+        }
+        const lock = await accountState(request, user.id, getAdminClient);
+        if (lock !== 'active') {
+          const { status, body } = LOCK_REFUSAL[lock];
+          return NextResponse.json(body, {
+            status,
+            headers: status === 503 ? { 'Retry-After': '10' } : {},
+          });
         }
       }
 

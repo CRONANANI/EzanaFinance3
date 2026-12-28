@@ -3,7 +3,7 @@
 /**
  * /admin/waitlist: review the waitlist and send invites. The page is shown
  * only to admins (asked of /api/auth/is-admin), but the /api/admin/waitlist routes
- * are the real gate (ADMIN_EMAILS, server side).
+ * are the real gate (src/lib/admin/guard.js).
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';

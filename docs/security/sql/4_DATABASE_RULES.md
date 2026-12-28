@@ -1,6 +1,8 @@
 # SQL 4: database rules for councils and private data
 
-**Status: proposed, not run.** Tested on a local database with a copy of the live rules
+**Status: live in production.** Applied before December 28, 2026, 00:50 UTC, and checked then by
+reading only: the restrictive rules are on 25 council tables and the share guard is in place.
+Tested on a local database with a copy of the live rules
 (`npm run test:security-db`).
 
 ## Why
@@ -202,6 +204,9 @@ where schemaname = 'public' and permissive = 'RESTRICTIVE' group by 1 order by 1
 ```
 
 ## Undo
+
+**Last resort.** This opens councils to each other again. If something breaks, first correct the one
+rule, or switch the affected feature off in the app.
 
 Returns to today's rules. It brings the gaps back, so use it only if something breaks.
 

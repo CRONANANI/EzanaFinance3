@@ -8,7 +8,11 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 async function loadComp(supabase, id) {
-  const { data } = await supabase.from('pitch_competitions').select('id, host_org_id').eq('id', id).maybeSingle();
+  const { data } = await supabase
+    .from('pitch_competitions')
+    .select('id, host_org_id')
+    .eq('id', id)
+    .maybeSingle();
   return data || null;
 }
 
@@ -26,7 +30,10 @@ export const GET = withApiGuard(
       .select('id, name, logo_path, url, tier, sort_order')
       .eq('competition_id', comp.id)
       .order('sort_order', { ascending: true });
-    return NextResponse.json({ sponsors: data || [], canManage: canManageCompetition(member, comp) });
+    return NextResponse.json({
+      sponsors: data || [],
+      canManage: canManageCompetition(member, comp),
+    });
   },
   { requireAuth: true },
 );
@@ -53,7 +60,11 @@ export const POST = withApiGuard(
     }
 
     if (body.action === 'remove') {
-      const { error } = await supabase.from('pitch_sponsors').delete().eq('id', body.sponsor_id).eq('competition_id', comp.id);
+      const { error } = await supabase
+        .from('pitch_sponsors')
+        .delete()
+        .eq('id', body.sponsor_id)
+        .eq('competition_id', comp.id);
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
       return NextResponse.json({ ok: true });
     }

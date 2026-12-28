@@ -5,6 +5,7 @@ import { getUserClient, getAdminClient, isServerSupabaseConfigured } from '@/lib
 import { getCurrentOrgMember, assertOrgRole } from '@/lib/org-trading-server';
 import { normalizeSubRole } from '@/lib/org-permissions-config';
 import { logOrgAction } from '@/lib/org-audit';
+import { logOrgAccess } from '@/lib/security-audit';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -131,7 +132,21 @@ export const PATCH = withApiGuard(
       .eq('org_id', member.org_id)
       .select('id, user_id, display_name, role, sub_role, tier, team_id, is_active, title')
       .single();
-    if (updErr) return NextResponse.json({ error: updErr.message }, { status: 500 });
+    if (updErr)
+      return updErr.code === 'P0001'
+        ? NextResponse.json(
+            { error: 'This is the last active executive, assign another executive first.' },
+            { status: 409 },
+          )
+        : NextResponse.json({ error: updErr.message }, { status: 500 });
+    if ('role' in update || 'is_active' in update)
+      await logOrgAccess(request, {
+        action: update.is_active === false ? 'member_deactivated' : 'member_changed',
+        actorId: member.user_id,
+        targetId: updated.user_id,
+        orgId: member.org_id,
+        details: { from: target.role, to: updated.role, active: updated.is_active },
+      });
 
     if (isServerSupabaseConfigured()) {
       await logOrgAction(getAdminClient(), {

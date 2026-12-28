@@ -234,10 +234,11 @@ test('a refusal by the middleware stops the request, instead of being passed ove
   assert.doesNotMatch(src, /\.\.\.Object\.fromEntries\(response\.headers\)/);
   for (const m of src.matchAll(/status: (\d+),\s*headers: response\.headers/g))
     assert.equal(m[1], '200', 'only the CORS preflight may pass them on');
-  for (const code of ['RATE_LIMITED', 'context_changed', 'ACCOUNT_DISABLED']) {
+  for (const code of ['RATE_LIMITED', 'context_changed']) {
     const at = src.indexOf(`code: '${code}'`);
     assert.match(src.slice(at, at + 160), /headers: refusalHeaders\(response/, code);
   }
+  assert.match(src, /const refuseLock = [\s\S]{0,240}headers: refusalHeaders\(response/);
 });
 
 test('another site cannot switch the version', async () => {

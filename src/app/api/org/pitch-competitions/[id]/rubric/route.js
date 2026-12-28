@@ -34,7 +34,8 @@ export const PUT = withApiGuard(
       return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
     }
     const criteria = Array.isArray(body?.criteria) ? body.criteria : null;
-    if (!criteria) return NextResponse.json({ error: 'criteria array is required' }, { status: 400 });
+    if (!criteria)
+      return NextResponse.json({ error: 'criteria array is required' }, { status: 400 });
 
     const rows = [];
     criteria.forEach((c, i) => {
@@ -51,10 +52,14 @@ export const PUT = withApiGuard(
         sort_order: Number.isFinite(Number(c?.sort_order)) ? Number(c.sort_order) : i,
       });
     });
-    if (!rows.length) return NextResponse.json({ error: 'At least one criterion is required' }, { status: 400 });
+    if (!rows.length)
+      return NextResponse.json({ error: 'At least one criterion is required' }, { status: 400 });
 
     // Replace wholesale (idempotent): delete existing, insert the new set.
-    const del = await supabase.from('pitch_rubric_criteria').delete().eq('competition_id', competition.id);
+    const del = await supabase
+      .from('pitch_rubric_criteria')
+      .delete()
+      .eq('competition_id', competition.id);
     if (del.error) return NextResponse.json({ error: del.error.message }, { status: 500 });
     const { data, error } = await supabase
       .from('pitch_rubric_criteria')

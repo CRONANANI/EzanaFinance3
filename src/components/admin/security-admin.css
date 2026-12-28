@@ -1,0 +1,118 @@
+/* The two security pages of the admin console: Administrators and Security log. */
+.sadm {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 88px 16px 64px; /* clears the fixed navigation bar */
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+.sadm-nav {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+  font-size: var(--type-body-size);
+}
+.sadm-nav a {
+  padding: 6px 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.sadm-nav a[aria-current='page'] {
+  border-color: var(--emerald);
+  color: var(--text-primary);
+}
+.sadm-section {
+  margin-top: 28px;
+}
+.sadm-section > .ds-heading {
+  margin-bottom: 10px;
+}
+.sadm-roles .ds-heading {
+  margin-bottom: 6px;
+}
+.sadm-note {
+  max-width: 68ch;
+  color: var(--text-muted);
+  font-size: var(--type-body-size);
+}
+.sadm-scroll {
+  overflow-x: auto;
+}
+.sadm-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sadm-sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--type-caption-size);
+}
+.sadm-badges,
+.sadm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sadm-form {
+  display: grid;
+  gap: 14px;
+}
+.sadm-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+  align-items: end;
+}
+.sadm .sadm-rowbtn {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--emerald-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sadm .sadm-rowbtn:hover {
+  text-decoration: underline;
+}
+.sadm-rowbtn:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+.sadm-facts {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: var(--type-body-size);
+}
+.sadm-facts dt {
+  color: var(--text-muted);
+}
+.sadm-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sadm-caps {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-muted);
+  font-size: var(--type-caption-size);
+}
+.sadm-roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+.sadm-more {
+  margin-top: 16px;
+}
+/* The dark theme's calendar icon is drawn by the browser. */
+[data-theme='dark'] .sadm input[type='date'],
+body:not(.light-mode) .sadm input[type='date'] {
+  color-scheme: dark;
+}

@@ -1,5 +1,5 @@
 import { getUserClient } from '@/lib/supabase';
-import { isShareToken, publicSnapshot } from '@/lib/sonar/workspace';
+import { isShareToken, publicSnapshot, shareIsLive } from '@/lib/sonar/workspace';
 import { SharedResearchView } from '@/components/sonar/workspace-pages/SharedResearchView';
 
 /**
@@ -20,7 +20,7 @@ async function load(token) {
     const { data, error } = await getUserClient().rpc('sonar_shared_research', { p_token: token });
     if (error) return null;
     const row = Array.isArray(data) ? data[0] : data;
-    if (!row) return null;
+    if (!row || !shareIsLive(row.shared_at)) return null;
     return publicSnapshot({
       ...(row.snapshot || {}),
       question: row.snapshot?.question || row.question,

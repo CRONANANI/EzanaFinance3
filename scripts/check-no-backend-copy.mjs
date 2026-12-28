@@ -59,6 +59,11 @@ const EXEMPT_PATHS = [
   'src/lib/api-errors.js',
   // server-only cron wrapper: logger strings and job ids, never rendered
   'src/lib/cron/with-cron-lock.js',
+  // the scheduled-job list and its validation messages: route paths and test output, never rendered
+  'src/lib/cron/dispatch.js',
+  'src/lib/cron/dispatch-registry.js',
+  // server-only ingest: its result goes to the scheduler and tells the operator which file to run
+  'src/lib/city-news/ingest.js',
   'src/lib/supabase-browser.js',
   'src/lib/bigquery-client.js',
   'src/lib/cache.js',
@@ -212,8 +217,10 @@ for (const file of walk(SRC)) {
     if (EXEMPT_LINE.test(raw)) continue;
     // A bare module path or identifier-ish token is not prose.
     if (/^[@\w./-]+$/.test(text.trim())) continue;
+    /* The address of a cited source is the publisher's, whoever hosts it. */
+    const prose = text.replace(/\[\[src:\d+\]\][\s\S]*?(\[\[\/src\]\]|$)/g, ' ');
     for (const term of TERMS) {
-      const m = text.match(term);
+      const m = prose.match(term);
       if (m) {
         problems.push(
           `${rel}:${line}  "${m[0]}" in rendered copy\n      ${text.trim().slice(0, 140)}`,

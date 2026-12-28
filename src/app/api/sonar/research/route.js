@@ -44,6 +44,7 @@ import { logModeEvent, fromClassification } from '@/lib/sonar/mode-events';
 import { SONAR_QUERY_MAX } from '@/lib/sonar/limits';
 import { cleanSonarQuery } from '@/lib/sonar/estimate';
 import { rememberRun } from '@/lib/sonar/engine/memory';
+import { classifyRun, scopeOfStoredRun } from '@/lib/sonar/data-scope';
 import { EMPTY_RESEARCH_STATE, reduceEvent } from '@/lib/sonar/research-state';
 import { snapshotFromState } from '@/lib/org-sonar/reports';
 import {
@@ -377,6 +378,8 @@ const POST_HANDLER = withApiGuard(
        re-clipped otherwise. Never conversation history. */
     let followCtx = null;
     let parentRunId = null;
+    /* Whose the earlier answer is. Unknown (only the page's copy) counts as private. */
+    let parentScope = null;
     let parentQuestion = null;
     /* Sonar 6.6 QA: the parent's ticker and frozen model snapshot (see modellingFollowUp). */
     let parentTicker = null;
@@ -386,7 +389,7 @@ const POST_HANDLER = withApiGuard(
       const pr = await withTimeout(
         admin
           .from('sonar_research_runs')
-          .select('id, user_id, org_id, question, subject, report')
+          .select('id, user_id, org_id, question, subject, report, attachment_name')
           .eq('id', fu.parentRunId)
           .maybeSingle(),
         1200,
@@ -399,6 +402,7 @@ const POST_HANDLER = withApiGuard(
         runInScope(parent.org_id, access.scope.orgId)
       ) {
         parentRunId = parent.id;
+        parentScope = scopeOfStoredRun(parent);
         parentQuestion = parent.question || null;
         parentTicker = parent.subject?.kind === 'company' ? parent.subject?.id || null : null;
         parentModel = parent.report?.modelSnapshot || null;
@@ -416,6 +420,7 @@ const POST_HANDLER = withApiGuard(
       const clientCtx = fu.context && typeof fu.context === 'object' ? fu.context : {};
       followCtx = followUpContext(clientCtx);
       parentQuestion = followCtx.question || null;
+      parentScope = 'unknown';
     }
     /* An attached file: its text is quoted reference material for this one run. Only its
        name is kept on the run; the contents are never stored or logged. */
@@ -1067,6 +1072,8 @@ const POST_HANDLER = withApiGuard(
         const snapshot = answered && snap ? snapshotFromState(snap) : null;
         let saved = false;
         if (run && !(portfolioAsk && !answered)) {
+          const madeFrom = { orgId, attachment: Boolean(attachment), parentScope };
+          run.dataScope = classifyRun(run, madeFrom);
           const tele = await withTimeout(
             Promise.all([
               recordRun(admin, run, {
@@ -1085,9 +1092,8 @@ const POST_HANDLER = withApiGuard(
                 parentRunId,
                 attachmentName: attachment ? attachName : null,
               }),
-              /* Shared memory holds public evidence only: nothing from a council's own data
-                 or from a file the reader attached. */
-              answered && !run.private && !orgId && !attachment ? rememberRun(admin, run) : null,
+              /* Shared memory holds public evidence of public runs only (data-scope.js). */
+              answered ? rememberRun(admin, run, madeFrom) : null,
             ]),
             snapshot ? 4000 : 1500,
             'telemetry',

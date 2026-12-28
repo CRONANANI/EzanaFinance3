@@ -81,9 +81,9 @@ async function loadOwnExtraRows(supabase, memberId) {
 /**
  * The server's verdict on one grant or revoke, read fresh from the database
  * as the signed-in member. Whatever the page showed, a change passes only
- * when decideChange (org-permissions-model.js) allows it: the viewer's role
- * can grant, the member reports to the viewer in the org chart, in the same
- * council, is active and is not the viewer, the right is one of the eight,
+ * when decideChange (org-permissions-model.js) allows it: the viewer is an
+ * executive, the member is an active non-executive of the same council and
+ * not the viewer, the right is one of the eight,
  * and for a grant the viewer holds the right themselves.
  * @returns {Promise<{ ok: boolean, status?: number, error?: string, target?: object }>}
  */
@@ -125,15 +125,14 @@ export async function canGrantTo(supabase, viewer, memberId) {
    RLS decides which rows come back. */
 export async function loadPermissionsMatrix(supabase, viewer) {
   const orgId = viewer.org_id;
+  const roster = () =>
+    supabase.from('org_members').select('*').eq('org_id', orgId).eq('is_active', true);
 
   const [{ data: reports, error: repErr }, viewerExtraRows] = await Promise.all([
-    supabase
-      .from('org_members')
-      .select('*')
-      .eq('org_id', orgId)
-      .eq('reports_to', viewer.id)
-      .eq('is_active', true)
-      .order('display_name'),
+    (isGrantor(viewer)
+      ? roster().neq('role', 'executive')
+      : roster().eq('reports_to', viewer.id)
+    ).order('display_name'),
     loadOwnExtraRows(supabase, viewer.id),
   ]);
   if (repErr) throw repErr;

@@ -9,6 +9,20 @@ import { MANAGER_ROLES, buildEmbedText, sanitizeDocType, attachAuthors } from '.
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
+const CONTENT = [
+  'title',
+  'body',
+  'abstract',
+  'ticker',
+  'sector',
+  'term',
+  'citations',
+  'doc_type',
+  'tags',
+  'visibility',
+  'pitch_id',
+];
+
 async function resolveParams(context) {
   return (await context?.params) || {};
 }
@@ -84,6 +98,18 @@ export const PATCH = withApiGuard(
       return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
     }
 
+    /* The words are the author's. A manager comments, raises a review block or sends the note
+       back; nobody else rewrites it (docs/security/sql/6_COUNCIL_GOVERNANCE.md). */
+    if (!isAuthor && CONTENT.some((k) => k in body)) {
+      return NextResponse.json(
+        { error: 'Only the author can change this. Leave a comment or send it back to draft.' },
+        { status: 403 },
+      );
+    }
+    if (isAuthor && note.status === 'archived' && CONTENT.some((k) => k in body)) {
+      return NextResponse.json({ error: 'Archived research is not edited.' }, { status: 409 });
+    }
+
     const update = { updated_at: new Date().toISOString() };
     // Managers may pin/unpin any note; exemplar flag is manager-only (→ Learning Center).
     if ('pinned' in body) update.pinned = !!body.pinned;
@@ -95,7 +121,7 @@ export const PATCH = withApiGuard(
     }
 
     let contentChanged = false;
-    if (isAuthor || isManager) {
+    if (isAuthor) {
       if ('title' in body) {
         update.title = String(body.title).slice(0, 200);
         contentChanged = true;
@@ -139,7 +165,7 @@ export const PATCH = withApiGuard(
 
     // Snapshot the pre-edit version before mutating content, then bump version.
     if (contentChanged) {
-      await supabase.from('org_research_versions').insert({
+      const { error: keepError } = await supabase.from('org_research_versions').insert({
         note_id: note.id,
         org_id: note.org_id,
         version: note.version || 1,
@@ -148,6 +174,12 @@ export const PATCH = withApiGuard(
         abstract: note.abstract,
         edited_by: member.user_id,
       });
+      /* No copy, no edit: the history is never missing a version. */
+      if (keepError)
+        return NextResponse.json(
+          { error: 'The previous version could not be kept, so nothing was changed. Try again.' },
+          { status: 500 },
+        );
       update.version = (note.version || 1) + 1;
 
       // Re-embed on content change (best-effort).
@@ -190,12 +222,15 @@ export const DELETE = withApiGuard(
       .maybeSingle();
     if (!note) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-    if (note.author_id !== member.user_id && !assertOrgRole(member, MANAGER_ROLES)) {
+    /* Approved work: an author or manager archives it. A draft: its author or an executive. */
+    const isAuthor = note.author_id === member.user_id;
+    const approved = ['published', 'superseded', 'archived'].includes(note.status);
+    if (!isAuthor && !assertOrgRole(member, approved ? MANAGER_ROLES : ['executive'])) {
       return NextResponse.json({ error: 'Not allowed' }, { status: 403 });
     }
 
     // Published/superseded docs are institutional memory, archive, never delete.
-    if (note.status === 'published' || note.status === 'superseded') {
+    if (approved) {
       const { error } = await supabase
         .from('org_research_notes')
         .update({ status: 'archived', updated_at: new Date().toISOString() })

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
 import { getCurrentOrgMember, assertOrgRole } from '@/lib/org-trading-server';
+import { applicantScope, mayOpenApplicant } from '@/lib/org-interviewers';
 import { RUBRIC_CRITERIA, scoresView } from '../../ats-helpers';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,10 @@ export const GET = withApiGuard(
     if (!member) return NextResponse.json({ error: 'Not an org member' }, { status: 403 });
     const { id } = await resolveParams(context);
 
-    const { data: applicant } = await supabase
+    const scope = await applicantScope(supabase, member);
+    if (!mayOpenApplicant(scope, id))
+      return NextResponse.json({ error: 'Applicant not found' }, { status: 404 });
+    const { data: applicant } = await scope.db
       .from('org_applicants')
       .select('id')
       .eq('id', id)
@@ -65,7 +69,10 @@ export const POST = withApiGuard(
     if (!member) return NextResponse.json({ error: 'Not an org member' }, { status: 403 });
     const { id } = await resolveParams(context);
 
-    const { data: applicant } = await supabase
+    const scope = await applicantScope(supabase, member);
+    if (!mayOpenApplicant(scope, id))
+      return NextResponse.json({ error: 'Applicant not found' }, { status: 404 });
+    const { data: applicant } = await scope.db
       .from('org_applicants')
       .select('id, org_id')
       .eq('id', id)

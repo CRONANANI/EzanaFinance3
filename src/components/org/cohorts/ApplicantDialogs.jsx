@@ -17,6 +17,61 @@ import { ErrorLine } from './CohortDialogs';
 
 const SCORE_STEPS = [0, 1, 2, 3, 4, 5];
 
+/* ── Who may read and score this applicant. Executives and portfolio managers always can, so
+   only other members are listed. ─────────────────────────────────────────── */
+function Interviewers({ applicantId, request }) {
+  const path = `/api/org/applicants/${applicantId}/interviewers`;
+  const res = useResource(request, path, 0);
+  const [picked, setPicked] = useState(null);
+  const [state, setState] = useState({ busy: false, error: '', saved: false });
+  const data = res.data;
+  if (res.status === 'loading') return <p className="tcc-state">Loading interviewers.</p>;
+  if (res.status === 'error' || !data)
+    return <p className="coh-body coh-dim">Interviewers cannot be assigned here at the moment.</p>;
+  const people = data.members.filter((m) => !m.manager);
+  const now = picked ?? data.assigned;
+  const save = async () => {
+    setState({ busy: true, error: '', saved: false });
+    const r = await request('PUT', path, { member_ids: now });
+    setState({
+      busy: false,
+      error: r.ok ? '' : r.json?.error || 'The change was not saved. Try again.',
+      saved: r.ok,
+    });
+  };
+  if (!people.length)
+    return <p className="coh-body coh-dim">Every active member can already read this applicant.</p>;
+  return (
+    <fieldset className="coh-form" disabled={state.busy}>
+      <legend className="coh-body coh-dim">
+        Executives and portfolio managers read every applicant. Choose who else may read and score
+        this one.
+      </legend>
+      {people.map((m) => (
+        <Checkbox
+          key={m.id}
+          label={m.name}
+          checked={now.includes(m.id)}
+          onChange={(e) => {
+            setState({ busy: false, error: '', saved: false });
+            setPicked(e.target.checked ? [...now, m.id] : now.filter((x) => x !== m.id));
+          }}
+        />
+      ))}
+      <button
+        type="button"
+        className="tcc-textbtn"
+        disabled={!picked || state.saved}
+        onClick={save}
+      >
+        Save interviewers
+      </button>
+      <span role="status">{state.saved ? 'Saved.' : ''}</span>
+      <ErrorLine>{state.error}</ErrorLine>
+    </fieldset>
+  );
+}
+
 /* ── Applicant evaluation: details, the viewer's rubric, the panel ───────── */
 export function ApplicantDialog({
   applicant,
@@ -261,6 +316,13 @@ export function ApplicantDialog({
                 </div>
               ))}
             </dl>
+          )}
+
+          {canManage && !sample && !closed && (
+            <>
+              <h3 className="coh-subhead">Interviewers</h3>
+              <Interviewers applicantId={a.id} request={request} />
+            </>
           )}
 
           <h3 className="coh-subhead">Your rubric</h3>

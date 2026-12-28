@@ -49,3 +49,6 @@ src/lib/politicians/legislators-current.json
 # Analyst methodology skills: authored text, compiled into skills.generated.js by
 # scripts/build-sonar-skills.mjs (a reflow here makes the bundle stale).
 sonar-skills/
+
+# Fixtures cut from real filings: their exact markup is what the parsers are tested on.
+scripts/fixtures/

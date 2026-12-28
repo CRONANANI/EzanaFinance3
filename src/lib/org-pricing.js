@@ -43,7 +43,17 @@ async function finnhubQuote(symbol) {
 
 /** Fetch prices for a set of tickers. @returns Map(ticker → price) */
 export async function fetchPricesForTickers(tickers) {
-  const symbols = [...new Set(tickers.map((t) => String(t || '').toUpperCase().trim()).filter(Boolean))];
+  const symbols = [
+    ...new Set(
+      tickers
+        .map((t) =>
+          String(t || '')
+            .toUpperCase()
+            .trim(),
+        )
+        .filter(Boolean),
+    ),
+  ];
   const prices = new Map();
   if (symbols.length === 0) return prices;
 
@@ -85,7 +95,9 @@ export async function refreshOrgPositionPrices(admin) {
     .eq('is_active', true);
   if (error) throw new Error(`read tickers: ${error.message}`);
 
-  const tickers = [...new Set((rows || []).map((r) => (r.ticker || '').toUpperCase()))].filter(Boolean);
+  const tickers = [...new Set((rows || []).map((r) => (r.ticker || '').toUpperCase()))].filter(
+    Boolean,
+  );
   const prices = await fetchPricesForTickers(tickers);
   const now = new Date().toISOString();
 

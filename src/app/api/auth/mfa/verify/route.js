@@ -1,3 +1,4 @@
+import { logSecurityEvent } from '@/lib/security-audit';
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rate-limit';
@@ -78,6 +79,11 @@ export async function POST(request) {
   if (!perUser.success) return rateLimitResponse(perUser);
 
   const { data, error } = await supabase.auth.mfa.verify({ factorId, challengeId, code });
+  await logSecurityEvent(error || !data?.access_token ? 'mfa_failed' : 'mfa_passed', {
+    actorId: user.id,
+    ip: getClientIp(request),
+    details: { outcome: error || !data?.access_token ? 'failed' : 'succeeded' },
+  });
   if (error || !data?.access_token) {
     // Surface the real Supabase message (e.g. "Invalid TOTP code entered").
     return withCookies(

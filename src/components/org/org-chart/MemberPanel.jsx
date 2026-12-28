@@ -125,6 +125,8 @@ export function MemberPanel({
   const open = Boolean(member);
   const memberId = member?.id || null;
   const canManage = Boolean(viewer?.canManage);
+  /* Titles, reporting lines and terms: executives. Sector coverage: managers too. */
+  const canEditStructure = Boolean(viewer?.canEditStructure);
   const isSelf = memberId && memberId === viewer?.memberId;
   const { score, badges, loadScore, loadBadges } = useMemberExtras(
     memberId,
@@ -356,50 +358,56 @@ export function MemberPanel({
 
         {canManage && (
           <form id="ooc-member-form" className="ooc-form" onSubmit={save} noValidate>
-            <h3 className="ooc-subtitle">Edit details</h3>
+            <h3 className="ooc-subtitle">
+              {canEditStructure ? 'Edit details' : 'Edit sector coverage'}
+            </h3>
             {sampleActive && (
               <p className="tcc-form__note">
                 Sample content is showing. Changes stay on this page and are not saved.
               </p>
             )}
-            <div className="tcc-form__pair">
-              <Input
-                id="ooc-member-title"
-                label="Title (optional)"
-                value={draft.title}
-                maxLength={80}
-                hint="Leave empty to show the rank name."
-                onChange={(e) => set('title', e.target.value)}
-              />
-              <Select
-                id="ooc-member-manager"
-                label="Reports to"
-                value={draft.reports_to}
-                options={managerOptions}
-                onChange={(e) => set('reports_to', e.target.value)}
-              />
-            </div>
-            <div className="tcc-form__pair">
-              <Input
-                id="ooc-member-start"
-                label="Term start"
-                type="date"
-                value={draft.term_start}
-                onChange={(e) => set('term_start', e.target.value)}
-              />
-              <Input
-                id="ooc-member-end"
-                label="Term end"
-                type="date"
-                value={draft.term_end}
-                onChange={(e) => set('term_end', e.target.value)}
-              />
-            </div>
-            <Checkbox
-              label="Graduating (their covered sectors will need a handoff)"
-              checked={draft.is_graduating}
-              onChange={(e) => set('is_graduating', e.target.checked)}
-            />
+            {canEditStructure && (
+              <>
+                <div className="tcc-form__pair">
+                  <Input
+                    id="ooc-member-title"
+                    label="Title (optional)"
+                    value={draft.title}
+                    maxLength={80}
+                    hint="Leave empty to show the rank name."
+                    onChange={(e) => set('title', e.target.value)}
+                  />
+                  <Select
+                    id="ooc-member-manager"
+                    label="Reports to"
+                    value={draft.reports_to}
+                    options={managerOptions}
+                    onChange={(e) => set('reports_to', e.target.value)}
+                  />
+                </div>
+                <div className="tcc-form__pair">
+                  <Input
+                    id="ooc-member-start"
+                    label="Term start"
+                    type="date"
+                    value={draft.term_start}
+                    onChange={(e) => set('term_start', e.target.value)}
+                  />
+                  <Input
+                    id="ooc-member-end"
+                    label="Term end"
+                    type="date"
+                    value={draft.term_end}
+                    onChange={(e) => set('term_end', e.target.value)}
+                  />
+                </div>
+                <Checkbox
+                  label="Graduating (their covered sectors will need a handoff)"
+                  checked={draft.is_graduating}
+                  onChange={(e) => set('is_graduating', e.target.checked)}
+                />
+              </>
+            )}
             <fieldset className="ooc-fieldset">
               <legend>Sector coverage</legend>
               <div className="ooc-checks">

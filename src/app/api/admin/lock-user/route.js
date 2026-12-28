@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { withAdmin } from '@/lib/admin/guard';
 import { mayActOnAccount } from '@/lib/admin/identity';
+import { findAccountByEmail } from '@/lib/admin/accounts';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -42,26 +43,7 @@ export const POST = withAdmin('users.lock', async (request, { user, identity, au
   }
 
   try {
-    let targetUser = null;
-    let page = 1;
-    const perPage = 1000;
-
-    while (!targetUser && page <= 50) {
-      const { data: listData, error: listErr } = await admin.auth.admin.listUsers({
-        page,
-        perPage,
-      });
-      if (listErr) {
-        console.error('[admin/lock-user] listUsers failed:', listErr);
-        return NextResponse.json({ error: listErr.message }, { status: 500 });
-      }
-      const users = listData?.users ?? [];
-      targetUser = users.find((u) => u.email?.toLowerCase() === email);
-      if (targetUser) break;
-      if (users.length < perPage) break;
-      page += 1;
-    }
-
+    const targetUser = await findAccountByEmail(admin, email);
     if (!targetUser) {
       return NextResponse.json({ error: `No user found with email ${email}` }, { status: 404 });
     }
@@ -86,6 +68,13 @@ export const POST = withAdmin('users.lock', async (request, { user, identity, au
 
     const { error: profileErr } = await admin.from('profiles').update(updates).eq('id', userId);
 
+    if (profileErr?.code === 'P0001') {
+      audit.reason('last_super_admin');
+      return NextResponse.json(
+        { error: 'Ezana needs at least one Super Admin who can sign in.' },
+        { status: 409 },
+      );
+    }
     if (profileErr) {
       console.error('[admin/lock-user] profile update failed:', profileErr);
       return NextResponse.json({ error: profileErr.message }, { status: 500 });

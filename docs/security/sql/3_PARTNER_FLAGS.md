@@ -1,6 +1,8 @@
 # SQL 3: partner flags
 
-**Status: proposed, not run. Optional.** Since this release the flag grants nothing: partner access
+**Status: live in production.** Applied before December 28, 2026, 00:50 UTC, and checked then by
+reading only: part A: the leftover test flag is cleared. Part B (the badge on the company account) is still open and optional.
+Since this release the flag grants nothing: partner access
 needs an active row in `partners`. These statements only tidy the badge.
 
 | Accounts | What they are                                                                | Recommendation                            |

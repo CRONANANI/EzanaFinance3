@@ -1232,12 +1232,20 @@ test('server: provider outage still gives a useful, honest partial answer', asyn
 
 /* ── privacy, gates and wiring ──────────────────────────────────────────── */
 
-test('privacy: a personal answer is private and never filed under an organization', () => {
+test('privacy: a personal answer is private and never filed under an organization', async () => {
   const run = runFromPayload(ask(Q, REFERENCE()), { runId: 'r', startedAt: '', durationMs: 1 });
   assert.equal(run.private, true);
   assert.equal(run.orgId, null);
   const route = read('src/app/api/sonar/research/route.js');
-  assert.match(route, /answered && !run\.private && !orgId && !attachment \? rememberRun/);
+  /* Shared memory: the run itself is refused, whatever the route passes beside it. */
+  const { classifyRun, mayEnterShared } = await import('../src/lib/sonar/data-scope.js');
+  assert.equal(classifyRun(run).scope, 'user_private');
+  assert.ok(run.evidence.length > 0 && !run.evidence.some(mayEnterShared(run)));
+  assert.match(
+    route,
+    /const madeFrom = \{ orgId, attachment: Boolean\(attachment\), parentScope \}/,
+  );
+  assert.match(route, /answered \? rememberRun\(admin, run, madeFrom\)/);
   assert.match(route, /orgId: portfolioAsk \? run\.orgId : orgId/);
   assert.match(route, /readPreviousPortfolio\(\s*admin,\s*access\.user\.id,/);
   assert.match(

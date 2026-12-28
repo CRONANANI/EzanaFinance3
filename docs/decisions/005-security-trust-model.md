@@ -13,7 +13,7 @@ failed open, client-reported signals drove account disabling.
 Codified trust rules:
 
 1. Identity: only `requireUser`/`getAuthUser` server-side; roles only from
-   `app_metadata`, `ADMIN_EMAILS`, or membership rows. `user_metadata` is
+   `app_metadata`, the `admin_users` table, or membership rows. `user_metadata` is
    user-writable and is NEVER an authorization input.
 2. Inbound machine traffic (webhooks/crons) fails CLOSED: missing secret =>
    reject, plus signature and freshness checks.

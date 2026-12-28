@@ -20,10 +20,7 @@ export async function getEffectivePermissions(supabase, member) {
         'org_role_id, is_primary, team_id, org_roles(name, slug, permissions, permission_tier, rank, category)',
       )
       .eq('org_member_id', member.id),
-    supabase
-      .from('org_member_permissions')
-      .select('permission_key')
-      .eq('org_member_id', member.id),
+    supabase.from('org_member_permissions').select('permission_key').eq('org_member_id', member.id),
   ]);
 
   const overrides = (overrideRows || []).map((r) => r.permission_key);

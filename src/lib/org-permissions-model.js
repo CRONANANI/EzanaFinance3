@@ -4,15 +4,15 @@
  *
  * Who may change what (checked again on the server for every change, see
  * decideChange):
- *   - only members whose ROLE DEFAULTS include grant_permissions (executive,
- *     Senior PM, PM). A stored extra never makes someone a grantor.
- *   - only for an active member whose manager in the org chart is the viewer,
- *     in the same council, and never for themselves.
+ *   - only executives (their role default grant_permissions). A stored extra
+ *     never makes someone a grantor, and managing people does not either.
+ *   - only for an active member of the same council who is not an executive,
+ *     and never for themselves.
  *   - only the rights in ASSIGNABLE_PERMISSIONS.
  *   - a grant only for a right the grantor holds themselves (executives hold
  *     all eight), that is not already the member's role default, and that
  *     does something at the member's role.
- *   - a revoke of any stored extra on a direct report, whoever granted it.
+ *   - a revoke of any stored extra, whoever granted it.
  */
 import { getMemberPermissions } from './org-permissions-config.js';
 import { getExtendedPermissions } from './orgPermissionsExtended.js';
@@ -112,6 +112,12 @@ export function roleLabel(m) {
   return ROLE_LABEL[m.role] || 'Member';
 }
 
+/** Whose rights this person sees: an executive, everyone below; anyone else, their own reports. */
+export const seesRightsOf = (viewer) => (m) =>
+  m.id !== viewer.id &&
+  m.is_active !== false &&
+  (isGrantor(viewer) ? m.role !== 'executive' : m.reports_to === viewer.id);
+
 /** Role defaults among the eight rights (manage positions comes with the
  *  executive and portfolio manager roles, as the holdings routes read it). */
 export function roleDefaults(member) {
@@ -122,7 +128,7 @@ export function roleDefaults(member) {
 
 /** Can this member grant at all? Role defaults only, never a stored extra. */
 export function isGrantor(member) {
-  if (!member || member.is_active === false) return false;
+  if (member?.role !== 'executive' || member.is_active === false) return false;
   return getMemberPermissions(member, []).includes('grant_permissions');
 }
 
@@ -159,9 +165,7 @@ export function decideChange({ viewer, viewerExtras = [], target, key, action })
     return no(403, 'You cannot change your own permissions.');
   }
   if (target.org_id !== viewer.org_id) return no(403, 'That member is not in your council.');
-  if (target.reports_to !== viewer.id) {
-    return no(403, 'You can change permissions only for people who report to you.');
-  }
+  if (target.role === 'executive') return no(403, 'Executives already hold every right.');
   if (target.is_active === false) return no(403, 'That member is not active.');
   if (action === 'revoke') return { ok: true };
   if (roleDefaults(target).includes(key)) {
@@ -286,7 +290,7 @@ export function applyChange(payload, { memberId, key, action, by, byName, at }) 
  * Build the page payload from rows the server (or the sample) read.
  * @param {object} viewer org_members row of the viewer
  * @param {string[]} viewerExtraRows stored extras of the viewer [{ permission_key, granted_by, granted_at }]
- * @param {object[]} reports active direct reports (org_members rows)
+ * @param {object[]} reports the members the viewer sees (seesRightsOf)
  * @param {object[]} extraRows stored extras of those reports [{ org_member_id, permission_key, granted_by, granted_at }]
  * @param {Map<string,string>} names member id to display name
  */

@@ -7,7 +7,7 @@
  *
  * Who sees what (the server checks every change again; hiding is only a
  * convenience):
- *   executive, senior PM, PM   grant rights they hold to direct reports, revoke extras
+ *   executive                  grants rights to the council's other members, revokes extras
  *   junior PM, analysts        view only: their own access, and their reports if any
  *
  * The page renders inside TeamHubShell (the shared sidebar), which the layout
@@ -180,7 +180,7 @@ function Matrix({ payload, saving, onGrant, onRevoke }) {
   const { viewer, reports } = payload;
   return (
     <>
-      <div className="tpm-matrix" role="region" aria-label="Rights by direct report" tabIndex={0}>
+      <div className="tpm-matrix" role="region" aria-label="Rights by member" tabIndex={0}>
         <table className="tpm-table">
           <thead>
             <tr>
@@ -280,9 +280,9 @@ function GrantRules({ viewer }) {
     <section className="tcc-section" aria-labelledby="tpm-rules">
       <Head id="tpm-rules" title="What you can grant" />
       <p className="tpm-prose">
-        You can grant only rights you hold yourself, only to people who report to you in the org
-        chart, and never to yourself. Role defaults are always on; to change them, change the
-        member&apos;s role in the org chart.
+        Executives grant rights, to anyone in the council who is not an executive, and never to
+        themselves. Role defaults are always on; to change them, change the member&apos;s role in
+        the org chart.
       </p>
       <p className="tpm-prose">
         {cannot.length
@@ -535,17 +535,17 @@ export function TeamPermissionsPage({ initialData, sampleViewer }) {
         <div className="tcc-kpistrip tpm-kpis" role="list" aria-label="Permission figures">
           <Kpi
             icon="bi-people"
-            label="Direct reports"
+            label="Members"
             loading={loading}
             value={failed ? null : counts?.reports}
-            title="Active members who report to you in the org chart"
+            title="Active members listed on this page"
           />
           <Kpi
             icon="bi-check2-circle"
             label="Active extras"
             loading={loading}
             value={failed ? null : counts?.extras}
-            title="Stored extras across your direct reports"
+            title="Stored extras across the members on this page"
           />
           <Kpi
             icon="bi-key"
@@ -647,11 +647,15 @@ export function TeamPermissionsPage({ initialData, sampleViewer }) {
         {(viewer.canGrant || hasReports) && (
           <div className="tcc-row tcc-row--single">
             <section className="tcc-section" aria-labelledby="tpm-matrix">
-              <Head id="tpm-matrix" title="Direct reports" count={reports.length} />
+              <Head
+                id="tpm-matrix"
+                title={viewer.canGrant ? 'Members' : 'Direct reports'}
+                count={reports.length}
+              />
               <p className="tpm-lede">
                 {viewer.canGrant
-                  ? `People who report to ${sampleActive ? viewer.name : 'you'} (${viewer.roleLabel}) in the org chart. Grant or revoke extras; role defaults stay on.`
-                  : 'People who report to you in the org chart. Your role cannot grant rights, so this is view only.'}
+                  ? 'Everyone in the council who is not an executive. Grant or revoke extras; role defaults stay on.'
+                  : 'People who report to you in the org chart. Executives grant and revoke rights, so this is view only.'}
               </p>
               {error && (
                 <p className="tpm-msg tpm-msg--error" role="alert">
@@ -677,7 +681,11 @@ export function TeamPermissionsPage({ initialData, sampleViewer }) {
                 />
               ) : (
                 <p className="tcc-state">
-                  <span>Nobody reports to you in the org chart yet.</span>
+                  <span>
+                    {viewer.canGrant
+                      ? 'The council has no other members yet.'
+                      : 'Nobody reports to you in the org chart yet.'}
+                  </span>
                   <ArrowLink href={ORG_CHART_HREF}>Set reporting lines in the org chart</ArrowLink>
                 </p>
               )}

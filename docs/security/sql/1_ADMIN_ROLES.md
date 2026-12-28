@@ -1,9 +1,12 @@
 # SQL 1: administrative roles
 
-**Status: proposed, not run.** Tested on a local database (`npm run test:security-db`).
+**Status: live in production.** Applied before December 28, 2026, 00:50 UTC, and checked then by
+reading only: `admin_users` has row security on, no access for browsers, both triggers, and exactly one active Super Admin (granted 00:44 UTC).
+Tested on a local database (`npm run test:security-db`).
 
 Creates the table that becomes the one authority for admin rights. Nothing changes until step 2:
-while the table has no Super Admin, the `ADMIN_EMAILS` list keeps deciding.
+at the time this ran, the `ADMIN_EMAILS` list decided until the table had a Super Admin. That
+fallback is gone: an empty or missing table now opens nothing to anyone.
 
 ## Step 1. Create the table
 
@@ -84,13 +87,9 @@ select user_id, role, status, granted_at from public.admin_users;
 
 ## Undo
 
-Back to the email list, at once:
-
-```sql
-alter table public.admin_users disable trigger admin_users_guard;
-delete from public.admin_users;
-alter table public.admin_users enable trigger admin_users_guard;
-```
+There is none any more. Emptying the table would leave the platform with no administrator, and
+nothing takes over. A wrong role is corrected on `/admin/access`, or with step 2 for another
+account.
 
 ## If the owner is ever locked out
 

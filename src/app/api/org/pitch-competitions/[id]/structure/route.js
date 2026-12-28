@@ -30,7 +30,12 @@ async function roomInComp(supabase, compId, roomId) {
   return !!data && data.pitch_rounds?.competition_id === compId;
 }
 async function rowInComp(supabase, table, compId, id) {
-  const { data } = await supabase.from(table).select('id').eq('id', id).eq('competition_id', compId).maybeSingle();
+  const { data } = await supabase
+    .from(table)
+    .select('id')
+    .eq('id', id)
+    .eq('competition_id', compId)
+    .maybeSingle();
   return !!data;
 }
 
@@ -81,12 +86,14 @@ export const POST = withApiGuard(
         return error ? bad(error.message, 500) : ok({ round: data });
       }
       case 'remove_round': {
-        if (!(await roundInComp(supabase, compId, body.round_id))) return bad('round not in competition');
+        if (!(await roundInComp(supabase, compId, body.round_id)))
+          return bad('round not in competition');
         const { error } = await supabase.from('pitch_rounds').delete().eq('id', body.round_id);
         return error ? bad(error.message, 500) : ok({});
       }
       case 'add_room': {
-        if (!(await roundInComp(supabase, compId, body.round_id))) return bad('round not in competition');
+        if (!(await roundInComp(supabase, compId, body.round_id)))
+          return bad('round not in competition');
         const name = String(body.name || '').trim();
         if (!name) return bad('name is required');
         const { data, error } = await supabase
@@ -103,7 +110,8 @@ export const POST = withApiGuard(
         return error ? bad(error.message, 500) : ok({ room: data });
       }
       case 'remove_room': {
-        if (!(await roomInComp(supabase, compId, body.room_id))) return bad('room not in competition');
+        if (!(await roomInComp(supabase, compId, body.room_id)))
+          return bad('room not in competition');
         const { error } = await supabase.from('pitch_rooms').delete().eq('id', body.room_id);
         return error ? bad(error.message, 500) : ok({});
       }
@@ -127,7 +135,8 @@ export const POST = withApiGuard(
         return error ? bad(error.message, 500) : ok({ team: data });
       }
       case 'update_team': {
-        if (!(await rowInComp(supabase, 'pitch_teams', compId, body.team_id))) return bad('team not in competition');
+        if (!(await rowInComp(supabase, 'pitch_teams', compId, body.team_id)))
+          return bad('team not in competition');
         const patch = {};
         for (const k of ['team_name', 'ticker']) if (k in body) patch[k] = body[k] || null;
         if ('side' in body) {
@@ -135,7 +144,8 @@ export const POST = withApiGuard(
           patch.side = body.side || null;
         }
         if ('status' in body) {
-          if (!['invited', 'registered', 'submitted', 'withdrawn'].includes(body.status)) return bad('invalid status');
+          if (!['invited', 'registered', 'submitted', 'withdrawn'].includes(body.status))
+            return bad('invalid status');
           patch.status = body.status;
         }
         if (!Object.keys(patch).length) return bad('nothing to update');
@@ -148,9 +158,11 @@ export const POST = withApiGuard(
         return error ? bad(error.message, 500) : ok({ team: data });
       }
       case 'assign_team': {
-        if (!(await rowInComp(supabase, 'pitch_teams', compId, body.team_id))) return bad('team not in competition');
+        if (!(await rowInComp(supabase, 'pitch_teams', compId, body.team_id)))
+          return bad('team not in competition');
         const roomId = body.room_id || null;
-        if (roomId && !(await roomInComp(supabase, compId, roomId))) return bad('room not in competition');
+        if (roomId && !(await roomInComp(supabase, compId, roomId)))
+          return bad('room not in competition');
         const { data, error } = await supabase
           .from('pitch_teams')
           .update({ room_id: roomId })
@@ -160,7 +172,8 @@ export const POST = withApiGuard(
         return error ? bad(error.message, 500) : ok({ team: data });
       }
       case 'remove_team': {
-        if (!(await rowInComp(supabase, 'pitch_teams', compId, body.team_id))) return bad('team not in competition');
+        if (!(await rowInComp(supabase, 'pitch_teams', compId, body.team_id)))
+          return bad('team not in competition');
         const { error } = await supabase.from('pitch_teams').delete().eq('id', body.team_id);
         return error ? bad(error.message, 500) : ok({});
       }
@@ -183,20 +196,27 @@ export const POST = withApiGuard(
         return error ? bad(error.message, 500) : ok({ judge: data });
       }
       case 'remove_judge': {
-        if (!(await rowInComp(supabase, 'pitch_judges', compId, body.judge_id))) return bad('judge not in competition');
+        if (!(await rowInComp(supabase, 'pitch_judges', compId, body.judge_id)))
+          return bad('judge not in competition');
         const { error } = await supabase.from('pitch_judges').delete().eq('id', body.judge_id);
         return error ? bad(error.message, 500) : ok({});
       }
       case 'assign_judge': {
-        if (!(await roomInComp(supabase, compId, body.room_id))) return bad('room not in competition');
-        if (!(await rowInComp(supabase, 'pitch_judges', compId, body.judge_id))) return bad('judge not in competition');
+        if (!(await roomInComp(supabase, compId, body.room_id)))
+          return bad('room not in competition');
+        if (!(await rowInComp(supabase, 'pitch_judges', compId, body.judge_id)))
+          return bad('judge not in competition');
         const { error } = await supabase
           .from('pitch_room_judges')
-          .upsert({ room_id: body.room_id, judge_id: body.judge_id }, { onConflict: 'room_id,judge_id' });
+          .upsert(
+            { room_id: body.room_id, judge_id: body.judge_id },
+            { onConflict: 'room_id,judge_id' },
+          );
         return error ? bad(error.message, 500) : ok({});
       }
       case 'unassign_judge': {
-        if (!(await roomInComp(supabase, compId, body.room_id))) return bad('room not in competition');
+        if (!(await roomInComp(supabase, compId, body.room_id)))
+          return bad('room not in competition');
         const { error } = await supabase
           .from('pitch_room_judges')
           .delete()

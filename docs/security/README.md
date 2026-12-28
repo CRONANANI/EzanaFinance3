@@ -15,9 +15,12 @@ database changes, each with its check and its undo.
 | When does a change apply?        | On the next request. Admin tools read the role every time                         |
 | What if the role cannot be read? | Access is refused                                                                 |
 
-**Until the table has a Super Admin**, the `ADMIN_EMAILS` list still decides, exactly as before,
-and a confirmed address is required. The two never add up: once the table decides, the list and
-`app_metadata.role` count for nothing. The list can then be deleted from Vercel.
+Nothing takes over when the table is empty, missing or unreadable: no admin tool opens for anyone.
+The old `ADMIN_EMAILS` list and `app_metadata.role` count for nothing and are not read.
+
+Super Admins manage roles at `/admin/access`, one account at a time, with a reason and a fresh
+authenticator code. Nobody changes their own role, and the database keeps the last Super Admin.
+`/admin/audit` shows the security log.
 
 An administrative role never makes someone a partner or a council member and never opens another
 person's portfolio, conversations, drafts or council. No capability does that, and none may be
@@ -68,7 +71,78 @@ codes, never request bodies, addresses, keys or research.
 | An ordinary change worked but cannot be recorded | The change stands; the server log has the entry                   |
 | Someone signed out tries an admin route          | Refused and rate limited; not stored, so it cannot fill the table |
 
-Read it at `GET /api/admin/audit` (`audit.read`), 100 rows at a time.
+Read it at `/admin/audit` (`audit.read`), 100 rows at a time, by date, person, target, council, result
+and kind of event. "No result recorded" means an action started and its ending was never written: it
+may have worked, so check what it acted on and the server log for that request id.
+
+Council changes to roles and permissions are written there as well (`org_access_changed`), and so
+are second steps that passed or failed.
+
+Actions, refusals and locks are kept two years, other events 90 days, rate-limit noise 30 days
+(`sql/5_SECURITY_LOG.md`). Copy the table before changing any of this.
+
+## When the database cannot answer
+
+`src/lib/auth/account-lock.js` asks whether an account is locked. Three answers: open, locked, unknown.
+
+| Request                                                             | Unknown means                                    |
+| ------------------------------------------------------------------- | ------------------------------------------------ |
+| Admin, billing, council, partner, Sonar and every other private API | 503 `ACCOUNT_CHECK_UNAVAILABLE`, nothing runs    |
+| A private page                                                      | A short "One moment" page (503) that tries again |
+| Public market data and articles                                     | Go on                                            |
+
+Nobody is signed out for it, and no answer is remembered: a lock counts on the next request.
+
+## Councils
+
+- Ranks, titles, reporting lines, terms and permissions: executives only. The last one stays.
+- Research: only the author changes the words. Managers review. Approved work is archived, never
+  deleted, and each change keeps the earlier version.
+- A file is deleted by whoever uploaded it or an executive, never from approved research.
+- A vote belongs to the person who cast it, while voting is open.
+- An interviewer sees and scores only the applicants a manager assigned to them.
+- Every read and write names one council, and the caller is an active member of it.
+
+The app holds these rules today. The database holds them too once `sql/6_COUNCIL_GOVERNANCE.md` runs.
+
+## Private and shared in Sonar
+
+`src/lib/sonar/data-scope.js` puts every run in one scope: public, personal, council, partner or
+attachment. Only a public run, built only on sources in its `PUBLIC_SOURCES` list, enters shared
+memory. An unknown source, and anything built on a private run, is private. A stored row is checked
+again when it is read. A public link ends after 90 days, and never opens council research.
+
+## Secrets
+
+Generate each with `openssl rand -base64 48`, in your own terminal. Set it in Vercel (Project,
+Settings, Environment Variables, Production, marked Sensitive), then redeploy. Never paste one into a
+chat, a ticket or a file in this repository.
+
+| Setting                       | Do                                                                | What happens                                           | Check                                                  |
+| ----------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
+| `APP_CONTEXT_SECRET`          | Add. Until then the sign-in code key stands in                    | Open sessions return to Personal once, still signed in | `/api/readyz` with the monitor key says `dedicated`    |
+| `CRON_SECRET`                 | Make sure it is its own value. Change once a year                 | Vercel sends the new one by itself                     | The next scheduled job answers 200                     |
+| `ADMIN_LOCK_SECRET`           | Change, since it once opened admin tools                          | Update the uptime monitor with it                      | The monitor shows details again                        |
+| `COMPETITIONS_SERVICE_SECRET` | Leave unset unless a script starts competitions. Set its end date | None when unset                                        | `PATCH /api/admin/competitions` without it answers 401 |
+| `ADMIN_EMAILS`                | Delete                                                            | None: it is not read                                   | `/admin/access` still opens for you                    |
+
+To change `APP_CONTEXT_SECRET` later, move the old value to `APP_CONTEXT_SECRET_PREVIOUS` for a day.
+A key that may have leaked is changed at once, without that step.
+
+## Changing production safely
+
+Every database change is a file in `sql/` and follows the same order. `CHANGE_REGISTER.md` records it.
+
+1. Test it on the local copy: `npm run test:security-db`. The test shows the gap open before and
+   closed after, runs the file twice, and repeats ordinary work as the right people.
+2. Run its "Before" part (reads only) and write down the counts. Stop if they differ from the file.
+3. Have a backup from today (Supabase, Database, Backups).
+4. Get the owner's approval for that one file.
+5. Run it when few people are on. Each file sets a short lock timeout: if it cannot get the lock it
+   stops with nothing changed. Try again later.
+6. Run its "Check" part, then one ordinary action as a member, a manager and an outsider.
+7. If something breaks, correct the one rule or switch that feature off. Do not bring back a rule that
+   let one council see another.
 
 ## If the owner is locked out
 
@@ -76,9 +150,10 @@ Read it at `GET /api/admin/audit` (`audit.read`), 100 rows at a time.
 2. Open the SQL editor and run step 2 of `sql/1_ADMIN_ROLES.md` with the right user id.
 3. If the second step is lost: in Supabase, Authentication, Users, remove that account's factor,
    then set up a new one.
-4. If roles cannot be read at all, run its undo: the `ADMIN_EMAILS` list decides again.
+4. If `ADMIN_MFA_ENFORCED` is on and nobody can pass it, set it to `false` in Vercel and redeploy.
 
-There is no back door in the app. Keep two people able to reach the Supabase project.
+There is no back door in the app. Keep two people able to reach the Supabase project, each with
+two-step sign-in on Supabase, Vercel and GitHub.
 
 ## Adding or changing an administrative tool
 
@@ -103,3 +178,25 @@ them from running.
 
 `npm run test:security-db` runs the proposed SQL on a throwaway local Postgres with a copy of the
 live council rules.
+
+## The rules that must hold
+
+`npm run test:security-invariants` checks that each rule below still has its test, and runs in CI.
+
+| Rule                                                          | Held by                                               |
+| ------------------------------------------------------------- | ----------------------------------------------------- |
+| One system decides who administers                            | `admin-security`                                      |
+| Nothing a user can edit decides access                        | `admin-security`, `app-context`                       |
+| A paid plan alone never opens someone's private data          | `security-invariants`                                 |
+| A platform administrator is not a member of any council by it | `admin-security`                                      |
+| A partner flag is not partner access                          | `admin-security`                                      |
+| Private things need proven ownership or membership            | `admin-security`, `council-governance`, `security-db` |
+| Private Sonar work never reaches shared memory                | `sonar-scope`                                         |
+| Nothing sensitive goes on when the permission check fails     | `fail-closed`, `admin-security`                       |
+| Nothing sensitive an administrator does goes unrecorded       | `admin-security`                                      |
+| Nobody changes another member's vote                          | `security-db`                                         |
+| No secret in the repository, and none printed                 | `security-invariants`                                 |
+| No database change without a check and a way back             | `security-invariants`                                 |
+
+A test finds the mistakes it was written for. It cannot tell whether a filter names the right council
+or a new table needs a rule: changes to the areas listed above need a person's security review.

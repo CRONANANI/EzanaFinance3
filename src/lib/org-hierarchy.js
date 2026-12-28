@@ -3,15 +3,14 @@
  * role-edit permission rules. Shared by the org-chart API (to flag which
  * members the viewer may edit) and the role-edit API (to enforce it).
  *
- * Permission ladder (rank 0 = top):
- *   - The President can edit anyone's role.
- *   - Everyone else can edit only members STRICTLY below their own rank
- *     who are either in their reporting subtree (walking `reports_to`)
- *     or on their own desk (covers Senior Analyst → Analyst, since
- *     analysts report to the desk lead rather than the senior analyst).
- *   - A member may only ASSIGN tiers strictly below their own rank
+ * Who may change ranks, titles, teams and reporting lines (Dec 28 2026; the
+ * database holds the same rule, docs/security/sql/6_COUNCIL_GOVERNANCE.md):
+ *   - Only executives. Managing analysts does not include changing their rank.
+ *   - The President can edit anyone; other executives only members STRICTLY
+ *     below their own rank.
+ *   - An executive may only ASSIGN tiers strictly below their own rank
  *     (the President may assign any tier, including a successor President).
- *   - Nobody edits their own role.
+ *   - Nobody edits their own role, and a council always keeps one executive.
  */
 
 // Rank 0 = top. Junior/quant tiers use fractional ranks so they slot into the
@@ -118,20 +117,21 @@ export function isInReportingSubtree(member, candidateAncestorId, membersById) {
   return false;
 }
 
+/** The stored role decides, never the tier alone. */
+export const isExecutive = (m) => m?.role === 'executive' && m?.is_active !== false;
+
 /** May `editor` change `target`'s role? (both are org_members rows) */
-export function canEditMember(editor, target, membersById) {
-  if (!editor || !target || editor.id === target.id) return false;
+export function canEditMember(editor, target) {
+  if (!editor || !target || editor.id === target.id || !isExecutive(editor)) return false;
   const editorRank = tierRank(editor);
-  if (editorRank === 0) return true; // President edits anyone.
-  if (tierRank(target) <= editorRank) return false; // Only strictly below.
-  if (isInReportingSubtree(target, editor.id, membersById)) return true;
-  // Same desk: a higher tier may edit lower tiers on their own team.
-  return Boolean(editor.team_id && editor.team_id === target.team_id);
+  return editorRank === 0 || tierRank(target) > editorRank;
 }
 
-/** Tier ids `editor` is allowed to assign. */
-export function assignableTiers(editor) {
-  const editorRank = tierRank(editor);
-  if (editorRank === 0) return ORG_TIERS.map((t) => t.id);
-  return ORG_TIERS.filter((t) => t.rank > editorRank).map((t) => t.id);
+/** Tiers strictly below this member's own rank (the President: all of them). */
+export function tiersBelow(member) {
+  const rank = tierRank(member);
+  return ORG_TIERS.filter((t) => rank === 0 || t.rank > rank).map((t) => t.id);
 }
+
+/** Tier ids `editor` may give someone who is already in the council. */
+export const assignableTiers = (editor) => (isExecutive(editor) ? tiersBelow(editor) : []);

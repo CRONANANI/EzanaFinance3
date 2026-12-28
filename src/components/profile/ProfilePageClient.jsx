@@ -289,7 +289,7 @@ export function ProfilePageClient({ username }) {
       }
 
       const viewerIsOwner = user?.id === prof.id;
-      const showTrades = viewerIsOwner || prof.privacy_show_trades !== false;
+      const showTrades = viewerIsOwner || prof.privacy_show_trades === true;
 
       if (!showTrades) {
         setPrivacyBlocked(true);

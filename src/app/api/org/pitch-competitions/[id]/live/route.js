@@ -11,7 +11,11 @@ const ROOM_STATUSES = ['scheduled', 'in_progress', 'running_late', 'done'];
 const TEAM_STATUSES = ['upcoming', 'on_deck', 'presenting', 'complete'];
 
 async function loadComp(supabase, id) {
-  const { data } = await supabase.from('pitch_competitions').select('id, host_org_id, name, status').eq('id', id).maybeSingle();
+  const { data } = await supabase
+    .from('pitch_competitions')
+    .select('id, host_org_id, name, status')
+    .eq('id', id)
+    .maybeSingle();
   return data || null;
 }
 
@@ -36,9 +40,17 @@ export const GET = withApiGuard(
     const roundIds = (rounds || []).map((r) => r.id);
     const [{ data: rooms }, { data: teams }] = await Promise.all([
       roundIds.length
-        ? supabase.from('pitch_rooms').select('id, round_id, name, location, starts_at, ends_at, live_status, running_offset_min').in('round_id', roundIds)
+        ? supabase
+            .from('pitch_rooms')
+            .select(
+              'id, round_id, name, location, starts_at, ends_at, live_status, running_offset_min',
+            )
+            .in('round_id', roundIds)
         : Promise.resolve({ data: [] }),
-      supabase.from('pitch_teams').select('id, team_name, ticker, room_id, org_id, presentation_status').eq('competition_id', comp.id),
+      supabase
+        .from('pitch_teams')
+        .select('id, team_name, ticker, room_id, org_id, presentation_status')
+        .eq('competition_id', comp.id),
     ]);
 
     const teamsByRoom = new Map();
@@ -88,14 +100,16 @@ export const POST = withApiGuard(
     if (body.action === 'room') {
       const patch = {};
       if ('live_status' in body) {
-        if (!ROOM_STATUSES.includes(body.live_status)) return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
+        if (!ROOM_STATUSES.includes(body.live_status))
+          return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
         patch.live_status = body.live_status;
       }
       if ('running_offset_min' in body) {
         const n = Number(body.running_offset_min);
         patch.running_offset_min = Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
       }
-      if (!Object.keys(patch).length) return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
+      if (!Object.keys(patch).length)
+        return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
       // RLS (host write on rooms via round→competition) enforces ownership.
       const { error } = await supabase.from('pitch_rooms').update(patch).eq('id', body.room_id);
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -103,7 +117,8 @@ export const POST = withApiGuard(
     }
 
     if (body.action === 'team') {
-      if (!TEAM_STATUSES.includes(body.presentation_status)) return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
+      if (!TEAM_STATUSES.includes(body.presentation_status))
+        return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
       const { error } = await supabase
         .from('pitch_teams')
         .update({ presentation_status: body.presentation_status })

@@ -8,7 +8,11 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 async function loadComp(supabase, id) {
-  const { data } = await supabase.from('pitch_competitions').select('id, host_org_id').eq('id', id).maybeSingle();
+  const { data } = await supabase
+    .from('pitch_competitions')
+    .select('id, host_org_id')
+    .eq('id', id)
+    .maybeSingle();
   return data || null;
 }
 
@@ -27,7 +31,10 @@ export const GET = withApiGuard(
       .select('id, title, body, created_at')
       .eq('competition_id', comp.id)
       .order('created_at', { ascending: false });
-    return NextResponse.json({ announcements: data || [], canManage: canManageCompetition(member, comp) });
+    return NextResponse.json({
+      announcements: data || [],
+      canManage: canManageCompetition(member, comp),
+    });
   },
   { requireAuth: true },
 );

@@ -45,7 +45,7 @@ export const GET = withApiGuard(
   { requireAuth: true },
 );
 
-/* ── PATCH: update a member's chart fields + sector coverage (manager only) ─ */
+/* ── PATCH: a member's chart fields (executives) and sector coverage (managers) ─ */
 export const PATCH = withApiGuard(
   async (request) => {
     const supabase = getUserClient();
@@ -74,6 +74,16 @@ export const PATCH = withApiGuard(
       return NextResponse.json({ error: 'member_id is required' }, { status: 400 });
     }
 
+    // Titles, reporting lines and terms are the council's structure: executives only.
+    // Portfolio managers keep sector coverage, which says who follows what.
+    const STRUCTURE = ['title', 'reports_to', 'term_start', 'term_end', 'is_graduating'];
+    if (member.role !== 'executive' && STRUCTURE.some((k) => k in body)) {
+      return NextResponse.json(
+        { error: 'Only an executive can change titles, reporting lines and terms' },
+        { status: 403 },
+      );
+    }
+
     // Target must belong to the caller's org.
     const { data: target } = await supabase
       .from('org_members')
@@ -95,6 +105,17 @@ export const PATCH = withApiGuard(
           { error: 'A member cannot report to themselves' },
           { status: 400 },
         );
+      }
+      if (body.reports_to) {
+        const { data: boss } = await supabase
+          .from('org_members')
+          .select('id')
+          .eq('id', body.reports_to)
+          .eq('org_id', member.org_id)
+          .eq('is_active', true)
+          .maybeSingle();
+        if (!boss)
+          return NextResponse.json({ error: 'Choose a member of your council' }, { status: 400 });
       }
       update.reports_to = body.reports_to || null;
     }

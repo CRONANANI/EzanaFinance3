@@ -23,7 +23,9 @@ export const GET = withApiGuard(
 
     const { data, error } = await supabase
       .from('org_competition_badges')
-      .select('id, badge_key, placement, role_at_event, competition_name, host_org_name, awarded_at')
+      .select(
+        'id, badge_key, placement, role_at_event, competition_name, host_org_name, awarded_at',
+      )
       .eq('org_member_id', memberId)
       .order('awarded_at', { ascending: false });
     if (error) return NextResponse.json({ badges: [] });

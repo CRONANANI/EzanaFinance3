@@ -50,14 +50,14 @@ export function canCrossDeskReview(member, pitch) {
 }
 
 /**
- * The author, or any manager, may edit the thesis until it freezes at
+ * Only the author may edit the thesis, until it freezes at
  * Cross-Desk Review (the edit route's rule).
  */
 export function canEditThesis(member, pitch) {
   if (!member || !pitch || pitch.status !== 'active') return false;
   if (isThesisFrozen(pitch.stage)) return false;
   if (!['idea', 'screening', 'deep_dive'].includes(pitch.stage)) return false;
-  return pitch.analyst_member_id === member.id || member.role !== 'analyst';
+  return pitch.analyst_member_id === member.id;
 }
 
 /**

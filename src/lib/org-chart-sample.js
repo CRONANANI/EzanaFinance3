@@ -87,7 +87,8 @@ export function buildOrgChartSample({
        and otherwise to no one; the faculty advisor reports to no one. */
     let reportsTo;
     if (tierRole === 'executive') reportsTo = isExec && p.sub !== 'Faculty Advisor' ? me : null;
-    else if (tierRole === 'portfolio_manager') reportsTo = isExec ? me : n === 3 ? null : memberOf(3);
+    else if (tierRole === 'portfolio_manager')
+      reportsTo = isExec ? me : n === 3 ? null : memberOf(3);
     else reportsTo = memberOf(PM_OF_TEAM[team]);
     return {
       id: m.id,

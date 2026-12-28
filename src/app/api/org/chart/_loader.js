@@ -70,7 +70,7 @@ export async function loadChart(supabase, member) {
     ...m,
     tier: tierOf(m).id,
     sectors: sectorsByMember.get(m.id) || [],
-    editable: canEditMember(viewerRow, m, membersById),
+    editable: canEditMember(viewerRow, m),
   }));
 
   const payload = {
@@ -84,6 +84,7 @@ export async function loadChart(supabase, member) {
       subRole: member.sub_role,
       tier: tierOf(viewerRow).id,
       canManage: MANAGER_ROLES.includes(member.role),
+      canEditStructure: member.role === 'executive',
       assignableTiers: assignableTiers(viewerRow),
     },
     members: shaped,

@@ -3,6 +3,7 @@ import { httpUrlOrNull } from '@/lib/sanitize';
 import { withApiGuard } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
 import { getCurrentOrgMember, assertOrgRole } from '@/lib/org-trading-server';
+import { applicantScope } from '@/lib/org-interviewers';
 import {
   MANAGER_ROLES,
   ATS_STAGES,
@@ -17,9 +18,9 @@ export const runtime = 'nodejs';
 
 /* GET /api/org/applicants?cohort_id= — the ATS board for one cohort.
    Returns applicants (blind-redacted server-side when the cohort form has blind
-   screening on), per-stage counts, and the recruitment stat strip. RLS scopes
-   visibility to managers + assigned interviewers; blind redaction is applied on
-   top so identity never reaches the client pre-interview. */
+   screening on), per-stage counts, and the recruitment stat strip. Managers
+   see every applicant; anyone else only those assigned to them
+   (org-interviewers.js); blind redaction is applied on top so identity never reaches the client pre-interview. */
 export const GET = withApiGuard(
   async (request) => {
     const supabase = getUserClient();
@@ -42,12 +43,15 @@ export const GET = withApiGuard(
     // Blind screening is a property of the cohort's application form.
     const blind = await cohortBlindScreening(supabase, member.org_id, cohortId);
 
-    const { data: applicants, error } = await supabase
+    const scope = await applicantScope(supabase, member);
+    let q = scope.db
       .from('org_applicants')
       .select('*')
       .eq('org_id', member.org_id)
-      .eq('cohort_id', cohortId)
-      .order('applied_at', { ascending: true });
+      .eq('cohort_id', cohortId);
+    if (scope.ids) q = q.in('id', scope.ids);
+    const { data: applicants, error } =
+      scope.ids?.length === 0 ? { data: [] } : await q.order('applied_at', { ascending: true });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
     const ids = (applicants || []).map((a) => a.id);
@@ -68,6 +72,7 @@ export const GET = withApiGuard(
       const interviewers = new Set(rows.map((r) => r.interviewer_id));
       return {
         ...shapeApplicant(a, { blind }),
+        ...(scope.ids ? { email: null } : {}),
         aggregate_star: aggregateStar(rows),
         scores_in: submittedInterviewerCount(rows),
         interviewer_count: interviewers.size,

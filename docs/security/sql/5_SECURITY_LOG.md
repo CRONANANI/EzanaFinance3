@@ -1,6 +1,8 @@
 # SQL 5: protect and trim the security log
 
-**Status: proposed, not run.** Tested on a local database (`npm run test:security-db`).
+**Status: live in production.** Applied before December 28, 2026, 00:50 UTC, and checked then by
+reading only: the log is append only, the server role cannot change or delete an entry, and the nightly clean-up is scheduled for 03:43 UTC.
+Tested on a local database (`npm run test:security-db`).
 
 **This one deletes rows.** The log holds about 176,000 entries older than 30 days that say only
 "too many requests" (95 MB). It has never been trimmed: a clean-up function exists but nothing ran

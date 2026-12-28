@@ -41,6 +41,16 @@ export async function savedInScope(supabase, userId, items) {
   return items.filter((i) => runInScope(orgOf.get(i.run_id) || null, member?.org_id || null));
 }
 
+/** Whether a run was made inside a council. Unreadable counts as yes: it is not published. */
+export async function isCouncilRun(supabase, runId) {
+  const { data, error } = await supabase
+    .from('sonar_research_runs')
+    .select('id, org_id')
+    .eq('id', runId)
+    .maybeSingle();
+  return Boolean(error) || !data || Boolean(data.org_id);
+}
+
 /** 32 random bytes as hex, made on the server only. Never logged. */
 export const newShareToken = () => crypto.randomBytes(32).toString('hex');
 

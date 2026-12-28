@@ -31,7 +31,10 @@ const userOf = (n) => id('user', n);
    original nine plus the executive bench and the analysts added in December
    2026. Keyed by surname, as before. */
 const PEOPLE = Object.fromEntries(
-  DEMO_MEMBERS.map((p) => [p.key, { n: p.n, name: p.name, role: p.role, sub: p.sub, team: p.team }]),
+  DEMO_MEMBERS.map((p) => [
+    p.key,
+    { n: p.n, name: p.name, role: p.role, sub: p.sub, team: p.team },
+  ]),
 );
 
 /*

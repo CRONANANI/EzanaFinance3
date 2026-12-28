@@ -283,13 +283,15 @@ export function isManagerRole(role) {
 
 /**
  * What the viewer may do with one document, exactly as the routes allow it:
- * - edit, submit, back to draft, supersede, delete: author or manager
- *   (PATCH, /supersede, DELETE on /research-notes/:id)
+ * - edit the text, attach files: the author only. A manager comments, raises a
+ *   review block, or sends it back to draft (Dec 28 2026)
+ * - submit, back to draft, supersede: author or manager
+ * - delete a draft: author or executive; archive approved work: author or manager
  * - pin: the PATCH route accepts it from the author or a manager
  * - exemplar: managers only
  * - publish: the author for their own work; for someone else's, an executive
  *   always, a portfolio manager with the approval right (/publish)
- * - attach: author or manager, with the upload right (held by every default
+ * - attach: the author, with the upload right (held by every default
  *   role; the server checks it)
  */
 export function noteRights(note, viewer) {
@@ -313,7 +315,9 @@ export function noteRights(note, viewer) {
   const canApprove = viewer.role === 'executive' || Boolean(viewer.canApprove);
   const status = note.status;
   const live = status !== 'superseded' && status !== 'archived';
-  const canEdit = (isAuthor || isManager) && live;
+  const canEdit = isAuthor && live;
+  const canMove = (isAuthor || isManager) && live;
+  const approved = status === 'published' || status === 'superseded';
   return {
     isAuthor,
     canEdit,
@@ -322,12 +326,13 @@ export function noteRights(note, viewer) {
     canPin: isAuthor || isManager,
     canExemplar: isManager,
     canSupersede: (isAuthor || isManager) && status === 'published',
-    canSubmit: canEdit && status === 'draft',
-    canBackToDraft: canEdit && status === 'under_review',
+    canSubmit: canMove && status === 'draft',
+    canBackToDraft: canMove && status === 'under_review',
     /* Drafts and documents under review are removed; published or superseded
        work is archived, never removed. Archived work offers neither. */
-    canDelete: (isAuthor || isManager) && status !== 'archived',
-    deleteLabel: status === 'published' || status === 'superseded' ? 'Archive' : 'Delete',
+    canDelete:
+      status !== 'archived' && (isAuthor || (approved ? isManager : viewer.role === 'executive')),
+    deleteLabel: approved ? 'Archive' : 'Delete',
     canAttach: canEdit,
   };
 }

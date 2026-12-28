@@ -12,7 +12,11 @@ const bad = (msg, status = 400) => NextResponse.json({ error: msg }, { status })
 /* A team's own org members manage its roster + each member's recruiting consent.
    Consent is opt-in only, default none, revocable — and every change is audited. */
 async function requireTeamOrg(admin, teamId, member) {
-  const { data: team } = await admin.from('pitch_teams').select('id, org_id').eq('id', teamId).maybeSingle();
+  const { data: team } = await admin
+    .from('pitch_teams')
+    .select('id, org_id')
+    .eq('id', teamId)
+    .maybeSingle();
   if (!team) return { notFound: true };
   return { team, isTeamOrg: team.org_id && team.org_id === member.org_id };
 }
@@ -25,10 +29,16 @@ async function listMembers(admin, teamId) {
     .order('full_name', { ascending: true });
   const ids = (members || []).map((m) => m.id);
   const { data: optins } = ids.length
-    ? await admin.from('pitch_talent_optin').select('pitch_team_member_id, consented, consent_scope, revoked_at').in('pitch_team_member_id', ids)
+    ? await admin
+        .from('pitch_talent_optin')
+        .select('pitch_team_member_id, consented, consent_scope, revoked_at')
+        .in('pitch_team_member_id', ids)
     : { data: [] };
   const byId = new Map((optins || []).map((o) => [o.pitch_team_member_id, o]));
-  return (members || []).map((m) => ({ ...m, optin: byId.get(m.id) || { consented: false, consent_scope: 'none' } }));
+  return (members || []).map((m) => ({
+    ...m,
+    optin: byId.get(m.id) || { consented: false, consent_scope: 'none' },
+  }));
 }
 
 export const GET = withApiGuard(
@@ -69,22 +79,39 @@ export const POST = withApiGuard(
       if (!fullName) return bad('full_name is required');
       const { data, error } = await admin
         .from('pitch_team_members')
-        .insert({ team_id: team.id, full_name: fullName, email: body?.email || null, role_on_team: body?.role_on_team || null })
+        .insert({
+          team_id: team.id,
+          full_name: fullName,
+          email: body?.email || null,
+          role_on_team: body?.role_on_team || null,
+        })
         .select('id, full_name, email, role_on_team')
         .single();
       if (error) return bad(error.message, 500);
-      return NextResponse.json({ member: { ...data, optin: { consented: false, consent_scope: 'none' } } }, { status: 201 });
+      return NextResponse.json(
+        { member: { ...data, optin: { consented: false, consent_scope: 'none' } } },
+        { status: 201 },
+      );
     }
 
     // Ensure the referenced member belongs to this team before any mutation.
     const memberId = body?.member_id;
     if (memberId) {
-      const { data: tm } = await admin.from('pitch_team_members').select('id').eq('id', memberId).eq('team_id', team.id).maybeSingle();
+      const { data: tm } = await admin
+        .from('pitch_team_members')
+        .select('id')
+        .eq('id', memberId)
+        .eq('team_id', team.id)
+        .maybeSingle();
       if (!tm) return bad('member not in team');
     }
 
     if (body.action === 'remove') {
-      const { error } = await admin.from('pitch_team_members').delete().eq('id', memberId).eq('team_id', team.id);
+      const { error } = await admin
+        .from('pitch_team_members')
+        .delete()
+        .eq('id', memberId)
+        .eq('team_id', team.id);
       if (error) return bad(error.message, 500);
       return NextResponse.json({ ok: true });
     }

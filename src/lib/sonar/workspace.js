@@ -248,6 +248,12 @@ export function attachmentBlock(name, text) {
 /** A share token is 32 random bytes as lowercase hex (64 characters). */
 export const isShareToken = (t) => typeof t === 'string' && /^[0-9a-f]{64}$/.test(t);
 
+/** A public link works for this many days after it is turned on (docs/security/sql/7). */
+export const SHARE_DAYS = 90;
+/** Unknown or unreadable date => not live. */
+export const shareIsLive = (sharedAt, now = Date.now()) =>
+  now - Date.parse(sharedAt || '') < SHARE_DAYS * 86_400_000;
+
 export const SAVED_TITLE_MAX = 160;
 
 /** A title for a saved item: the headline, else the question, trimmed to fit. */

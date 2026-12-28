@@ -21,7 +21,11 @@ const TEXT_FIELDS = ['application_prompt', 'deliverable_notes', 'eligibility_not
 const TS_FIELDS = ['registration_opens_at', 'registration_closes_at', 'deliverable_due_at'];
 
 async function loadCompMeta(supabase, id) {
-  const { data } = await supabase.from('pitch_competitions').select('id, host_org_id').eq('id', id).maybeSingle();
+  const { data } = await supabase
+    .from('pitch_competitions')
+    .select('id, host_org_id')
+    .eq('id', id)
+    .maybeSingle();
   return data || null;
 }
 
@@ -55,7 +59,10 @@ export const PUT = withApiGuard(
     const comp = await loadCompMeta(supabase, id);
     if (!comp) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     if (!canManageCompetition(member, comp)) {
-      return NextResponse.json({ error: 'Only host executives and VPs can edit the configuration.' }, { status: 403 });
+      return NextResponse.json(
+        { error: 'Only host executives and VPs can edit the configuration.' },
+        { status: 403 },
+      );
     }
 
     let body;
@@ -65,23 +72,35 @@ export const PUT = withApiGuard(
       return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
     }
 
-    const row = { competition_id: comp.id, updated_by: member.id, updated_at: new Date().toISOString() };
+    const row = {
+      competition_id: comp.id,
+      updated_by: member.id,
+      updated_at: new Date().toISOString(),
+    };
 
     if ('admission_mode' in body) {
-      if (!ADMISSION_MODES.includes(body.admission_mode)) return NextResponse.json({ error: 'Invalid admission mode' }, { status: 400 });
+      if (!ADMISSION_MODES.includes(body.admission_mode))
+        return NextResponse.json({ error: 'Invalid admission mode' }, { status: 400 });
       row.admission_mode = body.admission_mode;
     }
     if ('ticker_assignment' in body) {
-      if (!['team_choice', 'host_assigns', 'from_pool'].includes(body.ticker_assignment)) return NextResponse.json({ error: 'Invalid ticker assignment' }, { status: 400 });
+      if (!['team_choice', 'host_assigns', 'from_pool'].includes(body.ticker_assignment))
+        return NextResponse.json({ error: 'Invalid ticker assignment' }, { status: 400 });
       row.ticker_assignment = body.ticker_assignment;
     }
     if ('side_constraint' in body) {
-      if (!['either', 'long_only', 'short_only', 'host_assigns'].includes(body.side_constraint)) return NextResponse.json({ error: 'Invalid side constraint' }, { status: 400 });
+      if (!['either', 'long_only', 'short_only', 'host_assigns'].includes(body.side_constraint))
+        return NextResponse.json({ error: 'Invalid side constraint' }, { status: 400 });
       row.side_constraint = body.side_constraint;
     }
     if ('max_teams' in body) {
       const n = Number(body.max_teams);
-      row.max_teams = body.max_teams == null || body.max_teams === '' ? null : Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+      row.max_teams =
+        body.max_teams == null || body.max_teams === ''
+          ? null
+          : Number.isFinite(n) && n > 0
+            ? Math.round(n)
+            : null;
     }
     if ('max_teams_per_org' in body) {
       const n = Number(body.max_teams_per_org);

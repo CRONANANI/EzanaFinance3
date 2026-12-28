@@ -78,16 +78,14 @@ export const PATCH = withApiGuard(
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     }
     if ('accent_color' in body) {
-      const { error } = await service
-        .from('org_fund_config')
-        .upsert(
-          {
-            org_id: member.org_id,
-            accent_color: body.accent_color || null,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'org_id' },
-        );
+      const { error } = await service.from('org_fund_config').upsert(
+        {
+          org_id: member.org_id,
+          accent_color: body.accent_color || null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'org_id' },
+      );
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     }
 

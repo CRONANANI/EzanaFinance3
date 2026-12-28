@@ -82,7 +82,7 @@ export function withAdmin(id, handler) {
         return no(503, 'Admin access could not be checked. Please try again.', 'unavailable');
       if (profile.data?.is_disabled === true)
         return refuse('account_locked', no(403, 'Forbidden', 'forbidden'));
-      if (!can(identity, op.capability, op)) {
+      if (!can(identity, op.capability)) {
         /* A page asking "may I show this?" is not an attempt. */
         const res = op.hide
           ? NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -140,5 +140,5 @@ export async function isOperator(request) {
   if (serviceCaller(request, ['cron', 'monitor'])) return true;
   const { user } = await getAuthContext(request);
   if (!user) return false;
-  return can(await adminIdentity(user), 'console.access', { legacyRole: true });
+  return can(await adminIdentity(user), 'console.access');
 }

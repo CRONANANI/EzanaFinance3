@@ -55,7 +55,10 @@ const docOf = (n) => id('doc', n);
    are still on file (src/lib/org-demo/people.js). */
 const PEOPLE = Object.fromEntries([
   ...DEMO_MEMBERS.map((p) => [p.key, { n: p.n, name: p.name, role: p.role, sub: p.sub }]),
-  ...DEMO_FORMER.map((p) => [p.key, { n: p.n, name: p.name, role: p.role, sub: p.sub, alum: true }]),
+  ...DEMO_FORMER.map((p) => [
+    p.key,
+    { n: p.n, name: p.name, role: p.role, sub: p.sub, alum: true },
+  ]),
 ]);
 
 const PITCH_BODY = (thesis, valuation, catalysts, risks) =>
@@ -494,9 +497,7 @@ const DOCS = [
       'Client cash moving into higher yield products slowed again this quarter. Net new assets stayed positive, so the earnings rebuild in the original thesis is on track.',
     body: '## What changed\n\nCash sorting slowed for a third quarter.\n\n## What it means\n\n- Net interest revenue should trough this year.\n- Expense guidance was held.\n\n## Next review\n\nAfter the next monthly activity report.',
     citations: 'Monthly activity reports; council model v2.',
-    comments: [
-      ['okoye', 600, 'Good. Add the bank deposit sweep balance next time.'],
-    ],
+    comments: [['okoye', 600, 'Good. Add the bank deposit sweep balance next time.']],
   },
   {
     n: 22,
@@ -531,9 +532,7 @@ const DOCS = [
       'Manufacturing capacity for the weight-loss franchise rose as planned. Supply is no longer the main limit on sales; pricing and payer coverage now matter more.',
     body: '## Capacity\n\nTwo new sites came online on schedule.\n\n## Demand\n\nPrescriptions kept growing month over month.\n\n## Risk\n\nPayer coverage decisions in the next enrolment season.',
     citations: 'Company filings; IQVIA summaries quoted in the earnings call.',
-    comments: [
-      ['lindqvist', 500, 'Clear. Link this from the LLY dossier.'],
-    ],
+    comments: [['lindqvist', 500, 'Clear. Link this from the LLY dossier.']],
   },
   {
     n: 24,
@@ -547,15 +546,10 @@ const DOCS = [
     updated: 3,
     views: 6,
     tags: ['staples', 'screen'],
-    abstract:
-      '',
+    abstract: '',
     body: 'Screen of staples names on gross margin through the last cost cycle. Abstract to follow.',
-    comments: [
-      ['lindqvist', 40, 'Please add an abstract before this can be published.', true],
-    ],
-    files: [
-      ['Staples_margin_screen.xlsx', 742000, 'tanabe', 3],
-    ],
+    comments: [['lindqvist', 40, 'Please add an abstract before this can be published.', true]],
+    files: [['Staples_margin_screen.xlsx', 742000, 'tanabe', 3]],
   },
   {
     n: 25,
@@ -607,9 +601,7 @@ const DOCS = [
       'Services passed a quarter of revenue with a gross margin far above hardware. The mix shift supports the margin assumption in the original pitch.',
     body: '## Mix\n\nServices share of revenue by quarter.\n\n## Margin\n\nBlended gross margin rose for the fifth quarter.\n\n## Risk\n\nApp store rules in the EU and the US.',
     citations: 'Quarterly reports.',
-    comments: [
-      ['haile', 300, 'Good use of the mix chart.'],
-    ],
+    comments: [['haile', 300, 'Good use of the mix chart.']],
   },
   {
     n: 28,
@@ -628,9 +620,7 @@ const DOCS = [
       'Dealer inventories fell for two quarters, which usually comes before stronger orders. Pricing held. The thesis is intact.',
     body: '## Dealer inventory\n\nDown two quarters in a row.\n\n## Pricing\n\nPrice realisation stayed positive.\n\n## Next\n\nWatch backlog in the next report.',
     citations: 'Quarterly reports; dealer statistics.',
-    files: [
-      ['CAT_dealer_inventory.xlsx', 318000, 'romero', 22],
-    ],
+    files: [['CAT_dealer_inventory.xlsx', 318000, 'romero', 22]],
   },
   {
     n: 29,
@@ -648,9 +638,7 @@ const DOCS = [
       'How chemicals, metals and packaging companies earn money, which input costs matter, and how the council values cyclical businesses.',
     body: '## Business models\n\nChemicals, metals, construction materials, packaging.\n\n## Inputs\n\nEnergy and feedstock costs.\n\n## Valuation\n\nMid-cycle earnings, not peak earnings.',
     citations: 'Council training material.',
-    files: [
-      ['Materials_primer.pptx', 1960000, 'romero', 47],
-    ],
+    files: [['Materials_primer.pptx', 1960000, 'romero', 47]],
   },
   {
     n: 30,
@@ -668,12 +656,8 @@ const DOCS = [
       'A four factor regression of daily fund returns since inception. The fund leans to quality and momentum and carries more market beta than the IPS target.',
     body: '## Method\n\nDaily returns against market, size, value, momentum and quality factors.\n\n## Result\n\nBeta above target; quality and momentum positive.\n\n## Caveat\n\nShort history; estimates are noisy.',
     citations: 'Fund daily records; public factor returns.',
-    comments: [
-      ['marchetti', 180, 'Useful for the risk section of the term report.'],
-    ],
-    files: [
-      ['fund_factor_regression.pdf', 412000, 'fischer', 12],
-    ],
+    comments: [['marchetti', 180, 'Useful for the risk section of the term report.']],
+    files: [['fund_factor_regression.pdf', 412000, 'fischer', 12]],
   },
   {
     n: 31,
@@ -688,8 +672,7 @@ const DOCS = [
     views: 2,
     visibility: 'private',
     tags: ['quant', 'backtest'],
-    abstract:
-      '',
+    abstract: '',
     body: 'Backtest of a volatility target overlay on the fund. Draft.',
   },
   {
@@ -707,9 +690,7 @@ const DOCS = [
     abstract:
       'HON was imported into the book without a pitch or a covering analyst. This note proposes taking coverage and lists the first questions to answer.',
     body: '## Situation\n\nImported position, no pitch on file, not priced yet.\n\n## Proposal\n\nTake coverage this term.\n\n## First questions\n\nPortfolio separation plan and margin targets.',
-    comments: [
-      ['park', 60, 'Agree. Confirm the separation timeline before the committee.', true],
-    ],
+    comments: [['park', 60, 'Agree. Confirm the separation timeline before the committee.', true]],
   },
   {
     n: 33,
@@ -778,9 +759,7 @@ const DOCS = [
       'Services revenue grew faster than new engine deliveries, which keeps margins above the model. The model refresh the coverage check-in asked for is attached.',
     body: '## Services\n\nShop visits and spare parts growth.\n\n## Deliveries\n\nSupply chain still limits new engines.\n\n## Model\n\nRefreshed this month.',
     citations: 'Quarterly reports; council model v2.',
-    files: [
-      ['GE_model_v2.xlsx', 1220000, 'romero', 12],
-    ],
+    files: [['GE_model_v2.xlsx', 1220000, 'romero', 12]],
   },
   {
     n: 37,
@@ -812,8 +791,7 @@ const DOCS = [
     views: 1,
     visibility: 'private',
     tags: ['onboarding'],
-    abstract:
-      '',
+    abstract: '',
     body: 'Practice note from the onboarding checklist. Not for publication.',
   },
 ];
@@ -1423,7 +1401,7 @@ export function applySampleAction(bundle, action, now = Date.now()) {
     }
     case 'delete': {
       if (!note) return fail('Not found');
-      if (!(rights.isAuthor || isManager)) return fail('Not allowed');
+      if (!rights.canDelete) return fail('Not allowed');
       if (note.status === 'published' || note.status === 'superseded') {
         note.status = 'archived';
         touch(note);

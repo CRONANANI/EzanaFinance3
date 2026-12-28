@@ -20,7 +20,7 @@ import { isDemoViewer } from '@/lib/community/demo-data';
  *  awaited: an unawaited call is always true (scripts/check-admin-security.mjs fails on one). */
 export async function isCommunityDemoViewer(user) {
   if (!user) return false;
-  return isDemoViewer(user) || (await hasCapability(user, 'preview.samples', { legacyRole: true }));
+  return isDemoViewer(user) || (await hasCapability(user, 'preview.samples'));
 }
 
 const HOUR = 3600_000;

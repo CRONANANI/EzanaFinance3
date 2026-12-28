@@ -1,6 +1,7 @@
 # SQL 2: the owner's place in the test council
 
-**Status: proposed, not run.**
+**Status: live in production.** Applied before December 28, 2026, 00:50 UTC, and checked then by
+reading only: the owner is an active executive of the internal test council, and joined no other.
 
 Adds the owner to the internal _Ezana Test University Investment Council_ as an executive, so
 Organization opens for that account. It gives no access to any other council, and does nothing if
