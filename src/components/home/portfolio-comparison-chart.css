@@ -224,3 +224,13 @@
     min-height: 32px;
   }
 }
+.bs-chart-tooltip-detail {
+  opacity: 0.75;
+  font-size: 12px;
+  font-weight: 500;
+}
+/* The app's phone rule caps every chart at 220px, which left a gap under this one. */
+.bs-cmp-body .recharts-responsive-container,
+.bs-cmp-body .recharts-wrapper {
+  max-height: none !important;
+}

@@ -23,13 +23,13 @@ const ASSET_CLASSES = [
 export function AmPageHeader({ assetClass, onAssetClassChange, onExport }) {
   const view = VIEWS[assetClass];
   return (
-    <header className="am2-page-header">
-      <div className="am2-page-header-text">
+    <header className={k.pageHead}>
+      <div>
         <p className={k.eyebrow}>Alternative markets</p>
         <h1 className={k.h1}>{view.title}</h1>
         <p className={k.sub}>{view.line}</p>
       </div>
-      <div className="am2-page-header-actions">
+      <div className={k.pageActions}>
         <Segmented
           options={ASSET_CLASSES}
           value={assetClass}

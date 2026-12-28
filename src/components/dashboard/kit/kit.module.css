@@ -216,7 +216,7 @@
 .seg button:hover {
   color: var(--db-ink);
 }
-.seg button[aria-pressed='true'] {
+.seg button:is([aria-pressed='true'], [aria-selected='true']) {
   color: var(--emerald-text);
   font-weight: 700;
 }
@@ -588,4 +588,57 @@
   height: 40px;
   padding: 0 14px;
   font-size: 14px;
+}
+
+/* A full-width band of metric tiles (Alternative Markets, Watchlist): roomier than the four
+   beside the Dashboard's chart. */
+.metricBand.metricBand {
+  flex: none;
+  max-height: none;
+  gap: var(--db-gap);
+}
+.metricBand .metric {
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 16px 20px;
+}
+.metricBand .metricValue {
+  font-size: 24px;
+}
+/* The page header: label, heading and one line, with the page's actions on the right. */
+.pageHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 32px;
+}
+.pageHead > div:first-child {
+  min-width: 0;
+}
+.pageActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+@media (min-width: 1100px) and (max-width: 1399px) {
+  .metricBand.metricBand {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+@media (max-width: 1099px) {
+  .metricBand.metricBand {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .metricBand.metricBand {
+    gap: 12px;
+  }
+  .metricBand .metric {
+    padding: 12px;
+  }
 }

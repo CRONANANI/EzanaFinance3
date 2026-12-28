@@ -1,94 +1,38 @@
 'use client';
 
 /**
- * Watchlist command bar (Dec 2026, approved Market Monitor wireframe; the
- * MARKET MONITOR label was removed Dec 5 at the owner's request): the one
- * list selector (the active list's name as a
- * Dropdown trigger), the Smart pill when an enabled rule fills the list, and
- * the page actions (Create List, Add Asset as the one primary, Create Smart
- * Rule). Styles: watchlist.css (wlm-cmd).
+ * Watchlist page header (Dec 27 2026): label, heading, one line, and the page's two actions. No
+ * graphics. Lists are chosen in the ListSelector under it. The page has no import or export, so
+ * there is no button for one.
  */
-import { Dropdown, MenuItem } from '@/components/ds';
+import { ActionButton } from '@/components/ds';
+import { k } from '@/components/dashboard/kit';
 
-/**
- * lists        useWatchlists().watchlists
- * activeList   the list on screen
- * smartActive  true when an enabled smart rule fills the active list
- */
-export function CommandBar({
-  lists,
-  activeList,
-  smartActive,
-  onListChange,
-  onCreateList,
-  onAddAsset,
-  onCreateRule,
-}) {
+export function CommandBar({ onAddAsset, onCreateRule, canAdd = true }) {
   return (
-    <div className="wlm-cmd">
-      <div className="wlm-cmd__list">
-        <Dropdown
-          trigger={
-            <span
-              className="wlm-cmd__trigger"
-              aria-label={`Active watchlist: ${activeList?.label || 'none'}. Change list`}
-            >
-              <span className="wlm-cmd__name">{activeList?.label || 'Watchlist'}</span>
-              <i className="bi bi-chevron-down" aria-hidden="true" />
-            </span>
-          }
-        >
-          {lists.map((l) => (
-            <MenuItem
-              key={l.id}
-              icon={
-                l.id === activeList?.id
-                  ? 'bi-check-lg'
-                  : l.smart
-                    ? 'bi-lightning-charge'
-                    : undefined
-              }
-              onClick={() => onListChange(l.id)}
-            >
-              {l.label} <span className="wlm-num wlm-muted">({l.stocks?.length || 0})</span>
-            </MenuItem>
-          ))}
-        </Dropdown>
-        {smartActive ? (
-          <span className="wlm-pill wlm-pill--smart">
-            <i className="bi bi-lightning-charge-fill" aria-hidden="true" /> Smart
-          </span>
-        ) : null}
+    <header className={k.pageHead}>
+      <div>
+        <p className={k.eyebrow}>Watchlist</p>
+        <h1 className={k.h1}>My Watchlists</h1>
+        <p className={k.sub}>
+          Track investment ideas, monitor market movements and turn opportunities into research.
+        </p>
       </div>
-      <div className="wlm-cmd__actions">
-        <button
-          data-native-button
-          type="button"
-          className="wlm-btn wlm-btn--outline"
-          data-task-target="watchlist-create-list"
-          onClick={onCreateList}
-        >
-          <i className="bi bi-plus-lg" aria-hidden="true" /> Create List
-        </button>
-        <button
-          data-native-button
-          type="button"
-          className="wlm-btn wlm-btn--accent"
+      <div className={k.pageActions}>
+        <ActionButton icon="bi-layers" onClick={onCreateRule}>
+          Create Smart Rule
+        </ActionButton>
+        <ActionButton
+          variant="primary"
+          icon="bi-plus-lg"
           data-task-target="watchlist-add-button"
+          disabled={!canAdd}
           onClick={onAddAsset}
         >
-          <i className="bi bi-plus-lg" aria-hidden="true" /> Add Asset
-        </button>
-        <button
-          data-native-button
-          type="button"
-          className="wlm-btn wlm-btn--outline"
-          onClick={onCreateRule}
-        >
-          <i className="bi bi-layers" aria-hidden="true" /> Create Smart Rule
-        </button>
+          Add Asset
+        </ActionButton>
       </div>
-    </div>
+    </header>
   );
 }
 

@@ -7,8 +7,7 @@
  * per asset class with live quotes, the pulse row, the selected asset's
  * panel (chart, holders), one securities table, signals computed from the
  * visible items, the latest 'watchlist' notifications, and the smart
- * watchlist rules with their auto-adds. No page title: the list selector in
- * the command bar is the control.
+ * watchlist rules with their auto-adds.
  *
  * URL state: ?list=<id>&class=stocks&symbol=AAPL&range=1M (defaults dropped).
  * Council watch (Nov 2026): council members, once org loading has finished,
@@ -16,14 +15,10 @@
  * pitches, owners, research dates, policy caps). Nobody else fetches or sees
  * any of it; the personal watchlist is unchanged for everyone.
  *
- * Flat home canvas: root keeps `ez-canvas`, home-canvas.css stays the last
- * CSS import, and the shells check-home-canvas expects (.wl-chart-panel,
- * .wl-side, .wl-strip-card) stay in place.
- *
- * Dec 2026: the approved Market Monitor wireframe is the one sanctioned
- * exception to the flat-card rule. watchlist.css draws its outlined panels,
- * scoped to `.ez-canvas.wlm-page` so no other page changes (see
- * docs/EZANA_BRANDING_GUIDE.md section 3.7).
+ * Dec 27 2026: rebuilt on the dashboard kit from the founder's approved wireframe
+ * (docs/EZANA_BRANDING_GUIDE.md section 28). Rows: header, lists, asset classes,
+ * overview, then the selected asset beside its monitoring cards, then the table
+ * beside smart rules and alerts. home-canvas.css stays the last CSS import.
  */
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -33,7 +28,11 @@ import { EducationTip } from '@/components/beginner/EducationTip';
 import { useOrg } from '@/contexts/OrgContext';
 import { useWatchlists } from '@/hooks/useWatchlists';
 import { useWatchlistNotes } from '@/hooks/useWatchlistNotes';
-import { useSmartExplain, useWatchlistCatalysts } from '@/hooks/useWatchlistCatalysts';
+import {
+  WITH_CATALYSTS,
+  useSmartExplain,
+  useWatchlistCatalysts,
+} from '@/hooks/useWatchlistCatalysts';
 import { appendCatalyst } from '@/lib/watchlist/notes';
 import {
   useInstitutions,
@@ -62,7 +61,8 @@ import { CatalystPanel, catalystLine } from '@/components/watchlist/monitor/Cata
 import {
   AddAssetDialog,
   AssetDetail,
-  MyWatchlistsCard,
+  Holders,
+  ListSelector,
 } from '@/components/watchlist/monitor/MonitorPanels';
 import {
   SmartWatchlistCard,
@@ -72,8 +72,10 @@ import { useSonarPageContext } from '@/components/sonar/companion/SonarCompanion
 import {
   LearnLink,
   RecentAlerts,
+  WatchlistComposition,
   WatchlistSignals,
 } from '@/components/watchlist/monitor/WatchlistInsights';
+import { Skeleton, cx, k } from '@/components/dashboard/kit';
 import './watchlist.css';
 import '@/styles/home-canvas.css';
 import { markChecklistView } from '@/lib/onboarding/markView';
@@ -490,93 +492,18 @@ function WatchlistMonitor() {
 
   /* ---------------- render ---------------- */
   return (
-    <div className="wl-page wlm-page dashboard-page-inset ez-canvas">
+    <div className="wlm-page dashboard-page-inset ez-canvas">
       <EducationTip topic="diversification" />
 
-      <CommandBar
-        lists={watchlists}
-        activeList={activeList}
-        smartActive={!!activeList && smartListIds.has(activeList.id)}
-        onListChange={changeList}
-        onCreateList={() => setNewListOpen(true)}
-        onAddAsset={() => setAddOpen(true)}
-        onCreateRule={() => setSmartDialog({ open: true, rule: null })}
-      />
+      <div className={k.page}>
+        <CommandBar
+          canAdd={Boolean(activeList)}
+          onAddAsset={() => setAddOpen(true)}
+          onCreateRule={() => setSmartDialog({ open: true, rule: null })}
+        />
 
-      <div className="wlm-grid">
-        <div className="wlm-main">
-          <ClassTabs value={classId} counts={counts} onChange={changeClass} />
-          <PulseRow
-            pulse={pulse}
-            loading={loading}
-            smartOnly={smartOnly}
-            onSmartOnly={setSmartOnly}
-          />
-
-          {selected ? (
-            <AssetDetail
-              item={selected}
-              politician={selected.type === 'politician' ? politicians[selected.ticker] : null}
-              inst={inst}
-              range={url.range}
-              onRange={(range) => setUrl({ range })}
-              onStar={star}
-              onRemove={remove}
-              onMove={move}
-              lists={watchlists}
-              activeListId={activeList?.id}
-              updatedAt={quotesAt}
-              onSendToTeam={canSend ? (it) => setSendTicker(it.ticker) : null}
-            >
-              <MonitoringNote
-                note={selectedNote}
-                status={notes.status}
-                onEdit={() => setNoteModal({ open: true, prefill: null })}
-              />
-            </AssetDetail>
-          ) : loading ? (
-            <section className="wl-chart-panel wlm-detail" aria-hidden="true">
-              <span className="wlm-skel wlm-skel--head" />
-              <span className="wlm-skel wlm-skel--chart" />
-            </section>
-          ) : (
-            <section className="wl-chart-panel wlm-detail wlm-detail--empty">
-              <p className="wlm-sm wlm-muted">
-                Pick a row in the table to see its chart and details here.
-              </p>
-            </section>
-          )}
-
-          <SecuritiesTable
-            cls={cls}
-            items={items}
-            listEmpty={!loading && (activeList?.stocks || []).length === 0}
-            loading={loading}
-            sparks={sparks}
-            politicians={politicians}
-            selectedKey={selectedKey}
-            lists={watchlists}
-            activeListId={activeList?.id}
-            smartOnly={smartOnly}
-            onSmartOnly={setSmartOnly}
-            onSelect={select}
-            onStar={star}
-            onMove={move}
-            onRemove={remove}
-            onAdd={() => setAddOpen(true)}
-            onCreateRule={() => setSmartDialog({ open: true, rule: null })}
-          />
-
-          {!loading && items.length ? (
-            <div className="wlm-lower">
-              <WatchlistSignals items={items} classId={classId} />
-              <RecentAlerts alerts={alerts} />
-            </div>
-          ) : null}
-        </div>
-
-        <aside className="wl-side wlm-side" aria-label="Watchlists">
-          <MyWatchlistsCard
+        <div className="wlm-pickers">
+          <ListSelector
             lists={watchlists}
             activeList={activeList}
             smartListIds={smartListIds}
@@ -588,53 +515,136 @@ function WatchlistMonitor() {
             onAlertsChange={setListAlerts}
             loading={loading}
           />
-          <SmartWatchlistCard
-            smart={smart}
-            notify={notify}
-            onCreate={() => setSmartDialog({ open: true, rule: null })}
-            onEdit={(rule) => setSmartDialog({ open: true, rule })}
-            onOpenList={(listId) => {
-              const rule = smart.rules.find((r) => r.listId === listId);
-              setUrl({
-                listId,
-                symbol: null,
-                classId: rule ? classIdOfType(rule.assetClass) : classId,
-              });
-            }}
-            onViewMatches={(listId) => {
-              const rule = smart.rules.find((r) => r.listId === listId);
-              setUrl({
-                listId,
-                symbol: null,
-                classId: rule ? classIdOfType(rule.assetClass) : classId,
-              });
-              setSmartOnly(true);
-            }}
-            onChanged={afterSmartChange}
-          />
-          <SignalExplainer
-            item={selected}
-            rule={activeRule}
-            event={selectedEvent}
-            explain={explain}
-            note={selectedNote}
-            onNote={() => setNoteModal({ open: true, prefill: null })}
-            onEditRule={(rule) => setSmartDialog({ open: true, rule })}
-          />
-          <CatalystPanel
-            item={selected}
-            catalysts={catalysts}
-            onAddToNote={(c) =>
-              setNoteModal({
-                open: true,
-                prefill: {
-                  catalysts: appendCatalyst(selectedNote?.catalysts || '', catalystLine(c)),
-                },
-              })
-            }
-          />
-          <LearnLink />
-        </aside>
+          <ClassTabs value={classId} counts={counts} onChange={changeClass} />
+        </div>
+
+        <PulseRow
+          pulse={pulse}
+          loading={loading}
+          smartOnly={smartOnly}
+          onSmartOnly={setSmartOnly}
+        />
+
+        {/* The selected asset. A class with nothing in it skips straight to its table. */}
+        {selected ? (
+          <div className="wlm-work">
+            <div className="wlm-col">
+              <AssetDetail
+                item={selected}
+                politician={selected.type === 'politician' ? politicians[selected.ticker] : null}
+                range={url.range}
+                onRange={(range) => setUrl({ range })}
+                onStar={star}
+                onRemove={remove}
+                onMove={move}
+                lists={watchlists}
+                activeListId={activeList?.id}
+                updatedAt={quotesAt}
+                onSendToTeam={canSend ? (it) => setSendTicker(it.ticker) : null}
+              />
+              {selected.type === 'stock' ? (
+                <Holders key={selectedKey} inst={inst} ticker={sonarTicker} />
+              ) : null}
+              <MonitoringNote
+                note={selectedNote}
+                status={notes.status}
+                onEdit={() => setNoteModal({ open: true, prefill: null })}
+              />
+            </div>
+            <div className="wlm-col wlm-col--side">
+              {classId === 'politicians' ? null : (
+                <WatchlistSignals items={items} classId={classId} />
+              )}
+              {classId === 'stocks' ? <WatchlistComposition items={items} /> : null}
+              <SignalExplainer
+                item={selected}
+                rule={activeRule}
+                event={selectedEvent}
+                explain={explain}
+                note={selectedNote}
+                onNote={() => setNoteModal({ open: true, prefill: null })}
+                onEditRule={(rule) => setSmartDialog({ open: true, rule })}
+              />
+              {/* No event source covers crypto or members of Congress, so no empty card. */}
+              {WITH_CATALYSTS.has(selected.type) ? (
+                <CatalystPanel
+                  item={selected}
+                  catalysts={catalysts}
+                  onAddToNote={(c) =>
+                    setNoteModal({
+                      open: true,
+                      prefill: {
+                        catalysts: appendCatalyst(selectedNote?.catalysts || '', catalystLine(c)),
+                      },
+                    })
+                  }
+                />
+              ) : null}
+            </div>
+          </div>
+        ) : loading ? (
+          <div className="wlm-work" aria-hidden="true">
+            <div className={cx(k.card, 'wlm-hold')}>
+              <Skeleton rows={6} height={40} gap={20} />
+            </div>
+            <div className={cx(k.card, 'wlm-hold')}>
+              <Skeleton rows={6} height={40} gap={20} />
+            </div>
+          </div>
+        ) : null}
+
+        <div className="wlm-work">
+          <div className="wlm-col">
+            <SecuritiesTable
+              cls={cls}
+              items={items}
+              listEmpty={!loading && (activeList?.stocks || []).length === 0}
+              loading={loading}
+              sparks={sparks}
+              politicians={politicians}
+              selectedKey={selectedKey}
+              lists={watchlists}
+              activeListId={activeList?.id}
+              smartOnly={smartOnly}
+              onSmartOnly={setSmartOnly}
+              onSelect={select}
+              onStar={star}
+              onMove={move}
+              onRemove={remove}
+              onAdd={() => setAddOpen(true)}
+              onCreateRule={() => setSmartDialog({ open: true, rule: null })}
+            />
+          </div>
+          <div className="wlm-col wlm-col--side">
+            <SmartWatchlistCard
+              smart={smart}
+              notify={notify}
+              onCreate={() => setSmartDialog({ open: true, rule: null })}
+              onEdit={(rule) => setSmartDialog({ open: true, rule })}
+              onOpenList={(listId) => {
+                const rule = smart.rules.find((r) => r.listId === listId);
+                setUrl({
+                  listId,
+                  symbol: null,
+                  classId: rule ? classIdOfType(rule.assetClass) : classId,
+                });
+              }}
+              onViewMatches={(listId) => {
+                const rule = smart.rules.find((r) => r.listId === listId);
+                setUrl({
+                  listId,
+                  symbol: null,
+                  classId: rule ? classIdOfType(rule.assetClass) : classId,
+                });
+                setSmartOnly(true);
+              }}
+              onChanged={afterSmartChange}
+            />
+            <RecentAlerts alerts={alerts} />
+          </div>
+        </div>
+
+        <LearnLink />
       </div>
 
       {councilReady ? (
@@ -720,7 +730,7 @@ function WatchlistMonitor() {
             ) : null}
             <button
               type="button"
-              className="wlm-icon-btn wlm-icon-btn--sm"
+              className="ds-act ds-act--sm ds-act--icon"
               aria-label="Dismiss"
               onClick={hideToast}
             >
@@ -737,9 +747,7 @@ function WatchlistMonitor() {
 export default function WatchlistPage() {
   return (
     <Suspense
-      fallback={
-        <div className="wl-page wlm-page dashboard-page-inset ez-canvas" aria-busy="true" />
-      }
+      fallback={<div className="wlm-page dashboard-page-inset ez-canvas" aria-busy="true" />}
     >
       <WatchlistMonitor />
     </Suspense>

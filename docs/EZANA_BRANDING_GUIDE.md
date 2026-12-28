@@ -95,18 +95,9 @@ A page with a side column (an order ticket, a watchlist rail) splits it from the
 - Reading columns: an Echo article body is set to a reading width, not the full canvas.
 - Sonar, which is a full-bleed white surface (section on the Sonar white identity below). Its research workspace has one shared outer gutter, equal on both sides.
 
-### 3.7 Approved exception: the Watchlist Market Monitor (Dec 2026)
+### 3.7 The Watchlist (retired exception)
 
-The owner approved a Claude Design wireframe for `/watchlist` (the dark "Market Monitor"). Its structure and density stand. On Dec 5 2026 the owner removed every outline around the component cards, so the cards follow section 4 like every other page. What still differs on that page:
-
-- Component cards (the asset panel, pulse cells, side cards, the 13F band, the smart rule, the explainer, the learning link) have no border, no fill and no inset. Sections are separated by space (16px in the main column, 24px between cards), and a hairline only where two things sit side by side (pulse cells, holders, the note).
-- The asset-class tabs are compact segmented controls with an icon and a count. The selected tab carries a 12% emerald wash and a 60% emerald outline. Controls keep their outlines: secondary buttons (a 26% emerald outline), inputs, the chart range group (selected range filled emerald), the selected table row and the open list.
-- Add Asset is the one solid emerald primary. There is no MARKET MONITOR label; the list name is the page heading control.
-- There is no vertical rule before the side column; the columns sit 16px apart (main about 71%, side about 29%).
-- The page's on-canvas buttons opt out of the app-wide button skin (`affect-buttons.css`) with `data-native-button`, so the emerald primary and outlined secondary buttons render as drawn. Modals keep the app-wide look.
-- Every Sonar button on the page opens the Sonar Companion in the bottom-right corner with the question; its expand control opens the full report on the Sonar page.
-
-Everything is scoped to `.ez-canvas.wlm-page` in `src/app/(dashboard)/watchlist/watchlist.css` and guarded by `scripts/check-watchlist-monitor.mjs`. Every other page keeps the flat canvas. Do not copy this treatment to another page without the owner's approval.
+The dark "Market Monitor" exception of Dec 2026 is retired. Since Dec 27 2026 `/watchlist` follows the dashboard standard (section 28) like the other dashboard pages.
 
 ---
 
@@ -532,7 +523,7 @@ States every button has: hover (0.15s colour change only), keyboard focus (2px r
 - `Button variant="primary"` lifts 1px and glows on hover. The guide says no lift and no glow. Cancel both on canvas pages (`transform: none; box-shadow: none`).
 - `Button variant="ghost"` shows a faint wash on hover. The guide says emerald text on hover.
 
-The Watchlist page (`.wlm-btn`, `.wlm-btn--text`, `.wlm-btn--accent` in `src/app/(dashboard)/watchlist/watchlist.css`) is the reference for buttons built to this guide. Bringing the library itself in line is open work.
+On dashboard pages use `ActionButton` (section 28.3).
 
 ## 22. Building a card on the canvas
 
@@ -664,7 +655,9 @@ Everything else in this guide still applies: no nested boxes, text-only tabs and
 | Rows for that chart    | `src/lib/home/comparison-rows.js` (every line rebased to 0% on one session)                                                     |
 | Legend that toggles    | `SeriesLegend` (`src/components/charts/`)                                                                                       |
 | Period selector        | `DateSelector` (`src/components/ui/`), with `disabledRanges` for ranges longer than the history                                 |
-| Donut                  | `EzDonut` (`src/components/charts/`)                                                                                            |
+| Header and metric band | `k.pageHead` with `k.pageActions`; `cx(k.metrics, k.metricBand)` for a full-width row of metrics                                |
+| Donut and its legend   | `DonutLegend` (`src/components/charts/`), over `EzDonut`                                                                        |
+| Donut alone            | `EzDonut` (`src/components/charts/`)                                                                                            |
 | Score on a scale       | `ScoreGauge` (`src/components/charts/`), always beside its number and label                                                     |
 | Contribution chart     | `ContributionBars` (`src/components/charts/`): losses run left of a shared zero line                                            |
 
@@ -690,3 +683,13 @@ Alternative Markets is the reference.
 - A drawn line uses the shared chart with `interactive={false}`: no dates, no tooltip values, no period selector, no high or low.
 - A derived figure (dominance, a group average) says what it was worked out from. A figure the data does not have is left out or reads `N/A`.
 - Sample wallets and headlines never link anywhere.
+
+### 28.7 Monitoring pages
+
+The Watchlist is the reference.
+
+- Saved lists are a horizontal strip, never a sidebar. The strip scrolls, and past six lists a dropdown of all of them joins it. Rename, settings and delete live in one menu for the open list.
+- One asset against a benchmark: both lines as percent from the first close of the range, with the real closes in the tooltip. Never two raw prices on one axis. No benchmark for crypto or commodities.
+- A list is not a portfolio: composition is a count of names, unclassified names are their own slice, and the card says so.
+- Quarterly filings carry their reporting period and "not current ownership".
+- A card with no data source for the selected asset class is left out, not shown empty.

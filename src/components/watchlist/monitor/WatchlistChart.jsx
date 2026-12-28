@@ -1,33 +1,23 @@
 'use client';
 
 /**
- * Watchlist price chart (Dec 2026, Market Monitor wireframe rebuild).
+ * The selected asset's chart (Dec 27 2026), drawn by the Home page's shared chart.
  *
- * The selected asset's closes from /api/market-data/stock-candles, drawn as an
- * emerald area, with the S&P 500 (through SPY, its ETF) as a dotted grey
- * comparison line. The benchmark is rebased to the asset's first close in the
- * window, so both lines start at the same point and the gap between them is
- * relative performance, never two raw price axes. The legend prints each
- * series' own return over the window; the tooltip prints each series' real
- * close (the benchmark's actual SPY price, not the rebased value).
+ * Closes come from /api/market-data/stock-candles. The asset and the S&P 500 (through SPY, its
+ * ETF) are both shown as percent from the first close of the window, so they are compared from
+ * one starting point and never on raw prices. The tooltip prints the real close behind each
+ * percentage (the benchmark's is SPY's own price, labelled as SPY).
  *
- * Real data only: a failed or rate-limited request shows a compact message
- * with Retry, never invented prices. The benchmark fails quietly: without it
- * the chart is the asset alone and the legend says nothing about it.
+ * Real data only: a failed or rate-limited request shows a compact message with Retry, never
+ * invented prices. The benchmark fails quietly: without it the chart is the asset alone.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { CHART } from '@/lib/chart-theme';
-import { fmtSignedPct } from '@/lib/watchlist/watchlist-view';
+import { ActionButton } from '@/components/ds';
+import { InfoTip, k } from '@/components/dashboard/kit';
+import { PortfolioComparisonChart } from '@/components/home/PortfolioComparisonChart';
+import { SeriesLegend } from '@/components/charts/SeriesLegend';
+import { indexColor } from '@/lib/home/comparison-rows';
+import { assetChartRows, fmtSignedPct, fmtUSD } from '@/lib/watchlist/watchlist-view';
 
 export const BENCHMARK = { symbol: 'SPY', label: 'S&P 500' };
 
@@ -35,14 +25,13 @@ const CACHE = new Map(); // `${symbol}|${range}` -> { at, candles }
 const TTL_MS = 5 * 60 * 1000;
 const MAX_RETRIES = 3;
 
-const dayKey = (t) => new Date(t * 1000).toISOString().slice(0, 10);
-const pct = (a, b) => (Number.isFinite(a) && Number.isFinite(b) && b ? ((a - b) / b) * 100 : null);
-const usd = (v) =>
-  Number.isFinite(v)
-    ? `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-    : 'N/A';
-const fullDate = (t) =>
-  new Date(t * 1000).toLocaleDateString('en-US', {
+const last = (rows, key) => {
+  for (let i = rows.length - 1; i >= 0; i -= 1)
+    if (Number.isFinite(rows[i][key])) return rows[i][key];
+  return null;
+};
+const fullDate = (at) =>
+  new Date(Number(at) * 1000).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -80,40 +69,6 @@ async function loadCandles(symbol, range, { signal, attempt = 0 } = {}) {
   return candles;
 }
 
-function ChartTooltip({ active, payload, symbol, hasBench }) {
-  if (!active || !payload?.length) return null;
-  const d = payload[0].payload;
-  return (
-    <div className="wlc-tip">
-      <span className="wlc-tip__date">{fullDate(d.t)}</span>
-      <span className="wlc-tip__row">
-        <span className="wlc-dot is-asset" aria-hidden="true" />
-        <span className="wlc-tip__name">{symbol}</span>
-        <span>{usd(d.price)}</span>
-        {d.dayPct != null ? (
-          <span className={`wlm-tone is-${d.dayPct > 0 ? 'up' : d.dayPct < 0 ? 'down' : 'flat'}`}>
-            {fmtSignedPct(d.dayPct)}
-          </span>
-        ) : null}
-      </span>
-      {hasBench && Number.isFinite(d.benchClose) ? (
-        <span className="wlc-tip__row">
-          <span className="wlc-dot is-bench" aria-hidden="true" />
-          <span className="wlc-tip__name">{BENCHMARK.label}</span>
-          <span>{usd(d.benchClose)}</span>
-          {d.benchDayPct != null ? (
-            <span
-              className={`wlm-tone is-${d.benchDayPct > 0 ? 'up' : d.benchDayPct < 0 ? 'down' : 'flat'}`}
-            >
-              {fmtSignedPct(d.benchDayPct)}
-            </span>
-          ) : null}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
 /**
  * symbol     the asset ticker (a stock, ETF, commodity or crypto pair)
  * label      what the legend calls it (display ticker)
@@ -125,6 +80,7 @@ function ChartTooltip({ active, payload, symbol, hasBench }) {
 export function WatchlistChart({ symbol, label, range, ranges, onRange, benchmark = true }) {
   const [state, setState] = useState({ status: 'loading', candles: [], error: null });
   const [bench, setBench] = useState([]);
+  const [showBench, setShowBench] = useState(true);
   const [nonce, setNonce] = useState(0);
   const abortRef = useRef(null);
 
@@ -162,194 +118,81 @@ export function WatchlistChart({ symbol, label, range, ranges, onRange, benchmar
     setNonce((n) => n + 1);
   }, [symbol, range]);
 
-  /* One row per asset close; the benchmark joins on the trading day. */
-  const rows = useMemo(() => {
-    const c = state.candles;
-    if (!c.length) return [];
-    const byDay = new Map(bench.map((b) => [dayKey(b.t), Number(b.price)]));
-    const base = Number(c[0].price);
-    let bench0 = null;
-    let prevBench = null;
-    return c.map((k, i) => {
-      const price = Number(k.price);
-      const benchClose = byDay.get(dayKey(k.t));
-      if (bench0 == null && Number.isFinite(benchClose)) bench0 = benchClose;
-      const row = {
-        t: k.t,
-        label: k.label,
-        price,
-        dayPct: i ? pct(price, Number(c[i - 1].price)) : null,
-        benchClose: Number.isFinite(benchClose) ? benchClose : null,
-        bench: Number.isFinite(benchClose) && bench0 ? (benchClose / bench0) * base : null,
-        benchDayPct: Number.isFinite(benchClose) && prevBench ? pct(benchClose, prevBench) : null,
-      };
-      if (Number.isFinite(benchClose)) prevBench = benchClose;
-      return row;
-    });
-  }, [state.candles, bench]);
+  const rows = useMemo(() => assetChartRows(state.candles, bench), [state.candles, bench]);
+  const labels = useMemo(() => new Map(rows.map((r) => [r.at, r.label])), [rows]);
+  const assetPct = last(rows, 'asset');
+  const benchPct = last(rows, 'bench');
+  const hasBench = benchPct != null;
 
-  const hasBench = rows.some((r) => r.bench != null);
-  const first = rows[0]?.price;
-  const last = rows[rows.length - 1]?.price;
-  const assetRet = pct(last, first);
-  const benchRows = rows.filter((r) => r.benchClose != null);
-  const benchRet = benchRows.length
-    ? pct(benchRows[benchRows.length - 1].benchClose, benchRows[0].benchClose)
-    : null;
-  const up = assetRet == null || assetRet >= 0;
-  const stroke = up ? 'var(--emerald)' : 'var(--negative)';
-  const gradId = `wlc-grad-${String(symbol).replace(/[^a-zA-Z0-9]/g, '')}`;
-  const values = rows.flatMap((r) => [r.price, r.bench]).filter(Number.isFinite);
-  const lo = values.length ? Math.min(...values) : 0;
-  const hi = values.length ? Math.max(...values) : 0;
-  const pad = (hi - lo) * 0.06 || hi * 0.01 || 1;
+  const items = [
+    { key: 'asset', label, color: 'var(--emerald)', pct: assetPct, on: rows.length > 0 },
+    ...(hasBench
+      ? [
+          {
+            key: 'bench',
+            label: BENCHMARK.label,
+            color: indexColor('S&P 500'),
+            pct: benchPct,
+            on: showBench,
+          },
+        ]
+      : []),
+  ].map((x) => ({ ...x, pctText: fmtSignedPct(x.pct), disabled: x.pct == null }));
+
+  if (state.status === 'error') {
+    return (
+      <div className={`${k.state} wlm-chart-state`} role="status">
+        <i className="bi bi-exclamation-triangle" aria-hidden="true" />
+        <span>
+          {state.error === 'busy'
+            ? 'Market data is busy right now. We retried three times.'
+            : `Price history for ${label} could not load.`}
+        </span>
+        <ActionButton size="sm" icon="bi-arrow-clockwise" onClick={retry}>
+          Retry
+        </ActionButton>
+      </div>
+    );
+  }
 
   return (
-    <div className="wlc">
-      <div className="wlc-bar">
-        {rows.length ? (
-          <>
-            <span className="wlc-legend">
-              <span className="wlc-swatch is-asset" aria-hidden="true" />
-              {label}
-              <span className={`wlm-tone is-${up ? 'up' : 'down'}`}>{fmtSignedPct(assetRet)}</span>
-              <span className="wlm-muted">({range})</span>
-            </span>
-            {hasBench ? (
-              <>
-                <span className="wlc-legend">
-                  <span className="wlc-swatch is-bench" aria-hidden="true" />
-                  {BENCHMARK.label}
-                  <span className={`wlm-tone is-${benchRet >= 0 ? 'up' : 'down'}`}>
-                    {fmtSignedPct(benchRet)}
-                  </span>
-                  <span className="wlm-muted">({range})</span>
-                </span>
-                <span className="wlc-note">
-                  Benchmark (SPY) rebased to the asset&apos;s starting price
-                </span>
-              </>
-            ) : null}
-          </>
-        ) : null}
-        <span className="wlc-spacer" />
-        <div className="wlc-ranges" role="group" aria-label="Chart range">
-          {ranges.map((r) => (
-            <button
-              key={r}
-              type="button"
-              className={`wlc-range${r === range ? ' is-on' : ''}`}
-              aria-pressed={r === range}
-              onClick={() => onRange(r)}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="wlc-body">
-        {state.status === 'loading' && !rows.length ? (
-          <span className="wlm-skel wlc-skel" aria-hidden="true" />
-        ) : null}
-        {state.status === 'error' ? (
-          <div className="wlc-state" role="status">
-            <i className="bi bi-exclamation-triangle" aria-hidden="true" />
-            <span>
-              {state.error === 'busy'
-                ? 'Market data is busy right now. We retried three times.'
-                : `Price history for ${label} could not load.`}
-            </span>
-            <button
-              data-native-button
-              type="button"
-              className="wlm-btn wlm-btn--outline wlm-btn--sm"
-              onClick={retry}
-            >
-              <i className="bi bi-arrow-clockwise" aria-hidden="true" /> Retry
-            </button>
-          </div>
-        ) : null}
-        {state.status === 'ready' && !rows.length ? (
-          <div className="wlc-state" role="status">
-            <span>
-              No price history for {label} in this range ({range}).
-            </span>
-          </div>
-        ) : null}
-        {rows.length ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={stroke} stopOpacity={0.4} />
-                  <stop offset="100%" stopColor={stroke} stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid
-                vertical={false}
-                stroke={CHART.gridStroke}
-                strokeDasharray={CHART.gridDash}
-              />
-              <XAxis
-                dataKey="label"
-                tick={CHART.tick}
-                tickMargin={CHART.xTickMargin}
-                axisLine={false}
-                tickLine={false}
-                interval="preserveStartEnd"
-                minTickGap={40}
-              />
-              <YAxis
-                domain={[lo - pad, hi + pad]}
-                tick={CHART.tick}
-                tickMargin={CHART.yTickMargin}
-                axisLine={false}
-                tickLine={false}
-                width={52}
-                tickCount={6}
-                tickFormatter={(v) =>
-                  `$${Number(v).toLocaleString('en-US', {
-                    maximumFractionDigits: hi < 10 ? 2 : 0,
-                  })}`
-                }
-              />
-              <Tooltip
-                content={<ChartTooltip symbol={label} hasBench={hasBench} />}
-                cursor={{ stroke: 'var(--text-muted)', strokeWidth: 1, strokeDasharray: '3 3' }}
-              />
-              <Area
-                type="monotone"
-                dataKey="price"
-                stroke={stroke}
-                strokeWidth={CHART.primaryStrokeWidth}
-                fill={`url(#${gradId})`}
-                dot={false}
-                activeDot={{ r: 4, fill: stroke, stroke: 'var(--bg-primary)', strokeWidth: 2 }}
-                isAnimationActive={false}
-              />
-              {hasBench ? (
-                <Line
-                  type="monotone"
-                  dataKey="bench"
-                  stroke={CHART.benchmarkStroke}
-                  strokeWidth={1.25}
-                  strokeDasharray={CHART.benchmarkDash}
-                  dot={false}
-                  activeDot={{
-                    r: 4,
-                    fill: CHART.benchmarkStroke,
-                    stroke: 'var(--bg-primary)',
-                    strokeWidth: 2,
-                  }}
-                  connectNulls
-                  isAnimationActive={false}
-                />
-              ) : null}
-            </ComposedChart>
-          </ResponsiveContainer>
+    <div className="wlm-chart">
+      <div className="wlm-chart__legend">
+        <SeriesLegend
+          items={items}
+          onToggle={(key) => key === 'bench' && setShowBench((v) => !v)}
+        />
+        {hasBench ? (
+          <InfoTip
+            label="the benchmark"
+            text="Both lines start at 0% on the first close of the range, so the gap between them is relative performance. The S&P 500 is tracked through SPY, its ETF."
+          />
         ) : null}
       </div>
+      <PortfolioComparisonChart
+        data={rows}
+        series={items
+          .filter((x) => x.on)
+          .map((x) => ({ key: x.key, label: x.label, color: x.color, lead: x.key === 'asset' }))}
+        timeframe={range}
+        ranges={ranges}
+        onTimeframeChange={onRange}
+        showCustom={false}
+        showChip={false}
+        formatTick={(at) => labels.get(at) || ''}
+        formatDate={(at) => (range === '1D' ? labels.get(at) || '' : fullDate(at))}
+        detail={(row, key) =>
+          key === 'asset' ? fmtUSD(row.price) : `SPY ${fmtUSD(row.benchClose)}`
+        }
+        loading={state.status === 'loading' && !rows.length}
+        summary={
+          rows.length
+            ? `${label} ${fmtSignedPct(assetPct)} over ${range}${hasBench ? `, against ${BENCHMARK.label} ${fmtSignedPct(benchPct)}` : ''}.`
+            : undefined
+        }
+        emptyText={`No price history for ${label} in this range (${range}).`}
+        height={300}
+      />
     </div>
   );
 }

@@ -47,6 +47,7 @@ import {
   readUrlState,
   writeUrlState,
 } from '../src/lib/watchlist/watchlist-view.js';
+import * as view from '../src/lib/watchlist/watchlist-view.js';
 import { classIdOfType, displayTicker } from '../src/lib/watchlist/asset-classes.js';
 
 const read = (p) => fs.readFileSync(p, 'utf8');
@@ -705,49 +706,26 @@ test('migration: notes are owner-only, smart events carry match details', () => 
    recent alerts and the learning link under the table and in the side
    column). Dec 5 2026: no outline around any component card; controls keep
    theirs. */
-test('market monitor layout: borderless cards, padded selection, lower panels', () => {
+test('watchlist layout: kit cards, list strip, lower panels', () => {
   const css = read(CSS);
   assert.doesNotMatch(
     css,
     /box-shadow:\s*inset\s+-?\d+px\s+0\s+0/,
     'no left or right bar drawn over a flush row (it overlaps the text)',
   );
-  assert.match(css, /\.wlm-mylists__row\.is-on \{\s*border-color: var\(--wl-line-active\)/);
   assert.match(
     css,
-    /\.wlm-mylists__row \.wlm-rowbtn \{[^}]*padding: 0 12px/,
-    'text sits inside the outline',
+    /\.wlm-lists__item\[aria-current\] \{\s*border-color: color-mix\(in srgb, var\(--emerald\)/,
   );
   assert.match(
     css,
-    /\.ez-canvas\.wlm-page\.wl-page \.wl-side\.wlm-side \{\s*border-left: 0 !important/,
-  );
-  assert.match(
-    css,
-    /\.ez-canvas\.wlm-page \.wlm-card \{[^}]*border: 0;/,
-    'component cards carry no outline',
-  );
-  for (const sel of [
-    '.wlm-band',
-    '.wlm-smart__rule',
-    '.wlm-explain__box',
-    '.wlm-learn',
-    '.wlm-detail',
-  ]) {
-    const esc = sel.replace(/[.]/g, '\\.');
-    const blocks = css.match(new RegExp(`(^|\\n)${esc} \\{[^}]*\\}`, 'g')) || [];
-    assert.ok(blocks.length, `${sel} is styled`);
-    for (const b of blocks) assert.doesNotMatch(b, /\bborder:\s*1px/, `${sel} has no outline`);
-  }
-  assert.doesNotMatch(
-    css,
-    /wl-chart-panel\.wlm-detail|wl-strip-card\.wlm-pulse__cell/,
-    'the asset panel and pulse cells are flattened by home-canvas.css, not re-outlined',
+    /\.wlm-lists__strip \{[^}]*overflow-x: auto/,
+    'many lists scroll, never wrap away',
   );
   assert.doesNotMatch(
     css,
-    /^\.ez-canvas \.wl-/m,
-    'every override is scoped to .ez-canvas.wlm-page',
+    /wl-chart-panel|wl-strip-card|wl-side/,
+    'cards come from the shared kit',
   );
   const all = [PAGE, ...COMPONENTS].map(read).join('\n');
   for (const s of ['WatchlistSignals', 'RecentAlerts', 'LearnLink', 'Tracked names, not holdings'])
@@ -796,8 +774,8 @@ test('Sonar buttons open the Sonar Companion', () => {
 test('chart: real candles, rebased benchmark, honest error state', () => {
   const chart = read('src/components/watchlist/monitor/WatchlistChart.jsx');
   assert.match(chart, /\/api\/market-data\/stock-candles/);
-  assert.match(chart, /from 'recharts'/);
-  assert.match(chart, /\(benchClose \/ bench0\) \* base/, 'benchmark rebased to the first close');
+  assert.match(chart, /PortfolioComparisonChart/, 'the shared Home chart');
+  assert.match(chart, /assetChartRows/, 'both series as percent from the first close');
   assert.match(chart, /Retry/);
   assert.doesNotMatch(chart, /Math\.random|sample/i);
   const hook = read('src/hooks/useWatchlistMonitor.js');
@@ -839,23 +817,22 @@ test('stage B: layout wiring, segmented tabs, one list selector', () => {
     '/trading/mock?symbol=',
     '/sonar?q=',
     'Checked while Ezana is open in this browser.',
-    'wl-strip-card',
-    'wl-chart-panel',
-    'wl-side',
+    'ListSelector',
   ]) {
     assert.ok(all.includes(s), s);
   }
   assert.doesNotMatch(all, /QuoteStrip|AlsoInWatchlist|CoursesCard/);
   assert.doesNotMatch(all, /suitab|risk tolerance|alignment score|real-time|continuously/i);
   assert.doesNotMatch(read(PAGE), /wlm-title|<h1/, 'no page title block');
-  assert.doesNotMatch(read(PAGE), /<select/, 'one list selector, the command bar dropdown');
+  assert.doesNotMatch(read(PAGE), /<select/, 'one list selector, the strip');
   const dialog = read('src/components/watchlist/NewWatchlistDialog.jsx');
   assert.match(dialog, /key: 'bond_etf'/, 'Bond ETF is a new-list kind');
   assert.match(dialog, /BOND_ETFS/);
-  const css = read(CSS).replace(/\/\*[\s\S]*?\*\//g, '');
-  const onTab = css.match(/\.wlm-tab\.is-on \{[^}]*\}/g).pop();
-  assert.match(onTab, /background: var\(--wl-tint\)/, 'tabs are the wireframe segmented controls');
-  assert.match(css, /\.wlm-table :is\(th, td\):first-child \{\s*padding-left: 0;/);
+  assert.match(
+    read('src/components/watchlist/monitor/MonitorParts.jsx'),
+    /k\.segWords/,
+    'shared tabs',
+  );
   const tbl = read('src/components/watchlist/monitor/SecuritiesTable.jsx');
   assert.match(
     tbl,
@@ -916,7 +893,6 @@ test('stage D: note, explainer and catalysts follow the stored facts', () => {
     'NOTE_FIELDS',
     'NOTE_LABELS',
     'NOTE_LIMITS',
-    'noteHeadline',
     'Review by',
   ])
     assert.ok(note.includes(s), s);
@@ -932,4 +908,54 @@ test('stage D: note, explainer and catalysts follow the stored facts', () => {
   assert.match(cat, /Add to monitoring note/);
   assert.match(cat, /Research with Sonar/);
   assert.match(read(PAGE), /appendCatalyst\(/);
+});
+
+test('chart rows: percent from the first close, benchmark joined by day or by time', () => {
+  const D = 86400;
+  const daily = view.assetChartRows(
+    [
+      { t: 10 * D, price: 100 },
+      { t: 11 * D, price: 110 },
+    ],
+    [
+      { t: 10 * D + 5, price: 50 },
+      { t: 11 * D + 5, price: 49 },
+    ],
+  );
+  assert.equal(daily[0].asset, 0);
+  assert.ok(Math.abs(daily[1].asset - 10) < 1e-9);
+  assert.ok(Math.abs(daily[1].bench + 2) < 1e-9);
+  assert.equal(daily[1].price, 110);
+  const intraday = view.assetChartRows(
+    [
+      { t: 1000, price: 10 },
+      { t: 1300, price: 11 },
+    ],
+    [
+      { t: 1000, price: 100 },
+      { t: 1300, price: 101 },
+    ],
+  );
+  assert.ok(Math.abs(intraday[1].bench - 1) < 1e-9, 'an intraday benchmark is not flat');
+  assert.deepEqual(view.assetChartRows([], []), []);
+  assert.equal(view.assetChartRows([{ t: 1, price: 5 }])[0].bench, undefined);
+});
+
+test('composition: counts names, keeps the unclassified visible, null without sectors', () => {
+  const mix = view.sectorComposition([
+    { sector: 'Tech' },
+    { sector: 'Tech' },
+    { sector: 'Energy' },
+    {},
+  ]);
+  assert.equal(mix.total, 4);
+  assert.deepEqual(
+    mix.slices.map((x) => [x.label, x.count, x.pct]),
+    [
+      ['Tech', 2, 50],
+      ['Energy', 1, 25],
+      ['Unclassified', 1, 25],
+    ],
+  );
+  assert.equal(view.sectorComposition([{}, {}]), null);
 });

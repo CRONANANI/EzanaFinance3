@@ -1,31 +1,23 @@
 'use client';
 
 /**
- * Pulse row (Market Monitor 2.0, Nov 2026): tracked assets, market breadth
- * (or disclosed trades on the Politicians tab), new smart matches and
- * watchlist alerts, all from pulseSummary() in watchlist-view.js. Each cell
- * keeps the `wl-strip-card` shell the home canvas guard expects; the canvas
- * draws the hairlines between them. A card whose data is missing is left out.
+ * Watchlist overview: tracked assets, market breadth (or disclosed trades on the Politicians
+ * tab), new smart matches and unread watchlist alerts, all from pulseSummary() in
+ * watchlist-view.js. A card whose data is missing is left out.
  */
 import Link from 'next/link';
+import { Metric, cx, k } from '@/components/dashboard/kit';
 import { fmtTime } from '@/lib/watchlist/watchlist-view';
 
-function Cell({ icon, label, value, unit, sub, children }) {
+function Cell({ icon, label, value, unit, children }) {
   return (
-    <div className="wl-strip-card wlm-pulse__cell">
-      <span className="wlm-pulse__icon" aria-hidden="true">
-        <i className={`bi ${icon}`} />
+    <Metric icon={icon} label={label}>
+      <span className={k.metricValue}>
+        {value}
+        {unit ? <span className={k.metricOf}> {unit}</span> : null}
       </span>
-      <span className="wlm-pulse__text">
-        <span className="wlm-pulse__label">{label}</span>
-        <span className="wlm-num wlm-pulse__value">
-          {value}
-          {unit ? <span className="wlm-pulse__unit"> {unit}</span> : null}
-        </span>
-        {sub ? <span className="wlm-pulse__sub">{sub}</span> : null}
-        {children}
-      </span>
-    </div>
+      <span className="wlm-metric-sub">{children}</span>
+    </Metric>
   );
 }
 
@@ -38,10 +30,12 @@ function Cell({ icon, label, value, unit, sub, children }) {
 export function PulseRow({ pulse, loading, smartOnly, onSmartOnly }) {
   if (loading || !pulse) {
     return (
-      <div className="wlm-pulse" aria-hidden="true">
+      <div className={cx(k.metrics, k.metricBand)} aria-hidden="true">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="wl-strip-card wlm-pulse__cell">
-            <span className="wlm-skel wlm-skel--pulse" />
+          <div key={i} className={k.metric}>
+            <div className={k.skel} style={{ height: 14, width: '50%' }} />
+            <div className={k.skel} style={{ height: 28, width: '35%' }} />
+            <div className={k.skel} style={{ height: 14, width: '60%' }} />
           </div>
         ))}
       </div>
@@ -49,46 +43,50 @@ export function PulseRow({ pulse, loading, smartOnly, onSmartOnly }) {
   }
   const { tracked, breadth, disclosures, smartMatches, alerts } = pulse;
   return (
-    <section className="wlm-pulse" aria-label="Watchlist pulse">
-      <Cell
-        icon="bi-bookmark"
-        label="Tracked Assets"
-        value={tracked.total}
-        sub={`${tracked.inClass} in ${tracked.classLabel}`}
-      />
+    <section className={cx(k.metrics, k.metricBand)} aria-label="Watchlist overview">
+      <Cell icon="bi-bookmark" label="Tracked assets" value={tracked.total} unit="in this list">
+        {tracked.inClass} in {tracked.classLabel}
+      </Cell>
       {breadth ? (
         <Cell
           icon="bi-graph-up"
-          label="Market Breadth"
+          label="Market breadth"
           value={`${breadth.up} / ${breadth.priced}`}
           unit="advancing"
-          sub={`${Math.round(breadth.pct)}% up, ${breadth.down} down today`}
-        />
+        >
+          {Math.round(breadth.pct)}% up, {breadth.down} down today
+        </Cell>
       ) : disclosures ? (
         <Cell
           icon="bi-bank"
           label={`Disclosed trades (${disclosures.days}d)`}
           value={`${disclosures.count}${disclosures.capped ? '+' : ''}`}
-          sub="From the latest filings loaded"
-        />
+        >
+          From the latest filings loaded
+        </Cell>
       ) : null}
-      <Cell icon="bi-layers" label="New Smart Matches" value={smartMatches.count}>
+      <Cell
+        icon="bi-lightning-charge"
+        label="New smart matches"
+        value={smartMatches.count}
+        unit={`in ${smartMatches.days} days`}
+      >
         <button
           type="button"
-          className="wlm-link wlm-pulse__link"
+          className="wlm-link"
           aria-pressed={smartOnly}
           onClick={() => onSmartOnly(!smartOnly)}
         >
-          {smartOnly ? 'Show all rows' : `Added in the last ${smartMatches.days} days`}
+          {smartOnly ? 'Show all rows' : 'Show smart matches'}
         </button>
       </Cell>
-      <Cell icon="bi-bell" label="Watchlist Alerts" value={alerts.unread} unit="unread">
-        <Link href="/settings?tab=notifications" className="wlm-link wlm-pulse__link">
+      <Cell icon="bi-bell" label="Watchlist alerts" value={alerts.unread} unit="unread">
+        <Link href="/settings?tab=notifications" className="wlm-link">
           {alerts.latestAt
             ? `Latest ${fmtTime(alerts.latestAt)}${alerts.scoped ? '' : ', all lists'}`
             : alerts.scoped
-              ? 'Unread for this list'
-              : 'Unread, all lists'}
+              ? 'For this list'
+              : 'Across all lists'}
         </Link>
       </Cell>
     </section>

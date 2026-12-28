@@ -26,7 +26,7 @@ function Tile({ metric }) {
     >
       <div className="am2-metric-body">
         <div className="am2-metric-figures">
-          <span className={cx(k.metricValue, 'am2-metric-value')}>
+          <span className={k.metricValue}>
             {mood ? mood.num : value}
             {mood ? <span className={k.metricOf}> / 100</span> : null}
           </span>
@@ -56,7 +56,7 @@ function Tile({ metric }) {
 
 export function AmMetricsGrid({ stats }) {
   return (
-    <section className={cx(k.metrics, 'am2-metrics')} aria-label="Market overview, sample figures">
+    <section className={cx(k.metrics, k.metricBand)} aria-label="Market overview, sample figures">
       {stats.map((m) => (
         <Tile key={m.id} metric={m} />
       ))}

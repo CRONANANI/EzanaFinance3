@@ -71,7 +71,7 @@ function EndTag({ viewBox, value, color }) {
   );
 }
 
-function ComparisonTooltip({ active, payload, formatTick }) {
+function ComparisonTooltip({ active, payload, formatTick, detail }) {
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
@@ -80,6 +80,9 @@ function ComparisonTooltip({ active, payload, formatTick }) {
       {payload.map((entry) => (
         <div key={entry.dataKey} className="bs-chart-tooltip-val" style={{ color: entry.stroke }}>
           {entry.name}: {formatSignedPct(entry.value)}
+          {detail?.(row, entry.dataKey) ? (
+            <span className="bs-chart-tooltip-detail"> {detail(row, entry.dataKey)}</span>
+          ) : null}
         </div>
       ))}
     </div>
@@ -143,6 +146,10 @@ function MeasureCard({ result, formatTick, settled }) {
  *   showChip            the change chip above the plot (default true)
  *   summary             one sentence for screen readers
  *   emptyText           shown when there is nothing to draw
+ *   showCustom          offer a custom date range (default true)
+ *   formatDate          (at) => string for the tooltip and readout, when it differs from the axis
+ *   detail              (row, seriesKey) => string shown after the percentage in the tooltip,
+ *                       e.g. the price behind it
  *   interactive         false for an illustrative line: no dates between its ends, no tooltip,
  *                       no measuring and no ranges, so it never reads as price history
  */
@@ -161,6 +168,9 @@ export function PortfolioComparisonChart({
   summary,
   emptyText = 'No data for this range',
   interactive = true,
+  showCustom = true,
+  formatDate = formatTick,
+  detail,
 }) {
   const [dragStart, setDragStart] = useState(null);
   const [dragEnd, setDragEnd] = useState(null);
@@ -293,6 +303,7 @@ export function PortfolioComparisonChart({
             value={timeframe}
             onChange={onTimeframeChange}
             onCustomDateChange={onCustomDateChange}
+            showCustomDateButton={showCustom}
             disabledRanges={disabledRanges}
             size="xs"
           />
@@ -368,7 +379,7 @@ export function PortfolioComparisonChart({
                 />
                 {interactive ? (
                   <Tooltip
-                    content={<ComparisonTooltip formatTick={formatTick} />}
+                    content={<ComparisonTooltip formatTick={formatDate} detail={detail} />}
                     cursor={{ stroke: 'var(--border-primary)', strokeWidth: 1 }}
                     /* The readout replaces the hover tooltip while measuring. */
                     wrapperStyle={shown ? { visibility: 'hidden' } : undefined}
@@ -418,7 +429,7 @@ export function PortfolioComparisonChart({
               </AreaChart>
             </ResponsiveContainer>
             {shown ? (
-              <MeasureCard result={shown} formatTick={formatTick} settled={Boolean(settled)} />
+              <MeasureCard result={shown} formatTick={formatDate} settled={Boolean(settled)} />
             ) : null}
           </>
         ) : (

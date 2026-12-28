@@ -9,8 +9,8 @@
  * The Added Reason column is addedLabel(item): "Manual", or the stored smart
  * reason, never one composed here. Sparklines come from useSparklines.
  *
- * Dec 2026 (approved Market Monitor wireframe): every class renders as one
- * compact institutional table (Ticker, Name, Price, Day Change, 1M Trend,
+ * Dec 27 2026: the shared money table (52px rows, one figure per column). Every class renders as
+ * one table (Ticker, Name, Price, Day Change, 1M Trend,
  * Starred, Added Reason, Actions; politicians swap the price columns for
  * party, chamber and latest disclosure). The per-row Buy button left the row
  * face: the same mock-trading link lives in the row menu ("Buy in mock
@@ -18,7 +18,8 @@
  */
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Dropdown, EmptyState, MenuItem } from '@/components/ds';
+import { ActionButton, Dropdown, MenuItem } from '@/components/ds';
+import { Card, EmptyState, Pager, Skeleton, cx, k } from '@/components/dashboard/kit';
 import { ActionMenuButton, ContextMenu } from '@/components/ui/context-menu';
 import { watchlistItemActions } from '@/lib/ui/resource-actions';
 import { displayTicker } from '@/lib/watchlist/asset-classes';
@@ -38,9 +39,9 @@ const COLLAPSED_ROWS = 6;
 
 const PRICED_COLS = [
   { key: 'ticker', label: 'Ticker', left: true },
-  { key: 'name', label: 'Name', left: true },
+  { key: 'name', label: 'Company', left: true },
   { key: 'price', label: 'Price' },
-  { key: 'changePct', label: 'Day Change' },
+  { key: 'changePct', label: 'Day change' },
 ];
 
 /** Mock trading supports stocks and bond ETFs only. */
@@ -54,7 +55,7 @@ function SortHead({ col, sort, onSort }) {
   return (
     <th
       scope="col"
-      className={col.left ? 'is-left' : undefined}
+      className={col.left ? undefined : 'ds-num'}
       aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
     >
       <button type="button" className="wlm-sort" onClick={() => onSort(col.key)}>
@@ -101,7 +102,7 @@ function RowActions({ item, lists, activeListId, onMove, actionsFor }) {
         <Link
           data-native-button
           href={`/company-research?ticker=${encodeURIComponent(item.ticker)}`}
-          className="wlm-icon-btn wlm-icon-btn--sm"
+          className="ds-act ds-act--sm ds-act--icon"
           aria-label={`Open ${label} in research`}
           title="Open in research"
         >
@@ -113,7 +114,7 @@ function RowActions({ item, lists, activeListId, onMove, actionsFor }) {
           align="right"
           trigger={
             <span
-              className="wlm-icon-btn wlm-icon-btn--sm"
+              className="ds-act ds-act--sm ds-act--icon"
               aria-label={`Move ${label} to another list`}
               title="Move to list"
             >
@@ -129,7 +130,7 @@ function RowActions({ item, lists, activeListId, onMove, actionsFor }) {
         </Dropdown>
       ) : null}
       <ActionMenuButton
-        className="wlm-icon-btn wlm-icon-btn--sm"
+        className="ds-act ds-act--sm ds-act--icon"
         label={`More actions for ${label}`}
         items={actionsFor(item)}
       />
@@ -193,37 +194,20 @@ export function SecuritiesTable({
 
   let body;
   if (loading) {
-    body = (
-      <div className="wlm-skel-stack" aria-hidden="true">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <span key={i} className="wlm-skel wlm-skel--row" />
-        ))}
-      </div>
-    );
+    body = <Skeleton rows={6} height={36} gap={16} />;
   } else if (listEmpty) {
     body = (
       <EmptyState
-        icon={null}
-        className="wlm-empty-state"
-        description="Add an asset to start monitoring, or let a smart rule find matches for you."
+        icon="bi-bookmark"
+        message="Add an asset to start monitoring, or let a smart rule find matches for you."
         action={
           <span className="wlm-row">
-            <button
-              data-native-button
-              type="button"
-              className="wlm-btn wlm-btn--accent"
-              onClick={onAdd}
-            >
-              <i className="bi bi-plus-lg" aria-hidden="true" /> Add asset
-            </button>
-            <button
-              data-native-button
-              type="button"
-              className="wlm-btn wlm-btn--outline"
-              onClick={onCreateRule}
-            >
-              <i className="bi bi-lightning-charge" aria-hidden="true" /> Create smart watchlist
-            </button>
+            <ActionButton size="sm" icon="bi-plus-lg" onClick={onAdd}>
+              Add asset
+            </ActionButton>
+            <ActionButton size="sm" icon="bi-lightning-charge" onClick={onCreateRule}>
+              Create smart rule
+            </ActionButton>
           </span>
         }
       />
@@ -232,7 +216,7 @@ export function SecuritiesTable({
     body = <EmptyClass cls={cls} onAdd={onAdd} />;
   } else if (!view.total) {
     body = (
-      <p className="wlm-empty">
+      <p className={k.note}>
         No rows match.{' '}
         <button
           type="button"
@@ -250,43 +234,47 @@ export function SecuritiesTable({
   } else {
     body = (
       <>
-        <div className="wlm-table-scroll">
-          <table className={`wlm-table wlm-table--sec${isPol ? ' is-pol' : ''}`}>
-            <caption className="wlm-sr">
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll area must be reachable by keyboard */}
+        <div
+          className={cx(k.scrollX, 'wlm-sec__scroll')}
+          role="region"
+          aria-label="Watchlist securities table"
+          tabIndex={0}
+        >
+          <table className="ds-table ds-table--finance wlm-sec__table">
+            <caption className={k.srOnly}>
               {cls.label} in this watchlist, sortable by ticker, name, price and day change
             </caption>
             <thead>
               <tr>
                 {isPol ? (
                   <>
-                    <SortHead col={PRICED_COLS[1]} sort={sort} onSort={onSort} />
-                    <th scope="col" className="is-left">
-                      Party
-                    </th>
-                    <th scope="col" className="is-left">
-                      Chamber
-                    </th>
-                    <th scope="col" className="is-left">
-                      Latest Disclosure
-                    </th>
+                    <SortHead
+                      col={{ ...PRICED_COLS[1], label: 'Member' }}
+                      sort={sort}
+                      onSort={onSort}
+                    />
+                    <th scope="col">Party</th>
+                    <th scope="col">Chamber</th>
+                    <th scope="col">Latest disclosure</th>
                   </>
                 ) : (
                   <>
                     {PRICED_COLS.map((c) => (
                       <SortHead key={c.key} col={c} sort={sort} onSort={onSort} />
                     ))}
-                    <th scope="col" className="is-center">
-                      1M Trend
+                    <th scope="col" className={k.r}>
+                      Trend (1M)
                     </th>
                   </>
                 )}
                 <th scope="col" className="is-center">
                   Starred
                 </th>
-                <th scope="col" className="is-left">
-                  Added Reason
+                <th scope="col">Added reason</th>
+                <th scope="col" className={k.r}>
+                  Actions
                 </th>
-                <th scope="col">Actions</th>
               </tr>
             </thead>
             <ContextMenu
@@ -316,11 +304,11 @@ export function SecuritiesTable({
                     >
                       {isPol ? (
                         <>
-                          <th scope="row" className="is-left">
+                          <th scope="row">
                             <button
                               data-native-button
                               type="button"
-                              className="wlm-rowbtn wlm-rowbtn--name"
+                              className="wlm-pick"
                               onClick={() => onSelect(it)}
                               aria-label={`Select ${label}`}
                             >
@@ -329,36 +317,36 @@ export function SecuritiesTable({
                               </span>
                             </button>
                           </th>
-                          <td className="is-left">{partyName(pol?.party)}</td>
-                          <td className="is-left">{chamberName(pol?.chamber)}</td>
-                          <td className="is-left wlm-num">
+                          <td>{partyName(pol?.party)}</td>
+                          <td>{chamberName(pol?.chamber)}</td>
+                          <td className={k.num}>
                             {last ? `${last.disclosed || last.date}` : 'None on record'}
                           </td>
                         </>
                       ) : (
                         <>
-                          <th scope="row" className="is-left">
+                          <th scope="row">
                             <button
                               data-native-button
                               type="button"
-                              className="wlm-rowbtn wlm-rowbtn--ticker"
+                              className={cx(k.ticker, 'wlm-pick')}
                               onClick={() => onSelect(it)}
                               aria-label={`Select ${label}${it.name ? `, ${it.name}` : ''}`}
                             >
                               {label}
                             </button>
                           </th>
-                          <td className="is-left">
-                            <span className="wlm-ellipsis wlm-sec__name" title={it.name || ''}>
+                          <td>
+                            <span className="wlm-sec__name" title={it.name || undefined}>
                               {it.name || 'N/A'}
                             </span>
                           </td>
-                          <td className="wlm-num">{fmtUSD(it.price)}</td>
-                          <td>
+                          <td className={cx('ds-num', k.strong)}>{fmtUSD(it.price)}</td>
+                          <td className="ds-num">
                             <Change value={it.changePct} />
                           </td>
-                          <td className="is-center">
-                            <Sparkline points={sparks?.[it.ticker]} width={60} height={18} />
+                          <td className={k.r}>
+                            <Sparkline points={sparks?.[it.ticker]} />
                           </td>
                         </>
                       )}
@@ -366,7 +354,7 @@ export function SecuritiesTable({
                         <button
                           data-native-button
                           type="button"
-                          className="wlm-icon-btn wlm-icon-btn--star"
+                          className="ds-act ds-act--sm ds-act--icon"
                           aria-pressed={!!it.starredAt}
                           aria-label={it.starredAt ? `Unstar ${label}` : `Star ${label}`}
                           onClick={() => onStar(it, !it.starredAt)}
@@ -377,7 +365,7 @@ export function SecuritiesTable({
                           />
                         </button>
                       </td>
-                      <td className="is-left">
+                      <td>
                         {added.smart ? (
                           <span className="wlm-added is-smart" title={added.text}>
                             <i
@@ -391,7 +379,7 @@ export function SecuritiesTable({
                           <span className="wlm-added">{added.text}</span>
                         )}
                       </td>
-                      <td>
+                      <td className={k.r}>
                         <RowActions
                           item={it}
                           lists={lists}
@@ -407,98 +395,84 @@ export function SecuritiesTable({
             </ContextMenu>
           </table>
         </div>
-        {collapsible ? (
-          <button type="button" className="wlm-sec__more" onClick={() => setExpanded(true)}>
-            Showing {rows.length} of {view.total}. Show all
-          </button>
-        ) : null}
-        {view.pages > 1 ? (
-          <nav className="wlm-pager" aria-label="Table pages">
-            <span className="wlm-xs wlm-muted wlm-num">
-              Showing {view.from} to {view.to} of {view.total}
-            </span>
-            <button
-              data-native-button
-              type="button"
-              className="wlm-btn wlm-btn--outline wlm-btn--sm"
-              disabled={view.page <= 1}
-              onClick={() => setPage(view.page - 1)}
-            >
-              <i className="bi bi-chevron-left" aria-hidden="true" /> Previous
-            </button>
-            <button
-              data-native-button
-              type="button"
-              className="wlm-btn wlm-btn--outline wlm-btn--sm"
-              disabled={view.page >= view.pages}
-              onClick={() => setPage(view.page + 1)}
-            >
-              Next <i className="bi bi-chevron-right" aria-hidden="true" />
-            </button>
-          </nav>
-        ) : null}
+        <div className={k.tableFoot}>
+          <span>
+            Showing{' '}
+            {collapsible
+              ? `${rows.length} of ${view.total}`
+              : `${view.from} to ${view.to} of ${view.total}`}
+          </span>
+          {collapsible ? (
+            <ActionButton size="sm" onClick={() => setExpanded(true)}>
+              Show all {view.total}
+            </ActionButton>
+          ) : (
+            <Pager
+              page={view.page - 1}
+              count={view.pages}
+              onPage={(p) => setPage(p + 1)}
+              label="Table pages"
+            />
+          )}
+        </div>
       </>
     );
   }
 
   return (
-    <section id="wlm-securities" className="wlm-card wlm-sec" aria-labelledby="wlm-sec-h">
-      <header className="wlm-card__head">
-        <i className="bi bi-list-ul wlm-card__icon" aria-hidden="true" />
-        <h2 id="wlm-sec-h" className="wlm-card__title">
-          Watchlist securities{items.length ? ` (${items.length})` : ''}
-        </h2>
-        {!listEmpty && items.length ? (
-          <div className="wlm-sec__tools">
-            <label className="wlm-search ds-search">
+    <Card
+      id="wlm-securities"
+      title="Watchlist securities"
+      titleExtra={items.length ? <span className={k.count}>({items.length})</span> : null}
+      tools={
+        !listEmpty && items.length ? (
+          <>
+            <label className="wlm-find">
               <i className="bi bi-search" aria-hidden="true" />
-              <span className="wlm-sr">Search this list</span>
+              <span className={k.srOnly}>Search this list</span>
               <input
                 type="search"
-                className="wlm-input wlm-input--bare ds-search-input"
                 placeholder={isPol ? 'Search members' : 'Search this list'}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
             </label>
-            <button
-              type="button"
-              className={`wlm-toggle${starredOnly ? ' is-on' : ''}`}
+            <ActionButton
+              size="sm"
+              icon={starredOnly ? 'bi-star-fill' : 'bi-star'}
               aria-pressed={starredOnly}
               onClick={() => setStarredOnly((v) => !v)}
             >
-              <i className={`bi ${starredOnly ? 'bi-star-fill' : 'bi-star'}`} aria-hidden="true" />{' '}
               Starred only
-            </button>
-            <button
-              type="button"
-              className={`wlm-toggle${smartOnly ? ' is-on' : ''}`}
+            </ActionButton>
+            <ActionButton
+              size="sm"
+              icon="bi-lightning-charge"
               aria-pressed={smartOnly}
               onClick={() => onSmartOnly(!smartOnly)}
             >
-              <i className="bi bi-lightning-charge" aria-hidden="true" /> Smart matches only
-            </button>
-          </div>
-        ) : null}
-      </header>
+              Smart matches only
+            </ActionButton>
+          </>
+        ) : null
+      }
+    >
       {body}
-    </section>
+    </Card>
   );
 }
 
 export function EmptyClass({ cls, onAdd }) {
   return (
-    <div className="wlm-empty-class">
-      <p className="wlm-muted wlm-sm">No {cls.label.toLowerCase()} in this watchlist yet.</p>
-      <button
-        data-native-button
-        type="button"
-        className="wlm-btn wlm-btn--outline wlm-btn--sm"
-        onClick={onAdd}
-      >
-        <i className="bi bi-plus-lg" aria-hidden="true" /> Add {cls.singular}
-      </button>
-    </div>
+    <EmptyState
+      icon={cls.icon}
+      message={`No ${cls.label.toLowerCase()} in this watchlist yet.`}
+      action={
+        <ActionButton size="sm" icon="bi-plus-lg" onClick={onAdd}>
+          Add {cls.singular}
+        </ActionButton>
+      }
+    />
   );
 }
 

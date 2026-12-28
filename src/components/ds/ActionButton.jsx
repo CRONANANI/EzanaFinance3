@@ -13,7 +13,7 @@ const VARIANTS = {
 /**
  * The dashboard action button (Dec 27 2026). `primary` is the one filled emerald action in a
  * group, `secondary` is a neutral outline, `row` is the compact emerald outline for a button
- * repeated on every table row. Pass `href` for a link, `icon` / `iconEnd` for a Bootstrap Icon.
+ * repeated on every table row. `iconOnly` makes a square button and needs an `aria-label`. Pass `href` for a link, `icon` / `iconEnd` for a Bootstrap Icon.
  */
 export function ActionButton({
   variant = 'secondary',
@@ -21,6 +21,7 @@ export function ActionButton({
   href,
   icon,
   iconEnd,
+  iconOnly = false,
   loading = false,
   disabled = false,
   className,
@@ -31,6 +32,7 @@ export function ActionButton({
     'ds-act',
     VARIANTS[variant] || VARIANTS.secondary,
     size === 'sm' && 'ds-act--sm',
+    iconOnly && 'ds-act--icon',
     className,
   );
   const body = (

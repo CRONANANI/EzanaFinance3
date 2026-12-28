@@ -1,0 +1,97 @@
+/* Donut with its legend beside it (DonutLegend.jsx). Tokens only. */
+.ez-dl {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ez-dl__donut {
+  flex: none;
+  margin: 0;
+}
+/* The grey track showed as an outline in the gaps between slices. */
+.ez-dl__donut .ezd-track {
+  stroke: transparent;
+}
+.ez-dl__label {
+  max-width: 72px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ez-dl__total {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.ez-dl__pct {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.ez-dl__legend {
+  flex: 1;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.ez-dl__legend li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.ez-dl__legend li[data-active='true'] .ez-dl__name {
+  color: var(--emerald-text);
+}
+.ez-dl__name {
+  flex: 1;
+  min-width: 0;
+}
+.ez-dl__swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
+}
+/* Accent shades that differ in lightness, plus a neutral for Other. */
+.ez-dl-s0 {
+  color: var(--emerald);
+}
+.ez-dl-s1 {
+  color: color-mix(in srgb, var(--emerald) 55%, var(--text-primary));
+}
+.ez-dl-s2 {
+  color: color-mix(in srgb, var(--emerald) 55%, var(--bg-primary));
+}
+.ez-dl-s3 {
+  color: color-mix(in srgb, var(--emerald) 25%, var(--text-primary));
+}
+.ez-dl-s4 {
+  color: color-mix(in srgb, var(--emerald) 30%, var(--bg-primary));
+}
+.ez-dl-other {
+  color: var(--text-faint);
+}
+.ez-dl-cash {
+  color: color-mix(in srgb, var(--text-primary) 30%, var(--bg-primary));
+}
+.ez-dl__value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}

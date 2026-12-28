@@ -27,7 +27,7 @@ import {
 } from '@/lib/dashboard/derive';
 import { BENCHMARKS, lastReading, rangesBeyond } from '@/lib/dashboard/performance';
 import { formatTickByRange } from '@/lib/home/comparison-rows';
-import { EzDonut } from '@/components/charts/EzDonut';
+import { DonutLegend } from '@/components/charts/DonutLegend';
 import { ContributionBars } from '@/components/charts/ContributionBars';
 import { SeriesLegend } from '@/components/charts/SeriesLegend';
 import { ActionButton, AssetLogo, Table, TBody, TD, TH, THead, TR } from '@/components/ds';
@@ -614,25 +614,9 @@ export function ProfitsCard({ data, loading }) {
 
 /* ── H · Sector distribution ────────────────────────────────────────── */
 
-function shadeClass(slice, i) {
-  if (slice.isCash) return s.sCash;
-  if (slice.name === 'Other') return s.sOther;
-  return s[`s${Math.min(i, 4)}`];
-}
-
 export function SectorCard({ data, loading }) {
   const sectors = data?.sectors ?? [];
   const total = data?.totals.currentValue;
-  /* Hovering a slice or a legend row lights both (Nov 19, 2026). */
-  const [active, setActive] = useState(null);
-  const arcs = sectors.map((x, i) => ({
-    key: x.name,
-    label: x.name,
-    value: x.value,
-    pct: x.pct,
-    className: shadeClass(x, i),
-  }));
-  const label = sectors.map((x) => `${x.name} ${x.pct}%`).join(', ');
 
   let body;
   if (loading) body = <Skeleton rows={5} height={18} />;
@@ -645,47 +629,19 @@ export function SectorCard({ data, loading }) {
     );
   else
     body = (
-      <div className={s.sectorBody}>
-        <EzDonut
-          className={s.donut}
-          segments={arcs}
-          size={112}
-          stroke={14}
-          active={active}
-          onActiveChange={setActive}
-          ariaLabel={`Sector distribution: ${label}`}
-          renderCenter={(seg) =>
-            seg ? (
-              <>
-                <span className={s.donutLabel}>{seg.label}</span>
-                <span className={s.donutTotal}>{fmtCompactMoney(seg.value)}</span>
-                <span className={s.donutPct}>{seg.pct}%</span>
-              </>
-            ) : (
-              <>
-                <span className={s.donutLabel}>Total</span>
-                <span className={s.donutTotal}>{fmtCompactMoney(total)}</span>
-              </>
-            )
-          }
-        />
-        <ul className={s.legend}>
-          {arcs.map((a) => (
-            <li
-              key={a.key}
-              data-active={active === a.key ? 'true' : undefined}
-              onMouseEnter={() => setActive(a.key)}
-              onMouseLeave={() => setActive(null)}
-            >
-              <span className={cx(s.swatch, a.className)} aria-hidden="true" />
-              <span className={s.legendName}>{a.label}</span>
-              <span className={s.num} style={{ fontWeight: 600 }}>
-                {a.pct}%
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <DonutLegend
+        ariaLabel="Sector distribution"
+        segments={sectors.map((x) => ({
+          key: x.name,
+          label: x.name,
+          value: x.value,
+          pct: x.pct,
+          neutral: x.isCash ? 'cash' : x.name === 'Other' ? 'other' : undefined,
+        }))}
+        centerLabel="Total"
+        centerValue={fmtCompactMoney(total)}
+        segmentValue={(seg) => fmtCompactMoney(seg.value)}
+      />
     );
 
   return (

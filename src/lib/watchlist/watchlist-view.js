@@ -336,3 +336,66 @@ export function sonarPrompt(item) {
       : displayTicker(item.ticker);
   return `What are the biggest risks and catalysts for ${who} over the next 12 months?`;
 }
+
+/**
+ * Composition of the tracked stocks by sector, by count (Dec 27 2026). A watchlist is not a
+ * portfolio: nothing here is weighted by money. Names with no sector on record are their own
+ * slice, so the shares are of every tracked stock. Null when no name has a sector.
+ */
+export function sectorComposition(items, maxNamed = 4) {
+  const list = items || [];
+  const counts = new Map();
+  for (const i of list) if (i.sector) counts.set(i.sector, (counts.get(i.sector) || 0) + 1);
+  if (!counts.size) return null;
+  const named = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const slices = named.slice(0, maxNamed).map(([label, count]) => ({ key: label, label, count }));
+  const rest = named.slice(maxNamed).reduce((sum, [, n]) => sum + n, 0);
+  if (rest) slices.push({ key: 'other', label: 'Other sectors', count: rest, neutral: 'other' });
+  const classified = named.reduce((sum, [, n]) => sum + n, 0);
+  const missing = list.length - classified;
+  if (missing)
+    slices.push({ key: 'unclassified', label: 'Unclassified', count: missing, neutral: 'cash' });
+  return {
+    total: list.length,
+    classified,
+    slices: slices.map((x) => ({ ...x, pct: Math.round((x.count / list.length) * 100) })),
+  };
+}
+
+/**
+ * Rows for the asset chart: percent from the first close of the window, for the asset and (when
+ * given) the benchmark, so the two are compared from one start and never on raw prices. The
+ * closes behind each percentage ride along for the tooltip. Daily closes join on the trading
+ * day; intraday points join on time, because a whole session shares one date.
+ */
+export function assetChartRows(candles, bench = []) {
+  const clean = (list) =>
+    (list || [])
+      .map((c) => ({ t: Number(c.t), label: c.label, price: Number(c.price) }))
+      .filter((c) => Number.isFinite(c.t) && Number.isFinite(c.price) && c.price > 0)
+      .sort((a, b) => a.t - b.t);
+  const own = clean(candles);
+  if (!own.length) return [];
+  const idx = clean(bench);
+  const day = (t) => new Date(t * 1000).toISOString().slice(0, 10);
+  const intraday = own.length > 1 && day(own[0].t) === day(own[1].t);
+  const byDay = new Map(idx.map((b) => [day(b.t), b.price]));
+  let k = 0;
+  const benchAt = (t) => {
+    if (!intraday) return byDay.get(day(t)) ?? null;
+    while (k + 1 < idx.length && idx[k + 1].t <= t) k += 1;
+    return idx[k] && idx[k].t <= t && t - idx[k].t <= 3600 ? idx[k].price : null;
+  };
+  let base = null;
+  return own.map((c) => {
+    const close = benchAt(c.t);
+    if (base == null && close != null) base = close;
+    return {
+      at: String(c.t),
+      label: c.label,
+      price: c.price,
+      asset: (c.price / own[0].price - 1) * 100,
+      ...(close != null ? { benchClose: close, bench: (close / base - 1) * 100 } : null),
+    };
+  });
+}

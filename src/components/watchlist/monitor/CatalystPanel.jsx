@@ -9,6 +9,7 @@
  */
 import { useAskSonar } from './useAskSonar';
 import { Dropdown, MenuItem } from '@/components/ds';
+import { Card, Skeleton, k } from '@/components/dashboard/kit';
 import { displayTicker } from '@/lib/watchlist/asset-classes';
 
 const KIND_ICON = {
@@ -37,36 +38,24 @@ export function CatalystPanel({ item, catalysts, onAddToNote }) {
   const askSonar = useAskSonar();
   const label = item ? (item.type === 'politician' ? item.name : displayTicker(item.ticker)) : '';
   return (
-    <section className="wlm-card wlm-cat" aria-labelledby="wlm-cat-h">
-      <header className="wlm-card__head">
-        <i className="bi bi-calendar3 wlm-card__icon" aria-hidden="true" />
-        <h2 id="wlm-cat-h" className="wlm-card__title">
-          Related catalysts
-        </h2>
-        {item ? <span className="wlm-pill wlm-pill--muted">{label}</span> : null}
-      </header>
+    <Card title="Related catalysts" tools={item ? <span className="wlm-tag">{label}</span> : null}>
       {!item ? (
-        <p className="wlm-empty">Pick a row to see its upcoming and recent events.</p>
+        <p className={k.note}>Pick a row to see its upcoming and recent events.</p>
       ) : catalysts.status === 'loading' ? (
-        <div className="wlm-skel-stack" aria-hidden="true">
-          <span className="wlm-skel wlm-skel--row" />
-          <span className="wlm-skel wlm-skel--row" />
-        </div>
+        <Skeleton rows={3} height={32} />
       ) : catalysts.status === 'error' || catalysts.items.length === 0 ? (
-        <p className="wlm-empty">No related events on record for {label}.</p>
+        <p className={k.note}>No related events on record for {label}.</p>
       ) : (
-        <ul className="wlm-cat__list">
+        <ul className="wlm-list">
           {catalysts.items.map((c) => (
-            <li key={`${c.kind}-${c.date}-${c.title}`} className="wlm-cat__row">
+            <li key={`${c.kind}-${c.date}-${c.title}`}>
               <i
-                className={`bi ${KIND_ICON[c.kind] || 'bi-calendar3'} wlm-cat__icon`}
+                className={`bi ${KIND_ICON[c.kind] || 'bi-calendar3'} wlm-list__icon`}
                 aria-hidden="true"
               />
-              <span className="wlm-cat__text">
-                <span className="wlm-cat__title wlm-ellipsis" title={c.title}>
-                  {c.title}
-                </span>
-                <span className="wlm-cat__sub">
+              <span className="wlm-list__text">
+                <span className="wlm-list__title">{c.title}</span>
+                <span className="wlm-list__sub">
                   {c.detail ? `${c.detail}. ` : ''}
                   <span className="wlm-num">{fmtDay(c.date)}</span>
                   {c.estimated ? ' (est.)' : ''}
@@ -77,10 +66,10 @@ export function CatalystPanel({ item, catalysts, onAddToNote }) {
                 align="right"
                 trigger={
                   <span
-                    className="wlm-icon-btn wlm-icon-btn--sm"
+                    className="ds-act ds-act--sm ds-act--icon"
                     aria-label={`Actions for ${c.title}`}
                   >
-                    <i className="bi bi-chevron-right" aria-hidden="true" />
+                    <i className="bi bi-three-dots" aria-hidden="true" />
                   </span>
                 }
               >
@@ -108,7 +97,7 @@ export function CatalystPanel({ item, catalysts, onAddToNote }) {
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 

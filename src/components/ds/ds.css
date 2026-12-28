@@ -186,6 +186,29 @@ body.light-mode .ds-act--primary:hover {
   border-color: color-mix(in srgb, var(--text-primary) 28%, transparent);
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
 }
+.ds-act--secondary[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--emerald) 45%, transparent);
+  color: var(--emerald-text);
+}
+.ds-act--icon {
+  width: 40px;
+  padding: 0;
+}
+.ds-act--icon.ds-act--sm {
+  width: 32px;
+}
+.ds-act--icon.ds-act--sm i {
+  font-size: 14px;
+}
+/* Phones: one 44px height for buttons and links alike (the app raises only <button>). */
+@media (max-width: 767px) {
+  .ds-act:not(.ds-act--row) {
+    height: 44px;
+  }
+  .ds-act.ds-act--icon {
+    width: 44px;
+  }
+}
 .ds-act--row {
   height: 30px;
   min-width: 62px;
