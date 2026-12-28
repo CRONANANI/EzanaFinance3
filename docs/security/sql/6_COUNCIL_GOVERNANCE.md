@@ -1,6 +1,6 @@
 # SQL 6: who may change what inside a council
 
-**Status: proposed, not run. Run second.** Tested on a local database built from the live structure
+**Status: run on December 28, 2026, and checked.** Tested on a local database built from the live structure
 (`npm run test:security-db-final`). Needs SQL 4 and SQL 8.
 
 ## Why

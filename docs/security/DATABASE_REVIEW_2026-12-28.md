@@ -1,10 +1,11 @@
 # Final database review, December 28, 2026
 
-SQL 6, 7 and 8 are rewritten, tested against the live structure and **not run on production**. The
+SQL 6, 7 and 8 are rewritten and tested against the live structure. **SQL 8 and SQL 6 ran on production on
+December 28, 2026 and were checked there. SQL 7 has not run** (`CHANGE_REGISTER.md`). The
 matching app changes work with and without them. This page covers this review only; earlier work is in
 `PHASE_III_REPORT_2026-12-27.md`.
 
-## Production today (read only, 02:59 UTC)
+## Production before the change (read only, 02:59 UTC)
 
 | Item                                | State                                                            |
 | ----------------------------------- | ---------------------------------------------------------------- |
@@ -56,7 +57,9 @@ again as personal research after a storage error; the app no longer does that.
 | Time holding locks (local, small tables, 200,000 log rows) | Under 0.1 seconds for each file. Production will differ; the 3 second limit protects it |
 | All app suites                                             | 199 of 199                                                                              |
 
-These are local results. Nothing was tried on production, and nobody has signed in there as a test person.
+These are local results. On production, SQL 8 (12 steps) and SQL 6 (45 steps) were tried in transactions that
+were rolled back, acting as each kind of member inside the database. Nobody has signed in to the live site
+as a test person.
 
 ## Release
 
