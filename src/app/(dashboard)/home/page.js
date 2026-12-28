@@ -10,8 +10,6 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
-import { switchTo } from '@/lib/app-context/client';
-import { useOrg } from '@/contexts/OrgContext';
 
 import { TickerPerformanceChart } from '@/components/home/TickerPerformanceChart';
 import { AddPortfolioModal } from '@/components/home/AddPortfolioModal';
@@ -418,16 +416,6 @@ function MiniCalendar({
 export default function HomePage() {
   const router = useRouter();
   const { user } = useAuth();
-  /* Home is Personal only (the middleware sends other environments to their own home), so
-     membership here only offers the way to Team Hub. */
-  const { hasOrgAccess, orgData } = useOrg();
-
-  // Being a member of an org must NOT trap the user in the org app — membership
-  // ("is a member of some org") is not the same as "wants the org app right now."
-  // So the regular home no longer force-redirects org members to Team Hub; it
-  // instead offers a dismissible one-click bridge (banner below). Org members who
-  // want the org app enter via org login, or click "Open Team Hub".
-  const [teamHubBannerDismissed, setTeamHubBannerDismissed] = useState(false);
   const {
     connected: plaidConnected,
     summary: plaidSummary,
@@ -919,27 +907,6 @@ export default function HomePage() {
           <ActivityDensityCard />
         </div>
       </section>
-
-      {/* Opt-in bridge to the org app — shown to org members, never coercive.
-          Replaces the old auto-redirect so members can use the regular app. */}
-      {hasOrgAccess && !teamHubBannerDismissed && (
-        <div className="bs-orgbridge" role="status">
-          <span className="bs-orgbridge-text">
-            You&apos;re a member of {orgData?.name || 'your investment council'}.
-          </span>
-          <button type="button" className="bs-orgbridge-cta" onClick={() => switchTo('org')}>
-            Open Team Hub →
-          </button>
-          <button
-            type="button"
-            className="bs-orgbridge-x"
-            aria-label="Dismiss"
-            onClick={() => setTeamHubBannerDismissed(true)}
-          >
-            ✕
-          </button>
-        </div>
-      )}
 
       {/* ═══ BAND 0 — HERO ═══ */}
       <section className="bs-band bs-band--light bs-band--hero">
