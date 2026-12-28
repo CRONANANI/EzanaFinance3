@@ -121,7 +121,7 @@ export const testcoPanels = () => {
         chinaTaiwanShare: 0.14,
         chinaTaiwanRegions: ['Greater China'],
         regions: [
-          { region: 'Americas', value: 9.6e9, share: 0.522 },
+          { region: 'Americas Segment', value: 9.6e9, share: 0.522 },
           { region: 'Europe', value: 4.4e9, share: 0.239 },
           { region: 'Greater China', value: 2.6e9, share: 0.141 },
           { region: 'Rest of the world', value: 1.8e9, share: 0.098 },

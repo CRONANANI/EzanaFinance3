@@ -245,14 +245,15 @@ export const PANEL_VIEWS = {
       const all = list(p.revenueGeo);
       const r = all.find((x) => x.ticker === ticker) || (all.length === 1 ? all[0] : null);
       if (!r) return null;
-      const americas = list(r.regions).some((x) => /^americas$/i.test(x.region));
+      const americas = list(r.regions).some((x) => /^americas\b/i.test(x.region));
       return shareBars({
         id: 'regions',
         title: 'Revenue by region',
         unit: '% of revenue',
         noun: 'regions',
         rows: list(r.regions).map((x) => ({
-          label: x.region,
+          /* "Americas Segment" under "Revenue by region" says it twice. */
+          label: String(x.region).replace(/\s+segment$/i, ''),
           share: num(x.share),
           value: num(x.value),
         })),

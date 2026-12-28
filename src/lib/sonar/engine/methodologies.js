@@ -153,7 +153,7 @@ export const METHODOLOGIES = [
     ],
     visuals: ['revenue by region'],
     limits:
-      'Use the company’s own region names: "Americas" usually includes Canada and Latin America and is not the United States alone, so give the domestic share only where the company reports it. Reported region is often where a customer is billed, not where the product is used. Supply-side exposure is disclosed in words, seldom as a figure.',
+      'Use the company’s own region names: "Americas" usually includes Canada and Latin America and is not the United States alone, so give the domestic share only where the company reports it. When it does not, write "outside the Americas" and say that the share outside the United States is larger and not reported; never call the figure "overseas". Reported region is often where a customer is billed, not where the product is used. Supply-side exposure is disclosed in words, seldom as a figure.',
   },
   {
     id: 'valuation',

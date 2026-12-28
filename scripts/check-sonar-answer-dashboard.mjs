@@ -226,6 +226,12 @@ test('a panel figure is the engine’s own, printed and not worked out again', (
   );
 });
 
+test('Americas is never passed off as the United States', () => {
+  const d = researchDashboard(view('geography'));
+  assert.equal(d.primary.rows[0].label, 'Americas');
+  assert.match(d.primary.note, /Americas is wider than the United States/);
+});
+
 test('a two-part question draws both parts, in the order asked', () => {
   const v = view('dependency');
   assert.deepEqual(v.objectives, ['government_dependency', 'ownership']);
