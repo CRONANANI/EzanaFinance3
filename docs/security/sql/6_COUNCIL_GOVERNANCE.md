@@ -40,9 +40,9 @@ If `votes_open_now` is not 0, wait until that meeting has closed.
 ## Run
 
 ```sql
-set lock_timeout = '3s';
-set statement_timeout = '60s';
 begin;
+set local lock_timeout = '3s';
+set local statement_timeout = '60s';
 
 -- 0. Helpers ---------------------------------------------------------------------------------
 

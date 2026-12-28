@@ -1,6 +1,6 @@
 # SQL 8: a Super Admin who can always sign in
 
-**Status: proposed, not run. Run first.** Tested on a local database built from the live structure
+**Status: run on December 28, 2026, and checked.** Tested on a local database built from the live structure
 (`npm run test:security-db-final`). Needs SQL 1 and SQL 5, which are live.
 
 ## Why
@@ -30,9 +30,9 @@ select (select count(*) from public.admin_users a join auth.users u on u.id = a.
 ## Run
 
 ```sql
-set lock_timeout = '3s';
-set statement_timeout = '30s';
 begin;
+set local lock_timeout = '3s';
+set local statement_timeout = '30s';
 
 -- A rule that counts rows must see the latest ones. One transaction mode shows an old picture.
 create or replace function public.needs_latest_rows()
