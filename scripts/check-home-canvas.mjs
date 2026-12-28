@@ -19,7 +19,7 @@ const PAGES = [
     name: 'Dashboard',
     page: 'src/app/(dashboard)/home-dashboard/page.js',
     root: 'src/components/dashboard/home/DashboardPage.jsx',
-    // Dec 27 2026: cards come from dashboard.module.css with one subtle
+    // Dec 27 2026: cards come from the dashboard kit with one subtle
     // outline (see the module-card test below), so there are no shared
     // shells to flatten here.
     shells: [],
@@ -107,7 +107,7 @@ test('community root no longer paints its own ground', () => {
 });
 
 test('Dashboard: one subtle outline per card, no fill or shadow (guide section 28)', () => {
-  const mod = read('src/app/(dashboard)/home-dashboard/dashboard.module.css');
+  const mod = read('src/components/dashboard/kit/kit.module.css');
   const m = mod.match(/\n\.card \{([^}]*)\}/);
   assert.ok(m, '.card rule exists');
   for (const decl of [

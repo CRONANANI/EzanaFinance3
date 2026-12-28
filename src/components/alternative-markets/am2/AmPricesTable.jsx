@@ -1,147 +1,141 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { AmTickerTile } from './AmTickerTile';
+import { useMemo, useState } from 'react';
+import { Table, TBody, TD, TH, THead, TR } from '@/components/ds';
+import { Card, Pager, Segmented, cx, k } from '@/components/dashboard/kit';
 import { AmPct } from './AmPct';
 import { AmSpark } from './AmSpark';
 
-function normalizeTabs(tabs) {
-  return tabs.map((t) => ({ key: t.key || t.id, label: t.label }));
-}
+const PAGE = 10;
 
-export function AmPricesTable({ rows, title, subtitle, tabs, selected, onRowClick }) {
-  const normalizedTabs = useMemo(() => normalizeTabs(tabs || []), [tabs]);
-  const [tab, setTab] = useState(normalizedTabs[1]?.key || normalizedTabs[0]?.key || 'top');
-  const [sortKey, setSortKey] = useState(null);
-  const [sortDir, setSortDir] = useState('desc');
+export function AmPricesTable({ rows, title, tabs, selected, onRowClick }) {
+  const filters = useMemo(() => tabs.map((t) => ({ value: t.id, label: t.label })), [tabs]);
+  const [tab, setTab] = useState('all');
+  const [sort, setSort] = useState(null); // null | 'desc' | 'asc'
+  const [page, setPage] = useState(0);
+  const hasCap = rows.some((r) => r.mcap !== 'N/A');
 
-  const filtered = useMemo(() => {
-    let r = rows;
-    if (tab !== 'all') {
-      r = r.filter((row) => row.tier === tab || (tab === 'top' && row.tier === 'top'));
-    }
-    if (sortKey) {
-      const k = sortKey;
-      r = [...r].sort((a, b) => {
-        const av = a[k] ?? 0;
-        const bv = b[k] ?? 0;
-        const cmp = typeof av === 'number' ? av - bv : String(av).localeCompare(String(bv));
-        return sortDir === 'desc' ? -cmp : cmp;
-      });
-    }
-    return r;
-  }, [rows, tab, sortKey, sortDir]);
+  const shown = useMemo(() => {
+    const list = tab === 'all' ? rows : rows.filter((r) => r.tier === tab);
+    if (!sort) return list;
+    return [...list].sort((a, b) => (sort === 'desc' ? b.chg24h - a.chg24h : a.chg24h - b.chg24h));
+  }, [rows, tab, sort]);
 
-  const onSort = (key) => {
-    if (sortKey === key) {
-      setSortDir((d) => (d === 'desc' ? 'asc' : 'desc'));
-    } else {
-      setSortKey(key);
-      setSortDir('desc');
-    }
-  };
-
-  const sortIndicator = (key) => {
-    if (sortKey !== key) return null;
-    return <span style={{ marginLeft: 4 }}>{sortDir === 'desc' ? '▼' : '▲'}</span>;
-  };
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE));
+  const current = Math.min(page, pages - 1);
+  const from = current * PAGE;
+  const visible = shown.slice(from, from + PAGE);
 
   return (
-    <div className="am2-card">
-      <div className="am2-card-head">
-        <div className="am2-card-head-titles">
-          <h3 className="am2-card-title">{title}</h3>
-          {subtitle && <span className="am2-card-subtitle">{subtitle}</span>}
-        </div>
-        <div className="am2-seg" role="tablist" aria-label="Asset filter">
-          {normalizedTabs.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.key}
-              className={`am2-seg-btn ${tab === t.key ? 'am2-seg-btn--active' : ''}`}
-              onClick={() => setTab(t.key)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+    <Card
+      title={title}
+      tools={
+        <Segmented
+          options={filters}
+          value={tab}
+          onChange={(t) => {
+            setTab(t);
+            setPage(0);
+          }}
+          label="Asset filter"
+          words
+        />
+      }
+    >
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll area must be reachable by keyboard */}
+      <div className={k.scrollX} role="region" aria-label={`${title} table`} tabIndex={0}>
+        <Table variant="finance" className="am2-prices">
+          <caption className={k.srOnly}>{title}, illustrative figures</caption>
+          <THead>
+            <TR>
+              <TH scope="col">#</TH>
+              <TH scope="col">Asset</TH>
+              <TH scope="col" numeric>
+                Price
+              </TH>
+              <TH
+                scope="col"
+                numeric
+                aria-sort={sort ? (sort === 'desc' ? 'descending' : 'ascending') : 'none'}
+              >
+                <button
+                  type="button"
+                  className="am2-sort"
+                  onClick={() => {
+                    setSort((d) => (d === 'desc' ? 'asc' : 'desc'));
+                    setPage(0);
+                  }}
+                >
+                  24h
+                  <i
+                    className={`bi ${sort === 'asc' ? 'bi-caret-up-fill' : sort ? 'bi-caret-down-fill' : 'bi-chevron-expand'}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </TH>
+              <TH scope="col" numeric>
+                7d
+              </TH>
+              {hasCap ? (
+                <TH scope="col" numeric>
+                  Market cap
+                </TH>
+              ) : null}
+              <TH scope="col" className={k.r} title="Illustrative line, not price history">
+                Chart (24h)
+              </TH>
+            </TR>
+          </THead>
+          <TBody>
+            {visible.map((row) => (
+              <TR
+                key={row.ticker}
+                className="am2-pick"
+                data-selected={selected === row.ticker || undefined}
+                onClick={() => onRowClick?.(row)}
+              >
+                <TD className="am2-rank">{row.rank}</TD>
+                <TD>
+                  <button
+                    type="button"
+                    className="am2-asset"
+                    aria-pressed={selected === row.ticker}
+                    aria-label={`Show ${row.name} in the chart`}
+                  >
+                    <span className="am2-tile" aria-hidden="true">
+                      {row.ticker.slice(0, 3)}
+                    </span>
+                    <span className="am2-pick-name">{row.name}</span>
+                    {row.name.toUpperCase() === row.ticker ? null : (
+                      <span className="am2-asset-sym">{row.ticker}</span>
+                    )}
+                  </button>
+                </TD>
+                <TD numeric className={k.strong}>
+                  {row.price}
+                </TD>
+                <TD numeric>
+                  <AmPct ch={row.chg24h} />
+                </TD>
+                <TD numeric>
+                  <AmPct ch={row.chg7d} />
+                </TD>
+                {hasCap ? <TD numeric>{row.mcap}</TD> : null}
+                <TD className={k.r}>
+                  <AmSpark values={row.sparkline} positive={row.positive} label={row.name} />
+                </TD>
+              </TR>
+            ))}
+          </TBody>
+        </Table>
       </div>
-
-      <div className="am2-card-body--flush">
-        <div className="am2-table">
-          <div className="am2-table-head am2-table-prices">
-            <span>#</span>
-            <span>Asset</span>
-            <span className="am2-table-cell-right">Last</span>
-            <button
-              type="button"
-              className="am2-table-cell-right"
-              aria-label={`Sort by 24 hour change${
-                sortKey === 'chg24h'
-                  ? `, now ${sortDir === 'desc' ? 'highest' : 'lowest'} first`
-                  : ''
-              }`}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                font: 'inherit',
-                color: 'inherit',
-                textTransform: 'inherit',
-                letterSpacing: 'inherit',
-                cursor: 'pointer',
-              }}
-              onClick={() => onSort('chg24h')}
-            >
-              24h{sortIndicator('chg24h')}
-            </button>
-            <span className="am2-table-cell-right am2-col-7d">7d</span>
-            <span className="am2-table-cell-right">Mkt cap</span>
-            <span className="am2-table-cell-right am2-col-chart">Chart 24h</span>
-          </div>
-
-          {filtered.map((row) => (
-            <div
-              key={`${row.name}-${row.rank}`}
-              className={`am2-table-row am2-table-prices${
-                selected === row.ticker ? ' am2-table-row--selected' : ''
-              }`}
-              onClick={() => onRowClick?.(row)}
-              role="button"
-              tabIndex={0}
-              aria-pressed={selected === row.ticker}
-              aria-label={`Show ${row.name} in the price chart`}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onRowClick?.(row);
-                }
-              }}
-            >
-              <span className="am2-table-rank">{String(row.rank).padStart(2, '0')}</span>
-              <div className="am2-table-asset">
-                <AmTickerTile symbol={row.ticker} />
-                <div className="am2-table-asset-text">
-                  <span className="am2-table-asset-name">{row.name.replace(/\s*\(.+\)$/, '')}</span>
-                  <span className="am2-table-asset-sym">{row.ticker}</span>
-                </div>
-              </div>
-              <span className="am2-table-cell-right am2-table-num">{row.price}</span>
-              <span className="am2-table-cell-right">
-                <AmPct ch={row.chg24h} signed />
-              </span>
-              <span className="am2-table-cell-right am2-col-7d">
-                <AmPct ch={row.chg7d} signed />
-              </span>
-              <span className="am2-table-cell-right am2-table-mkt">{row.mcap}</span>
-              <span className="am2-table-cell-right am2-col-chart">
-                <AmSpark values={row.sparkline} positive={row.positive} w={88} h={24} />
-              </span>
-            </div>
-          ))}
-        </div>
+      <div className={k.tableFoot}>
+        <span>
+          {shown.length ? `${from + 1} to ${from + visible.length} of ${shown.length}` : 'None'}.
+          Illustrative figures.
+        </span>
+        <Pager page={current} count={pages} onPage={setPage} label={`${title} pages`} />
       </div>
-    </div>
+    </Card>
   );
 }

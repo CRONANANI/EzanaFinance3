@@ -8,7 +8,6 @@
 import { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import s from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
 import {
   HOLDING_RANGES,
   HOLDINGS_PAGE,
@@ -38,11 +37,17 @@ import {
   EmptyState,
   ErrorState,
   InfoTip,
+  Metric,
+  Pager,
   Segmented,
   Signed,
   Skeleton,
   cx,
-} from './primitives';
+  k,
+} from '@/components/dashboard/kit';
+import own from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
+
+const s = { ...k, ...own };
 
 /* The Home page's chart, on its own chunk so the chart library stays out of first load. */
 const PortfolioComparisonChart = dynamic(
@@ -122,19 +127,6 @@ const TIPS = {
   risk: 'How exposed and concentrated your portfolio is: the share you have invested and how much rides on your largest holdings and sectors. 0 is all cash, 10 is one stock. It does not measure price swings.',
   div: 'How evenly your money is spread across holdings and sectors. Ten or more similar-sized holdings across five or more sectors scores 100.',
 };
-
-function Metric({ icon, label, tip, children }) {
-  return (
-    <div className={s.metric}>
-      <div className={s.metricHead}>
-        <i className={`bi ${icon}`} aria-hidden="true" />
-        <span>{label}</span>
-        {tip ? <InfoTip label={label.toLowerCase()} text={tip} /> : null}
-      </div>
-      {children}
-    </div>
-  );
-}
 
 const Missing = () => <span className={cx(s.metricValue, s.muted)}>{NA}</span>;
 
@@ -247,7 +239,7 @@ export function PerformanceCard({ perf, range, onRange, custom, onCustom, mode }
   return (
     <Card
       title="Portfolio performance"
-      className={s.perf}
+      className={s.chartHost}
       data-tour="db-snapshot"
       titleExtra={
         <InfoTip
@@ -312,43 +304,6 @@ export function PerformanceCard({ perf, range, onRange, custom, onCustom, mode }
 }
 
 /* ── E · My holdings ────────────────────────────────────────────────── */
-
-function Pager({ page, count, onPage }) {
-  if (count < 2) return null;
-  const start = Math.max(0, Math.min(page - 2, count - 5));
-  const pages = Array.from({ length: Math.min(5, count) }, (_, i) => start + i);
-  return (
-    <nav className={s.pager} aria-label="Holdings pages">
-      <button
-        type="button"
-        aria-label="Previous page"
-        disabled={page === 0}
-        onClick={() => onPage(page - 1)}
-      >
-        <i className="bi bi-chevron-left" aria-hidden="true" />
-      </button>
-      {pages.map((p) => (
-        <button
-          key={p}
-          type="button"
-          aria-label={`Page ${p + 1}`}
-          aria-current={p === page ? 'page' : undefined}
-          onClick={() => onPage(p)}
-        >
-          {p + 1}
-        </button>
-      ))}
-      <button
-        type="button"
-        aria-label="Next page"
-        disabled={page >= count - 1}
-        onClick={() => onPage(page + 1)}
-      >
-        <i className="bi bi-chevron-right" aria-hidden="true" />
-      </button>
-    </nav>
-  );
-}
 
 /** Money or a clear N/A: a missing figure never reads as zero. */
 const Money = ({ value }) =>
@@ -499,7 +454,7 @@ export function HoldingsCard({ data, loading, error, onRetry, range, onRange, mo
               ? "Showing today's move for each holding."
               : "P&L is the return since you bought each holding. Pick 1D for today's move."}
           </span>
-          <Pager page={current} count={count} onPage={setPage} />
+          <Pager page={current} count={count} onPage={setPage} label="Holdings pages" />
         </div>
       </>
     );
@@ -604,7 +559,7 @@ export function ProfitsCard({ data, loading }) {
             {fmtSignedMoney(totals?.totalPnl)}
           </Signed>
           {totals?.totalReturnPct == null ? null : (
-            <span className={s.sub}>
+            <span className={cx(s.sub, s.profitSub)}>
               <Signed value={totals.totalReturnPct}>{fmtSignedPct(totals.totalReturnPct)}</Signed>{' '}
               total return
             </span>

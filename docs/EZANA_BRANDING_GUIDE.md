@@ -654,16 +654,19 @@ Everything else in this guide still applies: no nested boxes, text-only tabs and
 
 ### 28.3 Shared pieces
 
-| Need                   | Use                                                                                                             |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Action buttons         | `ActionButton` (`@/components/ds`): `variant` primary, secondary or row; `size="sm"`; `icon`, `iconEnd`, `href` |
-| Money table            | `<Table variant="finance">` with `TH` / `TD numeric`                                                            |
-| Performance comparison | `PortfolioComparisonChart` (`src/components/home/`). Home and the Dashboard share it. Do not restyle a copy.    |
-| Rows for that chart    | `src/lib/home/comparison-rows.js` (every line rebased to 0% on one session)                                     |
-| Legend that toggles    | `SeriesLegend` (`src/components/charts/`)                                                                       |
-| Period selector        | `DateSelector` (`src/components/ui/`), with `disabledRanges` for ranges longer than the history                 |
-| Donut                  | `EzDonut` (`src/components/charts/`)                                                                            |
-| Contribution chart     | `ContributionBars` (`src/components/charts/`): losses run left of a shared zero line                            |
+| Need                   | Use                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Page, cards, metrics   | The dashboard kit (`src/components/dashboard/kit`): `k.page`, `k.row1`, `k.row2`, `Card`, `Metric`, `InfoTip`, `Badge`, `Pager` |
+| Tabs and view switches | `Segmented` from the kit: text only, emerald when selected. `large` beside action buttons                                       |
+| Action buttons         | `ActionButton` (`@/components/ds`): `variant` primary, secondary or row; `size="sm"`; `icon`, `iconEnd`, `href`                 |
+| Money table            | `<Table variant="finance">` with `TH` / `TD numeric`                                                                            |
+| Performance comparison | `PortfolioComparisonChart` (`src/components/home/`). Home and the Dashboard share it. Do not restyle a copy.                    |
+| Rows for that chart    | `src/lib/home/comparison-rows.js` (every line rebased to 0% on one session)                                                     |
+| Legend that toggles    | `SeriesLegend` (`src/components/charts/`)                                                                                       |
+| Period selector        | `DateSelector` (`src/components/ui/`), with `disabledRanges` for ranges longer than the history                                 |
+| Donut                  | `EzDonut` (`src/components/charts/`)                                                                                            |
+| Score on a scale       | `ScoreGauge` (`src/components/charts/`), always beside its number and label                                                     |
+| Contribution chart     | `ContributionBars` (`src/components/charts/`): losses run left of a shared zero line                                            |
 
 ### 28.4 Tables
 
@@ -678,3 +681,12 @@ Everything else in this guide still applies: no nested boxes, text-only tabs and
 - The portfolio line is the member's own record or it is not drawn. A sample curve is never shown as theirs. The card says why a line is missing.
 - One day is the prior close against the latest price. No intraday path is drawn, because none is stored.
 - For linked accounts the line is a change in value, which deposits and withdrawals also move. The info tip says so.
+
+### 28.6 Pages on sample data
+
+Alternative Markets is the reference.
+
+- One disclosure near the top of the page, and a short one on each card that could be mistaken for a feed (charts, on-chain, transfers, community, news).
+- A drawn line uses the shared chart with `interactive={false}`: no dates, no tooltip values, no period selector, no high or low.
+- A derived figure (dominance, a group average) says what it was worked out from. A figure the data does not have is left out or reads `N/A`.
+- Sample wallets and headlines never link anywhere.

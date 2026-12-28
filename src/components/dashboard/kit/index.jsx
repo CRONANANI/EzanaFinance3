@@ -1,10 +1,15 @@
 'use client';
 
-/** Small shared pieces for the home dashboard (Dec 2026 redesign). */
+/**
+ * Dashboard kit (Dec 27 2026): the shared pieces every redesigned dashboard page is built from
+ * (docs/EZANA_BRANDING_GUIDE.md section 28). `k` is the kit's class map, for page layouts.
+ */
 import { useEffect, useId, useRef, useState } from 'react';
-import s from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
+import s from './kit.module.css';
 import { ActionButton } from '@/components/ds';
 import { tone as toneOf } from '@/lib/dashboard/derive';
+
+export { s as k };
 
 export const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -55,15 +60,32 @@ export function InfoTip({ label, text }) {
   );
 }
 
-/** Text-only options: emerald when selected. `words` sets sans labels instead of range codes. */
-export function Segmented({ options, value, onChange, label, words }) {
+/**
+ * Text-only options: emerald when selected. An option is a string, or
+ * { value, label, icon }. `words` sets sans labels instead of range codes; `large` matches the
+ * height of the action buttons beside it.
+ */
+export function Segmented({ options, value, onChange, label, words, large }) {
   return (
-    <div className={cx(s.seg, words && s.segWords)} role="group" aria-label={label}>
-      {options.map((o) => (
-        <button key={o} type="button" aria-pressed={value === o} onClick={() => onChange(o)}>
-          {o}
-        </button>
-      ))}
+    <div
+      className={cx(s.seg, words && s.segWords, large && s.segLarge)}
+      role="group"
+      aria-label={label}
+    >
+      {options.map((opt) => {
+        const o = typeof opt === 'string' ? { value: opt, label: opt } : opt;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={value === o.value}
+            onClick={() => onChange(o.value)}
+          >
+            {o.icon ? <i className={`bi ${o.icon}`} aria-hidden="true" /> : null}
+            {o.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -123,5 +145,57 @@ export function EmptyState({ icon = 'bi-inbox', message, action }) {
       <span>{message}</span>
       {action}
     </div>
+  );
+}
+
+/** One metric tile: icon (or `mark`) and label on top, the figures under it. */
+export function Metric({ icon, mark, label, tip, children, className }) {
+  return (
+    <div className={cx(s.metric, className)}>
+      <div className={s.metricHead}>
+        {mark || <i className={`bi ${icon}`} aria-hidden="true" />}
+        <span>{label}</span>
+        {tip ? <InfoTip label={label.toLowerCase()} text={tip} /> : null}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Page buttons under a table. `label` names the list for screen readers. */
+export function Pager({ page, count, onPage, label = 'Pages' }) {
+  if (count < 2) return null;
+  const start = Math.max(0, Math.min(page - 2, count - 5));
+  const pages = Array.from({ length: Math.min(5, count) }, (_, i) => start + i);
+  return (
+    <nav className={s.pager} aria-label={label}>
+      <button
+        type="button"
+        aria-label="Previous page"
+        disabled={page === 0}
+        onClick={() => onPage(page - 1)}
+      >
+        <i className="bi bi-chevron-left" aria-hidden="true" />
+      </button>
+      {pages.map((p) => (
+        <button
+          key={p}
+          type="button"
+          aria-label={`Page ${p + 1}`}
+          aria-current={p === page ? 'page' : undefined}
+          onClick={() => onPage(p)}
+        >
+          {p + 1}
+        </button>
+      ))}
+      <button
+        type="button"
+        aria-label="Next page"
+        disabled={page >= count - 1}
+        onClick={() => onPage(page + 1)}
+      >
+        <i className="bi bi-chevron-right" aria-hidden="true" />
+      </button>
+    </nav>
   );
 }

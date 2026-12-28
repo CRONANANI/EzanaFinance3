@@ -16,25 +16,32 @@ import {
   COMMODITY_TABLE_TABS,
 } from '@/lib/alternative-markets-mock';
 
+import { cx, k } from '@/components/dashboard/kit';
 import { MarqueeTicker } from './MarqueeTicker';
 import { AmPageHeader } from './AmPageHeader';
 import { AmMetricsGrid } from './AmMetricsGrid';
 import { AmPricesTable } from './AmPricesTable';
 import { AmMovers } from './AmMovers';
 import { AmPriceChart } from './AmPriceChart';
+import { AmSnapshot } from './AmSnapshot';
+import { AmSectors } from './AmSectors';
 import { AmSentiment } from './AmSentiment';
-import { AmOnchain } from './AmOnchain';
+import { AmOnchain, AmWhales } from './AmOnchain';
 import { AmNews } from './AmNews';
 import { AmPageFooter } from './AmPageFooter';
 
 import {
-  enrichHeadlineMetric,
-  enrichPricesRow,
+  buildChartRows,
   buildMarqueeItems,
-  deriveOHLC,
-  buildChartSeries,
   buildSentimentTopics,
   buildWhaleEvents,
+  changeInDollars,
+  commoditySnapshot,
+  cryptoSnapshot,
+  enrichHeadlineMetric,
+  enrichPricesRow,
+  onchainRows,
+  sectorGroups,
 } from './am2-mappers';
 
 import '@/app/(dashboard)/alternative-markets/am2.css';
@@ -57,8 +64,6 @@ const CouncilChartActions = dynamic(
   { ssr: false, loading: () => null },
 );
 
-const METRIC_ACCENTS = { btc: 'gold', eth: 'purple', mcap: 'cyan', fg: 'emerald' };
-
 /*
  * Every market figure on this page is fixed illustrative data built into the
  * app; nothing claims to be live or delayed. Council members (once their
@@ -78,10 +83,8 @@ export function AmPage() {
     setPicked(null);
   };
 
-  const headlineStats = useMemo(() => {
-    const source = isCrypto ? CRYPTO_STATS : COMMODITY_STATS;
-    return source.map((s) => enrichHeadlineMetric(s, METRIC_ACCENTS[s.id] || 'emerald'));
-  }, [isCrypto]);
+  const stats = isCrypto ? CRYPTO_STATS : COMMODITY_STATS;
+  const headlineStats = useMemo(() => stats.map(enrichHeadlineMetric), [stats]);
 
   const pricesRows = useMemo(() => {
     const source = isCrypto ? CRYPTO_ROWS_TOP20 : COMMODITY_TABLE_ROWS;
@@ -112,7 +115,7 @@ export function AmPage() {
   const marqueeItems = useMemo(
     () =>
       buildMarqueeItems(
-        isCrypto ? CRYPTO_STATS : COMMODITY_STATS,
+        stats.map((m) => ({ ...m, ticker: m.id.toUpperCase() })),
         pricesRows.slice(0, 12).map((r) => ({
           name: r.name,
           ticker: r.ticker,
@@ -120,7 +123,7 @@ export function AmPage() {
           chg: `${r.chg24h > 0 ? '+' : ''}${r.chg24h.toFixed(2)}%`,
         })),
       ),
-    [isCrypto, pricesRows],
+    [stats, pricesRows],
   );
 
   const selectedRow = useMemo(
@@ -128,20 +131,15 @@ export function AmPage() {
     [pricesRows, picked],
   );
 
-  const chartMeta = useMemo(() => {
-    const top = selectedRow;
-    if (!top) return null;
-    const series = buildChartSeries(top.price, top.chg24h, 90);
-    return {
-      assetName: top.name,
-      assetTicker: top.ticker,
-      currentPrice: top.price,
-      delta: top.chg24h,
-      deltaAbs: formatDeltaAbs(top.price, top.chg24h),
-      series,
-      ohlc: deriveOHLC(top.price, series),
-    };
-  }, [selectedRow]);
+  const chartRows = useMemo(() => buildChartRows(selectedRow?.chg24h ?? 0), [selectedRow]);
+  const snapshot = useMemo(
+    () => (isCrypto ? cryptoSnapshot(stats, pricesRows) : commoditySnapshot(stats, pricesRows)),
+    [isCrypto, stats, pricesRows],
+  );
+  const groups = useMemo(
+    () => (isCrypto ? [] : sectorGroups(pricesRows, COMMODITY_TABLE_TABS)),
+    [isCrypto, pricesRows],
+  );
 
   const sentimentTopics = useMemo(buildSentimentTopics, []);
   const whales = useMemo(buildWhaleEvents, []);
@@ -149,15 +147,12 @@ export function AmPage() {
   const newsItems = useMemo(() => {
     const source = isCrypto ? CRYPTO_NEWS : COMM_NEWS;
     return source.map((n) => ({
-      time: n.time || '–',
+      time: n.time || 'N/A',
       topic: deriveTopic(n.title),
       title: n.title,
       source: n.source,
     }));
   }, [isCrypto]);
-
-  const btcStats = ONCHAIN.btc || [];
-  const ethStats = ONCHAIN.eth || [];
 
   const handleExport = () => {
     const rows = pricesRows.map((r) => ({
@@ -188,21 +183,24 @@ export function AmPage() {
     URL.revokeObjectURL(url);
   };
 
-  const handleAddWatchlist = () => {
-    window.location.href = '/watchlist';
-  };
+  const pick = (r) => setPicked(r.ticker);
 
   return (
     <div className="am2-page">
-      <MarqueeTicker items={marqueeItems} />
-
-      <div className="am2-content">
+      <div className={cx('am2-content', k.page)}>
         <AmPageHeader
           assetClass={assetClass}
           onAssetClassChange={switchClass}
           onExport={handleExport}
-          onAddWatchlist={handleAddWatchlist}
         />
+
+        <div className="am2-context">
+          <MarqueeTicker items={marqueeItems} />
+          <p className={k.note} role="note">
+            <i className="bi bi-info-circle" aria-hidden="true" /> Illustrative market data. These
+            are not live prices or verified market activity.
+          </p>
+        </div>
 
         <AmMetricsGrid stats={headlineStats} />
 
@@ -215,47 +213,74 @@ export function AmPage() {
           />
         )}
 
-        <div className="am2-row-wide">
-          <AmPricesTable
-            key={assetClass}
-            rows={pricesRows}
-            title={isCrypto ? 'Crypto prices' : 'Commodity prices'}
-            subtitle="Illustrative figures"
-            tabs={isCrypto ? CRYPTO_TABLE_TABS : COMMODITY_TABLE_TABS}
-            selected={selectedRow?.ticker}
-            onRowClick={(r) => setPicked(r.ticker)}
-          />
-          <AmMovers
-            winners={winners}
-            losers={losers}
-            selected={selectedRow?.ticker}
-            onRowClick={(r) => setPicked(r.ticker)}
-          />
-        </div>
-
-        <div className="am2-row-wide">
-          {chartMeta && (
+        <div className={cx(k.row2, 'am2-row')}>
+          {selectedRow && (
             <AmPriceChart
-              {...chartMeta}
+              assetName={selectedRow.name}
+              assetTicker={selectedRow.ticker}
+              currentPrice={selectedRow.price}
+              delta={selectedRow.chg24h}
+              deltaAbs={changeInDollars(selectedRow.price, selectedRow.chg24h)}
+              rows={chartRows}
               assets={pricesRows}
               onAssetSelect={setPicked}
               actions={
                 councilReady ? (
                   <CouncilChartActions
                     council={council}
-                    asset={{ ticker: selectedRow.ticker, name: chartMeta.assetName }}
+                    asset={{ ticker: selectedRow.ticker, name: selectedRow.name }}
                     canSendToTeam={hasPermission('send_to_team')}
                   />
                 ) : null
               }
             />
           )}
-          <AmSentiment topics={sentimentTopics} />
+          <div className="am2-side">
+            <AmSnapshot
+              rows={snapshot}
+              note={
+                isCrypto
+                  ? "Dominance is a coin's market cap over the total market cap above. Illustrative."
+                  : 'Worked out from the illustrative figures on this page.'
+              }
+            />
+            <AmMovers
+              key={assetClass}
+              winners={winners}
+              losers={losers}
+              total={pricesRows.length}
+              selected={selectedRow?.ticker}
+              onRowClick={pick}
+            />
+          </div>
         </div>
 
         {councilReady && <CouncilContext council={council} />}
 
-        {isCrypto && <AmOnchain btcStats={btcStats} ethStats={ethStats} whales={whales} />}
+        <div className={cx(k.row2, 'am2-row')}>
+          <AmPricesTable
+            key={assetClass}
+            rows={pricesRows}
+            title={isCrypto ? 'Crypto prices' : 'Commodity prices'}
+            tabs={isCrypto ? CRYPTO_TABLE_TABS : COMMODITY_TABLE_TABS}
+            selected={selectedRow?.ticker}
+            onRowClick={pick}
+          />
+          <div className={cx('am2-side', !isCrypto && 'am2-side--stack')}>
+            {isCrypto ? (
+              <>
+                <AmOnchain
+                  btcStats={onchainRows(ONCHAIN.btc)}
+                  ethStats={onchainRows(ONCHAIN.eth)}
+                />
+                <AmWhales whales={whales} />
+              </>
+            ) : (
+              <AmSectors groups={groups} />
+            )}
+            <AmSentiment topics={sentimentTopics} />
+          </div>
+        </div>
 
         <AmNews items={newsItems} />
 
@@ -263,13 +288,6 @@ export function AmPage() {
       </div>
     </div>
   );
-}
-
-function formatDeltaAbs(priceStr, pct) {
-  const num = parseFloat(String(priceStr).replace(/[$,]/g, '')) || 0;
-  const abs = (num * pct) / 100;
-  const sign = abs < 0 ? '−' : '+';
-  return `${sign}$${Math.abs(abs).toFixed(2)}`;
 }
 
 function deriveTopic(title) {

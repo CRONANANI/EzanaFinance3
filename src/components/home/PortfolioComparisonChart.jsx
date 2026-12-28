@@ -143,6 +143,8 @@ function MeasureCard({ result, formatTick, settled }) {
  *   showChip            the change chip above the plot (default true)
  *   summary             one sentence for screen readers
  *   emptyText           shown when there is nothing to draw
+ *   interactive         false for an illustrative line: no dates between its ends, no tooltip,
+ *                       no measuring and no ranges, so it never reads as price history
  */
 export function PortfolioComparisonChart({
   data,
@@ -158,6 +160,7 @@ export function PortfolioComparisonChart({
   showChip = true,
   summary,
   emptyText = 'No data for this range',
+  interactive = true,
 }) {
   const [dragStart, setDragStart] = useState(null);
   const [dragEnd, setDragEnd] = useState(null);
@@ -272,27 +275,29 @@ export function PortfolioComparisonChart({
 
   return (
     <div className="bs-cmp">
-      <div className="bs-cmp-head">
-        {!showChip ? null : isNum(leadLast) && lead ? (
-          <span className={`bs-cmp-chip ${up ? 'is-up' : 'is-down'}`}>
-            <i className={`bi ${up ? 'bi-arrow-up-right' : 'bi-arrow-down-right'}`} aria-hidden />
-            <span className="bs-cmp-num">{formatSignedPct(leadLast)}</span>
-            <span className="bs-cmp-chip-range">{timeframe}</span>
-            <span className="bs-cmp-sr"> {lead.label}</span>
-          </span>
-        ) : (
-          <span />
-        )}
-        <DateSelector
-          className="bs-cmp-ranges"
-          ranges={ranges}
-          value={timeframe}
-          onChange={onTimeframeChange}
-          onCustomDateChange={onCustomDateChange}
-          disabledRanges={disabledRanges}
-          size="xs"
-        />
-      </div>
+      {interactive ? (
+        <div className="bs-cmp-head">
+          {!showChip ? null : isNum(leadLast) && lead ? (
+            <span className={`bs-cmp-chip ${up ? 'is-up' : 'is-down'}`}>
+              <i className={`bi ${up ? 'bi-arrow-up-right' : 'bi-arrow-down-right'}`} aria-hidden />
+              <span className="bs-cmp-num">{formatSignedPct(leadLast)}</span>
+              <span className="bs-cmp-chip-range">{timeframe}</span>
+              <span className="bs-cmp-sr"> {lead.label}</span>
+            </span>
+          ) : (
+            <span />
+          )}
+          <DateSelector
+            className="bs-cmp-ranges"
+            ranges={ranges}
+            value={timeframe}
+            onChange={onTimeframeChange}
+            onCustomDateChange={onCustomDateChange}
+            disabledRanges={disabledRanges}
+            size="xs"
+          />
+        </div>
+      ) : null}
 
       {summary ? <p className="bs-cmp-sr">{summary}</p> : null}
       <div className="bs-cmp-body" style={{ height }}>
@@ -309,11 +314,18 @@ export function PortfolioComparisonChart({
                   left: 0,
                   bottom: 0,
                 }}
-                onMouseDown={onDown}
-                onMouseMove={onMove}
-                onMouseUp={finish}
-                onMouseLeave={finish}
-                style={{ cursor: dragging ? 'col-resize' : 'crosshair', userSelect: 'none' }}
+                {...(interactive
+                  ? {
+                      onMouseDown: onDown,
+                      onMouseMove: onMove,
+                      onMouseUp: finish,
+                      onMouseLeave: finish,
+                    }
+                  : null)}
+                style={{
+                  cursor: !interactive ? 'default' : dragging ? 'col-resize' : 'crosshair',
+                  userSelect: 'none',
+                }}
               >
                 <defs>
                   <linearGradient id="bsCmpLeadFill" x1="0" y1="0" x2="0" y2="1">
@@ -343,6 +355,7 @@ export function PortfolioComparisonChart({
                   interval="preserveStartEnd"
                   minTickGap={50}
                   tickFormatter={formatTick}
+                  ticks={interactive ? undefined : [data[0].at, data[data.length - 1].at]}
                 />
                 <YAxis
                   tickMargin={CHART.yTickMargin}
@@ -353,12 +366,14 @@ export function PortfolioComparisonChart({
                   domain={['auto', 'auto']}
                   tickFormatter={(v) => `${v >= 0 ? '+' : ''}${Number(v).toFixed(1)}%`}
                 />
-                <Tooltip
-                  content={<ComparisonTooltip formatTick={formatTick} />}
-                  cursor={{ stroke: 'var(--border-primary)', strokeWidth: 1 }}
-                  /* The readout replaces the hover tooltip while measuring. */
-                  wrapperStyle={shown ? { visibility: 'hidden' } : undefined}
-                />
+                {interactive ? (
+                  <Tooltip
+                    content={<ComparisonTooltip formatTick={formatTick} />}
+                    cursor={{ stroke: 'var(--border-primary)', strokeWidth: 1 }}
+                    /* The readout replaces the hover tooltip while measuring. */
+                    wrapperStyle={shown ? { visibility: 'hidden' } : undefined}
+                  />
+                ) : null}
                 <ReferenceLine y={0} stroke="var(--border-primary)" strokeDasharray="3 4" />
                 {isNum(leadLast) && (
                   <ReferenceLine
@@ -394,7 +409,7 @@ export function PortfolioComparisonChart({
                         strokeWidth={isLead ? 1.75 : 1.5}
                         fill={isLead ? 'url(#bsCmpLeadFill)' : 'transparent'}
                         dot={false}
-                        activeDot={{ r: 3, strokeWidth: 0 }}
+                        activeDot={interactive ? { r: 3, strokeWidth: 0 } : false}
                         isAnimationActive={false}
                         connectNulls
                       />
@@ -410,7 +425,9 @@ export function PortfolioComparisonChart({
           <div className="bs-cmp-state">{emptyText}</div>
         )}
       </div>
-      <p className="bs-cmp-hint">Drag across the chart to compare returns over any period.</p>
+      {interactive ? (
+        <p className="bs-cmp-hint">Drag across the chart to compare returns over any period.</p>
+      ) : null}
     </div>
   );
 }

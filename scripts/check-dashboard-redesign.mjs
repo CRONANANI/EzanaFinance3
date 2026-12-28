@@ -289,11 +289,13 @@ test('wiring: one snapshot, shared pieces, copy rules', () => {
     '',
   );
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'no raw colours');
-  assert.match(css, /prefers-reduced-motion: reduce/);
+  const kit = read('src/components/dashboard/kit/kit.module.css');
+  assert.doesNotMatch(kit.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9a-f]{3,8}\b|rgba?\(/i);
+  assert.match(kit, /prefers-reduced-motion: reduce/);
   const ds = read('src/components/ds/ds.css');
   assert.match(ds, /ds-table--finance tbody td \{[^}]*height: 52px/);
-  for (const f of ['DashboardPage', 'sections', 'primitives']) {
-    const src = read(`src/components/dashboard/home/${f}.jsx`);
+  for (const f of ['home/DashboardPage', 'home/sections', 'kit/index']) {
+    const src = read(`src/components/dashboard/${f}.jsx`);
     assert.ok(!src.includes('—'), `${f}: no em dash`);
     assert.doesNotMatch(src, /[\u{1F300}-\u{1FAFF}ⓘ▾↗→‹›]/u, `${f}: no emoji or glyph icons`);
     assert.doesNotMatch(src, /lucide-react/);

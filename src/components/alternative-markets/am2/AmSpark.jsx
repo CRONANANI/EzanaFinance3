@@ -1,57 +1,49 @@
 'use client';
 
-export function AmSpark({ values, positive = true, w = 88, h = 24, fill = true, dot = false }) {
-  if (!values || values.length < 2) {
-    return <svg width={w} height={h} aria-hidden />;
-  }
+import { useId } from 'react';
+import { CHART } from '@/lib/chart-theme';
 
+/**
+ * One sparkline for the whole page: the shared chart's stroke, gradient and colours, straight
+ * segments, no axes. The line is illustrative (drawn from the 24 hour change, not from history),
+ * and says so to screen readers.
+ */
+export function AmSpark({ values, positive = true, w = 88, h = 28, label = '' }) {
+  const id = `amsp${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  if (!values || values.length < 2) return <span className="am2-muted">N/A</span>;
   const min = Math.min(...values);
-  const max = Math.max(...values);
-  const range = max - min || 1;
-  const stepX = w / (values.length - 1);
-  const pad = 1.5;
-  const usableH = h - pad * 2;
-
-  const points = values.map((v, i) => {
-    const x = i * stepX;
-    const y = pad + usableH - ((v - min) / range) * usableH;
-    return [x, y];
-  });
-
-  const linePath = points
-    .map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`)
-    .join(' ');
-  const areaPath = `${linePath} L ${w} ${h} L 0 ${h} Z`;
-  const [endX, endY] = points[points.length - 1];
-
-  const stroke = positive ? 'var(--positive)' : 'var(--negative)';
-  const gradientId = `am2-spark-grad-${Math.abs(values[0]).toString(36).slice(0, 8)}-${values.length}-${positive ? 'u' : 'd'}`;
-
+  const span = Math.max(...values) - min || 1;
+  const pad = 2;
+  const pts = values.map((v, i) => [
+    (i / (values.length - 1)) * w,
+    pad + (1 - (v - min) / span) * (h - pad * 2),
+  ]);
+  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join(' ');
+  const stroke = positive ? 'var(--emerald)' : 'var(--negative)';
   return (
     <svg
+      className="am2-spark"
       width={w}
       height={h}
       viewBox={`0 0 ${w} ${h}`}
-      style={{ display: 'block', overflow: 'visible' }}
       role="img"
-      aria-label={`Sparkline: ${values[0].toFixed(2)} to ${values[values.length - 1].toFixed(2)}`}
+      aria-label={`${label ? `${label}: ` : ''}illustrative line, ${positive ? 'up' : 'down'}`}
     >
       <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={stroke} stopOpacity="0.22" />
-          <stop offset="100%" stopColor={stroke} stopOpacity="0" />
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={stroke} stopOpacity={CHART.gradientFromOpacity} />
+          <stop offset="100%" stopColor={stroke} stopOpacity={CHART.gradientToOpacity} />
         </linearGradient>
       </defs>
-      {fill && <path d={areaPath} fill={`url(#${gradientId})`} />}
+      <path d={`${line} L${w} ${h} L0 ${h} Z`} fill={`url(#${id})`} />
       <path
-        d={linePath}
+        d={line}
         fill="none"
         stroke={stroke}
-        strokeWidth="1.4"
+        strokeWidth={CHART.secondaryStrokeWidth}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      {dot && <circle cx={endX} cy={endY} r="1.8" fill={stroke} />}
     </svg>
   );
 }

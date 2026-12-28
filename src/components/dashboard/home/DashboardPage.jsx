@@ -21,7 +21,8 @@ import {
 } from '@/components/sonar/companion/SonarCompanionContext';
 import { holdingFacts } from '@/lib/sonar/companion/page-findings';
 import { BeginnerSpotlight } from '@/components/beginner/BeginnerSpotlight';
-import s from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
+import { k } from '@/components/dashboard/kit';
+import own from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
 import { assetClassOf, buildDashboardData, fmtLongDate, greetingFor } from '@/lib/dashboard/derive';
 import {
   DashboardActions,
@@ -34,6 +35,8 @@ import {
   SectorCard,
   TransactionsCard,
 } from './sections';
+
+const s = { ...k, ...own };
 
 const num = (v) => (v == null || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 

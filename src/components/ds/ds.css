@@ -788,7 +788,11 @@ body.light-mode .ds-act--primary:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* The dashboard standard for holdings, transactions and any other money table. */
+/* The dashboard standard for holdings, transactions and any other money table. The app's phone
+   rule turns every table into a block that hugs its content; a money table fills its card. */
+.ds-table.ds-table--finance {
+  display: table;
+}
 .ds-table.ds-table--finance thead th {
   height: 40px;
   font-family: var(--font-sans);
