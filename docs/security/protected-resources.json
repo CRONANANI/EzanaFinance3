@@ -2340,6 +2340,9 @@
     "quant_model_votes"
   ],
   "planned": {
+    "docs/security/sql/17_FACT_VERSIONS.md": {
+      "company_fact_versions": "server"
+    },
     "docs/security/sql/16_COMPANY_OUTLOOK.md": {
       "company_guidance": "server",
       "company_report_facts": "server",

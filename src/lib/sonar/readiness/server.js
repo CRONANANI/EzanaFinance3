@@ -6,7 +6,9 @@
  * of time leaves that dataset "not checked".
  */
 import { cacheGet, cacheSet } from '../engine/cache';
-import { DATASET } from './contracts.js';
+import { STUDIES, studyReady } from '../signals/studies.js';
+import { DATASET, DATASETS } from './contracts.js';
+import { readinessFor, suitability } from './state.js';
 
 const GONE = new Set(['42P01', 'PGRST205']);
 const KEEP = 600;
@@ -99,4 +101,19 @@ export async function readFacts(admin, ids, { ms = 1500 } = {}) {
     }),
   );
   return Object.fromEntries(out);
+}
+
+/** Every dataset with its state, what it can be used for, and each study with what stops it. For pages and tools. */
+export async function inventory(admin, { now = new Date(), entitled = null, ms = 8000 } = {}) {
+  const ids = DATASETS.map((d) => d.id);
+  const rows = readinessFor(ids, await readFacts(admin, ids, { ms }), { now, entitled });
+  return {
+    at: now.toISOString(),
+    datasets: rows.map((r) => ({
+      ...r,
+      suitability: suitability(r),
+      pointInTime: DATASET[r.id].pointInTime,
+    })),
+    studies: STUDIES.map((s) => ({ id: s.id, class: s.class, ...studyReady(s, rows) })),
+  };
 }

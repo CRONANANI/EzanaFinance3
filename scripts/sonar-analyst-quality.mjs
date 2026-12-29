@@ -167,7 +167,7 @@ export function numbersIn(text) {
   const out = [];
   for (const m of String(text || '').matchAll(/(?<![\w.])-?\d[\d,]*(?:\.\d+)?%?/g)) {
     const raw = m[0].replace(/,/g, '');
-    const n = Number(raw.replace('%', ''));
+    const n = Number(raw.replace(/%/g, ''));
     if (
       !Number.isFinite(n) ||
       YEAR_RE.test(raw) ||

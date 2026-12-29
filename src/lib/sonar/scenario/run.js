@@ -16,12 +16,14 @@ import { breakEvenStudy } from './breakeven.js';
 import { earningsStudy } from './earnings.js';
 import { KIND_LABEL, SCENARIO_VERSION, checkStudy } from './figures.js';
 import { matrixStudy, modelOf, priceStudy, reverseStudy } from './valuation.js';
+import { crossFigures, crossStudy } from '../cross/study.js';
+import { THEMES } from '../cross/themes.js';
 import { compareStudy } from './compare.js';
 import { debtProfile, debtStudy, refinancingStudy } from './debt.js';
 import { guidanceStudy } from './guided.js';
 import { returnsStudy } from './returns.js';
 import { segmentScenarioStudy, segmentStudy } from './segments.js';
-import { sensitivityStudy, stabilityStudy } from './sensitivity.js';
+import { rollingStudy, sensitivityStudy, stabilityStudy } from './sensitivity.js';
 import { thesisStudy } from './thesis.js';
 import { NO_SIGNAL, validatedSignals } from '../signals/registry.js';
 
@@ -48,7 +50,12 @@ const RUN = {
   thesis_conditions: ({ base, question }) => [thesisStudy(base, { question })],
   factor_sensitivity: ({ factors, ticker, ask }) => [
     sensitivityStudy(factors, { ticker, asked: ask.factors }),
-    ...(factors?.stability ? [stabilityStudy(factors, { ticker, asked: ask.factors })] : []),
+    ...(factors?.stability
+      ? [
+          stabilityStudy(factors, { ticker, asked: ask.factors }),
+          rollingStudy(factors, { ticker, asked: ask.factors }),
+        ].filter(Boolean)
+      : []),
   ],
   guidance_history: ({ base, panels, ticker }) => [
     guidanceStudy({ guidance: panels?.guidance, panels, base, ticker }),
@@ -84,6 +91,14 @@ const RUN = {
   ],
 };
 
+/* Each link between datasets: what the records say about it, then its figures where they hold any. */
+for (const { id } of THEMES)
+  RUN[id] = ({ panels, ticker, question, now, readiness }) =>
+    [
+      crossStudy(id, { panels, ticker, question, now, readiness }),
+      crossFigures(id, { panels, ticker, question }),
+    ].filter(Boolean);
+
 /**
  * @param {object} ask  ask.js forwardAsk()
  * @param {{ panels, valuation, factors, ticker, name, question }} q
@@ -98,6 +113,8 @@ export function runForward(
     valuation = null,
     factors = null,
     others = { read: [], dropped: [] },
+    readiness = [],
+    now = new Date(),
     ticker,
     name = null,
     question = '',
@@ -110,7 +127,18 @@ export function runForward(
   for (const id of ask.asks) {
     let got = [];
     try {
-      got = RUN[id]({ base, panels, valuation, factors, others, ticker, question, ask });
+      got = RUN[id]({
+        base,
+        panels,
+        valuation,
+        factors,
+        others,
+        readiness,
+        now,
+        ticker,
+        question,
+        ask,
+      });
     } catch {
       problems.push(`${id}: failed`);
       continue;
@@ -173,6 +201,17 @@ export function forwardItems(f) {
               .map((r) => `${r.label}: ${r.text}${r.status ? ` [${r.status}]` : ''}`)
               .join(' ')
           : null,
+        s.links
+          ? [
+              `How it could work: ${s.links.mechanism.join(', then ').toLowerCase()}.`,
+              ...s.links.evidence.map(
+                (o) =>
+                  `[${o.relationLabel}] ${o.label ? `${o.label}: ` : ''}${o.text}${o.limit ? ` (${o.limit})` : ''}`,
+              ),
+              `Other explanations: ${s.links.alternatives.join('; ').toLowerCase()}.`,
+              `What would settle it: ${s.links.settles}`,
+            ].join(' ')
+          : null,
         s.assumptions?.length
           ? `Assumptions: ${s.assumptions.map((a) => `${a.label} ${a.text} (${a.originLabel.toLowerCase()})`).join('; ')}.`
           : null,
@@ -228,6 +267,16 @@ export function forwardLines(f) {
   if (has('refinancing'))
     out.push(
       'The new borrowing rate is an assumption. Do not present it as what the company will pay.',
+    );
+  const links = ran.filter((s) => s.links);
+  if (links.length)
+    out.push(
+      `Answer the question first, then the mechanism, then what supports it, what speaks against it and what else could explain it. Keep each record’s relation as given. The conclusion the records allow: ${links.map((s) => s.links.conclusion).join(' ')} Do not go beyond it, and do not count sources as strength.`,
+      'Records near each other in time, or that moved together, are not cause and effect. Say what would settle it, and keep what is on record, what was calculated and what is assumed apart.',
+    );
+  if (ran.some((s) => s.id === 'cross_congress'))
+    out.push(
+      'Never suggest that a member of Congress knew, intended or did anything wrong. Returns are from the disclosure date and are not what the member earned.',
     );
   if (has('company_comparison'))
     out.push(

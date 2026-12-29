@@ -4,12 +4,19 @@
  * request or table read is duplicated. The loader is imported when its source is planned, so
  * no other question carries it. SERVER ONLY; the executor bounds and fails each softly.
  */
+import { ruleEvents } from '@/lib/sonar/cross/rules';
 import { attentionEvidence, campaignEvidence, rulesEvidence } from './native-datasets';
 
 export const NATIVE_RUNNERS = {
   federal_rules: async ({ query }) => {
     const { getFederalRegister } = await import('@/lib/federal-register/source');
-    return { items: rulesEvidence(await getFederalRegister(), query) };
+    const data = await getFederalRegister();
+    const rules = ruleEvents(data);
+    return {
+      items: rulesEvidence(data, query),
+      /* Dated events, for a question that sets rules beside a company (sonar/cross/). */
+      ...(rules.length ? { layout: { federalRules: { rules, from: data.since } } } : {}),
+    };
   },
   public_attention: async ({ query }) => {
     const { getWikiAttention } = await import('@/lib/whispers/store');

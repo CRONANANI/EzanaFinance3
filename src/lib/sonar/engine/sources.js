@@ -965,7 +965,23 @@ export const RUNNERS = {
   macro_country: macroCountry,
   macro_series: macroSeriesSource,
   industry_registry: industryRegistry,
-  prediction_markets: (p, ctx) => ragCorpus('markets', p, ctx),
+  prediction_markets: async (p, ctx) => {
+    const out = await ragCorpus('markets', p, ctx);
+    return {
+      ...out,
+      ...(out.items.length
+        ? {
+            layout: {
+              predictionMarkets: {
+                markets: out.items
+                  .slice(0, 8)
+                  .map(({ title, date, url }) => ({ title, date, url })),
+              },
+            },
+          }
+        : {}),
+    };
+  },
   echo: (p, ctx) => ragCorpus('echo', p, ctx),
   news: newsSource,
   ipo_filings: ipoSource,

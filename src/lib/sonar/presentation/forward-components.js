@@ -15,8 +15,21 @@ const HYPOTHETICAL = 'Hypothetical';
 const ESTIMATE = 'Estimated from past days';
 
 function drawn(s) {
+  if (s.links) return linksOf(s);
   const about = { method: s.method, limits: list(s.limits) };
   const lead = s.says || null;
+  if (s.series)
+    return {
+      id: s.id,
+      type: 'series',
+      title: s.title,
+      unit: s.series.unit,
+      lead,
+      points: s.series.points,
+      firstText: s.series.points[0].y.toFixed(2),
+      lastText: s.series.points.at(-1).y.toFixed(2),
+      about,
+    };
   if (s.matrix)
     return {
       id: s.id,
@@ -104,6 +117,42 @@ const records = (s, lead, about) =>
       }
     : null;
 
+/* A link between datasets: the steps it would take, then each record by what it says about it. */
+function linksOf(s) {
+  const l = s.links;
+  return {
+    id: s.id,
+    type: 'links',
+    title: s.title,
+    unit: null,
+    lead: l.conclusion,
+    state: l.state,
+    steps: l.mechanism,
+    rows: l.evidence.map((o) => ({
+      key: o.id,
+      relation: o.relation,
+      status: o.relationLabel,
+      label: o.label || o.entity || 'Record',
+      text: o.text,
+      note: o.limit,
+      /* When it happened and when anyone could read it are two dates. */
+      when: [
+        o.observed ? `Dated ${o.observed}` : null,
+        o.publicAt && o.publicAt !== o.observed ? `public ${o.publicAt}` : null,
+      ]
+        .filter(Boolean)
+        .join(', '),
+      url: o.url,
+    })),
+    shown: 5,
+    noun: 'records',
+    alternatives: l.alternatives,
+    settles: l.settles,
+    note: null,
+    about: { method: s.method, limits: list(s.limits) },
+  };
+}
+
 /** Every assumption once, with where it came from. */
 function assumptionsOf(studies) {
   const rows = [];
@@ -154,6 +203,34 @@ export function forwardComponents(forward) {
       );
     })
     .filter(Boolean);
+  /* Three or more dated records: when each could be known, in order. */
+  const linked = ran.find((s) => s.links?.timeline?.length > 2);
+  if (linked) {
+    const rows = linked.links.timeline.map((o) => ({
+      key: o.id,
+      when: o.at,
+      label: o.label || o.entity || 'Record',
+      text:
+        o.basis === 'public'
+          ? o.observed && o.observed !== o.publicAt
+            ? `Public on this day. Dated ${o.observed}.`
+            : 'Public on this day.'
+          : 'The date of the record. The day it became public is not stored.',
+      status: null,
+    }));
+    out.push({
+      id: 'link_dates',
+      type: 'records',
+      title: 'When each record could be known',
+      unit: null,
+      noun: 'records',
+      note: 'Order in time is not cause and effect.',
+      rows,
+      total: rows.length,
+      shown: 5,
+      sources: linked.sources,
+    });
+  }
   const rests = assumptionsOf(ran);
   if (rests && out.length)
     out.splice(1, 0, {

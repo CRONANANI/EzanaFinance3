@@ -12,6 +12,7 @@
  *
  * It describes one past window. It is not a cause, and not what the next move will do. Pure.
  */
+import { rolling, shifted } from '../cross/stats.js';
 import { fit, vif } from './regression.js';
 import { figure, ok, pct, signed } from './figures.js';
 import { MACRO_SERIES } from '../portfolio/regress.js';
@@ -28,11 +29,8 @@ const byDate = (rows, key = 'value') =>
 const step = (m, a, b) =>
   m.kind === 'pct' ? (a > 0 && b > 0 ? b / a - 1 : null) : ok(a) && ok(b) ? b - a : null;
 
-/**
- * @param {{ closes, market, series: Record<string, Array<{date, value}>>, sector?: { label, closes } }} q
- * @returns {{ status, rows?, market?, together?, ... }}
- */
-export function factorSensitivity({ closes, market, series, sector = null, least = MIN_DAYS }) {
+/** Each shared day as one row: the share, the market and every series, as changes. */
+export function dailyChanges({ closes, market, series, sector = null }) {
   const own = byDate(closes, 'close');
   const mk = byDate(market, 'close');
   const sec = sector ? byDate(sector.closes, 'close') : null;
@@ -53,6 +51,15 @@ export function factorSensitivity({ closes, market, series, sector = null, least
       ...Object.fromEntries(used.map((m) => [m.id, step(m, m.at.get(a), m.at.get(b))])),
     });
   }
+  return { days, used };
+}
+
+/**
+ * @param {{ closes, market, series: Record<string, Array<{date, value}>>, sector?: { label, closes } }} q
+ * @returns {{ status, rows?, market?, together?, ... }}
+ */
+export function factorSensitivity({ closes, market, series, sector = null, least = MIN_DAYS }) {
+  const { days, used } = dailyChanges({ closes, market, series, sector });
   if (days.length < least)
     return {
       status: 'none',
@@ -113,15 +120,26 @@ export function factorSensitivity({ closes, market, series, sector = null, least
       cols,
     );
     const v = vif(cols);
+    /* A joint link that has another sign in one half of the window is not one to add up. */
+    const mid = Math.floor(full.length / 2);
+    const halves = [full.slice(0, mid), full.slice(mid)].map((part) =>
+      fit(
+        part.map((r) => r.y),
+        [part.map((r) => r.market), ...ids.map((i) => part.map((r) => r[i]))],
+      ),
+    );
+    const same = (k) =>
+      halves.every((h) => h && Math.sign(h.coef[k].value) === Math.sign(f?.coef[k].value));
     if (f)
       together = {
         observations: full.length,
         r2: f.r2,
-        market: { value: f.coef[1].value, error: f.coef[1].se, t: f.coef[1].t },
+        market: { stable: same(1), value: f.coef[1].value, error: f.coef[1].se, t: f.coef[1].t },
         crowded: v.some((x) => x == null || x > CROWDED),
         rows: ids.map((i, k) => ({
           id: i,
           key: rows[k].key,
+          stable: same(k + 2),
           perUnit: f.coef[k + 2].value,
           effect: f.coef[k + 2].value * rows[k].step,
           error: f.coef[k + 2].se * rows[k].step,
@@ -162,9 +180,9 @@ const WINDOW_DAYS = { m6: 100 };
 /**
  * The same links over several windows ending on the same day.
  *
- *   steady     every window has the same sign and the shorter ones are inside the longest one's error
- *   shifting   the same sign, and at least one window outside it
- *   reversed   the sign is not the same, and at least two windows are clear of zero on either side
+ *   steady     the last year does not differ from the years before it by more than their errors allow
+ *   shifting   it does
+ *   reversed   it does, both are clear of zero, and their signs differ
  *   unclear    no window is clear of zero
  *
  * @returns {{ windows: object[], missing: string[], factors: Record<string, string> }|null}
@@ -213,28 +231,63 @@ export function stabilityOf({ closes, market, series, now = null }) {
     });
   }
   if (!windows.length) return null;
+  /* Windows that end on one day share most of their days, so they cannot be tested against each other. The last
+     year and the years before it share none, and those two are. */
+  const split = new Date(Date.parse(last) - 365.25 * 864e5).toISOString().slice(0, 10);
+  const part = (keep) =>
+    factorSensitivity({
+      closes: closes.filter((r) => keep(String(r.date).slice(0, 10))),
+      market: market.filter((r) => keep(String(r.date).slice(0, 10))),
+      series: Object.fromEntries(
+        Object.entries(series || {}).map(([k, v]) => [
+          k,
+          (v || []).filter((r) => keep(String(r.date).slice(0, 10))),
+        ]),
+      ),
+    });
+  const [late, early] = [part((d) => d >= split), part((d) => d < split)];
   const factors = {};
+  const changes = {};
   for (const key of new Set(windows.flatMap((w) => w.rows.map((r) => r.key)))) {
     const rows = windows.map((w) => w.rows.find((r) => r.key === key)).filter(Boolean);
-    const clear = rows.filter((r) => r.low > 0 || r.high < 0);
-    const signs = new Set(clear.map((r) => Math.sign(r.effect)));
-    factors[key] = !clear.length
+    const clear = rows.some((r) => r.low > 0 || r.high < 0);
+    const [a, b] = [late, early].map((x) => x.rows?.find((r) => r.key === key));
+    const test =
+      a && b ? shifted({ value: a.effect, se: a.error }, { value: b.effect, se: b.error }) : null;
+    if (test) changes[key] = { recent: a.effect, before: b.effect, ...test };
+    factors[key] = !clear
       ? 'unclear'
-      : rows.length < 2
+      : !test
         ? 'one_window'
-        : signs.size > 1
-          ? 'reversed'
-          : rows.every((r) => Math.sign(r.effect) === Math.sign(rows[0].effect)) &&
-              rows.every((r) => r.effect >= rows[0].low && r.effect <= rows[0].high)
-            ? 'steady'
+        : !test.clear
+          ? 'steady'
+          : Math.abs(a.t ?? 0) >= FLAT &&
+              Math.abs(b.t ?? 0) >= FLAT &&
+              Math.sign(a.effect) !== Math.sign(b.effect)
+            ? 'reversed'
             : 'shifting';
   }
-  return { windows, missing, factors };
+  /* The path of the link: the share beside the market, against each series, over a moving window. */
+  const { days, used } = dailyChanges({ closes, market, series });
+  const beta = fit(
+    days.map((r) => r.y),
+    [days.map((r) => r.market)],
+  )?.coef[1].value;
+  const paths = {};
+  if (ok(beta))
+    for (const m of used) {
+      const r = rolling(
+        days.map((d) => ({ date: d.date, x: d[m.id], y: d.y - beta * d.market })),
+        { window: 126, step: 21 },
+      );
+      if (r.status === 'ok') paths[m.key] = r;
+    }
+  return { windows, missing, factors, changes, paths };
 }
 export const STABLE = {
-  steady: 'Steady across windows',
-  shifting: 'Size or sign shifts between windows',
-  reversed: 'Reversed between windows',
+  steady: 'No clear change',
+  shifting: 'Changed in the last year',
+  reversed: 'Reversed in the last year',
   unclear: 'Not clear in any window',
   one_window: 'One window only',
 };
@@ -315,7 +368,7 @@ export function stabilityStudy(panel, { ticker, asked = [] } = {}) {
       'The same daily regression beside the market, run on windows that end on the same day. The second line of a cell is the 95% confidence interval, the standard error and the share of the daily moves explained together with the market.',
     version: SENSITIVITY_VERSION,
     limits: [
-      'The windows overlap, so they are not separate tests.',
+      'The windows overlap, so only the last year against the years before it, which share no day, is tested for a change.',
       'A link that held over every window can still end. None of them shows a cause.',
       ...(st.missing.length ? [`Not enough days for: ${st.missing.join(', ')}.`] : []),
     ],
@@ -405,6 +458,42 @@ export function sensitivityStudy(panel, { ticker, asked = [] } = {}) {
         : []),
       ...(panel.missing?.length ? [`Not enough days: ${panel.missing.join(', ')}.`] : []),
       'Inflation is the rate the bond market expects, because reported inflation comes once a month and weeks late.',
+    ],
+    panels: ['factorSensitivity'],
+  };
+}
+
+/** The path of the leading link. Drawn, and not a test: its windows share days. */
+export function rollingStudy(panel, { ticker, asked = [] } = {}) {
+  const paths = panel?.stability?.paths || {};
+  const key = asked.find((k) => paths[k]) || Object.keys(paths)[0];
+  const p = paths[key];
+  if (!p || p.points.length < 4) return null;
+  const label = MACRO_SERIES.find((m) => m.key === key)?.label || key;
+  return {
+    id: 'rolling_link',
+    title: `How the link with ${label.replace(/^US /, 'the US ')} has moved over time`,
+    status: 'ok',
+    entity: ticker,
+    says: `Over moving windows of six months the correlation ran from ${p.low.toFixed(2)} to ${p.high.toFixed(2)}, against ${p.whole.toFixed(2)} for all days together.${p.changesSign ? ' It has had both signs.' : ''}`,
+    horizon: 'one day',
+    assumptions: [],
+    inputs: [],
+    outputs: p.points.map((x) =>
+      figure(`r_${x.date}`, x.value, 'estimated', {
+        label: `Correlation to ${x.date}`,
+        text: x.value.toFixed(2),
+        unit: 'ratio',
+        date: x.date,
+        panels: ['factorSensitivity'],
+      }),
+    ),
+    series: { unit: 'correlation', points: p.points.map((x) => ({ x: x.date, y: x.value })) },
+    method: `Correlation between the daily change in ${label.toLowerCase()} and the part of the share’s return the market does not explain, over ${p.window} sessions, moved forward 21 at a time. ${p.observations} days.`,
+    version: SENSITIVITY_VERSION,
+    limits: [
+      'Neighbouring points share most of their days, so a smooth path is expected and proves nothing.',
+      'Correlation is not cause.',
     ],
     panels: ['factorSensitivity'],
   };

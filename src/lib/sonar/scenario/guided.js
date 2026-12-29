@@ -199,6 +199,7 @@ export function guidanceStudy({ guidance, panels, base, ticker }) {
       ...(compared.length
         ? []
         : ['No guided period has been reported yet on the same basis, so none is compared.']),
+      'A figure that starts or stops being adjusted, or changes period, is listed as new and not as raised or lowered.',
       ...(cut
         ? [
             `${cut} forward ${cut === 1 ? 'statement was' : 'statements were'} left out because the period could not be told.`,

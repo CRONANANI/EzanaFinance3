@@ -1,6 +1,6 @@
 # SQL 12: renewing a council's licence
 
-**Status: written December 28, 2026. Not run.** Needs SQL 10. Tested on a local database
+**Status: run on production by the owner on December 29, 2026, about 03:10 UTC.** The rule by date is in place and the earlier one is gone. Needs SQL 10. Tested on a local database
 (`npm run test:sonar-entitlement-scope`). No row is removed or changed, and no licence is granted.
 
 ## Why

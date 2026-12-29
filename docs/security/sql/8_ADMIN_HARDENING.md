@@ -205,7 +205,7 @@ The rules only refuse: ending, locking, banning or deleting the last usable Supe
   lift the ban, or set the role back to active.
 - **Sign-in misbehaves after this runs** (not expected: the rule on `auth.users` runs only for a ban or
   a deletion). `drop trigger super_admin_ban_guard on auth.users;` removes that rule only. Ask the owner
-  first, write it in `CHANGE_REGISTER.md`, and put it back the same day.
+  first, write it in the private notes, and put it back the same day.
 
 What this cannot do: whoever owns the Supabase project can change or remove any of it. That is
 also the way back in if the owner's account is lost (`README.md`, "If the owner is locked out").

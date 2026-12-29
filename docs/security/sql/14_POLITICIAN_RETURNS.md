@@ -1,6 +1,6 @@
 # SQL 14: the results of the politician returns job can be stored
 
-**Status: written December 28, 2026. Not run.** Tested on a local database (`npm run test:filing-states`).
+**Status: run on production by the owner on December 29, 2026, about 03:10 UTC.** The id is text. Tested on a local database (`npm run test:filing-states`).
 No row is removed.
 
 ## Why

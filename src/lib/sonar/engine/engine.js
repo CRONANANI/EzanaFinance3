@@ -133,7 +133,10 @@ import {
 import { buildSensitivityPanel } from './sensitivity-panel';
 import { buildFilingPanels } from './filing-panels';
 import { buildComparePanels, companiesIn } from './compare-panels';
-import { FILED } from '@/lib/sonar/scenario/ask';
+import { FILED, withLinks } from '@/lib/sonar/scenario/ask';
+import { crossAsks } from '@/lib/sonar/cross/themes';
+import { attentionBesideSales } from '@/lib/sonar/cross/attention';
+import { crossPanels, readCrossPanels } from './cross-panels';
 import { readFacts } from '@/lib/sonar/readiness/server';
 import {
   datasetsOf,
@@ -532,18 +535,19 @@ export async function runResearch(query, opts = {}) {
     company: resolution?.company,
     entities: understood?.entities || [],
   });
-  const forwardAsked =
+  const mayCalculate =
     !evidenceOverride &&
     !composition &&
     depth !== 'quick' &&
     !spec.memoKind &&
     spec.format !== 'investment_memo' &&
-    ruled.primary !== 'definition'
-      ? forwardAsk(spec.rawQuery || query, {
-          company: equityTicker,
-          companies: named.length,
-        })
-      : null;
+    ruled.primary !== 'definition';
+  const ruledForward = mayCalculate
+    ? forwardAsk(spec.rawQuery || query, {
+        company: equityTicker,
+        companies: named.length,
+      })
+    : null;
   const settledReading = evidenceOverride
     ? ruled
     : await leg(
@@ -562,10 +566,19 @@ export async function runResearch(query, opts = {}) {
             context: fromContext ? readingCtx.companies : [],
             datasets: Object.keys(SOURCES),
             onlyWhenOpen: depth === 'quick',
-            forward: forwardAsked,
+            forward: ruledForward,
           }),
         (r) => r.resolution?.stage,
       ).catch(() => ruled);
+  /* Phase VII: a question that joins datasets, by the capabilities it was read to need. */
+  const crossed =
+    mayCalculate && settledReading.primary !== 'definition'
+      ? crossAsks(spec.rawQuery || query, {
+          capabilities: settledReading.capabilities || [],
+          ticker: equityTicker,
+        })
+      : [];
+  const forwardAsked = withLinks(ruledForward, crossed);
   /* The method the question asked for leads. It joins what the rules read and replaces nothing. */
   const reading = forwardAsked
     ? {
@@ -667,6 +680,22 @@ export async function runResearch(query, opts = {}) {
           () => ({}),
         )
       : Promise.resolve({});
+  /* Phase VII: disclosed trades with both dates and prices, and page views, for the links that rest on them. */
+  const crossP =
+    !fixed && crossed.length
+      ? readCrossPanels({
+          themes: crossed,
+          ticker: equityTicker,
+          admin,
+          getOhlcv: getDailyOhlcv,
+          now,
+          may: (source) =>
+            (!entitledDatasets ||
+              !SOURCE_DATASET[source] ||
+              entitledDatasets.includes(SOURCE_DATASET[source])) &&
+            (!allowed || allowed.has(source)),
+        }).catch(() => null)
+      : Promise.resolve(null);
   /* The other companies of a comparison, through the readers the first one has. */
   const othersP =
     !fixed && forwardAsked?.asks.includes('compare_companies')
@@ -1320,13 +1349,32 @@ export async function runResearch(query, opts = {}) {
     ]);
     if (factorTimer) clearTimeout(factorTimer);
     /* A filing not read before can take a few seconds. */
-    const [filings, others] = await Promise.all(
-      [filedP, othersP].map((p) =>
+    const [filings, others, crossRead] = await Promise.all(
+      [filedP, othersP, crossP].map((p) =>
         bounded(p, Math.max(0, Math.min(4500, left()))).catch(() => null),
       ),
     );
     forward = runForward(forwardAsked, {
-      panels: { ...layout, ...(filings || {}), ...(valuation ? { valuation } : {}) },
+      panels: {
+        ...layout,
+        ...(filings || {}),
+        ...crossPanels(crossRead, {
+          ticker: equityTicker,
+          events: layout.corporateEvents?.events || [],
+          awards: layout.contractsProfile?.awards || [],
+        }),
+        ...(crossRead?.topics
+          ? {
+              attention: attentionBesideSales({
+                topics: crossRead.topics,
+                quarters: layout.financials?.quarters || [],
+              }),
+            }
+          : {}),
+        ...(valuation ? { valuation } : {}),
+      },
+      readiness,
+      now,
       valuation,
       factors,
       others: others || undefined,
