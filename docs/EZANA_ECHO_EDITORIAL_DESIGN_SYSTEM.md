@@ -133,6 +133,10 @@ value become the table). Otherwise the figure is not drawn. It never guesses a v
 - Hover is a convenience. Everything it shows can also be reached by click, keyboard or text.
 - Data hues used for text go through `echoInk()`.
 - An axis never shows a negative tick for data that cannot be negative.
+- Spacing is part of the figure. Each text stays inside its own column, items in a row share one top
+  line, signs (`×`, `→`) sit midway between what they join, and wrapped lines have a line height of 1.3
+  to 1.55. A name never sits on a line, and a drawing has no empty band. After changing a figure
+  component run `npm run echo:figure-audit` at 1890, 1440, 1100 and 390, then look at the pictures.
 
 ### Old articles
 

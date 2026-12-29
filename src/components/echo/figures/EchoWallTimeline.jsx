@@ -5,11 +5,12 @@ import { EchoFigureShell } from './EchoFigureShell';
 import { clampLabel, labelSpan, packRows, textWidth, truncate } from './fit';
 
 const W = 1120;
-const PAD = { l: 24, r: 24, t: 112, b: 40 };
+const PAD = { l: 24, r: 24, b: 32 };
 const LANE_H = 66;
 const LANES = 6; // the frame grows past this when a cluster needs more
 const LANES_MAX = 10;
 const PLAQUE_MAX = 340;
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
 /* A plaque's `year` may be fractional (2014.75) with the readable date in
    `label` ("Oct 2014"). Then the date is the headline and the event (from
@@ -20,8 +21,19 @@ const DATEISH =
 function plaqueText(p) {
   const raw = String(p.label || '').trim();
   const dateLabel = raw.length <= 14 && DATEISH.test(raw);
+  const year = String(Math.floor(p.year));
   if (Number.isInteger(p.year) || !dateLabel) {
-    return { head: String(Number.isInteger(p.year) ? p.year : Math.floor(p.year)), sub: p.label };
+    /* "Apr 11th · First passenger dies" splits into its date and its event, so the year is not
+       repeated on every plaque and the event gets the whole second line. */
+    const cut = raw.indexOf(' · ');
+    const when = cut > 0 ? raw.slice(0, cut) : '';
+    if (when && when.length <= 14 && DATEISH.test(when)) {
+      return {
+        head: /\d{4}/.test(when) ? when : `${when}, ${year}`,
+        sub: raw.slice(cut + 3),
+      };
+    }
+    return { head: year, sub: raw };
   }
   return { head: p.label, sub: p.title || p.event || p.detail || '' };
 }
@@ -48,8 +60,22 @@ export function EchoWallTimeline({
   const decades = useMemo(() => {
     const out = [];
     const span = endYear - startYear;
+    /* Under about a year there is hardly a year to mark, so the scale is in months. */
+    if (span < 1.5) {
+      const every = span > 0.7 ? 3 : 1;
+      for (let m = Math.ceil(startYear * 12 - 1e-6); m <= endYear * 12; m += 1) {
+        const month = ((m % 12) + 12) % 12;
+        if (month % every === 0) {
+          const name = MONTHS[month];
+          const year = Math.floor(m / 12);
+          out.push({ at: m / 12, label: !out.length || month === 0 ? `${name} ${year}` : name });
+        }
+      }
+      return out;
+    }
     const step = span > 200 ? 50 : span > 40 ? 10 : span > 12 ? 5 : span > 6 ? 2 : 1;
-    for (let yr = Math.ceil(startYear / step) * step; yr <= endYear; yr += step) out.push(yr);
+    for (let yr = Math.ceil(startYear / step) * step; yr <= endYear; yr += step)
+      out.push({ at: yr, label: yr });
     return out;
   }, [startYear, endYear]);
 
@@ -102,8 +128,10 @@ export function EchoWallTimeline({
     return items;
   }, [plaques, x]);
   /* As tall as the lanes in use, so a short list leaves no empty wall. */
-  const laneCount = Math.max(3, ...placed.map((it) => it.lane + 1));
-  const H = PAD.t + laneCount * LANE_H + PAD.b + 8;
+  const laneCount = Math.max(1, ...placed.map((it) => it.lane + 1));
+  /* The room on top is what the window names need; with no windows there is none to leave. */
+  const top = windows.length ? 56 + (Math.max(...windowLabels.map((l) => l.row)) + 1) * 18 : 8;
+  const H = top + laneCount * LANE_H + PAD.b + 8;
 
   return (
     <EchoFigureShell figureLabel={figureLabel} kicker={kicker} hint={hint} source={source}>
@@ -113,15 +141,15 @@ export function EchoWallTimeline({
           <g key={w.id}>
             <rect
               x={x(w.from)}
-              y={PAD.t - 24}
+              y={top - 24}
               width={x(w.to) - x(w.from)}
-              height={H - PAD.t - PAD.b + 24}
+              height={H - top - PAD.b + 24}
               fill={w.color}
               opacity="0.10"
             />
             <text
               x={windowLabels[i].lx}
-              y={PAD.t - 34 - windowLabels[i].row * 18}
+              y={top - 34 - windowLabels[i].row * 18}
               textAnchor={windowLabels[i].anchor}
               className="echo-fig-mono"
               fontSize="18"
@@ -132,9 +160,9 @@ export function EchoWallTimeline({
             </text>
             <line
               x1={x(w.from)}
-              y1={PAD.t - 30 - windowLabels[i].row * 18}
+              y1={top - 30 - windowLabels[i].row * 18}
               x2={x(w.from)}
-              y2={PAD.t - 20}
+              y2={top - 20}
               stroke="var(--border-secondary)"
               strokeWidth="1"
             />
@@ -149,31 +177,31 @@ export function EchoWallTimeline({
           y2={H - PAD.b}
           stroke="var(--border-secondary)"
         />
-        {decades.map((yr) => (
-          <g key={yr}>
+        {decades.map(({ at, label }) => (
+          <g key={at}>
             <line
-              x1={x(yr)}
+              x1={x(at)}
               y1={H - PAD.b}
-              x2={x(yr)}
+              x2={x(at)}
               y2={H - PAD.b + 5}
               stroke="var(--border-secondary)"
             />
             <text
-              x={x(yr)}
+              x={clampLabel(x(at), textWidth(label, 18), 0, W).x}
               y={H - PAD.b + 20}
-              textAnchor="middle"
+              textAnchor={clampLabel(x(at), textWidth(label, 18), 0, W).anchor}
               className="echo-fig-mono"
               fontSize="18"
               fill="var(--text-muted)"
             >
-              {yr}
+              {label}
             </text>
           </g>
         ))}
 
         {/* plaques */}
         {placed.map(({ p, i, head, sub, px, wdt, bx, lane }) => {
-          const py = PAD.t + lane * LANE_H;
+          const py = top + lane * LANE_H;
           const active = selected === i;
           return (
             <g
@@ -198,7 +226,13 @@ export function EchoWallTimeline({
                 stroke={active ? 'var(--emerald)' : 'var(--border-primary)'}
                 strokeWidth={active ? 1.5 : 1}
               />
-              <rect x={bx} y={py} width={3} height={44} fill="var(--echo-chart-blue)" />
+              <rect
+                x={bx < px ? px - 3 : px}
+                y={py}
+                width={3}
+                height={44}
+                fill="var(--echo-chart-blue)"
+              />
               <text
                 x={bx + 10}
                 y={py + 18}

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EchoFigureShell } from './EchoFigureShell';
-import { textWidth } from './fit';
+import { placeLineLabels, placePointLabels } from './fit';
 
 /**
  * F27 · scrolly-spotlight — a scroll-driven section: the chart stays pinned
@@ -64,6 +64,19 @@ export function EchoScrollySpotlight({
     for (let v = 0; v <= y1; v += y1 > 40 ? 10 : 5) g.push(v);
     return g;
   }, [y1]);
+
+  /* Notes first, then the names of the lines, each where it crosses nothing drawn. */
+  const drawn = series.map((s) => ({
+    label: s.label,
+    points: s.data.map((p) => [sx(p.x), sy(p.y)]),
+  }));
+  const frame = { left: PAD.l + 4, right: CW - 4, top: 4, bottom: CH - PAD.b - 4 };
+  const notes = placePointLabels(
+    annotations.map((a) => ({ label: a.label, x: sx(a.x), y: sy(a.y) })),
+    drawn,
+    { size: 13, ...frame },
+  );
+  const names = placeLineLabels(drawn, { size: 13.5, taken: notes, ...frame });
 
   const chart = (
     <svg
@@ -128,7 +141,7 @@ export function EchoScrollySpotlight({
         </g>
       )}
 
-      {series.map((s) => {
+      {series.map((s, si) => {
         const on = !emph || emph.includes(s.key);
         const d = s.data.map((p, i) => `${i ? 'L' : 'M'} ${sx(p.x)} ${sy(p.y)}`).join(' ');
         const area = `${d} L ${sx(s.data.at(-1).x)} ${sy(0)} L ${sx(s.data[0].x)} ${sy(0)} Z`;
@@ -136,37 +149,29 @@ export function EchoScrollySpotlight({
           <g key={s.key} opacity={on ? 1 : 0.25} className="echo-scrolly-series">
             {s.fill && <path d={area} fill={s.color} opacity="0.12" />}
             <path d={d} fill="none" stroke={s.color} strokeWidth={on && emph ? 2.6 : 2} />
-            {(() => {
-              const lx = sx(s.data.at(-1).x);
-              const ly = sy(s.data.at(-1).y);
-              const fits = lx + 6 + textWidth(s.label, 13.5) <= CW - 4;
-              return (
-                <text
-                  x={fits ? lx + 6 : Math.min(lx, CW - 4)}
-                  y={fits ? ly + 4 : ly - 10}
-                  textAnchor={fits ? 'start' : 'end'}
-                  className="echo-fig-mono"
-                  fontSize="13.5"
-                  fontWeight="700"
-                  fill={s.color}
-                >
-                  {s.label}
-                </text>
-              );
-            })()}
+            <text
+              x={names[si].x}
+              y={names[si].y}
+              className="echo-fig-mono"
+              fontSize="13.5"
+              fontWeight="700"
+              fill={s.color}
+            >
+              {s.label}
+            </text>
           </g>
         );
       })}
 
-      {annotations.map((a) => {
+      {annotations.map((a, ai) => {
         const on = !activeAnn || activeAnn.includes(a.label);
         return (
           <g key={a.label} opacity={on ? 1 : 0.3} className="echo-scrolly-ann">
             <line
               x1={sx(a.x)}
-              y1={sy(a.y) - 6}
+              y1={sy(a.y) + (notes[ai].y < sy(a.y) ? -6 : 6)}
               x2={sx(a.x)}
-              y2={sy(a.y) - 26}
+              y2={notes[ai].y < sy(a.y) ? notes[ai].y + 5 : notes[ai].y - 13}
               stroke="var(--echo-chart-annotation)"
               strokeDasharray="2 2"
             />
@@ -179,9 +184,11 @@ export function EchoScrollySpotlight({
               strokeWidth="1.6"
             />
             <text
-              x={sx(a.x)}
-              y={sy(a.y) - 32}
-              textAnchor="middle"
+              x={notes[ai].x0}
+              stroke="var(--bg-primary)"
+              strokeWidth="4"
+              paintOrder="stroke"
+              y={notes[ai].y}
               className="echo-fig-mono"
               fontSize="13"
               fontWeight={on && activeAnn ? '700' : '500'}

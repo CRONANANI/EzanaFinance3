@@ -18,6 +18,7 @@ import {
 import { selectFigure } from '../src/lib/echo/figures/select.js';
 import { articleHeaderImage } from '../src/lib/echo/article-header.js';
 import { ECHO_PLACEMENTS, echoImageSize, echoImageSizes } from '../src/lib/echo/images.js';
+import { placeLineLabels, wrapWords } from '../src/components/echo/figures/fit.js';
 import { resolveFigure, validateFigure } from '../src/lib/echo/figures/validate.js';
 
 const read = (f) => fs.readFileSync(f, 'utf8');
@@ -316,4 +317,32 @@ test('social previews are cut from the current masters', () => {
     'scripts/echo-social-images.mjs',
     '--check',
   ]);
+});
+
+test('a scenario keeps its words in their own columns', () => {
+  const css = read(`${E}/figures/echo-figures.css`);
+  const flow = css.slice(css.indexOf('.echo-scn__flow {'), css.indexOf('.echo-scn__sign {'));
+  assert.match(flow, /minmax\(0, 1fr\) 28px/, 'equal columns with a fixed gap for the sign');
+  assert.doesNotMatch(flow, /flex-wrap/, 'steps never wrap onto uneven lines');
+  assert.match(css, /@container \(max-width: 459px\)/);
+});
+
+test("a line's name is never printed on a line", () => {
+  const lines = articles.flatMap(drawn).filter((b) => b.type === 'trajectory' && b.series);
+  assert.ok(lines.length > 3);
+  for (const b of lines) {
+    const pts = b.series.flatMap((s) => s.data);
+    const [x0, x1] = [Math.min(...pts.map((p) => p.x)), Math.max(...pts.map((p) => p.x))];
+    const top = b.yMax ?? Math.max(...pts.map((p) => p.y)) * 1.1;
+    const placed = placeLineLabels(
+      b.series.map((s) => ({
+        label: s.label,
+        points: s.data.map((p) => [76 + ((p.x - x0) / (x1 - x0)) * 1004, 436 - (p.y / top) * 300]),
+      })),
+      { size: 18, left: 80, right: 1114, top: 136, bottom: 430 },
+    );
+    for (const [i, p] of placed.entries())
+      assert.ok(p.clear, `${b.figureLabel}: ${b.series[i].label}`);
+  }
+  assert.deepEqual(wrapWords('VALUE COLLAPSE', 90, 18), ['VALUE', 'COLLAPSE']);
 });

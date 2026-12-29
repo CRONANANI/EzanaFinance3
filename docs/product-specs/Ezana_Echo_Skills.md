@@ -96,6 +96,8 @@ Articles use `contentBlocks` — an array of typed blocks that the `EchoArticleC
 A figure is a block whose `type` is in `src/lib/echo/figures/registry.js`. The old `chart` block is
 drawn for published articles only and is never used in a new one.
 
+- **Spacing:** each text inside its own column, rows on one top line, signs midway, no name on a line, no
+  empty band. Check with `npm run echo:figure-audit`, then look at the pictures.
 - **Choose** with `npm run echo:figure -- --intent <what the reader should see>`; `--list` prints every
   chart with its fields. Overrides carry a reason.
 - **Fields**: `figureLabel`, `intent`, `kicker`, `hint`, `description`, `source`, then the chart's data.

@@ -311,6 +311,8 @@ export function EchoMarketTreemap({ figureLabel, kicker, hint, source, groups = 
 
               {g.leaves.map((leaf, li) => {
                 const { fill, fillOpacity } = perfFill(leaf.perf);
+                /* White on the two strong fills, ink on the pale ones: grey on green was unreadable. */
+                const ink = fillOpacity === 0.85 ? 'var(--bg-primary)' : 'var(--text-primary)';
                 const short = Math.min(leaf.w, leaf.h);
                 const fs = Math.min(30, Math.max(TEXT_FLOOR, Math.floor(short * 0.24)));
                 const labelIsNum = isNumericLabel(leaf.label);
@@ -355,7 +357,7 @@ export function EchoMarketTreemap({ figureLabel, kicker, hint, source, groups = 
                         x={leaf.x + 8}
                         y={leaf.y + fs + 6}
                         fontSize={fs}
-                        fill="var(--text-primary)"
+                        fill={ink}
                         className={labelIsNum ? 'echo-fig-mono' : undefined}
                         style={labelIsNum ? undefined : { fontFamily: 'var(--font-serif)' }}
                       >
@@ -367,7 +369,7 @@ export function EchoMarketTreemap({ figureLabel, kicker, hint, source, groups = 
                         x={leaf.x + 8}
                         y={leaf.y + fs * 2 + 8}
                         fontSize={Math.max(TEXT_FLOOR, Math.round(fs * 0.82))}
-                        fill="var(--text-muted)"
+                        fill={ink}
                         className="echo-fig-mono"
                       >
                         {leaf.size}

@@ -2,7 +2,15 @@
 
 import { useMemo } from 'react';
 import { EchoFigureShell } from './EchoFigureShell';
-import { clampLabel, figTickLabeller, labelSpan, packRows, textWidth, useFigPhone } from './fit';
+import {
+  clampLabel,
+  figTickLabeller,
+  labelSpan,
+  packRows,
+  placeLineLabels,
+  textWidth,
+  useFigPhone,
+} from './fit';
 
 const W = 1120;
 const H = 480;
@@ -68,6 +76,21 @@ export function EchoTrajectory({
     for (let v = 0; v <= y1 + 1e-9; v += step) out.push(Number(v.toFixed(6)));
     return out;
   }, [y1]);
+  /* Every series name, placed where it crosses no line, no marker and no other name. */
+  const names = placeLineLabels(
+    series.map((s) => ({
+      label: s.label,
+      points: s.data.map((p) => [sx(p.x), sy(p.y)]),
+    })),
+    {
+      size: 18,
+      left: PAD.l + 4,
+      right: W - 6,
+      top: plotTop,
+      bottom: H - PAD.b - 6,
+      stems: anno.items.map((a) => [a.ax, sy(a.y)]),
+    },
+  );
   const phone = useFigPhone();
   const tickLabel = figTickLabeller(gridY, phone);
 
@@ -125,7 +148,7 @@ export function EchoTrajectory({
           ),
         )}
 
-        {series.map((s) => {
+        {series.map((s, si) => {
           const d = s.data.map((p, i) => `${i ? 'L' : 'M'} ${sx(p.x)} ${sy(p.y)}`).join(' ');
           return (
             <g key={s.key}>
@@ -147,27 +170,16 @@ export function EchoTrajectory({
                   strokeWidth="1.6"
                 />
               ))}
-              {(() => {
-                /* Series name beside its last point; when that would run
-                   off the right edge, above the point, right-aligned. */
-                const lx = sx(s.data.at(-1).x);
-                const ly = sy(s.data.at(-1).y);
-                const w = textWidth(s.label, 18);
-                const fits = lx + 8 + w <= W - 6;
-                return (
-                  <text
-                    x={fits ? lx + 8 : Math.min(lx, W - 6)}
-                    y={fits ? ly + 4 : ly - 12}
-                    textAnchor={fits ? 'start' : 'end'}
-                    className="echo-fig-mono"
-                    fontSize="18"
-                    fontWeight="700"
-                    fill={s.color}
-                  >
-                    {s.label}
-                  </text>
-                );
-              })()}
+              <text
+                x={names[si].x}
+                y={names[si].y}
+                className="echo-fig-mono"
+                fontSize="18"
+                fontWeight="700"
+                fill={s.color}
+              >
+                {s.label}
+              </text>
             </g>
           );
         })}
