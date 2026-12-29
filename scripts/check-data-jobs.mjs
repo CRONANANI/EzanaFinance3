@@ -63,6 +63,11 @@ test('a refused price request is not stored as "no price", and the job slows dow
   const src = read('src/lib/politicians/realized-returns-job.js');
   assert.match(src, /bars\.refused[\s\S]{0,300}continue;/);
   assert.match(src, /refusedInARow < MOST_REFUSED/);
+  /* Several workers wait their turn for one last ticker: those that get none stop, and the run finishes. */
+  assert.match(
+    src,
+    /await turn\(\);[\s\S]{0,160}const next = queue\.shift\(\);\s+if \(!next\) break;/,
+  );
   const real = globalThis.fetch;
   process.env.FMP_API_KEY = 'test';
   const { getDailyOhlcv } = await import('../src/lib/prices/daily-bars.js');

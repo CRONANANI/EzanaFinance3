@@ -139,7 +139,10 @@ export async function runRealizedReturnsJob({ budgetMs = 230_000, now = new Date
   const worker = async () => {
     while (queue.length && Date.now() - started < budgetMs && refusedInARow < MOST_REFUSED) {
       await turn();
-      const [ticker, list] = queue.shift();
+      /* Another worker may have taken the last one while this one waited its turn. */
+      const next = queue.shift();
+      if (!next) break;
+      const [ticker, list] = next;
       const first = list.reduce((m, p) => (p.buyDate < m ? p.buyDate : m), list[0].buyDate);
       let candles = [];
       let source = null;
