@@ -689,6 +689,12 @@ test('a forward question runs its method in the engine: panel, evidence and stor
     assert.ok(g.panel.studies[0].why);
     const two = await ask('Which has more growth priced in, Microsoft or Apple?');
     assert.deepEqual(two.panel?.studies[0].id, 'company_comparison', JSON.stringify(two.panel));
+    /* Phase VII: a question that joins datasets gets the link, and says so where nothing was read. */
+    const link = await ask('How do federal contracts affect Microsoft revenue and margins?');
+    assert.ok(
+      link.panel?.studies.some((x) => x.id === 'cross_procurement'),
+      JSON.stringify(link.panel),
+    );
     /* The state of each dataset goes with the run, as ids. */
     const kept = two.run.methodology.plan.outcome.readiness;
     assert.ok(kept.length && kept.every((r) => r.id && r.state));

@@ -225,6 +225,13 @@ export const ADMIN_OPERATIONS = {
     'write',
     'sonar_benchmark',
   ),
+  'sonar.readiness.read': op(
+    '/api/admin/sonar/readiness',
+    'GET',
+    'maintenance.run',
+    'read',
+    'dataset_readiness',
+  ),
   'sonar.models.read': op(
     `${A}/sonar/models`,
     'GET',

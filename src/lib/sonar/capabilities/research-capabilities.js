@@ -534,6 +534,87 @@ export const RESEARCH_CAPABILITIES = [
     ['company_financials', 'estimates', 'capex_monetization'],
     { calculates: ['a conditional price, its present value, price return and total return'] },
   ),
+  /* Phase VII: links between datasets (cross/themes.js). Each is found from the capabilities a question was read
+     to need, so these have no description of their own to match. */
+  FWD(
+    'link_procurement',
+    'Government spending and company results',
+    'government_dependency',
+    'cross_procurement',
+    ['contracts_profile', 'company_financials', 'disclosures', 'capex_monetization'],
+    {
+      calculates: ['federal commitments by year beside later company growth'],
+      gap: 'The day an award became public is not stored for older ones.',
+    },
+  ),
+  FWD(
+    'link_regulation',
+    'Rules, lobbying and company exposure',
+    'political_regulatory',
+    'cross_regulation',
+    ['federal_rules', 'lobbying_profile', 'disclosures', 'company_financials'],
+    {
+      context: ['export_controls', 'revenue_geo'],
+      gap: 'Whether a rule applies to a company is known only where its own filing says so.',
+    },
+  ),
+  FWD(
+    'link_congress',
+    'Disclosed trades and company events',
+    'political_regulatory',
+    'cross_congress',
+    ['congress_company', 'corporate_events', 'company_financials'],
+    {
+      calculates: ['returns against the market from the first session after a disclosure'],
+      gap: 'One company at a time, which describes and tests nothing.',
+    },
+  ),
+  FWD(
+    'link_positioning',
+    'Institutional positions and company results',
+    'ownership',
+    'cross_positioning',
+    ['holder_positioning', 'company_financials'],
+    {
+      context: ['estimates'],
+      gap: 'Two quarters of the same managers. A pattern needs eight or more.',
+    },
+  ),
+  FWD(
+    'link_geography',
+    'Countries, trade rules and company exposure',
+    'geopolitical_exposure',
+    'cross_geography',
+    ['revenue_geo', 'export_controls', 'disclosures', 'company_financials'],
+    {
+      context: ['sanctions', 'macro_series'],
+      calculates: ['company revenue if one region fell'],
+      gap: 'Factories and suppliers by country are not known.',
+    },
+  ),
+  FWD(
+    'link_consumer',
+    'Public attention, consumers and company sales',
+    'fundamentals',
+    'cross_consumer',
+    ['public_attention', 'company_financials'],
+    {
+      context: ['macro_series'],
+      calculates: ['page views and sales, each against a year before'],
+      gap: 'Only companies with a reviewed article.',
+    },
+  ),
+  FWD(
+    'link_events',
+    'Company events and prediction markets',
+    'leadership',
+    'cross_events',
+    ['corporate_events', 'prediction_markets'],
+    {
+      context: ['leadership_records'],
+      gap: 'A market price is an opinion on that market’s terms.',
+    },
+  ),
 ];
 export const RESEARCH_CAPABILITY = Object.fromEntries(RESEARCH_CAPABILITIES.map((c) => [c.id, c]));
 

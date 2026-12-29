@@ -6,8 +6,9 @@
  *               dollar, oil and inflation, all measured together in one regression, plus anything the reader
  *               says about that holding on top
  *
- * The links come from one regression because five separate ones would each claim the part they share, and
- * their sum would count it several times. The kinds of shock are kept apart:
+ * The links come from one regression because five separate ones would each claim the part they share. One
+ * regression limits that and does not end it: where factors move together the split is uncertain, which is said, and
+ * a link whose sign differs between halves of the window is left out. The kinds of shock are kept apart:
  *
  *   market, macro    a factor move times the holding's own joint link
  *   sector           replaces the factor part for that sector's holdings: a sector's stated move already
@@ -68,9 +69,9 @@ export function factorStress({ holdings, cash = 0, shocks: asked, joint = {}, on
       for (const f of j ? wide : []) {
         const link =
           f.key === 'market'
-            ? { perUnit: j.market?.value, t: j.market?.t }
+            ? { perUnit: j.market?.value, t: j.market?.t, stable: j.market?.stable }
             : j.rows.find((r) => r.key === f.key);
-        if (!ok(link?.perUnit) || !(Math.abs(link.t ?? 0) >= CLEAR)) {
+        if (!ok(link?.perUnit) || !(Math.abs(link.t ?? 0) >= CLEAR) || link.stable === false) {
           (unclear[f.key] ||= []).push(h.ticker);
           continue;
         }
@@ -143,7 +144,7 @@ function explain(o, shocks) {
           `By part: ${o.byFactor.map((f) => `${NAME[f.id] || f.id} ${signed(f.impact)}`).join(', ')}.`,
         ]
       : []),
-    'Each holding’s links to all factors are measured together over one past window, so what they share is counted once.',
+    'Each holding’s links to all factors are measured together over one past window. That limits counting one move twice and does not rule it out.',
   ];
   for (const [k, xs] of Object.entries(o.unclear))
     out.push(`No clear link with ${NAME[k]}, so it is left out: ${xs.join(', ')}.`);

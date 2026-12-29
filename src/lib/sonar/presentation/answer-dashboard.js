@@ -32,6 +32,7 @@ export const COMPONENT_TYPES = [
   'visual',
   'records',
   'matrix',
+  'links',
 ];
 
 /** How much of an answer opens at once. Depth only: every figure and limit is the same. */

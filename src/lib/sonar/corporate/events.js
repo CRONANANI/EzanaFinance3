@@ -66,6 +66,7 @@ export function eventsFrom(submissions, { since = null, until = null } = {}) {
     if (!items.length) continue;
     out.push({
       accession: r.accessionNumber?.[i] || null,
+      acceptedAt: r.acceptanceDateTime?.[i] || null,
       filedAt,
       eventDate: day(r.reportDate?.[i]),
       items,

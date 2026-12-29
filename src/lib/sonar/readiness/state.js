@@ -121,6 +121,19 @@ export function readinessOf(c, f, { now = new Date(), entitled = null, from = nu
 }
 const ok = (x) => typeof x === 'number' && Number.isFinite(x);
 
+/* Managers missing now that held more than this share of last quarter's reported value: not whole, however many
+   filings were read. */
+const HEAVY = 0.03;
+function heavyGap(r) {
+  const s = r.completeness?.significance;
+  if (!s || s.matched_value_share == null) return null;
+  const missing = 1 - Number(s.matched_value_share);
+  const big = (s.largest_missing || []).length;
+  return missing > HEAVY
+    ? `managers that held about ${(missing * 100).toFixed(0)}% of last quarter’s value are not read${big ? `, ${big} of them among the largest ${s.largest}` : ''}`
+    : null;
+}
+
 /** What the quarters say of themselves: the newest one while managers still report, and the open ones. */
 function quarterState(rows, now) {
   if (!rows.length) return null;
@@ -133,9 +146,12 @@ function quarterState(rows, now) {
         ? `${k.parsed} of ${k.indexed} filings read`
         : 'not counted yet';
   };
-  const done = (r) => ['complete', 'done'].includes(r.status) || r.completeness?.complete === true;
+  const done = (r) =>
+    (['complete', 'done'].includes(r.status) || r.completeness?.complete === true) && !heavyGap(r);
   const newest = sorted[0];
-  const gaps = sorted.filter((r) => !done(r)).map((r) => `${day(r.period)}: ${say(r)}`);
+  const gaps = sorted
+    .filter((r) => !done(r))
+    .map((r) => `${day(r.period)}: ${say(r)}${heavyGap(r) ? `, ${heavyGap(r)}` : ''}`);
   if (!gaps.length) return null;
   const cov = newest.completeness?.coverage;
   const recent = sorted.slice(0, 2).every(done);
@@ -158,7 +174,7 @@ function quarterState(rows, now) {
       }
     : {
         state: 'partially_ingested',
-        why: `${day(newest.period)}: ${say(newest)}.`,
+        why: `${day(newest.period)}: ${say(newest)}${heavyGap(newest) ? `, ${heavyGap(newest)}` : ''}.`,
         gaps,
         recent,
         coverage: ok(cov) ? Number(cov) : null,
@@ -210,4 +226,34 @@ export const readinessLines = (rows) =>
 /** For the stored plan: ids and states, no counts and no text. */
 export const readinessOutcome = (rows) =>
   (rows || []).map((r) => ({ id: r.id, state: r.state, latest: r.latest }));
+/**
+ * What a dataset can be used for now. Three different questions: a dataset can be fine for one and not another.
+ *   descriptive  what the records show today
+ *   history      how things moved together in the past
+ *   predictive   what somebody could have known on a past day
+ * @returns {{ descriptive, history, predictive }} each { ok, why }
+ */
+export function suitability(row) {
+  const c = DATASET[row.id];
+  const yes = { ok: true, why: null };
+  const no = (why) => ({ ok: false, why });
+  const shut = ['not_licensed', 'not_collected', 'provider_unavailable'].includes(row.state);
+  const t = c?.pointInTime;
+  return {
+    descriptive:
+      row.state === NOT_CHECKED ? no('Its state is not known.') : shut ? no(row.says) : yes,
+    history:
+      row.state === NOT_CHECKED
+        ? no('Its state is not known.')
+        : NOT_FOR_HISTORY.has(row.state) && !(row.state === 'backfill_underway' && row.recent)
+          ? no(row.why || row.says)
+          : yes,
+    predictive:
+      t?.ready !== 'yes'
+        ? no(`Not stored: ${(t?.lacks || ['when each record became public']).join(', ')}.`)
+        : NOT_FOR_HISTORY.has(row.state)
+          ? no(row.why || row.says)
+          : yes,
+  };
+}
 export { datasetsOf };
