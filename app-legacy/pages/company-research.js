@@ -361,7 +361,7 @@ class CompanyResearch {
         <div class="dcf-form-grid">
           <div class="dcf-form-group">
             <label for="dcfSymbol">Symbol *</label>
-            <input type="text" id="dcfSymbol" value="${symbol}" required placeholder="AAPL">
+            <input type="text" id="dcfSymbol" value="${this.escapeAttr(symbol)}" required placeholder="AAPL">
           </div>
           <div class="dcf-form-group">
             <label for="dcfRevenueGrowth">Revenue Growth %</label>
@@ -491,8 +491,8 @@ class CompanyResearch {
         outputEl.style.display = '';
         const price = data?.dcf || data?.price || data?.equityValuePerShare || data?.[0]?.dcf || data?.[0]?.price;
         outputEl.innerHTML = price != null
-          ? `<div class="stock-price-result">DCF Fair Value: $${Number(price).toFixed(2)}</div><p class="dcf-meta">Based on your custom assumptions for ${symbol}</p>`
-          : `<p>Unable to compute. Response: ${JSON.stringify(data)}</p>`;
+          ? `<div class="stock-price-result">DCF Fair Value: $${Number(price).toFixed(2)}</div><p class="dcf-meta">Based on your custom assumptions for ${this.escapeHtml(symbol)}</p>`
+          : `<p>Unable to compute. Response: ${this.escapeHtml(JSON.stringify(data))}</p>`;
       }
     } catch (e) {
       if (statusEl) statusEl.textContent = '';

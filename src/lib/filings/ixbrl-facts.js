@@ -9,6 +9,7 @@
  * Pure. Tested in scripts/check-filing-facts.mjs.
  */
 import { ixNumber, memberLabel } from '../sec/xbrl.js';
+import { withoutTags } from '../text/without-tags.js';
 
 export const FILING_FACTS_VERSION = 1;
 
@@ -186,10 +187,12 @@ export function factsOf(html) {
   }
   for (const k of conflicts) best.delete(k);
   const dei = (n) =>
-    new RegExp(`<ix:nonNumeric\\b[^>]*name="dei:${n}"[^>]*>([\\s\\S]*?)</ix:nonNumeric`)
-      .exec(doc)?.[1]
-      ?.replace(/<[^>]+>/g, '')
-      .trim() || null;
+    withoutTags(
+      new RegExp(`<ix:nonNumeric\\b[^>]*name="dei:${n}"[^>]*>([\\s\\S]*?)</ix:nonNumeric`).exec(
+        doc,
+      )?.[1],
+      '',
+    ).trim() || null;
   const fy = Number(dei('DocumentFiscalYearFocus'));
   const fp = dei('DocumentFiscalPeriodFocus');
   /* The visible date can be in words, so it is taken from the context of a tagged document fact. */

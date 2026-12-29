@@ -25,7 +25,7 @@ const blocks = (file) => {
 const u = (c) => `${c.repeat(8)}-${c.repeat(4)}-4${c.repeat(3)}-8${c.repeat(3)}-${c.repeat(12)}`;
 const [EXEC, ANALYST, LEFT, OTHER, NOBODY] = ['a', 'b', 'c', 'd', 'e'].map(u);
 const [ORG1, ORG2] = [u('1'), u('2')];
-const OWNER = 'ab8ba1cb-3ea7-4c9f-835e-a9665eb9be75';
+const OWNER = '00000000-0000-4000-8000-000000000901';
 const m = (n) => `00000000-0000-4000-8000-00000000000${n}`; /* 1 exec, 2 analyst, 3 left, 4 other */
 
 let pg = null;
@@ -255,13 +255,13 @@ test('SQL 2: one membership, in the test council only, once', (t) => {
     'no such council here',
   );
   pg.sql(
-    `insert into organizations (id, name) values ('a0000000-0000-0000-0000-000000000001', 'Ezana Test University Investment Council')`,
+    `insert into organizations (id, name) values ('00000000-0000-4000-8000-000000000902', 'Ezana Test University Investment Council')`,
   );
   pg.sql(first);
   pg.sql(first);
   assert.equal(
     pg.sql(`select org_id, role, is_active from org_members where user_id = '${OWNER}'`),
-    'a0000000-0000-0000-0000-000000000001|executive|t',
+    '00000000-0000-4000-8000-000000000902|executive|t',
   );
   pg.sql(s.Undo[0]);
   assert.equal(count(OWNER, 'org_pitches'), 0);

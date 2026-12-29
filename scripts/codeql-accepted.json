@@ -1,0 +1,50 @@
+[
+  {
+    "rule": "js/xss-through-dom",
+    "file": "docs/design/sled-handoff/06-prototype.html",
+    "count": 1,
+    "reason": "A design prototype in the documents folder. It is not served by the app and shows only its own sample data.",
+    "owner": "repository owner",
+    "until": "2027-06-30"
+  },
+  {
+    "rule": "js/xss-through-dom",
+    "file": "docs/sonar/canonical/exemplary-semiconductor-screen.html",
+    "count": 1,
+    "reason": "A saved reference page in the documents folder that unpacks its own content. It is not served by the app.",
+    "owner": "repository owner",
+    "until": "2027-06-30"
+  },
+  {
+    "rule": "js/xss-through-dom",
+    "file": "src/components/community/redesign_v2/EvoComposer.jsx",
+    "count": 1,
+    "reason": "The reader's own picture as the src of an img. React sets it as an attribute, and an img does not run a javascript: address.",
+    "owner": "repository owner",
+    "until": "2027-06-30"
+  },
+  {
+    "rule": "js/xss-through-dom",
+    "file": "src/components/settings/SettingsPanels.jsx",
+    "count": 1,
+    "reason": "The reader's own picture as the src of an img. React sets it as an attribute, and an img does not run a javascript: address.",
+    "owner": "repository owner",
+    "until": "2027-06-30"
+  },
+  {
+    "rule": "js/xss-through-dom",
+    "file": "src/components/settings/ledger/panels/MyDetailsLedger.jsx",
+    "count": 1,
+    "reason": "The reader's own picture as the src of an img. React sets it as an attribute, and an img does not run a javascript: address.",
+    "owner": "repository owner",
+    "until": "2027-06-30"
+  },
+  {
+    "rule": "js/incomplete-url-substring-sanitization",
+    "file": "src/components/home/brokerage-brand-marks.jsx",
+    "count": 1,
+    "reason": "Finds the logo for a broker's name. Nothing is allowed or fetched because of the answer.",
+    "owner": "repository owner",
+    "until": "2027-06-30"
+  }
+]

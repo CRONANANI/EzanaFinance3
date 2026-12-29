@@ -1095,7 +1095,7 @@ the app, not as damage. **Do not switch a rule off to get past it.** In this ord
 2. **Pause the one feature** while that is written, for example no committee votes this week. The
    rest of the council works.
 3. **Emergency maintenance**, only if a council is truly stuck and only with the owner's yes: one
-   person, one transaction, one row, with an entry in `CHANGE_REGISTER.md`. The rule is switched off
+   person, one transaction, one row, with an entry in the private notes. The rule is switched off
    and on again inside that same transaction, so it is never off for anyone else:
 
 ```sql

@@ -20,7 +20,7 @@ import {
 } from '../src/lib/sonar/capabilities/maturity.js';
 import { PAIRS } from '../src/lib/sonar/capabilities/pairs.js';
 
-const cell = (v) => String(v ?? '').replace(/\|/g, '\\|') || 'none';
+const cell = (v) => String(v ?? '').replace(/[\\|]/g, '\\$&') || 'none';
 const row = (...c) => `| ${c.map(cell).join(' | ')} |`;
 const all = allContracts();
 const LEVEL_NAMES = Object.values(LEVELS).map((l) => l.label);

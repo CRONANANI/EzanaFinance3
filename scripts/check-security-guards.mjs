@@ -199,3 +199,30 @@ test('reserved usernames are refused', async () => {
   }
   for (const ok of ['noah_a', 'quant42', 'lazar']) assert.equal(isValidUsername(ok), true, ok);
 });
+
+test('taking tags out of a text leaves none behind, and keeps a plain "less than"', async () => {
+  const { withoutTags } = await import('../src/lib/text/without-tags.js');
+  assert.equal(withoutTags('a<b>b</b>c', ''), 'abc');
+  assert.equal(withoutTags('P/E < 20 and growth > 5', ''), 'P/E < 20 and growth > 5');
+  assert.equal(withoutTags('x<SCRIPT src=1>alert(1)</script >y', ''), 'xy');
+  assert.equal(withoutTags('x<style>p{}', ''), 'x', 'a script or style that never ends');
+  for (const s of [
+    '<scr<b>ipt>x',
+    '<<b>script>x</script>',
+    '<<b><i>img src=x onerror=1>',
+    '<!--<b>-->',
+  ])
+    assert.doesNotMatch(withoutTags(s, ''), /<[a-z/!?][^>]*>/i, s);
+  const start = Date.now();
+  withoutTags('<b'.repeat(200000) + '<script>'.repeat(50000));
+  assert.ok(Date.now() - start < 1000, 'time grows with the length and no faster');
+});
+
+test('a text from outside cannot keep a pattern busy', async () => {
+  const { cleanFilerName } = await import('../src/lib/sonar/composer/ownership.js');
+  assert.equal(cleanFilerName('MORGAN STANLEY (MS, MS-PA)'), 'MORGAN STANLEY');
+  assert.equal(cleanFilerName('MORGAN STANLEY'), 'MORGAN STANLEY');
+  const start = Date.now();
+  cleanFilerName(`X (${'-'.repeat(5000)}!`);
+  assert.ok(Date.now() - start < 1000);
+});

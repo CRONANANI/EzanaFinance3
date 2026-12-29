@@ -95,7 +95,7 @@ export async function getArchivedPitches(supabase, orgId, filters = {}) {
         return (p.decision_at || '').startsWith(year);
       }
       if (q.startsWith('outperformed:')) {
-        const min = parseFloat(q.replace('outperformed:', '').replace('>', '').trim());
+        const min = parseFloat(q.replace('outperformed:', '').replace(/>/g, '').trim());
         return p.hindsight && p.hindsight.alpha_pct >= min;
       }
       return false;

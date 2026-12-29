@@ -13,7 +13,7 @@
  * entitlement matrix (src/lib/sonar/entitlements.js), which the Sonar routes
  * enforce. Pure module (no server imports), so client and server share it.
  *
- * Honesty rules (docs/pricing/PRICING_AUDIT_2026-11.md): a feature is listed
+ * Honesty rules: a feature is listed
  * only when it works today on real data. `enforcement: 'server'` means an API
  * refuses the feature below `minTier`; 'open' means the feature is available
  * to every account and is listed as such. Planned and sample-data features

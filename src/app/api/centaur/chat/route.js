@@ -5,6 +5,7 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rate-limit
 import { fetchWithTimeout } from '@/lib/http/fetch-json';
 
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
+import { withoutTags } from '@/lib/text/without-tags';
 export const dynamic = 'force-dynamic';
 
 const ANTHROPIC_MODEL = 'claude-sonnet-4-5';
@@ -159,8 +160,7 @@ Give specific, actionable insights. Keep responses focused (2-3 paragraphs).`;
 
 function filterAIOutput(text) {
   if (typeof text !== 'string') return text;
-  let filtered = text.replace(/<script[\s\S]*?<\/script>/gi, '');
-  filtered = filtered.replace(/<[^>]*>/g, '');
+  let filtered = withoutTags(text, '');
   const dangerousPatterns = [
     /guaranteed\s+returns/i,
     /buy\s+now\s+before/i,

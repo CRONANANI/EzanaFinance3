@@ -93,7 +93,7 @@ About two to three days of work and a week on staging.
 ## Must pass before release
 
 - The full test list, all lints and a build on Vercel's own machine.
-- Every line of `SECURITY_SIGN_OFF_CHECKLIST.md` on staging, with real sign-ins.
+- The live-site steps from the private notes, on staging, with real sign-ins.
 - Two councils side by side, a former member, a locked account, an ended partner.
 - Sonar: quick answer, standard and deep research, council research, a shared link, an attached file.
 - Money pages: portfolio, mock trading, brokerage connection (sandbox), billing with Stripe test cards.

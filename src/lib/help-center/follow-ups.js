@@ -18,11 +18,11 @@ const STOP = new Set(
 
 const decode = (s) =>
   String(s || '')
-    .replace(/&amp;/g, '&')
     .replace(/&(?:ldquo|rdquo|quot);/g, '"')
     .replace(/&(?:lsquo|rsquo|#39|apos);/g, "'")
     .replace(/&nbsp;/g, ' ')
-    .replace(/&[a-z]+;/g, ' ');
+    .replace(/&(?!amp;)[a-z]+;/g, ' ')
+    .replace(/&amp;/g, '&');
 
 /** Plain text from an authored article body (HTML string or array of HTML strings). */
 export function articleText(content) {

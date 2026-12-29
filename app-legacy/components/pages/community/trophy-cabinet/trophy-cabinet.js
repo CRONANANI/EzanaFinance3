@@ -231,10 +231,11 @@ function showTrophyUnlockedNotification(trophyCard) {
             <i class="bi bi-trophy-fill text-2xl"></i>
             <div>
                 <div class="font-bold">Trophy Unlocked!</div>
-                <div class="text-sm">${title}</div>
+                <div class="text-sm" data-title></div>
             </div>
         </div>
     `;
+    notification.querySelector('[data-title]').textContent = title;
     
     document.body.appendChild(notification);
     

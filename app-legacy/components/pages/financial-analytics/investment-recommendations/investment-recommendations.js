@@ -211,9 +211,10 @@ class InvestmentRecommendations {
         notification.innerHTML = `
             <div class="notification-content">
                 <i class="bi bi-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
-                <span>${message}</span>
+                <span></span>
             </div>
         `;
+        notification.querySelector('span').textContent = message;
         
         // Add styles
         notification.style.cssText = `

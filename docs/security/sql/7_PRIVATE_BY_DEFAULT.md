@@ -1,9 +1,7 @@
 # SQL 7: private by default, and the second sign-in step in the database
 
-**Status: Part A, this corrected version, ran on production on December 29, 2026, about 01:55 UTC, over the first version of
-December 28. All 29 of its functions match this file. The Part B list ran again after it. Part B, step 2, has run 9 of
-10 times: 225 tables ask for the second sign-in step and 18 do not yet.** Go on with Part B, step 2, until none is
-left, then its check. Tested from that exact state, with every production table and rule
+**Status: approved. How far it has run is read from the database (the check of Part B) and kept in the private notes.**
+Tested from that exact state, with every production table and rule
 (`npm run test:security-db-final`). Needs SQL 4, 6 and 8, which are all on production.
 
 ## Why
@@ -1257,7 +1255,7 @@ from public.second_step_gaps() group by 1;
 
 **Part B, step 2: 25 tables at a time, from the list.** Each run locks 25 tables for a moment. Run it again
 until the query under it says 0. Stopping half way is safe, every finished table keeps its rule, but SQL 7
-is then **not finished**: write "incomplete" and the number left in `CHANGE_REGISTER.md`.
+is then **not finished**: write "incomplete" and the number left in the private notes.
 
 ```sql
 do $$
@@ -1339,7 +1337,7 @@ Nothing here goes back to public. In this order:
    not a rule problem: check that their session says `aal2`.
 2. **Pause the one feature**: sharing by link can be off (`update ... set share_token = null` for the one
    link) while everything else works.
-3. **One table only, with the owner's yes** and a line in `CHANGE_REGISTER.md`, if Part B blocks work
+3. **One table only, with the owner's yes** and a line in the private notes, if Part B blocks work
    that has no other fix today. Put it back with Part B the same day; until then the app still asks for
    the code, and only a direct request skips it:
 

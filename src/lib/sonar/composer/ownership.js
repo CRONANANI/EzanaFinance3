@@ -246,7 +246,7 @@ export const cleanFilerName = (n) =>
   n == null
     ? null
     : String(n)
-        .replace(/\s*\((?:[A-Z0-9.-]+(?:,\s*)?)+\)\s*$/, '')
+        .replace(/\s*\([A-Z0-9.-]+(?:,\s*[A-Z0-9.-]+)*(?:,\s*)?\)\s*$/, '')
         .trim() || String(n);
 
 const num = (v) => {

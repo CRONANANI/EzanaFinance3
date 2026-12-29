@@ -5,6 +5,7 @@
  * messages, profile bios, watchlist names — anything a user types that gets
  * stored and displayed to other users must be sanitized for XSS."
  */
+import { withoutTags } from './text/without-tags.js';
 
 /**
  * Escape HTML entities to prevent stored XSS.
@@ -103,14 +104,8 @@ export async function parseJsonBody(request) {
  */
 export function sanitizeAIOutput(text) {
   if (typeof text !== 'string') return '';
-  return text
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<iframe[\s\S]*?<\/iframe>/gi, '')
-    .replace(/<object[\s\S]*?<\/object>/gi, '')
-    .replace(/<embed[\s\S]*?>/gi, '')
-    .replace(/on\w+\s*=\s*["'][^"']*["']/gi, '')
-    .replace(/javascript:/gi, '')
-    .replace(/data:text\/html/gi, '');
+  /* Shown as text by both callers. The tags are taken out so that none is ever read as one. */
+  return withoutTags(text, '');
 }
 
 /**

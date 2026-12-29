@@ -45,6 +45,7 @@ const EVENT = {
   account_locked: 'Account locked',
   account_unlocked: 'Account unlocked',
   org_access_changed: 'Council access changed',
+  security_alert: 'Security alert sent',
   mfa_passed: 'Second step passed',
   mfa_failed: 'Second step failed',
   auth_rate_limit_hit: 'Too many sign-in tries',

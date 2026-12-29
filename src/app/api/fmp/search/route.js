@@ -38,7 +38,7 @@ export const GET = withApiGuard(
       if (!res.ok) {
         const body = await res.text().catch(() => '');
         console.error(
-          `[fmp/search] FMP ${res.status} for "${q}": key=${FMP_KEY ? FMP_KEY.slice(0, 4) + '***' : 'MISSING'}, body=${body.slice(0, 200)}`,
+          `[fmp/search] FMP ${res.status} for "${q}": key=${FMP_KEY ? 'set' : 'MISSING'}, body=${body.slice(0, 200)}`,
         );
         return NextResponse.json([], {
           status: 200,

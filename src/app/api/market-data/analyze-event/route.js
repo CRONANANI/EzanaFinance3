@@ -5,6 +5,7 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rate-limit
 import { fetchWithTimeout } from '@/lib/http/fetch-json';
 
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
+import { withoutTags } from '@/lib/text/without-tags';
 export const dynamic = 'force-dynamic';
 
 const ANTHROPIC_MODEL = 'claude-3-5-sonnet-20241022';
@@ -54,12 +55,7 @@ async function tryFetchArticle(url) {
     const html = await res.text();
     // Strip scripts/styles, then collapse all HTML tags. Crude but adequate
     // for feeding the LLM — we're not trying to render it, just give it text.
-    const stripped = html
-      .replace(/<script[\s\S]*?<\/script>/gi, '')
-      .replace(/<style[\s\S]*?<\/style>/gi, '')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+    const stripped = withoutTags(html).replace(/\s+/g, ' ').trim();
     if (!stripped) return null;
     return stripped.slice(0, MAX_ARTICLE_CHARS);
   } catch {

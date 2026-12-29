@@ -1,5 +1,8 @@
 # Security: administrators, private data and the rules that hold them
 
+**Everyone can read this repository, its history and its workflow logs.** Nothing here may depend on being secret.
+What belongs here and what does not: `PUBLIC_AND_PRIVATE.md`. Reporting a weakness: `SECURITY.md`.
+
 Start with `docs/AUTH_AND_APPLICATION_CONTEXT.md` for how a person signs in and which version of
 Ezana they use. This page covers administrative rights, the security log and what to do when
 something goes wrong. `ADMIN_ROUTES.md` lists every administrative operation; `sql/` holds the
@@ -43,8 +46,7 @@ ownership check.
 
 ## Two-step sign-in
 
-- **Today: no account has one.** An administrator without a second step does not meet the rule, whatever
-  the switch below says.
+- An administrator without a second step does not meet the rule, whatever the switch below says.
 - An account with a second step must use it, on pages and on every API. `MFA_ENFORCED=false` is the
   emergency switch for both.
 - Changing roles always needs a second step from the last hour.
@@ -152,20 +154,22 @@ Generate each with `openssl rand -base64 48`, in your own terminal. Set it in Ve
 Settings, Environment Variables, Production, marked Sensitive), then redeploy. Never paste one into a
 chat, a ticket or a file in this repository.
 
-| Setting                       | Do                                                                | What happens                                           | Check                                                  |
-| ----------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
-| `APP_CONTEXT_SECRET`          | Add. Until then the sign-in code key stands in                    | Open sessions return to Personal once, still signed in | `/api/readyz` with the monitor key says `dedicated`    |
-| `CRON_SECRET`                 | Make sure it is its own value. Change once a year                 | Vercel sends the new one by itself                     | The next scheduled job answers 200                     |
-| `ADMIN_LOCK_SECRET`           | Change, since it once opened admin tools                          | Update the uptime monitor with it                      | The monitor shows details again                        |
-| `COMPETITIONS_SERVICE_SECRET` | Leave unset unless a script starts competitions. Set its end date | None when unset                                        | `PATCH /api/admin/competitions` without it answers 401 |
-| `ADMIN_EMAILS`                | Delete                                                            | None: it is not read                                   | `/admin/access` still opens for you                    |
+| Setting                       | For                                                                    |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| `APP_CONTEXT_SECRET`          | Signs which version of Ezana a session uses                            |
+| `CRON_SECRET`                 | Scheduled jobs. Its own value, changed once a year                     |
+| `ADMIN_LOCK_SECRET`           | The uptime monitor reads health details with it. It opens nothing else |
+| `COMPETITIONS_SERVICE_SECRET` | Unset unless a script starts competitions. Has an end date             |
+
+Which are set, and when each was last changed, is in the private notes.
 
 To change `APP_CONTEXT_SECRET` later, move the old value to `APP_CONTEXT_SECRET_PREVIOUS` for a day.
 A key that may have leaked is changed at once, without that step.
 
 ## Changing production safely
 
-Every database change is a file in `sql/` and follows the same order. `CHANGE_REGISTER.md` records it.
+Every database change is a file in `sql/` and follows the same order. `CHANGE_REGISTER.md` lists it; when it ran and what
+it found is in the private notes.
 
 1. Test it on the local copy: `npm run test:security-db`. The test shows the gap open before and
    closed after, runs the file twice, and repeats ordinary work as the right people.
@@ -179,31 +183,10 @@ Every database change is a file in `sql/` and follows the same order. `CHANGE_RE
    feature; or, with the owner's yes, one supervised correction in one transaction. Never leave a rule
    switched off, and never bring back one that let one council see another. Run the "Check" part again.
 
-## Required two-step sign-in for administrators
+## Two-step sign-in for administrators, and losing it
 
-In this order. Nobody else can do steps 1 to 3 for you, and no code or password goes into a chat.
-
-1. Turn on two-step sign-in on Supabase, Vercel and GitHub. They are the way back in.
-2. In Ezana: Settings, Password and security, two-step sign-in. Add an authenticator app, then a second
-   one on another device.
-3. Sign out and in again. The code is asked for. Open `/admin/access`.
-4. Every other administrator does the same, or loses the role.
-5. In Vercel set `ADMIN_MFA_ENFORCED=true` for Production and redeploy.
-6. Open `/admin/access` once more. If you cannot get in, step 4 of the next section.
-
-## If the owner is locked out
-
-1. Sign in to the Supabase dashboard (separate from Ezana's own sign-in).
-2. Open the SQL editor and run step 2 of `sql/1_ADMIN_ROLES.md` with the right user id.
-3. If the second step is lost: in Supabase, Authentication, Users, remove that account's factor,
-   then set up a new one.
-4. If `ADMIN_MFA_ENFORCED` is on and nobody can pass it, set it to `false` in Vercel and redeploy.
-
-The database keeps one Super Admin who can sign in. It cannot stop whoever owns the Supabase project,
-and removing someone's second step there is always possible: that is step 3, and it is logged.
-
-There is no back door in the app. Keep two people able to reach the Supabase project, each with
-two-step sign-in on Supabase, Vercel and GitHub.
+The steps to turn on the requirement, and to get back in after losing a device, are in the private notes. There is
+no back door in the app: the way back is the owner's own Supabase account.
 
 ## Adding or changing an administrative tool
 

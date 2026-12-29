@@ -46,13 +46,16 @@ production project, so a separate project is the safer choice.
 | `STRIPE_SECRET_KEY`, price ids, webhook secret                                        | Test mode only (`sk_test_`)                                            |
 | `PLAID_ENV`                                                                           | `sandbox`                                                              |
 | `ALPACA_BROKER_BASE_URL`                                                              | The Alpaca sandbox address                                             |
-| `RESEND_API_KEY`                                                                      | A placeholder, so nothing can be delivered                             |
+| `RESEND_API_KEY`                                                                      | `re_staging_off`, so nothing can be delivered                          |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and its private key                                    | Not set                                                                |
 | `CRON_SECRET`                                                                         | Its own. Vercel runs schedules in production only, so jobs run by hand |
 | `APP_CONTEXT_SECRET`, `ADMIN_LOCK_SECRET`, `LOGIN_OTP_SECRET`, `TOKEN_ENCRYPTION_KEY` | New values                                                             |
 | `NEXT_PUBLIC_SITE_URL`                                                                | `https://staging.ezana.world`                                          |
 | `FMP_SAMPLE_MODE`                                                                     | `demo`                                                                 |
 | `ADMIN_MFA_ENFORCED`                                                                  | `true`, to rehearse it before production                               |
+
+**`EZANA_ENV=staging` is required.** With it the server refuses to start while any of these settings could
+reach production, real money or real people (`src/lib/env-guard/staging.js`, `npm run test:staging`).
 
 **Never import variables from Production** when creating the environment: that button copies the
 live keys. Start empty and add each one.
@@ -76,12 +79,11 @@ countries) may be loaded again from its source.
    themselves, since some changes were made by hand, so the dump is the starting point. From then on
    every change is a file and runs on staging first.
 3. Compare rules, functions and permissions of both databases with one query. They must match.
-4. Create the made-up accounts and councils with a script that refuses to run when the address is
-   the production project.
+4. `node scripts/staging/seed.mjs`: the made-up accounts and councils. It refuses to run on anything but staging.
 5. In Vercel: Settings, Environments, Create `staging`, follow the branch `staging`, add the
    settings above and the domain, and keep Deployment Protection on.
 6. Run the checks: the browser tests with `E2E_BASE_URL`, then the list in
-   `SECURITY_SIGN_OFF_CHECKLIST.md` for each account.
+   the live-site steps from the private notes, for each account.
 
 Building this takes the owner about 30 minutes of approvals and keys. The rest is scripted work.
 

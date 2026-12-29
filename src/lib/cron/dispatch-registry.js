@@ -68,6 +68,13 @@ export const DISPATCH_JOBS = [
     groupLimit: 1,
     retries: 0,
   },
+  /* Counts what a person should look at: refusals, role changes, open tables, failed jobs. */
+  {
+    id: 'security-watch',
+    path: '/api/cron/security-watch',
+    schedule: '0 */3 * * *',
+    retries: 1,
+  },
   /* Phase VII: figures as first reported and as changed later. Does nothing until SQL 17 has run. */
   {
     id: 'ingest-fact-versions',
