@@ -609,3 +609,53 @@
   aspect-ratio: 16 / 9;
   align-self: center;
 }
+
+/* Dec 29, 2026: the facts share one grid, so names, figures and notes each sit on one line
+   across the strip, also when one of them wraps. */
+.eah-snap-list {
+  grid-auto-rows: auto;
+  gap: 0 20px;
+}
+.eah-snap-list > .eah-dot,
+.eah-snap-list .eah-dot__card {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 6px;
+}
+.eah-snap-list .eah-dot__card {
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  align-items: start;
+  justify-items: center;
+}
+.eah-snap-list .eah-dot__label,
+.eah-snap-list .eah-dot__desc {
+  text-wrap: balance;
+}
+@media (min-width: 768px) {
+  .eah-snap-list > .eah-dot:first-child .eah-dot__card {
+    align-items: start;
+    justify-items: start;
+  }
+  .eah-snap-list > .eah-dot:last-child:not(:first-child) .eah-dot__card {
+    align-items: start;
+    justify-items: end;
+  }
+}
+/* Two by two on a tablet: left column flush left, right column flush right. */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .eah-snap-list > .eah-dot:nth-child(odd):not(:last-child) .eah-dot__card {
+    justify-items: start;
+    padding-left: 0;
+    text-align: left;
+  }
+  .eah-snap-list > .eah-dot:nth-child(even) .eah-dot__card {
+    justify-items: end;
+    padding-right: 0;
+    text-align: right;
+  }
+  .eah-snap-list .eah-dot :is(.eah-dot__label, .eah-dot__value, .eah-dot__desc) {
+    padding-left: 0;
+  }
+}
