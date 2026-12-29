@@ -344,7 +344,7 @@ export const johnnyMnemonicConsolidation2026 = {
       type: 'stage-boards',
       figureLabel: 'FIG. 6 · FOUR MARKETS, ONE CYCLE',
       kicker:
-        'WHERE EACH MARKET SITS ON THE FOUR-PHASE CYCLE · FILLED CELL = CURRENT PHASE · CLICK A STAGE FOR ITS RECORD.',
+        'WHERE EACH MARKET SITS ON THE FOUR-PHASE CYCLE · FILLED DOT = CURRENT PHASE · CLICK A STAGE FOR ITS RECORD.',
       hint: 'Click a stage cell for its record.',
       source:
         'Synergy Research Group · Gartner · company statements and public reporting cited in this article.',

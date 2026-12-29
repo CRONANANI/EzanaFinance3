@@ -193,12 +193,12 @@ export function EchoVariablePie({
               strokeWidth="0.75"
               strokeDasharray="2 2"
             />
-            {/* The variable-radius donut slice. A 2px gap stroke of --bg-tertiary
+            {/* The variable-radius donut slice. A 2px gap stroke in the page colour
                reads as rounded separation between neighbouring slices. */}
             <path
               d={a.d}
               fill={a.fill}
-              stroke="var(--bg-tertiary)"
+              stroke="var(--bg-primary)"
               strokeWidth="2"
               strokeLinejoin="round"
             />

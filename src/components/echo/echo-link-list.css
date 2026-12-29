@@ -1,12 +1,10 @@
-/* Echo article link list (Nov 21st, 2026): Sonar questions and datasets to
-   watch. Transparent on the black article ground, emerald rules between rows
-   to match the figures, emerald link text. */
+/* Echo article link list (Nov 21st, 2026): Sonar questions and datasets to watch. On the page
+   itself, with a thin emerald line along the top like a callout and neutral rules between rows. */
 
 .echo-link-list {
-  /* 24px from the text, like callouts and CTAs (Nov 24, 2026 uniformity pass) */
-  margin: 24px 0;
+  margin: var(--echo-space-figure) 0;
   padding: 18px 0 4px;
-  border-top: 1px solid var(--emerald);
+  border-top: 2px solid var(--emerald);
 }
 
 .echo-link-list-title {
@@ -36,7 +34,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 12px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--emerald) 35%, transparent);
+  border-bottom: 1px solid var(--border-secondary);
 }
 
 .echo-link-list-link {

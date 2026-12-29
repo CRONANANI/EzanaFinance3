@@ -5,79 +5,95 @@ import { EchoFigureShell } from './EchoFigureShell';
 import { echoInk } from '@/lib/echo/ink';
 
 /**
- * F28 · stage-boards — side-by-side power-cycle boards (one per power). Each is
- * a segmented stage strip with the current stage filled in the board's color and
- * a "▼ we are here now" marker; every stage cell is clickable to reveal its
- * record (one open per board). Stat mini-cards and a summary line close it out.
+ * Stage boards: one block per subject, each a line of the same stages with the current one
+ * filled and named. All blocks have equal weight, so they share one grid: title, stages,
+ * the chosen stage's record, two figures, one line of summary, each on the same row as its
+ * neighbour's. The record is open on the current stage, so opening another never changes how
+ * many rows a board has.
+ *
+ * boards: [{ id, title, color, currentIndex, stages: [{ label, sub, note }],
+ *            stats: [{ value, label, source }], summary }]
  */
-
-export function EchoStageBoards({ figureLabel, kicker, hint, source, boards = [] }) {
-  const [open, setOpen] = useState({}); // boardId -> stageIdx | undefined
+export function EchoStageBoards({
+  figureLabel,
+  kicker,
+  hint,
+  description,
+  method,
+  source,
+  boards = [],
+}) {
+  const [open, setOpen] = useState({}); // board id -> stage index; the current stage if unset
 
   return (
-    <EchoFigureShell figureLabel={figureLabel} kicker={kicker} hint={hint} source={source}>
+    <EchoFigureShell
+      figureLabel={figureLabel}
+      /* Published kickers name the old filled cell; the mark is a dot now. */
+      kicker={kicker?.replace(/filled cell/i, (m) =>
+        m === 'FILLED CELL' ? 'FILLED DOT' : 'filled dot',
+      )}
+      hint={hint}
+      description={description}
+      method={method}
+      source={source}
+    >
       <div className="echo-boards">
-        {boards.map((b) => (
-          <div key={b.id} className="echo-board">
-            <h5 className="echo-board-title" style={{ color: echoInk(b.color) }}>
-              {b.title}
-            </h5>
-            <div
-              className="echo-board-marker"
-              style={{ left: `${((b.currentIndex + 0.5) / b.stages.length) * 100}%` }}
-            >
-              ▼ we are here now
-            </div>
-            <div className="echo-board-strip" role="tablist" aria-label={`${b.title} cycle stages`}>
-              {b.stages.map((s, i) => {
-                const cur = i === b.currentIndex;
-                const sel = open[b.id] === i;
-                return (
-                  <button
-                    key={s.label}
-                    type="button"
-                    role="tab"
-                    aria-selected={sel}
-                    className={`echo-board-stage${cur ? ' echo-board-stage-current' : ''}${
-                      sel ? ' echo-board-stage-selected' : ''
-                    }`}
-                    style={cur ? { background: echoInk(b.color, 70), color: 'white' } : undefined}
-                    onClick={() => setOpen((o) => ({ ...o, [b.id]: sel ? undefined : i }))}
-                  >
-                    {s.label}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="echo-board-subs">
-              {b.stages.map((s) => (
-                <span key={s.label} className="echo-fig-mono">
-                  {s.sub}
-                </span>
-              ))}
-            </div>
-            {open[b.id] != null && (
-              <div className="echo-fig-detail">
-                <strong>{b.stages[open[b.id]].label}</strong> · {b.stages[open[b.id]].note}
-              </div>
-            )}
-            <div className="echo-board-stats">
-              {b.stats.map((st) => (
-                <div key={st.label} className="echo-board-stat">
-                  <span
-                    className="echo-board-stat-value echo-fig-mono"
-                    style={{ color: echoInk(b.color) }}
-                  >
-                    {st.value}
-                  </span>
-                  <span className="echo-board-stat-label">{st.label}</span>
-                  <span className="echo-board-stat-source echo-fig-mono">{st.source}</span>
-                </div>
-              ))}
-            </div>
-            <p className="echo-board-summary">{b.summary}</p>
-          </div>
-        ))}
+        {boards.map((b) => {
+          const shown = open[b.id] ?? b.currentIndex;
+          const stage = b.stages[shown];
+          return (
+            <section key={b.id} className="echo-board" aria-label={b.title}>
+              <h5 className="echo-board-title">{b.title}</h5>
+              <ol
+                className="echo-board-stages"
+                style={{
+                  '--echo-board-n': b.stages.length,
+                  '--echo-board-ink': echoInk(b.color, 70),
+                }}
+              >
+                {b.stages.map((s, i) => {
+                  const cur = i === b.currentIndex;
+                  return (
+                    <li
+                      key={s.label}
+                      className={cur ? 'is-current' : i < b.currentIndex ? 'is-done' : undefined}
+                    >
+                      <button
+                        type="button"
+                        data-native-button
+                        className="echo-board-stage"
+                        aria-pressed={shown === i}
+                        aria-current={cur ? 'step' : undefined}
+                        onClick={() => setOpen((o) => ({ ...o, [b.id]: i }))}
+                      >
+                        <span className="echo-board-dot" aria-hidden="true" />
+                        <span className="echo-board-label">{s.label}</span>
+                        <span className="echo-board-sub">{s.sub}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="echo-board-note" aria-live="polite">
+                <strong>
+                  {stage.label}
+                  {shown === b.currentIndex ? ' (now)' : ''}
+                </strong>{' '}
+                {stage.note}
+              </p>
+              <dl className="echo-board-stats">
+                {(b.stats || []).map((st) => (
+                  <div key={st.label}>
+                    <dt>{st.label}</dt>
+                    <dd>{st.value}</dd>
+                    {st.source ? <dd className="echo-board-stat-source">{st.source}</dd> : null}
+                  </div>
+                ))}
+              </dl>
+              {b.summary ? <p className="echo-board-summary">{b.summary}</p> : null}
+            </section>
+          );
+        })}
       </div>
     </EchoFigureShell>
   );

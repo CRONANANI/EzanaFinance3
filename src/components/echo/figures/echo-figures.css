@@ -14,13 +14,15 @@
    SVGs scroll inside .echo-fig-scroll (min-width 760px keeps effective SVG text
    ≥ ~10px) with a swipe hint shown only ≤720px. */
 
-.echo-fig {
-  margin: 40px 0;
+.echo-fig,
+.echo-chart {
+  margin: var(--echo-space-figure) 0;
   border-top: 1px solid var(--border-secondary);
   padding-top: 20px;
 }
 
-.echo-fig-label {
+.echo-fig-label,
+.echo-chart-title {
   font-family: var(--font-serif);
   font-size: 1.15rem;
   font-weight: 600;
@@ -35,8 +37,8 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
-  margin: 0 0 18px;
-  line-height: 1.7;
+  margin: 0 0 8px;
+  line-height: 1.6;
 }
 
 .echo-fig-hint {
@@ -44,17 +46,44 @@
   font-size: 0.68rem;
   letter-spacing: 0.08em;
   color: var(--text-faint);
-  margin: 0 0 12px;
+  margin: 0;
 }
 
-.echo-fig-source {
+.echo-fig-source,
+.echo-chart-caption {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.06em;
   color: var(--text-faint);
   border-top: 1px solid var(--border-secondary);
-  margin-top: 16px;
+  margin-top: var(--echo-space-caption);
   padding-top: 10px;
+  line-height: 1.6;
+}
+.echo-fig-method {
+  display: block;
+  margin-top: 4px;
+}
+.echo-fig-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+/* The first-generation charts, in the same frame: title, chart, caption. */
+.echo-chart {
+  --echo-legend-text: var(--text-secondary);
+  --echo-tooltip-bg: var(--bg-primary);
+  --echo-tooltip-text: var(--text-primary);
+  --echo-axis-tick: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-sans);
+}
+.echo-chart > .echo-chart-title {
+  margin-bottom: var(--echo-space-control);
+}
+.echo-chart > .echo-chart-caption {
+  order: 1;
 }
 
 .echo-fig-svg {
@@ -65,11 +94,12 @@
 
 /* Mobile: dense SVGs scroll horizontally instead of shrinking to illegibility. */
 .echo-fig-scroll {
+  margin-top: var(--echo-space-caption);
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
 .echo-fig-swipe {
-  display: none;
+  display: block;
   font-family: var(--font-mono);
   font-size: 0.66rem;
   letter-spacing: 0.08em;
@@ -85,17 +115,15 @@
 /* Detail bar shown when a plaque / lifeline / cell is selected (interactive) */
 .echo-fig-detail {
   margin-top: 12px;
-  padding: 10px 14px;
-  background: var(--bg-tertiary);
-  border-left: 3px solid var(--emerald);
-  border-radius: var(--radius-sm);
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
+  padding: 12px 0 0;
+  border-top: 2px solid var(--emerald);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
   line-height: 1.65;
   color: var(--text-primary);
 }
 .echo-fig-detail strong {
-  color: var(--emerald);
+  color: var(--emerald-text);
 }
 
 /* Adjudication matrix */
@@ -198,7 +226,7 @@
 }
 .echo-fig-dossier-row {
   display: grid;
-  grid-template-columns: 110px 1.4fr 0.9fr 1.2fr 92px;
+  grid-template-columns: 112px minmax(0, 1.4fr) minmax(0, 0.9fr) minmax(0, 1.2fr) 72px;
   gap: 14px;
   padding: 16px 0;
   border-bottom: 1px solid var(--border-secondary);
@@ -224,53 +252,18 @@
   display: block;
   margin-top: 2px;
 }
+.echo-fig-dossier-cellhead {
+  display: none;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
 .echo-fig-dossier-cell {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  line-height: 1.65;
   color: var(--text-primary);
-}
-.echo-fig-dossier-btn {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  min-height: 32px;
-  padding: 6px 10px;
-  cursor: pointer;
-  background: transparent;
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  transition: all 0.15s ease;
-}
-.echo-fig-dossier-btn:hover,
-.echo-fig-dossier-btn[aria-expanded='true'] {
-  border-color: var(--emerald);
-  color: var(--emerald);
-}
-.echo-fig-dossier-panel {
-  grid-column: 1 / -1;
-  background: var(--bg-tertiary);
-  box-shadow: var(--shadow-sm);
-  padding: 14px 16px;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-}
-.echo-fig-dossier-panel dt {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 4px;
-}
-.echo-fig-dossier-panel dd {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  line-height: 1.6;
-  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: break-word;
 }
 
 /* Scenario chain */
@@ -365,11 +358,32 @@
 }
 
 @media (max-width: 720px) {
-  .echo-fig-scroll > .echo-fig-svg {
+  /* A drawing with text inside scales with its column. Below these widths its smallest text
+     would drop under 10px, so it keeps its size and slides inside the frame instead. */
+  .echo-fig-scroll .echo-fig-svg {
     min-width: 760px;
   }
-  .echo-fig-swipe {
-    display: block;
+  .echo-multiaxis-svg {
+    min-width: 640px;
+  }
+  .echo-tm-wrap,
+  .echo-bubble-svg {
+    min-width: 560px;
+  }
+  .echo-vpie-svg {
+    min-width: 500px;
+  }
+  .echo-tilegrid-svg {
+    min-width: 440px;
+  }
+  .echo-radial-svg {
+    min-width: 400px;
+  }
+  .echo-scrolly-chartcol {
+    overflow-x: auto;
+  }
+  .echo-fig-scroll .echo-scrolly-chart {
+    min-width: 600px;
   }
   .echo-fig-matrix {
     min-width: 640px;
@@ -380,6 +394,9 @@
   }
   .echo-fig-dossier-head {
     display: none;
+  }
+  .echo-fig-dossier-cellhead {
+    display: block;
   }
   .echo-fig-scenario {
     grid-template-columns: 1fr;
@@ -502,11 +519,11 @@
   }
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   F27 scrolly-spotlight + F28 stage-boards
-   ══════════════════════════════════════════════════════════════════════ */
-
-/* F27 scrolly spotlight */
+/* F27 scrolly spotlight. The chart can only stay in view while nothing around it scrolls, so
+   this one figure opts out of the frame's sideways scroller; its chart column has its own. */
+.echo-fig-scroll:has(> .echo-scrolly) {
+  overflow: visible;
+}
 .echo-scrolly {
   position: relative;
 }
@@ -517,22 +534,17 @@
   display: flex;
   align-items: center;
 }
+/* The body is one reading column wide, so the chart takes all of it and the words sit under. */
 .echo-scrolly-grid {
   display: grid;
-  grid-template-columns: 1fr 360px;
-  gap: 28px;
+  gap: 16px;
   width: 100%;
-  align-items: start;
 }
 .echo-scrolly-chartcol {
   min-width: 0;
 }
 .echo-scrolly-card {
-  background: var(--card-bg);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-sm);
-  padding: 18px 20px;
+  min-height: 150px;
 }
 .echo-scrolly-card-anim {
   animation: echoScrollyIn 180ms ease-out;
@@ -584,148 +596,7 @@
     transition: none;
   }
 }
-@media (max-width: 900px) {
-  .echo-scrolly-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .echo-scrolly-sticky {
-    position: static;
-    height: auto;
-  }
-  .echo-scrolly-chartcol {
-    position: sticky;
-    top: 64px;
-    z-index: 2;
-    background: var(--bg-primary);
-    padding-bottom: 8px;
-  }
-  .echo-scrolly-chartcol svg {
-    height: 44vh;
-    width: 100%;
-  }
-  .echo-scrolly-cardcol {
-    position: sticky;
-    top: calc(64px + 44vh + 12px);
-  }
-}
-
 /* F28 stage boards */
-.echo-boards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 32px;
-}
-.echo-board {
-  position: relative;
-}
-.echo-board-title {
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  margin: 0 0 26px;
-}
-.echo-board-marker {
-  position: absolute;
-  transform: translateX(-50%);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-top: -20px;
-  white-space: nowrap;
-}
-.echo-board-strip {
-  display: flex;
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-.echo-board-stage {
-  flex: 1;
-  min-height: 64px;
-  padding: 8px 6px;
-  cursor: pointer;
-  background: var(--bg-primary);
-  border: 0;
-  border-right: 1px solid var(--border-primary);
-  font-family: var(--font-sans);
-  font-size: 0.74rem;
-  font-weight: 500;
-  line-height: 1.35;
-  color: var(--text-primary);
-  transition:
-    filter 0.15s ease,
-    box-shadow 0.15s ease;
-}
-.echo-board-stage:last-child {
-  border-right: 0;
-}
-.echo-board-stage:hover {
-  filter: brightness(1.08);
-}
-.echo-board-stage-current {
-  color: var(--bg-primary);
-  font-weight: 700;
-}
-.echo-board-stage-selected {
-  box-shadow: inset 0 0 0 2px var(--emerald);
-}
-.echo-board-subs {
-  display: flex;
-  margin-top: 6px;
-}
-.echo-board-subs span {
-  flex: 1;
-  text-align: center;
-  font-size: 0.64rem;
-  letter-spacing: 0.04em;
-  color: var(--text-faint);
-  padding: 0 4px;
-}
-.echo-board-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 16px;
-}
-.echo-board-stat {
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-sm);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  background: var(--bg-primary);
-}
-.echo-board-stat-value {
-  font-size: 1.15rem;
-  font-weight: 700;
-}
-.echo-board-stat-label {
-  font-family: var(--font-sans);
-  font-size: 0.76rem;
-  color: var(--text-secondary);
-  line-height: 1.45;
-}
-.echo-board-stat-source {
-  font-size: 0.64rem;
-  color: var(--text-faint);
-}
-.echo-board-summary {
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  line-height: 1.7;
-  color: var(--text-secondary);
-  margin: 14px 0 0;
-}
-@media (max-width: 900px) {
-  .echo-boards {
-    grid-template-columns: 1fr;
-  }
-}
 
 /* Scroll reveal: figures rise and fade in the first time they enter the
    viewport (the shared shell adds `is-revealed` via IntersectionObserver).
@@ -750,13 +621,6 @@
     transition: none;
   }
 }
-
-/* ══════════════════════════════════════════════════════════════════════
-   Echo Figure System v2 — six new branded chart types. Each block below
-   is scoped to its own .efig-<name>- prefix; reveal animations key off
-   the shared shell's .echo-fig / .echo-fig.is-revealed classes and are
-   fully disabled under prefers-reduced-motion.
-   ══════════════════════════════════════════════════════════════════════ */
 
 /* ── radial-stack — inverted polar stacked bars (EchoRadialStack) --- */
 .echo-radial-svg {
@@ -1048,6 +912,13 @@
   gap: 10px;
   min-width: 0;
 }
+.echo-fig .echo-glow-axis,
+.echo-chart p.echo-glow-axis {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
 .echo-glow-legend {
   display: flex;
   flex-wrap: wrap;
@@ -1075,6 +946,16 @@
   min-width: 0;
   height: 320px;
   color: var(--text-primary);
+}
+@media (max-width: 720px) {
+  .echo-glow-plot {
+    height: 240px;
+  }
+}
+/* The app-wide 220px phone cap on charts would leave a hole under this one: its plot sets its
+   own height above. */
+.echo-article-page :is(.recharts-responsive-container, .recharts-wrapper) {
+  max-height: none !important;
 }
 .echo-glow-tip {
   display: grid;
@@ -1273,72 +1154,6 @@
   fill: var(--text-muted);
   font-size: 10px;
 }
-.echo-dbars {
-  display: grid;
-  gap: 0;
-}
-.echo-dbars-row {
-  display: grid;
-  gap: 6px;
-  padding: 14px 0;
-  border-top: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
-}
-.echo-dbars-row:first-child {
-  border-top: 0;
-}
-.echo-dbars-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-}
-.echo-dbars-name {
-  color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 600;
-}
-.echo-dbars-track {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 22px;
-}
-.echo-dbars-fill {
-  display: block;
-  height: 12px;
-  border-radius: 0 6px 6px 0;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--echo-chart-green) 55%, transparent),
-    var(--echo-chart-green)
-  );
-}
-.echo-dbars-val {
-  flex: none;
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 14px;
-  font-weight: 700;
-}
-.echo-dbars-role,
-.echo-dbars-risk {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 13.5px;
-  line-height: 1.45;
-}
-.echo-dbars-risk span {
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.echo-dbars-row .echo-fig-dossier-btn {
-  justify-self: start;
-}
 
 /* Treemap popups (Nov 19, 2026): hover or click a block for its value,
    change and two sentences of context from the figure's own numbers. */
@@ -1429,19 +1244,506 @@
   color: var(--text-faint);
 }
 
-/* Nov 20, 2026: dossier table rows are divided by Ezana emerald hairlines, and
-   DOSSIER + is emerald text with no outline. */
-.echo-fig-dossier-row {
-  border-bottom-color: color-mix(in srgb, var(--brand-ezana-green) 55%, transparent);
+/* ── Dossiers (Dec 28 2026) ─────────────────────────────────────
+   One button and one panel for every figure that opens a record. */
+.echo-dossier-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 64px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
-.echo-fig-dossier-btn,
-.echo-fig-dossier-btn:hover,
-.echo-fig-dossier-btn[aria-expanded='true'] {
+.echo-dossier-btn:hover {
+  border-color: var(--emerald);
+  color: var(--emerald-text);
+}
+.echo-dossier-btn[aria-expanded='true'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--emerald) 12%, transparent);
+  color: var(--emerald-text);
+}
+.echo-dossier-btn:focus-visible,
+.echo-dossier__close:focus-visible,
+.echo-board-stage:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+.echo-dossier {
+  position: relative;
+  grid-column: 1 / -1;
+  margin-top: 20px;
+  padding: 16px 0 0;
+  border-top: 2px solid var(--emerald);
+  font-family: var(--font-sans);
+}
+.echo-fig-dossier-row > .echo-dossier {
+  margin-top: 4px;
+  padding: 0;
+  border-top: 0;
+}
+.echo-dossier p {
+  margin: 0;
+}
+.echo-dossier__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-right: 40px;
+}
+.echo-dossier .echo-dossier__name {
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+}
+.echo-dossier__tag {
+  margin-left: 8px;
+  color: var(--emerald-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+.echo-dossier .echo-dossier__role {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.echo-dossier .echo-dossier__value {
+  flex: none;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: right;
+}
+.echo-dossier__value span {
+  display: block;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.echo-dossier__records {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px 24px;
+  margin: 16px 0 0;
+}
+.echo-fig-dossier-row > .echo-dossier .echo-dossier__records {
+  margin-top: 0;
+}
+.echo-dossier__records dt {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.echo-dossier__records dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.echo-dossier__close {
+  position: absolute;
+  top: 12px;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
   border: 0;
-  padding: 6px 0;
-  color: var(--brand-ezana-green);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
 }
-.echo-fig-dossier-btn:hover {
+.echo-dossier__close:hover {
+  color: var(--text-primary);
+}
+
+/* ── Bars with dossiers ─────────────────────────────────────────
+   The list is the chart. In a wide enough column it stands up: equal columns, every bar from
+   one baseline, with the name and button of each on the same rows as its neighbours'. In a
+   narrow one, or with many entities, it lies down. The width that decides is the figure's. */
+.echo-bars {
+  container: echo-bars / inline-size;
+}
+.echo-bars__list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-sans);
+}
+.echo-bars__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+}
+.echo-bars__name {
+  grid-area: 1 / 1;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  overflow-wrap: break-word;
+}
+.echo-bars__plot {
+  grid-area: 2 / 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.echo-bars__item .echo-dossier-btn {
+  grid-area: 1 / 2 / span 2;
+}
+.echo-bars__bar {
+  order: -1;
+  width: calc(var(--echo-bar) * (100% - 84px));
+  min-width: 2px;
+  height: 12px;
+  background: var(--echo-chart-green);
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+.echo-bars__value {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.echo-bars__item:is(:hover, .is-open) .echo-bars__bar {
+  opacity: 1;
+}
+.echo-bars__item.is-open .echo-bars__name {
+  color: var(--emerald-text);
+}
+@container echo-bars (min-width: 420px) {
+  .echo-bars__list--s {
+    grid-template-columns: repeat(var(--echo-bars-n), minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    gap: 0;
+  }
+  .echo-bars__list--s .echo-bars__item {
+    grid-row: span 3;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    justify-items: center;
+    gap: 0;
+    text-align: center;
+  }
+  .echo-bars__list--s .echo-bars__plot {
+    grid-area: 1 / 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    width: 100%;
+    height: 260px;
+    border-bottom: 1px solid var(--text-muted);
+  }
+  .echo-bars__list--s .echo-bars__bar {
+    order: 0;
+    width: min(84%, 64px);
+    height: calc(var(--echo-bar) * 230px);
+    min-height: 2px;
+  }
+  .echo-bars__list--s .echo-bars__name {
+    grid-area: 2 / 1;
+    align-self: start;
+    max-width: 100%;
+    padding: 8px 4px 10px;
+    font-size: 12px;
+    line-height: 16px;
+    hyphens: auto;
+  }
+  .echo-bars__list--s .echo-dossier-btn {
+    grid-area: 3 / 1;
+    min-width: 0;
+  }
+}
+@container echo-bars (min-width: 520px) {
+  .echo-bars__list--m {
+    grid-template-columns: repeat(var(--echo-bars-n), minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    gap: 0;
+  }
+  .echo-bars__list--m .echo-bars__item {
+    grid-row: span 3;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    justify-items: center;
+    gap: 0;
+    text-align: center;
+  }
+  .echo-bars__list--m .echo-bars__plot {
+    grid-area: 1 / 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    width: 100%;
+    height: 260px;
+    border-bottom: 1px solid var(--text-muted);
+  }
+  .echo-bars__list--m .echo-bars__bar {
+    order: 0;
+    width: min(84%, 64px);
+    height: calc(var(--echo-bar) * 230px);
+    min-height: 2px;
+  }
+  .echo-bars__list--m .echo-bars__name {
+    grid-area: 2 / 1;
+    align-self: start;
+    max-width: 100%;
+    padding: 8px 4px 10px;
+    font-size: 12px;
+    line-height: 16px;
+    hyphens: auto;
+  }
+  .echo-bars__list--m .echo-dossier-btn {
+    grid-area: 3 / 1;
+    min-width: 0;
+  }
+}
+@container echo-bars (min-width: 620px) {
+  .echo-bars__list--l {
+    grid-template-columns: repeat(var(--echo-bars-n), minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    gap: 0;
+  }
+  .echo-bars__list--l .echo-bars__item {
+    grid-row: span 3;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    justify-items: center;
+    gap: 0;
+    text-align: center;
+  }
+  .echo-bars__list--l .echo-bars__plot {
+    grid-area: 1 / 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    width: 100%;
+    height: 260px;
+    border-bottom: 1px solid var(--text-muted);
+  }
+  .echo-bars__list--l .echo-bars__bar {
+    order: 0;
+    width: min(84%, 64px);
+    height: calc(var(--echo-bar) * 230px);
+    min-height: 2px;
+  }
+  .echo-bars__list--l .echo-bars__name {
+    grid-area: 2 / 1;
+    align-self: start;
+    max-width: 100%;
+    padding: 8px 4px 10px;
+    font-size: 12px;
+    line-height: 16px;
+    hyphens: auto;
+  }
+  .echo-bars__list--l .echo-dossier-btn {
+    grid-area: 3 / 1;
+    min-width: 0;
+  }
+}
+
+/* ── Stage boards ───────────────────────────────────────────────
+   Equal subjects, one grid. Each board spans five shared rows, so titles, stages, records,
+   figures and summaries line up across the page whatever their length. */
+.echo-boards {
+  container: echo-boards / inline-size;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 0 32px;
+  font-family: var(--font-sans);
+}
+.echo-board {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  gap: 0;
+  min-width: 0;
+  padding: 20px 0 24px;
+  border-top: 1px solid var(--border-secondary);
+}
+.echo-board > * {
+  min-width: 0;
+}
+.echo-board .echo-board-title {
+  margin: 0 0 16px;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+.echo-board-stages {
+  display: grid;
+  grid-template-columns: repeat(var(--echo-board-n), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.echo-board-stages li {
+  position: relative;
+}
+/* The line between stages: solid up to the current one, faint after it. */
+.echo-board-stages li + li::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: calc(50% + 11px);
+  left: calc(-50% + 11px);
+  height: 2px;
+  background: var(--border-primary);
+}
+.echo-board-stages li:is(.is-done, .is-current)::before {
+  background: var(--echo-board-ink);
+}
+.echo-board-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.echo-board-dot {
+  box-sizing: border-box;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-bottom: 8px;
+  border: 2px solid var(--text-faint);
+  border-radius: 50%;
+  background: var(--bg-primary);
+}
+.is-done .echo-board-dot {
+  border-color: var(--echo-board-ink);
+}
+.is-current .echo-board-dot {
+  border-color: var(--echo-board-ink);
+  background: var(--echo-board-ink);
+}
+.echo-board-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.is-current .echo-board-label {
+  color: var(--text-primary);
+}
+.echo-board-stage:hover .echo-board-label,
+.echo-board-stage[aria-pressed='true'] .echo-board-label {
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-color: var(--echo-board-ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.echo-board-sub {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 15px;
+}
+.echo-board .echo-board-note,
+.echo-board .echo-board-summary {
+  margin: 16px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.echo-board-note strong {
+  color: var(--text-primary);
+}
+.echo-board-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0 0;
+}
+.echo-board-stats > div {
+  display: flex;
+  flex-direction: column;
+}
+.echo-board-stats dt {
+  order: 1;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.echo-board-stats dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+}
+.echo-board-stats dd.echo-board-stat-source {
+  order: 2;
+  color: var(--text-faint);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 16px;
+}
+.echo-board .echo-board-summary {
+  color: var(--text-primary);
+}
+@supports not (grid-template-rows: subgrid) {
+  .echo-board,
+  .echo-bars__item {
+    grid-template-rows: none;
+    align-content: start;
+  }
+}
+
+/* The numbered notes of a line chart on a narrow plot. */
+.echo-glow-notes {
+  list-style: decimal;
+  margin: var(--echo-space-caption) 0 0;
+  padding-left: 20px;
+  font-size: var(--type-caption-size);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.echo-glow-notes b {
+  color: var(--text-primary);
+  font-weight: 600;
 }

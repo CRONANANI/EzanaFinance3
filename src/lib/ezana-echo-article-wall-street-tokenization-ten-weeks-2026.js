@@ -228,7 +228,7 @@ export const wallStreetTokenizationTenWeeks2026 = {
       type: 'stage-boards',
       figureLabel: 'FIG. 2 · THREE PATHS FOR ONE SHARE',
       kicker:
-        'HOW A US SHARE MOVES TODAY, AS A DTCC TOKEN AND ON A TOKENIZED SECURITIES VENUE · FILLED CELL = WHERE THE INCUMBENT STILL SITS · CLICK A STAGE FOR ITS RECORD',
+        'HOW A US SHARE MOVES TODAY, AS A DTCC TOKEN AND ON A TOKENIZED SECURITIES VENUE · FILLED DOT = WHERE THE INCUMBENT STILL SITS · CLICK A STAGE FOR ITS RECORD',
       hint: 'In all three paths, the share itself stays in DTC custody or backs the token one to one.',
       source:
         'US SEC (T+1); DTCC press release, October 28th, 2026; Ledger Insights; SEC fact sheet for Release No. 34-106402; OKX; Grafa. Path structure is an Ezana schematic.',

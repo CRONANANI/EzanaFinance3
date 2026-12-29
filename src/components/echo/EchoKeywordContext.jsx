@@ -1,8 +1,11 @@
 'use client';
 
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo } from 'react';
 
 const Ctx = createContext(null);
+
+/** The one explanation card's id, for aria-controls on every highlighted term. */
+export const EXPLANATION_ID = 'echo-explanation';
 
 export function EchoKeywordProvider({ children, articleTracker = null }) {
   const [activeKeywordId, setActiveKeywordId] = useState(null);
@@ -24,11 +27,11 @@ export function EchoKeywordProvider({ children, articleTracker = null }) {
     setAnchorElement(null);
   }, []);
 
-  return (
-    <Ctx.Provider value={{ activeKeywordId, anchorElement, openKeyword, closeKeyword }}>
-      {children}
-    </Ctx.Provider>
+  const value = useMemo(
+    () => ({ activeKeywordId, anchorElement, openKeyword, closeKeyword }),
+    [activeKeywordId, anchorElement, openKeyword, closeKeyword],
   );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export function useKeywordPopup() {

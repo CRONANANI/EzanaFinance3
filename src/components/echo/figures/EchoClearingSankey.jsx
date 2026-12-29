@@ -21,7 +21,7 @@ const SRC_MAX = 380;
 const DST_MIN = 180;
 const DST_MAX = 420;
 const BAR_W = 4;
-const ROW = 38;
+const ROW = 44;
 const GROUP_GAP = 30;
 const GROUP_HEAD = 20;
 const PAD_T = 20;
@@ -49,15 +49,15 @@ export function EchoClearingSankey({
     const left = Math.max(
       0,
       ...sourceGroups.map((g) =>
-        textWidth(String(g.label).toUpperCase(), 15, { letterSpacing: 0.8 }),
+        textWidth(String(g.label).toUpperCase(), 17.5, { letterSpacing: 0.8 }),
       ),
-      ...srcNodes.map((n) => textWidth(n.name, 16.5)),
-      ...srcNodes.map((n) => textWidth(n.display || '', 15)),
+      ...srcNodes.map((n) => textWidth(n.name, 18.5)),
+      ...srcNodes.map((n) => textWidth(n.display || '', 17.5)),
     );
     const right = Math.max(
       0,
-      ...destinations.map((d) => textWidth(d.name, 16.5)),
-      ...destinations.map((d) => textWidth(d.sub || '', 15)),
+      ...destinations.map((d) => textWidth(d.name, 18.5)),
+      ...destinations.map((d) => textWidth(d.sub || '', 17.5)),
     );
     return {
       SRC_X: Math.min(SRC_MAX, Math.max(SRC_MIN, left + 16)),
@@ -99,7 +99,7 @@ export function EchoClearingSankey({
 
   return (
     <EchoFigureShell figureLabel={figureLabel} kicker={kicker} hint={hint} source={source}>
-      <div style={{ overflowX: 'auto' }}>
+      <div>
         <svg
           className="echo-fig-svg"
           viewBox={`0 0 ${W} ${height}`}
@@ -134,12 +134,16 @@ export function EchoClearingSankey({
                 {isMajor && f.label && (
                   <text
                     x={mx}
-                    y={(sy + dy) / 2 - 5}
+                    y={(sy + dy) / 2 + 6}
                     textAnchor="middle"
                     className="echo-fig-mono"
-                    fontSize="15"
+                    fontSize="17.5"
                     fontWeight="700"
-                    fill="var(--text-muted)"
+                    fill="var(--text-primary)"
+                    /* A halo in the page colour keeps it clear of ribbons that cross. */
+                    stroke="var(--bg-primary)"
+                    strokeWidth="5"
+                    paintOrder="stroke"
                   >
                     {f.label}
                   </text>
@@ -156,11 +160,11 @@ export function EchoClearingSankey({
                 y={g._y}
                 textAnchor="end"
                 className="echo-fig-mono"
-                fontSize="15"
+                fontSize="17.5"
                 letterSpacing="0.8"
                 fill="var(--text-faint)"
               >
-                {truncate(String(g.label).toUpperCase(), SRC_X - 4, 15, { letterSpacing: 0.8 })}
+                {truncate(String(g.label).toUpperCase(), SRC_X - 4, 17.5, { letterSpacing: 0.8 })}
               </text>
               {g.nodes.map((n) => (
                 <g key={n.id}>
@@ -176,10 +180,10 @@ export function EchoClearingSankey({
                     y={srcPos[n.id] - (n.display ? 4 : 5)}
                     textAnchor="end"
                     className="echo-fig-mono"
-                    fontSize="16.5"
+                    fontSize="18.5"
                     fill="var(--text-primary)"
                   >
-                    {truncate(n.name, SRC_X - 12, 16.5)}
+                    {truncate(n.name, SRC_X - 12, 18.5)}
                   </text>
                   {n.display && (
                     <text
@@ -187,10 +191,10 @@ export function EchoClearingSankey({
                       y={srcPos[n.id] + 14}
                       textAnchor="end"
                       className="echo-fig-mono"
-                      fontSize="15"
+                      fontSize="17.5"
                       fill="var(--text-muted)"
                     >
-                      {truncate(n.display, SRC_X - 12, 15)}
+                      {truncate(n.display, SRC_X - 12, 17.5)}
                     </text>
                   )}
                 </g>
@@ -212,29 +216,29 @@ export function EchoClearingSankey({
                 x={DST_X + 10}
                 y={dstPos[d.id] - (d.sub ? 4 : 5)}
                 className="echo-fig-mono"
-                fontSize="16.5"
+                fontSize="18.5"
                 fontWeight="700"
                 fill="var(--text-primary)"
               >
-                {truncate(d.name, W - DST_X - 14, 16.5)}
+                {truncate(d.name, W - DST_X - 14, 18.5)}
               </text>
               {d.sub && (
                 <text
                   x={DST_X + 10}
                   y={dstPos[d.id] + 14}
                   className="echo-fig-mono"
-                  fontSize="15"
+                  fontSize="17.5"
                   fill="var(--text-muted)"
                 >
-                  {truncate(d.sub, W - DST_X - 14, 15)}
+                  {truncate(d.sub, W - DST_X - 14, 17.5)}
                 </text>
               )}
             </g>
           ))}
         </svg>
       </div>
-      <p className="echo-fig-hint" style={{ marginTop: 10, marginBottom: 0 }}>
-        RIBBON WIDTH = DISCLOSED DEAL VALUE · MINIMUM WIDTH = SURVIVAL / UNDISCLOSED · ≈ = ESTIMATED
+      <p className="echo-fig-hint" style={{ marginTop: 10 }}>
+        Ribbon width follows value. A hairline has no disclosed value; ≈ marks an estimate.
       </p>
       {selected != null && flows[selected]?.record && (
         <div className="echo-fig-detail">

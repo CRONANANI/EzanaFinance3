@@ -14,6 +14,7 @@ import './ez-donut.css';
  *   className sets the slice colour through `color` (currentColor), so a
  *   page's own swatch classes colour the donut and its legend alike; or
  *   pass `color` as a token, e.g. 'var(--emerald)'.
+ * track: the ring under the slices. False leaves the gaps between slices clear.
  * active / onActiveChange: optional, to sync a legend outside the chart.
  * renderCenter(activeSegment | null, shareOf): the middle of the ring.
  */
@@ -26,6 +27,7 @@ export function EzDonut({
   renderCenter,
   ariaLabel,
   className = '',
+  track = true,
 }) {
   const reduced = useReducedMotion();
   const [own, setOwn] = useState(null);
@@ -82,7 +84,9 @@ export function EzDonut({
         aria-label={ariaLabel}
         className="ezd-svg"
       >
-        <circle className="ezd-track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
+        {track ? (
+          <circle className="ezd-track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
+        ) : null}
         {arcs.map((a, i) => (
           <motion.circle
             key={a.key}

@@ -109,7 +109,7 @@ export function EchoMultiAxis({ figureLabel, kicker, hint, source, categories = 
     1,
     thinStep(
       categories.map((c) => catLines(c).reduce((a, b) => (a.length >= b.length ? a : b), '')),
-      bandW,
+      bandW - 10,
       CAT_FS,
     ),
   );
@@ -121,6 +121,14 @@ export function EchoMultiAxis({ figureLabel, kicker, hint, source, categories = 
   const rightTitleW = W / 2 - 16;
   const titleFor = (m) => `${m.s.label}${m.s.unit ? ` (${m.s.unit})` : ''}`;
   const leftTitleW = W / 2 - 16;
+
+  /* The active and the last category are always named; a neighbour closer than one step to
+     either gives way, so two names never touch. */
+  const showsCat = (i) => {
+    if (i === activeIdx) return true;
+    if (Math.abs(i - activeIdx) < catStep) return false;
+    return i === n - 1 || (i % catStep === 0 && n - 1 - i >= catStep);
+  };
 
   const barMeta = meta.filter((m) => m.s.kind === 'bar');
   const lineMeta = meta.filter((m) => m.s.kind !== 'bar');
@@ -246,7 +254,7 @@ export function EchoMultiAxis({ figureLabel, kicker, hint, source, categories = 
 
         {/* X category labels + vertical guide at the active column. */}
         {categories.map((c, i) =>
-          i % catStep !== 0 && i !== activeIdx && i !== n - 1 ? null : (
+          !showsCat(i) ? null : (
             <text
               key={`xc-${c}`}
               x={center(i)}

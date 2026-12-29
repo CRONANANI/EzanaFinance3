@@ -1,5 +1,7 @@
 # Ezana Echo — Article Production Protocol
 
+> **Layout, components and chart choice: `docs/EZANA_ECHO_EDITORIAL_DESIGN_SYSTEM.md` (Dec 28 2026).** Where this file differs from it, that one wins.
+
 > **Skill purpose**: Define the exact format, structure, tone, and technical requirements for every article published on the Ezana Echo editorial platform. The gold standard template is the Iran War commodities article (`ezana-echo-article-iran-commodities-2026.js`). All articles must follow this protocol.
 
 ---

@@ -7,40 +7,14 @@
    --report always exits 0 (inventory mode); default exits 1 on violations. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { FIGURE_REGISTRY } from '../src/lib/echo/figures/registry.js';
 
 const LIB = join(process.cwd(), 'src', 'lib');
 const REPORT = process.argv.includes('--report');
 const EXCEPTIONS = new Set(['ezana-echo-article-peter-thiel-2026.js']);
 
-const FIGURE_TYPES = new Set([
-  'chart',
-  'africa-map',
-  'network-pie',
-  'wall-timeline',
-  'lifelines',
-  'trajectory',
-  'adjudication-matrix',
-  'dossier-table',
-  'scenario-chain',
-  'mechanism-wave',
-  'clearing-sankey',
-  'revision-ledger',
-  'scrolly-spotlight',
-  'stage-boards',
-  'radial-stack',
-  'variable-pie',
-  'bubble-field',
-  'multi-axis',
-  'tile-grid',
-  'market-treemap',
-  // Nov 2026 catalog types (Ezana Echo skill, F29 to F35)
-  'glow-line',
-  'donut',
-  'radar',
-  'sentiment-bar',
-  'ridgeline',
-  'dossier-bars',
-]);
+/* What counts as a figure is the registry's answer, not a second list. */
+const FIGURE_TYPES = new Set(FIGURE_REGISTRY.keys());
 
 const files = readdirSync(LIB).filter(
   (f) => f.startsWith('ezana-echo-article-') && f.endsWith('.js'),

@@ -45,6 +45,10 @@
   `industries`, `institutions`, `geos`, `assetClasses`, `themes`), each value
   justified by the article's own text. The curated-seed warning in Vercel logs
   is the enforcement backstop.
+- **`docs/EZANA_ECHO_EDITORIAL_DESIGN_SYSTEM.md` decides how every article looks (Dec 28 2026).** One
+  layout, shared components, charts only from `src/lib/echo/figures/registry.js`. An article is data:
+  no styles, no code. Choose a chart with `npm run echo:figure`; `npm run check:echo-editorial` (CI)
+  enforces it.
 - **Echo is white (Dec 15 2026).** The Echo home and every article are brand-locked light for
   every reader; there is no dark Echo any more. Label text in figures that uses a data hue goes
   through `echoInk()` (`src/lib/echo/ink.js`). See the branding guide, section 10 (Charts).

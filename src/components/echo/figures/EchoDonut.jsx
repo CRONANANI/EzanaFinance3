@@ -48,6 +48,7 @@ export function EchoDonut({
         <EzDonut
           segments={segs}
           size={240}
+          track={false}
           stroke={30}
           active={active}
           onActiveChange={setActive}

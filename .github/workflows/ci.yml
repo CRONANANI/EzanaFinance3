@@ -112,6 +112,11 @@ jobs:
         # peter-thiel-2026 page is exempt.
         run: npm run check:echo-stats
 
+      - name: Echo articles follow the editorial system
+        # One layout, shared components, charts from the registry only, and sound
+        # data behind every figure (docs/EZANA_ECHO_EDITORIAL_DESIGN_SYSTEM.md).
+        run: npm run check:echo-editorial
+
       - name: Landing signal snippets are unique per dimension
         # The "Your portfolio" card shows the three snippets of the dimension
         # on screen; no signal may repeat across the seven dimensions.

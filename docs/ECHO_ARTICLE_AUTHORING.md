@@ -1,5 +1,7 @@
 # Ezana Echo — Article Authoring Checklist
 
+> **Layout, components and chart choice: `docs/EZANA_ECHO_EDITORIAL_DESIGN_SYSTEM.md` (Dec 28 2026).** Where this file differs from it, that one wins.
+
 Every new Echo article (`src/lib/ezana-echo-article-*.js`) MUST satisfy this
 checklist before it ships. The metadata card renders the seven core categories
 on **every** article; an empty core dimension shows as an em-dash in the UI and
@@ -97,6 +99,9 @@ Beyond the original figure types, six branded chart types are available —
 `market-treemap` — with schemas and examples in `docs/ECHO_FIGURES_V2.md`. Every
 figure's data must be justified by the article's own text (the honesty rule
 above); never invent values to fill a chart type.
+
+Before writing a figure, state its `intent` and run `npm run echo:figure`. Then run
+`npm run check:echo-editorial`: a new article must pass it without a warning.
 
 ## 5a. Stat grid: exactly 4 stats
 

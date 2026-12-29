@@ -6,9 +6,8 @@
  */
 
 .echo-footer-v3 {
-  max-width: 860px;
-  margin: 32px auto 40px; /* was 48px auto 64px */
-  padding: 0 56px;
+  /* The article's own width, so the footer's text starts where the article's does. */
+  margin: var(--echo-space-section) 0;
   font-family: var(--font-sans);
   color: var(--text-primary);
 }
@@ -77,7 +76,7 @@
 /* ── Sentiment Hero ───────────────────────────────────────────── */
 
 .echo-footer-sentiment-hero {
-  margin-top: 24px; /* was 64px */
+  margin-top: 24px;
 }
 
 .echo-footer-sentiment-eyebrow {
@@ -87,7 +86,7 @@
   text-transform: uppercase;
   color: var(--echo-accent);
   text-align: center;
-  margin-bottom: 8px; /* was 14px */
+  margin-bottom: 8px;
 }
 
 .echo-footer-sentiment-headline {
@@ -98,7 +97,7 @@
   line-height: 1.2; /* was 1.15 — tiny bump for the smaller size */
   text-align: center;
   color: var(--text-primary);
-  margin: 0 0 12px; /* was 0 0 28px — pulls histogram up */
+  margin: 0 0 12px;
 }
 
 .echo-footer-sentiment-headline em {
@@ -117,7 +116,7 @@
   display: flex;
   align-items: flex-end;
   gap: 4px; /* was 6px */
-  height: 80px; /* was 140px */
+  height: 80px;
 }
 
 .echo-histogram-bar {
@@ -199,7 +198,7 @@ body.light-mode .echo-histogram-axis-noise {
 .echo-readout-number-row {
   display: flex;
   align-items: baseline;
-  gap: 3px; /* was 4px */
+  gap: 3px;
 }
 
 .echo-readout-number {
@@ -257,7 +256,7 @@ body.light-mode .echo-histogram-axis-noise {
 /* ── Your-take slider ─────────────────────────────────────────── */
 
 .echo-footer-slider-section {
-  margin-top: 16px; /* was 28px */
+  margin-top: 16px;
 }
 
 .echo-slider-helper {
@@ -266,7 +265,7 @@ body.light-mode .echo-histogram-axis-noise {
   font-size: 11px; /* was 17px */
   color: var(--text-secondary, var(--text-muted));
   text-align: center;
-  margin-bottom: 10px; /* was 18px */
+  margin-bottom: 10px;
 }
 
 .echo-slider-container {
@@ -363,11 +362,11 @@ body.light-mode .echo-slider-thumb {
 
 .echo-slider-cast-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); /* was 0 8px 24px */
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 }
 
 body.light-mode .echo-slider-cast-btn:hover {
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); /* was 0 8px 24px */
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
 }
 
 .echo-slider-cast-btn.is-voted {
@@ -375,7 +374,7 @@ body.light-mode .echo-slider-cast-btn:hover {
   color: #fff;
   display: inline-flex;
   align-items: center;
-  gap: 6px; /* was 8px */
+  gap: 6px;
 }
 
 /* ── Draggability hint: the white dot pulses + nudges left/right until the
@@ -443,7 +442,7 @@ body.light-mode .echo-slider-cast-btn:hover {
 /* ── Worth-it section ─────────────────────────────────────────── */
 
 .echo-footer-worthit {
-  margin-top: 28px; /* was 64px */
+  margin-top: 28px;
 }
 
 .echo-worthit-question {
@@ -452,13 +451,13 @@ body.light-mode .echo-slider-cast-btn:hover {
   font-size: 11px; /* was 18px */
   color: var(--text-secondary, var(--text-muted));
   text-align: center;
-  margin-bottom: 12px; /* was 22px */
+  margin-bottom: 12px;
 }
 
 .echo-worthit-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px; /* was 10px */
+  gap: 8px;
 }
 
 .echo-worthit-tile {
@@ -503,7 +502,7 @@ body.light-mode .echo-slider-cast-btn:hover {
 }
 
 .echo-worthit-tile-icon-wrap i {
-  font-size: 12px; /* was 20px */
+  font-size: 12px;
 }
 
 .echo-worthit-tile-label {
@@ -548,7 +547,7 @@ body.light-mode .echo-slider-cast-btn:hover {
   font-size: 11px; /* was 17px */
   color: var(--text-secondary, var(--text-muted));
   text-align: center;
-  margin-top: 20px; /* was 48px */
+  margin-top: 20px;
 }
 
 .echo-footer-discuss-link {
@@ -561,216 +560,17 @@ body.light-mode .echo-slider-cast-btn:hover {
   text-decoration-thickness: 1px;
 }
 
-/* ── More from {Author} panel ─────────────────────────────────── */
-
-.echo-footer-more-from {
-  margin-top: 28px;
-  background: var(--bg-secondary, var(--bg-primary));
-  border-radius: 12px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 10px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-body.light-mode .echo-footer-more-from {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.echo-more-avatar {
-  width: 44px; /* was 72px */
-  height: 44px;
-  border-radius: 50%;
-  background: var(--echo-accent-soft);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--echo-font-serif);
-  font-size: 18px; /* was 30px */
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--echo-accent);
-  box-shadow: inset 0 0 0 1.5px var(--echo-accent-ring);
-}
-
-.echo-more-heading {
-  font-family: var(--echo-font-serif);
-  font-size: 13px; /* was 22px */
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-  margin: 0;
-}
-
-.echo-more-body {
-  font-size: 10.5px; /* was 13.5px */
-  line-height: 1.5; /* was 1.55 */
-  color: var(--text-secondary, var(--text-muted));
-  margin: 4px 0 8px; /* was 6px 0 14px */
-}
-
-.echo-more-form {
-  display: flex;
-  gap: 6px;
-  max-width: 360px;
-  width: 100%;
-  margin: 0 auto;
-  justify-content: center;
-}
-
-.echo-more-input {
-  flex: 1;
-  padding: 7px 10px; /* was 11px 14px */
-  border-radius: 7px; /* was 10px */
-  background: var(--bg-tertiary, var(--bg-secondary));
-  font-family: inherit;
-  font-size: 11px; /* was 14px */
-  color: var(--text-primary);
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
-}
-
-.echo-more-input:focus {
-  outline: none;
-  border-color: var(--echo-accent-ring);
-  box-shadow: 0 0 0 3px var(--echo-accent-soft);
-}
-
-.echo-more-subscribe-btn {
-  padding: 7px 12px; /* was 11px 18px */
-  border-radius: 7px; /* was 10px */
-  background: var(--text-primary);
-  color: var(--bg-primary);
-  border: none;
-  font-family: inherit;
-  font-size: 10.5px; /* was 13.5px */
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px; /* was 6px */
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-
-.echo-more-subscribe-btn:hover {
-  background: var(--echo-accent);
-  color: #fff;
-}
-
 /* ── Comments section ─────────────────────────────────────────── */
 
 .echo-footer-comments {
-  margin-top: 28px; /* was 64px */
-}
-
-.echo-comments-heading {
-  font-family: var(--echo-font-serif);
-  font-size: 14.5px; /* was 24px */
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-  margin: 0 0 4px; /* was 0 0 6px */
-}
-
-.echo-comments-subhead {
-  font-family: var(--echo-font-serif);
-  font-style: italic;
-  font-size: 10.5px; /* was 13.5px */
-  color: var(--text-muted);
-  margin: 0 0 12px; /* was 0 0 20px */
-}
-
-.echo-comments-composer {
-  background: var(--bg-secondary, var(--bg-primary));
-  border-radius: 10px; /* was 16px */
-  padding: 14px; /* was 24px */
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-body.light-mode .echo-comments-composer {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.echo-comments-textarea {
-  width: 100%;
-  background: transparent;
-  border: none;
-  resize: none;
-  min-height: 52px; /* was 80px */
-  font-family: var(--echo-font-serif);
-  font-size: 11px; /* was 17px */
-  line-height: 1.5; /* was 1.55 */
-  color: var(--text-primary);
-  outline: none;
-}
-
-.echo-comments-textarea::placeholder {
-  font-style: italic;
-  color: var(--text-muted);
-}
-
-.echo-comments-composer-footer {
-  margin-top: 8px; /* was 14px */
-  padding-top: 8px; /* was 14px */
-  border-top: 1px solid var(--border-primary);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px; /* was 12px */
-}
-
-.echo-comments-composer-meta {
-  font-size: 9.5px; /* was 12px */
-  color: var(--text-muted);
-}
-
-.echo-comments-composer-meta b {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.echo-comments-post-btn {
-  padding: 6px 14px; /* was 10px 22px */
-  border-radius: 999px;
-  background: var(--echo-accent);
-  color: #fff;
-  border: none;
-  font-family: inherit;
-  font-size: 10.5px; /* was 13.5px */
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.echo-comments-post-btn:hover {
-  background: var(--echo-accent-deep);
-}
-
-.echo-comments-post-btn:disabled {
-  background: var(--echo-surface-3);
-  color: var(--text-muted);
-  cursor: not-allowed;
+  margin-top: 28px;
 }
 
 .echo-comments-list {
   margin-top: 14px; /* was 24px */
   display: flex;
   flex-direction: column;
-  gap: 10px; /* was 16px */
+  gap: 10px;
 }
 
 .echo-comments-item {
@@ -788,7 +588,7 @@ body.light-mode .echo-comments-composer {
   gap: 4px;
   font-size: 9.5px; /* was 12px */
   color: var(--text-muted);
-  margin-bottom: 4px; /* was 6px */
+  margin-bottom: 4px;
 }
 
 .echo-comments-item-menu {
@@ -811,16 +611,12 @@ body.light-mode .echo-comments-composer {
 /* ── Responsive (proportional reductions) ─────────────────────── */
 
 @media (max-width: 720px) {
-  .echo-footer-v3 {
-    padding: 0 24px;
-  }
-
   .echo-footer-sentiment-headline {
-    font-size: clamp(16px, 3.5vw, 20px); /* was clamp(24px, 5vw, 34px) */
+    font-size: clamp(16px, 3.5vw, 20px);
   }
 
   .echo-histogram-bars {
-    height: 60px; /* was 100px */
+    height: 60px;
   }
 
   .echo-footer-readout {
@@ -834,33 +630,11 @@ body.light-mode .echo-comments-composer {
   .echo-worthit-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-
-  .echo-footer-more-from {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    text-align: center;
-  }
-
-  .echo-more-form {
-    width: 100%;
-  }
 }
 
 @media (max-width: 480px) {
-  .echo-footer-v3 {
-    padding: 0 20px;
-  }
-
   .echo-worthit-grid {
     grid-template-columns: 1fr;
-  }
-
-  .echo-more-form {
-    flex-direction: column;
-  }
-
-  .echo-more-subscribe-btn {
-    justify-content: center;
   }
 }
 
@@ -873,28 +647,4 @@ body.light-mode .echo-comments-composer {
    declarations above without editing them in place.) */
 .echo-worthit-tile {
   background: transparent;
-}
-
-.echo-footer-more-from {
-  background: transparent;
-  /* Inset highlight assumed a filled surface; on transparent it reads as a
-     stray line — drop it here for the same reason as the composer below. */
-  box-shadow: none;
-}
-body.light-mode .echo-footer-more-from {
-  box-shadow: none;
-}
-
-.echo-more-input {
-  background: transparent;
-}
-
-.echo-comments-composer {
-  background: transparent;
-  /* Inset highlight assumed a filled surface; on transparent it reads as a
-     stray line. */
-  box-shadow: none;
-}
-body.light-mode .echo-comments-composer {
-  box-shadow: none;
 }

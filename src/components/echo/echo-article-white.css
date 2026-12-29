@@ -12,16 +12,24 @@
       headline's left edge.
    4. The hero image running to the window's right edge, fading into the white on its left
       so it never competes with the headline.
-   5. Reading ink: near-black body copy, dark emerald subheadings and author.
-   Loaded last by EchoArticleClient. Tokens only. */
+   5. Reading ink: the author's name in dark emerald.
+   Loaded by EchoArticleClient. Tokens only. */
 
-/* 1. White ground everywhere on the route. */
+/* 1. One white, the nav's own (--nav-bg-solid), everywhere on the route. The app's legacy
+   light sheet sets --bg-primary to #f8f9fb on body.light-mode, which left the article a shade
+   greyer than the nav above it (until Dec 28 2026). The token is put right here, on body, so
+   every surface that asks for the page colour gets it and nothing else has to be painted. */
+body.light-mode:has(.echo-article-page),
+body.light-mode.route-echo-article {
+  --bg-primary: var(--nav-bg-solid);
+  --surface-card: var(--nav-bg-solid);
+}
 html:has(.echo-article-page),
 html:has(body.route-echo-article),
 body.route-echo-article,
 body:has(.echo-article-page) {
-  --echo-canvas: var(--bg-primary) !important;
-  background-color: var(--bg-primary) !important;
+  --echo-canvas: var(--nav-bg-solid) !important;
+  background-color: var(--nav-bg-solid) !important;
 }
 
 /* 2. Article surfaces. */
@@ -69,46 +77,15 @@ body:has(.echo-article-page) .page-wrapper {
   }
 }
 
-/* 5. Reading ink. The author name ("Ezana Finance Editorial") and the section
-   subheadings are the dark Ezana emerald (the bright brand green fails contrast on
-   white); body copy is near-black. Inline keyword terms and source numbers keep their own
-   emerald styling. */
+/* 5. Reading ink. The author name is the dark Ezana emerald: the bright brand green fails contrast
+   on white. Body copy and headings are set in echo-article-layout.css. */
 .eah-byline strong,
 .echo-article-page .echo-article-byline-author strong {
   color: var(--emerald-text);
 }
-.echo-article-page .echo-article-body,
-.echo-article-page .echo-article-body p,
-.echo-article-page .echo-article-body li {
-  color: var(--text-primary);
-}
-.echo-article-page .echo-article-body .echo-article-h2,
-.echo-article-page .echo-article-body .echo-article-h3 {
-  color: var(--emerald-text);
-}
 
-/* 6. Accent ink on white (Dec 15 2026). Several Echo rules were written for the black page
-   and paint the bright brand green as text (#10b981, 2.4:1 on white). On the white page
-   they take the dark emerald text token, which clears 4.5:1 on every Echo surface,
-   including the pale callout tint. Bright green stays for fills, bars and rules. */
-body.light-mode
-  .echo-article-page
-  :is(
-    .ekp-keyword-span,
-    .echo-callout-label,
-    .echo-back,
-    .echo-article-related-link,
-    .echo-related-card-kicker,
-    .echo-stat-change
-  ) {
+/* 6. Accent ink on white (Dec 15 2026): the bright brand green is 2.4:1 as text on white, so
+   these older rules take the dark emerald. Bright green stays for fills, bars and rules. */
+body.light-mode .echo-article-page :is(.echo-back, .echo-stat-change) {
   color: var(--emerald-text);
-}
-body.light-mode .echo-article-page .ekp-keyword-span {
-  text-decoration-color: color-mix(in srgb, var(--emerald-text) 45%, transparent);
-}
-body.light-mode .echo-article-page :is(cite, .echo-callout-context, .echo-grail-card-impact) {
-  color: var(--text-muted);
-}
-body.light-mode .echo-article-page .echo-comments-post-btn:not(:disabled) {
-  background: var(--emerald-text);
 }

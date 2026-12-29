@@ -8,6 +8,12 @@
   --echo-sidebar-w: 260px;
   --echo-grail-w: 340px;
   --echo-gutter: 2.5rem;
+  /* The rhythm of an article. A component takes its outer space from these; none sets its own. */
+  --echo-space-paragraph: 20px;
+  --echo-space-section: 48px; /* above a section heading, and between footer parts */
+  --echo-space-figure: 40px; /* above and below a figure, a callout, a quote or an invitation */
+  --echo-space-caption: 16px;
+  --echo-space-control: 12px;
   /* Clear the fixed 64px navbar + breathing room, so the sticky rail (and any
      other side-col stack) pins BELOW the nav instead of under it (the first
      Contents item was clipping behind the navbar). */
@@ -52,7 +58,7 @@
      reads saturated at this size on white instead of washed-out. */
   color: var(--emerald);
   font-weight: 500;
-  margin: 0 0 0.9rem; /* byline hugs the subheading — one cohesive header unit */
+  margin: 0 0 0.9rem;
 }
 /* The ENTIRE subheading is brand green on every article — any inline
    children (links, bold, keyword spans, current or future) inherit it. */
@@ -135,7 +141,7 @@
   text-align: center;
   margin-left: 0;
   margin-right: 0;
-  max-width: none; /* title spans the full canvas width */
+  max-width: none;
 }
 .echo-article-head-main .echo-subheading,
 .echo-article-head-main .echo-byline {
@@ -149,51 +155,16 @@
    form a 2-across grid — the uniform 10 groups render 2×5. An open
    disclosure spans both columns so its chips have room in the narrow card.
    Non-sticky by design; keeps its ezana-card chrome. */
-.echo-rail-meta .emeta-card {
-  position: static;
-  width: 100%;
-  max-width: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 14px;
-  align-items: start;
-  overflow: visible; /* the explainer popover may overhang the card edge */
-}
-.echo-rail-meta .emeta-card-header {
-  grid-column: 1 / -1;
-}
-.echo-rail-meta .emeta-group[open] {
-  grid-column: 1 / -1;
-}
 /* Uniform hairline above every group so the two columns' rows stay even
    (the base rule strips the first group's border, which would leave the
    top row lopsided in a 2-across grid). */
-.echo-rail-meta .emeta-group:first-of-type {
-  border-top: 1px solid var(--border-primary);
-}
 /* Compact rows in the narrow rail card: labels never wrap (the two-line
    ASSET CLASSES row made the 2×5 grid ragged), slightly smaller label type,
    and tighter row padding so the card's height stays close to the
    subheading + byline block beside it. */
-.echo-rail-meta .emeta-group-summary {
-  padding: 7px 2px;
-  white-space: nowrap;
-}
-.echo-rail-meta .emeta-group-label {
-  font-size: 0.6rem;
-  letter-spacing: 0.04em;
-}
 
 /* The explainer popover is wider than the rail cell — cap it to the viewport
    and let it overhang rather than clip. */
-.echo-rail-meta .emeta-popover {
-  width: min(280px, 86vw);
-}
-@media (max-width: 480px) {
-  .echo-rail-meta .emeta-card {
-    grid-template-columns: 1fr; /* single column of disclosures on phones */
-  }
-}
 
 /* ===== Three-zone grid: sidebar | body ===== */
 .echo-article-grid {
@@ -313,10 +284,10 @@
   gap: 8px;
   padding: 9px 2px;
   cursor: pointer;
-  list-style: none; /* hide the default marker … */
+  list-style: none;
 }
 .emeta-group-summary::-webkit-details-marker {
-  display: none; /* … and WebKit's */
+  display: none;
 }
 .emeta-group-summary:hover .emeta-group-label {
   color: var(--text-primary);
@@ -391,26 +362,7 @@
   font-size: 0.7rem;
 }
 
-.emeta-chip--term {
-  color: var(--emerald);
-  border-color: var(--emerald-border);
-  background: var(--emerald-bg-subtle);
-}
-
 /* Related Markets — visually distinct (the prediction-market moat chip). */
-.emeta-chip--market {
-  color: var(--blue);
-  border-color: color-mix(in srgb, var(--blue) 40%, transparent);
-  background: color-mix(in srgb, var(--blue) 10%, transparent);
-}
-.emeta-chip-source {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  opacity: 0.75;
-  margin-left: 0.35rem;
-  padding-left: 0.35rem;
-  border-left: 1px solid currentColor;
-}
 /* Built with (Ezana datasets) — muted, dashed. */
 .emeta-chip--dataset {
   color: var(--text-faint);
@@ -426,7 +378,62 @@
   display: block;
 }
 
-/* ===== Zone C — inline entity spans in the body ===== */
+/* ===== Zone C: the body ===== */
+.echo-article-page .echo-article-body {
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.75;
+}
+/* Only the article's own paragraphs. A figure or callout sets its own. */
+.echo-article-body > p {
+  margin: 0 0 var(--echo-space-paragraph);
+}
+.echo-article-body > p:first-child::first-letter {
+  float: left;
+  margin: 0.1em 0.1em 0 0;
+  color: var(--emerald);
+  font-size: 3.5em;
+  font-weight: 700;
+  line-height: 0.85;
+}
+.echo-article-body > :is(.echo-article-h2, .echo-article-h3) {
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  scroll-margin-top: calc(var(--navbar-height, 64px) + 24px);
+}
+.echo-article-body > .echo-article-h2 {
+  margin: var(--echo-space-section) 0 var(--echo-space-paragraph);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-secondary);
+  font-size: 1.625rem;
+  font-weight: 800;
+}
+.echo-article-body > .echo-article-h3 {
+  margin: 32px 0 14px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.echo-article-body > :is(.echo-inline-image, .echo-africa-map, .tnp-card) {
+  margin-block: var(--echo-space-figure);
+}
+@media (max-width: 768px) {
+  .echo-article-page {
+    --echo-space-section: 36px;
+    --echo-space-figure: 32px;
+  }
+  .echo-article-page .echo-article-body {
+    font-size: 0.95rem;
+    line-height: 1.7;
+  }
+  .echo-article-body > .echo-article-h2 {
+    font-size: 1.375rem;
+  }
+}
+
+/* Inline entities */
 .echo-term {
   color: var(--emerald);
   cursor: pointer;
@@ -476,10 +483,28 @@
   flex-direction: column;
   gap: 1.5rem;
 }
-.echo-rail-meta {
-  flex: none;
-}
 
+.echo-side-col:has(.ekp) {
+  /* Contents and an open explanation share the height under the nav. A long one scrolls
+     inside itself, so neither covers the other or runs off the screen. */
+  max-height: calc(100vh - var(--echo-sticky-top, 1.5rem) - 1.5rem);
+}
+.echo-side-col:has(.ekp) .echo-contents {
+  flex: none;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+#echo-explanation-slot {
+  display: flex;
+  min-height: 0;
+}
+#echo-explanation-slot:empty {
+  display: none;
+}
+#echo-explanation-slot:not(:empty) {
+  flex: 0 1 auto;
+  min-height: min(280px, 45vh);
+}
 .echo-side-col {
   position: sticky;
   top: var(--echo-sticky-top, 1.5rem);
@@ -547,7 +572,7 @@
     position: static;
   }
   .echo-contents {
-    display: none; /* single-column mobile reading — no room for a persistent rail */
+    display: none;
   }
   /* The side stack only holds the contents rail, hidden here: drop it so the
      empty row and its grid gap stop opening a hole above the body (Nov 19). */
