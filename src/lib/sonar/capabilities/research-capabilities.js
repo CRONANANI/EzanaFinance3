@@ -478,8 +478,61 @@ export const RESEARCH_CAPABILITIES = [
     ['price_performance'],
     {
       calculates: ['change in the share price beside each series, with its error'],
-      gap: 'One past window of two years. It does not show a cause.',
+      gap: 'Past windows of six months to five years. They do not show a cause.',
     },
+  ),
+  FWD(
+    'management_guidance',
+    'Management guidance and results',
+    'fundamentals',
+    'guidance_history',
+    ['company_financials', 'capex_monetization'],
+    {
+      context: ['corporate_events'],
+      calculates: ['the company’s own outlook, how it changed, and the result beside it'],
+      gap: 'Numbers in results releases only. Guidance given on a call is not read.',
+    },
+  ),
+  FWD(
+    'debt_maturity',
+    'Debt, repayments and refinancing',
+    'fundamentals',
+    'debt_schedule',
+    ['company_financials', 'balance_sheet'],
+    {
+      calculates: ['added interest as each year’s repayments are borrowed again'],
+      gap: 'Only what the company tags in its report. Rates on single bonds are not read.',
+    },
+  ),
+  FWD(
+    'segment_scenarios',
+    'Results by segment',
+    'fundamentals',
+    'segments',
+    ['company_financials', 'product_segments'],
+    {
+      calculates: ['segment growth and margin, and company results if one segment changes'],
+      gap: 'One report at a time, because segment definitions change.',
+    },
+  ),
+  FWD(
+    'company_comparison',
+    'The same scenario for several companies',
+    'fundamentals',
+    'compare_companies',
+    ['company_financials', 'balance_sheet', 'estimates', 'capex_monetization'],
+    {
+      calculates: ['each company under one shared set of assumptions'],
+      gap: 'Up to three companies in a standard run and five in a deep one.',
+    },
+  ),
+  FWD(
+    'conditional_return',
+    'Price then, value today and return',
+    'valuation',
+    'conditional_return',
+    ['company_financials', 'estimates', 'capex_monetization'],
+    { calculates: ['a conditional price, its present value, price return and total return'] },
   ),
 ];
 export const RESEARCH_CAPABILITY = Object.fromEntries(RESEARCH_CAPABILITIES.map((c) => [c.id, c]));

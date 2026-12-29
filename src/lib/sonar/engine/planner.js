@@ -49,6 +49,9 @@ export const SOURCE_DATASET = {
   holder_positioning: '13f',
   corporate_events: 'sec-filings',
   contractor_exposure: 'gov-contracts',
+  /* Phase VI-B: read for a scenario and not planned as sources, but the same dataset. */
+  company_guidance: 'sec-filings',
+  filing_facts: 'sec-filings',
 };
 
 /* Sources that read more than one dataset leave out the parts a plan does not include. */

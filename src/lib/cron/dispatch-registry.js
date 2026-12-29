@@ -39,11 +39,12 @@
    dispatch.js, ops_evaluate_gate in the database) stays for future staged jobs. */
 
 /* Phase VI (Dec 28 2026): six years of the cash uses added to METRICS on that day. Each asks once
-   an hour until its ingest_progress row says done, and then never again. */
-const cashBackfill = (id, metrics, minute) => ({
+   every six hours until its ingest_progress row says done, and then never again. Phase VI-B: they were set to
+   minutes 20 and 50, which the dispatcher never looks at, so neither had run. */
+const cashBackfill = (id, metrics, hours) => ({
   id,
   path: `/api/cron/ingest-fundamentals?backfill=1&metrics=${metrics.join(',')}`,
-  schedule: `${minute} * * * *`,
+  schedule: `0 ${hours} * * *`,
   skipIfDone: `sec-backfill:ALL:${[...metrics].sort().join(',')}`,
   group: 'sec-edgar',
   groupLimit: 1,
@@ -52,8 +53,21 @@ const cashBackfill = (id, metrics, minute) => ({
 });
 
 export const DISPATCH_JOBS = [
-  cashBackfill('backfill-cash-uses-1', ['acquisitions', 'capitalized_software'], 20),
-  cashBackfill('backfill-cash-uses-2', ['financing_cash_flow', 'dividends_paid', 'buybacks'], 50),
+  cashBackfill('backfill-cash-uses-1', ['acquisitions', 'capitalized_software'], '3,9,15,21'),
+  cashBackfill(
+    'backfill-cash-uses-2',
+    ['financing_cash_flow', 'dividends_paid', 'buybacks'],
+    '0,6,12,18',
+  ),
+  /* Phase VI-B: guidance, segments and debt from filings. Does nothing until SQL 16 has run. */
+  {
+    id: 'ingest-company-outlook',
+    path: '/api/cron/ingest-company-outlook',
+    schedule: '0 3,9,15,21 * * *',
+    group: 'sec-edgar',
+    groupLimit: 1,
+    retries: 0,
+  },
   /* Hosted (retail) competitions, Dec 2026: lifecycle, resting orders during
      market hours, and the after-close valuations and standings. Idempotent;
      answers quickly when there is nothing to do. */

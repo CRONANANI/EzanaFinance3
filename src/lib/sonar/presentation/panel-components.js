@@ -1014,10 +1014,47 @@ const PANEL_LABEL = {
   correlation: 'price correlation',
   valuation: 'a valuation model',
   factorSensitivity: 'price sensitivity to economic series',
+  guidance: 'management guidance',
+  filingFacts: 'segments and debt',
   fundFit: 'fit with your fund',
 };
 /* Handled elsewhere in the widget, or a status and not data. */
-const NOT_DATA = new Set(['portfolio', 'technical', 'catalysts', 'valuationStatus', 'fundFit']);
+const NOT_DATA = new Set([
+  'portfolio',
+  'technical',
+  'catalysts',
+  'valuationStatus',
+  'fundFit',
+  'readiness',
+]);
+/** The datasets behind an answer that are late, partly loaded or absent. Nothing when all are current. */
+function readinessComponent(rows) {
+  const say = list(rows).filter(
+    (r) => !['current', 'not_licensed', 'not_checked'].includes(r.state),
+  );
+  return say.length
+    ? {
+        id: 'dataset_readiness',
+        type: 'records',
+        title: 'How complete the data behind this is',
+        unit: null,
+        noun: 'datasets',
+        note: null,
+        rows: say.map((r) => ({
+          key: r.id,
+          label: r.label,
+          text:
+            [r.why, r.latest ? `Newest record: ${r.latest}.` : null, r.delay]
+              .filter(Boolean)
+              .join(' ') || r.says,
+          status: r.says,
+        })),
+        total: say.length,
+        shown: 4,
+        sources: [],
+      }
+    : null;
+}
 const empty = (x) =>
   x == null || (Array.isArray(x) && !x.length) || (typeof x === 'object' && !Object.keys(x).length);
 
@@ -1119,7 +1156,10 @@ export function panelComponents(
     facts,
     forward,
     hypothetical,
-    reasoned: reasoned.slice(0, forward.length ? 1 : 3),
+    reasoned: [
+      ...reasoned.slice(0, forward.length ? 1 : 3),
+      readinessComponent(p.readiness?.rows),
+    ].filter(Boolean),
     draws,
     notDrawn,
   };

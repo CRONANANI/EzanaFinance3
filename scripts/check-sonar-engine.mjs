@@ -680,6 +680,18 @@ test('a forward question runs its method in the engine: panel, evidence and stor
     assert.equal(run.methodology.plan.outcome.forward.studies[0].id, 'earnings_scenarios');
     /* A plain question gets nothing of it. */
     assert.equal((await ask('How strong is Microsoft?')).panel, undefined);
+    /* Phase VI-B: nothing stored and nothing reachable is a reason, never a figure. */
+    const g = await ask('What did Microsoft management guide for next quarter?');
+    assert.deepEqual(
+      g.panel.studies.map((x) => [x.id, x.status]),
+      [['guidance_history', 'none']],
+    );
+    assert.ok(g.panel.studies[0].why);
+    const two = await ask('Which has more growth priced in, Microsoft or Apple?');
+    assert.deepEqual(two.panel?.studies[0].id, 'company_comparison', JSON.stringify(two.panel));
+    /* The state of each dataset goes with the run, as ids. */
+    const kept = two.run.methodology.plan.outcome.readiness;
+    assert.ok(kept.length && kept.every((r) => r.id && r.state));
   } finally {
     Object.assign(RUNNERS, original);
   }

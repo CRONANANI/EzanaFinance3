@@ -131,10 +131,20 @@ import {
   runForward,
 } from '@/lib/sonar/scenario/run';
 import { buildSensitivityPanel } from './sensitivity-panel';
+import { buildFilingPanels } from './filing-panels';
+import { buildComparePanels, companiesIn } from './compare-panels';
+import { FILED } from '@/lib/sonar/scenario/ask';
+import { readFacts } from '@/lib/sonar/readiness/server';
+import {
+  datasetsOf,
+  readinessFor,
+  readinessLines,
+  readinessOutcome,
+} from '@/lib/sonar/readiness/state';
 import { getMacroCached } from '@/lib/sonar/portfolio/macro-cache';
 import { nextSources, roundBudget } from '@/lib/sonar/reasoning/gaps';
 import { guardReport } from '@/lib/sonar/finance/figure-contract';
-import { CORPORATE_RUNNERS, companyEvents } from './sources-corporate';
+import { CORPORATE_RUNNERS, cikOf, companyEvents } from './sources-corporate';
 import { PRICE_SOURCE, catalystItems, noMoveItem, technicalItems } from './panel-evidence';
 import { checkPlan } from './plan-check';
 import { methodBlock, methodBlockEnabled } from './methodologies';
@@ -518,6 +528,10 @@ export async function runResearch(query, opts = {}) {
   const ruled = readResearchIntent(spec.rawQuery || query, readingCtx);
   /* Phase VI: whether the question looks forward, and which method answers it (scenario/ask.js).
      A replay, a composed screen, a memo and a quick run keep their own plan. */
+  const named = companiesIn(spec.rawQuery || query, {
+    company: resolution?.company,
+    entities: understood?.entities || [],
+  });
   const forwardAsked =
     !evidenceOverride &&
     !composition &&
@@ -525,7 +539,10 @@ export async function runResearch(query, opts = {}) {
     !spec.memoKind &&
     spec.format !== 'investment_memo' &&
     ruled.primary !== 'definition'
-      ? forwardAsk(spec.rawQuery || query, { company: equityTicker })
+      ? forwardAsk(spec.rawQuery || query, {
+          company: equityTicker,
+          companies: named.length,
+        })
       : null;
   const settledReading = evidenceOverride
     ? ruled
@@ -627,6 +644,41 @@ export async function runResearch(query, opts = {}) {
           now,
         }).catch(() => null)
       : Promise.resolve(null);
+  /* Phase VI-B: guidance, segments and debt from the company's own filings, for the methods that rest on
+     them. The same dataset as the filing list, so the same plan. */
+  const mayRead = (source) =>
+    (!entitledDatasets || entitledDatasets.includes(SOURCE_DATASET[source])) &&
+    (!allowed || allowed.has(source) || allowed.has('sec_filings'));
+  /* Why a price moved: a changed outlook is one of the explanations tested. */
+  const movedAsked =
+    !evidenceOverride &&
+    depth !== 'quick' &&
+    Boolean(equityTicker) &&
+    (asks.has('price_move') || wantsCatalysts(spec.rawQuery || query));
+  const filed = [
+    ...new Set([
+      ...(forwardAsked?.asks || []).flatMap((a) => FILED[a] || []),
+      ...(movedAsked ? ['guidance'] : []),
+    ]),
+  ].filter((w) => mayRead(w === 'guidance' ? 'company_guidance' : 'filing_facts'));
+  const filedP =
+    !fixed && filed.length
+      ? buildFilingPanels({ admin, ticker: equityTicker, cikOf, wants: filed, now }).catch(
+          () => ({}),
+        )
+      : Promise.resolve({});
+  /* The other companies of a comparison, through the readers the first one has. */
+  const othersP =
+    !fixed && forwardAsked?.asks.includes('compare_companies')
+      ? buildComparePanels({
+          companies: named,
+          first: equityTicker,
+          depth,
+          runners: RUNNERS,
+          ctx: { admin, now, maxItems: 5 },
+          allowed,
+        }).catch(() => null)
+      : Promise.resolve(null);
   /* Nov 30 2026 (side widget catalysts): "why did X rise/fall" about one listed company loads
      closes, SPY, earnings, stored 8-Ks and stored company news beside retrieval and ranks the
      dated events by their market reaction (catalyst-panel.js). Bounded, no model call. */
@@ -726,6 +778,23 @@ export async function runResearch(query, opts = {}) {
       drivers: [{ domain: 'fund_fit', contribution: 1 }],
     });
   }
+  /* The state of every dataset this run reads: a job that ran is not a dataset that is whole. Read beside
+     retrieval, and never waited for beyond its own short limit. */
+  const readinessP =
+    fixed || evidenceOverride
+      ? Promise.resolve([])
+      : Promise.resolve()
+          .then(async () => {
+            const ids = datasetsOf([
+              ...plan.tasks.map((t) => t.source),
+              ...filed.map((w) => (w === 'guidance' ? 'company_guidance' : 'filing_facts')),
+            ]);
+            return readinessFor(ids, await readFacts(admin, ids), {
+              now,
+              entitled: entitledDatasets,
+            });
+          })
+          .catch(() => []);
   /* ── The research team ───────────────────────────────────────────── */
   /* Nov 6: the router picks a lead and supporting specialists from the spec, the research-mode
      classification and the macro route; their required capabilities become required evidence.
@@ -1203,12 +1272,18 @@ export async function runResearch(query, opts = {}) {
      time and each objective marked for how far it was answered. No model is called. */
   let reasoning = null;
   let unlike = [];
+  const readiness = await bounded(readinessP, 1800).catch(() => []);
+  if (movedAsked && filed.includes('guidance')) {
+    const f = await bounded(filedP, Math.max(0, Math.min(2500, left()))).catch(() => null);
+    if (f?.guidance?.history?.length) pricePanels.guidance = f.guidance;
+  }
   if (reasons) {
     try {
       const panels = { ...layout, ...pricePanels, ...(valuation ? { valuation } : {}) };
       const found = assess({
         ...inquiry,
         panels,
+        readiness,
         premises: [
           ...openPremises(),
           ...(catalystHorizon?.premise === 'not_seen'
@@ -1244,14 +1319,26 @@ export async function runResearch(query, opts = {}) {
       }),
     ]);
     if (factorTimer) clearTimeout(factorTimer);
+    /* A filing not read before can take a few seconds. */
+    const [filings, others] = await Promise.all(
+      [filedP, othersP].map((p) =>
+        bounded(p, Math.max(0, Math.min(4500, left()))).catch(() => null),
+      ),
+    );
     forward = runForward(forwardAsked, {
-      panels: { ...layout, ...(valuation ? { valuation } : {}) },
+      panels: { ...layout, ...(filings || {}), ...(valuation ? { valuation } : {}) },
       valuation,
       factors,
+      others: others || undefined,
       ticker: equityTicker,
       name: resolution?.company?.name || null,
       question: spec.rawQuery || query,
     });
+  }
+  /* Shown only where something is not current. */
+  if (readinessLines(readiness).length) {
+    layout.readiness = { rows: readiness };
+    emit('panel', { source: 'readiness', layout: { readiness: layout.readiness } });
   }
   if (forward) {
     layout.forward = forward;
@@ -1612,6 +1699,8 @@ export async function runResearch(query, opts = {}) {
       : deterministicResearch({ spec, marked, metrics, writerFailure });
   report.writerFailure = report.deterministic ? writerFailure || 'invalid' : null;
   report.writerTruncated = writerTruncated;
+  const dataState = readinessLines(readiness).slice(0, 3);
+  if (dataState.length) report.limitations = [...(report.limitations || []), ...dataState];
   if (composition && !memo) {
     /* The completion check: a written answer that does not report the requested result
        (the overlap and its companies) leads with the computed answer instead, and keeps
@@ -1932,6 +2021,8 @@ export async function runResearch(query, opts = {}) {
     parts: (reasoning?.completeness || []).map(({ objective, state }) => ({ objective, state })),
     /* Which kind of forward question it was, and which methods ran. */
     forward: forwardOutcome(forward),
+    /* The state of each dataset at the time, as ids. */
+    readiness: readinessOutcome(readiness),
     /* Two figures that were read and could not be set side by side, and why. */
     unlike,
     cohort: layout.positioning?.cohort?.status || null,

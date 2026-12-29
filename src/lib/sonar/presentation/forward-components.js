@@ -9,6 +9,7 @@
 import { barsOf } from './answer-primitives.js';
 import { figureContract } from '../finance/figure-contract.js';
 
+const assumed = (s) => (s.outputs || []).some((o) => o.kind === 'hypothetical');
 const list = (x) => (Array.isArray(x) ? x.filter(Boolean) : []);
 const HYPOTHETICAL = 'Hypothetical';
 const ESTIMATE = 'Estimated from past days';
@@ -44,7 +45,7 @@ function drawn(s) {
       id: s.id,
       type: 'matrix',
       title: s.title,
-      unit: HYPOTHETICAL,
+      unit: s.table.unit || (assumed(s) ? HYPOTHETICAL : null),
       lead,
       corner: s.table.corner,
       across: null,
@@ -56,7 +57,12 @@ function drawn(s) {
       rows: s.table.rows.map((r) => ({
         id: r.id,
         label: r.label,
-        cells: r.cells.map((c) => ({ text: c.text || '', sub: null, on: false, why: null })),
+        cells: r.cells.map((c) => ({
+          text: c.text || '',
+          sub: c.sub || null,
+          on: false,
+          why: c.why || null,
+        })),
       })),
       note: list(s.notes).join(' ') || null,
       about,
@@ -67,8 +73,10 @@ function drawn(s) {
       title: s.title,
       unit: s.bars.unit,
       rows: s.bars.rows,
-      noun: 'series',
-      note: `${ESTIMATE}, plus or minus one standard error. Darker bars are clear in both halves of the window.`,
+      noun: s.bars.noun || 'series',
+      note:
+        s.bars.note ||
+        `${ESTIMATE}, plus or minus one standard error. Darker bars are clear in both halves of the window.`,
     });
     if (c) return { ...c, lead, about };
   }
@@ -80,7 +88,7 @@ const records = (s, lead, about) =>
         id: s.id,
         type: 'records',
         title: s.title,
-        unit: s.id === 'thesis_conditions' ? null : HYPOTHETICAL,
+        unit: assumed(s) && s.id !== 'thesis_conditions' ? HYPOTHETICAL : null,
         noun: 'lines',
         lead,
         note: null,

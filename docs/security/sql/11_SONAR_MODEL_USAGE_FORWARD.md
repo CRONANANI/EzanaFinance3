@@ -1,26 +1,45 @@
 # SQL 11: closing the gaps in the count of model requests
 
 **Status: written December 28, 2026. Not run.** Needs SQL 9. Tested on a local database, after SQL 9 exactly as it
-was installed (`npm run test:sonar-model-usage`). It changes functions and adds columns. No row is removed or changed.
+was installed (`npm run test:sonar-model-usage`). It changes functions and adds columns. No row is removed. Submissions
+from before it get a state, from what is stored about them (see "Earlier submissions").
 
 ## Why
 
 SQL 9 decides when a request is **reserved**. Four things could still go wrong between that moment and the sending:
 
-| Gap                                                               | Now                                                                                 |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| The place was held too long and had already run out               | It is not sent. The app takes a new place, once                                     |
-| It was reserved before midnight and sent after                    | The same: the new day counts it                                                     |
-| A limit was lowered, or a purpose switched off, in between        | The limits are read again at the moment of sending                                  |
-| A money limit is set on a day that has requests of no known price | Refused as `unpriced_usage`, until a cost to assume for them is set or the day ends |
+| Gap                                                               | Now                                                                          |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| The place was held too long and had already run out               | It is not sent. The app takes a new place, once                              |
+| It was reserved before midnight and sent after                    | The same: the new day counts it                                              |
+| A limit was lowered, or a purpose switched off, in between        | The limits are read again at the moment of sending                           |
+| A money limit is set on a day that has requests of no known price | Refused as `unpriced_usage` until that day ends. No cost is assumed for them |
+| The limits themselves were removed, or intent lost its budget     | Read again at sending: a missing limit row or a missing budget refuses       |
+| The copy of the app that asks was replaced by a newer one         | `superseded`: it sends nothing more                                          |
 
-Two more:
+A price that is not known is never guessed. Under a money limit such a request is refused, and earlier spending
+that is not known stays unknown in the record.
+
+Three more:
 
 - **A refused request is not free by default.** "Failed" cost zero. Now the app has to say that it cost nothing, which it
   does only for refusals a provider does not bill. Otherwise the reserved cost keeps counting.
 - **A submission that was cut off can be sent again.** One key ran once, for ever, even when the copy of the app that
   took it stopped half way. A run now has a lease and an end. When it ends badly or its lease runs out, the same person can
   send it again, three times at most, and it stays the same run. A finished one is never repeated.
+- **Only the newest execution may finish a run.** Each time a run is taken its number (`tries`) goes up. Ending the run,
+  storing its result and sending a request each need the current number. A copy that comes back late changes nothing.
+
+## Earlier submissions
+
+SQL 9 kept no state. Each earlier submission gets one, from its stored result:
+
+| What is stored                    | State     | Can be sent again                                                              |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------ |
+| A complete or partial result      | `done`    | No                                                                             |
+| A failed result                   | `failed`  | Yes                                                                            |
+| Nothing, less than 15 minutes old | `running` | When those 15 minutes are over                                                 |
+| Nothing, older                    | `legacy`  | No. It may have been answered without being stored, so it is not called failed |
 
 No limit is set here. `intent` stays off.
 
@@ -32,7 +51,7 @@ Expect `4` and `0`.
 select (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
          where n.nspname = 'public' and c.relkind = 'r' and c.relname like 'sonar\_model\_%') as sql_9,
        (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
-         and p.proname in ('open_sonar_model_attempt', 'take_sonar_run', 'end_sonar_run', 'sweep_sonar_model_usage')) as sql_11;
+         and p.proname in ('open_sonar_model_attempt', 'take_sonar_run', 'end_sonar_run', 'holds_sonar_run', 'sweep_sonar_model_usage')) as sql_11;
 ```
 
 ## Run
@@ -42,16 +61,45 @@ begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
 
--- What to count for a request whose price is not known. Empty means: do not guess, refuse.
-alter table public.sonar_model_controls
-  add column if not exists unpriced_cost_micros bigint check (unpriced_cost_micros >= 0);
-grant update (unpriced_cost_micros) on public.sonar_model_controls to service_role;
+-- A run, its execution number and its end. Earlier rows get their state from what is stored about them, once.
+do $$ begin
+  if not exists (select 1 from information_schema.columns c where c.table_schema = 'public'
+       and c.table_name = 'sonar_model_runs' and c.column_name = 'state') then
+    alter table public.sonar_model_runs
+      add column state text not null default 'running' check (state in ('running', 'done', 'failed', 'legacy')),
+      add column tries smallint not null default 1 check (tries between 1 and 10),
+      add column lease_until timestamptz,
+      add column ended_at timestamptz;
+    update public.sonar_model_runs m set
+      state = case when r.status in ('complete', 'partial') then 'done'
+                   when r.status = 'failed' then 'failed'
+                   when m.created_at > now() - interval '15 minutes' then 'running' else 'legacy' end,
+      lease_until = case when r.id is null and m.created_at > now() - interval '15 minutes'
+                         then m.created_at + interval '15 minutes' end
+      from public.sonar_model_runs x left join public.sonar_research_runs r on r.id = x.run_id
+      where x.request_key = m.request_key;
+  end if;
+end $$;
 
-alter table public.sonar_model_runs
-  add column if not exists state text not null default 'running' check (state in ('running', 'done', 'failed')),
-  add column if not exists tries smallint not null default 1 check (tries between 1 and 10),
-  add column if not exists lease_until timestamptz,
-  add column if not exists ended_at timestamptz;
+-- A stored result says which execution made it. An older execution than the current one cannot store or replace one.
+alter table public.sonar_research_runs add column if not exists execution smallint;
+create or replace function public.sonar_run_execution()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare v_now smallint;
+begin
+  if new.execution is null then return new; end if;
+  if tg_op = 'UPDATE' and new.execution is not distinct from old.execution then return new; end if;
+  -- Waits for a copy that is taking the run at this moment.
+  select m.tries into v_now from public.sonar_model_runs m where m.run_id = new.id for share;
+  if v_now is not null and v_now <> new.execution then
+    raise exception 'superseded: a newer execution holds this run' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+drop trigger if exists sonar_run_execution on public.sonar_research_runs;
+create trigger sonar_run_execution before insert or update on public.sonar_research_runs
+  for each row execute function public.sonar_run_execution();
 
 -- Leases that ran out. Called before every reservation, and by the nightly clean-up.
 create or replace function public.sweep_sonar_model_usage()
@@ -70,18 +118,31 @@ begin
 end $$;
 
 -- Whether what was sent on one day, with this much more, is inside the limits. Null: it is. The caller
--- holds the lock. p_self is an attempt already on the list, so it is not counted twice.
-create or replace function public.sonar_model_refusal(
-  p_day date, p_purpose text, p_user uuid, p_org uuid, p_cost_micros bigint, p_exempt boolean, p_self uuid)
+-- holds the lock. p_self is an attempt already on the list, so it is not counted twice. Asked when a place is
+-- taken and again when the request goes out, so nothing that was removed in between lets one through.
+create or replace function public.sonar_model_refusal(p_day date, p_purpose text, p_attempt integer, p_user uuid,
+  p_org uuid, p_cost_micros bigint, p_exempt boolean, p_self uuid)
 returns text language plpgsql stable security definer set search_path = ''
 as $$
 declare
   c public.sonar_model_controls;
   v_all bigint; v_user bigint; v_org bigint; v_cost bigint; v_unpriced bigint;
 begin
+  -- A limit that is not there is not the same as no limit.
+  if (select count(*) from public.sonar_model_controls m where m.purpose in ('all', p_purpose)) < 2 then
+    return 'unknown_purpose';
+  end if;
+  if exists (select 1 from public.sonar_model_controls m
+             where m.purpose in ('all', p_purpose) and not m.enabled) then return 'disabled'; end if;
+  -- Reading intent with a model needs its limits set, not only its switch.
+  if p_purpose = 'intent' and exists (
+    select 1 from public.sonar_model_controls m
+    where (m.purpose in ('all', 'intent') and m.daily_cost_micros is null)
+       or (m.purpose = 'intent' and m.daily_requests is null)) then return 'no_budget'; end if;
+  if exists (select 1 from public.sonar_model_controls m
+             where m.purpose in ('all', p_purpose) and p_attempt > m.max_attempts) then return 'attempts'; end if;
   for c in select * from public.sonar_model_controls m
            where m.purpose in ('all', p_purpose) order by (m.purpose = 'all') desc loop
-    if not c.enabled then return 'disabled'; end if;
     -- Everything sent counts, whatever came of it. Only what was never sent does not.
     select count(*),
            count(*) filter (where a.user_id = p_user),
@@ -94,10 +155,10 @@ begin
         and (c.purpose = 'all' or a.purpose = c.purpose);
     if c.daily_requests is not null and v_all >= c.daily_requests then return 'global'; end if;
     if c.daily_cost_micros is not null then
-      if coalesce(p_cost_micros, c.unpriced_cost_micros) is null then return 'unpriced'; end if;
-      if v_unpriced > 0 and c.unpriced_cost_micros is null then return 'unpriced_usage'; end if;
-      if v_cost + v_unpriced * coalesce(c.unpriced_cost_micros, 0)
-         + coalesce(p_cost_micros, c.unpriced_cost_micros) > c.daily_cost_micros then return 'cost'; end if;
+      -- No price, no estimate: what is not known is not guessed.
+      if p_cost_micros is null then return 'unpriced'; end if;
+      if v_unpriced > 0 then return 'unpriced_usage'; end if;
+      if v_cost + p_cost_micros > c.daily_cost_micros then return 'cost'; end if;
     end if;
     -- Open now, whatever day it was reserved on.
     if c.max_in_flight is not null and (select count(*) from public.sonar_model_leases l
@@ -130,9 +191,6 @@ begin
   v_day := (clock_timestamp() at time zone 'utc')::date;
   perform public.sweep_sonar_model_usage();
 
-  if (select count(*) from public.sonar_model_controls m where m.purpose in ('all', p_purpose)) < 2 then
-    return query select null::uuid, 'unknown_purpose'; return;
-  end if;
   select max(a.attempt), bool_or(a.status = 'completed'), bool_or(a.status in ('reserved', 'dispatched'))
     into v_last, v_done, v_open
     from public.sonar_model_attempts a where a.operation_key = p_operation;
@@ -142,24 +200,7 @@ begin
   if p_attempt <> coalesce(v_last, 0) + 1 then
     return query select null::uuid, 'duplicate'; return;
   end if;
-  -- Reading intent with a model needs its limits set, not only its switch.
-  if p_purpose = 'intent' and exists (
-    select 1 from public.sonar_model_controls m
-    where (m.purpose in ('all', 'intent') and m.daily_cost_micros is null)
-       or (m.purpose = 'intent' and m.daily_requests is null)) then
-    return query select null::uuid,
-      case when (select m.enabled from public.sonar_model_controls m where m.purpose = 'intent')
-        then 'no_budget' else 'disabled' end;
-    return;
-  end if;
-  if exists (select 1 from public.sonar_model_controls m
-             where m.purpose in ('all', p_purpose) and p_attempt > m.max_attempts) then
-    return query select null::uuid,
-      case when exists (select 1 from public.sonar_model_controls m
-                        where m.purpose in ('all', p_purpose) and not m.enabled) then 'disabled' else 'attempts' end;
-    return;
-  end if;
-  v_no := public.sonar_model_refusal(v_day, p_purpose, p_user, p_org, p_cost_micros, p_exempt, null);
+  v_no := public.sonar_model_refusal(v_day, p_purpose, p_attempt, p_user, p_org, p_cost_micros, p_exempt, null);
   if v_no is not null then return query select null::uuid, v_no; return; end if;
 
   insert into public.sonar_model_attempts
@@ -174,8 +215,10 @@ begin
 end $$;
 
 -- 'sent' is the only answer that lets a request go out. 'expired': the place ran out or belongs to yesterday,
--- so take a new one. Anything else is the reason it may not be sent at all.
-create or replace function public.open_sonar_model_attempt(p_id uuid, p_exempt boolean default false)
+-- so take a new one. 'superseded': a newer execution has the run, or its time is over. Anything else is the
+-- reason it may not be sent at all. p_try is the execution that asks; a request outside a submission has none.
+create or replace function public.open_sonar_model_attempt(
+  p_id uuid, p_exempt boolean default false, p_try integer default null)
 returns text language plpgsql security definer set search_path = ''
 as $$
 declare a public.sonar_model_attempts; v_no text;
@@ -191,13 +234,23 @@ begin
     delete from public.sonar_model_leases l where l.attempt_id = p_id;
     return 'expired';
   end if;
-  v_no := public.sonar_model_refusal(a.day, a.purpose, a.user_id, a.org_id, a.reserved_micros, p_exempt, a.id);
+  if p_try is not null and a.run_id is not null and exists (
+       select 1 from public.sonar_model_runs m where m.run_id = a.run_id
+         and (m.state <> 'running' or m.tries <> p_try or m.lease_until <= clock_timestamp())) then
+    v_no := 'superseded';
+  else
+    v_no := public.sonar_model_refusal(a.day, a.purpose, a.attempt, a.user_id, a.org_id, a.reserved_micros,
+      p_exempt, a.id);
+  end if;
   if v_no is not null then
     update public.sonar_model_attempts x set status = 'cancelled', finished_at = clock_timestamp() where x.id = p_id;
     delete from public.sonar_model_leases l where l.attempt_id = p_id;
     return v_no;
   end if;
   update public.sonar_model_attempts x set status = 'dispatched', dispatched_at = clock_timestamp() where x.id = p_id;
+  -- The provider's time starts now, not when the place was taken, so the place is never given away under it.
+  update public.sonar_model_leases l set expires_at = clock_timestamp() + greatest(l.expires_at - a.created_at, interval '10 seconds')
+    where l.attempt_id = p_id;
   return 'sent';
 end $$;
 
@@ -247,6 +300,13 @@ begin
   select * into r from public.sonar_model_runs x
     where x.request_key = p_key and x.user_id is not distinct from p_user for update;
   if r.run_id is null then return query select false, null::uuid, null::smallint, null::text; return; end if;
+  -- The answer was stored and the copy that stored it stopped before it said so. It is finished, not cut off.
+  if r.state <> 'done' and exists (select 1 from public.sonar_research_runs q
+       where q.id = r.run_id and q.status in ('complete', 'partial')) then
+    update public.sonar_model_runs x set state = 'done', ended_at = coalesce(x.ended_at, clock_timestamp()), lease_until = null
+      where x.request_key = p_key;
+    return query select false, r.run_id, r.tries, 'done'::text; return;
+  end if;
   if r.tries < 3 and (r.state = 'failed' or (r.state = 'running'
        and coalesce(r.lease_until, r.created_at + interval '15 minutes') <= clock_timestamp())) then
     update public.sonar_model_runs x set state = 'running', tries = x.tries + 1, lease_until = v_until, ended_at = null
@@ -256,7 +316,16 @@ begin
   return query select false, r.run_id, r.tries, r.state;
 end $$;
 
-create or replace function public.end_sonar_run(p_run uuid, p_state text)
+-- Whether this execution still has the run. Asked before anything that lasts or costs: a charge, shared memory.
+create or replace function public.holds_sonar_run(p_run uuid, p_try integer)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.sonar_model_runs m
+    where m.run_id = p_run and m.state = 'running' and m.tries = p_try);
+$$;
+
+-- Only the execution that has the run ends it.
+create or replace function public.end_sonar_run(p_run uuid, p_state text, p_try integer)
 returns boolean language plpgsql security definer set search_path = ''
 as $$
 begin
@@ -264,30 +333,34 @@ begin
     raise exception 'Unknown end' using errcode = '22023';
   end if;
   update public.sonar_model_runs x set state = p_state, ended_at = clock_timestamp(), lease_until = null
-    where x.run_id = p_run and x.state = 'running';
+    where x.run_id = p_run and x.state = 'running' and x.tries = p_try;
   return found;
 end $$;
 
 revoke all on function public.sweep_sonar_model_usage(),
-  public.sonar_model_refusal(date, text, uuid, uuid, bigint, boolean, uuid),
-  public.open_sonar_model_attempt(uuid, boolean), public.take_sonar_run(text, uuid, uuid, integer),
-  public.end_sonar_run(uuid, text) from public, anon, authenticated, service_role;
-grant execute on function public.sweep_sonar_model_usage(), public.open_sonar_model_attempt(uuid, boolean),
-  public.take_sonar_run(text, uuid, uuid, integer), public.end_sonar_run(uuid, text) to service_role;
+  public.sonar_model_refusal(date, text, integer, uuid, uuid, bigint, boolean, uuid),
+  public.open_sonar_model_attempt(uuid, boolean, integer), public.take_sonar_run(text, uuid, uuid, integer),
+  public.end_sonar_run(uuid, text, integer), public.holds_sonar_run(uuid, integer) from public, anon, authenticated, service_role;
+revoke all on function public.sonar_run_execution() from public, anon, authenticated, service_role;
+grant execute on function public.sweep_sonar_model_usage(), public.open_sonar_model_attempt(uuid, boolean, integer),
+  public.take_sonar_run(text, uuid, uuid, integer), public.end_sonar_run(uuid, text, integer), public.holds_sonar_run(uuid, integer) to service_role;
 commit;
 ```
 
 ## Check
 
-Expect `t`, `t`, `f`, `f`, `f` and `0`.
+Expect `t`, `t`, `f`, `f`, `f`, `0`, `0` and `O`. The seventh number is finished research that could be run again.
 
 ```sql
-select has_function_privilege('service_role', 'public.open_sonar_model_attempt(uuid, boolean)', 'execute') as server_can_send,
+select has_function_privilege('service_role', 'public.open_sonar_model_attempt(uuid, boolean, integer)', 'execute') as server_can_send,
        has_function_privilege('service_role', 'public.take_sonar_run(text, uuid, uuid, integer)', 'execute') as server_can_take,
-       has_function_privilege('authenticated', 'public.open_sonar_model_attempt(uuid, boolean)', 'execute') as people_can_send,
-       has_function_privilege('service_role', 'public.sonar_model_refusal(date, text, uuid, uuid, bigint, boolean, uuid)', 'execute') as refusal_open,
+       has_function_privilege('authenticated', 'public.open_sonar_model_attempt(uuid, boolean, integer)', 'execute') as people_can_send,
+       has_function_privilege('service_role', 'public.sonar_model_refusal(date, text, integer, uuid, uuid, bigint, boolean, uuid)', 'execute') as refusal_open,
        (select enabled from public.sonar_model_controls where purpose = 'intent') as intent_on,
-       (select count(*) from public.sonar_model_controls where daily_cost_micros is not null or unpriced_cost_micros is not null) as money_set;
+       (select count(*) from public.sonar_model_controls where daily_cost_micros is not null) as money_set,
+       (select count(*) from public.sonar_model_runs m join public.sonar_research_runs r on r.id = m.run_id
+         where r.status in ('complete', 'partial') and m.state <> 'done') as finished_not_marked,
+       (select tgenabled from pg_trigger where tgname = 'sonar_run_execution') as fence;
 ```
 
 ## If something breaks

@@ -121,3 +121,30 @@ export function computeFilingProgress({
     stale: !closed && ingestAgeHours != null && ingestAgeHours > 24,
   };
 }
+
+/**
+ * How much of a quarter's filings has been read, in one line. A filing that has not been read is on file and its
+ * holdings are not in any total, which the share of managers that filed does not show.
+ * @param {{ period, completeness }|null} row  sec_13f_backfill_quarters
+ * @returns {{ period, text, whole: boolean }|null} null when it has not been counted
+ */
+export function readCoverage(row) {
+  const c = row?.completeness;
+  const eligible = Number(c?.eligible ?? c?.indexed);
+  const read = Number(c?.processed ?? c?.parsed);
+  if (!(eligible > 0) || !Number.isFinite(read)) return null;
+  const n = (v) => Number(v).toLocaleString('en-US');
+  const waiting = c.pending != null ? Number(c.pending) : eligible - read;
+  const failed = Number(c.failed || 0);
+  return {
+    period: String(row.period).slice(0, 10),
+    whole: waiting + failed === 0,
+    text: [
+      `${n(read)} of ${n(eligible)} filings read`,
+      waiting > 0 ? `${n(waiting)} waiting` : null,
+      failed > 0 ? `${n(failed)} could not be read` : null,
+    ]
+      .filter(Boolean)
+      .join(', '),
+  };
+}

@@ -40,9 +40,12 @@ export const PANEL_SOURCE = {
   valuation: 'estimates',
   /* Daily prices beside public economic series, which no plan limits. */
   factorSensitivity: 'price_performance',
+  /* Phase VI-B: the company's own releases and reports (engine/filing-panels.js). */
+  guidance: 'company_guidance',
+  filingFacts: 'filing_facts',
 };
 /* Worked out from other panels: each entry inside names its own sources (reasoning/assess.js,
    scenario/run.js). */
 export const DERIVED_PANELS = new Set(['reasoning', 'forward']);
 /* A status, with no figure from any dataset. */
-export const STATUS_PANELS = new Set(['valuationStatus']);
+export const STATUS_PANELS = new Set(['valuationStatus', 'readiness']);

@@ -16,7 +16,12 @@ import { breakEvenStudy } from './breakeven.js';
 import { earningsStudy } from './earnings.js';
 import { KIND_LABEL, SCENARIO_VERSION, checkStudy } from './figures.js';
 import { matrixStudy, modelOf, priceStudy, reverseStudy } from './valuation.js';
-import { sensitivityStudy } from './sensitivity.js';
+import { compareStudy } from './compare.js';
+import { debtProfile, debtStudy, refinancingStudy } from './debt.js';
+import { guidanceStudy } from './guided.js';
+import { returnsStudy } from './returns.js';
+import { segmentScenarioStudy, segmentStudy } from './segments.js';
+import { sensitivityStudy, stabilityStudy } from './sensitivity.js';
 import { thesisStudy } from './thesis.js';
 import { NO_SIGNAL, validatedSignals } from '../signals/registry.js';
 
@@ -43,6 +48,39 @@ const RUN = {
   thesis_conditions: ({ base, question }) => [thesisStudy(base, { question })],
   factor_sensitivity: ({ factors, ticker, ask }) => [
     sensitivityStudy(factors, { ticker, asked: ask.factors }),
+    ...(factors?.stability ? [stabilityStudy(factors, { ticker, asked: ask.factors })] : []),
+  ],
+  guidance_history: ({ base, panels, ticker }) => [
+    guidanceStudy({ guidance: panels?.guidance, panels, base, ticker }),
+  ],
+  debt_schedule: ({ base, panels, ticker, question, ask }) => {
+    const profile = debtProfile(panels?.filingFacts?.facts);
+    const cost = /\b(?:refinanc\w*|roll\w* over|rates?|interest|cost\w*|higher|if)\b/i.test(
+      question,
+    );
+    return [
+      debtStudy({ profile, base, ticker }),
+      ...(cost ? [refinancingStudy({ profile, base, ticker, said: ask.said })] : []),
+    ];
+  },
+  segments: ({ panels, ticker, question, ask }) => {
+    const facts = panels?.filingFacts?.facts;
+    const change =
+      Object.keys(ask.said).length || /\b(?:if|scenario|suppos\w+|assum\w+)\b/i.test(question);
+    return [
+      segmentStudy({ facts, ticker, question }),
+      ...(change ? [segmentScenarioStudy({ facts, ticker, question, said: ask.said })] : []),
+    ];
+  },
+  conditional_return: ({ base, question, ask }) => [
+    returnsStudy(base, { said: ask.said, question }),
+  ],
+  compare_companies: ({ base, others, question, ask }) => [
+    compareStudy([base, ...others.read.map((o) => baseOf(o.panels, o))].filter(Boolean), {
+      question,
+      said: ask.said,
+      dropped: others.dropped,
+    }),
   ],
 };
 
@@ -50,11 +88,20 @@ const RUN = {
  * @param {object} ask  ask.js forwardAsk()
  * @param {{ panels, valuation, factors, ticker, name, question }} q
  *   `factors`: engine/sensitivity-panel.js, only when it was asked for
+ *   `others`: the other companies of a comparison, each with its own panels (engine/compare-panels.js)
  * @returns {object|null} the `forward` panel
  */
 export function runForward(
   ask,
-  { panels, valuation = null, factors = null, ticker, name = null, question = '' },
+  {
+    panels,
+    valuation = null,
+    factors = null,
+    others = { read: [], dropped: [] },
+    ticker,
+    name = null,
+    question = '',
+  },
 ) {
   if (!ask) return null;
   const base = baseOf(panels, { ticker, name });
@@ -63,7 +110,7 @@ export function runForward(
   for (const id of ask.asks) {
     let got = [];
     try {
-      got = RUN[id]({ base, valuation, factors, ticker, question, ask });
+      got = RUN[id]({ base, panels, valuation, factors, others, ticker, question, ask });
     } catch {
       problems.push(`${id}: failed`);
       continue;
@@ -168,6 +215,23 @@ export function forwardLines(f) {
   if (ran.some((s) => s.id === 'capital_allocation'))
     out.push(
       'An accounting effect on earnings a share is not value created for owners. Say so, and do not name a best use.',
+    );
+  const has = (id) => ran.some((s) => s.id === id);
+  if (has('guidance_history'))
+    out.push(
+      'Guidance is what the company said it expects. Keep it apart from analysts’ estimates and from results, and give the date it was published.',
+    );
+  if (has('conditional_return'))
+    out.push(
+      'A price in a later year is not what the shares are worth today, and a price return is not a total return. Name which one each figure is.',
+    );
+  if (has('refinancing'))
+    out.push(
+      'The new borrowing rate is an assumption. Do not present it as what the company will pay.',
+    );
+  if (has('company_comparison'))
+    out.push(
+      'Say how the companies differ under the same assumptions. Do not name a winner or a best investment.',
     );
   if (f.forecast)
     out.push(

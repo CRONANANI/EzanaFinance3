@@ -11,6 +11,7 @@ import {
   ModelLimitError,
   claimSubmission,
   endSubmission,
+  holdsSubmission,
   ledgerRequired,
   operationKey,
   reserveMicros,
@@ -314,6 +315,7 @@ const next = (head) =>
     .match(/```sql\n([\s\S]*?)```/)[1];
 const open = (id, exempt = false) =>
   srv(`select public.open_sonar_model_attempt('${id}', ${exempt})`);
+const run4 = (i) => `dddddddd-0000-4000-8000-0000000001${String(i).padStart(2, '0')}`;
 const free = (s) => {
   pg.sql('alter table public.sonar_model_attempts disable trigger sonar_model_attempt_rules');
   pg.sql(s);
@@ -325,21 +327,50 @@ test('SQL 11: it goes on top of SQL 9, twice, and changes no row', (t) => {
   clear();
   const kept = reserve('research');
   pg.sql('delete from public.sonar_model_runs');
+  pg.sql(
+    `create table if not exists public.sonar_research_runs (id uuid primary key, status text, report jsonb)`,
+  );
+  /* Four earlier submissions: answered, failed, never stored, and one still running. */
+  for (const [i, st, age] of [
+    [1, 'complete', '9 days'],
+    [2, 'failed', '9 days'],
+    [3, null, '9 days'],
+    [4, null, '1 minute'],
+    [5, 'partial', '1 minute'],
+  ]) {
+    pg.sql(`insert into public.sonar_model_runs (request_key, run_id, user_id, created_at)
+      values ('${key(`old${i}`)}', '${run4(i)}', '${A}', now() - interval '${age}')`);
+    if (st) pg.sql(`insert into public.sonar_research_runs values ('${run4(i)}', '${st}', '{}')`);
+  }
   assert.equal(pg.sql(next('Before')), '4|0');
   pg.sql(next('Run'));
   pg.sql(next('Run'));
-  assert.equal(pg.sql(next('Check')), 't|t|f|f|f|0');
+  assert.equal(pg.sql(next('Check')), 't|t|f|f|f|0|0|O');
   assert.equal(status(kept), 'reserved');
+  assert.equal(
+    pg.sql(`select string_agg(state, ',' order by run_id) from public.sonar_model_runs`),
+    'done,failed,legacy,running,done',
+  );
+  const again = (i) =>
+    srv(
+      `select taken, state from public.take_sonar_run('${key(`old${i}`)}', gen_random_uuid(), '${A}')`,
+    );
+  assert.equal(again(1), 'f|done', 'answered research is never repeated');
+  assert.equal(again(3), 'f|legacy', 'and what was not stored is not called abandoned');
+  assert.equal(again(2), 't|running');
+  assert.equal(again(4), 'f|running');
   for (const role of ['anon', 'authenticated'])
     for (const s of [
       `select public.open_sonar_model_attempt('${kept}', false)`,
       `select * from public.take_sonar_run('${key()}', gen_random_uuid(), null)`,
-      `select public.end_sonar_run(gen_random_uuid(), 'done')`,
+      `select public.end_sonar_run(gen_random_uuid(), 'done', 1)`,
+      `select public.holds_sonar_run(gen_random_uuid(), 1)`,
       'select public.sweep_sonar_model_usage()',
     ])
       assert.throws(() => pg.sql(as(role, s)), /permission denied/, s);
   assert.throws(
-    () => srv("select public.sonar_model_refusal(current_date, 'all', null, null, 1, false, null)"),
+    () =>
+      srv("select public.sonar_model_refusal(current_date, 'all', 1, null, null, 1, false, null)"),
     /permission denied/,
   );
   clear();
@@ -382,6 +413,33 @@ test('SQL 11: limits are read again when a request is sent', (t) => {
   set('all', 'daily_requests = 1, daily_cost_micros = 1000, max_in_flight = 1, user_daily = 1');
   assert.equal(open(reserve('research')), 'sent');
   clear();
+  /* Nothing that disappears in between lets a request through. */
+  set('intent', 'enabled = true, daily_requests = 5, daily_cost_micros = 9000');
+  set('all', 'daily_cost_micros = 9000');
+  const budget = reserve('intent');
+  set('intent', 'daily_cost_micros = null');
+  assert.equal(open(budget), 'no_budget');
+  clear();
+  const second = reserve('research');
+  pg.sql(`update public.sonar_model_attempts set status = 'reserved' where false`);
+  pg.sql(`delete from public.sonar_model_controls where purpose = 'research'`);
+  assert.equal(open(second), 'unknown_purpose');
+  pg.sql(`insert into public.sonar_model_controls (purpose) values ('research')`);
+  clear();
+  /* The place is held for the provider's whole time, counted from the sending. */
+  const slow = reserve('research', { lease: 100 });
+  pg.sql(
+    `update public.sonar_model_attempts set created_at = now() - interval '60 seconds' where id = '${slow}'`,
+  );
+  pg.sql(`update public.sonar_model_leases set expires_at = now() + interval '40 seconds'`);
+  open(slow);
+  assert.equal(
+    pg.sql(
+      `select extract(epoch from expires_at - now()) > 95 from public.sonar_model_leases where attempt_id = '${slow}'`,
+    ),
+    't',
+  );
+  clear();
   const id = reserve('research');
   set('all', 'user_daily = 0');
   assert.equal(open(id, true), 'sent', 'a tester passes the personal limit only');
@@ -395,11 +453,13 @@ test('SQL 11: an unknown cost is never zero', (t) => {
   finish(lost, 'completed');
   set('all', 'daily_cost_micros = 10000');
   assert.equal(reserve('research'), 'unpriced_usage', 'a limit set after it');
-  set('all', 'unpriced_cost_micros = 6000');
-  ok(reserve('research', { cost: 4000 }));
-  assert.equal(reserve('research', { cost: 1 }), 'cost');
+  assert.equal(reserve('research', { cost: null }), 'unpriced', 'and no price is assumed');
+  assert.equal(
+    pg.sql(`select count(*) from public.sonar_model_attempts where confirmed_micros is not null`),
+    '0',
+    'what is not known stays not known',
+  );
   clear();
-  pg.sql('update public.sonar_model_controls set unpriced_cost_micros = null');
   /* Refused, and nobody said that it cost nothing. */
   set('all', 'daily_cost_micros = 1500');
   const a = reserve('research');
@@ -421,7 +481,7 @@ test('SQL 11: a submission that was cut off can be sent again, a finished one ne
   const run = 'dddddddd-0000-4000-8000-000000000001';
   const take = (user = A) =>
     `select taken, run_id, try, state from public.take_sonar_run('${k}', '${run}', ${q(user)})`;
-  const end = (s) => srv(`select public.end_sonar_run('${run}', '${s}')`);
+  const end = (s, at) => srv(`select public.end_sonar_run('${run}', '${s}', ${at})`);
   const first = await pg.parallel(Array.from({ length: 8 }, () => as('service_role', take())));
   assert.equal(first.filter((x) => x.out.startsWith('t|')).length, 1);
   assert.equal(srv(take()), `f|${run}|1|running`);
@@ -433,18 +493,62 @@ test('SQL 11: a submission that was cut off can be sent again, a finished one ne
     1,
     'one copy of the app',
   );
-  assert.equal(end('failed'), 't');
+  /* The first copy comes back late. It is not the one that has the run any more. */
+  const holds = (at) => srv(`select public.holds_sonar_run('${run}', ${at})`);
+  assert.deepEqual([holds(1), holds(2)], ['f', 't']);
+  assert.equal(end('done', 1), 'f');
+  const store = (at, text) =>
+    srv(`insert into public.sonar_research_runs (id, status, report, execution)
+      values ('${run}', 'failed', '{"by":"${text}"}', ${at})
+      on conflict (id) do update set report = excluded.report, execution = excluded.execution`);
+  pg.sql('grant all on public.sonar_research_runs to service_role');
+  assert.throws(() => store(1, 'late'), /superseded/);
+  store(2, 'newer');
+  assert.throws(() => store(1, 'late'), /superseded/);
+  assert.match(
+    pg.sql(`select report from public.sonar_research_runs where id = '${run}'`),
+    /newer/,
+  );
+  const late = reserve('research');
+  pg.sql(`update public.sonar_model_attempts set run_id = '${run}' where id = '${late}'`);
+  assert.equal(srv(`select public.open_sonar_model_attempt('${late}', true, 1)`), 'superseded');
+  assert.equal(status(late), 'cancelled', 'nothing was sent, so nothing is counted');
+  assert.equal(end('failed', 2), 't');
   assert.equal(srv(take()), `t|${run}|3|running`);
-  assert.equal(end('failed'), 't');
+  pg.sql(
+    `update public.sonar_model_runs set lease_until = now() - interval '1 second' where run_id = '${run}'`,
+  );
+  const over = reserve('research');
+  pg.sql(`update public.sonar_model_attempts set run_id = '${run}' where id = '${over}'`);
+  assert.equal(
+    srv(`select public.open_sonar_model_attempt('${over}', true, 3)`),
+    'superseded',
+    'its time is over',
+  );
+  assert.equal(end('failed', 3), 't');
   assert.equal(srv(take()), `f|${run}|3|failed`, 'three times and no more');
   const done = key('finished');
   srv(`select * from public.take_sonar_run('${done}', '${ORG}', ${q(A)})`);
-  srv(`select public.end_sonar_run('${ORG}', 'done')`);
+  srv(`select public.end_sonar_run('${ORG}', 'done', 1)`);
   assert.match(
     srv(`select * from public.take_sonar_run('${done}', '${ORG}', ${q(A)})`),
     /^f\|.*done$/,
   );
-  assert.equal(srv(`select public.end_sonar_run('${ORG}', 'failed')`), 'f', 'an end stays an end');
+  assert.equal(
+    srv(`select public.end_sonar_run('${ORG}', 'failed', 1)`),
+    'f',
+    'an end stays an end',
+  );
+  /* Stored, and then the copy stopped before it said that it was done. */
+  const half = key('stored');
+  srv(`select * from public.take_sonar_run('${half}', '${run4(9)}', ${q(A)})`);
+  pg.sql(`insert into public.sonar_research_runs (id, status) values ('${run4(9)}', 'complete')`);
+  pg.sql(`update public.sonar_model_runs set lease_until = now() - interval '1 second'`);
+  assert.match(
+    srv(`select * from public.take_sonar_run('${half}', '${run4(9)}', ${q(A)})`),
+    /^f\|.*done$/,
+  );
+  clear();
 });
 
 test('SQL 11: twenty copies at once cannot pass a limit between taking and sending', async (t) => {
@@ -467,7 +571,7 @@ test('SQL 11: recovery stops requests and drops nothing', () => {
   assert.doesNotMatch(back, /drop /i);
   assert.doesNotMatch(
     next('Run'),
-    /\b(?:drop|delete from public\.sonar_model_(?:attempts|runs|controls)|truncate)\b/i,
+    /\b(?:drop (?!trigger if exists sonar_run_execution)|delete from public\.sonar_model_(?:attempts|runs|controls)|truncate)\b/i,
   );
 });
 
@@ -603,6 +707,19 @@ test('only refusals a provider does not bill are recorded as free', async (t) =>
     assert.deepEqual([last.p_status, last.p_cost_micros], [status_, cost], String(code));
     t.mock.restoreAll();
   }
+});
+
+test('an execution that lost its run is told so, and an unanswered check is not a yes', async () => {
+  const say = (a) => setLedgerClient(() => ({ rpc: async () => a }));
+  say({ data: false });
+  assert.equal(await holdsSubmission('r', 1), false);
+  say({ data: true });
+  assert.equal(await holdsSubmission('r', 1), true);
+  say({ error: { code: '57014' } });
+  assert.equal(await holdsSubmission('r', 1), null);
+  say({ error: { code: 'PGRST202' } });
+  assert.equal(await holdsSubmission('r', 1), true, 'before SQL 11 there is no newer one');
+  resetLedger();
 });
 
 test('production counts every request or sends none', async () => {

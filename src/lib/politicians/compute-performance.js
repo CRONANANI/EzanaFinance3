@@ -2,7 +2,8 @@
  * Politician performance pipeline.
  *
  * Responsibilities:
- *   1. Ingest raw senate + house disclosures from FMP into
+ *   1. Read the disclosures already collected from the House clerk and the Senate
+ *      (`congress_trades`) into
  *      `congressional_trades` (normalized, with midpoint position size).
  *   2. For each (politician, year), simulate each buy against historical
  *      prices — entry on the transaction date, exit on the earlier of a
@@ -16,7 +17,7 @@
  */
 
 import { getAdminClient } from '@/lib/supabase';
-import { fetchChamberTrades, fetchHistoricalPriceOnDate } from './fmp-client';
+import { fetchHistoricalPriceOnDate } from './fmp-client';
 import {
   parseAmountRange,
   normalizePoliticianId,
@@ -26,6 +27,46 @@ import {
 
 const CURRENT_YEAR = new Date().getFullYear();
 const START_YEAR = 2016;
+
+const LABEL = {
+  purchase: 'Purchase',
+  sale: 'Sale (Full)',
+  sale_partial: 'Sale (Partial)',
+  exchange: 'Exchange',
+};
+const TRADES_PAGE = 1000;
+/**
+ * One page of a chamber's disclosed trades in a year, from the official filings (Dec 28 2026). The
+ * supplier's list by date was withdrawn: it now needs a symbol, and answered 400 to every weekly run.
+ */
+export async function officialTrades(admin, chamber, year, page) {
+  const { data, error } = await admin
+    .from('congress_trades')
+    .select(
+      'type, transaction_date, disclosure_date, ticker, amount_min, amount_max, source, source_url, congress_members!inner(first_name, last_name, party, state)',
+    )
+    .eq('chamber', chamber)
+    .not('ticker', 'is', null)
+    .gte('transaction_date', `${year}-01-01`)
+    .lte('transaction_date', `${year}-12-31`)
+    .order('id', { ascending: true })
+    .range(page * TRADES_PAGE, page * TRADES_PAGE + TRADES_PAGE - 1);
+  if (error) throw new Error(`congress_trades: ${error.message}`);
+  return (data || []).map((r) => ({
+    ticker: r.ticker,
+    transactionDate: r.transaction_date,
+    disclosureDate: r.disclosure_date,
+    type: LABEL[r.type] || r.type,
+    amount:
+      r.amount_max == null ? `$${r.amount_min ?? 0}` : `$${r.amount_min ?? 0} - $${r.amount_max}`,
+    firstName: r.congress_members?.first_name,
+    lastName: r.congress_members?.last_name,
+    party: r.congress_members?.party,
+    state: r.congress_members?.state,
+    source: r.source,
+    sourceUrl: r.source_url,
+  }));
+}
 
 /**
  * Top-level entry. Ingests the requested years, then recomputes their
@@ -42,8 +83,6 @@ export async function computeAllPoliticianPerformance(opts) {
 
   for (const year of years) {
     const yearStart = Date.now();
-    const from = `${year}-01-01`;
-    const to = `${year}-12-31`;
 
     for (const chamber of ['senate', 'house']) {
       let page = 0;
@@ -51,7 +90,7 @@ export async function computeAllPoliticianPerformance(opts) {
       while (pageCount < 50) {
         let trades = [];
         try {
-          trades = await fetchChamberTrades(chamber, from, to, page);
+          trades = await officialTrades(getAdminClient(), chamber, year, page);
         } catch (err) {
           console.error(`[compute] fetch ${chamber} ${year} page=${page}`, err);
           break;
@@ -61,7 +100,7 @@ export async function computeAllPoliticianPerformance(opts) {
         await persistTrades(trades, chamber, year);
         ingested += trades.length;
 
-        if (trades.length < 100) break;
+        if (trades.length < TRADES_PAGE) break;
         page += 1;
         pageCount += 1;
         await sleep(200);
@@ -75,7 +114,7 @@ export async function computeAllPoliticianPerformance(opts) {
   }
 
   console.log(
-    `[politician-perf] sync finished in ${Date.now() - startedAt}ms, total FMP rows ingested: ${ingested}, years: ${years.join(',')}`,
+    `[politician-perf] sync finished in ${Date.now() - startedAt}ms, total disclosed trades read: ${ingested}, years: ${years.join(',')}`,
   );
   return { ingested, years };
 }
@@ -128,7 +167,14 @@ async function persistTrades(trades, chamber, year) {
 
   if (rows.length === 0) return;
 
-  for (const chunk of chunked(rows, 500)) {
+  /* Two trades of one member in one symbol on one day share a key. The larger one stands for both, because
+     one write may not touch a row twice. */
+  const byKey = new Map();
+  for (const r of rows) {
+    const k = [r.politician_id, r.symbol, r.transaction_date, r.transaction_type].join('|');
+    if (!(byKey.get(k)?.amount_midpoint >= r.amount_midpoint)) byKey.set(k, r);
+  }
+  for (const chunk of chunked([...byKey.values()], 500)) {
     const { error } = await supabase.from('congressional_trades').upsert(chunk, {
       onConflict: 'politician_id,symbol,transaction_date,transaction_type',
     });

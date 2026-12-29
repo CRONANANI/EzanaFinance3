@@ -1,9 +1,9 @@
 # SQL 7: private by default, and the second sign-in step in the database
 
-**Status: the first version of Part A (December 28, 2026, 23:18 UTC) and of the Part B list (23:32) ran on production.
-This corrected version has not run. Part B, step 2, which is the same in both versions, has run 5 times: 125 tables ask
-for the second sign-in step and 118 do not yet.** Start again here with Part A: it goes on from the first version and keeps what that did,
-the journal switch included. Tested from that exact state, with every production table and rule
+**Status: Part A, this corrected version, ran on production on December 29, 2026, about 01:55 UTC, over the first version of
+December 28. All 29 of its functions match this file. The Part B list ran again after it. Part B, step 2, has run 5 of
+10 times: 125 tables ask for the second sign-in step and 118 do not yet.** Go on with Part B, step 2, until none is
+left, then its check. Tested from that exact state, with every production table and rule
 (`npm run test:security-db-final`). Needs SQL 4, 6 and 8, which are all on production.
 
 ## Why
@@ -981,6 +981,9 @@ insert into public.protected_resources (kind, name, access, visitors) values
   ('function', 'sonar_run_publishable(uuid)', 'personal', false);
 insert into public.protected_resources (kind, name, access) select 'bucket', x, 'public' from regexp_split_to_table('avatars congress-photos', '\s+') x;
 insert into public.protected_resources (kind, name, access) select 'bucket', x, 'private' from regexp_split_to_table('org-uploads pitch-deliverables org-dossiers', '\s+') x;
+insert into public.protected_resources (kind, name, access) select 'table', 'company_guidance', 'server' where to_regclass('public.company_guidance') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'company_report_facts', 'server' where to_regclass('public.company_report_facts') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'company_outlook_reads', 'server' where to_regclass('public.company_outlook_reads') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'organization_licences', 'server' where to_regclass('public.organization_licences') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_attempts', 'server' where to_regclass('public.sonar_model_attempts') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_controls', 'server' where to_regclass('public.sonar_model_controls') is not null;

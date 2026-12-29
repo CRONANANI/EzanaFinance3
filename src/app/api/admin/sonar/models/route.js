@@ -19,7 +19,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  *
  *   GET  ?day=YYYY-MM-DD   { ready, settings, controls, usage }. A UTC day; totals by purpose, no person
  *   POST { purpose, enabled?, daily_requests?, user_daily?, org_daily?, daily_cost_micros?,
- *          max_in_flight?, max_attempts?, unpriced_cost_micros?, confirm? }   changes one purpose. Works on the next call
+ *          max_in_flight?, max_attempts?, confirm? }   changes one purpose. Works on the next call
  */
 export const GET = withAdmin('sonar.models.read', async (request) => {
   const day = new URL(request.url).searchParams.get('day') || today();

@@ -109,3 +109,12 @@ await t('fan-out: retries fast failures, started on ack timeout, group limits', 
 });
 
 console.log(`\n${n} dispatcher tests passed`);
+
+/* Phase VI-B: two jobs were set to minutes the dispatcher never looks at, and had never run. */
+for (const j of DISPATCH_JOBS) {
+  const [minute, hours] = j.schedule.split(' ');
+  assert.equal(minute, '0', `${j.id} is never due`);
+  const list = hours.startsWith('*/') ? [Number(hours.slice(2))] : hours.split(',').map(Number);
+  assert.ok(hours === '*' || list.every((h) => h % 3 === 0), `${j.id}: hours ${hours}`);
+}
+console.log('every dispatched job is due at a time the dispatcher looks');

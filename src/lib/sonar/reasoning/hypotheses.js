@@ -96,6 +96,35 @@ const events =
       },
     };
   };
+/* The company's own outlook raised or lowered while the shares moved (Phase VI-B). A date and a direction. */
+const near = (a, b, n) => Math.abs(Date.parse(a) - Date.parse(b)) <= n * 864e5;
+const outlook = ({ panels, falling }) => {
+  const h = list(panels.guidance?.history);
+  if (!h.length) return { missing: 'numerical guidance from the company', of: 'guidance' };
+  const w = panels.catalysts?.window || panels.performance?.window || null;
+  const during = h.filter((g) =>
+    w?.from && w?.to
+      ? g.publishedAt >= w.from.slice(0, 10) &&
+        Date.parse(g.publishedAt) <= Date.parse(w.to) + 864e5
+      : near(g.publishedAt, new Date(), 365),
+  );
+  const at = (status) => during.find((g) => g.status === status && g.before);
+  const down = at('lowered') || during.find((g) => g.status === 'withdrawn');
+  const up = at('raised');
+  if (!down === !up) return {};
+  const g = down || up;
+  const move = list(panels.catalysts?.catalysts).find(
+    (c) => c.date && near(c.date, g.publishedAt, 2) && Math.abs(num(c.abnormal) ?? 0) >= 0.012,
+  );
+  const finding = {
+    text: `The company ${g.status} its own ${String(g.metric).replace(/_/g, ' ')} outlook${g.period ? ` for ${g.period}` : ''} on ${g.publishedAt}.`,
+    from: 'guidance',
+    panels: ['guidance'],
+    period: g.publishedAt,
+    grade: move ? 'direct' : 'indirect',
+  };
+  return Boolean(down) === falling ? { for: finding } : { against: finding };
+};
 const largest = (panels) =>
   [...list(panels?.segments?.segments)].sort((a, b) => b.share - a.share)[0] || null;
 const RESULTS = /earnings|results|guidance|outlook/i;
@@ -233,6 +262,19 @@ export const HYPOTHESES = [
     },
   ),
   H(
+    'outlook_changed',
+    'The company changed its own outlook',
+    'New figures from the company change what the coming years are expected to earn.',
+    {
+      about: ['falling', 'rising'],
+      /* Asked only where guidance was looked for. */
+      when: (panels) => Boolean(panels.guidance),
+      assumes: ['Investors had relied on the earlier figures'],
+      tests: [outlook, events(RESULTS)],
+      limit: 'Only figures in results releases. Whether analysts expected them is not read.',
+    },
+  ),
+  H(
     'stronger_profit',
     'Profit per dollar of sales improved',
     'When profit grows faster than sales, each share is worth more for the same sales.',
@@ -348,41 +390,43 @@ export function testHypotheses(about, { panels = {}, relations = [] } = {}) {
   if (!about.size) return [];
   const rel = (id) => relations.find((r) => r.id === id);
   const order = ['partially_supported', 'supported', 'contradicted', 'unresolved'];
-  const done = asked(about).map((h) => {
-    const found = h.tests.map((t) => t({ rel, panels, about, falling: about.has('falling') }));
-    const supporting = found.map((f) => f.for).filter(Boolean);
-    const against = found.map((f) => f.against).filter(Boolean);
-    const unavailable = [
-      ...new Map(found.filter((f) => f.missing).map((f) => [f.missing, f])).values(),
-    ];
-    const missingNeed = h.needs.some((n) => unavailable.some((u) => u.of === n));
-    /* Two readings of one record are one finding. */
-    const records = new Set(supporting.map((f) => f.from));
-    const status =
-      records.size >= 2 &&
-      supporting.some((f) => f.grade === 'direct') &&
-      !against.length &&
-      !missingNeed
-        ? 'supported'
-        : supporting.length
-          ? 'partially_supported'
-          : against.length
-            ? 'contradicted'
-            : 'unresolved';
-    return {
-      id: h.id,
-      hypothesis: h.hypothesis,
-      mechanism: h.mechanism,
-      assumptions: h.assumes,
-      required: h.needs,
-      supporting,
-      against,
-      unavailable: unavailable.map((u) => u.missing),
-      immaterial: found.map((f) => f.small).filter(Boolean),
-      limitation: h.limit,
-      status,
-    };
-  });
+  const done = asked(about)
+    .filter((h) => !h.when || h.when(panels))
+    .map((h) => {
+      const found = h.tests.map((t) => t({ rel, panels, about, falling: about.has('falling') }));
+      const supporting = found.map((f) => f.for).filter(Boolean);
+      const against = found.map((f) => f.against).filter(Boolean);
+      const unavailable = [
+        ...new Map(found.filter((f) => f.missing).map((f) => [f.missing, f])).values(),
+      ];
+      const missingNeed = h.needs.some((n) => unavailable.some((u) => u.of === n));
+      /* Two readings of one record are one finding. */
+      const records = new Set(supporting.map((f) => f.from));
+      const status =
+        records.size >= 2 &&
+        supporting.some((f) => f.grade === 'direct') &&
+        !against.length &&
+        !missingNeed
+          ? 'supported'
+          : supporting.length
+            ? 'partially_supported'
+            : against.length
+              ? 'contradicted'
+              : 'unresolved';
+      return {
+        id: h.id,
+        hypothesis: h.hypothesis,
+        mechanism: h.mechanism,
+        assumptions: h.assumes,
+        required: h.needs,
+        supporting,
+        against,
+        unavailable: unavailable.map((u) => u.missing),
+        immaterial: found.map((f) => f.small).filter(Boolean),
+        limitation: h.limit,
+        status,
+      };
+    });
   return done
     .map((h) => ({
       ...h,

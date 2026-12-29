@@ -66,6 +66,8 @@ export async function recordRun(
     controls = null,
     parentRunId = null,
     attachmentName = null,
+    /* Which execution of the submission made this (model-ledger.js). The database refuses an older one. */
+    execution = null,
   } = {},
 ) {
   if (!admin || !run?.runId) return { snapshotStored: false };
@@ -145,8 +147,19 @@ export async function recordRun(
   if (controls && typeof controls === 'object') row.controls = controls;
   if (parentRunId) row.parent_run_id = parentRunId;
   if (attachmentName) row.attachment_name = String(attachmentName).slice(0, 120);
+  if (execution) row.execution = execution;
   let snapshotStored = Boolean(row.snapshot);
   let { error } = await admin.from('sonar_research_runs').upsert(row, { onConflict: 'id' });
+  /* SQL 11 is not there yet, so no execution can be newer. */
+  if (
+    error &&
+    'execution' in row &&
+    ['42703', 'PGRST204'].includes(error.code) &&
+    /execution/.test(error.message || '')
+  ) {
+    delete row.execution;
+    ({ error } = await admin.from('sonar_research_runs').upsert(row, { onConflict: 'id' }));
+  }
   /* The controls column is not migrated yet: keep the run without it. */
   if (
     error &&

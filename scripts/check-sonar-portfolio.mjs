@@ -1245,7 +1245,7 @@ test('privacy: a personal answer is private and never filed under an organizatio
     route,
     /const filedUnder = portfolioAsk \? run\.orgId \|\| null : orgId;\s+const madeFrom = \{\s+orgId: filedUnder,\s+attachment: Boolean\(attachment\),\s+parentScope,/,
   );
-  assert.match(route, /answered \? rememberRun\(admin, run, madeFrom\)/);
+  assert.match(route, /answered && held \? rememberRun\(admin, run, madeFrom\)/);
   assert.match(route, /orgId: filedUnder,\s+snapshot,/);
   assert.match(route, /readPreviousPortfolio\(\s*admin,\s*access\.user\.id,/);
   assert.match(

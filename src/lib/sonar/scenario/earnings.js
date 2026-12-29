@@ -13,6 +13,7 @@
  * No set is given a likelihood. The middle one is not "the expected one". Pure.
  */
 import { assume, firstOf, stated } from './assumptions.js';
+import { guidedGrowth } from './guided.js';
 import { figure, money, ok, pct, points, share, signed, times } from './figures.js';
 
 export const EARNINGS_VERSION = 'earnings-scenario-v1';
@@ -69,7 +70,14 @@ export function belowLine(base) {
 export function centre(base, said = {}) {
   const est = estimateGrowth(base);
   const past = base.revenueGrowth[0];
+  /* The company's own outlook comes before analysts' estimates of it. */
+  const own = guidedGrowth(base.guidance, base);
   const growth = firstOf(
+    own &&
+      assume('revenue_growth', own.value, 'guidance', {
+        basis: `middle of the company’s own outlook for ${own.period}, ${own.text}`,
+        asOf: own.publishedAt,
+      }),
     est &&
       assume('revenue_growth', est.value, 'estimate', {
         basis: `consensus revenue for the fiscal year ending ${est.end}${est.analysts ? `, ${est.analysts} analysts` : ''}, over the year before`,
@@ -327,6 +335,10 @@ export function earningsStudy(base, said = {}) {
         ? ['An operating margin above 60% is rare, and holding it is an assumption in itself.']
         : []),
     ],
-    panels: [...base.panels, ...(base.estimates?.length || base.price ? ['expectations'] : [])],
+    panels: [
+      ...base.panels,
+      ...(base.estimates?.length || base.price ? ['expectations'] : []),
+      ...(c.plain.origin === 'guidance' ? ['guidance'] : []),
+    ],
   };
 }

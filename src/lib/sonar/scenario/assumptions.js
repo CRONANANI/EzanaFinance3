@@ -5,8 +5,7 @@
  * reader gave is never replaced by another:
  *
  *   user          stated in the question
- *   guidance      the company's own outlook, from a filing or a call. None is stored in a form that can be
- *                 used in a calculation yet, so no method claims it
+ *   guidance      the company's own numerical outlook, from its results release (scenario/guided.js)
  *   estimate      a dated consensus of analysts
  *   history       what the company did in a stated period, carried forward
  *   default       a convention of the method, the same for every company
@@ -52,6 +51,9 @@ export const ASSUMPTIONS = {
   dividend_change: A('Change in the dividend', 'pct', -1, 10),
   asset_life: A('Years the investment is used', 'years', 1, 50),
   fixed_costs: A('Operating costs that stay when revenue falls', 'pct', 0, 1),
+  refinanced_share: A('Part of maturing debt that is borrowed again', 'pct', 0, 1),
+  others_change: A('Change in the other segments and corporate costs', 'pct', -1, 3),
+  dividend_yield: A('Dividends a year, share of the price', 'pct', 0, 0.3),
   market_shock: A('Fall or rise of the market', 'pct', -0.95, 2),
   sector_shock: A('Fall or rise of a sector', 'pct', -0.95, 2),
   security_shock: A('Fall or rise of a holding', 'pct', -1, 5),

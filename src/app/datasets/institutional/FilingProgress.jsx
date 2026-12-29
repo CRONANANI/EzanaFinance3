@@ -111,6 +111,13 @@ export default function FilingProgress({ progress }) {
         </p>
       ) : null}
 
+      {progress.read ? (
+        <p className="inst-fp-line inst-muted">
+          {progress.read.text}
+          {progress.read.whole ? '' : '. Totals hold only what was read'}
+        </p>
+      ) : null}
+
       <p className="inst-fp-foot">
         {timeET(progress.lastIngestedAt) ? `Updated ${timeET(progress.lastIngestedAt)} · ` : ''}
         *expected = filers last quarter

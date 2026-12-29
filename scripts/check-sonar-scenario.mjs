@@ -751,3 +751,542 @@ test('the model is asked about a sure reading that leaves something out, and is 
   assert.equal(calls, 0);
   assert.equal(r.resolution.modelMode, 'off');
 });
+
+/* ── Phase VI-B ────────────────────────────────────────────────────────── */
+
+const { guidanceStudy, guidedGrowth, endOf } = await lib('guided');
+const { debtStudy, refinance, refinancingStudy } = await lib('debt');
+const { segmentStudy, segmentScenarioStudy } = await lib('segments');
+const { returnsOf, returnsStudy } = await lib('returns');
+const { compareStudy } = await lib('compare');
+const { factorStress, canAdd, saysOnTop } = await lib('factor-stress');
+const { stabilityOf, stabilityStudy } = await lib('sensitivity');
+const { DATASETS, HISTORY_NEEDS } = await import('../src/lib/sonar/readiness/contracts.js');
+const { STATES, holdBack, readinessLines, readinessOf } =
+  await import('../src/lib/sonar/readiness/state.js');
+const { factsPanel, guidancePanel } = await import('../src/lib/sonar/engine/filing-panels.js');
+const { buildComparePanels } = await import('../src/lib/sonar/engine/compare-panels.js');
+
+const says = (o) => JSON.stringify(o);
+const guided = (x) => ({
+  metric: 'revenue',
+  unit: 'money',
+  currency: 'USD',
+  low: 99 * B,
+  high: 103 * B,
+  point: null,
+  growth: false,
+  period: 'FY2026',
+  basis: null,
+  resolved: true,
+  accession: 'a',
+  publishedAt: '2026-08-01',
+  ...x,
+});
+const CALENDAR = { fiscalYear: 2025, period: 'FY', end: '2025-12-31' };
+
+test('guidance: in force, compared only on the same basis, and used before analysts’ estimates', () => {
+  assert.ok(
+    Math.abs(Date.parse(endOf('Q3 FY2026', CALENDAR)) - Date.parse('2026-09-30')) < 5 * 864e5,
+  );
+  const guidance = guidancePanel(
+    [
+      guided({}),
+      guided({
+        period: 'FY2025',
+        low: 90 * B,
+        high: 91 * B,
+        accession: 'z',
+        publishedAt: '2025-11-01',
+      }),
+      guided({
+        metric: 'operating_margin',
+        unit: 'share',
+        low: 0.3,
+        high: 0.31,
+        period: 'FY2025',
+        basis: 'non_gaap',
+        accession: 'z',
+        publishedAt: '2025-11-01',
+      }),
+    ],
+    { calendar: CALENDAR, read: 2, from: '2025-11-01' },
+  );
+  const panels = { ...PANELS, guidance };
+  const b = baseOf(panels, { ticker: 'TEST' });
+  const s = guidanceStudy({ guidance, panels, base: b, ticker: 'TEST' });
+  fine(s);
+  assert.match(s.says, /In force: Revenue, FY2026/);
+  const text = says(s.records);
+  assert.match(text, /Reported: \$92 billion, above the range/);
+  assert.ok(
+    !/adjusted[^"]*"[^}]*Reported/.test(text),
+    'an adjusted margin is not set beside a reported one',
+  );
+  near(guidedGrowth(guidance, b).value, 101 / 92 - 1);
+  const e = earningsStudy(b, {});
+  assert.equal(
+    e.assumptions.find((a) => a.of === 'revenue_growth' && a.origin === 'guidance')?.origin,
+    'guidance',
+  );
+  assert.ok(e.panels.includes('guidance'));
+  const own = earningsStudy(b, readAssumptions('What if revenue growth is 3%?'));
+  assert.ok(
+    own.assumptions.some((a) => a.origin === 'user' && a.value === 0.03),
+    'the reader’s value stays',
+  );
+  const none = guidanceStudy({ guidance: guidancePanel([]), panels, base: b, ticker: 'TEST' });
+  assert.ok(none.status === 'none' && none.why);
+});
+
+const fact = (kind, metric, value, x = {}) => ({
+  kind,
+  metric,
+  value,
+  member: '',
+  label: null,
+  span: 'instant',
+  end: '2025-12-31',
+  ...x,
+});
+const DEBT = [
+  fact('debt', 'due_year_1', 10 * B),
+  fact('debt', 'due_year_2', 5 * B),
+  fact('debt', 'due_year_3', 5 * B),
+  fact('debt', 'due_year_4', 0),
+  fact('debt', 'due_year_5', 10 * B),
+  fact('debt', 'due_later', 10 * B),
+  fact('debt', 'long_term_debt', 40 * B),
+  fact('debt', 'cash', 30 * B),
+  fact('debt', 'interest_expense', 1.2 * B, { span: 'year', start: '2025-01-01' }),
+];
+
+test('debt: only what falls due is refinanced, and no rate is made up', () => {
+  const run = (q, facts = DEBT) =>
+    runForward(forwardAsk(q, { company: 'TEST' }), {
+      panels: { ...PANELS, filingFacts: { facts } },
+      ticker: 'TEST',
+      question: q,
+    });
+  const f = run('What happens if it has to refinance its debt at 6%?');
+  const [d, r] = ['debt_maturity', 'refinancing'].map((id) => f.studies.find((s) => s.id === id));
+  [d, r].forEach(fine);
+  /* 1.2 on 40 is 3%. Three points more on 10, then 15, 20, 20 and 30. */
+  near(r.outputs.find((o) => o.id === 'added_0_0').value, 0.3 * B);
+  near(r.outputs.find((o) => o.id === 'added_0_4').value, 0.9 * B);
+  assert.deepEqual(
+    refinance([10, null, 10], 0.03, 0.05).map((v) => Number(v.toFixed(4))),
+    [0.2, 0.2, 0.4],
+  );
+  assert.match(says(r.limits), /not worked out from Treasury/);
+  assert.deepEqual(d.sources, ['filing_facts']);
+  /* Nothing filed about a rate: it says so. */
+  const bare = run(
+    'What happens if it has to refinance its debt at 6%?',
+    DEBT.filter((x) => x.metric !== 'interest_expense'),
+  );
+  assert.equal(bare.studies.find((s) => s.id === 'refinancing').status, 'none');
+  assert.equal(debtStudy({ profile: null, ticker: 'TEST' }).status, 'none');
+});
+
+test('segments: the company total holds after one changes, and corporate costs stay', () => {
+  const s = (metric, member, value, end) =>
+    fact(member ? 'segment' : 'total', metric, value * B, {
+      member: member || '',
+      label: member || null,
+      span: 'year',
+      end,
+    });
+  const facts = [
+    s('revenue', 'Cloud', 60, '2025-12-31'),
+    s('revenue', 'Cloud', 40, '2024-12-31'),
+    s('operating_income', 'Cloud', 24, '2025-12-31'),
+    s('revenue', 'Devices', 35, '2025-12-31'),
+    s('revenue', 'Devices', 35, '2024-12-31'),
+    s('operating_income', 'Devices', 5, '2025-12-31'),
+    s('revenue', null, 92, '2025-12-31'),
+    s('operating_income', null, 22, '2025-12-31'),
+  ];
+  const a = segmentStudy({ facts, ticker: 'TEST' });
+  fine(a);
+  assert.match(says(a.table), /Corporate and eliminations/);
+  const q = 'What if the Cloud segment revenue grows 10%?';
+  const b = segmentScenarioStudy({ facts, ticker: 'TEST', question: q, said: readAssumptions(q) });
+  fine(b);
+  near(b.outputs.find((o) => o.id === 'total_0').value, 98 * B);
+  near(b.outputs.find((o) => o.id === 'income_0').value, (22 + 66 * 0.4 - 24) * B);
+  assert.equal(segmentStudy({ facts: [], ticker: 'TEST' }).status, 'none');
+});
+
+test('returns: a price then, its value today, price return and total return are four figures', () => {
+  const r = returnsOf({
+    eps: 10,
+    growth: 0.1,
+    multiple: 20,
+    years: 2,
+    rate: 0.1,
+    price: 200,
+    dividend: 4,
+    dividendGrowth: 0,
+  });
+  near(r.price, 242);
+  near(r.value, 200);
+  near(r.change, 0.21);
+  near(r.yearly, 0.1);
+  near(r.total, (242 + 8) / 200 - 1);
+  near(r.dividendValue, 4 / 1.1 + 4 / 1.21);
+  /* The yearly total return gives the price back. */
+  near(4 / (1 + r.totalYearly) + 246 / (1 + r.totalYearly) ** 2, 200, 1e-4);
+  const s = returnsStudy(base, { said: {} });
+  fine(s);
+  const label = Object.fromEntries(s.outputs.map((o) => [o.id, o.label]));
+  assert.match(label.price_return, /not total return/);
+  assert.ok(label.total_return);
+  const dry = returnsStudy({ ...base, dividends: null }, { said: {} });
+  assert.ok(
+    !dry.outputs.some((o) => /total/.test(o.id)),
+    'no dividend assumption, no total return',
+  );
+  assert.ok(!/fair value/i.test(says(s.outputs)));
+});
+
+test('several companies: one set of assumptions, gaps named, a limit on how many', async () => {
+  const other = baseOf(
+    {
+      ...PANELS,
+      financials: {
+        ...PANELS.financials,
+        ticker: 'LOSS',
+        quarters: PANELS.financials.quarters.map((x) => ({
+          ...x,
+          operating_income: -B,
+          net_income: -B,
+        })),
+        earningsBase: [{ periodEnd: '2026-09-30', netIncome: -4 * B, shares: 2 * B }],
+      },
+    },
+    { ticker: 'LOSS' },
+  );
+  const twin = { ...base, ticker: 'TWIN' };
+  const s = compareStudy([base, twin, other], { question: 'Which price needs the most growth?' });
+  fine(s);
+  const row = s.table.rows.find((r) => r.id === 'implied_growth').cells;
+  assert.equal(row[0].text, row[1].text, 'the same figures and assumptions give the same answer');
+  assert.ok(row[2].value == null && row[2].why);
+  assert.equal(s.status, 'partial');
+  assert.ok(!/\b(?:best|better|winner)\b/i.test(s.says));
+  const own = compareStudy([base, twin], { question: 'earnings if growth slows' });
+  assert.ok(
+    own.assumptions.some((a) => /TWIN only/.test(a.label)),
+    'a company’s own assumption says whose it is',
+  );
+  const calls = [];
+  const runners = Object.fromEntries(
+    ['company_financials', 'estimates', 'capex_monetization', 'balance_sheet'].map((k) => [
+      k,
+      async ({ ticker }) => {
+        calls.push(ticker);
+        return ticker === 'C' ? { items: [] } : { layout: { financials: PANELS.financials } };
+      },
+    ]),
+  );
+  const got = await buildComparePanels({
+    companies: 'A B C D'.split(' ').map((ticker) => ({ ticker })),
+    first: 'A',
+    depth: 'standard',
+    runners,
+    ctx: {},
+  });
+  assert.deepEqual(
+    got.read.map((x) => x.ticker),
+    ['B'],
+  );
+  assert.deepEqual(got.dropped.map((x) => x.ticker).sort(), ['C', 'D']);
+  assert.ok(
+    !calls.includes('A') && !calls.includes('D'),
+    'the first is not read twice, one over the limit not at all',
+  );
+});
+
+test('stress, added up: joint links once each, own moves on top only when said', () => {
+  const joint = {
+    AAA: {
+      crowded: false,
+      market: { value: 1.2, t: 9 },
+      rows: [
+        { key: 'rates', perUnit: -0.05, t: -3 },
+        { key: 'oil', perUnit: 0.4, t: 0.5 },
+      ],
+    },
+  };
+  const q = {
+    holdings: [
+      { ticker: 'AAA', weight: 0.5 },
+      { ticker: 'BBB', weight: -0.2 },
+    ],
+    cash: 0.7,
+    shocks: [
+      { kind: 'market', size: -0.1 },
+      { kind: 'factor', target: 'rates', size: 0.01 },
+      { kind: 'factor', target: 'oil', size: 0.2 },
+      { kind: 'security', target: 'AAA', size: -0.1 },
+    ],
+    joint,
+  };
+  near(factorStress({ ...q, onTop: true }).impact, 0.5 * (-0.12 - 0.05 - 0.1));
+  const whole = factorStress(q);
+  near(whole.impact, 0.5 * -0.1, 1e-9);
+  const r = factorStress({ ...q, onTop: true });
+  assert.deepEqual([r.unclear.oil, r.unmodelled], [['AAA'], ['BBB']]);
+  near(
+    r.byFactor.reduce((s, f) => s + f.impact, 0),
+    r.impact,
+  );
+  const floor = factorStress({ ...q, shocks: [{ kind: 'market', size: -0.9 }], joint });
+  near(floor.impact, -0.5);
+  assert.ok(
+    canAdd(q.shocks) &&
+      !canAdd([{ kind: 'market' }]) &&
+      saysOnTop('and another 10% on top') &&
+      !saysOnTop('NVDA falls 10%'),
+  );
+});
+
+test('windows: each says its days and error, and a link that reversed is not called steady', () => {
+  let x = 7;
+  const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647 - 0.5) * 0.02;
+  const day = (i) => new Date(Date.UTC(2021, 11, 20) + i * 864e5).toISOString().slice(0, 10);
+  const make = (link) => {
+    const [closes, market, oil] = [[], [], []];
+    let [a, m, o] = [100, 100, 60];
+    for (let i = 0; i < 1830; i += 1) {
+      const [dm, dO] = [rnd(), rnd() * 2];
+      m *= 1 + dm;
+      o *= 1 + dO;
+      a *= 1 + dm + link(i) * dO + rnd() / 4;
+      const date = day(i);
+      closes.push({ date, close: a });
+      market.push({ date, close: m });
+      oil.push({ date, value: o });
+    }
+    return { closes, market, series: { DCOILWTICO: oil } };
+  };
+  const steady = stabilityOf(make(() => 0.3));
+  const key = Object.keys(steady.factors)[0];
+  assert.deepEqual(
+    steady.windows.map((w) => w.id),
+    ['y5', 'y3', 'y2', 'y1', 'm6'],
+  );
+  assert.ok(['steady', 'shifting'].includes(steady.factors[key]));
+  const r = steady.windows[0].rows[0];
+  assert.ok(r.low < r.effect && r.effect < r.high && r.r2 > 0.5 && r.observations > 1000);
+  assert.equal(stabilityOf(make((i) => (i < 1450 ? 0.5 : -0.5))).factors[key], 'reversed');
+  const s = stabilityStudy({ status: 'ok', stability: steady }, { ticker: 'TEST' });
+  fine(s);
+  const short = make(() => 0.3);
+  const cut = stabilityOf({ ...short, closes: short.closes.slice(-400) });
+  assert.ok(
+    cut.missing.includes('5 years') && !cut.windows.some((w) => w.id === 'y5'),
+    'not filled with a shorter one',
+  );
+});
+
+const NOW = new Date('2026-12-28T00:00:00Z');
+const C = Object.fromEntries(DATASETS.map((d) => [d.id, d]));
+const state = (id, f, q = {}) =>
+  readinessOf(C[id], { checked: true, exists: true, runs: [], ...f }, { now: NOW, ...q });
+const okRun = [{ status: 'ok', finished_at: '2026-12-27T00:00:00Z' }];
+
+test('readiness: nine states, and a job that ran is not data that is whole', () => {
+  assert.equal(Object.keys(STATES).length, 9);
+  assert.equal(state('congress', { latest: '2026-12-20', runs: okRun }).state, 'current');
+  assert.equal(
+    state('congress', { latest: '2026-10-01', runs: okRun }).state,
+    'delayed',
+    'the job ran, the records are old',
+  );
+  assert.equal(
+    state('congress', { latest: '2026-10-01', runs: Array(3).fill({ status: 'failed' }) }).state,
+    'provider_unavailable',
+  );
+  assert.equal(
+    state('congress', { latest: '2026-12-20' }, { entitled: ['13f'] }).state,
+    'not_licensed',
+  );
+  assert.equal(state('congress', { exists: false }).state, 'not_collected');
+  assert.equal(
+    state(
+      'congress',
+      { latest: '2026-12-20', earliest: '2014-01-01', runs: okRun },
+      { from: '2010-01-01' },
+    ).state,
+    'unsupported_period',
+  );
+  const b = state('cash_uses', {
+    progress: {
+      [C.cash_uses.backfills[0]]: { status: 'partial', detail: { requested: 36, finished: 9 } },
+    },
+    runs: okRun,
+  });
+  assert.equal(b.state, 'backfill_underway');
+  near(b.coverage, 0.25);
+  const q = (period, status, completeness) => ({ period, status, completeness });
+  const f13 = (quarters, now) =>
+    readinessOf(
+      C['13f'],
+      { checked: true, exists: true, latest: '2026-09-30', runs: okRun, quarters },
+      { now },
+    );
+  const part = q('2026-09-30', 'backfilling', {
+    eligible: 9000,
+    processed: 7000,
+    pending: 1900,
+    failed: 100,
+  });
+  assert.equal(f13([part], NOW).state, 'partially_ingested');
+  assert.match(
+    f13([part], NOW).why,
+    /7000 of 9000 filings read, 1900 waiting, 100 could not be read/,
+  );
+  assert.equal(
+    f13([part], new Date('2026-10-20')).state,
+    'incomplete_reporting',
+    'managers may still report',
+  );
+  assert.equal(
+    readinessOf(C.congress, { checked: false }, { now: NOW }).state,
+    'not_checked',
+    'never taken for current',
+  );
+  assert.ok(
+    readinessLines([state('congress', { latest: '2026-10-01', runs: okRun })])[0].includes(
+      '2026-10-01',
+    ),
+  );
+});
+
+test('readiness: a change between two quarters waits for both; one quarter alone does not', () => {
+  const r = {
+    id: 'ownership_vs_price',
+    status: 'measured',
+    left: {},
+    right: {},
+    says: 'x',
+    panels: ['positioning'],
+  };
+  const row = (state, recent) => [{ id: '13f', label: '13F', state, says: STATES[state], recent }];
+  assert.equal(holdBack([r], row('partially_ingested', false))[0].status, 'missing');
+  assert.equal(
+    holdBack([r], row('backfill_underway', true))[0].status,
+    'measured',
+    'only older quarters are open',
+  );
+  assert.equal(
+    holdBack([{ ...r, id: 'holder_concentration' }], row('partially_ingested', false))[0].status,
+    'measured',
+  );
+  for (const id of Object.values(HISTORY_NEEDS).flat()) assert.ok(C[id]);
+});
+
+test('point in time: every dataset says whether a past day can be rebuilt, and what is missing', () => {
+  for (const d of DATASETS) {
+    assert.ok(['yes', 'partly', 'no'].includes(d.pointInTime?.ready), d.id);
+    if (d.pointInTime.ready !== 'yes') assert.ok(d.pointInTime.lacks.length, d.id);
+    assert.ok(d.pointInTime.known, d.id);
+  }
+});
+
+test('planning: the new methods are found by rule, whatever the company', () => {
+  const asks = (q, companies = 1) => forwardAsk(q, { company: 'TEST', companies })?.asks || null;
+  for (const [q, id] of [
+    ['What did management guide for next quarter?', 'guidance_history'],
+    ['Has the company raised its outlook this year?', 'guidance_history'],
+    ['When does its debt mature?', 'debt_schedule'],
+    ['What would refinancing at 7% cost?', 'debt_schedule'],
+    ['How are margins by segment?', 'segments'],
+    ['What if the largest division shrinks 10%?', 'segments'],
+    ['What is the present value of that price at a 10% discount rate?', 'conditional_return'],
+    ['What total return would I get over 5 years at 20x earnings?', 'conditional_return'],
+  ])
+    assert.equal(asks(q)?.[0], id, q);
+  assert.equal(
+    asks('Which has more growth priced in, this one or that one?', 2)[0],
+    'compare_companies',
+  );
+  assert.equal(
+    asks('Compare its margins with its peers', 2),
+    null,
+    'a plain comparison has its own answer',
+  );
+  assert.ok(!asks('Which has more growth priced in?', 1)?.includes('compare_companies'));
+});
+
+test('filed figures: a plan without filings gets none of them, in any study', () => {
+  const guidance = guidancePanel([guided({})], { calendar: CALENDAR, read: 1, from: '2026-08-01' });
+  const q = 'Give me a bear, base and bull case and what management guided';
+  const forward = runForward(forwardAsk(q, { company: 'TEST' }), {
+    panels: { ...PANELS, guidance },
+    ticker: 'TEST',
+    question: q,
+  });
+  assert.ok(forward.studies.length >= 2);
+  assert.ok(
+    forward.studies.every((s) => s.sources.includes('company_guidance')),
+    'the scenario that used it too',
+  );
+  const gate = gateFor(['congress'], { sourceDataset: { company_guidance: 'sec-filings' } });
+  assert.equal(limitPanels({ forward }, gate).forward, undefined);
+  const two = factsPanel([
+    {
+      form: '10-Q',
+      filedAt: '2026-11-01',
+      facts: [fact('debt', 'cash', 1, { end: '2026-09-30' })],
+      calendar: null,
+    },
+    {
+      form: '10-K',
+      filedAt: '2026-02-01',
+      facts: [fact('segment', 'revenue', 5, { span: 'year' })],
+      calendar: CALENDAR,
+    },
+  ]);
+  assert.deepEqual([two.facts.length, two.calendar.fiscalYear], [2, 2025]);
+  const drawn = panelComponents(
+    {
+      ...PANELS,
+      forward,
+      readiness: { rows: [{ id: '13f', label: '13F', state: 'delayed', says: 'Late' }] },
+    },
+    ['fundamentals'],
+    { ticker: 'TEST' },
+  );
+  assert.ok(drawn.forward.every(drawable));
+  assert.ok(drawn.reasoned.some((c) => c.id === 'dataset_readiness' && drawable(c)));
+});
+
+test('why a price moved: a lowered outlook inside the move counts for it, one outside does not', async () => {
+  const { testHypotheses } = await import('../src/lib/sonar/reasoning/hypotheses.js');
+  const run = (publishedAt, about, panels = {}) =>
+    testHypotheses(new Set([about]), {
+      panels: {
+        catalysts: {
+          window: { from: '2026-10-01', to: '2026-11-15' },
+          return: -0.2,
+          benchmark: { return: 0.01 },
+          catalysts: [],
+        },
+        guidance: guidancePanel([
+          guided({ publishedAt: '2026-08-01' }),
+          guided({ accession: 'b', low: 90 * B, high: 92 * B, publishedAt }),
+        ]),
+        ...panels,
+      },
+    }).find((h) => h.id === 'outlook_changed');
+  const h = run('2026-11-02', 'falling');
+  assert.equal(h.status, 'partially_supported');
+  assert.match(h.supporting[0].text, /lowered its own revenue outlook for FY2026 on 2026-11-02/);
+  /* With nothing for it, it is behind the others or not listed. */
+  assert.ok(!run('2026-12-20', 'falling')?.supporting.length);
+  assert.equal(run('2026-11-02', 'rising').against.length, 1);
+  assert.equal(run('2026-11-02', 'falling', { guidance: undefined }), undefined, 'not looked for');
+});

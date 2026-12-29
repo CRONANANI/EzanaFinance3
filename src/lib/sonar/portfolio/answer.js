@@ -27,6 +27,7 @@ import { delta, replayStats, returnsPanel, screenCandidates } from './impact.js'
 import { incomeStudy } from './income.js';
 import { readParams, shocksIn } from './intent.js';
 import { factorSensitivity } from '../scenario/sensitivity.js';
+import { canAdd, factorStress, saysOnTop } from '../scenario/factor-stress.js';
 import { shockText, stressTest } from '../scenario/stress.js';
 import { liquidityStudy, volumeStats } from './liquidity.js';
 import { INDEX_FUND, fundMatrix, lookThrough, sectorsBesideIndex } from './lookthrough.js';
@@ -547,6 +548,7 @@ export function buildPortfolioAnswer(input) {
           macro: extra.macro,
           allowed: access.risk,
           asOf: snap.asOf,
+          question,
         })
       : null;
   const stress = several
@@ -902,14 +904,28 @@ const gain = (effect, key) =>
 
 /** Every strategy turned into weights once, then replayed on one shared set of days. */
 /** Several shocks at once, in the shape one shock has: `size`, `loss` and `rows` with a loss each. */
-function severalShocks({ shocks, bookRows, cash, betas, closes, bench, macro, allowed, asOf }) {
+function severalShocks({
+  shocks,
+  bookRows,
+  cash,
+  betas,
+  closes,
+  bench,
+  macro,
+  allowed,
+  asOf,
+  question = '',
+}) {
   const total = bookRows.reduce((s, x) => s + x.weight, 0) + cash;
   const factors = [...new Set(shocks.filter((s) => s.kind === 'factor').map((s) => s.target))];
   const links = {};
-  if (allowed && factors.length)
+  const joint = {};
+  const adds = allowed && canAdd(shocks);
+  if (allowed && (factors.length || adds))
     for (const x of bookRows) {
       const f = factorSensitivity({ closes: closes[x.ticker], market: bench, series: macro || {} });
       links[x.ticker] = Object.fromEntries((f.rows || []).map((r) => [r.key, r]));
+      if (f.together) joint[x.ticker] = f.together;
     }
   const out = stressTest({
     holdings: bookRows.map((x) => ({ ...x, weight: x.weight / total })),
@@ -919,8 +935,20 @@ function severalShocks({ shocks, bookRows, cash, betas, closes, bench, macro, al
     links,
     asOf: asOf || null,
   });
+  /* The same shocks with every factor added up: a second method, never mixed into the first. */
+  const additive =
+    adds && Object.keys(joint).length
+      ? factorStress({
+          holdings: bookRows.map((x) => ({ ...x, weight: x.weight / total })),
+          cash: cash / total,
+          shocks,
+          joint,
+          onTop: saysOnTop(question),
+        })
+      : null;
   return {
     ...out,
+    additive,
     kind: 'several',
     text: out.shocks.map(shockText).join(', '),
     size: Math.abs(out.shocks[0].size),

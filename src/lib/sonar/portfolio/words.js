@@ -853,6 +853,11 @@ export function words(p, d, params, focus, intent) {
         out.push(
           `${t.rows[0] ? `${t.rows[0].ticker} is the largest part, at ${pct(Math.abs(t.rows[0].loss))}.` : ''} ${t.assumption}`.trim(),
         );
+        /* The second method is named as one, and never averaged with the first. */
+        if (t.additive)
+          out.push(
+            `${t.additive.assumption} The figure in the heading uses the other method, where only the most specific shock moves each holding.`,
+          );
         if (t.assumed)
           out.push(
             `You did not give a size, so ${pct(t.size, 0)} is used as an illustration. It is not a forecast and has no probability attached.`,

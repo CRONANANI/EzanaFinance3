@@ -71,6 +71,39 @@ export const FIGURES = {
     source: 'Daily prices and public economic series',
     limitation: 'One past window. Not a cause.',
   }),
+  sensitivity_windows: F('The same daily link over windows that end on one day', {
+    ...SHARE,
+    method: 'estimated by regression on daily changes',
+    source: 'Daily prices and public economic series',
+    limitation: 'Overlapping past windows. Not a cause.',
+  }),
+  conditional_return: F('Price then, its value today, and the return between, kept apart', {
+    ...HYPOTHETICAL,
+    limitation: 'Conditional on the assumptions. Not a price target.',
+  }),
+  company_comparison: F('One set of assumptions applied to each company', {
+    ...HYPOTHETICAL,
+    limitation: 'Shows how they differ, and does not rank them.',
+  }),
+  guidance_history: F('Figures the company gave for a period ahead', {
+    method: 'reported by the company as its outlook',
+    source: 'Results releases filed with the SEC',
+    limitation: 'An outlook, not a result. Not analysts’ estimates.',
+  }),
+  debt_maturity: F('Principal the company has to repay in each period', {
+    limitation: 'As tagged in the filing. An untagged year is not zero.',
+  }),
+  refinancing: F('Change in yearly interest as maturing debt is borrowed again', {
+    ...HYPOTHETICAL,
+    limitation: 'The new rate is an assumption, not a quote.',
+  }),
+  segment_results: F('Results of each part the company reports', {
+    limitation: 'Names and definitions are the company’s own, from one report.',
+  }),
+  segment_scenario: F('Company results if one segment changes', {
+    ...HYPOTHETICAL,
+    limitation: 'The other segments and corporate costs are held.',
+  }),
   revenueYears: F('Revenue recognized in each fiscal year'),
   results: F('Latest reported results', {
     limitation:

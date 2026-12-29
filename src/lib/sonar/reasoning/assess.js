@@ -11,6 +11,7 @@
  * A simple question gets nothing here: with no relationship to calculate and no explanation to
  * test, the record is null and the answer is what it was. Pure, no model call.
  */
+import { holdBack } from '../readiness/state.js';
 import { RESEARCH_CAPABILITY } from '../capabilities/research-capabilities.js';
 import { PANEL_SOURCE } from '../presentation/panel-source.js';
 import { completenessOf, disclosures } from './completeness.js';
@@ -45,11 +46,16 @@ export function assess({
   companies = [],
   premises = [],
   pending = [],
+  readiness = [],
 }) {
   const q = { objectives, ticker, question };
-  const first = relate(panels, { ...q, capabilities });
+  /* A change over time is not worked out where one end of it is not whole (readiness/state.js). */
+  const first = holdBack(relate(panels, { ...q, capabilities }), readiness);
   const about = aboutOf({ question, objectives, relations: first, panels });
-  const relations = relate(panels, { ...q, capabilities, also: relationsFor(about) });
+  const relations = holdBack(
+    relate(panels, { ...q, capabilities, also: relationsFor(about) }),
+    readiness,
+  );
   const hypotheses = testHypotheses(about, { panels, relations });
   const gaps = findGaps({
     objectives,

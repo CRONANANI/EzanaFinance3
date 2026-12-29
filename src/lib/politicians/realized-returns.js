@@ -17,6 +17,21 @@
  * fetch the trades and closes.
  */
 
+/** How the figure is made, for every place that shows it. An estimate, not what the member earned. */
+export const REALIZED_METHOD = {
+  what: 'Estimated price change between a disclosed purchase and the member’s next disclosed sale of the same asset.',
+  dates:
+    'Dates are those of the trades. The public could read about them only later, up to 45 days after.',
+  holding:
+    'The next sale is taken to close every earlier purchase. Purchases not sold yet are left out.',
+  amounts: 'Disclosures give ranges, not amounts. Trades are weighted by the middle of the range.',
+  prices:
+    'First daily close on or after each date, adjusted for splits. No dividends, taxes or fees. A trade without a price is left out and counted.',
+  benchmark: 'The S&P 500 fund SPY over the same days, weighted the same way.',
+  limits:
+    'Not the member’s actual result. Options, private assets and trades filed late or not at all are missing.',
+};
+
 /* The same share-class folding as the portfolio RPC. */
 const FOLD = { GOOG: 'GOOGL', 'BRK.A': 'BRK.B', FOX: 'FOXA', NWS: 'NWSA', UA: 'UAA' };
 export const normTicker = (t) => {
@@ -70,6 +85,8 @@ export function realizedPairs(trades, { from = null } = {}) {
         name: p.asset_name || null,
         buyDate: p.date,
         sellDate: sale.date,
+        buyDisclosed: day(p.disclosure_date) || null,
+        sellDisclosed: day(sale.disclosure_date) || null,
         weight: Number(p.amount_mid) || Number(p.amount_min) || 1001,
       });
     }
@@ -119,7 +136,9 @@ const weighted = (rows) => {
 /**
  * Per member: the realized return over the period (each realized trade weighted by its
  * purchase's range midpoint), the number of realized trades and how many gained.
- * -> { [bioguide]: { pct, trades, wins, amount } }
+ * `benchmark` is what the S&P 500 fund did over the same days, weighted the same way, on the trades that
+ * have it (`benchmarkTrades`). It is null unless that is most of them.
+ * -> { [bioguide]: { pct, trades, wins, amount, benchmark, benchmarkTrades } }
  */
 export function memberRealized(rows) {
   const by = new Map();
@@ -130,7 +149,13 @@ export function memberRealized(rows) {
   }
   const out = {};
   for (const [id, list] of by) {
+    const beside = list.filter((r) => Number.isFinite(r.benchmark));
     out[id] = {
+      benchmark:
+        beside.length >= list.length * 0.8
+          ? weighted(beside.map((r) => ({ weight: r.weight, pct: r.benchmark })))
+          : null,
+      benchmarkTrades: beside.length,
       pct: weighted(list),
       trades: list.length,
       wins: list.filter((r) => r.pct > 0).length,

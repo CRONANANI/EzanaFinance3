@@ -115,6 +115,7 @@ export function baseOf(panels, { ticker = null, name = null } = {}) {
     balanceDate: b.asOf || null,
     estimates: list(x.forward),
     estimatesAsOf: x.asOf || null,
+    guidance: p.guidance || null,
     lastYear: fy[0] || null,
     revenueGrowth: growthOf('revenue'),
     marginHistory: fy

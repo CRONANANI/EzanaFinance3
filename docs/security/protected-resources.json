@@ -2340,6 +2340,11 @@
     "quant_model_votes"
   ],
   "planned": {
+    "docs/security/sql/16_COMPANY_OUTLOOK.md": {
+      "company_guidance": "server",
+      "company_report_facts": "server",
+      "company_outlook_reads": "server"
+    },
     "docs/security/sql/10_ORGANIZATION_LICENCES.md": {
       "organization_licences": "server"
     },

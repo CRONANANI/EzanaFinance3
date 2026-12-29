@@ -41,6 +41,52 @@ const MACRO = String.raw`(?:interest rates?|(?<!discount |tax |growth |run )rate
 
 const RULES = [
   [
+    'compare_companies',
+    'forward_scenario',
+    /* Several companies and a method that looks forward. Without one, a comparison is the peers' own answer. */
+    [
+      (q, x) =>
+        x.companies > 1 &&
+        /\b(?:compare\w*|vs\.?|versus|which|between|both|each|or|than|and)\b/i.test(q) &&
+        (new RegExp(IF, 'i').test(q) ||
+          /\b(?:implied|pric(?:ed|ing) in|bak(?:ed|ing) in|reverse|scenarios?|sensitiv\w*|break[- ]?even|resilien\w*|survive|withstand|refinanc\w*|capital allocation|operating leverage|same assumptions|(?:need|have) to grow|justif\w+|bear|bull|downturn|recession)\b/i.test(
+            q,
+          )),
+    ],
+  ],
+  [
+    'guidance_history',
+    'current_assessment',
+    [
+      /\b(?:guidance|guided|guides?)\b(?! (?:to|on|for|me|through) (?:invest|trad|us\b|me\b))/i,
+      /\b(?:company|management|its|their|own)['’]?s? (?:own )?(?:outlook|forecast|targets?)\b/i,
+      /\b(?:rais|low|cut|reaffirm|withdr)\w* (?:its |the |their )?(?:full[- ]year |annual |quarterly )?(?:outlook|forecast)\b/i,
+    ],
+  ],
+  [
+    'debt_schedule',
+    'forward_scenario',
+    [
+      /\b(?:refinanc\w*|maturit(?:y|ies) (?:wall|schedule|profile)|debt maturit\w*|matur\w+ debt)\b/i,
+      /\b(?:debt|bonds?|notes|loans?|borrowings?)\b.{0,40}\b(?:matur\w*|(?:come|fall)s? due|due (?:in|over|next)|repay\w*|roll(?:ed|ing|s)? over)\b/i,
+      /\bwhen\b.{0,30}\bdebt\b.{0,20}\bdue\b/i,
+      /\b(?:fixed|floating|variable)[- ]rate debt\b|\baverage (?:interest )?rate on (?:its|the) debt\b/i,
+    ],
+  ],
+  [
+    'segments',
+    'forward_scenario',
+    [
+      new RegExp(
+        String.raw`\b(?:segments?|divisions?|business units?)\b.{0,60}\b(?:${MOVE}|scenario|if)\b`,
+        'i',
+      ),
+      new RegExp(String.raw`${IF}.{0,60}\b(?:segments?|divisions?|business units?)\b`, 'i'),
+      /\b(?:by segment|segment (?:results|margins?|profit\w*|breakdown|growth|revenue)|each (?:segment|division))\b/i,
+      /\b(?:which|what) (?:segments?|divisions?|business(?:es)?)\b.{0,50}\b(?:grow\w*|profit\w*|margin\w*|mak\w+|driv\w+|largest)\b/i,
+    ],
+  ],
+  [
     'thesis_conditions',
     'thesis_evaluation',
     [
@@ -108,6 +154,18 @@ const RULES = [
     ],
   ],
   [
+    'conditional_return',
+    'valuation_assumption',
+    [
+      /\b(?:present value|today's (?:money|dollars)|discounted (?:back|to today)|total return|price return|annuali[sz]ed return|return a year|yearly return)\b/i,
+      new RegExp(
+        String.raw`\b(?:what|how much)\b.{0,30}\breturns?\b.{0,60}\b(?:if|assum\w+|at|over|with)\b.{0,60}\d`,
+        'i',
+      ),
+      new RegExp(String.raw`${IF}.{0,90}\b(?:my|the|what|a) (?:return|returns)\b`, 'i'),
+    ],
+  ],
+  [
     'earnings_scenarios',
     'forward_scenario',
     [
@@ -144,6 +202,8 @@ const RULES = [
     ],
   ],
 ];
+/* What was guided, and how a price has moved, are about the past in the first place. */
+const STANDS_IN_THE_PAST = new Set(['thesis_conditions', 'factor_sensitivity', 'guidance_history']);
 const FORECAST =
   /\b(?:predict\w*|forecast\w*|price target|target price|where will|will (?:it|the (?:stock|shares?|price)|[\w.&' ]{2,30}) (?:go|rise|fall|be worth|double|crash|outperform|beat|hit|reach|recover|bounce)|going to (?:go|rise|fall|crash|double|outperform|hit|reach))\b/i;
 const PAST =
@@ -160,6 +220,20 @@ export const CAPABILITY_OF = {
   capital_allocation: 'capital_allocation',
   thesis_conditions: 'thesis_conditions',
   factor_sensitivity: 'factor_sensitivity',
+  guidance_history: 'management_guidance',
+  debt_schedule: 'debt_maturity',
+  segments: 'segment_scenarios',
+  compare_companies: 'company_comparison',
+  conditional_return: 'conditional_return',
+};
+/* Read from the company's own documents (engine/filing-panels.js). */
+export const FILED = {
+  guidance_history: ['guidance'],
+  /* The company's own outlook comes before analysts' where a method carries growth forward. */
+  earnings_scenarios: ['guidance'],
+  conditional_return: ['guidance'],
+  debt_schedule: ['facts'],
+  segments: ['facts'],
 };
 const MACRO_KEYS = [
   ['rates', /\b(?:rates?|yields?|fed|treasur\w+)\b/i],
@@ -177,11 +251,12 @@ const REVERSE = [
 
 /**
  * @param {string} question
- * @param {{ company?: string|null }} q  the listed company the run resolved
+ * @param {{ company?: string|null, companies?: number }} q  the listed company the run resolved, and how
+ *   many the question names
  * @returns {null | { version, modes, asks, said, conditions, factors, reverse, forecast }}
  *   null: the question does not look forward, or is about no company
  */
-export function forwardAsk(question, { company = null } = {}) {
+export function forwardAsk(question, { company = null, companies = 1 } = {}) {
   const q = String(question || '')
     .replace(/[’]/g, "'")
     .slice(0, 700);
@@ -191,10 +266,9 @@ export function forwardAsk(question, { company = null } = {}) {
   const asks = [];
   const modes = [];
   for (const [id, mode, tests] of RULES) {
-    if (!tests.some((t) => (typeof t === 'function' ? t(q) : t.test(q)))) continue;
+    if (!tests.some((t) => (typeof t === 'function' ? t(q, { companies }) : t.test(q)))) continue;
     /* "Why did it fall when rates rose?" is about what happened. */
-    if (past && !HYPOTHETICAL.test(q) && id !== 'thesis_conditions' && id !== 'factor_sensitivity')
-      continue;
+    if (past && !HYPOTHETICAL.test(q) && !STANDS_IN_THE_PAST.has(id)) continue;
     asks.push(id);
     if (!modes.includes(mode)) modes.push(mode);
   }
@@ -217,6 +291,26 @@ export function forwardAsk(question, { company = null } = {}) {
     !/\b(?:scenarios?|cases?|eps)\b/i.test(q)
   )
     asks.splice(asks.indexOf('earnings_scenarios'), 1);
+  /* The narrower method answers it, so the general one is not run beside it. */
+  const drop = (id) => asks.includes(id) && asks.splice(asks.indexOf(id), 1);
+  if (asks.includes('compare_companies'))
+    for (const id of [
+      'reverse_dcf',
+      'sensitivity_matrix',
+      'earnings_scenarios',
+      'break_even',
+      'capital_allocation',
+      'debt_schedule',
+    ])
+      drop(id);
+  if (asks.includes('debt_schedule')) drop('break_even');
+  if (
+    asks.includes('segments') ||
+    asks.includes('guidance_history') ||
+    asks.includes('conditional_return')
+  )
+    if (!/\b(?:scenarios?|cases?|eps|earnings)\b/i.test(q)) drop('earnings_scenarios');
+  if (asks.includes('conditional_return')) drop('sensitivity_matrix');
   if (forecast) {
     modes.unshift('forecast_request');
     if (!asks.length) asks.push('earnings_scenarios');

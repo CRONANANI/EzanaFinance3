@@ -158,6 +158,13 @@ export function mentionedCompany(text) {
   return { ticker: hit.ticker, name: hit.name, surface: m[2] };
 }
 
+/* Tickers typed as tickers, only those of a company in the list: "EPS" and "CEO" are not companies. */
+const NAME_OF = new Map([...BY_NAME.values()].map((c) => [c.ticker, c.name]));
+export const typedTickers = (text) =>
+  [...new Set(String(text || '').match(/\b[A-Z]{2,5}\b/g) || [])]
+    .filter((t) => NAME_OF.has(t))
+    .map((ticker) => ({ ticker, name: NAME_OF.get(ticker) }));
+
 const RE_ALL = new RegExp(RE.source, 'giu');
 
 /**

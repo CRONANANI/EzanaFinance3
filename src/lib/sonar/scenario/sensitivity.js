@@ -32,7 +32,7 @@ const step = (m, a, b) =>
  * @param {{ closes, market, series: Record<string, Array<{date, value}>>, sector?: { label, closes } }} q
  * @returns {{ status, rows?, market?, together?, ... }}
  */
-export function factorSensitivity({ closes, market, series, sector = null }) {
+export function factorSensitivity({ closes, market, series, sector = null, least = MIN_DAYS }) {
   const own = byDate(closes, 'close');
   const mk = byDate(market, 'close');
   const sec = sector ? byDate(sector.closes, 'close') : null;
@@ -53,17 +53,17 @@ export function factorSensitivity({ closes, market, series, sector = null }) {
       ...Object.fromEntries(used.map((m) => [m.id, step(m, m.at.get(a), m.at.get(b))])),
     });
   }
-  if (days.length < MIN_DAYS)
+  if (days.length < least)
     return {
       status: 'none',
-      why: `${days.length} days are shared with the market, and ${MIN_DAYS} are needed.`,
+      why: `${days.length} days are shared with the market, and ${least} are needed.`,
     };
   const est = (rows, id) => {
     const f = fit(
       rows.map((r) => r.y),
       [rows.map((r) => r.market), rows.map((r) => r[id])],
     );
-    return f?.coef[2] || null;
+    return f ? { ...f.coef[2], r2: f.r2 } : null;
   };
   const beta = fit(
     days.map((r) => r.y),
@@ -73,7 +73,7 @@ export function factorSensitivity({ closes, market, series, sector = null }) {
   const rows = [];
   for (const m of used) {
     const have = days.filter((r) => ok(r[m.id]));
-    const all = have.length >= MIN_DAYS ? est(have, m.id) : null;
+    const all = have.length >= least ? est(have, m.id) : null;
     if (!all) {
       missing.push(m.label);
       continue;
@@ -95,7 +95,9 @@ export function factorSensitivity({ closes, market, series, sector = null }) {
       t: all.t,
       state: strong ? (same ? 'clear' : 'unsteady') : 'unclear',
       halves: halves.map((h) => (h ? h.value * m.step : null)),
+      r2: all.r2,
       observations: have.length,
+      covered: have.length / days.length,
       from: have[0].date,
       to: have.at(-1).date,
     });
@@ -104,7 +106,7 @@ export function factorSensitivity({ closes, market, series, sector = null }) {
   const ids = rows.map((r) => r.id);
   const full = days.filter((r) => ids.every((i) => ok(r[i])));
   let together = null;
-  if (ids.length > 1 && full.length >= MIN_DAYS) {
+  if (ids.length > 1 && full.length >= least) {
     const cols = [full.map((r) => r.market), ...ids.map((i) => full.map((r) => r[i]))];
     const f = fit(
       full.map((r) => r.y),
@@ -115,9 +117,12 @@ export function factorSensitivity({ closes, market, series, sector = null }) {
       together = {
         observations: full.length,
         r2: f.r2,
+        market: { value: f.coef[1].value, error: f.coef[1].se, t: f.coef[1].t },
         crowded: v.some((x) => x == null || x > CROWDED),
         rows: ids.map((i, k) => ({
           id: i,
+          key: rows[k].key,
+          perUnit: f.coef[k + 2].value,
           effect: f.coef[k + 2].value * rows[k].step,
           error: f.coef[k + 2].se * rows[k].step,
           t: f.coef[k + 2].t,
@@ -139,6 +144,182 @@ export function factorSensitivity({ closes, market, series, sector = null }) {
     missing,
     from: days[0].date,
     to: days.at(-1).date,
+  };
+}
+
+/** Windows a question can be read over, longest first. */
+export const WINDOWS = [
+  { id: 'y5', label: '5 years', years: 5 },
+  { id: 'y3', label: '3 years', years: 3 },
+  { id: 'y2', label: '2 years', years: 2 },
+  { id: 'y1', label: '1 year', years: 1 },
+  { id: 'm6', label: '6 months', years: 0.5 },
+];
+const Z95 = 1.96;
+/* Fewer days than this and a window of six months is not reported. */
+const WINDOW_DAYS = { m6: 100 };
+
+/**
+ * The same links over several windows ending on the same day.
+ *
+ *   steady     every window has the same sign and the shorter ones are inside the longest one's error
+ *   shifting   the same sign, and at least one window outside it
+ *   reversed   the sign is not the same, and at least two windows are clear of zero on either side
+ *   unclear    no window is clear of zero
+ *
+ * @returns {{ windows: object[], missing: string[], factors: Record<string, string> }|null}
+ */
+export function stabilityOf({ closes, market, series, now = null }) {
+  const last = now || closes?.at(-1)?.date;
+  if (!last) return null;
+  const windows = [];
+  const missing = [];
+  const first = closes[0].date;
+  for (const w of WINDOWS) {
+    const from = new Date(Date.parse(last) - w.years * 365.25 * 864e5).toISOString().slice(0, 10);
+    /* A window that the prices do not reach back to is named, not filled with a shorter one. */
+    if (Date.parse(first) - Date.parse(from) > 20 * 864e5) {
+      missing.push(w.label);
+      continue;
+    }
+    const cut = (rows) => (rows || []).filter((r) => String(r.date).slice(0, 10) >= from);
+    const r = factorSensitivity({
+      closes: cut(closes),
+      market: cut(market),
+      series: Object.fromEntries(Object.entries(series || {}).map(([k, v]) => [k, cut(v)])),
+      least: WINDOW_DAYS[w.id] || MIN_DAYS,
+    });
+    if (r.status !== 'ok') {
+      missing.push(w.label);
+      continue;
+    }
+    windows.push({
+      id: w.id,
+      label: w.label,
+      from: r.from,
+      to: r.to,
+      crowded: r.together?.crowded || false,
+      rows: r.rows.map((x) => ({
+        key: x.key,
+        effect: x.effect,
+        error: x.error,
+        low: x.effect - Z95 * x.error,
+        high: x.effect + Z95 * x.error,
+        t: x.t,
+        r2: x.r2,
+        observations: x.observations,
+        covered: x.covered,
+      })),
+    });
+  }
+  if (!windows.length) return null;
+  const factors = {};
+  for (const key of new Set(windows.flatMap((w) => w.rows.map((r) => r.key)))) {
+    const rows = windows.map((w) => w.rows.find((r) => r.key === key)).filter(Boolean);
+    const clear = rows.filter((r) => r.low > 0 || r.high < 0);
+    const signs = new Set(clear.map((r) => Math.sign(r.effect)));
+    factors[key] = !clear.length
+      ? 'unclear'
+      : rows.length < 2
+        ? 'one_window'
+        : signs.size > 1
+          ? 'reversed'
+          : rows.every((r) => Math.sign(r.effect) === Math.sign(rows[0].effect)) &&
+              rows.every((r) => r.effect >= rows[0].low && r.effect <= rows[0].high)
+            ? 'steady'
+            : 'shifting';
+  }
+  return { windows, missing, factors };
+}
+export const STABLE = {
+  steady: 'Steady across windows',
+  shifting: 'Size or sign shifts between windows',
+  reversed: 'Reversed between windows',
+  unclear: 'Not clear in any window',
+  one_window: 'One window only',
+};
+
+/** The windows beside one another, as a study of its own. */
+export function stabilityStudy(panel, { ticker, asked = [] } = {}) {
+  const st = panel?.stability;
+  const id = 'sensitivity_windows';
+  const title = 'Whether the link holds over different periods';
+  if (panel?.status !== 'ok' || !st || st.windows.length < 2)
+    return {
+      id,
+      title,
+      status: 'none',
+      why: 'Daily prices and economic series do not cover two different periods.',
+      entity: ticker || null,
+    };
+  const order = [...asked, ...Object.keys(st.factors)].filter(
+    (k, i, a) => st.factors[k] && a.indexOf(k) === i,
+  );
+  const name = (k) => MACRO_SERIES.find((m) => m.key === k)?.label || k;
+  const cell = (w, k) => w.rows.find((r) => r.key === k);
+  const outputs = st.windows.flatMap((w) =>
+    order
+      .map((k) => cell(w, k))
+      .filter(Boolean)
+      .map((r) =>
+        figure(`${r.key}_${w.id}`, r.effect, 'estimated', {
+          label: `${name(r.key)}, ${w.label}`,
+          text: signed(r.effect, 2),
+          unit: 'share',
+          date: w.to,
+          panels: ['factorSensitivity'],
+        }),
+      ),
+  );
+  const k0 = order[0];
+  return {
+    id,
+    title,
+    status: st.missing.length ? 'partial' : 'ok',
+    entity: ticker,
+    says: `${name(k0)}: ${STABLE[st.factors[k0]].toLowerCase()}. ${st.windows
+      .filter((w) => cell(w, k0))
+      .map((w) => `${w.label} ${signed(cell(w, k0).effect, 2)}`)
+      .join(', ')}.`,
+    horizon: 'one day',
+    assumptions: [],
+    inputs: [],
+    outputs,
+    table: {
+      corner: 'Window',
+      unit: 'Estimated from past days',
+      columns: order.map((k) => ({ id: k, label: name(k), kind: 'estimated' })),
+      rows: [
+        ...st.windows.map((w) => ({
+          id: w.id,
+          label: `${w.label}, ${Math.max(...w.rows.map((r) => r.observations))} days`,
+          cells: order.map((k) => {
+            const r = cell(w, k);
+            return r
+              ? {
+                  text: signed(r.effect, 2),
+                  value: r.effect,
+                  sub: `${signed(r.low, 2)} to ${signed(r.high, 2)}, error ${pct(r.error, 2)}, R² ${r.r2 == null ? 'n/a' : r.r2.toFixed(2)}`,
+                }
+              : { text: 'n/a', why: 'Too few shared days' };
+          }),
+        })),
+        {
+          id: 'verdict',
+          label: 'Across windows',
+          cells: order.map((k) => ({ text: STABLE[st.factors[k]] })),
+        },
+      ],
+    },
+    method:
+      'The same daily regression beside the market, run on windows that end on the same day. The second line of a cell is the 95% confidence interval, the standard error and the share of the daily moves explained together with the market.',
+    version: SENSITIVITY_VERSION,
+    limits: [
+      'The windows overlap, so they are not separate tests.',
+      'A link that held over every window can still end. None of them shows a cause.',
+      ...(st.missing.length ? [`Not enough days for: ${st.missing.join(', ')}.`] : []),
+    ],
+    panels: ['factorSensitivity'],
   };
 }
 

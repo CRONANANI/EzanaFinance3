@@ -6,6 +6,7 @@ import { collectUsage } from '@/lib/sonar/llm-providers';
 import {
   claimSubmission,
   endSubmission,
+  holdsSubmission,
   submissionKey,
   submissionRunId,
   withModelContext,
@@ -1122,11 +1123,15 @@ const POST_HANDLER = withApiGuard(
             : run?.writerFailure
               ? 'invalid_output'
               : 'unexpected';
+        /* A newer execution may have this submission by now. Then this one charges nothing, remembers
+           nothing and ends nothing: the newer one does. */
+        const held = requestId ? await holdsSubmission(runId, runTry) : true;
+        const superseded = held === false;
         /* Charge exactly once: complete on an answer, release otherwise. */
         if (!settled) {
           settled = true;
           /* A question back to the reader read nothing, so it is given back to them. */
-          if (answered && !run.clarification) {
+          if (answered && !run.clarification && !superseded) {
             await withTimeout(
               Promise.all([
                 completePing(admin, res, {
@@ -1159,7 +1164,7 @@ const POST_HANDLER = withApiGuard(
         /* A question about the reader's own portfolio that follows a council answer belongs to both:
            it is shown, and kept by neither. */
         const crossing = Boolean(portfolioAsk && parentOrgId && !run?.orgId);
-        if (run && !crossing && !(portfolioAsk && !answered)) {
+        if (run && !crossing && !superseded && !(portfolioAsk && !answered)) {
           /* A council member's personal portfolio is never filed under the council. */
           const filedUnder = portfolioAsk ? run.orgId || null : orgId;
           const madeFrom = {
@@ -1188,9 +1193,10 @@ const POST_HANDLER = withApiGuard(
                 controls,
                 parentRunId,
                 attachmentName: attachment ? attachName : null,
+                execution: requestId ? runTry : null,
               }),
               /* Shared memory holds public evidence of public runs only (data-scope.js). */
-              answered ? rememberRun(admin, run, madeFrom) : null,
+              answered && held ? rememberRun(admin, run, madeFrom) : null,
             ]),
             snapshot ? 4000 : 1500,
             'telemetry',
@@ -1217,7 +1223,8 @@ const POST_HANDLER = withApiGuard(
           });
         }
         /* Cut off or failed: the same submission may be sent again (model-ledger.js). */
-        if (requestId) await endSubmission(runId, answered || portfolioNote ? 'done' : 'failed');
+        if (requestId && !superseded)
+          await endSubmission(runId, answered || portfolioNote ? 'done' : 'failed', runTry);
         clearInterval(beat);
         open = false;
         try {

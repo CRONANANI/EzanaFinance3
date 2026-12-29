@@ -26,7 +26,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash, randomUUID } from 'node:crypto';
 import { WEB_SEARCH_USD, callCostUsd, priceOf } from './model-routing.js';
 
-export const LEDGER_VERSION = 'model-ledger-v3';
+export const LEDGER_VERSION = 'model-ledger-v4';
 export const PURPOSES = ['intent', 'research', 'review', 'other'];
 const NO_FUNCTION = new Set(['PGRST202', '42883']);
 const NO_TABLE = new Set(['PGRST205', '42P01']);
@@ -102,7 +102,7 @@ export function submissionRunId(principal, requestId) {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 /**
- * Take a submission once. One that was cut off or failed can be taken again (docs/security/sql/13):
+ * Take a submission once. One that was cut off or failed can be taken again (docs/security/sql/11):
  * `try` is 2 or 3 then, and `state` says why one was not taken.
  * @returns {Promise<{ claimed: boolean, runId: string|null, counted: boolean, try: number, state: string|null }>}
  */
@@ -128,11 +128,28 @@ export async function claimSubmission({ key, runId, userId = null }) {
     state: row?.state || null,
   };
 }
-/** The end of a run, so that a finished one is never repeated and a failed one can be. */
-export async function endSubmission(runId, state) {
+/**
+ * Whether this execution still has the run. A copy that was cut off and came back late does not: a newer
+ * one may be answering. `true` when nothing says otherwise (no count, or its first version); what is
+ * stored is fenced in the database as well, so an unanswered check cannot overwrite a newer result.
+ * @returns {Promise<boolean|null>} null: it could not be asked
+ */
+export async function holdsSubmission(runId, runTry) {
   try {
     const db = await ledger();
-    if (db) await rpc(db, 'end_sonar_run', { p_run: runId, p_state: state });
+    if (!db) return true;
+    const { data, error } = await rpc(db, 'holds_sonar_run', { p_run: runId, p_try: runTry });
+    if (NO_FUNCTION.has(error?.code)) return true;
+    return error ? null : data === true;
+  } catch {
+    return null;
+  }
+}
+/** The end of a run, by the execution that has it: a finished one is never repeated, a failed one can be. */
+export async function endSubmission(runId, state, runTry = 1) {
+  try {
+    const db = await ledger();
+    if (db) await rpc(db, 'end_sonar_run', { p_run: runId, p_state: state, p_try: runTry });
   } catch {
     /* Its lease ends it. */
   }
@@ -256,6 +273,7 @@ async function openAttempt(body, { provider, leaseMs, env = process.env }) {
         : await rpc(db, 'open_sonar_model_attempt', {
             p_id: row.id,
             p_exempt: Boolean(ctx.exempt),
+            p_try: ctx.runTry || null,
           });
     if (NO_FUNCTION.has(sent.error?.code)) {
       state.old = Date.now() + RECHECK_MS;

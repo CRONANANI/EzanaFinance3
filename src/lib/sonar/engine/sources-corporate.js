@@ -36,7 +36,7 @@ const soft = (p, ms, fallback) =>
     new Promise((r) => setTimeout(() => r(fallback), Math.max(0, ms))),
   ]);
 
-async function cikOf(admin, ticker) {
+export async function cikOf(admin, ticker) {
   const { data } = await admin
     .from('sec_fundamentals')
     .select('cik')
@@ -76,7 +76,7 @@ export async function companyEvents(admin, ticker, { now = new Date(), ms = 2500
  * The text of one 8-K and the press release attached to it. A filing never changes once it is
  * accepted, so both are kept for thirty days and shared: they are public records.
  */
-async function filingText(e, { release = false, ms = 2500 } = {}) {
+export async function filingText(e, { release = false, ms = 2500 } = {}) {
   if (!e.url) return { text: null, exhibit: null };
   const until = Date.now() + ms;
   const key = `sec8ktext:v1:${e.accession}`;

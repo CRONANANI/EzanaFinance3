@@ -16,6 +16,9 @@ import { publicSnapshot } from '../src/lib/sonar/workspace.js';
 import './check-sonar-model-usage.mjs';
 /* So have SQL 10 and SQL 12 (council licences): scripts/check-sonar-entitlement-scope.mjs. */
 import './check-sonar-entitlement-scope.mjs';
+/* And SQL 14 and SQL 15 (politician returns, 13F filing states), and SQL 16 (what is read from filings). */
+import './check-filing-states.mjs';
+import './check-filing-facts.mjs';
 
 const at = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const blocks = (file, head) => {
