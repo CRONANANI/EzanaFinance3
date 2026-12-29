@@ -35,6 +35,22 @@
 - Look for open pull requests on the same files first (`gh api repos/CRONANANI/EzanaFinance3/pulls`). Only one session at a time changes the production
   database: read its state just before, because another may have changed it since.
 
+## Phase V rules: staging, keys, exceptions, incidents (permanent)
+
+- **Staging first** for the framework, sign-in, database rules and infrastructure, once staging exists. Until then such a
+  change needs the owner's word that it may go without it. Paid infrastructure needs the owner's yes first.
+- A production key never goes into a Preview or Development environment, a log, a test or a workflow that is not in the list
+  of `test:security-invariants`. Staging refuses to start with one (`src/lib/env-guard/staging.js`).
+- One database workflow: `docs/security/MIGRATIONS.md`. A merged migration file never changes; never edit production's record
+  of migrations, and never make the "Supabase Preview" check green by renaming files.
+- Email confirms an address, recovers a password and carries invites. It is never a second step: that is the
+  authenticator. Do not bring back a sign-in code by email.
+- An accepted weakness has a reason, an owner and an end date. Nobody moves the date without the owner. When it passes, the
+  gate closes: fix the cause.
+- A test, a rule or a check is never weakened to let a release through or to bring a feature back.
+- Something that looks like an incident (a leaked key, someone else's data on a screen, a change nobody made): stop, keep
+  the evidence, tell the owner at once in the chat, and write nothing about it in this repository.
+
 ## Production database
 
 - When the owner approved a change, run it directly on Supabase and check it. Do not hand the file back to run by hand.

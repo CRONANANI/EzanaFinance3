@@ -1,0 +1,45 @@
+name: Database structure
+
+# Builds the empty staging database like production, or compares a restored backup with it. Structure only, never a row.
+# Started by hand, from main. The two addresses are secrets of the environment "staging", which only main may use.
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: compare, or copy into an empty project
+        type: choice
+        options: [compare, copy]
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: db-structure
+
+jobs:
+  structure:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - name: PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Structure
+        env:
+          WHAT: ${{ inputs.what }}
+          SOURCE_DB_URL: ${{ secrets.PRODUCTION_READ_DB_URL }}
+          TARGET_DB_URL: ${{ secrets.TARGET_DB_URL }}
+        run: node scripts/db/structure.mjs "$WHAT"

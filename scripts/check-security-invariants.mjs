@@ -290,6 +290,7 @@ test('a workflow never gives a stranger a secret or the right to write', () => {
   /* Keys are only for these files, and only on `main` or on a schedule. A new one is a decision. */
   const WITH_SECRETS = {
     'claude-review.yml': /head\.repo\.full_name == github\.repository/,
+    'db-structure.yml': /refs\/heads\/main/,
     'eyes-worker.yml': /refs\/heads\/main/,
     'lighthouse-worker.yml': /refs\/heads\/main/,
     'perf-budget.yml': /ref: main/,

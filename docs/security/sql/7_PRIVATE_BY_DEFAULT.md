@@ -988,7 +988,6 @@ insert into public.protected_resources (kind, name, access) select 'table', 'son
 insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_controls', 'server' where to_regclass('public.sonar_model_controls') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_leases', 'server' where to_regclass('public.sonar_model_leases') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_runs', 'server' where to_regclass('public.sonar_model_runs') is not null;
-insert into public.protected_resources (kind, name, access) select 'table', 'auth_login_codes', 'server' where to_regclass('public.auth_login_codes') is not null;
 -- list: end
 
 -- Files: every bucket except the two public ones, so a new bucket starts closed.

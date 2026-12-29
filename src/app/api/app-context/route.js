@@ -18,7 +18,7 @@ import { getAdminClient, getAuthContext } from '@/lib/supabase';
 import { withApiGuard } from '@/lib/api-guard';
 import { mfaRequired } from '@/lib/auth/assurance';
 import { isCrossSite } from '@/lib/security/same-origin';
-import { sessionIdFromAccessToken } from '@/lib/auth/login-otp';
+import { sessionIdFromAccessToken } from '@/lib/auth/session-signing';
 import { ORG_COOKIE, readPreferredOrgId } from '@/lib/org-trading-server';
 import { logSecurityEvent } from '@/lib/security-audit';
 import { getClientIp } from '@/lib/client-ip';

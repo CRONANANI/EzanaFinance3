@@ -4,15 +4,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ALERTS, collect, judge, runWatch } from '../src/lib/security/watch.js';
+import { ALERTS, collect, judge, readChecks, runWatch } from '../src/lib/security/watch.js';
 import { DISPATCH_JOBS } from '../src/lib/cron/dispatch-registry.js';
 
 /** A stand-in for Supabase. counts: (table, filters) => number or an error. */
-function stand({ count = () => 0, gaps = [], sent = [], sentError = null } = {}) {
+function stand({ count = () => 0, gaps = [], sent = [], sentError = null, facts = {} } = {}) {
   const wrote = [];
   return {
     wrote,
-    rpc: async () => (Array.isArray(gaps) ? { data: gaps } : { error: gaps }),
+    rpc: async (name) =>
+      name === 'security_watch_facts'
+        ? facts.code
+          ? { error: facts }
+          : { data: facts }
+        : Array.isArray(gaps)
+          ? { data: gaps }
+          : { error: gaps },
     from(table) {
       const f = {};
       const q = {
@@ -33,9 +40,9 @@ function stand({ count = () => 0, gaps = [], sent = [], sentError = null } = {})
     },
   };
 }
-const watch = async (db) => {
+const watch = async (db, checks) => {
   const seen = [];
-  const out = await runWatch({ admin: db, report: (a) => seen.push(a) });
+  const out = await runWatch({ admin: db, report: (a) => seen.push(a), checks });
   return { ...out, seen: seen.map((a) => a.kind).sort() };
 };
 
@@ -65,17 +72,46 @@ test('a table open wider than decided is told apart from unfinished work', async
 
 test('the same kind is sent once a day, and sent again when that cannot be read', async () => {
   const gaps = [{ problem: 'not in the list' }];
-  const before = [{ details: { kind: 'database_open' } }];
+  const before = [{ details: { kind: 'database_open', count: 1 } }];
   assert.deepEqual((await watch(stand({ gaps, sent: before }))).seen, []);
   const r = await watch(stand({ gaps, sent: before, sentError: { code: 'x' } }));
   assert.deepEqual(r.seen, ['database_open']);
+});
+
+test('much more of the same is sent again, a little more is not', () => {
+  assert.equal(judge({ admin_refused: 25 }, { admin_refused: 10 }).length, 0);
+  assert.equal(judge({ admin_refused: 30 }, { admin_refused: 10 }).length, 1);
+});
+
+test('a red gate or scan on main is an alert; a stopped run is passed over; GitHub down is said', async () => {
+  const answer =
+    (...c) =>
+    async () => ({
+      ok: true,
+      json: async () => ({ workflow_runs: c.map((conclusion) => ({ conclusion })) }),
+    });
+  assert.deepEqual(await readChecks(answer('success')), { gate_red: 0, scan_red: 0 });
+  assert.deepEqual(await readChecks(answer('cancelled', 'success')), { gate_red: 0, scan_red: 0 });
+  assert.deepEqual(await readChecks(answer('cancelled', 'failure')), { gate_red: 1, scan_red: 2 });
+  assert.deepEqual((await watch(stand(), () => readChecks(answer('failure')))).seen, [
+    'gate_red',
+    'scan_red',
+  ]);
+  const down = () => readChecks(async () => ({ ok: false, status: 502 }));
+  assert.deepEqual((await watch(stand(), down)).seen, ['watch_blind']);
+});
+
+test('waiting sessions and failed jobs inside the database are counted', async () => {
+  const r = await watch(stand({ facts: { waiting: 4, jobs_failed: 1 } }));
+  assert.deepEqual(r.seen, ['database_jobs_failed', 'database_waiting']);
+  assert.deepEqual((await watch(stand({ facts: { code: 'PGRST202' } }))).seen, []);
 });
 
 test('not being able to look is an alert; a table that is not there yet is not', async () => {
   assert.deepEqual((await watch(stand({ gaps: { code: '42501' } }))).seen, ['watch_blind']);
   assert.deepEqual((await watch(stand({ gaps: { code: 'PGRST202' } }))).seen, []);
   const { unanswered } = await collect(stand({ count: () => ({ code: '57014' }) }));
-  assert.equal(unanswered.length, 8);
+  assert.equal(unanswered.length, 12);
 });
 
 test('an alert carries a kind, a count and where to look, and nothing else', () => {

@@ -35,6 +35,90 @@ export function rows() {
       status: 'active',
       reason: 'Made-up staging account',
     })),
+    ...work(),
+  };
+}
+
+/* Invented work, so that every screen has something and nothing in it is anyone's. Fixed ids: a second run changes
+   the same rows. AAA, BBB and CCC are not companies. */
+const made = (n) => `00000000-0000-4000-9000-0000000000${String(n).padStart(2, '0')}`;
+function work() {
+  const at = (days) => new Date(Date.UTC(2026, 0, 2 + days, 15)).toISOString();
+  const by = (key) => ACCOUNTS.find((a) => a.key === key).id;
+  const [one, two] = Object.keys(ORGS);
+  const holding = (n, org_id, ticker, shares, avg_cost, current_price) => ({
+    id: made(n),
+    org_id,
+    ticker,
+    name: `Made-up company ${ticker}`,
+    shares,
+    avg_cost,
+    current_price,
+    sector: 'Industrials',
+    source: 'manual',
+    added_by_user_id: by('all-three'),
+  });
+  const run = (n, key, question, scope, org_id = null) => ({
+    id: made(n),
+    user_id: by(key),
+    org_id,
+    status: 'complete',
+    question,
+    depth: 'standard',
+    created_at: at(n),
+    report: {
+      headline: `Made-up answer ${n}`,
+      summary: 'Invented for staging. Not research.',
+      takeaways: ['Nothing here is a real figure.'],
+      evidence: [{ title: 'Made-up source', url: 'https://example.test/source' }],
+      dataScope: { scope, context: org_id ? 'org' : 'personal', rule: 2, reasons: [] },
+    },
+  });
+  return {
+    mock_trades: ['personal', 'personal-partner', 'all-three'].flatMap((key, i) => [
+      {
+        id: made(10 + i * 2),
+        user_id: by(key),
+        ticker: 'AAA',
+        quantity: 10,
+        price: 100,
+        trade_type: 'buy',
+        total_amount: 1000,
+        created_at: at(i),
+      },
+      {
+        id: made(11 + i * 2),
+        user_id: by(key),
+        ticker: 'BBB',
+        quantity: 5,
+        price: 40,
+        trade_type: 'buy',
+        total_amount: 200,
+        created_at: at(i + 1),
+      },
+    ]),
+    org_positions: [
+      holding(20, one, 'AAA', 100, 50, 60),
+      holding(21, one, 'BBB', 40, 90, 80),
+      holding(22, two, 'CCC', 75, 20, 22),
+    ],
+    org_research_notes: [
+      [30, one, 'all-three'],
+      [31, two, 'two-councils'],
+    ].map(([n, org_id, key]) => ({
+      id: made(n),
+      org_id,
+      author_id: by(key),
+      title: `Made-up note ${n}`,
+      body: 'Invented for staging. Not research.',
+      visibility: 'org',
+    })),
+    sonar_research_runs: [
+      run(40, 'personal', 'A made-up public question', 'public'),
+      run(41, 'personal', 'A made-up question about my portfolio', 'private'),
+      run(42, 'council', 'A made-up council question', 'private', one),
+      run(43, 'two-councils', 'A made-up question of the other council', 'private', two),
+    ],
   };
 }
 
@@ -64,8 +148,9 @@ export async function seed(db, password) {
     partners: 'user_id',
     admin_users: 'user_id',
   };
+  /* Everything else has an id of its own. */
   for (const [table, list] of Object.entries(rows())) {
-    const { error } = await db.from(table).upsert(list, { onConflict: KEY[table] });
+    const { error } = await db.from(table).upsert(list, { onConflict: KEY[table] || 'id' });
     if (error) throw new Error(`${table}: ${error.message}`);
   }
 }

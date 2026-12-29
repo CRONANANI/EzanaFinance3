@@ -9,15 +9,7 @@ import {
   PUBLIC_ROUTE_EXCEPTIONS,
 } from '@/lib/auth/protected-routes';
 import { withTimeout } from '@/lib/with-timeout';
-import {
-  LOGIN_OTP_COOKIE,
-  LOGIN_OTP_PAGE,
-  loginOtpCookieOptions,
-  needsLoginOtp,
-  readLoginOtpCookie,
-  sessionIdFromAccessToken,
-  signLoginOtpCookie,
-} from '@/lib/auth/login-otp';
+import { sessionIdFromAccessToken } from '@/lib/auth/session-signing';
 import { logger } from '@/lib/logger';
 import { assurance, hasSecondFactor, mfaEnforced } from '@/lib/auth/assurance';
 import { withoutShareToken } from '@/lib/security/share-links';
@@ -757,6 +749,7 @@ async function handle(request, requestId) {
         const url = request.nextUrl.clone();
         url.pathname = '/auth/verify-email';
         url.search = '';
+        url.searchParams.set('redirect', pathname); // where the page goes once the address is confirmed
         return NextResponse.redirect(url);
       }
 
@@ -782,70 +775,6 @@ async function handle(request, requestId) {
     const go = NextResponse.redirect(new URL(decision.redirect, request.url));
     response.cookies.getAll().forEach((c) => go.cookies.set(c));
     return go;
-  }
-
-  // ── Email sign-in code gate (Nov 30 2026) ──
-  // A new account's first sign-in ever, and every sign-in for members who turned on
-  // "Email me a sign-in code" in Settings, must pass a six-digit emailed code
-  // (src/lib/auth/login-otp.js). The pass is a signed cookie bound to this user and this
-  // Supabase session, so a new sign-in is a new check. 'na' caches "not needed" for the
-  // session so the profile is read once per session. An answer that does not come is not a
-  // pass: the page waits, as for an account that cannot be checked. Only a database that does
-  // not have the feature (docs/security/sql/13) has nobody to ask.
-  const onCodeRoute = pathname === LOGIN_OTP_PAGE;
-  if (
-    user &&
-    (onUserProtectedRoute || onPartnerProtectedRoute || pathname.startsWith('/org-')) &&
-    !onCodeRoute &&
-    !isTradingPublicPath &&
-    !pathname.startsWith('/auth') &&
-    !pathname.startsWith('/api')
-  ) {
-    try {
-      const sessRes = await withTimeout(supabase.auth.getSession(), T_DB_MS, 'auth.getSession');
-      const sessionId = sessRes.ok
-        ? sessionIdFromAccessToken(sessRes.value?.data?.session?.access_token)
-        : null;
-      if (!sessRes.ok) return unavailablePage(response);
-      const passed = sessionId
-        ? await readLoginOtpCookie(request.cookies.get(LOGIN_OTP_COOKIE)?.value, {
-            userId: user.id,
-            sessionId,
-          })
-        : null;
-      if (!passed) {
-        const flags = await withTimeout(
-          supabase
-            .from('profiles')
-            .select('login_otp_enabled, login_otp_first_verified_at')
-            .eq('id', user.id)
-            .maybeSingle(),
-          T_DB_MS,
-          'profiles.login_otp',
-        );
-        /* A database without the feature is remembered like any other "not needed", so it is asked
-           once per sign-in and not on every page (it was, some 580 times a day). */
-        const missing = flags.value?.error?.code === '42703';
-        if (!missing && (!flags.ok || flags.value?.error)) {
-          warnTimeout(flags, pathname, requestId);
-          return unavailablePage(response);
-        }
-        if (!missing && needsLoginOtp(flags.value?.data)) {
-          const url = request.nextUrl.clone();
-          url.pathname = LOGIN_OTP_PAGE;
-          url.search = '';
-          url.searchParams.set('redirect', pathname + (request.nextUrl.search || ''));
-          return NextResponse.redirect(url);
-        }
-        const na = sessionId
-          ? await signLoginOtpCookie({ userId: user.id, sessionId, kind: 'na' })
-          : null;
-        if (na) response.cookies.set(LOGIN_OTP_COOKIE, na, loginOtpCookieOptions);
-      }
-    } catch (e) {
-      console.warn('[middleware-login-otp] check failed:', e?.message);
-      return unavailablePage(response);
-    }
   }
 
   // ── MFA gate — second factor across all app versions ──
