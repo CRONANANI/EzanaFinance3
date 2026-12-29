@@ -4,16 +4,15 @@
  * Top Performing Politicians card for the Inside the Capitol page.
  *
  * Data source: /api/politicians/top-performers, which reads from the
- * precomputed `politician_annual_performance` table. The weekly cron
- * refreshes the current + previous year; a manual backfill populates
- * 2016–present.
+ * precomputed `politician_annual_performance` table, rebuilt with the realized
+ * returns job (lib/politicians/annual-realized.js).
  *
  * IMPORTANT — methodology disclosure:
  *   These numbers are *estimated* return on disclosed trades, not actual
  *   portfolio return. Congressional disclosures report amounts only as
- *   ranges and don't match buys to specific sells, so we compute an
- *   honest best-estimate using midpoint position size + historical prices
- *   from transaction date to the earlier of a same-year sell or year end.
+ *   ranges and don't match buys to specific sells, so a purchase is matched to
+ *   the next disclosed sale and sized at the middle of its range. Purchases
+ *   not sold yet are left out.
  *   The Info button exposes this directly in the UI — do not remove it.
  */
 
@@ -63,6 +62,7 @@ export function TopPerformingPoliticiansCard({ onOpenPolitician }) {
   const [year, setYear] = useState(String(CURRENT_YEAR));
   const [showMethodology, setShowMethodology] = useState(false);
   const [performers, setPerformers] = useState([]);
+  const [leftOut, setLeftOut] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [retryNonce, setRetryNonce] = useState(0);
@@ -84,6 +84,7 @@ export function TopPerformingPoliticiansCard({ onOpenPolitician }) {
         }
         if (d?.error) throw new Error(d.error);
         setPerformers(Array.isArray(d?.performers) ? d.performers : []);
+        setLeftOut(Number(d?.leftOut) || 0);
       })
       .catch((e) => {
         if (!cancelled) setError(e?.message || 'Unknown error');
@@ -120,7 +121,9 @@ export function TopPerformingPoliticiansCard({ onOpenPolitician }) {
       <header className="itc-top-perf-hdr">
         <div className="itc-top-perf-hdr-main">
           <h3 className="itc-top-perf-title">Top Performing Politicians</h3>
-          <p className="itc-top-perf-sub">Estimated return on disclosed trades · {yearLabel}</p>
+          <p className="itc-top-perf-sub">
+            Estimated gain on closed trades, by year of sale · {yearLabel}
+          </p>
         </div>
 
         <div className="itc-top-perf-controls">
@@ -153,12 +156,14 @@ export function TopPerformingPoliticiansCard({ onOpenPolitician }) {
 
       {showMethodology && (
         <div className="itc-top-perf-method" role="note">
-          <strong>How this is calculated:</strong> We estimate position size using the midpoint of
-          each disclosed amount range, pull entry/exit prices from historical market data, and match
-          buys to sells where possible within the same calendar year. Unmatched buys are priced to
-          year-end. These are <em>estimates</em>, congressional disclosures report amounts only as
-          ranges and don&apos;t include cost-basis tracking, so actual returns may differ. This
-          metric reflects disclosed trades only, not total portfolio return.
+          <strong>How this is calculated:</strong> Each disclosed purchase is matched to the
+          member&apos;s next disclosed sale of the same stock, and counted in the year of the sale.
+          Its gain is the price change times the middle of the disclosed range, before dividends,
+          taxes and fees. Filings give ranges and not amounts, so these are <em>estimates</em>.
+          Purchases not sold yet, options and private assets are missing, so it is not a portfolio
+          return. Members with fewer than five closed trades, or with prices for under 60% of them,
+          are left out
+          {leftOut ? ` (${leftOut} here)` : ''}.
         </div>
       )}
 
@@ -178,10 +183,7 @@ export function TopPerformingPoliticiansCard({ onOpenPolitician }) {
         </div>
       ) : chartData.length === 0 ? (
         <div className="itc-top-perf-state">
-          No disclosed-trade data available for {yearLabel} yet.
-          <div className="itc-top-perf-state-hint">
-            Historical years populate after the initial backfill runs.
-          </div>
+          No member has enough closed and priced trades for {yearLabel} yet.
         </div>
       ) : (
         <div className="itc-top-perf-body">
@@ -224,7 +226,7 @@ export function TopPerformingPoliticiansCard({ onOpenPolitician }) {
                     fontSize: 12,
                     color: '#f0f6fc',
                   }}
-                  formatter={(v) => [formatCurrency(v), 'Estimated P&L']}
+                  formatter={(v) => [formatCurrency(v), 'Estimated gain']}
                   labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName ?? label}
                 />
                 <Bar dataKey="pnl" radius={[0, 4, 4, 0]}>
@@ -272,7 +274,7 @@ export function TopPerformingPoliticiansCard({ onOpenPolitician }) {
                     )}
                     <span className="itc-top-perf-meta">
                       {p.chamber === 'senate' ? 'Senate' : 'House'}
-                      {partyLabel ? ` · ${partyLabel}` : ''} · {p.trades} trades
+                      {partyLabel ? ` · ${partyLabel}` : ''} · {p.trades} closed trades
                       {p.biggestWinner ? ` · top: $${p.biggestWinner}` : ''}
                     </span>
                   </div>
@@ -294,8 +296,8 @@ export function TopPerformingPoliticiansCard({ onOpenPolitician }) {
       )}
 
       <footer className="itc-top-perf-foot">
-        Source: FMP congressional disclosures · Historical prices via FMP · Methodology: estimated
-        P&amp;L on disclosed trades only.
+        Source: House and Senate disclosures. Closing prices adjusted for splits. Estimated gain on
+        closed trades only.
       </footer>
     </section>
   );

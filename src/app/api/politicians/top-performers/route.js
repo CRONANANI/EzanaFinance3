@@ -6,12 +6,13 @@
  *   - limit    (optional) — default 10, capped at 50.
  *   - chamber  (optional) — 'senate' | 'house' to restrict results.
  *
- * Returns the top N politicians by estimated P&L from the precomputed
- * `politician_annual_performance` table. Never computes on-demand — heavy
- * lifting happens in the weekly cron.
+ * Returns the top N politicians by estimated gain on closed trades from the precomputed
+ * `politician_annual_performance` table (lib/politicians/annual-realized.js). A member with few
+ * closed trades, or with prices for too few of them, is left out and counted.
  */
 
 import { NextResponse } from 'next/server';
+import { mayRank } from '@/lib/politicians/annual-realized';
 import { withApiGuard } from '@/lib/api-guard';
 import { getAdminClient, isServerSupabaseConfigured } from '@/lib/supabase';
 
@@ -60,7 +61,7 @@ async function handleGet(request) {
     let q = supabase
       .from('politician_annual_performance')
       .select(
-        'politician_id, politician_name, chamber, party, estimated_pnl, total_volume_estimated, num_trades, biggest_winner_symbol, biggest_winner_pnl',
+        'politician_id, politician_name, chamber, party, estimated_pnl, total_volume_estimated, num_trades, unpriced_trades, biggest_winner_symbol, biggest_winner_pnl',
       );
     if (chamber) q = q.eq('chamber', chamber);
 
@@ -81,12 +82,14 @@ async function handleGet(request) {
         estimated_pnl: 0,
         total_volume_estimated: 0,
         num_trades: 0,
+        unpriced_trades: 0,
         biggest_winner_symbol: null,
         biggest_winner_pnl: 0,
       };
       cur.estimated_pnl += Number(r.estimated_pnl || 0);
       cur.total_volume_estimated += Number(r.total_volume_estimated || 0);
       cur.num_trades += Number(r.num_trades || 0);
+      cur.unpriced_trades += Number(r.unpriced_trades || 0);
       const winnerPnl = Number(r.biggest_winner_pnl || 0);
       if (winnerPnl > cur.biggest_winner_pnl) {
         cur.biggest_winner_pnl = winnerPnl;
@@ -95,7 +98,9 @@ async function handleGet(request) {
       rollup.set(key, cur);
     }
 
-    const performers = Array.from(rollup.values())
+    const all = Array.from(rollup.values());
+    const performers = all
+      .filter(mayRank)
       .map((r) => ({
         ...r,
         estimated_return_pct:
@@ -104,7 +109,11 @@ async function handleGet(request) {
       .sort((a, b) => b.estimated_pnl - a.estimated_pnl)
       .slice(0, limit);
 
-    return NextResponse.json({ year: 'all', performers });
+    return NextResponse.json({
+      year: 'all',
+      performers,
+      leftOut: all.filter((r) => !mayRank(r)).length,
+    });
   }
 
   const year = Number.parseInt(yearParam, 10);
@@ -115,12 +124,16 @@ async function handleGet(request) {
   // Apply filters before order/limit so PostgREST builds a single correct query.
   let q = supabase.from('politician_annual_performance').select('*').eq('year', year);
   if (chamber) q = q.eq('chamber', chamber);
-  q = q.order('estimated_pnl', { ascending: false }).limit(limit);
+  q = q.order('estimated_pnl', { ascending: false }).limit(600);
 
   const { data, error } = await q;
   if (error) {
     console.error('[top-performers] DB error:', error);
     return NextResponse.json({ error: error.message, code: error.code }, { status: 500 });
   }
-  return NextResponse.json({ year, performers: data ?? [] });
+  return NextResponse.json({
+    year,
+    performers: (data ?? []).filter(mayRank).slice(0, limit),
+    leftOut: (data ?? []).filter((r) => !mayRank(r)).length,
+  });
 }

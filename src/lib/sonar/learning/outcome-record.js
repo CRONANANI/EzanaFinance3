@@ -80,6 +80,12 @@ export function researchRecord({
     hypotheses: count((outcome.hypotheses || []).map((h) => h?.status)),
     corrections: ids(outcome.corrections),
     clarified: Boolean(outcome.asked),
+    /* How sure the reading was (semantic/interpretation.js), and what each part could rest on. */
+    interpretation: ids([outcome.interpretation])[0] || null,
+    established: (outcome.established || [])
+      .filter((p) => ID.test(String(p?.about)) && ID.test(String(p?.state)))
+      .slice(0, 8)
+      .map(({ about, state }) => ({ about, state })),
     entity: { cohort: ids([outcome.cohort])[0] || null, unlike: ids(outcome.unlike) },
     methods: studies.filter((s) => ID.test(s.id)),
     calculation: {

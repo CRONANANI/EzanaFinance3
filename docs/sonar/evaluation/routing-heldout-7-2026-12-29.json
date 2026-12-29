@@ -1,0 +1,141 @@
+{
+  "set": "heldout-7",
+  "firstRun": "2026-12-29",
+  "mode": "rules only",
+  "author": "the same author as the reading, so not an independent result",
+  "questionsSha": "f87f961b26d007a3",
+  "questions": 40,
+  "primaryObjective": {
+    "ok": 31,
+    "n": 40
+  },
+  "secondaryObjectives": {
+    "ok": 1,
+    "n": 2
+  },
+  "entity": {
+    "ok": 34,
+    "n": 40
+  },
+  "group": {
+    "ok": 2,
+    "n": 3
+  },
+  "capability": {
+    "ok": 30,
+    "n": 40
+  },
+  "unnecessaryClarification": {
+    "ok": 6,
+    "n": 37
+  },
+  "unsupportedRecognised": {
+    "ok": 3,
+    "n": 8
+  },
+  "confidentAndWrong": {
+    "ok": 1,
+    "n": 40
+  },
+  "askedWhenItShould": {
+    "ok": 3,
+    "n": 3
+  },
+  "conversation": {
+    "ok": 2,
+    "n": 2
+  },
+  "byKind": {
+    "unsupported": {
+      "ok": 8,
+      "n": 8
+    },
+    "supported_lookalike": {
+      "ok": 2,
+      "n": 5
+    },
+    "education": {
+      "ok": 3,
+      "n": 5
+    },
+    "no_subject": {
+      "ok": 3,
+      "n": 3
+    },
+    "portfolio_shock": {
+      "ok": 4,
+      "n": 4
+    },
+    "compound": {
+      "ok": 2,
+      "n": 3
+    },
+    "indirect": {
+      "ok": 0,
+      "n": 3
+    },
+    "group": {
+      "ok": 3,
+      "n": 3
+    },
+    "multi_turn": {
+      "ok": 2,
+      "n": 2
+    },
+    "false_premise": {
+      "ok": 2,
+      "n": 2
+    },
+    "straightforward": {
+      "ok": 2,
+      "n": 2
+    }
+  },
+  "missed": [
+    {
+      "q": "Is Apple short of cash?",
+      "wanted": ["fundamentals"],
+      "got": null
+    },
+    {
+      "q": "How many stores did Costco open, according to its annual report?",
+      "wanted": ["fundamentals"],
+      "got": null
+    },
+    {
+      "q": "What options does Intel have to raise money?",
+      "wanted": ["fundamentals"],
+      "got": null
+    },
+    {
+      "q": "How does a government contract turn into revenue?",
+      "wanted": ["definition", "general"],
+      "got": "government_dependency"
+    },
+    {
+      "q": "Why do analysts look at backlog?",
+      "wanted": ["definition", "general"],
+      "got": "fundamentals"
+    },
+    {
+      "q": "Did Adobe fall because growth slowed or because funds sold?",
+      "wanted": ["price_move"],
+      "got": "ownership"
+    },
+    {
+      "q": "Could Ford survive two bad years?",
+      "wanted": ["fundamentals", "company_risk"],
+      "got": null
+    },
+    {
+      "q": "Has everyone who wants Eli Lilly already bought it?",
+      "wanted": ["ownership", "valuation", "technical"],
+      "got": null
+    },
+    {
+      "q": "Would Qualcomm miss Apple?",
+      "wanted": ["company_risk", "fundamentals"],
+      "got": null
+    }
+  ]
+}

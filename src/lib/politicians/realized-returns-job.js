@@ -8,27 +8,42 @@
  *      until the time budget runs out: one close series per ticker covers all its trades.
  *      Each is stored once in politician_realized_trades ('no_price' when no feed had the
  *      ticker; retried after a week).
- *   3. Rebuild politician_realized_returns for every Tracker period from the stored trades.
+ *   3. Rebuild politician_realized_returns for every Tracker period, and politician_annual_performance for every
+ *      year of sale (annual-realized.js), from the stored trades.
  *
  * Incremental by design: the first runs work through the backlog (about 3,700 tickers since
  * 2014); after that a run only prices the new realized trades.
  */
 import { getAdminClient } from '@/lib/supabase';
 import { getDailyOhlcv } from '@/lib/prices/daily-bars';
+import { annualRealized } from './annual-realized';
 import { PERIODS } from './tracker-model';
 import { realizedPairs, closeOnOrAfter, memberRealized, windowStartDays } from './realized-returns';
 
 /* One definition for every trade: adjusted for splits, without dividends. A series that does not say how it
    is adjusted is not used, because an unseen split would look like a loss. */
 const closesOf = async (ticker, from) => {
-  const { bars, source, adjustment } = await getDailyOhlcv(ticker, from, undefined, {
+  const { bars, source, adjustment, refused } = await getDailyOhlcv(ticker, from, undefined, {
     priceReturn: true,
   });
-  return adjustment === 'splits' ? { candles: bars, source } : { candles: [], source: null };
+  return adjustment === 'splits'
+    ? { candles: bars, source }
+    : { candles: [], source: null, refused: Boolean(refused) };
 };
 const PAGE = 1000;
-const CONCURRENCY = 8;
+const CONCURRENCY = 4;
+/* The price source allows a few hundred requests a minute, shared by every job. Asked faster than that it refuses,
+   and a refusal is not an answer about the ticker. */
+const GAP_MS = 300;
+const PAUSE_MS = 20_000;
+const MOST_REFUSED = 4;
 const RETRY_NO_PRICE_DAYS = 7;
+/* Before this, a refusal was stored as "no price". Those are asked again once. */
+const REFUSALS_TOLD_APART = '2026-12-29T12:00:00Z';
+const wait = (ms) =>
+  new Promise((r) => {
+    setTimeout(r, ms);
+  });
 
 async function readAll(admin, table, columns, build = (q) => q) {
   const out = [];
@@ -69,7 +84,11 @@ export async function runRealizedReturnsJob({ budgetMs = 230_000, now = new Date
     const r = have.get(String(p.id));
     if (!r) return true;
     if (String(r.sell_date).slice(0, 10) !== p.sellDate) return true;
-    return r.status === 'no_price' && String(r.priced_at) < retryBefore;
+    return (
+      r.status === 'no_price' &&
+      (Date.parse(r.priced_at) < Date.parse(retryBefore) ||
+        Date.parse(r.priced_at) < Date.parse(REFUSALS_TOLD_APART))
+    );
   });
 
   /* Ticker by ticker, the ticker with the newest pending purchase first. */
@@ -91,6 +110,14 @@ export async function runRealizedReturnsJob({ budgetMs = 230_000, now = new Date
     market = (await closesOf('SPY', first).catch(() => null))?.candles || [];
   }
 
+  /* One request at a time leaves, whatever the number of workers. */
+  let slot = Promise.resolve();
+  const turn = () => {
+    slot = slot.then(() => wait(GAP_MS));
+    return slot;
+  };
+  let refusedInARow = 0;
+  let refusedTickers = 0;
   let pricedTickers = 0;
   let storedRows = 0;
   let rowsOut = [];
@@ -110,7 +137,8 @@ export async function runRealizedReturnsJob({ budgetMs = 230_000, now = new Date
     return saving;
   };
   const worker = async () => {
-    while (queue.length && Date.now() - started < budgetMs) {
+    while (queue.length && Date.now() - started < budgetMs && refusedInARow < MOST_REFUSED) {
+      await turn();
       const [ticker, list] = queue.shift();
       const first = list.reduce((m, p) => (p.buyDate < m ? p.buyDate : m), list[0].buyDate);
       let candles = [];
@@ -119,9 +147,17 @@ export async function runRealizedReturnsJob({ budgetMs = 230_000, now = new Date
         const bars = await closesOf(ticker, first);
         candles = bars.candles || [];
         source = bars.source || null;
+        if (!candles.length && bars.refused) {
+          /* Not known, so nothing is stored and the next run asks again. */
+          refusedInARow += 1;
+          refusedTickers += 1;
+          slot = slot.then(() => wait(PAUSE_MS));
+          continue;
+        }
       } catch {
         candles = [];
       }
+      refusedInARow = 0;
       pricedTickers += 1;
       for (const p of list) {
         const b = candles.length ? closeOnOrAfter(candles, p.buyDate) : null;
@@ -177,6 +213,25 @@ export async function runRealizedReturnsJob({ budgetMs = 230_000, now = new Date
       pct: Number(r.pct),
       benchmark: r.benchmark_pct == null ? null : Number(r.benchmark_pct),
     }));
+  const { data: members, error: noMembers } = await admin
+    .from('congress_members')
+    .select('bioguide_id, full_name, first_name, last_name, chamber, party')
+    .in('bioguide_id', [...new Set(live.map((r) => r.bioguide_id))]);
+  if (noMembers) throw new Error(`congress_members: ${noMembers.message}`);
+  const annual = annualRealized(live, members, { now });
+  for (let i = 0; i < annual.length; i += 500) {
+    const { error } = await admin
+      .from('politician_annual_performance')
+      .upsert(annual.slice(i, i + 500), { onConflict: 'politician_id,year' });
+    if (error) throw new Error(`upsert annual: ${error.message}`);
+  }
+  if (annual.length) {
+    const old = await admin
+      .from('politician_annual_performance')
+      .delete()
+      .lt('computed_at', now.toISOString());
+    if (old.error) throw new Error(`clear annual: ${old.error.message}`);
+  }
   const computedAt = new Date().toISOString();
   const summary = {};
   for (const period of PERIODS) {
@@ -220,6 +275,8 @@ export async function runRealizedReturnsJob({ budgetMs = 230_000, now = new Date
     pending: pending.length,
     pricedTickers,
     tickersLeft: queue.length,
+    refusedTickers,
+    annual: annual.length,
     stored: storedRows,
     unpriced: unpriced.length,
     members: summary,

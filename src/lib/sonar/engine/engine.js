@@ -111,10 +111,12 @@ import { challengeAddendum, validateChallenge, CHALLENGE_PROMPT_SUFFIX } from '.
 import { recallEvidence } from './memory';
 import { setCacheClient } from './cache';
 import { analyticalIntent, intentBlock } from '@/lib/sonar/insight/intent';
-import { OBJECTIVES, readResearchIntent } from '@/lib/sonar/semantic/research-intent';
+import { readResearchIntent } from '@/lib/sonar/semantic/research-intent';
 import { resolveIntent } from '@/lib/sonar/semantic/resolve-intent';
 import { unsupportedReport } from '@/lib/sonar/semantic/unsupported';
-import { clarifyReport, readingNote } from '@/lib/sonar/semantic/uncertainty';
+import { clarifyReport } from '@/lib/sonar/semantic/uncertainty';
+import { assumptionNote, interpretationOf } from '@/lib/sonar/semantic/interpretation';
+import { evidenceNotes, evidenceStates, pastDayAsked } from '@/lib/sonar/reasoning/evidence-state';
 import {
   REASONING_SOURCE,
   assess,
@@ -135,7 +137,7 @@ import { buildSensitivityPanel } from './sensitivity-panel';
 import { buildFilingPanels } from './filing-panels';
 import { buildComparePanels, companiesIn } from './compare-panels';
 import { FILED, withLinks, withUniverse } from '@/lib/sonar/scenario/ask';
-import { universeAsk } from '@/lib/sonar/universe/ask';
+import { groupIn, universeAsk } from '@/lib/sonar/universe/ask';
 import { researchRecord } from '@/lib/sonar/learning/outcome-record';
 import { groupPanels } from './universe-panels';
 import { crossAsks } from '@/lib/sonar/cross/themes';
@@ -525,7 +527,11 @@ export async function runResearch(query, opts = {}) {
       : resolution.company
         ? [resolution.company]
         : [],
-    sector: resolution.industry?.id || null,
+    /* A group of companies is a subject too, so a question about one is not asked whom it is about. */
+    sector:
+      resolution.industry?.id ||
+      (resolution.company ? null : groupIn(spec.rawQuery || query)?.kind) ||
+      null,
     previous: conversation?.carry || null,
   };
   /* Rules first; where they are unsure, the meaning of the question against what each research
@@ -639,6 +645,9 @@ export async function runResearch(query, opts = {}) {
     ![wantsTechnical, wantsCatalysts, wantsCorrelation].some((w) => w(spec.rawQuery || query))
       ? unclear.options
       : null;
+  /* How sure the reading is and what it assumed (semantic/interpretation.js). A question that a forward or group
+     method claimed was read by its own wording. */
+  const interpreted = interpretationOf(forwardAsked ? { ...reading, resolution: null } : reading);
   /* An answer built without sources: a fixed definition, a named gap or a question back. */
   const fixed = Boolean(definition || missing || asksBack);
   const techTicker = fixed ? null : resolution?.company?.ticker || null;
@@ -862,6 +871,7 @@ export async function runResearch(query, opts = {}) {
             return readinessFor(ids, await readFacts(admin, ids), {
               now,
               entitled: entitledDatasets,
+              from: pastDayAsked(spec.rawQuery || query, now),
             });
           })
           .catch(() => []);
@@ -1021,8 +1031,10 @@ export async function runResearch(query, opts = {}) {
   /* What will not be answered is said before the answer, not left out of it. */
   for (const message of (fixed ? null : plan.brief?.check?.notices) || [])
     emit('notice', { message });
-  if (reading.resolution?.stage === 'tentative' && OBJECTIVES[reading.primary])
-    emit('notice', { message: readingNote(OBJECTIVES[reading.primary].label) });
+  const assumed = fixed
+    ? null
+    : assumptionNote(interpreted, { ambiguity: Boolean(reading.ambiguity) });
+  if (assumed) emit('notice', { message: assumed });
   const teamEvent = (routing) => {
     const v = teamView({ routing, specialists: [], audit: null, mode: teamMode });
     emit('team', {
@@ -2096,6 +2108,19 @@ export async function runResearch(query, opts = {}) {
         ticker: resolution?.company?.ticker || null,
         evidence: marked,
       });
+  /* What each part of the question could rest on, and what could not be established (reasoning/evidence-state.js). */
+  const established = fixed
+    ? []
+    : evidenceStates({
+        parts: reasoning?.completeness || [],
+        limits: reading.limits || [],
+        readiness,
+        subject: !reading.ambiguity,
+      });
+  if (!memo && established.length)
+    report.limitations = [
+      ...new Set([...(report.limitations || []), ...evidenceNotes(established)]),
+    ];
   /* Kept with the plan (sonar_research_runs.plan): which kinds of gap, which sources and which
      states, as ids. No question, figure or company, so weaknesses can be counted later
      (learning/candidates.js). */
@@ -2117,6 +2142,8 @@ export async function runResearch(query, opts = {}) {
     unlike,
     cohort: layout.positioning?.cohort?.status || null,
     asked: Boolean(report?.clarification),
+    interpretation: interpreted?.state || null,
+    established: established.map(({ about, state }) => ({ about, state })),
     unsupported: (report?.unsupported?.limits || []).slice(0, 6),
     /* Filings on the list whose text was not read. */
     unopened: [

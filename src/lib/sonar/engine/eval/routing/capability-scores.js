@@ -19,6 +19,9 @@ import { HELDOUT_2 } from './heldout-2.js';
 import { HELDOUT_3 } from './heldout-3.js';
 import { HELDOUT_4 } from './heldout-4.js';
 import { HELDOUT_5 } from './heldout-5.js';
+import { HELDOUT_6 } from './heldout-6.js';
+import { HELDOUT_7 } from './heldout-7.js';
+import { DESCRIPTIONS_NEXT } from '../../../semantic/descriptions-next.js';
 import { INVESTOR_LANGUAGE } from './investor-language.js';
 
 export const SCORED_SETS = {
@@ -33,24 +36,32 @@ export const SCORED_SETS = {
   mix: COMPOSED,
 };
 
+/* Scored beside the others and never fitted to. */
+export const NEXT_SETS = { ...SCORED_SETS, h6: HELDOUT_6, h7: HELDOUT_7 };
+/** The descriptions in force, then the prepared ones. A trial only: nothing that answers a reader reads it. */
+export const NEXT_DESCRIBED = [
+  ...MATCHABLE.map((c) => ({ id: c.id, describes: c.describes, next: false })),
+  ...Object.entries(DESCRIPTIONS_NEXT.list).map(([id, d]) => ({ id, describes: [d], next: true })),
+];
+
 /** Every text to embed: the questions with their subject masked, and the descriptions. */
-export const scoredQuestions = () =>
-  Object.entries(SCORED_SETS).flatMap(([set, cases]) =>
+export const scoredQuestions = (sets = SCORED_SETS) =>
+  Object.entries(sets).flatMap(([set, cases]) =>
     cases.map((k, i) => ({ id: `${set}:${i}`, text: maskSubject(k.q, companiesNamed(k.q)) })),
   );
-export const descriptionTexts = () => MATCHABLE.flatMap((c) => c.describes);
+export const descriptionTexts = (list = MATCHABLE) => list.flatMap((c) => c.describes);
 
 /** One row of similarities (x 10,000) for each question, in the order of `capabilities`. */
-export function scoreRows(vecs) {
+export function scoreRows(vecs, { sets = SCORED_SETS, list = MATCHABLE } = {}) {
   return {
-    key: descriptionsKey(),
-    capabilities: MATCHABLE.map((c) => c.id),
+    key: descriptionsKey(list),
+    capabilities: list.map((c) => c.id),
     rows: Object.fromEntries(
-      scoredQuestions()
+      scoredQuestions(sets)
         .filter((x) => vecs.has(x.text))
         .map((x) => [
           x.id,
-          MATCHABLE.map((c) =>
+          list.map((c) =>
             Math.round(
               similarTo(
                 vecs.get(x.text),

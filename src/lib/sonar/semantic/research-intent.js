@@ -22,7 +22,7 @@ import { definitionAsked } from '../finance/terms.js';
 import { companyByPerson, knownFor } from './company-people.js';
 import { COUNTRY_WORDS, SECTOR_WORDS } from './intent-words.js';
 
-export const RESEARCH_INTENT_VERSION = 'research-intent-v1';
+export const RESEARCH_INTENT_VERSION = 'research-intent-v2';
 
 /* ── Step 1: ideas ─────────────────────────────────────────────────────── */
 
@@ -161,7 +161,7 @@ export const LIMITS = {
   },
   short_interest: {
     label: 'short interest data',
-    re: /\b(?:short(?:ed)? (?:interest|sellers?|positions?|float|squeeze|percent\w*)|days to cover|borrow (?:fee|rate)s?|(?:heavily|most) shorted|who(?:'s| is) short(?:ing)?|how (?:heavily )?shorted)\b/i,
+    re: /\b(?:short(?:ed)? (?:interest|sellers?|positions?|float|squeeze|percent\w*)|days to cover|borrow (?:fee|rate)s?|(?:heavily|most) shorted|(?:sold|sell(?:s|ing)?) short|shares? short|shorted shares?|who(?:'s| is) short(?:ing)?|short (?:trade|bets?|book|side|base)|(?:bears?|traders?|investors?|funds?|people|anyone) (?:\w+ ){0,2}bet(?:ting|s)? against|borrow(?:ing|ed)? (?:its|the|their|\w+(?:'s)?) (?:shares|stock)|how (?:heavily )?shorted)\b/i,
     serves: 'ownership',
     nearest: null,
     refuses: '13F holdings, which list long positions only and say nothing about shorts',
@@ -192,7 +192,7 @@ export const LIMITS = {
   },
   satellite: {
     label: 'satellite and foot-traffic data',
-    re: /\b(?:satellite|foot[- ]?traffic|parking lots?|geolocation)\b/i,
+    re: /\b(?:satellite|foot[- ]?(?:traffic|fall)|parking lots?|geolocation|(?:phone|mobile|gps|cell) (?:location|tracking|mobility)|location data|(?:people|customers|shoppers) (?:\w+ )?visit(?:ed|s|ing)?|(?:cars|trucks|vehicles) (?:\w+ ){0,2}(?:outside|parked|at (?:its|the|their))|store visits)\b/i,
     serves: 'fundamentals',
     nearest: null,
     refuses: 'reported sales presented as visits',
@@ -200,7 +200,7 @@ export const LIMITS = {
   },
   consumer_panel: {
     label: 'card-spending, app and web-traffic data',
-    re: /\b(?:credit[- ]card (?:data|spending|transactions?)|card (?:data|spending)|app (?:downloads?|usage|store)|web(?:site)? (?:traffic|visits)|daily active users)\b/i,
+    re: /\b(?:credit[- ]card (?:data|spending|transactions?)|card (?:data|spending)|app (?:downloads?|usage|store)|downloads? (?:\w+ ){0,3}app|web(?:site)? (?:traffic|visits)|daily active users|(?:receipt|scanner|point[- ]of[- ]sale|panel) (?:\w+ )?data|shelf space)\b/i,
     serves: 'fundamentals',
     nearest: null,
     refuses: 'search interest presented as spending',
@@ -208,7 +208,7 @@ export const LIMITS = {
   },
   hiring: {
     label: 'hiring and job-posting data',
-    re: /\b(?:job (?:postings?|listings?|openings) (?:at|for|from)|job (?:postings?|listings?|openings)|hiring (?:data|trends?)|headcount|glassdoor|employee (?:reviews|sentiment))\b/i,
+    re: /\b(?:job (?:postings?|listings?|openings) (?:at|for|from)|job (?:postings?|listings?|openings)|hiring (?:data|trends?)|headcount|glassdoor|employee (?:reviews|sentiment|satisfaction)|(?:employees|workers|staff) (?:say|think|feel)|(?:working|work) (?:at|for) .{2,30} like)\b/i,
     serves: 'fundamentals',
     nearest: null,
     refuses: 'spending figures presented as hiring',
@@ -230,6 +230,17 @@ export const LIMITS = {
     refuses: 'daily volume presented as order flow',
     other: 'What does the technical picture look like for @?',
   },
+};
+
+/* A source named by the question that is none of ours: "according to ship tracking data". The words after "not"
+   are the ones Ezana does have, or that say no more than "its own figures". */
+LIMITS.unlisted_dataset = {
+  label: 'the data source you name',
+  re: /\b(?:according to|based on|using|from|per|going by) (?!(?:[\w'’-]+ ){0,4}?(?:sec|edgar|filings?|filed|10-?[kq]|8-?k|reported?|reports|company|quarterly|annual|yearly|its|their|his|her|my|our|your|these|this|those|contracts?|awards?|government|federal|lobby\w*|congress\w*|13-?f|institution\w*|insider|ownership|holdings?|prices?|market|trading|volume|economic|macro|fed|census|treasury|bank|imf|oecd|world|wikipedia|prediction|analysts?|earnings|financials?|accounting|balance|cash|historical|past|sanctions?|ezana|available|public|existing|same|latest|recent|current|official)\b)(?:[\w'’-]+ ){1,4}(?:data|records|statistics|feeds?|tracking|surveys?)\b/i,
+  serves: null,
+  nearest: null,
+  refuses: 'another dataset under that name',
+  other: 'What does @ disclose in its filings?',
 };
 
 /* ── Step 2: objectives ────────────────────────────────────────────────── */
@@ -303,6 +314,8 @@ const RULES = [
   R('portfolio_factor', PF, 4.5, ['factors'], ['makeup']),
   R('portfolio_factor', PF, 3, ['factors']),
   R('portfolio_factor', PF, 3.4, ['economy'], ['shockword']),
+  /* A supposed change in the economy, with no fall in the market stated, asks how the holdings respond to it. */
+  R('portfolio_factor', PF, 4.7, ['suppose', 'economy'], ['shockword']),
   R('portfolio_risk', PF, 4.1, ['danger|worry']),
   R('portfolio_performance', PF, 4.3, ['result', 'market'], ['spread']),
   R('portfolio_performance', PF, 3.4, ['result']),
@@ -345,6 +358,8 @@ export const OBJECTIVES = {
 
 /** Under this a reading is a guess, and is reported as unclear. */
 export const CLEAR = 2.5;
+/** From here an idea of its own names the objective. Between the two it is read, and said to be a reading. */
+export const FIRM = 3;
 /** A second objective in the same clause counts only when it is about as well supported. */
 const ALSO = 3.4;
 
@@ -498,6 +513,13 @@ function onlyMissing(text, subject, limits, names, ticker) {
   });
 }
 
+/* "Why do analysts look at backlog?" asks how something works in general. No company is missing from it, and the
+   words it uses are the subject and not a request for one company's figures. */
+const TEACHING =
+  /^(?:so |ok(?:ay)?,? )?(?:how (?:do|does|can|would)|why (?:do|does|would|are|is)|what (?:happens|does it mean) (?:when|if)|when (?:do|does))\b.*\b(?:an? (?!lot\b|bit\b|good\b)\w+|analysts|investors|companies|businesses|banks|people|traders|funds)\b/i;
+const POINTS =
+  /\b(?:it|its|they|their|them|he|she|his|her|this|these|those|my|our|your|i|we|now|today|lately|recently|currently)\b/i;
+
 /* "Which companies would struggle if..." asks for a list, and names no company on purpose. */
 const LISTING =
   /\b(?:which|what|name(?: the)?|list(?: the)?|top|any)\b(?: \w+){0,3} (?:companies|stocks|firms|businesses|contractors|corporations|names)\b|\bwho (?:depends?|relies|gets|receives|would|benefits?|suffers?|loses?|wins?)\b/i;
@@ -540,6 +562,14 @@ export function readResearchIntent(question, ctx = {}) {
       ambiguity: null,
     };
   const limits = limitsIn(text, subject);
+  const teaching =
+    subject === 'unknown' &&
+    !ctx.company &&
+    !ctx.sector &&
+    !ctx.previous?.primary &&
+    !limits.length &&
+    TEACHING.test(text) &&
+    !POINTS.test(text.replace(/\bdoes it mean\b/i, ''));
   const read = clausesOf(text).map((clause) => {
     const ideas = conceptsIn(clause, { names, ticker: ctx.company?.ticker });
     /* A clause keeps the question's subject unless it names the reader's account itself. */
@@ -574,6 +604,7 @@ export function readResearchIntent(question, ctx = {}) {
     add(ctx.previous.primary, CLEAR, text);
     carried = true;
   }
+  if (teaching) picked.length = 0;
   const primary = picked[0]?.id || null;
   const leadClause = picked[0]?.clause || text;
   const worded = levelOf(leadClause) === 'descriptive' ? levelOf(text) : levelOf(leadClause);
@@ -585,6 +616,7 @@ export function readResearchIntent(question, ctx = {}) {
   const market = !ctx.company && subject !== 'portfolio' && LISTING.test(text);
   const needsSubject =
     !market &&
+    !teaching &&
     !limits.length &&
     subject === 'unknown' &&
     primary !== 'quant_strategy' &&
@@ -593,7 +625,12 @@ export function readResearchIntent(question, ctx = {}) {
   return {
     version: RESEARCH_INTENT_VERSION,
     question: text,
-    status: primary ? 'clear' : 'unclear',
+    /* A reading that rests on one loose word, on the turn before, or on a company nobody named is not clear. */
+    status: !primary
+      ? 'unclear'
+      : carried || needsSubject || picked[0].score < FIRM
+        ? 'tentative'
+        : 'clear',
     carried,
     subject,
     primary,
@@ -606,6 +643,7 @@ export function readResearchIntent(question, ctx = {}) {
     limits,
     unsupportedOnly: onlyMissing(text, subject, limits, names, ctx.company?.ticker),
     scope: market ? 'market' : null,
+    teaching,
     lens: subject === 'portfolio' ? null : lensOf(text),
     ambiguity: needsSubject
       ? { kind: 'subject', ask: 'Which company, fund or portfolio do you mean?' }

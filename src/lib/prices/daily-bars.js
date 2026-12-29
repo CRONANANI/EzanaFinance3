@@ -139,14 +139,20 @@ const numOrNull = (v) => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
-async function ohlcvFromFmp(ticker, from, to) {
+/* `seen.refused`: the source was busy or did not answer, so an empty list is not "no price". */
+const busy = (res) => res.status === 429 || res.status >= 500;
+
+async function ohlcvFromFmp(ticker, from, to, seen = {}) {
   const key = fmpKey();
   if (!key) return [];
   try {
     const res = await timedFetch(
       `${FMP}?symbol=${encodeURIComponent(fmpSymbol(ticker))}&from=${from}&to=${to}&apikey=${encodeURIComponent(key)}`,
     );
-    if (!res.ok) return [];
+    if (!res.ok) {
+      if (busy(res)) seen.refused = true;
+      return [];
+    }
     const json = await res.json();
     const rows = Array.isArray(json) ? json : json?.historical || [];
     return cleanOhlcv(
@@ -160,11 +166,12 @@ async function ohlcvFromFmp(ticker, from, to) {
       })),
     );
   } catch {
+    seen.refused = true;
     return [];
   }
 }
 
-async function ohlcvFromAlpaca(ticker, from, to, adjustment = 'all') {
+async function ohlcvFromAlpaca(ticker, from, to, adjustment = 'all', seen = {}) {
   const key = process.env.ALPACA_API_KEY;
   const secret = process.env.ALPACA_API_SECRET;
   if (!key || !secret) return [];
@@ -185,7 +192,10 @@ async function ohlcvFromAlpaca(ticker, from, to, adjustment = 'all') {
       const res = await timedFetch(`${ALPACA}/${encodeURIComponent(ticker)}/bars?${qs}`, {
         headers: { 'APCA-API-KEY-ID': key, 'APCA-API-SECRET-KEY': secret },
       });
-      if (!res.ok) break;
+      if (!res.ok) {
+        if (busy(res)) seen.refused = true;
+        break;
+      }
       // eslint-disable-next-line no-await-in-loop
       const json = await res.json();
       for (const b of json?.bars || []) {
@@ -202,6 +212,7 @@ async function ohlcvFromAlpaca(ticker, from, to, adjustment = 'all') {
       if (!token) break;
     }
   } catch {
+    seen.refused = true;
     /* fall through with what arrived */
   }
   return cleanOhlcv(out);
@@ -213,7 +224,8 @@ async function ohlcvFromAlpaca(ticker, from, to, adjustment = 'all') {
  * @param {string} [to]    YYYY-MM-DD, default today
  * @param {{ priceReturn?: boolean }} [opts]  priceReturn: every source adjusts for splits only,
  *   so tickers from different sources share one return definition (no dividends in any)
- * @returns {Promise<{ bars: object[], source: string|null, adjustment: string|null }>}
+ * @returns {Promise<{ bars: object[], source: string|null, adjustment: string|null, refused?: boolean }>}
+ *   refused: no source had it and one was busy or silent, so whether there is a price is not known
  */
 export async function getDailyOhlcv(
   ticker,
@@ -225,9 +237,10 @@ export async function getDailyOhlcv(
     .trim()
     .toUpperCase();
   if (!t) return { bars: [], source: null, adjustment: null };
-  const fmp = await ohlcvFromFmp(t, from, to);
+  const seen = {};
+  const fmp = await ohlcvFromFmp(t, from, to, seen);
   if (fmp.length >= 2) return { bars: fmp, source: 'fmp', adjustment: 'splits' };
-  const alp = await ohlcvFromAlpaca(t, from, to, priceReturn ? 'split' : 'all');
+  const alp = await ohlcvFromAlpaca(t, from, to, priceReturn ? 'split' : 'all', seen);
   if (alp.length >= 2)
     return {
       bars: alp,
@@ -237,5 +250,5 @@ export async function getDailyOhlcv(
   const cached = await fromCache(t, from);
   const inRange = cached.filter((r) => r.date <= to);
   if (inRange.length >= 2) return { bars: inRange, source: 'cache', adjustment: null };
-  return { bars: [], source: null, adjustment: null };
+  return { bars: [], source: null, adjustment: null, refused: Boolean(seen.refused) };
 }

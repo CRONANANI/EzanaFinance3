@@ -12,14 +12,15 @@
  * without a groupSlug are filtered out so we never emit a 404 link.
  *
  * findMatchingMarkets is SEMANTIC-first: it embeds the article and does a
- * pgvector nearest-neighbour query against the polymarket_market_index (built by
- * the index-polymarket cron), then layers the entity boost + sports reject +
- * volume/confidence gate on top. When embeddings/index aren't available (no key,
+ * pgvector nearest-neighbour query against prediction_market_index (built by
+ * the index-prediction-markets cron), with the same embedder on both sides (gte-small, on
+ * Supabase), then layers the entity boost + sports reject +
+ * volume/confidence gate on top. When embeddings/index aren't available (not configured,
  * empty index, or a miss) it falls back to the original entity-based Gamma
  * search, so behaviour degrades gracefully rather than breaking.
  */
 import { getAdminClient } from '@/lib/supabase';
-import { embedText, hasEmbeddingKey } from '@/lib/embeddings';
+import { embedViaSupabase } from '@/lib/embeddings-gte';
 import { cacheGetOrSet } from '@/lib/cache';
 import { fetchWithTimeout } from '@/lib/http/fetch-json';
 
@@ -30,7 +31,7 @@ const supaConfigured = () =>
 
 // Similarity gate (cosine, 0..1) and volume floor — tune empirically against the
 // Polymarket example set. Env-overridable so they adjust without a redeploy.
-const SIM_THRESHOLD = Number(process.env.POLYMARKET_SIM_THRESHOLD) || 0.78;
+const SIM_THRESHOLD = Number(process.env.POLYMARKET_SIM_THRESHOLD) || 0.803;
 const MIN_VOLUME = Number(process.env.POLYMARKET_MIN_VOLUME) || 0;
 
 /* ════════════════════════════════════════════════════════════════════
@@ -667,23 +668,20 @@ function entityBonus(haystack, entityMap) {
   return Math.min(bonus, 0.12);
 }
 
-/** polymarket_market_index row → the market shape formatMarket expects. */
+/** match_markets row → the market shape formatMarket expects. Its link is the event page. */
 function indexRowToMarket(row) {
   return {
     id: row.market_id,
     question: row.question,
     groupItemTitle: row.question,
     description: row.description || '',
-    groupSlug: row.group_slug,
-    eventSlug: row.event_slug,
-    slug: row.slug,
+    eventSlug: /polymarket\.com\/event\/([\w-]+)/.exec(row.link || '')?.[1] || null,
     volume: Number(row.volume) || 0,
-    volume24hr: Number(row.volume24hr) || 0,
+    volume24hr: 0,
     liquidity: Number(row.liquidity) || 0,
     endDate: row.end_date,
-    icon: row.icon,
     category: row.category,
-    lastTradePrice: row.yes_price,
+    lastTradePrice: row.probability == null ? null : Number(row.probability),
     active: true,
   };
 }
@@ -711,8 +709,9 @@ async function indexPopulated(admin) {
   try {
     return await cacheGetOrSet('pm:index:populated', 300, async () => {
       const { count } = await admin
-        .from('polymarket_market_index')
-        .select('market_id', { count: 'exact', head: true });
+        .from('prediction_market_index')
+        .select('market_id', { count: 'exact', head: true })
+        .not('embedding', 'is', null);
       return (count || 0) > 0;
     });
   } catch {
@@ -730,7 +729,7 @@ async function findMatchingMarketsSemantic(event, TARGET) {
   const text = articleText(event);
   if (!text) return null;
 
-  const vec = await cacheGetOrSet(articleCacheKey(event), 600, () => embedText(text)).catch(
+  const vec = await cacheGetOrSet(articleCacheKey(event), 600, () => embedViaSupabase(text)).catch(
     () => null,
   );
   if (!Array.isArray(vec) || !vec.length) return null; // embedding failed → fall back
@@ -738,14 +737,15 @@ async function findMatchingMarketsSemantic(event, TARGET) {
   const admin = getAdminClient();
   let rows;
   try {
-    const { data, error } = await admin.rpc('match_polymarket_markets', {
+    const { data, error } = await admin.rpc('match_markets', {
       query_embedding: vec,
       match_threshold: SIM_THRESHOLD,
-      match_count: Math.max(TARGET * 3, 10),
-      min_volume: MIN_VOLUME,
+      match_count: Math.max(TARGET * 4, 20),
     });
     if (error) return null; // RPC/index problem → fall back
-    rows = Array.isArray(data) ? data : [];
+    rows = (Array.isArray(data) ? data : []).filter(
+      (r) => /polymarket/i.test(r.platform || '') && (Number(r.volume) || 0) >= MIN_VOLUME,
+    );
   } catch {
     return null;
   }
@@ -796,7 +796,7 @@ async function findMatchingMarketsSemantic(event, TARGET) {
  */
 export async function findMatchingMarkets(event, { limit = 6 } = {}) {
   const TARGET = Math.min(limit, 6);
-  if (supaConfigured() && hasEmbeddingKey()) {
+  if (supaConfigured()) {
     try {
       const semantic = await findMatchingMarketsSemantic(event, TARGET);
       // Trust the semantic result whenever the index answered (markets found, or
@@ -811,7 +811,7 @@ export async function findMatchingMarkets(event, { limit = 6 } = {}) {
 
 /**
  * Lexical fallback: entity-direct Gamma search with the hard relevance gate.
- * Used when semantic matching is unavailable (no embedding key, empty index, or
+ * Used when semantic matching is unavailable (not configured, empty index, or
  * a transient failure). This is the original matcher, preserved intact.
  */
 async function findMatchingMarketsLexical(event, { limit = 6 } = {}) {

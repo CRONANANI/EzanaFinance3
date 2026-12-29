@@ -1,0 +1,648 @@
+{
+  "measured": "2026-12-29",
+  "versions": {
+    "sets": "routing-sets-v2",
+    "reading": "research-intent-v2",
+    "resolve": "resolve-intent-v1",
+    "uncertainty": "uncertainty-v1",
+    "match": "capability-match-v1",
+    "embedder": "gte-small, 384 dimensions, on Supabase",
+    "descriptions": "e9b6bac1",
+    "described": 26,
+    "accept": 0.5,
+    "acceptAgainst": 0.6,
+    "alsoLift": 1.25
+  },
+  "sets": [
+    {
+      "id": "development",
+      "use": "development",
+      "sha": "dae9a7f348064a56",
+      "rules": {
+        "questions": 61,
+        "primaryObjective": {
+          "ok": 61,
+          "n": 61
+        },
+        "secondaryObjectives": {
+          "ok": 7,
+          "n": 7
+        },
+        "entity": {
+          "ok": 61,
+          "n": 61
+        },
+        "group": {
+          "ok": 0,
+          "n": 0
+        },
+        "capability": {
+          "ok": 61,
+          "n": 61
+        },
+        "unnecessaryClarification": {
+          "ok": 0,
+          "n": 59
+        },
+        "unsupportedRecognised": {
+          "ok": 3,
+          "n": 3
+        },
+        "wrongObjective": {
+          "ok": 0,
+          "n": 61
+        },
+        "confidentAndWrong": {
+          "ok": 0,
+          "n": 61
+        },
+        "askedWhenItShould": {
+          "ok": 2,
+          "n": 2
+        },
+        "conversation": {
+          "ok": 8,
+          "n": 8
+        },
+        "missed": 0
+      },
+      "meaning": {
+        "ok": 60,
+        "n": 61,
+        "lost": 1
+      }
+    },
+    {
+      "id": "validation",
+      "use": "development",
+      "sha": "25f0ab2e2ce7bff0",
+      "rules": {
+        "questions": 45,
+        "primaryObjective": {
+          "ok": 45,
+          "n": 45
+        },
+        "secondaryObjectives": {
+          "ok": 4,
+          "n": 4
+        },
+        "entity": {
+          "ok": 45,
+          "n": 45
+        },
+        "group": {
+          "ok": 0,
+          "n": 0
+        },
+        "capability": {
+          "ok": 45,
+          "n": 45
+        },
+        "unnecessaryClarification": {
+          "ok": 0,
+          "n": 44
+        },
+        "unsupportedRecognised": {
+          "ok": 3,
+          "n": 3
+        },
+        "wrongObjective": {
+          "ok": 0,
+          "n": 45
+        },
+        "confidentAndWrong": {
+          "ok": 0,
+          "n": 45
+        },
+        "askedWhenItShould": {
+          "ok": 1,
+          "n": 1
+        },
+        "conversation": {
+          "ok": 5,
+          "n": 5
+        },
+        "missed": 0
+      },
+      "meaning": {
+        "ok": 45,
+        "n": 45,
+        "lost": 0
+      }
+    },
+    {
+      "id": "investor-language",
+      "use": "calibration",
+      "sha": "ef49940af244c34e",
+      "rules": {
+        "questions": 15,
+        "primaryObjective": {
+          "ok": 15,
+          "n": 15
+        },
+        "secondaryObjectives": {
+          "ok": 3,
+          "n": 3
+        },
+        "entity": {
+          "ok": 15,
+          "n": 15
+        },
+        "group": {
+          "ok": 0,
+          "n": 0
+        },
+        "capability": {
+          "ok": 15,
+          "n": 15
+        },
+        "unnecessaryClarification": {
+          "ok": 0,
+          "n": 15
+        },
+        "unsupportedRecognised": {
+          "ok": 0,
+          "n": 0
+        },
+        "wrongObjective": {
+          "ok": 0,
+          "n": 15
+        },
+        "confidentAndWrong": {
+          "ok": 0,
+          "n": 15
+        },
+        "askedWhenItShould": {
+          "ok": 0,
+          "n": 0
+        },
+        "conversation": {
+          "ok": 2,
+          "n": 2
+        },
+        "missed": 0
+      },
+      "meaning": {
+        "ok": 15,
+        "n": 15,
+        "lost": 0
+      }
+    },
+    {
+      "id": "composed",
+      "use": "development",
+      "sha": "9014194e5ba36750",
+      "rules": {
+        "questions": 6,
+        "primaryObjective": {
+          "ok": 4,
+          "n": 6
+        },
+        "secondaryObjectives": {
+          "ok": 0,
+          "n": 0
+        },
+        "entity": {
+          "ok": 6,
+          "n": 6
+        },
+        "group": {
+          "ok": 0,
+          "n": 0
+        },
+        "capability": {
+          "ok": 4,
+          "n": 6
+        },
+        "unnecessaryClarification": {
+          "ok": 0,
+          "n": 6
+        },
+        "unsupportedRecognised": {
+          "ok": 0,
+          "n": 0
+        },
+        "wrongObjective": {
+          "ok": 1,
+          "n": 6
+        },
+        "confidentAndWrong": {
+          "ok": 1,
+          "n": 6
+        },
+        "askedWhenItShould": {
+          "ok": 0,
+          "n": 0
+        },
+        "conversation": {
+          "ok": 0,
+          "n": 0
+        },
+        "missed": 2
+      },
+      "meaning": {
+        "ok": 6,
+        "n": 6,
+        "lost": 0
+      }
+    },
+    {
+      "id": "heldout-1",
+      "use": "calibration",
+      "sha": "9bd16f152e9c5ecd",
+      "rules": {
+        "questions": 65,
+        "primaryObjective": {
+          "ok": 65,
+          "n": 65
+        },
+        "secondaryObjectives": {
+          "ok": 6,
+          "n": 6
+        },
+        "entity": {
+          "ok": 64,
+          "n": 65
+        },
+        "group": {
+          "ok": 0,
+          "n": 0
+        },
+        "capability": {
+          "ok": 65,
+          "n": 65
+        },
+        "unnecessaryClarification": {
+          "ok": 0,
+          "n": 63
+        },
+        "unsupportedRecognised": {
+          "ok": 3,
+          "n": 3
+        },
+        "wrongObjective": {
+          "ok": 0,
+          "n": 65
+        },
+        "confidentAndWrong": {
+          "ok": 0,
+          "n": 65
+        },
+        "askedWhenItShould": {
+          "ok": 2,
+          "n": 2
+        },
+        "conversation": {
+          "ok": 8,
+          "n": 8
+        },
+        "missed": 0
+      },
+      "meaning": {
+        "ok": 64,
+        "n": 65,
+        "lost": 1
+      }
+    },
+    {
+      "id": "heldout-2",
+      "use": "calibration",
+      "sha": "5f3972829fe3f3bf",
+      "rules": {
+        "questions": 50,
+        "primaryObjective": {
+          "ok": 49,
+          "n": 50
+        },
+        "secondaryObjectives": {
+          "ok": 4,
+          "n": 4
+        },
+        "entity": {
+          "ok": 47,
+          "n": 50
+        },
+        "group": {
+          "ok": 0,
+          "n": 0
+        },
+        "capability": {
+          "ok": 49,
+          "n": 50
+        },
+        "unnecessaryClarification": {
+          "ok": 3,
+          "n": 49
+        },
+        "unsupportedRecognised": {
+          "ok": 2,
+          "n": 2
+        },
+        "wrongObjective": {
+          "ok": 1,
+          "n": 50
+        },
+        "confidentAndWrong": {
+          "ok": 0,
+          "n": 50
+        },
+        "askedWhenItShould": {
+          "ok": 1,
+          "n": 1
+        },
+        "conversation": {
+          "ok": 5,
+          "n": 5
+        },
+        "missed": 1
+      },
+      "meaning": {
+        "ok": 48,
+        "n": 50,
+        "lost": 1
+      }
+    },
+    {
+      "id": "heldout-3",
+      "use": "calibration",
+      "sha": "58d63ac644e84012",
+      "rules": {
+        "questions": 54,
+        "primaryObjective": {
+          "ok": 54,
+          "n": 54
+        },
+        "secondaryObjectives": {
+          "ok": 3,
+          "n": 3
+        },
+        "entity": {
+          "ok": 54,
+          "n": 54
+        },
+        "group": {
+          "ok": 0,
+          "n": 0
+        },
+        "capability": {
+          "ok": 54,
+          "n": 54
+        },
+        "unnecessaryClarification": {
+          "ok": 1,
+          "n": 54
+        },
+        "unsupportedRecognised": {
+          "ok": 0,
+          "n": 0
+        },
+        "wrongObjective": {
+          "ok": 0,
+          "n": 54
+        },
+        "confidentAndWrong": {
+          "ok": 0,
+          "n": 54
+        },
+        "askedWhenItShould": {
+          "ok": 0,
+          "n": 0
+        },
+        "conversation": {
+          "ok": 3,
+          "n": 3
+        },
+        "missed": 0
+      },
+      "meaning": {
+        "ok": 53,
+        "n": 54,
+        "lost": 1
+      }
+    },
+    {
+      "id": "heldout-4",
+      "use": "calibration",
+      "sha": "8403bd809b6dd952",
+      "rules": {
+        "questions": 50,
+        "primaryObjective": {
+          "ok": 28,
+          "n": 50
+        },
+        "secondaryObjectives": {
+          "ok": 1,
+          "n": 3
+        },
+        "entity": {
+          "ok": 48,
+          "n": 50
+        },
+        "group": {
+          "ok": 0,
+          "n": 0
+        },
+        "capability": {
+          "ok": 26,
+          "n": 50
+        },
+        "unnecessaryClarification": {
+          "ok": 2,
+          "n": 50
+        },
+        "unsupportedRecognised": {
+          "ok": 0,
+          "n": 0
+        },
+        "wrongObjective": {
+          "ok": 4,
+          "n": 50
+        },
+        "confidentAndWrong": {
+          "ok": 2,
+          "n": 50
+        },
+        "askedWhenItShould": {
+          "ok": 0,
+          "n": 0
+        },
+        "conversation": {
+          "ok": 3,
+          "n": 3
+        },
+        "missed": 22
+      },
+      "meaning": {
+        "ok": 40,
+        "n": 50,
+        "lost": 0
+      }
+    },
+    {
+      "id": "heldout-5",
+      "use": "locked",
+      "sha": "2226bc4a44ed0c96",
+      "rules": {
+        "questions": 30,
+        "primaryObjective": {
+          "ok": 6,
+          "n": 30
+        },
+        "secondaryObjectives": {
+          "ok": 0,
+          "n": 3
+        },
+        "entity": {
+          "ok": 30,
+          "n": 30
+        },
+        "group": {
+          "ok": 0,
+          "n": 0
+        },
+        "capability": {
+          "ok": 5,
+          "n": 30
+        },
+        "unnecessaryClarification": {
+          "ok": 0,
+          "n": 30
+        },
+        "unsupportedRecognised": {
+          "ok": 0,
+          "n": 0
+        },
+        "wrongObjective": {
+          "ok": 4,
+          "n": 30
+        },
+        "confidentAndWrong": {
+          "ok": 3,
+          "n": 30
+        },
+        "askedWhenItShould": {
+          "ok": 0,
+          "n": 0
+        },
+        "conversation": {
+          "ok": 0,
+          "n": 0
+        },
+        "missed": 24
+      },
+      "meaning": {
+        "ok": 14,
+        "n": 30,
+        "lost": 0
+      }
+    },
+    {
+      "id": "heldout-6",
+      "use": "regression",
+      "sha": "4e6b152000ae759f",
+      "rules": {
+        "questions": 42,
+        "primaryObjective": {
+          "ok": 36,
+          "n": 42
+        },
+        "secondaryObjectives": {
+          "ok": 2,
+          "n": 3
+        },
+        "entity": {
+          "ok": 37,
+          "n": 42
+        },
+        "group": {
+          "ok": 4,
+          "n": 5
+        },
+        "capability": {
+          "ok": 35,
+          "n": 42
+        },
+        "unnecessaryClarification": {
+          "ok": 3,
+          "n": 41
+        },
+        "unsupportedRecognised": {
+          "ok": 3,
+          "n": 3
+        },
+        "wrongObjective": {
+          "ok": 0,
+          "n": 42
+        },
+        "confidentAndWrong": {
+          "ok": 0,
+          "n": 42
+        },
+        "askedWhenItShould": {
+          "ok": 1,
+          "n": 1
+        },
+        "conversation": {
+          "ok": 3,
+          "n": 3
+        },
+        "missed": 6
+      },
+      "meaning": null
+    },
+    {
+      "id": "heldout-7",
+      "use": "regression",
+      "sha": "f87f961b26d007a3",
+      "rules": {
+        "questions": 40,
+        "primaryObjective": {
+          "ok": 33,
+          "n": 40
+        },
+        "secondaryObjectives": {
+          "ok": 1,
+          "n": 2
+        },
+        "entity": {
+          "ok": 34,
+          "n": 40
+        },
+        "group": {
+          "ok": 2,
+          "n": 3
+        },
+        "capability": {
+          "ok": 32,
+          "n": 40
+        },
+        "unnecessaryClarification": {
+          "ok": 1,
+          "n": 37
+        },
+        "unsupportedRecognised": {
+          "ok": 8,
+          "n": 8
+        },
+        "wrongObjective": {
+          "ok": 1,
+          "n": 40
+        },
+        "confidentAndWrong": {
+          "ok": 1,
+          "n": 40
+        },
+        "askedWhenItShould": {
+          "ok": 3,
+          "n": 3
+        },
+        "conversation": {
+          "ok": 2,
+          "n": 2
+        },
+        "missed": 7
+      },
+      "meaning": null
+    }
+  ]
+}

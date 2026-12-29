@@ -3,6 +3,7 @@
  *
  *   development   read while the rules were written
  *   calibration   scored by the embedder to set what a similarity means (semantic/calibration.js)
+ *   regression    was locked, then influenced a change. It guards against a step back and proves nothing new
  *   locked        never read while writing. Its first run is the only one quoted
  *
  * A question in a locked set that is close to one from development or calibration measures memory, so it is listed
@@ -16,12 +17,13 @@ import { HELDOUT_3 } from './heldout-3.js';
 import { HELDOUT_4 } from './heldout-4.js';
 import { HELDOUT_5 } from './heldout-5.js';
 import { HELDOUT_6 } from './heldout-6.js';
+import { HELDOUT_7 } from './heldout-7.js';
 import { INVESTOR_LANGUAGE } from './investor-language.js';
 import { VALIDATION_SET } from './validation.js';
 import { universeAsk } from '../../../universe/ask.js';
 import { runSet } from './run.js';
 
-export const SETS_VERSION = 'routing-sets-v1';
+export const SETS_VERSION = 'routing-sets-v2';
 const S = (id, use, cases) => ({ id, use, cases });
 export const SETS = [
   S('development', 'development', DEVELOPMENT),
@@ -33,7 +35,9 @@ export const SETS = [
   S('heldout-3', 'calibration', HELDOUT_3),
   S('heldout-4', 'calibration', HELDOUT_4),
   S('heldout-5', 'locked', HELDOUT_5),
-  S('heldout-6', 'locked', HELDOUT_6),
+  /* Their misses were read before the reading was changed, so both are regression material from Phase VIII-B on. */
+  S('heldout-6', 'regression', HELDOUT_6),
+  S('heldout-7', 'regression', HELDOUT_7),
 ];
 const STOP = new Set(
   'a an the of in on for to is are was were do does did it its my i and or with at by from that this what how which who why'.split(
@@ -88,8 +92,14 @@ export function measureSet(cases) {
     capability: tally(rows, (r) => r.grade.method),
     unnecessaryClarification: tally(rows, (r) => r.grade.needlessAsk),
     unsupportedRecognised: tally(rows, (r) => r.grade.limit),
-    /* A wrong objective given as settled. An open reading goes on to the next stage and is not counted here. */
-    confidentAndWrong: tally(rows, (r) => !r.grade.primary && Boolean(r.route.reading.primary)),
+    wrongObjective: tally(rows, (r) => !r.grade.primary && Boolean(r.route.reading.primary)),
+    /* A wrong objective given as settled. An open or tentative reading is said to be one, so it counts only as
+       wrong. Before Phase VIII-B this figure was what `wrongObjective` is now. */
+    confidentAndWrong: tally(
+      rows,
+      (r) =>
+        !r.grade.primary && Boolean(r.route.reading.primary) && r.route.reading.status === 'clear',
+    ),
     askedWhenItShould: tally(rows, (r) => r.grade.asked),
     conversation: tally(rows, (r) => (r.case.after ? r.grade.entity && r.grade.primary : null)),
     byKind: kinds,

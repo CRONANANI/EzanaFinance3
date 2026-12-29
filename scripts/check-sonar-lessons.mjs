@@ -383,7 +383,8 @@ test('question sets: the locked one is unchanged since its only run, and copies 
   ]);
   const { ok, n } = kept.withoutNearDuplicates.capability;
   assert.deepEqual([FIRST_RUNS['heldout-6'].ok, FIRST_RUNS['heldout-6'].n], [ok, n]);
-  for (const s of SETS) assert.ok(['development', 'calibration', 'locked'].includes(s.use));
+  for (const s of SETS)
+    assert.ok(['development', 'calibration', 'regression', 'locked'].includes(s.use));
 });
 
 test('Stage C stays off, and what is still to be decided is listed', () => {

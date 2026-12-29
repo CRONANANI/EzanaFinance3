@@ -43,10 +43,6 @@
       "schedule": "52 6 * * 1"
     },
     {
-      "path": "/api/cron/politician-performance",
-      "schedule": "47 7 * * 1"
-    },
-    {
       "path": "/api/cron/politician-realized-returns",
       "schedule": "19 0-23/3 * * *"
     },
@@ -289,10 +285,6 @@
     {
       "path": "/api/cron/ingest-lobbying?years=2026,2025&mode=rescan&rescanPages=5",
       "schedule": "27 5 * * 0"
-    },
-    {
-      "path": "/api/cron/index-polymarket?maxMarkets=1500",
-      "schedule": "12 2-23/3 * * *"
     },
     {
       "path": "/api/cron/index-prediction-markets?maxMarkets=2000",

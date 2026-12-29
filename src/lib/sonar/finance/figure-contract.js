@@ -385,6 +385,11 @@ export const figureContract = (id, more = {}) =>
  * the checks below.
  */
 export const EVIDENCE_RULES = {
+  macro: {
+    wants: 'the figure as it was public on the day asked about',
+    accepts: 'the first published figure, or today’s with its revision named',
+    refuses: 'today’s revised figure presented as what was known then',
+  },
   government_dependency: {
     wants: 'revenue recognized from government customers',
     accepts: 'federal obligations beside revenue, called a guide to size',
@@ -490,6 +495,9 @@ export function guardText(text, facts) {
 
 const HEDGED =
   /\b(?:prediction|markets?|odds|probabilit\w+|traders?|priced?|imply|implies|reported|unconfirmed)\b/i;
+/* Holdings filings say nothing about shorts, so a sentence on shorts that rests only on them is not one. */
+const SHORTS =
+  /\bshort[- ](?:interest|sellers?|positions?|selling)\b|\bshorting\b|\bbets? against\b/i;
 const DECIDED =
   /\b(?:will|has been|have been|is|was|to be) (?:be |been )?(?:appointed|named|replaced|chosen|succeeded|the next)\b|\bwill (?:succeed|replace|become|take over|step down|leave)\b/i;
 
@@ -518,6 +526,11 @@ export function guardReport(report, { layout = {}, ticker = null, evidence = [] 
       )
       .map((e) => e.marker),
   );
+  const holdings = new Set(
+    evidence
+      .filter((e) => ['institutional_13f', 'holder_positioning'].includes(e.source))
+      .map((e) => e.marker),
+  );
   const all = [
     report.executiveConclusion,
     ...(report.keyFindings || []),
@@ -531,6 +544,15 @@ export function guardReport(report, { layout = {}, ticker = null, evidence = [] 
     if (only && x[k] && DECIDED.test(x[k]) && !HEDGED.test(x[k])) {
       x[k] = `A prediction market price suggests this and does not confirm it: ${x[k]}`;
       done.push({ field: k, id: x.id || null, rule: 'market_odds' });
+    }
+    if (
+      x.markers?.length &&
+      x.markers.every((m) => holdings.has(m)) &&
+      SHORTS.test(x[k] || '') &&
+      !/\blong positions only\b|\bnot (?:show|include|report|list)/i.test(x[k])
+    ) {
+      x[k] = `${x[k]} Holdings filings list long positions only, so they do not show who is short.`;
+      done.push({ field: k, id: x.id || null, rule: 'holdings_as_shorts' });
     }
   }
   for (const k of ['summary', 'headline']) fix(report, k);

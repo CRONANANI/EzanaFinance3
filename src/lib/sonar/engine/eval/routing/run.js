@@ -8,6 +8,7 @@ import { getTickerMeta } from '../../../../tickerSearchData.js';
 import { portfolioIntent } from '../../../portfolio/intent.js';
 import { companiesNamed } from '../../../semantic/companies-named.js';
 import { inConversation } from '../../../semantic/conversation.js';
+import { groupIn } from '../../../universe/ask.js';
 import { readResearchIntent } from '../../../semantic/research-intent.js';
 import { planResearch } from '../../planner.js';
 import { buildResearchSpec } from '../../research-spec.js';
@@ -26,12 +27,14 @@ export function routeQuestion(k) {
   const company = pf ? null : turn.company;
   const u = understandDeterministic(turn.question);
   const industry = u.entities.find((e) => e.kind === 'industry') || null;
+  /* As in production: a group of companies is a subject too (engine.js). */
+  const group = company ? null : groupIn(turn.question);
   const reading = pf
     ? pf.reading
     : readResearchIntent(turn.question, {
         company,
         companies: turn.companies,
-        sector: industry?.id || null,
+        sector: industry?.id || group?.kind || null,
         previous: turn.carry,
       });
   let plan = null;
@@ -58,7 +61,7 @@ export function routeQuestion(k) {
   const ms = performance.now() - t0;
   return {
     question: turn.question,
-    entity: pf ? 'portfolio' : company?.ticker || (industry ? 'sector' : null),
+    entity: pf ? 'portfolio' : company?.ticker || (industry || group ? 'sector' : null),
     reading,
     analysis: pf?.primary || null,
     analyses: pf?.scenarios || [],

@@ -307,6 +307,29 @@ export const TERMS = [
     ['What does correlation mean?', 'Is my portfolio diversified?'],
   ),
   T(
+    'contract_ceiling',
+    'Contract ceiling',
+    /(?:contract|award) ceilings?|ceiling (?:value|amount)|potential (?:award|contract) value/i,
+    'A contract ceiling is the most the government could spend under an award if every option were used.',
+    'Stated in the award itself. It is not worked out from what has been ordered.',
+    'It shows how large the work could become.',
+    'It is not money committed, and most awards do not reach it. It is not company revenue.',
+    ['What does an obligation mean?', 'How dependent is Lockheed Martin on government contracts?'],
+  ),
+  T(
+    'obligation',
+    'Obligation',
+    /(?:federal |contract |government )?obligat(?:ion|ed amount)s?|funds? obligated/i,
+    'An obligation is money a government agency has legally committed to pay under a contract.',
+    'Recorded for each award action. Money taken back later is recorded as a negative amount.',
+    'It is the firmest public sign of what an agency will spend with a company.',
+    'It becomes revenue only as the work is done, often over years, and the company’s own accounts say how much.',
+    [
+      'What does a contract ceiling mean?',
+      'How dependent is Lockheed Martin on government contracts?',
+    ],
+  ),
+  T(
     'yield_curve',
     'Yield curve',
     /yield curve/i,
@@ -328,6 +351,7 @@ const MEANS = [
   new RegExp(`${POLITE}(?:define|explain|describe)\\b`, 'i'),
   /\bhow (?:do|does|is|are) (?:you |i |we |they )?(?:calculate|work out|compute|measure)?.{2,50}\b(?:calculated|worked out|computed|measured|work)\b/i,
   /\bhow (?:do|does|would) (?:you|i|we|one) (?:calculate|work out|compute|measure|read|interpret)\b/i,
+  /[.!;,] ?what(?: is|['’]?s| are) (?:it|that|this|they)\??$/i,
   /\bin (?:plain|simple) (?:english|terms|words)\b|\blike i'?m (?:five|5|new)\b|\bfor (?:a )?beginners?\b/i,
 ];
 const BARE = (re) =>

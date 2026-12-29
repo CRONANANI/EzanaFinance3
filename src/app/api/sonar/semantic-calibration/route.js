@@ -11,8 +11,11 @@ import {
   MEASURE_MIN_SCORE,
 } from '@/lib/sonar/semantic/intent-exemplars';
 import { cacheGet, cacheSet, setCacheClient } from '@/lib/sonar/engine/cache';
-import { descriptionsKey } from '@/lib/sonar/semantic/capability-match';
+import { MATCHABLE, descriptionsKey } from '@/lib/sonar/semantic/capability-match';
 import {
+  NEXT_DESCRIBED,
+  NEXT_SETS,
+  SCORED_SETS,
   descriptionTexts,
   scoreRows,
   scoredQuestions,
@@ -235,16 +238,19 @@ async function calibrate() {
 }
 
 /* Dec 28 2026: `?set=capabilities` scores the fixed routing questions against the capability
-   descriptions (semantic/capability-match.js). The only input is which fixed set to run. */
-async function capabilityScores() {
-  const questions = scoredQuestions();
-  const key = `sonar:capcal:v1:${descriptionsKey()}:${questions.length}`;
+   descriptions (semantic/capability-match.js). The only input is which fixed set to run.
+   Phase VIII-B: `?set=next` adds the prepared descriptions, for the trial only. */
+async function capabilityScores(next = false) {
+  const sets = next ? NEXT_SETS : SCORED_SETS;
+  const list = next ? NEXT_DESCRIBED : MATCHABLE;
+  const questions = scoredQuestions(sets);
+  const key = `sonar:capcal:v1:${descriptionsKey(list)}:${questions.length}`;
   const hit = await cacheGet(key);
   if (hit) return { ...hit, cached: true };
-  const texts = [...descriptionTexts(), ...questions.map((q) => q.text)];
+  const texts = [...descriptionTexts(list), ...questions.map((q) => q.text)];
   const { vecs, ms } = await embedAll(texts, Date.now() + 240_000);
   const out = {
-    ...scoreRows(vecs),
+    ...scoreRows(vecs, { sets, list }),
     embedded: { texts: new Set(texts).size, ok: vecs.size },
     embedMsP50: pct(ms, 0.5),
     embedMsP95: pct(ms, 0.95),
@@ -258,6 +264,7 @@ export async function GET(req) {
   const key = `sonar:semcal:${BENCHMARK_VERSION}:${INTENT_EXEMPLARS_VERSION}`;
   try {
     setCacheClient(() => getAdminClient());
+    if (set === 'next') return NextResponse.json(await capabilityScores(true));
     if (set === 'capabilities') return NextResponse.json(await capabilityScores());
     const hit = await cacheGet(key);
     if (hit) return NextResponse.json({ ...hit, cached: true });

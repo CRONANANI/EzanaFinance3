@@ -377,7 +377,7 @@ export const DATASETS = [
     date: 'indexed_at',
     lag: 3,
     delay: 'Prices are read a few times a day.',
-    jobs: ['index-polymarket', 'index-kalshi', 'index-manifold', 'index-prediction-markets'],
+    jobs: ['index-kalshi', 'index-manifold', 'index-prediction-markets'],
     sources: ['prediction_markets'],
     gate: 'prediction-markets',
     pointInTime: T('no', {

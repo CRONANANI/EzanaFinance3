@@ -5,9 +5,13 @@
  *   https://stats.bis.org/api/v1/dataflow/BIS/{flow}/latest?references=datastructure
  * (stats.bis.org could not be reached from the environment this was written in; a wrong key
  * fails that one batch, which is logged and skipped, never the run.)
+ * When that service is down, the same
+ * series come from the source's own bulk file for the flow, which another host serves.
  * The big banking-statistics flows (WS_LBS_D_PUB, WS_CBS_PUB) are better taken from the bulk
  * CSV files at https://data.bis.org/bulkdownload than through this per-request path.
  */
+import { createInflateRaw } from 'node:zlib';
+import { Readable } from 'node:stream';
 import Papa from 'papaparse';
 import countries from 'i18n-iso-countries';
 import { num } from '../engine.js';
@@ -47,9 +51,73 @@ const SKIP_COLS = new Set([
   'OBS_PRE_BREAK',
 ]);
 
+/* The dimensions of each flow in the order its series are named. The bulk file has more columns than these, and
+   a series has to keep its name whichever way it was read. */
+export const DIMENSIONS = {
+  WS_CBPOL: ['FREQ', 'REF_AREA'],
+  WS_XRU: ['FREQ', 'REF_AREA', 'CURRENCY', 'COLLECTION'],
+  WS_EER: ['FREQ', 'EER_TYPE', 'EER_BASKET', 'REF_AREA'],
+  WS_TC: [
+    'FREQ',
+    'BORROWERS_CTY',
+    'TC_BORROWERS',
+    'TC_LENDERS',
+    'VALUATION',
+    'UNIT_TYPE',
+    'TC_ADJUST',
+  ],
+  WS_CREDIT_GAP: ['FREQ', 'BORROWERS_CTY', 'TC_BORROWERS', 'TC_LENDERS', 'CG_DTYPE'],
+  WS_DSR: ['FREQ', 'BORROWERS_CTY', 'DSR_BORROWERS'],
+  WS_SPP: ['FREQ', 'REF_AREA', 'VALUE', 'UNIT_MEASURE'],
+};
+
+/* "FREQ:Frequency" is FREQ, and "M: Monthly" is M. */
+const code = (s) =>
+  String(s ?? '')
+    .split(':')[0]
+    .trim();
+/** One line of the bulk file as the service would have sent it, or null when it is not asked for. */
+export function bulkRow(raw, b) {
+  const dims = DIMENSIONS[b.flow];
+  const r = {};
+  for (const [k, v] of Object.entries(raw)) r[code(k)] = v;
+  const missing = [...dims, 'TIME_PERIOD', 'OBS_VALUE'].filter((d) => r[d] === undefined);
+  if (missing.length) throw new Error(`${b.flow} bulk file has no ${missing.join(', ')}`);
+  const freq = b.key === 'all' ? null : b.key.slice(0, 1);
+  if (freq && code(r.FREQ) !== freq) return null;
+  const period = String(r.TIME_PERIOD).trim();
+  if (period < String(b.since || START)) return null;
+  return {
+    ...Object.fromEntries(dims.map((d) => [d, code(r[d])])),
+    TIME_PERIOD: period,
+    OBS_VALUE: r.OBS_VALUE,
+  };
+}
+
+/** The one file inside a zip, read as a stream so a large one is never held whole. */
+export async function bulkRows(zip, b) {
+  const buf = Buffer.from(zip);
+  if (buf.length < 30 || buf.readUInt32LE(0) !== 0x04034b50)
+    throw new Error(`${b.flow} bulk file is not a zip`);
+  const at = 30 + buf.readUInt16LE(26) + buf.readUInt16LE(28);
+  const out = [];
+  const lines = Papa.parse(Papa.NODE_STREAM_INPUT, { header: true, skipEmptyLines: true });
+  const text = Readable.from([buf.subarray(at)]).pipe(createInflateRaw());
+  text.on('error', (e) => lines.destroy(e));
+  text.pipe(lines);
+  for await (const raw of lines) {
+    const row = bulkRow(raw, b);
+    if (row) out.push(row);
+  }
+  if (!out.length) throw new Error(`${b.flow} bulk file has nothing for ${b.key}`);
+  return toRows(out, b);
+}
+
 /** SDMX-CSV text to rows. Exported for the test. */
 export function parseBisCsv(text, b) {
-  const { data } = Papa.parse(String(text || ''), { header: true, skipEmptyLines: true });
+  return toRows(Papa.parse(String(text || ''), { header: true, skipEmptyLines: true }).data, b);
+}
+function toRows(data, b) {
   return data
     .map((r) => {
       const dims = Object.keys(r).filter(
@@ -86,9 +154,13 @@ export const bis = {
     const url = `https://stats.bis.org/api/v1/data/${b.flow}/${b.key}/all?startPeriod=${b.since || START}&detail=dataonly`;
     const res = await fetchWithRetry(url, {
       headers: { Accept: 'application/vnd.sdmx.data+csv;version=1.0.0' },
-      okStatuses: [404],
+      okStatuses: [404, 500, 502, 503, 504],
     });
     if (res.status === 404) return [];
+    if (res.status >= 500) {
+      const bulk = await fetchWithRetry(`https://data.bis.org/static/bulk/${b.flow}_csv_flat.zip`);
+      return bulkRows(await bulk.arrayBuffer(), b);
+    }
     return parseBisCsv(await res.text(), b);
   },
 };
