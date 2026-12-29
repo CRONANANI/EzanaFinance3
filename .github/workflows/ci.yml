@@ -332,7 +332,7 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: No critical or high weakness that reaches the app
+      - name: No weakness that reaches the app, and no licence that binds our own code
         # The few accepted ones, why, and until when: scripts/check-dependencies.mjs.
         run: npm run check:dependencies
 
@@ -366,24 +366,6 @@ jobs:
       security-events: write
     uses: ./.github/workflows/codeql.yml
 
-  new-dependencies:
-    name: New dependencies
-    # What a pull request adds or changes. On a push there is nothing to compare, and it passes by itself.
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: No new weakness and no licence that binds our own code
-        if: github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
-        with:
-          fail-on-severity: high
-          deny-licenses: AGPL-3.0-only, AGPL-3.0-or-later, GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, SSPL-1.0
-
   release-gate:
     name: Release gate
     # The one check Vercel waits for before it gives ezana.world a new version (docs/security/RELEASES.md).
@@ -399,7 +381,6 @@ jobs:
         dependencies,
         secrets,
         code-scanning,
-        new-dependencies,
       ]
     runs-on: ubuntu-latest
     timeout-minutes: 2

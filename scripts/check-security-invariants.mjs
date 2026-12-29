@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { ACCEPTED, broken, open } from './check-dependencies.mjs';
+import { ACCEPTED, broken, licences, open } from './check-dependencies.mjs';
 
 const read = (f) => readFileSync(f, 'utf8');
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], {
@@ -272,6 +272,17 @@ test('nothing is released before every check passed', () => {
   }
 });
 
+test('no licence that binds our own code, unless somebody decided about it', () => {
+  assert.deepEqual(licences(), []);
+  const one = (license, name = 'x') => ({ [`node_modules/${name}`]: { license } });
+  for (const l of ['GPL-3.0', 'AGPL-3.0-only', 'SSPL-1.0', 'MIT AND GPL-2.0'])
+    assert.equal(licences('.', one(l)).length, 1, l);
+  for (const l of ['MIT', 'LGPL-3.0-or-later', '(MIT OR GPL-3.0)', undefined])
+    assert.equal(licences('.', one(l)).length, 0, l);
+  const gpl = one('GPL-3.0', 'country-state-city');
+  assert.equal(licences('.', gpl, () => ['src/components/X.jsx']).length, 1, 'server only');
+});
+
 const flows = () => files.filter((x) => /^\.github\/(workflows|actions)\/.*\.ya?ml$/.test(x));
 
 test('a workflow never gives a stranger a secret or the right to write', () => {
@@ -319,7 +330,7 @@ test('a workflow never gives a stranger a secret or the right to write', () => {
   }
 });
 
-test('code scanning and new dependencies are behind the gate, and count', () => {
+test('code scanning is behind the gate, and counts', () => {
   const ci = read('.github/workflows/ci.yml');
   assert.match(ci, /uses: \.\/\.github\/workflows\/codeql\.yml/);
   assert.match(
@@ -327,7 +338,6 @@ test('code scanning and new dependencies are behind the gate, and count', () => 
     /node scripts\/check-codeql\.mjs codeql-results/,
   );
   assert.doesNotMatch(read('.github/workflows/codeql.yml'), /continue-on-error/);
-  assert.match(ci, /actions\/dependency-review-action@/);
 });
 
 test('the public repository says how to report a weakness, and holds no private notes', () => {
