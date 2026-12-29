@@ -105,10 +105,17 @@ export const isDefaultPreferences = (x) => {
   return Object.keys(c).every((k) => c[k] === DEFAULT_PREFERENCES[k]);
 };
 
+/* What can be asked of an answer about a portfolio. Its benchmark and period are chosen on the page and are part of
+   the calculation, so a taste does not reach them. */
+const FOR_PORTFOLIO = ['detail', 'terms', 'lead', 'method'];
+/** The same for the reader's own portfolio, or an empty string. */
+export const portfolioDirective = (x) => preferencesDirective(x, FOR_PORTFOLIO);
+
 /** The instruction for the writer, from fixed text only. The question’s own words come first. */
-export function preferencesDirective(x) {
+export function preferencesDirective(x, only = Object.keys(RESEARCH_PREFERENCES)) {
   const c = cleanPreferences(x);
   const said = Object.entries(RESEARCH_PREFERENCES)
+    .filter(([k]) => only.includes(k))
     .map(([k, p]) => p.options.find((o) => o.value === c[k]).directive)
     .filter(Boolean);
   return said.length

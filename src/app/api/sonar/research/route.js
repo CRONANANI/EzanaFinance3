@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { requestContext, runInScope } from '@/lib/app-context/server';
 import { hasCapability } from '@/lib/admin/identity';
 import { collectUsage } from '@/lib/sonar/llm-providers';
-import { preferencesDirective } from '@/lib/sonar/research-preferences';
+import { portfolioDirective, preferencesDirective } from '@/lib/sonar/research-preferences';
 import {
   claimSubmission,
   endSubmission,
@@ -1011,6 +1011,7 @@ const POST_HANDLER = withApiGuard(
                 }),
                 runId,
                 emit: send,
+                style: portfolioDirective(body?.preferences),
               }),
             );
             run = made.result;

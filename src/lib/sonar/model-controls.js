@@ -9,8 +9,11 @@ export const LIMIT_FIELDS = {
   max_attempts: 10,
 };
 
+/* A trial ends by itself. The database refuses reading questions with a model when no end is set (SQL 22). */
+export const LONGEST_TRIAL_DAYS = 31;
+
 /** -> { ok: true, purpose, patch } | { ok: false, error } */
-export function cleanControl(body) {
+export function cleanControl(body, now = Date.now()) {
   const b = body && typeof body === 'object' ? body : {};
   if (!CONTROL_PURPOSES.includes(b.purpose)) return { ok: false, error: 'Unknown purpose.' };
   const patch = {};
@@ -26,6 +29,16 @@ export function cleanControl(body) {
     if (k === 'max_attempts' && !b[k])
       return { ok: false, error: 'max_attempts is a whole number from 1 to 10.' };
     patch[k] = b[k];
+  }
+  if ('ends_at' in b) {
+    const t = b.ends_at === null ? null : Date.parse(b.ends_at);
+    const ahead = t == null ? null : t - now;
+    if (t != null && !(ahead > 0 && ahead <= LONGEST_TRIAL_DAYS * 864e5))
+      return {
+        ok: false,
+        error: `ends_at is a time within the next ${LONGEST_TRIAL_DAYS} days, or null.`,
+      };
+    patch.ends_at = t == null ? null : new Date(t).toISOString();
   }
   if (!Object.keys(patch).length) return { ok: false, error: 'Nothing to change.' };
   /* Reading questions with a model costs money on every open question. */

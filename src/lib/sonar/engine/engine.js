@@ -580,6 +580,12 @@ export async function runResearch(query, opts = {}) {
           }),
         (r) => r.resolution?.stage,
       ).catch(() => ruled);
+  /* A quiet trial (off): three readings side by side, as ids. Only for a personal question, and never awaited. */
+  const compared = settledReading.resolution?.comparison;
+  if (compared?.answered && admin && !scope?.orgId)
+    Promise.resolve(
+      admin.rpc('sonar_intent_compare', { p_record: compared, p_case: null, p_judged: null }),
+    ).catch(() => null);
   /* Phase VII: a question that joins datasets, by the capabilities it was read to need. */
   const crossed =
     mayCalculate && settledReading.primary !== 'definition'

@@ -38,7 +38,14 @@ export function inFiles(snapshot, id, version) {
       : (snapshot.previous || []).some(has)
         ? 'superseded'
         : null;
-  return state && { state, current: own?.version ?? null };
+  const old = (snapshot.previous || []).find(has);
+  return (
+    state && {
+      state,
+      current: own?.version ?? null,
+      ...(state === 'superseded' && old?.fits === false ? { gone: old.lacks || [] } : {}),
+    }
+  );
 }
 
 /**
@@ -61,6 +68,10 @@ export function cleanMove(body, { candidate = null, release = null, snapshot } =
     const version = Number(body.version);
     const file = Number.isInteger(version) ? inFiles(snapshot, id, version) : null;
     if (!file) return no('No reviewed file has this lesson and version.');
+    if (file.gone && ['active', 'staged'].includes(to))
+      return no(
+        `This version cannot be put back: it needs ${file.gone.join(', ') || 'an approval'}, which it no longer has.`,
+      );
     if (!mayMove('release', release?.state || file.state, to))
       return no('That step is not possible from here.');
     return {

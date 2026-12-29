@@ -274,7 +274,7 @@ test('a model is asked for a reason, by approved testers first, and never for a 
   assert.deepEqual([asked, off.primary, off.resolution.modelReason], [0, null, 'not_understood']);
   const shadow = await at({ SONAR_MODEL_INTENT: 'shadow' }, true);
   assert.deepEqual(
-    [asked, shadow.primary, shadow.resolution.model.primary],
+    [asked, shadow.primary, shadow.resolution.comparison.readings.model.primary],
     [1, null, 'valuation'],
   );
   await at(on, false);

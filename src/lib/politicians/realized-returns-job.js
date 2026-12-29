@@ -39,7 +39,7 @@ const PAUSE_MS = 20_000;
 const MOST_REFUSED = 4;
 const RETRY_NO_PRICE_DAYS = 7;
 /* Before this, a refusal was stored as "no price". Those are asked again once. */
-const REFUSALS_TOLD_APART = '2026-12-29T12:00:00Z';
+const REFUSALS_TOLD_APART = '2026-12-29T07:00:00Z';
 const wait = (ms) =>
   new Promise((r) => {
     setTimeout(r, ms);

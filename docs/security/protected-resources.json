@@ -2343,6 +2343,9 @@
     "docs/security/sql/17_FACT_VERSIONS.md": {
       "company_fact_versions": "server"
     },
+    "docs/security/sql/22_INTELLIGENCE_REVIEW.md": {
+      "sonar_intent_comparisons": "server"
+    },
     "docs/security/sql/21_LEARNING_LIFECYCLE.md": {
       "sonar_learning_candidates": "server",
       "sonar_learning_releases": "server"

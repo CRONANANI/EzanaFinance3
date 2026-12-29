@@ -377,6 +377,7 @@ export const SNAPSHOT = {
         artifact: '2026-12-13-industry-supply-chain-bottlenecks',
         observedAt: '2026-12-13',
       },
+      fits: true,
     },
   ],
 };
@@ -536,3 +537,41 @@ export const EVALUATIONS = [
     },
   },
 ];
+
+/* Every active lesson at once, on every benchmark, and where two of them pull apart. */
+export const COMBINED = {
+  lessons: 10,
+  benchmarks: [
+    {
+      benchmark: 'supply-chain-generalization@v1',
+      splits: 4,
+      worse: [],
+    },
+    {
+      benchmark: 'industry-report-components@v1',
+      splits: 4,
+      worse: [],
+    },
+    {
+      benchmark: 'portfolio-intelligence@v4',
+      splits: 4,
+      worse: [],
+    },
+  ],
+  conflicts: [
+    {
+      kind: 'crowded',
+      level: 'note',
+      a: 'apparel-chain-stages, bottleneck-financial-relevance, industry-bottleneck-method, industry-question-needs-no-ticker, no-unsourced-numeric-scores, research-before-asking, supply-chain-visuals-follow-data',
+      b: null,
+      why: 'On route C10 they hold 14 checklist lines and 10 fit.',
+    },
+    {
+      kind: 'crowded',
+      level: 'note',
+      a: 'apparel-chain-stages, bottleneck-financial-relevance, industry-bottleneck-method, industry-question-needs-no-ticker, no-unsourced-numeric-scores, research-before-asking, supply-chain-visuals-follow-data',
+      b: null,
+      why: 'On route B05 they hold 14 checklist lines and 10 fit.',
+    },
+  ],
+};

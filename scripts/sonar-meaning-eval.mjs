@@ -5,28 +5,38 @@
  */
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { SCORED_SETS } from '../src/lib/sonar/engine/eval/routing/capability-scores.js';
+import { NEXT_SETS, SCORED_SETS } from '../src/lib/sonar/engine/eval/routing/capability-scores.js';
 import { routeQuestion } from '../src/lib/sonar/engine/eval/routing/run.js';
 import { companiesNamed } from '../src/lib/sonar/semantic/companies-named.js';
-import { matchOf } from '../src/lib/sonar/semantic/capability-match.js';
+import { MATCHABLE, matchOf } from '../src/lib/sonar/semantic/capability-match.js';
+import { interpretationOf } from '../src/lib/sonar/semantic/interpretation.js';
 import { entitiesOf, resolveIntent } from '../src/lib/sonar/semantic/resolve-intent.js';
 
 export const SCORES = new URL(
   '../docs/sonar/evaluation/capability-scores-2026-12-28.json',
   import.meta.url,
 );
-const kept = () => JSON.parse(readFileSync(SCORES, 'utf8'));
+/* The same embedder and descriptions, measured a day later with two more sets (and the prepared descriptions, whose
+   columns come last and are not read here). */
+export const SCORES_NEXT = new URL(
+  '../docs/sonar/evaluation/capability-scores-next-2026-12-29.json',
+  import.meta.url,
+);
+const kept = (set = null) =>
+  JSON.parse(readFileSync(set in SCORED_SETS || !set ? SCORES : SCORES_NEXT, 'utf8'));
 
-export async function evaluate(set, scores = kept()) {
+export async function evaluate(set, scores = kept(set)) {
   const rows = [];
-  for (const [i, k] of SCORED_SETS[set].entries()) {
+  for (const [i, k] of NEXT_SETS[set].entries()) {
     const r = routeQuestion(k);
     if (r.entity === 'portfolio') {
       rows.push({ k, rules: r.reading, now: r.reading });
       continue;
     }
     const raw = scores.rows[`${set}:${i}`].map((v) => v / 1e4);
-    const similar = Object.fromEntries(scores.capabilities.map((id, j) => [id, raw[j]]));
+    const similar = Object.fromEntries(
+      scores.capabilities.slice(0, MATCHABLE.length).map((id, j) => [id, raw[j]]),
+    );
     const now = await resolveIntent(r.question, r.reading, {
       match: matchOf(similar, { entities: entitiesOf(r.reading) }),
       companies: companiesNamed(r.question),
@@ -50,6 +60,12 @@ export async function evaluate(set, scores = kept()) {
     }, {}),
     /* Asked although the answer without it was right. */
     askedWhenRight: rows.filter((r) => r.now.resolution?.modelReason && right(r.k, r.now)).length,
+    /* Wrong and said without any sign of doubt (semantic/interpretation.js). */
+    sureAndWrong: rows.filter((r) => !right(r.k, r.now) && interpretationOf(r.now)?.confident)
+      .length,
+    sureAndWrongByRules: rows.filter(
+      (r) => !right(r.k, r.rules) && interpretationOf(r.rules)?.confident,
+    ).length,
     missed: rows
       .filter((r) => !right(r.k, r.now))
       .map((r) => ({

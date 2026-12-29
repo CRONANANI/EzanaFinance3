@@ -11,25 +11,41 @@
  *   suspended, retired, superseded   nobody
  *   active          everyone, with the version the release names
  *
- * When the releases cannot be read, the last known ones stay in force. When none was ever read, no lesson runs:
- * that is Sonar without its learning layer, which is a known state, and a suspended lesson never comes back
- * because a table did not answer.
+ * When the releases cannot be read, the last known ones stay in force for VALID_MS. After that, and when none was
+ * ever read, no lesson runs: that is Sonar without its learning layer, which is a known state. So a suspended lesson
+ * never comes back because a table did not answer, and one that was suspended meanwhile stops soon in every copy.
+ *
+ * Three things are kept apart: the reviewed content (the snapshot, which never changes while the app runs), the
+ * permission to use it now (the release), and the copy of that permission held here, which has an age.
  */
 import { SNAPSHOT } from './snapshot.generated.js';
 
-export const RELEASES_VERSION = 'lesson-releases-v1';
+export const RELEASES_VERSION = 'lesson-releases-v2';
 const KEEP_MS = 60_000;
+/** How long a permission that was read can be relied on without being read again. */
+export const VALID_MS = 15 * 60_000;
 const OFF = new Set(['suspended', 'retired', 'superseded']);
 const EMPTY = { version: 'none', lessons: [] };
 /* rows: null until something is known. `compiled`: there is no release table, so the file alone decides. */
-let state = { rows: null, compiled: true, at: 0 };
+let state = { rows: null, compiled: true, at: 0, readAt: 0 };
+
+/** Whether the permission held here is known, how old it is, and what that means. Pure in `s`. */
+export function releaseFreshness({ now = Date.now(), s = state } = {}) {
+  if (s.compiled) return { state: 'file', ageMs: null, valid: true };
+  if (!s.rows) return { state: 'unknown', ageMs: null, valid: false };
+  const ageMs = Math.max(0, now - (s.readAt || 0));
+  return ageMs <= VALID_MS
+    ? { state: ageMs <= KEEP_MS ? 'fresh' : 'cached', ageMs, valid: true }
+    : { state: 'expired', ageMs, valid: false };
+}
 
 /** The lessons in force for a reader. Pure. */
 export function inForce(snapshot, rows, { tester = false } = {}) {
   if (!rows?.length) return snapshot;
   const by = new Map();
   for (const r of rows) by.set(r.lesson_id, [...(by.get(r.lesson_id) || []), r]);
-  const earlier = snapshot.previous || [];
+  /* An older version runs only when it was approved, passed its gate, and names nothing that is gone. */
+  const earlier = (snapshot.previous || []).filter((l) => l.fits !== false);
   const waiting = snapshot.staged || [];
   const lessons = [];
   const ids = new Set([...snapshot.lessons, ...waiting].map((l) => l.id));
@@ -58,9 +74,9 @@ export function inForce(snapshot, rows, { tester = false } = {}) {
 }
 
 /** The set for this reader, from what was last read. */
-export function currentSnapshot({ tester = false } = {}) {
+export function currentSnapshot({ tester = false, now = Date.now() } = {}) {
   if (state.compiled) return SNAPSHOT;
-  return state.rows ? inForce(SNAPSHOT, state.rows, { tester }) : EMPTY;
+  return releaseFreshness({ now }).valid ? inForce(SNAPSHOT, state.rows, { tester }) : EMPTY;
 }
 
 const ABSENT = new Set(['42P01', 'PGRST205']);
@@ -77,13 +93,15 @@ export async function refreshReleases(admin, { ms = 800, now = Date.now() } = {}
     }),
   ]);
   clearTimeout(t);
-  if (!r?.error && Array.isArray(r?.data)) state = { rows: r.data, compiled: false, at: now };
-  else if (ABSENT.has(r?.error?.code) && !state.rows)
-    state = { rows: null, compiled: true, at: now };
+  if (!r?.error && Array.isArray(r?.data))
+    state = { rows: r.data, compiled: false, at: now, readAt: now };
+  /* No table is a developer's machine. In production it is a permission that cannot be read. */
+  else if (ABSENT.has(r?.error?.code) && !state.rows && process.env.VERCEL_ENV !== 'production')
+    state = { rows: null, compiled: true, at: now, readAt: 0 };
   /* Not answered: what is known stays. If nothing is, no lesson runs until it can be read. */
   else state = { ...state, compiled: false, at: now - KEEP_MS + 5_000 };
 }
 /** For tests. */
-export const resetReleases = (x = { rows: null, compiled: true, at: 0 }) => {
+export const resetReleases = (x = { rows: null, compiled: true, at: 0, readAt: 0 }) => {
   state = x;
 };

@@ -1,9 +1,11 @@
 /** The fixed routing questions with their expectations, for sonar-capability-calibrate.py. */
 import { writeFileSync } from 'node:fs';
-import { SCORED_SETS } from '../src/lib/sonar/engine/eval/routing/capability-scores.js';
+import { NEXT_SETS, SCORED_SETS } from '../src/lib/sonar/engine/eval/routing/capability-scores.js';
 import { descriptionsKey } from '../src/lib/sonar/semantic/capability-match.js';
 
-const cases = Object.entries(SCORED_SETS).flatMap(([set, list]) =>
+/* `--next`: with the sets that are read and never fitted to. */
+const sets = process.argv.includes('--next') ? NEXT_SETS : SCORED_SETS;
+const cases = Object.entries(sets).flatMap(([set, list]) =>
   list.map((k, i) => ({
     id: `${set}:${i}`,
     primary: k.primary,

@@ -18,12 +18,14 @@
  */
 import { DEFAULTS, RESEARCH_CAPABILITY } from '../capabilities/research-capabilities.js';
 import { levelOf } from '../capabilities/levels.js';
+import { CALIBRATION } from './calibration.js';
 import { decideMatch, maskSubject, matchCapabilities } from './capability-match.js';
 import { uncertaintyOf } from './uncertainty.js';
 import { modelIntent, modelIntentMode } from './model-intent.js';
 import { clausesOf } from './research-intent.js';
+import { comparisonRecord } from './stage-c-shadow.js';
 
-export const RESOLVE_VERSION = 'resolve-intent-v1';
+export const RESOLVE_VERSION = 'resolve-intent-v2';
 export const semanticMode = (env = process.env) =>
   ['off', 'shadow'].includes(env.SONAR_SEMANTIC_ROUTING) ? env.SONAR_SEMANTIC_ROUTING : 'on';
 
@@ -35,6 +37,8 @@ const GENERIC = new Set(['fundamentals']);
 /** Why the rules alone are not enough, or null. */
 export function openQuestion(reading) {
   if (!reading || reading.primary === 'definition' || reading.limits?.length) return null;
+  /* How something works in general is not one of the methods, however close its words are to one. */
+  if (reading.teaching) return null;
   if (!reading.primary) return 'no_objective';
   if (reading.carried) return 'carried_from_the_turn_before';
   const [a, b] = reading.objectives || [];
@@ -99,7 +103,7 @@ export function modelReason({
   carried = false,
   forward = null,
 }) {
-  if (reading.primary === 'definition' || reading.limits?.length) return null;
+  if (reading.primary === 'definition' || reading.teaching || reading.limits?.length) return null;
   const { why = null, verdict = null, unclear = null, clauses = [], parts = [] } = facts;
   const found = [settled.primary, ...(settled.secondary || [])].filter(Boolean);
   if (unclear?.kind === 'objective') return 'would_ask_the_reader';
@@ -171,8 +175,19 @@ export async function resolveIntent(question, reading, opts = {}) {
     mode,
     env,
   }).catch(() => null);
+  /* In shadow the reader gets exactly what they would have got. What the model said is kept as ids beside the other
+     two readings, and its own words are not kept at all. */
+  if (mode === 'shadow') {
+    resolution.comparison = comparisonRecord({
+      rules: reading,
+      settled: { ...settled, resolution },
+      model: m,
+      companies,
+    });
+    return { ...settled, resolution };
+  }
   resolution.model = m;
-  if (!m || mode !== 'on') return { ...settled, resolution };
+  if (!m) return { ...settled, resolution };
   /* Where the rules were sure and the meaning match disagreed, the model settles between the two. A
      third answer is not evidence against both. */
   if (
@@ -238,6 +253,7 @@ async function settleIntent(question, reading, opts, facts) {
     (why || !onlyWhenOpen) &&
     mode !== 'off' &&
     reading.primary !== 'definition' &&
+    !reading.teaching &&
     !reading.unsupportedOnly;
   /* A question in parts is also read part by part; a part can only add an objective. */
   const clauses = wanted && why && !given ? clausesOf(reading.question || question) : [];
@@ -305,7 +321,8 @@ async function settleIntent(question, reading, opts, facts) {
         return done(
           {
             ...reading,
-            status: 'clear',
+            /* Accepted, and just: the answer says how the question was read. */
+            status: verdict.share >= CALIBRATION.acceptAgainst ? 'clear' : 'tentative',
             primary: lead,
             secondary: rest,
             carried: false,

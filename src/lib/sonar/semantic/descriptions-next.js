@@ -1,5 +1,5 @@
 /**
- * Descriptions prepared for the meaning match, and not in use (Phase VIII, Dec 29 2026).
+ * Descriptions prepared for the meaning match, tried, and not in use (Phase VIII and VIII-B, Dec 29 2026).
  *
  * The match compares a question with what each capability establishes, and only against a calibration measured for
  * exactly the descriptions in force (capability-match.js, calibration.js). Adding one moves every other, so none of
@@ -14,9 +14,21 @@
  */
 export const DESCRIPTIONS_NEXT = {
   version: 'descriptions-next-v1',
-  status: 'prepared',
+  status: 'tried_and_left_out',
   replaces: 'e9b6bac1',
   prepared: '2026-12-29',
+  /* Measured on 220 questions the calibration may read, each left out of its own fit, and then once on three sets that
+     decide nothing (docs/sonar/evaluation/descriptions-trial-2026-12-29.json). */
+  trial: {
+    measured: '2026-12-29',
+    fittedOn: 220,
+    right: { inForce: 0.714, all: 0.723, best: 0.724 },
+    sureAndWrong: { inForce: 0.119, all: 0.13, best: 0.114 },
+    best: ['guidance_change', 'commodity_sensitivity'],
+    outside: { questions: 81, inForce: 45, all: 47, best: 44 },
+    decision:
+      'None is in use. The differences are smaller than chance, all of them together are wrong with confidence more often, and the best two did worse on questions the fit had not read.',
+  },
   list: {
     consumer_attention:
       'How much the public looks up or reads about the company, its brands or its products over time, and whether that interest is rising. Interest is not sales',

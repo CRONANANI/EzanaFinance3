@@ -267,7 +267,7 @@ async function quarterly(admin, tickers, now) {
   const got = await Promise.all(
     chunks(tickers, CHUNK).flatMap((t) => [
       read(t, QUARTER_CONCEPTS, 'quarter', 800),
-      read(t, QUARTER_CONCEPTS, 'annual', 550),
+      read(t, QUARTER_CONCEPTS, 'annual', 950),
       read(t, ['shares_outstanding'], 'instant', 200),
     ]),
   );

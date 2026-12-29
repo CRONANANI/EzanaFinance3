@@ -11,4 +11,5 @@ export const FIRST_RUNS = {
   'heldout-5': { ok: 11, n: 30, by: 'rules and meaning', at: '2026-12-28' },
   /* One question that another set also has is left out. */
   'heldout-6': { ok: 32, n: 41, by: 'rules', at: '2026-12-29' },
+  'heldout-7': { ok: 30, n: 40, by: 'rules', at: '2026-12-29' },
 };

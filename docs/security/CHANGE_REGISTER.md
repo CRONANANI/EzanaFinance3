@@ -27,6 +27,7 @@ notes (`PUBLIC_AND_PRIVATE.md`), and an agent asks the owner for them.
 | `sql/19_RESEARCH_UNIVERSES.md`             | one ownership count for many companies, and later changes to a figure told apart    |
 | `sql/20_WATCH_FACTS.md`                    | two counts for the security watch                                                   |
 | `sql/21_LEARNING_LIFECYCLE.md`             | the steps of a learning candidate and of a reviewed lesson, each named and audited  |
+| `sql/22_INTELLIGENCE_REVIEW.md`            | feedback sorted with a reason, weaknesses a reviewer found, a trial that ends       |
 
 ## Never done without a separate yes
 

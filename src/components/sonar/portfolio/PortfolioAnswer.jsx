@@ -490,7 +490,24 @@ const BLOCKS = {
           Largest holdings of {p.look.funds.map((f) => f.ticker).join(', ')} from SEC filings dated{' '}
           {day(p.look.dates.at(-1))}. Sectors known for {pct(p.look.coverage.sector, 0)} of invested
           value{p.look.missing.length ? `; nothing on file for ${p.look.missing.join(', ')}` : ''}.
+          {p.look.notOpened > 0.005
+            ? ` ${pct(p.look.notOpened, 0)} of invested value is in funds’ other holdings, which are not listed here.`
+            : ''}
         </p>
+        {full && p.look.companies.some((c) => c.through?.length) ? (
+          <Table
+            head={['Company', 'Held directly', 'Through funds', 'Together']}
+            rows={p.look.companies
+              .filter((c) => c.through?.length)
+              .slice(0, 8)
+              .map((c) => [
+                c.classes ? c.classes.join(', ') : c.ticker,
+                c.direct ? pct(c.direct) : 'None',
+                c.through.map((t) => `${t.fund} ${pct(t.weight)}`).join(', '),
+                pct(c.weight),
+              ])}
+          />
+        ) : null}
       </>
     ),
   },

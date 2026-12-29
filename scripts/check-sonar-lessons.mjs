@@ -389,12 +389,12 @@ test('question sets: the locked one is unchanged since its only run, and copies 
 
 test('Stage C stays off, and what is still to be decided is listed', () => {
   const none = stageCReadiness({});
-  assert.deepEqual([none.running, none.known, none.open], [false, false, 6]);
+  assert.deepEqual([none.running, none.known, none.open], [false, false, 7]);
   const half = stageCReadiness({
     env: { SONAR_MODEL_INTENT: 'shadow' },
     control: { enabled: false, daily_requests: 50 },
   });
-  assert.deepEqual([half.running, half.open], [false, 4]);
+  assert.deepEqual([half.running, half.open], [false, 5]);
 });
 
 test('procurement: commitments are a scale, and only the company’s own filing confirms dependence', () => {
@@ -444,7 +444,9 @@ test('portfolio exposures: commitments are not sales, and a fund is opened to it
   near(r.held, 0.72);
   near(r.viaFunds, 0.12);
   near(r.scale, 0.62 * 0.5 + 0.1 * 0.2);
-  assert.deepEqual(x.opened, [{ ticker: 'FND', date: '2026-09-30', covered: 0.3 }]);
+  assert.deepEqual(x.opened, [
+    { ticker: 'FND', date: '2026-09-30', covered: 0.3, unread: 0.7, listed: 1 },
+  ]);
   assert.deepEqual(x.unread.tickers, ['OLD']);
   const dc = (quote) => ({ kind: 'infrastructure_commitments', quote });
   const y = sharedExposures({

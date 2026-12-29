@@ -13,6 +13,9 @@ import { RANKING, RANKING_VERSION } from '@/lib/sonar/companion/question-ranking
 import { CATEGORIES, learningCandidates } from '@/lib/sonar/learning/candidates';
 import { governanceView } from '@/lib/sonar/learning/governance';
 import { cleanMove } from '@/lib/sonar/learning/moves';
+import { cleanAuthored } from '@/lib/sonar/learning/author';
+import { cleanReview } from '@/lib/sonar/learning/feedback-review';
+import { versionsInForce } from '@/lib/sonar/learning/review';
 import { resetReleases } from '@/lib/sonar/learning/releases';
 import { withAdmin } from '@/lib/admin/guard';
 
@@ -27,9 +30,12 @@ export const runtime = 'nodejs';
  *
  *   POST { kind: 'candidate', id, to, reason, evaluation? }   one step of a candidate
  *        { kind: 'release', id, version, to, reason }         whether a reviewed lesson may run
+ *        { kind: 'authored', weakness, about, change, risk, basis, reference, reason }   a new candidate
+ *        { kind: 'feedback', id, to, reason }                 what one piece of feedback turned out to be
  *
  * Each step names its reviewer and reason, is allowed from the state before it, and is written to
- * the append-only audit by the database (docs/security/sql/21).
+ * the append-only audit by the database (docs/security/sql/21 and 22). Feedback is sorted without its question, its
+ * reader or the reader's words.
  */
 export const GET = withAdmin('sonar.learning', async () => {
   const admin = getAdminClient();
@@ -137,6 +143,33 @@ const ABSENT = new Set(['42P01', 'PGRST205', '42883', 'PGRST202']);
 export const POST = withAdmin('sonar.learning.move', async (request, { user, audit }) => {
   const body = await request.json().catch(() => null);
   const admin = getAdminClient();
+  if (body?.kind === 'authored' || body?.kind === 'feedback') {
+    const own = body.kind === 'authored';
+    const x = own ? cleanAuthored(body, { versions: versionsInForce() }) : cleanReview(body);
+    if (!x.ok) return NextResponse.json({ error: x.error }, { status: 400 });
+    audit.target(own ? `candidate:${x.row.id}` : `feedback:${body.id}`, {
+      to: own ? 'candidate' : x.args.p_class,
+    });
+    const { data, error } = own
+      ? await admin.rpc('sonar_learning_author', {
+          p_row: x.row,
+          p_actor: user.id,
+          p_reason: x.reason,
+        })
+      : await admin.rpc('sonar_feedback_review', { ...x.args, p_actor: user.id });
+    if (error)
+      return NextResponse.json(
+        {
+          error: ABSENT.has(error.code)
+            ? 'These records are not set up yet (SQL 22).'
+            : error.code === '23505'
+              ? 'This weakness has already been proposed for that subject.'
+              : 'The step was refused or could not be saved. Reload and check its state.',
+        },
+        { status: ['22023', 'P0002', '23505', '23514'].includes(error.code) ? 409 : 503 },
+      );
+    return NextResponse.json({ state: data });
+  }
   const id = String(body?.id || '');
   const read =
     body?.kind === 'release'
@@ -172,6 +205,6 @@ export const POST = withAdmin('sonar.learning.move', async (request, { user, aud
       { error: 'The step was refused or could not be saved. Reload and check its state.' },
       { status: error.code === '22023' || error.code === 'P0002' ? 409 : 503 },
     );
-  resetReleases({ rows: null, compiled: false, at: 0 });
+  resetReleases({ rows: null, compiled: false, at: 0, readAt: 0 });
   return NextResponse.json({ state: data });
 });

@@ -16,10 +16,11 @@
  * The exposures overlap: one company can be in several, so they are counted once together and never added up.
  * The records and the rules for what counts are the same as for any group of companies (universe/). Pure.
  */
+import { issuerOf } from '../share-class.js';
 import { companyRecords } from '../universe/measures.js';
 import { TIES, sharedDependencies } from '../universe/dependencies.js';
 
-export const EXPOSURE_VERSION = 'portfolio-exposure-v2';
+export const EXPOSURE_VERSION = 'portfolio-exposure-v3';
 const r6 = (x) => (Number.isFinite(x) ? Number(x.toFixed(6)) : null);
 
 /**
@@ -48,26 +49,31 @@ export function sharedExposures({
   if (!(invested > 0)) return { status: 'none', reason: 'nothing is invested' };
   const direct = Object.fromEntries(positions.map((p) => [p.ticker, p.value / invested]));
   const wanted = new Set([...inside, ...positions.filter((p) => !p.fund).map((p) => p.ticker)]);
+  /* Another share class of a company that is looked at is the same company. */
+  const as = new Map([...wanted].map((t) => [issuerOf(t), t]));
+  const known = (t) => (wanted.has(t) ? t : as.get(issuerOf(t)) || null);
   const via = {};
   const opened = [];
   const names = {};
   for (const p of positions.filter((x) => x.fund && funds[x.ticker]?.rows?.length)) {
     let covered = 0;
-    for (const x of funds[p.ticker].rows)
-      if (
-        x.pct > 0 &&
-        x.ticker &&
-        wanted.has(x.ticker) &&
-        !/^(?:DBT|ABS|ST)/i.test(x.asset || '')
-      ) {
-        via[x.ticker] = (via[x.ticker] || 0) + (direct[p.ticker] * x.pct) / 100;
-        names[x.ticker] = x.name;
+    let read = 0;
+    for (const x of funds[p.ticker].rows) {
+      if (x.pct > 0) read += x.pct / 100;
+      const t = x.ticker && known(x.ticker);
+      if (x.pct > 0 && t && !/^(?:DBT|ABS|ST)/i.test(x.asset || '')) {
+        via[t] = (via[t] || 0) + (direct[p.ticker] * x.pct) / 100;
+        names[t] ||= x.name;
         covered += x.pct / 100;
       }
+    }
     opened.push({
       ticker: p.ticker,
       date: funds[p.ticker].reportDate,
       covered: r6(Math.min(1, covered)),
+      /* In the fund and not looked at here: its smaller holdings, and what its filing did not name. */
+      unread: r6(Math.max(0, 1 - covered)),
+      listed: r6(Math.min(1, read)),
     });
   }
   const weight = { ...direct };

@@ -9,13 +9,16 @@
  *   price        market value over the last twelve months. Market value is a stored closing price times the shares
  *                on the newest report's cover
  *
+ *   fourth quarter  few companies file one. It is the fiscal year less its three filed quarters, when those three
+ *                belong to that year, and it is marked as worked out
+ *
  * A company whose quarters do not line up has an empty figure with the reason, and is never guessed. Pure. Worked
  * out by hand in scripts/check-sonar-lessons.mjs.
  */
 import { figure, ok, pct, points, signed } from '../scenario/figures.js';
 
-export const QUARTERS_VERSION = 'universe-quarters-v1';
-export const QUARTER_CONCEPTS = ['revenue', 'operating_income', 'net_income'];
+export const QUARTERS_VERSION = 'universe-quarters-v2';
+export const QUARTER_CONCEPTS = ['revenue', 'operating_income', 'net_income', 'eps_diluted'];
 const DAY = 864e5;
 const gap = (a, b) => (Date.parse(a) - Date.parse(b)) / DAY;
 const near = (d, want, by) => Math.abs(d - want) <= by;
@@ -28,6 +31,38 @@ const series = (rows, ticker, concept, type) =>
     .map((r) => ({ end: String(r.period_end).slice(0, 10), v: Number(r.value) }))
     .filter((r) => Number.isFinite(r.v))
     .sort((a, b) => b.end.localeCompare(a.end));
+
+/**
+ * The quarters, with the fourth one of a year worked out where it can be.
+ * It is left out when a quarter is missing, when the year is not about twelve months long (a changed fiscal year), or
+ * when the result is far from the other three, which is what a restated year against old quarters looks like.
+ * @returns {Array<{ end, v, derived?: true, from?: string }>} newest first
+ */
+export function withFourthQuarter(years, quarters) {
+  const made = [];
+  for (const [i, y] of years.entries()) {
+    if (quarters.some((q) => near(gap(q.end, y.end), 0, 12))) continue;
+    const before = years[i + 1];
+    if (before && !near(gap(y.end, before.end), 365, 12)) continue;
+    const three = [91.3, 182.6, 273.9].map((d) =>
+      quarters.find((q) => near(gap(y.end, q.end), d, 12)),
+    );
+    if (three.some((q) => !q)) continue;
+    const v = y.v - three.reduce((s, q) => s + q.v, 0);
+    const usual = three.reduce((s, q) => s + Math.abs(q.v), 0) / 3;
+    if (y.v > 0 && three.every((q) => q.v > 0) && !(v > 0.4 * usual && v < 2.5 * usual)) continue;
+    made.push({
+      end: y.end,
+      v,
+      derived: true,
+      from: `the year to ${y.end} less the quarters to ${three
+        .map((q) => q.end)
+        .reverse()
+        .join(', ')}`,
+    });
+  }
+  return [...quarters, ...made].sort((a, b) => b.end.localeCompare(a.end));
+}
 
 /**
  * The last twelve months to the newest quarter, or why it cannot be worked out.
@@ -57,8 +92,19 @@ export function lastTwelveMonths(years, quarters) {
 
 /** From one close to the next, a move this large may be a split. */
 export const SPLIT = 1.7;
+/** Shares the company's own profit per share implies, from its newest quarter with both figures. */
+export function impliedShares(profits, perShare) {
+  for (const p of profits) {
+    const e = perShare.find((x) => x.end === p.end);
+    if (e && Math.abs(e.v) >= 0.05 && p.v * e.v > 0) return p.v / e.v;
+  }
+  return null;
+}
+/* A cover can list one class of several. The company's own profit per share is worked out over all of them. */
+const LEAST_OF_ALL = 0.8;
+const MOST_OF_ALL = 1.35;
 /** Market value, or why the price and the share count cannot be put together. */
-export function marketValue(px, shares, now) {
+export function marketValue(px, shares, now, implied = null) {
   if (!px?.close) return { value: null, why: 'no stored price' };
   if ((now - Date.parse(px.date)) / DAY > 8)
     return { value: null, why: `newest stored price is from ${px.date}` };
@@ -68,6 +114,10 @@ export function marketValue(px, shares, now) {
   /* A split between the two dates would make one of them wrong. */
   if (px.jump)
     return { value: null, why: 'the price jumped by a split’s size since the shares were counted' };
+  if (ok(implied) && implied > 0 && shares.v < LEAST_OF_ALL * implied)
+    return { value: null, why: 'the share count leaves out a share class' };
+  if (ok(implied) && implied > 0 && shares.v > MOST_OF_ALL * implied)
+    return { value: null, why: 'the share count does not match its profit per share' };
   return { value: px.close * shares.v, date: px.date, shares: shares.end };
 }
 
@@ -79,13 +129,14 @@ export function marketValue(px, shares, now) {
 export function quarterRecords(rows, members, { prices = {}, now = new Date() } = {}) {
   return members.map((m) => {
     const of = (c, t) => series(rows, m.ticker, c, t);
-    const q = of('revenue', 'quarter');
+    const filed = of('revenue', 'quarter');
+    const q = withFourthQuarter(of('revenue', 'annual'), filed);
     const [a, b] = q;
     const yearAgo = (x) => x && q.find((p) => near(gap(x.end, p.end), 365, 12));
     const stale = a && (now - Date.parse(a.end)) / DAY > 200;
     const growth = stale ? null : grow(a?.v, yearAgo(a)?.v);
     const before = b && near(gap(a.end, b.end), 91.3, 12) ? grow(b.v, yearAgo(b)?.v) : null;
-    const revenue = lastTwelveMonths(of('revenue', 'annual'), q);
+    const revenue = lastTwelveMonths(of('revenue', 'annual'), filed);
     const profit = lastTwelveMonths(of('net_income', 'annual'), of('net_income', 'quarter'));
     const operating = lastTwelveMonths(
       of('operating_income', 'annual'),
@@ -98,6 +149,7 @@ export function quarterRecords(rows, members, { prices = {}, now = new Date() } 
         end: of('shares_outstanding', 'instant')[0].end,
       },
       now.getTime(),
+      impliedShares(of('net_income', 'quarter'), of('eps_diluted', 'quarter')),
     );
     /* Two figures over one another only when both run to the same day. */
     const same = (x) => ok(x.value) && ok(revenue.value) && x.end === revenue.end;
@@ -105,6 +157,13 @@ export function quarterRecords(rows, members, { prices = {}, now = new Date() } 
       ticker: m.ticker,
       name: m.name || m.ticker,
       end: a?.end || null,
+      /* Worked out from the year, or compared with a quarter that was. */
+      derived:
+        stale || !ok(growth)
+          ? null
+          : a?.derived || yearAgo(a)?.derived
+            ? a.from || yearAgo(a).from
+            : null,
       growth,
       before,
       change: ok(growth) && ok(before) ? growth - before : null,
@@ -114,8 +173,11 @@ export function quarterRecords(rows, members, { prices = {}, now = new Date() } 
       profit,
       cap,
       ps: ok(cap.value) && revenue.value > 0 ? cap.value / revenue.value : null,
-      /* A loss has no price to earnings. */
+      loss: ok(profit.value) && profit.value <= 0,
+      /* A loss has no price to earnings. It is not a low multiple, and it is not a missing one either. */
       pe: ok(cap.value) && profit.value > 0 ? cap.value / profit.value : null,
+      /* The day each side of a multiple is from. */
+      dates: { price: cap.date || null, shares: cap.shares || null, results: revenue.end || null },
     };
   });
 }
@@ -134,13 +196,17 @@ export const quartersAsked = (q) => {
 };
 
 const times = (v) => (ok(v) ? `${v.toFixed(v < 10 ? 1 : 0)}x` : 'n/a');
-const cell = (v, text, why) => ({
+const cell = (v, text, why, empty) => ({
   value: ok(v) ? v : null,
-  text: ok(v) ? text(v) : 'n/a',
+  text: ok(v) ? text(v) : empty || 'n/a',
   why: ok(v) ? null : why || 'not on file',
 });
 const some = (xs, n = 6) =>
   xs.length <= n ? xs.join(', ') : `${xs.slice(0, n).join(', ')} and ${xs.length - n} more`;
+const range = (days) => {
+  const d = days.filter(Boolean).sort();
+  return !d.length ? 'an unknown day' : d[0] === d.at(-1) ? d[0] : `${d[0]} to ${d.at(-1)}`;
+};
 const mid = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
   const h = s.length / 2;
@@ -177,7 +243,9 @@ function study({ id, title, u, rows, shown, says, columns, method, limits, panel
         id: r.ticker,
         label: r.ticker,
         cells: columns.map((c) =>
-          c.get ? cell(c.get(r), c.text, c.why?.(r)) : { value: null, text: c.say(r) },
+          c.get
+            ? cell(c.get(r), c.text, c.why?.(r), c.empty?.(r))
+            : { value: null, text: c.say(r) },
         ),
       })),
     },
@@ -209,6 +277,7 @@ export function quarterStudy({ universe: u, quarters = [] }) {
   ];
   const ends = shown.map((r) => r.end).sort();
   const gone = quarters.filter((r) => !ok(r.growth));
+  const made = shown.filter((r) => r.derived);
   return study({
     id,
     title,
@@ -249,14 +318,17 @@ export function quarterStudy({ universe: u, quarters = [] }) {
     method:
       'Each quarter against the same quarter a year before, so the season is the same. Change in growth is that figure less the one for the quarter before, in points. Twelve months are the last fiscal year plus the quarters since, less the same quarters a year before.',
     limits: [
-      ...(ends.at(-1) !== ends[0]
+      ends.at(-1) !== ends[0]
+        ? `The quarters end between ${ends[0]} and ${ends.at(-1)}, so they do not cover the same months.`
+        : `Every quarter shown ends on ${ends[0]}.`,
+      ...(made.length
         ? [
-            `The quarters end between ${ends[0]} and ${ends.at(-1)}, so they do not cover the same months.`,
+            `A fourth quarter is worked out for ${some(made.map((r) => r.ticker))}: the fiscal year less its three filed quarters, as last filed. A later restatement of the year ends up in it.`,
           ]
         : []),
       ...(gone.length
         ? [
-            `No comparable quarter for ${gone.length} of ${quarters.length}: ${some(gone.map((r) => r.ticker))}. Many companies do not file a fourth quarter on its own.`,
+            `No comparable quarter for ${gone.length} of ${quarters.length}: ${some(gone.map((r) => r.ticker))}.`,
           ]
         : []),
       ...(have.length > shown.length
@@ -283,6 +355,7 @@ export function valuationStudy({ universe: u, quarters = [], read = {} }) {
     );
   const shown = have.slice(0, 8);
   const gone = quarters.filter((r) => !ok(r.ps));
+  const lost = have.filter((r) => r.loss).map((r) => r.ticker);
   const m = mid(have.map((r) => r.ps));
   const top = have[0];
   /* Above the middle on price and below it on growth, or the other way round. It is a mismatch and not an error. */
@@ -318,6 +391,7 @@ export function valuationStudy({ universe: u, quarters = [], read = {} }) {
           r.profit.value <= 0 && ok(r.profit.value)
             ? 'a loss over the twelve months'
             : r.profit.why,
+        empty: (r) => (r.loss ? 'Loss' : null),
       },
       {
         id: 'quarter_growth',
@@ -325,6 +399,13 @@ export function valuationStudy({ universe: u, quarters = [], read = {} }) {
         label: 'Quarter, on a year before',
         get: (r) => r.growth,
         text: signed,
+      },
+      {
+        id: 'ttm_margin',
+        key: true,
+        label: 'Operating margin, 12 months',
+        get: (r) => r.margin,
+        text: pct,
       },
       { id: 'price_day', label: 'Price of', say: (r) => r.cap.date || 'n/a' },
     ],
@@ -336,7 +417,14 @@ export function valuationStudy({ universe: u, quarters = [], read = {} }) {
             `Left out: ${some(gone.map((r) => `${r.ticker} (${r.cap.why || r.revenue.why || 'not on file'})`))}.`,
           ]
         : []),
-      'Companies with several share classes are often missing, because no single count covers them.',
+      `Prices are from ${range(have.map((r) => r.dates.price))} and results run to ${range(have.map((r) => r.dates.results))}.`,
+      ...(lost.length
+        ? [
+            `${some(lost)} made a loss over the twelve months, so ${lost.length === 1 ? 'it has' : 'they have'} no price to earnings and ${lost.length === 1 ? 'is' : 'are'} not ranked by it.`,
+          ]
+        : []),
+      'A company is left out when its share count covers one class of several, judged by its own profit per share.',
+      'Cash, debt and free cash flow are not in these multiples.',
       'Reported net income includes one-time items. No forecast is used.',
       'A low multiple is not a bargain and a high one is not an error. Margins, growth, debt and risk differ.',
     ],

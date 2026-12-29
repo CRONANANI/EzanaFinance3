@@ -6,10 +6,19 @@
  * portfolio, it covers. The uncovered part is always shown as uncovered, never spread over
  * what was found.
  *
+ * A company is counted once, whichever way and in whichever share class it is held: directly, and through each fund.
+ * `direct` and each of `through` are shares of invested value and add up to `weight`. They say how much is held and
+ * not what could be lost.
+ *
+ *   covered      the part of a fund whose holdings were read
+ *   cash         of that part, cash and short-term paper
+ *   unmodelled   the rest of the fund. It is still owned, and what it is in is not known here
+ *
  * Country is the issuer's country as the fund filed it, and for a company held directly the
  * country of its business address at the SEC. Neither is where the company earns its revenue;
  * that is not stored, and no US listing is taken to mean US revenue.
  */
+import { issuerOf } from '../share-class.js';
 import { fundKind } from './universe.js';
 
 const r = (x, d = 6) => (Number.isFinite(x) ? Number(x.toFixed(d)) : null);
@@ -88,12 +97,23 @@ export function lookThrough({ positions, funds = {}, sectorOf = {}, homeOf = {} 
   let countrySeen = 0;
   let assetSeen = 0;
   const directOf = new Map();
+  const throughOf = new Map();
+  const classesOf = new Map();
+  const owns = (t, w, fund) => {
+    const id = issuerOf(t);
+    add(company, id, w);
+    if (fund) {
+      if (!throughOf.has(id)) throughOf.set(id, new Map());
+      add(throughOf.get(id), fund, w);
+    } else add(directOf, id, w);
+    if (!classesOf.has(id)) classesOf.set(id, new Set());
+    classesOf.get(id).add(t);
+  };
   for (const p of positions) {
     const w = p.value / invested;
     const kind = fundKind(p);
     if (!kind) {
-      add(company, p.ticker || p.name, w);
-      add(directOf, p.ticker || p.name, w);
+      owns(p.ticker || p.name, w, null);
       add(asset, 'Equity', w);
       assetSeen += w;
       const s = p.sector || sectorOf[p.ticker];
@@ -115,6 +135,8 @@ export function lookThrough({ positions, funds = {}, sectorOf = {}, homeOf = {} 
       continue;
     }
     let got = 0;
+    let cash = 0;
+    let named = 0;
     for (const x of f.rows) {
       const part = (w * x.pct) / 100;
       if (!(part > 0)) continue;
@@ -124,7 +146,12 @@ export function lookThrough({ positions, funds = {}, sectorOf = {}, homeOf = {} 
         add(asset, a, part);
         assetSeen += part;
       }
-      if (x.ticker && a !== 'Bonds') add(company, x.ticker, part);
+      if (a === 'Cash equivalents') cash += x.pct / 100;
+      /* A fund inside a fund is not a company, so it stays with what is not opened. */
+      else if (x.ticker && a !== 'Bonds' && !fundKind({ ticker: x.ticker, name: x.name })) {
+        owns(x.ticker, part, p.ticker);
+        named += x.pct / 100;
+      }
       const s = a === 'Bonds' ? null : sectorOf[x.ticker];
       if (s) {
         add(sector, s, part);
@@ -135,13 +162,28 @@ export function lookThrough({ positions, funds = {}, sectorOf = {}, homeOf = {} 
         countrySeen += part;
       }
     }
-    detail.push({ ticker: p.ticker, reportDate: f.reportDate, covered: r(Math.min(1, got)) });
+    const covered = Math.min(1, got);
+    detail.push({
+      ticker: p.ticker,
+      reportDate: f.reportDate,
+      weight: r(w),
+      covered: r(covered),
+      companies: r(Math.min(1, named)),
+      cash: r(Math.min(1, cash)),
+      unmodelled: r(1 - covered),
+    });
   }
   const companies = ranked(company, 'ticker').map((c) => ({
     ...c,
     direct: r(directOf.get(c.ticker) || 0),
     viaFunds: r(c.weight - (directOf.get(c.ticker) || 0)),
+    through: ranked(throughOf.get(c.ticker) || new Map(), 'fund'),
+    ...(classesOf.get(c.ticker)?.size > 1 ? { classes: [...classesOf.get(c.ticker)].sort() } : {}),
   }));
+  /* Money in funds whose contents were not read: the rest of an opened fund, and all of one with no filing. */
+  const notOpened =
+    detail.reduce((s, d) => s + d.weight * d.unmodelled, 0) +
+    kinds.filter((k) => missing.includes(k.ticker)).reduce((s, k) => s + k.weight, 0);
   /* Direct holdings that are materially larger once the funds are opened. */
   const hidden = companies.filter((c) => c.direct > 0 && c.viaFunds >= 0.005);
   return {
@@ -149,6 +191,9 @@ export function lookThrough({ positions, funds = {}, sectorOf = {}, homeOf = {} 
     funds: detail,
     kinds,
     missing,
+    notOpened: r(notOpened),
+    /* Held in more than one fund, or directly and in a fund. */
+    shared: companies.filter((c) => c.through.length + Number(c.direct > 0) > 1).length,
     companies: companies.slice(0, 12),
     hidden: hidden.slice(0, 5),
     sectors: ranked(sector, 'sector'),
@@ -172,7 +217,7 @@ export function fundMatrix(positions, funds) {
   if (ids.length < 2) return null;
   const maps = ids.map((t) => {
     const m = new Map();
-    for (const x of funds[t].rows) if (x.ticker) add(m, x.ticker, x.pct / 100);
+    for (const x of funds[t].rows) if (x.ticker) add(m, issuerOf(x.ticker), x.pct / 100);
     return m;
   });
   return {
@@ -191,13 +236,16 @@ export function fundMatrix(positions, funds) {
 function shareInIndex(positions, funds, fund) {
   const total = positions.reduce((s, p) => s + p.value, 0);
   if (!(total > 0)) return null;
-  const members = new Set(fund.rows.map((x) => x.ticker).filter(Boolean));
+  const members = new Set(fund.rows.map((x) => x.ticker && issuerOf(x.ticker)).filter(Boolean));
   let v = 0;
   for (const p of positions) {
     const inside = fundKind(p) ? funds[p.ticker]?.rows || [] : null;
     if (inside)
-      v += inside.reduce((s, x) => s + (members.has(x.ticker) ? (p.value * x.pct) / 100 : 0), 0);
-    else if (members.has(p.ticker)) v += p.value;
+      v += inside.reduce(
+        (s, x) => s + (members.has(issuerOf(x.ticker)) ? (p.value * x.pct) / 100 : 0),
+        0,
+      );
+    else if (members.has(issuerOf(p.ticker))) v += p.value;
   }
   return r(Math.min(1, v / total), 4);
 }

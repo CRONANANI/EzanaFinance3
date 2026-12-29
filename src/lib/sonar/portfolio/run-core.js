@@ -379,6 +379,8 @@ export async function runPortfolioResearch({
   getDividends = null,
   getMacro = null,
   complete = null,
+  /* How this reader likes text written (research-preferences.js). Words only. */
+  style = '',
   learning = {},
 }) {
   const t0 = Date.now();
@@ -675,7 +677,7 @@ export async function runPortfolioResearch({
       source: 'portfolio',
       layout: { portfolio: { ...calculated, interpreting: true } },
     });
-  const payload = await clock('synthesis', synthesize(calculated, plan, { complete }));
+  const payload = await clock('synthesis', synthesize(calculated, plan, { complete, style }));
   emit('stage', { stage: 'validating' });
   return finish(payload);
 }

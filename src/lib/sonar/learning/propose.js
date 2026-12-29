@@ -124,6 +124,7 @@ export function proposals(patterns, { now = new Date(), versions = {} } = {}) {
           ? 'A sign that something may be wrong. It has not been checked.'
           : 'A check in code found it. Why it keeps happening is not known.',
         'Counted from personal runs on public data only.',
+        'Counted over the last 30 days. A reader is told apart from another for one review and not remembered.',
       ],
       risks: [TRY[c.weakness].risk],
       evaluation: contractFor(impact),

@@ -3,10 +3,10 @@
   "versions": {
     "sets": "routing-sets-v2",
     "reading": "research-intent-v2",
-    "resolve": "resolve-intent-v1",
+    "resolve": "resolve-intent-v2",
     "uncertainty": "uncertainty-v1",
     "match": "capability-match-v1",
-    "embedder": "gte-small, 384 dimensions, on Supabase",
+    "embedder": "gte-small, 384 dimensions",
     "descriptions": "e9b6bac1",
     "described": 26,
     "accept": 0.5,
@@ -69,7 +69,8 @@
       "meaning": {
         "ok": 60,
         "n": 61,
-        "lost": 1
+        "lost": 1,
+        "sureAndWrong": 0
       }
     },
     {
@@ -127,7 +128,8 @@
       "meaning": {
         "ok": 45,
         "n": 45,
-        "lost": 0
+        "lost": 0,
+        "sureAndWrong": 0
       }
     },
     {
@@ -185,7 +187,8 @@
       "meaning": {
         "ok": 15,
         "n": 15,
-        "lost": 0
+        "lost": 0,
+        "sureAndWrong": 0
       }
     },
     {
@@ -243,7 +246,8 @@
       "meaning": {
         "ok": 6,
         "n": 6,
-        "lost": 0
+        "lost": 0,
+        "sureAndWrong": 0
       }
     },
     {
@@ -301,7 +305,8 @@
       "meaning": {
         "ok": 64,
         "n": 65,
-        "lost": 1
+        "lost": 1,
+        "sureAndWrong": 1
       }
     },
     {
@@ -359,7 +364,8 @@
       "meaning": {
         "ok": 48,
         "n": 50,
-        "lost": 1
+        "lost": 1,
+        "sureAndWrong": 0
       }
     },
     {
@@ -417,7 +423,8 @@
       "meaning": {
         "ok": 53,
         "n": 54,
-        "lost": 1
+        "lost": 1,
+        "sureAndWrong": 0
       }
     },
     {
@@ -475,7 +482,8 @@
       "meaning": {
         "ok": 40,
         "n": 50,
-        "lost": 0
+        "lost": 0,
+        "sureAndWrong": 2
       }
     },
     {
@@ -533,7 +541,8 @@
       "meaning": {
         "ok": 14,
         "n": 30,
-        "lost": 0
+        "lost": 0,
+        "sureAndWrong": 2
       }
     },
     {
@@ -588,7 +597,12 @@
         },
         "missed": 6
       },
-      "meaning": null
+      "meaning": {
+        "ok": 35,
+        "n": 42,
+        "lost": 2,
+        "sureAndWrong": 2
+      }
     },
     {
       "id": "heldout-7",
@@ -642,7 +656,12 @@
         },
         "missed": 7
       },
-      "meaning": null
+      "meaning": {
+        "ok": 35,
+        "n": 40,
+        "lost": 0,
+        "sureAndWrong": 2
+      }
     }
   ]
 }

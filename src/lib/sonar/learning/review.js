@@ -4,6 +4,12 @@
  * Reads the plan of recent personal runs on public data, counts recurring weaknesses, and records them. It reads
  * no question and no answer. Who ran each is read for one purpose, so that one person counts once a day for a
  * pattern, and is turned into a key made for this run of the review and kept nowhere.
+ *
+ * The key is new every day, so two reviews cannot be joined by it. They do not have to be: each review counts the last
+ * REVIEW_DAYS days again from the stored runs and replaces the figures of the day before (docs/security/sql/21), so a run
+ * is counted once however often the review happens. What is given up: a pattern older than the window is forgotten, and
+ * one person who is signed in on one day and not on another counts as two. Keeping people apart for longer would need a
+ * lasting identifier, and this review keeps none.
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { MATCH_VERSION, descriptionsKey } from '@/lib/sonar/semantic/capability-match';
@@ -52,5 +58,11 @@ export async function reviewLearning(admin, { now = new Date() } = {}) {
   /* From two runs a pattern is written down as observed. It is a candidate from LEAST (propose.js). */
   const patterns = learningCandidates(runs, { min: 2 });
   const rows = proposals(patterns, { now, versions: versionsInForce() });
-  return { runs: runs.length, readers: new Set(runs.map((r) => r.reader)).size, rows };
+  return {
+    /* Whether everything in the window was read, or only the newest part of it. */
+    whole: runs.length < MOST,
+    runs: runs.length,
+    readers: new Set(runs.map((r) => r.reader)).size,
+    rows,
+  };
 }

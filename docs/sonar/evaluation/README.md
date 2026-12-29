@@ -31,3 +31,20 @@ Status: **not run, and on hold.** On December 27 a message at 15:49 declined the
 4. A person reads them, signs each review, and the result is recorded in `src/lib/sonar/capabilities/validation.js`. A capability recorded as failed is withheld from suggested questions.
 
 `npm run eval:sonar-answers` alone prints the plan and scores the calculated portfolio answers. It sends nothing.
+
+## Added in Phase VIII-B
+
+- **Thirteen criteria** (`answer-criteria.js`), beside the rubric and changing none of its verdicts. Code decides three. For nine, code can find a fault and a person has to pass the rest. One needs a person alone. A model's preference decides none.
+- **The plan of a run** (`answerManifest()`): the 47 questions, what each has to say and rest on, the models, at most 315 requests and $10. Those are proposed limits. Status: not run.
+
+# Reading the question
+
+| File                                                                           | What it holds                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `baseline-routing-2026-12-29.json`                                             | Every set before Phase VIII-B changed the reading, with the versions and thresholds. `confidentAndWrong` there counts every wrong objective. From then on it leaves out a reading that says it is unsure, and `wrongObjective` keeps the old meaning |
+| `routing-heldout-7-2026-12-29.json`                                            | The first and only unseen run of heldout-7                                                                                                                                                                                                           |
+| `routing-2026-12-29.json`                                                      | Every set after the changes. Only heldout-5 is still unread                                                                                                                                                                                          |
+| `capability-scores-next-2026-12-29.json`, `descriptions-trial-2026-12-29.json` | The embedder's scores with the 14 prepared descriptions, and what they did                                                                                                                                                                           |
+| `external-<id>.json`                                                           | A set by someone else, run once. None exists yet                                                                                                                                                                                                     |
+
+Rules alone and rules with meaning are two results and are never averaged. A set by someone else follows the contract in `src/lib/sonar/engine/eval/routing/external.js`.

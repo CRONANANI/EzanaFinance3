@@ -6,12 +6,11 @@
  * allowed. Nothing here writes a lesson. What was not measured says so.
  */
 import { useState } from 'react';
-import { Badge, Button, Input, Table, THead, TBody, TR, TH, TD } from '@/components/ds';
+import { Badge, Button, Input, TR, TD } from '@/components/ds';
 import { EzDropdown } from '@/components/ui/ez-dropdown';
+import { FeedbackReview, Measured, ProposeWeakness, StageC, Together } from './Review';
+import { NOT, Rows, pct, words } from './parts';
 
-const pct = (x) => (typeof x === 'number' ? `${Math.round(100 * x)}%` : 'not measured');
-const NOT = 'not measured';
-const words = (s) => String(s || '').replace(/_/g, ' ');
 const TONE = {
   active: 'positive',
   approved: 'positive',
@@ -19,25 +18,6 @@ const TONE = {
   evaluation_failed: 'negative',
   rejected: 'negative',
 };
-
-function Rows({ head, children, empty }) {
-  const rows = [children].flat().filter(Boolean);
-  if (!rows.length) return <p className="scle-note">{empty}</p>;
-  return (
-    <div className="scle-table-wrap">
-      <Table>
-        <THead>
-          <TR>
-            {head.map((h) => (
-              <TH key={h}>{h}</TH>
-            ))}
-          </TR>
-        </THead>
-        <TBody>{rows}</TBody>
-      </Table>
-    </div>
-  );
-}
 
 /* One step, its reason, and for an evaluation the result of each check. */
 function Step({ steps, checks, onMove, label }) {
@@ -178,10 +158,11 @@ function Candidates({ g, move }) {
                 <dl className="scle-detail">
                   <dt>Seen</dt>
                   <dd>
-                    {c.observations
-                      .map((o) => `${words(o.signal)}: ${o.runs} of ${o.of} runs`)
-                      .join('. ')}
-                    . First on {c.created_on}, last on {c.last_seen_on}.
+                    {c.origin === 'authored'
+                      ? `Proposed by a reviewer on ${c.created_on}. ${c.basisLabel || ''}: ${c.reference}.`
+                      : `${c.observations
+                          .map((o) => `${words(o.signal)}: ${o.runs} of ${o.of} runs`)
+                          .join('. ')}. First on ${c.created_on}, last on ${c.last_seen_on}.`}
                   </dd>
                   <dt>Applies to</dt>
                   <dd>
@@ -212,7 +193,7 @@ function Candidates({ g, move }) {
             </TD>
             <TD className="scle-small">{c.certainty}</TD>
             <TD className="scle-small">
-              {c.observation_count}, {c.readers}
+              {c.origin === 'authored' ? 'Not counted' : `${c.observation_count}, ${c.readers}`}
             </TD>
             <TD>
               <Badge tone={TONE[c.state] || 'neutral'}>{c.label}</Badge>
@@ -289,6 +270,7 @@ function Lessons({ g, move }) {
           );
         })}
       </Rows>
+      <Together g={g} />
       {g.overlaps.length ? (
         <p className="scle-note">
           Lessons that may pull on the same questions:{' '}
@@ -359,6 +341,7 @@ export function Governance({ g, move }) {
         ))}
       </Rows>
       <Candidates g={g} move={move} />
+      <ProposeWeakness author={g.author} move={move} />
       <Lessons g={g} move={move} />
       <h2 className="scle-h2">Learning domains</h2>
       <Rows head={['Domain', 'Shown by', 'Not shown by', 'Open candidates']} empty="">
@@ -376,8 +359,8 @@ export function Governance({ g, move }) {
         First run of each set, before the reading had seen it. The aim is {pct(s.target)} on a set
         by someone else, which does not exist yet. {s.nearDuplicates} questions appear in more than
         one set. {s.inForce.count} descriptions are in use and{' '}
-        {s.inForce.calibrated ? 'calibrated' : 'not calibrated'}. {s.prepared.count} more are
-        prepared and switched off.
+        {s.inForce.calibrated ? 'calibrated' : 'not calibrated'}. {s.prepared.count} more were
+        prepared, tried and left out.
       </p>
       <Rows head={['Set', 'Used for', 'Questions', 'Right on the first run']} empty="">
         {s.sets.map((x) => (
@@ -391,6 +374,7 @@ export function Governance({ g, move }) {
           </TR>
         ))}
       </Rows>
+      <Measured s={s} />
       <h2 className="scle-h2">Reading questions with a model</h2>
       <p className="scle-note">
         {c.running ? 'Running.' : 'Off.'}{' '}
@@ -405,6 +389,7 @@ export function Governance({ g, move }) {
           </TR>
         ))}
       </Rows>
+      <StageC c={c} usage={g.usage} />
       <h2 className="scle-h2">Reader feedback</h2>
       <p className="scle-note">
         A sign of where to look. It confirms nothing by itself, and approving an answer does not
@@ -423,6 +408,7 @@ export function Governance({ g, move }) {
           </TR>
         ))}
       </Rows>
+      <FeedbackReview f={g.feedback} move={move} />
       <h2 className="scle-h2">Research data</h2>
       <Rows head={['Dataset', 'State', 'Newest']} empty="It could not be read.">
         {(g.readiness?.datasets || []).map((d) => (
