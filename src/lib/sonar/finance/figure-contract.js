@@ -342,6 +342,11 @@ export const FIGURES = {
     unit: 'events',
     source: 'SEC EDGAR',
   }),
+  eventScreen: F('Form 8-K filings of one kind across the S&P 500', {
+    unit: 'filings',
+    source: 'SEC EDGAR',
+    limitation: 'The companies are those an index fund held on its newest filing date.',
+  }),
   leadershipRecords: F('Dated records about who holds a post', {
     unit: 'records',
     source: 'Insider filings, Form 8-K, news',

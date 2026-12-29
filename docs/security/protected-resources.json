@@ -2340,6 +2340,11 @@
     "quant_model_votes"
   ],
   "planned": {
+    "supabase/migrations/20261229160000_company_filing_events.sql": {
+      "company_filing_events": "server",
+      "index_companies": "server",
+      "officer_changes": "server"
+    },
     "docs/security/sql/17_FACT_VERSIONS.md": {
       "company_fact_versions": "server"
     },

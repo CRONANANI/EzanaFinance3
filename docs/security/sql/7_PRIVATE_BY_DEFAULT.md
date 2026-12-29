@@ -979,6 +979,9 @@ insert into public.protected_resources (kind, name, access, visitors) values
   ('function', 'sonar_run_publishable(uuid)', 'personal', false);
 insert into public.protected_resources (kind, name, access) select 'bucket', x, 'public' from regexp_split_to_table('avatars congress-photos', '\s+') x;
 insert into public.protected_resources (kind, name, access) select 'bucket', x, 'private' from regexp_split_to_table('org-uploads pitch-deliverables org-dossiers', '\s+') x;
+insert into public.protected_resources (kind, name, access) select 'table', 'company_filing_events', 'server' where to_regclass('public.company_filing_events') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'index_companies', 'server' where to_regclass('public.index_companies') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'officer_changes', 'server' where to_regclass('public.officer_changes') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'company_fact_versions', 'server' where to_regclass('public.company_fact_versions') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'sonar_intent_comparisons', 'server' where to_regclass('public.sonar_intent_comparisons') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'sonar_learning_candidates', 'server' where to_regclass('public.sonar_learning_candidates') is not null;

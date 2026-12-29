@@ -28,6 +28,7 @@ import { numbersOf } from './evidence';
 import { repairClaim, contradictions } from './claim-check.js';
 import { answerExtras } from '@/lib/sonar/answer-extras';
 import { findUnsupportedNegatives, stripCoverageNotes } from '@/lib/sonar/groundingGuard';
+import { NO_REFERRAL } from '@/lib/sonar/answer-guard';
 
 export const CLASSIFICATIONS = [
   'verified_fact',
@@ -66,6 +67,7 @@ Classifications:
 - unknown: something the records cannot establish; state what is missing.
 Rules:
 - Answer the question asked. The executive conclusion answers it directly in two to four sentences.
+- ${NO_REFERRAL}
 - Key findings: two to five, most important first, and fewer is better than repetitive. Each cites at least one marker or metric.
 - A key finding adds something the executive conclusion does not: an observation with a comparison or relationship (against a baseline, a peer, the past, another measure), what it suggests, and why it matters. The title states the insight, not a label ("Production is concentrated in five countries", not "Crude oil production").
 - Never make a finding that only restates the conclusion, a ranking order, a single latest value or a chart title. Rankings, raw values and source details are shown elsewhere on the page.

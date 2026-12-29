@@ -142,7 +142,7 @@ export function pingKpis(live) {
  * screen readers and the evidence rows stay below. Add a dossier kind here to give it the
  * same layout.
  */
-export const LEAD_VISUAL_KINDS = new Set(['insider_buying']);
+export const LEAD_VISUAL_KINDS = new Set(['insider_buying', 'company_events']);
 export const leadsWithVisual = (live) => LEAD_VISUAL_KINDS.has(live?.dossier?.kind);
 
 /** The top matches snapshot: the first five dataset evidence rows, compact. */

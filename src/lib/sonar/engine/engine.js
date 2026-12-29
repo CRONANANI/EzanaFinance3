@@ -114,6 +114,14 @@ import { analyticalIntent, intentBlock } from '@/lib/sonar/insight/intent';
 import { readResearchIntent } from '@/lib/sonar/semantic/research-intent';
 import { resolveIntent } from '@/lib/sonar/semantic/resolve-intent';
 import { unsupportedReport } from '@/lib/sonar/semantic/unsupported';
+import {
+  eventScreenAsk,
+  screenGap,
+  screenItems,
+  screenReport,
+} from '@/lib/sonar/corporate/event-screen';
+import { readEventScreen } from '@/lib/sonar/corporate/event-screen-read';
+import { guardReferrals, NOT_ANSWERED } from '@/lib/sonar/answer-guard';
 import { clarifyReport } from '@/lib/sonar/semantic/uncertainty';
 import { assumptionNote, interpretationOf } from '@/lib/sonar/semantic/interpretation';
 import { evidenceNotes, evidenceStates, pastDayAsked } from '@/lib/sonar/reasoning/evidence-state';
@@ -613,6 +621,23 @@ export async function runResearch(query, opts = {}) {
   );
   const groupAsked = groupAsks.length ? { ...groupRead, asks: groupAsks } : null;
   const forwardAsked = withUniverse(withLinks(ruledForward, crossed), groupAsked);
+  /* Dec 29 2026: a list of company filings ("which S&P 500 companies announced a CFO departure?") is read from
+     Ezana's own record of them. The list is the answer, so nothing else is read and no model is called. */
+  const mayList =
+    !evidenceOverride &&
+    !composition &&
+    !spec.memoKind &&
+    !spec.challenge &&
+    !named.length &&
+    (!entitledDatasets || entitledDatasets.includes(SOURCE_DATASET.corporate_events));
+  const eventAsk = mayList ? eventScreenAsk(spec.rawQuery || query, now) : null;
+  const screen = eventAsk
+    ? await leg(
+        'event-screen',
+        () => readEventScreen(admin, eventAsk, { now }),
+        (v) => `${v.status} rows=${v.rows.length}`,
+      )
+    : null;
   /* The method the question asked for leads. It joins what the rules read and replaces nothing. */
   const reading = forwardAsked
     ? {
@@ -635,13 +660,14 @@ export async function runResearch(query, opts = {}) {
       : null;
   /* Everything asked for is data Ezana does not have: say so, and put nothing in its place. */
   const missing =
-    reading.unsupportedOnly && !composition && !evidenceOverride ? reading.limits : null;
+    reading.unsupportedOnly && !screen && !composition && !evidenceOverride ? reading.limits : null;
   /* Phase V: materially different readings remain. One short question is asked and nothing is
      read, instead of the nearest evidence being passed off as an answer (uncertainty.js). */
   const unclear = reading.resolution?.uncertainty;
   const asksBack =
     unclear?.kind === 'objective' &&
     !forwardAsked &&
+    !screen &&
     resolution?.company?.ticker &&
     !composition &&
     !evidenceOverride &&
@@ -655,7 +681,7 @@ export async function runResearch(query, opts = {}) {
      method claimed was read by its own wording. */
   const interpreted = interpretationOf(forwardAsked ? { ...reading, resolution: null } : reading);
   /* An answer built without sources: a fixed definition, a named gap or a question back. */
-  const fixed = Boolean(definition || missing || asksBack);
+  const fixed = Boolean(definition || missing || asksBack || screen);
   const techTicker = fixed ? null : resolution?.company?.ticker || null;
   const technicalP =
     !evidenceOverride &&
@@ -1105,6 +1131,11 @@ export async function runResearch(query, opts = {}) {
     }
   };
   await Promise.all(plan.tasks.map(runTask));
+  if (screen?.status === 'ready') {
+    layout.eventScreen = screen;
+    outcomes.set('corporate_events', screen.rows.length ? 'read' : 'empty');
+    emit('panel', { source: 'corporate_events', layout: { eventScreen: screen } });
+  }
 
   /* ── Phase 2b: what is still missing (Phase V, reasoning/) ────────── */
   /* The evidence is compared with what the question needs, and a named gap may be looked into
@@ -1499,6 +1530,11 @@ export async function runResearch(query, opts = {}) {
   const memoFormat = spec.format === 'investment_memo';
   const marked = withMarkers([
     ...composerEvidence,
+    ...(screen ? screenItems(screen) : []).map((raw) => ({
+      evidence: toEvidence(raw, { source: 'corporate_events' }),
+      score: 1,
+      why: ['event_list'],
+    })),
     /* Calculated for this question, so they are not weighed against retrieved records. */
     ...priceItems.filter(Boolean).map((raw) => ({
       evidence: {
@@ -1664,7 +1700,8 @@ export async function runResearch(query, opts = {}) {
   /* Sonar 6.4 hardening: the typed evidence contract for the writer (verified figures,
      allowed and unsupported conclusions, explicit unknowns), from the computed steps. */
   const contract = composition && useContract ? evidenceContract(composition.results || []) : null;
-  if (definition) report = definitionReport(definition, spec.question);
+  if (screen) report = screenReport(screen, spec.question);
+  else if (definition) report = definitionReport(definition, spec.question);
   else if (missing)
     report = unsupportedReport(missing, {
       question: spec.question,
@@ -2167,13 +2204,19 @@ export async function runResearch(query, opts = {}) {
     forward,
   });
   /* The rendered text passes the existing grounding guard too. */
-  const brief = await enforceGrounding(
-    memo ? renderMemoBrief(report) : renderBrief(report),
-    marked.map((e) => `${e.title}. ${e.text}`),
-    null,
-  )
-    .then((r) => r.text)
-    .catch(() => (memo ? renderMemoBrief(report) : renderBrief(report)));
+  /* No answer sends its reader somewhere else to find it out (answer-guard.js). */
+  const referrals = fixed ? { removed: 0, empty: false } : guardReferrals(report);
+  if (referrals.removed)
+    trace.push({ leg: 'referral-guard', ok: true, ms: 0, note: `removed=${referrals.removed}` });
+  const brief = screen
+    ? renderBrief(report)
+    : await enforceGrounding(
+        memo ? renderMemoBrief(report) : renderBrief(report),
+        marked.map((e) => `${e.title}. ${e.text}`),
+        null,
+      )
+        .then((r) => r.text)
+        .catch(() => (memo ? renderMemoBrief(report) : renderBrief(report)));
   emit('findings', { report, brief });
 
   const run = {
@@ -2236,6 +2279,13 @@ export async function runResearch(query, opts = {}) {
     supportingFacts: report.supportingFacts || [],
     clarification: report.clarification || null,
     conclusionLimits: report.conclusionLimits || null,
+    /* Said instead of an answer, and not charged. */
+    notAnswered:
+      screen && screen.status !== 'ready'
+        ? screenGap(screen)
+        : missing || referrals.empty
+          ? report.executiveConclusion?.text || NOT_ANSWERED
+          : null,
     evidence: marked.map((e) => ({
       id: e.id,
       marker: e.marker,

@@ -719,6 +719,43 @@ Object.assign(PANEL_VIEWS, {
       });
     },
   },
+  /* A list of filings across companies (corporate/event-screen.js). It is the answer, so it leads. */
+  eventScreen: {
+    from: ['eventScreen'],
+    build: (p) => {
+      const s = p.eventScreen;
+      const row = (r, i, unclear = false) => ({
+        key: `${r.accession || r.url}-${i}`,
+        when: day(r.filedAt),
+        label: r.person ? `${r.company}: ${r.person}` : r.company,
+        text: unclear
+          ? 'Mentions the post beside a departure. Could not be read with certainty, so it is not counted'
+          : [
+              r.change ? (r.change === 'leaves' ? 'Leaves' : 'Joins') : 'Form 8-K',
+              r.interim ? 'interim' : null,
+              r.effective ? `effective ${day(r.effective)}` : null,
+              r.successor
+                ? `followed by ${r.successor.person}${r.successor.interim ? ' for the interim' : ''}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(', '),
+        status: unclear ? 'Not counted' : null,
+        url: r.url || null,
+      });
+      return records({
+        id: 'eventScreen',
+        title: s.title,
+        noun: 'filings',
+        shown: 10,
+        note: `Form 8-K filings, ${day(s.window?.from)} to ${day(s.window?.to)}.`,
+        rows: [
+          ...list(s.rows).map((r, i) => row(r, i)),
+          ...list(s.unclear).map((r, i) => row(r, i, true)),
+        ],
+      });
+    },
+  },
   corporateEvents: {
     from: ['corporateEvents'],
     build: (p) =>
@@ -1001,6 +1038,7 @@ const PANEL_LABEL = {
   contractorExposure: 'the largest federal contractors',
   leadership: 'leadership records',
   corporateEvents: 'company events filed with the SEC',
+  eventScreen: 'a list of company filings',
   exportControls: 'export controls',
   sanctions: 'sanctions records',
   customerCapex: 'customer capital spending',
@@ -1109,6 +1147,8 @@ export function panelComponents(
   /* Asked for by its own question ("how closely do these move together"), whatever the method. */
   const together = build('correlations');
   if (together) (together.type === 'kpis' ? got : charts).push(together);
+  const listed = build('eventScreen');
+  if (listed) charts.push(listed);
   /* The capabilities the plan combined say most precisely what the question is about. */
   let first = 0;
   for (const id of planned) {

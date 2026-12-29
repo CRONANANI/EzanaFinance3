@@ -26,6 +26,7 @@ export const PANEL_SOURCE = {
   positioning: 'holder_positioning',
   holders: 'institutional_13f',
   corporateEvents: 'corporate_events',
+  eventScreen: 'corporate_events',
   leadership: 'leadership_records',
   /* Drawn on the full page only, or kept in a saved copy. */
   exportControls: 'export_controls',

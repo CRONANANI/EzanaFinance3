@@ -35,6 +35,8 @@ import { runOverlay, isOverlayPlan } from '@/lib/sonar/adaptive/overlays';
 import { sanitizeThread } from '@/lib/sonar/adaptive/thread-context';
 
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
+import { eventScreenAsk } from '@/lib/sonar/corporate/event-screen';
+import { guardDeep } from '@/lib/sonar/answer-guard';
 import { questionContract, contractNextSteps } from '@/lib/sonar/answer-contract';
 /**
  * POST /api/sonar/landing-query. The landing page's guest Sonar.
@@ -413,7 +415,11 @@ async function handlePing(request, body, emit, preAuthUser = null) {
         goDeeper: null,
         disclaimer: DISCLAIMER,
       });
-    const runsAdaptive = Boolean(adaptivePlan?.executable) && !computedFamily;
+    /* Dec 29 2026: a list of company filings is read from Ezana's own records, in the pipeline, however the
+       question would otherwise be routed. A company it names keeps its own path. */
+    const eventAsk = body?.force || thread ? null : eventScreenAsk(query);
+    if (eventAsk) computedFamily = null;
+    const runsAdaptive = Boolean(adaptivePlan?.executable) && !computedFamily && !eventAsk;
     if (adaptivePlan) {
       console.log('[sonar/landing] adaptive plan', {
         scenario: adaptivePlan.primaryScenario,
@@ -510,6 +516,7 @@ async function handlePing(request, body, emit, preAuthUser = null) {
       !body?.noCorrect &&
       /* An adaptive run answers this ping itself; it is not offered deep or standard first. */
       !runsAdaptive &&
+      !eventAsk &&
       (deepResearchEnabled() || standardResearchEnabled())
     ) {
       try {
@@ -749,6 +756,7 @@ async function handlePing(request, body, emit, preAuthUser = null) {
         await withTimeout(failPing(admin, reservation), LEDGER_MS, 'ledger-cancel');
         return cancelledResponse();
       }
+      if (report) guardDeep(report);
       if (report) {
         /* The report has passed validation (runAdaptive / runOverlay return only validated
            reports): sources first, so every citation resolves, then each section in order. */
@@ -862,6 +870,11 @@ async function handlePing(request, body, emit, preAuthUser = null) {
        failed, which is our problem and not the visitor's. Nothing is spent. */
     if (settlementFor({ aborted, answered: Boolean(result.answer) }) === 'release') {
       await withTimeout(failPing(admin, reservation), LEDGER_MS, 'ledger-fail');
+      if (result.notAnswered)
+        return NextResponse.json(
+          { answer: null, reason: 'no_data', error: result.notAnswered, disclaimer: DISCLAIMER },
+          { status: 422 },
+        );
       return NextResponse.json(
         {
           answer: null,

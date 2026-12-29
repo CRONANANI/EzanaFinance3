@@ -23,6 +23,7 @@
  * stripCoverageNotes removes any sentence about what the datasets, sources
  * or web search did or did not return, whatever the model writes.
  */
+import { sendsAway } from './answer-guard.js';
 
 export const GROUNDING_RULES = `
 Grounding rules:
@@ -233,7 +234,8 @@ export function createSentenceGate(findings = [], { holdFlagged = false } = {}) 
 
   /* One complete sentence with the break that preceded it. */
   const take = (sentence, brk, final = false) => {
-    if (isCoverage(sentence)) {
+    /* A sentence that sends the reader elsewhere is never put on screen (answer-guard.js). */
+    if (isCoverage(sentence) || sendsAway(sentence)) {
       removed.push(sentence);
       return '';
     }

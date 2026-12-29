@@ -112,8 +112,8 @@ export function useResearchStream() {
           buf = buf.slice(cut + 2);
           if (!ev) continue;
           setState((s) => reduceEvent(s, ev));
-          /* A failed run hands back a refund token; return the guest's ping. */
-          if (ev[0] === 'error' && ev[1]?.refund && ev[1]?.runId) {
+          /* A run that failed or had no answer hands back a refund token; return the guest's ping. */
+          if (['error', 'done'].includes(ev[0]) && ev[1]?.refund && ev[1]?.runId) {
             fetch('/api/sonar/research/refund', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },

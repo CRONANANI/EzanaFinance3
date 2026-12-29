@@ -38,6 +38,7 @@ import { createRequestTimer } from '@/lib/rag/request-timer';
 import { routingForRun } from '@/lib/sonar/model-routing';
 
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
+import { NO_REFERRAL, withoutReferrals } from '@/lib/sonar/answer-guard';
 import {
   questionContract,
   admitEvidence,
@@ -350,7 +351,7 @@ async function handlePing(request, user, ping) {
         rewriteUsed: Boolean(rewriteUsed),
       };
       const synthArgs = {
-        system: SYSTEM_PROMPT + GROUNDING_RULES,
+        system: `${SYSTEM_PROMPT}${GROUNDING_RULES}\n${NO_REFERRAL}`,
         user: buildUserPrompt(query, marked, context),
         maxTokens: budget.maxTokens,
         model: modelForDepth(
@@ -447,7 +448,7 @@ async function handlePing(request, user, ping) {
             ),
           );
           timer.set('grounding_regen', guarded.regenerated ? 1 : 0);
-          answer = guarded.text;
+          answer = withoutReferrals(guarded.text).text;
         }
         // Dev ergonomics: the per-provider failure summary rides the JSON payload
         // in development so the browser network tab shows the real failure;

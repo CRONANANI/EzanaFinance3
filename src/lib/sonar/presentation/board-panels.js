@@ -41,7 +41,8 @@ export function boardPanels(state, has = {}) {
   const from = v.stored
     ? [v.stored.dashboard.primary, v.stored.dashboard.kpis, ...v.stored.dashboard.secondary]
     : (() => {
-        if (!v.panels || !(v.objectives.length || v.views.length)) return [];
+        if (!v.panels || !(v.objectives.length || v.views.length || v.panels.eventScreen))
+          return [];
         const p = panelComponents(v.panels, v.objectives, {
           ticker: v.subject?.kind === 'company' ? v.subject.id : null,
           per: v.objectives.length > 1 ? 1 : 2,

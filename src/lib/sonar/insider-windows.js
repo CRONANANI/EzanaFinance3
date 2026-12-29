@@ -42,6 +42,12 @@ const MONTH_RE =
 const ORD = { first: 1, '1st': 1, second: 2, '2nd': 2, third: 3, '3rd': 3, fourth: 4, '4th': 4 };
 const YEAR = '((?:19|20)\\d{2})';
 
+const NUMBERS = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
+const NUMBER_WORDS = new RegExp(
+  `\\b(?:${NUMBERS.join('|')})\\b(?=\\s+(?:days?|weeks?|months?|years?)\\b)`,
+  'g',
+);
+
 const monthIndex = (word) => {
   const w = String(word || '')
     .toLowerCase()
@@ -57,7 +63,10 @@ const pad = (n) => String(n).padStart(2, '0');
  * -> spec string (see the header)
  */
 export function windowSpec(text, now = new Date()) {
-  const t = String(text || '').toLowerCase();
+  /* "the last six months" is "the last 6 months". */
+  const t = String(text || '')
+    .toLowerCase()
+    .replace(NUMBER_WORDS, (w) => String(NUMBERS.indexOf(w) + 1));
   const today = nyDate(now);
   const curY = Number(today.slice(0, 4));
   const curM = Number(today.slice(5, 7));

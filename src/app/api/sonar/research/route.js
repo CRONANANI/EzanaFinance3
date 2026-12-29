@@ -115,6 +115,7 @@ import { readPreviousTurn } from '@/lib/sonar/semantic/previous-turn';
 import { cleanPageContext } from '@/lib/sonar/portfolio/context';
 import { runPortfolioResearch } from '@/lib/sonar/portfolio/run-server';
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
+import { eventScreenAsk } from '@/lib/sonar/corporate/event-screen';
 
 /** The dashboard to keep with a run. A failure here never costs the run its record. */
 const storedDashboardOf = (state, question) => {
@@ -729,10 +730,11 @@ const POST_HANDLER = withApiGuard(
           company_comparison: 'company-comparison',
           government_contract_dependency: 'government-dependence',
         };
-        const analyticCap = canonical.unsupported
-          ? null
-          : ANALYTIC_FAMILIES[canonical.family] ||
-            (macroAttachment(intentQuery, canonical) ? 'macro-indicators' : null);
+        const analyticCap =
+          canonical.unsupported || eventScreenAsk(intentQuery)
+            ? null
+            : ANALYTIC_FAMILIES[canonical.family] ||
+              (macroAttachment(intentQuery, canonical) ? 'macro-indicators' : null);
         const needsAnalytic =
           analyticCap &&
           !dismissedCaps.includes(analyticCap) &&
@@ -1136,7 +1138,7 @@ const POST_HANDLER = withApiGuard(
         if (!settled) {
           settled = true;
           /* A question back to the reader read nothing, so it is given back to them. */
-          if (answered && !run.clarification && !superseded) {
+          if (answered && !run.clarification && !run.notAnswered && !superseded) {
             await withTimeout(
               Promise.all([
                 completePing(admin, res, {
@@ -1181,11 +1183,13 @@ const POST_HANDLER = withApiGuard(
             context: madeIn,
           };
           run.dataScope = classifyRun(run, madeFrom);
-          const status = answered
-            ? run.researchMetadata?.partial
-              ? 'partial'
-              : 'complete'
-            : 'failed';
+          /* A guest's ping goes back only for a run on record as failed (research/refund). */
+          const status =
+            answered && !(run.notAnswered && isGuest)
+              ? run.researchMetadata?.partial
+                ? 'partial'
+                : 'complete'
+              : 'failed';
           closeRecord(run.methodology?.plan?.outcome?.record, {
             scope: run.dataScope.scope,
             status,
@@ -1218,7 +1222,9 @@ const POST_HANDLER = withApiGuard(
         if (answered || portfolioNote) {
           send('done', {
             runId,
-            remaining: isGuest ? Math.max(0, GUEST_LIMIT - used - 1) : null,
+            remaining: isGuest ? Math.max(0, GUEST_LIMIT - used - (run.notAnswered ? 0 : 1)) : null,
+            /* Nothing was found out, so nothing is charged. */
+            ...(run.notAnswered && isGuest ? { refund: refundToken(runId, used) } : {}),
             disclaimer: DISCLAIMER,
             org: saved ? { canSave: true, runId, challengeOf: challenge?.reportId || null } : null,
           });

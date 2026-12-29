@@ -116,6 +116,12 @@
   promote an unreviewed correction, and never describe this as model retraining: no training
   pipeline exists. See `sonar-learning/README.md` and `docs/sonar/learning/`.
 
+## Sonar answers stay on Ezana (permanent)
+
+- No Sonar answer tells its reader to search another site, terminal or data provider. Finding it out is Sonar's job. Where
+  Ezana lacks the data, say so in one line, give what is supported, and spend no ping. The check is
+  `src/lib/sonar/answer-guard.js`; a new place that writes an answer goes through it. `docs/sonar/COMPANY_EVENTS.md`.
+
 ## Sonar white identity (permanent)
 
 - Sonar is permanently white in light and dark accounts: every Sonar surface root carries

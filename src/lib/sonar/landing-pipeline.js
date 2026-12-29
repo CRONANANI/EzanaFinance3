@@ -92,6 +92,21 @@ import {
   insiderBuyingBrief,
   INSIDER_BUYING_ADDENDUM,
 } from '@/lib/sonar/landing-insider-buying';
+import {
+  eventScreenAsk,
+  screenAnswer,
+  screenGap,
+  screenItems,
+} from '@/lib/sonar/corporate/event-screen';
+import { readEventScreen } from '@/lib/sonar/corporate/event-screen-read';
+import {
+  NO_REFERRAL,
+  NOT_ANSWERED,
+  sendsAway,
+  refuses,
+  withoutReferralLines,
+  withoutReferrals,
+} from '@/lib/sonar/answer-guard';
 import { mentionedCompany } from '@/lib/sonar/company-mentions';
 import { dollarTicker, providerSymbol } from '@/lib/sonar/share-class';
 import { routeMacro, isMacroRelevant, isCompanyScreenText } from '@/lib/sonar/macro/route';
@@ -579,7 +594,8 @@ const NAME_LOOKUPS = [
 const TICKER_LOOKUPS = [
   {
     id: 'fmp/profile',
-    url: (t, k) => `${FMP_STABLE}/profile?symbol=${encodeURIComponent(providerSymbol(t))}&apikey=${k}`,
+    url: (t, k) =>
+      `${FMP_STABLE}/profile?symbol=${encodeURIComponent(providerSymbol(t))}&apikey=${k}`,
     pick: (d) => (Array.isArray(d) ? d[0] : d),
     map: (r, t) => (r?.companyName ? { ticker: t, name: String(r.companyName) } : null),
   },
@@ -711,6 +727,67 @@ function relevanceFrom(items, corporaSearched) {
 
 function flatRelevance(v) {
   return Object.fromEntries(ALL_DIMENSIONS.map((d) => [d, v]));
+}
+
+/** The answer to a question for a list of company filings (corporate/event-screen.js). A gap is not an answer. */
+function eventScreenResult(screen, { understood, asked, trace }) {
+  const said = screenAnswer(screen);
+  const items = screenItems(screen, 12);
+  const meta = SONAR_DATASETS['sec-filings'];
+  const display = said ? `${screen.title}, ${screen.window.noun}` : asked;
+  return {
+    answer: said?.text || null,
+    notAnswered: said ? null : `${screenGap(screen)} Nothing was spent.`,
+    grounded: Boolean(said),
+    briefKind: 'facts',
+    headline: said?.headline || null,
+    summary: said?.text || null,
+    takeaways: [],
+    related: [],
+    answeredAt: new Date().toISOString(),
+    sources: [{ id: 'sec-filings', label: meta.label, used: items.length > 0 }],
+    relevance: {
+      ...flatRelevance(FLOOR_UNSEARCHED),
+      [DATASET_DIMENSION['sec-filings']]: items.length ? 1 : FLOOR_SEARCHED,
+    },
+    webUsed: false,
+    webSources: [],
+    dossier: said ? screen : null,
+    newsColumns: null,
+    intent: 'company_events',
+    sanctions: null,
+    classification: null,
+    resolved: null,
+    politician: null,
+    country: null,
+    understood: {
+      raw: understood.raw,
+      corrected: understood.corrected,
+      corrections: understood.corrections,
+      display,
+      intent: 'company_events',
+      metric: null,
+      metricExplicit: null,
+      entities: [],
+      ambiguities: [],
+    },
+    countryIntel: null,
+    timing: null,
+    industry: null,
+    evidence: items.map((it) => ({
+      dataset: 'sec-filings',
+      title: it.title.slice(0, 160),
+      snippet: it.text.slice(0, 220),
+      url: it.url,
+      date: it.date,
+    })),
+    itemCount: items.length,
+    retrievedCount: items.length,
+    corporaSearched: [],
+    corporaUsed: [],
+    providerErrors: [],
+    failedAt: trace.filter((t) => !t.ok).map((t) => t.leg),
+  };
 }
 
 /** First finite number among the candidates, so field-name drift is survivable. */
@@ -2256,6 +2333,20 @@ export async function runLandingPipeline(
       ? detectInsiderBuyingPing(query) || detectInsiderBuyingPing(q)
       : null;
   const insiderPing = Boolean(insiderAsk);
+  /* Dec 29 2026: "Which S&P 500 companies filed an 8-K announcing a CFO departure?" asks for a list out of filings.
+     It is read from Ezana's own record of them and nothing else: no passage is retrieved and no model is called. */
+  const eventAsk =
+    !insiderPing && !companyAlias && !companyMention && !entity('ticker')
+      ? eventScreenAsk(query) || eventScreenAsk(q)
+      : null;
+  if (eventAsk) {
+    const screen = await leg(
+      'event-screen',
+      () => readEventScreen(admin, eventAsk),
+      (v) => `${v.status} rows=${v.rows.length}`,
+    );
+    return eventScreenResult(screen, { understood, asked, trace });
+  }
   /* Nov 4: "What are hedge funds selling right now?" names managers and an
      action but no company, member, country or industry, so it fell through
      to a general briefing about what a 13F is. It now reads Ezana's own 13F
@@ -3305,6 +3396,9 @@ export async function runLandingPipeline(
   /* The grounding guard (groundingGuard.js): a negative claim no source or web
      result supports is regenerated once through the same synthesis call when
      there is time, and removed otherwise. */
+  /* Dec 29 2026: set when what was written only sent the reader elsewhere or refused (answer-guard.js). Nothing
+     takes its place then: passages that could not answer the question are not an answer either. */
+  let sentAway = false;
   const guardBrief = async (draft, args, synth, sourceTexts) => {
     if (!draft) return draft;
     const findings = [...sourceTexts, ...(synth?.webCitedText || [])];
@@ -3334,7 +3428,12 @@ export async function runLandingPipeline(
         removed: res.removed.length,
       });
     }
-    return res.text;
+    if (!res.text) return res.text;
+    const own = withoutReferrals(res.text);
+    if (own.removed || own.empty)
+      console.warn('[sonar-pipeline] referral guard', { removed: own.removed, empty: own.empty });
+    if (own.empty) sentAway = true;
+    return own.text;
   };
   const webUses = recentEvent ? RECENT_WEB_USES : BRIEF_WEB_USES;
   /* Live web search runs only in the deep profile, and only when the
@@ -3504,6 +3603,7 @@ export async function runLandingPipeline(
       minHopMs: P.minHopMs,
       reserveMs: P.hopReserveMs,
     };
+    groundedArgs.system += `\n${NO_REFERRAL}`;
     groundedArgs.system += deskTrailerRules({ company: companyShape && !useIntel });
     groundedArgs.maxTokens += DESK_TRAILER_TOKENS;
     synthesisStartMsLeft = left();
@@ -3577,7 +3677,7 @@ export async function runLandingPipeline(
       });
       if (answer) briefKind = 'evidence';
     }
-    if (!answer) {
+    if (!answer && !sentAway) {
       answer = evidenceBrief(subjectLabel, marked);
       if (answer) briefKind = 'evidence';
       if (answer) {
@@ -3599,12 +3699,14 @@ export async function runLandingPipeline(
      dossier or the macro read holds evidence (it would describe the country
      from memory beside cards showing its data). */
   const countryEvidenceHeld = countryQuestion && (intelItems.length > 0 || items.length > 0);
-  if (!answer && !countryEvidenceHeld && left() - TAIL_MS > P.generalMinMs) {
+  if (!answer && !sentAway && !countryEvidenceHeld && left() - TAIL_MS > P.generalMinMs) {
     const generalArgs = {
       system:
         (webActive
           ? GENERAL_SYSTEM_PROMPT + lensBlock + DATE_RULES + GROUNDING_RULES
-          : FAST_GENERAL_PROMPT + lensBlock + DATE_RULES) + deskTrailerRules(),
+          : FAST_GENERAL_PROMPT + lensBlock + DATE_RULES) +
+        `\n${NO_REFERRAL}` +
+        deskTrailerRules(),
       user: `Today is ${todayLine()}.\nPing: ${display}${resolvedNote}\nThe visitor asked: "${String(
         asked,
       ).slice(0, 300)}"`,
@@ -3756,8 +3858,15 @@ export async function runLandingPipeline(
       : {},
     { question: asked || display },
   );
+  /* The headline and the takeaways are written apart from the brief, so they are held to the same rule. */
+  for (const k of ['headline', 'summary'])
+    if (extras[k] && (k === 'headline' ? sendsAway(extras[k]) || refuses(extras[k]) : true))
+      extras[k] = k === 'headline' ? null : withoutReferrals(extras[k]).text;
+  extras.takeaways = withoutReferralLines(extras.takeaways);
+  extras.related = withoutReferralLines(extras.related);
   const result = {
     answer,
+    notAnswered: !answer && sentAway ? NOT_ANSWERED : null,
     grounded,
     briefKind,
     headline: extras.headline,

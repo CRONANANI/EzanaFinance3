@@ -1,0 +1,103 @@
+/* Company filings across an index (Dec 29 2026, SonarCompanyEventsStack). Rides the band's .snr-news shell and
+   .snr-card-head. Tokens only, no card outlines. */
+.snr-band .snr-ce-card {
+  color: var(--snr-text);
+  font-family: var(--snr-font-sans);
+}
+.snr-board .snr-pb-visual-body > .snr-stack > .snr-ce-span {
+  grid-column: 1 / -1;
+}
+.snr-band .snr-ce-lead {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.snr-band .snr-ce-wrap {
+  overflow-x: auto;
+}
+.snr-band .snr-ce-wrap:focus-visible,
+.snr-band .snr-ce-more:focus-visible,
+.snr-band .snr-ce-link:focus-visible {
+  outline: 2px solid var(--snr-mint);
+  outline-offset: 2px;
+}
+.snr-band .snr-ce-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.snr-band .snr-ce-table th,
+.snr-band .snr-ce-table td {
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--snr-divider);
+}
+.snr-band .snr-ce-table thead th {
+  font-family: var(--snr-font-mono);
+  font-size: var(--type-micro-size);
+  font-weight: 600;
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--snr-text-faint);
+}
+.snr-band .snr-ce-table tbody th {
+  font-weight: 400;
+}
+.snr-band .snr-ce-num {
+  font-family: var(--snr-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.snr-band .snr-ce-faint {
+  color: var(--snr-text-faint);
+}
+.snr-band .snr-ce-link {
+  color: var(--snr-mint);
+}
+.snr-band .snr-ce-more {
+  appearance: none;
+  min-height: 32px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--snr-mint);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.snr-band .snr-ce-note,
+.snr-band .snr-ce-copy {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--snr-text-muted);
+}
+.snr-band .snr-ce-list,
+.snr-band .snr-ce-limits {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--snr-text-muted);
+}
+.snr-band .snr-ce-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.snr-band .snr-ce-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

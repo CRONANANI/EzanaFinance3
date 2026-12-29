@@ -101,6 +101,7 @@ import { pingText } from '@/lib/sonar/message-actions';
 import { deepNoteFrom } from '@/components/sonar/workspace-rail-helpers';
 import { SonarCongressActivityStack } from './SonarCongressActivityStack';
 import { SonarInsiderBuyingStack } from './SonarInsiderBuyingStack';
+import { SonarCompanyEventsStack } from './SonarCompanyEventsStack';
 import { usdTight } from '@/lib/sec/insider-buys';
 import { useSonarPlan } from '@/components/sonar/useSonarPlan';
 import { sectionAccess } from '@/lib/sonar/answer-sections';
@@ -3348,6 +3349,12 @@ export function SonarSection({
           newsSlot={railNews}
           full={isPage}
         />
+      ) : null}
+
+      {/* Dec 29 2026: a question for a list of company filings: the list, what it may miss and
+              the filings that could not be read with certainty. */}
+      {stage2 && live?.dossier?.kind === 'company_events' ? (
+        <SonarCompanyEventsStack dossier={live.dossier} topSlot={leadTop} newsSlot={railNews} />
       ) : null}
 
       {/* A country: the key chart (the series furthest from its own

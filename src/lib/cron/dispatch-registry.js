@@ -68,6 +68,16 @@ export const DISPATCH_JOBS = [
     groupLimit: 1,
     retries: 0,
   },
+  /* Dec 29 2026: Form 8-K events of the S&P 500 and who leaves or joins. Loads two years over the first runs, then
+     answers in a minute or two. */
+  {
+    id: 'ingest-8k-events',
+    path: '/api/cron/ingest-8k-events',
+    schedule: '0 */3 * * *',
+    group: 'sec-edgar',
+    groupLimit: 1,
+    retries: 0,
+  },
   /* Counts what a person should look at: refusals, role changes, open tables, failed jobs. */
   {
     id: 'security-watch',
