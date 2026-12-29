@@ -13,7 +13,7 @@ export async function browserClass() {
     constructor(user, session) {
       if (user) this.signIn(user, session);
     }
-    signIn(user, session = `s-${user.key}-${Math.random()}`, aal, amr) {
+    signIn(user, session = `s-${user.key}-${crypto.randomUUID()}`, aal, amr) {
       this.user = user;
       this.session = session;
       const value = {

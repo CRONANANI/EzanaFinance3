@@ -46,7 +46,7 @@ export const GET = withApiGuard(
           /* ignore */
         }
         console.error(
-          `[fmp/peers] FMP ${res.status} for ${symbol}: key=${FMP_KEY ? FMP_KEY.slice(0, 4) + '***' : 'MISSING'}, body=${body.slice(0, 200)}`,
+          `[fmp/peers] FMP ${res.status} for ${symbol}: key=${FMP_KEY ? 'set' : 'MISSING'}, body=${body.slice(0, 200)}`,
         );
         return NextResponse.json(
           { error: `FMP HTTP ${res.status}`, peers: [] },

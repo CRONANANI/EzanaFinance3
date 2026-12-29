@@ -76,9 +76,7 @@ export const GET = withApiGuard(
       if (!oneCallRes.ok) {
         const body = await oneCallRes.text();
         console.error(
-          `[kairos/weather] OWM ${oneCallRes.status} for lat=${lat},lon=${lon}: key=${
-            OWM_KEY ? OWM_KEY.slice(0, 4) + '***' : 'MISSING'
-          }, body=${body.slice(0, 200)}`,
+          `[kairos/weather] OWM ${oneCallRes.status} for lat=${lat},lon=${lon}: key=${OWM_KEY ? 'set' : 'MISSING'}, body=${body.slice(0, 200)}`,
         );
         return NextResponse.json(
           { error: `OpenWeather ${oneCallRes.status}`, detail: body.slice(0, 100) },

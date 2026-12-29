@@ -147,10 +147,9 @@ export const GET = withApiGuard(
         } catch {
           /* non-JSON body */
         }
-        /* Log the key prefix (not the full key) so we can confirm in Vercel
-         logs whether the env var is actually populated at request time. */
+        /* Whether the key is set at request time, and never a part of it. */
         console.error(
-          `[stock-candles] FMP ${res.status} for ${symbol}: key=${FMP_KEY ? FMP_KEY.slice(0, 4) + '***' : 'MISSING'}, body=${body.slice(0, 200)}`,
+          `[stock-candles] FMP ${res.status} for ${symbol}: key=${FMP_KEY ? 'set' : 'MISSING'}, body=${body.slice(0, 200)}`,
         );
         return NextResponse.json(
           { error: fmpMsg ? `FMP ${res.status}: ${fmpMsg}` : `FMP ${res.status}`, candles: [] },

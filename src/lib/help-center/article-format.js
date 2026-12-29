@@ -14,6 +14,7 @@
  * Pure string work on trusted, repo-authored HTML (see sanitize-html.js for
  * the trust model). Never feed user or database content through it.
  */
+import { withoutTags } from '../text/without-tags.js';
 
 const RELATED_RE = /<h3>\s*Related articles\s*<\/h3>\s*<ul>([\s\S]*?)<\/ul>/i;
 const RELATED_LINK_RE = /<li>\s*<a href="([^"]+)">([\s\S]*?)<\/a>\s*<\/li>/g;
@@ -30,8 +31,7 @@ const ENTITIES = {
 };
 
 function plainText(html) {
-  return html
-    .replace(/<[^>]+>/g, '')
+  return withoutTags(html, '')
     .replace(/&[a-z#0-9]+;/gi, (m) => ENTITIES[m] ?? m)
     .trim();
 }

@@ -32,7 +32,7 @@
 - **Several sessions work here at the same time.** One branch and one task for each session. Before merging, take in the newest
   `main` and run the tests again. Never force-push `main` or a branch you did not make, never delete or rewrite
   another session's branch, and never take back its change to settle a conflict: keep both, or ask.
-- Look for open pull requests on the same files first (`gh pr list`). Only one session at a time changes the production
+- Look for open pull requests on the same files first (`gh api repos/CRONANANI/EzanaFinance3/pulls`). Only one session at a time changes the production
   database: read its state just before, because another may have changed it since.
 
 ## Production database

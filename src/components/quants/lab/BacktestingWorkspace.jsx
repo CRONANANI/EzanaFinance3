@@ -294,7 +294,10 @@ export function BacktestingWorkspace() {
         </div>
         <p className="ql-hint">
           Universe, benchmark, direction and sizing belong to the strategy and are edited in{' '}
-          <Link className="ql-link" href={`${BASE}/strategy-lab?strategy=${strategyId}`}>
+          <Link
+            className="ql-link"
+            href={`${BASE}/strategy-lab?strategy=${encodeURIComponent(strategyId || '')}`}
+          >
             Strategy Lab
           </Link>
           . Signals are read on the close and filled at the next session&apos;s open.
@@ -347,7 +350,7 @@ export function BacktestingWorkspace() {
               <p className="dsr-attach">
                 <Link
                   className="dsr-link"
-                  href={`${QUANT_BASE}/research-dossiers?attach=backtest_run&ref=${run.id}&strategy=${strategyId || ''}`}
+                  href={`${QUANT_BASE}/research-dossiers?attach=backtest_run&ref=${encodeURIComponent(run.id)}&strategy=${encodeURIComponent(strategyId || '')}`}
                 >
                   <i className="bi bi-folder-plus" aria-hidden="true" /> Add to Research Dossier
                 </Link>

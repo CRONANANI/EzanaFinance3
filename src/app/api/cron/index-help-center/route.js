@@ -3,6 +3,7 @@ import { getAdminClient } from '@/lib/supabase';
 import { embedViaSupabase, supaEmbedConfigured } from '@/lib/embeddings-gte';
 import { USER_ARTICLES, PARTNER_ARTICLES } from '@/lib/help-center-content';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
+import { withoutTags } from '@/lib/text/without-tags';
 
 /**
  * Populate help_center_articles for the help-center RAG matcher. Reads the
@@ -24,16 +25,14 @@ const UPSERT_CHUNK = 100;
 
 /** Strip HTML tags/entities to plain text for embedding + grounding context. */
 function htmlToText(html) {
-  return String(html || '')
-    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
+  return withoutTags(html)
     .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&rsquo;|&lsquo;/gi, "'")
     .replace(/&ldquo;|&rdquo;/gi, '"')
+    .replace(/&amp;/gi, '&')
     .replace(/\s+/g, ' ')
     .trim();
 }

@@ -7,6 +7,7 @@
    Usage: BASE_URL=http://localhost:3000 node scripts/check-help-article-routes.mjs
    (npm run check:help-routes). Needs a running build: next build && next start. */
 import { USER_CATEGORIES, PARTNER_CATEGORIES } from '../src/lib/help-center-content.js';
+import { withoutTags } from '../src/lib/text/without-tags.js';
 
 const BASE = (process.env.BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
 const targets = [];
@@ -24,12 +25,7 @@ for (const [audience, cats] of [
   }
 }
 
-const strip = (html) =>
-  html
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+const strip = (html) => withoutTags(html).replace(/\s+/g, ' ').trim();
 
 let failures = 0;
 const CONCURRENCY = 6;

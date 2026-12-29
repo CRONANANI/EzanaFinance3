@@ -128,7 +128,7 @@ function rewriteJs(file, src) {
         const r = src.slice(q.start, q.end);
         if (!EMDASH.test(r) || isDetection(ancestors)) return;
         const next = rewriteSegment(r, { before: i > 0, after: i < node.quasis.length - 1 });
-        if (next !== r) edits.push([q.start, q.end, next.replace(/`/g, '\\`')]);
+        if (next !== r) edits.push([q.start, q.end, next.replace(/(?<!\\)`/g, '\\`')]);
       });
     } else if (node.type === 'JSXElement' || node.type === 'JSXFragment') {
       const kids = node.children || [];

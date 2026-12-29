@@ -46,7 +46,7 @@ const subjectOf = (s) =>
 /* The writer cites as [S3] and [M:pe]; the widget lists its sources below the answer. */
 const plain = (t) =>
   String(t || '')
-    .replace(/\s*\[(?:S\d+|M:[^\]]+)(?:,\s*(?:S\d+|M:[^\]]+))*\]/g, '')
+    .replace(/\s*\[(?:S\d+|M:[^\],]+)(?:,\s*(?:S\d+|M:[^\],]+))*\]/g, '')
     .trim();
 
 export function viewFromResearch(state) {

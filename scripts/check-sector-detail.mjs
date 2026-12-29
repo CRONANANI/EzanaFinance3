@@ -165,7 +165,7 @@ test('news: industry filter first, symbols fallback under the target, deduped', 
   const ids = d.news.map((n) => n.id);
   assert.equal(new Set(ids).size, ids.length, 'deduped');
   assert.equal(d.news.length, 5, '2 industry + 3 new from the symbols call');
-  assert.ok(seen.filter((s) => s.startsWith('api.marketaux.com')).length === 2);
+  assert.ok(seen.filter((s) => s.startsWith('api.marketaux.com/')).length === 2);
   assert.ok(d.news.every((n) => n.title && n.url && n.source && n.publishedAt));
   const times = d.news.map((n) => new Date(n.publishedAt).getTime());
   assert.deepEqual(
@@ -178,7 +178,7 @@ test('news: industry filter first, symbols fallback under the target, deduped', 
 test('news: a full industry answer makes one call only', async () => {
   const d = await getSectorDetail('Utilities', '1D');
   assert.equal(d.news.length, 10);
-  assert.equal(seen.filter((s) => s.startsWith('api.marketaux.com')).length, 1);
+  assert.equal(seen.filter((s) => s.startsWith('api.marketaux.com/')).length, 1);
 });
 
 test('news down: performers still render, news flags its own error', async () => {
@@ -214,7 +214,7 @@ test('no news token: company headlines for the largest names fill the panel', as
       'two per name for the three largest, plus the shared story once',
     );
     assert.equal(d.news.filter((n) => n.url === 'https://wire.example/shared').length, 1);
-    assert.ok(!seen.some((s) => s.startsWith('api.marketaux.com')), 'no call without a token');
+    assert.ok(!seen.some((s) => s.startsWith('api.marketaux.com/')), 'no call without a token');
     assert.ok(d.news.every((n) => n.source === 'Example Wire' && n.url && n.publishedAt));
   } finally {
     process.env.marketaux = saved;
