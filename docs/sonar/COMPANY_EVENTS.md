@@ -19,6 +19,11 @@ cybersecurity incidents (1.05), and the other items with a meaning of their own.
 index fund, since the index itself is licensed), companies not read yet, and filings that name the post in words the
 rules could not follow. Those are listed apart and never counted.
 
+**Whose post it is:** a chief executive of a subsidiary, a division or a region is not the company's. Neither is a post
+at another company in somebody's biography. A chief executive who only takes the chair as well has not left. One who
+moves from chairman and chief executive to executive chairman has left the second post. Somebody who leaves and is given
+the post back stays in the list, marked as returned.
+
 **A better reader:** raise `OFFICER_PARSER`. The job then reads the stored text again and fetches nothing.
 
 ## No answer sends its reader elsewhere

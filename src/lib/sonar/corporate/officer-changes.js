@@ -14,7 +14,7 @@
 import { isoDate, rolesIn } from './leadership.js';
 
 /* A new number makes the job read the stored sections again. */
-export const OFFICER_PARSER = 2;
+export const OFFICER_PARSER = 3;
 
 /** Item 5.02 up to the next item or the signature. An item named inside a sentence does not end it. */
 export function officerSection(text) {
@@ -44,9 +44,21 @@ export function officerSection(text) {
 const HEADING =
   /^(?:\([a-e]\)\s*)?(?:(?:appointment|departure|resignation|retirement|transition|election|promotion|compensat\w+|succession)\b|(?:chief|principal|interim) [\w ]{3,60}(?:transition|departure|appointment|succession|retirement)$)[^.;]{0,140}$/i;
 const TITLED = /(?:^|\s)(?:Mr|Ms|Mrs|Dr|No|St|vs)\.$/;
-const SHORT = /(?:^|[\s.(])(?:[A-Z]|Inc|Corp|Co|Ltd|Jr|Sr|U\.S|N\.A|L\.P)\.$/;
+/* A line that ends in somebody's middle initial goes on. */
+const INITIAL = /\p{Lu}\p{Ll}+ \p{Lu}\.$/u;
+const SHORT = /(?:^|[\s.(])(?:[A-Z]|Inc|Corp|Co|Ltd|Jr|Sr|U\.S|N\.A|L\.P|[ap]\.m)\.$/;
 const OPENS =
   /^(?:On|The|He|She|Mr|Ms|Mrs|Dr|In|As|At|For|Also|Effective|Following|Upon|There|This|These|Prior|Since|From|Before|Pursuant)\b/;
+
+/* "appointed Jane Doe, 58, Chief Executive Officer": what follows her age is the post she is given. Its place, or 0. */
+const agedPost = (rest) => {
+  const m = /^, (?:age )?\d{2}, (?=(?:Interim |Executive |Senior |Chief |President\b|Vice ))/.exec(
+    rest,
+  );
+  return m && !/\b(?:as(?! of)|to (?:serve|be|become|the))\b/.test(rest.slice(0, 200))
+    ? m[0].length
+    : 0;
+};
 
 /** Lines as the filing breaks them, put back into sentences. */
 export function sentencesOf(section) {
@@ -58,7 +70,10 @@ export function sentencesOf(section) {
     const open =
       last !== undefined &&
       !HEADING.test(last) &&
-      (!/[.:;!?]["”)]*$/.test(last) || TITLED.test(last) || /^[a-z]/.test(line));
+      (!/[.:;!?]["”)]*$/.test(last) ||
+        TITLED.test(last) ||
+        INITIAL.test(last) ||
+        /^[a-z]/.test(line));
     if (open) paragraphs[paragraphs.length - 1] = `${last} ${line}`;
     else paragraphs.push(line);
   }
@@ -96,7 +111,7 @@ const WORD = String.raw`(?!(?:Mr|Ms|Mrs|Dr)\.)[A-Z][\p{L}'’-]+`;
 const NAME = String.raw`(?:(?:Mr|Ms|Mrs|Dr)\.\s+)?(?:(?:[A-Z]\.\s*){1,3})?(?:(?:de|van|von|der|den|del|la|di|du|le)\s+)*${WORD}(?:\s+(?:(?:(?:de|van|von|der|den|del|la|di|du|le)\s+)+${WORD}|${WORD}|[A-Z]\.?(?=[\s,]))){0,9}`;
 const NAMES = new RegExp(NAME, 'gu');
 const NOT_NAME =
-  /^(?:January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Board|Company|Corporation|Corporate|Officers?|Directors?|Committee|Chief|Executive|Financial|Operating|Accounting|Senior|Vice|President|Co-President|Chair\w*|Item|Inc|Corp|LLC|Ltd|Agreement|Plan|Act|Common|Stock|Exhibit|Form|Current|Report|Press|Release|Annual|Meeting|Securities|Exchange|Commission|Section|Interim|Acting|Principal|Treasurer|Secretary|Controller|Assistant|Deputy|Global|Group|Holdings|Bank|Business|Human|Resources|General|Counsel|Compensation|Effective|Regulation|There|This|That|The|These|Those|On|In|As|At|For|From|Following|Upon|Under|Pursuant|Prior|Previously|Mr|Ms|Letter|Award|Restricted|Performance|Units?|Employment|Separation|Transition|Termination|Resignation|Retirement|Departure|Appointment|Promotion|Election|Succession|Release|Advisor|Registrant|University|Nominating|Governance|Audit|He|She|His|Her|They|It|After|Also|Additionally|Until|During|While|When|New|York|United|States|CEO|CFO|COO|EVP|SVP|Date|Start|Office|Former|Finance|Division|Unit|Markets?|President's|Management|Managing|Director|Head|Lead|Independent|Original|Because|Since|Each|Our|Its|If|With|To|By|And|Of|An?|Customer|Satisfaction|Energy|Policy|Strategy|Operations|Commercial|Technology|Products|Services|Enterprise|Marketing|Planning|Development|Relations|Information|Biographical|Solutions|Systems|Supply|Chain|Digital|Data|Risk|Legal|Affairs|Investor|Retail|Banking|International|Compensatory|Arrangements?|Certain|Value|Creation|Table|Contents|Retention|Target|Pizza|Hut|Dollar|Tree|Foods?|Airlines|Motors?)$/;
+  /^(?:January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Board|Company|Corporation|Corporate|Officers?|Directors?|Committee|Chief|Executive|Financial|Operating|Accounting|Senior|Vice|President|Co-President|Chair\w*|Item|Inc|Corp|LLC|Ltd|Agreement|Plan|Act|Common|Stock|Exhibit|Form|Current|Report|Press|Release|Annual|Meeting|Securities|Exchange|Commission|Section|Interim|Acting|Principal|Treasurer|Secretary|Controller|Assistant|Deputy|Global|Group|Holdings|Bank|Business|Human|Resources|General|Counsel|Compensation|Effective|Regulation|There|This|That|The|These|Those|On|In|As|At|For|From|Following|Upon|Under|Pursuant|Prior|Previously|Mr|Ms|Letter|Award|Restricted|Performance|Units?|Employment|Separation|Transition|Termination|Resignation|Retirement|Departure|Appointment|Promotion|Election|Succession|Release|Advisor|Registrant|University|Nominating|Governance|Audit|He|She|His|Her|They|It|After|Also|Additionally|Until|During|While|When|New|York|United|States|CEO|CFO|COO|EVP|SVP|Date|Start|Office|Former|Finance|Division|Unit|Markets?|President's|Management|Managing|Director|Head|Lead|Independent|Original|Because|Since|Each|Our|Its|If|With|To|By|And|Of|An?|Customer|Satisfaction|Energy|Policy|Strategy|Operations|Commercial|Technology|Products|Services|Enterprise|Marketing|Planning|Development|Relations|Information|Biographical|Solutions|Systems|Supply|Chain|Digital|Data|Risk|Legal|Affairs|Investor|Retail|Banking|International|Compensatory|Arrangements?|Certain|Value|Creation|Table|Contents|Retention|Target|Pizza|Hut|Companies|Segment|Portfolio|Platform|Related|Party|Transactions|Family|Relationships|Offer|Biography|Background|Material|Dollar|Tree|North|America|Americas|Southern|California|Edison|Health|Behavioral|Spatial|Biology|Foods?|Airlines|Motors?)$/;
 const TITLE = /^(?:Mr|Ms|Mrs|Dr)\.\s+/;
 const bareOf = (n) =>
   n
@@ -112,7 +127,7 @@ const surname = (n) =>
 
 /** "James K. (Jay) Doe" and 'William "Bill" Doe' as one name. */
 const plainNames = (s) =>
-  s.replace(/(?<=\p{L}\.?\s)(?:\([A-Z][a-z]+\)|["“][A-Z][a-z]+["”])\s(?=[A-Z])/gu, '');
+  s.replace(/(?<=\p{L}\.?\s)(?:\([A-Z][a-z]+\)|["“][A-Z]{1,3}[a-z]*["”])\s(?=[A-Z])/gu, '');
 
 function candidates(s, own) {
   const out = [];
@@ -132,11 +147,17 @@ function candidates(s, own) {
         first = raw.split(/\s+/)[0].replace(/[’']s$/, '');
       }
     }
+    /* "elected Jane Doe Chief Executive Officer": the title is not part of the name. */
+    const words = raw.split(/(?<=\s)/);
+    const title = words.findIndex(
+      (w, i) => i >= 2 && NOT_NAME.test(w.trim().replace(/[’']s$/, '')),
+    );
+    if (title > 0) raw = words.slice(0, title).join('').trim();
     const bare = bareOf(raw);
     if (
       !bare ||
       bare.split(/\s+/).length > 6 ||
-      /\b[A-Z]{3,}\b/.test(bare) ||
+      /\b(?!III\b)[A-Z]{3,}\b/.test(bare) ||
       bare.split(/\s+/).some((w) => NOT_NAME.test(w.replace(/[’']s$/, '')))
     )
       continue;
@@ -152,12 +173,22 @@ function candidates(s, own) {
 export function peopleIn(sentence, all = sentence, own = []) {
   const full = candidates(all, own).filter((c) => /\s/.test(c.bare));
   return candidates(sentence, own).map((c) => {
+    /* "Mr. Eli Doe" is not David Doe. */
     const known = full
-      .filter((f) => surname(f.bare) === surname(c.bare))
+      .filter(
+        (f) =>
+          surname(f.bare) === surname(c.bare) &&
+          (!/\s/.test(c.bare) || /^\S\.?(?:\s|$)/.test(c.bare) || f.bare[0] === c.bare[0]),
+      )
       .sort((a, b) => b.bare.length - a.bare.length)[0];
     return {
       name: known && (c.titled || known.bare.length > c.bare.length) ? known.bare : c.bare,
-      sure: Boolean(known) || !c.titled,
+      /* "Mr. Doe", where the filing names two of them, is nobody in particular. */
+      sure:
+        (Boolean(known) || !c.titled) &&
+        (/\s/.test(c.bare) ||
+          new Set(full.filter((f) => surname(f.bare) === surname(c.bare)).map((f) => f.bare[0]))
+            .size < 2),
       index: c.index,
       end: c.end,
     };
@@ -169,10 +200,10 @@ export function peopleIn(sentence, all = sentence, own = []) {
 const MONTH_NAMES =
   '(?:January|February|March|April|May|June|July|August|September|October|November|December)';
 const POSTS =
-  /\b(?:(?:co-)?chief (?:executive|financial|operating)(?: officer)?|principal (?:executive|financial) officer|ceo|cfo|coo|(?<!vice )(?<!vice-)(?<!co-)president|(?:executive )?chair(?:man|woman|person)?(?! of the \w+(?: \w+)? committee))\b/gi;
+  /\b(?:(?:co-)?chief (?:executive|financial|operating)(?: officers?)?|principal (?:executive|financial) officer|ceo|cfo|coo|(?<!vice )(?<!vice-)(?<!co-)president|(?:executive )?chair(?:man|woman|person)?(?! of the \w+(?: \w+)? committee))\b/gi;
 /* "Chief Financial Officer of Acme Corp." is somebody else's officer; "of our Retail Division" is not the company's. */
 const ELSEWHERE =
-  /^(?:,? (?:designate|elect|americas|emea|asia|europe|nuclear|international|north america|global operations|chicken)\b|[^.;,]{0,12}?\b(?:of|at|for|with) (?:the |our |its |[A-Z][\p{L}&.]*[’']s? )?(?:[\w&,-]+ ){0,6}(?:division|segment|business unit|unit|subsidiary|region)\b)/iu;
+  /^(?:,? (?:designate|elect|americas|emea|asia|europe|nuclear|international|north america|global operations|chicken)\b|[^.;,]{0,12}?\b(?:of|at|for|with) (?:the |our |its |[A-Z][\p{L}&.]*[’']s? )?(?:[\w&,-]+ ){0,6}(?:division|segment|business unit|unit|subsidiary|region|business|operations)\b|(?: role| position)? (?:at|of|with) (?:a|an|another|one of)\b|[^.;,]{0,12}?\bof (?:the )?(?:company|corporation|bank|firm)[’']s\b)/iu;
 const OF =
   /^[^.;,]{0,12}?\b(?:of|at|for|with) (?!the (?:[Cc]ompany|[Rr]egistrant|[Cc]orporation|[Ff]irm|[Bb]ank|[Bb]oard|[Pp]artnership|[Tt]rust)\b|our\b|us\b|its\b|(?:Company|Registrant)\b|(?:January|February|March|April|May|June|July|August|September|October|November|December|Effective|Transition|Start|Separation|Retirement|Closing|Commencement)\b|the (?:Effective|Transition|Start|Separation|Retirement|Closing)\b)(?:[Tt]he )?([A-Z][\p{L}&.’'-]*)/u;
 const squash = (s) =>
@@ -180,6 +211,23 @@ const squash = (s) =>
     .toLowerCase()
     .replace(/[^\p{L}\d&]/gu, '');
 
+/* The company a post is "of": its first word, and what follows unless that only opens the next thing said. */
+const ENTITY =
+  /^[^.;,]{0,12}?\b(?:of|at|for|with) (?:[Tt]he )?([A-Z][\p{L}&.’'-]*)((?: (?:and |& |of )?(?!(?:Effective|Appointment|Transition|On|In|The|Mr|Ms|Mrs|Dr|As|At|Inc|Corp|Corporation|Company|Companies|Co|Group|Holdings|PLC|Plc|Ltd|Board|International|Worldwide|Global|Upon|Following|Departure|Retirement)\b)[A-Z][\p{L}&’'-]+)*)/u;
+const FRONT =
+  /^(?:And|Executive|Senior|Vice|President|Chair\w*|Interim|Acting|Officer|New|Former|Director|Principal|Global|Group|Deputy|Company|Corporation|Corporate|Current|The|Our|Its|As|Of|To|New|Next|Board|Chief|Co|Appointment|Departure|Retirement|Resignation|Transition|Prior|Permanent|Successor|Founder|Treasurer|Secretary|Management|Bank|Sole|Lead|Independent|Member|Longtime|Our|His|Her)$/;
+/* "Chief Executive Officer, Jane Doe, will retire": a name follows, not a part of the company. */
+const startsWithPerson = (after, ctx) => {
+  const c = candidates(after.slice(0, 70), ctx.own)[0];
+  return (
+    Boolean(c) &&
+    c.index <= 2 &&
+    /^(?:,? (?:will|has|have|is|was|who|to|and|informed|notified|as|age|\d)|,|\.|$)/.test(
+      after.slice(c.end),
+    ) &&
+    ctx.people.has(surname(c.bare))
+  );
+};
 function postsIn(text, ctx) {
   return [...text.matchAll(POSTS)]
     .map((m) => {
@@ -187,10 +235,29 @@ function postsIn(text, ctx) {
       const after = text.slice(m.index + m[0].length);
       /* "president and chief executive officer of Acme": both posts are Acme's. */
       const past = after.replace(
-        /^(?:[,\s&]|(?:and|chief|executive|financial|operating|accounting|officer|president|vice|senior|chair\w*|director|treasurer|principal)\b)+/i,
+        /^(?:[,\s&]|(?:and|chief|executive|financial|operating|accounting|officer|president|vice|senior|chair\w*|director|treasurer|principal|as|a)\b)+/i,
         ' ',
       );
-      const other = squash((after.match(OF) || past.match(OF))?.[1]);
+      const of = after.match(OF) ? after : past;
+      const other = squash(of.match(OF)?.[1]);
+      /* "Acme Asset Management, Inc." is a company of Acme's, and has its own chief executive. */
+      const named = of.match(ENTITY);
+      const branch =
+        named &&
+        squash(named[1]) === ctx.first &&
+        named[2] &&
+        !ctx.whole.some(
+          (w) =>
+            w.length > ctx.first.length &&
+            (w.startsWith(squash(named[1] + named[2])) ||
+              squash(named[1] + named[2]).startsWith(w)),
+        );
+      /* "as Harbor Foods CEO" */
+      const front = before.match(/(?:^|\s)([A-Z][a-z]+) $/)?.[1];
+      const its =
+        front &&
+        !FRONT.test(front) &&
+        !ctx.whole.some((w) => w.startsWith(squash(front)) || w.endsWith(squash(front)));
       const [role] = rolesIn(m[0], { sentence: true });
       /* "ComEd's Chief Financial Officer", where the company is another one. */
       const holder = squash(
@@ -205,10 +272,13 @@ function postsIn(text, ctx) {
         ) &&
         !ctx.whole.some((w) => w.startsWith(holder) || holder.startsWith(w) || holder.endsWith(w));
       const mine =
-        !theirs && (!other || ctx.whole.some((w) => w.startsWith(other) || other.startsWith(w)));
+        !theirs &&
+        !branch &&
+        !its &&
+        (!other || ctx.whole.some((w) => w.startsWith(other) || other.startsWith(w)));
       const part =
         ELSEWHERE.test(after) ||
-        /\b(?:deputy|assistant|divisional|regional|business unit|segment|former|advis[eo]r to(?: [\w’'&.]+){1,5}|to the|office of the)\s$/i.test(
+        /\b(?:deputy|assistant|divisional|regional|business unit|segment|former|advis[eo]r to(?: [\w’'&.,]+){1,6}|to the|office of the)\s$/i.test(
           before,
         );
       /* "President, Missile Solutions" and "President of North America" run a part of the company. */
@@ -217,8 +287,11 @@ function postsIn(text, ctx) {
         /^(?:,| of| [-–]) (?!the (?:company|corporation|board)|and\b|chief|effective|who|will|has|each|to\b|as\b|in\b|on\b)(?:[A-Z]\p{L}+)/u.test(
           after,
         ) &&
-        !(other && mine) &&
-        !/^,? (?:and |& )?(?:Chief|Chair|Director|CEO|CFO|COO|Principal)/.test(after);
+        !/^ of/.test(other && mine ? after : '') &&
+        !/^,? (?:and |& )?(?:Chief|Chair|Director|CEO|CFO|COO|Principal|President|Treasurer|Executive|Senior|Vice|Interim|Member|Secretary|Founder|Mr|Ms|Mrs|Dr|Jr|Sr|Inc)/.test(
+          after,
+        ) &&
+        !startsWithPerson(after, ctx);
       return role && mine && !part && !partHead
         ? {
             id: role.id,
@@ -247,15 +320,15 @@ const ANY_OFFICE =
 /* ── what is said of them ──────────────────────────────────────────────── */
 
 const SUPPOSED =
-  /\bgood reason\b|\bqualifying termination\b|\b(?:would|shall|will) be (?:entitled|eligible)\b|\bwithout (?:“|")?cause\b|\b(?:if|should|unless|in the event)\b[^.]{0,60}\b(?:resign|terminat|retire|depart|leave|cease|separat)|\bpursuant to which (?:he|she|\w+\. \w+) was (?:selected|appointed)\b/i;
+  /\bgood reason\b|\bqualifying termination\b|\b(?:would|shall|will) be (?:entitled|eligible)\b|\bwithout (?:“|")?cause\b|\b(?:if|should|unless|in the event)\b[^.]{0,60}\b(?:resign|terminat|retire|depart|leave|cease|separat)|\bif,? during\b|\bpursuant to which (?:he|she|\w+\. \w+) was (?:selected|appointed)\b/i;
 const PAY =
   /\b(?:severance|vest(?:s|ed|ing)?|awards?|bonus\w*|salary|RSUs?|PSUs?|incentive|equity)\b/i;
 const LEAVES =
   /\b(?:end(?:ed|ing)? (?:the Executive[’']s|his|her|(?:Mr|Ms|Mrs|Dr)\. [\p{L}’'-]+) employment|resign(?:s|ed|ing)?|retir(?:e|es|ed|ing)|step(?:s|ped|ping)? (?:down|aside)|depart(?:s|ed|ing)?|ceas(?:e|es|ed|ing)(?: to| serving| service| acting| being)?|no longer (?:also )?(?:serve|be|serving|act|perform)\w*|transition(?:s|ed|ing)?(?= (?:from|out of|to|into)\b)|leav(?:e|es|ing)(?= (?:the|his|her|our|as|effective|on|in|at|to)\b)|left (?:the company|his|her)|relinquish\w*|(?:employment|service)\b[^.;]{0,80}\b(?:was terminated|will (?:conclude|end|terminate|cease)))(?!\p{L})/giu;
 const NOUNS =
-  /\b(?:resignation|retirement|departure|separation|last day (?:of (?:service|employment) )?as)\b/gi;
+  /\b(?:(?:passing|death)(?= of (?:(?:Mr|Ms|Mrs|Dr)\.|[A-Z]))|resignation|retirement|departure|separation|last day (?:of (?:service|employment) )?as)\b/gi;
 const JOINS =
-  /\b(?:appoint(?:s|ed|ing|ment of)|elect(?:s|ed|ion of)|nam(?:ed|es|ing)|promot(?:es|ed|ing|ion of)|hir(?:ed|es)|(?:will|would|to|has|have) (?:also )?(?:assume[d]?|become|serve(?= (?:as|in))|join(?:ed)?)\b|assumed\b|becomes\b)/gi;
+  /\b(?:appoint(?:s|ed|ing|ment of)?\b|elect(?:s|ed|ion of)|nam(?:ed|es|ing)|promot(?:es|ed|ing|ion of)|hir(?:ed|es|ing of)|reinstat(?:ed|es|ing)|(?:will|would|to|has|have) (?:also )?(?:assume[d]?|become|serve(?= (?:as|in))|join(?:ed)?)\b|assumed\b(?! by)|becomes\b)/gi;
 const TAKES =
   /\b(?:succeed(?:s|ed|ing)?|replac(?:es|ed|ing|e)|successor to)\s+(?=(?:Mr|Ms|Mrs|Dr)\.|[A-Z]|our|the)/g;
 
@@ -266,7 +339,7 @@ const AHEAD = new RegExp(
 );
 /* "retire on March 31, 2027", not "who on October 29, 2026 notified the Company". */
 const SOON = new RegExp(
-  String.raw`^(?:(?!notified|informed|announced|advised|filed)[^.;]){0,110}?\bon (${DAY})(?!,? (?:the|notified|informed|announced|advised)\b)`,
+  String.raw`^(?:\w+ |(?:(?!notified|informed|announced|advised|filed)[^.;]){0,110}?\bon )(${DAY})(?!,? (?:the|notified|informed|announced|advised)\b)`,
 );
 const BACK = new RegExp(
   String.raw`\b(?:effective|as of|until|through|after)\b[^.;]{0,40}?(${DAY})`,
@@ -275,10 +348,13 @@ const BACK = new RegExp(
 const ON = new RegExp(String.raw`\bon (${DAY})`, 'i');
 
 /* Whichever date the sentence comes to first. */
-function first(x) {
-  const [a, b] = [x.match(SOON), x.match(AHEAD)];
-  const end = (m) => (m ? m.index + m[0].length : Infinity);
-  return isoDate((end(a) <= end(b) ? a : b)?.[1]);
+function first(x, terms = []) {
+  const found = [x.match(SOON), x.match(AHEAD)]
+    .filter(Boolean)
+    .map((m) => ({ end: m.index + m[0].length, iso: isoDate(m[1]) }));
+  for (const [name, iso] of terms)
+    if (x.includes(name)) found.push({ end: x.indexOf(name) + name.length, iso });
+  return found.sort((a, b) => a.end - b.end)[0]?.iso;
 }
 function dateFor(s, at, ctx, joins) {
   const ahead = joins ? s.slice(at).split(/\buntil\b/)[0] : s.slice(at).split(/\bto remain\b/)[0];
@@ -288,9 +364,14 @@ function dateFor(s, at, ctx, joins) {
     return null;
   };
   const near = ahead.slice(0, 420);
+  /* "was appointed on April 19 as ..., effective November 1": the day it takes effect. */
+  const starts =
+    joins && new RegExp(String.raw`^\w+ on ${DAY}`).test(near)
+      ? isoDate(near.match(new RegExp(String.raw`\beffective (?:as of |on |from )?(${DAY})`))?.[1])
+      : null;
   return (
-    first(near) ||
-    term(near) ||
+    starts ||
+    first(near, ctx.dates) ||
     isoDate([...behind.matchAll(BACK)].at(-1)?.[1]) ||
     term(behind) ||
     (/\beffective (?:immediately|as of (?:such|that) date|the same day)\b/i.test(s)
@@ -300,7 +381,7 @@ function dateFor(s, at, ctx, joins) {
 }
 
 const STOP =
-  /;|,? (?:effective|succeeding|to succeed|replacing|to replace|in each case|where|who|which|at which|while|until|through|upon|following|in connection|pursuant|as (?:a result|disclosed|part|described)|but|for (?:a|the) (?:period|purpose)|reporting to|and report)\b|,? and (?:(?:will|has|was|is|would|agreed|become)\b|(?:Mr|Ms|Mrs|Dr)\.|(?:\p{L}+[.'’-]?\s){1,4}(?:was|will|has|have)\b|\p{Lu}[\p{L}'’-]+ (?:\p{Lu}\.? )?\p{Lu}[\p{L}'’-]+,)/u;
+  /;|,? (?:effective|succeeding|to succeed|replacing|to replace|in each case|where|who|which|at which|while|until|through|upon|following|in connection|pursuant|as (?:a result|disclosed|part|described)|but|for (?:a|the) (?:period|purpose)|reporting to|and report|report(?:s|ing)? (?:directly )?to|the (?:Board|Company) (?:has |also )?(?:appointed|elected|named|approved|announced|determined))\b|,? and (?:(?:will|has|was|is|would|agreed|become)\b|(?:Mr|Ms|Mrs|Dr)\.|(?:\p{L}+[.'’-]?\s){1,4}(?:was|will|has|have)\b|\p{Lu}[\p{L}'’-]+ (?:\p{Lu}\.? )?\p{Lu}[\p{L}'’-]+,)/u;
 const phrase = (x) => {
   const cut = x.slice(0, 280);
   const end = cut.search(STOP);
@@ -310,10 +391,25 @@ const phrase = (x) => {
 const TO_BE =
   /\b(?:to (?:initially )?(?:serve|act) as|to be|to become|to assume|to the (?:additional |newly created |combined )?(?:position|role|office)s? of|as|to(?= (?:the |our |its )?(?:[A-Z][\p{L}’'-]+ ){0,3}(?:Executive|Senior|Chief|Vice|President|Chair|Interim)))\b/u;
 const LEFT_AS =
-  /^(?:(?!\b(?:to (?:pursue|join|accept)|for (?:a|an))\b)[^.;]){0,90}?\b(?:as|from (?:(?:his|her|the|all|current|its|our|\w+[’']s) ){1,3}(?:current )?(?:positions?|roles?|offices?|duties)(?: with [^.;,]{0,40}?)? (?:as|of)|serving as|to serve as|being|from the (?:board|office)|responsibilities of|from)\b/i;
+  /^(?:(?!\b(?:to (?:pursue|join|accept)|for (?:a|an))\b)[^.;]){0,90}?\b(?:as|from (?:(?:his|her|the|all|current|its|our|\w+[’']s) ){1,3}(?:current )?(?:positions?|roles?|offices?|duties)(?: with [^.;,]{0,40}?)? (?:as|of)|serving as|to serve as|being|from the (?:board|office)|responsibilities of|in the (?:offices?|positions?|roles?|capacity) of|from)\b/i;
 const SAME_ROLE =
   /\b(?:in|from) (?:that|this|such|his|her|the) (?:\w+ )?(?:role|position|capacity)s?\b(?! (?:as|of))/i;
 
+/* Only the company's name stands between its first word and the bracket: "Acme Freight Corporation (". */
+const ownName = (x, head) => {
+  const words = x.trim().split(/\s+/);
+  const at = words.findLastIndex((w) => squash(w) === head || squash(w).startsWith(head));
+  return (
+    at >= 0 &&
+    /* "Northern Harbor Foods" is not Harbor Foods. */
+    !/^(?!The$)[A-Z][^.,;]*$/.test(words[at - 1] || '') &&
+    words.length - at <= 8 &&
+    words
+      .slice(at)
+      .every((w) => /^[A-Z&(]/.test(w) || /^(?:and|of|the|de|a)$/.test(w) || /^\W+$/.test(w)) &&
+    !/\b(?:President|Officer|Director|Chair\w*)\b/.test(words.slice(at).join(' '))
+  );
+};
 /**
  * @param {string} section  officerSection()
  * @returns {{ changes: Array<{ person, role, roleLabel, change, interim, effective, quote }>, state: 'read'|'unclear', posts: string[] }}
@@ -333,13 +429,20 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
   /* Another company defined in the same item ("ComEd") is not this one. */
   const head = squash(String(company).split(/\s+/)[0]);
   const aliases = [...joined.matchAll(/\((?:[^()"“]{0,30})["“]\s*([^"”]{2,40}?)\s*["”]/g)]
-    .filter((m) => head && squash(joined.slice(Math.max(0, m.index - 70), m.index)).includes(head))
+    .filter(
+      (m) =>
+        head &&
+        squash(joined.slice(Math.max(0, m.index - 70), m.index)).includes(head) &&
+        ownName(joined.slice(Math.max(0, m.index - 90), m.index), head),
+    )
     .map((m) => m[1])
     .filter((a) => !/\b(?:date|board|committee|agreement|plan|cfo|ceo)\b/i.test(a));
   const names = [company, ...aliases]
     .map((c) => String(c).toLowerCase().trim())
     .filter((c) => c.length > 2);
   const ctx = {
+    first: head,
+    people: new Set(),
     own: [
       ...new Set(
         [
@@ -368,6 +471,20 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
       ),
     ].map((m) => [m[2], isoDate(m[1])]),
   };
+  /* "Acme Global Industries, Inc. (the "Company")": the name as this filing gives it. */
+  for (const m of joined.matchAll(
+    /((?:[A-Z][\p{L}&.’'-]*,? (?:and |of |& )?){1,8})\((?:the |[^()]{0,40}?)["“]\s*(?:Company|Corporation|Registrant)\s*["”]/gu,
+  ))
+    ctx.whole.push(squash(m[1].replace(/^.*?(?=\b[A-Z][\p{L}&.’'-]*,? )/u, '')));
+  for (const c of candidates(joined, ctx.own))
+    if (c.titled || /\s/.test(c.bare)) ctx.people.add(surname(c.bare));
+  /* Two of one family in the same filing are told apart by their first names. */
+  const kin = new Map();
+  for (const c of candidates(joined, ctx.own))
+    if (/\s/.test(c.bare))
+      kin.set(surname(c.bare), (kin.get(surname(c.bare)) || new Set()).add(c.bare[0]));
+  const sameAs = (name) =>
+    kin.get(surname(name))?.size > 1 ? `${name[0]} ${surname(name)}` : surname(name);
   const out = [];
   const loose = new Set();
   const spoken = new Set();
@@ -378,11 +495,20 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
 
   const add = (change, who, post, s, at) => {
     if (!who?.sure || !post) return;
+    /* From chairman to executive chairman is still in the chair. */
+    if (
+      change === 'leaves' &&
+      post.id === 'chair' &&
+      /\b(?:to|as|become|becoming|remain)\b[^.;]{0,40}\b(?:Executive|executive) (?:C|c)hair/.test(
+        s.slice(at),
+      )
+    )
+      return;
     const effective = dateFor(s, at, ctx, change === 'joins');
     /* Told again long after: the filing is about something else, such as an award. */
     if (old(effective, 75)) return;
     const same = out.find(
-      (x) => x.role === post.id && x.change === change && surname(x.person) === surname(who.name),
+      (x) => x.role === post.id && x.change === change && sameAs(x.person) === sameAs(who.name),
     );
     if (same) {
       if (
@@ -409,7 +535,7 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
   };
   const learn = (person, posts) => {
     if (!person || !posts.length) return;
-    const k = surname(person.name);
+    const k = sameAs(person.name);
     holds.set(
       k,
       [...(holds.get(k) || []), ...posts].filter(
@@ -431,16 +557,21 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
       const next = people[i + 1]?.index ?? s.length;
       const tail = s.slice(p.end, Math.min(next, p.end + 240));
       const says = tail.match(
-        /^,?\s*(?:Jr\.,?\s*)?(?:\(?(?:age )?\d{2}\)?,\s*)?(?:(?:who|which) (?:is|serves as|currently serves as|has served as) |(?:is|currently|the current|currently serves as|serves as|remains) |,\s*)?((?:the |our |its |current |currently |\p{Lu}[\p{L}&.\s-]{0,40}[’']s? )*(?:newly appointed |current |interim |acting )*(?:Executive|Senior|Chief|Vice|President|Chair|Interim|Principal|CFO|CEO|COO|EVP|SVP|Co-)[^.;]*)/u,
+        /^,?\s*(?:Jr\.,?\s*)?(?:\(?(?:age )?\d{2}\)?,\s*)?(?:(?:who|which) (?:is|serves as|currently serves as|is currently serving as|has served as|served as|most recently served as) |(?:is|currently|the current|currently serves as|serves as|remains) |,\s*)?((?:the |our |its |current |currently |\p{Lu}[\p{L}&.\s-]{0,40}[’']s? )*(?:newly appointed |current |interim |acting )*(?:Executive|Senior|Chief|Vice|President|Chair|Interim|Principal|CFO|CEO|COO|EVP|SVP|Co-)[^.;]*)/u,
       );
-      if (says && /^,|^ (?:is|who|currently|serves|remains)|^\s*\(/.test(tail)) {
+      const given =
+        agedPost(s.slice(p.end)) &&
+        /\b(?:appointed|elected|named|hired|promoted) $/.test(s.slice(0, p.index));
+      if (says && !given && /^,|^ (?:is|who|currently|serves|remains)|^\s*\(/.test(tail)) {
         const own = phrase(says[1]).split(
           /,? (?:to (?:serve|be|the|become|assume)|as|was|were|will|has|have|had|informed|notified|announced|plans|intends|elected|resigned|retired|and [A-Z]\p{L}+ [A-Z])\b/u,
         )[0];
         learn(p, postsIn(own, ctx));
       }
       const head = s.slice(Math.max(0, p.index - 90), p.index);
-      const right = head.match(/(?:the |our |its |[’']s? )((?:[A-Z][\p{L}-]+,? (?:and )?)+)$/u);
+      const right = head.match(
+        /(?:^|, |the |our |its |[’']s? )(?:current )?((?:[A-Z][\p{L}-]+,? (?:and )?)+)$/u,
+      );
       if (right)
         learn(
           p,
@@ -450,6 +581,9 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
         );
     });
 
+    /* "A and B, the Chief Executive Officer and Chief Financial Officer, respectively" cannot be told apart. */
+    if (/\brespectively\b/.test(s) && people.length > 1)
+      people.forEach((p) => holds.delete(sameAs(p.name)));
     if (SUPPOSED.test(s)) {
       if (lead) before = lead;
       continue;
@@ -481,7 +615,7 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
         !/^(?:appoint|elect)/i.test(m[0])
       )
         continue;
-      const acts = /^(?:appoint|elect|nam|promot|hir)/i.test(m[0]);
+      const acts = /^(?:appoint|elect|nam|promot|hir|reinstat)/i.test(m[0]);
       const passive =
         acts &&
         /\b(?:was|were|been|be|being|is|are)\s+(?:\w+ly |also |unanimously )?$/i.test(lead20);
@@ -492,8 +626,15 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
         if (!who) continue;
         const rest = s.slice(who.end);
         const to = rest.match(TO_BE);
-        if (!to || to.index > 260) continue;
-        object = phrase(rest.slice(to.index + to[0].length));
+        /* "elected Jane Doe Chief Executive Officer of the Company" */
+        const aged = agedPost(rest);
+        const plain =
+          aged ||
+          /^(?:, (?:Jr|Sr)\.?,?)? (?:Interim |Executive |Senior |Chief |President\b|Vice )/.test(
+            rest,
+          );
+        if (!plain && (!to || to.index > 260)) continue;
+        object = phrase(plain ? rest.slice(aged) : rest.slice(to.index + to[0].length));
       } else {
         who = subject(at);
         const rest = s.slice(end);
@@ -504,8 +645,14 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
         object = phrase(rest.slice(to ? to.index + 2 : 0));
       }
       if (!who) continue;
+      /* "In August he assumed the role of Chief Executive Officer while Acme looks for one": a life told, not an event. */
+      if (
+        /^(?:has |have )?assumed/i.test(m[0]) &&
+        !/\b(?:the Company|the Board|the Corporation|effective)\b/i.test(s)
+      )
+        continue;
       const found = postsIn(object, ctx);
-      const has = holds.get(surname(who.name)) || [];
+      const has = holds.get(sameAs(who.name)) || [];
       const gets = found.filter(
         (p) =>
           !has.some(
@@ -517,7 +664,17 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
         add('joins', who, p, s, at);
         taken.push({ who, post: p, at });
       }
+      /* From chairman and chief executive to executive chair: the second post is given up. */
+      const upstairs =
+        /\bExecutive Chair/i.test(object) && !found.some((p) => p.id === 'chief_executive')
+          ? has.filter((h) => h.id === 'chief_executive')
+          : null;
       if (
+        upstairs?.length &&
+        !/\bcontinu\w+ (?:to serve )?as (?:the )?(?:Company[’']s )?Chief Exec/i.test(s)
+      )
+        moved.push({ who, s, at, has: upstairs });
+      else if (
         !found.some((p) => has.some((h) => h.id === p.id)) &&
         ANY_OFFICE.test(object) &&
         !/\b(?:also|additional|addition|interim|continu\w+)\b/i.test(
@@ -537,14 +694,15 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
       const said = rest.match(/^[^.;]{0,60}?\b(?:as|in the role of)\b(.*)$/)?.[1];
       const named = postsIn(phrase(said || ''), ctx);
       const his = /^(?:,|\s+(?:who|\())/.test(rest)
-        ? postsIn(rest.slice(0, 200).split(/ and will | will report/)[0], ctx)
+        ? postsIn(
+            rest.slice(0, 200).split(/ and will |,? and (?:he|she) | report(?:s|ing)? to /)[0],
+            ctx,
+          )
         : [];
-      const from = taken
-        .filter((t) => surname(t.who.name) !== surname(gone.name))
-        .map((t) => t.post);
-      const held = holds.get(surname(gone.name)) || [];
+      const from = taken.filter((t) => sameAs(t.who.name) !== sameAs(gone.name)).map((t) => t.post);
+      const held = holds.get(sameAs(gone.name)) || [];
       const late = out
-        .filter((c) => c.change === 'joins' && comes && surname(c.person) === surname(comes.name))
+        .filter((c) => c.change === 'joins' && comes && sameAs(c.person) === sameAs(comes.name))
         .map((c) => ({ id: c.role, label: c.roleLabel, interim: false }));
       const other = said && !named.length && ANY_OFFICE.test(phrase(said));
       const which = other
@@ -562,13 +720,11 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
         his.some((h) => h.id === p.id && h.interim) || held.some((h) => h.id === p.id && h.interim);
       for (const p of which) {
         add('leaves', gone, { ...p, interim: wasInterim(p) }, s, m.index);
-        if (comes && surname(comes.name) !== surname(gone.name) && (named.length || !from.length))
+        if (comes && sameAs(comes.name) !== sameAs(gone.name) && (named.length || !from.length))
           if (
             !out.some(
               (c) =>
-                c.change === 'joins' &&
-                c.role === p.id &&
-                surname(c.person) === surname(comes.name),
+                c.change === 'joins' && c.role === p.id && sameAs(c.person) === sameAs(comes.name),
             )
           )
             add('joins', comes, named.length ? p : { ...p, interim: false }, s, m.index);
@@ -589,9 +745,20 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
       const rest = s.slice(end);
       const ask = rest.match(LEFT_AS);
       const object = ask ? phrase(rest.slice(ask[0].length)) : '';
-      const he = who && (holds.get(surname(who.name)) || []);
+      const he = who && (holds.get(sameAs(who.name)) || []);
       let which;
-      if (SAME_ROLE.test(rest.slice(0, 60))) which = posts.filter((p) => p.index < at).slice(-1);
+      const company =
+        /^ (?:(?:from|employment with|from (?:his|her) employment with) )?(?:the )?([A-Z][\p{L}&.’'-]*)/u.exec(
+          rest,
+        )?.[1];
+      const quits =
+        !noun &&
+        company &&
+        (/^(?:Company|Corporation|Firm|Bank)$/.test(company) || squash(company) === ctx.first) &&
+        !/^\S* ?[’']s\b/.test(rest.slice(rest.indexOf(company) + company.length));
+      if (quits) which = he || [];
+      else if (SAME_ROLE.test(rest.slice(0, 60)))
+        which = posts.filter((p) => p.index < at).slice(-1);
       else if (
         ask &&
         !/^(?:all|his|her|any)\b[^,]{0,20}\b(?:roles|positions)/.test(object) &&
@@ -618,7 +785,7 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
           (h) =>
             !out.some(
               (c) =>
-                c.change === 'joins' && c.role === h.id && surname(c.person) === surname(who.name),
+                c.change === 'joins' && c.role === h.id && sameAs(c.person) === sameAs(who.name),
             ),
         );
       if (!which.length) return;
@@ -676,7 +843,20 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
       const of = /^ of /.test(s.slice(end))
         ? people.find((p) => p.index >= end && p.index - end < 90)
         : null;
-      goes(of ? of.end : m.index, of ? of.end : end, of || subject(m.index), of ? 'of' : 'noun');
+      /* "following his retirement as Chief Executive Officer, Mr. Doe will ...": the one named next. */
+      const ahead =
+        !of &&
+        /\b(?:following|upon|after|with) (?:his|her)(?: \w+)? $/i.test(
+          s.slice(Math.max(0, m.index - 30), m.index),
+        )
+          ? people.find((p) => p.index >= end && p.index - end < 140)
+          : null;
+      goes(
+        of ? of.end : m.index,
+        of ? of.end : end,
+        of || ahead || subject(m.index),
+        of ? 'of' : 'noun',
+      );
     }
     /* "will continue to serve as Chief Financial Officer through November 3, 2026" */
     const stays = s.match(
@@ -697,10 +877,11 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
     for (const h of m.has) {
       if (out.some((c) => c.role === h.id && c.change === 'leaves')) continue;
       const next = out.some(
-        (c) => c.role === h.id && c.change === 'joins' && surname(c.person) !== surname(m.who.name),
+        (c) => c.role === h.id && c.change === 'joins' && sameAs(c.person) !== sameAs(m.who.name),
       );
       const top = out.some(
-        (c) => c.change === 'joins' && surname(c.person) === surname(m.who.name),
+        (c) =>
+          c.change === 'joins' && c.role !== 'chair' && sameAs(c.person) === sameAs(m.who.name),
       );
       if (next) add('leaves', m.who, h, m.s, m.at);
       else if (top) loose.add(h.id);
@@ -716,7 +897,7 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
             x.change === 'leaves' &&
             !x.interim &&
             x.role === c.role &&
-            surname(x.person) === surname(c.person),
+            sameAs(x.person) === sameAs(c.person),
         )
       ),
   );

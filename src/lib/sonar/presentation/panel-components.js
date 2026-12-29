@@ -734,7 +734,8 @@ Object.assign(PANEL_VIEWS, {
               r.change ? (r.change === 'leaves' ? 'Leaves' : 'Joins') : 'Form 8-K',
               r.interim ? 'interim' : null,
               r.effective ? `effective ${day(r.effective)}` : null,
-              r.successor
+              r.returned ? `back in the post by a filing of ${day(r.returned)}` : null,
+              r.successor && !r.returned
                 ? `followed by ${r.successor.person}${r.successor.interim ? ' for the interim' : ''}`
                 : null,
             ]

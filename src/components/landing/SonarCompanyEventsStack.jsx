@@ -86,7 +86,9 @@ function ListCard({ d }) {
                   </td>
                   {leaves ? (
                     <td>
-                      {r.successor ? (
+                      {r.returned ? (
+                        <>Returned, filed {day(r.returned)}</>
+                      ) : r.successor ? (
                         <>
                           {r.successor.person}
                           {r.successor.interim ? (

@@ -154,6 +154,75 @@ test('officers: as real filings put it, with invented people', () => {
   );
 });
 
+test('officers: a chief executive of a part, of another company, or who also takes the chair', () => {
+  const says = (s, x = {}) =>
+    officerChanges(s, { company: 'Harbor Foods Inc', filedAt: '2026-10-05', ...x })
+      .changes.filter((c) => c.role === 'chief_executive')
+      .map((c) => [c.change, c.person, c.effective]);
+  /* None of these changes who runs the company. */
+  for (const s of [
+    'The Company announced that Nell Harker will become Chief Executive Officer of Harbor Asset Management, Inc., a subsidiary of the Company, effective January 1, 2027.',
+    'On October 1, 2026, Ivo Marlow, Executive Vice President and Chief Executive Officer, Marine of Harbor Foods Inc (the "Company"), elected to resign from the Company effective as of December 1, 2026.',
+    'The Company appointed Nell Harker, the current CEO of its Northern operations, as Chief Commercial Officer, effective November 1, 2026.',
+    'Mr. Ivo Marlow is departing to assume a CEO role at a long-standing partner of the Company, effective November 1, 2026.',
+    'Ivo Marlow resigned from his position as Bluefin CEO and all other positions effective October 1, 2026.',
+    "The Board has appointed Nell Harker, the Company's President and Chief Executive Officer, to succeed Mr. Marlow as Chairman of the Board, effective January 1, 2027.",
+    'Ivo Marlow, President and Chief Executive Officer of Northern Harbor Company ("NHC"), has been elected a director. Mr. Marlow has served as Chief Executive Officer of NHC since 2021 and will resign from that position effective December 14, 2026.',
+    'If, during the Performance Period, Mr. Ivo Marlow ceases to serve as Chief Executive Officer of the Company, the units remain outstanding.',
+  ]) {
+    const r = officerChanges(s, { company: 'Harbor Foods Inc', filedAt: '2026-10-05' });
+    assert.deepEqual(says(s), [], s);
+    assert.ok(!(r.state === 'unclear' && r.posts.includes('chief_executive')), s);
+  }
+  /* These do. */
+  assert.deepEqual(
+    says(
+      'On October 1, 2026, the Board elected Nell Harker Chief Executive Officer of the Company effective January 1, 2027. Ms. Harker succeeds Ivo Marlow, who is retiring as Chief Executive Officer.',
+    ),
+    [
+      ['joins', 'Nell Harker', '2027-01-01'],
+      ['leaves', 'Ivo Marlow', null],
+    ],
+  );
+  assert.deepEqual(
+    says(
+      'The Board appointed Nell Harker, 58, Chief Executive Officer ("CEO"), effective as of October 10, 2026.',
+    ),
+    [['joins', 'Nell Harker', '2026-10-10']],
+  );
+  assert.deepEqual(
+    says(
+      'On October 1, 2026, Ivo Marlow, Chief Executive Officer of the Company, notified the Board that he will retire from the Company effective March 1, 2027.',
+    ),
+    [['leaves', 'Ivo Marlow', '2027-03-01']],
+  );
+  assert.deepEqual(
+    says(
+      'The Board elected Nell Harker as Chief Executive Officer, effective January 1, 2027. At that time, Chairman and Chief Executive Officer Ivo Marlow will transition to Executive Chairman.',
+    ).map((c) => c.slice(0, 2)),
+    [
+      ['joins', 'Nell Harker'],
+      ['leaves', 'Ivo Marlow'],
+    ],
+  );
+  assert.deepEqual(
+    says(
+      "The Company announced the passing of Ivo Marlow, the Company's Chief Executive Officer. The Board appointed Nell Marlow, age 38, to serve as Chief Executive Officer, effective October 3, 2026.",
+    ).map((c) => c.slice(0, 2)),
+    [
+      ['leaves', 'Ivo Marlow'],
+      ['joins', 'Nell Marlow'],
+    ],
+    'two people with one surname',
+  );
+  assert.deepEqual(
+    says(
+      'On October 2, 2026, the Board of Directors reinstated Ivo Marlow as Chief Executive Officer, effective immediately.',
+    ).map((c) => c.slice(0, 2)),
+    [['joins', 'Ivo Marlow']],
+  );
+});
+
 test('officers: the section ends at the next item, not at an item named in a sentence', () => {
   const s = officerSection(
     'Item 5.02 Departure of Directors or Certain Officers; Election of Directors.\nAs described in Item 1.01 above, Jane Doe resigned.\nItem 9.01 Exhibits\nNothing.',
@@ -475,6 +544,21 @@ test('an interim holder gives way to the permanent successor', () => {
     },
   );
   assert.deepEqual([r.successor.person, r.successor.interim], ['Mark Roe', false]);
+  assert.equal(r.returned, null);
+  const [back] = officerRows(
+    { kind: 'officer', post: 'chief_financial', change: 'leaves' },
+    [
+      c({ accession_no: 'a', filed_at: '2026-08-01', change: 'leaves', person: 'Jane Doe' }),
+      c({ accession_no: 'b', filed_at: '2026-08-20', change: 'joins', person: 'Jane Doe' }),
+    ],
+    {
+      from: '2026-07-01',
+      to: '2026-12-29',
+      filings: new Map(),
+      companies: new Map([['1', { ticker: 'T', company: 'Test' }]]),
+    },
+  );
+  assert.deepEqual([back.returned, back.successor], ['2026-08-20', null]);
 });
 
 /* ── no answer sends its reader elsewhere ──────────────────────────────── */

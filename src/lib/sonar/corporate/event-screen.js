@@ -184,6 +184,9 @@ const surname = (n) =>
     .split(/\s+/)
     .at(-1)
     ?.toLowerCase();
+/* "Eli Doe" after "David Doe" is somebody else. */
+const samePerson = (a, b) =>
+  surname(a) === surname(b) && String(a).trim()[0] === String(b).trim()[0];
 const list = (x) => (Array.isArray(x) ? x : []);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const day = (iso) => {
@@ -240,10 +243,22 @@ export function officerRows(ask, changes, { from, to, filings, companies }) {
         c.change === 'joins' &&
         c.cik === r.cik &&
         c.role === r.role &&
-        surname(c.person) !== surname(r.person) &&
+        !samePerson(c.person, r.person) &&
         c.filed_at >= r.filedAt,
     );
     const s = next.find((c) => !c.interim) || next[0];
+    /* Somebody may leave a post and be given it back. The list says so, or it would call them gone. */
+    r.returned =
+      byDate.find(
+        (c) =>
+          c.change === 'joins' &&
+          !c.interim &&
+          c.cik === r.cik &&
+          c.role === r.role &&
+          samePerson(c.person, r.person) &&
+          c.filed_at > r.filedAt &&
+          (!r.effective || (c.effective || c.filed_at) > r.effective),
+      )?.filed_at || null;
     r.successor = s ? { person: s.person, interim: Boolean(s.interim), filedAt: s.filed_at } : null;
   }
   return rows
@@ -341,9 +356,11 @@ export function screenAnswer(d) {
     };
   const shown = d.rows.slice(0, 5).map((r) => {
     if (d.ask.kind === 'item') return `${r.company} (${day(r.filedAt)})`;
-    const next = r.successor
-      ? `, followed by ${r.successor.person}${r.successor.interim ? ' for the interim' : ''}`
-      : '';
+    const next = r.returned
+      ? `, back in the post by a filing of ${day(r.returned)}`
+      : r.successor
+        ? `, followed by ${r.successor.person}${r.successor.interim ? ' for the interim' : ''}`
+        : '';
     return `${r.company} (${r.person}${r.interim ? ', interim' : ''}, filed ${day(r.filedAt)}${r.effective ? `, effective ${day(r.effective)}` : ''}${next})`;
   });
   return {
