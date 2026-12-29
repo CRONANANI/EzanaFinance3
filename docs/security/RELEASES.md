@@ -5,8 +5,8 @@
 1. A branch from the newest `main` (`feature/`, `fix/`, `security/`, `refactor/`, `infra/`, `hotfix/`).
 2. A pull request into `main`. GitHub runs every check on it.
 3. **Release gate** is green only when all of these are: formatting and lint, every regression suite, the security and
-   database suites, the list of protected resources, the build, Sonar's learning rules, dependency weaknesses, new
-   dependencies and their licences, the secret scan, and CodeQL. Skipped or cancelled counts as no.
+   database suites, the list of protected resources, the build, Sonar's learning rules, dependency weaknesses and
+   licences, the secret scan, and CodeQL. Skipped or cancelled counts as no.
 4. Merge. The same checks run on `main`, for the exact commit that is released.
 5. Vercel builds it and gives it the address `ezana.world` once Release gate is green for that commit. Otherwise the live
    version stays.

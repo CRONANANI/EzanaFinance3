@@ -7,8 +7,10 @@ import { EXPLANATION_ID, useKeywordPopup } from './EchoKeywordContext';
 import { getKeywordById } from '@/lib/echo-keywords';
 import { usDatesDeep } from '@/lib/echo-dates';
 import { stripVerifyDeep } from '@/lib/echo-sources';
-import { echoInk } from '@/lib/echo/ink';
 import './echo-explanation.css';
+
+/** A data hue lightened to show on the emerald. Dots only: the text is always bone. */
+const onMetal = (color) => (color ? `color-mix(in srgb, ${color} 55%, white)` : 'currentColor');
 
 /** Where the sidebar exists. Same width as the one-column rule in echo-article-layout.css. */
 const SIDEBAR_QUERY = '(min-width: 1025px)';
@@ -219,7 +221,7 @@ function FormulaTemplate({ data }) {
         <div className="ekp-formula-tiers">
           {data.tiers.map((tier, i) => (
             <div key={i} className="ekp-formula-tier">
-              <span className="ekp-formula-tier-dot" style={{ background: tier.color }} />
+              <span className="ekp-formula-tier-dot" style={{ background: onMetal(tier.color) }} />
               <span className="ekp-formula-tier-label">{tier.label}</span>
               <span className="ekp-formula-tier-value">{tier.value}</span>
             </div>
@@ -237,12 +239,17 @@ function SchemaTemplate({ data }) {
       <div className="ekp-schema-grid">
         {data.nodes.map((node, i) => (
           <div key={i} className="ekp-schema-node">
-            <div className="ekp-schema-node-label" style={{ color: echoInk(node.color) }}>
+            <div className="ekp-schema-node-label">
+              <span
+                className="ekp-schema-dot"
+                style={{ background: onMetal(node.color) }}
+                aria-hidden="true"
+              />
               {node.label}
             </div>
             <div className="ekp-schema-node-items">
               {node.sectors?.map((s, j) => (
-                <span key={j} className="ekp-schema-pill" style={{ color: echoInk(node.color) }}>
+                <span key={j} className="ekp-schema-pill">
                   {s}
                 </span>
               ))}

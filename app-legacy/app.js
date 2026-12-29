@@ -491,9 +491,10 @@ function showNotification(message, type = 'info') {
     notification.innerHTML = `
         <div class="flex items-center space-x-2">
             <i class="bi ${type === 'success' ? 'bi-check-circle' : type === 'unfollow' ? 'bi-person-x' : 'bi-info-circle'}"></i>
-            <span class="font-medium">${message}</span>
+            <span class="font-medium"></span>
         </div>
     `;
+    notification.querySelector('span').textContent = message;
     
     document.body.appendChild(notification);
     

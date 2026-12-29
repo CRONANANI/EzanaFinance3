@@ -171,7 +171,7 @@ class SplitTextAnimation {
         
         // Reset element
         if (this.element) {
-            this.element.innerHTML = this.element.textContent || '';
+            this.element.textContent = this.element.textContent || '';
             this.element.style.cssText = '';
         }
     }

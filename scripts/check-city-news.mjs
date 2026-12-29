@@ -994,3 +994,14 @@ test('notification rows open the city drawer and carry city, topic, publisher an
     '/market-analysis?city=tel-aviv',
   );
 });
+
+test('a long list of exchanges does not keep the ticker pattern busy', async () => {
+  const { stripListingNotation } = await import('../src/lib/city-news/classify.js');
+  assert.equal(
+    stripListingNotation('BlackRock (NYSE:BLK) grew').replace(/\s+/g, ' '),
+    'BlackRock grew',
+  );
+  const start = Date.now();
+  stripListingNotation(`NYSE${',BOVESPA'.repeat(3000)}`);
+  assert.ok(Date.now() - start < 1000);
+});

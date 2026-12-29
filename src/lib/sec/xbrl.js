@@ -8,12 +8,13 @@
  * inline XBRL scale and sign), and a fact a filer did not tag stays null.
  */
 import { secFetchJson } from '../sec-edgar.js';
+import { withoutTags } from '../text/without-tags.js';
 
 /* ── Frames ────────────────────────────────────────────────────────────── */
 
 export function getFrame(taxonomy, concept, unit, period) {
   return secFetchJson(
-    `https://data.sec.gov/api/xbrl/frames/${taxonomy}/${concept}/${encodeURIComponent(unit).replace('%2F', '/')}/${period}.json`,
+    `https://data.sec.gov/api/xbrl/frames/${taxonomy}/${concept}/${encodeURIComponent(unit).replace(/%2F/g, '/')}/${period}.json`,
   );
 }
 
@@ -163,9 +164,7 @@ export function pvpFromCompanyFacts(facts) {
 /** ixt number formats -> Number (num-dot-decimal, num-comma-decimal, fixed-zero). */
 export function ixNumber(text, attrs) {
   const fmt = /format="([^"]+)"/.exec(attrs)?.[1] || '';
-  let t = String(text || '')
-    .replace(/<[^>]+>/g, '')
-    .trim();
+  let t = withoutTags(text, '').trim();
   if (/fixed-zero|zerodash|fixedzero/i.test(fmt) || t === '-' || t === '–') return 0;
   if (/comma-decimal|numcommadecimal/i.test(fmt)) t = t.replace(/\./g, '').replace(',', '.');
   else t = t.replace(/,/g, '');
@@ -180,10 +179,9 @@ export function ixNumber(text, attrs) {
 }
 
 const decode = (s) =>
-  String(s || '')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&')
+  withoutTags(s, '')
     .replace(/&nbsp;|&#160;/g, ' ')
+    .replace(/&amp;/g, '&')
     .replace(/\s+/g, ' ')
     .trim() || null;
 

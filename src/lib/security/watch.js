@@ -61,7 +61,7 @@ export const ALERTS = {
     level: 'error',
     at: 1,
     text: 'questions of the security watch got no answer',
-    look: 'Vercel, Logs, security-watch',
+    look: 'the server log, security-watch',
   },
 };
 

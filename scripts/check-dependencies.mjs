@@ -61,6 +61,48 @@ export function open(audit, { accepted = ACCEPTED, until = UNTIL, today = new Da
   return [...out.values()];
 }
 
+/* A licence that would ask Ezana to publish its own code under the same terms. LGPL is not one: the image library
+   is used as it is. */
+const BINDS = /(^|[^L])(A?GPL|SSPL|OSL|EUPL)/i;
+const LICENCES = {
+  /* GPL-3.0 binds whoever hands out the program. It runs on our server and is never sent to a browser: only these
+     two routes may use it (tested below). Whether to keep it is the owner's decision. */
+  'country-state-city': [
+    'src/app/api/locations/cities/route.js',
+    'src/app/api/locations/countries/route.js',
+  ],
+};
+
+/** Packages whose licence binds us and that nobody decided about, or that are used where they may not be. */
+export function licences(root = '.', lock = null, usedIn = null) {
+  const pkgs = lock || JSON.parse(readFileSync(`${root}/package-lock.json`, 'utf8')).packages;
+  const no = [];
+  for (const [k, v] of Object.entries(pkgs)) {
+    const name = k.split('node_modules/').pop();
+    /* "MIT OR GPL-3.0" leaves the choice to us. */
+    const choices = String(v.license || '').split(/\s+OR\s+/i);
+    if (!k || !choices.every((c) => BINDS.test(c))) continue;
+    if (!LICENCES[name]) no.push(`${name}: ${v.license}`);
+    else
+      for (const f of (usedIn || uses)(name, root))
+        if (!LICENCES[name].includes(f)) no.push(`${name} (${v.license}) may not be used in ${f}`);
+  }
+  return no;
+}
+
+function uses(name, root) {
+  try {
+    return execFileSync('git', ['grep', '-lE', `['"]${name}['"/]`, '--', 'src'], {
+      cwd: root,
+      encoding: 'utf8',
+    })
+      .split('\n')
+      .filter(Boolean);
+  } catch {
+    return []; // nothing uses it
+  }
+}
+
 /** What the reasons above rest on. A list of what is no longer true. */
 export function broken(root = '.') {
   const read = (f) => readFileSync(`${root}/${f}`, 'utf8');
@@ -103,10 +145,12 @@ function ask() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const changed = broken();
+  const bound = licences();
   const left = open(ask());
   for (const b of changed) console.error(`No longer true, so its exception ends: ${b}`);
   for (const x of left) console.error(`${x.severity}  ${x.name}  ${x.id}  ${x.title}`);
-  if (changed.length || left.length) process.exit(1);
+  for (const b of bound) console.error(`Licence that binds our own code: ${b}`);
+  if (changed.length || left.length || bound.length) process.exit(1);
   console.log(
     `✔ No critical or high weakness that reaches the app (${Object.keys(ACCEPTED).length} accepted until ${UNTIL})`,
   );

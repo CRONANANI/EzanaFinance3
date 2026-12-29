@@ -62,7 +62,7 @@ export const APP_PRODUCT_IDS = APP_PLANS.flatMap((p) => [
 export function planForProduct(product) {
   const id = String(product || '').split(':')[0];
   const m = new RegExp(
-    `^${APP_PRODUCT_PREFIX.replace(/\./g, '\\.')}\\.([a-z_]+)\\.(monthly|annual)$`,
+    `^${APP_PRODUCT_PREFIX.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.([a-z_]+)\\.(monthly|annual)$`,
   ).exec(id);
   if (!m) return null;
   const plan = APP_PLANS.find((p) => p.tier === m[1]);
