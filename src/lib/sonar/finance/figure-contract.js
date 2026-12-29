@@ -104,6 +104,72 @@ export const FIGURES = {
     ...HYPOTHETICAL,
     limitation: 'The other segments and corporate costs are held.',
   }),
+  cross_procurement: F('What each record says about government spending and results', {
+    unit: 'finding',
+    method: 'calculated',
+    limitation: 'A commitment is not revenue.',
+  }),
+  cross_regulation: F('What each record says about rules and the company', {
+    unit: 'finding',
+    method: 'calculated',
+    limitation: 'A rule for an industry may not apply to this company.',
+  }),
+  cross_congress: F('What each record says about disclosed trades and events', {
+    unit: 'finding',
+    method: 'calculated',
+    limitation: 'Timing shows neither knowledge nor intent.',
+  }),
+  cross_positioning: F('What each record says about positions and results', {
+    unit: 'finding',
+    method: 'calculated',
+    limitation: 'Quarter-end positions, public up to 45 days later.',
+  }),
+  cross_geography: F('What each record says about countries and exposure', {
+    unit: 'finding',
+    method: 'calculated',
+    limitation: 'Revenue by region is not factories or suppliers.',
+  }),
+  cross_consumer: F('What each record says about attention and sales', {
+    unit: 'finding',
+    method: 'calculated',
+    limitation: 'Attention is not purchases.',
+  }),
+  cross_events: F('What is confirmed, announced or only priced by a market', {
+    unit: 'finding',
+    method: 'calculated',
+    limitation: 'A market price confirms nothing.',
+  }),
+  commitments_and_revenue: F('Federal commitments by year beside later company growth', {
+    limitation: 'Company revenue is from all customers.',
+  }),
+  procurement_scenario: F('Company revenue if the government spent less with it', {
+    ...HYPOTHETICAL,
+    ...SHARE,
+    limitation: 'On the share the company states.',
+  }),
+  after_disclosure: F('Return against the market after a trade was disclosed', {
+    ...SHARE,
+    method: 'calculated from daily prices',
+    source: 'Public disclosures and daily prices',
+    limitation: 'One company. Not a member’s own return.',
+  }),
+  region_scenario: F('Company revenue if one region fell', {
+    ...HYPOTHETICAL,
+    ...SHARE,
+    limitation: 'An illustration for every region.',
+  }),
+  attention_and_sales: F('Page views and sales against a year before', {
+    ...SHARE,
+    method: 'calculated',
+    source: 'Page view records and company filings',
+    limitation: 'Attention is not demand.',
+  }),
+  rolling_link: F('Correlation over a moving window', {
+    unit: 'ratio',
+    method: 'calculated from daily changes',
+    source: 'Daily prices and public economic series',
+    limitation: 'Windows overlap, so the path is not a test.',
+  }),
   revenueYears: F('Revenue recognized in each fiscal year'),
   results: F('Latest reported results', {
     limitation:

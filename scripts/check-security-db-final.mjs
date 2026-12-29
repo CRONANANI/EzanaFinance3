@@ -19,6 +19,8 @@ import './check-sonar-entitlement-scope.mjs';
 /* And SQL 14 and SQL 15 (politician returns, 13F filing states), and SQL 16 (what is read from filings). */
 import './check-filing-states.mjs';
 import './check-filing-facts.mjs';
+/* SQL 17 (figures as first reported) and SQL 18 (which 13F managers are missing). */
+import './check-sonar-cross.mjs';
 
 const at = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const blocks = (file, head) => {

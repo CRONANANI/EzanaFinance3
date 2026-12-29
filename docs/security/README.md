@@ -168,7 +168,8 @@ A key that may have leaked is changed at once, without that step.
 
 ## Changing production safely
 
-Every database change is a file in `sql/` and follows the same order. `CHANGE_REGISTER.md` records it.
+Every database change is a file in `sql/` and follows the same order. `CHANGE_REGISTER.md` lists it; when it ran and what
+it found is in the private notes.
 
 1. Test it on the local copy: `npm run test:security-db`. The test shows the gap open before and
    closed after, runs the file twice, and repeats ordinary work as the right people.

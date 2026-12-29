@@ -303,7 +303,15 @@ export function readGuidance(text, { currency = 'USD' } = {}) {
 const same = (a, b) => Math.abs(a - b) <= Math.max(Math.abs(a), Math.abs(b)) * 1e-4;
 const mid = (r) => r.point ?? (r.low + r.high) / 2;
 export const guidanceKey = (r) =>
-  [r.metric, r.growth ? 'growth' : 'level', r.period, r.basis || 'not_said'].join('|');
+  [
+    r.metric,
+    r.growth ? 'growth' : 'level',
+    r.period,
+    r.basis || 'not_said',
+    /* Another unit or currency is another figure, not a revision. */
+    r.unit,
+    r.currency || '',
+  ].join('|');
 
 /**
  * Each statement beside the company's own earlier one for the same thing.

@@ -292,6 +292,26 @@ async function run(request) {
       p_period: period,
     });
     checks.push({ period, ...(e ? { error: e.message } : data) });
+    /* How much of last quarter's value the managers read now held (docs/security/sql/18). A count of filings
+       does not show a large one that is missing. Without the function the quarter is recorded without it. */
+    // eslint-disable-next-line no-await-in-loop
+    const { data: weight, error: we } = await admin.rpc('sec_13f_quarter_significance', {
+      p_period: period,
+    });
+    if (!we && weight) {
+      checks.at(-1).significance = weight;
+      // eslint-disable-next-line no-await-in-loop
+      const { data: row } = await admin
+        .from('sec_13f_backfill_quarters')
+        .select('completeness')
+        .eq('period', period)
+        .maybeSingle();
+      // eslint-disable-next-line no-await-in-loop
+      await admin
+        .from('sec_13f_backfill_quarters')
+        .update({ completeness: { ...(row?.completeness || {}), significance: weight } })
+        .eq('period', period);
+    }
   }
   console.log('[sec-13f-backfill] check', JSON.stringify(checks));
   return NextResponse.json({ ok: true, phase: 'check', periods, checks, parse });

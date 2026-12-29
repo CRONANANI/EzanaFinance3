@@ -1,10 +1,12 @@
 /* Tests for the ingestion dispatcher (src/lib/cron/dispatch.js). */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   cronMatches,
   dueJobs,
   dispatchDue,
+  neverDue,
+  parseCron,
   validateRegistry,
   summarize,
 } from '../src/lib/cron/dispatch.js';
@@ -110,11 +112,42 @@ await t('fan-out: retries fast failures, started on ack timeout, group limits', 
 
 console.log(`\n${n} dispatcher tests passed`);
 
-/* Phase VI-B: two jobs were set to minutes the dispatcher never looks at, and had never run. */
-for (const j of DISPATCH_JOBS) {
-  const [minute, hours] = j.schedule.split(' ');
-  assert.equal(minute, '0', `${j.id} is never due`);
-  const list = hours.startsWith('*/') ? [Number(hours.slice(2))] : hours.split(',').map(Number);
-  assert.ok(hours === '*' || list.every((h) => h % 3 === 0), `${j.id}: hours ${hours}`);
+/* Two jobs were once set to minutes the dispatcher never looks at, and had never run. Every schedule is now
+   played through a year of the dispatcher's own runs, and every other schedule through a year of its own. */
+const crons = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url))).crons;
+const dispatcher = crons.find((c) => c.path === '/api/cron/dispatch').schedule;
+assert.deepEqual(
+  neverDue(DISPATCH_JOBS, dispatcher).filter((j) => j.broken),
+  [],
+  'a dispatched job that can never run',
+);
+assert.deepEqual(
+  neverDue(
+    [
+      { id: 'minute', schedule: '20 * * * *' },
+      { id: 'hour', schedule: '0 1 * * *' },
+      { id: 'date', schedule: '0 0 30 2 *' },
+      { id: 'over', schedule: '0 0 * * *', until: '2020-01-01T00:00:00Z' },
+      { id: 'fine', schedule: '0 */3 * * *' },
+    ],
+    '0 */3 * * *',
+  ).map((j) => [j.id, j.broken]),
+  [
+    ['minute', true],
+    ['hour', true],
+    ['date', true],
+    ['over', false],
+  ],
+);
+for (const c of crons) {
+  const { sets } = parseCron(c.schedule);
+  const [, , dom, mon] = sets;
+  const longest = Math.max(...[...mon].map((m) => new Date(Date.UTC(2028, m, 0)).getUTCDate()));
+  assert.ok(Math.min(...dom) <= longest, `${c.path} is set to a date that does not exist`);
 }
-console.log('every dispatched job is due at a time the dispatcher looks');
+/* Every scheduled path has a route behind it. */
+for (const path of [...crons.map((c) => c.path), ...DISPATCH_JOBS.map((j) => j.path)]) {
+  const route = `../src/app${path.split('?')[0]}/route.js`;
+  assert.ok(existsSync(new URL(route, import.meta.url)), `${path} has no route`);
+}
+console.log('every scheduled job has a route and a time at which it runs');

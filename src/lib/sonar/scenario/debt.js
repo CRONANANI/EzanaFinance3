@@ -187,7 +187,7 @@ export function refinancingStudy({ profile: p, base, ticker, said = {} }) {
     ok(p.averageRate) &&
       assume('interest_rate', p.averageRate, 'history', {
         as: 'rate_now',
-        label: 'Interest rate on today’s debt',
+        label: 'Borrowing rate on today’s debt, disclosed',
         basis: 'average rate as filed',
         asOf: p.end,
       }),
@@ -195,7 +195,7 @@ export function refinancingStudy({ profile: p, base, ticker, said = {} }) {
       debt > 0 &&
       assume('interest_rate', p.interest / debt, 'history', {
         as: 'rate_now',
-        label: 'Interest rate on today’s debt',
+        label: 'Effective rate on today’s debt, estimated',
         basis: 'last year’s interest over total debt, which is an approximation',
         asOf: p.end,
       }),

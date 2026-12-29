@@ -661,6 +661,26 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* The steps a link between datasets would take, in order. */
+.sda .sda-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.sda-steps li:not(:last-child)::after {
+  content: '→';
+  margin-left: 8px;
+  color: var(--text-muted);
+}
+.sda-link-n {
+  font-size: 12px;
+  color: var(--text-muted);
+}
 .sda-record-b a {
   color: inherit;
   text-decoration: underline;

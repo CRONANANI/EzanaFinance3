@@ -1016,6 +1016,11 @@ const PANEL_LABEL = {
   factorSensitivity: 'price sensitivity to economic series',
   guidance: 'management guidance',
   filingFacts: 'segments and debt',
+  congressEvents: 'disclosed trades and prices',
+  entity: 'company names over time',
+  attention: 'public attention',
+  federalRules: 'federal rules',
+  predictionMarkets: 'prediction markets',
   fundFit: 'fit with your fund',
 };
 /* Handled elsewhere in the widget, or a status and not data. */

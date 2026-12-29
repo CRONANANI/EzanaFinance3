@@ -43,6 +43,13 @@ export const PANEL_SOURCE = {
   /* Phase VI-B: the company's own releases and reports (engine/filing-panels.js). */
   guidance: 'company_guidance',
   filingFacts: 'filing_facts',
+  /* Phase VII (engine/cross-panels.js, and two sources that had no panel). */
+  congressEvents: 'congress_company',
+  /* Names and registrants over time, from the SEC register (the filing list). */
+  entity: 'corporate_events',
+  attention: 'public_attention',
+  federalRules: 'federal_rules',
+  predictionMarkets: 'prediction_markets',
 };
 /* Worked out from other panels: each entry inside names its own sources (reasoning/assess.js,
    scenario/run.js). */

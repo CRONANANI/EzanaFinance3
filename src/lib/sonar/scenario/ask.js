@@ -30,6 +30,7 @@ export const MODES = {
   stress_test: 'Stress test',
   statistical_relationship: 'How it has moved with something else',
   thesis_evaluation: 'What would prove a view wrong',
+  cross_dataset: 'How records from different places relate',
 };
 
 /* A figure that would change. */
@@ -225,6 +226,13 @@ export const CAPABILITY_OF = {
   segments: 'segment_scenarios',
   compare_companies: 'company_comparison',
   conditional_return: 'conditional_return',
+  cross_procurement: 'link_procurement',
+  cross_regulation: 'link_regulation',
+  cross_congress: 'link_congress',
+  cross_positioning: 'link_positioning',
+  cross_geography: 'link_geography',
+  cross_consumer: 'link_consumer',
+  cross_events: 'link_events',
 };
 /* Read from the company's own documents (engine/filing-panels.js). */
 export const FILED = {
@@ -234,6 +242,11 @@ export const FILED = {
   conditional_return: ['guidance'],
   debt_schedule: ['facts'],
   segments: ['facts'],
+  cross_procurement: ['guidance'],
+  cross_congress: ['guidance'],
+  cross_positioning: ['guidance'],
+  cross_consumer: ['guidance'],
+  cross_geography: ['facts'],
 };
 const MACRO_KEYS = [
   ['rates', /\b(?:rates?|yields?|fed|treasur\w+)\b/i],
@@ -331,5 +344,34 @@ export function forwardAsk(question, { company = null, companies = 1 } = {}) {
     factors: MACRO_KEYS.filter(([, r]) => r.test(q)).map(([k]) => k),
     reverse: REVERSE.filter(([, r]) => r.test(q)).map(([k]) => k),
     forecast,
+  };
+}
+
+/**
+ * Adds the links between datasets that a question was read to be about (cross/themes.js crossAsks). They come
+ * after the reading, because they rest on what the question means and not on its words alone. The first link
+ * leads; the methods found by rule stay beside it.
+ */
+export function withLinks(ask, links) {
+  if (!links?.length) return ask;
+  const base = ask || {
+    version: ASK_VERSION,
+    modes: [],
+    asks: [],
+    left: [],
+    said: {},
+    conditions: [],
+    factors: [],
+    reverse: [],
+    forecast: false,
+  };
+  const all = [...new Set([...links, ...base.asks])];
+  const asks = all.slice(0, 3);
+  return {
+    ...base,
+    modes: [...new Set([...base.modes, 'cross_dataset'])],
+    asks,
+    left: [...base.left, ...all.slice(3)],
+    capabilities: asks.map((a) => CAPABILITY_OF[a]),
   };
 }

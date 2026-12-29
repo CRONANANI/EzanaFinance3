@@ -75,6 +75,15 @@ export const DISPATCH_JOBS = [
     schedule: '0 */3 * * *',
     retries: 1,
   },
+  /* Phase VII: figures as first reported and as changed later. Does nothing until SQL 17 has run. */
+  {
+    id: 'ingest-fact-versions',
+    path: '/api/cron/ingest-fact-versions',
+    schedule: '0 0,6,12,18 * * *',
+    group: 'sec-edgar',
+    groupLimit: 1,
+    retries: 0,
+  },
   /* Hosted (retail) competitions, Dec 2026: lifecycle, resting orders during
      market hours, and the after-close valuations and standings. Idempotent;
      answers quickly when there is nothing to do. */

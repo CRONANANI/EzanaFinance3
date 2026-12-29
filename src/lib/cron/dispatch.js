@@ -131,6 +131,37 @@ export function validateRegistry(registry) {
   return problems;
 }
 
+/**
+ * Jobs that can never run: no time in the next year at which the dispatcher looks is a time they are due. A job
+ * that has ended, is switched off, or waits for a setting is reported with that reason instead.
+ * @param {Array} registry
+ * @param {string} dispatcher  the dispatcher's own schedule (vercel.json)
+ */
+export function neverDue(registry, dispatcher, { from = new Date(), days = 366, env = {} } = {}) {
+  const ticks = [];
+  const start = new Date(from);
+  start.setUTCMinutes(0, 0, 0);
+  const minutes = [...parseCron(dispatcher).sets[0]];
+  for (let h = 0; h < days * 24; h += 1)
+    for (const m of minutes) {
+      const t = new Date(start.getTime() + h * 36e5 + m * 6e4);
+      if (cronMatches(dispatcher, t)) ticks.push(t);
+    }
+  return registry.flatMap((j) => {
+    const why =
+      j.enabled === false
+        ? 'switched off'
+        : j.enabledEnv && !env[j.enabledEnv]
+          ? `waits for ${j.enabledEnv}`
+          : j.until && new Date(j.until) < start
+            ? `ended ${j.until}`
+            : ticks.some((t) => cronMatches(j.schedule, t) && !(j.until && t > new Date(j.until)))
+              ? null
+              : 'no dispatcher run falls on its schedule';
+    return why ? [{ id: j.id, why, broken: why.startsWith('no dispatcher') }] : [];
+  });
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**

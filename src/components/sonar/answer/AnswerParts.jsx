@@ -487,6 +487,73 @@ export function MatrixTable({ c }) {
   );
 }
 
+/* What a record says about a link, by icon and by word. */
+const RELATION = {
+  direct: 'bi-check-circle',
+  indirect: 'bi-check-circle',
+  association: 'bi-arrow-left-right',
+  exposure: 'bi-geo-alt',
+  against: 'bi-x-circle',
+  alternative: 'bi-signpost-split',
+  precedes: 'bi-clock-history',
+  context: 'bi-info-circle',
+  insufficient: 'bi-question-circle',
+  unavailable: 'bi-slash-circle',
+};
+
+/** A link between datasets: the steps it would take, and each record by what it says about it. */
+export function LinkMap({ c }) {
+  const [open, setOpen] = useState(false);
+  const rows = open ? c.rows : c.rows.slice(0, c.shown);
+  return (
+    <Section title={c.title} period={c.lead}>
+      <ol className="sda-steps" aria-label="How it could work">
+        {c.steps.map((s) => (
+          <li key={s}>{s}</li>
+        ))}
+      </ol>
+      <ul className="sda-records is-undated">
+        {rows.map((r) => (
+          <li key={r.key}>
+            <span className="sda-record-b">
+              <b>
+                {r.url ? (
+                  <a href={r.url} target="_blank" rel="noopener noreferrer">
+                    {r.label}
+                  </a>
+                ) : (
+                  r.label
+                )}
+              </b>
+              <span>{r.text}</span>
+              {r.when || r.note ? (
+                <small className="sda-link-n">
+                  {[r.when ? `${r.when}.` : null, r.note].filter(Boolean).join(' ')}
+                </small>
+              ) : null}
+            </span>
+            <span className="sda-record-s">
+              <i className={`bi ${RELATION[r.relation] || 'bi-dot'}`} aria-hidden="true" />{' '}
+              {r.status}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <More
+        open={open}
+        onToggle={() => setOpen((v) => !v)}
+        total={c.rows.length}
+        shown={c.shown}
+        noun={c.noun}
+      />
+      <p className="sda-note">
+        <b>Other explanations:</b> {c.alternatives.join(', ').toLowerCase()}.{' '}
+        <b>What would settle it:</b> {c.settles}
+      </p>
+    </Section>
+  );
+}
+
 /** How a figure is worked out and what it leaves out, beside the figure. */
 function About({ about }) {
   return (
@@ -776,6 +843,7 @@ const DRAW = {
   visual: LibraryVisual,
   records: RecordList,
   matrix: MatrixTable,
+  links: LinkMap,
 };
 
 /** Draws one component, or nothing when its type is not one of ours. */

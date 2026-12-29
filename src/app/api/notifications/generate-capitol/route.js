@@ -1,8 +1,16 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { insertNotificationAndPush } from '@/lib/push/fanout';
-import { fetchWithTimeout } from '@/lib/http/fetch-json';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
+import {
+  CAPITOL_LIMITS,
+  capitolDelivery,
+  fingerprintOf,
+  freshDisclosures,
+  kindOf,
+  memberName,
+  readersOf,
+} from '@/lib/notifications/capitol-trades';
 import {
   claimDeliveries,
   releaseDelivery,
@@ -14,121 +22,79 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 export const runtime = 'nodejs';
 
-function getFmpKey() {
-  return process.env.FMP_API_KEY || '';
-}
-
-const FMP_BASE = 'https://financialmodelingprep.com/stable';
-
-async function fetchChamberTrades(chamber, FMP_KEY) {
-  const endpoint = chamber === 'senate' ? 'senate-trades' : 'house-trades';
-  try {
-    const url = `${FMP_BASE}/${endpoint}?page=0&apikey=${encodeURIComponent(FMP_KEY)}`;
-    const res = await fetchWithTimeout(url, { cache: 'no-store' });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return Array.isArray(data) ? data : [];
-  } catch (e) {
-    console.error(`[capitol-notifs] ${endpoint}:`, e);
-    return [];
-  }
-}
-
-function tradeRepresentative(trade) {
-  if (trade.firstName || trade.lastName) {
-    return `${trade.firstName || ''} ${trade.lastName || ''}`.trim();
-  }
-  return trade.representative || trade.senator || 'A Congress member';
-}
-
+/**
+ * Notifications about newly disclosed trades by members of Congress, for people who follow the ticker.
+ *
+ * Phase VII (Dec 29 2026): reads congress_trades. Nothing is sent while CAPITOL_NOTIFICATIONS is not "on": the
+ * run reports what it would have sent, and claims nothing, so turning it on later sends only what is new then.
+ */
 async function run() {
-  const FMP_KEY = getFmpKey();
   const admin = getAdminClient();
-  let totalSent = 0;
+  const now = new Date();
+  const since = (days) => new Date(now.getTime() - days * 864e5).toISOString();
+  const { data, error } = await admin
+    .from('congress_trades')
+    .select('bioguide_id, ticker, type, transaction_date, disclosure_date, amount_max, created_at')
+    .gte('disclosure_date', since(CAPITOL_LIMITS.disclosedDays).slice(0, 10))
+    .gte('created_at', since(CAPITOL_LIMITS.storedDays))
+    .not('ticker', 'is', null)
+    .order('disclosure_date', { ascending: false })
+    .limit(200);
+  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  const ids = [...new Set((data || []).map((r) => r.bioguide_id))];
+  const { data: people } = ids.length
+    ? await admin.from('congress_members').select('bioguide_id, full_name').in('bioguide_id', ids)
+    : { data: [] };
+  const nameOf = new Map((people || []).map((p) => [p.bioguide_id, p.full_name]));
+  const fresh = freshDisclosures(
+    (data || []).map((r) => ({ ...r, member: nameOf.get(r.bioguide_id) || null })),
+    { now },
+  );
+  if (!fresh.length) return NextResponse.json({ ok: true, sent: 0, fresh: 0 });
 
-  try {
-    const congressTrades = [];
-    if (FMP_KEY) {
-      const [senate, house] = await Promise.all([
-        fetchChamberTrades('senate', FMP_KEY),
-        fetchChamberTrades('house', FMP_KEY),
-      ]);
-      congressTrades.push(...senate.slice(0, 10), ...house.slice(0, 10));
-    }
-
-    congressTrades.sort((a, b) => {
-      const tb = new Date(b.disclosureDate || b.transactionDate || 0).getTime();
-      const ta = new Date(a.disclosureDate || a.transactionDate || 0).getTime();
-      return tb - ta;
-    });
-
-    const { data: profiles } = await admin
-      .from('user_interest_profiles')
-      .select('user_id, notification_prefs, ticker_scores')
-      .limit(500);
-
-    if (!profiles?.length) {
-      return NextResponse.json({ ok: true, sent: 0, reason: 'no_profiles' });
-    }
-
-    const subscribedUsers = profiles.filter((p) => {
-      const prefs = p.notification_prefs || {};
-      return prefs.congressional_trades !== false;
-    });
-
-    const tradesForNotifs = congressTrades.slice(0, 5);
-
-    for (const trade of tradesForNotifs) {
-      const symbol = (trade.symbol || trade.ticker || '').toUpperCase();
-      const representative = tradeRepresentative(trade);
-      const tradeTypeRaw = String(trade.type || trade.transactionType || 'Trade').toLowerCase();
-      const emoji = tradeTypeRaw.includes('purchase') || tradeTypeRaw.includes('buy') ? '🟢' : '🔴';
-      const fpBase = `${trade.transactionDate || trade.disclosureDate || ''}-${symbol}-${representative}`;
-      const fingerprint = `capitol-${fpBase}`.slice(0, 450);
-
-      const relevant = subscribedUsers.filter((profile) => {
-        const userTickers = profile.ticker_scores || {};
-        return !!(symbol && userTickers[symbol]) || congressTrades.length <= 3;
-      });
-      if (!relevant.length) continue;
-
-      /* One batched claim per trade instead of one lookup per user. */
-      // eslint-disable-next-line no-await-in-loop
-      const claimed = await claimDeliveries(
-        admin,
-        relevant.map((p) => ({ user_id: p.user_id, event_fingerprint: fingerprint })),
-      );
-      const typeLabel = trade.type || trade.transactionType || 'Trade';
-      const recipients = relevant.filter((p) => claimed.has(pairKey(p.user_id, fingerprint)));
-      // eslint-disable-next-line no-await-in-loop
-      await mapLimit(recipients, 5, async (profile) => {
-        const { error: insErr } = await insertNotificationAndPush(admin, {
-          user_id: profile.user_id,
-          type: 'inside-the-capitol',
-          title: `${emoji} ${representative} · ${typeLabel}${symbol ? ` ($${symbol})` : ''}`,
-          content: `Congressional trade disclosure${symbol ? ` for $${symbol}` : ''}. Check Inside the Capitol for details.`,
-          tickers: symbol ? [symbol] : [],
-        });
-        if (insErr) {
-          await releaseDelivery(admin, profile.user_id, fingerprint);
-          return;
-        }
-        totalSent += 1;
-      });
-    }
-
+  const { data: profiles, error: pe } = await admin
+    .from('user_interest_profiles')
+    .select('user_id, notification_prefs, ticker_scores')
+    .limit(500);
+  if (pe) return NextResponse.json({ ok: false, error: pe.message }, { status: 500 });
+  const plan = fresh.map((trade) => ({ trade, readers: readersOf(profiles, trade.ticker) }));
+  if (!capitolDelivery())
     return NextResponse.json({
       ok: true,
-      sent: totalSent,
-      trades: congressTrades.length,
+      sent: 0,
+      delivery: 'off',
+      fresh: fresh.length,
+      would_send: plan.reduce((s, p) => s + p.readers.length, 0),
     });
-  } catch (err) {
-    console.error('[capitol-notifs]', err);
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : String(err) },
-      { status: 500 },
+
+  let sent = 0;
+  for (const { trade, readers } of plan) {
+    if (!readers.length) continue;
+    const fingerprint = fingerprintOf(trade);
+    const symbol = String(trade.ticker).toUpperCase();
+    // eslint-disable-next-line no-await-in-loop
+    const claimed = await claimDeliveries(
+      admin,
+      readers.map((p) => ({ user_id: p.user_id, event_fingerprint: fingerprint })),
     );
+    const due = readers.filter((p) => claimed.has(pairKey(p.user_id, fingerprint)));
+    // eslint-disable-next-line no-await-in-loop
+    await mapLimit(due, 5, async (profile) => {
+      const { error: insErr } = await insertNotificationAndPush(admin, {
+        user_id: profile.user_id,
+        type: 'inside-the-capitol',
+        title: `${memberName(trade)} · ${kindOf(trade)} ($${symbol})`,
+        content: `Trade of ${trade.transaction_date} in $${symbol}, disclosed ${trade.disclosure_date}. See Inside the Capitol for details.`,
+        tickers: [symbol],
+      });
+      if (insErr) {
+        await releaseDelivery(admin, profile.user_id, fingerprint);
+        return;
+      }
+      sent += 1;
+    });
   }
+  return NextResponse.json({ ok: true, sent, delivery: 'on', fresh: fresh.length });
 }
 
 export const GET = cronRoute('notifications-generate-capitol', run, { ttlSeconds: 180 });

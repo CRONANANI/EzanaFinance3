@@ -1,6 +1,6 @@
 # SQL 11: closing the gaps in the count of model requests
 
-**Status: written December 28, 2026. Not run.** Needs SQL 9. Tested on a local database, after SQL 9 exactly as it
+**Status: run on production by the owner on December 29, 2026, about 03:10 UTC.** Its functions and column were checked after. Needs SQL 9. Tested on a local database, after SQL 9 exactly as it
 was installed (`npm run test:sonar-model-usage`). It changes functions and adds columns. No row is removed. Submissions
 from before it get a state, from what is stored about them (see "Earlier submissions").
 
