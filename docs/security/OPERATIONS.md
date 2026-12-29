@@ -1,4 +1,4 @@
-# Running SQL 7, and living with it
+# Running the site safely: what the owner does
 
 What the owner does, what to watch, and how to recover. No password, code or key ever goes into a chat.
 
@@ -57,8 +57,12 @@ This connection may not list them, so whether each is set is for the owner to se
 | -------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------- | --------------------------------------------------- |
 | `APP_CONTEXT_SECRET` | Signs which version (Personal, Partner, Organization) a session uses    | Reported not set. The sign-in code key stands in, which works | No. Open sessions return to Personal once | Yes                                           | `/api/readyz` with the monitor key says `dedicated` |
 | `ADMIN_LOCK_SECRET`  | The uptime monitor's key. It once opened admin tools and no longer does | Should be changed for that reason                             | No                                        | Yes, with the monitor changed the same minute | The monitor shows details again                     |
-| `ADMIN_EMAILS`       | Nothing. No code reads it                                               | Should be deleted                                             | No                                        | No                                            | `/admin/access` still opens                         |
+| `ADMIN_EMAILS`       | Nothing. No code, job, test or build reads it (searched December 28)    | Delete it                                                     | No                                        | No                                            | `/admin/access` still opens                         |
 | `ADMIN_MFA_ENFORCED` | Every admin tool asks for a second step                                 | Off                                                           | No                                        | Yes                                           | Part 7 below                                        |
+
+Order: `APP_CONTEXT_SECRET` first, alone. Then `ADMIN_LOCK_SECRET`: open the uptime monitor and Vercel side by side, save the
+new value in Vercel, redeploy, and when it is live paste the same value in the monitor. It may report one failed check
+in between. Then delete `ADMIN_EMAILS`. `ADMIN_MFA_ENFORCED` comes last, after the steps below.
 
 A value is good when it was made with `openssl rand -base64 48` in your own terminal, is used for one thing only,
 and is marked Sensitive.

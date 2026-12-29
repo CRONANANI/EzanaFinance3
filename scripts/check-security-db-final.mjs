@@ -423,6 +423,17 @@ test('SQL 8, 6 and 7 run in that order, twice, and quickly', (t) => {
      exact words. What it recorded is carried over, and the switch is not turned off a second time. */
   db(at('./fixtures/sql7-part-a-2026-12-28.sql'));
   db(at('./fixtures/sql7-part-b-list-2026-12-28.sql'));
+  /* And with its table rules on, half of them or all, whichever production has by then. */
+  const bare = (x) => x.replace(/^\s*begin;/, '').replace(/commit;\s*$/, '');
+  const tables = at('./fixtures/sql7-part-b-tables-2026-12-28.sql');
+  for (const times of [5, 10])
+    assert.match(
+      db(
+        `begin; ${tables.repeat(times)}; ${bare(r7)}; ${bare(list)}; ${partB.repeat(10 - times)}; select 'left ' || count(*) from second_step_gaps(); rollback;`,
+      ),
+      /left 0$/m,
+      `${times} of 10 runs done before the correction`,
+    );
   const switched = () => db(`select done_at, details from security_changes where id like '7A%'`);
   const first = switched();
   db(`select set_council_archived('${TWO}', true, '${P.owner}', 'before the upgrade')`);

@@ -129,6 +129,10 @@
 - An archived council (`organizations.is_active = false`) admits nobody. Resolve a seat with `getOrgMemberForUser`
   or check `councilIsOpen`; a database helper leaves out `archived_council_ids()`. Nothing deletes a council's records
   automatically (`docs/security/COUNCIL_RETENTION.md`).
+- No Server Action before the framework upgrade; a plain form posts to a route. No new exception in
+  `scripts/check-dependencies.mjs` without a reason and an end date. Every CI job is behind "Release gate".
+- A public research page is the text its owner approved (`public_page`), never rebuilt from the research.
+- A decision about a council's records is a line in `council_decisions`, never changed or deleted.
 - A link is made only by `/api/sonar/saved/[id]/publication`, after the reader saw the page and it was screened
   (`src/lib/sonar/publication.js`). Never send private research to a model to screen it.
 - A database change that alters people's choices runs once, recorded in `security_changes`, never judged by the data.
