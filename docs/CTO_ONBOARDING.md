@@ -122,8 +122,7 @@ returns, streaks, diversification; tested in
 ## 8. Database
 
 Supabase Postgres, RLS-first. Schema changes go through
-`supabase/migrations/*.sql` (also applied to prod via the Supabase MCP — keep
-both in sync). Conventions: `snake_case`, uuid PKs, `created_at`/`updated_at`
+files, as `docs/security/MIGRATIONS.md` says. Conventions: `snake_case`, uuid PKs, `created_at`/`updated_at`
 triggers. RLS helpers (`auth_org_ids()` etc.) are SECURITY DEFINER functions
 used inside policies — they must stay executable by `authenticated`. Tables
 with RLS enabled and no policies are deliberately service-role-only.

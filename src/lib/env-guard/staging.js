@@ -37,8 +37,34 @@ export function unsafeForStaging(env) {
   return no;
 }
 
+/** Production keys a preview of a branch has no need for. Names only. */
+export const NEVER_IN_PREVIEW = [
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'DATABASE_URL',
+  'STRIPE_SECRET_KEY',
+  'STRIPE_WEBHOOK_SECRET',
+  'PLAID_SECRET',
+  'ALPACA_API_SECRET',
+  'ALPACA_BROKER_API_SECRET',
+  'SNAPTRADE_CONSUMER_KEY',
+  'RESEND_API_KEY',
+  'VAPID_PRIVATE_KEY',
+  'CRON_SECRET',
+  'ADMIN_LOCK_SECRET',
+  'APP_CONTEXT_SECRET',
+  'TOKEN_ENCRYPTION_KEY',
+];
+
+/** Which of them this preview was given. The setting is Vercel's; this only makes a mistake visible. */
+export function keysInPreview(env) {
+  if (env.VERCEL_ENV !== 'preview' || env.EZANA_ENV === 'staging') return [];
+  return NEVER_IN_PREVIEW.filter((k) => String(env[k] || '').trim());
+}
+
 /** Called once when the server starts. */
 export function assertHarmlessStaging(env = process.env) {
+  const given = keysInPreview(env);
+  if (given.length) console.error('[preview-guard] this preview holds:', given.join(', '));
   if (env.EZANA_ENV !== 'staging') return;
   const no = unsafeForStaging(env);
   /* On Production a stray setting must not take the site down: it is reported instead. */

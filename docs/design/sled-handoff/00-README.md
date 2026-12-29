@@ -27,7 +27,7 @@ Kept exactly as shipped (NOT adopted from the handoff):
 | `03-TOKENS.css`           | Section-scoped tokens, both shells                                                          | Claude Design, unchanged |
 | `04-SPEC.md`              | The measured spec, formulas first                                                           | Claude Design, unchanged |
 | `05-ACCEPTANCE.md`        | Ship checklist                                                                              | Claude Design, unchanged |
-| `06-prototype.html`       | Full prototype source                                                                       | Claude Design, unchanged |
+| `06-prototype.html`       | Full prototype source                                                                       | Kept in the private notes: a page that runs, not a document |
 | `07-EZANA-INTEGRATION.md` | Frozen typography and chart rules, chart-beat mapping, preserved code, acceptance additions | v2                       |
 
 Prototype: https://claude.ai/artifact/QnSH28NkHEqipT7ovpkz1k

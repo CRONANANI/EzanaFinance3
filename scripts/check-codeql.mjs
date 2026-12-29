@@ -45,7 +45,8 @@ export function listFaults(accepted) {
     const at = `${a.rule} in ${a.file}`;
     if (!a.rule || !a.file || /[*]/.test(a.file)) no.push(`${at}: name one rule and one file`);
     if (!(a.reason?.length >= 30)) no.push(`${at}: say why it is not a weakness here`);
-    if (!a.owner) no.push(`${at}: no owner`);
+    for (const k of ['owner', 'severity', 'component', 'exposure', 'mitigation', 'plan'])
+      if (!a[k]) no.push(`${at}: no ${k}`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a.until || '')) no.push(`${at}: no end date`);
     if (!Number.isInteger(a.count) || a.count < 1)
       no.push(`${at}: how many findings does it cover?`);

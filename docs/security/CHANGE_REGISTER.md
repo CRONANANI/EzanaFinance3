@@ -4,27 +4,28 @@ One row for each change to the production database. A public file, so it says wh
 text is, and nothing about when it runs, what it found, or what is still open. Those are in the private operations
 notes (`PUBLIC_AND_PRIVATE.md`), and an agent asks the owner for them.
 
-| Change                                     | Purpose                                                                          |
-| ------------------------------------------ | -------------------------------------------------------------------------------- |
-| `sql/1_ADMIN_ROLES.md`                     | administrative roles                                                             |
-| `sql/2_COUNCIL_MEMBERSHIP.md`              | the owner's place in the test council                                            |
-| `sql/3_PARTNER_FLAGS.md`                   | partner flags                                                                    |
-| `sql/4_DATABASE_RULES.md`                  | database rules for councils and private data                                     |
-| `sql/5_SECURITY_LOG.md`                    | protect and trim the security log                                                |
-| `sql/6_COUNCIL_GOVERNANCE.md`              | who may change what inside a council                                             |
-| `sql/7_PRIVATE_BY_DEFAULT.md`              | private by default, and the second sign-in step in the database                  |
-| `sql/8_ADMIN_HARDENING.md`                 | a Super Admin who can always sign in                                             |
-| `sql/9_SONAR_MODEL_USAGE.md`               | one count of Sonar's model requests                                              |
-| `sql/10_ORGANIZATION_LICENCES.md`          | what a council's licence includes                                                |
-| `sql/11_SONAR_MODEL_USAGE_FORWARD.md`      | closing the gaps in the count of model requests                                  |
-| `sql/12_ORGANIZATION_LICENCE_LIFECYCLE.md` | renewing a council's licence                                                     |
-| `sql/13_SIGN_IN_CODES.md`                  | emailed sign-in codes                                                            |
-| `sql/14_POLITICIAN_RETURNS.md`             | the results of the politician returns job can be stored                          |
-| `sql/15_FILING_STATES.md`                  | every 13F filing has a state, and a quarter's count is honest                    |
-| `sql/16_COMPANY_OUTLOOK.md`                | guidance, segments and debt read from company filings                            |
-| `sql/17_FACT_VERSIONS.md`                  | reported figures as first published, and each later change                       |
-| `sql/18_13F_SIGNIFICANCE.md`               | which managers are missing from a 13F quarter, and how much they held            |
-| `sql/19_RESEARCH_UNIVERSES.md`             | one ownership count for many companies, and later changes to a figure told apart |
+| Change                                     | Purpose                                                                             |
+| ------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `sql/1_ADMIN_ROLES.md`                     | administrative roles                                                                |
+| `sql/2_COUNCIL_MEMBERSHIP.md`              | the owner's place in the test council                                               |
+| `sql/3_PARTNER_FLAGS.md`                   | partner flags                                                                       |
+| `sql/4_DATABASE_RULES.md`                  | database rules for councils and private data                                        |
+| `sql/5_SECURITY_LOG.md`                    | protect and trim the security log                                                   |
+| `sql/6_COUNCIL_GOVERNANCE.md`              | who may change what inside a council                                                |
+| `sql/7_PRIVATE_BY_DEFAULT.md`              | private by default, and the second sign-in step in the database                     |
+| `sql/8_ADMIN_HARDENING.md`                 | a Super Admin who can always sign in                                                |
+| `sql/9_SONAR_MODEL_USAGE.md`               | one count of Sonar's model requests                                                 |
+| `sql/10_ORGANIZATION_LICENCES.md`          | what a council's licence includes                                                   |
+| `sql/11_SONAR_MODEL_USAGE_FORWARD.md`      | closing the gaps in the count of model requests                                     |
+| `sql/12_ORGANIZATION_LICENCE_LIFECYCLE.md` | renewing a council's licence                                                        |
+| 13                                         | Not used. It was for a sign-in code by email, which was retired before anything ran |
+| `sql/14_POLITICIAN_RETURNS.md`             | the results of the politician returns job can be stored                             |
+| `sql/15_FILING_STATES.md`                  | every 13F filing has a state, and a quarter's count is honest                       |
+| `sql/16_COMPANY_OUTLOOK.md`                | guidance, segments and debt read from company filings                               |
+| `sql/17_FACT_VERSIONS.md`                  | reported figures as first published, and each later change                          |
+| `sql/18_13F_SIGNIFICANCE.md`               | which managers are missing from a 13F quarter, and how much they held               |
+| `sql/19_RESEARCH_UNIVERSES.md`             | one ownership count for many companies, and later changes to a figure told apart    |
+| `sql/20_WATCH_FACTS.md`                    | two counts for the security watch                                                   |
 
 ## Never done without a separate yes
 
