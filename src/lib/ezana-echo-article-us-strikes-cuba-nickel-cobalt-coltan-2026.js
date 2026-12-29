@@ -32,11 +32,10 @@ export const usStrikesCubaNickelCobaltColtan2026 = {
   excerpt:
     'US jets hit Havana on December 28th over drones, not mines. But Washington had already sanctioned Cuba’s nickel industry and licensed fuel for its biggest mine. Cuba holds 500,000 tonnes of cobalt, the fifth-largest reserve on earth. Coltan, the mineral many now mention, does not appear in US geological records for the island.',
   heroImage: {
-    src: '/images/ezana-echo/us-strikes-cuba-nickel-cobalt-coltan-2026-hero.png',
-    alt: 'Illustration of an island cut open at dusk: green and blue ore glows in red earth beneath palms and a processing plant, one pocket is outlined but empty, and two jets cross the sky.',
-    caption:
-      'Green for nickel, blue for cobalt, and an empty pocket where the coltan is supposed to be. Illustration: Ezana.',
-    position: '70% 45%',
+    src: '/images/ezana-echo/us-strikes-cuba-nickel-cobalt-coltan-2026-hero-v2.webp',
+    alt: 'The Cuban and American flags flying from separate poles against a cloudy sky.',
+    caption: 'The flags of Cuba and the United States. File photo.',
+    position: '60% 55%',
   },
   category: 'commodities-energy',
   subcategory: 'Critical Minerals',
