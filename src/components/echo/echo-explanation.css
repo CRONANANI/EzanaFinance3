@@ -1,6 +1,6 @@
 /* The explanation of a highlighted term (EchoKeywordPopup), and the terms themselves.
-   Emerald with a light gloss; the tables, timelines and notes inside it are white so their
-   own colours read. Tokens only. */
+   The card is the pricing page's Advanced card: the emerald metal, a lit top edge, bone text.
+   Nothing inside it has a box of its own; hairlines separate the parts. Tokens only. */
 
 /* ── The term in the text ───────────────────────────────────── */
 .ekp-keyword-span {
@@ -37,19 +37,20 @@
 
 /* ── The card ───────────────────────────────────────────────── */
 .ekp {
+  --ekp-ink: var(--brand-band-bone);
+  --ekp-ink-soft: color-mix(in srgb, var(--brand-band-bone) 94%, transparent);
+  --ekp-line: color-mix(in srgb, var(--brand-band-bone) 20%, transparent);
+
   position: relative;
   display: flex;
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, white 7%, var(--emerald)) 0%,
-    var(--emerald) 34%,
-    var(--emerald-text) 100%
-  );
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
-  color: white;
+  background: var(--brand-band-metal);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 12px 28px -12px rgb(0 0 0 / 0.45);
+  color: var(--ekp-ink);
   font-family: var(--font-sans);
   animation: ekp-in 0.2s ease-out;
 }
@@ -80,6 +81,8 @@
   padding: 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ekp-line) transparent;
 }
 @keyframes ekp-in {
   from {
@@ -102,22 +105,18 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 55%;
-  background: linear-gradient(
-    100deg,
-    transparent 0%,
-    rgb(255 255 255 / 0.13) 50%,
-    transparent 100%
-  );
-  transform: translateX(-120%);
+  /* A straight gradient, slanted as a whole: both sides fade out, so no edge shows. */
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.1) 50%, transparent 100%);
+  transform: translateX(-160%) skewX(-14deg);
   animation: ekp-shimmer 3s ease-in-out infinite;
 }
 @keyframes ekp-shimmer {
   0% {
-    transform: translateX(-120%);
+    transform: translateX(-160%) skewX(-14deg);
   }
   55%,
   100% {
-    transform: translateX(240%);
+    transform: translateX(260%) skewX(-14deg);
   }
 }
 .ekp.is-offscreen .ekp-shimmer::before {
@@ -140,7 +139,7 @@
   border: 0;
   border-radius: var(--radius-md);
   background: rgb(0 0 0 / 0.18);
-  color: white;
+  color: var(--ekp-ink);
   font-size: 12px;
   cursor: pointer;
 }
@@ -161,11 +160,11 @@
   line-height: 16px;
 }
 .ekp-eyebrow {
-  color: rgb(255 255 255 / 0.86);
+  color: var(--ekp-ink);
 }
 .ekp .ekp-title {
   margin: 2px 32px 8px 0;
-  color: white;
+  color: var(--ekp-ink);
   font-size: 17px;
   font-weight: 700;
   line-height: 1.25;
@@ -173,31 +172,30 @@
 }
 .ekp .ekp-definition {
   margin: 0;
-  color: white;
+  color: var(--ekp-ink);
   font-size: 13px;
   line-height: 1.55;
 }
 
-/* ── What is nested in it, on white ─────────────────────────── */
+/* ── The parts under the definition, on the same metal ──────── */
 .ekp-template:not(:empty),
 .ekp-realworld,
 .ekp-course-link {
   margin-top: 12px;
-  padding: 12px;
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  color: var(--text-primary);
+  padding-top: 12px;
+  border-top: 1px solid var(--ekp-line);
+  color: var(--ekp-ink);
 }
 .ekp-template-title,
 .ekp-realworld-label,
 .ekp-course-eyebrow,
 .ekp-formula-example-label {
   margin-bottom: 6px;
-  color: var(--emerald-text);
+  color: var(--ekp-ink);
 }
 .ekp .ekp-realworld-text {
   margin: 0;
-  color: var(--text-primary);
+  color: var(--ekp-ink);
   font-size: 12.5px;
   line-height: 1.55;
 }
@@ -214,7 +212,7 @@
   gap: 8px;
 }
 .ekp-timeline-year {
-  color: var(--emerald-text);
+  color: var(--ekp-ink);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
@@ -227,7 +225,7 @@
 }
 .ekp-timeline-detail,
 .ekp-comparison-footnote {
-  color: var(--text-muted);
+  color: var(--ekp-ink-soft);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -236,7 +234,7 @@
   display: grid;
   gap: 2px;
   padding: 8px 0;
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--ekp-line);
   font-size: 12.5px;
   line-height: 1.5;
 }
@@ -250,7 +248,7 @@
 }
 .ekp-comparison-cell > span {
   display: block;
-  color: var(--text-muted);
+  color: var(--ekp-ink-soft);
   font-size: 11px;
 }
 .ekp-comparison-label {
@@ -281,7 +279,9 @@
   font-size: 12.5px;
   line-height: 22px;
 }
+.ekp-schema-dot,
 .ekp-formula-tier-dot {
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -295,6 +295,9 @@
   gap: 10px;
 }
 .ekp-schema-node-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 12.5px;
   font-weight: 700;
   line-height: 18px;
@@ -305,6 +308,7 @@
   gap: 2px 10px;
 }
 .ekp-schema-pill {
+  color: var(--ekp-ink-soft);
   font-size: 12px;
   line-height: 18px;
 }
@@ -318,12 +322,12 @@
   text-decoration: underline;
 }
 .ekp-course-link:focus-visible {
-  outline: 2px solid white;
+  outline: 2px solid var(--ekp-ink);
   outline-offset: 2px;
 }
 .ekp-course-icon,
 .ekp-course-arrow {
-  color: var(--emerald-text);
+  color: var(--ekp-ink);
 }
 .ekp-course-text {
   flex: 1;
@@ -333,7 +337,7 @@
   margin-bottom: 0;
 }
 .ekp-course-title {
-  color: var(--text-primary);
+  color: var(--ekp-ink);
   font-size: 13px;
   font-weight: 600;
 }
