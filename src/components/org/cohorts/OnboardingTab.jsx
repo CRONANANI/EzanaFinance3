@@ -213,7 +213,7 @@ export function OnboardingTab({
         </div>
 
         <div className="coh-kpis" aria-busy={loading || undefined}>
-          <div className="tcc-kpistrip coh-kpistrip--4" role="list" aria-label="Onboarding figures">
+          <div className="ds-smetrics" role="list" aria-label="Onboarding figures">
             <Kpi icon="bi-person-plus" label="Enrolled" loading={loading} na={failed}>
               {failed ? NA : (s.enrolled ?? 0)}
             </Kpi>

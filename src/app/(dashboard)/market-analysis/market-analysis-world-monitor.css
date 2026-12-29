@@ -1271,7 +1271,7 @@ body.light-mode .ma-ticker-sep {
 
 .ma-city-source-card {
   padding: 0.625rem;
-  background: color-mix(in srgb, var(--emerald) 6%, var(--card-bg));
+  background: var(--surface-nested);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
 }
@@ -1426,7 +1426,7 @@ body.light-mode .ma-ticker-sep {
 }
 
 .ma-city-source-card {
-  background: var(--card-bg);
+  background: var(--surface-nested);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   padding: 12px;
@@ -2247,7 +2247,6 @@ body.light-mode .ma-ticker-sep {
   padding: 0.7rem 0.85rem;
   border-radius: var(--radius-lg);
   background: rgba(59, 130, 246, 0.1);
-  border: 1px solid rgba(59, 130, 246, 0.4);
   color: #dbeafe;
   margin-bottom: 1rem;
   text-decoration: none;
@@ -2257,7 +2256,6 @@ body.light-mode .ma-ticker-sep {
 }
 .isr-polymarket-banner:hover {
   background: rgba(59, 130, 246, 0.15);
-  border-color: rgba(96, 165, 250, 0.55);
 }
 .isr-polymarket-banner-icon {
   flex-shrink: 0;

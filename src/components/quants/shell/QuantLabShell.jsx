@@ -1,3 +1,4 @@
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { Suspense } from 'react';
 import { Badge, Heading } from '@/components/ds';
 import { QuantLabSidebar } from './QuantLabSidebar';
@@ -55,6 +56,21 @@ export function QuantSection({ title, minor = false, actions, children, ...rest 
  * 'up', 'down' or 'muted'. A value the data cannot supply is passed as 'N/A'.
  */
 export function QuantStatStrip({ cells, dense = false, label }) {
+  if (!dense)
+    return (
+      <SummaryMetrics label={label}>
+        {cells.map((c) => (
+          <SummaryMetric
+            key={c.label}
+            label={c.label}
+            context={c.sub}
+            tone={{ up: 'pos', down: 'neg', muted: 'muted' }[c.tone]}
+          >
+            {c.value}
+          </SummaryMetric>
+        ))}
+      </SummaryMetrics>
+    );
   const toneClass = { up: 'qlx-up', down: 'qlx-down', muted: 'qlx-muted' };
   return (
     <div className={`qlx-strip${dense ? ' qlx-strip--four' : ''}`} role="group" aria-label={label}>

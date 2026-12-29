@@ -373,7 +373,21 @@ function HeroBleed({ hero, options, month, onChange }) {
       className={`ech-hero ech-hero--photo${hero.imageLayout === 'stack' ? ' ech-hero--stack' : ''}`}
       aria-labelledby="ech-aotm-title"
     >
-      <div className="ech-hero__media" aria-hidden="true">
+      {/* The full-size photo is converted on its first request, which can take seconds. A small
+          copy sits under it, so the hero is never an empty panel in the meantime. */}
+      <div
+        className="ech-hero__media"
+        aria-hidden="true"
+        style={
+          hero.image.startsWith('/')
+            ? {
+                backgroundImage: `url("/_next/image?url=${encodeURIComponent(hero.image)}&w=640&q=75")`,
+                backgroundSize: 'cover',
+                backgroundPosition: hero.imagePosition || 'center',
+              }
+            : undefined
+        }
+      >
         <Image
           src={hero.image}
           alt=""

@@ -52,3 +52,4 @@ sonar-skills/
 
 # Fixtures cut from real filings: their exact markup is what the parsers are tested on.
 scripts/fixtures/
+scripts/lib/live-catalogue.json

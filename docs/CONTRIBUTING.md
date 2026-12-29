@@ -1,5 +1,9 @@
 # Contributing — Ezana Finance
 
+The repository is public. **It has no open-source licence**: reading it is welcome, reuse needs permission. Ask in an
+issue before writing code. Security matters go through `SECURITY.md`, never an issue. A pull request from a fork runs its
+checks without any secret, after a maintainer allowed the run.
+
 Short and practical. Read this before opening your first PR.
 
 ---

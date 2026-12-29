@@ -24,15 +24,15 @@ export async function councilMemberPostingRefusal(db, userId) {
   try {
     const { data, error } = await db
       .from('org_members')
-      .select('id')
+      .select('id, organizations (is_active)')
       .eq('user_id', userId)
-      .eq('is_active', true)
-      .limit(1);
+      .eq('is_active', true);
     if (error) {
       console.error('[community posts] council membership check', error.message);
       return null;
     }
-    if (Array.isArray(data) && data.length > 0) {
+    /* Someone whose council is archived has no council community to post in. */
+    if (Array.isArray(data) && data.some((m) => m.organizations?.is_active !== false)) {
       return { status: 403, error: COUNCIL_POSTING_ERROR };
     }
     return null;

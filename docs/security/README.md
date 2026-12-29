@@ -1,5 +1,8 @@
 # Security: administrators, private data and the rules that hold them
 
+**Everyone can read this repository, its history and its workflow logs.** Nothing here may depend on being secret.
+What belongs here and what does not: `PUBLIC_AND_PRIVATE.md`. Reporting a weakness: `SECURITY.md`.
+
 Start with `docs/AUTH_AND_APPLICATION_CONTEXT.md` for how a person signs in and which version of
 Ezana they use. This page covers administrative rights, the security log and what to do when
 something goes wrong. `ADMIN_ROUTES.md` lists every administrative operation; `sql/` holds the
@@ -43,6 +46,7 @@ ownership check.
 
 ## Two-step sign-in
 
+- An administrator without a second step does not meet the rule, whatever the switch below says.
 - An account with a second step must use it, on pages and on every API. `MFA_ENFORCED=false` is the
   emergency switch for both.
 - Changing roles always needs a second step from the last hour.
@@ -95,22 +99,54 @@ Nobody is signed out for it, and no answer is remembered: a lock counts on the n
 
 ## Councils
 
-- Ranks, titles, reporting lines, terms and permissions: executives only. The last one stays.
-- Research: only the author changes the words. Managers review. Approved work is archived, never
-  deleted, and each change keeps the earlier version.
-- A file is deleted by whoever uploaded it or an executive, never from approved research.
-- A vote belongs to the person who cast it, while voting is open.
-- An interviewer sees and scores only the applicants a manager assigned to them.
+- Ranks, titles, reporting lines, terms and permissions: executives only. The last one stays, also
+  when an account is closed.
+- A pitch moves one stage at a time, through one route. The thesis, the models and the sign-offs are
+  fixed from Cross-Desk Review on. Approval needs a closed vote that met quorum and passed.
+- A vote belongs to the person who cast it, and counts only when cast in an open session. A recusal
+  stands. The terms are fixed once the session opens.
+- Research: only the author changes the words. Approved work never goes back to draft and is archived,
+  never deleted, and each change keeps the whole earlier version.
+- A file is read with its document, and deleted by whoever uploaded it or an executive, never from
+  approved research.
+- Recruiting: executives, and a portfolio manager an executive gave "Manage recruiting". Everyone else
+  sees only the applicants assigned to them. A submitted score is final.
 - Every read and write names one council, and the caller is an active member of it.
 
-The app holds these rules today. The database holds them too once `sql/6_COUNCIL_GOVERNANCE.md` runs.
+The app holds these rules, and since `sql/6_COUNCIL_GOVERNANCE.md` ran on December 28, 2026 the database
+holds them too, for the app's own server as well.
 
 ## Private and shared in Sonar
 
 `src/lib/sonar/data-scope.js` puts every run in one scope: public, personal, council, partner or
 attachment. Only a public run, built only on sources in its `PUBLIC_SOURCES` list, enters shared
 memory. An unknown source, and anything built on a private run, is private. A stored row is checked
-again when it is read. A public link ends after 90 days, and never opens council research.
+again when it is read.
+
+**Public links.** Only the owner makes one, only for a run recorded as public, and never while they are a
+council member or partner. So a council cannot publish research by link at all today: it shares inside,
+through its own reports. If someone made a link and then joined a council, the link still shows their
+earlier personal research. A link shows the question, headline, summary, takeaways and sources, nothing
+else. It ends after 90 days, when the owner turns it off, when the account is locked or closed, or when
+the run behind it is gone.
+
+**Files.** A signed link to a private file works for 5 minutes (10 for competition judges) and cannot be
+called back in that time. A former member gets no new one.
+
+### Who may share research by link
+
+Where it was made decides, not what else the account may open. `isPublishable()` in
+`src/lib/sonar/data-scope.js` and `sonar_run_public()` in the database ask the same: the person's own finished
+run, made in Personal, from public sources only, recorded so by the server. A partner, a council member and a
+Super Admin are treated like anyone else. The public page is built from the stored run, never the saved copy.
+
+### What needs the second step in the database
+
+`protected-resources.json` is the list, decided by people. For a new table, view, browser-callable function or
+bucket: add it there, run `node scripts/protected-resources.mjs --write`, and put its rule and its line for
+`protected_resources` in the migration that creates it. `npm run test:protected-resources` fails without the
+decision, and `select * from second_step_gaps()` on production shows what does not match. A zero there means the
+database matches the list, not that the list is right.
 
 ## Secrets
 
@@ -118,13 +154,14 @@ Generate each with `openssl rand -base64 48`, in your own terminal. Set it in Ve
 Settings, Environment Variables, Production, marked Sensitive), then redeploy. Never paste one into a
 chat, a ticket or a file in this repository.
 
-| Setting                       | Do                                                                | What happens                                           | Check                                                  |
-| ----------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
-| `APP_CONTEXT_SECRET`          | Add. Until then the sign-in code key stands in                    | Open sessions return to Personal once, still signed in | `/api/readyz` with the monitor key says `dedicated`    |
-| `CRON_SECRET`                 | Make sure it is its own value. Change once a year                 | Vercel sends the new one by itself                     | The next scheduled job answers 200                     |
-| `ADMIN_LOCK_SECRET`           | Change, since it once opened admin tools                          | Update the uptime monitor with it                      | The monitor shows details again                        |
-| `COMPETITIONS_SERVICE_SECRET` | Leave unset unless a script starts competitions. Set its end date | None when unset                                        | `PATCH /api/admin/competitions` without it answers 401 |
-| `ADMIN_EMAILS`                | Delete                                                            | None: it is not read                                   | `/admin/access` still opens for you                    |
+| Setting                       | For                                                                    |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| `APP_CONTEXT_SECRET`          | Signs which version of Ezana a session uses                            |
+| `CRON_SECRET`                 | Scheduled jobs. Its own value, changed once a year                     |
+| `ADMIN_LOCK_SECRET`           | The uptime monitor reads health details with it. It opens nothing else |
+| `COMPETITIONS_SERVICE_SECRET` | Unset unless a script starts competitions. Has an end date             |
+
+Which are set, and when each was last changed, is in the private notes.
 
 To change `APP_CONTEXT_SECRET` later, move the old value to `APP_CONTEXT_SECRET_PREVIOUS` for a day.
 A key that may have leaked is changed at once, without that step.
@@ -141,19 +178,14 @@ Every database change is a file in `sql/` and follows the same order. `CHANGE_RE
 5. Run it when few people are on. Each file sets a short lock timeout: if it cannot get the lock it
    stops with nothing changed. Try again later.
 6. Run its "Check" part, then one ordinary action as a member, a manager and an outsider.
-7. If something breaks, correct the one rule or switch that feature off. Do not bring back a rule that
-   let one council see another.
+7. If something breaks, in this order: correct the one rule with a small new file; pause that one
+   feature; or, with the owner's yes, one supervised correction in one transaction. Never leave a rule
+   switched off, and never bring back one that let one council see another. Run the "Check" part again.
 
-## If the owner is locked out
+## Two-step sign-in for administrators, and losing it
 
-1. Sign in to the Supabase dashboard (separate from Ezana's own sign-in).
-2. Open the SQL editor and run step 2 of `sql/1_ADMIN_ROLES.md` with the right user id.
-3. If the second step is lost: in Supabase, Authentication, Users, remove that account's factor,
-   then set up a new one.
-4. If `ADMIN_MFA_ENFORCED` is on and nobody can pass it, set it to `false` in Vercel and redeploy.
-
-There is no back door in the app. Keep two people able to reach the Supabase project, each with
-two-step sign-in on Supabase, Vercel and GitHub.
+The steps to turn on the requirement, and to get back in after losing a device, are in the private notes. There is
+no back door in the app: the way back is the owner's own Supabase account.
 
 ## Adding or changing an administrative tool
 
@@ -176,8 +208,10 @@ new service-role query on private data, and any access rule in the database.
 On GitHub these run in their own job, "Security gates", so an unrelated formatting problem cannot keep
 them from running.
 
-`npm run test:security-db` runs the proposed SQL on a throwaway local Postgres with a copy of the
-live council rules.
+`npm run test:security-db` (SQL 1 to 5) and `npm run test:security-db-final` (SQL 6 to 8) run the
+files as written on a throwaway local Postgres. The second one is built from the live structure
+(`scripts/lib/live-council-schema-full.sql`), acts as fifteen kinds of person, and has real
+connections compete: two executives leaving, sixteen voters against a closing vote, two Super Admins.
 
 ## The rules that must hold
 
@@ -194,7 +228,10 @@ live council rules.
 | Private Sonar work never reaches shared memory                | `sonar-scope`                                         |
 | Nothing sensitive goes on when the permission check fails     | `fail-closed`, `admin-security`                       |
 | Nothing sensitive an administrator does goes unrecorded       | `admin-security`                                      |
-| Nobody changes another member's vote                          | `security-db`                                         |
+| Nobody changes another member's vote                          | `security-db-final`                                   |
+| A rule holds for the app's own server too                     | `security-db-final`                                   |
+| A decision needs its vote, and history is kept                | `security-db-final`, `council-governance`             |
+| A public link shows public work only                          | `security-db-final`, `sonar-scope`                    |
 | No secret in the repository, and none printed                 | `security-invariants`                                 |
 | No database change without a check and a way back             | `security-invariants`                                 |
 

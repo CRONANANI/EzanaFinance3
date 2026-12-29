@@ -75,7 +75,6 @@ export function PerfStatCard({ stat }) {
         style={{
           height: 4,
           background: page.surfaceAlt,
-          border: `1px solid ${page.border}`,
           borderRadius: shape.radius.pill,
           overflow: 'hidden',
         }}

@@ -2,6 +2,41 @@
 
 Read `CLAUDE.md` first; it is the full set of project rules for any coding agent.
 
+## This repository is public
+
+- Everyone can read the code, the history, commit messages, pull requests, workflow logs and artifacts. That is on
+  purpose. Never change the visibility.
+- Write commit messages and pull requests for strangers: what changed, never how to abuse what it fixes.
+- Never commit a key, a real account, council or customer id, an email address, an export, someone's research, or a
+  report on what is still open in production. `docs/security/PUBLIC_AND_PRIVATE.md` says what goes where. Findings go to
+  the owner as a file. `docs/private/` is ignored by git.
+- A key that was committed is leaked, also after deletion: tell the owner to change it at the provider.
+- No control may depend on the code being secret.
+- Code from a fork never runs with a secret or a write token: no `pull_request_target`, no `workflow_run` on it,
+  actions pinned to a commit, keys only in the step that needs them (`npm run test:security-invariants`).
+
+## Git workflow
+
+- **Work on a branch and open a pull request into `main`** (owner's decision, December 28, 2026; it replaces pushing
+  straight to `main`). Names: `feature/`, `fix/`, `security/`, `refactor/`, `infra/`, `hotfix/`. Start from the newest `main`.
+- "Push to main" from the owner means: get it into `main` this way, and finish it. Open the pull request, wait for
+  **Release gate**, merge when it is green, and check that the new version is live. Do not leave it open and call it done.
+- The check has to be green for the very commit that goes in. Never skip, weaken or work around one, and never use
+  "Force Promote" in Vercel. An emergency is the owner's word, and is written down (`docs/security/RELEASES.md`).
+- **Several sessions work here at the same time.** One branch and one task for each session. Before merging, take in the newest
+  `main` and run the tests again. Never force-push `main` or a branch you did not make, never delete or rewrite
+  another session's branch, and never take back its change to settle a conflict: keep both, or ask.
+- Look for open pull requests on the same files first (`gh pr list`). Only one session at a time changes the production
+  database: read its state just before, because another may have changed it since.
+
+## Production database
+
+- When the owner approved a change, run it directly on Supabase and check it. Do not hand the file back to run by hand.
+- Needs, every time: the owner's yes for that change, a backup from today that the owner has seen, the "Before" part read
+  from production just now, its tests green, and the "Check" part afterwards. Stop at anything unexpected.
+- Never make something work by turning off row security, a trigger, the second sign-in step or a tenant rule.
+- Nothing destructive without its own yes: deleting records, purging a council, removing an administrator, changing keys.
+
 ## Sonar learning capture (mandatory)
 
 Any pull request or commit that materially changes Sonar's research behavior, response quality, analytical methodology, dataset selection, evidence retrieval, chart selection or response composition must include a corresponding learning artifact and regression evaluation, or an explicit documented explanation of why no learning event is applicable.
@@ -54,8 +89,16 @@ Details: `sonar-learning/README.md`, `docs/sonar/learning/SCLE_ARCHITECTURE.md`.
 - A sensitive operation needs its permission and an audit entry, or it does not run.
 - Nobody changes another member's vote, or the words of another member's research.
 - No secret in the repository, a log, a report or a chat.
+- A governance rule in the database holds for the service role too. No exemption for "the server", for
+  `pg_trigger_depth()` or for a setting a caller could send. When a rule and a route disagree, fix the route.
+- A pitch changes stage only in `/advance`, `/decision` and `/stage` (exit only). A decision needs its
+  closed vote. A missing meeting is not an open vote, a missing run is not public research.
+- Applicants, scores and application forms are read with the server's client after `applicantScope` or
+  `isRecruiter` (`src/lib/org-interviewers.js`), never with the member's own client.
+- Recovery never leaves a rule switched off: correct forward, pause the feature, or one supervised
+  transaction with the owner's yes (`docs/security/README.md`).
 - A production database change is a file in `docs/security/sql/` with a check and a recovery section, a
-  test in `test:security-db`, and the owner's approval. Correct forward; never reopen one council to
+  test in `test:security-db` or `test:security-db-final`, and the owner's approval. Correct forward; never reopen one council to
   another.
 - `npm run test:security-invariants` keeps a test behind each rule. What a test cannot judge needs a
   person's security review. `docs/security/README.md`.

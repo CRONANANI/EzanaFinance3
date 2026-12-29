@@ -103,7 +103,6 @@ export function EloRatingCard({ user }) {
             style={{
               height: 6,
               background: page.surfaceAlt,
-              border: `1px solid ${page.border}`,
               borderRadius: shape.radius.pill,
               overflow: 'hidden',
             }}
@@ -192,7 +191,6 @@ export function EloRatingCard({ user }) {
                     flex: 1,
                     height: 6,
                     background: page.surfaceAlt,
-                    border: `1px solid ${page.border}`,
                     borderRadius: shape.radius.pill,
                     overflow: 'hidden',
                   }}

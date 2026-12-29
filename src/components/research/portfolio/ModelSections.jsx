@@ -21,7 +21,10 @@ import {
   runScenarioAnalysis,
   runSensitivityAnalysis,
 } from '@/lib/stress-test';
-import { stressSector } from '@/lib/portfolio-research/model';
+import { ActionButton } from '@/components/ds';
+import { Segmented } from '@/components/dashboard/kit';
+import { modelVisible } from '@/lib/research/research-filters';
+import { holdingsKey, stressSector } from '@/lib/portfolio-research/model';
 import {
   VIEW_BASELINE,
   currentMix,
@@ -30,26 +33,31 @@ import {
   viewTilt,
 } from '@/lib/portfolio-research/illustrative-models';
 import { simulate } from '@/lib/portfolio-research/monte-carlo';
-import { Head, StateLine, TextToggle } from './Sections';
+import { Head, Method, TextToggle } from './Sections';
 import { NA, money, pct, tone } from './format';
 
-function Method({ title = 'Methodology and limitations', children }) {
+/** The heading of one tool, under the workspace's own h2. */
+function ToolHead({ title, sub, children }) {
   return (
-    <details className="pfw-method">
-      <summary>{title}</summary>
-      <div className="pfw-method__body">{children}</div>
-    </details>
+    <div className="pfw-head">
+      <div className="pfw-head__text">
+        <h3 className="pfw-tooltitle">{title}</h3>
+        <p className="pfw-sub">{sub}</p>
+      </div>
+      {children ? <div className="pfw-head__ctrl">{children}</div> : null}
+    </div>
   );
 }
 
 /* ── Scenario stress testing ────────────────────────────────────── */
 
-export function StressSection({ positions, sample }) {
+function StressTool({ positions, sample }) {
   const [mode, setMode] = useState('scenario');
   const [sector, setSector] = useState('Technology');
   const [shock, setShock] = useState(-10);
   const [scenarioId, setScenarioId] = useState('2008');
   const [result, setResult] = useState(null);
+  const holdings = holdingsKey(positions);
 
   /* The tables take { sector, marketValue }; Information Technology is "Technology"
      there. Unclassified equities keep a null sector (the scenario's broad factor). */
@@ -85,6 +93,7 @@ export function StressSection({ positions, sample }) {
         kind: 'sensitivity',
         ...r,
         rows,
+        holdings,
         context: `${shock > 0 ? '+' : ''}${shock}% in ${sector}`,
       });
     } else {
@@ -99,16 +108,21 @@ export function StressSection({ positions, sample }) {
         deltaUsd: b.deltaUsd,
         factor: b.beta,
       }));
-      setResult({ kind: 'scenario', ...r, rows, context: `${s?.label} (${s?.windowLabel})` });
+      setResult({
+        kind: 'scenario',
+        ...r,
+        rows,
+        holdings,
+        context: `${s?.label} (${s?.windowLabel})`,
+      });
     }
   };
 
   const after = result ? result.totalValue + result.deltaUsd : null;
 
   return (
-    <section className="pfw-sec pfw-sec--wide" aria-labelledby="pfw-stress-h">
-      <Head
-        id="pfw-stress-h"
+    <>
+      <ToolHead
         title="Scenario stress test"
         sub="Heuristic sector sensitivities, not a calibrated risk forecast"
       >
@@ -124,9 +138,9 @@ export function StressSection({ positions, sample }) {
             setResult(null);
           }}
         />
-      </Head>
-      <div className="pfw-split">
-        <div className="pfw-form">
+      </ToolHead>
+      <div className="pfw-tool">
+        <div className="pfw-form pfw-form--row">
           {mode === 'scenario' ? (
             <label className="pfw-field">
               <span>Scenario</span>
@@ -174,24 +188,28 @@ export function StressSection({ positions, sample }) {
               </label>
             </>
           )}
-          <button
-            type="button"
-            data-native-button
-            className="pfw-run"
+          <ActionButton
+            variant="primary"
+            icon="bi-lightning-charge"
             onClick={run}
             disabled={!positions.length}
           >
-            <i className="bi bi-lightning-charge" aria-hidden="true" /> Run
-          </button>
+            Run stress test
+          </ActionButton>
         </div>
         <div className="pfw-result" aria-live="polite">
           {!result ? (
-            <StateLine>
-              Choose a {mode === 'scenario' ? 'scenario' : 'sector and shock'} and run it on{' '}
-              {sample ? 'the sample' : 'these'} holdings.
-            </StateLine>
+            <p className="pfw-note">
+              Runs on {sample ? 'the sample' : 'these'} holdings at their last recorded values.
+            </p>
           ) : (
             <>
+              {result.holdings !== holdings ? (
+                <p className="pfw-note pfw-warn">
+                  <i className="bi bi-exclamation-triangle" aria-hidden="true" /> The portfolio has
+                  changed since this run. These results belong to the previous holdings.
+                </p>
+              ) : null}
               <dl className="pfw-stats">
                 <div>
                   <dt>Estimated impact</dt>
@@ -236,7 +254,7 @@ export function StressSection({ positions, sample }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {result.rows.slice(0, 8).map((r, i) => (
+                    {result.rows.map((r, i) => (
                       <tr key={`${r.label}-${i}`}>
                         <th scope="row" className="ds-num">
                           {r.label}
@@ -264,7 +282,7 @@ export function StressSection({ positions, sample }) {
         </div>
       </div>
       <div className="pfw-weather">
-        <p className="pfw-h3">All Weather comparison (model illustration)</p>
+        <h4 className="pfw-h3">All Weather comparison (model illustration)</h4>
         <div className="pfw-weather__rows">
           {weather.map((row) => (
             <span key={row.label}>
@@ -292,7 +310,7 @@ export function StressSection({ positions, sample }) {
             : ''}
         </p>
       </Method>
-    </section>
+    </>
   );
 }
 
@@ -317,7 +335,7 @@ function MixBar({ mix, label }) {
   );
 }
 
-export function OptimizationSection({ positions, cash, models }) {
+function AllocationTool({ positions, cash, models }) {
   const both = models.includes('mpt') && models.includes('bl');
   const [model, setModel] = useState(models[0] || 'mpt');
   const [risk, setRisk] = useState(55);
@@ -346,9 +364,8 @@ export function OptimizationSection({ positions, cash, models }) {
         ]);
 
   return (
-    <section className="pfw-sec pfw-sec--wide" aria-labelledby="pfw-opt-h">
-      <Head
-        id="pfw-opt-h"
+    <>
+      <ToolHead
         title="Allocation models"
         sub="Illustrative models, not optimizers: no efficient frontier or expected returns are computed"
       >
@@ -363,7 +380,7 @@ export function OptimizationSection({ positions, cash, models }) {
             onChange={setModel}
           />
         ) : null}
-      </Head>
+      </ToolHead>
       <div className="pfw-split">
         <div className="pfw-form">
           {active === 'mpt' ? (
@@ -497,13 +514,13 @@ export function OptimizationSection({ positions, cash, models }) {
           assigned a bucket. A research comparison: nothing is rebalanced.
         </p>
       </Method>
-    </section>
+    </>
   );
 }
 
 /* ── Monte Carlo ────────────────────────────────────────────────── */
 
-export function MonteCarloSection({ startValue }) {
+function MonteCarloTool({ startValue }) {
   const [start, setStart] = useState(() => Math.round(startValue > 0 ? startValue : 50000));
   const [monthly, setMonthly] = useState(1000);
   const [years, setYears] = useState(20);
@@ -514,14 +531,17 @@ export function MonteCarloSection({ startValue }) {
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  const inputs = [start, monthly, years, mean, vol, runs, goal].join('|');
+
   const run = () => {
     setBusy(true);
     /* Yield once so the busy state paints; 2,000 x 240 months runs in well under a second. */
     window.setTimeout(() => {
       try {
-        setResult(
-          simulate({ start, monthly, years, mean: mean / 100, vol: vol / 100, goal, runs }),
-        );
+        setResult({
+          ...simulate({ start, monthly, years, mean: mean / 100, vol: vol / 100, goal, runs }),
+          inputs,
+        });
       } finally {
         setBusy(false);
       }
@@ -542,13 +562,12 @@ export function MonteCarloSection({ startValue }) {
   );
 
   return (
-    <section className="pfw-sec pfw-sec--wide" aria-labelledby="pfw-mc-h">
-      <Head
-        id="pfw-mc-h"
+    <>
+      <ToolHead
         title="Monte Carlo simulation"
         sub="Simulated outcomes from your assumptions, not a forecast"
       />
-      <div className="pfw-split">
+      <div className="pfw-tool">
         <div className="pfw-form pfw-form--grid">
           {field('Starting value ($)', start, setStart, { min: 0 })}
           {field('Monthly contribution ($)', monthly, setMonthly)}
@@ -557,22 +576,19 @@ export function MonteCarloSection({ startValue }) {
           {field('Volatility (%/yr)', vol, setVol, { min: 0, step: 0.5 })}
           {field('Simulations', runs, setRuns, { min: 100, max: 10000, step: 100 })}
           {field('Goal ($)', goal, setGoal, { min: 0 })}
-          <button
-            type="button"
-            data-native-button
-            className="pfw-run"
-            onClick={run}
-            disabled={busy}
-          >
-            <i className="bi bi-lightning-charge" aria-hidden="true" /> Run{' '}
-            {Number(runs).toLocaleString()} simulations
-          </button>
+          <ActionButton variant="primary" icon="bi-lightning-charge" onClick={run} disabled={busy}>
+            Run {Number(runs).toLocaleString()} simulations
+          </ActionButton>
         </div>
         <div className="pfw-result" aria-live="polite">
-          {!result ? (
-            <StateLine>Set the assumptions and run the simulation.</StateLine>
-          ) : (
+          {!result ? null : (
             <>
+              {result.inputs !== inputs ? (
+                <p className="pfw-note pfw-warn">
+                  <i className="bi bi-exclamation-triangle" aria-hidden="true" /> The assumptions
+                  have changed since this run. Run it again to update the results.
+                </p>
+              ) : null}
               <dl className="pfw-stats">
                 <div>
                   <dt>Goal reached</dt>
@@ -678,6 +694,7 @@ export function MonteCarloSection({ startValue }) {
               <div
                 className="pfw-chart"
                 style={{ height: 110 }}
+                role="img"
                 aria-label="Distribution of simulated final values"
               >
                 <ResponsiveContainer width="100%" height="100%">
@@ -730,6 +747,64 @@ export function MonteCarloSection({ startValue }) {
           forecasts or guarantees.
         </p>
       </Method>
+    </>
+  );
+}
+
+/* ── The workspace ──────────────────────────────────────────────── */
+
+/**
+ * The three tools behind one row of tabs. Every panel stays mounted and only the chosen one is
+ * shown, so inputs and results survive a change of tab and nothing runs again. The parent keys
+ * this by portfolio, so choosing another portfolio starts clean.
+ */
+export function ModelingWorkspace({ models, positions, cash, startValue, sample }) {
+  const allocationModels = [
+    modelVisible(models, 'mpt') ? 'mpt' : null,
+    modelVisible(models, 'black_litterman') ? 'bl' : null,
+  ].filter(Boolean);
+  const tabs = [
+    modelVisible(models, 'stress') ? { value: 'stress', label: 'Scenario stress test' } : null,
+    allocationModels.length ? { value: 'allocation', label: 'Allocation models' } : null,
+    modelVisible(models, 'monte_carlo')
+      ? { value: 'monte-carlo', label: 'Monte Carlo simulation' }
+      : null,
+  ].filter(Boolean);
+  const [picked, setPicked] = useState('stress');
+  if (!tabs.length) return null;
+  const tab = tabs.some((t) => t.value === picked) ? picked : tabs[0].value;
+  const panels = {
+    stress: <StressTool positions={positions} sample={sample} />,
+    allocation: <AllocationTool positions={positions} cash={cash} models={allocationModels} />,
+    'monte-carlo': <MonteCarloTool startValue={startValue} />,
+  };
+  return (
+    <section className="pfw-sec" aria-labelledby="pfw-models-h">
+      <Head
+        id="pfw-models-h"
+        title="Portfolio modeling"
+        sub="Research tools on the holdings above. Nothing here places or prepares trades"
+      >
+        <Segmented
+          words
+          tabs="pfw-models"
+          label="Portfolio modeling tool"
+          options={tabs}
+          value={tab}
+          onChange={setPicked}
+        />
+      </Head>
+      {tabs.map((t) => (
+        <div
+          key={t.value}
+          role="tabpanel"
+          id={`pfw-models-panel-${t.value}`}
+          aria-labelledby={`pfw-models-tab-${t.value}`}
+          hidden={t.value !== tab}
+        >
+          {panels[t.value]}
+        </div>
+      ))}
     </section>
   );
 }

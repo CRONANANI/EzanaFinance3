@@ -14,6 +14,7 @@ export const ASSIGNABLE_PERMISSIONS = [
   'create_events',
   'approve_deliverables',
   'send_to_team',
+  'manage_recruiting',
   // 'mentor_juniors' is intentionally NOT assignable: no route or screen gates
   // on it yet, so granting it would do nothing (QA ORG-7). Re-add it here once
   // a feature actually checks it.

@@ -2,14 +2,7 @@
 
 import { useMemo } from 'react';
 import { EchoFigureShell } from './EchoFigureShell';
-import {
-  clampLabel,
-  figTickLabeller,
-  labelSpan,
-  packRows,
-  textWidth,
-  useFigPhone,
-} from './fit';
+import { clampLabel, figTickLabeller, labelSpan, packRows, textWidth, useFigPhone } from './fit';
 
 const W = 1120;
 const H = 480;
@@ -46,13 +39,13 @@ export function EchoTrajectory({
   const anno = useMemo(() => {
     const items = annotations.map((a) => {
       const ax = sx(a.x);
-      const w = Math.max(textWidth(a.label, 16), textWidth(a.sub || '', 15));
+      const w = Math.max(textWidth(a.label, 18), textWidth(a.sub || '', 17.5));
       const { x, anchor } = clampLabel(ax, w, 0, W, 'middle', 6);
       return { ...a, ax, w, x, anchor, span: labelSpan(x, w, anchor) };
     });
     /* The y-axis label owns the left of the bottom row: it is packed first
        (its span starts far left) so every annotation is placed around it. */
-    const reserved = yLabel ? [[-1e6, PAD.l - 44 + textWidth(yLabel, 16)]] : [];
+    const reserved = yLabel ? [[-1e6, PAD.l - 44 + textWidth(yLabel, 18)]] : [];
     const rows = packRows([...reserved, ...items.map((i) => i.span)], { gap: 14, maxRows: 4 });
     const itemRows = rows.slice(reserved.length);
     const rowCount = Math.max(1, ...rows) + 1;
@@ -96,7 +89,7 @@ export function EchoTrajectory({
               y={sy(v) + 4}
               textAnchor="end"
               className="echo-fig-mono"
-              fontSize="16"
+              fontSize="18"
               fill="var(--text-muted)"
             >
               {tickLabel(v)}
@@ -108,7 +101,7 @@ export function EchoTrajectory({
             x={PAD.l - 44}
             y={plotTop - 14}
             className="echo-fig-mono"
-            fontSize="16"
+            fontSize="18"
             fill="var(--text-muted)"
           >
             {yLabel}
@@ -124,7 +117,7 @@ export function EchoTrajectory({
               y={H - PAD.b + 22}
               textAnchor="middle"
               className="echo-fig-mono"
-              fontSize="16"
+              fontSize="18"
               fill="var(--text-muted)"
             >
               {t.label}
@@ -159,7 +152,7 @@ export function EchoTrajectory({
                    off the right edge, above the point, right-aligned. */
                 const lx = sx(s.data.at(-1).x);
                 const ly = sy(s.data.at(-1).y);
-                const w = textWidth(s.label, 16);
+                const w = textWidth(s.label, 18);
                 const fits = lx + 8 + w <= W - 6;
                 return (
                   <text
@@ -167,7 +160,7 @@ export function EchoTrajectory({
                     y={fits ? ly + 4 : ly - 12}
                     textAnchor={fits ? 'start' : 'end'}
                     className="echo-fig-mono"
-                    fontSize="16"
+                    fontSize="18"
                     fontWeight="700"
                     fill={s.color}
                   >
@@ -201,7 +194,7 @@ export function EchoTrajectory({
                 textAnchor={a.anchor}
                 className="echo-fig-mono"
                 fontWeight="700"
-                fontSize="16"
+                fontSize="18"
                 fill="var(--text-primary)"
               >
                 {a.label}
@@ -211,7 +204,7 @@ export function EchoTrajectory({
                 y={ly + 17}
                 textAnchor={a.anchor}
                 className="echo-fig-mono"
-                fontSize="15"
+                fontSize="17.5"
                 fill="var(--text-muted)"
               >
                 {a.sub}

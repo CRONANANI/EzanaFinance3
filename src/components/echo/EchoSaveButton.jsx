@@ -137,6 +137,7 @@ export function EchoSaveButton({ articleId, articleTags = [], placement = 'top',
       <>
         <button
           type="button"
+          data-native-button
           className={`echo-save-btn echo-save-btn-top ${isSaved ? 'is-saved' : ''}`}
           onClick={handleSaveClick}
           disabled={saving}

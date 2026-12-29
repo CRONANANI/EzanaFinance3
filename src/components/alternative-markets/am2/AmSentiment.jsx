@@ -1,55 +1,43 @@
 'use client';
 
-import Link from 'next/link';
+import { ActionButton } from '@/components/ds';
+import { Card, cx, k } from '@/components/dashboard/kit';
 
 export function AmSentiment({ topics = [] }) {
   return (
-    <div className="am2-card">
-      <div className="am2-card-head">
-        <div className="am2-card-head-titles">
-          <h3 className="am2-card-title">Community sentiment</h3>
-          <span className="am2-card-subtitle">Illustrative topics</span>
-        </div>
-      </div>
-      <div className="am2-card-body">
-        <div className="am2-sentiment">
-          {topics.map((t) => {
-            const bear = 100 - t.bull;
-            return (
-              <div key={t.id} className="am2-sentiment-row">
-                <div className="am2-sentiment-head">
-                  <span className="am2-sentiment-index">{t.id}</span>
-                  <div>
-                    <div className="am2-sentiment-title">{t.title}</div>
-                    <div className="am2-sentiment-summary">
-                      {t.posts.toLocaleString()} people discussing
-                    </div>
-                  </div>
-                  <span className="am2-sentiment-posts">{t.posts.toLocaleString()}</span>
-                </div>
-                <div className="am2-sentiment-bar">
-                  <div
-                    className="am2-sentiment-bar-bull am2-sentiment-bar-animate"
-                    style={{ width: `${t.bull}%` }}
-                  />
-                  <div className="am2-sentiment-bar-bear" style={{ width: `${bear}%` }} />
-                </div>
-                <div className="am2-sentiment-foot">
-                  <span className="am2-sentiment-foot-bull">BULL · {t.bull}%</span>
-                  <span className="am2-sentiment-foot-bear">BEAR · {bear}%</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <Link
-          href="/community"
-          className="am2-btn am2-btn-secondary"
-          style={{ marginTop: 18, width: '100%', justifyContent: 'center' }}
-        >
+    <Card
+      title="Community sentiment"
+      className="am2-sentiment-card"
+      tools={
+        <ActionButton size="sm" href="/community">
           Open Community
-        </Link>
-      </div>
-    </div>
+        </ActionButton>
+      }
+    >
+      <ul className="am2-sentiment">
+        {topics.map((t) => {
+          const bear = 100 - t.bull;
+          return (
+            <li key={t.id}>
+              <span className="am2-sentiment-head">
+                <span>{t.title}</span>
+                <span className="am2-muted">{t.posts.toLocaleString('en-US')} in sample</span>
+              </span>
+              <span className="am2-bar" aria-hidden="true">
+                <span className="am2-bar-bull" style={{ width: `${t.bull}%` }} />
+                <span className="am2-bar-bear" />
+              </span>
+              <span className="am2-sentiment-foot">
+                <span className={k.up}>Bullish {t.bull}%</span>
+                <span className={k.down}>Bearish {bear}%</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className={cx(k.note, 'am2-foot')}>
+        Illustrative topics and counts, not activity from the Ezana community.
+      </p>
+    </Card>
   );
 }

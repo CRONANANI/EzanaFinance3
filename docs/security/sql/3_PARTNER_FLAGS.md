@@ -1,6 +1,8 @@
 # SQL 3: partner flags
 
 **Status: live in production.** Applied before December 28, 2026, 00:50 UTC, and checked then by
+
+The account and council ids in this public copy are made up. The real ones are in the private notes.
 reading only: part A: the leftover test flag is cleared. Part B (the badge on the company account) is still open and optional.
 Since this release the flag grants nothing: partner access
 needs an active row in `partners`. These statements only tidy the badge.
@@ -16,7 +18,7 @@ needs an active row in `partners`. These statements only tidy the badge.
 ```sql
 update public.profiles p
 set is_partner = false, partner_type = null
-where p.id = '72a333c0-bf84-432c-be9f-fad56670dd13'
+where p.id = '00000000-0000-4000-8000-000000000903'
   and p.partner_type = 'admin_test'
   and not exists (
     select 1 from public.partners x where x.user_id = p.id and x.status = 'active'
@@ -27,7 +29,7 @@ Undo:
 
 ```sql
 update public.profiles set is_partner = true, partner_type = 'admin_test'
-where id = '72a333c0-bf84-432c-be9f-fad56670dd13';
+where id = '00000000-0000-4000-8000-000000000903';
 ```
 
 ## B. Show the badge on the company account
@@ -35,7 +37,7 @@ where id = '72a333c0-bf84-432c-be9f-fad56670dd13';
 ```sql
 update public.profiles p
 set is_partner = true
-where p.id = 'c76b521b-7696-48f6-9e1c-5a7b78032463'
+where p.id = '00000000-0000-4000-8000-000000000904'
   and exists (
     select 1 from public.partners x where x.user_id = p.id and x.status = 'active'
   );
@@ -44,7 +46,7 @@ where p.id = 'c76b521b-7696-48f6-9e1c-5a7b78032463'
 Undo:
 
 ```sql
-update public.profiles set is_partner = false where id = 'c76b521b-7696-48f6-9e1c-5a7b78032463';
+update public.profiles set is_partner = false where id = '00000000-0000-4000-8000-000000000904';
 ```
 
 ## Check (reads only)

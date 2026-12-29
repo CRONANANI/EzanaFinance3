@@ -53,6 +53,8 @@ import { metaMoneyMachineChecked2026 } from '@/lib/ezana-echo-article-meta-money
 import { canadaOilConsolidation2026 } from '@/lib/ezana-echo-article-canada-oil-consolidation-2026.js';
 import { banksOnchainRails2026 } from '@/lib/ezana-echo-article-banks-onchain-rails-2026.js';
 import { bestSp500Stocks26Years2026 } from '@/lib/ezana-echo-article-best-sp500-stocks-26-years-2026.js';
+import { usStrikesCubaNickelCobaltColtan2026 } from '@/lib/ezana-echo-article-us-strikes-cuba-nickel-cobalt-coltan-2026.js';
+import { chinaReactorBuildout2026 } from '@/lib/ezana-echo-article-china-reactor-buildout-2026.js';
 
 const SOURCE = [
   industryNetMargins2026,
@@ -99,6 +101,8 @@ const SOURCE = [
   canadaOilConsolidation2026,
   banksOnchainRails2026,
   bestSp500Stocks26Years2026,
+  usStrikesCubaNickelCobaltColtan2026,
+  chinaReactorBuildout2026,
 ];
 
 /**

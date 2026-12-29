@@ -22,6 +22,7 @@
  */
 
 import { requestShape } from './model-routing.js';
+import { ModelLimitError, sendModelRequest, usageOf, withModelOperation } from './model-ledger.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { removeEmDashes } from '@/lib/text/em-dash';
 
@@ -167,7 +168,7 @@ function classifyProviderError(id, status, detail) {
  * slow call consume the route's entire 60s budget.
  */
 function callAnthropic(body, apiKey, timeoutMs) {
-  return fetch('https://api.anthropic.com/v1/messages', {
+  const init = {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -187,7 +188,8 @@ function callAnthropic(body, apiKey, timeoutMs) {
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
-  });
+  };
+  return sendModelRequest('https://api.anthropic.com/v1/messages', init, { leaseMs: timeoutMs });
 }
 
 /* AbortSignal.timeout rejects with TimeoutError; an explicit abort gives
@@ -483,7 +485,8 @@ function openaiCompatSynthesize({ id, baseURL, apiKey, model }) {
     // stacks onto the next. 12s each keeps the pair inside the chain deadline.
     let res;
     try {
-      res = await fetch(`${baseURL}/chat/completions`, {
+      const hop = guardHop(12_000, deadlineAt, { minHopMs, reserveMs });
+      const init = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
         body: JSON.stringify({
@@ -494,7 +497,11 @@ function openaiCompatSynthesize({ id, baseURL, apiKey, model }) {
             { role: 'user', content: user },
           ],
         }),
-        signal: AbortSignal.timeout(guardHop(12_000, deadlineAt, { minHopMs, reserveMs })),
+        signal: AbortSignal.timeout(hop),
+      };
+      res = await sendModelRequest(`${baseURL}/chat/completions`, init, {
+        provider: id,
+        leaseMs: hop,
       });
     } catch (e) {
       if (isAbort(e)) throw new ProviderUnavailableError(`${id}: timed out`);
@@ -507,6 +514,17 @@ function openaiCompatSynthesize({ id, baseURL, apiKey, model }) {
     const data = await res.json();
     const answer = (data?.choices?.[0]?.message?.content || '').trim();
     if (!answer) throw new ProviderUnavailableError(`${id}: empty reply`);
+    recordUsage({
+      provider: id,
+      requested: model(),
+      served: data?.model || model(),
+      ok: true,
+      status: 200,
+      ms: null,
+      inputTokens: data?.usage?.prompt_tokens ?? null,
+      outputTokens: data?.usage?.completion_tokens ?? null,
+      fellBackFrom: null,
+    });
     // No web search on these providers — dataset-grounded synthesis only.
     return { answer, webUsed: false, webSources: [] };
   };
@@ -628,6 +646,8 @@ async function synthesizeWithFallbackRaw(args) {
         elapsedMs: Date.now() - startedAt,
       });
     } catch (err) {
+      /* A limit is an answer, not an outage: no other provider is tried. */
+      if (err instanceof ModelLimitError) throw err;
       lastErr = err;
       providerErrors.push({
         provider: err?.provider || provider.id,
@@ -667,13 +687,30 @@ async function synthesizeWithFallbackRaw(args) {
   return { answer: null, degraded: 'all providers unavailable', providerErrors };
 }
 
+/* Dec 28 2026: every request is counted before it is sent (model-ledger.js). One answer is one
+   operation, and its retries, second model and second provider are attempts of it. Refused means
+   nothing more is sent; the caller sees a failed synthesis and answers from the evidence. */
+async function metered(args, fn) {
+  try {
+    return await withModelOperation(args, fn);
+  } catch (e) {
+    if (!(e instanceof ModelLimitError)) throw e;
+    return {
+      answer: null,
+      degraded: 'model_limit',
+      refused: e.reason,
+      providerErrors: [{ provider: 'sonar', status: null, type: 'model_limit', message: e.reason }],
+    };
+  }
+}
+
 /**
  * Every model answer Sonar shows passes the house rule on its way out: no em
  * dashes (src/lib/text/em-dash.js), whichever provider wrote it. JSON answers
  * are safe: the rewrite never adds a quote or a backslash.
  */
 export async function synthesizeWithFallback(args) {
-  const out = await synthesizeWithFallbackRaw(args);
+  const out = await metered(args, () => synthesizeWithFallbackRaw(args));
   return out?.answer ? { ...out, answer: removeEmDashes(out.answer) } : out;
 }
 
@@ -683,7 +720,8 @@ export async function synthesizeWithFallback(args) {
  * snippets, not for private data (see COMPLIANCE above), so a failure here is a failure.
  */
 export async function synthesizePrivate(args) {
-  const out = await anthropicSynthesize({ ...args, webSearch: null });
+  const out = await metered(args, () => anthropicSynthesize({ ...args, webSearch: null }));
+  if (out?.refused) throw new ProviderUnavailableError(`model calls: ${out.refused}`);
   return out?.answer ? { ...out, answer: removeEmDashes(out.answer) } : out;
 }
 
@@ -810,7 +848,11 @@ async function* readSseJson(body) {
  *
  * Returns the synthesizeWithFallback shape plus { streamed: true|false }.
  */
-export async function streamSynthesis(
+export async function streamSynthesis(args, opts = {}) {
+  const out = await metered(args, () => streamSynthesisRaw(args, opts));
+  return out?.refused ? { ...out, streamed: false } : out;
+}
+async function streamSynthesisRaw(
   args,
   { onText = () => {}, onCitation = () => {}, signal = null } = {},
 ) {
@@ -853,7 +895,7 @@ export async function streamSynthesis(
   const open = (body, ms) => {
     const timeout = AbortSignal.timeout(ms);
     const sig = signal ? AbortSignal.any([timeout, signal]) : timeout;
-    return fetch('https://api.anthropic.com/v1/messages', {
+    const init = {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -865,6 +907,10 @@ export async function streamSynthesis(
       },
       body: JSON.stringify(body),
       signal: sig,
+    };
+    return sendModelRequest('https://api.anthropic.com/v1/messages', init, {
+      stream: true,
+      leaseMs: ms,
     });
   };
 
@@ -894,6 +940,7 @@ export async function streamSynthesis(
       res = await open({ ...baseBody, model: safeFallback }, guardHop(20_000, deadlineAt, hop));
     }
   } catch (e) {
+    if (e instanceof ModelLimitError) throw e;
     if (signal?.aborted) return { answer: null, degraded: 'client_abort', streamed: true };
     return fallback(isAbort(e) ? 'timed out' : e?.message || 'network');
   }
@@ -922,6 +969,7 @@ export async function streamSynthesis(
       if (ev?.type === 'error') break;
     }
   } catch (e) {
+    await res.settleUsage?.(null);
     if (signal?.aborted) {
       const parsed = parseAnthropicContent(asm.content());
       return {
@@ -938,6 +986,24 @@ export async function streamSynthesis(
   }
 
   const usage = asm.usage();
+  /* A stream that ended in an error is not known to be whole, whatever it counted so far. */
+  await res.settleUsage?.(
+    asm.error() || !usage ? null : usageOf({ usage, model: asm.model() || usedModel }),
+  );
+  recordUsage({
+    provider: 'anthropic',
+    requested: model,
+    served: asm.model() || usedModel,
+    ok: !asm.error(),
+    status: 200,
+    ms: null,
+    inputTokens: usage?.input_tokens ?? null,
+    outputTokens: usage?.output_tokens ?? null,
+    cacheReadTokens: usage?.cache_read_input_tokens ?? 0,
+    cacheWriteTokens: usage?.cache_creation_input_tokens ?? 0,
+    webSearches: usage?.server_tool_use?.web_search_requests ?? 0,
+    fellBackFrom: usedModel === model ? null : { model, status: 400, detail: '' },
+  });
   if (usage) {
     console.log('[sonar] anthropic usage', {
       model: asm.model() || usedModel,

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getAdminClient } from '@/lib/supabase';
+import { REALIZED_METHOD } from '@/lib/politicians/realized-returns';
 import { PERIODS } from '@/lib/politicians/tracker-model';
 
 export const runtime = 'nodejs';
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic';
  * member has since sold, close to close (src/lib/politicians/realized-returns.js). Built by
  * the hourly job; public, rate limited, cached at the edge for 15 minutes.
  *
- * 200 { period, computedAt, members: { [bioguide]: { pct, trades, wins } } }
+ * 200 { period, computedAt, method, members: { [bioguide]: { pct, trades, wins } } }
  *     members is {} until the job has run (or the table is not there yet).
  */
 export const GET = withApiGuard(
@@ -29,7 +30,7 @@ export const GET = withApiGuard(
       for (let from = 0; from < 10000; from += 1000) {
         const { data, error } = await admin
           .from('politician_realized_returns')
-          .select('bioguide_id, pct, trades, wins, computed_at')
+          .select('*')
           .eq('period', period)
           .order('bioguide_id', { ascending: true })
           .range(from, from + 999);
@@ -39,6 +40,8 @@ export const GET = withApiGuard(
             pct: r.pct == null ? null : Number(r.pct),
             trades: r.trades,
             wins: r.wins,
+            benchmark: r.benchmark_pct == null ? null : Number(r.benchmark_pct),
+            unpriced: r.unpriced ?? null,
           };
           if (!computedAt || r.computed_at > computedAt) computedAt = r.computed_at;
         }
@@ -47,7 +50,7 @@ export const GET = withApiGuard(
     }
     const has = Object.keys(members).length > 0;
     return NextResponse.json(
-      { period, computedAt, members },
+      { period, computedAt, method: REALIZED_METHOD, members },
       {
         headers: {
           'Cache-Control': has ? 'public, s-maxage=900, stale-while-revalidate=3600' : 'no-store',

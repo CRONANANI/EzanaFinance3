@@ -13,7 +13,7 @@ import { CONTEXT_META } from '@/lib/app-context/core';
  */
 export default function MfaChallengeCard({ redirectTo = '/home' }) {
   const { context } = useAppContext();
-  const [factorId, setFactorId] = useState(null);
+  const [factorIds, setFactorIds] = useState([]);
   const [code, setCode] = useState('');
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -34,13 +34,13 @@ export default function MfaChallengeCard({ redirectTo = '/home' }) {
       }
       const { data, error: listErr } = await supabase.auth.mfa.listFactors();
       if (cancelled) return;
-      const verified = data?.totp?.find((f) => f.status === 'verified');
-      if (listErr || !verified) {
+      const verified = (data?.totp || []).filter((f) => f.status === 'verified');
+      if (listErr || !verified.length) {
         // No verified factor — enrollment is required instead.
         window.location.assign(`/auth/mfa-setup?redirect=${encodeURIComponent(dest)}`);
         return;
       }
-      setFactorId(verified.id);
+      setFactorIds(verified.map((f) => f.id));
       setReady(true);
     })();
     return () => {
@@ -51,7 +51,7 @@ export default function MfaChallengeCard({ redirectTo = '/home' }) {
   const submit = useCallback(
     async (e) => {
       e.preventDefault();
-      if (!factorId || code.length !== 6 || loading) return;
+      if (!factorIds.length || code.length !== 6 || loading) return;
       setLoading(true);
       setError(null);
 
@@ -74,22 +74,28 @@ export default function MfaChallengeCard({ redirectTo = '/home' }) {
       };
 
       try {
-        const { res: chRes, json: chJson } = await postJson('/api/auth/mfa/challenge', {
-          factorId,
-        });
-        if (!chRes.ok || !chJson.challengeId) {
-          setError(chJson.error || 'Could not start verification.');
-          setLoading(false);
-          return;
+        /* The code may come from either authenticator: the first one or the backup. */
+        let ok = false;
+        let problem = null;
+        for (const factorId of factorIds) {
+          const { res: chRes, json: chJson } = await postJson('/api/auth/mfa/challenge', {
+            factorId,
+          });
+          if (!chRes.ok || !chJson.challengeId) {
+            problem = chJson.error || 'Could not start verification.';
+            continue;
+          }
+          const { res: vRes, json: vJson } = await postJson('/api/auth/mfa/verify', {
+            factorId,
+            challengeId: chJson.challengeId,
+            code,
+          });
+          ok = vRes.ok && Boolean(vJson.ok);
+          if (ok) break;
+          problem = vJson.error || 'That code did not verify. Check the code and try again.';
         }
-
-        const { res: vRes, json: vJson } = await postJson('/api/auth/mfa/verify', {
-          factorId,
-          challengeId: chJson.challengeId,
-          code,
-        });
-        if (!vRes.ok || !vJson.ok) {
-          setError(vJson.error || 'That code did not verify. Check the code and try again.');
+        if (!ok) {
+          setError(problem);
           setLoading(false);
           return;
         }
@@ -108,7 +114,7 @@ export default function MfaChallengeCard({ redirectTo = '/home' }) {
         clearTimeout(timer);
       }
     },
-    [factorId, code, loading, dest],
+    [factorIds, code, loading, dest],
   );
 
   async function signOut() {

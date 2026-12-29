@@ -5,7 +5,6 @@ import './globals.css';
 import './app-typography.css';
 import '@/styles/ez-dropdown.css';
 import '@/styles/context-menu.css';
-import '@/styles/charts-glow.css';
 /* Nov 30 2026: every button in the affectUI clean style (look only, never size or font). */
 import '@/styles/affect-buttons.css';
 import { Suspense } from 'react';
@@ -30,7 +29,7 @@ import LegalModalHost from '@/components/legal/LegalModalHost';
 import { getServerTheme } from '@/lib/user-preferences/server';
 import { resolveRouteShellClasses } from '@/lib/route-shell';
 import { BRAND, BRAND_COPY, brandJsonLd } from '@/lib/brand';
-import { SpeedInsights } from '@vercel/speed-insights/next';
+import { PageSpeed } from '@/components/analytics/PageSpeed';
 import { MetaPixel } from '@/components/analytics/MetaPixel';
 
 /* Force dynamic rendering on every route. The root layout reads `cookies()`
@@ -307,18 +306,6 @@ export default async function RootLayout({ children }) {
         <a href="#main-content" className="skip-to-content">
           Skip to content
         </a>
-        {/* Glow filter for chart lines in dark mode (Nov 19, 2026), defined
-            once for the whole app. charts-glow.css applies it to Recharts
-            lines and areas, and to any custom line marked .ez-glow-line. The
-            blurred copy sits under the crisp line, in the line's own colour. */}
-        <svg width="0" height="0" aria-hidden="true" focusable="false" className="ez-glow-defs">
-          <defs>
-            <filter id="ez-line-glow" x="-20%" y="-40%" width="140%" height="180%">
-              <feGaussianBlur stdDeviation="5" result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
-          </defs>
-        </svg>
         {/* Six providers that used to live here now wrap the (dashboard)
             segment instead: Settings, ActiveTask, Congress, PinnedCards,
             BeginnerLevel and OrgTheme. Every one of them had zero consumers
@@ -360,7 +347,7 @@ export default async function RootLayout({ children }) {
           </AuthProvider>
         </ThemeProvider>
         {/* Real-user Core Web Vitals per route (Vercel Speed Insights). */}
-        <SpeedInsights />
+        <PageSpeed />
         {/* Meta Pixel: loads only after marketing-cookie consent. */}
         <MetaPixel />
       </body>

@@ -2,10 +2,13 @@
  * Email sign-in codes (Nov 30 2026): the edge-safe half, shared by the middleware and the API.
  *
  * A signed-in session must pass a six-digit emailed code when either
- *   - the account has never passed one (`profiles.login_otp_first_verified_at` is null: a new
- *     account's first sign-in ever; accounts that existed before this shipped are backfilled), or
+ *   - the account has never passed one (`profiles.login_otp_first_verified_at` is null; it is
+ *     filled in by default, so nobody is asked for this reason unless the owner decides so), or
  *   - the member turned on "Email me a sign-in code every time I log in"
  *     (`profiles.login_otp_enabled`).
+ *
+ * This is not two-step sign-in: whoever reads the mailbox has the code, and it guards pages, not the
+ * API or the database. That is the authenticator app (src/lib/auth/assurance.js).
  *
  * Passing (or not needing) the code is remembered in one httpOnly cookie, signed with HMAC and
  * bound to the user AND the Supabase session id, so a fresh sign-in is a fresh check and the

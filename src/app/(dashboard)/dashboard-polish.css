@@ -21,17 +21,12 @@
   --dash-card-radius: var(--radius-xl);
 }
 .dashboard-page .dash-surface-card {
-  background: var(--dash-card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--dash-card-radius);
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
-}
-.dashboard-page .dash-surface-card:hover {
-  border-color: transparent;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  background-color: var(--card-bg-hover);
 }
 .dashboard-page .dash-card-header {
   padding: 0.875rem 1.25rem;

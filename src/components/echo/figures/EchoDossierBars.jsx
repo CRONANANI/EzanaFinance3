@@ -1,69 +1,97 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { EchoFigureShell } from './EchoFigureShell';
+import { EchoDossierPanel } from './EchoDossierPanel';
+
+/** Up to this many entities stand side by side; more become compact rows on the same scale. */
+const UPRIGHT_MAX = 10;
 
 /**
- * Dossier bars (Nov 2026): a dossier table drawn as ranked bars. Each row's
- * anchor metric becomes a bar (same unit across rows), with the role and key
- * risk under it and the full dossier one click away, so nothing the table
- * carried is lost. Built for dossier-table data: { name, tag, role, anchor,
- * keyRisk, dossier: [{ label, text }] }, plus `scale` from figure-variety.
+ * Bar chart with dossiers: the reference for comparing entities that each need explaining.
+ * Upright bars on one baseline from zero, the value above each bar, the full name and a
+ * Dossier button below it. One region under the whole chart shows the chosen dossier; choosing
+ * another replaces it, and the bars never move. The first is open to begin with, so the page
+ * does not shift on the first click and nothing the figure knows is hidden.
+ *
+ * In a narrow column, or past UPRIGHT_MAX entities, the same list lies down as rows. No bar is
+ * dropped and nothing scrolls sideways.
+ *
+ * rows: [{ name, tag, role, anchor, anchorValue, keyRisk, dossier: [{ label, text }] }]
  */
-export function EchoDossierBars({ figureLabel, kicker, hint, source, rows = [], headers }) {
-  const [open, setOpen] = useState(null);
-  const vals = rows.map((r) => Number(r.anchorValue) || 0);
-  const max = Math.max(1e-9, ...vals.map((v) => Math.abs(v)));
-  const metric = headers?.[2] || 'Anchor metric';
+export function EchoDossierBars({
+  figureLabel,
+  kicker,
+  hint,
+  description,
+  method,
+  source,
+  rows = [],
+  headers,
+}) {
+  const id = `echo-dossier-${useId().replace(/:/g, '')}`;
+  const [open, setOpen] = useState(0);
+  const max = Math.max(1e-9, ...rows.map((r) => Number(r.anchorValue) || 0));
+  const metric = headers?.[2] || 'Value';
+  const picked = open == null ? null : rows[open];
+  const lying = rows.length > UPRIGHT_MAX;
+  const width = rows.length <= 5 ? 's' : rows.length <= 8 ? 'm' : 'l';
+
   return (
-    <EchoFigureShell figureLabel={figureLabel} kicker={kicker} hint={hint} source={source}>
-      <div className="echo-dbars" role="list" aria-label={metric}>
-        {rows.map((r, i) => (
-          <div key={r.name} className="echo-dbars-row" role="listitem">
-            <div className="echo-dbars-top">
-              <span className="echo-dbars-name">{r.name}</span>
-              {r.tag ? <span className="echo-fig-dossier-ticker">{r.tag}</span> : null}
-            </div>
-            <div className="echo-dbars-track" aria-hidden="true">
-              <span
-                className="echo-dbars-fill"
-                style={{ width: `${Math.max(2, (Math.abs(vals[i]) / max) * 100)}%` }}
-              />
-              <span className="echo-dbars-val">{r.anchor}</span>
-            </div>
-            <span className="sr-only">
-              {metric}: {r.anchor}
-            </span>
-            <p className="echo-dbars-role">{r.role}</p>
-            {r.keyRisk ? (
-              <p className="echo-dbars-risk">
-                <span>Key risk</span> {r.keyRisk}
-              </p>
-            ) : null}
-            {r.dossier?.length ? (
-              <>
+    <EchoFigureShell
+      figureLabel={figureLabel}
+      kicker={kicker}
+      hint={hint}
+      description={description}
+      method={method}
+      source={source}
+      detail={
+        picked ? (
+          <div aria-live="polite">
+            <EchoDossierPanel
+              id={id}
+              row={picked}
+              metric={metric}
+              riskLabel={headers?.[3] || 'Key risk'}
+              onClose={() => setOpen(null)}
+            />
+          </div>
+        ) : null
+      }
+    >
+      <div className="echo-bars">
+        <ul
+          className={`echo-bars__list echo-bars__list--${lying ? 'rows' : width}`}
+          style={{ '--echo-bars-n': rows.length }}
+          aria-label={metric}
+        >
+          {rows.map((r, i) => {
+            const on = open === i;
+            return (
+              <li key={`${r.name}-${i}`} className={`echo-bars__item${on ? ' is-open' : ''}`}>
+                <div
+                  className="echo-bars__plot"
+                  style={{ '--echo-bar': Math.max(0, Number(r.anchorValue) || 0) / max }}
+                >
+                  <span className="echo-bars__value">{r.anchor}</span>
+                  <span className="echo-bars__bar" aria-hidden="true" />
+                </div>
+                <span className="echo-bars__name">{r.name}</span>
                 <button
                   type="button"
-                  className="echo-fig-dossier-btn"
-                  aria-expanded={open === i}
-                  onClick={() => setOpen(open === i ? null : i)}
+                  data-native-button
+                  className="echo-dossier-btn"
+                  aria-expanded={on}
+                  aria-controls={on ? id : undefined}
+                  aria-label={`Dossier: ${r.name}`}
+                  onClick={() => setOpen(on ? null : i)}
                 >
-                  DOSSIER {open === i ? '−' : '+'}
+                  Dossier
                 </button>
-                {open === i ? (
-                  <dl className="echo-fig-dossier-panel">
-                    {r.dossier.map((d) => (
-                      <div key={d.label}>
-                        <dt>{d.label}</dt>
-                        <dd>{d.text}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : null}
-              </>
-            ) : null}
-          </div>
-        ))}
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </EchoFigureShell>
   );

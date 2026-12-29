@@ -12,9 +12,7 @@ export function DailyQuests({ quests, refreshesAt }) {
       className="elo-daily-quests"
       style={{
         background: page.surface,
-        border: `1px solid ${page.border}`,
         borderRadius: shape.radius.card,
-        boxShadow: shape.shadow.card,
         padding: '14px 16px',
         flex: 1,
         minWidth: 300,

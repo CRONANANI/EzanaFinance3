@@ -785,12 +785,6 @@
   padding: 2px 0 2px 12px;
   min-width: 0;
 }
-.ptk-chamber-card--house {
-  box-shadow: inset 2px 0 0 var(--ptk-house);
-}
-.ptk-chamber-card--senate {
-  box-shadow: inset 2px 0 0 var(--ptk-senate);
-}
 .ptk-chamber-card-label {
   display: inline-flex;
   align-items: center;

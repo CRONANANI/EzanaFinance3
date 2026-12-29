@@ -112,9 +112,7 @@
   min-width: 0;
   padding: 16px 18px;
   background: var(--surface-card, var(--bg-primary));
-  border: 1px solid var(--snx-hair);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
 }
 .snx-card-head {
   display: flex;
@@ -917,7 +915,6 @@
   gap: 8px;
   margin: 6px 0;
   padding: 10px 12px;
-  border: 1px dashed var(--snx-hair);
   border-radius: var(--radius-md);
   font-size: 0.75rem;
   line-height: 1.5;
@@ -1057,7 +1054,6 @@
   gap: 8px;
   margin-top: 12px;
   padding: 12px;
-  border: 1px solid var(--snx-hair);
   border-radius: var(--radius-md);
   background: var(--snx-soft);
 }
@@ -1666,7 +1662,6 @@
 .snx-rec-remarks {
   margin: 0;
   padding: 10px;
-  border: 1px solid var(--snx-hair);
   border-radius: var(--radius-md);
   background: var(--snx-soft);
   font-family: var(--font-mono);
@@ -1997,7 +1992,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
   margin: 0;
-  border: 1px solid var(--snx-hair);
   border-radius: var(--radius-md);
 }
 .snx-lstat {

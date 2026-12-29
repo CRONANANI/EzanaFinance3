@@ -9,6 +9,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
+  assetClassOf,
+  assetFilters,
   buildDashboardData,
   diversificationBadge,
   diversificationScore,
@@ -25,7 +27,21 @@ import {
   riskBadge,
   riskScore,
   seriesRows,
+  txnType,
 } from '../src/lib/dashboard/derive.js';
+
+import {
+  BENCHMARKS,
+  comparisonRows,
+  dayMove,
+  dayRows,
+  lastReading,
+  ownHistory,
+  periodCovering,
+  rangesBeyond,
+  rowsChange,
+  startsLate,
+} from '../src/lib/dashboard/performance.js';
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -154,33 +170,132 @@ test('series rows pin the last point to the live value', () => {
   assert.deepEqual(rangeChange(rows), { abs: 20, pct: 20 });
 });
 
-test('wiring: one snapshot, tokens only, copy rules', () => {
+test('a holding with no live price: no return, and realized still adds up', () => {
+  const d = buildDashboardData({
+    holdings: [
+      H('A', 1200, 'Technology', 200, { avgCost: 100 }),
+      { ...H('B', 500, 'Healthcare', null, { avgCost: 50 }), unrealizedPnlPct: null },
+    ],
+    cash: 400,
+    startingValue: 1950,
+  });
+  assert.equal(d.holdings.find((h) => h.ticker === 'B').unrealizedPnl, null);
+  assert.deepEqual(
+    d.profits.rows.map((r) => r.ticker),
+    ['A'],
+    'no bar for a return we do not have',
+  );
+  assert.ok(Math.abs(d.profits.realized - -50) < 1e-9);
+});
+
+test('asset filters show only what is held; types come from the record', () => {
+  assert.equal(assetClassOf({ type: 'Stock' }), 'Stocks');
+  assert.equal(assetClassOf({ type: 'Stock', sector: 'ETF' }), 'ETFs');
+  assert.equal(assetClassOf({ type: 'derivative' }), 'Options');
+  assert.deepEqual(assetFilters([{ assetClass: 'Stocks' }]), ['All', 'Stocks']);
+  assert.equal(txnType('buy').label, 'Buy');
+  assert.equal(txnType('withdrawal').label, 'Withdrawal');
+  assert.equal(txnType(undefined).label, 'N/A');
+  const d = buildDashboardData({
+    holdings: [],
+    cash: 1,
+    transactions: [{ id: 1, ticker: 'X', side: 'sell', total: 5, ts: '2026-06-01T12:00:00Z' }],
+  });
+  assert.equal(d.transactions[0].type.label, 'Sell');
+});
+
+test("performance: only the member's own history is drawn as theirs", () => {
+  const points = [{ at: '2026-12-01T16:00:00Z', value: 100 }];
+  assert.deepEqual(ownHistory({ source: 'synthetic', points }), [], 'sample curve refused');
+  assert.deepEqual(ownHistory({ source: 'trade-replay', reconciled: false, points }), []);
+  assert.equal(ownHistory({ source: 'trade-replay', reconciled: true, points }).length, 1);
+  assert.equal(ownHistory({ source: 'snaptrade_snapshots', points }).length, 1);
+});
+
+test('performance: every line starts at 0% on the same session and ends live', () => {
+  const now = Date.parse('2026-12-04T20:00:00Z');
+  const days = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'];
+  const indexSeries = {
+    spx: days.map((ymd, i) => ({ ymd, close: 100 + i })),
+    gold: days.slice(0, 4).map((ymd, i) => ({ ymd, close: 50 - i })),
+  };
+  const points = days.slice(1).map((d, i) => ({ at: `${d}T16:00:00Z`, value: 1000 + i * 10 }));
+  const rows = comparisonRows({ points, currentValue: 1100, indexSeries, now });
+  assert.equal(rows[0].at.slice(0, 10), '2026-12-01', 'starts where the portfolio does');
+  for (const k of ['portfolio', 'spx', 'gold']) assert.equal(rows[0][k], 0, k);
+  assert.ok(Math.abs(lastReading(rows, 'portfolio') - 10) < 1e-9);
+  assert.deepEqual(rowsChange(rows).abs, 100);
+  assert.ok(Math.abs(rowsChange(rows).pct - 10) < 1e-9, 'overview and chart agree');
+  assert.equal(rows.at(-1).gold, rows.at(-2).gold, 'a missing session carries the last close');
+
+  const custom = { start: new Date(2026, 11, 1), end: new Date(2026, 11, 3) };
+  const cut = comparisonRows({ points, currentValue: 9999, custom, indexSeries, now });
+  assert.equal(cut.at(-1).at.slice(0, 10), '2026-12-03');
+  assert.equal(cut.at(-1).value, 1020, 'a past window keeps its own last value');
+
+  const alone = comparisonRows({ points: [], currentValue: 5, indexSeries, now });
+  assert.equal(lastReading(alone, 'portfolio'), null);
+  assert.ok(lastReading(alone, 'spx') > 0);
+});
+
+test('performance: 1D is the prior close against now, and needs every quote', () => {
+  const hs = [{ dayChangeAbs: 10 }, { dayChangeAbs: -5 }];
+  assert.deepEqual(dayMove(hs, 105), { abs: 5, pct: 5 });
+  assert.equal(dayMove([...hs, { dayChangeAbs: null }], 105), null);
+  const rows = dayRows({ abs: 5, pct: 5 }, { spx: 0.4 });
+  assert.equal(rows.length, 2);
+  assert.equal(rows[1].portfolio, 5);
+  assert.equal(rows[1].spx, 0.4);
+  assert.equal(rows[1].gold, undefined);
+  assert.deepEqual(dayRows(null, {}), []);
+});
+
+test('performance: ranges and the benchmark window', () => {
+  const now = Date.parse('2026-12-27T12:00:00Z');
+  assert.equal(periodCovering('2026-12-10', now), '1M');
+  assert.equal(periodCovering('2026-04-28', now), '1Y');
+  assert.equal(periodCovering(null, now), 'ALL');
+  assert.equal(startsLate('1Y', '2026-04-28', now), true);
+  assert.equal(startsLate('1M', '2026-04-28', now), false);
+  assert.deepEqual(rangesBeyond('2026-04-28', now), ['3Y', '5Y', '10Y']);
+  assert.deepEqual(rangesBeyond(null, now), []);
+  const api = read('src/app/api/market/index-history/route.js');
+  for (const b of BENCHMARKS) assert.match(api, new RegExp(`\\b${b.key}: \\{`), b.label);
+});
+
+test('wiring: one snapshot, shared pieces, copy rules', () => {
   const page = read('src/components/dashboard/home/DashboardPage.jsx');
   assert.match(page, /buildDashboardData\(/);
   assert.match(page, /className="ez-canvas"/);
-  for (const hook of ['useMockPortfolio', 'usePlaidPortfolioSummary', 'usePortfolioValueSeries'])
-    assert.match(page, new RegExp(hook), `${hook} still feeds the page`);
-  // Nov 2026: Sector distribution replaces the Watchlist card beside Holdings.
-  assert.doesNotMatch(page, /WatchlistCard|useWatchlists/, 'no watchlist on the dashboard');
+  const hooks = 'useMockPortfolio usePlaidPortfolioSummary usePerformanceComparison'.split(' ');
+  for (const hook of hooks) assert.match(page, new RegExp(hook), `${hook} feeds the page`);
   assert.match(
     page,
-    /<div className=\{s\.row2\}>[\s\S]*<HoldingsCard[\s\S]*<SectorCard[\s\S]*<\/div>\s*<div className=\{s\.row3\}>/,
-    'Sector distribution sits beside Holdings',
+    /s\.row1[\s\S]*<Greeting[\s\S]*<MetricRow[\s\S]*<DashboardActions[\s\S]*<PerformanceCard[\s\S]*s\.row2[\s\S]*<HoldingsCard[\s\S]*<OverviewCard[\s\S]*<SectorCard[\s\S]*<TransactionsCard[\s\S]*<ProfitsCard/,
+    'the approved order',
   );
-  const actions = read('src/app/(dashboard)/home-dashboard/dashboard.module.css').match(
-    /\.actions \.btn \{[^}]*\}/,
+  const sections = read('src/components/dashboard/home/sections.jsx');
+  assert.doesNotMatch(sections, /<svg|ridge/i, 'no decorative header graphic');
+  assert.match(sections, /home\/PortfolioComparisonChart/, "the Home page's own chart");
+  assert.match(sections, /variant="finance"/, 'the shared money table');
+  assert.match(
+    sections,
+    /<ActionButton variant="primary"[\s\S]*Trade[\s\S]*Deposit funds[\s\S]*Rebalance/,
   );
-  assert.match(actions?.[0] || '', /min-height: 29px/, 'action buttons are about 35% shorter');
+  for (const col of ['Ticker', 'Company', 'Shares', 'Avg. cost', 'Price', 'Market value', 'Action'])
+    assert.ok(sections.includes(col), `${col} column`);
   const css = read('src/app/(dashboard)/home-dashboard/dashboard.module.css').replace(
     /\/\*[\s\S]*?\*\//g,
     '',
   );
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'no raw colours');
-  assert.match(css, /prefers-reduced-motion: reduce/);
-  const tx = css.match(/\.txTable[^{]*\{[^}]*\}/g)?.join('') || '';
-  assert.doesNotMatch(tx, /min-width/, 'transactions table never forces a scroll');
-  for (const f of ['DashboardPage', 'sections', 'primitives', 'SnapshotChart']) {
-    const src = read(`src/components/dashboard/home/${f}.jsx`);
+  const kit = read('src/components/dashboard/kit/kit.module.css');
+  assert.doesNotMatch(kit.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9a-f]{3,8}\b|rgba?\(/i);
+  assert.match(kit, /prefers-reduced-motion: reduce/);
+  const ds = read('src/components/ds/ds.css');
+  assert.match(ds, /ds-table--finance tbody td \{[^}]*height: 52px/);
+  for (const f of ['home/DashboardPage', 'home/sections', 'kit/index']) {
+    const src = read(`src/components/dashboard/${f}.jsx`);
     assert.ok(!src.includes('—'), `${f}: no em dash`);
     assert.doesNotMatch(src, /[\u{1F300}-\u{1FAFF}ⓘ▾↗→‹›]/u, `${f}: no emoji or glyph icons`);
     assert.doesNotMatch(src, /lucide-react/);

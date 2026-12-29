@@ -1,8 +1,18 @@
 'use client';
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Alert, EmptyState, Input, Modal, SkeletonChart, SkeletonStatStrip, SkeletonTable, Textarea } from '@/components/ds';
+import {
+  Alert,
+  EmptyState,
+  Input,
+  Modal,
+  SkeletonChart,
+  SkeletonStatStrip,
+  SkeletonTable,
+  Textarea,
+} from '@/components/ds';
 import { EzDropdown } from '@/components/ui/ez-dropdown';
 import { api, money, pct, qty, requestId, SIDE_LABEL, STATUS_LABEL, tone, when } from './client';
 import { PriceNotice } from './PriceNotice';
@@ -22,7 +32,7 @@ const TABS = [
 
 function Kpis({ a }) {
   return (
-    <div className="hc-kpis" role="list">
+    <SummaryMetrics label="Account figures">
       {[
         ['Portfolio value', money(a.equity)],
         ['Return on starting cash', pct(a.returnPct), tone(a.returnPct)],
@@ -30,12 +40,11 @@ function Kpis({ a }) {
         ['Buying power', money(a.buyingPower)],
         ['Starting cash', money(a.startingCash)],
       ].map(([label, value, cls]) => (
-        <div className="hc-kpi" role="listitem" key={label}>
-          <div className="hc-kpi-label">{label}</div>
-          <div className={`hc-kpi-value ${cls || ''}`}>{value}</div>
-        </div>
+        <SummaryMetric key={label} label={label} valueClassName={cls}>
+          {value}
+        </SummaryMetric>
       ))}
-    </div>
+    </SummaryMetrics>
   );
 }
 
@@ -71,7 +80,9 @@ function Ticket({ desk, onDone }) {
     const s = symbol.trim().toUpperCase();
     if (!s) return;
     setQuote(null);
-    const r = await api(`/api/retail-competitions/${desk.game.id}/quote?symbol=${encodeURIComponent(s)}`);
+    const r = await api(
+      `/api/retail-competitions/${desk.game.id}/quote?symbol=${encodeURIComponent(s)}`,
+    );
     if (r.ok) setQuote(r.data);
     else setMsg({ tone: 'error', text: r.data.error });
   }
@@ -95,7 +106,10 @@ function Ticket({ desk, onDone }) {
       ...(orderType === 'limit' ? { limitPrice: Number(limitPrice) } : {}),
       ...(orderType === 'stop' ? { stopPrice: Number(stopPrice) } : {}),
     };
-    const r = await api(`/api/retail-competitions/${desk.game.id}/orders`, { method: 'POST', body });
+    const r = await api(`/api/retail-competitions/${desk.game.id}/orders`, {
+      method: 'POST',
+      body,
+    });
     setBusy(false);
     setConfirm(false);
     if (r.ok) {
@@ -126,7 +140,9 @@ function Ticket({ desk, onDone }) {
           }}
           style={{ display: 'grid', gap: 12 }}
         >
-          <p className="hc-muted">{desk.market.label}. Orders placed while the market is closed fill at the next open.</p>
+          <p className="hc-muted">
+            {desk.market.label}. Orders placed while the market is closed fill at the next open.
+          </p>
           <div className="hc-field-row">
             <Input
               id="hc-symbol"
@@ -149,7 +165,12 @@ function Ticket({ desk, onDone }) {
           ) : null}
           <div className="hc-field-row">
             <EzDropdown label="Side" options={sides} value={side} onChange={setSide} />
-            <EzDropdown label="Order type" options={types} value={orderType} onChange={setOrderType} />
+            <EzDropdown
+              label="Order type"
+              options={types}
+              value={orderType}
+              onChange={setOrderType}
+            />
           </div>
           <div className="hc-field-row">
             <EzDropdown
@@ -173,15 +194,49 @@ function Ticket({ desk, onDone }) {
             />
           </div>
           {orderType === 'limit' ? (
-            <Input id="hc-limit" label="Limit price" type="number" min="0" step="any" value={limitPrice} onChange={(e) => setLimitPrice(e.target.value)} required />
+            <Input
+              id="hc-limit"
+              label="Limit price"
+              type="number"
+              min="0"
+              step="any"
+              value={limitPrice}
+              onChange={(e) => setLimitPrice(e.target.value)}
+              required
+            />
           ) : null}
           {orderType === 'stop' ? (
-            <Input id="hc-stop" label="Stop price" type="number" min="0" step="any" value={stopPrice} onChange={(e) => setStopPrice(e.target.value)} required />
+            <Input
+              id="hc-stop"
+              label="Stop price"
+              type="number"
+              min="0"
+              step="any"
+              value={stopPrice}
+              onChange={(e) => setStopPrice(e.target.value)}
+              required
+            />
           ) : null}
-          <Textarea id="hc-thesis" label="Thesis note (optional)" hint="Saved with your order, for your own record." rows={2} maxLength={1000} value={thesis} onChange={(e) => setThesis(e.target.value)} />
-          {estimate ? <p className="hc-muted">Estimated value {money(estimate)} at the last price, before commission.</p> : null}
+          <Textarea
+            id="hc-thesis"
+            label="Thesis note (optional)"
+            hint="Saved with your order, for your own record."
+            rows={2}
+            maxLength={1000}
+            value={thesis}
+            onChange={(e) => setThesis(e.target.value)}
+          />
+          {estimate ? (
+            <p className="hc-muted">
+              Estimated value {money(estimate)} at the last price, before commission.
+            </p>
+          ) : null}
           <div className="hc-actions">
-            <button type="submit" className="hc-btn hc-btn--primary" disabled={busy || !symbol || !size}>
+            <button
+              type="submit"
+              className="hc-btn hc-btn--primary"
+              disabled={busy || !symbol || !size}
+            >
               Review order
             </button>
           </div>
@@ -197,17 +252,23 @@ function Ticket({ desk, onDone }) {
             <button type="button" className="hc-btn hc-btn--text" onClick={() => setConfirm(false)}>
               Cancel
             </button>
-            <button type="button" className="hc-btn hc-btn--primary" onClick={submit} disabled={busy}>
+            <button
+              type="button"
+              className="hc-btn hc-btn--primary"
+              onClick={submit}
+              disabled={busy}
+            >
               {busy ? 'Placing' : 'Place order'}
             </button>
           </div>
         }
       >
         <p className="hc-body">
-          {SIDE_LABEL[side]} {sizeBy === 'shares' ? `${size} shares of` : `${money(size)} of`} {symbol.toUpperCase()} as a{' '}
-          {orderType} order
+          {SIDE_LABEL[side]} {sizeBy === 'shares' ? `${size} shares of` : `${money(size)} of`}{' '}
+          {symbol.toUpperCase()} as a {orderType} order
           {orderType === 'limit' ? ` at ${money(limitPrice)}` : ''}
-          {orderType === 'stop' ? ` with a stop at ${money(stopPrice)}` : ''}. The price is set by the server when it fills.
+          {orderType === 'stop' ? ` with a stop at ${money(stopPrice)}` : ''}. The price is set by
+          the server when it fills.
         </p>
       </Modal>
     </section>
@@ -235,7 +296,9 @@ export function Desk({ gameId }) {
   const openOrders = useMemo(() => (desk?.orders || []).filter((o) => o.status === 'open'), [desk]);
 
   async function cancel(orderId) {
-    const r = await api(`/api/retail-competitions/${gameId}/orders/${orderId}`, { method: 'DELETE' });
+    const r = await api(`/api/retail-competitions/${gameId}/orders/${orderId}`, {
+      method: 'DELETE',
+    });
     if (r.ok) load();
     else setError(r.data.error);
   }
@@ -272,9 +335,18 @@ export function Desk({ gameId }) {
         </section>
         <div className="hc-tabs" role="tablist" aria-label="Account">
           {TABS.map(([id, label]) => (
-            <button key={id} type="button" role="tab" className="hc-tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              className="hc-tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+            >
               {label}
-              {id === 'orders' && openOrders.length ? <span className="hc-tab-count">{openOrders.length}</span> : null}
+              {id === 'orders' && openOrders.length ? (
+                <span className="hc-tab-count">{openOrders.length}</span>
+              ) : null}
             </button>
           ))}
         </div>
@@ -286,11 +358,21 @@ export function Desk({ gameId }) {
                   <thead>
                     <tr>
                       <th scope="col">Symbol</th>
-                      <th scope="col" className="hc-num">Shares</th>
-                      <th scope="col" className="hc-num">Avg cost</th>
-                      <th scope="col" className="hc-num">Price</th>
-                      <th scope="col" className="hc-num">Value</th>
-                      <th scope="col" className="hc-num">Gain</th>
+                      <th scope="col" className="hc-num">
+                        Shares
+                      </th>
+                      <th scope="col" className="hc-num">
+                        Avg cost
+                      </th>
+                      <th scope="col" className="hc-num">
+                        Price
+                      </th>
+                      <th scope="col" className="hc-num">
+                        Value
+                      </th>
+                      <th scope="col" className="hc-num">
+                        Gain
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -305,8 +387,12 @@ export function Desk({ gameId }) {
                         <td className="hc-num">{money(h.avgCost)}</td>
                         <td className="hc-num">
                           {money(h.price)}
-                          {h.priceState === 'last_known' ? <div className="hc-muted">as of {when(h.priceAt)}</div> : null}
-                          {h.priceState === 'missing' ? <div className="hc-muted">at cost, no price</div> : null}
+                          {h.priceState === 'last_known' ? (
+                            <div className="hc-muted">as of {when(h.priceAt)}</div>
+                          ) : null}
+                          {h.priceState === 'missing' ? (
+                            <div className="hc-muted">at cost, no price</div>
+                          ) : null}
                         </td>
                         <td className="hc-num">{money(h.value)}</td>
                         <td className={`hc-num ${tone(h.gain)}`}>{money(h.gain)}</td>
@@ -316,7 +402,11 @@ export function Desk({ gameId }) {
                 </table>
               </div>
             ) : (
-              <EmptyState icon="bi-briefcase" title="No positions yet" description="Place your first trade from the ticket." />
+              <EmptyState
+                icon="bi-briefcase"
+                title="No positions yet"
+                description="Place your first trade from the ticket."
+              />
             )
           ) : null}
           {tab === 'orders' ? (
@@ -327,7 +417,9 @@ export function Desk({ gameId }) {
                     <tr>
                       <th scope="col">Placed</th>
                       <th scope="col">Order</th>
-                      <th scope="col" className="hc-num">Shares</th>
+                      <th scope="col" className="hc-num">
+                        Shares
+                      </th>
                       <th scope="col">Status</th>
                       <th scope="col" className="hc-num">
                         <span className="sr-only">Actions</span>
@@ -346,11 +438,17 @@ export function Desk({ gameId }) {
                         <td className="hc-num">{qty(o.quantity)}</td>
                         <td>
                           {STATUS_LABEL[o.status] || o.status}
-                          {o.status === 'rejected' && o.reject_reason ? <div className="hc-muted">{o.reject_reason}</div> : null}
+                          {o.status === 'rejected' && o.reject_reason ? (
+                            <div className="hc-muted">{o.reject_reason}</div>
+                          ) : null}
                         </td>
                         <td className="hc-num">
                           {o.status === 'open' ? (
-                            <button type="button" className="hc-btn hc-btn--text" onClick={() => cancel(o.id)}>
+                            <button
+                              type="button"
+                              className="hc-btn hc-btn--text"
+                              onClick={() => cancel(o.id)}
+                            >
                               Cancel
                             </button>
                           ) : null}
@@ -372,10 +470,18 @@ export function Desk({ gameId }) {
                     <tr>
                       <th scope="col">Filled</th>
                       <th scope="col">Trade</th>
-                      <th scope="col" className="hc-num">Shares</th>
-                      <th scope="col" className="hc-num">Price</th>
-                      <th scope="col" className="hc-num">Commission</th>
-                      <th scope="col" className="hc-num">Cash after</th>
+                      <th scope="col" className="hc-num">
+                        Shares
+                      </th>
+                      <th scope="col" className="hc-num">
+                        Price
+                      </th>
+                      <th scope="col" className="hc-num">
+                        Commission
+                      </th>
+                      <th scope="col" className="hc-num">
+                        Cash after
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -405,8 +511,12 @@ export function Desk({ gameId }) {
                   <tr>
                     <th scope="col">When</th>
                     <th scope="col">Entry</th>
-                    <th scope="col" className="hc-num">Amount</th>
-                    <th scope="col" className="hc-num">Balance after</th>
+                    <th scope="col" className="hc-num">
+                      Amount
+                    </th>
+                    <th scope="col" className="hc-num">
+                      Balance after
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -425,7 +535,13 @@ export function Desk({ gameId }) {
         </div>
         {rules.resets ? (
           <div className="hc-actions">
-            <button type="button" data-native-button className="hc-btn hc-btn--danger" onClick={() => setResetOpen(true)} disabled={a.resetsUsed >= rules.maxResets}>
+            <button
+              type="button"
+              data-native-button
+              className="hc-btn hc-btn--danger"
+              onClick={() => setResetOpen(true)}
+              disabled={a.resetsUsed >= rules.maxResets}
+            >
               Reset portfolio ({rules.maxResets - a.resetsUsed} left)
             </button>
           </div>
@@ -436,7 +552,11 @@ export function Desk({ gameId }) {
           title="Reset your portfolio?"
           footer={
             <div className="hc-actions" style={{ justifyContent: 'flex-end' }}>
-              <button type="button" className="hc-btn hc-btn--text" onClick={() => setResetOpen(false)}>
+              <button
+                type="button"
+                className="hc-btn hc-btn--text"
+                onClick={() => setResetOpen(false)}
+              >
                 Cancel
               </button>
               <button type="button" className="hc-btn hc-btn--primary" onClick={reset}>
@@ -446,7 +566,8 @@ export function Desk({ gameId }) {
           }
         >
           <p className="hc-body">
-            Your positions close and cash returns to {money(a.startingCash)}. Open orders are cancelled. Your trade history stays on record.
+            Your positions close and cash returns to {money(a.startingCash)}. Open orders are
+            cancelled. Your trade history stays on record.
           </p>
         </Modal>
       </div>

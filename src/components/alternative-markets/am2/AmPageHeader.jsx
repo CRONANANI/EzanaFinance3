@@ -1,35 +1,49 @@
 'use client';
 
+import { ActionButton } from '@/components/ds';
+import { Segmented, k } from '@/components/dashboard/kit';
+
+const VIEWS = {
+  crypto: {
+    title: 'Crypto & Commodities',
+    line: 'Track digital assets, commodities and broader alternative market trends.',
+  },
+  commodities: {
+    title: 'Commodities & Crypto',
+    line: 'Track energy, metals and agriculture beside digital assets and broader market trends.',
+  },
+};
+
 const ASSET_CLASSES = [
-  { key: 'crypto', label: 'Crypto' },
-  { key: 'commodities', label: 'Commodities' },
+  { value: 'crypto', label: 'Crypto', icon: 'bi-currency-bitcoin' },
+  { value: 'commodities', label: 'Commodities', icon: 'bi-layers' },
 ];
 
-export function AmPageHeader({ assetClass, onAssetClassChange, onExport, onAddWatchlist }) {
+/** Label, heading and one line on the left; the page's controls on the right. No graphics. */
+export function AmPageHeader({ assetClass, onAssetClassChange, onExport }) {
+  const view = VIEWS[assetClass];
   return (
-    <header className="am2-page-header">
-      <h1 className="am2-sr-only">Alternative Markets</h1>
-      <div className="am2-page-header-actions">
-        <div className="am2-seg" role="tablist" aria-label="Asset class">
-          {ASSET_CLASSES.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              role="tab"
-              aria-selected={assetClass === c.key}
-              className={`am2-seg-btn ${assetClass === c.key ? 'am2-seg-btn--active' : ''}`}
-              onClick={() => onAssetClassChange(c.key)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="am2-btn am2-btn-secondary" onClick={onExport}>
+    <header className={k.pageHead}>
+      <div>
+        <p className={k.eyebrow}>Alternative markets</p>
+        <h1 className={k.h1}>{view.title}</h1>
+        <p className={k.sub}>{view.line}</p>
+      </div>
+      <div className={k.pageActions}>
+        <Segmented
+          options={ASSET_CLASSES}
+          value={assetClass}
+          onChange={onAssetClassChange}
+          label="Asset class"
+          words
+          large
+        />
+        <ActionButton icon="bi-download" onClick={onExport}>
           Export
-        </button>
-        <button type="button" className="am2-btn am2-btn-primary" onClick={onAddWatchlist}>
-          + Watchlist
-        </button>
+        </ActionButton>
+        <ActionButton variant="primary" icon="bi-plus-lg" href="/watchlist">
+          Watchlist
+        </ActionButton>
       </div>
     </header>
   );

@@ -11,6 +11,9 @@ import { DEVELOPMENT } from '../src/lib/sonar/engine/eval/routing/development.js
 import { VALIDATION_SET } from '../src/lib/sonar/engine/eval/routing/validation.js';
 import { HELDOUT_1 } from '../src/lib/sonar/engine/eval/routing/heldout-1.js';
 import { HELDOUT_2 } from '../src/lib/sonar/engine/eval/routing/heldout-2.js';
+import { HELDOUT_3 } from '../src/lib/sonar/engine/eval/routing/heldout-3.js';
+import { HELDOUT_4 } from '../src/lib/sonar/engine/eval/routing/heldout-4.js';
+import { INVESTOR_LANGUAGE } from '../src/lib/sonar/engine/eval/routing/investor-language.js';
 import { routeQuestion, runSet } from '../src/lib/sonar/engine/eval/routing/run.js';
 import {
   LIMITS,
@@ -25,17 +28,15 @@ import {
 import { companiesNamed } from '../src/lib/sonar/semantic/companies-named.js';
 import { intentFrame, namedDatasets } from '../src/lib/sonar/semantic/intent-frame.js';
 import {
-  OBJECTIVE_EXEMPLARS,
-  nearestObjective,
-  semanticMode,
-} from '../src/lib/sonar/semantic/nearest-objective.js';
-import { resetSemanticCache } from '../src/lib/sonar/insight/semantic.js';
-import {
   methodologySupport,
   supportOf,
 } from '../src/lib/sonar/capabilities/methodology-support.js';
+import { TERMS, definitionAsked, definitionReport } from '../src/lib/sonar/finance/terms.js';
+import { dollarTicker, providerSymbol } from '../src/lib/sonar/share-class.js';
+import { companyByPerson } from '../src/lib/sonar/semantic/company-people.js';
 import { checkPlan } from '../src/lib/sonar/engine/plan-check.js';
-import { methodBlock } from '../src/lib/sonar/engine/methodologies.js';
+import { runResearch } from '../src/lib/sonar/engine/engine.js';
+import { METHODOLOGY, methodBlock } from '../src/lib/sonar/engine/methodologies.js';
 import { SOURCE_DATASET, planResearch } from '../src/lib/sonar/engine/planner.js';
 import { SOURCES } from '../src/lib/sonar/engine/domains.js';
 import { buildResearchSpec } from '../src/lib/sonar/engine/research-spec.js';
@@ -65,7 +66,14 @@ const plan = (q, { company = LMT, entitledDatasets = null, depth = 'standard' } 
 /* ── the benchmark ─────────────────────────────────────────────────────── */
 
 test('the benchmark has at least 150 different questions', () => {
-  const all = [...DEVELOPMENT, ...VALIDATION_SET, ...HELDOUT_1, ...HELDOUT_2];
+  const all = [
+    ...DEVELOPMENT,
+    ...VALIDATION_SET,
+    ...HELDOUT_1,
+    ...HELDOUT_2,
+    ...HELDOUT_3,
+    ...HELDOUT_4,
+  ];
   assert.ok(all.length >= 150, String(all.length));
   /* One held-out question ("my biggest risk") turned out to be a development one too. It is left
      in place because the set is locked, and the report counts the result without it. */
@@ -87,6 +95,26 @@ test('questions already used keep their method, company and sources', () => {
     assert.equal(summary.requiredSources.ok, summary.requiredSources.n);
     assert.equal(summary.unsupportedDetected.ok, summary.unsupportedDetected.n);
   }
+});
+
+test('the investor-language record is the first run of a set that has not changed since', () => {
+  const sha = (set) =>
+    createHash('sha256')
+      .update(JSON.stringify(set.map(({ q, primary, also }) => [q, primary, also])))
+      .digest('hex')
+      .slice(0, 16);
+  const [a, b] = ['', '-2'].map((n) =>
+    JSON.parse(read(`docs/sonar/evaluation/routing-investor-language${n}-2026-12-27.json`)),
+  );
+  assert.equal(a.sha, sha(HELDOUT_3));
+  assert.equal(b.sha, sha(HELDOUT_4));
+  assert.equal(b.sha, 'c72856cb6afd3a75', 'locked');
+  assert.deepEqual(
+    [a, b].map((x) => x.firstRun.methodology.ok),
+    [27, 25],
+  );
+  const { summary } = runSet(HELDOUT_3);
+  assert.ok(summary.methodology.ok >= 53, 'used once, now a regression set');
 });
 
 test('the locked set is unchanged and its first result is the one on record', () => {
@@ -129,6 +157,122 @@ test('odd input does not break it', () => {
       readResearchIntent(q);
       inConversation(q, { previous: { question: '(', ticker: 'A' } });
     });
+});
+
+/* ── investors' own words ──────────────────────────────────────────────── */
+
+test('every investor-language question keeps its method, company, parts and sources', () => {
+  const { rows, summary } = runSet(INVESTOR_LANGUAGE);
+  const bad = rows.filter((r) => !r.grade.method || !r.grade.entity).map((r) => r.case.q);
+  assert.deepEqual(bad, []);
+  assert.equal(summary.requiredSources.ok, summary.requiredSources.n);
+  assert.equal(summary.unnecessaryClarification.ok, 0);
+});
+
+test('the idea is read, not the company or the sentence it came in', () => {
+  const say = {
+    price_move: ['What lit a fire under Netflix shares?', 'What is behind the slide in Nike?'],
+    valuation: ['Would Graham buy Pfizer at this price?', 'Is Adobe one for value investors?'],
+    technical: ['Has Intel stopped falling?', 'Is Boeing putting in a bottom?'],
+    company_risk: ['What are the red flags at Palantir?', 'What is the bear case for Uber?'],
+    leadership: ['Is Apple ready for life after Tim Cook?', 'What happens once Dimon retires?'],
+    geopolitical_exposure: [
+      'What share of Coca-Cola sales are made outside the US?',
+      'Which regions bring in the most money for Nike?',
+    ],
+  };
+  for (const [id, qs] of Object.entries(say))
+    for (const q of qs) assert.equal(routeQuestion({ q }).reading.primary, id, q);
+});
+
+test('a person stands for a company only when the question is about running or leaving it', () => {
+  assert.equal(companyByPerson('What does life after Buffett look like?').ticker, 'BRK.B');
+  assert.equal(companyByPerson('What is Buffett buying?'), null);
+  assert.equal(companyByPerson('Who won the Tim Hortons bid?'), null);
+  const m = METHODOLOGY.leadership_succession;
+  assert.match(m.structure[0], /who holds the post now/);
+  assert.match(m.limits, /Do not assume a change is still to come/);
+});
+
+test('a share class keeps its letter, here and at the provider', () => {
+  assert.equal(dollarTicker('$BRK.B'), 'BRK.B');
+  assert.equal(dollarTicker('$BRK-B'), 'BRK.B');
+  assert.equal(dollarTicker('$NVDA. And then'), 'NVDA');
+  assert.equal(dollarTicker('$MA.'), 'MA');
+  assert.equal(providerSymbol('BRK.B'), 'BRK-B');
+  assert.equal(providerSymbol('NVDA'), 'NVDA');
+});
+
+test('a question about Berkshire reaches its sources, even with the profile lookup down', async () => {
+  const p = new Proxy(function () {}, {
+    get: (_, k) => (k === 'then' ? (r) => r({ data: [], error: null }) : () => p),
+    apply: () => p,
+  });
+  let plan = null;
+  await runResearch('What does life after Buffett look like?', {
+    admin: { from: () => p, rpc: () => p },
+    runId: '00000000-0000-4000-8000-000000000010',
+    emit: (t, d) => {
+      if (t === 'plan') plan = d;
+    },
+  });
+  assert.equal(plan.subject.id, 'BRK.B');
+  assert.equal(plan.plan.brief.intent, 'leadership_succession');
+  assert.ok(plan.plan.tasks.some((t) => t.source === 'sec_filings'));
+});
+
+test('a style of investing brings its tests and no verdict', () => {
+  const p = plan('Would a value investor touch Lockheed Martin?');
+  assert.equal(p.brief.reading.lens, 'value');
+  const block = methodBlock(p.brief, 'Would a value investor touch Lockheed Martin?');
+  assert.match(block, /free cash flow/);
+  assert.match(block, /investors differ/);
+  assert.match(block, /do not say whether to buy/);
+  assert.match(block, /margin of safety only when a valuation model/);
+});
+
+test('a question about a term is a definition; a question about a figure is not', () => {
+  for (const q of [
+    'What does free cash flow mean?',
+    'What is a P/E ratio?',
+    'Explain beta to me',
+    'How is ROIC calculated?',
+    'what is ebitda',
+    'What is the difference between free cash flow and operating cash flow?',
+  ])
+    assert.ok(definitionAsked(q), q);
+  for (const q of [
+    "What is NVIDIA's P/E ratio?",
+    'What does the drawdown this month mean for me?',
+    'Why is volatility rising?',
+    'What does life after Buffett look like?',
+    'What is the correlation between NVIDIA and AMD?',
+  ])
+    assert.equal(definitionAsked(q), null, q);
+  for (const t of TERMS) {
+    const r = definitionReport({ kind: 'definition', terms: [t] });
+    assert.equal(r.keyFindings.length, 3, t.id);
+    for (const n of t.next)
+      assert.ok(routeQuestion({ q: n }).reading.primary, `${t.id}: ${n} can be answered`);
+  }
+});
+
+test('a definition runs no source and no model', async () => {
+  const p = new Proxy(function () {}, {
+    get: (_, k) => (k === 'then' ? (r) => r({ data: [], error: null }) : () => p),
+    apply: () => p,
+  });
+  const events = [];
+  const run = await runResearch('What does free cash flow mean?', {
+    admin: { from: () => p, rpc: () => p },
+    runId: '00000000-0000-4000-8000-000000000009',
+    emit: (t, d) => events.push([t, d]),
+  });
+  const { report } = events.find(([t]) => t === 'findings')[1];
+  assert.match(report.executiveConclusion.text, /^Free cash flow is the cash/);
+  assert.equal(run.researchMetadata.outcomes.calls, 0);
+  assert.equal(events.filter(([t]) => t === 'task' || t === 'notice').length, 0);
+  assert.doesNotMatch(JSON.stringify(report), /evidence pack|no analysis of/i);
 });
 
 /* ── a conversation ────────────────────────────────────────────────────── */
@@ -184,7 +328,11 @@ test('a new subject drops the old one', () => {
 
 test('only the question and the subject of the turn before are read, for its owner', async () => {
   const source = read('src/lib/sonar/semantic/previous-turn.js');
-  assert.match(source, /select\('user_id, org_id, question, subject'\)/, 'never the answer');
+  assert.match(
+    source,
+    /select\('user_id, org_id, question, subject, attachment_name, label:report->dataScope'\)/,
+    'whose it is, never the answer',
+  );
   assert.match(source, /\.eq\('user_id', userId\)/);
   assert.match(source, /runInScope\(data\.org_id, orgId\)/);
   const route = read('src/app/api/sonar/research/route.js');
@@ -198,7 +346,7 @@ test('each part of a question brings its own evidence, once', () => {
     'How much of Lockheed Martin comes from the Pentagon and which funds own most of it?',
   );
   const src = p.tasks.map((t) => t.source);
-  assert.ok(src.includes('contracts_history') && src.includes('institutional_13f'), src.join());
+  assert.ok(src.includes('contracts_profile') && src.includes('institutional_13f'), src.join());
   assert.equal(new Set(src).size, src.length);
   assert.deepEqual(
     p.brief.check.parts.map((x) => x.objective),
@@ -264,7 +412,7 @@ test('the fuller readers of a memo carry the gate of the dataset they read', () 
   }
 });
 
-test('what Ezana has no data for is named, with the nearest evidence', () => {
+test('what Ezana has no data for is named, and nothing is put in its place', () => {
   const ask = {
     options: 'What is the options flow in Tesla?',
     short_interest: 'How heavily shorted is Tesla?',
@@ -274,8 +422,9 @@ test('what Ezana has no data for is named, with the nearest evidence', () => {
   for (const [id, q] of Object.entries(ask)) {
     const r = routeQuestion({ q });
     assert.equal(r.reading.limits[0]?.id, id, q);
-    assert.ok(r.plan.brief.check.notices[0].includes(LIMITS[id].nearest), q);
-    assert.match(methodBlock(r.plan.brief, q), /Ezana has no/);
+    assert.ok(r.plan.brief.check.notices[0].includes(LIMITS[id].label), q);
+    /* Dec 28 2026: nothing stands in for it, so the answer says what was refused. */
+    assert.ok(methodBlock(r.plan.brief, q).includes(LIMITS[id].refuses), q);
   }
   const { payload } = runSynthetic('Run a Monte Carlo on my portfolio', REFERENCE(), {});
   assert.match(payload.summary[0], /Ezana has no simulation of a whole portfolio/);
@@ -315,35 +464,20 @@ test('the frame reports what the question says, and nothing it does not', () => 
 
 /* ── what is supported ─────────────────────────────────────────────────── */
 
-test('sixteen methodologies, each with a state read from evidence', () => {
+test('seventeen methodologies, each with a state read from evidence', () => {
   const all = methodologySupport();
-  assert.equal(all.length, 16);
+  assert.equal(all.length, 17);
   for (const m of all) assert.ok(['available', 'partial', 'unsupported'].includes(m.state), m.id);
   assert.equal(supportOf('quant_strategy').state, 'partial');
   for (const id of Object.keys(OBJECTIVES))
-    if (!['price_move', 'portfolio_exposure', 'portfolio_change', 'portfolio_income'].includes(id))
+    if (
+      ![
+        'price_move',
+        'portfolio_exposure',
+        'portfolio_change',
+        'portfolio_income',
+        'definition',
+      ].includes(id)
+    )
       assert.ok(supportOf(id), id);
-});
-
-/* ── the second stage ──────────────────────────────────────────────────── */
-
-test('the second stage only records, and can only choose a known objective', async () => {
-  assert.equal(semanticMode({}), 'shadow');
-  assert.equal(semanticMode({ SONAR_SEMANTIC_ROUTING: 'yes' }), 'shadow');
-  for (const x of OBJECTIVE_EXEMPLARS) assert.ok(OBJECTIVES[x.id], x.id);
-  const vec = (t) =>
-    /worth/.test(t) ? [1, 0, 0] : /healthy/.test(t) ? [0, 1, 0] : [0.1, 0.1, 0.9];
-  resetSemanticCache();
-  const n = await nearestObjective('worth?', { embed: async (t) => vec(t) });
-  assert.equal(n.id, 'valuation');
-  resetSemanticCache();
-  assert.equal(await nearestObjective('x', { embed: async () => null }), null);
-  assert.equal(
-    await nearestObjective('x', { embed: async () => [1, 1, 1] }),
-    null,
-    'a tie is no answer',
-  );
-  resetSemanticCache();
-  const engine = read('src/lib/sonar/engine/engine.js');
-  assert.match(engine, /reading\.status === 'unclear' && semMode !== 'off'/);
 });

@@ -140,12 +140,12 @@ export default function ThielNetworkPie({
                 d={arcPath(cx, cy, rPie, s.start, s.end)}
                 fill={s.color}
                 opacity={active && active.sphere === s.id ? 0.95 : 0.5}
-                stroke="var(--bg-secondary)"
+                stroke="var(--bg-primary)"
                 strokeWidth="2"
               />
             ))}
             {/* center hole for donut feel */}
-            <circle cx={cx} cy={cy} r={rPie * 0.42} fill="var(--bg-secondary)" />
+            <circle cx={cx} cy={cy} r={rPie * 0.42} fill="var(--bg-primary)" />
             <text
               x={cx}
               y={cy - 4}
@@ -201,7 +201,7 @@ export default function ThielNetworkPie({
                     r={rDot + (isActive ? 3 : 0)}
                     fill={nd.sphereColor}
                     opacity={isActive ? 1 : 0.85}
-                    stroke="var(--bg-secondary)"
+                    stroke="var(--bg-primary)"
                     strokeWidth="2"
                   />
                   {/* avatar image clipped to circle, with initials fallback underneath */}

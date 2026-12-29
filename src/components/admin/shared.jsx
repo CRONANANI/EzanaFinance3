@@ -10,6 +10,7 @@ import './security-admin.css';
 const PAGES = [
   ['/admin/access', 'Administrators'],
   ['/admin/audit', 'Security log'],
+  ['/admin/organizations', 'Organizations'],
 ];
 
 export function SecurityNav() {

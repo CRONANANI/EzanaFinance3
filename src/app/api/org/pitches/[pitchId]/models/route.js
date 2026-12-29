@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
+import { isThesisFrozen } from '@/lib/pitch/stages';
 import { getPitchContext, fetchPitchRaw, MANAGER_ROLES } from '@/lib/org-pitch-api-helpers';
 
 export const dynamic = 'force-dynamic';
@@ -117,6 +118,12 @@ export const POST = withApiGuard(
     if (!modelType) {
       return NextResponse.json({ error: 'model_type required' }, { status: 400 });
     }
+
+    if (isThesisFrozen(pitch.stage))
+      return NextResponse.json(
+        { error: 'Models are fixed from Cross-Desk Review onward.' },
+        { status: 409 },
+      );
 
     const { data: existing } = await supabase
       .from('org_pitch_model')

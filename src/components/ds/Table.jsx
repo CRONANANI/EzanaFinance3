@@ -2,10 +2,17 @@
 
 import { cx } from './tokens';
 
-/** Token-styled table. Compose with THead/TBody/TR/TH/TD. */
-export function Table({ className, children, ...rest }) {
+/**
+ * Token-styled table. Compose with THead/TBody/TR/TH/TD. `variant="finance"` is the
+ * dashboard standard (Dec 27 2026): 52px rows, hairline separators, outer cells flush with
+ * the card, no vertical lines.
+ */
+export function Table({ variant, className, children, ...rest }) {
   return (
-    <table className={cx('ds-table', className)} {...rest}>
+    <table
+      className={cx('ds-table', variant === 'finance' && 'ds-table--finance', className)}
+      {...rest}
+    >
       {children}
     </table>
   );

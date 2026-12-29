@@ -8,6 +8,10 @@
  *
  * Its limit: the author of the routing also wrote these, so it measures new wording, not new
  * readers. Real questions are the better test.
+ *
+ * RETIRED as a blind test on Dec 27 2026: a later brief quoted some of these questions and the
+ * routing was then changed with its misses in view. The recorded first run stands; a pass today is
+ * a regression check. investor-language.js holds the quoted ones and heldout-3.js replaces this.
  */
 import { MOCK, NVDA, c } from './case.js';
 

@@ -17,7 +17,8 @@ const GONE = () =>
  * GET /api/sonar/shared/[token] (Sonar research workspace, Nov 13 2026). Public, rate limited
  * by the guard. A malformed token is refused before any query. A valid one is read only
  * through the sonar_shared_research() function (one row, never the owner, their note,
- * controls or folder), and the result is trimmed again to the public whitelist
+ * controls or folder; built from the stored run, never from the saved copy, which `verified`
+ * says), and the result is trimmed again to the public whitelist
  * (publicSnapshot). Anything else is a 404. The token is never logged.
  *
  * 200 publicSnapshot(): { question, headline, summary, takeaways, sources, depth, answeredAt }
@@ -32,12 +33,8 @@ export const GET = withApiGuard(
       });
       if (error) return GONE();
       const row = Array.isArray(data) ? data[0] : data;
-      if (!row || !shareIsLive(row.shared_at)) return GONE();
-      const pub = publicSnapshot({
-        ...(row.snapshot || {}),
-        question: row.snapshot?.question || row.question,
-        depth: row.snapshot?.depth || row.depth,
-      });
+      if (!row || row.verified !== true || !shareIsLive(row.shared_at)) return GONE();
+      const pub = publicSnapshot(row.snapshot);
       return NextResponse.json(pub, { headers: HEADERS });
     } catch (err) {
       return safeErrorResponse(err, {

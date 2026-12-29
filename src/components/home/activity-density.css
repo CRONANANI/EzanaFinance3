@@ -139,6 +139,11 @@ body:not(.light-mode) .adc {
   padding: 2px;
   border: 1px solid var(--adc-rule);
   border-radius: var(--radius-md);
+  /* The thumb marks the chosen view, so the buttons draw no surface of their own. */
+  --abtn-surface: transparent;
+  --abtn-selected: transparent;
+  --abtn-shadow: none;
+  --abtn-shadow-hover: none;
 }
 .adc-toggle__thumb {
   position: absolute;
@@ -147,7 +152,7 @@ body:not(.light-mode) .adc {
   left: 2px;
   width: 34px;
   border-radius: var(--radius-sm);
-  background: var(--adc-ink);
+  background: color-mix(in srgb, var(--emerald) 14%, transparent);
   transition: transform 500ms var(--adc-ease);
 }
 .adc-toggle__thumb.is-3d {

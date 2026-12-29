@@ -58,7 +58,7 @@ test('private sources never become shared knowledge', () => {
 
 test('personal data and credentials are refused', () => {
   assert.ok(scanPrivacy('contact jane.doe@example.com').length);
-  assert.ok(scanPrivacy('key sk_live_abcdefghijklmnop').length);
+  assert.ok(scanPrivacy('key sk_live_abcdefghijklmnop').length); // gitleaks:allow
   assert.ok(scanPrivacy('password: hunter2hunter2').length);
   const a = clone(SEED);
   a.lessons[0].directives.checklist.push('Ask jane.doe@example.com for the file');

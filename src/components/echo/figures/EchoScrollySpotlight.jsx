@@ -197,7 +197,7 @@ export function EchoScrollySpotlight({
 
   return (
     <EchoFigureShell figureLabel={figureLabel} kicker={kicker} hint={hint} source={source}>
-      <div ref={wrapRef} className="echo-scrolly" style={{ height: `${steps.length * 90}vh` }}>
+      <div ref={wrapRef} className="echo-scrolly" style={{ height: `${steps.length * 60}vh` }}>
         <div className="echo-scrolly-sticky">
           <div className="echo-scrolly-grid">
             <div className="echo-scrolly-chartcol">{chart}</div>

@@ -90,7 +90,6 @@
   color: var(--text-primary);
   padding: 20px 24px;
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
   border: 0;
   min-width: 0;
 }

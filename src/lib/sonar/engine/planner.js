@@ -19,6 +19,8 @@ import { methodologiesFor, needsOf, researchBrief, sourcePreferences } from './m
 import { readResearchIntent } from '@/lib/sonar/semantic/research-intent';
 import { intentFrame, namedDatasets } from '@/lib/sonar/semantic/intent-frame';
 import { checkPlan } from './plan-check';
+import { composeCapabilities, evidenceRoles } from './compose-plan';
+import { capabilitiesFor } from '@/lib/sonar/semantic/resolve-intent';
 import { withoutCompanyMeasures } from '@/lib/sonar/semantic/compositional';
 
 /* Dataset entitlement each gated source needs (entitlements.js ids). */
@@ -45,7 +47,26 @@ export const SOURCE_DATASET = {
   lobbying_profile: 'lobbying',
   lobbying_associations: 'lobbying',
   holder_positioning: '13f',
+  corporate_events: 'sec-filings',
+  contractor_exposure: 'gov-contracts',
+  /* Phase VI-B: read for a scenario and not planned as sources, but the same dataset. */
+  company_guidance: 'sec-filings',
+  filing_facts: 'sec-filings',
 };
+
+/* Sources that read more than one dataset leave out the parts a plan does not include. */
+const PARTS = {
+  leadership_records: { filings: 'sec-filings', markets: 'prediction-markets' },
+};
+export const withPlanParts = (source, params, entitled) =>
+  PARTS[source] && params && entitled
+    ? {
+        ...params,
+        ...Object.fromEntries(
+          Object.entries(PARTS[source]).map(([part, ds]) => [part, entitled.has(ds)]),
+        ),
+      }
+    : params;
 
 /* Per research depth: tasks allowed, items per source, time per task. */
 export const DEPTHS = {
@@ -85,6 +106,9 @@ export function paramsFor(source, resolution, spec) {
     case 'company_financials':
     case 'product_segments':
     case 'holder_positioning':
+    case 'corporate_events':
+    case 'leadership_records':
+    case 'balance_sheet':
       if (!r.company?.ticker) return null;
       return { ticker: r.company.ticker, name: r.company.name };
     case 'peer_financials':
@@ -107,6 +131,9 @@ export function paramsFor(source, resolution, spec) {
     case 'value_chain':
       if (!r.company?.ticker) return null;
       return { ticker: r.company.ticker, name: r.company.name };
+    /* The market as a whole: one company has its own contract reader. */
+    case 'contractor_exposure':
+      return r.company?.ticker ? null : { tickers: tickers.slice(0, 60) };
     case 'lobbying_profile':
       if (!r.company?.ticker) return null;
       return { ticker: r.company.ticker, name: r.company.name, peers: (r.peers || []).slice(0, 6) };
@@ -341,6 +368,26 @@ export function planResearch(
   const reading = given || readResearchIntent(question, subject);
   const methods = methodologiesFor(question, { ...subject, reading });
   const prefer = sourcePreferences(methods, question, subject);
+  /* The capabilities the question needs, combined: their sources join the method's own, each read
+     once, a memo's through its fuller readers. Without a company or a market-wide question there is
+     nothing for a capability to be about. */
+  const wantsParts = resolution?.company?.ticker || reading.scope === 'market';
+  const composed = wantsParts
+    ? composeCapabilities(
+        reading.capabilities ||
+          capabilitiesFor([reading.primary, ...(reading.secondary || [])].filter(Boolean), [], {
+            market: reading.scope === 'market',
+          }),
+        { depth, market: !resolution?.company?.ticker },
+      )
+    : null;
+  const roleOf = new Map(
+    (composed?.sources || []).map((s, i) => [
+      (memo && MEMO_REPLACED[s.source]) || s.source,
+      { ...s, i },
+    ]),
+  );
+  const wide = (composed?.capabilities.length || 0) >= 3 && depth === 'standard' ? 2 : 0;
   const named = new Set(namedDatasets(question).map((s) => (memo && MEMO_REPLACED[s]) || s));
   if (memo) {
     /* A memo keeps all its sources. The method only decides which come first: at the standard
@@ -355,7 +402,12 @@ export function planResearch(
       excluded.push({ source, reason: `replaced:${MEMO_REPLACED[source]}` });
       continue;
     }
-    if (prefer.off.includes(source) && !named.has(source)) {
+    const part = roleOf.get(source);
+    if (part === undefined && composed?.replaces[source] && resolution?.company?.ticker) {
+      excluded.push({ source, reason: `replaced:${composed.replaces[source]}` });
+      continue;
+    }
+    if (prefer.off.includes(source) && !named.has(source) && part?.role !== 'direct') {
       excluded.push({ source, reason: `off_method:${methods[0].id}` });
       continue;
     }
@@ -385,6 +437,14 @@ export function planResearch(
       priority = Math.max(priority, p);
       drivers.push({ domain: `method:${methods[Math.max(0, k)].id}`, contribution: p });
     }
+    /* Direct evidence of a part ranks with the method's own; context comes after both. */
+    if (part) {
+      const p = Number(
+        Math.max(0.3, (part.role === 'direct' ? 0.958 : 0.7) - 0.004 * part.i).toFixed(3),
+      );
+      if (p > priority) priority = p;
+      drivers.push({ domain: `capability:${part.by[0]}`, contribution: p });
+    }
     /* Asked for by name: read first, whatever the method. */
     if (named.has(source)) {
       priority = Math.max(priority, 0.97);
@@ -400,7 +460,7 @@ export function planResearch(
       excluded.push({ source, reason: 'not_entitled', dataset: ds });
       continue;
     }
-    const params = paramsFor(source, resolution, spec);
+    const params = withPlanParts(source, paramsFor(source, resolution, spec), entitled);
     if (!params) {
       excluded.push({
         source,
@@ -416,8 +476,10 @@ export function planResearch(
     });
   }
   candidates.sort((a, b) => b.priority - a.priority);
-  const kept = candidates.slice(0, D.maxTasks);
-  for (const c of candidates.slice(D.maxTasks)) {
+  /* Three or more parts get two more sources, so that a limit cuts no part out. */
+  const most = D.maxTasks + wide;
+  const kept = candidates.slice(0, most);
+  for (const c of candidates.slice(most)) {
     excluded.push({ source: c.source, reason: 'depth_cap', priority: c.priority });
   }
   const tasks = kept.map((c, i) => ({
@@ -449,8 +511,11 @@ export function planResearch(
     methods,
     plan,
     reading,
+    composed,
+    roles: evidenceRoles(composed, tasks, excluded, memo ? MEMO_REPLACED : {}),
     needs: (methods[0] ? needsOf(methods[0], subject) : []).map(
-      (s) => (memo && MEMO_REPLACED[s]) || s,
+      (s) =>
+        (memo && MEMO_REPLACED[s]) || (resolution?.company?.ticker && composed?.replaces[s]) || s,
     ),
   });
   plan.brief.frame = intentFrame(reading, {

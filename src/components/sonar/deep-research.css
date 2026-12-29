@@ -279,7 +279,6 @@
   gap: 0.5rem 0.9rem;
   align-items: center;
   padding: 0.6rem 0.9rem;
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-md);
   background: var(--emerald-bg);
   font-size: 13px;
@@ -318,7 +317,6 @@
   align-items: flex-start;
   margin-bottom: 1.25rem;
   padding: 1rem 1.25rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   background: transparent;
   color: var(--text-secondary);
@@ -328,7 +326,6 @@
 }
 .sdr-report {
   padding: 1.5rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-xl);
   background: transparent;
 }
@@ -417,7 +414,6 @@
   gap: 0.35rem;
   margin-top: 1rem;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   background: var(--surface-card);
 }
@@ -464,7 +460,6 @@
   flex-direction: column;
   gap: 10px;
   padding: 20px;
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-lg);
   background: var(--emerald-bg-subtle);
   color: var(--text-secondary);

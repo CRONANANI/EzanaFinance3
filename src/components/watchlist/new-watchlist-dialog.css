@@ -389,7 +389,6 @@ body.light-mode .nwd-badge-nasdaq {
 /* Added chips */
 .nwd-empty {
   padding: 0.875rem 1rem;
-  border: 1px dashed var(--border-primary);
   border-radius: var(--radius-md);
   text-align: center;
   color: var(--text-muted);

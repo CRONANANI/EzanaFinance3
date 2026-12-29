@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
 import { httpUrlOrNull } from '@/lib/sanitize';
 import { withApiGuard } from '@/lib/api-guard';
-import { getUserClient } from '@/lib/supabase';
-import { getCurrentOrgMember, assertOrgRole } from '@/lib/org-trading-server';
-import { applicantScope } from '@/lib/org-interviewers';
+import { getAdminClient, getUserClient } from '@/lib/supabase';
+import { getCurrentOrgMember } from '@/lib/org-trading-server';
+import { applicantScope, isRecruiter } from '@/lib/org-interviewers';
 import {
-  MANAGER_ROLES,
   ATS_STAGES,
   shapeApplicant,
   cohortBlindScreening,
@@ -41,7 +40,7 @@ export const GET = withApiGuard(
     if (!cohort) return NextResponse.json({ error: 'Cohort not found' }, { status: 404 });
 
     // Blind screening is a property of the cohort's application form.
-    const blind = await cohortBlindScreening(supabase, member.org_id, cohortId);
+    const blind = await cohortBlindScreening(getAdminClient(), member.org_id, cohortId);
 
     const scope = await applicantScope(supabase, member);
     let q = scope.db
@@ -57,9 +56,10 @@ export const GET = withApiGuard(
     const ids = (applicants || []).map((a) => a.id);
     let scoresByApplicant = new Map();
     if (ids.length > 0) {
-      const { data: scores } = await supabase
+      const { data: scores } = await scope.db
         .from('org_applicant_scores')
         .select('applicant_id, interviewer_id, score, weight, submitted_at')
+        .eq('org_id', member.org_id)
         .in('applicant_id', ids);
       for (const s of scores || []) {
         if (!scoresByApplicant.has(s.applicant_id)) scoresByApplicant.set(s.applicant_id, []);
@@ -100,7 +100,7 @@ export const GET = withApiGuard(
         offers,
         yield_pct: offers > 0 ? Math.round((accepted / offers) * 100) : null,
       },
-      viewer: { memberId: member.id, canManage: MANAGER_ROLES.includes(member.role) },
+      viewer: { memberId: member.id, canManage: scope.recruiter },
     });
   },
   { requireAuth: true },
@@ -114,8 +114,11 @@ export const POST = withApiGuard(
     const supabase = getUserClient();
     const member = await getCurrentOrgMember(supabase);
     if (!member) return NextResponse.json({ error: 'Not an org member' }, { status: 403 });
-    if (!assertOrgRole(member, MANAGER_ROLES)) {
-      return NextResponse.json({ error: 'Manager role required' }, { status: 403 });
+    if (!(await isRecruiter(supabase, member))) {
+      return NextResponse.json(
+        { error: 'You need the Manage recruiting right for this' },
+        { status: 403 },
+      );
     }
 
     let body;
@@ -139,7 +142,7 @@ export const POST = withApiGuard(
 
     const stage = ATS_STAGES.includes(body?.stage) ? body.stage : 'applied';
 
-    const { data, error } = await supabase
+    const { data, error } = await getAdminClient()
       .from('org_applicants')
       .insert({
         org_id: member.org_id,
@@ -157,7 +160,8 @@ export const POST = withApiGuard(
       .select('*')
       .single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ applicant: data }, { status: 201 });
+    const blind = await cohortBlindScreening(getAdminClient(), member.org_id, cohortId);
+    return NextResponse.json({ applicant: shapeApplicant(data, { blind }) }, { status: 201 });
   },
   { requireAuth: true },
 );

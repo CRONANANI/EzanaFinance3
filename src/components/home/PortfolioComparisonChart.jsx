@@ -27,6 +27,7 @@ import {
 } from 'recharts';
 import { CHART } from '@/lib/chart-theme';
 import { DateSelector } from '@/components/ui/DateSelector';
+import './portfolio-comparison-chart.css';
 import { formatPoints, formatSignedPct, measureWindow } from '@/lib/home/range-measure';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -40,14 +41,13 @@ function lastReading(rows, key) {
 }
 
 /** Width of the end pill for a value (the chart reserves it as a right gutter). */
-const endTagWidth = (value) => formatSignedPct(value).length * 6.6 + 12;
+export const endTagWidth = (text) => text.length * 6.6 + 12;
 
 /** Pill at the lead line's latest value, in the gutter right of the plot (Dec 2 2026: it sat
     inside the plot, where the lines were drawn over it). */
-function EndTag({ viewBox, value, color }) {
-  if (!viewBox || !isNum(value)) return null;
-  const text = formatSignedPct(value);
-  const w = endTagWidth(value);
+export function EndTag({ viewBox, text, color }) {
+  if (!viewBox || !text) return null;
+  const w = endTagWidth(text);
   const x = viewBox.x + viewBox.width + 6;
   const y = viewBox.y - 9;
   return (
@@ -70,7 +70,7 @@ function EndTag({ viewBox, value, color }) {
   );
 }
 
-function ComparisonTooltip({ active, payload, formatTick }) {
+function ComparisonTooltip({ active, payload, formatTick, detail }) {
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
@@ -79,6 +79,9 @@ function ComparisonTooltip({ active, payload, formatTick }) {
       {payload.map((entry) => (
         <div key={entry.dataKey} className="bs-chart-tooltip-val" style={{ color: entry.stroke }}>
           {entry.name}: {formatSignedPct(entry.value)}
+          {detail?.(row, entry.dataKey) ? (
+            <span className="bs-chart-tooltip-detail"> {detail(row, entry.dataKey)}</span>
+          ) : null}
         </div>
       ))}
     </div>
@@ -136,6 +139,19 @@ function MeasureCard({ result, formatTick, settled }) {
  *   onTimeframeChange
  *   formatTick  (at) => string, for the axis, the tooltip and the readout
  *   loading
+ *   Optional, for hosts other than /home:
+ *   onCustomDateChange  ({ start, end }) when a custom range is picked
+ *   disabledRanges      ranges longer than the history
+ *   showChip            the change chip above the plot (default true)
+ *   summary             one sentence for screen readers
+ *   emptyText           shown when there is nothing to draw
+ *   showRanges          false when the page draws the period selector in its own header
+ *   showCustom          offer a custom date range (default true)
+ *   formatDate          (at) => string for the tooltip and readout, when it differs from the axis
+ *   detail              (row, seriesKey) => string shown after the percentage in the tooltip,
+ *                       e.g. the price behind it
+ *   interactive         false for an illustrative line: no dates between its ends, no tooltip,
+ *                       no measuring and no ranges, so it never reads as price history
  */
 export function PortfolioComparisonChart({
   data,
@@ -146,6 +162,16 @@ export function PortfolioComparisonChart({
   formatTick,
   loading = false,
   height = 240,
+  onCustomDateChange,
+  disabledRanges,
+  showChip = true,
+  summary,
+  emptyText = 'No data for this range',
+  interactive = true,
+  showRanges = true,
+  showCustom = true,
+  formatDate = formatTick,
+  detail,
 }) {
   const [dragStart, setDragStart] = useState(null);
   const [dragEnd, setDragEnd] = useState(null);
@@ -240,7 +266,9 @@ export function PortfolioComparisonChart({
   );
   const leadLast = lead ? lastReading(data, lead.key) : null;
   const up = !isNum(leadLast) || leadLast >= 0;
-  const leadColor = up ? 'var(--emerald)' : 'var(--negative)';
+  /* A host that says `lead: false` is showing a benchmark first: it keeps its own colour, so it
+     is never mistaken for the portfolio. */
+  const leadColor = lead?.lead === false ? lead.color : up ? 'var(--emerald)' : 'var(--negative)';
   /* The readout's dots match the lines as drawn. */
   const paint = (result) =>
     result && {
@@ -258,26 +286,34 @@ export function PortfolioComparisonChart({
 
   return (
     <div className="bs-cmp">
-      <div className="bs-cmp-head">
-        {isNum(leadLast) && lead ? (
-          <span className={`bs-cmp-chip ${up ? 'is-up' : 'is-down'}`}>
-            <i className={`bi ${up ? 'bi-arrow-up-right' : 'bi-arrow-down-right'}`} aria-hidden />
-            <span className="bs-cmp-num">{formatSignedPct(leadLast)}</span>
-            <span className="bs-cmp-chip-range">{timeframe}</span>
-            <span className="bs-cmp-sr"> {lead.label}</span>
-          </span>
-        ) : (
-          <span />
-        )}
-        <DateSelector
-          className="bs-cmp-ranges"
-          ranges={ranges}
-          value={timeframe}
-          onChange={onTimeframeChange}
-          size="xs"
-        />
-      </div>
+      {interactive && (showRanges || showChip) ? (
+        <div className="bs-cmp-head">
+          {!showChip ? null : isNum(leadLast) && lead ? (
+            <span className={`bs-cmp-chip ${up ? 'is-up' : 'is-down'}`}>
+              <i className={`bi ${up ? 'bi-arrow-up-right' : 'bi-arrow-down-right'}`} aria-hidden />
+              <span className="bs-cmp-num">{formatSignedPct(leadLast)}</span>
+              <span className="bs-cmp-chip-range">{timeframe}</span>
+              <span className="bs-cmp-sr"> {lead.label}</span>
+            </span>
+          ) : (
+            <span />
+          )}
+          {showRanges ? (
+            <DateSelector
+              className="bs-cmp-ranges"
+              ranges={ranges}
+              value={timeframe}
+              onChange={onTimeframeChange}
+              onCustomDateChange={onCustomDateChange}
+              showCustomDateButton={showCustom}
+              disabledRanges={disabledRanges}
+              size="xs"
+            />
+          ) : null}
+        </div>
+      ) : null}
 
+      {summary ? <p className="bs-cmp-sr">{summary}</p> : null}
       <div className="bs-cmp-body" style={{ height }}>
         {loading ? (
           <div className="bs-cmp-state">Loading chart…</div>
@@ -288,15 +324,24 @@ export function PortfolioComparisonChart({
                 data={data}
                 margin={{
                   top: 12,
-                  right: isNum(leadLast) ? Math.ceil(endTagWidth(leadLast)) + 10 : 4,
+                  right: isNum(leadLast)
+                    ? Math.ceil(endTagWidth(formatSignedPct(leadLast))) + 10
+                    : 4,
                   left: 0,
                   bottom: 0,
                 }}
-                onMouseDown={onDown}
-                onMouseMove={onMove}
-                onMouseUp={finish}
-                onMouseLeave={finish}
-                style={{ cursor: dragging ? 'col-resize' : 'crosshair', userSelect: 'none' }}
+                {...(interactive
+                  ? {
+                      onMouseDown: onDown,
+                      onMouseMove: onMove,
+                      onMouseUp: finish,
+                      onMouseLeave: finish,
+                    }
+                  : null)}
+                style={{
+                  cursor: !interactive ? 'default' : dragging ? 'col-resize' : 'crosshair',
+                  userSelect: 'none',
+                }}
               >
                 <defs>
                   <linearGradient id="bsCmpLeadFill" x1="0" y1="0" x2="0" y2="1">
@@ -326,6 +371,7 @@ export function PortfolioComparisonChart({
                   interval="preserveStartEnd"
                   minTickGap={50}
                   tickFormatter={formatTick}
+                  ticks={interactive ? undefined : [data[0].at, data[data.length - 1].at]}
                 />
                 <YAxis
                   tickMargin={CHART.yTickMargin}
@@ -336,19 +382,21 @@ export function PortfolioComparisonChart({
                   domain={['auto', 'auto']}
                   tickFormatter={(v) => `${v >= 0 ? '+' : ''}${Number(v).toFixed(1)}%`}
                 />
-                <Tooltip
-                  content={<ComparisonTooltip formatTick={formatTick} />}
-                  cursor={{ stroke: 'var(--border-primary)', strokeWidth: 1 }}
-                  /* The readout replaces the hover tooltip while measuring. */
-                  wrapperStyle={shown ? { visibility: 'hidden' } : undefined}
-                />
+                {interactive ? (
+                  <Tooltip
+                    content={<ComparisonTooltip formatTick={formatDate} detail={detail} />}
+                    cursor={{ stroke: 'var(--border-primary)', strokeWidth: 1 }}
+                    /* The readout replaces the hover tooltip while measuring. */
+                    wrapperStyle={shown ? { visibility: 'hidden' } : undefined}
+                  />
+                ) : null}
                 <ReferenceLine y={0} stroke="var(--border-primary)" strokeDasharray="3 4" />
                 {isNum(leadLast) && (
                   <ReferenceLine
                     y={leadLast}
                     stroke="transparent"
                     ifOverflow="extendDomain"
-                    label={<EndTag value={leadLast} color={leadColor} />}
+                    label={<EndTag text={formatSignedPct(leadLast)} color={leadColor} />}
                   />
                 )}
                 {band && band.x1 && band.x2 && (
@@ -377,7 +425,7 @@ export function PortfolioComparisonChart({
                         strokeWidth={isLead ? 1.75 : 1.5}
                         fill={isLead ? 'url(#bsCmpLeadFill)' : 'transparent'}
                         dot={false}
-                        activeDot={{ r: 3, strokeWidth: 0 }}
+                        activeDot={interactive ? { r: 3, strokeWidth: 0 } : false}
                         isAnimationActive={false}
                         connectNulls
                       />
@@ -386,14 +434,16 @@ export function PortfolioComparisonChart({
               </AreaChart>
             </ResponsiveContainer>
             {shown ? (
-              <MeasureCard result={shown} formatTick={formatTick} settled={Boolean(settled)} />
+              <MeasureCard result={shown} formatTick={formatDate} settled={Boolean(settled)} />
             ) : null}
           </>
         ) : (
-          <div className="bs-cmp-state">No data for this range</div>
+          <div className="bs-cmp-state">{emptyText}</div>
         )}
       </div>
-      <p className="bs-cmp-hint">Drag across the chart to compare returns over any period.</p>
+      {interactive ? (
+        <p className="bs-cmp-hint">Drag across the chart to compare returns over any period.</p>
+      ) : null}
     </div>
   );
 }

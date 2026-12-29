@@ -382,9 +382,8 @@ body.sidebar-open .dashboard-main {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0.75rem;
-  background: var(--bg-card);
+  background: transparent;
   backdrop-filter: blur(10px);
-  border: 1px solid var(--border-primary);
   border-radius: 8px;
   padding: 0.75rem;
   min-height: 52px;
@@ -397,8 +396,7 @@ body.sidebar-open .dashboard-main {
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.5rem 1rem;
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.2);
+  background: var(--surface-nested);
   border-radius: 6px;
   min-height: 72px;
   min-width: 0;
@@ -478,19 +476,11 @@ body.sidebar-open .dashboard-main {
   display: flex;
   gap: 0.6rem;
   padding: 0.6rem 1rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border-primary);
+  background: transparent;
   border-radius: var(--legacy-radius-md);
   cursor: pointer;
   transition: all 0.3s ease;
   font-family: var(--font-sans);
-  box-shadow: var(--shadow-card);
-}
-
-.metric-card:hover,
-.metric-card.active {
-  border-color: var(--color-primary);
-  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.2);
 }
 
 .metric-icon {
@@ -556,12 +546,10 @@ body.sidebar-open .dashboard-main {
    ============================================ */
 
 .main-chart-section {
-  background: var(--bg-card);
-  border: 1px solid var(--border-primary);
+  background: transparent;
   border-radius: var(--radius);
   padding: 2rem;
   font-family: var(--font-sans);
-  box-shadow: var(--shadow-card);
 }
 
 .chart-header.compact {
@@ -697,7 +685,6 @@ body.sidebar-open .dashboard-main {
   gap: 1rem;
   padding: 1rem;
   background: rgba(17, 24, 39, 0.4);
-  border: 1px solid var(--border-primary);
   border-radius: 8px;
 }
 
@@ -799,12 +786,10 @@ body.sidebar-open .dashboard-main {
 }
 
 .component-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-primary);
+  background: transparent;
   border-radius: var(--radius);
   padding: 2rem;
   font-family: var(--font-sans);
-  box-shadow: var(--shadow-card);
 }
 
 /* ============================================
@@ -1312,8 +1297,7 @@ body.light-mode .pie-slice.active {
   grid-template-columns: auto 1fr auto auto;
   gap: 1rem;
   padding: 1rem;
-  background: rgba(17, 24, 39, 0.4);
-  border: 1px solid var(--border-primary);
+  background: var(--surface-nested);
   border-radius: 8px;
   align-items: center;
 }
@@ -1407,7 +1391,6 @@ body.light-mode .pie-slice.active {
 .perf-metric {
   padding: 1rem;
   background: rgba(17, 24, 39, 0.4);
-  border: 1px solid var(--border-primary);
   border-radius: 8px;
 }
 

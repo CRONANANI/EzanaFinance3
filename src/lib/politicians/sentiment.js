@@ -111,7 +111,12 @@ export function rotationFor(r) {
       ? safeBuyShare - safeSellShare
       : null;
   return {
-    bonds: { buys: bondB, sells: bondS, buyUsd: num(r.bond_buy_usd), sellUsd: num(r.bond_sell_usd) },
+    bonds: {
+      buys: bondB,
+      sells: bondS,
+      buyUsd: num(r.bond_buy_usd),
+      sellUsd: num(r.bond_sell_usd),
+    },
     defensive: { buys: defB, sells: defS },
     cyclical: { buys: cycB, sells: cycS },
     safeBuyShare,

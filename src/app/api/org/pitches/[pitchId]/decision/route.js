@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
+import { getAdminClient } from '@/lib/supabase';
 import { hasPitchPermission } from '@/lib/org-pitches';
+import { decisionBlocker } from '@/lib/pitch/vote-rules';
 import {
   getPitchContext,
   fetchPitchRaw,
   fetchPitchDetail,
+  loadVoteBasis,
   recordDecisionDb,
 } from '@/lib/org-pitch-api-helpers';
 
@@ -35,7 +38,12 @@ export const POST = withApiGuard(
       return NextResponse.json({ error: 'decision_rationale required' }, { status: 400 });
     }
 
-    const result = await recordDecisionDb(supabase, orgId, pitch, {
+    /* The committee decides, an executive records it: approval needs a closed vote that met quorum
+       and passed, and nothing is decided over ballots that are still being cast. */
+    const blocked = decisionBlocker(body.decision, await loadVoteBasis(orgId, pitch));
+    if (blocked) return NextResponse.json({ error: blocked }, { status: 409 });
+
+    const result = await recordDecisionDb(getAdminClient(), orgId, pitch, {
       decision: body.decision,
       decision_rationale: body.decision_rationale,
       position_size_pct: body.position_size_pct,

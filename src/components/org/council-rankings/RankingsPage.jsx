@@ -19,6 +19,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -53,19 +54,6 @@ import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const SAMPLE_URL = '/api/org/council-rankings/sample';
-
-/* ── Small parts ────────────────────────────────────────────────────────── */
-function Kpi({ icon, label, loading, na, title, children }) {
-  return (
-    <div className="tcc-kpi crx-kpi" role="listitem" title={title}>
-      <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${na ? ' tcc-na' : ''}`}>
-        {loading ? <Skel w={48} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
 
 function Search({ value, onChange }) {
   return (
@@ -452,7 +440,7 @@ export function RankingsPage({
   const top = ranked[0] || null;
   const kpis =
     memberView && (own || busy) ? (
-      <div className="tcc-kpistrip crx-kpistrip" role="list" aria-label="Your council">
+      <div className="ds-smetrics" role="list" aria-label="Your council">
         <Kpi icon="bi-list-ol" label="Your council rank" loading={busy} na={!own}>
           {own ? `${own.rank} / ${own.field}` : NA}
         </Kpi>
@@ -500,11 +488,7 @@ export function RankingsPage({
         </Kpi>
       </div>
     ) : (
-      <div
-        className="tcc-kpistrip crx-kpistrip crx-kpistrip--league"
-        role="list"
-        aria-label="The table"
-      >
+      <div className="ds-smetrics" role="list" aria-label="The table">
         <Kpi icon="bi-people" label="Councils ranked" loading={busy} na={showFailed}>
           {showFailed ? NA : rows.length}
         </Kpi>

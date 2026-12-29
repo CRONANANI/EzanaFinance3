@@ -17,6 +17,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { VisuallyHidden } from '@/components/ds';
@@ -50,19 +51,6 @@ import '@/components/org/command-center/command-center.css';
 import './meetings.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL, DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
-
-/* One figure of the strip: label, value and an optional line under it. */
-function Kpi({ label, loading, tone, title, sub, children }) {
-  return (
-    <div className="omt-kpi" title={title}>
-      <dt className="omt-kpi__label">{label}</dt>
-      <dd className={`omt-kpi__value tcc-mono${tone ? ` tcc-${tone}` : ''}`}>
-        {loading ? <Skel w={48} h={16} /> : children}
-      </dd>
-      {sub && !loading ? <dd className="omt-kpi__sub">{sub}</dd> : null}
-    </div>
-  );
-}
 
 function Notice({ children }) {
   return (
@@ -431,7 +419,12 @@ export function MeetingsPage({
 
       {/* Row 1: the figures and the page actions */}
       <div className="omt-top">
-        <dl className="omt-kpis" aria-label="Meeting figures" aria-busy={loading || undefined}>
+        <div
+          className="ds-smetrics omt-kpis"
+          role="list"
+          aria-label="Meeting figures"
+          aria-busy={loading || undefined}
+        >
           <Kpi
             label="Next meeting"
             loading={loading}
@@ -497,7 +490,7 @@ export function MeetingsPage({
           >
             {num(metrics.awaitingReply)}
           </Kpi>
-        </dl>
+        </div>
 
         {(viewer.canManage || canCreate) && (
           <div className="omt-top__actions">

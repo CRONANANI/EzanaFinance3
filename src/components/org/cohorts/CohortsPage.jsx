@@ -216,7 +216,9 @@ export function CohortsPage({ initialData = null, sampleViewer = false, initialA
       <div className="coh-control__left">
         {(sampleActive || src.sampleAvailable) && (
           <span className="coh-samplebox">
-            {sampleActive && <span className="tcc-sample coh-samplelabel">{DEMO_COUNCIL_LABEL}</span>}
+            {sampleActive && (
+              <span className="tcc-sample coh-samplelabel">{DEMO_COUNCIL_LABEL}</span>
+            )}
             {src.sampleAvailable && (
               <button
                 type="button"
@@ -313,7 +315,7 @@ export function CohortsPage({ initialData = null, sampleViewer = false, initialA
 
   const kpis = (
     <div className="coh-kpis coh-kpis--top" aria-busy={listLoading || undefined}>
-      <div className="tcc-kpistrip coh-kpistrip--5" role="list" aria-label="Cohort figures">
+      <div className="ds-smetrics" role="list" aria-label="Cohort figures">
         <Kpi icon="bi-pin-angle" label="Current cohort" loading={listLoading} na={!current} text>
           {current ? current.name : 'None set'}
         </Kpi>
@@ -428,7 +430,7 @@ export function CohortsPage({ initialData = null, sampleViewer = false, initialA
         key={`a-${selected.id}-${sampleActive}`}
         cohort={selected}
         applicants={applicants}
-        canManage={canManage}
+        canManage={!!applicants.data?.viewer?.canManage}
         request={request}
         version={version}
         sample={sampleActive}

@@ -110,7 +110,7 @@ export function AnalyticsTab({ data, windowDays, setWindowDays, onTicker, onStat
       </div>
 
       <div className="tcc-kpis osp-totals" aria-busy={loading || undefined}>
-        <div className="tcc-kpistrip" role="list" aria-label={`Totals, ${win}`}>
+        <div className="ds-smetrics" role="list" aria-label={`Totals, ${win}`}>
           <Kpi
             icon="bi-broadcast"
             label="Deep runs"

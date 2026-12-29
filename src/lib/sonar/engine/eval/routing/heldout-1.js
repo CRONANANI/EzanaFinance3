@@ -199,7 +199,8 @@ export const HELDOUT_1 = [
   c(
     'named_dataset',
     "Read Merck's latest 10-K for changes in its risk factors",
-    'fundamentals',
+    /* company_risk did not exist when this was written; it is the closer method. */
+    ['fundamentals', 'company_risk'],
     'MRK',
     D,
     { sources: ['sec_filings'] },

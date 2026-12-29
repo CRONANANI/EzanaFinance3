@@ -17,6 +17,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { MemberAvatar } from '@/components/ds/Avatar';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -49,18 +50,6 @@ import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const FEED_STEP = 5;
 const RANK_STEP = 10;
-
-function Kpi({ icon, label, loading, tone, title, children }) {
-  return (
-    <div className="tcc-kpi" role="listitem" title={title}>
-      <i className={`bi ${icon} tcc-kpi__icon${tone ? ` tcc-${tone}` : ''}`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${tone ? ` tcc-${tone}` : ''}`}>
-        {loading ? <Skel w={48} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
 
 function Notice({ children }) {
   return (
@@ -587,7 +576,7 @@ export function RecognitionPage({
       {/* Row 1: the figures and the page actions */}
       <div className="tcc-top orc-top">
         <div className="tcc-kpis">
-          <div className="tcc-kpistrip orc-kpistrip" role="list" aria-label="Recognition figures">
+          <div className="ds-smetrics" role="list" aria-label="Recognition figures">
             <Kpi
               icon="bi-award"
               label="Awards (7D)"

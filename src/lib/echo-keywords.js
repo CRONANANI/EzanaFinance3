@@ -4294,6 +4294,177 @@ export const KEYWORDS = {
     realWorld:
       'Amazon fell about 95% between December 1999 and October 2001. A holder needed roughly 20 times the money from the low to get back to even.',
   },
+
+  /* US strikes on Cuba article (Dec 28 2026) */
+  coltan: {
+    id: 'coltan',
+    term: 'Coltan',
+    definition:
+      'The trade name for columbite-tantalite, an ore that contains tantalum and niobium. Tantalum goes into small, reliable capacitors for electronics and into heat-resistant alloys. It is not the same as cobalt, a separate metal used in batteries and superalloys.',
+    template: 'comparison',
+    templateData: {
+      title: 'Coltan vs. cobalt',
+      headers: ['Name', 'What it is', 'Main uses'],
+      rows: [
+        { label: 'Coltan', cells: ['An ore of tantalum and niobium', 'Capacitors, alloys'] },
+        {
+          label: 'Cobalt',
+          cells: ['A metal, often mined with nickel or copper', 'Batteries, superalloys'],
+        },
+      ],
+      footnote: 'The Democratic Republic of the Congo is the largest mined source of both.',
+    },
+    realWorld:
+      'The US Geological Survey estimates that Congo mined about 1,300 of the world’s 2,500 tonnes of tantalum in 2025. Its tables do not list Cuba as a source.',
+  },
+
+  'laterite-ore': {
+    id: 'laterite-ore',
+    term: 'Laterite Ore',
+    definition:
+      'A soft, reddish ore formed near the surface when heavy tropical rain weathers iron-rich rock over long periods. Many laterites hold nickel, with smaller amounts of cobalt. They are easy to dig but take a lot of energy and chemicals to process.',
+    template: 'comparison',
+    templateData: {
+      title: 'Two kinds of nickel ore',
+      headers: ['Ore', 'Where it forms', 'Trade-off'],
+      rows: [
+        {
+          label: 'Laterite',
+          cells: ['Near the surface, in the tropics', 'Easy to mine, costly to process'],
+        },
+        {
+          label: 'Sulphide',
+          cells: ['Usually deeper, in hard rock', 'Harder to mine, simpler to process'],
+        },
+      ],
+    },
+    realWorld:
+      'The Moa mine in eastern Cuba works laterite grading about 1.01% nickel and 0.12% cobalt, so roughly 99% of what is dug up is something else.',
+  },
+
+  'ofac-specific-license': {
+    id: 'ofac-specific-license',
+    term: 'OFAC Specific License',
+    definition:
+      'Written permission from the US Treasury’s Office of Foreign Assets Control for one named party to do something sanctions would otherwise forbid. It covers only the activity it describes and can come with conditions.',
+    template: 'comparison',
+    templateData: {
+      title: 'Two kinds of OFAC license',
+      headers: ['License', 'Who can use it', 'How it is given'],
+      rows: [
+        { label: 'General', cells: ['Anyone who meets the terms', 'Published for all'] },
+        { label: 'Specific', cells: ['The named applicant', 'Case by case, on request'] },
+      ],
+    },
+    realWorld:
+      'In October 2026 Sherritt received one for fuel and sulphur deliveries to the Moa nickel mine in Cuba. It did not allow mining to restart, which needs a further license.',
+  },
+
+  'helms-burton-act': {
+    id: 'helms-burton-act',
+    term: 'Helms-Burton Act',
+    definition:
+      'A 1996 US law, formally the LIBERTAD Act, that tightened the embargo on Cuba. Its Title III lets US nationals sue companies that profit from property the Cuban government confiscated after the 1959 revolution.',
+    template: 'comparison',
+    templateData: {
+      title: 'Two parts that matter to investors',
+      headers: ['Part', 'What it does', 'Who it reaches'],
+      rows: [
+        {
+          label: 'Title III',
+          cells: ['Allows lawsuits over confiscated property', 'Companies using it'],
+        },
+        {
+          label: 'Title IV',
+          cells: ['Bars entry to the United States', 'Their executives and owners'],
+        },
+      ],
+    },
+    realWorld:
+      'Moa Bay Mining holds a certified claim tied to the Moa nickel mine. In September 2026 it agreed to allow interim fuel shipments in return for fees.',
+  },
+
+  /* China reactor build-out article (Dec 28 2026) */
+  'first-concrete': {
+    id: 'first-concrete',
+    term: 'First Concrete',
+    definition:
+      'The pouring of the first permanent concrete for the building that will hold a reactor. It is the point at which a nuclear plant officially counts as under construction. Clearing land and putting up other buildings do not count.',
+    template: 'comparison',
+    templateData: {
+      title: 'When does a reactor count?',
+      headers: ['Stage', 'What has happened', 'Counted as'],
+      rows: [
+        {
+          label: 'Planned',
+          cells: ['Approval, funding or commitment in place', 'Not yet building'],
+        },
+        { label: 'First concrete', cells: ['Reactor building begun', 'Under construction'] },
+      ],
+    },
+    realWorld:
+      'TerraPower announced the start of construction in Wyoming in April 2026, but trackers still list no US reactor under construction because its first safety-related concrete is planned for 2027.',
+  },
+
+  'net-gross-capacity': {
+    id: 'net-gross-capacity',
+    term: 'Net and Gross Capacity',
+    definition:
+      'Gross capacity is all the power a plant generates. Net capacity is what is left for the grid after the plant runs its own pumps and equipment, so it is always a little lower.',
+    template: 'comparison',
+    templateData: {
+      title: 'Net vs. gross',
+      headers: ['Measure', 'What it counts', 'Often used for'],
+      rows: [
+        { label: 'Gross', cells: ['Everything generated', 'Plants being built'] },
+        { label: 'Net', cells: ['Power sent to the grid', 'Plants in service'] },
+      ],
+    },
+    realWorld:
+      'The World Nuclear Association lists operating reactors in net terms and those under construction in gross terms, so adding the two slightly overstates the result.',
+  },
+
+  'small-modular-reactor': {
+    id: 'small-modular-reactor',
+    term: 'Small Modular Reactor',
+    definition:
+      'A nuclear reactor of up to about 300 megawatts, designed to be built largely in a factory and assembled on site. The hope is lower risk and faster building; few have been completed so far.',
+    template: 'comparison',
+    templateData: {
+      title: 'Small vs. large reactors',
+      headers: ['Type', 'Typical size', 'Main trade-off'],
+      rows: [
+        {
+          label: 'Small modular',
+          cells: ['Up to about 300 MW', 'Cheaper each, unproven cost per unit of power'],
+        },
+        {
+          label: 'Large',
+          cells: ['About 1,000 MW or more', 'Proven, but costly and slow to build'],
+        },
+      ],
+    },
+    realWorld:
+      'Four of the six reactors listed as planned in the United States in December 2026 are units of about 90 megawatts each at one site in Texas.',
+  },
+
+  'uranium-term-price': {
+    id: 'uranium-term-price',
+    term: 'Uranium Term Price',
+    definition:
+      'The price for uranium delivered over several years under contracts between miners and power companies. Most uranium is bought this way, so it often says more about demand than the spot price for quick delivery.',
+    template: 'comparison',
+    templateData: {
+      title: 'Term vs. spot',
+      headers: ['Price', 'What it covers', 'How it moves'],
+      rows: [
+        { label: 'Term', cells: ['Deliveries over years', 'Slowly'] },
+        { label: 'Spot', cells: ['Delivery soon', 'Quickly, on small volumes'] },
+      ],
+    },
+    realWorld:
+      'Cameco’s published term price rose from $86.50 a pound in December 2025 to $98.50 in November 2026 without falling in any month.',
+  },
 };
 
 export function getKeywordById(id) {

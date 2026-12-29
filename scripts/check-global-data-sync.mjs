@@ -731,6 +731,28 @@ test('BCB: SGS 432 is the policy rate (% a year); an XML error page is retried, 
   assert.deepEqual(parseSgs('', b), []);
 });
 
+test('spreadsheets: both Excel formats read the same, with dates as numbers and gaps as null', async () => {
+  const X = await import('@e965/xlsx');
+  const lib = X.read ? X : X.default;
+  const rows = [
+    ['month', 'GPR', 'GPRC_UKR'],
+    [31048, 101.5, null],
+    [31079, 99.25, 0.31],
+  ];
+  const wb = lib.utils.book_new();
+  lib.utils.book_append_sheet(wb, lib.utils.aoa_to_sheet(rows), 'Sheet1');
+  for (const bookType of ['xls', 'xlsx'])
+    assert.deepEqual(
+      await F.readWorkbook(lib.write(wb, { type: 'buffer', bookType })),
+      { Sheet1: rows },
+      bookType,
+    );
+  await assert.rejects(async () => {
+    const out = await F.readWorkbook(Buffer.from('<html>down</html>'));
+    if (!out.Sheet1?.[0]?.includes('month')) throw new Error('not the sheet');
+  });
+});
+
 const GPR_FILE = new URL('./fixtures/data_gpr_export.xls', import.meta.url);
 test(
   'GPR: the real export parses (skips when the fixture file is absent)',
@@ -892,4 +914,23 @@ test('Sonar wiring: core source, free entitlement, corpus, coverage', () => {
   assert.ok(getSonarEntitlements({ planTier: 0 }).datasets.includes('macro'));
   assert.ok(corporaForDatasets(['macro']).includes('macro'));
   assert.deepEqual(findMissingAdapters(), []);
+});
+
+test('a spreadsheet that would exhaust the server is refused before it is opened', async () => {
+  const { assertWorkbookSize, readWorkbook, WORKBOOK_LIMITS } =
+    await import('../src/lib/macro-sync/formats.js');
+  const X = await import('@e965/xlsx');
+  const wb = X.utils.book_new();
+  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['a', 1]]), 'S');
+  const good = Buffer.from(X.write(wb, { type: 'buffer', bookType: 'xlsx' }));
+  assertWorkbookSize(good);
+  assert.deepEqual(await readWorkbook(good), { S: [['a', 1]] });
+  /* The same file, claiming one part of it unpacks into a gigabyte. */
+  const bomb = Buffer.from(good);
+  const end = bomb.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
+  bomb.writeUInt32LE(1e9, bomb.readUInt32LE(end + 16) + 24);
+  await assert.rejects(readWorkbook(bomb), /too much data/);
+  await assert.rejects(readWorkbook(good.subarray(0, 60)), /damaged/);
+  await assert.rejects(readWorkbook(Buffer.alloc(0)), /empty/);
+  assert.throws(() => assertWorkbookSize(good, { ...WORKBOOK_LIMITS, bytes: 10 }), /too large/);
 });

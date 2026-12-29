@@ -7,22 +7,6 @@
    ============================================================================ */
 
 /* ── Figures: five cells on one line, wrapping by the page width ─────────── */
-.ogr-page .ogr-kpistrip {
-  grid-template-columns: repeat(5, auto);
-}
-.ogr-page .ogr-kpistrip .tcc-kpi:nth-child(4n + 1) {
-  padding-left: 24px;
-  border-left: 1px solid var(--ez-rule);
-}
-.ogr-page .ogr-kpistrip .tcc-kpi:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.ogr-page .tcc-kpi__value.ogr-kpi__text {
-  font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: 600;
-}
 .ogr-page .tcc-btn:disabled {
   opacity: 0.55;
   cursor: default;
@@ -819,19 +803,6 @@ tr.is-on .ogr-rowbtn {
     border-top: 1px solid var(--ez-rule);
   }
 }
-@container tcc (max-width: 860px) {
-  .ogr-page .ogr-kpistrip {
-    grid-template-columns: repeat(3, auto);
-  }
-  .ogr-page .ogr-kpistrip .tcc-kpi:nth-child(4n + 1) {
-    padding-left: 24px;
-    border-left: 1px solid var(--ez-rule);
-  }
-  .ogr-page .ogr-kpistrip .tcc-kpi:nth-child(3n + 1) {
-    padding-left: 0;
-    border-left: 0;
-  }
-}
 @container tcc (max-width: 760px) {
   .ogr-body,
   .ogr-body--noside {
@@ -879,24 +850,6 @@ tr.is-on .ogr-rowbtn {
   .ogr-record > .ogr-recsec:nth-of-type(3) {
     padding-top: 16px;
     border-top: 1px solid var(--ez-rule);
-  }
-}
-@container tcc (max-width: 620px) {
-  .ogr-page .ogr-kpistrip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ogr-page .ogr-kpistrip .tcc-kpi,
-  .ogr-page .ogr-kpistrip .tcc-kpi:nth-child(4n + 1),
-  .ogr-page .ogr-kpistrip .tcc-kpi:nth-child(3n + 1) {
-    padding: 0 0 0 16px;
-    border-left: 1px solid var(--ez-rule);
-  }
-  .ogr-page .ogr-kpistrip .tcc-kpi:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
-  }
-  .ogr-page .tcc-kpi__label {
-    white-space: normal;
   }
 }
 /* The dialog lives in a portal, outside the page column: size it by the window. */

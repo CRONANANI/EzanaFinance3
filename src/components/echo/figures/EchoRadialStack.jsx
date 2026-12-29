@@ -9,7 +9,6 @@ import { figNum } from './fit';
    beside their name as a whole number instead of at the arc's end, where
    short arcs stacked their totals on top of one another. */
 const W = 640;
-const H = 420;
 const CX = W / 2;
 const CY = 210;
 const INNER_R = 58;
@@ -79,7 +78,6 @@ export function EchoRadialStack({
     const maxTotal = Math.max(1, ...cats.map((c) => c.total));
     const sweepCap = Math.max(30, Math.min(270, Number(maxAngle) || 270));
 
-    const n = cats.length || 1;
     const band = (OUTER_R - INNER_R) / Math.max(1, cats.length);
     const strokeW = Math.max(6, band * 0.62);
 
@@ -120,50 +118,29 @@ export function EchoRadialStack({
       };
     });
 
-    return { rings, labelOrder, colorFor, n, strokeW };
+    /* The frame ends where the bars do: a set of short ones leaves no empty circle below. */
+    const low = Math.max(
+      CY + 24,
+      ...rings.map(
+        (r) => CY - (r.rc + strokeW / 2) * Math.cos((Math.min(180, r.sweep) * Math.PI) / 180),
+      ),
+    );
+    return { rings, labelOrder, colorFor, height: Math.ceil(low + 16) };
   }, [categories, palette, maxAngle]);
 
-  const { rings, labelOrder, colorFor } = model;
+  const { rings, labelOrder, colorFor, height } = model;
 
   return (
     <EchoFigureShell figureLabel={figureLabel} kicker={kicker} hint={hint} source={source}>
       <svg
         className="echo-radial-svg"
-        viewBox={`0 0 ${W} ${H}`}
+        viewBox={`0 0 ${W} ${height}`}
         style={{ width: '100%', height: 'auto' }}
         role="img"
         aria-label={figureLabel}
       >
-        {/* Donut bounds — faint guide circles. */}
-        <circle
-          cx={CX}
-          cy={CY}
-          r={INNER_R}
-          fill="none"
-          stroke="var(--echo-chart-grid)"
-          strokeWidth="1"
-          opacity="0.6"
-        />
-        <circle
-          cx={CX}
-          cy={CY}
-          r={OUTER_R}
-          fill="none"
-          stroke="var(--echo-chart-grid)"
-          strokeWidth="1"
-          opacity="0.35"
-        />
-
         {rings.map((ring, ci) => (
           <g key={`${ring.label}-${ci}`}>
-            {/* Track under each bar so short bars still read as a ring row. */}
-            <path
-              d={arcPath(CX, CY, ring.rc, 0, Math.max(1, ring.sweep))}
-              fill="none"
-              stroke="var(--bg-tertiary)"
-              strokeWidth={ring.strokeW}
-              strokeLinecap="round"
-            />
             {ring.arcs.map((arc, si) => (
               <path
                 key={`${arc.label}-${si}`}
@@ -174,7 +151,9 @@ export function EchoRadialStack({
                 fill="none"
                 stroke={arc.color}
                 strokeWidth={ring.strokeW}
-                strokeLinecap="round"
+                /* Round ends reach past an arc and over its neighbour, which would misstate
+                   the shares, so only a bar with one segment has them. */
+                strokeLinecap={ring.arcs.length > 1 ? 'butt' : 'round'}
               />
             ))}
             {/* Category label and its total at the bar start (top), stacked

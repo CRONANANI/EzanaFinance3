@@ -4,6 +4,7 @@ import { randomBytes } from 'crypto';
 import { requireUser, getAdminClient } from '@/lib/supabase';
 import { stripe } from '@/lib/services/stripe';
 import { resend } from '@/lib/services/resend';
+import { lastInCharge } from '@/lib/account/last-in-charge';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -48,6 +49,10 @@ export async function POST(request) {
         deletion_scheduled_for: profile.deletion_scheduled_for,
       });
     }
+
+    /* Someone else must be able to carry on first. The database refuses it too (SQL 6 and 8). */
+    const alone = await lastInCharge(admin, user.id);
+    if (alone) return NextResponse.json({ error: alone }, { status: 409 });
 
     let deletionScheduledFor;
     let stripeCanceled = false;

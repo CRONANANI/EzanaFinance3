@@ -1,6 +1,6 @@
 /**
  * Uncertainty and risk indices published as spreadsheets, plus the World Bank Pink Sheet.
- * All need SheetJS ('xlsx') via readWorkbook.
+ * All need SheetJS ('@e965/xlsx') via readWorkbook.
  *
  *  gpr  Caldara-Iacoviello Geopolitical Risk index (monthly). Stable URL; mirrored on GitHub.
  *       Sheet1: month (Excel serial), GPR, GPRT, GPRA, ..., GPRC_{ISO3} (44 countries).

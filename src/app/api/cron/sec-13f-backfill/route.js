@@ -158,17 +158,26 @@ async function discoverFilers(admin, periods, started) {
 }
 
 async function declareTotals(admin, periods, started) {
-  const { data: rows } = await admin
-    .from('sec_filings')
-    .select('accession_no, cik')
-    .eq('form_family', 'institutional')
-    .in('period_of_report', periods)
-    .or('table_entry_total.is.null,and(form_type.ilike.*/A,amendment_type.is.null)')
-    .limit(400);
+  const ask = (parsedOnly) => {
+    let q = admin
+      .from('sec_filings')
+      .select('accession_no, cik')
+      .eq('form_family', 'institutional')
+      .in('period_of_report', periods)
+      .or('table_entry_total.is.null,and(form_type.ilike.*/A,amendment_type.is.null)');
+    /* A filing with no holdings declares nothing to compare. It must not hold a place here. */
+    if (parsedOnly) q = q.eq('parse_state', 'holdings');
+    return q.order('accession_no').limit(400);
+  };
+  let { data: rows, error } = await ask(true);
+  if (['42703', 'PGRST204'].includes(error?.code)) ({ data: rows, error } = await ask(false));
+  if (error) throw new Error(`declare: ${error.message}`);
+  let reached = 0;
   let recorded = 0;
   let checked = 0;
   for (const f of rows || []) {
     if (Date.now() - started > DECLARE_BUDGET_MS) break;
+    reached += 1;
     // Parsed filings only: an unparsed one gets its totals when it is parsed.
     // eslint-disable-next-line no-await-in-loop
     const { data: h } = await admin
@@ -202,7 +211,7 @@ async function declareTotals(admin, periods, started) {
       /* next filing */
     }
   }
-  return { checked, recorded, remaining: (rows || []).length - checked };
+  return { checked, recorded, remaining: (rows || []).length - reached };
 }
 
 async function run(request) {
@@ -254,13 +263,16 @@ async function run(request) {
     await ingestHoldings(
       internal(
         request,
-        `/api/cron/ingest-sec-holdings?periods=${periods.join(',')}&max13f=60&maxActivist=1&maxReparse=0`,
+        `/api/cron/ingest-sec-holdings?periods=${periods.join(',')}&max13f=240&maxActivist=1&maxReparse=0`,
       ),
     ),
   );
-  if (parse?.filings_13f > 0) {
+  /* Work was done when a filing reached any state, not only when it had holdings. */
+  const settled = Object.values(parse?.states_13f || {}).reduce((s, n) => s + n, 0);
+  if (parse?.filings_13f > 0 || settled > 0) {
     console.log(
       `[sec-13f-backfill] parsed ${parse.filings_13f} filings, ${parse.holdings_rows} rows`,
+      JSON.stringify(parse.states_13f || {}),
     );
     return NextResponse.json({ ok: true, phase: 'parse', periods, parse });
   }

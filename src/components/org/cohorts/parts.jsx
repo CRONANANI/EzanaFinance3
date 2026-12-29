@@ -68,19 +68,7 @@ export function TableSkeleton({ cols = 6, rows = 5 }) {
 }
 
 /** A KPI cell: 28px icon, 12px grey label, 18px mono value. */
-export function Kpi({ icon, label, loading, na, text = false, warn = false, title, children }) {
-  return (
-    <div className="tcc-kpi" role="listitem" title={title}>
-      <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span
-        className={`tcc-kpi__value${text ? ' coh-kpi__text' : ' tcc-mono'}${na ? ' tcc-na' : ''}${warn ? ' tcc-warn' : ''}`}
-      >
-        {loading ? <Skel w={48} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
+export { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 
 /** Inline error with Retry; the rest of the page keeps working. */
 export function SectionError({ message, onRetry }) {

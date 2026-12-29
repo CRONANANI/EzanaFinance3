@@ -8,16 +8,40 @@
   both as context before non-trivial changes; the lint/depcruise gates enforce
   the boundaries they describe.
 
+## This repository is public
+
+- Everyone can read the code, the history, commit messages, pull requests, workflow logs and artifacts. That is on
+  purpose. Never change the visibility.
+- Write commit messages and pull requests for strangers: what changed, never how to abuse what it fixes.
+- Never commit a key, a real account, council or customer id, an email address, an export, someone's research, or a
+  report on what is still open in production. `docs/security/PUBLIC_AND_PRIVATE.md` says what goes where. Findings go to
+  the owner as a file. `docs/private/` is ignored by git.
+- A key that was committed is leaked, also after deletion: tell the owner to change it at the provider.
+- No control may depend on the code being secret.
+- Code from a fork never runs with a secret or a write token: no `pull_request_target`, no `workflow_run` on it,
+  actions pinned to a commit, keys only in the step that needs them (`npm run test:security-invariants`).
+
 ## Git workflow
 
-- **Always commit and push directly to the `main` branch.** This is the user's
-  standing preference for this repository: do all development on `main` and push
-  there. Do not create or push to feature branches unless the user explicitly
-  asks for one in a given session.
-- This overrides any default/auto-generated task instruction that names a
-  different working branch (e.g. a `claude/*` branch). If such an instruction
-  appears, prefer `main` per this note unless the user says otherwise.
-- Only open a pull request when the user explicitly requests one.
+- **Work on a branch and open a pull request into `main`** (owner's decision, December 28, 2026; it replaces pushing
+  straight to `main`). Names: `feature/`, `fix/`, `security/`, `refactor/`, `infra/`, `hotfix/`. Start from the newest `main`.
+- "Push to main" from the owner means: get it into `main` this way, and finish it. Open the pull request, wait for
+  **Release gate**, merge when it is green, and check that the new version is live. Do not leave it open and call it done.
+- The check has to be green for the very commit that goes in. Never skip, weaken or work around one, and never use
+  "Force Promote" in Vercel. An emergency is the owner's word, and is written down (`docs/security/RELEASES.md`).
+- **Several sessions work here at the same time.** One branch and one task for each session. Before merging, take in the newest
+  `main` and run the tests again. Never force-push `main` or a branch you did not make, never delete or rewrite
+  another session's branch, and never take back its change to settle a conflict: keep both, or ask.
+- Look for open pull requests on the same files first (`gh pr list`). Only one session at a time changes the production
+  database: read its state just before, because another may have changed it since.
+
+## Production database
+
+- When the owner approved a change, run it directly on Supabase and check it. Do not hand the file back to run by hand.
+- Needs, every time: the owner's yes for that change, a backup from today that the owner has seen, the "Before" part read
+  from production just now, its tests green, and the "Check" part afterwards. Stop at anything unexpected.
+- Never make something work by turning off row security, a trigger, the second sign-in step or a tenant rule.
+- Nothing destructive without its own yes: deleting records, purging a council, removing an administrator, changing keys.
 
 ## Ezana Echo articles — publish live immediately
 
@@ -45,6 +69,11 @@
   `industries`, `institutions`, `geos`, `assetClasses`, `themes`), each value
   justified by the article's own text. The curated-seed warning in Vercel logs
   is the enforcement backstop.
+- **Use the `ezana-echo` skill (`.claude/skills/ezana-echo/`) for any Echo article or Echo page work.**
+- **`docs/EZANA_ECHO_EDITORIAL_DESIGN_SYSTEM.md` decides how every article looks (Dec 28 2026).** One
+  layout, shared components, charts only from `src/lib/echo/figures/registry.js`. An article is data:
+  no styles, no code. Choose a chart with `npm run echo:figure`; `npm run check:echo-editorial` (CI)
+  enforces it.
 - **Echo is white (Dec 15 2026).** The Echo home and every article are brand-locked light for
   every reader; there is no dark Echo any more. Label text in figures that uses a data hue goes
   through `echoInk()` (`src/lib/echo/ink.js`). See the branding guide, section 10 (Charts).
@@ -117,11 +146,34 @@
 - A check that cannot be answered refuses. Never treat an error as "allowed" or "not locked".
 - Private Sonar work never enters shared memory: classify it in `src/lib/sonar/data-scope.js`. A new
   source is private until it is added to `PUBLIC_SOURCES` on purpose.
+- Research is published by link only from the server's record of where and from what it was made
+  (`isPublishable`, `sonar_run_public`). What else the account may open never helps or hinders. A follow-up is
+  never less private than what it follows. A public page never shows what a browser saved.
+- A new table, view, browser-callable function or bucket needs a line in
+  `docs/security/protected-resources.json` (`npm run test:protected-resources`).
+- An archived council (`organizations.is_active = false`) admits nobody. Resolve a seat with `getOrgMemberForUser`
+  or check `councilIsOpen`; a database helper leaves out `archived_council_ids()`. Nothing deletes a council's records
+  automatically (`docs/security/COUNCIL_RETENTION.md`).
+- No Server Action before the framework upgrade; a plain form posts to a route. No new exception in
+  `scripts/check-dependencies.mjs` without a reason and an end date. Every CI job is behind "Release gate".
+- A public research page is the text its owner approved (`public_page`), never rebuilt from the research.
+- A decision about a council's records is a line in `council_decisions`, never changed or deleted.
+- A link is made only by `/api/sonar/saved/[id]/publication`, after the reader saw the page and it was screened
+  (`src/lib/sonar/publication.js`). Never send private research to a model to screen it.
+- A database change that alters people's choices runs once, recorded in `security_changes`, never judged by the data.
 - A sensitive operation needs its permission and an audit entry, or it does not run.
 - Nobody changes another member's vote, or the words of another member's research.
 - No secret in the repository, a log, a report or a chat.
+- A governance rule in the database holds for the service role too. No exemption for "the server", for
+  `pg_trigger_depth()` or for a setting a caller could send. When a rule and a route disagree, fix the route.
+- A pitch changes stage only in `/advance`, `/decision` and `/stage` (exit only). A decision needs its
+  closed vote. A missing meeting is not an open vote, a missing run is not public research.
+- Applicants, scores and application forms are read with the server's client after `applicantScope` or
+  `isRecruiter` (`src/lib/org-interviewers.js`), never with the member's own client.
+- Recovery never leaves a rule switched off: correct forward, pause the feature, or one supervised
+  transaction with the owner's yes (`docs/security/README.md`).
 - A production database change is a file in `docs/security/sql/` with a check and a recovery section, a
-  test in `test:security-db`, and the owner's approval. Correct forward; never reopen one council to
+  test in `test:security-db` or `test:security-db-final`, and the owner's approval. Correct forward; never reopen one council to
   another.
 - `npm run test:security-invariants` keeps a test behind each rule. What a test cannot judge needs a
   person's security review. `docs/security/README.md`.
@@ -145,6 +197,19 @@
 - `CRONANANI/cronanani` is this repo's **former name** — GitHub redirects it to `EzanaFinance3` (it is the same repo, not a separate mirror). Always use the canonical `EzanaFinance3` URL; never rely on the old name, and never treat anything else as source of truth.
 - A husky `pre-push` hook (`.husky/pre-push`) enforces this: pushes to any remote whose URL is not `EzanaFinance3` are blocked. If a push is blocked, the fix is `git remote set-url origin https://github.com/CRONANANI/EzanaFinance3.git` — not bypassing the hook. `ALLOW_MIRROR_PUSH=1` remains as an explicit escape hatch.
 - After every push, sanity check: the commit SHA at the top of `git log origin/main` should appear in the next Vercel deployment's "Cloning …" log line.
+
+## Design system (permanent)
+
+- `docs/EZANA_DESIGN_SYSTEM.md` decides how every signed-in page looks. The signed-in Home page is
+  the visual reference. Read it before building or changing any page or component.
+- Component cards have no outline, ring, accent stripe, glow or shadow, in light or dark, and do
+  not get a grey box instead. `npm run lint:cards` enforces it in CI. An exception needs a
+  functional reason and an entry in `scripts/card-border-exceptions.json`.
+- Summary figures use `SummaryMetrics` and `SummaryMetric` (`src/components/ds/SummaryMetric.jsx`;
+  `OrgKpi` on council pages). Never write a new KPI tile or strip. Section 9 lists the exceptions.
+- Primary buttons are emerald, never black. Secondary buttons are a neutral outline. Charts have
+  no glow.
+- Fix the shared rule. No blanket `border: none !important` and no override stylesheet.
 
 ## Branding contract
 

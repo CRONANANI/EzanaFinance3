@@ -103,7 +103,6 @@
   outline: 0;
   border-radius: var(--srb-r);
   background: var(--srb-panel);
-  box-shadow: var(--srb-shadow);
 }
 .srb .srb-stack {
   display: flex;
@@ -1487,7 +1486,6 @@
 
 .srb .srb-vgap {
   gap: 6px;
-  box-shadow: inset 3px 0 0 var(--warning);
 }
 .srb .srb-vgap-reason {
   margin: 0;

@@ -1,5 +1,6 @@
 'use client';
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -43,18 +44,6 @@ const workspaceHref = (slug) => `/org-competitions/${slug}`;
 const Skel = ({ w, h = 12 }) => (
   <span className="tcc-skel" style={{ width: w, height: h }} aria-hidden="true" />
 );
-
-function Kpi({ icon, label, loading, na, children }) {
-  return (
-    <div className="tcc-kpi" role="listitem">
-      <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${na ? ' tcc-na' : ''}`}>
-        {loading ? <Skel w={56} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
 
 function Section({ id, title, count, aside, children, className = '' }) {
   return (
@@ -772,7 +761,7 @@ export function CompetitionsPage({ initialData, sampleViewer, initialTab, todayI
 
       <div className="tcc-top">
         <div className="tcc-kpis" aria-busy={loading || undefined}>
-          <div className="tcc-kpistrip ocp-kpistrip" role="list" aria-label="Competition figures">
+          <div className="ds-smetrics" role="list" aria-label="Competition figures">
             <Kpi icon="bi-flag" label="Entered" loading={loading} na={err.entered}>
               {err.entered ? NA : kpis.entered}
             </Kpi>

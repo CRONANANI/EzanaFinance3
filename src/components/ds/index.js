@@ -5,6 +5,7 @@
  * Styles load globally via the ds.css @import in app/globals.css.
  */
 export { Button } from './Button';
+export { ActionButton } from './ActionButton';
 export { Input, Textarea } from './Input';
 export { Select } from './Select';
 export { Checkbox, Toggle } from './Checkbox';

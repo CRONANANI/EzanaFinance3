@@ -17,7 +17,7 @@
   margin: 0;
   padding: 1rem 1.25rem;
   border-radius: var(--radius-lg);
-  background: var(--card-bg);
+  background: transparent;
   font-family: var(--font-sans);
   color: var(--text-primary);
 }

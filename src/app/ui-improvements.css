@@ -59,14 +59,6 @@ button:active:not(:disabled) {
     box-shadow 0.2s,
     transform 0.2s;
 }
-.component-card:hover,
-.db-card:hover,
-.ptr-card:hover,
-.trd-form-card:hover,
-.ezana-echo-card:hover {
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-  transform: translateY(-2px);
-}
 
 /* ── Optional max-width (partner dashboard only; page margins from layout) ── */
 /* Page canvas (Nov 2026): the dashboard shell sets the width and side

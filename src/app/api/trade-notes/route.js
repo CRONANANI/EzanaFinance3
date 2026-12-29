@@ -64,7 +64,7 @@ export const POST = withApiGuard(
             user_id: user.id,
             ticker,
             body: noteBody,
-            is_public: body?.is_public !== false,
+            is_public: body?.is_public === true /* published only on purpose */,
           },
           { onConflict: 'user_id,ticker' },
         )

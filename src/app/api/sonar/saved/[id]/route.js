@@ -1,14 +1,7 @@
 import { withApiGuard, safeErrorResponse } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
-import { cleanSavedPatch, isUuid, notMigrated, seatCanShare, shareHref } from '@/lib/sonar/saved';
-import {
-  isCouncilRun,
-  json,
-  NOT_READY,
-  newShareToken,
-  savedInScope,
-  sonarSeat,
-} from '@/lib/sonar/saved-server';
+import { cleanSavedPatch, isUuid, notMigrated, shareHref } from '@/lib/sonar/saved';
+import { json, NOT_READY, limitForReader, savedInScope } from '@/lib/sonar/saved-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,11 +18,10 @@ const view = (r) => {
  * /api/sonar/saved/[id] (Sonar research workspace, Nov 13 2026). The caller's own saved item
  * only (RLS and an explicit user filter).
  *
- * GET     the item with its snapshot.
- * PATCH   { title?, note?, collectionId? (the caller's folder or null), share?: boolean }.
- *         share: true makes a new random link on the server (never from the client) and
- *         share: false clears it, which kills the link. Organization and partner seats
- *         cannot share: their research is shared through the organization's own workflow.
+ * GET     the item with its snapshot, limited to the reader's plan today (stored-access.js).
+ * PATCH   { title?, note?, collectionId? (the caller's folder or null), share?: false }.
+ *         share: false kills the link, always. Making one is POST …/publication, which shows what
+ *         will be public first.
  * DELETE  removes the item.
  */
 export const GET = withApiGuard(async (request, user, context) => {
@@ -49,7 +41,9 @@ export const GET = withApiGuard(async (request, user, context) => {
     }
     if (!data || !(await savedInScope(supabase, user.id, [data])).length)
       return json({ error: 'Not found.' }, 404);
-    return json({ item: view(data) });
+    /* The copy is the reader's; what it shows follows the plan they have now. */
+    const { snapshot, withheld } = await limitForReader(request, user.id, data);
+    return json({ item: { ...view(data), snapshot, withheld } });
   } catch (err) {
     return safeErrorResponse(err, {
       message: 'That saved answer is not available right now.',
@@ -76,37 +70,27 @@ export const PATCH = withApiGuard(
           .maybeSingle();
         if (!folder) return json({ error: 'Unknown folder.' }, 404);
       }
-      if (clean.share === true) {
-        const seat = await sonarSeat(supabase, user);
-        if (!seatCanShare(seat)) {
-          return json(
-            {
-              error:
-                "Research from an organization seat is shared through your organization's reports, not a public link.",
-            },
-            403,
-          );
-        }
-        patch.share_token = newShareToken();
-        patch.shared_at = new Date().toISOString();
-      } else if (clean.share === false) {
+      if (clean.share === true)
+        return json(
+          { error: 'Look at what will be public first. Nothing was published.', code: 'review' },
+          409,
+        );
+      if (clean.share === false) {
         patch.share_token = null;
         patch.shared_at = null;
       }
-      /* A council's research is changed, and above all published, only by someone who may still
+      /* A council's research is changed, and changed only by someone who may still
          read it. Turning a link off is always allowed. */
       if (clean.share !== false) {
         const { data: own, error: readError } = await supabase
           .from('sonar_saved_research')
-          .select('id, run_id')
+          .select('id, kind, run_id')
           .eq('id', id)
           .eq('user_id', user.id)
           .maybeSingle();
         if (readError && !notMigrated(readError)) throw readError;
         if (!own || !(await savedInScope(supabase, user.id, [own])).length)
           return json({ error: 'Not found.' }, 404);
-        if (clean.share === true && own.run_id && (await isCouncilRun(supabase, own.run_id)))
-          return json({ error: 'Council research is shared inside the council.' }, 403);
       }
       patch.updated_at = new Date().toISOString();
       const { data, error } = await supabase
@@ -118,6 +102,7 @@ export const PATCH = withApiGuard(
         .maybeSingle();
       if (error) {
         if (notMigrated(error)) return json(NOT_READY, 503);
+        if (error.code === '42501') return json({ error: 'That change is not allowed.' }, 403);
         throw error;
       }
       if (!data) return json({ error: 'Not found.' }, 404);

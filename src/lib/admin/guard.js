@@ -138,7 +138,10 @@ export function withAdmin(id, handler) {
     the request itself, so nothing is recorded. */
 export async function isOperator(request) {
   if (serviceCaller(request, ['cron', 'monitor'])) return true;
-  const { user } = await getAuthContext(request);
-  if (!user) return false;
+  const ctx = await getAuthContext(request);
+  const { user } = ctx;
+  if (!user || (await mfaRequired(ctx))) return false;
+  if (process.env.ADMIN_MFA_ENFORCED === 'true' && (await assurance(ctx)).aal !== 'aal2')
+    return false;
   return can(await adminIdentity(user), 'console.access');
 }

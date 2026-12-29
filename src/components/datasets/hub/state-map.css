@@ -32,8 +32,6 @@
 .cwh-sm.cwh-card {
   position: relative;
   background: var(--cwh-bg);
-  border: 1px solid var(--cwh-card-border);
-  border-top: 2px solid var(--cwh-card-accent);
   border-radius: var(--cwh-card-radius);
 }
 .cwh-sm .cwh-h4 {
@@ -265,7 +263,6 @@
   gap: 12px;
   min-width: 0;
   padding: 14px;
-  border: 1px solid var(--cwh-hair);
   border-radius: var(--radius-md);
   background: var(--cwh-quiet);
 }

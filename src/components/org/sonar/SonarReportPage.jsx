@@ -999,6 +999,11 @@ export function SonarReportPage({ reportId, sampleViewer = false, initialVersion
       </div>
 
       <section className="osp-answer" aria-label="Sonar answer">
+        {d.withheld?.length ? (
+          <p className="osp-hint">
+            Your plan does not include {d.withheld.join(' or ')}, so what rests on it is not shown.
+          </p>
+        ) : null}
         {d.snapshot?.sample ? (
           <p className="osp-hint">Sample content: a shortened saved answer with no figures.</p>
         ) : null}

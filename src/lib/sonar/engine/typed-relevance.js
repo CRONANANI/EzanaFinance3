@@ -40,6 +40,10 @@ const COMPANY_SOURCES = new Set([
   'lobbying_company',
   'congress_company',
   'contracts_history',
+  'corporate_events',
+  'leadership_records',
+  'balance_sheet',
+  'contractor_exposure',
 ]);
 
 /* Country and world macro series. */

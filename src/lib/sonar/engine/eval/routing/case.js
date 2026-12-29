@@ -29,6 +29,7 @@ export const CATEGORIES = [
   'false_premise',
   'page_aware',
   'method_change',
+  'indirect',
 ];
 
 export const c = (cat, q, primary, entity, level, more = {}) => ({

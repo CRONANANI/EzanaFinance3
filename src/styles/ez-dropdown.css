@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════════
    Ezana standard dropdown (Nov 18 2026)
-   One look for every dropdown in the app: a frosted, fully rounded trigger
-   with a chevron, and a frosted menu (12px corners, soft shadow) whose
+   One look for every dropdown in the app: a frosted trigger with 8px corners
+   and a chevron, and a frosted menu (12px corners, soft shadow) whose
    selected item reads in bold emerald with a check.
 
    Two parts:
@@ -28,7 +28,9 @@ select:not([multiple]):not([size]):not(.ez-native-plain) {
   --ezdd-option-hover: color-mix(in srgb, var(--text-primary) 7%, transparent);
   --ezdd-accent: var(--emerald-text);
   --ezdd-ring: var(--emerald);
-  --ezdd-shadow: var(--shadow-sm);
+  --ezdd-shadow: none;
+  /* A rectangle with softened corners, like the other fields. Never a pill. */
+  --ezdd-radius: var(--radius-md);
   --ezdd-menu-shadow: var(--shadow-lg);
 }
 
@@ -36,7 +38,11 @@ select:not([multiple]):not([size]):not(.ez-native-plain) {
 .ds-shell--search .ezdd,
 .ds-shell--search select:not([multiple]):not([size]):not(.ez-native-plain) {
   --ezdd-bg: color-mix(in srgb, var(--dsi-base, var(--bg-primary)) 90%, transparent);
-  --ezdd-bg-hover: color-mix(in srgb, var(--dsi-ink, var(--text-primary)) 8%, var(--dsi-base, var(--bg-primary)));
+  --ezdd-bg-hover: color-mix(
+    in srgb,
+    var(--dsi-ink, var(--text-primary)) 8%,
+    var(--dsi-base, var(--bg-primary))
+  );
   --ezdd-menu-bg: color-mix(in srgb, var(--dsi-base, var(--bg-primary)) 95%, transparent);
   --ezdd-border: var(--dsi-line-faint, var(--border-primary));
   --ezdd-text: var(--dsi-ink, var(--text-primary));
@@ -64,7 +70,7 @@ select:not([multiple]):not([size]):not(.ez-native-plain) {
   min-height: 36px;
   padding: 0 12px;
   border: 1px solid var(--ezdd-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--ezdd-radius);
   background: var(--ezdd-bg);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -232,7 +238,7 @@ select:not([multiple]):not([size]):not(.ez-native-plain) {
   appearance: none;
   padding-right: 32px;
   border: 1px solid var(--ezdd-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--ezdd-radius);
   background-color: var(--ezdd-bg);
   background-image:
     linear-gradient(45deg, transparent 50%, currentColor 50%),

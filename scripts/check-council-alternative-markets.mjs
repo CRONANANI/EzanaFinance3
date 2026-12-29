@@ -157,7 +157,9 @@ test('page: council cards only for council members once known; retail is honest'
     'AmPage.jsx',
     'AmPageFooter.jsx',
     'AmOnchain.jsx',
-    'AmMetricCard.jsx',
+    'AmMetricsGrid.jsx',
+    'AmSnapshot.jsx',
+    'AmSectors.jsx',
     'AmMovers.jsx',
     'AmPriceChart.jsx',
     'AmSentiment.jsx',
@@ -172,4 +174,40 @@ test('page: council cards only for council members once known; retail is honest'
   assert.match(read('src/components/alternative-markets/am2/AmPageFooter.jsx'), /Illustrative/);
   const mappers = read('src/components/alternative-markets/am2/am2-mappers.js');
   assert.doesNotMatch(mappers, /signed \* 1\.4|estimateVolume/, 'no invented 7d or volume');
+});
+
+test('redesign (Dec 27 2026): sample figures stay sample figures', async () => {
+  const m = await import('../src/components/alternative-markets/am2/am2-mappers.js');
+  assert.equal(m.parseDelta('-1.92%'), -1.92, 'a minus sign is a fall');
+  assert.equal(m.parseDelta('▼ -0.3% today'), -0.3);
+  assert.equal(m.parseDelta('▲ +0.84% today'), 0.84);
+  assert.equal(m.parseDelta('▲ from 65 last week'), null);
+
+  const rows = [
+    { ticker: 'BTC', name: 'Bitcoin', price: '$39,280', chg: '-1.92%', pos: false, mcap: '$756B' },
+    { ticker: 'ETH', name: 'Ethereum', price: '$2,840', chg: '+0.84%', pos: true, mcap: '$342B' },
+  ].map(m.enrichPricesRow);
+  const stats = [{ id: 'mcap', price: '$1.72T', change: '▼ -0.3% today' }];
+  const snap = Object.fromEntries(m.cryptoSnapshot(stats, rows).map((r) => [r.label, r]));
+  assert.equal(snap['BTC dominance'].value, '44.0%', 'over the stated total, not the listed coins');
+  assert.equal(snap['Rising / falling'].value, '1 / 1');
+  assert.ok(!Object.keys(snap).some((l) => /volume/i.test(l)), 'the data has no volume');
+  const none = m.cryptoSnapshot([], rows).find((r) => r.label === 'BTC dominance');
+  assert.equal(none.value, 'N/A');
+
+  const line = m.buildChartRows(-1.92);
+  assert.equal(line[0].asset, 0);
+  assert.equal(line.at(-1).asset, -1.92, 'the line ends on the sample change');
+  assert.equal(m.changeInDollars('$0.000012', 8.2), '+$0.00000091', 'small prices keep precision');
+  assert.equal(rows[0].chg7d, null, 'no 7 day figure is made up');
+
+  const chart = read('src/components/alternative-markets/am2/AmPriceChart.jsx');
+  assert.match(chart, /home\/PortfolioComparisonChart/, 'the shared chart');
+  assert.match(chart, /interactive=\{false\}/, 'no dates, tooltip or measuring on a drawn line');
+  assert.match(chart, /not price history/);
+  const page = read('src/components/alternative-markets/am2/AmPage.jsx');
+  assert.match(page, /not live prices or verified market activity/);
+  const whales = read('src/components/alternative-markets/am2/AmOnchain.jsx');
+  assert.doesNotMatch(whales, /etherscan|blockchain\.com|href=/, 'sample wallets link nowhere');
+  assert.doesNotMatch(read('src/components/alternative-markets/am2/AmNews.jsx'), /href=/);
 });

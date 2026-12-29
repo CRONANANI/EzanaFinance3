@@ -1,0 +1,346 @@
+/* The explanation of a highlighted term (EchoKeywordPopup), and the terms themselves.
+   Emerald with a light gloss; the tables, timelines and notes inside it are white so their
+   own colours read. Tokens only. */
+
+/* ── The term in the text ───────────────────────────────────── */
+.ekp-keyword-span {
+  display: inline;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--emerald-text) 55%, transparent);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--emerald-text);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1;
+  text-align: inherit;
+  vertical-align: baseline;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.ekp-keyword-span:hover,
+.ekp-keyword-span.is-active {
+  border-bottom-style: solid;
+  background: color-mix(in srgb, var(--emerald) 12%, transparent);
+}
+.ekp-keyword-span:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ── The card ───────────────────────────────────────────────── */
+.ekp {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 7%, var(--emerald)) 0%,
+    var(--emerald) 34%,
+    var(--emerald-text) 100%
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
+  color: white;
+  font-family: var(--font-sans);
+  animation: ekp-in 0.2s ease-out;
+}
+.ekp:focus {
+  outline: none;
+}
+.ekp:focus-visible {
+  outline: 2px solid var(--emerald-text);
+  outline-offset: 2px;
+}
+.ekp--side {
+  width: 100%;
+  max-height: 100%;
+}
+.ekp--sheet {
+  position: fixed;
+  z-index: 10050;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  left: 12px;
+  max-width: 560px;
+  max-height: min(60dvh, 520px);
+  margin: 0 auto;
+}
+.ekp-body {
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@keyframes ekp-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* A band of light that crosses the card once every three seconds. It is a layer of its own:
+   it takes no clicks and never sits on selected text. It exists only while the card does. */
+.ekp-shimmer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.ekp-shimmer::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 55%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.13) 50%,
+    transparent 100%
+  );
+  transform: translateX(-120%);
+  animation: ekp-shimmer 3s ease-in-out infinite;
+}
+@keyframes ekp-shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  55%,
+  100% {
+    transform: translateX(240%);
+  }
+}
+.ekp.is-offscreen .ekp-shimmer::before {
+  animation-play-state: paused;
+}
+
+.ekp-close {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: rgb(0 0 0 / 0.18);
+  color: white;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ekp-close:hover {
+  background: rgb(0 0 0 / 0.32);
+}
+.ekp-close:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+.ekp-eyebrow,
+.ekp-template-title,
+.ekp-realworld-label,
+.ekp-course-eyebrow,
+.ekp-formula-example-label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.ekp-eyebrow {
+  color: rgb(255 255 255 / 0.86);
+}
+.ekp .ekp-title {
+  margin: 2px 32px 8px 0;
+  color: white;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.ekp .ekp-definition {
+  margin: 0;
+  color: white;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* ── What is nested in it, on white ─────────────────────────── */
+.ekp-template:not(:empty),
+.ekp-realworld,
+.ekp-course-link {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+.ekp-template-title,
+.ekp-realworld-label,
+.ekp-course-eyebrow,
+.ekp-formula-example-label {
+  margin-bottom: 6px;
+  color: var(--emerald-text);
+}
+.ekp .ekp-realworld-text {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.ekp-timeline-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ekp-timeline-event {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 8px;
+}
+.ekp-timeline-year {
+  color: var(--emerald-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.ekp-timeline-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.ekp-timeline-detail,
+.ekp-comparison-footnote {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+/* Three columns do not fit the sidebar, so each row stacks: label, then its values. */
+.ekp-comparison-row {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border-secondary);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.ekp-comparison-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.ekp-comparison-cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ekp-comparison-cell > span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.ekp-comparison-label {
+  font-weight: 600;
+}
+.ekp-comparison-footnote {
+  margin-top: 8px;
+}
+.ekp-formula-equation,
+.ekp-formula-example-eq {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.ekp-formula-equation {
+  font-weight: 600;
+}
+.ekp-formula-example,
+.ekp-formula-tiers {
+  margin-top: 10px;
+}
+.ekp-formula-tier {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+  line-height: 22px;
+}
+.ekp-formula-tier-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.ekp-formula-tier-value {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.ekp-schema-grid {
+  display: grid;
+  gap: 10px;
+}
+.ekp-schema-node-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.ekp-schema-node-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.ekp-schema-pill {
+  font-size: 12px;
+  line-height: 18px;
+}
+.ekp-course-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+.ekp-course-link:hover .ekp-course-title {
+  text-decoration: underline;
+}
+.ekp-course-link:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.ekp-course-icon,
+.ekp-course-arrow {
+  color: var(--emerald-text);
+}
+.ekp-course-text {
+  flex: 1;
+  min-width: 0;
+}
+.ekp-course-eyebrow {
+  margin-bottom: 0;
+}
+.ekp-course-title {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ekp,
+  .ekp-shimmer::before {
+    animation: none;
+  }
+}

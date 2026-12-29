@@ -2,14 +2,15 @@
 
 /**
  * Why I'm watching (Market Monitor 2.0, Nov 2026): a private note per user
- * per asset (it follows the asset across lists). The panel shows the
- * headline clamped to two lines and the review date; the modal edits the
+ * per asset (it follows the asset across lists). The card shows what
+ * the note says, the review date and when it was last saved; the modal edits the
  * fields from NOTE_FIELDS, validated by parseNote before save, with the
  * server's field error shown inline. Delete confirms inside the modal.
  * "Review by" is display only: it sends no reminder. Plain text only.
  */
 import { useEffect, useState } from 'react';
-import { Alert, Button, Input, Modal, Textarea } from '@/components/ds';
+import { ActionButton, Alert, Button, Input, Modal, Textarea } from '@/components/ds';
+import { Card, Skeleton, k } from '@/components/dashboard/kit';
 import {
   NOTE_FIELDS,
   NOTE_LABELS,
@@ -30,47 +31,57 @@ const todayYmd = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-/** The band beside the 13F holders inside the asset panel (Dec 2026 wireframe). */
+/** The note for the selected asset: every field it holds, or a prompt to write one. */
 export function MonitoringNote({ note, status, onEdit }) {
   const headline = noteHeadline(note);
+  const more = note ? NOTE_FIELDS.filter((f) => note[f] && note[f] !== headline) : [];
+  const updated = note?.updatedAt ? fmtReview(String(note.updatedAt).slice(0, 10)) : null;
   return (
-    <div className="wlm-note" aria-labelledby="wlm-note-h">
-      <div className="wlm-note__body">
-        <h3 id="wlm-note-h" className="wlm-caps">
-          <i className="bi bi-journal-text" aria-hidden="true" /> Why I&apos;m watching
-        </h3>
-        {status === 'loading' ? (
-          <span className="wlm-skel wlm-skel--line" aria-hidden="true" />
-        ) : status === 'error' ? (
-          <p className="wlm-note__text wlm-muted">
-            Notes could not load. The rest of the page still works.
-          </p>
-        ) : note ? (
-          <>
-            <p className="wlm-note__text wlm-clamp2" title={headline}>
-              {headline}
+    <Card
+      title="Why I'm watching"
+      tools={
+        status !== 'error' && status !== 'loading' ? (
+          <ActionButton size="sm" icon={note ? 'bi-pencil' : 'bi-plus-lg'} onClick={onEdit}>
+            {note ? 'Edit note' : 'Add note'}
+          </ActionButton>
+        ) : null
+      }
+    >
+      {status === 'loading' ? (
+        <Skeleton rows={2} height={16} />
+      ) : status === 'error' ? (
+        <p className={k.note}>Notes could not load. The rest of the page still works.</p>
+      ) : note ? (
+        <>
+          <p className="wlm-note__text">{headline}</p>
+          {more.length ? (
+            <dl className="wlm-note__more">
+              {more.map((f) => (
+                <div key={f}>
+                  <dt>{NOTE_LABELS[f]}</dt>
+                  <dd>{note[f]}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {note.reviewOn || updated ? (
+            <p className={k.note}>
+              {[
+                note.reviewOn ? `Review by ${fmtReview(note.reviewOn)}` : null,
+                updated ? `Updated ${updated}` : null,
+              ]
+                .filter(Boolean)
+                .join('. ')}
             </p>
-            {note.reviewOn ? (
-              <span className="wlm-note__meta">Review by {fmtReview(note.reviewOn)}</span>
-            ) : null}
-          </>
-        ) : (
-          <p className="wlm-note__text wlm-muted">
-            No note yet. Write down why this is on your list and what would change your mind.
-          </p>
-        )}
-      </div>
-      {status !== 'error' && status !== 'loading' ? (
-        <button
-          data-native-button
-          type="button"
-          className="wlm-btn wlm-btn--outline-accent wlm-btn--sm"
-          onClick={onEdit}
-        >
-          {note ? 'Edit Note' : 'Add Note'}
-        </button>
-      ) : null}
-    </div>
+          ) : null}
+        </>
+      ) : (
+        <p className="wlm-note__text wlm-muted">
+          Record why this asset is on your watchlist, what you&apos;re monitoring and what would
+          change your investment thesis.
+        </p>
+      )}
+    </Card>
   );
 }
 

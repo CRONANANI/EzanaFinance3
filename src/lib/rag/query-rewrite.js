@@ -6,6 +6,7 @@
  * classification (generalized from sonar/retrieval.js classifyQuery) is included
  * as a cheap, zero-LLM hint even when the LLM rewrite is off or fails.
  */
+import { sendModelRequest } from '@/lib/sonar/model-ledger';
 import { classifyQuery } from '@/lib/sonar/retrieval';
 
 const REWRITE_MODEL = 'claude-haiku-4-5-20251001';
@@ -16,7 +17,12 @@ export function rewriteEnabled() {
 }
 
 function strArray(v) {
-  return Array.isArray(v) ? v.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 8) : [];
+  return Array.isArray(v)
+    ? v
+        .map((x) => String(x || '').trim())
+        .filter(Boolean)
+        .slice(0, 8)
+    : [];
 }
 
 export async function rewriteQuery(query, { timeoutMs = 5000 } = {}) {
@@ -33,22 +39,26 @@ export async function rewriteQuery(query, { timeoutMs = 5000 } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': process.env.ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
+    const res = await sendModelRequest(
+      'https://api.anthropic.com/v1/messages',
+      {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': process.env.ANTHROPIC_API_KEY,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify({
+          model: REWRITE_MODEL,
+          max_tokens: 300,
+          system:
+            'Normalize a user search query for retrieval over financial datasets (editorial articles, prediction markets, congressional trades, government contracts). Reply ONLY with strict JSON, no prose: {"rewritten": "<clear keyword-rich reformulation>", "entities": {"tickers": [], "names": []}, "corpusHints": []}. corpusHints is zero or more of: echo, markets, congress, contracts, research_notes.',
+          messages: [{ role: 'user', content: original }],
+        }),
       },
-      body: JSON.stringify({
-        model: REWRITE_MODEL,
-        max_tokens: 300,
-        system:
-          'Normalize a user search query for retrieval over financial datasets (editorial articles, prediction markets, congressional trades, government contracts). Reply ONLY with strict JSON, no prose: {"rewritten": "<clear keyword-rich reformulation>", "entities": {"tickers": [], "names": []}, "corpusHints": []}. corpusHints is zero or more of: echo, markets, congress, contracts, research_notes.',
-        messages: [{ role: 'user', content: original }],
-      }),
-    });
+      { leaseMs: timeoutMs },
+    );
     if (!res.ok) return fallback;
     const data = await res.json();
     const text = String(data?.content?.[0]?.text || '')

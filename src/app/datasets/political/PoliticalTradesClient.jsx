@@ -17,6 +17,7 @@
  * and official BioGuideID headshots (silhouette + initials + party ring shown
  * until a BioGuideID resolves via resolveHeadshot).
  */
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useMemo, useState, useEffect, useRef } from 'react';
 import {
   LayoutGrid,
@@ -363,7 +364,7 @@ export default function PoliticalTradesClient({ devSampleTrades = null }) {
         </aside>
 
         <main className="ptx-main">
-          <div className="ptx-stats">
+          <SummaryMetrics label="Trading figures">
             <StatCard
               label="Disclosed volume"
               value={fmtUSD(stats.volume)}
@@ -381,7 +382,7 @@ export default function PoliticalTradesClient({ devSampleTrades = null }) {
               tone={stats.top && stats.top.excess >= 0 ? 'pos' : 'neg'}
             />
             <StatCard label="Members tracked" value={String(stats.members)} sub="in current view" />
-          </div>
+          </SummaryMetrics>
 
           <div className="ptx-legend">
             {[
@@ -573,11 +574,9 @@ function RailChip({ active, onClick, label, count, color }) {
 }
 function StatCard({ label, value, sub, tone }) {
   return (
-    <div className="ptx-card ptx-stat">
-      <div className="ptx-stat-label">{label}</div>
-      <div className={`ptx-stat-value ptx-mono ${tone || ''}`}>{value}</div>
-      {sub && <div className="ptx-stat-sub ptx-mono">{sub}</div>}
-    </div>
+    <SummaryMetric label={label} context={sub} valueClassName={tone}>
+      {value}
+    </SummaryMetric>
   );
 }
 

@@ -1404,7 +1404,6 @@
 
 .qlx-slot {
   padding: 0.875rem;
-  border: 1px dashed var(--ql-ink-rule);
   border-radius: var(--radius-md);
   font-size: 0.75rem;
   line-height: 1.5;

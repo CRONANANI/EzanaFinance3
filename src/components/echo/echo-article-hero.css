@@ -1,8 +1,8 @@
 /* Ezana Echo article header (Nov 19th, 2026): masthead, two-column hero and
    Story Snapshot. Scoped .eah-*. Tokens only. Widths ride the article page's
    own variables (.echo-article-page in echo-article-layout.css), so the header
-   lines up with the contents rail on the left and the body (or the globe rail
-   on grail articles) on the right. */
+   lines up with the contents rail on the left and the globe column on the right,
+   which every article reserves, with or without a globe. */
 
 .eah {
   max-width: calc(var(--echo-sidebar-w) + var(--echo-gutter) + var(--echo-body-max) + 2rem);
@@ -11,7 +11,7 @@
   font-family: var(--font-sans);
 }
 @media (min-width: 1280px) {
-  .eah--grail {
+  .eah {
     max-width: calc(
       var(--echo-sidebar-w) + var(--echo-gutter) + var(--echo-body-max) + var(--echo-gutter) +
         var(--echo-grail-w, 340px) + 2rem

@@ -17,8 +17,8 @@
  *
  * The region is aria-live="polite" so a row change is announced once.
  */
-import Link from 'next/link';
-import { noteHeadline } from '@/lib/watchlist/notes';
+import { ActionButton } from '@/components/ds';
+import { Card, k } from '@/components/dashboard/kit';
 import { displayTicker } from '@/lib/watchlist/asset-classes';
 import { useAskSonar } from './useAskSonar';
 import { fmtTime, sonarPrompt } from '@/lib/watchlist/watchlist-view';
@@ -45,20 +45,14 @@ export function SignalExplainer({ item, rule, event, explain, note, onNote, onEd
   const unmet = (explain?.conditions || []).filter((c) => c.met === false);
 
   return (
-    <section className="wlm-card wlm-explain" aria-labelledby="wlm-explain-h">
-      <header className="wlm-card__head">
-        <i className="bi bi-bullseye wlm-card__icon" aria-hidden="true" />
-        <h2 id="wlm-explain-h" className="wlm-card__title">
-          Signal explainer
-        </h2>
-      </header>
-      <div className="wlm-explain__body" aria-live="polite">
+    <Card title="Signal explainer">
+      <div className="wlm-explain" aria-live="polite">
         {!item ? (
-          <p className="wlm-empty">Pick a row to see why it is on this list.</p>
+          <p className={k.note}>Pick a row to see why it is on this list.</p>
         ) : (
-          <div className="wlm-explain__box">
+          <>
             <p className="wlm-explain__lead">
-              <span className="wlm-tick wlm-tick--plain">{label}</span>
+              <span className="wlm-tag">{label}</span>
               <span className="wlm-explain__headline">
                 {smartAdded ? 'Added automatically because\u2026' : 'Added manually'}
               </span>
@@ -123,55 +117,34 @@ export function SignalExplainer({ item, rule, event, explain, note, onNote, onEd
                 <p className="wlm-explain__text">
                   You added {label} to this list yourself, so no rule or signal put it here.
                 </p>
-                {note ? (
-                  <p className="wlm-explain__text wlm-clamp2">{noteHeadline(note)}</p>
-                ) : (
-                  <p className="wlm-explain__text wlm-muted">
-                    No monitoring note yet.{' '}
-                    <button type="button" className="wlm-link" onClick={onNote}>
-                      Add note
-                    </button>
-                  </p>
-                )}
                 {item.createdAt && fmtDate(item.createdAt) ? (
                   <p className="wlm-num wlm-explain__when">Added {fmtDate(item.createdAt)}</p>
                 ) : null}
               </>
             )}
             <div className="wlm-explain__actions">
-              <button
-                data-native-button
-                type="button"
-                className="wlm-btn wlm-btn--accent wlm-btn--sm"
+              <ActionButton
+                size="sm"
+                iconEnd="bi-arrow-right"
                 aria-haspopup="dialog"
                 onClick={() => askSonar(sonarPrompt(item))}
               >
-                Review in Sonar <i className="bi bi-arrow-right" aria-hidden="true" />
-              </button>
+                Review in Sonar
+              </ActionButton>
               {smartAdded && rule ? (
-                <button
-                  data-native-button
-                  type="button"
-                  className="wlm-btn wlm-btn--outline wlm-btn--sm"
-                  onClick={() => onEditRule(rule)}
-                >
-                  View Matching Rule
-                </button>
+                <ActionButton size="sm" onClick={() => onEditRule(rule)}>
+                  View matching rule
+                </ActionButton>
               ) : (
-                <button
-                  data-native-button
-                  type="button"
-                  className="wlm-btn wlm-btn--outline wlm-btn--sm"
-                  onClick={onNote}
-                >
+                <ActionButton size="sm" onClick={onNote}>
                   {note ? 'Edit monitoring note' : 'Add monitoring note'}
-                </button>
+                </ActionButton>
               )}
             </div>
-          </div>
+          </>
         )}
       </div>
-    </section>
+    </Card>
   );
 }
 

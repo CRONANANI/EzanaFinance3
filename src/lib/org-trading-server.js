@@ -27,6 +27,26 @@ export function pickMembership(rows, preferredOrgId = null) {
   return (preferredOrgId && rows.find((r) => r.org_id === preferredOrgId)) || rows[0];
 }
 
+/** Whether a membership row's council is open: not archived. The row carries `organizations`. */
+export const councilIsOpen = (row) => {
+  const o = Array.isArray(row?.organizations) ? row.organizations[0] : row?.organizations;
+  return o?.is_active === true;
+};
+
+/**
+ * The archived councils, for a job that works through every council with the server's key: their
+ * records stay as they were. Throws when they cannot be read, so the job does not run on a guess.
+ * @returns {Promise<Set<string>>}
+ */
+export async function archivedCouncilIds(admin) {
+  const { data, error } = await admin
+    .from('organizations')
+    .select('id')
+    .not('is_active', 'is', true);
+  if (error) throw new Error(`read archived councils: ${error.message}`);
+  return new Set((data || []).map((o) => o.id));
+}
+
 /**
  * Resolve `userId`'s active org membership with ANY client (user-bound or
  * service-role). Safe for users in several orgs: never `.maybeSingle()` over
@@ -37,13 +57,20 @@ export function pickMembership(rows, preferredOrgId = null) {
  */
 export async function getOrgMemberForUser(db, userId, { preferredOrgId, select = '*' } = {}) {
   if (!userId) return null;
-  const { data: rows, error } = await db
+  const asked = /\borganizations\b/.test(select);
+  const { data, error } = await db
     .from('org_members')
-    .select(select)
+    .select(asked ? select : `${select}, organizations (is_active)`)
     .eq('user_id', userId)
     .eq('is_active', true)
     .order('joined_at', { ascending: true }); // stable: earliest membership first
-  if (error || !rows || rows.length === 0) return null;
+  if (error || !data) return null;
+  /* An archived council is closed to its members, whose memberships are kept as they were. One whose
+     state cannot be read is closed too. */
+  const rows = data
+    .filter(councilIsOpen)
+    .map((r) => (asked ? r : (({ organizations: _state, ...rest }) => rest)(r)));
+  if (rows.length === 0) return null;
   const preferred = preferredOrgId === undefined ? await readPreferredOrgId() : preferredOrgId;
   const member = pickMembership(rows, preferred);
   return { ...member, memberships: rows };

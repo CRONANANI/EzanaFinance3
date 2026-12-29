@@ -10,7 +10,10 @@
 import { unstable_cache } from 'next/cache';
 import { getAdminClient } from '@/lib/supabase';
 import { currentReportQuarter, priorQuarterEnd, dayOffset } from '@/lib/sec/quarters';
-import { computeFilingProgress } from '@/lib/datasets/institutional/filing-progress-model';
+import {
+  computeFilingProgress,
+  readCoverage,
+} from '@/lib/datasets/institutional/filing-progress-model';
 
 function configured() {
   return !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -83,10 +86,16 @@ async function loadFilingProgress() {
       `[13f] filing ingest looks stale: last synced ${lastIngestedAt} during the open window for ${period}`,
     );
   }
-  return progress;
+  /* What has been read of the filings, from the check the backfill makes. */
+  const { data: quarter } = await admin
+    .from('sec_13f_backfill_quarters')
+    .select('period, completeness')
+    .eq('period', period)
+    .maybeSingle();
+  return { ...progress, read: readCoverage(quarter) };
 }
 
-export const getFilingProgress = unstable_cache(loadFilingProgress, ['13f-filing-progress-v1'], {
+export const getFilingProgress = unstable_cache(loadFilingProgress, ['13f-filing-progress-v2'], {
   revalidate: 900,
   tags: ['dataset:13f', 'titans'],
 });

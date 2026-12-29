@@ -317,7 +317,6 @@ body.light-mode .cds-page {
   margin-top: 3px;
 }
 .cds-private-card {
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   padding: 16px;
 }

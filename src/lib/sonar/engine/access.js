@@ -7,11 +7,13 @@
  * Guests get the free-tier entitlements and quick research.
  */
 import { withTimeout } from '@/lib/with-timeout';
-import { getAuthUser, getUserClient } from '@/lib/supabase';
+import { getAdminClient, getAuthUser, getUserClient } from '@/lib/supabase';
 import { contextSeat } from '@/lib/app-context/server';
 import { getActivePlan, getPlanTier } from '@/lib/subscription';
 import { getReferralPlanOverride } from '@/lib/referrals-server';
 import { getSonarEntitlements } from '@/lib/sonar/entitlements';
+import { entitlementsFor } from '@/lib/sonar/entitlement-scope';
+import { organizationLicence } from '@/lib/sonar/licence-server';
 
 const DEPTH_ORDER = ['quick', 'standard', 'deep'];
 const DEPTH_OF = { summary: 'quick', standard: 'standard', deep: 'deep' };
@@ -56,12 +58,20 @@ export async function resolveResearchAccess(request, admin, { authMs = 1500 } = 
   ]);
   const planTier = getPlanTier(getActivePlan(profile, referralPlan));
   const { member, isPartner, version } = seat;
-  const entitlements = getSonarEntitlements({
+  const plan = getSonarEntitlements({
     planTier,
     version,
     isPartner,
     orgRole: member?.role || null,
   });
+  /* Using a council: its licence decides the datasets, when it has one (entitlement-scope.js). */
+  const entitlements = member
+    ? entitlementsFor(plan, {
+        kind: 'organization',
+        member: true,
+        licence: await organizationLicence(admin, member.org_id),
+      })
+    : plan;
   return {
     user,
     entitlements,
@@ -70,4 +80,22 @@ export async function resolveResearchAccess(request, admin, { authMs = 1500 } = 
     planTier,
     version,
   };
+}
+
+/**
+ * The plan a reader has now, for limiting what a stored answer shows. It reads only their plan
+ * and seat. When it cannot be read, or the session is not theirs, the free plan's datasets apply:
+ * a check that cannot be answered refuses.
+ */
+export async function currentPlanFor(
+  request,
+  userId,
+  { resolve = resolveResearchAccess, admin = getAdminClient } = {},
+) {
+  const access = await Promise.resolve()
+    .then(() => resolve(request, admin()))
+    .catch(() => null);
+  return userId && access?.user?.id === userId
+    ? access.entitlements
+    : { ...getSonarEntitlements({ planTier: 0, version: 'regular' }), deepRunsPerDay: 0 };
 }

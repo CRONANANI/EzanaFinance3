@@ -1,3 +1,8 @@
+import {
+  SummaryMetric,
+  SummaryMetrics,
+  SummaryMetricsSkeleton,
+} from '@/components/ds/SummaryMetric';
 import Link from 'next/link';
 import { cache } from 'react';
 import { getDatasetSummary, getLinkage, SUMMARY_LABELS } from '@/lib/datasets/hub-data';
@@ -37,38 +42,18 @@ export async function HubStats({ dimension }) {
     null,
   );
   return (
-    <dl className="hub-stats">
-      <div className="hub-stat">
-        <dt>Live datasets</dt>
-        <dd className="hub-mono">
-          {live.length} of {items.length}
-        </dd>
-      </div>
-      <div className="hub-stat">
-        <dt>Records</dt>
-        <dd className="hub-mono">{records ? fmt('int', records) : DASH}</dd>
-      </div>
-      <div className="hub-stat">
-        <dt>Latest data</dt>
-        <dd className="hub-mono">{latest ? fmt('date', latest) : DASH}</dd>
-      </div>
-    </dl>
+    <SummaryMetrics label="Datasets at a glance">
+      <SummaryMetric label="Live datasets">
+        {live.length} of {items.length}
+      </SummaryMetric>
+      <SummaryMetric label="Records">{records ? fmt('int', records) : DASH}</SummaryMetric>
+      <SummaryMetric label="Latest data">{latest ? fmt('date', latest) : DASH}</SummaryMetric>
+    </SummaryMetrics>
   );
 }
 
 export function HubStatsSkeleton() {
-  return (
-    <dl className="hub-stats" aria-busy="true">
-      {['Live datasets', 'Records', 'Latest data'].map((l) => (
-        <div className="hub-stat" key={l}>
-          <dt>{l}</dt>
-          <dd>
-            <span className="hub-skel hub-skel--short" />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <SummaryMetricsSkeleton count={3} label="Loading dataset figures" />;
 }
 
 /* ── dataset summary cards ────────────────────────────────────────────── */

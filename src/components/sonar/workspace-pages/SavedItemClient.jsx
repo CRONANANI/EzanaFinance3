@@ -71,7 +71,14 @@ export default function SavedItemClient({ id }) {
       </div>
     );
   }
-  const actions = <SonarSaveActions initial={item} question={item.question} getSave={() => null} />;
+  const actions = (
+    <SonarSaveActions
+      shareable={item.kind !== 'ping'}
+      initial={item}
+      question={item.question}
+      getSave={() => null}
+    />
+  );
   return (
     <div className="srw-saved">
       <div className="srw-saved-bar">
@@ -86,6 +93,12 @@ export default function SavedItemClient({ id }) {
         </Link>
         {research ? actions : null}
       </div>
+      {item.withheld?.length ? (
+        <p className="srw-note srw-pad">
+          Your plan does not include {item.withheld.join(' or ')} now, so what rested on it is not
+          shown. The saved copy is unchanged.
+        </p>
+      ) : null}
       {research ? (
         <ResearchReport state={research} />
       ) : adaptive ? (

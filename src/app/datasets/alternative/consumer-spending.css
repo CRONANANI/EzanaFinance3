@@ -122,29 +122,6 @@
 .csp-kpi dd {
   margin: 0;
 }
-.csp-kpi-v {
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1.15;
-}
-.csp-kpi-lead {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  min-width: 0;
-}
-.csp-kpi-name {
-  font-size: 18px;
-  font-weight: 700;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.csp-kpi-s {
-  font-size: 12px;
-  color: var(--text-muted);
-}
 
 /* ── Rows and sections ─────────────────────────────────────────── */
 .csp-row {
@@ -900,9 +877,6 @@
   .csp-kpi {
     padding: 0;
     border-left: 0;
-  }
-  .csp-kpi-v {
-    font-size: 24px;
   }
   .csp-rank-row {
     grid-template-columns: 120px minmax(0, 1fr) 54px;

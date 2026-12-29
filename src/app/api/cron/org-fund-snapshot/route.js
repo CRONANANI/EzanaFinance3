@@ -8,6 +8,7 @@ import {
   attributionByPitch,
 } from '@/lib/org-attribution';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
+import { archivedCouncilIds } from '@/lib/org-trading-server';
 import { refreshCompetitionStandings } from '@/lib/org-competition-standings';
 
 /**
@@ -41,7 +42,8 @@ async function run(request) {
       .select('org_id')
       .eq('is_active', true);
     if (orgErr) throw new Error(`read orgs: ${orgErr.message}`);
-    const orgIds = [...new Set((orgRows || []).map((r) => r.org_id))];
+    const closed = await archivedCouncilIds(admin);
+    const orgIds = [...new Set((orgRows || []).map((r) => r.org_id))].filter((o) => !closed.has(o));
 
     // 3) Per-org snapshot — sequential keeps DB + provider load flat; SMIF
     //    scale (≤ dozens of orgs) finishes well inside maxDuration.

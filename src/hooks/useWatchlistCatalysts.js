@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 /* Classes with a verified event source today (src/lib/watchlist/catalysts.js). */
-const WITH_CATALYSTS = new Set(['stock', 'bond_etf', 'commodity']);
+export const WITH_CATALYSTS = new Set(['stock', 'bond_etf', 'commodity']);
 
 export function useWatchlistCatalysts(item) {
   const type = item?.type || null;

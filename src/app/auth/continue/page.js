@@ -4,7 +4,6 @@ import { GlowButton } from '@/components/ui/glow-button';
 import { redirect } from 'next/navigation';
 import { getUserClient } from '@/lib/supabase';
 import { safeInternalPath } from '@/lib/sanitize';
-import { switchAccount, startNewAccount } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -64,14 +63,16 @@ export default async function ContinuePage(props) {
             Continue as <strong className="truncate">{who}</strong>
           </Link>
 
-          <form action={switchAccount}>
+          <form method="post" action="/api/auth/signout">
+            <input type="hidden" name="to" value="signin" />
             <input type="hidden" name="next" value={dest} />
             <GlowButton type="submit" tone="light" className="as-btn as-btn--glow">
               Use a different account
             </GlowButton>
           </form>
 
-          <form action={startNewAccount}>
+          <form method="post" action="/api/auth/signout">
+            <input type="hidden" name="to" value="signup" />
             <input type="hidden" name="next" value={dest} />
             <input type="hidden" name="ref" value={ref} />
             <GlowButton type="submit" tone="light" className="as-btn as-btn--glow">

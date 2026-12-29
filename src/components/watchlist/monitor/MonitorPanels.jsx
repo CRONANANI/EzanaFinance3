@@ -1,15 +1,31 @@
 'use client';
 
 /**
- * Watchlist Market Monitor panels (Nov 2026; Market Monitor 2.0): the asset
- * panel (header with actions, institutional holders, chart, politician
- * variant), the "My watchlists" side card (lists only, with rename, list
- * settings and delete) and the add-asset dialog.
+ * Watchlist panels (Dec 27 2026): the selected asset (header, actions, chart, or a politician's
+ * trades), its 13F holders, the list selector (with rename, list settings and delete) and the
+ * add-asset dialog.
  */
 import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { Button, Dropdown, Input, MenuDivider, MenuItem, Modal, Toggle } from '@/components/ds';
+import {
+  ActionButton,
+  Button,
+  Dropdown,
+  Input,
+  MenuDivider,
+  MenuItem,
+  Modal,
+  Table,
+  TBody,
+  TD,
+  TH,
+  THead,
+  Toggle,
+  TR,
+} from '@/components/ds';
+import { Badge, Card, InfoTip, Skeleton, cx, k } from '@/components/dashboard/kit';
+import { EzDropdown } from '@/components/ui/ez-dropdown';
 import { useCompanySearchFinnhub } from '@/hooks/useFinnhub';
 import {
   ASSET_CLASSES,
@@ -33,7 +49,7 @@ import { canPaperTrade } from './SecuritiesTable';
 
 const WatchlistChart = dynamic(() => import('./WatchlistChart'), {
   ssr: false,
-  loading: () => <span className="wlm-skel wlc-skel wlc-skel--boot" aria-hidden="true" />,
+  loading: () => <div className={cx(k.skel, 'wlm-chart-state')} aria-hidden="true" />,
 });
 
 const slugify = (s) =>
@@ -60,8 +76,9 @@ const amountRange = (t) =>
 /* Asset detail                                                        */
 /* ------------------------------------------------------------------ */
 
+/* A filing date is a calendar day: read it as one, or it slips a day west of UTC. */
 const fmtFiled = (v) => {
-  const d = new Date(v);
+  const d = new Date(`${String(v).slice(0, 10)}T12:00:00Z`);
   return Number.isNaN(d.getTime())
     ? null
     : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -72,99 +89,118 @@ const quarterOf = (period) => {
   if (Number.isNaN(d.getTime())) return period;
   return `Q${Math.floor(d.getUTCMonth() / 3) + 1} ${d.getUTCFullYear()}`;
 };
-/* Filer names arrive as filed ("VANGUARD GROUP INC", "BLACKROCK, INC."). The
-   strip shows a short form ("Vanguard", "BlackRock" stays as filed in title
-   case); the full filed name is the tooltip. Vowel-less words (FMR) stay caps. */
-const SUFFIX =
-  /[\s,.]+(INC|INCORPORATED|CORP|CORPORATION|LLC|L\.?L\.?C|LP|L\.?P|LTD|LIMITED|PLC|CO|COMPANY|N\.?A|GROUP|HOLDINGS?|& CO|SA|AG)\.?$/i;
-const shortFiler = (name) => {
-  let s = String(name || '').trim();
-  for (let i = 0; i < 4 && SUFFIX.test(s); i++) s = s.replace(SUFFIX, '').trim();
-  return (s || String(name || ''))
-    .toLowerCase()
-    .replace(/[a-z0-9&'.]+/g, (w) =>
-      /[aeiouy]/.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : w.toUpperCase(),
-    );
-};
+/* Filer names arrive as filed ("VANGUARD GROUP INC", "BLACKROCK, INC."). The whole name is kept
+   and only its capitals are eased; vowel-less words (FMR) and legal forms (LLC, LP) stay caps. */
+const KEEP_CAPS = /^(LLC|LP|LLP|PLC|NA|SA|AG|USA|US|UK)$/;
+const readableFiler = (name) =>
+  String(name || '')
+    .trim()
+    .replace(/[A-Za-z0-9&'.]+/g, (w) => {
+      const up = w.toUpperCase();
+      if (w !== up) return w;
+      return KEEP_CAPS.test(up.replace(/\./g, '')) || !/[AEIOUY]/.test(up)
+        ? up
+        : up.charAt(0) + up.slice(1).toLowerCase();
+    });
+
+const FIRST_HOLDERS = 5;
 
 /**
- * Institutional holders (13F): the largest reported positions in the latest
- * quarter, the reported value of each, and when the filer filed. Quarterly
- * disclosures, labelled as such: never current ownership.
+ * Institutional holders (13F): the largest reported positions in the latest quarter, with the
+ * shares and value as reported and the day each filer filed. Quarterly disclosures, labelled as
+ * such: never current ownership. Stocks only.
  */
-function Holders({ inst, ticker }) {
-  const head = (
-    <div className="wlm-holders__head">
-      <span className="wlm-caps">
-        <i className="bi bi-bank" aria-hidden="true" /> Institutional holders (13F)
-      </span>
-      <span className="wlm-holders__period">
-        {inst.period
-          ? `Reported for ${quarterOf(inst.period)}, not current ownership`
-          : 'Quarterly filings, not current ownership'}
-      </span>
-    </div>
-  );
-  if (inst.status === 'loading' || inst.status === 'idle') {
-    return (
-      <div className="wlm-holders" aria-busy="true">
-        {head}
-        <span className="wlm-skel wlm-skel--chip" aria-hidden="true" />
-        <span className="wlm-skel wlm-skel--chip" aria-hidden="true" />
-      </div>
-    );
-  }
-  if (inst.status === 'error' || !inst.holders.length) {
-    return (
-      <div className="wlm-holders">
-        {head}
-        <span className="wlm-holders__empty">
+export function Holders({ inst, ticker }) {
+  const [all, setAll] = useState(false);
+  const loaded = inst.holders || [];
+  const shown = all ? loaded : loaded.slice(0, FIRST_HOLDERS);
+  const research = `/company-research?ticker=${encodeURIComponent(ticker)}`;
+  const busy = inst.status === 'loading' || inst.status === 'idle';
+  return (
+    <Card
+      title="Institutional holders (13F)"
+      titleExtra={
+        <InfoTip
+          label="institutional holders"
+          text="Large US managers report their holdings once a quarter, up to 45 days after it ends. Values and shares are as reported for that quarter. A manager may have bought or sold since."
+        />
+      }
+      tools={
+        <span className={k.note}>
+          {inst.period
+            ? `Reported for ${quarterOf(inst.period)}, not current ownership`
+            : 'Quarterly filings, not current ownership'}
+        </span>
+      }
+    >
+      {busy ? (
+        <Skeleton rows={5} height={36} gap={16} />
+      ) : inst.status === 'error' || !loaded.length ? (
+        <p className={k.note}>
           {inst.status === 'error'
             ? '13F holders could not load.'
             : `No 13F positions on record for ${ticker}.`}
-        </span>
-      </div>
-    );
-  }
-  const shown = inst.holders.slice(0, 4);
-  const more = Math.max(0, inst.total - shown.length);
-  return (
-    <div className="wlm-holders">
-      {head}
-      <ul className="wlm-holders__list">
-        {shown.map((h) => {
-          const name = shortFiler(h.name);
-          return (
-            <li key={h.id || h.name} className="wlm-holder">
-              <span className="wlm-holder__top">
-                <span className="wlm-ellipsis" title={h.name}>
-                  {name}
-                </span>
-                {Number.isFinite(h.valueUsd) ? (
-                  <span className="wlm-num">{usdShort(h.valueUsd)}</span>
-                ) : null}
-              </span>
-              <span className="wlm-holder__sub">
-                {h.filedAt && fmtFiled(h.filedAt)
-                  ? `Filed ${fmtFiled(h.filedAt)}`
-                  : 'Filing date N/A'}
-              </span>
-            </li>
-          );
-        })}
-        {more > 0 ? (
-          <li className="wlm-holder wlm-holder--more">
-            <Link
-              href={`/company-research?ticker=${encodeURIComponent(ticker)}`}
-              className="wlm-holders__more"
-              aria-label={`${more} more institutional holders of ${ticker} in research`}
-            >
-              +{more} more
-            </Link>
-          </li>
-        ) : null}
-      </ul>
-    </div>
+        </p>
+      ) : (
+        <>
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll area must be reachable by keyboard */}
+          <div className={k.scrollX} role="region" aria-label="Institutional holders" tabIndex={0}>
+            <Table variant="finance" className="wlm-holders">
+              <caption className={k.srOnly}>Largest reported 13F positions in {ticker}</caption>
+              <THead>
+                <TR>
+                  <TH scope="col">Institution</TH>
+                  <TH scope="col" numeric>
+                    Reported value
+                  </TH>
+                  <TH scope="col" numeric>
+                    Shares
+                  </TH>
+                  <TH scope="col" numeric>
+                    Filing date
+                  </TH>
+                </TR>
+              </THead>
+              <TBody>
+                {shown.map((h) => (
+                  <TR key={h.id || h.name}>
+                    <TD className="wlm-holders__name">{readableFiler(h.name)}</TD>
+                    <TD numeric className={k.strong}>
+                      {usdShort(h.valueUsd)}
+                    </TD>
+                    <TD numeric>
+                      {Number.isFinite(h.shares) ? h.shares.toLocaleString('en-US') : 'N/A'}
+                    </TD>
+                    <TD numeric>{(h.filedAt && fmtFiled(h.filedAt)) || 'N/A'}</TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          </div>
+          <div className={k.tableFoot}>
+            <span>
+              {shown.length} of {inst.total} reported holders
+            </span>
+            <span className="wlm-inline">
+              {loaded.length > FIRST_HOLDERS ? (
+                <button type="button" className="wlm-link" onClick={() => setAll((v) => !v)}>
+                  {all ? 'Show fewer' : `Show ${loaded.length - FIRST_HOLDERS} more`}
+                </button>
+              ) : null}
+              {inst.total > loaded.length ? (
+                <Link
+                  href={research}
+                  className={k.link}
+                  aria-label={`All ${inst.total} institutional holders of ${ticker} in research`}
+                >
+                  View all in research <i className="bi bi-arrow-right" aria-hidden="true" />
+                </Link>
+              ) : null}
+            </span>
+          </div>
+        </>
+      )}
+    </Card>
   );
 }
 
@@ -173,32 +209,30 @@ function PoliticianDetail({ item, politician }) {
   return (
     <div className="wlm-pol">
       {trades.length === 0 ? (
-        <p className="wlm-empty">No disclosed trades on record for this member.</p>
+        <p className={k.note}>No disclosed trades on record for this member.</p>
       ) : (
-        <div className="wlm-table-scroll">
-          <table className="wlm-table">
-            <caption className="wlm-sr">Recent disclosed trades by {item.name}</caption>
+        <div className={k.scrollX}>
+          <table className="ds-table ds-table--finance wlm-trades">
+            <caption className={k.srOnly}>Recent disclosed trades by {item.name}</caption>
             <thead>
               <tr>
-                <th scope="col" className="is-left">
-                  Traded
+                <th scope="col">Traded</th>
+                <th scope="col">Asset</th>
+                <th scope="col">Side</th>
+                <th scope="col" className="ds-num">
+                  Amount
                 </th>
-                <th scope="col" className="is-left">
-                  Asset
+                <th scope="col" className="ds-num">
+                  Disclosed
                 </th>
-                <th scope="col" className="is-left">
-                  Side
-                </th>
-                <th scope="col">Amount</th>
-                <th scope="col">Disclosed</th>
               </tr>
             </thead>
             <tbody>
               {trades.map((t, i) => (
                 // eslint-disable-next-line react/no-array-index-key
                 <tr key={`${t.date}-${t.ticker}-${i}`}>
-                  <td className="is-left wlm-num">{t.date}</td>
-                  <td className="is-left">
+                  <td className={k.num}>{t.date}</td>
+                  <td>
                     {t.ticker ? (
                       <Link
                         href={`/company-research?ticker=${encodeURIComponent(t.ticker)}`}
@@ -210,20 +244,26 @@ function PoliticianDetail({ item, politician }) {
                       <span className="wlm-ellipsis">{t.asset || 'N/A'}</span>
                     )}
                   </td>
-                  <td
-                    className={`is-left wlm-tone is-${t.side === 'buy' ? 'up' : t.side === 'sell' ? 'down' : 'flat'}`}
-                  >
-                    {t.side === 'buy' ? 'Buy' : t.side === 'sell' ? 'Sell' : 'Other'}
+                  <td>
+                    <Badge
+                      badge={
+                        t.side === 'buy'
+                          ? { label: 'Buy', tone: 'up' }
+                          : t.side === 'sell'
+                            ? { label: 'Sell', tone: 'down' }
+                            : { label: 'Other', tone: 'flat' }
+                      }
+                    />
                   </td>
-                  <td className="wlm-num">{amountRange(t)}</td>
-                  <td className="wlm-num wlm-muted">{t.disclosed || 'N/A'}</td>
+                  <td className="ds-num">{amountRange(t)}</td>
+                  <td className="ds-num">{t.disclosed || 'N/A'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      <Link href={`/inside-the-capitol/${slugify(item.name)}`} className="wlm-link">
+      <Link href={`/inside-the-capitol/${slugify(item.name)}`} className={k.link}>
         Full trading profile <i className="bi bi-arrow-right" aria-hidden="true" />
       </Link>
     </div>
@@ -233,7 +273,6 @@ function PoliticianDetail({ item, politician }) {
 export function AssetDetail({
   item,
   politician,
-  inst,
   range,
   onRange,
   onStar,
@@ -243,7 +282,6 @@ export function AssetDetail({
   activeListId = null,
   updatedAt = null,
   onSendToTeam,
-  children,
 }) {
   const askSonar = useAskSonar();
   const others = lists.filter((l) => l.id !== activeListId);
@@ -284,80 +322,75 @@ export function AssetDetail({
       : null;
 
   return (
-    <section className="wl-chart-panel wlm-detail" aria-labelledby="wlm-detail-h">
-      <header className="wlm-detail__head">
-        <AssetAvatar item={item} size={48} />
-        <div className="wlm-detail__id">
-          <h1 id="wlm-detail-h" className="wlm-detail__name">
-            <span className="wlm-ellipsis" title={item.name || item.ticker}>
-              {item.name || item.ticker}
+    <section className={cx(k.card, k.chartHost)} aria-labelledby="wlm-detail-h">
+      <header className="wlm-asset">
+        <div className="wlm-asset__id">
+          <AssetAvatar item={item} size={44} />
+          <div className="wlm-asset__names">
+            <h2 id="wlm-detail-h" className={k.cardTitle}>
+              <span className="wlm-asset__name">{item.name || item.ticker}</span>
+              {!isPol ? <span className={cx(k.num, 'wlm-asset__sym')}>{display}</span> : null}
+            </h2>
+            <span className="wlm-asset__tags">
+              {chips.map((c) => (
+                <span key={c} className="wlm-tag">
+                  {c}
+                </span>
+              ))}
+              {item.addedBy === 'smart' ? (
+                <span className="wlm-tag is-smart" title={item.addedReason || 'Smart match'}>
+                  <i className="bi bi-lightning-charge-fill" aria-hidden="true" /> Smart match
+                </span>
+              ) : null}
             </span>
-            {!isPol ? <span className="wlm-detail__sym wlm-num">{display}</span> : null}
-          </h1>
-          <div className="wlm-detail__sub">
-            {chips.map((c, i) => (
-              <span key={c} className={`wlm-chip-tag${i === 0 ? ' is-type' : ''}`}>
-                {c}
-              </span>
-            ))}
-            {item.addedBy === 'smart' ? (
-              <span className="wlm-chip-tag is-type" title={item.addedReason || 'Smart match'}>
-                <i className="bi bi-lightning-charge-fill" aria-hidden="true" /> Smart match
-              </span>
-            ) : null}
           </div>
         </div>
         {!isPol ? (
-          <div className="wlm-detail__px">
-            <span className="wlm-detail__line">
-              <span className="wlm-num wlm-detail__price">{fmtUSD(item.price)}</span>
+          <div className="wlm-asset__px">
+            <span className="wlm-asset__line">
+              <span className="wlm-asset__price">{fmtUSD(item.price)}</span>
               {item.changePct != null ? (
-                <span className={`wlm-num wlm-detail__chg wlm-tone is-${signOf(item.changePct)}`}>
+                <span className={cx(k.num, k[signOf(item.changePct)], k.strong)}>
                   {fmtSignedPct(item.changePct)}
                   {item.change != null ? ` (${fmtSignedUSD(item.change)})` : ''}
                 </span>
               ) : null}
             </span>
-            {quoteTime ? (
-              <span className="wlm-num wlm-detail__asof">Quote as of {quoteTime}</span>
-            ) : null}
+            {quoteTime ? <span className={k.note}>Quote as of {quoteTime}</span> : null}
           </div>
         ) : null}
-        <span className="wlm-detail__spacer" />
-        <div className="wlm-detail__actions">
+        <div className="wlm-asset__actions">
           {item.type === 'stock' ? (
-            <Link
-              data-native-button
+            <ActionButton
+              size="sm"
+              icon="bi-box-arrow-up-right"
               href={`/company-research?ticker=${encodeURIComponent(item.ticker)}`}
-              className="wlm-btn wlm-btn--outline wlm-btn--sm"
             >
-              <i className="bi bi-box-arrow-up-right" aria-hidden="true" /> Open Research
-            </Link>
+              Open Research
+            </ActionButton>
           ) : null}
-          <button
-            data-native-button
-            type="button"
-            className="wlm-btn wlm-btn--tint wlm-btn--sm"
+          <ActionButton
+            size="sm"
+            variant="primary"
+            icon="bi-activity"
             aria-haspopup="dialog"
             onClick={() => askSonar(sonarPrompt(item))}
           >
-            <i className="bi bi-activity" aria-hidden="true" /> Ping Sonar
-          </button>
-          <button
-            data-native-button
-            type="button"
-            className="wlm-icon-btn wlm-icon-btn--box"
+            Ping Sonar
+          </ActionButton>
+          <ActionButton
+            size="sm"
+            iconOnly
+            icon={item.starredAt ? 'bi-star-fill' : 'bi-star'}
             aria-pressed={!!item.starredAt}
             aria-label={item.starredAt ? `Unstar ${label}` : `Star ${label}`}
             onClick={() => onStar(item, !item.starredAt)}
-          >
-            <i className={`bi ${item.starredAt ? 'bi-star-fill' : 'bi-star'}`} aria-hidden="true" />
-          </button>
+          />
           <Dropdown
             align="right"
             trigger={
               <span
-                className="wlm-icon-btn wlm-icon-btn--box"
+                className="ds-act ds-act--secondary ds-act--sm ds-act--icon"
                 aria-label={`More actions for ${label}`}
               >
                 <i className="bi bi-three-dots" aria-hidden="true" />
@@ -396,23 +429,16 @@ export function AssetDetail({
       {isPol ? (
         <PoliticianDetail item={item} politician={politician} />
       ) : (
-        <div className="wlm-chart">
-          <WatchlistChart
-            key={item.ticker}
-            symbol={item.ticker}
-            label={display}
-            range={range}
-            ranges={RANGES}
-            onRange={onRange}
-            benchmark={item.type === 'stock' || item.type === 'bond_etf'}
-          />
-        </div>
+        <WatchlistChart
+          key={item.ticker}
+          symbol={item.ticker}
+          label={display}
+          range={range}
+          ranges={RANGES}
+          onRange={onRange}
+          benchmark={item.type === 'stock' || item.type === 'bond_etf'}
+        />
       )}
-
-      <div className={`wlm-band${item.type === 'stock' ? '' : ' wlm-band--single'}`}>
-        {item.type === 'stock' ? <Holders inst={inst} ticker={display} /> : null}
-        {children}
-      </div>
     </section>
   );
 }
@@ -536,12 +562,16 @@ function DeleteListModal({ list, onClose, onDelete }) {
   );
 }
 
+/* Past this many lists, a dropdown of all of them joins the strip. */
+const MANY_LISTS = 6;
+
 /**
- * My watchlists: list rows only (name, item count, Smart marker, active
- * state) with a per-row menu. The items live in the securities table.
+ * The user's watchlists in one strip: name, asset count and the selected state, with the open
+ * list's menu (rename, settings, delete) and New List beside it. The strip scrolls sideways, and
+ * a dropdown with type-ahead joins it when there are many lists.
  *   alertsFor(listId) -> boolean; onAlertsChange(listId, on)
  */
-export function MyWatchlistsCard({
+export function ListSelector({
   lists,
   activeList,
   smartListIds,
@@ -558,88 +588,86 @@ export function MyWatchlistsCard({
   const [deleting, setDeleting] = useState(null);
 
   return (
-    <section className="wlm-card wlm-mylists" aria-labelledby="wlm-my-h">
-      <header className="wlm-card__head">
-        <i className="bi bi-list-ul wlm-card__icon" aria-hidden="true" />
-        <h2 id="wlm-my-h" className="wlm-card__title">
-          My watchlists
-        </h2>
-        <button
-          data-native-button
-          type="button"
-          className="wlm-btn wlm-btn--outline wlm-btn--sm"
-          onClick={onNewList}
-        >
-          <i className="bi bi-plus-lg" aria-hidden="true" /> New List
-        </button>
-      </header>
-
+    <nav className="wlm-lists" aria-label="My watchlists">
       {loading ? (
-        <div className="wlm-skel-stack" aria-hidden="true">
-          <span className="wlm-skel wlm-skel--row" />
-          <span className="wlm-skel wlm-skel--row" />
+        <div className="wlm-lists__strip" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={k.skel} style={{ width: 150, height: 40 }} />
+          ))}
         </div>
-      ) : lists.length === 0 ? (
-        <p className="wlm-empty">
-          No lists yet.{' '}
-          <button type="button" className="wlm-link" onClick={onNewList}>
-            Create one
-          </button>
-        </p>
-      ) : (
-        <ul className="wlm-mylists__rows">
+      ) : lists.length ? (
+        <ul className="wlm-lists__strip">
           {lists.map((l) => {
             const on = l.id === activeList?.id;
             const smart = smartListIds?.has(l.id);
             return (
-              <li key={l.id} className={`wlm-mylists__row${on ? ' is-on' : ''}`}>
+              <li key={l.id}>
                 <button
-                  data-native-button
                   type="button"
-                  className="wlm-rowbtn"
-                  onClick={() => onListChange(l.id)}
+                  className="wlm-lists__item"
                   aria-current={on || undefined}
+                  title={l.label}
+                  onClick={() => onListChange(l.id)}
                 >
-                  <i
-                    className={`bi ${smart ? 'bi-lightning-charge' : 'bi-collection'} wlm-mylists__icon`}
-                    aria-hidden="true"
-                  />
-                  <span className="wlm-strong wlm-ellipsis" title={l.label}>
-                    {l.label}
+                  <i className={`bi ${smart ? 'bi-lightning-charge' : 'bi-folder'}`} aria-hidden />
+                  <span className="wlm-lists__name">{l.label}</span>
+                  {smart ? <span className={k.srOnly}>Smart list</span> : null}
+                  <span className="wlm-lists__count">
+                    {l.stocks?.length || 0}
+                    <span className={k.srOnly}> assets</span>
                   </span>
-                  {smart ? (
-                    <span className="wlm-pill wlm-pill--smart wlm-pill--xs">
-                      Smart<span className="wlm-sr"> list</span>
-                    </span>
-                  ) : null}
-                  <span className="wlm-num wlm-mylists__count">{l.stocks?.length || 0}</span>
                 </button>
-                <Dropdown
-                  align="right"
-                  trigger={
-                    <span
-                      className="wlm-icon-btn wlm-icon-btn--sm"
-                      aria-label={`${l.label} options: rename, settings, delete`}
-                    >
-                      <i className="bi bi-three-dots-vertical" aria-hidden="true" />
-                    </span>
-                  }
-                >
-                  <MenuItem icon="bi-pencil" onClick={() => setRenaming(l)}>
-                    Rename
-                  </MenuItem>
-                  <MenuItem icon="bi-gear" onClick={() => setSettings(l)}>
-                    List settings
-                  </MenuItem>
-                  <MenuItem icon="bi-trash3" danger onClick={() => setDeleting(l)}>
-                    Delete
-                  </MenuItem>
-                </Dropdown>
               </li>
             );
           })}
         </ul>
+      ) : (
+        <p className={k.note}>No lists yet. Create one to start tracking.</p>
       )}
+
+      <div className="wlm-lists__tools">
+        {lists.length > MANY_LISTS ? (
+          <EzDropdown
+            label="All watchlists"
+            options={lists.map((l) => ({
+              value: l.id,
+              label: `${l.label} (${l.stocks?.length || 0})`,
+            }))}
+            value={activeList?.id}
+            onChange={onListChange}
+          />
+        ) : null}
+        {activeList ? (
+          <Dropdown
+            align="right"
+            trigger={
+              <span
+                className="ds-act ds-act--secondary ds-act--icon"
+                aria-label={`${activeList.label} options: rename, settings, delete`}
+              >
+                <i className="bi bi-three-dots" aria-hidden="true" />
+              </span>
+            }
+          >
+            <MenuItem icon="bi-pencil" onClick={() => setRenaming(activeList)}>
+              Rename
+            </MenuItem>
+            <MenuItem icon="bi-gear" onClick={() => setSettings(activeList)}>
+              List settings
+            </MenuItem>
+            <MenuItem icon="bi-trash3" danger onClick={() => setDeleting(activeList)}>
+              Delete
+            </MenuItem>
+          </Dropdown>
+        ) : null}
+        <ActionButton
+          icon="bi-plus-lg"
+          data-task-target="watchlist-create-list"
+          onClick={onNewList}
+        >
+          New List
+        </ActionButton>
+      </div>
 
       <RenameListModal list={renaming} onClose={() => setRenaming(null)} onRename={onRename} />
       <ListSettingsModal
@@ -649,7 +677,7 @@ export function MyWatchlistsCard({
         onClose={() => setSettings(null)}
       />
       <DeleteListModal list={deleting} onClose={() => setDeleting(null)} onDelete={onDelete} />
-    </section>
+    </nav>
   );
 }
 

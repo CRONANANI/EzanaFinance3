@@ -33,7 +33,9 @@ const START_ANGLE = -90;
 
 function polar(radius, deg) {
   const rad = (deg * Math.PI) / 180;
-  return { x: Math.cos(rad) * radius, y: Math.sin(rad) * radius };
+  /* Rounded: the server and the browser differ in the last digits. */
+  const at = (v) => Math.round(v * radius * 1e4) / 1e4;
+  return { x: at(Math.cos(rad)), y: at(Math.sin(rad)) };
 }
 
 /* One annular slice, centred on its item's angle. */

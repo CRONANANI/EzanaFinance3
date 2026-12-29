@@ -1,0 +1,134 @@
+{
+  "measured": "2026-12-28",
+  "embedder": "gte-small through the production embed function",
+  "calibration": "e9b6bac1",
+  "note": "heldout-5 was written before any score was measured and was run once after the descriptions, weights and accepted shares were frozen. heldout-4 was not used to choose the method, then joined the final fit.",
+  "heldout4BeforeItJoinedTheFit": {
+    "companyQuestions": 41,
+    "rules": 19,
+    "withMeaning": 30,
+    "lost": 0
+  },
+  "heldout5FirstRun": {
+    "questions": 30,
+    "rules": 5,
+    "withMeaning": 11,
+    "lost": [],
+    "missed": [
+      {
+        "q": "Am I arriving late to the party with Nvidia?",
+        "wanted": ["valuation", "technical"],
+        "got": null,
+        "by": "rules"
+      },
+      {
+        "q": "Can Intel afford its factories?",
+        "wanted": ["fundamentals"],
+        "got": null,
+        "by": "rules"
+      },
+      {
+        "q": "Will Meta ever see a payback on its data centers?",
+        "wanted": ["fundamentals"],
+        "got": null,
+        "by": "rules"
+      },
+      {
+        "q": "Is Ford carrying more than it can handle?",
+        "wanted": ["fundamentals", "company_risk"],
+        "got": null,
+        "by": "rules"
+      },
+      {
+        "q": "How deep are the pockets at Alphabet?",
+        "wanted": ["fundamentals"],
+        "got": null,
+        "by": "rules"
+      },
+      {
+        "q": "Is AMD eating Intel’s lunch?",
+        "wanted": ["fundamentals"],
+        "got": null,
+        "by": "rules"
+      },
+      {
+        "q": "What shook PayPal shareholders this month?",
+        "wanted": ["price_move"],
+        "got": "ownership",
+        "by": "rules"
+      },
+      {
+        "q": "Is Tesla cooling off after its run?",
+        "wanted": ["technical"],
+        "got": "macro",
+        "by": "rules"
+      },
+      {
+        "q": "Would Lockheed be in pain if Congress tightened its belt?",
+        "wanted": ["government_dependency"],
+        "got": "political_regulatory",
+        "by": "rules"
+      },
+      {
+        "q": "Would Nvidia be the same company under somebody else?",
+        "wanted": ["leadership"],
+        "got": null,
+        "by": "rules"
+      },
+      {
+        "q": "Are the pros sneaking out of Snowflake?",
+        "wanted": ["ownership"],
+        "got": "leadership",
+        "by": "meaning"
+      },
+      {
+        "q": "Whose hands is Coca-Cola stock in?",
+        "wanted": ["ownership"],
+        "got": null,
+        "by": "rules"
+      },
+      {
+        "q": "Does Amazon have friends in high places in Washington?",
+        "wanted": ["political_regulatory"],
+        "got": "government_dependency",
+        "by": "rules"
+      },
+      {
+        "q": "Where is the soft ice under Netflix?",
+        "wanted": ["company_risk"],
+        "got": null,
+        "by": "rules"
+      },
+      {
+        "q": "Tell me the ugly version of the Tesla story.",
+        "wanted": ["company_risk"],
+        "got": null,
+        "by": "rules"
+      },
+      {
+        "q": "What is everyone too polite to say about Disney?",
+        "wanted": ["company_risk"],
+        "got": null,
+        "by": "rules"
+      },
+      {
+        "q": "Is Oracle borrowing too much for AI, and does its price already assume it works?",
+        "wanted": ["fundamentals"],
+        "got": "valuation",
+        "by": "meaning"
+      },
+      {
+        "q": "Does Micron make good money, and who has been building a position?",
+        "wanted": ["fundamentals"],
+        "got": "fundamentals",
+        "by": "meaning"
+      },
+      {
+        "q": "Why did Eli Lilly slide, and is it a fair price now?",
+        "wanted": ["price_move"],
+        "got": "price_move",
+        "by": "rules"
+      }
+    ]
+  }
+}

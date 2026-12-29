@@ -124,7 +124,7 @@ test('parity catalog covers every HTMW setting with a valid status', () => {
   for (const s of SETTINGS_CATALOG) assert.ok(statuses.has(s.status), s.setting);
   const doc = 'docs/competitions/HOW_THE_MARKET_WORKS_PARITY_MATRIX.md';
   if (existsSync(doc)) {
-    const text = read(doc);
+    const text = read(doc).replace(/ +/g, ' '); /* Prettier pads table cells */
     for (const s of SETTINGS_CATALOG)
       assert.ok(text.includes(`| ${s.setting} |`), `matrix row ${s.setting}`);
   }
@@ -695,7 +695,9 @@ test('pages exist and follow the flat canvas', () => {
     'src/components/competitions/retail/HostedCompetitionsList.jsx',
     'src/components/competitions/retail/PartnerWelcome.jsx',
   ]) {
-    for (const line of read(p).split('\n')) {
+    /* Attributes may be on one line or several, so read the whole opening tag. */
+    for (const tag of read(p).split(/(?=<[A-Za-z])/)) {
+      const line = tag.replace(/\s+/g, ' ');
       if (!/className=["{`]+hc-btn/.test(line)) continue;
       if (/hc-btn--danger/.test(line))
         assert.match(line, /data-native-button/, `${p}: ${line.trim()}`);

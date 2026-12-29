@@ -1,6 +1,5 @@
 .ptn-section {
   background: var(--bg-secondary);
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-xl);
   padding: 1.25rem;
   margin-bottom: 1rem;
@@ -56,8 +55,7 @@
 }
 
 .ptn-item {
-  background: var(--bg-tertiary);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  background: var(--surface-nested);
   border-radius: var(--radius-lg);
   padding: 0.75rem 0.85rem;
 }
@@ -130,7 +128,6 @@
 
 .ptn-form {
   background: var(--emerald-bg-subtle);
-  border: 1px dashed var(--emerald-glow);
   border-radius: var(--radius-lg);
   padding: 0.75rem 0.85rem;
   display: flex;

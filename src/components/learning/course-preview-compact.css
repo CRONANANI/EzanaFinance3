@@ -71,7 +71,7 @@
   min-height: 44px;
   padding: 0 0.75rem;
   border-radius: var(--radius-md);
-  background: var(--card-bg);
+  background: var(--surface-nested);
   color: var(--text-primary);
   text-decoration: none;
   transition: background 0.15s ease;

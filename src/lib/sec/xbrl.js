@@ -161,7 +161,7 @@ export function pvpFromCompanyFacts(facts) {
 }
 
 /** ixt number formats -> Number (num-dot-decimal, num-comma-decimal, fixed-zero). */
-function ixNumber(text, attrs) {
+export function ixNumber(text, attrs) {
   const fmt = /format="([^"]+)"/.exec(attrs)?.[1] || '';
   let t = String(text || '')
     .replace(/<[^>]+>/g, '')
@@ -208,7 +208,7 @@ function ixContexts(html) {
 }
 
 /* 'cbt:SeanKeohaneMember' -> 'Sean Keohane' (used only when the filing tags no PeoName). */
-const memberLabel = (member) =>
+export const memberLabel = (member) =>
   String(member || '')
     .replace(/^[^:]*:/, '')
     .replace(/Member$/, '')

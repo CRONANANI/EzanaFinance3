@@ -754,15 +754,11 @@
      them. The 1px stays transparent so nothing shifts on hover. */
   border: 1px solid transparent;
   border-radius: var(--pmk-card-radius);
-  background: var(--pmk-card-bg);
-  box-shadow: var(--pmk-card-shadow);
+  background: transparent;
   color: var(--pmk-body);
   transition:
     background var(--pmk-t-card) ease,
     border-color var(--pmk-t-card) ease;
-}
-.pmk-card:hover {
-  background: var(--pmk-card-bg-hover);
 }
 .pmk-card--hero {
   border-radius: var(--pmk-hero-radius);
@@ -844,7 +840,6 @@
   height: 100%;
   min-height: 160px;
   padding: 24px;
-  border: 1px dashed var(--pmk-card-border);
   border-radius: var(--pmk-r-input);
   text-align: center;
 }
@@ -1651,7 +1646,7 @@
   gap: 2px 10px;
   padding: 10px 12px;
   border-radius: var(--pmk-r-input);
-  background: var(--pmk-card-bg-hover);
+  background: var(--surface-nested);
 }
 .pmk-hz-event > :nth-child(n + 4) {
   grid-column: 3;
@@ -1741,7 +1736,6 @@
 .pmk-expand {
   margin: 0 12px 14px 50px;
   padding: 14px 16px;
-  border: 1px solid var(--pmk-card-border);
   border-radius: var(--pmk-r-input);
 }
 
@@ -2160,7 +2154,6 @@ button.pmk-pos-q:hover {
 .pmk-callout {
   margin-bottom: 16px;
   padding: 12px 14px;
-  border: 1px solid var(--pmk-card-border-hover);
   border-radius: var(--pmk-r-input);
 }
 .pmk-callout-title {
@@ -2190,15 +2183,11 @@ button.pmk-pos-q:hover {
   gap: 6px;
   min-width: 0;
   padding: 6px 8px;
-  border: 1px solid var(--pmk-card-rule);
   border-radius: var(--pmk-r-chip);
   background: transparent;
   text-align: left;
   font-size: 12px;
   color: var(--pmk-body);
-}
-.pmk-callout-row:hover {
-  border-color: var(--pmk-card-border-hover);
 }
 .pmk-callout-row .pmk-ellipsis {
   flex: 1 1 auto;

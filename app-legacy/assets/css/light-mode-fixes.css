@@ -172,16 +172,7 @@ body.light-mode .badge-card:where(:not(.force-dark-theme *, .ds-shell--search *,
 body.light-mode .resource-card:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
 body.light-mode .learning-opportunities:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   background: #ffffff !important;
-  border-color: #e2e8f0 !important;
   color: #111827 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02) !important;
-}
-
-body.light-mode .component-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
-body.light-mode .metric-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
-body.light-mode .stat-card:hover:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.03) !important;
-  border-color: #cbd5e1 !important;
 }
 
 /* ── Card headers & body ── */
@@ -212,7 +203,7 @@ body.light-mode .card-header h3 i:where(:not(.force-dark-theme *, .ds-shell--sea
   color: #059669 !important;
 }
 
-body.light-mode p:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
+body.light-mode p:where(:not(.pfw *, .force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
 body.light-mode .stat-label:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
 body.light-mode .stat-change:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
 body.light-mode .member-meta:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
@@ -489,14 +480,14 @@ body.light-mode .stock-filters-header:where(:not(.force-dark-theme *, .ds-shell-
 /* ── Tables ── */
 body.light-mode .watchlist-table thead th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
 body.light-mode .data-table thead th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
-body.light-mode th:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
+body.light-mode th:where(:not(.pfw *, .force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #64748b !important;
   border-bottom-color: #e2e8f0 !important;
 }
 
 body.light-mode .watchlist-table tbody td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
 body.light-mode .data-table tbody td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)),
-body.light-mode td:where(:not(.force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
+body.light-mode td:where(:not(.pfw *, .force-dark-theme *, .ds-shell--search *, .sonar-page *, .echo-article-page *, .eth-root *)){
   color: #374151 !important;
   border-bottom-color: #f1f5f9 !important;
 }

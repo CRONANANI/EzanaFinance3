@@ -29,12 +29,17 @@ export { parseSseBlock, reduceEvent };
 export function useResearchStream() {
   const [state, setState] = useState(EMPTY);
   const ctrl = useRef(null);
+  const last = useRef(null);
 
   const cancel = useCallback(() => {
     ctrl.current?.abort();
   }, []);
 
   const run = useCallback(async (query, { depth = null, mode = null, extra = null } = {}) => {
+    /* A double click is one question. */
+    const same = JSON.stringify([query, depth, mode, extra]);
+    if (last.current?.same === same && Date.now() - last.current.at < 1500) return;
+    last.current = { same, at: Date.now() };
     ctrl.current?.abort();
     const ac = new AbortController();
     ctrl.current = ac;
@@ -47,6 +52,8 @@ export function useResearchStream() {
         credentials: 'include',
         body: JSON.stringify({
           query,
+          /* Names this submission, so a resend of it is not run or charged twice. */
+          requestId: crypto.randomUUID(),
           ...(depth ? { depth } : {}),
           ...(mode ? { mode } : {}),
           /* Org research (Nov 2026): { fundFit } or { challenge: { reportId } }. Nov 13: a
@@ -71,6 +78,7 @@ export function useResearchStream() {
       const body = await res.json().catch(() => ({}));
       setState((s) => ({
         ...s,
+        ...(body?.runId ? { runId: body.runId } : {}),
         status: body?.gate
           ? 'gated'
           : ['deep_quota', 'org_pool', 'org_allocation'].includes(body?.reason)

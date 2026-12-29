@@ -19,9 +19,9 @@ const PAGES = [
     name: 'Dashboard',
     page: 'src/app/(dashboard)/home-dashboard/page.js',
     root: 'src/components/dashboard/home/DashboardPage.jsx',
-    // Nov 2026 redesign: cards come from dashboard.module.css, which lays
-    // them flat itself (see the module-card test below), so there are no
-    // shared shells to flatten here.
+    // Dec 27 2026: cards come from the dashboard kit with one subtle
+    // outline (see the module-card test below), so there are no shared
+    // shells to flatten here.
     shells: [],
   },
   {
@@ -106,18 +106,9 @@ test('community root no longer paints its own ground', () => {
   );
 });
 
-test('Dashboard: module cards are flat (transparent, no border, no shadow, no radius)', () => {
-  const mod = read('src/app/(dashboard)/home-dashboard/dashboard.module.css');
+test('Dashboard: a card has no outline, fill or shadow (docs/EZANA_DESIGN_SYSTEM.md)', () => {
+  const mod = read('src/components/dashboard/kit/kit.module.css');
   const m = mod.match(/\n\.card \{([^}]*)\}/);
   assert.ok(m, '.card rule exists');
-  const body = m[1];
-  for (const decl of [
-    'background: transparent',
-    'border: 0',
-    'box-shadow: none',
-    'border-radius: 0',
-  ])
-    assert.ok(body.includes(decl), `.card has ${decl}`);
-  /* --db-card-gap (the card gap) is not the old tint token. */
-  assert.ok(!/--db-card(?![\w-])/.test(mod), 'the --db-card tint is gone');
+  assert.doesNotMatch(m[1], /border|box-shadow|background|outline/);
 });

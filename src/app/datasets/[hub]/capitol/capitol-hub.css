@@ -187,8 +187,6 @@ html:not(.light-mode) .cwh-tokens {
 .cwh-card {
   position: relative;
   background: var(--cwh-bg);
-  border: 1px solid var(--cwh-card-border);
-  border-top: 2px solid var(--cwh-card-accent);
   border-radius: var(--cwh-card-radius);
 }
 
@@ -1189,7 +1187,6 @@ button.cwh-rc-who:hover {
   gap: 8px;
   width: 100%;
   padding: 16px;
-  border: 1px dashed var(--cwh-hair-strong);
   border-radius: var(--radius-md);
   font-size: 12px;
   line-height: 1.5;
@@ -1217,7 +1214,6 @@ button.cwh-rc-who:hover {
   gap: 6px;
   min-width: 0;
   padding: 12px 14px;
-  border: 1px solid var(--cwh-hair);
   border-radius: var(--radius-md);
   background: var(--cwh-bg);
   color: var(--cwh-ink);
@@ -2627,7 +2623,6 @@ button.cwh-port-row:hover {
 .cwh-lr-stat {
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid var(--cwh-hair);
   border-radius: var(--radius-md);
   background: var(--cwh-quiet);
 }
@@ -3478,7 +3473,6 @@ button.cwh-port-row:hover {
   min-width: 0;
   padding: 18px 18px 14px;
   overflow: hidden;
-  border: 1px solid var(--cwh-hair);
   border-radius: var(--cwh-card-radius);
   background:
     radial-gradient(

@@ -33,6 +33,14 @@ async function routeAfterSession(supabase, router, type, redirectParam) {
     return;
   }
 
+  /* An account with a second step cannot read its profile before the code. The pages it goes to next
+     ask for the code first and check the rest afterwards. */
+  const { data: level } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (level?.nextLevel === 'aal2' && level.currentLevel !== 'aal2') {
+    await enter(supabase, router, type, redirectParam);
+    return;
+  }
+
   let { data: profile, error: profileErr } = await supabase
     .from('profiles')
     .select('onboarding_completed, email_verified')
@@ -67,7 +75,10 @@ async function routeAfterSession(supabase, router, type, redirectParam) {
     router.replace('/auth/verify-email');
     return;
   }
+  await enter(supabase, router, type, redirectParam);
+}
 
+async function enter(supabase, router, type, redirectParam) {
   /* The door they came through decides the environment (src/lib/app-context/core.js), and the
      server checks the account is allowed there. What else the account may open never does. */
   const context = contextForDoor(type);

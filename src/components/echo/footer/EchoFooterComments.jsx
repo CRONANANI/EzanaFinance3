@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useId, useState, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
+import { ActionButton } from '@/components/ds/ActionButton';
+import { EchoField } from '@/components/echo/article/EchoField';
 import { SaveAuthPrompt } from '@/components/echo/EchoSaveButton';
 import ContentActionsMenu from '@/components/moderation/ContentActionsMenu';
 import { useCommunityTerms } from '@/components/moderation/useCommunityTerms';
@@ -25,6 +27,8 @@ export function EchoFooterComments({ articleId }) {
   const [body, setBody] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
+  const [error, setError] = useState('');
+  const id = useId();
   const textareaRef = useRef(null);
   const { ensureAccepted, termsModal } = useCommunityTerms();
 
@@ -62,6 +66,7 @@ export function EchoFooterComments({ articleId }) {
     /* Community guidelines are agreed once, before the first comment. */
     if (!(await ensureAccepted())) return;
     setSubmitting(true);
+    setError('');
     try {
       const res = await fetch('/api/echo/comments', {
         method: 'POST',
@@ -74,9 +79,11 @@ export function EchoFooterComments({ articleId }) {
         const next = data.comment || data;
         setComments((prev) => [...prev, next]);
         setBody('');
+      } else {
+        setError('Your response was not posted. It is still here; try again in a moment.');
       }
     } catch {
-      /* ignore */
+      setError('Your response was not posted. It is still here; try again in a moment.');
     }
     setSubmitting(false);
   };
@@ -107,27 +114,36 @@ export function EchoFooterComments({ articleId }) {
       )}
 
       <div className="echo-comments-composer">
-        <textarea
+        <label className="echo-field-label" htmlFor={id}>
+          Your response
+        </label>
+        <EchoField
+          as="textarea"
+          id={id}
           ref={textareaRef}
-          className="echo-comments-textarea"
+          invalid={Boolean(error)}
           placeholder="Write a thoughtful response…"
           value={body}
           onChange={(e) => setBody(e.target.value)}
           onKeyDown={handleKeyDown}
           rows={3}
         />
+        {error ? (
+          <p className="echo-field-error" role="alert">
+            {error}
+          </p>
+        ) : null}
         <div className="echo-comments-composer-footer">
           <div className="echo-comments-composer-meta">
             Posting as <b>{userLabel}</b> · Markdown supported
           </div>
-          <button
-            type="button"
-            className="echo-comments-post-btn"
+          <ActionButton
+            variant="primary"
             onClick={handleSubmit}
             disabled={!body.trim() || submitting}
           >
             {submitting ? 'Posting…' : 'Post'}
-          </button>
+          </ActionButton>
         </div>
       </div>
 

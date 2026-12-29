@@ -70,6 +70,9 @@ export const SOURCE_LABELS = {
   echo: 'Ezana Echo',
   research_composer: 'Research Composer results',
   news: 'News',
+  price_analysis: 'Price analysis (daily closes)',
+  analysis_step: 'Comparisons and explanations, calculated',
+  scenario_step: 'Scenarios under stated assumptions, calculated',
   ipo_filings: 'IPO filings',
   company_financials: 'Reported financials (SEC)',
   product_segments: 'Revenue by segment',
@@ -86,6 +89,12 @@ export const SOURCE_LABELS = {
   value_chain: 'AI infrastructure value chain (Ezana framework)',
   lobbying_associations: 'Lobbying disclosures, industry associations',
   competitive_products: 'Competitor announcements',
+  corporate_events: 'Company events (Form 8-K)',
+  company_guidance: 'Management guidance (results releases)',
+  filing_facts: 'Segments and debt (SEC reports)',
+  leadership_records: 'Officer records and leadership news',
+  balance_sheet: 'Balance sheet (SEC)',
+  contractor_exposure: 'Largest federal contractors beside revenue',
   fund_mandate: 'Your fund mandate and IPS',
 };
 

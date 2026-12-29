@@ -294,7 +294,6 @@
   flex-wrap: wrap;
   padding: 1.25rem;
   background: color-mix(in srgb, var(--emerald) 6%, transparent);
-  border: 1px solid var(--emerald-bg-hover);
   border-radius: var(--radius-lg);
 }
 
@@ -807,9 +806,7 @@ body.light-mode .settings-danger-card .settings-danger-text p {
 }
 
 .settings-plan-card.current {
-  border-color: transparent;
   background: color-mix(in srgb, var(--emerald) 12%, var(--card-bg));
-  box-shadow: 0 0 20px var(--emerald-bg);
 }
 
 .settings-plan-name {
@@ -906,7 +903,7 @@ body.light-mode .settings-danger-card .settings-danger-text p {
 
 .settings-integration-card {
   padding: 1.25rem;
-  background: color-mix(in srgb, var(--emerald) 3%, transparent);
+  background: var(--surface-nested);
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
   display: flex;
@@ -1589,8 +1586,7 @@ body.light-mode .settings-api-key {
 .settings-data-request-list-item {
   padding: 0.85rem 1rem;
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--surface-nested);
 }
 
 .settings-data-request-list-main {

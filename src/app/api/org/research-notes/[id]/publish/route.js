@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
-import { getUserClient } from '@/lib/supabase';
+import { getAdminClient, getUserClient } from '@/lib/supabase';
 import { getCurrentOrgMember, assertOrgRole } from '@/lib/org-trading-server';
 import { memberHasPermission } from '@/lib/org-permissions-server';
 import { embedViaSupabase, supaEmbedConfigured } from '@/lib/embeddings-gte';
@@ -50,6 +50,9 @@ export const POST = withApiGuard(
         );
       }
     }
+
+    if (!['draft', 'under_review'].includes(note.status))
+      return NextResponse.json({ error: 'Only a draft can be published.' }, { status: 409 });
 
     const blockers = [];
 
@@ -114,10 +117,12 @@ export const POST = withApiGuard(
       if (Array.isArray(vec) && vec.length === 384) update.embedding = JSON.stringify(vec);
     }
 
-    const { data, error } = await supabase
+    /* Every check above has passed. Publishing is the server's to do, never a direct request. */
+    const { data, error } = await getAdminClient()
       .from('org_research_notes')
       .update(update)
       .eq('id', id)
+      .eq('org_id', member.org_id)
       .select('*')
       .single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });

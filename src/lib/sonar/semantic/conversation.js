@@ -17,6 +17,7 @@
  */
 import { personFromText, resolveReferences } from '../adaptive/thread-context.js';
 import { mentionedCompanies } from '../company-mentions.js';
+import { definitionAsked } from '../finance/terms.js';
 import { readResearchIntent } from './research-intent.js';
 
 const POINTS =
@@ -102,6 +103,8 @@ export function inConversation(
         }
       : { question: q, company: companies[0], companies, carry, from: 'question' };
   }
+  /* "What does free cash flow mean?" after an answer about NVIDIA is about the term. */
+  if (definitionAsked(q)) return { question: q, company: null, companies, carry: null, from: null };
   const points = POINTS.test(q);
   const person = previous?.person || personNamed(previous?.question);
   const fragment = words <= 8 && !FRESH.test(q) && !namesSomethingElse(q, person);

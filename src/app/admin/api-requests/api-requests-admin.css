@@ -48,8 +48,8 @@
 }
 .aar-item {
   padding: 14px;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
+  background: var(--surface-nested);
 }
 .aar-head {
   display: flex;
@@ -84,7 +84,6 @@
   gap: 10px;
   margin-top: 12px;
   padding: 12px;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   font-size: var(--type-body-size);
 }

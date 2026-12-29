@@ -14,6 +14,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { MemberAvatar } from '@/components/ds/Avatar';
 import { useMemo, useState } from 'react';
 import { Button, Modal, VisuallyHidden } from '@/components/ds';
@@ -41,19 +42,6 @@ import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 
 const ORG_CHART_HREF = '/org-team-hub/org-chart';
 const COMPLIANCE_HREF = '/org-team-hub/compliance';
-
-function Kpi({ icon, label, loading, value, title, tone }) {
-  const na = value == null;
-  return (
-    <div className="tcc-kpi" role="listitem" title={title}>
-      <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${na ? ' tcc-na' : tone ? ` ${tone}` : ''}`}>
-        {loading ? <Skel w={32} h={16} /> : na ? NA : value}
-      </span>
-    </div>
-  );
-}
 
 function Head({ id, title, count, aside }) {
   return (
@@ -532,7 +520,7 @@ export function TeamPermissionsPage({ initialData, sampleViewer }) {
   const top = (
     <div className="tcc-top">
       <div className="tcc-kpis" aria-busy={loading || undefined}>
-        <div className="tcc-kpistrip tpm-kpis" role="list" aria-label="Permission figures">
+        <div className="ds-smetrics" role="list" aria-label="Permission figures">
           <Kpi
             icon="bi-people"
             label="Members"

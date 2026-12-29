@@ -11,6 +11,12 @@ import {
   MEASURE_MIN_SCORE,
 } from '@/lib/sonar/semantic/intent-exemplars';
 import { cacheGet, cacheSet, setCacheClient } from '@/lib/sonar/engine/cache';
+import { descriptionsKey } from '@/lib/sonar/semantic/capability-match';
+import {
+  descriptionTexts,
+  scoreRows,
+  scoredQuestions,
+} from '@/lib/sonar/engine/eval/routing/capability-scores';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -228,10 +234,31 @@ async function calibrate() {
   };
 }
 
-export async function GET() {
+/* Dec 28 2026: `?set=capabilities` scores the fixed routing questions against the capability
+   descriptions (semantic/capability-match.js). The only input is which fixed set to run. */
+async function capabilityScores() {
+  const questions = scoredQuestions();
+  const key = `sonar:capcal:v1:${descriptionsKey()}:${questions.length}`;
+  const hit = await cacheGet(key);
+  if (hit) return { ...hit, cached: true };
+  const texts = [...descriptionTexts(), ...questions.map((q) => q.text)];
+  const { vecs, ms } = await embedAll(texts, Date.now() + 240_000);
+  const out = {
+    ...scoreRows(vecs),
+    embedded: { texts: new Set(texts).size, ok: vecs.size },
+    embedMsP50: pct(ms, 0.5),
+    embedMsP95: pct(ms, 0.95),
+  };
+  if (out.embedded.ok === out.embedded.texts) await cacheSet(key, out, 7 * 24 * 3600);
+  return { ...out, cached: false };
+}
+
+export async function GET(req) {
+  const set = new URL(req.url).searchParams.get('set');
   const key = `sonar:semcal:${BENCHMARK_VERSION}:${INTENT_EXEMPLARS_VERSION}`;
   try {
     setCacheClient(() => getAdminClient());
+    if (set === 'capabilities') return NextResponse.json(await capabilityScores());
     const hit = await cacheGet(key);
     if (hit) return NextResponse.json({ ...hit, cached: true });
     const out = await calibrate();

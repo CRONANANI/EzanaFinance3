@@ -23,7 +23,7 @@ import {
   buildActivistRow,
 } from '@/lib/sec/schedule13-meta';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
-import { explicitPeriods, parseCover } from '@/lib/sec/13f-backfill';
+import { explicitPeriods, parseCover, parseOutcome } from '@/lib/sec/13f-backfill';
 
 /**
  * Phase 2: parse holdings for filings already in sec_filings.
@@ -53,13 +53,21 @@ import { explicitPeriods, parseCover } from '@/lib/sec/13f-backfill';
  * Auth: CRON_SECRET bearer only (cronRoute).
  *   GET /api/cron/ingest-sec-holdings?max13f=40&maxActivist=40[&maxReparse=20]
  */
-async function recordDeclaredTotals(admin, index, f) {
+/* Reads the cover page once: what it declares decides what an empty table means. */
+async function readCover(index, f) {
   const items = index?.directory?.item || [];
   const doc = items.find((it) => /primary_?doc\.xml$/i.test(it?.name || ''));
-  if (!doc) return;
+  if (!doc) return null;
   const { base } = edgarUrls({ accessionNo: f.accession_no, cik: f.cik });
-  const cover = parseCover(await secFetchText(`${base}/${doc.name}`));
+  return parseCover(await secFetchText(`${base}/${doc.name}`));
+}
+
+/* SQL 15 may not be there yet. Then a filing has no state, and the jobs work as they did before it. */
+const noColumn = (e) => ['42703', 'PGRST204'].includes(e?.code);
+
+async function recordFiling(admin, f, cover, outcome) {
   const patch = {};
+  if (!cover) cover = {};
   if (cover.entries != null) {
     patch.table_entry_total = cover.entries;
     patch.table_value_total = cover.value;
@@ -67,8 +75,13 @@ async function recordDeclaredTotals(admin, index, f) {
   /* RESTATEMENT replaces the original; NEW HOLDINGS adds to it. The quarter's filing set
      (titans_13f_filing_set) depends on the difference. */
   if (cover.amendmentType) patch.amendment_type = cover.amendmentType;
-  if (!Object.keys(patch).length) return;
-  await admin.from('sec_filings').update(patch).eq('accession_no', f.accession_no);
+  const whole = { ...patch, ...outcome, parsed_at: new Date().toISOString() };
+  const { error } = await admin
+    .from('sec_filings')
+    .update(whole)
+    .eq('accession_no', f.accession_no);
+  if (noColumn(error) && Object.keys(patch).length)
+    await admin.from('sec_filings').update(patch).eq('accession_no', f.accession_no);
 }
 
 export const dynamic = 'force-dynamic';
@@ -80,19 +93,34 @@ const PROBE_BATCH = 40;
 const INSERT_CHUNK = 1000;
 const IN_CHUNK = 300;
 
-/** Recent-period 13F filings with no holdings yet: newest period first. */
+/** Recent-period 13F filings that are still to be read: newest period first. A filing whose state is final
+ *  (read, empty, a notice, failed) or whose next try is later does not take a place in the queue. */
 async function unparsed13F(admin, periods, cap) {
   const list = [];
+  let states = true;
   for (let from = 0; ; from += 1000) {
-    // eslint-disable-next-line no-await-in-loop
-    const { data, error } = await admin
+    let q = admin
       .from('sec_filings')
-      .select('accession_no, cik, filed_at, period_of_report')
+      .select(
+        `accession_no, cik, filed_at, period_of_report${states ? ', parse_state, parse_attempts' : ''}`,
+      )
       .eq('form_family', 'institutional')
-      .in('period_of_report', periods)
+      .in('period_of_report', periods);
+    if (states)
+      q = q
+        .or('parse_state.is.null,parse_state.in.(pending,retry)')
+        .or(`parse_next_at.is.null,parse_next_at.lte.${new Date().toISOString()}`);
+    // eslint-disable-next-line no-await-in-loop
+    const { data, error } = await q
       .order('period_of_report', { ascending: false })
       .order('filed_at', { ascending: false })
       .range(from, from + 999);
+    if (states && noColumn(error)) {
+      states = false;
+      from = -1000;
+      list.length = 0;
+      continue;
+    }
     if (error) throw new Error(error.message);
     list.push(...(data || []));
     if (!data || data.length < 1000) break;
@@ -109,9 +137,19 @@ async function unparsed13F(admin, periods, cap) {
         admin.from('sec_13f_holdings').select('id').eq('accession_no', f.accession_no).limit(1),
       ),
     );
+    const readBefore = [];
     batch.forEach((f, j) => {
-      if (!probes[j].error && !(probes[j].data || []).length) out.push(f);
+      if (probes[j].error) return;
+      if ((probes[j].data || []).length) readBefore.push(f.accession_no);
+      else out.push(f);
     });
+    /* Read before states were kept: written down once, so it is not looked at again. */
+    if (states && readBefore.length)
+      // eslint-disable-next-line no-await-in-loop
+      await admin
+        .from('sec_filings')
+        .update({ parse_state: 'holdings', parse_reason: null })
+        .in('accession_no', readBefore);
   }
   return out.slice(0, cap);
 }
@@ -264,6 +302,13 @@ async function applyRetention(admin, oldestKept, errors) {
     if (!data || data.length < 1000) break;
   }
   for (let i = 0; i < accs.length; i += 50) {
+    /* Without its rows a filing is to be read again if its quarter is ever wanted. */
+    // eslint-disable-next-line no-await-in-loop
+    await admin
+      .from('sec_filings')
+      .update({ parse_state: 'pending', parse_reason: 'rows_removed', parse_attempts: 0 })
+      .in('accession_no', accs.slice(i, i + 50))
+      .eq('parse_state', 'holdings');
     // eslint-disable-next-line no-await-in-loop
     const { count, error } = await admin
       .from('sec_13f_holdings')
@@ -279,7 +324,6 @@ async function run(request) {
   const started = Date.now();
   const outOfTime = () => Date.now() - started > RUN_BUDGET_MS;
   const { searchParams } = new URL(request.url);
-  const max13f = Math.min(Math.max(Number(searchParams.get('max13f')) || 12, 1), 60);
   const maxActivist = Math.min(Math.max(Number(searchParams.get('maxActivist')) || 15, 1), 60);
 
   const admin = getAdminClient();
@@ -288,7 +332,10 @@ async function run(request) {
      ends that are not in the future, at most four. Without it: the rolling window. */
   const named = explicitPeriods(searchParams.get('periods'));
   const periods = named || recentPeriods(new Date());
+  /* A backfill may ask for more; the time budget and the SEC's request rate still bound it. */
+  const max13f = Math.min(Math.max(Number(searchParams.get('max13f')) || 12, 1), named ? 240 : 60);
   let filings13f = 0;
+  const states13f = {};
   let holdingsRows = 0;
   let mappedAtInsert = 0;
   let positions = 0;
@@ -303,22 +350,38 @@ async function run(request) {
   }
   for (const f of f13) {
     if (outOfTime()) break;
+    let cover = null;
+    /* Every way this can end is written down, so a filing is never read for ever and never lost. */
+    const end = async (q) => {
+      const outcome = parseOutcome({ cover, attempts: f.parse_attempts || 0, ...q });
+      states13f[outcome.parse_state] = (states13f[outcome.parse_state] || 0) + 1;
+      if (outcome.parse_state === 'retry' || outcome.parse_state === 'failed')
+        errors.push(`13f ${f.accession_no}: ${outcome.parse_reason}`);
+      await recordFiling(admin, f, cover, outcome);
+    };
     try {
       // eslint-disable-next-line no-await-in-loop
       const index = await getFilingIndexJson({ cik: f.cik, accessionNo: f.accession_no });
+      /* The cover page declares how many rows the information table holds, and whether the filing has
+         holdings of its own at all. */
+      // eslint-disable-next-line no-await-in-loop
+      cover = await readCover(index, f).catch(() => null);
       const url = find13FInfoTableUrl(index, { cik: f.cik, accessionNo: f.accession_no });
       if (!url) {
-        errors.push(`13f ${f.accession_no}: no info table`);
+        const text =
+          !cover && !(index?.directory?.item || []).some((it) => /\.xml$/i.test(it?.name || ''));
+        // eslint-disable-next-line no-await-in-loop
+        await end({ table: text ? 'text' : 'missing' });
         continue;
       }
       // eslint-disable-next-line no-await-in-loop
       const xml = await secFetchText(url);
       const parsed = parseInfoTable(xml);
-      if (!parsed.length) continue;
-      /* The cover page declares how many rows the information table holds; recorded so
-         completeness can be checked filing by filing. Best effort. */
-      // eslint-disable-next-line no-await-in-loop
-      await recordDeclaredTotals(admin, index, f).catch(() => {});
+      if (!parsed.length) {
+        // eslint-disable-next-line no-await-in-loop
+        await end({ table: 'read' });
+        continue;
+      }
       // eslint-disable-next-line no-await-in-loop
       const known = await tickersFor(
         admin,
@@ -376,10 +439,14 @@ async function run(request) {
           continue;
         }
       }
+      // eslint-disable-next-line no-await-in-loop
+      await end({ table: 'read', rows: rows.length });
       filings13f += 1;
       holdingsRows += rows.length;
     } catch (e) {
       errors.push(`13f ${f.accession_no}: ${e?.message || e}`);
+      // eslint-disable-next-line no-await-in-loop
+      await end({ table: 'unavailable' }).catch(() => {});
     }
   }
 
@@ -479,6 +546,7 @@ async function run(request) {
     ok: errors.length === 0,
     periods,
     filings_13f: filings13f,
+    states_13f: states13f,
     holdings_rows: holdingsRows,
     tickers_at_insert: mappedAtInsert,
     activist_positions: positions,

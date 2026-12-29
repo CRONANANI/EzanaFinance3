@@ -603,7 +603,6 @@ html.dark .settings-ledger {
   gap: 24px;
   margin-top: 14px;
   padding: 16px 18px;
-  border: 1px solid var(--red-line);
   background: var(--red-tint);
   border-radius: var(--radius-lg);
 }

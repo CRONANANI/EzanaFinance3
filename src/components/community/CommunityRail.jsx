@@ -1,21 +1,26 @@
 'use client';
 
 /**
- * Community v3 right rail (Nov 23 2026), about 272px wide at 1440:
- *   OverviewCard      Members, Research Builds, Discussions (real counts)
- *   TrendingCard      the five topics with the most posts in the last 7 days
- *                     (a topic's post count against the 7 days before)
- *   EventsCard        the next scheduled community sessions, with a real
- *                     RSVP (capacity and start time checked on the server)
- *   ContributorsCard  30-day activity ranking with its formula shown
+ * Community right column (Dec 27 2026):
+ *   OverviewCard      Members, Research Builds, Discussions (real counts; a figure that could
+ *                     not be read says N/A, never zero)
+ *   TrendingCard      the five topics with the most posts in the last 7 days, bars against the
+ *                     busiest one shown
+ *   EventsCard        the next scheduled community sessions, with a real RSVP (capacity and
+ *                     start time checked on the server)
+ *   BuildsCard        the three newest Research Builds, from the same feed as the section, so
+ *                     only builds the viewer may already see
+ *   ContributorsCard  30-day activity ranking, its formula in the info tip
  * Every card loads and fails on its own and shows nothing it cannot back.
  */
 import { useState } from 'react';
 import Link from 'next/link';
 import s from '@/app/(dashboard)/community/community.module.css';
+import { ActionButton } from '@/components/ds';
+import { Card, InfoTip, Skeleton, k } from '@/components/dashboard/kit';
 import { Avatar } from './primitives';
 import { useCommunityResource, sendJson } from './useCommunityResource';
-import { compactNumber, groupNumber } from '@/lib/community/redesign';
+import { compactNumber, groupNumber, relativeTime } from '@/lib/community/redesign';
 import { sessionDateParts, sessionWhen, SESSION_TYPES } from '@/lib/community/v3';
 
 export function profileHrefFor(p) {
@@ -23,40 +28,39 @@ export function profileHrefFor(p) {
   return `/community/profile/${p?.user_id || p?.id}`;
 }
 
-function RailCard({ id, icon, title, meta, children, footer }) {
+function RailCard({ id, icon, title, extra, tools, res, rows = 3, children }) {
   return (
-    <section className={`${s.card} ${s.cv3RailCard}`} id={id} aria-labelledby={`${id}-title`}>
-      <div className={s.cardHead}>
-        <h2 className={s.cardTitle} id={`${id}-title`}>
+    <Card
+      id={id}
+      className={s.railCard}
+      title={
+        <>
           <i className={`bi ${icon}`} aria-hidden="true" />
           {title}
-        </h2>
-        {meta ? <span className={s.cardMeta}>{meta}</span> : null}
-      </div>
+        </>
+      }
+      titleExtra={extra}
+      tools={tools}
+    >
+      {res.loading ? <Skeleton rows={rows} height={16} gap={14} /> : null}
+      {res.error ? (
+        <p className={s.cardError} role="alert">
+          Couldn&apos;t load this.
+          <button type="button" className={s.textAct} onClick={res.reload}>
+            Retry
+          </button>
+        </p>
+      ) : null}
       {children}
-      {footer}
-    </section>
+    </Card>
   );
 }
 
-function RailSkeleton({ rows = 3 }) {
+function ViewAll({ href, label }) {
   return (
-    <div className={s.skelRows} aria-hidden="true">
-      {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className={s.skel} style={{ height: 12, marginTop: 12 }} />
-      ))}
-    </div>
-  );
-}
-
-function RailError({ onRetry }) {
-  return (
-    <div className={s.cardError} role="alert">
-      <span>Couldn&apos;t load this.</span>
-      <button type="button" className={`${s.btn} ${s.btnLink}`} onClick={onRetry}>
-        Retry
-      </button>
-    </div>
+    <Link href={href} scroll={false} className={k.link} aria-label={label}>
+      View all <i className="bi bi-arrow-right" aria-hidden="true" />
+    </Link>
   );
 }
 
@@ -69,16 +73,20 @@ export function OverviewCard() {
     { key: 'discussions', label: 'Discussions' },
   ];
   return (
-    <RailCard id="community-overview" icon="bi-people" title="Community Overview">
-      {res.loading ? <RailSkeleton rows={1} /> : null}
-      {res.error ? <RailError onRetry={res.reload} /> : null}
+    <RailCard
+      id="community-overview"
+      icon="bi-people"
+      title="Community overview"
+      res={res}
+      rows={2}
+    >
       {d ? (
-        <dl className={s.cv3Overview}>
+        <dl className={s.overview}>
           {cells.map((c) => (
-            <div key={c.key} className={s.cv3OverviewCell}>
+            <div key={c.key}>
               <dt>{c.label}</dt>
-              <dd className={s.num} title={groupNumber(d[c.key] ?? 0)}>
-                {compactNumber(d[c.key] ?? 0)}
+              <dd title={d[c.key] == null ? 'Not available right now' : groupNumber(d[c.key])}>
+                {d[c.key] == null ? 'N/A' : compactNumber(d[c.key])}
               </dd>
             </div>
           ))}
@@ -88,7 +96,7 @@ export function OverviewCard() {
   );
 }
 
-export function TrendingCard({ onTopic }) {
+export function TrendingCard({ onTopic, demo }) {
   const res = useCommunityResource('/api/community/insights?view=trending-topics');
   const rows = (res.data?.rows || []).slice(0, 5);
   const max = Math.max(1, ...rows.map((r) => Number(r.posts) || 0));
@@ -96,28 +104,33 @@ export function TrendingCard({ onTopic }) {
     <RailCard
       id="community-trending"
       icon="bi-graph-up-arrow"
-      title="Trending"
-      meta="Posts, 7 days"
+      title="Trending topics"
+      tools={
+        <>
+          {demo && rows.length ? <span className={s.sampleTag}>Sample</span> : null}
+          <span className={k.note}>Posts, 7 days</span>
+        </>
+      }
+      res={res}
+      rows={5}
     >
-      {res.loading ? <RailSkeleton rows={5} /> : null}
-      {res.error ? <RailError onRetry={res.reload} /> : null}
       {res.data && !rows.length ? <p className={s.empty}>No topic activity this week.</p> : null}
       {rows.length ? (
-        <ol className={s.rows}>
+        <ol className={s.list}>
           {rows.map((r, i) => (
             <li key={r.slug}>
               <button
                 type="button"
-                className={`${s.row} ${s.rowLink} ${s.cv3TrendRow}`}
+                className={s.trendRow}
                 title={`${r.label}: ${groupNumber(r.posts)} posts in the last 7 days`}
                 onClick={() => onTopic?.(r.slug)}
               >
-                <span className={`${s.num} ${s.cv3Rank}`}>{i + 1}</span>
-                <span className={`${s.ellipsis} ${s.cv3TrendLabel}`}>{r.label}</span>
-                <span className={s.cv3Bar} aria-hidden="true">
+                <span className={s.rank}>{i + 1}</span>
+                <span>{r.label}</span>
+                <span className={s.bar} aria-hidden="true">
                   <span style={{ width: `${Math.round(((Number(r.posts) || 0) / max) * 100)}%` }} />
                 </span>
-                <span className={`${s.num} ${s.cv3TrendCount}`}>{groupNumber(r.posts)}</span>
+                <span className={s.figure}>{groupNumber(r.posts)}</span>
               </button>
             </li>
           ))}
@@ -161,15 +174,16 @@ export function SessionRow({ session, onChanged, wide = false }) {
   else if (full) action = <span className={s.cv3Tag}>Full</span>;
   else
     action = (
-      <button
-        type="button"
-        className={`${s.cv3MiniBtn} ${mine ? '' : s.cv3MiniBtnOn}`}
+      <ActionButton
+        size="sm"
+        icon={mine ? 'bi-check-lg' : undefined}
+        loading={busy}
         onClick={toggle}
-        disabled={busy}
+        aria-pressed={Boolean(mine)}
         aria-label={`${mine ? 'Cancel registration for' : 'Register for'} ${session.title}`}
       >
-        {busy ? '…' : mine ? 'Going' : 'Register'}
-      </button>
+        {mine ? 'Going' : 'Register'}
+      </ActionButton>
     );
 
   return (
@@ -199,12 +213,7 @@ export function SessionRow({ session, onChanged, wide = false }) {
           <p className={s.cv3SessionDesc}>{session.description}</p>
         ) : null}
         {mine && session.join_url ? (
-          <a
-            className={s.viewAll}
-            href={session.join_url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <a className={k.link} href={session.join_url} target="_blank" rel="noopener noreferrer">
             Join link <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
           </a>
         ) : null}
@@ -219,36 +228,82 @@ export function SessionRow({ session, onChanged, wide = false }) {
   );
 }
 
-export function EventsCard({ onViewAll }) {
+export function EventsCard({ viewAllHref }) {
   const res = useCommunityResource('/api/community/sessions?scope=upcoming&limit=3');
   const rows = res.data?.rows || [];
   return (
     <RailCard
       id="community-events"
       icon="bi-calendar3"
-      title="Upcoming Events"
-      footer={
-        rows.length ? (
-          <div className={s.cv3RailFoot}>
-            <button type="button" className={s.viewAll} onClick={onViewAll}>
-              All events <i className="bi bi-arrow-right" aria-hidden="true" />
-            </button>
-          </div>
-        ) : null
-      }
+      title="Upcoming events"
+      tools={<ViewAll href={viewAllHref} label="View all events" />}
+      res={res}
+      rows={2}
     >
-      {res.loading ? <RailSkeleton rows={2} /> : null}
-      {res.error ? <RailError onRetry={res.reload} /> : null}
       {res.data && !rows.length ? (
-        <p className={s.empty}>No sessions scheduled yet. New ones will show here.</p>
+        <p className={s.empty}>
+          No upcoming events scheduled.
+          <span>New events will appear here.</span>
+        </p>
       ) : null}
       {rows.length ? (
-        <ul className={s.rows}>
+        <ul className={s.list}>
           {rows.map((r) => (
             <li key={r.id}>
               <SessionRow session={r} />
             </li>
           ))}
+        </ul>
+      ) : null}
+    </RailCard>
+  );
+}
+
+/** A build opens its public share page; without one, its discussion. */
+export function BuildsCard({ viewAllHref, postHref, refreshKey }) {
+  const res = useCommunityResource(
+    `/api/community/feed?sort=recent&builds=1&limit=3${refreshKey ? `&r=${refreshKey}` : ''}`,
+    { refetchOnFocus: false },
+  );
+  const rows = (res.data?.posts || []).slice(0, 3);
+  return (
+    <RailCard
+      id="community-builds"
+      icon="bi-bar-chart-line"
+      title="Recent research builds"
+      tools={<ViewAll href={viewAllHref} label="View all research builds" />}
+      res={res}
+      rows={3}
+    >
+      {res.data && !rows.length ? (
+        <p className={s.empty}>
+          No research builds published yet.
+          <span>Builds that members share will appear here.</span>
+        </p>
+      ) : null}
+      {rows.length ? (
+        <ul className={s.list}>
+          {rows.map((p) => {
+            const kind = [p.attachment?.depth, p.attachment?.ticker].filter(Boolean).join(', ');
+            return (
+              <li key={p.id}>
+                <Link href={p.attachment?.url || postHref(p.id)} className={s.buildRow}>
+                  <span className={s.tile} aria-hidden="true">
+                    <i className="bi bi-bar-chart-line" />
+                  </span>
+                  <span className={s.buildText}>
+                    <strong>{p.title || p.attachment?.title || 'Research build'}</strong>
+                    {p.excerpt ? <span className={s.buildSub}>{p.excerpt}</span> : null}
+                    <span className={s.cv3Note}>
+                      {p.author?.name || 'Member'}, {relativeTime(p.created_at)}
+                      {kind ? `. ${kind}` : ''}
+                    </span>
+                  </span>
+                  <i className="bi bi-chevron-right" aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </RailCard>
@@ -264,35 +319,35 @@ export function ContributorsCard() {
     <RailCard
       id="community-contributors"
       icon="bi-award"
-      title="Top Contributors"
-      meta="30 days"
-      footer={
-        <p className={s.cv3Method}>
-          Activity score: 3 per post (up to 5 a day), 1 per reply (up to 10 a day), 1 per other
-          member who engaged. Self-engagement is excluded.
-        </p>
+      title="Top contributors"
+      extra={
+        <InfoTip
+          label="the activity score"
+          text="Activity score: 3 per post (up to 5 a day), 1 per reply (up to 10 a day), 1 per other member who engaged. Self-engagement is excluded."
+        />
       }
+      tools={<span className={k.note}>Score, 30 days</span>}
+      res={res}
+      rows={5}
     >
-      {res.loading ? <RailSkeleton rows={5} /> : null}
-      {res.error ? <RailError onRetry={res.reload} /> : null}
       {res.data && !rows.length ? (
         <p className={s.empty}>
           {res.data.unavailable ? 'Rankings are not live yet.' : 'No activity in the last 30 days.'}
         </p>
       ) : null}
       {rows.length ? (
-        <ol className={s.rows}>
+        <ol className={s.list}>
           {rows.map((r) => (
             <li key={r.user_id}>
               <Link
                 href={profileHrefFor(r)}
-                className={`${s.row} ${s.rowLink} ${s.cv3ContribRow}`}
+                className={s.contribRow}
                 title={`${r.posts} posts, ${r.replies} replies, ${r.engaged} members engaged`}
               >
-                <span className={`${s.num} ${s.cv3Rank}`}>{r.rank}</span>
-                <Avatar src={r.avatar_url} name={r.name} size={24} />
+                <span className={s.rank}>{r.rank}</span>
+                <Avatar src={r.avatar_url} name={r.name} size={28} />
                 <span className={s.ellipsis}>{r.name || r.username || 'Member'}</span>
-                <span className={`${s.num} ${s.cv3TrendCount}`}>{groupNumber(r.score)}</span>
+                <span className={s.figure}>{groupNumber(r.score)}</span>
               </Link>
             </li>
           ))}

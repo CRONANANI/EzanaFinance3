@@ -1,48 +1,24 @@
 name: Security Audit
+
+# A weakness can be published on a day without a push. The same check as in CI, once a day.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   schedule:
-    - cron: '0 9 * * 1'
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   audit:
+    name: Daily dependency check
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          node-version: 20
-      - run: npm ci
-      - name: Security audit
-        run: npm audit --audit-level=high
-        continue-on-error: true
-      - name: Check for critical vulnerabilities
-        # Fails on any critical advisory EXCEPT explicitly accepted ones.
-        # Accepted risks (review at every Next.js upgrade):
-        #   GHSA-p293-qw3h-jr36 — Next.js RCE on WINDOWS-hosted servers.
-        #     We deploy exclusively on Vercel (Linux); not exploitable here.
-        #   GHSA-2xp9-vwfh-vxw4 — Next.js Image Optimizer AVIF RCE (self-hosted).
-        #     On Vercel, image optimization is served by Vercel's platform
-        #     optimizer, which Vercel patches platform-side.
-        #   GHSA-2464-fhr4-w9xw — Next.js Image Optimization RCE via sharp
-        #     (glibc Linux). Documented workaround: sharp >= 0.35.5, pinned in
-        #     package.json overrides. Vercel also serves image optimization
-        #     from its own platform. Accepted Nov 17, 2026 (approved by Noah).
-        # Real fix for all three: upgrade next 14 -> 16 (tracked in
-        # docs/REFACTOR_ROADMAP.md). Do NOT add entries here without a
-        # written justification.
-        run: |
-          ACCEPTED='GHSA-p293-qw3h-jr36 GHSA-2xp9-vwfh-vxw4 GHSA-2464-fhr4-w9xw'
-          UNACCEPTED=$(npm audit --json 2>/dev/null | jq -r --arg accepted "$ACCEPTED" '
-            [.vulnerabilities[]?.via[]? | objects | select(.severity == "critical")
-             | .url | split("/") | last | select(. as $id | ($accepted | split(" ") | index($id)) == null)]
-            | unique | .[]')
-          if [ -n "$UNACCEPTED" ]; then
-            echo "::error::Unaccepted critical advisories found:"
-            echo "$UNACCEPTED"
-            exit 1
-          fi
-          echo "No unaccepted critical advisories."
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm run check:dependencies

@@ -19,6 +19,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { VisuallyHidden } from '@/components/ds';
@@ -55,18 +56,6 @@ const ROLES = [
   { key: 'portfolio_manager', label: 'Portfolio manager' },
   { key: 'analyst', label: 'Analyst' },
 ];
-
-function Kpi({ icon, label, loading, na, tone, title, children }) {
-  return (
-    <div className="tcc-kpi" role="listitem" title={title}>
-      <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${na ? ' tcc-na' : tone ? ` ${tone}` : ''}`}>
-        {loading ? <Skel w={40} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
 
 function Head({ id, title, count, aside }) {
   return (
@@ -786,7 +775,7 @@ export function CompliancePage({ initialData = null, sampleViewer = false, viewe
   const top = (
     <div className="tcc-top">
       <div className="tcc-kpis" aria-busy={loading || undefined}>
-        <div className="tcc-kpistrip" role="list" aria-label="Compliance figures">
+        <div className="ds-smetrics" role="list" aria-label="Compliance figures">
           <Kpi
             icon="bi-exclamation-triangle"
             label="Open breaches"

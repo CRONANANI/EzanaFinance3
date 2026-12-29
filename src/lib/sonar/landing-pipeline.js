@@ -93,6 +93,7 @@ import {
   INSIDER_BUYING_ADDENDUM,
 } from '@/lib/sonar/landing-insider-buying';
 import { mentionedCompany } from '@/lib/sonar/company-mentions';
+import { dollarTicker, providerSymbol } from '@/lib/sonar/share-class';
 import { routeMacro, isMacroRelevant, isCompanyScreenText } from '@/lib/sonar/macro/route';
 import { queryFamilies, admissibleCorpora } from '@/lib/sonar/answer-contract';
 import countries from 'i18n-iso-countries';
@@ -473,8 +474,8 @@ async function firstOf(urls, pick, ms = 4000) {
 }
 
 function tickerToken(query) {
-  const dollar = String(query).match(/\$([A-Za-z]{1,5})\b/);
-  if (dollar) return dollar[1].toUpperCase();
+  const dollar = dollarTicker(query);
+  if (dollar) return dollar;
   return bareTickers(query)[0] || null;
 }
 
@@ -578,13 +579,14 @@ const NAME_LOOKUPS = [
 const TICKER_LOOKUPS = [
   {
     id: 'fmp/profile',
-    url: (t, k) => `${FMP_STABLE}/profile?symbol=${encodeURIComponent(t)}&apikey=${k}`,
+    url: (t, k) =>
+      `${FMP_STABLE}/profile?symbol=${encodeURIComponent(providerSymbol(t))}&apikey=${k}`,
     pick: (d) => (Array.isArray(d) ? d[0] : d),
     map: (r, t) => (r?.companyName ? { ticker: t, name: String(r.companyName) } : null),
   },
   {
     id: 'fmp-v3/profile',
-    url: (t, k) => `${FMP_V3}/profile/${encodeURIComponent(t)}?apikey=${k}`,
+    url: (t, k) => `${FMP_V3}/profile/${encodeURIComponent(providerSymbol(t))}?apikey=${k}`,
     pick: (d) => (Array.isArray(d) ? d[0] : d),
     map: (r, t) => (r?.companyName ? { ticker: t, name: String(r.companyName) } : null),
   },

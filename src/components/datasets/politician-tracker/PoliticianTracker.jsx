@@ -280,7 +280,15 @@ function RealizedCell({ m }) {
   return (
     <span
       className={`ptk-realized${pct < 0 ? ' ptk-realized--down' : pct > 0 ? ' ptk-realized--up' : ''}`}
-      title={`${m.realizedTrades} realized trade${m.realizedTrades === 1 ? '' : 's'}, ${m.realizedWins} gained`}
+      title={[
+        `Estimate from ${m.realizedTrades} realized ${plural(m.realizedTrades, 'trade')}, ${m.realizedWins} gained.`,
+        m.realizedBenchmark == null
+          ? null
+          : `The S&P 500 fund over the same days: ${m.realizedBenchmark > 0 ? '+' : ''}${m.realizedBenchmark.toFixed(1)}%.`,
+        'Close to close from trade date to the next disclosed sale, weighted by the middle of each reported range, without dividends. Not the member’s actual result.',
+      ]
+        .filter(Boolean)
+        .join(' ')}
     >
       {pct > 0 ? '+' : pct < 0 ? '-' : ''}
       {Math.abs(pct).toFixed(1)}%
@@ -558,6 +566,7 @@ export default function PoliticianTracker({
           realizedPct: r && r.pct != null ? r.pct : null,
           realizedTrades: r ? r.trades : 0,
           realizedWins: r ? r.wins : 0,
+          realizedBenchmark: r?.benchmark ?? null,
         };
       }),
     [filtered, realized, period],

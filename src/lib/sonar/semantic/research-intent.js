@@ -18,6 +18,8 @@
  * portfolio/intent.js decide what runs. Pure, deterministic, client-safe, no I/O.
  */
 import { levelOf } from '../capabilities/levels.js';
+import { definitionAsked } from '../finance/terms.js';
+import { companyByPerson, knownFor } from './company-people.js';
 import { COUNTRY_WORDS, SECTOR_WORDS } from './intent-words.js';
 
 export const RESEARCH_INTENT_VERSION = 'research-intent-v1';
@@ -29,24 +31,33 @@ const w = (src) => new RegExp(String.raw`(?<![\w-])(?:${src})(?![\w])`, 'gi');
 export const CONCEPTS = {
   /* a judgement about price against worth */
   worth: w(
-    String.raw`(?:over|under|mis|fairly|richly|highly|cheaply|fully|attractively)[- ]?(?:valued|priced)|valuations?|(?:is|are|be|really|what)(?: \w+){0,3} worth|worth(?: (?:it|buying|owning|the price|paying))?|expensive|pricey|pricier|cheap(?:er|est|ly)?|bargains?|a steal|rip-?off|value trap|overpa(?:y|ying|id)|pay(?:ing)? (?:too much|up|a premium)|(?:earnings |valuation )?multiples?|p\/?e(?: ratio)?|peg|ev ?\/ ?(?:ebitda|sales|revenue|fcf)|price[- ]to[- ]\w+|(?:fair|intrinsic|present) value|dcf|discount rate|discounted cash ?flows?|(?:priced|bak(?:e|ed|es|ing)|reflected) in(?: its (?:price|valuation))?|already in the price|margin of safety|stretched|frothy|bubble|price targets?|at a (?:discount|premium)|trad(?:e|es|ing) (?:at|on|below|above) (?:a |an |its )?(?:fair|premium|discount|\d|multiple)|good (?:value|deal)|justif(?:y|ied|ies)|upside(?: left)?|good news|makes? sense (?:at|given)|sensible price|ahead of itself|too rich|implied by|(?:enterprise|market) value|(?:growth|expectations?) (?:is|are) (?:built|baked|implied)|pay(?:ing)? for (?:the )?(?:growth|quality)|too (?:high|low) (?:a price|for)|rerat\w+|de-?rat\w+`,
+    String.raw`(?:over|under|mis|fairly|richly|highly|cheaply|fully|attractively)[- ]?(?:valued|priced)|valuations?|(?:is|are|be|really|what)(?: \w+){0,3} worth|worth(?: (?:it|buying|owning|the price|paying))?|expensive|pricey|pricier|cheap(?:er|est|ly)?|bargains?|a steal|rip-?off|value trap|overpa(?:y|ying|id)|pay(?:ing)? (?:too much|up|a premium)|(?:earnings |valuation )?multiples?|p\/?e(?: ratio)?|peg|ev ?\/ ?(?:ebitda|sales|revenue|fcf)|price[- ]to[- ]\w+|(?:fair|intrinsic|present) value|dcf|discount rate|discounted cash ?flows?|(?:priced|bak(?:e|ed|es|ing)|reflected) in(?: its (?:price|valuation))?|already in the price|margin of safety|stretched|frothy|bubble|price targets?|at a (?:discount|premium)|trad(?:e|es|ing) (?:at|on|below|above) (?:a |an |its )?(?:fair|premium|discount|\d|multiple)|good (?:value|deal)|justif(?:y|ied|ies)|upside(?: left)?|good news|makes? sense (?:at|given)|sensible price|ahead of itself|too rich|implied by|(?:enterprise|market) value|(?:growth|expectations?) (?:is|are) (?:built|baked|implied)|pay(?:ing)? for (?:the )?(?:growth|quality)|too (?:high|low) (?:a price|for)|value (?:test|case|play|proposition|for money)|rip(?:ped|ping)(?: \w+)? off|(?:at|for) (?:this|that|today's|the current|these) (?:price|level|levels|prices)|(?<!insurance )premium|on sale|price tag|price (?:is )?(?:right|fair)|overcharg\w*|over-?hyped|too (?:rich|steep|dear)|(?:reasonably|sensibly|modestly) priced|paying (?:for|over the odds)|(?:over|above) the odds|cost(?:s|ly)? (?:too much|relative)|undemanding|demanding|terminal (?:growth|value)|(?:the )?market (?:is )?(?:assum\w+|pric\w+|expect\w+)|rerat\w+|de-?rat\w+`,
   ),
   /* the business and its accounts */
   business: w(
-    String.raw`revenues?|sales|top[- ]line|bottom[- ]line|earnings|profits?|profitab\w+|margins?|income statement|net income|operating income|(?:free )?cash ?flows?|cash (?:burn|pile|position)|burn(?:ing)? (?:rate|cash|through)|balance sheets?|debts?|leverage|indebted|liabilit\w+|eps|ebitda|roic|roe|roa|return on (?:invested |equity|capital|assets)\w*(?: capital)?|working capital|fundamentals?|financials|financial (?:health|condition|position|shape|strength)|healthy|solven\w+|bankrupt\w*|insolven\w+|segments?|business (?:lines?|model|units?|mix)|(?:makes?|gets?|earns?) (?:its|their|most of its|the)? ?money|guidance|results|capex|capital (?:spending|expenditures?)|products?|customers?|grow(?:s|ing|th)?|grew|sell(?:s|ing)? (?:the )?most|unit economics|buybacks?|earn(?:s|ed)?|mak(?:e|es|ing) money|made money|out of cash|(?:the|its) business|any good|in (?:good|bad|great|poor|rough) shape|in trouble|doing well|r&d|research spending|inventor(?:y|ies)|backlog|orders|subscribers?|users|moat|competit\w+|market share|costs?|pricing power|efficien\w+|demand|book[- ]to[- ]bill|accounts|numbers`,
+    String.raw`revenues?|sales|top[- ]line|bottom[- ]line|earnings|profits?|profitab\w+|margins?|income statement|net income|operating income|(?:free )?cash ?flows?|cash (?:burn|pile|position)|burn(?:ing)? (?:rate|cash|through)|balance sheets?|debts?|leverage|indebted|liabilit\w+|eps|ebitda|roic|roe|roa|return on (?:invested |equity|capital|assets)\w*(?: capital)?|working capital|fundamentals?|financials|financial (?:health|condition|position|shape|strength)|healthy|solven\w+|bankrupt\w*|insolven\w+|segments?|business (?:lines?|model|units?|mix)|(?:makes?|gets?|earns?) (?:its|their|most of its|the)? ?money|guidance|results|capex|capital (?:spending|expenditures?)|products?|customers?|grow(?:s|ing|th)?|grew|sell(?:s|ing)? (?:the )?most|unit economics|buybacks?|earn(?:s|ed)?|mak(?:e|es|ing) money|made money|out of cash|(?:the|its) business|any good|(?:good|great|bad|strong|weak|quality|decent) (?:company|business)|well[- ]run|in (?:good|bad|great|poor|rough) shape|in trouble|doing well|r&d|research spending|inventor(?:y|ies)|backlog|orders|subscribers?|users|moat|competit\w+|market share|costs?|pricing power|efficien\w+|demand|book[- ]to[- ]bill|accounts|numbers`,
   ),
   /* price behaviour read from the price itself */
   chart: w(
-    String.raw`technicals?|technically|charts?|rsi|macd|bollinger|stochastics?|ichimoku|fibonacci|moving averages?|\d+[- ]day(?: (?:average|line|ma|ema|sma))?|(?:support|resistance)(?: levels?| zones?)?|break(?:s|ing)?[- ]?(?:out|down)|broke(?:n)? (?:out|down|below|above|through)|over-?bought|over-?sold|momentum|(?:up|down)-?trends?|trend(?:line)?|golden cross|death cross|diverg\w+|topp(?:ed|ing)(?: out)?|bottom(?:ed|ing)(?: out)?|out of steam|losing steam|candlesticks?|range[- ]bound|relative strength|52[- ]week (?:high|low)|all[- ]time high|average true range|atr|too far,? too fast|run[- ]?up|over-?extended|overheated|running hot|pullback|consolidat\w+|rolled over|rolling over|setup|entry point|trading volume|volume|rebound\w*|oscillator\w*`,
+    String.raw`technicals?|technically|charts?|rsi|macd|bollinger|stochastics?|ichimoku|fibonacci|moving averages?|\d+[- ]day(?: (?:average|line|ma|ema|sma))?|(?:support|resistance)(?: levels?| zones?)?|break(?:s|ing)[- ]?(?:out|down)|(?:to|will|could|might|may|did|about to) break (?:out|down)|break-?outs?|breakdown(?! (?:of|by))|broke(?:n)? (?:out|down|below|above|through)|over-?bought|over-?sold|momentum|(?:up|down)-?trends?|trend(?:line)?|golden cross|death cross|diverg\w+|topp(?:ed|ing)(?: out)?|bottom(?:ed|ing)(?: out)?|out of steam|losing steam|candlesticks?|range[- ]bound|relative strength|52[- ]week (?:high|low)|all[- ]time high|average true range|atr|too far,? too fast|run[- ]?up|over-?extended|overheated|running hot|pullback|consolidat\w+|rolled over|rolling over|setup|entry point|trading volume|volume|rebound\w*|oscillator\w*|(?:find|finds|finding|found|put|puts|putting|set|setting|form|forms|forming|near|nearing|hit|hits|hitting|reach|reached|reaching|establish\w*|has|have|had)(?: in)?(?: a| an| its| the| some)?(?: price| new| near-?term| solid| real)? (?:floor|bottom|base|ceiling|footing|feet|lows?)|(?:price )?floor under|stabili[sz]\w*|basing|bottom(?:s|ed)? out|falling knife|dead cat|capitulat\w+|rock bottom|out of (?:sellers|buyers|gas|puff)|(?:sellers|buyers) (?:\w+ )?(?:exhaust\w*|step\w*|com\w+|show\w*|return\w*|emerg\w*|left)|dip buyers|level(?:s|led|ed|ling|ing)? (?:off|out)|turn(?:s|ed|ing)? (?:a|the) corner|flatten\w*(?: out)?|settl(?:e|ed|es|ing)(?: down)?|(?:trend |price )?reversal|revers(?:e|ed|es|ing)|bounc\w+ back|plateau\w*|sideways|hold(?:s|ing)? (?:above|below|the line)|(?:done|finished|stop(?:s|ped)?|quit) (?:falling|dropping|sliding|declining|going down|selling off)|(?:worst|selling|sell-?off|bleeding|decline|slide) (?:is |be )?(?:over|behind it|exhausted|done|stopped)`,
   ),
   /* a change in price */
   moved: w(
-    String.raw`f[ae]ll(?:s|en|ing)?|drop(?:s|ped|ping)?|declin\w+|slid(?:e|es|ing)?|sank|sink\w*|plung\w+|plummet\w*|tank(?:s|ed|ing)?|crash(?:ed|ing|es)?|crater\w*|tumbl\w+|collaps\w+|sell-?off|ris(?:e|es|en|ing)|rose|jump\w*|surg\w+|soar\w*|rall(?:y|ied|ies|ying)|climb\w*|spik\w+|ripp(?:ed|ing)|moon\w*|pop(?:ped|ping)|gain(?:ed|ing|s)?|lost \d+%|(?:price|share|stock)(?: price)? (?:moves?|movements?|action|swings?|changes?)|recent moves?|mov(?:e|es|ed|ing|ements?)|(?:gone|going|went|go|is|are|was|were|down|been) (?:down|up)|down|swings?|slipp\w+|slump\w*|bleed\w*|in the red|under pressure|weak(?:ness)?|lower|higher|dragg\w+|knocked|bounc\w+`,
+    String.raw`f[ae]ll(?:s|en|ing)?|drop(?:s|ped|ping)?|declin\w+|slid(?:e|es|ing)?|sank|sink\w*|plung\w+|plummet\w*|tank(?:s|ed|ing)?|crash(?:ed|ing|es)?|crater\w*|tumbl\w+|collaps\w+|sell-?off|ris(?:e|es|en|ing)|rose|jump\w*|surg\w+|soar\w*|rall(?:y|ied|ies|ying)|climb\w*|spik\w+|ripp(?:ed|ing)|moon\w*|pop(?:ped|ping)|gain(?:ed|ing|s)?|lost \d+%|(?:price|share|stock)(?: price)? (?:moves?|movements?|action|swings?|changes?)|recent moves?|mov(?:e|es|ed|ing|ements?)|(?:gone|going|went|go|is|are|was|were|down|been) (?:down|up)|down|swings?|slipp\w+|slump\w*|bleed\w*|in the red|under pressure|weak(?:ness)?|lower|higher|dragg\w+|knocked|bounc\w+|tak(?:e|es|en|ing) off|took off|took a (?:hit|beating|dive)|excit\w*|frenzy|on fire|on a tear|hammered|crushed|punished|out of favou?r|round trip|nosediv\w*|skyrocket\w*|rebound\w*|comeback|slid\w*|melt(?:ed|ing)?[- ]?(?:up|down)|lift(?:ed|s|ing)?|sent (?:@|it|the stock|shares|the shares)`,
   ),
   shares: w(String.raw`shares?|stocks?|share price|stock price|ticker|the price`),
   /* a request for a cause */
   cause: w(
-    String.raw`why|how come|what(?:'s| is| has| was)?(?: \w+)? (?:caus\w+|driv\w+|drove|behind|mov(?:ed|ing)|going on|up with|happen\w*(?: to| with)?|made|makes|weigh\w+)|going on with|up with|reasons?|explain\w*|trigger\w*|catalysts?|responsible for|because of|to blame|contributed|what(?:'s|s)? (?:\w+ )?(?:knock\w*|sent|send\w*|push\w*|pull\w*|dragg?\w*|hit\w*|hurt\w*|spark\w*|lift\w*|boost\w*|sank|spook\w*|shook|led to)|whats (?:up|wrong)|wrong with`,
+    String.raw`why|how come|what(?:'s| is| has| was)?(?: \w+)? (?:caus\w+|driv\w+|drove|behind|mov(?:ed|ing)|going on|up with|happen\w*(?: to| with)?|made|makes|weigh\w+)|going on with|up with|reasons?|explain\w*|trigger\w*|catalysts?|responsible for|because of|to blame|contributed|what(?:'s|s)? (?:\w+ )?(?:knock\w*|sent|send\w*|push\w*|pull\w*|dragg?\w*|hit\w*|hurt\w*|spark\w*|lift\w*|boost\w*|sank|spook\w*|shook|led to|ignit\w*|fuel\w*|kick\w*|lit|got into|prompt\w*|spur\w*|touch\w* off|set\w* off)|(?:set|sets|setting|touch\w*|kick\w*) off|(?:lit|lighting) (?:a fire|the fuse)|(?:ignit|fuel|spur|spark)\w*|(?:was|is|were|are) behind|what(?:'s|s| has| have)? got|all of a sudden|suddenly|(?:lifted|propelled|boosted|sank|sent|dragged|hammered|crushed|spooked) (?:@|it|the (?:stock|shares?))|what (?:lifted|propelled|crushed|hammered)|the reason|the story behind|whats (?:up|wrong)|wrong with`,
+  ),
+  /* something did it to the stock itself */
+  jolt: w(
+    String.raw`(?:lifted|propelled|boosted|sank|sent|dragged|hammered|crushed|spooked|knocked|pushed|drove|moved|took|lit up) (?:@|it|(?:the )?(?:stock|shares?))(?: (?:\w+ing|up|down|higher|lower|off))`,
+  ),
+  /* The company or its shares are what moved, whatever else the question mentions: "Why did @ fall
+     while revenue grew?" is about the price, "Why did its margins fall?" is not. */
+  itmoved: w(
+    String.raw`(?:did|has|have|is|are|does) (?:the )?(?:@|it|shares?|stock)(?:'s)?(?: (?:stock|shares?|share price|stock price))? (?:(?:really|now|so|still|suddenly|recently|sharply|going|trading|been|just|falling|far) ){0,2}(?:fall(?:en|ing)?|drop(?:ped|ping)?|declin(?:e|ed|ing)|slid(?:e|ing)?|sink(?:ing)?|sunk|tumbl(?:e|ed|ing)|plung(?:e|ed|ing)|rise|risen|rising|rall(?:y|ied|ying)|climb(?:ed|ing)?|jump(?:ed|ing)?|soar(?:ed|ing)?|down|lower|higher)`,
   ),
   /* the state as a customer */
   state: w(
@@ -58,7 +69,7 @@ export const CONCEPTS = {
   ),
   /* who holds the shares */
   holders: w(
-    String.raw`institution\w*|13-?fs?|hedge funds?|(?:mutual|pension|index|big|large) funds?|funds|asset managers?|money managers?|whales?|smart money|big (?:money|players?|investors?)|shareholders?|stockholders?|holders|who (?:owns?|holds?)|owners?|ownership|owned by|(?<!at )stakes?|wall street|vanguard|blackrock|berkshire|buffett|insiders?|float|(?:top|major|largest|biggest|large|long-term|activist) investors?|activists?|backers|13d|13g`,
+    String.raw`who(?:'s| is| are| has| have)?(?: been)? (?:buying|selling|adding|accumulating|loading|dumping|piling)|institution\w*|13-?fs?|hedge funds?|(?:mutual|pension|index|big|large) funds?|funds|asset managers?|money managers?|whales?|smart money|big (?:money|players?|investors?)|shareholders?|stockholders?|holders|who (?:\w+ )?(?:owns?|holds?)|owners?|ownership|owned by|(?<!at )stakes?|wall street|vanguard|blackrock|berkshire|buffett|insiders?|float|(?:top|major|largest|biggest|large|long-term|activist|famous|well-known) investors?|activists?|backers|13d|13g`,
   ),
   accumulate: w(
     String.raw`buy(?:s|ing)?|bought|sell(?:s|ing)?|sold|accumulat\w+|load(?:ed|ing) up|dump(?:ed|ing|s)?|add(?:ed|ing)|pil(?:ed|ing) (?:in|into)|trimm\w+|exit(?:ed|ing)?|bailing|get(?:ting)? (?:in|out)|got (?:in|out)|dip`,
@@ -69,14 +80,22 @@ export const CONCEPTS = {
   ),
   /* other countries */
   abroad: w(
-    String.raw`tariffs?|trade wars?|export (?:controls?|bans?|restrictions?|curbs?|rules)|sanctions?|embargo\w*|geopolit\w+|(?<!star )wars?|invasion|invade\w*|overseas|abroad|foreign|international|retaliat\w+|supply chains?|decoupl\w+|${COUNTRY_WORDS}|blockade\w*|customs|duties|import tax\w*|cross-?border|strait|exports? to|the chinese|beijing|brussels|currenc(?:y|ies)`,
+    String.raw`tariffs?|trade wars?|export (?:controls?|bans?|restrictions?|curbs?|rules)|sanctions?|embargo\w*|geopolit\w+|(?<!star )wars?|invasion|invade\w*|overseas|abroad|foreign|international\w*|outside (?:of )?(?:america|north america|the (?:us|u\.s\.?|usa|united states|states|country)|its (?:home|own)(?: \w+)?)|(?:home|domestic) (?:market|country|turf|sales|revenue)|non-us|rest of the world|by (?:region|geography|country)|which (?:regions?|countries)|global(?:ly)?|worldwide|(?:emerging|developing|foreign|overseas) (?:markets?|countries|economies)|(?:an? |mostly |purely |mainly )(?:american|us|domestic) (?:business|company|story|name)|parts? of the (?:world|globe)|around the (?:world|globe)|(?:latin|south|central) america|africa|retaliat\w+|supply chains?|decoupl\w+|${COUNTRY_WORDS}|blockade\w*|customs|duties|import tax\w*|cross-?border|strait|exports? to|the chinese|beijing|brussels|currenc(?:y|ies)`,
   ),
   /* who runs it */
   leader: w(
-    String.raw`ceos?|cfo|chief executives?|chair(?:man|woman)?|founders?|the boss|bosses|management|managers|leadership|executives?|exec team|at the (?:helm|top)|in charge|key[- ](?:man|person)|the board|c-suite|runs? the (?:company|show|place)|one (?:man|person|individual|woman)|groomed|(?:to|who(?:'s| is)?|who will|would) run(?:s|ning)?|deput(?:y|ies)|bench|new (?:boss|chief)|figurehead`,
+    String.raw`ceos?|cfo|chief executives?|chair(?:man|woman)?|founders?|the boss|bosses|management|managers|leadership|executives?|exec team|corner office|at the (?:helm|top)|in charge|key[- ](?:man|person)|the board|c-suite|runs? the (?:company|show|place)|one (?:man|person|individual|woman)|groomed|(?:to|who(?:'s| is)?|who will|would) run(?:s|ning)?|deput(?:y|ies)|bench|new (?:boss|chief)|figurehead|(?:who(?:'s| is)?|person|man|woman|hands?) (?:\w+ )?(?:steer|run|lead|driv|head)(?:s|ing)?|(?:at|behind|take|taking) the (?:wheel|helm|reins)|call(?:s|ing)? the shots|torch|baton`,
   ),
   handover: w(
-    String.raw`succe(?:ed|eds|ssion|ssor|ssors)|heirs?|heir apparent|replac\w+|step(?:s|ped|ping)? (?:down|aside|back)|resign\w*|retir\w+|leav(?:e|es|ing)|quits?|depart\w*|tak(?:e|es|ing) over|next in line|hand(?:s|ed|ing)? (?:over|the reins)|ousted|fired|walk(?:s|ed)? away|changed recently|groomed|in the wings|(?:him|her) gone|stay(?:s|ing)? on|gone tomorrow|(?:he|she|they) left|left (?:tomorrow|the company|suddenly|abruptly)|hit by a bus`,
+    String.raw`succe(?:ed|eds|ssion|ssor|ssors)|heirs?|heir apparent|replac\w+|step(?:s|ped|ping)? (?:down|aside|back)|resign\w*|retir\w+|leav(?:e|es|ing)|quits?|depart\w*|tak(?:e|es|ing) over|next in line|hand(?:s|ed|ing)? (?:over|the reins)|ousted|fired|walk(?:s|ed)? away|changed recently|groomed|in the wings|(?:him|her) gone|stay(?:s|ing)? on|gone tomorrow|(?:he|she|they) left|left (?:tomorrow|the company|suddenly|abruptly)|hit by a bus|(?:life|world|future|company|business|things|stock|era|look\w*|be|fare|like) (?:after|without) @|after @(?= (?:goes|is gone|leaves|retires|steps|look|$))|post-@|(?:fill\w*|step\w* into)(?: \w+){0,3} shoes|outlast\w*|carry on without|out of the picture|mov(?:e|es|ed|ing) on|hang(?:s|ing)? (?:it |\w+ )?up|(?:when|once|if|after|now that|the day) (?:@|he|she) (?:\w+ )?(?:goes|leaves|left|went|is|has|steps|moves|exits|hangs|dies|retires|quits)|bow(?:s|ed|ing)? out|call(?:s|ed)? it a day|exits?`,
+  ),
+  /* what could go wrong, however it is put */
+  worry: w(
+    String.raw`up at night|(?:los\w+|lose) sleep|sleepless|worr(?:y|ies|ied|ying|isome)|concern(?:s|ed|ing)?|nervous|anxious|uneasy|afraid|fears?|scares?|scared|red flags?|warning signs?|achilles\W? heel|weak(?:est)? (?:spots?|points?|links?)|soft underbelly|bear (?:case|thesis|argument)|(?:go|goes|going|gone|went) wrong|(?:could|might|would|can|may|to) (?:derail|sink|break|kill|wreck|undo|trip up|sour|unravel)\w*|(?:break|kill|wreck|derail|undo)\w* the (?:thesis|story|case|stock)|pitfalls?|landmines?|skeletons?|blind spots?|watch out for|what (?:are|am) (?:i|we|investors|people) missing|risk factors?|most (?:exposed|vulnerable|at risk)|turn(?:s|ed|ing)? (?:sour|ugly|south|against)|(?:ignor|overlook|gloss)\w*|under(?:estimat|appreciat)\w*|(?:case|argument|arguments|reasons?) (?:against|not to)|blow(?:s|n|ing)? up|(?:the|a) catch|downsides?|com(?:e|es|ing) undone|unravel\w*|fall(?:s|ing)? apart|go(?:es|ing)? (?:south|bad|badly)|bears (?:say|argue|see|think|worry|point)\w*|skeptics?|sceptics?|short thesis|devil's advocate|cracks?|hidden (?:risks?|dangers?|problems?)|shaky ground|(?:talk|scare) (?:me|you) (?:out of|off)|avoid (?:@|it|the stock)|uncomfortable|hurt (?:@|it|them)(?: most)?|(?:biggest|main|key|major|top|real|largest) (?:risks?|threats?|problems?|dangers?)`,
+  ),
+  /* a way of investing: the tests it applies, not a person who holds the shares */
+  style: w(
+    String.raw`(?:value|growth|quality|income|dividend|contrarian|garp|long[- ]term|patient|conservative|defensive|deep[- ]value|buy[- ]and[- ]hold)[- ](?:oriented |minded |focused )?(?:investors?|investing|buyers?|manager|managers|purists?|hunters?|crowd|shop|types?|stock|play|name)|bargain hunters?|graham(?: and dodd)?|(?:buffett|graham|munger|lynch)[- ](?:style|like|type)|(?:would|could) (?:buffett|graham|munger|peter lynch) (?:buy|like|touch|own|want)`,
   ),
   /* the economy */
   economy: w(
@@ -104,10 +123,10 @@ export const CONCEPTS = {
     String.raw`(?:the |broader |broad |overall |whole |stock |wider )*markets?|s&p(?: ?500)?|sp ?500|spy|voo|nasdaq(?:[- ]100)?|qqq|russell(?: 2000)?|iwm|dow(?: jones)?|(?:the |an |my )?(?:index|benchmark)(?: funds?)?`,
   ),
   danger: w(
-    String.raw`risks?|risk(?:iest|ier|y)|volatil\w+|varianc\w*|ups and downs|bump(?:y|ier|s)|roller-?coaster|draw-?downs?|worst|tracking error|value at risk|var|danger\w*|scar(?:y|iest)|downside|hurt(?:s|ing)?|threat\w*|headwinds?|go wrong|jump(?:y|ier)|chopp(?:y|ier)|swings?|nerv\w+|shak(?:y|ier)|blow up|lose sleep|biggest losers?|vulnerab\w+`,
+    String.raw`risks?|risk(?:iest|ier|y)|volatil\w+|varianc\w*|ups and downs|bump(?:y|ier|s)|roller-?coaster|draw-?downs?|(?:largest|biggest|deepest) (?:fall|drop|loss|decline)|worst|tracking error|value at risk|var|danger\w*|scar(?:y|iest)|downside|hurt(?:s|ing)?|threat\w*|headwinds?|go wrong|jump(?:y|ier)|chopp(?:y|ier)|swings?|nerv\w+|shak(?:y|ier)|blow up|lose sleep|biggest losers?|vulnerab\w+`,
   ),
   result: w(
-    String.raw`perform(?:ed|ing|ance|s)?|returns?|beat(?:s|en|ing)?|(?:out|under)-?perform\w*|(?:better|worse|more|less) than|ahead of|behind|keep(?:ing)? (?:up|pace)|kept (?:up|pace)|gains?|loss(?:es)?|losing|lost|making money|made money|alpha|attribut\w+|sharpe|risk[- ]adjusted|lag(?:s|ged|ging)?|doing|down|up|best performers?|winners?|carr(?:y|ied|ying)|(?:did|done|doing) (?:well|badly|better|worse)|up or down|money (?:from|on)`,
+    String.raw`perform(?:ed|ing|ance|s)?|returns?|beat(?:s|en|ing)?|(?:out|under)-?perform\w*|(?:better|worse|more|less) than|(?:better|worse) off|ahead of|behind|keep(?:ing)? (?:up|pace)|kept (?:up|pace)|gains?|loss(?:es)?|losing|lost|making money|made money|alpha|attribut\w+|sharpe|risk[- ]adjusted|lag(?:s|ged|ging)?|doing|down|up|best performers?|winners?|carr(?:y|ied|ying)|(?:did|done|doing) (?:well|badly|better|worse)|up or down|money (?:from|on)`,
   ),
   factors: w(
     String.raw`factors?|betas?|loadings?|tilts?|tilted|(?:sensitiv\w+|react\w*) to(?: the)?(?: \w+){0,2}(?: markets?| rates?)?|(?:size|value|growth|momentum|quality|low[- ]vol\w*)(?:,| and| or| factor| tilt| exposure)`,
@@ -134,62 +153,82 @@ export const LIMITS = {
   },
   options: {
     label: 'options data',
-    re: /\b(?:options?(?: (?:flow|chain|activity|market|volume|contracts?|trad\w+)|(?=[?.!]*$))|implied vol\w*|iv (?:rank|percentile|crush)|put[- /]?call|(?:calls?|puts?) (?:open interest|volume)|open interest|gamma (?:exposure|squeeze)|gex|max pain|option greeks|unusual options?)\b/i,
+    re: /\b(?:options?(?: (?:flow|chain|activity|market|volume|contracts?|trad\w+|impl(?:y|ies|ied))|(?=[?.!]*$))|implied vol\w*|iv (?:rank|percentile|crush)|put[- /]?call|(?:calls?|puts?) (?:open interest|volume)|open interest|gamma (?:exposure|squeeze)|gex|max pain|option greeks|unusual options?)\b/i,
     serves: 'technical',
-    nearest: 'realized volatility and the price record',
+    nearest: null,
+    refuses: 'realized volatility presented as implied volatility or as options positioning',
+    other: 'How volatile has @ been?',
   },
   short_interest: {
     label: 'short interest data',
     re: /\b(?:short(?:ed)? (?:interest|sellers?|positions?|float|squeeze|percent\w*)|days to cover|borrow (?:fee|rate)s?|(?:heavily|most) shorted|who(?:'s| is) short(?:ing)?|how (?:heavily )?shorted)\b/i,
     serves: 'ownership',
-    nearest: '13F holdings, which list long positions only',
+    nearest: null,
+    refuses: '13F holdings, which list long positions only and say nothing about shorts',
+    other: 'Which institutions reported owning @?',
   },
   patents: {
     label: 'patent records',
     re: /\bpatents?\b|\bintellectual property filings?\b/i,
     serves: 'fundamentals',
-    nearest: 'research spending in company filings',
+    nearest: null,
+    refuses: 'research spending presented as patents',
+    other: 'How much does @ spend on research?',
   },
   social_sentiment: {
     label: 'social media sentiment',
     re: /\b(?:reddit|wsb|wallstreetbets|stocktwits|twitter|tiktok|social (?:media|sentiment)|(?:retail|crowd|online) (?:sentiment|chatter|buzz))\b/i,
-    nearest: 'news coverage and Wikipedia article views',
+    nearest: null,
+    refuses: 'news coverage or search interest presented as what investors feel',
+    other: 'What has been reported about @ recently?',
   },
   esg: {
     label: 'ESG and emissions data',
     re: /\b(?:esg|carbon (?:footprint|emissions?|intensity)|emissions? (?:score|data)|sustainability (?:score|rating)|climate score|greenhouse)\b/i,
     serves: 'fundamentals',
-    nearest: 'what the company states in its filings',
+    nearest: null,
+    refuses: 'a score worked out from company statements',
+    other: 'What does @ disclose in its filings?',
   },
   satellite: {
     label: 'satellite and foot-traffic data',
     re: /\b(?:satellite|foot[- ]?traffic|parking lots?|geolocation)\b/i,
     serves: 'fundamentals',
-    nearest: 'reported sales',
+    nearest: null,
+    refuses: 'reported sales presented as visits',
+    other: 'How fast are sales growing at @?',
   },
   consumer_panel: {
     label: 'card-spending, app and web-traffic data',
     re: /\b(?:credit[- ]card (?:data|spending|transactions?)|card (?:data|spending)|app (?:downloads?|usage|store)|web(?:site)? (?:traffic|visits)|daily active users)\b/i,
     serves: 'fundamentals',
-    nearest: 'reported revenue and article views',
+    nearest: null,
+    refuses: 'search interest presented as spending',
+    other: 'How fast are sales growing at @?',
   },
   hiring: {
     label: 'hiring and job-posting data',
     re: /\b(?:job (?:postings?|listings?|openings) (?:at|for|from)|job (?:postings?|listings?|openings)|hiring (?:data|trends?)|headcount|glassdoor|employee (?:reviews|sentiment))\b/i,
     serves: 'fundamentals',
-    nearest: 'headcount where a filing states it',
+    nearest: null,
+    refuses: 'spending figures presented as hiring',
+    other: 'What does @ disclose in its filings?',
   },
   credit: {
     label: 'credit default swap and credit rating data',
     re: /\b(?:cds(?: spreads?)?|credit default swaps?|credit ratings?|moody'?s|junk rated|bond spreads?)\b/i,
     serves: 'fundamentals',
-    nearest: 'debt and interest cover from filings',
+    nearest: null,
+    refuses: 'a rating or default probability estimated from the accounts',
+    other: 'How strong is the balance sheet at @?',
   },
   intraday: {
     label: 'order book and intraday tick data',
     re: /\b(?:order (?:book|flow)|level (?:2|ii)|dark pools?|tick data|bid[- ]ask|intraday (?:tape|flow))\b/i,
     serves: 'technical',
-    nearest: 'daily prices and volume',
+    nearest: null,
+    refuses: 'daily volume presented as order flow',
+    other: 'What does the technical picture look like for @?',
   },
 };
 
@@ -213,6 +252,8 @@ const RULES = [
   R('price_move', COMPANY, 3.4, ['cause', 'shares'], ['handover', 'worth', 'chart']),
   R('price_move', COMPANY, 3, ['cause', 'moved', 'business'], ['handover']),
   R('price_move', COMPANY, 2.6, ['cause']),
+  R('price_move', COMPANY, 4.1, ['jolt']),
+  R('price_move', COMPANY, 4.1, ['cause', 'itmoved'], ['handover']),
   R('price_move', COMPANY, 1.5, ['moved', 'shares']),
   R('fundamentals', COMPANY, 3, ['business']),
   R('fundamentals', COMPANY, 3.8, ['cause', 'business'], ['shares']),
@@ -220,7 +261,7 @@ const RULES = [
   R('government_dependency', COMPANY, 3, ['state']),
   R('government_dependency', COMPANY, 2.6, ['contracts'], ['person']),
   R('ownership', COMPANY, 4.2, ['holders', 'accumulate']),
-  R('ownership', COMPANY, 3.7, ['holders']),
+  R('ownership', COMPANY, 3.7, ['holders'], ['worry', 'style']),
   R('political_regulatory', COMPANY, 4.3, ['politics', 'accumulate']),
   R('political_regulatory', COMPANY, 3.7, ['politics']),
   R('geopolitical_exposure', COMPANY, 4.4, ['abroad', 'rely|danger|suppose|business|moved']),
@@ -236,6 +277,18 @@ const RULES = [
   R('leadership', COMPANY, 3.6, ['handover'], ['shares']),
   R('leadership', COMPANY, 3.6, ['leader']),
   R('fundamentals', COMPANY, 2.6, ['danger']),
+  /* A worry that names its own subject (its chart, its price, a rule, a person) stays there. */
+  R(
+    'company_risk',
+    COMPANY,
+    4.6,
+    ['worry'],
+    ['business', 'chart', 'worth', 'state', 'politics', 'abroad', 'leader', 'handover', 'economy'],
+  ),
+  R('company_risk', COMPANY, 3.5, ['worry']),
+  R('fundamentals', COMPANY, 3, ['payout']),
+  R('valuation', COMPANY, 4.4, ['style']),
+  R('fundamentals', COMPANY, 3.5, ['style']),
   R('macro', ['economy'], 4, ['economy']),
   R('macro', COMPANY, 2.7, ['economy']),
   R('geopolitical_exposure', ['economy'], 2.8, ['abroad'], ['economy']),
@@ -250,7 +303,7 @@ const RULES = [
   R('portfolio_factor', PF, 4.5, ['factors'], ['makeup']),
   R('portfolio_factor', PF, 3, ['factors']),
   R('portfolio_factor', PF, 3.4, ['economy'], ['shockword']),
-  R('portfolio_risk', PF, 4.1, ['danger']),
+  R('portfolio_risk', PF, 4.1, ['danger|worry']),
   R('portfolio_performance', PF, 4.3, ['result', 'market'], ['spread']),
   R('portfolio_performance', PF, 3.4, ['result']),
   R('portfolio_performance', PF, 3.8, ['cause', 'result|moved'], ['danger', 'alike']),
@@ -276,6 +329,8 @@ export const OBJECTIVES = {
   political_regulatory: { label: 'Politics and regulation', subject: 'company' },
   geopolitical_exposure: { label: 'Geopolitical exposure', subject: 'company' },
   leadership: { label: 'Leadership and succession', subject: 'company' },
+  company_risk: { label: 'What could go wrong', subject: 'company' },
+  definition: { label: 'What a term means', subject: 'any' },
   macro: { label: 'The economy', subject: 'economy' },
   quant_strategy: { label: 'Testing a strategy', subject: 'any' },
   scenario_analysis: { label: 'What-if analysis', subject: 'any' },
@@ -349,14 +404,19 @@ const ASIDE =
   /\b(?:forget|ignore|ignoring|never mind|leave aside|leaving aside|setting aside|not counting|regardless of)(?: about)? (?:the |its |any )?[\w-]+(?: [\w-]+)?(?=[,.;:]| and\b| -)/gi;
 
 /** The ideas in a text, each with where it first appears. */
-export function conceptsIn(text, { names = [] } = {}) {
+export function conceptsIn(text, { names = [], ticker = null } = {}) {
   let t = tidy(text);
+  /* Its own chief named beside a company: "Is Tesla anything without Elon Musk?". */
+  const ctxPerson = knownFor(t, ticker);
   /* A company's own name is a name: "Bank of America", "General Dynamics", "Target". */
   for (const n of names.filter(Boolean))
     t = t.replace(
       new RegExp(`(?<![\\w])${String(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w])`, 'gi'),
       '@',
     );
+  /* A person who stands for a company is part of its name: "life after Buffett". */
+  const person = companyByPerson(t)?.person;
+  if (person) t = t.replace(new RegExp(`(?:\\b[A-Z][a-z]+ )?${person}(?:'s)?`, 'g'), '@');
   t = t.replace(ASIDE, ' ');
   const out = new Map();
   for (const [id, re] of Object.entries(CONCEPTS)) {
@@ -364,11 +424,24 @@ export function conceptsIn(text, { names = [] } = {}) {
     const m = re.exec(t);
     if (m) out.set(id, m.index);
   }
+  if (ctxPerson) out.set('leader', 0);
   const p = t.match(PERSON);
   if (p || PRONOUN_PERSON.test(t)) out.set('person', p ? p.index : t.search(PRONOUN_PERSON));
   if (/\b(?:position|holding|stock|name)s?\b/i.test(t)) out.set('holding', 0);
   return out;
 }
+
+/* Whose tests the question wants applied. A style is a set of tests, and its followers differ. */
+const LENSES = [
+  ['income', /\b(?:income|dividend)[- ](?:\w+ )?(?:invest\w+|buyers?|hunters?|crowd|stock|play)/i],
+  ['growth', /\bgrowth[- ](?:\w+ )?(?:invest\w+|buyers?|managers?|crowd)|\bgarp\b/i],
+  ['quality', /\bquality[- ](?:\w+ )?(?:invest\w+|buyers?|managers?|crowd)/i],
+  [
+    'value',
+    /\b(?:deep[- ])?value[- ](?:\w+ )?(?:invest\w+|buyers?|managers?|hunters?|crowd|purists?|shop|types?)|\bbargain hunters?\b|\b(?:graham|munger|buffett)[- ](?:style|like|type)|\b(?:would|could) (?:buffett|graham|munger) \w+/i,
+  ],
+];
+export const lensOf = (text) => LENSES.find(([, re]) => re.test(text))?.[0] || null;
 
 const SPLIT =
   /[?;]\s+|[.!]\s+(?=[A-Z])|,?\s+(?:and|but|while|whereas|plus|also|then|or)\s+(?=(?:is|are|was|were|do|does|did|has|have|had|how|what|what's|which|who|why|would|could|should|can|will|where|when|if|hedge|insiders|institutions|congress)\b)|,?\s+(?:despite|even though|although|given that|yet)\s+/i;
@@ -399,7 +472,35 @@ function score(ideas, subject) {
 export const limitsIn = (text, subject = null) =>
   Object.entries(LIMITS)
     .filter(([, l]) => (!l.subject || l.subject === subject) && l.re.test(tidy(text)))
-    .map(([id, l]) => ({ id, label: l.label, nearest: l.nearest }));
+    .map(([id, l]) => ({
+      id,
+      label: l.label,
+      /* What may be read instead, under its own name; null when nothing measures it. */
+      nearest: l.nearest,
+      refuses: l.refuses || null,
+      other: l.other || null,
+    }));
+
+/** Whether everything a question asks for is data that does not exist here. */
+function onlyMissing(text, subject, limits, names, ticker) {
+  if (!limits.length || limits.some((l) => LIMITS[l.id].subject)) return false;
+  return clausesOf(text).every((clause) => {
+    let rest = clause;
+    let hit = false;
+    for (const { id } of limits) {
+      const cut = rest.replace(LIMITS[id].re, ' ');
+      hit = hit || cut !== rest;
+      rest = cut;
+    }
+    const [top] = score(conceptsIn(rest, { names, ticker }), subject);
+    /* Beside the missing data a loose business word ("the most shorted names") asks for nothing. */
+    return !top || top.score < (hit ? 3.4 : CLEAR);
+  });
+}
+
+/* "Which companies would struggle if..." asks for a list, and names no company on purpose. */
+const LISTING =
+  /\b(?:which|what|name(?: the)?|list(?: the)?|top|any)\b(?: \w+){0,3} (?:companies|stocks|firms|businesses|contractors|corporations|names)\b|\bwho (?:depends?|relies|gets|receives|would|benefits?|suffers?|loses?|wins?)\b/i;
 
 /**
  * Read a question.
@@ -417,11 +518,30 @@ export function readResearchIntent(question, ctx = {}) {
     ctx.company?.surface,
     ctx.company?.ticker,
   ];
-  const whole = conceptsIn(text, { names });
+  const whole = conceptsIn(text, { names, ticker: ctx.company?.ticker });
   const subject = subjectOf(text, whole, ctx);
+  /* "What does free cash flow mean?" asks about the term, whatever page it is asked on. */
+  if (!ctx.company && !ctx.sector && !OWN.test(text) && definitionAsked(text))
+    return {
+      version: RESEARCH_INTENT_VERSION,
+      question: text,
+      status: 'clear',
+      carried: false,
+      subject: 'term',
+      primary: 'definition',
+      secondary: [],
+      objectives: [{ id: 'definition', score: 5, clause: text }],
+      compound: false,
+      ideas: [...whole.keys()],
+      level: 'descriptive',
+      levels: ['descriptive'],
+      limits: [],
+      lens: null,
+      ambiguity: null,
+    };
   const limits = limitsIn(text, subject);
   const read = clausesOf(text).map((clause) => {
-    const ideas = conceptsIn(clause, { names });
+    const ideas = conceptsIn(clause, { names, ticker: ctx.company?.ticker });
     /* A clause keeps the question's subject unless it names the reader's account itself. */
     const own = OWN.test(clause) && !OTHER_BOOK.test(clause);
     const s = own ? 'portfolio' : subject;
@@ -462,7 +582,9 @@ export function readResearchIntent(question, ctx = {}) {
     worded === 'descriptive' && primary === 'price_move' && whole.has('cause')
       ? 'diagnostic'
       : worded;
+  const market = !ctx.company && subject !== 'portfolio' && LISTING.test(text);
   const needsSubject =
+    !market &&
     !limits.length &&
     subject === 'unknown' &&
     primary !== 'quant_strategy' &&
@@ -482,6 +604,9 @@ export function readResearchIntent(question, ctx = {}) {
     level,
     levels: [...new Set(read.map((r) => levelOf(r.clause)))],
     limits,
+    unsupportedOnly: onlyMissing(text, subject, limits, names, ctx.company?.ticker),
+    scope: market ? 'market' : null,
+    lens: subject === 'portfolio' ? null : lensOf(text),
     ambiguity: needsSubject
       ? { kind: 'subject', ask: 'Which company, fund or portfolio do you mean?' }
       : null,

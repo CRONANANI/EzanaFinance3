@@ -381,7 +381,7 @@
 }
 
 .cmx-card {
-  background: var(--cmx-card-bg);
+  background: transparent;
   border-radius: var(--cmx-r-card);
   padding: 24px;
   display: flex;
@@ -1654,7 +1654,6 @@
   justify-content: space-between;
   gap: 24px;
   flex-wrap: wrap;
-  border: 1px solid var(--emerald-border);
   background: var(--cmx-selected-tint);
   border-radius: var(--cmx-r-band);
   padding: 28px 32px;

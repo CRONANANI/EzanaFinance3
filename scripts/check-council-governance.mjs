@@ -49,7 +49,7 @@ test.beforeEach(() => {
     is_active: true,
     display_name: a.key,
     joined_at: '2026-01-01',
-    organizations: { id: org_id, name: 'x' },
+    organizations: { id: org_id, name: 'x', is_active: true },
   }));
 });
 const as = async (who) => {
@@ -210,6 +210,21 @@ test('interviewers read and score only who they are assigned to, never the email
   assert.equal((await list(AN)).data.applicants.length, 0);
   assert.equal((await score(AN, A1)).status, 404);
 
+  /* Dec 28 2026: a portfolio manager recruits only with the right an executive gave them. */
+  stub.db.org_member_permissions = [];
+  const closed = await list(PM);
+  assert.deepEqual([closed.data.applicants.length, closed.data.viewer.canManage], [0, false]);
+  assert.equal((await assign(PM, A1, [ids.m3])).status, 403);
+  assert.equal((await score(PM, A1)).status, 404);
+  const right = (k) =>
+    call(EXEC, 'permissions', 'POST', {
+      memberId: ids[k],
+      permissionKey: 'manage_recruiting',
+      action: 'grant',
+    });
+  assert.equal((await right('m4')).status, 400, 'does nothing for an analyst, so it is refused');
+  assert.equal((await right('m2')).status, 200);
+
   assert.equal((await assign(AN, A1, [ids.m3])).status, 403, 'nobody assigns themselves');
   assert.equal((await assign(BETA, A1, [ids.m5])).status, 404);
   assert.equal((await assign(PM, A1, [ids.m5])).status, 400, 'only members of this council');
@@ -225,4 +240,99 @@ test('interviewers read and score only who they are assigned to, never the email
   assert.equal((await score(AN, A2)).status, 404);
   assert.equal((await score(AN, B1)).status, 404);
   assert.equal((await list(PM)).data.applicants.length, 2);
+  /* The applicant's own words do not give them away while screening is blind. */
+  stub.db.org_applicants[0].responses = {
+    Why: 'I like markets',
+    Bio: 'Name leads a club',
+    Site: 'https://example.edu/me',
+  };
+  const told = (await list(EXEC)).data.applicants.find((a) => a.id === A1).responses;
+  assert.equal(told.Why, 'I like markets');
+  assert.doesNotMatch(JSON.stringify(told), /leads a club|example\.edu/);
+  /* Submitted is final. */
+  stub.db.org_applicant_scores[0].submitted_at = '2026-12-01';
+  assert.equal((await score(AN, A1)).status, 409);
+});
+
+test('a pitch is approved only by a closed vote that passed, and has one way through the stages', async () => {
+  const [PITCH, MEET] = [uuid('0921'), uuid('0922')];
+  const pitch = (over = {}, status = 'in_session') => {
+    stub.db.org_ic_meetings = [
+      { id: MEET, org_id: ORG_A, status, ballot_type: 'open', threshold: 'simple', quorum_pct: 50 },
+    ];
+    stub.db.org_pitches = [
+      {
+        id: PITCH,
+        org_id: ORG_A,
+        ticker: 'AAA',
+        analyst_member_id: ids.m3,
+        stage: 'ic_vote',
+        status: 'active',
+        ic_meeting_id: MEET,
+        ...over,
+      },
+    ];
+    stub.db.org_pitch_votes = [];
+  };
+  const go = (who, route, body) => call(who, `pitches/[pitchId]/${route}`, 'POST', body, PITCH);
+  const accept = (who = EXEC) =>
+    go(who, 'decision', { decision: 'accepted', decision_rationale: 'r' });
+  const ballot = (k, vote) =>
+    stub.db.org_pitch_votes.push({
+      id: uuid(`093${k.slice(1)}`),
+      pitch_id: PITCH,
+      voter_member_id: ids[k],
+      vote,
+    });
+
+  pitch({ ic_meeting_id: null });
+  assert.equal((await go(PM, 'vote', { vote: 'yes', rationale: 'r' })).status, 400, 'no meeting');
+  pitch({}, 'scheduled');
+  assert.equal((await go(PM, 'vote', { vote: 'yes', rationale: 'r' })).status, 400, 'not begun');
+  pitch({}, 'closed');
+  assert.equal((await go(PM, 'vote', { vote: 'yes', rationale: 'r' })).status, 400, 'over');
+  assert.equal((await accept()).status, 409, 'nobody voted');
+  pitch();
+  assert.equal((await go(PM, 'vote', { vote: 'yes', rationale: 'r' })).status, 200);
+  assert.equal((await go(AN, 'vote', { vote: 'yes', rationale: 'r' })).status, 403);
+  assert.equal((await accept()).status, 409, 'still open');
+  assert.equal((await go(EXEC, 'advance', { reject: true })).status, 409, 'over an open vote');
+  pitch({}, 'closed');
+  ballot('m2', 'no');
+  assert.equal((await accept()).status, 409, 'it did not pass');
+  pitch({}, 'closed');
+  ballot('m2', 'yes');
+  assert.equal((await accept(PM)).status, 403);
+  assert.equal((await accept()).status, 200);
+  assert.equal(stub.db.org_pitches[0].stage, 'approved');
+
+  for (const to_stage of ['screening', 'approved', 'in_portfolio', 'rejected']) {
+    pitch();
+    assert.equal((await go(EXEC, 'stage', { to_stage })).status, 409, to_stage);
+    assert.equal(stub.db.org_pitches[0].stage, 'ic_vote');
+  }
+  /* The author cannot sign off, and reviews end when the thesis is fixed. */
+  pitch({ stage: 'screening', analyst_member_id: ids.m2 });
+  assert.equal((await go(PM, 'signoff', { scope: 'model', decision: 'approve' })).status, 403);
+  pitch({ stage: 'cross_desk_review' });
+  assert.equal((await go(PM, 'signoff', { scope: 'model', decision: 'approve' })).status, 409);
+});
+
+test('approved research does not go back to draft, and only a draft is published', async () => {
+  note({ status: 'published' });
+  const patch = await call(AN, 'research-notes/[id]', 'PATCH', { status: 'draft' }, NOTE);
+  assert.equal(patch.status, 409);
+  assert.equal((await call(AN, 'research-notes/[id]/publish', 'POST', {}, NOTE)).status, 409);
+});
+
+test('the last executive hands over before closing their account', async () => {
+  const { lastInCharge } = await import('../src/lib/account/last-in-charge.js');
+  const { getAdminClient } = await import('../src/lib/supabase/index.js');
+  stub.db.admin_users = [];
+  assert.match(await lastInCharge(getAdminClient(), EXEC.id), /only executive/);
+  assert.equal(await lastInCharge(getAdminClient(), PM.id), null);
+  member('m2').role = 'executive';
+  assert.equal(await lastInCharge(getAdminClient(), EXEC.id), null);
+  stub.db.admin_users = [{ user_id: AN.id, role: 'super_admin', status: 'active' }];
+  assert.match(await lastInCharge(getAdminClient(), AN.id), /only Super Admin/);
 });

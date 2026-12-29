@@ -34,11 +34,10 @@ export default function FundAnalyticsLoading() {
       className="dashboard-page-inset ez-canvas tcc-page ofa-page"
     >
       <div className="tcc-top ofa-top">
-        <div className="tcc-kpis">
-          <div className="tcc-kpistrip ofa-kpistrip">
+        <div className="ds-smetrics">
+          <div className="ds-smetrics">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="tcc-kpi">
-                <span className="tcc-kpi__icon">{bar(20, 20)}</span>
+              <div key={i} className="ds-smetric">
                 {bar(72, 10)}
                 {bar(88, 16)}
               </div>

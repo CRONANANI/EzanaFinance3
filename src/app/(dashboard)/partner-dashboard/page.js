@@ -1,5 +1,6 @@
 'use client';
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { AnimatedCounter } from '@/components/partner/AnimatedCounter';
 import { PartnerPreviewEmpty } from '@/components/partner/PartnerPreviewEmpty';
 import { usePartnerPayouts, fmtUsdCents, fmtPayoutDate } from '@/hooks/usePartnerPayouts';
@@ -17,23 +18,17 @@ const PAYOUT_STATUS_LABEL = {
   cancelled: 'Cancelled',
 };
 
-function StatCard({ icon, label, cents, loading, gold = false }) {
+function StatCard({ icon, label, cents, loading }) {
   return (
-    <div className={`ptr-stat-card${gold ? ' ptr-stat-gold' : ''}`}>
-      <i className={`bi ${icon}`} aria-hidden />
-      <div className="ptr-stat-info">
-        <span className="ptr-stat-value">
-          {loading || cents == null ? (
-            '-'
-          ) : (
-            <>
-              $<AnimatedCounter value={cents / 100} decimals={2} />
-            </>
-          )}
-        </span>
-        <span className="ptr-stat-label">{label}</span>
-      </div>
-    </div>
+    <SummaryMetric icon={icon} label={label} loading={loading} na={cents == null}>
+      {cents == null ? (
+        'N/A'
+      ) : (
+        <>
+          $<AnimatedCounter value={cents / 100} decimals={2} />
+        </>
+      )}
+    </SummaryMetric>
   );
 }
 
@@ -53,13 +48,12 @@ export default function PartnerDashboardPage() {
         </p>
       ) : null}
 
-      <div className="ptr-stats-row">
+      <SummaryMetrics label="Payouts" className="ptr-summary">
         <StatCard
           icon="bi-cash-coin"
           label="Lifetime paid"
           cents={lifetimeCents}
           loading={loading}
-          gold
         />
         <StatCard
           icon="bi-hourglass-split"
@@ -73,7 +67,7 @@ export default function PartnerDashboardPage() {
           cents={loading || error ? null : lastPaid ? lastPaid.amount_cents : 0}
           loading={loading}
         />
-      </div>
+      </SummaryMetrics>
 
       <div className="ptr-row-2">
         <div className="ptr-card">

@@ -1,8 +1,16 @@
 import { failureCategory } from '@/lib/sonar/execution/synthesis';
 import crypto from 'crypto';
-import { runInScope } from '@/lib/app-context/server';
+import { requestContext, runInScope } from '@/lib/app-context/server';
 import { hasCapability } from '@/lib/admin/identity';
 import { collectUsage } from '@/lib/sonar/llm-providers';
+import {
+  claimSubmission,
+  endSubmission,
+  holdsSubmission,
+  submissionKey,
+  submissionRunId,
+  withModelContext,
+} from '@/lib/sonar/model-ledger';
 import { routingForRun } from '@/lib/sonar/model-routing';
 import { summarizeUsage } from '@/lib/sonar/model-usage';
 import { NextResponse } from 'next/server';
@@ -34,6 +42,7 @@ import {
 import { resolveResearchAccess, clampDepth } from '@/lib/sonar/engine/access';
 import { runResearch, DEPTH_PROFILES } from '@/lib/sonar/engine/engine';
 import { recordRun } from '@/lib/sonar/engine/telemetry';
+import { buildStoredDashboard } from '@/lib/sonar/presentation/stored-dashboard';
 import {
   deepResearchEnabled,
   deepResearchForGuests,
@@ -41,10 +50,11 @@ import {
 } from '@/lib/sonar/deep-research';
 import { classifyResearchMode, coverageFromPlan } from '@/lib/sonar/research-mode';
 import { logModeEvent, fromClassification } from '@/lib/sonar/mode-events';
+import { datasetsFor } from '@/lib/sonar/presentation/stored-access';
 import { SONAR_QUERY_MAX } from '@/lib/sonar/limits';
 import { cleanSonarQuery } from '@/lib/sonar/estimate';
 import { rememberRun } from '@/lib/sonar/engine/memory';
-import { classifyRun, scopeOfStoredRun } from '@/lib/sonar/data-scope';
+import { MADE_IN, classifyRun, reasonsOfStoredRun, scopeOfStoredRun } from '@/lib/sonar/data-scope';
 import { EMPTY_RESEARCH_STATE, reduceEvent } from '@/lib/sonar/research-state';
 import { snapshotFromState } from '@/lib/org-sonar/reports';
 import {
@@ -103,6 +113,16 @@ import { readPreviousTurn } from '@/lib/sonar/semantic/previous-turn';
 import { cleanPageContext } from '@/lib/sonar/portfolio/context';
 import { runPortfolioResearch } from '@/lib/sonar/portfolio/run-server';
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
+
+/** The dashboard to keep with a run. A failure here never costs the run its record. */
+const storedDashboardOf = (state, question) => {
+  try {
+    return buildStoredDashboard(state, { question });
+  } catch {
+    return null;
+  }
+};
+
 /**
  * POST /api/sonar/research. Sonar research engine v3, streamed
  * (engine v3, Section 7). Body: { query, depth?, noCorrect?, force? }.
@@ -261,6 +281,34 @@ const POST_HANDLER = withApiGuard(
         ? 'standard'
         : clampDepth(DEPTHS.has(body?.depth) ? body.depth : access.maxDepth, access.maxDepth);
 
+    /* One submission is one run, however often it arrives: a resend after a lost connection or a
+       platform retry carries the same id. The person is part of the run's id, so nobody can name
+       another reader's run. Taken before anything is charged. */
+    const requestId = isUuid(body?.requestId) ? body.requestId.toLowerCase() : null;
+    const principal = access.user?.id ? `user:${access.user.id}` : `guest:${ipHash}`;
+    const runId = requestId ? submissionRunId(principal, requestId) : crypto.randomUUID();
+    let runTry = 1;
+    if (requestId) {
+      const claim = await claimSubmission({
+        key: submissionKey(principal, requestId),
+        runId,
+        userId: access.user?.id || null,
+      });
+      runTry = claim.try;
+      if (!claim.claimed)
+        return NextResponse.json(
+          {
+            error:
+              claim.state === 'running'
+                ? 'This question is still being researched. It will appear in your research history when it is done.'
+                : 'This question was already sent, so it was not run again. Open it from your research history, or ask it again.',
+            reason: 'already_sent',
+            runId: isGuest ? null : claim.runId,
+          },
+          { status: 409 },
+        );
+    }
+
     /* Choosing deep cancelled a standard answer to the same question that
        had not finished: release its row first, so the deep run is the only
        charge (and the member's daily count has room for it). */
@@ -364,7 +412,7 @@ const POST_HANDLER = withApiGuard(
     /* Deep mode reads every dataset; it is narrowed only when the reader chose a family. */
     const entitledSrc = entitledSources(
       universe,
-      deepMode ? null : access.entitlements.datasets,
+      datasetsFor(access.entitlements, depth),
       SOURCE_DATASET,
     );
     const narrow = narrowDatasets(entitledSrc, universe, controls);
@@ -380,6 +428,10 @@ const POST_HANDLER = withApiGuard(
     let parentRunId = null;
     /* Whose the earlier answer is. Unknown (only the page's copy) counts as private. */
     let parentScope = null;
+    let parentReasons = [];
+    let parentOrgId = null;
+    /* An earlier answer the caller may not build on here. Its words are not taken from the page. */
+    let parentRefused = false;
     let parentQuestion = null;
     /* Sonar 6.6 QA: the parent's ticker and frozen model snapshot (see modellingFollowUp). */
     let parentTicker = null;
@@ -399,10 +451,14 @@ const POST_HANDLER = withApiGuard(
       if (
         parent &&
         parent.user_id === access.user.id &&
-        runInScope(parent.org_id, access.scope.orgId)
+        runInScope(parent.org_id, access.scope.orgId) &&
+        /* A reader's own private work is not carried into a council's record. */
+        (parent.org_id || !access.scope.orgId || scopeOfStoredRun(parent) === 'public')
       ) {
         parentRunId = parent.id;
+        parentOrgId = parent.org_id || null;
         parentScope = scopeOfStoredRun(parent);
+        parentReasons = reasonsOfStoredRun(parent);
         parentQuestion = parent.question || null;
         parentTicker = parent.subject?.kind === 'company' ? parent.subject?.id || null : null;
         parentModel = parent.report?.modelSnapshot || null;
@@ -414,9 +470,10 @@ const POST_HANDLER = withApiGuard(
             typeof parent.subject === 'string' ? parent.subject : parent.subject?.label || null,
           ticker: parent.subject?.kind === 'company' ? parent.subject?.id || null : null,
         });
-      }
+      } else parentRefused = Boolean(parent) || Boolean(access.scope.orgId);
     }
-    if (fu && !followCtx) {
+    if (parentRefused) parentScope = 'unknown';
+    if (fu && !followCtx && !parentRefused) {
       const clientCtx = fu.context && typeof fu.context === 'object' ? fu.context : {};
       followCtx = followUpContext(clientCtx);
       parentQuestion = followCtx.question || null;
@@ -440,6 +497,8 @@ const POST_HANDLER = withApiGuard(
 
     /* Sonar for organizations: fund fit and challenge runs (deep, org only). */
     const orgId = access.scope?.orgId || null;
+    /* Read here, while the request is still open: the answer is stored after it has been sent. */
+    const madeIn = access.user ? MADE_IN[requestContext()] : null;
     let fund = null;
     let challenge = null;
     let runQuery = query;
@@ -519,7 +578,8 @@ const POST_HANDLER = withApiGuard(
           800,
           'previous-turn',
         );
-        before = pv.ok ? pv.value : null;
+        /* A council's question is not read with a turn of the reader's own private work. */
+        before = pv.ok && (!orgId || pv.value?.scope !== 'user_private') ? pv.value : null;
       }
       if (before?.ticker) {
         /* A company only the alias table knows is a new subject, not a follow-up. */
@@ -535,6 +595,11 @@ const POST_HANDLER = withApiGuard(
           previous: before,
         });
         if (turn.from === 'previous') runQuery = turn.question;
+        /* The question is read with the turn before it, so it is as private as that turn was. */
+        if (turn.from === 'previous' && before.scope && !parentScope) {
+          parentScope = before.scope;
+          parentReasons = before.reasons;
+        }
         conversation = turn;
         /* "What would that do to its valuation?": the question before, so "that" can be read.
            The answer before is not passed. */
@@ -543,7 +608,6 @@ const POST_HANDLER = withApiGuard(
       }
     }
 
-    const runId = crypto.randomUUID();
     const abort = new AbortController();
     request.signal?.addEventListener?.('abort', () => abort.abort());
     const encoder = new TextEncoder();
@@ -583,7 +647,7 @@ const POST_HANDLER = withApiGuard(
         let run = null;
         let failureCat = null;
         /* An org member's run keeps the state the analyst saw, to save it. */
-        let snap = orgId && !portfolioAsk ? EMPTY_RESEARCH_STATE : null;
+        let snap = !portfolioAsk ? EMPTY_RESEARCH_STATE : null;
 
         /* Sonar 5.0 (Nov 24 2026): a Research Composer composition runs here, as the first
            stage of this research run, so the engine receives its results as structured
@@ -591,6 +655,7 @@ const POST_HANDLER = withApiGuard(
            reader (private EzanaQL datasets run with the reader's id). Its typed results go to
            the report at once, so they render even if the written analysis fails. */
         let composition = null;
+        let publicComposition = false;
         const compIn =
           body?.composition && typeof body.composition === 'object' && !portfolioAsk
             ? body.composition
@@ -689,7 +754,8 @@ const POST_HANDLER = withApiGuard(
         }
         /* Plan datasets: an analytics attachment reads only what the plan includes (deep
            mode reads every dataset, as the engine does). Never run past an entitlement. */
-        const entitled = deepMode ? null : new Set(access.entitlements.datasets || []);
+        const allowed = datasetsFor(access.entitlements, depth);
+        const entitled = allowed ? new Set(allowed) : null;
         if (entitled) {
           const locked = compAttachments.filter(
             (a) =>
@@ -712,6 +778,7 @@ const POST_HANDLER = withApiGuard(
               a?.kind === 'analysis' &&
               (a.capability === OWNERSHIP_CAPABILITY || PUBLIC_ANALYTICS.has(a.capability)),
           );
+        publicComposition = publicOnly;
         if (compAttachments.length) {
           if (!access.user && !publicOnly) {
             send('notice', {
@@ -824,7 +891,9 @@ const POST_HANDLER = withApiGuard(
                  (ownership-preview.js). 'full' (the default) changes nothing. */
               {
                 const gate = applyOwnershipAccess(composition, {
-                  entitlements: deepMode ? null : access.entitlements,
+                  entitlements: datasetsFor(access.entitlements, depth)
+                    ? access.entitlements
+                    : null,
                   mode: unentitledOwnershipMode(),
                 });
                 composition = gate.composition;
@@ -894,6 +963,19 @@ const POST_HANDLER = withApiGuard(
           send('notice', { message: controlsNotice });
           if (snap) snap = reduceEvent(snap, ['notice', { message: controlsNotice }]);
         }
+        /* Who and what the shared count of model calls records these under (model-ledger.js). */
+        const collectForRun = (fn) =>
+          withModelContext(
+            {
+              userId: access.user?.id || null,
+              orgId: access.scope?.orgId || null,
+              runId,
+              runTry,
+              purpose: 'research',
+              exempt: quotaExempt,
+            },
+            () => collectUsage(fn),
+          );
         try {
           /* Nov 28 2026: the model routing is chosen here (staff canary needs the user), and
              every model call is collected for per-role cost and outcome telemetry. */
@@ -906,7 +988,7 @@ const POST_HANDLER = withApiGuard(
                 subject: { kind: 'portfolio', label: 'Portfolio' },
               },
             });
-            const made = await collectUsage(() =>
+            const made = await collectForRun(() =>
               runPortfolioResearch({
                 question: runQuery,
                 intent: portfolioAsk,
@@ -951,7 +1033,7 @@ const POST_HANDLER = withApiGuard(
           });
           const collected = portfolioAsk
             ? { result: run, calls: [] }
-            : await collectUsage(() =>
+            : await collectForRun(() =>
                 runResearch(runQuery, {
                   admin,
                   runId,
@@ -964,7 +1046,7 @@ const POST_HANDLER = withApiGuard(
                     startedAt + (maxDuration - 6) * 1000,
                   ),
                   /* Deep mode reads every dataset, as a quick ping does for anyone. */
-                  entitledDatasets: deepMode ? null : access.entitlements.datasets,
+                  entitledDatasets: datasetsFor(access.entitlements, depth),
                   /* Nov 13: Research Controls and a follow-up's background (see above). */
                   allowedSources,
                   directive,
@@ -1000,7 +1082,7 @@ const POST_HANDLER = withApiGuard(
                     }
                   },
                   signal: abort.signal,
-                  scope: access.scope,
+                  scope: { ...access.scope, tester: canaryStaff },
                   noCorrect: body?.noCorrect === true,
                   force,
                   fund,
@@ -1041,10 +1123,15 @@ const POST_HANDLER = withApiGuard(
             : run?.writerFailure
               ? 'invalid_output'
               : 'unexpected';
+        /* A newer execution may have this submission by now. Then this one charges nothing, remembers
+           nothing and ends nothing: the newer one does. */
+        const held = requestId ? await holdsSubmission(runId, runTry) : true;
+        const superseded = held === false;
         /* Charge exactly once: complete on an answer, release otherwise. */
         if (!settled) {
           settled = true;
-          if (answered) {
+          /* A question back to the reader read nothing, so it is given back to them. */
+          if (answered && !run.clarification && !superseded) {
             await withTimeout(
               Promise.all([
                 completePing(admin, res, {
@@ -1069,10 +1156,25 @@ const POST_HANDLER = withApiGuard(
             await withTimeout(failPing(admin, res), 800, 'ledger-fail');
           }
         }
-        const snapshot = answered && snap ? snapshotFromState(snap) : null;
+        /* A council's run keeps its full state; every signed-in reader's run keeps its dashboard. */
+        const snapshot = answered && snap && orgId ? snapshotFromState(snap) : null;
+        const dashboard =
+          answered && snap && !isGuest ? storedDashboardOf(snap, run.researchQuestion) : null;
         let saved = false;
-        if (run && !(portfolioAsk && !answered)) {
-          const madeFrom = { orgId, attachment: Boolean(attachment), parentScope };
+        /* A question about the reader's own portfolio that follows a council answer belongs to both:
+           it is shown, and kept by neither. */
+        const crossing = Boolean(portfolioAsk && parentOrgId && !run?.orgId);
+        if (run && !crossing && !superseded && !(portfolioAsk && !answered)) {
+          /* A council member's personal portfolio is never filed under the council. */
+          const filedUnder = portfolioAsk ? run.orgId || null : orgId;
+          const madeFrom = {
+            orgId: filedUnder,
+            attachment: Boolean(attachment),
+            parentScope,
+            parentReasons,
+            publicComposition,
+            context: madeIn,
+          };
           run.dataScope = classifyRun(run, madeFrom);
           const tele = await withTimeout(
             Promise.all([
@@ -1085,15 +1187,16 @@ const POST_HANDLER = withApiGuard(
                     ? 'partial'
                     : 'complete'
                   : 'failed',
-                /* A council member's personal portfolio is never filed under the council. */
-                orgId: portfolioAsk ? run.orgId : orgId,
+                orgId: filedUnder,
                 snapshot,
+                dashboard,
                 controls,
                 parentRunId,
                 attachmentName: attachment ? attachName : null,
+                execution: requestId ? runTry : null,
               }),
               /* Shared memory holds public evidence of public runs only (data-scope.js). */
-              answered ? rememberRun(admin, run, madeFrom) : null,
+              answered && held ? rememberRun(admin, run, madeFrom) : null,
             ]),
             snapshot ? 4000 : 1500,
             'telemetry',
@@ -1119,6 +1222,9 @@ const POST_HANDLER = withApiGuard(
             refund: isGuest ? refundToken(runId, used) : null,
           });
         }
+        /* Cut off or failed: the same submission may be sent again (model-ledger.js). */
+        if (requestId && !superseded)
+          await endSubmission(runId, answered || portfolioNote ? 'done' : 'failed', runTry);
         clearInterval(beat);
         open = false;
         try {

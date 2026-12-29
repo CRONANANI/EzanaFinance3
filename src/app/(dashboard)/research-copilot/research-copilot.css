@@ -128,7 +128,6 @@
 
 /* Answer card */
 .rc-answer {
-  border: 1px solid var(--border-primary);
   background: var(--surface-card);
   border-radius: var(--radius-xl);
   padding: 22px;
@@ -187,8 +186,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid var(--border-primary);
-  background: var(--surface-card);
+  background: var(--surface-nested);
   border-radius: var(--radius-lg);
   padding: 10px 12px;
   margin-bottom: 6px;
@@ -227,7 +225,6 @@
 .rc-empty,
 .rc-error,
 .rc-loading {
-  border: 1px solid var(--border-primary);
   background: var(--surface-card);
   border-radius: var(--radius-xl);
   padding: 20px 22px;

@@ -3,8 +3,13 @@ const id = (n) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0'
 export const ORG_A = '11111111-1111-4111-8111-111111111111';
 export const ORG_B = '22222222-2222-4222-8222-222222222222';
 export const ORGS = {
-  [ORG_A]: { id: ORG_A, name: 'Council Alpha', university_name: 'Alpha University' },
-  [ORG_B]: { id: ORG_B, name: 'Council Beta', university_name: 'Beta University' },
+  [ORG_A]: {
+    id: ORG_A,
+    name: 'Council Alpha',
+    university_name: 'Alpha University',
+    is_active: true,
+  },
+  [ORG_B]: { id: ORG_B, name: 'Council Beta', university_name: 'Beta University', is_active: true },
 };
 const A = (n, key, extra = {}) => ({
   id: id(n),

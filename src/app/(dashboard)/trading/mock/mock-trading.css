@@ -212,8 +212,7 @@
   gap: 14px;
   padding: 20px 0;
   border-radius: var(--radius-lg);
-  background: var(--card-bg);
-  box-shadow: var(--shadow-sm);
+  background: transparent;
 }
 .mock-card-header,
 .mock-trade-panel-header {

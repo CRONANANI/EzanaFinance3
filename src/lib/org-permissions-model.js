@@ -10,7 +10,7 @@
  *     and never for themselves.
  *   - only the rights in ASSIGNABLE_PERMISSIONS.
  *   - a grant only for a right the grantor holds themselves (executives hold
- *     all eight), that is not already the member's role default, and that
+ *     them all), that is not already the member's role default, and that
  *     does something at the member's role.
  *   - a revoke of any stored extra, whoever granted it.
  */
@@ -68,6 +68,13 @@ export const RIGHTS = [
     description: 'Send items to the team from research and market pages.',
     usedIn: 'Send to team on Watchlist, Market analysis, Company research and articles.',
   },
+  {
+    key: 'manage_recruiting',
+    label: 'Manage recruiting',
+    description:
+      'See every applicant, assign interviewers and add accepted applicants as analysts.',
+    usedIn: 'Cohorts: Recruitment, only together with a manager role.',
+  },
 ];
 
 export const RIGHT_KEYS = RIGHTS.map((r) => r.key);
@@ -78,12 +85,12 @@ export const rightLabel = (key) => LABELS[key] || 'Unknown right';
 export const UNIVERSAL_RIGHT = 'upload_deliverables';
 export const MATRIX_RIGHTS = RIGHTS.filter((r) => r.key !== UNIVERSAL_RIGHT);
 
-/* Grants that open fund-wide data or the holdings book: confirmed first. */
-export const CONFIRM_RIGHTS = new Set(['manage_positions', 'view_analytics']);
+/* Grants that open fund-wide data, the holdings book or applicants' details: confirmed first. */
+export const CONFIRM_RIGHTS = new Set(['manage_positions', 'view_analytics', 'manage_recruiting']);
 
-/* The server reads these two only together with a manager role (executive or
+/* The server reads these only together with a manager role (executive or
    portfolio manager), so for an analyst a grant would do nothing. */
-const MANAGER_ONLY = new Set(['view_team_analytics', 'create_events']);
+const MANAGER_ONLY = new Set(['view_team_analytics', 'create_events', 'manage_recruiting']);
 const MANAGER_ROLES = new Set(['executive', 'portfolio_manager']);
 
 export const NA = 'N/A';

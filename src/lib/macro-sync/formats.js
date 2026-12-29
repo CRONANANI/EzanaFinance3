@@ -351,24 +351,66 @@ export function decodeJsonStat(js) {
 
 /* ------------------------------------------------------------------ Excel */
 
+/** Far above what the four publishers send, far below what would exhaust a function. */
+export const WORKBOOK_LIMITS = {
+  bytes: 25e6,
+  unpacked: 250e6,
+  files: 2000,
+  sheets: 100,
+  rows: 200000,
+};
+
+/** Refuse a file that is too large, or that would unpack into something too large. An .xlsx is a zip:
+    its directory, at the end, says how large every part becomes. */
+export function assertWorkbookSize(buffer, limits = WORKBOOK_LIMITS) {
+  const b = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer);
+  if (!b.length) throw new Error('workbook: empty file');
+  if (b.length > limits.bytes) throw new Error(`workbook: ${b.length} bytes is too large`);
+  if (b.length < 4 || b.readUInt32LE(0) !== 0x04034b50) return; // the old .xls format is not packed
+  const end = b.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
+  if (end < 0 || end + 22 > b.length) throw new Error('workbook: damaged file');
+  const files = b.readUInt16LE(end + 10);
+  let at = b.readUInt32LE(end + 16);
+  let unpacked = 0;
+  if (files > limits.files) throw new Error(`workbook: ${files} parts is too many`);
+  for (let i = 0; i < files; i += 1) {
+    if (at + 46 > b.length || b.readUInt32LE(at) !== 0x02014b50)
+      throw new Error('workbook: damaged file');
+    unpacked += b.readUInt32LE(at + 24);
+    if (unpacked > limits.unpacked) throw new Error('workbook: unpacks into too much data');
+    at += 46 + b.readUInt16LE(at + 28) + b.readUInt16LE(at + 30) + b.readUInt16LE(at + 32);
+  }
+}
+
 /**
- * Read a workbook (xlsx or legacy xls) into { sheetName: rows[][] }. Requires SheetJS
- * ('xlsx', installed from the npm registry, 0.18.5; the official CDN build, 0.20.3,
- * will replace it once it can be downloaded). Imported lazily so routes that never
- * parse Excel don't load it; only the four spreadsheet adapters (gpr, epu, wui,
- * pinksheet) use it.
+ * Read a workbook (xlsx or legacy xls) into { sheetName: rows[][] }. Uses SheetJS 0.20.3, the version
+ * without the known faults of the one named 'xlsx' on npm (0.18.5, GHSA-4r6h-8v6p-xvw6 and
+ * GHSA-5pgg-2g8v-p4x9). SheetJS itself no longer publishes there, so this is the '@e965/xlsx' copy of
+ * the official build, at one exact version. Imported lazily so routes that never parse Excel don't
+ * load it; only the four spreadsheet adapters (gpr, epu, wui, pinksheet) use it.
  */
 export async function readWorkbook(buffer) {
+  assertWorkbookSize(buffer);
   let XLSX;
   try {
-    XLSX = await import(/* webpackIgnore: true */ 'xlsx');
+    XLSX = await import(/* webpackIgnore: true */ '@e965/xlsx');
   } catch (e) {
     throw new Error(
-      `SheetJS ('xlsx') could not be loaded; run npm install so the xlsx dependency in package.json is present (${e.code || e.message})`,
+      `SheetJS ('@e965/xlsx') could not be loaded; run npm install (${e.code || e.message})`,
     );
   }
   const lib = XLSX.read ? XLSX : XLSX.default;
-  const wb = lib.read(buffer, { type: 'buffer', cellDates: false });
+  /* Values only: no formulas, markup, styles or macros are read. */
+  const wb = lib.read(buffer, {
+    type: 'buffer',
+    cellDates: false,
+    cellFormula: false,
+    cellHTML: false,
+    bookVBA: false,
+    sheetRows: WORKBOOK_LIMITS.rows,
+  });
+  if (wb.SheetNames.length > WORKBOOK_LIMITS.sheets)
+    throw new Error(`workbook: ${wb.SheetNames.length} sheets is more than any source publishes`);
   const out = {};
   for (const name of wb.SheetNames) {
     out[name] = lib.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null });

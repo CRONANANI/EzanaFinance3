@@ -12,15 +12,6 @@
 .opp-top {
   column-gap: 20px;
 }
-.opp-page .tcc-kpi {
-  padding: 0 16px;
-}
-.opp-page .tcc-kpi:nth-child(4n + 1) {
-  padding-left: 0;
-}
-.opp-page .tcc-kpi__icon.tcc-warn {
-  color: var(--warning);
-}
 .opp-actions {
   gap: 12px 20px;
 }

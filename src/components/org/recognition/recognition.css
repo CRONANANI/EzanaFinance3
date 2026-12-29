@@ -7,17 +7,6 @@
    ============================================================================ */
 
 /* ── Figures: five cells, wrapping by the page width ─────────────────────── */
-.orc-page .orc-kpistrip {
-  grid-template-columns: repeat(5, auto);
-}
-.orc-page .orc-kpistrip .tcc-kpi:nth-child(4n + 1) {
-  padding-left: 24px;
-  border-left: 1px solid var(--ez-rule);
-}
-.orc-page .orc-kpistrip .tcc-kpi:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
 .orc-kpiname {
   max-width: 120px;
   overflow: hidden;
@@ -582,19 +571,6 @@
     border-top: 0;
   }
 }
-@container tcc (max-width: 860px) {
-  .orc-page .orc-kpistrip {
-    grid-template-columns: repeat(3, auto);
-  }
-  .orc-page .orc-kpistrip .tcc-kpi:nth-child(4n + 1) {
-    padding-left: 24px;
-    border-left: 1px solid var(--ez-rule);
-  }
-  .orc-page .orc-kpistrip .tcc-kpi:nth-child(3n + 1) {
-    padding-left: 0;
-    border-left: 0;
-  }
-}
 @container tcc (max-width: 760px) {
   .orc-body {
     display: flex;
@@ -617,21 +593,6 @@
     margin-top: 20px;
     padding-top: 20px;
     border-top: 1px solid var(--ez-rule);
-  }
-}
-@container tcc (max-width: 620px) {
-  .orc-page .orc-kpistrip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .orc-page .orc-kpistrip .tcc-kpi,
-  .orc-page .orc-kpistrip .tcc-kpi:nth-child(4n + 1),
-  .orc-page .orc-kpistrip .tcc-kpi:nth-child(3n + 1) {
-    padding: 0 0 0 16px;
-    border-left: 1px solid var(--ez-rule);
-  }
-  .orc-page .orc-kpistrip .tcc-kpi:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
   }
 }
 @container orcmain (max-width: 560px) {

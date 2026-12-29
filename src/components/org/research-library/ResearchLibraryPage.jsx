@@ -15,6 +15,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Dropdown, MenuItem, VisuallyHidden } from '@/components/ds';
@@ -53,18 +54,6 @@ import '@/components/org/command-center/command-center.css';
 import './research-library.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
-
-function Kpi({ icon, label, loading, tone, title, children }) {
-  return (
-    <div className="tcc-kpi" role="listitem" title={title}>
-      <i className={`bi ${icon} tcc-kpi__icon${tone ? ` tcc-${tone}` : ''}`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${tone ? ` tcc-${tone}` : ''}`}>
-        {loading ? <Skel w={40} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
 
 function Notice({ children }) {
   return (
@@ -328,7 +317,7 @@ export function ResearchLibraryPage({ initialData = null, sampleViewer = false, 
       {/* Row 1: the five figures and the page actions */}
       <div className="tcc-top orl-top">
         <div className="tcc-kpis" aria-busy={loading || undefined}>
-          <div className="tcc-kpistrip orl-kpis" role="list" aria-label="Library figures">
+          <div className="ds-smetrics" role="list" aria-label="Library figures">
             <Kpi
               icon="bi-journal-check"
               label="Published"

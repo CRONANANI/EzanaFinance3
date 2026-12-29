@@ -1,35 +1,44 @@
 name: CodeQL
 
+# Code scanning. On every push and pull request it runs inside CI, behind "Release gate" (ci.yml calls this
+# file). Once a week it also runs by itself, because the rules it scans with keep improving.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_call:
   schedule:
-    # Weekly, Monday 09:30 UTC (offset from the security-audit cron).
     - cron: '30 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   analyze:
-    name: Analyze JavaScript/TypeScript
+    name: JavaScript and TypeScript
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     permissions:
-      security-events: write
-      packages: read
-      actions: read
       contents: read
+      actions: read
+      security-events: write # to list what it finds under Security, Code scanning
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063 # v3.39.7
         with:
           languages: javascript-typescript
-          # Default query suite — do not hand-roll queries (Forge Lite rule).
+          # GitHub's own set of rules. Our own rules about councils, sharing and administrators are tests.
 
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
+      - name: Analyze
+        uses: github/codeql-action/analyze@107d1bed955603d0450c957e04541fd3660ec063 # v3.39.7
         with:
           category: '/language:javascript-typescript'
+          output: codeql-results
+
+      - name: Nothing serious that is not accepted
+        # High and critical findings close the gate. The accepted ones, each with a reason, an owner and an
+        # end date: scripts/codeql-accepted.json.
+        run: node scripts/check-codeql.mjs codeql-results

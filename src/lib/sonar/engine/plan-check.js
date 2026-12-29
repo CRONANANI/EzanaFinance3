@@ -85,10 +85,12 @@ export function checkPlan(plan, frame, resolution = {}, { composed = false } = {
     ),
   ];
   const notices = [];
-  if (frame.unsupported.length)
+  if (frame.unsupported.length) {
+    const near = frame.unsupported.find((l) => l.nearest)?.nearest;
     notices.push(
-      `Ezana has no ${list(frame.unsupported.map((l) => l.label))}. This answer uses the nearest evidence: ${frame.unsupported[0].nearest}.`,
+      `Ezana has no ${list(frame.unsupported.map((l) => l.label))}.${near ? ` This answer uses the nearest evidence: ${near}.` : ' That part is not answered.'}`,
     );
+  }
   if (locked.length)
     notices.push(
       `Your plan does not include ${list(locked)}, so that part is answered without ${locked.length > 1 ? 'them' : 'it'}.`,

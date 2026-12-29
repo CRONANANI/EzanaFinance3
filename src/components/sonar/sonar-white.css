@@ -75,15 +75,12 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
 }
 
 /* ── 3. Card material ─────────────────────────────────────────────────────────────────── */
-/* The answer frame's sections (adaptive reports, briefs): translucent white with a hairline
-   and the lightest shadow. The background is translucent, never the element: text, numbers
+/* The answer frame's sections (adaptive reports, briefs): translucent white on the Sonar
+   ground, with no outline and no shadow (Dec 28 2026). The background is translucent, never the element: text, numbers
    and chart lines stay at full strength. */
 .sonar-theme .san.ssk :is(.sxb-hero, .sxb-takeaways, .sxb-block),
 .sonar-theme .san .sxb-block {
   background: var(--san-card);
-  box-shadow:
-    0 0 0 1px var(--sonar-border-subtle),
-    var(--sonar-card-shadow);
 }
 /* A card that draws a chart gets the plot surface: more opaque, so a backdrop dot can never
    be read as an observation or confused with a gridline. */
@@ -226,7 +223,6 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
    emerald surface. */
 .sonar-theme .san .san-cta {
   background: var(--sonar-accent-subtle);
-  box-shadow: 0 0 0 1px var(--sonar-border-subtle);
 }
 /* Locked research sections: plainly locked, still readable. */
 .sonar-theme .san .san-link.is-locked {

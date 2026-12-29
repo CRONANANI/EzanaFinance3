@@ -2,9 +2,9 @@
 
 /**
  * US Equities Portfolio workspace (Dec 6 2026): the Portfolio view of /company-research.
- * One research surface instead of four calculator cards: controls, snapshot, performance
- * against a benchmark, allocation, risk diagnostics, stress testing, allocation models,
- * Monte Carlo, the holdings table and deterministic observations.
+ * Order (Dec 28 2026): controls, five summary metrics, performance against a benchmark, then
+ * allocation and observations beside risk, the holdings table, and the three modeling tools in
+ * one tabbed section.
  *
  * Every figure comes from the reader's selected portfolio (connected, mock, or the
  * clearly labelled sample). Sources are never combined. History, benchmark and risk load
@@ -14,6 +14,12 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { EzDropdown } from '@/components/ui/ez-dropdown';
 import { Spinner } from '@/components/ds/Spinner';
+import { ActionButton } from '@/components/ds';
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
+import { DateSelector } from '@/components/ui/DateSelector';
+import { SeriesLegend } from '@/components/charts/SeriesLegend';
+import { PortfolioComparisonChart } from '@/components/home/PortfolioComparisonChart';
+import { indexColor } from '@/lib/home/comparison-rows';
 import { useAskSonar } from '@/components/watchlist/monitor/useAskSonar';
 import { modelVisible } from '@/lib/research/research-filters';
 import {
@@ -26,9 +32,9 @@ import {
   observations,
   seriesBasis,
   snapshot,
+  stalePrices,
 } from '@/lib/portfolio-research/model';
 import { usePortfolioResearch } from './usePortfolioResearch';
-import { PerformanceChart } from './PerformanceChart';
 import {
   Allocation,
   Head,
@@ -36,10 +42,9 @@ import {
   Observations,
   RiskDiagnostics,
   StateLine,
-  TextToggle,
 } from './Sections';
-import { MonteCarloSection, OptimizationSection, StressSection } from './ModelSections';
-import { NA, day, money, pct, pts, stamp, tone } from './format';
+import { ModelingWorkspace } from './ModelSections';
+import { NA, day, isStale, money, pct, pts, stamp, sign, tick } from './format';
 import { useSonarPageFacts } from '@/components/sonar/companion/SonarCompanionContext';
 import { holdingFacts, withRiskFindings } from '@/lib/sonar/companion/page-findings';
 import './portfolio-workspace.css';
@@ -83,16 +88,6 @@ function exportCsv(positions, invested, label) {
   URL.revokeObjectURL(url);
 }
 
-function Kpi({ label, children, sub }) {
-  return (
-    <div className="pfw-kpi">
-      <dt>{label}</dt>
-      <dd className="pfw-kpi__v">{children}</dd>
-      {sub ? <dd className="pfw-kpi__s">{sub}</dd> : null}
-    </div>
-  );
-}
-
 function EmptyChoice({ hasMock, onPick }) {
   return (
     <section className="pfw-empty" aria-labelledby="pfw-empty-h">
@@ -103,9 +98,9 @@ function EmptyChoice({ hasMock, onPick }) {
         Portfolio research runs on holdings you choose. Nothing is filled in for you.
       </p>
       <div className="pfw-empty__actions">
-        <Link href="/home" className="pfw-run">
-          <i className="bi bi-link-45deg" aria-hidden="true" /> Connect a brokerage on Home
-        </Link>
+        <ActionButton variant="primary" icon="bi-link-45deg" href="/home">
+          Connect a brokerage on Home
+        </ActionButton>
         {hasMock ? (
           <button
             type="button"
@@ -133,10 +128,18 @@ function EmptyChoice({ hasMock, onPick }) {
   );
 }
 
-export function PortfolioWorkspace({ filters, onOpenCompany, onSelection }) {
+export function PortfolioWorkspace({
+  filters,
+  onOpenCompany,
+  onSelection,
+  query = '',
+  onQuery,
+  onHoldings,
+}) {
   const [picked, setPicked] = useState(null);
   const [benchmark, setBenchmark] = useState('SPY');
   const [period, setPeriod] = useState('1Y');
+  const [showBench, setShowBench] = useState(true);
   const askSonar = useAskSonar();
 
   /* The source is the reader's choice; the default is the first real one available. */
@@ -157,6 +160,11 @@ export function PortfolioWorkspace({ filters, onOpenCompany, onSelection }) {
     mockN ? { value: 'mock', label: `${SOURCES.mock} (${mockN})` } : null,
     { value: 'sample', label: SOURCES.sample },
   ].filter(Boolean);
+
+  /* The page's search looks through the holdings shown here. */
+  useEffect(() => {
+    onHoldings?.(d.positions);
+  }, [onHoldings, d.positions]);
 
   const snap = useMemo(() => snapshot(d.positions, d.cash), [d.positions, d.cash]);
   const alloc = useMemo(() => allocation(d.positions, 'sector'), [d.positions]);
@@ -215,17 +223,27 @@ export function PortfolioWorkspace({ filters, onOpenCompany, onSelection }) {
       : null,
   );
   const basis = seriesBasis(source, d.series.body);
+  /* The Home chart's rows: percent from the first shared day, and the account value behind it. */
+  const rows = useMemo(
+    () =>
+      (cmp?.rows || []).map((r) => ({
+        at: r.day,
+        value: r.value,
+        portfolio: r.portfolio * 100,
+        ...(r.benchmark == null ? null : { bench: r.benchmark * 100 }),
+      })),
+    [cmp],
+  );
+  const stale = useMemo(() => stalePrices(d.positions, isStale), [d.positions]);
   const obs = useMemo(
     () => observations({ snap, alloc, risk: d.risk.status === 'ready' ? d.risk.data : null }),
     [snap, alloc, d.risk],
   );
   const benchLabel = BENCHMARKS.find((b) => b.value === benchmark)?.label || benchmark;
   const models = filters?.portfolio?.models || [];
-  const optModels = ['mpt', 'bl'].filter((m) =>
-    modelVisible(models, m === 'bl' ? 'black_litterman' : 'mpt'),
-  );
-
-  if (!ready) {
+  /* Only the first load blanks the page: a refresh keeps the holdings, and any modeling results,
+     in place while it reads. */
+  if (!ready && !d.positions.length) {
     return (
       <div className="pfw" aria-busy="true">
         <StateLine loading>Loading your portfolios</StateLine>
@@ -246,61 +264,59 @@ export function PortfolioWorkspace({ filters, onOpenCompany, onSelection }) {
   const relative =
     source === 'mock' && cmp?.benchmarkPct != null ? cmp.portfolioPct - cmp.benchmarkPct : null;
 
+  const benchName = benchLabel.replace(/ \([A-Z]+\)$/, '');
+  const span = rows.length ? (Date.parse(cmp.to) - Date.parse(cmp.from)) / 86400000 : 0;
+  const lines = [
+    {
+      key: 'portfolio',
+      label: 'Portfolio',
+      color: 'var(--emerald)',
+      pct: cmp?.portfolioPct,
+      on: true,
+    },
+    ...(cmp?.benchmarkAligned
+      ? [
+          {
+            key: 'bench',
+            label: benchName,
+            color: indexColor('S&P 500'),
+            pct: cmp.benchmarkPct,
+            on: showBench,
+          },
+        ]
+      : []),
+  ].map((l) => ({ ...l, pctText: pct(l.pct, 1, { sign: true }), disabled: l.pct == null }));
+
   return (
     <div className="pfw">
       <div className="pfw-controls" role="toolbar" aria-label="Portfolio controls">
-        <div className="pfw-ctrl">
-          <span className="pfw-cap">Portfolio</span>
-          <EzDropdown
-            size="sm"
-            label="Portfolio"
-            value={source}
-            options={options}
-            onChange={setPicked}
-          />
-        </div>
-        <div className="pfw-ctrl">
-          <span className="pfw-cap">Benchmark</span>
-          <EzDropdown
-            size="sm"
-            label="Benchmark"
-            value={benchmark}
-            options={BENCHMARKS}
-            onChange={setBenchmark}
-            disabled={sample}
-          />
-        </div>
-        <div className="pfw-ctrl">
-          <span className="pfw-cap">Period</span>
-          <TextToggle
-            label="Analysis period"
-            options={PERIODS.map((p) => [p, p])}
-            value={activePeriod}
-            onChange={setPeriod}
-            disabled={PERIODS.filter((p) => !periods.includes(p))}
-          />
-        </div>
-        <span className="pfw-ctrl pfw-muted">
-          {d.series.status === 'loading' || d.risk.status === 'loading' ? (
-            <Spinner size={12} />
-          ) : (
-            <i className="bi bi-clock" aria-hidden="true" />
-          )}
-          {sample ? 'Illustrative values' : `Read ${stamp(d.holdings.readAt) || NA}`}
-        </span>
+        <EzDropdown label="Portfolio" value={source} options={options} onChange={setPicked} />
+        <EzDropdown
+          label="Benchmark"
+          value={benchmark}
+          options={BENCHMARKS}
+          onChange={setBenchmark}
+          disabled={sample}
+        />
         <div className="pfw-actions">
+          <span className="pfw-read">
+            {d.series.status === 'loading' || d.risk.status === 'loading' ? (
+              <Spinner size={12} />
+            ) : (
+              <i className="bi bi-clock" aria-hidden="true" />
+            )}
+            {sample ? 'Illustrative values' : `Read ${stamp(d.holdings.readAt) || NA}`}
+          </span>
           <button type="button" data-native-button className="pfw-act" onClick={d.refresh}>
             <i className="bi bi-arrow-clockwise" aria-hidden="true" /> Refresh
           </button>
-          <button
-            type="button"
-            data-native-button
-            className="pfw-act"
+          <ActionButton
+            icon="bi-download"
             onClick={() => exportCsv(d.positions, snap.invested, SOURCES[source])}
             disabled={!d.positions.length}
           >
-            <i className="bi bi-download" aria-hidden="true" /> Export
-          </button>
+            Export
+          </ActionButton>
         </div>
       </div>
 
@@ -314,83 +330,114 @@ export function PortfolioWorkspace({ filters, onOpenCompany, onSelection }) {
         </p>
       ) : null}
 
-      <dl className="pfw-kpis">
-        <Kpi
-          label={sample ? 'Sample value' : 'Market value'}
-          sub={
-            sample
-              ? 'Illustrative'
-              : `${snap.count} holdings${snap.cash > 0 ? `, ${money(snap.cash)} cash` : ''}${snap.oldestPrice ? `, prices as of ${day(snap.oldestPrice)}` : ''}`
-          }
-        >
-          <span className="ds-num">{money(snap.total)}</span>
-        </Kpi>
-        <Kpi
-          label={`${activePeriod} change`}
-          sub={
-            cmp?.portfolioPct != null
-              ? basis.returnKind
-              : sample
-                ? 'No history for the sample'
-                : 'Needs value history'
-          }
-        >
-          <span className={`ds-num ${tone(cmp?.portfolioPct)}`}>
+      <div>
+        <SummaryMetrics label="Portfolio summary">
+          <SummaryMetric
+            label={sample ? 'Sample value' : 'Market value'}
+            context={
+              sample
+                ? 'Illustrative'
+                : `${snap.count} holding${snap.count === 1 ? '' : 's'}${snap.cash > 0 ? `, ${money(snap.cash)} cash` : ''}`
+            }
+          >
+            {money(snap.total)}
+          </SummaryMetric>
+          <SummaryMetric
+            label={activePeriod === 'ALL' ? 'Change, all history' : `${activePeriod} change`}
+            tone={sign(cmp?.portfolioPct)}
+            na={cmp?.portfolioPct == null}
+            context={
+              cmp?.portfolioPct != null
+                ? source === 'mock'
+                  ? 'Simulated return'
+                  : 'Account value, with cash flows'
+                : sample
+                  ? 'No history for the sample'
+                  : 'Needs value history'
+            }
+          >
             {pct(cmp?.portfolioPct, 1, { sign: true })}
-          </span>
-        </Kpi>
-        <Kpi
-          label={`vs ${benchmark}`}
-          sub={
-            relative != null
-              ? `${benchmark} ${pct(cmp.benchmarkPct, 1, { sign: true })}, same days`
-              : source === 'connected'
-                ? 'Not compared: account value includes deposits and withdrawals'
-                : 'Needs portfolio and benchmark history'
-          }
-        >
-          <span className={`ds-num ${tone(relative)}`}>{pts(relative)}</span>
-        </Kpi>
-        <Kpi
-          label="Gain on cost"
-          sub={
-            snap.gainOnCost != null
-              ? `Against recorded cost basis${snap.costCoverage < 1 ? `, ${Math.round(snap.costCoverage * 100)}% of holdings` : ''}; not a time-weighted return`
-              : 'No cost basis recorded'
-          }
-        >
-          <span className={`ds-num ${tone(snap.gainOnCostPct)}`}>
+          </SummaryMetric>
+          <SummaryMetric
+            label={`vs ${benchName}`}
+            tone={sign(relative)}
+            na={relative == null}
+            context={
+              relative != null
+                ? `${benchmark} ${pct(cmp.benchmarkPct, 1, { sign: true })}, same days`
+                : source === 'connected'
+                  ? 'Not compared'
+                  : 'Needs shared history'
+            }
+          >
+            {pts(relative)}
+          </SummaryMetric>
+          <SummaryMetric
+            label="Gain on cost"
+            tone={sign(snap.gainOnCostPct)}
+            na={snap.gainOnCostPct == null}
+            context={
+              snap.gainOnCost == null
+                ? 'No cost basis recorded'
+                : snap.costCoverage < 1
+                  ? `Recorded cost, ${Math.round(snap.costCoverage * 100)}% of holdings`
+                  : 'Recorded cost basis'
+            }
+          >
             {pct(snap.gainOnCostPct, 1, { sign: true })}
-          </span>
-        </Kpi>
-        <Kpi label="Largest position" sub={`Top five ${pct(snap.top5)} of invested value`}>
-          <span className="ds-num">
+          </SummaryMetric>
+          <SummaryMetric label="Largest position" context="Of invested value" na={!snap.largest}>
             {snap.largest
               ? `${snap.largest.ticker || snap.largest.name} ${pct(snap.largest.weight)}`
               : NA}
-          </span>
-        </Kpi>
-      </dl>
+          </SummaryMetric>
+        </SummaryMetrics>
+        <p className="pfw-note pfw-context">
+          {stale.count ? (
+            <span className="pfw-warn">
+              <i className="bi bi-exclamation-triangle" aria-hidden="true" /> Prices for{' '}
+              {stale.count === stale.total ? 'all' : `${stale.count} of`} {stale.total} holdings are
+              stale: last recorded {stale.sameDay ? 'on' : 'as early as'} {day(stale.oldest)}.
+            </span>
+          ) : snap.oldestPrice ? (
+            <span>Prices as of {day(snap.oldestPrice)}.</span>
+          ) : null}
+          {cmp?.portfolioPct != null ? <span>{basis.returnKind}.</span> : null}
+          {source === 'connected' ? (
+            <span>
+              Not compared with a benchmark: account value includes deposits and withdrawals.
+            </span>
+          ) : null}
+          {snap.gainOnCost != null ? (
+            <span>
+              Gain on cost is current value against recorded cost, not a time-weighted return.
+            </span>
+          ) : null}
+          {snap.top5 != null ? (
+            <span>The top five holdings are {pct(snap.top5)} of invested value.</span>
+          ) : null}
+        </p>
+      </div>
 
       <section className="pfw-sec" aria-labelledby="pfw-perf-h">
         <Head
           id="pfw-perf-h"
-          title="Performance"
+          title="Portfolio performance"
           sub={
             cmp?.rows?.length
               ? `${basis.label}. Cumulative % change, ${day(cmp.from)} to ${day(cmp.to)}`
               : 'Cumulative % change against the benchmark'
           }
         >
-          {cmp?.rows?.length ? (
-            <span className="pfw-legend" aria-hidden="true">
-              <span className="pfw-legend__p" /> Portfolio
-              {cmp.benchmarkAligned ? (
-                <>
-                  <span className="pfw-legend__b" /> {benchLabel}
-                </>
-              ) : null}
-            </span>
+          {rows.length ? (
+            <DateSelector
+              ranges={PERIODS}
+              value={activePeriod}
+              onChange={setPeriod}
+              showCustomDateButton={false}
+              disabledRanges={PERIODS.filter((p) => !periods.includes(p))}
+              size="xs"
+            />
           ) : null}
         </Head>
         {sample ? (
@@ -402,16 +449,43 @@ export function PortfolioWorkspace({ filters, onOpenCompany, onSelection }) {
           <StateLine loading>Loading value history</StateLine>
         ) : d.series.status === 'error' ? (
           <StateLine onRetry={d.refresh}>Value history could not be read just now.</StateLine>
-        ) : d.series.status === 'unsupported' || !cmp?.rows?.length ? (
+        ) : d.series.status === 'unsupported' || !rows.length ? (
           <StateLine>
             Not enough recorded history to chart performance yet. Daily snapshots build it over
             time; a curve is not reconstructed from today&apos;s holdings.
           </StateLine>
         ) : (
           <>
-            <PerformanceChart rows={cmp.rows} benchmarkLabel={benchLabel} />
+            <div className="pfw-legend">
+              <SeriesLegend
+                items={lines}
+                onToggle={(key) => key === 'bench' && setShowBench((v) => !v)}
+              />
+            </div>
+            <PortfolioComparisonChart
+              data={rows}
+              series={lines
+                .filter((l) => l.on)
+                .map((l) => ({
+                  key: l.key,
+                  label: l.label,
+                  color: l.color,
+                  lead: l.key === 'portfolio',
+                }))}
+              timeframe={activePeriod}
+              showRanges={false}
+              showChip={false}
+              formatTick={(at) => tick(at, span)}
+              formatDate={(at) => day(at)}
+              detail={(row, key) =>
+                key === 'portfolio' ? money(row.value, { compact: false }) : null
+              }
+              summary={`Portfolio ${lines[0].pctText} from ${day(cmp.from)} to ${day(cmp.to)}${lines[1] ? `, ${benchName} ${lines[1].pctText}` : ''}.`}
+              height={320}
+            />
             <p className="pfw-note">
               Both lines start at 0% on the first day both have a close, using days both observed.
+              The period also sets the change and benchmark figures above.
               {d.bench.status === 'error'
                 ? ' The benchmark could not be read just now; the portfolio is shown alone.'
                 : ''}
@@ -421,22 +495,17 @@ export function PortfolioWorkspace({ filters, onOpenCompany, onSelection }) {
         )}
       </section>
 
-      <div className="pfw-row">
-        <Allocation positions={d.positions} sectorsState={d.sectors.status} />
-        <RiskDiagnostics risk={d.risk} snap={snap} source={source} onRetry={d.retryRisk} />
+      {/* Two independent stacks: neither column is stretched to the height of the other. */}
+      <div className="pfw-columns">
+        <div className="pfw-stackcol">
+          <Allocation positions={d.positions} sectorsState={d.sectors.status} />
+          {sample ? null : <Observations items={obs} onAsk={askSonar} />}
+        </div>
+        <div className="pfw-stackcol">
+          <RiskDiagnostics risk={d.risk} snap={snap} source={source} onRetry={d.retryRisk} />
+        </div>
       </div>
 
-      {modelVisible(models, 'stress') ? (
-        <StressSection positions={d.positions} sample={sample} />
-      ) : null}
-      {optModels.length ? (
-        <OptimizationSection positions={d.positions} cash={d.cash} models={optModels} />
-      ) : null}
-      {modelVisible(models, 'monte_carlo') ? (
-        <MonteCarloSection key={source} startValue={snap.total} />
-      ) : null}
-
-      <Observations items={sample ? [] : obs} onAsk={askSonar} />
       <HoldingsTable
         positions={d.positions}
         invested={snap.invested}
@@ -444,16 +513,19 @@ export function PortfolioWorkspace({ filters, onOpenCompany, onSelection }) {
         onOpen={onOpenCompany || (() => {})}
         onAsk={askSonar}
         sample={sample}
+        stale={stale}
+        query={query}
+        onQuery={onQuery}
       />
 
-      <section className="pfw-sec pfw-sec--quiet" aria-labelledby="pfw-attr-h">
-        <Head id="pfw-attr-h" title="Attribution" />
-        <p className="pfw-note">
-          Not shown: contribution over a period needs historical weights or transactions for each
-          holding. Applying today&apos;s weights to past returns would misstate it. The holdings
-          table shows each position&apos;s gain on cost instead.
-        </p>
-      </section>
+      <ModelingWorkspace
+        key={source}
+        models={models}
+        positions={d.positions}
+        cash={d.cash}
+        startValue={snap.total}
+        sample={sample}
+      />
     </div>
   );
 }

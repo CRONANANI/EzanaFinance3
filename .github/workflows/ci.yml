@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+# Reads the code and nothing else. A pull request from a fork gets no secret here: this file uses none.
+permissions:
+  contents: read
+
 # Cancel an in-flight run when a new commit lands on the same ref so a quick
 # follow-up push doesn't keep an old run alive.
 concurrency:
@@ -19,20 +23,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node 22
-        uses: actions/setup-node@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          node-version: 22
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-
-      - name: Security audit
-        run: npm audit --audit-level=high
-        continue-on-error: true
 
       - name: Prettier (check formatting on adopted paths)
         # Phase 1 introduces Prettier incrementally. `format:check` only
@@ -66,6 +68,10 @@ jobs:
         # and the pending hand-review list are documented at the top of the
         # script.
         run: npm run lint:branding
+
+      # Component cards have no outline and no shadow (docs/EZANA_DESIGN_SYSTEM.md, section 4).
+      - name: Borderless card guard
+        run: npm run lint:cards && node --no-warnings --test scripts/check-card-borders-rules.mjs
 
       - name: Type scale ratchet
         # Per-file counts of sub-11px text, 800/900 weights and raw caps
@@ -112,6 +118,11 @@ jobs:
         # peter-thiel-2026 page is exempt.
         run: npm run check:echo-stats
 
+      - name: Echo articles follow the editorial system
+        # One layout, shared components, charts from the registry only, and sound
+        # data behind every figure (docs/EZANA_ECHO_EDITORIAL_DESIGN_SYSTEM.md).
+        run: npm run check:echo-editorial
+
       - name: Landing signal snippets are unique per dimension
         # The "Your portfolio" card shows the three snippets of the dimension
         # on screen; no signal may repeat across the seven dimensions.
@@ -129,6 +140,26 @@ jobs:
         # a feature PR. Treat the output as an inventory to review.
         run: npm run lint:dead
         continue-on-error: true
+
+  tests:
+    name: Regression tests
+    # Its own job: a badly formatted document stopped every test from running on December 28, 2026.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
 
       - name: PostgreSQL with pgvector for the database suites
         # The RLS, reliability and org-guard suites apply the real migrations to
@@ -170,12 +201,14 @@ jobs:
       REQUIRE_PG: '1'
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node 22
-        uses: actions/setup-node@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          node-version: 22
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -207,7 +240,7 @@ jobs:
         # Every suite runs even when one fails, so one failure does not hide another.
         run: |
           failed=0
-          for s in security-invariants admin-security app-context fail-closed council-governance sonar-scope security security-db rls middleware oauth-gate partner sonar-portfolio-db sonar-quota-exempt; do
+          for s in security-invariants protected-resources admin-security app-context fail-closed council-governance sonar-scope security security-db security-db-final security-watch codeql-gate staging rls middleware oauth-gate partner sonar-portfolio-db sonar-quota-exempt sonar-model-usage sonar-stored-access; do
             npm run "test:$s" || { echo "::error::test:$s failed"; failed=1; }
           done
           exit $failed
@@ -218,12 +251,14 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node 22
-        uses: actions/setup-node@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          node-version: 22
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -258,14 +293,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
 
-      - name: Set up Node 22
-        uses: actions/setup-node@v4
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -280,3 +316,97 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: npm run learning:policy
+
+  dependencies:
+    name: Dependency weaknesses
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: No critical or high weakness that reaches the app
+        # The few accepted ones, why, and until when: scripts/check-dependencies.mjs.
+        run: npm run check:dependencies
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      VERSION: 8.30.1
+      SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Gitleaks
+        # Beside our own check (test:security-invariants). Values are never printed. A line that only looks
+        # like a secret carries "gitleaks:allow".
+        run: |
+          curl -fsSL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v$VERSION/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA256  /tmp/gitleaks.tgz" | sha256sum -c -
+          tar xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          /tmp/gitleaks dir . --no-banner --redact --verbose
+
+  code-scanning:
+    name: Code scanning
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    uses: ./.github/workflows/codeql.yml
+
+  new-dependencies:
+    name: New dependencies
+    # What a pull request adds or changes. On a push there is nothing to compare, and it passes by itself.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: No new weakness and no licence that binds our own code
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+        with:
+          fail-on-severity: high
+          deny-licenses: AGPL-3.0-only, AGPL-3.0-or-later, GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, SSPL-1.0
+
+  release-gate:
+    name: Release gate
+    # The one check Vercel waits for before it gives ezana.world a new version (docs/security/RELEASES.md).
+    # It passes only when every job above it passed: skipped and cancelled count as no.
+    if: always()
+    needs:
+      [
+        format-and-lint,
+        tests,
+        security,
+        build,
+        sonar-learning,
+        dependencies,
+        secrets,
+        code-scanning,
+        new-dependencies,
+      ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done

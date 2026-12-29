@@ -68,7 +68,7 @@ test('the Sector view leads with the heatmap card, keeps the theme panel and the
   const v = read('src/components/research/market/SectorView.jsx');
   assert.match(v, /<PinnableCard cardId="sector-heatmap"/);
   assert.match(v, /<SectorReturnHeatmap/);
-  assert.match(v, /<ObsidianPanel \/>/);
+  assert.doesNotMatch(v, /ObsidianPanel/, 'the theme panel is not shown in this view');
   assert.match(v, /<SectorDetailModal/);
   assert.match(v, /range=\{modal\?\.period/, 'the panel opens at the period being viewed');
   assert.match(

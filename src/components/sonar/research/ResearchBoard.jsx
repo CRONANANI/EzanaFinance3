@@ -89,6 +89,8 @@ import { snapshotFromModel } from '@/lib/sonar/valuation/history';
 import { exploreValuationAction } from '@/lib/sonar/ping-board';
 import { anchorCells, canRender, sectionId } from '@/lib/sonar/answer-sections';
 import { composeDashboard, validateDashboardSpec } from '@/lib/sonar/dashboard/compose';
+import { boardPanels } from '@/lib/sonar/presentation/board-panels';
+import { AnswerComponent } from '@/components/sonar/answer/AnswerParts';
 import { SonarCardBoundary } from '@/components/sonar/dashboard/SonarCardBoundary';
 import { SonarCompositionInspector } from '@/components/sonar/dashboard/SonarCompositionInspector';
 import { ValuationPartCard } from '@/components/sonar/dashboard/ValuationPartCard';
@@ -1641,6 +1643,31 @@ export default function ResearchBoard({
         candidate: { ...techCand, preferSpan: { wide: 12, min: 8, mid: 6, minHeight: 360 } },
       }
     : null;
+  /* Dec 28 2026: the components the side widget draws, for what this board does not chart itself
+     (presentation/board-panels.js). A screen or a correlation answer has its own cards. */
+  const panelCells =
+    activity || screenA || corrSection
+      ? []
+      : boardPanels(state, {
+          drawn: [...(state.analysis?.visualizations || []), ...chartItems.map((i) => i.vis)]
+            .map((v) => v?.id)
+            .filter(Boolean),
+          price: Boolean(techCell),
+          valuation: Boolean(valuationModel),
+        }).map((c) => ({
+          id: `panel:${c.id}`,
+          section: 'charts',
+          span: 6,
+          min: 4,
+          node: (
+            <div className="srb-card">
+              <div className="sda">
+                <AnswerComponent c={c} />
+              </div>
+            </div>
+          ),
+          candidate: { type: 'answer_panel', title: c.title || null },
+        }));
   const composedPool = activity
     ? []
     : [
@@ -1658,6 +1685,7 @@ export default function ResearchBoard({
         ),
         ...partCells,
         techCell,
+        ...panelCells,
         ...chartItems.map((item) => ({
           id: `chart:${item.id}`,
           section: 'charts',

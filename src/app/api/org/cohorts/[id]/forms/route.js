@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { withApiGuard } from '@/lib/api-guard';
-import { getUserClient } from '@/lib/supabase';
-import { getCurrentOrgMember, assertOrgRole } from '@/lib/org-trading-server';
+import { getAdminClient, getUserClient } from '@/lib/supabase';
+import { getCurrentOrgMember } from '@/lib/org-trading-server';
+import { isRecruiter } from '@/lib/org-interviewers';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-const MANAGER_ROLES = ['executive', 'portfolio_manager'];
 const FIELD_KINDS = ['short_text', 'long_text', 'dropdown', 'file', 'ticker'];
 
 async function resolveParams(context) {
@@ -39,7 +39,9 @@ export const GET = withApiGuard(
     if (!member) return NextResponse.json({ error: 'Not an org member' }, { status: 403 });
     const { id } = await resolveParams(context);
 
-    const { data, error } = await supabase
+    const recruiter = await isRecruiter(supabase, member);
+    if (!recruiter) return NextResponse.json({ forms: [], canManage: false });
+    const { data, error } = await getAdminClient()
       .from('org_application_forms')
       .select('*')
       .eq('org_id', member.org_id)
@@ -49,7 +51,7 @@ export const GET = withApiGuard(
 
     return NextResponse.json({
       forms: data || [],
-      canManage: MANAGER_ROLES.includes(member.role),
+      canManage: recruiter,
     });
   },
   { requireAuth: true },
@@ -61,8 +63,11 @@ export const POST = withApiGuard(
     const supabase = getUserClient();
     const member = await getCurrentOrgMember(supabase);
     if (!member) return NextResponse.json({ error: 'Not an org member' }, { status: 403 });
-    if (!assertOrgRole(member, MANAGER_ROLES)) {
-      return NextResponse.json({ error: 'Manager role required' }, { status: 403 });
+    if (!(await isRecruiter(supabase, member))) {
+      return NextResponse.json(
+        { error: 'You need the Manage recruiting right for this' },
+        { status: 403 },
+      );
     }
     const { id } = await resolveParams(context);
 
@@ -81,7 +86,7 @@ export const POST = withApiGuard(
       /* defaults */
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await getAdminClient()
       .from('org_application_forms')
       .insert({
         org_id: member.org_id,
@@ -106,8 +111,11 @@ export const PATCH = withApiGuard(
     const supabase = getUserClient();
     const member = await getCurrentOrgMember(supabase);
     if (!member) return NextResponse.json({ error: 'Not an org member' }, { status: 403 });
-    if (!assertOrgRole(member, MANAGER_ROLES)) {
-      return NextResponse.json({ error: 'Manager role required' }, { status: 403 });
+    if (!(await isRecruiter(supabase, member))) {
+      return NextResponse.json(
+        { error: 'You need the Manage recruiting right for this' },
+        { status: 403 },
+      );
     }
     const { id } = await resolveParams(context);
 
@@ -128,7 +136,7 @@ export const PATCH = withApiGuard(
       return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await getAdminClient()
       .from('org_application_forms')
       .update(update)
       .eq('id', formId)

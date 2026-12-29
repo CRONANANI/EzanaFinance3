@@ -1,35 +1,29 @@
 # Production change register
 
-One row for each change to production that is not ordinary code. Times are UTC. "Checked" means read
-from production, without changing anything. Nothing here is marked done on the strength of the code.
+One row for each change to the production database. A public file, so it says what a change is for and where its
+text is, and nothing about when it runs, what it found, or what is still open. Those are in the private operations
+notes (`PUBLIC_AND_PRIVATE.md`), and an agent asks the owner for them.
 
-## Done
-
-| Id     | Change                                                       | Approval and run                           | Evidence                                                                                                                                   | Effect                                                                       | Recovery                                           |
-| ------ | ------------------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------- |
-| PC-01  | `sql/1_ADMIN_ROLES.md`: roles in one table                   | Run by the owner, December 28, 2026, 00:44 | Checked 00:50: row security on, no browser access (`42501` through the public API), both triggers, one active Super Admin                  | Anyone who only stood on the old email list has no admin tools               | Step 2 again for the right account                 |
-| PC-02  | `sql/2_COUNCIL_MEMBERSHIP.md`: owner in the test council     | Run by the owner, before 00:50             | Checked: active executive in the internal test council, no other                                                                           | Organization opens for the owner                                             | "Undo" in the file                                 |
-| PC-03A | `sql/3_PARTNER_FLAGS.md`, part A: clear a leftover test flag | Run by the owner, before 00:50             | Checked: the flag and type are empty                                                                                                       | A label only. Partner access never came from it                              | Not needed                                         |
-| PC-04  | `sql/4_DATABASE_RULES.md`: active members only, one council  | Run by the owner, before 00:50             | Checked: restrictive rules on 25 tables, both helper functions, the share guard. The same rules pass the two-council tests on a local copy | Someone who left a council reads and writes nothing there                    | Correct the one rule. Do not restore the old ones  |
-| PC-05  | `sql/5_SECURITY_LOG.md`: append only, trimmed nightly        | Run by the owner, before 00:50             | Checked: trigger on, the server role holds no update, delete or truncate, job scheduled at 03:43                                           | Entries cannot be changed. The first run deletes up to 50,000 old noise rows | Unschedule the job. Deleted noise is not recovered |
-
-## Waiting for the owner
-
-| Id     | Change                                                                                     | Status                   | Effect                                                                                              | Recovery                          |
-| ------ | ------------------------------------------------------------------------------------------ | ------------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------- |
-| PC-06  | `sql/6_COUNCIL_GOVERNANCE.md`: who may change what in a council                            | Tested, not approved     | The database holds the rules the app holds now. Interviewer assignment switches on                  | "If something breaks" in the file |
-| PC-07  | `sql/7_PRIVATE_BY_DEFAULT.md`: private journals, 90-day links, second step in the database | Tested, not approved     | No journal exists yet, so nothing published changes                                                 | "If something breaks" in the file |
-| PC-08  | `sql/8_ADMIN_HARDENING.md`: finish the administrator and log protection                    | Tested, not approved     | None visible                                                                                        | "If something breaks" in the file |
-| PC-03B | `sql/3_PARTNER_FLAGS.md`, part B: badge on the company account                             | Optional, not approved   | A label only                                                                                        | Clear the flag                    |
-| PC-09  | Roles for the two earlier administrators                                                   | Decision needed          | They have none today. Give one at `/admin/access`, or leave                                         | Remove the role                   |
-| PC-10  | `APP_CONTEXT_SECRET` added                                                                 | Not done                 | Open sessions return to Personal once, still signed in                                              | Remove it                         |
-| PC-11  | `ADMIN_LOCK_SECRET` changed, `ADMIN_EMAILS` deleted, `CRON_SECRET` checked                 | Not done                 | The uptime monitor needs the new value                                                              | Set a new value                   |
-| PC-12  | Two-step sign-in for every administrator, then `ADMIN_MFA_ENFORCED=true`                   | No account has set it up | Until the owner does, roles cannot be changed in the app. Once on, every admin tool asks for a code | Set it to `false` and redeploy    |
-| PC-13  | Leaked-password protection in Supabase                                                     | Off                      | New passwords known from leaks are refused                                                          | Switch it off                     |
-| PC-14  | Staging environment (`STAGING_PLAN.md`)                                                    | Not started, costs money | None on production                                                                                  | Delete the project                |
-| PC-15  | Framework upgrade (`FRAMEWORK_MODERNIZATION_PLAN.md`)                                      | Not started              | None until released                                                                                 | Promote the previous deployment   |
+| Change                                     | Purpose                                                         |
+| ------------------------------------------ | --------------------------------------------------------------- |
+| `sql/1_ADMIN_ROLES.md`                     | administrative roles                                            |
+| `sql/2_COUNCIL_MEMBERSHIP.md`              | the owner's place in the test council                           |
+| `sql/3_PARTNER_FLAGS.md`                   | partner flags                                                   |
+| `sql/4_DATABASE_RULES.md`                  | database rules for councils and private data                    |
+| `sql/5_SECURITY_LOG.md`                    | protect and trim the security log                               |
+| `sql/6_COUNCIL_GOVERNANCE.md`              | who may change what inside a council                            |
+| `sql/7_PRIVATE_BY_DEFAULT.md`              | private by default, and the second sign-in step in the database |
+| `sql/8_ADMIN_HARDENING.md`                 | a Super Admin who can always sign in                            |
+| `sql/9_SONAR_MODEL_USAGE.md`               | one count of Sonar's model requests                             |
+| `sql/10_ORGANIZATION_LICENCES.md`          | what a council's licence includes                               |
+| `sql/11_SONAR_MODEL_USAGE_FORWARD.md`      | closing the gaps in the count of model requests                 |
+| `sql/12_ORGANIZATION_LICENCE_LIFECYCLE.md` | renewing a council's licence                                    |
+| `sql/13_SIGN_IN_CODES.md`                  | emailed sign-in codes                                           |
+| `sql/14_POLITICIAN_RETURNS.md`             | the results of the politician returns job can be stored         |
+| `sql/15_FILING_STATES.md`                  | every 13F filing has a state, and a quarter's count is honest   |
+| `sql/16_COMPANY_OUTLOOK.md`                | guidance, segments and debt read from company filings           |
 
 ## Never done without a separate yes
 
-Promoting or removing an administrator, joining a council, deleting security records, changing a
+Promoting or removing an administrator, joining a council, deleting security or council records, changing a
 secret, turning on required two-step sign-in, buying infrastructure, or changing customers' money data.

@@ -8,6 +8,18 @@
  */
 import { useId, useMemo, useState } from 'react';
 import Link from 'next/link';
+import {
+  AnswerComponent,
+  AnswerHead,
+  BarList,
+  Disclosure,
+  Findings,
+  Insight,
+  LineChart,
+  ResearchActions,
+  StateNote,
+} from '@/components/sonar/answer/AnswerParts';
+import { barsOf, portfolioDashboard } from '@/lib/sonar/presentation/answer-dashboard';
 import { EzDropdown } from '@/components/ui/ez-dropdown';
 import { contextChange } from '@/lib/sonar/portfolio/context';
 import { modelledVolatility, rebalance } from '@/lib/sonar/portfolio/rebalance';
@@ -36,78 +48,26 @@ const day = (iso) =>
 
 /* ── pieces ────────────────────────────────────────────────────────────── */
 
-function Bars({ rows, max = null, tone = '' }) {
-  const top = max ?? Math.max(...rows.map((r) => Math.abs(r.value)), 0.0001);
-  return (
-    <ul className="pfa-bars">
-      {rows.map((r) => (
-        <li key={r.key || r.label}>
-          <span className="pfa-bars-l" title={r.title || r.label}>
-            {r.label}
-          </span>
-          <span className="pfa-track" aria-hidden="true">
-            <span
-              className={`pfa-fill ${r.value < 0 ? 'is-neg' : tone}`}
-              style={{ width: `${Math.min(100, (Math.abs(r.value) / top) * 100)}%` }}
-            />
-          </span>
-          <b>{r.text}</b>
-        </li>
-      ))}
-    </ul>
-  );
-}
+/** Shares and contributions on one stated scale (sonar/answer BarList). */
+const Bars = ({ bare = true, ...c }) => {
+  const made = barsOf({ id: 'bars', noun: 'rows', ...c });
+  return made ? <BarList c={made} bare={bare} /> : null;
+};
 
-/** Lines on one scale. lines: [{ id, label, points: [{day, v}] }] */
-function Lines({ lines, label, height = 120, format = (v) => sgn(v) }) {
-  const all = lines.flatMap((l) => l.points.map((p) => p.v)).filter(ok);
-  if (all.length < 2) return null;
-  const lo = Math.min(0, ...all);
-  const hi = Math.max(0, ...all);
-  const span = hi - lo || 1;
-  const W = 340;
-  const y = (v) => 6 + (1 - (v - lo) / span) * (height - 12);
-  const days = lines[0].points;
-  return (
-    <figure className="pfa-lines">
-      <div className="pfa-lines-key">
-        {lines.map((l, i) => (
-          <span key={l.id}>
-            <i className={`pfa-key is-${i}`} aria-hidden="true" />
-            {l.label} <b>{format(l.points.at(-1).v)}</b>
-          </span>
-        ))}
-      </div>
-      <svg
-        viewBox={`0 0 ${W} ${height}`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={label}
-        style={{ height }}
-      >
-        <line x1="0" x2={W} y1={y(0)} y2={y(0)} className="pfa-zero" />
-        {lines.map((l, i) => (
-          <polyline
-            key={l.id}
-            className={`pfa-line is-${i}`}
-            points={l.points
-              .map((p, k) =>
-                ok(p.v)
-                  ? `${((k / (l.points.length - 1)) * W).toFixed(1)},${y(p.v).toFixed(1)}`
-                  : null,
-              )
-              .filter(Boolean)
-              .join(' ')}
-          />
-        ))}
-      </svg>
-      <figcaption>
-        <span>{day(days[0].day)}</span>
-        <span>{day(days.at(-1).day)}</span>
-      </figcaption>
-    </figure>
-  );
-}
+/** Lines on one scale that keeps zero in view. lines: [{ id, label, points: [{day, v}] }] */
+const Lines = ({ lines, label, height = 120, format = (v) => sgn(v) }) => (
+  <LineChart
+    zero
+    lines={lines.map((l) => ({
+      id: l.id,
+      label: l.label,
+      points: l.points.map((p) => ({ x: p.day, y: ok(p.v) ? p.v : null })),
+    }))}
+    label={label}
+    height={height}
+    format={format}
+  />
+);
 
 function Table({ head, rows, caption, label = 'Table', text = null }) {
   return (
@@ -147,20 +107,15 @@ function Table({ head, rows, caption, label = 'Table', text = null }) {
 
 /* ── data blocks, one per registry component ───────────────────────────── */
 
-const holdingRows = (p, n) =>
-  p.concentration.holdings.slice(0, n).map((h) => ({
-    label: h.ticker,
-    title: h.name || h.ticker,
-    value: h.weight,
-    text: pct(h.weight),
+const sectorRows = (p) =>
+  p.concentration.sectors.map((x) => ({
+    label: x.sector,
+    value: x.weight,
+    text: pct(x.weight),
   }));
-const sectorRows = (p, n) =>
-  p.concentration.sectors
-    .slice(0, n)
-    .map((s) => ({ label: s.sector, value: s.weight, text: pct(s.weight) }));
 
-const shareRows = (rows, key, n) =>
-  rows.slice(0, n).map((x) => ({ label: x[key], value: x.weight, text: pct(x.weight) }));
+const shareRows = (rows, key) =>
+  rows.map((x) => ({ label: x[key], value: x.weight, text: pct(x.weight) }));
 
 /** A square table of values between the same names, tinted by size. */
 function Grid({ tickers, cells, text, max = 12 }) {
@@ -221,22 +176,11 @@ function Matrix({ m, compact, risk }) {
 }
 
 const BLOCKS = {
-  concentration: {
-    title: 'Where the money is',
-    render: (p, full) => (
-      <div className="pfa-split">
-        <Bars rows={sectorRows(p, full ? 8 : 3)} max={1} />
-        <Bars rows={holdingRows(p, full ? 10 : 4)} max={1} tone="is-alt" />
-      </div>
-    ),
-  },
-  holdings: {
-    title: 'Holdings by weight',
-    render: (p, full) => <Bars rows={holdingRows(p, full ? 12 : 6)} max={1} tone="is-alt" />,
-  },
   sectors: {
     title: 'Sectors by weight',
-    render: (p, full) => <Bars rows={sectorRows(p, full ? 12 : 6)} max={1} />,
+    render: (p, full) => (
+      <Bars rows={sectorRows(p)} unit="% of invested value" noun="sectors" shown={full ? 12 : 5} />
+    ),
   },
   sector_index: {
     title: 'Sector weights beside the index',
@@ -259,7 +203,8 @@ const BLOCKS = {
           value: c.weight,
           text: pct(c.weight),
         }))}
-        max={1}
+        unit="% of invested value"
+        noun="classes"
       />
     ),
   },
@@ -309,20 +254,16 @@ const BLOCKS = {
       </>
     ),
   },
+  /* Every holding with its beta and volatility. The widget draws money beside risk instead. */
   risk: {
-    title: 'Share of money and share of risk',
-    render: (p, full) => (
+    title: 'Risk by holding',
+    render: (p) => (
       <Table
-        head={['Holding', 'Weight', 'Risk', ...(full ? ['Beta', 'Volatility'] : [])]}
+        head={['Holding', 'Weight', 'Risk', 'Beta', 'Volatility']}
         rows={[...p.risk.holdings]
-          .sort((a, b) => (b.riskShare ?? -9) - (a.riskShare ?? -9))
-          .slice(0, full ? 15 : 5)
-          .map((h) => [
-            h.ticker,
-            pct(h.weight),
-            pct(h.riskShare),
-            ...(full ? [num(h.beta), pct(h.volatility)] : []),
-          ])}
+          .sort((x, y) => (y.riskShare ?? -9) - (x.riskShare ?? -9))
+          .slice(0, 15)
+          .map((h) => [h.ticker, pct(h.weight), pct(h.riskShare), num(h.beta), pct(h.volatility)])}
       />
     ),
   },
@@ -389,9 +330,10 @@ const BLOCKS = {
     title: 'Where the loss comes from',
     render: (p, full) => (
       <Bars
-        rows={p.stress.rows
-          .slice(0, full ? 12 : 5)
-          .map((r) => ({ label: r.ticker, value: r.loss, text: pct(r.loss) }))}
+        rows={p.stress.rows.map((r) => ({ label: r.ticker, value: r.loss, text: pct(r.loss) }))}
+        unit="% of the account"
+        noun="holdings"
+        shown={full ? 12 : 5}
       />
     ),
   },
@@ -402,8 +344,10 @@ const BLOCKS = {
         <Bars
           rows={[...p.attribution.rows]
             .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
-            .slice(0, full ? 15 : 6)
             .map((r) => ({ label: r.ticker, value: r.contribution, text: sgn(r.contribution) }))}
+          unit="% of the starting value"
+          noun="holdings"
+          shown={full ? 15 : 6}
         />
         <p className="pfa-note">
           All holdings together: {sgn(p.attribution.total)}
@@ -529,8 +473,18 @@ const BLOCKS = {
     render: (p, full) => (
       <>
         <div className="pfa-split">
-          <Bars rows={shareRows(p.look.sectors, 'sector', full ? 8 : 4)} max={1} />
-          <Bars rows={shareRows(p.look.companies, 'ticker', full ? 10 : 4)} max={1} tone="is-alt" />
+          <Bars
+            rows={shareRows(p.look.sectors, 'sector')}
+            unit="% of invested value, by sector"
+            noun="sectors"
+            shown={full ? 8 : 4}
+          />
+          <Bars
+            rows={shareRows(p.look.companies, 'ticker')}
+            unit="% of invested value, by company"
+            noun="companies"
+            shown={full ? 10 : 4}
+          />
         </div>
         <p className="pfa-note">
           Largest holdings of {p.look.funds.map((f) => f.ticker).join(', ')} from SEC filings dated{' '}
@@ -582,12 +536,14 @@ const BLOCKS = {
         <>
           <Bars
             rows={[
-              ...shareRows(p.look.countries, 'name', full ? 12 : 5),
+              ...shareRows(p.look.countries, 'name'),
               ...(unknown > 0.005
                 ? [{ label: 'Not known', value: unknown, text: pct(unknown) }]
                 : []),
             ]}
-            max={1}
+            unit="% of invested value"
+            noun="countries"
+            shown={full ? 12 : 6}
           />
           <p className="pfa-note">
             Business address for companies, filed issuer country for funds. Not where revenue is
@@ -974,19 +930,19 @@ export function PortfolioAnswer({
   p,
   mode = 'compact',
   current = null,
+  level = null,
   onAsk = null,
   onOpenFull = null,
 }) {
   const full = mode === 'full';
   const [open, setOpen] = useState(null);
   const [seed, setSeed] = useState(null);
-  const [showCtx, setShowCtx] = useState(false);
   if (!p) return null;
 
   if (p.status !== 'ok')
     return (
-      <article className="pfa" aria-label="Portfolio answer">
-        <h3 className="pfa-h">{p.headline}</h3>
+      <article className="sda pfa" aria-label="Portfolio answer">
+        <AnswerHead category="Portfolio intelligence" title={p.headline} />
         {p.summary.map((t) => (
           <p key={t}>{t}</p>
         ))}
@@ -1014,10 +970,17 @@ export function PortfolioAnswer({
 
   const c = p.context;
   const f = p.freshness;
+  const d = portfolioDashboard(p, { level });
   const changed = contextChange(c, current);
-  const blocks = p.components.filter((id) => BLOCKS[id] && (full || id !== 'screen'));
-  const lead = full ? blocks : blocks.slice(0, 1);
-  const rest = full ? [] : blocks.slice(1);
+  /* The first picture, the bars and the money-beside-risk rows draw these themselves. */
+  const drawn = new Set(['concentration', ...(d.drawn.holdings ? ['holdings'] : [])]);
+  if (!full && d.drawn.risk) drawn.add('risk');
+  const blocks = p.components.filter(
+    (id) => BLOCKS[id] && !drawn.has(id) && (full || id !== 'screen'),
+  );
+  if (p.components.includes('concentration') && !blocks.includes('sectors')) blocks.push('sectors');
+  const lead = full ? blocks : blocks.slice(0, d.primary ? 0 : 1);
+  const rest = full ? [] : blocks.slice(lead.length);
   const canBuild = p.book.holdings.length > 1;
   const showBuilder = canBuild && (seed || p.components.includes('rebalance'));
   const block = (id) => (
@@ -1026,108 +989,71 @@ export function PortfolioAnswer({
       {BLOCKS[id].render(p, full)}
     </section>
   );
-
-  return (
-    <article className={`pfa${full ? ' is-full' : ''}`} aria-label="Portfolio answer">
-      <div className="pfa-ctx">
-        <button
-          type="button"
-          data-native-button
-          aria-expanded={showCtx}
-          onClick={() => setShowCtx((v) => !v)}
-        >
-          <i
-            className={`bi ${f.aligned ? 'bi-check-circle' : 'bi-exclamation-triangle'}`}
-            aria-hidden="true"
+  /* A question about returns opens with the two lines, and the figures explain them. */
+  const chartFirst = !full && !d.primary && lead[0] === 'performance';
+  const strategiesLead = p.components[0] === 'strategies';
+  const strategies = p.strategies.length ? (
+    <section className="pfa-block">
+      <h4>Strategies to research</h4>
+      <ul className="pfa-strats">
+        {p.strategies.map((s) => (
+          <Strategy
+            key={s.id}
+            s={s}
+            open={open === s.id}
+            onToggle={() => setOpen((o) => (o === s.id ? null : s.id))}
+            onTry={(x) => setSeed(x)}
           />
-          <span>
-            {c.label} · {c.holdings} holding{c.holdings === 1 ? '' : 's'} · {c.benchmark} ·{' '}
-            {c.period}
-          </span>
-          <i className={`bi ${showCtx ? 'bi-chevron-up' : 'bi-chevron-down'}`} aria-hidden="true" />
-        </button>
-        {showCtx ? (
-          <dl>
-            {p.objectives?.text ? (
-              <div>
-                <dt>What you asked for</dt>
-                <dd>{p.objectives.text}</dd>
-              </div>
-            ) : null}
-            <div>
-              <dt>Holdings valued at</dt>
-              <dd>{f.valuedAt ? `${day(f.valuedAt)} close` : 'last saved prices'}</dd>
-            </div>
-            {f.performance ? (
-              <div>
-                <dt>Performance</dt>
-                <dd>
-                  {day(f.performance.from)} to {day(f.performance.to)}
-                </dd>
-              </div>
-            ) : null}
-            {f.risk ? (
-              <div>
-                <dt>Risk window</dt>
-                <dd>
-                  {day(f.risk.from)} to {day(f.risk.to)}, {f.risk.observations} sessions
-                </dd>
-              </div>
-            ) : null}
-            {f.explain ? <p>{f.explain}</p> : null}
-            {f.history ? <p>{f.history}</p> : null}
-          </dl>
-        ) : null}
-      </div>
+        ))}
+      </ul>
+    </section>
+  ) : null;
+  /* A caveat that changes how a figure reads stays in view. */
+  const beside = (
+    <>
       {changed ? (
         <p className="pfa-warn" role="status">
           {changed}
         </p>
       ) : null}
-      {f.note ? <p className="pfa-warn">{f.note}</p> : null}
+      {f.note ? <StateNote>{f.note}</StateNote> : null}
+      {p.answers === false ? (
+        <StateNote kind="unsupported">
+          The figures this question needs were not available, so it is not answered.
+        </StateNote>
+      ) : null}
+    </>
+  );
 
-      <h3 className="pfa-h">{p.headline}</h3>
-      {p.summary.map((t) => (
-        <p key={t}>{t}</p>
-      ))}
+  return (
+    <article className={`sda pfa${full ? ' is-full' : ''}`} aria-label="Portfolio answer">
+      <AnswerHead category={d.category} nature={d.nature} title={d.title} conclusion={d.conclusion}>
+        {full ? <p className="sda-note">{`${c.text} · ${c.holdings} holdings`}</p> : null}
+        {beside}
+        {d.lead ? <p>{d.lead}</p> : null}
+        {p.interpreting ? (
+          <p className="pfa-sub" role="status">
+            Interpreting these figures…
+          </p>
+        ) : null}
+      </AnswerHead>
+
+      {chartFirst ? lead.map(block) : null}
+      <div className={d.primary && d.kpis ? 'sda-top' : 'sda-stack'}>
+        {d.primary ? <AnswerComponent c={d.primary} /> : null}
+        {d.kpis ? <AnswerComponent c={d.kpis} explain={d.explain} /> : null}
+      </div>
+
+      {strategiesLead ? strategies : null}
+      {!d.primary && !chartFirst ? lead.map(block) : null}
+      {d.drawn.holdings ? <AnswerComponent c={d.drawn.holdings} /> : null}
+      {d.drawn.risk ? <AnswerComponent c={d.drawn.risk} /> : null}
+      {d.insight ? <Insight>{d.insight}</Insight> : null}
+      {d.primary ? lead.map(block) : null}
+      {strategiesLead ? null : strategies}
+
+      <Findings items={d.findings.map((text) => ({ text }))} shown={full ? 8 : 3} />
       {p.wouldChange ? <p className="pfa-sub">What would change this: {p.wouldChange}</p> : null}
-      {p.interpreting ? (
-        <p className="pfa-sub" role="status">
-          Interpreting these figures…
-        </p>
-      ) : null}
-
-      {p.metrics.length ? (
-        <dl className="pfa-metrics">
-          {p.metrics.slice(0, full ? 10 : 4).map((m) => (
-            <div key={m.id} title={m.basis}>
-              <dt>{m.label}</dt>
-              <dd>{m.text}</dd>
-              <dd className="pfa-sub">{m.sub}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-
-      {p.strategies.length && p.components[0] === 'strategies' ? null : lead.map(block)}
-
-      {p.strategies.length ? (
-        <section className="pfa-block">
-          <h4>Strategies to research</h4>
-          <ul className="pfa-strats">
-            {p.strategies.map((s) => (
-              <Strategy
-                key={s.id}
-                s={s}
-                open={open === s.id}
-                onToggle={() => setOpen((o) => (o === s.id ? null : s.id))}
-                onTry={(x) => setSeed(x)}
-              />
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      {p.strategies.length && p.components[0] === 'strategies' ? lead.map(block) : null}
 
       {showBuilder ? (
         <section className="pfa-block">
@@ -1141,10 +1067,10 @@ export function PortfolioAnswer({
                     ...seed.rules,
                     funds: seed.rules.to
                       ? null
-                      : (seed.candidates || []).map((c) => ({
-                          ticker: c.ticker,
-                          label: c.name,
-                          sector: c.sector || 'Funds',
+                      : (seed.candidates || []).map((x) => ({
+                          ticker: x.ticker,
+                          label: x.name,
+                          sector: x.sector || 'Funds',
                           share: 1,
                         })),
                   }
@@ -1156,7 +1082,10 @@ export function PortfolioAnswer({
 
       {rest.map((id) => (
         <details key={id} className="pfa-fold">
-          <summary>{BLOCKS[id].title}</summary>
+          <summary>
+            {BLOCKS[id].title}
+            <i className="bi bi-chevron-down" aria-hidden="true" />
+          </summary>
           {BLOCKS[id].render(p, false)}
         </details>
       ))}
@@ -1166,36 +1095,67 @@ export function PortfolioAnswer({
           {p.upgrade.text} <Link href={p.upgrade.href}>See plans</Link>
         </p>
       ) : null}
-      <details className="pfa-fold" open={full || undefined}>
-        <summary>Limits and sources</summary>
-        <ul>
-          {p.limitations.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
+
+      <ResearchActions actions={d.actions} onAsk={onAsk} />
+
+      <Disclosure open={full}>
+        <dl className="sda-facts">
+          <Fact k="Portfolio">{`${c.label}, ${c.holdings} holding${c.holdings === 1 ? '' : 's'}`}</Fact>
+          <Fact k="Benchmark">{c.benchmarkLabel || c.benchmark}</Fact>
+          {p.objectives?.text ? <Fact k="What you asked for">{p.objectives.text}</Fact> : null}
+          <Fact k="Holdings valued at">
+            {f.valuedAt ? `${day(f.valuedAt)} close` : 'last saved prices'}
+          </Fact>
+          {f.performance ? (
+            <Fact k="Performance">{`${day(f.performance.from)} to ${day(f.performance.to)}`}</Fact>
+          ) : null}
+          {f.risk ? (
+            <Fact k="Risk window">
+              {`${day(f.risk.from)} to ${day(f.risk.to)}, ${f.risk.observations} sessions`}
+            </Fact>
+          ) : null}
+        </dl>
+        {f.explain ? <p>{f.explain}</p> : null}
+        {f.history ? <p>{f.history}</p> : null}
+        <div>
+          <h5>Limitations</h5>
+          <ul>
+            {p.limitations.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+        </div>
+        {(p.metrics || []).length ? (
+          <div>
+            <h5>How the figures are calculated</h5>
+            <ul>
+              {p.metrics
+                .filter((m) => m.basis)
+                .map((m) => (
+                  <li key={m.id}>
+                    <b>{m.label}</b>: {m.basis}
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ) : null}
+        <div>
+          <h5>Sources</h5>
+          <ul>
+            {p.evidence.map((e) => (
+              <li key={e.id}>
+                {e.title} <span className="pfa-sub">({e.kind.toLowerCase()})</span>
+              </li>
+            ))}
+          </ul>
+        </div>
         <p className="pfa-note">
           {p.synthesis?.by === 'model'
             ? 'Every figure is calculated. A model wrote the explanation, and each number in it was checked against the calculation.'
-            : 'Every figure and sentence is calculated from the data below.'}
+            : 'Every figure and sentence is calculated from the data above.'}
         </p>
-        <ul>
-          {p.evidence.map((e) => (
-            <li key={e.id}>
-              {e.title} <span className="pfa-sub">({e.kind.toLowerCase()})</span>
-            </li>
-          ))}
-        </ul>
-      </details>
+      </Disclosure>
 
-      {onAsk && p.actions.length ? (
-        <div className="pfa-next" aria-label="Follow-up research">
-          {p.actions.map((a) => (
-            <button key={a.id} type="button" data-native-button onClick={() => onAsk(a.question)}>
-              {a.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
       {onOpenFull ? (
         <button type="button" data-native-button className="pfa-link" onClick={onOpenFull}>
           <i className="bi bi-arrows-fullscreen" aria-hidden="true" /> Open the full analysis
@@ -1204,5 +1164,12 @@ export function PortfolioAnswer({
     </article>
   );
 }
+
+const Fact = ({ k, children }) => (
+  <div>
+    <dt>{k}</dt>
+    <dd>{children}</dd>
+  </div>
+);
 
 export default PortfolioAnswer;

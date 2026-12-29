@@ -30,16 +30,22 @@ export function lockState(res) {
 }
 
 export async function readLock(db, userId, ms = CHECK_MS) {
+  return (await readLockSeen(db, userId, ms)).state;
+}
+
+/** The same, and whether a profile was found. A session that still owes its second step cannot read
+    its own profile, so for the caller's own client "none found" is not an answer about the lock:
+    the middleware vouches for an account only when it saw one. */
+export async function readLockSeen(db, userId, ms = CHECK_MS) {
   try {
-    return lockState(
-      await withTimeout(
-        db.from('profiles').select('is_disabled').eq('id', userId).maybeSingle(),
-        ms,
-        'profiles.is_disabled',
-      ),
+    const res = await withTimeout(
+      db.from('profiles').select('is_disabled').eq('id', userId).maybeSingle(),
+      ms,
+      'profiles.is_disabled',
     );
+    return { state: lockState(res), seen: Boolean(res.ok && res.value?.data) };
   } catch {
-    return 'unknown';
+    return { state: 'unknown', seen: false };
   }
 }
 

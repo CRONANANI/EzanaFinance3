@@ -28,8 +28,11 @@
  *       debt_and_leases_noncurrent, line_of_credit) so total debt is reconstructed without
  *       double counting (lib/sonar/composer/calc.js totalDebt). long_term_debt is kept
  *       unchanged for existing readers.
+ *   v3  (Dec 28 2026, new metrics only) acquisitions, capitalized_software, financing_cash_flow,
+ *       dividends_paid, buybacks: uses of cash kept apart from capex, so growth that was bought and
+ *       software a company capitalizes are not read as equipment.
  */
-export const CONCEPT_MAP_VERSION = 'concept-map-v2';
+export const CONCEPT_MAP_VERSION = 'concept-map-v3';
 
 export const METRICS = [
   {
@@ -81,6 +84,40 @@ export const METRICS = [
     unit: 'USD',
     instant: false,
     concepts: ['us-gaap:ResearchAndDevelopmentExpense'],
+  },
+  /* v3 */
+  {
+    key: 'acquisitions',
+    unit: 'USD',
+    instant: false,
+    concepts: [
+      'us-gaap:PaymentsToAcquireBusinessesNetOfCashAcquired',
+      'us-gaap:PaymentsToAcquireBusinessesAndInterestInAffiliates',
+    ],
+  },
+  {
+    key: 'capitalized_software',
+    unit: 'USD',
+    instant: false,
+    concepts: ['us-gaap:PaymentsToDevelopSoftware'],
+  },
+  {
+    key: 'financing_cash_flow',
+    unit: 'USD',
+    instant: false,
+    concepts: ['us-gaap:NetCashProvidedByUsedInFinancingActivities'],
+  },
+  {
+    key: 'dividends_paid',
+    unit: 'USD',
+    instant: false,
+    concepts: ['us-gaap:PaymentsOfDividendsCommonStock', 'us-gaap:PaymentsOfDividends'],
+  },
+  {
+    key: 'buybacks',
+    unit: 'USD',
+    instant: false,
+    concepts: ['us-gaap:PaymentsForRepurchaseOfCommonStock'],
   },
   {
     key: 'sbc',

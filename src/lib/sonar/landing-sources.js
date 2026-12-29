@@ -6,6 +6,7 @@
  * runner). Behaviour is unchanged.
  */
 import { getFmpKey } from '@/lib/fmp/upcoming-events';
+import { providerSymbol } from '@/lib/sonar/share-class';
 import { usd } from '@/lib/research-copilot/retrievers/shared';
 
 const FMP_STABLE = 'https://financialmodelingprep.com/stable';
@@ -86,7 +87,7 @@ export async function marketSnapshot(ticker, ms = 1_200) {
   const key = getFmpKey();
   if (!key || !ticker) return null;
   const k = encodeURIComponent(key);
-  const sym = encodeURIComponent(ticker);
+  const sym = encodeURIComponent(providerSymbol(ticker));
   const [q, p] = await Promise.all([
     fetchWithStatus(`${FMP_STABLE}/quote?symbol=${sym}&apikey=${k}`, ms),
     fetchWithStatus(`${FMP_STABLE}/profile?symbol=${sym}&apikey=${k}`, ms),

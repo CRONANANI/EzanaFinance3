@@ -414,7 +414,9 @@ function BestReturns({ bioguide, months, periodName, onTicker }) {
       )}
       <p className="cpr-best-note">
         Realized: each purchase to the next disclosed sale of the same asset, close to close, price
-        only. Positions still held, bonds and other assets without a ticker are not included.
+        only. Trades are weighted by the middle of their reported range, so this is an estimate and
+        not the member’s actual result. Positions still held, bonds and other assets without a
+        ticker are not included.
       </p>
     </div>
   );

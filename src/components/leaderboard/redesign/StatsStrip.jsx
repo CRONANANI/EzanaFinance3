@@ -1,12 +1,8 @@
 'use client';
 
-import { NumberText } from './NumberText';
-import { type as typeTokens } from './elo-design-tokens';
-import { useEloTheme } from './EloThemeContext';
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 
 export function StatsStrip({ stats }) {
-  const { page, delta: deltaTokens, shape } = useEloTheme();
-
   if (!stats) return null;
 
   const formatTime = (iso) => {
@@ -20,27 +16,27 @@ export function StatsStrip({ stats }) {
 
   const cells = [
     {
-      label: 'TOTAL TRADERS',
+      label: 'Total traders',
       value: stats.totalTraders?.toLocaleString() ?? '–',
       delta: stats.totalTradersDelta > 0 ? `+${stats.totalTradersDelta}` : null,
     },
     {
-      label: 'AVG ELO',
+      label: 'Average ELO',
       value: stats.avgElo?.toLocaleString() ?? '–',
       delta: stats.avgEloDelta > 0 ? `+${stats.avgEloDelta}` : null,
     },
     {
-      label: 'MEDIAN',
+      label: 'Median ELO',
       value: stats.medianElo?.toLocaleString() ?? '–',
       delta: stats.medianEloDelta > 0 ? `+${stats.medianEloDelta}` : null,
     },
     {
-      label: 'TOP 1%',
+      label: 'Top 1% threshold',
       value: stats.top1PctThreshold?.toLocaleString() ?? '–',
       delta: null,
     },
     {
-      label: 'LAST UPDATE',
+      label: 'Last update',
       value: formatTime(stats.lastUpdate),
       delta: 'UTC',
       deltaNeutral: true,
@@ -48,75 +44,12 @@ export function StatsStrip({ stats }) {
   ];
 
   return (
-    <div
-      className="elo-stats-strip"
-      style={{
-        background: page.surface,
-        border: `1px solid ${page.border}`,
-        borderRadius: shape.radius.card,
-        boxShadow: shape.shadow.card,
-        padding: '14px 20px',
-        display: 'flex',
-        alignItems: 'center',
-        fontFamily: typeTokens.sans,
-      }}
-    >
-      {cells.flatMap((c, i) => {
-        const elements = [];
-        if (i > 0) {
-          elements.push(
-            <div
-              key={`div-${i}`}
-              style={{
-                width: 1,
-                alignSelf: 'stretch',
-                background: page.border,
-                margin: '0 24px',
-              }}
-            />,
-          );
-        }
-        elements.push(<StatCell key={c.label} cell={c} />);
-        return elements;
-      })}
-    </div>
-  );
-}
-
-function StatCell({ cell }) {
-  const { page, delta: deltaTokens } = useEloTheme();
-
-  return (
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <div
-        style={{
-          fontSize: 'var(--type-micro-size)',
-          fontWeight: 600,
-          letterSpacing: 0.8,
-          color: page.inkMuted,
-          marginBottom: 4,
-          textTransform: 'uppercase',
-        }}
-      >
-        {cell.label}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-        <NumberText size={16} weight={600}>
-          {cell.value}
-        </NumberText>
-        {cell.delta && (
-          <span
-            style={{
-              fontFamily: 'inherit',
-              fontSize: 'var(--type-micro-size)',
-              fontWeight: 500,
-              color: cell.deltaNeutral ? page.inkMuted : deltaTokens.pos,
-            }}
-          >
-            {cell.delta}
-          </span>
-        )}
-      </div>
-    </div>
+    <SummaryMetrics label="Leaderboard figures">
+      {cells.map((c) => (
+        <SummaryMetric key={c.label} label={c.label} context={c.delta}>
+          {c.value}
+        </SummaryMetric>
+      ))}
+    </SummaryMetrics>
   );
 }

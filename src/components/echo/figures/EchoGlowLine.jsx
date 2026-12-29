@@ -107,11 +107,15 @@ export function EchoGlowLine({
   const allVals = rows.flatMap((r) =>
     keyed.map((k) => r[k.key]).filter((v) => typeof v === 'number'),
   );
-  const anyBelow = annotations.some((a) => isDip(a) || climbsAway(a));
-  const yLow =
-    anyBelow && allVals.length
-      ? Math.min(...allVals) - (Math.max(...allVals) - Math.min(...allVals)) * 0.28
-      : 'auto';
+  const low = Math.min(...allVals);
+  const range = Math.max(...allVals) - low;
+  const need = Math.min(
+    ...annotations.filter((a) => isDip(a) || climbsAway(a)).map((a) => a.y - range * 0.28),
+  );
+  const yLow = allVals.length && need < low ? need : 'auto';
+  /* On a narrow plot the notes would sit on each other: the points carry numbers there and
+     the notes are listed under the chart. */
+  const numbered = annotations.length > 1 && plotW > 0 && plotW < 520;
   const fmt = (v, s) =>
     v == null ? 'N/A' : `${Number(v).toLocaleString('en-US')}${s?.unit ?? unit ?? ''}`;
 
@@ -130,6 +134,7 @@ export function EchoGlowLine({
             </span>
           ))}
         </div>
+        {yLabel ? <p className="echo-glow-axis">{yLabel}</p> : null}
         <div className="echo-glow-plot" ref={plotRef}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <LineChart
@@ -157,18 +162,9 @@ export function EchoGlowLine({
                 tickLine={false}
                 axisLine={false}
                 width={44}
+                /* The room for a label is not a reading: no negative tick on positive data. */
+                tickFormatter={(v) => (v < 0 && low >= 0 ? '' : v)}
                 tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-                label={
-                  yLabel
-                    ? {
-                        value: yLabel,
-                        angle: -90,
-                        position: 'insideLeft',
-                        fill: 'var(--text-muted)',
-                        fontSize: 11,
-                      }
-                    : undefined
-                }
               />
               <Tooltip
                 cursor={{ stroke: 'currentColor', strokeOpacity: 0.2 }}
@@ -229,6 +225,17 @@ export function EchoGlowLine({
                     stroke="var(--echo-canvas, var(--bg-primary))"
                     strokeWidth={1.5}
                     label={({ viewBox }) => {
+                      if (numbered)
+                        return (
+                          <text
+                            x={viewBox.x}
+                            y={viewBox.y + (below ? 18 : -9)}
+                            textAnchor="middle"
+                            className="echo-glow-anno-label"
+                          >
+                            {i + 1}
+                          </text>
+                        );
                       const w = Math.max(textW(a.label, 7.2), a.sub ? textW(a.sub, 6.2) : 0);
                       const room = plotW || 9999;
                       const anchor =
@@ -269,6 +276,16 @@ export function EchoGlowLine({
             </LineChart>
           </ResponsiveContainer>
         </div>
+        {numbered ? (
+          <ol className="echo-glow-notes">
+            {annotations.map((a) => (
+              <li key={`${a.x}-${a.label}`}>
+                <b>{a.label}</b>
+                {a.sub ? ` ${a.sub}` : ''}
+              </li>
+            ))}
+          </ol>
+        ) : null}
       </div>
     </EchoFigureShell>
   );

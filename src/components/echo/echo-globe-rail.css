@@ -28,17 +28,6 @@
   background: var(--echo-page-bg, var(--bg-primary));
   padding-bottom: 8px;
 }
-/* Rail dim wash while a keyword popover overlays the rail column (body class
-   set by EchoKeywordPopup). Token-based; it sits above the rail's own content
-   (including the sticky block) but below the fixed popover. */
-body.ekp-rail-dim .echo-grail::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  background: color-mix(in srgb, var(--echo-page-bg, var(--bg-primary)) 65%, transparent);
-  pointer-events: none;
-}
 .echo-grail-mono {
   font-family: var(--font-mono);
   letter-spacing: 0.07em;
@@ -96,39 +85,31 @@ body.ekp-rail-dim .echo-grail::after {
   border-top: 1px solid var(--border-secondary);
   padding-top: 14px;
 }
+/* What the globe is pointing at, in the page's own voice: no ground, no outline. On a phone-
+   width row the active one is named by its heading's weight and colour. */
 .echo-grail-card {
-  border: 1px solid transparent;
-  /* The left edge is always 2px so activation never shifts layout; only the
-     color changes (resting hairline tone, emerald when active). */
-  border-left: 2px solid var(--border-primary);
-  border-radius: var(--radius-sm);
-  background: var(--echo-page-bg, var(--bg-primary));
-  padding: 12px 14px;
-  transition:
-    border-color 0.2s ease,
-    background 0.2s ease;
+  padding: 0;
+  background: transparent;
 }
-.echo-grail-card-city {
-  font-size: 0.68rem;
-  color: var(--emerald);
-  margin-bottom: 6px;
-}
-.echo-grail-card-impact {
-  font-family: var(--font-sans);
-  font-size: 0.8rem;
-  line-height: 1.6;
-  color: var(--text-secondary);
-  margin: 0;
-  transition: color 0.2s ease;
-}
-/* Scroll-synced relevance: the card mapped to the section in view. Emerald
-   left rule + slightly elevated text contrast; informational, not a link. */
-.echo-grail-card.is-active {
-  border-left-color: var(--emerald);
-  background: color-mix(in srgb, var(--emerald) 4%, var(--echo-page-bg, var(--bg-primary)));
-}
-.echo-grail-card.is-active .echo-grail-card-impact {
+.echo-grail-card .echo-grail-card-city {
+  margin: 0 0 6px;
   color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+}
+.echo-grail-card-city span {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.echo-grail-card .echo-grail-card-impact {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 /* ≤1279px: rail leaves the grid and renders inline after the hero. The
@@ -153,11 +134,14 @@ body.ekp-rail-dim .echo-grail::after {
     flex-direction: row;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    gap: 24px;
     padding-bottom: 6px;
   }
   .echo-grail-card {
-    min-width: 240px;
-    flex: 0 0 auto;
+    flex: 0 0 min(280px, 78vw);
+  }
+  .echo-grail-card:not(.is-active) .echo-grail-card-city {
+    color: var(--text-muted);
   }
 }
 
@@ -186,21 +170,6 @@ body.ekp-rail-dim .echo-grail::after {
     border-top: 1px solid var(--border-secondary);
     padding-top: 14px;
     overflow: hidden; /* clips the incoming card while it slides up */
-  }
-  .echo-grail-card--slot {
-    padding: 1rem;
-    border: 1px solid transparent;
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--emerald) 8%, var(--echo-page-bg, var(--bg-primary)));
-    box-shadow: var(--shadow-sm);
-  }
-  .echo-grail-card--slot .echo-grail-card-city {
-    font-size: 0.72rem;
-    letter-spacing: 0.05em;
-  }
-  .echo-grail-card--slot .echo-grail-card-impact {
-    line-height: 1.65;
-    color: var(--text-primary);
   }
 }
 @media (min-width: 1280px) and (prefers-reduced-motion: no-preference) {
@@ -343,16 +312,4 @@ body.ekp-rail-dim .echo-grail::after {
   .echo-grail {
     display: none;
   }
-}
-
-/* Nov 20, 2026: the emerald rule runs all the way round the active card
-   (it used to be a band on the left edge only). Every card keeps an even
-   1px edge, so activation still never shifts layout. */
-.echo-grail-card,
-.echo-grail-card.is-active {
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-md);
-}
-.echo-grail-card.is-active {
-  border-color: var(--brand-ezana-green);
 }

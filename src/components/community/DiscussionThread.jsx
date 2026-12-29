@@ -117,7 +117,7 @@ export function DiscussionThread({ postId, onReplied }) {
       {error ? (
         <div className={s.cardError} role="alert">
           <span>Couldn&apos;t load this discussion.</span>
-          <button type="button" className={`${s.btn} ${s.btnLink}`} onClick={reload}>
+          <button type="button" className={s.textAct} onClick={reload}>
             Retry
           </button>
         </div>
@@ -144,7 +144,7 @@ export function DiscussionThread({ postId, onReplied }) {
           placeholder="Write a reply"
           maxLength={MAX}
         />
-        <button type="submit" className={`${s.btn} ${s.btnLink}`} disabled={!text.trim() || busy}>
+        <button type="submit" className={s.textAct} disabled={!text.trim() || busy}>
           {busy ? 'Posting' : 'Reply'}
         </button>
       </form>

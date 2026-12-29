@@ -126,6 +126,15 @@ export function metricsFor(p, d) {
       d.topSector,
       p.concentration.basis,
     );
+  if (d.count > 5)
+    add(
+      'top5',
+      'Top five holdings',
+      p.concentration.top5,
+      pct(p.concentration.top5),
+      'combined weight',
+      p.concentration.basis,
+    );
   add(
     'effective',
     'Effective holdings',
@@ -158,6 +167,8 @@ export function metricsFor(p, d) {
     addition: ['volatility', 'correlation', 'beta', 'drawdown'],
     optimization: ['volatility', 'largest', 'effective', 'beta'],
     income: [],
+    sector_concentration: ['sector', 'largest', 'top5', 'effective', 'beta'],
+    position_concentration: ['largest', 'top5', 'effective', 'sector', 'beta'],
   }[p.scenario.primary] || ['largest', 'sector', 'effective', 'beta'];
   return [...m].sort((a, b) => (first.indexOf(a.id) + 1 || 99) - (first.indexOf(b.id) + 1 || 99));
 }
@@ -677,6 +688,10 @@ function missing(p, d, id) {
 
 /* ── one answer per kind of question ───────────────────────────────────── */
 
+/* "How has my portfolio performed?" asks for the return; "does it move like the market?" does not. */
+const ASKS_RETURN =
+  /\b(?:perform\w*|returns?|beat\w*|(?:out|under)-?perform\w*|ahead|behind|lag\w*|trail\w*|keep(?:ing)? (?:up|pace)|do(?:ing|ne)? (?:well|badly|better|worse)|gain\w*|up or down|made|lost|losing)\b/i;
+
 export function words(p, d, params, focus, intent) {
   const sim = similarity(p);
   const conc = cap1(concentrationLine(d));
@@ -698,13 +713,17 @@ export function words(p, d, params, focus, intent) {
     case 'benchmark':
       headline = !p.study
         ? `No comparable history against ${B}`
-        : s
-          ? s.correlation >= 0.85
-            ? `Close to ${B} in direction${s.beta >= 1.15 ? ', larger in size' : ''}`
-            : s.correlation >= 0.6
-              ? `Similar direction to ${B}, not a mirror`
-              : `Not very similar to ${B}`
-          : `Too little history to compare with ${B}`;
+        : s && ASKS_RETURN.test(p.question || '') && isNum(s.activeReturn)
+          ? Math.abs(s.activeReturn) < 0.0005
+            ? `Level with ${B} over ${PERIOD_WORDS[p.context.period]}`
+            : `${points(s.activeReturn)} ${s.activeReturn < 0 ? 'behind' : 'ahead of'} ${B} over ${PERIOD_WORDS[p.context.period]}`
+          : s
+            ? s.correlation >= 0.85
+              ? `Close to ${B} in direction${s.beta >= 1.15 ? ', larger in size' : ''}`
+              : s.correlation >= 0.6
+                ? `Similar direction to ${B}, not a mirror`
+                : `Not very similar to ${B}`
+            : `Too little history to compare with ${B}`;
       if (sim) out.push(sim);
       if (s)
         out.push(
@@ -822,14 +841,23 @@ export function words(p, d, params, focus, intent) {
     case 'stress_test': {
       const t = p.stress;
       headline = t
-        ? t.kind === 'sector'
-          ? `A ${pct(t.size, 0)} fall in ${t.sector} would cost about ${pct(Math.abs(t.loss))} of the account`
-          : `If past betas held, a ${pct(t.size, 0)} market fall implies a loss of about ${pct(Math.abs(t.loss))}`
+        ? t.kind === 'several'
+          ? t.rows.length
+            ? `With ${t.text}, the account would ${t.loss <= 0 ? 'lose' : 'gain'} about ${pct(Math.abs(t.loss))}`
+            : `Nothing here can be moved by ${t.text} on what was read`
+          : t.kind === 'sector'
+            ? `A ${pct(t.size, 0)} fall in ${t.sector} would cost about ${pct(Math.abs(t.loss))} of the account`
+            : `If past betas held, a ${pct(t.size, 0)} market fall implies a loss of about ${pct(Math.abs(t.loss))}`
         : 'This shock cannot be calculated';
       if (t) {
         out.push(
           `${t.rows[0] ? `${t.rows[0].ticker} is the largest part, at ${pct(Math.abs(t.rows[0].loss))}.` : ''} ${t.assumption}`.trim(),
         );
+        /* The second method is named as one, and never averaged with the first. */
+        if (t.additive)
+          out.push(
+            `${t.additive.assumption} The figure in the heading uses the other method, where only the most specific shock moves each holding.`,
+          );
         if (t.assumed)
           out.push(
             `You did not give a size, so ${pct(t.size, 0)} is used as an illustration. It is not a forecast and has no probability attached.`,

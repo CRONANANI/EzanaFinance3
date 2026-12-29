@@ -1,5 +1,6 @@
 'use client';
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { buildTeamCalendar } from '@/lib/org-team-calendar';
@@ -19,18 +20,6 @@ import { stripDemoLabel } from '@/lib/org-display';
 import { ArrowLink, Empty, Section, SectionError, Skel, TextToggle } from './parts';
 
 /* ── KPI strips ─────────────────────────────────────────────────────────── */
-
-function Kpi({ icon, label, loading, tone, title, children }) {
-  return (
-    <div className="tcc-kpi" role="listitem">
-      <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${tone ? ` tcc-${tone}` : ''}`} title={title}>
-        {loading ? <Skel w={64} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
 
 /**
  * Two compact strips on one grid, so the cells line up: the fund, then the
@@ -59,7 +48,7 @@ export function KpiStrips({ summary, tasks, meetings, assignments, showBreaches 
 
   return (
     <div className="tcc-kpis" aria-busy={sLoading || undefined}>
-      <div className="tcc-kpistrip" role="list" aria-label="Fund and council figures">
+      <div className="ds-smetrics" role="list" aria-label="Fund and council figures">
         <Kpi
           icon="bi-wallet2"
           label="Fund value"

@@ -291,8 +291,7 @@ function useHeaderEdges(ref) {
 }
 
 /**
- * The whole header. `wide` stretches it to the globe rail's right edge on
- * grail articles at desktop (same widths as the old title band).
+ * The whole header, at the one page width every article shares.
  */
 export function EchoArticleHero({
   article,
@@ -301,13 +300,12 @@ export function EchoArticleHero({
   snapshot,
   articleTags,
   articleTracker,
-  wide = false,
 }) {
   const remote = Boolean(image?.src && /^https?:\/\//.test(image.src));
   const heroRef = useRef(null);
   useHeaderEdges(heroRef);
   return (
-    <header className={`eah${wide ? ' eah--grail' : ''}${image ? '' : ' eah--text-only'}`}>
+    <header className={`eah${image ? '' : ' eah--text-only'}`}>
       <div className="eah-hero" ref={heroRef}>
         <div className="eah-copy">
           <EchoArticleEyebrow eyebrow={eyebrow} />

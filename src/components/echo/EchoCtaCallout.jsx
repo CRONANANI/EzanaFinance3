@@ -3,8 +3,14 @@
 import { useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
+import { ActionButton } from '@/components/ds/ActionButton';
 import { SaveAuthPrompt } from '@/components/echo/EchoSaveButton';
 
+/**
+ * An invitation to carry on in Ezana: a heading, a sentence and one button, on the page
+ * itself. The destination and its sign-in rule come from the article; the destination checks
+ * access again on its own.
+ */
 export function EchoCtaCallout({ block }) {
   const { isAuthenticated } = useAuth();
   const router = useRouter();
@@ -26,9 +32,9 @@ export function EchoCtaCallout({ block }) {
       {block.headline && <h3 className="echo-cta-callout-headline">{block.headline}</h3>}
       {block.body && <p className="echo-cta-callout-body">{block.body}</p>}
       {block.ctaLabel && (
-        <button type="button" className="echo-cta-callout-btn" onClick={handleCta}>
+        <ActionButton variant="primary" onClick={handleCta}>
           {block.ctaLabel}
-        </button>
+        </ActionButton>
       )}
       {showAuthPrompt && (
         <SaveAuthPrompt

@@ -40,9 +40,12 @@
   --surface-input-focus: rgba(16, 185, 129, 0.06);
 
   /* ── Canonical card pattern (see .ez-card in globals.css) ──
-     A content card is an OUTLINED, TRANSPARENT surface that sits on the page
-     colour — card == canvas == --app-bg, in both light and dark. --card-border
-     resolves to the per-theme --border-primary, so it flips automatically. */
+     A content card has NO outline and NO shadow (Dec 28 2026, docs/EZANA_DESIGN_SYSTEM.md):
+     it is told apart by its heading and the space around it. --card-border is transparent
+     in every theme and must stay so. --surface-nested is the one quiet fill for an item
+     that must read as a separate object inside a section (a comment, a task, a note).
+     scripts/check-card-borders.mjs fails a new outlined card. */
+  --surface-nested: rgba(255, 255, 255, 0.035);
   --card-bg: #0f1519;
   --card-border: transparent;
 
@@ -433,6 +436,7 @@ body.light-mode {
   --bg-primary: #ffffff;
   --bg-secondary: #ffffff;
   --bg-tertiary: #f1f5f9;
+  --surface-nested: rgba(13, 24, 33, 0.032);
   --inset: #f7faf9;
   --bg-overlay: rgba(0, 0, 0, 0.4);
 
@@ -591,6 +595,7 @@ body.light-mode .force-dark-theme {
   --bg-primary: #0a0e13;
   --bg-secondary: #0a0e13; /* was #0d1117 */
   --bg-tertiary: #0a0e13; /* was #161b22 */
+  --surface-nested: rgba(255, 255, 255, 0.035);
   --bg-overlay: rgba(0, 0, 0, 0.6);
 
   /* Card / surface — transparent over flat page bg */
@@ -840,6 +845,7 @@ body:has(.ez-404:not(.ez-404--inline)) {
   --bg-primary: #ffffff;
   --bg-secondary: #ffffff;
   --bg-tertiary: #f1f5f9;
+  --surface-nested: rgba(13, 24, 33, 0.032);
   --bg-overlay: rgba(0, 0, 0, 0.4);
   --surface-card: #ffffff;
   --surface-card-hover: #f3f4f6;
@@ -943,7 +949,7 @@ body:has(.ez-404:not(.ez-404--inline)) {
   --sonar-border-subtle: #e8efeb;
   --sonar-border-strong: #c3d4ca;
   --sonar-divider: #e1eae4;
-  --sonar-card-shadow: 0 1px 2px rgba(16, 37, 29, 0.04);
+  --sonar-card-shadow: none; /* cards are flat: docs/EZANA_DESIGN_SYSTEM.md */
   --sonar-overlay-shadow: 0 8px 24px rgba(16, 37, 29, 0.12);
 
   /* Charts: emerald lead, then blue, amber, teal, violet, muted red. Distinct hues, so no
@@ -973,6 +979,7 @@ body.light-mode .sonar-theme,
   --bg-primary: #ffffff;
   --bg-secondary: #ffffff;
   --bg-tertiary: #f1f5f9;
+  --surface-nested: rgba(13, 24, 33, 0.032);
   --inset: #f7faf9;
   --bg-overlay: rgba(0, 0, 0, 0.4);
   --surface-card: #ffffff;
@@ -1069,6 +1076,7 @@ body.light-mode .sonar-theme,
   --bg-primary: var(--sonar-page-background);
   --bg-secondary: var(--sonar-page-background);
   --bg-tertiary: var(--sonar-surface-secondary);
+  --surface-nested: rgba(13, 24, 33, 0.032);
   --app-bg: var(--sonar-page-background);
   --inset: var(--sonar-surface-secondary);
   --surface-card: var(--sonar-overlay-background);

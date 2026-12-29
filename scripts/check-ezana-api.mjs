@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 
 register('./mobile-node-loader.mjs', import.meta.url);
-process.env.API_KEY_PEPPER = 'test-pepper-0123456789abcdef';
+process.env.API_KEY_PEPPER = 'test-pepper-0123456789abcdef'; // gitleaks:allow
 
 const keys = await import('../src/lib/ezana-api/keys.js');
 const { TIERS, TIER_ORDER, ALL_SCOPES, RESTRICTED_SCOPES } =
@@ -31,7 +31,9 @@ test('keys: format, prefix, hash and compare', () => {
   assert.equal(k.hash.length, 64);
   assert.ok(!k.hash.includes(k.raw.slice(-10)), 'hash is not the key');
   assert.equal(keys.keyMatches(k.raw, k.hash), true);
-  assert.equal(keys.keyMatches(`${k.raw.slice(0, -1)}x`, k.hash), false);
+  /* A different last character, whatever the random key ends in. */
+  const other = `${k.raw.slice(0, -1)}${k.raw.endsWith('x') ? 'y' : 'x'}`;
+  assert.equal(keys.keyMatches(other, k.hash), false);
   assert.equal(keys.keyMatches(k.raw, 'short'), false);
   assert.notEqual(keys.generateKey().raw, k.raw);
   assert.equal(keys.prefixOf('sk_live_nope'), null);

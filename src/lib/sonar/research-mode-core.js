@@ -403,7 +403,15 @@ const DOMAIN_FAMILY = {
 
 /* The planner sources that serve each family (the coverage check). */
 export const FAMILY_SOURCES = {
-  financials: ['company_financials', 'revenue_geo', 'product_segments', 'sec_filings'],
+  financials: [
+    'company_financials',
+    'revenue_geo',
+    'product_segments',
+    'sec_filings',
+    'corporate_events',
+    'leadership_records',
+    'balance_sheet',
+  ],
   ownership: ['holder_positioning', 'institutional_13f'],
   contracts: ['contracts_history'],
   lobbying: ['lobbying_leaders', 'lobbying_company', 'lobbying_associations'],

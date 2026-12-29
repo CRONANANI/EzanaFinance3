@@ -44,7 +44,7 @@ let trialVerdictCache = null; // { userId, blocked, needsOnboarding }
    database round trips. It is still re-resolved in the background on every
    load, exactly as on a client-side navigation, so a stale or edited value
    lasts for one request. This is a display gate; RLS protects the data. */
-const VERDICT_STORAGE_KEY = 'ezana.trial-verdict.v1';
+const VERDICT_STORAGE_KEY = 'ezana.trial-verdict.v1'; // gitleaks:allow
 
 function readStoredVerdict() {
   try {

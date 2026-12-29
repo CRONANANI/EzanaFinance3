@@ -182,25 +182,6 @@
 .coh-kpis--top {
   border-bottom: 1px solid var(--ez-rule);
 }
-.coh-page .coh-kpistrip--5 {
-  grid-template-columns: repeat(5, auto);
-}
-.coh-page .coh-kpistrip--4 {
-  grid-template-columns: repeat(4, auto);
-}
-.coh-page .coh-kpistrip--5 .tcc-kpi:nth-child(4n + 1) {
-  padding-left: 24px;
-  border-left: 1px solid var(--ez-rule);
-}
-.coh-page .coh-kpistrip--5 .tcc-kpi:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.coh-page .tcc-kpi__value.coh-kpi__text {
-  font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: 600;
-}
 .coh-kpi__caption {
   font-family: var(--font-sans);
   font-size: 12px;
@@ -1030,17 +1011,6 @@ tr.is-on .coh-prov {
   .coh-pair__cell + .coh-vrule + .coh-pair__cell {
     border-top: 1px solid var(--ez-rule);
   }
-  .coh-page .coh-kpistrip--5 {
-    grid-template-columns: repeat(3, auto);
-  }
-  .coh-page .coh-kpistrip--5 .tcc-kpi:nth-child(4n + 1) {
-    padding-left: 24px;
-    border-left: 1px solid var(--ez-rule);
-  }
-  .coh-page .coh-kpistrip--5 .tcc-kpi:nth-child(3n + 1) {
-    padding-left: 0;
-    border-left: 0;
-  }
 }
 @container tcc (max-width: 900px) {
   .coh-split {
@@ -1065,23 +1035,6 @@ tr.is-on .coh-prov {
   }
 }
 @container tcc (max-width: 620px) {
-  .coh-page .coh-kpistrip--5,
-  .coh-page .coh-kpistrip--4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .coh-page :is(.coh-kpistrip--5, .coh-kpistrip--4) .tcc-kpi,
-  .coh-page :is(.coh-kpistrip--5, .coh-kpistrip--4) .tcc-kpi:nth-child(4n + 1),
-  .coh-page :is(.coh-kpistrip--5, .coh-kpistrip--4) .tcc-kpi:nth-child(3n + 1) {
-    padding: 0 0 0 16px;
-    border-left: 1px solid var(--ez-rule);
-  }
-  .coh-page :is(.coh-kpistrip--5, .coh-kpistrip--4) .tcc-kpi:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
-  }
-  .coh-page .tcc-kpi__label {
-    white-space: normal;
-  }
   .coh-grid {
     grid-template-columns: minmax(0, 1fr);
   }

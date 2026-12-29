@@ -5,6 +5,7 @@
 // supabase/migrations/20261118090000_sonar_research_workspace.sql.
 
 import { sanitizeControls } from './research-controls.js';
+import { readStoredDashboard } from './presentation/stored-record.js';
 import { savedTitle } from './workspace.js';
 
 /* The migration's check: octet_length(snapshot::text) <= 600000. */
@@ -251,6 +252,7 @@ export function fitSnapshot(snapshot) {
 export function stateFromRunRow(row) {
   if (!row?.report) return null;
   const r = row.report || {};
+  const stored = readStoredDashboard(r.dashboard);
   const subject =
     row.subject && typeof row.subject === 'object'
       ? row.subject
@@ -266,11 +268,20 @@ export function stateFromRunRow(row) {
     plan: {
       runId: row.id,
       spec: { question: row.question, depth: row.depth || 'standard', subject },
+      subject,
+      /* The plan names the kind of question, which the widget lays the answer out by. */
+      plan: row.plan || null,
     },
     stage: null,
     stages: [],
     tasks: {},
-    panels: r.portfolio ? { portfolio: r.portfolio } : {},
+    /* Dec 28 2026: the answer's own charts, kept with the run (stored-dashboard.js). */
+    panels: {
+      ...(r.portfolio ? { portfolio: r.portfolio } : {}),
+      ...(stored?.catalysts ? { catalysts: stored.catalysts } : {}),
+    },
+    stored,
+    withheld: Array.isArray(row.withheld) ? row.withheld : [],
     memory: null,
     evidence: null,
     analysis: { metrics, visualizations: [] },
@@ -281,6 +292,11 @@ export function stateFromRunRow(row) {
       analysis: r.analysis || [],
       limitations: r.limitations || [],
       confidence: r.confidence || null,
+      headline: r.headline || null,
+      summary: r.summary || null,
+      takeaways: r.takeaways || [],
+      related: r.related || [],
+      followOnResearch: r.followOnResearch || [],
     },
     brief: null,
     run: {

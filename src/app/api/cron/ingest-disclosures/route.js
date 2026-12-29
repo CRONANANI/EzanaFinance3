@@ -12,6 +12,11 @@ import { htmlToText, findSections, DISCLOSURE_KIND_IDS } from '@/lib/disclosures
 import { extractSection } from '@/lib/disclosures/extract';
 import { synthesizeWithFallback, HAIKU_MODEL } from '@/lib/sonar/llm-providers';
 import { disclosureTickers, latestPeriodic } from '@/lib/disclosures/filings';
+import {
+  GOVERNMENT_REVENUE_KIND,
+  governmentRevenue,
+  governmentTickers,
+} from '@/lib/disclosures/government-revenue';
 
 /**
  * GET /api/cron/ingest-disclosures[?tickers=NVDA,AMD]
@@ -28,7 +33,10 @@ import { disclosureTickers, latestPeriodic } from '@/lib/disclosures/filings';
  * is processed once per kind (company_disclosure_ingest.kinds; a filing read
  * before a kind was added is read again for the new kinds only, and a row
  * with no kinds recorded counts as the original three). Bounded: 240 s, and at most
- * MAX_FILINGS filings a run. SEC rules: User-Agent and the shared throttle in
+ * MAX_FILINGS filings a run.
+ *
+ * Phase VI (Dec 28 2026): the share of revenue earned from the US government is read by pattern, without a
+ * model, for the companies above and for large federal contractors, which are read for nothing else. SEC rules: User-Agent and the shared throttle in
  * sec-edgar.js.
  */
 export const dynamic = 'force-dynamic';
@@ -37,6 +45,8 @@ export const maxDuration = 300;
 
 const RUN_BUDGET_MS = 240_000;
 const MAX_FILINGS = 8;
+/* Read by pattern only, so a filing costs one download. */
+const MAX_PATTERN_FILINGS = 24;
 /* The kinds every filing read before Nov 2026 (no kinds recorded) was read for. */
 const ORIGINAL_KINDS = ['customer_concentration', 'export_risk', 'purchase_obligations'];
 async function run(request) {
@@ -49,7 +59,7 @@ async function run(request) {
     .filter(Boolean);
   const admin = getAdminClient();
   const errors = [];
-  const stats = { tickers: 0, filings: 0, sections: 0, kept: 0, dropped: 0 };
+  const stats = { tickers: 0, filings: 0, by_pattern: 0, sections: 0, kept: 0, dropped: 0 };
 
   let map;
   try {
@@ -68,7 +78,8 @@ async function run(request) {
   }
 
   /* Rotate the starting ticker by day so every company is reached in turn. */
-  let tickers = only.length ? only : disclosureTickers();
+  const read = new Set(disclosureTickers());
+  let tickers = only.length ? only : [...new Set([...read, ...governmentTickers()])];
   const day = Math.floor(Date.now() / 864e5);
   if (!only.length && tickers.length) {
     const s = day % tickers.length;
@@ -77,7 +88,9 @@ async function run(request) {
   const since = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
 
   for (const ticker of tickers) {
-    if (left() < 30_000 || stats.filings >= MAX_FILINGS) break;
+    if (left() < 30_000) break;
+    const full = only.length > 0 || read.has(ticker);
+    if (full ? stats.filings >= MAX_FILINGS : stats.by_pattern >= MAX_PATTERN_FILINGS) continue;
     const cik = cikOf.get(ticker);
     if (!cik) continue;
     stats.tickers += 1;
@@ -103,24 +116,51 @@ async function run(request) {
     );
     for (const f of filings) {
       const had = doneKinds.get(f.accessionNo) || [];
-      const todo = DISCLOSURE_KIND_IDS.filter((k) => !had.includes(k));
-      if (!todo.length || left() < 30_000 || stats.filings >= MAX_FILINGS) continue;
-      stats.filings += 1;
+      const todo =
+        full && stats.filings < MAX_FILINGS
+          ? DISCLOSURE_KIND_IDS.filter((k) => !had.includes(k))
+          : [];
+      const pattern = !had.includes(GOVERNMENT_REVENUE_KIND);
+      if ((!todo.length && !pattern) || left() < 30_000) continue;
+      if (todo.length) stats.filings += 1;
+      else stats.by_pattern += 1;
       const { primaryDocUrl } = edgarUrls({
         accessionNo: f.accessionNo,
         cik,
         primaryDoc: f.primaryDoc,
       });
       let sections = [];
+      let stated = [];
       try {
         // eslint-disable-next-line no-await-in-loop
-        sections = findSections(htmlToText(await secFetchText(primaryDocUrl)), { kinds: todo });
+        const text = htmlToText(await secFetchText(primaryDocUrl));
+        sections = todo.length ? findSections(text, { kinds: todo }) : [];
+        stated = pattern ? governmentRevenue(text) : [];
       } catch (e) {
         errors.push(`${ticker} ${f.accessionNo}: ${e?.message || e}`);
         continue;
       }
       stats.sections += sections.length;
-      const rows = [];
+      const row = {
+        ticker,
+        cik,
+        accession_no: f.accessionNo,
+        form_type: f.form,
+        filed_at: f.filedAt,
+        period_end: f.periodEnd,
+        source_url: primaryDocUrl,
+        as_of: f.filedAt,
+        review_status: 'approved',
+      };
+      const rows = stated.map((x) => ({
+        ...row,
+        kind: 'customer_concentration',
+        quote: x.quote,
+        party: x.party,
+        period_label: null,
+        figures: [{ label: 'Share of revenue from the US government', text: x.text }],
+        extractor: 'pattern-quote-v1',
+      }));
       let dropped = 0;
       for (const sec of sections) {
         if (left() < 20_000) break;
@@ -133,20 +173,12 @@ async function run(request) {
         dropped += out.dropped.length;
         for (const k of out.kept) {
           rows.push({
-            ticker,
-            cik,
-            accession_no: f.accessionNo,
-            form_type: f.form,
-            filed_at: f.filedAt,
-            period_end: f.periodEnd,
+            ...row,
             kind: k.kind,
             quote: k.quote,
             party: k.party,
             period_label: k.period,
             figures: k.figures,
-            source_url: primaryDocUrl,
-            as_of: f.filedAt,
-            review_status: 'approved',
             extractor: 'verbatim-quote-v1',
           });
         }
@@ -170,7 +202,7 @@ async function run(request) {
         form_type: f.form,
         sections: sections.length,
         kept: rows.length,
-        kinds: [...new Set([...had, ...todo])],
+        kinds: [...new Set([...had, ...todo, ...(pattern ? [GOVERNMENT_REVENUE_KIND] : [])])],
         dropped,
         processed_at: new Date().toISOString(),
       });

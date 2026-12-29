@@ -45,7 +45,6 @@
 
 .re-kpi {
   background: rgba(212, 175, 55, 0.02);
-  border: 1px solid rgba(212, 175, 55, 0.08);
   border-radius: var(--radius-lg);
   padding: 0.5rem 0.75rem;
   text-align: center;
@@ -107,7 +106,7 @@
 }
 
 .re-card {
-  background: var(--card-bg);
+  background: var(--surface-nested);
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
   overflow: hidden;
@@ -118,9 +117,6 @@
 }
 
 .re-card:hover {
-  border-color: transparent;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   background-color: var(--card-bg-hover);
 }
 
@@ -155,22 +151,18 @@
 .re-card-type--commercial {
   color: var(--blue);
   background: rgba(59, 130, 246, 0.1);
-  border: 1px solid rgba(59, 130, 246, 0.2);
 }
 .re-card-type--industrial {
   color: var(--amber);
   background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.2);
 }
 .re-card-type--land {
   color: #84cc16;
   background: rgba(132, 204, 22, 0.1);
-  border: 1px solid rgba(132, 204, 22, 0.2);
 }
 .re-card-type--mixed {
   color: #a78bfa;
   background: rgba(167, 139, 250, 0.1);
-  border: 1px solid rgba(167, 139, 250, 0.2);
 }
 
 .re-card-name {
@@ -232,7 +224,6 @@
 .re-card-btn {
   padding: 0.3rem 0.7rem;
   border-radius: var(--radius-md);
-  border: 1px solid rgba(212, 175, 55, 0.3);
   background: rgba(212, 175, 55, 0.08);
   color: var(--gold-champagne);
   font-size: var(--type-micro-size);
@@ -243,7 +234,6 @@
 
 .re-card-btn:hover {
   background: rgba(212, 175, 55, 0.15);
-  border-color: var(--gold-champagne);
 }
 
 /* ── Empty / Coming Soon ── */
@@ -273,7 +263,6 @@
 /* ── Partner CTA ── */
 .re-partner-cta {
   background: linear-gradient(135deg, rgba(212, 175, 55, 0.06), rgba(212, 175, 55, 0.02));
-  border: 1px solid rgba(212, 175, 55, 0.15);
   border-radius: var(--radius-lg);
   padding: 1.25rem 1.5rem;
   text-align: center;
@@ -296,12 +285,10 @@
 
 /* ── Light mode ── */
 body.light-mode .re-card {
-  background: var(--card-bg);
+  background: var(--surface-nested);
   border-color: transparent;
 }
 body.light-mode .re-card:hover {
-  border-color: transparent;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   background-color: var(--card-bg-hover);
 }
 body.light-mode .re-hero-title {

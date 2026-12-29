@@ -301,7 +301,7 @@ test('portfolio view mounts the workspace; Company view untouched', () => {
   const v = read('src/components/research/market/MarketPortfolioView.jsx');
   assert.match(
     v,
-    /<PortfolioWorkspace\s+filters=\{filters\}\s+onOpenCompany=\{onOpenCompany\}\s+onSelection=\{onPortfolioSelection\}\s+\/>/,
+    /<PortfolioWorkspace\s+filters=\{filters\}\s+onOpenCompany=\{onOpenCompany\}\s+onSelection=\{onPortfolioSelection\}\s+query=\{holdingQuery\}\s+onQuery=\{onHoldingQuery\}\s+onHoldings=\{onHoldings\}\s+\/>/,
   );
   assert.doesNotMatch(v, /StressTestCard|MPTCard|BlackLittermanCard|MonteCarloCard/);
   assert.ok(fs.existsSync('src/hooks/useStressPortfolio.js'), 'Company view extras still use it');

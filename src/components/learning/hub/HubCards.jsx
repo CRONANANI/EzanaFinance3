@@ -1,28 +1,30 @@
 'use client';
 
 /**
- * Learning Center hub sections (Nov 2026 flat-canvas redesign).
- * Presentational: the page derives every number from
- * src/lib/learning/hub-model.js and passes it in with a status
- * ('loading' | 'ready' | 'error') per data source, so each section draws its
- * own skeleton, empty line and inline error with Retry.
- *
- * Sections are flat: a title, hairlines and whitespace. The only filled
- * button on the page is "Resume learning"; every other action is text.
+ * Learning Center sections (Dec 28 2026), on the dashboard kit
+ * (docs/EZANA_BRANDING_GUIDE.md section 28).
+ * Presentational: the page derives every number from src/lib/learning/hub-model.js and passes it
+ * in with a status ('loading' | 'ready' | 'error') per data source, so each section draws its own
+ * skeleton, empty line and inline error with Retry.
  */
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Area,
   AreaChart,
   CartesianGrid,
-  ReferenceDot,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip as ChartTooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { Tooltip } from '@/components/ds';
+import { ActionButton } from '@/components/ds';
+import { Card, InfoTip, SearchCombo, Segmented, Skeleton, cx, k } from '@/components/dashboard/kit';
+import { EndTag, endTagWidth } from '@/components/home/PortfolioComparisonChart';
+import { DateSelector } from '@/components/ui/DateSelector';
 import { CHART } from '@/lib/chart-theme';
 import {
   LEVELS,
@@ -36,10 +38,12 @@ import {
   levelLabel,
   levelName,
   questEarned,
+  searchCatalogue,
   tierName,
   tierRows,
   trackName,
   trackStyle,
+  utcWeekday,
   yTicks,
 } from '@/lib/learning/hub-model';
 
@@ -60,7 +64,7 @@ const WEEKDAY_NAMES = [
 /* Atoms                                                               */
 /* ------------------------------------------------------------------ */
 
-export function Bar({ value, max, label }) {
+function Bar({ value, max, label }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
     <span
@@ -81,35 +85,8 @@ function TierMark({ tierKey }) {
   return <span className={`lh-gem lh-gem--${tierKey}`} aria-hidden="true" />;
 }
 
-/** An info icon whose explanation lives in a tooltip, not under the title. */
-function Info({ label, align }) {
-  return (
-    <Tooltip label={label} className={`lh-info${align ? ` lh-info--${align}` : ''}`}>
-      <button type="button" className="lh-info__btn" aria-label={label}>
-        <i className="bi bi-info-circle" aria-hidden="true" />
-      </button>
-    </Tooltip>
-  );
-}
-
 function Skel({ w = '100%', h = 12 }) {
   return <span className="lh-skel" style={{ width: w, height: h }} aria-hidden="true" />;
-}
-
-function SkelRows({ rows = 3, label }) {
-  return (
-    <div className="lh-skel-rows" aria-busy="true" aria-label={label}>
-      {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="lh-skel-row">
-          <Skel w={20} h={20} />
-          <div className="lh-skel-row__txt">
-            <Skel w="72%" />
-            <Skel w="44%" h={10} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 /** Inline error: one line and Retry. The rest of the page keeps working. */
@@ -118,21 +95,10 @@ function SectionError({ children, onRetry }) {
     <p className="lh-error" role="alert">
       <i className="bi bi-exclamation-triangle" aria-hidden="true" />
       <span>{children}</span>
-      <button type="button" className="lh-text-btn lh-text-btn--accent" onClick={onRetry}>
+      <button type="button" className="lh-textact" onClick={onRetry}>
         Retry
       </button>
     </p>
-  );
-}
-
-function SecHead({ id, title, ruled = true, children }) {
-  return (
-    <header className={`lh-head${ruled ? ' lh-head--ruled' : ''}`}>
-      <h2 id={id} className="lh-title">
-        {title}
-      </h2>
-      {children}
-    </header>
   );
 }
 
@@ -146,25 +112,104 @@ function useNow(intervalMs = 30000) {
 }
 
 const days = (n) => `${fmtInt(n)} day${n === 1 ? '' : 's'}`;
+const courseMeta = (c) =>
+  `${trackName(c.track)} · ${levelName(c.level)} · ${c.duration_minutes} min`;
 
-/* ------------------------------------------------------------------ */
-/* Top row: KPI strip and page actions                                 */
-/* ------------------------------------------------------------------ */
-
-function Kpi({ icon, label, info, status, children }) {
+/** One course in a side list: play icon, title, where it sits, then an action. */
+function CourseLink({ course, action }) {
   return (
-    <div className="lh-kpi">
-      <span className="lh-kpi__icon" aria-hidden="true">
-        <i className={`bi ${icon}`} />
+    <Link href={courseHref(course.id)} className="lh-pick">
+      <i className="bi bi-play-fill" aria-hidden="true" />
+      <span className="lh-pick__txt">
+        <span className="lh-row-title">{course.title}</span>
+        <span className="lh-row-meta">{courseMeta(course)}</span>
       </span>
-      <dt className="lh-kpi__label">
-        {label}
-        {info}
-      </dt>
-      <dd className="lh-kpi__value">
-        {status === 'loading' ? <Skel w={72} h={18} /> : status === 'error' ? NA : children}
-      </dd>
+      {action}
+    </Link>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Page controls: search, saved courses, resume                        */
+/* ------------------------------------------------------------------ */
+
+/** Search over the whole catalogue: a track opens its path, a course opens the course. */
+export function LearningSearch({ onTrack }) {
+  const router = useRouter();
+  const [q, setQ] = useState('');
+  const hits = useMemo(() => searchCatalogue(q), [q]);
+  return (
+    <SearchCombo
+      className="lh-search"
+      label="Search courses, topics or tracks"
+      placeholder="Search courses, topics or tracks"
+      query={q}
+      onQuery={setQ}
+      groups={[
+        {
+          title: 'Tracks',
+          items: hits.tracks.map((id) => ({
+            key: id,
+            lead: <i className={`bi ${trackStyle(id).icon}`} aria-hidden="true" />,
+            label: trackName(id),
+            onSelect: () => {
+              setQ('');
+              onTrack(id);
+            },
+          })),
+        },
+        {
+          title:
+            hits.total > hits.courses.length
+              ? `Courses (first ${hits.courses.length} of ${hits.total})`
+              : 'Courses',
+          items: hits.courses.map((c) => ({
+            key: c.id,
+            lead: <i className="bi bi-journal-text" aria-hidden="true" />,
+            label: c.title,
+            meta: courseMeta(c),
+            onSelect: () => router.push(courseHref(c.id)),
+          })),
+        },
+      ]}
+    />
+  );
+}
+
+export function PageActions({ status, resume, savedCount, onSaved }) {
+  return (
+    <div className="lh-actions">
+      <ActionButton icon="bi-bookmark" onClick={onSaved}>
+        Saved courses{savedCount != null ? ` (${fmtInt(savedCount)})` : ''}
+      </ActionButton>
+      {status === 'loading' ? (
+        <Skel h={40} />
+      ) : resume?.course ? (
+        <ActionButton variant="primary" icon="bi-play-fill" href={courseHref(resume.course.id)}>
+          {resume.isNew ? 'Start learning' : 'Resume learning'}
+        </ActionButton>
+      ) : null}
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Metrics strip                                                       */
+/* ------------------------------------------------------------------ */
+
+function Kpi({ icon, label, info, status, context, words, children }) {
+  return (
+    <SummaryMetric
+      icon={icon}
+      label={label}
+      info={info}
+      loading={status === 'loading'}
+      na={status === 'error'}
+      context={status === 'error' ? null : context}
+      words={words}
+    >
+      {status === 'error' ? NA : children}
+    </SummaryMetric>
   );
 }
 
@@ -172,7 +217,7 @@ function Delta({ change }) {
   if (!change) return null;
   const tone = change.delta > 0 ? 'up' : change.delta < 0 ? 'down' : 'flat';
   return (
-    <span className={`lh-num lh-delta is-${tone}`}>
+    <span className={`lh-delta is-${tone}`}>
       {change.delta === 0 ? '0' : fmtSigned(change.delta)}
       {change.delta !== 0 && change.pct != null ? ` (${fmtSignedPct(change.pct)})` : ''} in 7D
       <span className="lh-sr"> (rating change over the last 7 days)</span>
@@ -191,36 +236,28 @@ export function KpiStrip({
   badges,
   activeTracks,
   totalTracks,
-  resume,
-  savedCount,
-  onSaved,
   sampleAvailable,
   sampleOn,
   onSample,
 }) {
   return (
-    <section className="lh-top" aria-label="Learning summary">
-      <dl className="lh-kpis">
+    <section className="lh-strip" aria-label="Learning summary">
+      <SummaryMetrics label="Learning figures">
         <Kpi
           icon="bi-lightning-charge"
           label="LearningELO"
           status={ratingStatus}
           info={
-            <Info
-              align="start"
-              label="Rating earned from passed courses and daily quest rewards, across all tracks."
+            <InfoTip
+              label="LearningELO"
+              text="Rating earned from passed courses and daily quest rewards, across all tracks."
             />
           }
+          context={<Delta change={change} />}
         >
-          <span className="lh-num">{fmtInt(rating)}</span>
-          <Delta change={change} />
+          {fmtInt(rating)}
         </Kpi>
-        <Kpi
-          icon="bi-award"
-          label="Current tier"
-          status={ratingStatus}
-          info={<Info label="Your rating tier. Course levels inside a track are separate." />}
-        >
+        <Kpi icon="bi-award" label="Current tier" status={ratingStatus} words>
           {tier ? (
             <span className="lh-kpi__words">
               <TierMark tierKey={tier.key} />
@@ -231,64 +268,91 @@ export function KpiStrip({
           )}
         </Kpi>
         <Kpi icon="bi-fire" label="Current streak" status={streakStatus}>
-          <span className="lh-num">{streak ? days(streak.current) : NA}</span>
+          {streak ? days(streak.current) : NA}
         </Kpi>
         <Kpi icon="bi-patch-check" label="Badges earned" status={coursesStatus}>
-          <Link href="/learning-center/badges" className="lh-num lh-kpi__link">
+          <Link href="/learning-center/badges" className="lh-kpi__link">
             {fmtInt(badges)}
             <span className="lh-sr"> badges earned, open the badges page</span>
           </Link>
         </Kpi>
         <Kpi icon="bi-layers" label="Active tracks" status={coursesStatus}>
-          <span className="lh-num">{fmtRatio(activeTracks, totalTracks)}</span>
+          {fmtRatio(activeTracks, totalTracks)}
         </Kpi>
-      </dl>
-
-      <div className="lh-actions">
-        {sampleAvailable ? (
-          <span className="lh-sample">
-            {sampleOn ? (
-              <span title="Only admin and demo accounts see this. Nothing done to it is saved.">
-                Sample content
-              </span>
-            ) : null}
-            <button
-              type="button"
-              className="lh-text-btn"
-              aria-label={sampleOn ? 'Hide sample content and show my data' : undefined}
-              onClick={() => onSample(!sampleOn)}
+      </SummaryMetrics>
+      {sampleAvailable ? (
+        <p className="lh-sample">
+          {sampleOn ? (
+            <span
+              className="lh-tag"
+              title="Only admin and demo accounts see this. Nothing done to it is saved."
             >
-              {sampleOn ? 'Hide' : 'Show sample content'}
-            </button>
-          </span>
-        ) : null}
-        <button type="button" className="lh-text-btn" onClick={onSaved}>
-          <i className="bi bi-bookmark" aria-hidden="true" />
-          <span>
-            Saved courses
-            {savedCount != null ? (
-              <>
-                {' '}
-                (<span className="lh-num">{fmtInt(savedCount)}</span>)
-              </>
-            ) : null}
-          </span>
-        </button>
-        {coursesStatus === 'loading' ? (
-          <Skel w={148} h={36} />
-        ) : resume?.course ? (
-          <Link href={courseHref(resume.course.id)} className="lh-primary">
-            <i className="bi bi-play-fill" aria-hidden="true" />
-            {resume.isNew ? 'Start learning' : 'Resume learning'}
-          </Link>
-        ) : null}
-      </div>
+              Sample content
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className="lh-textact"
+            aria-label={sampleOn ? 'Hide sample content and show my data' : undefined}
+            onClick={() => onSample(!sampleOn)}
+          >
+            {sampleOn ? 'Hide' : 'Show sample content'}
+          </button>
+        </p>
+      ) : null}
     </section>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Rating history, with network position and the rating tiers          */
+/* Your tracks                                                         */
+/* ------------------------------------------------------------------ */
+
+export function TracksCard({ status, tracks, selected, onSelect, onRetry }) {
+  return (
+    <Card
+      className="lh-tracks"
+      title="Your tracks"
+      titleExtra={<span className={k.count}>({tracks.length})</span>}
+    >
+      {status === 'error' ? (
+        <SectionError onRetry={onRetry}>Your track progress could not load.</SectionError>
+      ) : null}
+      <ul className="lh-tracks__list">
+        {tracks.map((t) => {
+          const on = t.id === selected;
+          return (
+            <li key={t.id}>
+              <button
+                type="button"
+                className="lh-track"
+                aria-pressed={on}
+                onClick={() => onSelect(t.id)}
+              >
+                <i className={`bi ${trackStyle(t.id).icon}`} aria-hidden="true" />
+                <span className="lh-track__body">
+                  <span className="lh-track__name">{trackName(t.id)}</span>
+                  {status === 'loading' ? (
+                    <Skel h={6} />
+                  ) : status === 'ready' ? (
+                    <Bar value={t.done} max={t.total} label={`${trackName(t.id)} progress`} />
+                  ) : null}
+                  <span className="lh-track__count">
+                    {status === 'ready' ? fmtRatio(t.done, t.total) : `${NA} / ${fmtInt(t.total)}`}{' '}
+                    completed
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Rating history, with the tier and the network position              */
 /* ------------------------------------------------------------------ */
 
 const DAY_MS = 86400000;
@@ -332,21 +396,21 @@ function HistoryTip({ active, payload }) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
   return (
-    <div className="lh-tip">
-      <div className="lh-num lh-tip__date">
-        {new Date(`${p.date}T00:00:00Z`).toLocaleDateString('en-US', {
+    <div className="bs-chart-tooltip">
+      <div className="bs-chart-tooltip-date">
+        {new Date(p.t).toLocaleDateString('en-US', {
           month: 'short',
           day: 'numeric',
           year: 'numeric',
           timeZone: 'UTC',
         })}
       </div>
-      <div className="lh-num lh-tip__v">{fmtInt(p.rating)}</div>
-      {p.delta ? (
-        <div className={`lh-num lh-delta is-${p.delta > 0 ? 'up' : 'down'}`}>
-          {fmtSigned(p.delta)} that day
-        </div>
-      ) : null}
+      <div className="bs-chart-tooltip-val">
+        {fmtInt(p.rating)}
+        {p.delta ? (
+          <span className="bs-chart-tooltip-detail"> {fmtSigned(p.delta)} that day</span>
+        ) : null}
+      </div>
       {(p.reasons || []).map((r) => (
         <div key={r} className="lh-tip__why">
           {r}
@@ -356,388 +420,266 @@ function HistoryTip({ active, payload }) {
   );
 }
 
-function TierLegend({ tier }) {
+/** Tier, points to the next one and network position; the whole ladder opens under it. */
+function TierSummary({ rating, tier, next, network }) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="lh-tiers">
-      <h3 className="lh-subtitle">
-        Rating tiers
-        <Info label="Tiers follow your overall LearningELO. They are not course levels." />
-      </h3>
-      <ol className="lh-tiers__list">
-        {tierRows().map((t) => {
-          const on = tier && t.key === tier.key;
-          return (
-            <li
-              key={t.key}
-              className={`lh-tiers__row${on ? ' is-on' : ''}`}
-              aria-current={on ? 'true' : undefined}
-            >
-              <TierMark tierKey={t.key} />
-              <span className="lh-tiers__name">
-                {tierName(t)}
-                {on ? <span className="lh-tiers__you"> (you)</span> : null}
-              </span>
-              <span className="lh-num lh-tiers__range">{t.range}</span>
-            </li>
-          );
-        })}
-      </ol>
+    <div className="lh-tier">
+      <div className="lh-tier__line">
+        <p>
+          <TierMark tierKey={tier.key} />
+          <strong>{tierName(tier)}</strong>
+          <span>
+            {next ? (
+              <>
+                <span className="lh-num">{fmtInt(next.needed)}</span> ELO to {tierName(next.tier)}
+              </>
+            ) : (
+              'Top tier reached'
+            )}
+          </span>
+          <span>
+            {network?.topPct != null ? (
+              <>
+                Top <span className="lh-num">{network.topPct}%</span> in your network
+              </>
+            ) : (
+              'Follow other learners to see where you rank'
+            )}
+          </span>
+        </p>
+        <button
+          type="button"
+          className="lh-textact"
+          aria-expanded={open}
+          aria-controls="lh-tier-list"
+          onClick={() => setOpen((v) => !v)}
+        >
+          Rating tiers <i className={`bi bi-chevron-${open ? 'up' : 'down'}`} aria-hidden="true" />
+        </button>
+      </div>
+      {next ? (
+        <Bar
+          value={Math.round(rating) - tier.min}
+          max={next.tier.min - tier.min}
+          label={`Progress from the ${tierName(tier)} to the ${tierName(next.tier)}`}
+        />
+      ) : null}
+      {open ? (
+        <div id="lh-tier-list">
+          <ol className="lh-tier__list">
+            {tierRows()
+              .reverse()
+              .map((t) => (
+                <li key={t.key} aria-current={t.key === tier.key ? 'true' : undefined}>
+                  <span>
+                    <TierMark tierKey={t.key} />
+                    {tierName(t)}
+                    {t.key === tier.key ? ' (you)' : ''}
+                  </span>
+                  <span className="lh-num">{t.range}</span>
+                </li>
+              ))}
+          </ol>
+          <p className={k.note}>
+            Tiers follow your overall LearningELO. They are not course levels.
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-export function RatingHistory({ status, points, range, onRange, tier, next, network, onRetry }) {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    setReduced(!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  }, []);
+export function RatingHistory({
+  status,
+  points,
+  range,
+  onRange,
+  rating,
+  tier,
+  next,
+  network,
+  onRetry,
+}) {
   const ticks = useMemo(() => yTicks(points), [points]);
   /* A true time axis: days are spaced by date, not by how many had activity. */
   const data = useMemo(
     () => points.map((p) => ({ ...p, t: Date.parse(`${p.date}T00:00:00Z`) })),
     [points],
   );
-  const last = data[data.length - 1];
   const axis = useMemo(() => timeAxis(data), [data]);
+  const last = data[data.length - 1];
+  const tag = last ? fmtInt(last.rating) : '';
 
   return (
-    <section className="lh-sec lh-history" aria-labelledby="lh-hist-h">
-      <SecHead id="lh-hist-h" title="Rating history" ruled={false}>
-        <div className="lh-seg" role="group" aria-label="Range">
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              className={`lh-seg__btn${r === range ? ' is-on' : ''}`}
-              aria-pressed={r === range}
-              onClick={() => onRange(r)}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
-      </SecHead>
-
-      <div className="lh-history__body">
-        <div className="lh-history__plot">
-          {status === 'loading' ? (
-            <span className="lh-skel lh-skel--chart" aria-busy="true" aria-label="Loading chart" />
-          ) : status === 'error' ? (
-            <SectionError onRetry={onRetry}>Your rating history could not load.</SectionError>
-          ) : points.length < 2 ? (
-            <p className="lh-empty">
-              Pass a course quiz to start your rating history.{' '}
-              <a href="#lh-path" className="lh-link">
-                Go to your active path
-              </a>
-            </p>
-          ) : (
-            <div
-              className="lh-chart"
-              role="img"
-              aria-label={`LearningELO over ${range}, now ${fmtInt(last.rating)}`}
-            >
-              <ResponsiveContainer width="100%" height={248}>
-                <AreaChart data={data} margin={{ top: 8, right: 20, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="lhEloFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop
-                        offset="0%"
-                        stopColor={CHART.primaryStroke}
-                        stopOpacity={CHART.gradientFromOpacity}
-                      />
-                      <stop
-                        offset="100%"
-                        stopColor={CHART.primaryStroke}
-                        stopOpacity={CHART.gradientToOpacity}
-                      />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid
-                    strokeDasharray={CHART.gridDash}
-                    stroke={CHART.gridStroke}
-                    vertical={false}
-                  />
-                  <XAxis
-                    tickMargin={CHART.xTickMargin}
-                    dataKey="t"
-                    type="number"
-                    scale="time"
-                    domain={['dataMin', 'dataMax']}
-                    tick={CHART.tick}
-                    axisLine={CHART.xAxisLine}
-                    tickLine={false}
-                    ticks={axis.ticks}
-                    interval="preserveStartEnd"
-                    minTickGap={24}
-                    tickFormatter={axis.fmt}
-                  />
-                  <YAxis
-                    tickMargin={CHART.yTickMargin}
-                    tick={CHART.tick}
-                    axisLine={false}
-                    tickLine={false}
-                    width={48}
-                    ticks={ticks}
-                    domain={[ticks[0], ticks[4]]}
-                    tickFormatter={fmtInt}
-                  />
-                  <ChartTooltip
-                    content={<HistoryTip />}
-                    cursor={{ stroke: 'var(--text-muted)', strokeDasharray: '3 3' }}
-                  />
-                  <Area
-                    type="stepAfter"
-                    dataKey="rating"
-                    stroke={CHART.primaryStroke}
-                    strokeWidth={CHART.primaryStrokeWidth}
-                    fill="url(#lhEloFill)"
-                    isAnimationActive={!reduced}
-                    animationDuration={CHART.animationDuration}
-                  />
-                  <ReferenceDot
-                    x={last.t}
-                    y={last.rating}
-                    r={4}
-                    fill={CHART.primaryStroke}
-                    stroke="var(--bg-primary)"
-                    strokeWidth={2}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-
-        <div className="lh-history__side">
-          {status === 'loading' ? (
-            <div className="lh-skel-stack" aria-hidden="true">
-              <Skel w="80%" />
-              <Skel w="60%" />
-            </div>
-          ) : status === 'ready' ? (
-            <div className="lh-standing">
-              <p>
-                {network?.topPct != null ? (
-                  <>
-                    Top <span className="lh-num lh-strong">{network.topPct}%</span> in your network
-                  </>
-                ) : (
-                  'Follow other learners to see where you rank.'
-                )}
-              </p>
-              <p>
-                {next ? (
-                  <>
-                    <span className="lh-num lh-strong">{fmtInt(next.needed)}</span> to the{' '}
-                    {tierName(next.tier)}
-                  </>
-                ) : (
-                  'Top tier reached.'
-                )}
-              </p>
-            </div>
-          ) : null}
-          <TierLegend tier={status === 'ready' ? tier : null} />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Daily quest                                                         */
-/* ------------------------------------------------------------------ */
-
-export function DailyQuest({
-  status,
-  coursesStatus,
-  featured,
-  featuredTrack,
-  featuredResume,
-  tasks,
-  resetsAt,
-  onRetry,
-  onBeginnerPath,
-}) {
-  const now = useNow();
-  const done = tasks.length > 0 && tasks.every((t) => t.done);
-  return (
-    <section className="lh-sec lh-quest" aria-labelledby="lh-quest-h">
-      <SecHead id="lh-quest-h" title="Daily quest">
-        {status === 'ready' && resetsAt ? (
-          <span className="lh-meta">
-            Resets in <span className="lh-num lh-strong">{fmtCountdown(resetsAt, now)}</span>
-          </span>
-        ) : null}
-      </SecHead>
-
-      {coursesStatus === 'loading' ? (
-        <SkelRows rows={1} label="Loading the featured lesson" />
-      ) : coursesStatus === 'error' ? null : featured ? (
-        <Link href={courseHref(featured.id)} className="lh-lesson">
-          <i className="bi bi-play-fill lh-lesson__icon" aria-hidden="true" />
-          <span className="lh-lesson__txt">
-            <span className="lh-row-title">{featured.title}</span>
-            <span className="lh-row-meta">
-              {trackName(featuredTrack)} · {levelName(featured.level)} ·{' '}
-              <span className="lh-num">{featured.duration_minutes} min</span>
-            </span>
-          </span>
-          <span className="lh-go">{featuredResume ? 'Resume' : 'Start'}</span>
-        </Link>
-      ) : (
-        <p className="lh-empty">Every course in this track is complete.</p>
-      )}
-
+    <Card
+      className={k.chartHost}
+      title="Rating history"
+      titleExtra={<span className={k.count}>(LearningELO)</span>}
+      tools={
+        <DateSelector
+          className="bs-cmp-ranges"
+          ranges={RANGES}
+          value={range}
+          onChange={onRange}
+          showCustomDateButton={false}
+          size="xs"
+        />
+      }
+    >
       {status === 'loading' ? (
-        <SkelRows rows={3} label="Loading quest tasks" />
+        <div
+          className={k.skel}
+          style={{ height: 248 }}
+          aria-busy="true"
+          aria-label="Loading chart"
+        />
       ) : status === 'error' ? (
-        <SectionError onRetry={onRetry}>Quest tasks could not load.</SectionError>
-      ) : done ? (
-        <p className="lh-quest__done" role="status">
-          <i className="bi bi-patch-check-fill" aria-hidden="true" />
-          <span>
-            <span className="lh-row-title">Quest complete.</span> You earned{' '}
-            <span className="lh-num lh-reward">+{questEarned(tasks)} ELO</span> today. Next quest in{' '}
-            <span className="lh-num">{fmtCountdown(resetsAt, now)}</span>.
-          </span>
-        </p>
-      ) : tasks.length === 0 ? (
-        <p className="lh-empty">No quest tasks today. A new quest starts at midnight UTC.</p>
+        <SectionError onRetry={onRetry}>Your rating history could not load.</SectionError>
+      ) : points.length < 2 ? (
+        <div className={k.state}>
+          <i className="bi bi-graph-up" aria-hidden="true" />
+          <span>Pass a course quiz to start your rating history.</span>
+          <a href="#lh-path" className={k.link}>
+            Go to your active path
+          </a>
+        </div>
       ) : (
-        <ul
-          className="lh-tasks"
-          aria-label="Quest tasks. They are ticked for you when you finish them."
+        <div
+          className="bs-cmp-body"
+          style={{ height: 248 }}
+          role="img"
+          aria-label={`LearningELO over ${range}: from ${fmtInt(data[0].rating)} to ${tag}`}
         >
-          {tasks.map((t) => (
-            <li key={t.id} className={`lh-task${t.done ? ' is-done' : ''}`}>
-              <i
-                className={`bi ${t.done ? 'bi-check-square-fill' : 'bi-square'} lh-task__box`}
-                aria-hidden="true"
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart
+              data={data}
+              margin={{ top: 12, right: Math.ceil(endTagWidth(tag)) + 10, left: 0, bottom: 0 }}
+            >
+              <defs>
+                <linearGradient id="lhEloFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop
+                    offset="0%"
+                    stopColor={CHART.primaryStroke}
+                    stopOpacity={CHART.gradientFromOpacity}
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor={CHART.primaryStroke}
+                    stopOpacity={CHART.gradientToOpacity}
+                  />
+                </linearGradient>
+              </defs>
+              <CartesianGrid
+                strokeDasharray={CHART.gridDash}
+                stroke={CHART.gridStroke}
+                vertical={false}
               />
-              <span className="lh-task__label">
-                {t.label}
-                {t.target > 1 && !t.done ? (
-                  <span className="lh-num lh-muted"> ({fmtRatio(t.progress, t.target)})</span>
-                ) : null}
-                <span className="lh-sr">{t.done ? ', done' : ', not done yet'}</span>
-              </span>
-              <span className="lh-num lh-reward">+{t.reward_elo} ELO</span>
-            </li>
-          ))}
-        </ul>
+              <XAxis
+                tickMargin={CHART.xTickMargin}
+                dataKey="t"
+                type="number"
+                scale="time"
+                domain={['dataMin', 'dataMax']}
+                tick={CHART.tick}
+                axisLine={false}
+                tickLine={false}
+                ticks={axis.ticks}
+                interval="preserveStartEnd"
+                minTickGap={24}
+                tickFormatter={axis.fmt}
+              />
+              <YAxis
+                tickMargin={CHART.yTickMargin}
+                tick={CHART.tick}
+                axisLine={false}
+                tickLine={false}
+                width={48}
+                ticks={ticks}
+                domain={[ticks[0], ticks[4]]}
+                tickFormatter={fmtInt}
+              />
+              <ChartTooltip
+                content={<HistoryTip />}
+                cursor={{ stroke: 'var(--border-primary)', strokeWidth: 1 }}
+              />
+              <ReferenceLine
+                y={last.rating}
+                stroke="transparent"
+                label={<EndTag text={tag} color={CHART.primaryStroke} />}
+              />
+              {/* The rating only moves when something is passed, so the line steps. */}
+              <Area
+                type="stepAfter"
+                dataKey="rating"
+                stroke={CHART.primaryStroke}
+                strokeWidth={1.75}
+                fill="url(#lhEloFill)"
+                dot={false}
+                activeDot={{ r: 3, strokeWidth: 0 }}
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
       )}
-
-      {onBeginnerPath ? (
-        <button type="button" className="lh-text-btn lh-text-btn--accent" onClick={onBeginnerPath}>
-          <i className="bi bi-mortarboard" aria-hidden="true" />
-          <span>New to investing? Start with the Bronze level of {trackName('stocks')}</span>
-        </button>
+      {status === 'ready' && tier ? (
+        <TierSummary rating={rating} tier={tier} next={next} network={network} />
       ) : null}
-    </section>
+    </Card>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Your tracks                                                         */
+/* Active path: the track, its levels and its courses                  */
 /* ------------------------------------------------------------------ */
 
-export function TracksCard({ status, tracks, selected, onSelect, onRetry }) {
-  return (
-    <section className="lh-sec lh-tracks" aria-labelledby="lh-tracks-h">
-      <SecHead id="lh-tracks-h" title="Your tracks">
-        <span className="lh-meta">
-          <span className="lh-num">{tracks.length}</span> tracks
-        </span>
-      </SecHead>
-      {status === 'error' ? (
-        <SectionError onRetry={onRetry}>Your track progress could not load.</SectionError>
-      ) : null}
-      <ul className="lh-tracks__list">
-        {tracks.map((t) => {
-          const on = t.id === selected;
-          return (
-            <li key={t.id}>
-              <button
-                type="button"
-                className={`lh-track${on ? ' is-on' : ''}`}
-                aria-pressed={on}
-                onClick={() => onSelect(t.id)}
-              >
-                <i className={`bi ${trackStyle(t.id).icon} lh-track__icon`} aria-hidden="true" />
-                <span className="lh-track__body">
-                  <span className="lh-track__name">{trackName(t.id)}</span>
-                  <span className="lh-track__line">
-                    {status === 'ready' ? (
-                      <>
-                        <Bar value={t.done} max={t.total} label={`${trackName(t.id)} progress`} />
-                        <span className="lh-num lh-track__count">{fmtRatio(t.done, t.total)}</span>
-                      </>
-                    ) : status === 'loading' ? (
-                      <Skel h={6} />
-                    ) : (
-                      <span className="lh-num lh-track__count">
-                        {NA} / {fmtInt(t.total)}
-                      </span>
-                    )}
-                  </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Active path, with the course filter                                 */
-/* ------------------------------------------------------------------ */
-
-function StatusMark({ state }) {
+function StatusMark({ r }) {
   const icon =
-    state === 'completed'
+    r.state === 'completed'
       ? 'bi-check-circle-fill'
-      : state === 'next'
+      : r.state === 'next' || r.inProgress
         ? 'bi-play-circle'
         : 'bi-circle';
-  return <i className={`bi ${icon} lh-mark is-${state}`} aria-hidden="true" />;
+  return <i className={`bi ${icon} lh-course__mark`} aria-hidden="true" />;
 }
 
-function CourseRow({ r, showTrack, onBookmark }) {
+function CourseStatus({ r }) {
+  if (r.state === 'completed')
+    return (
+      <span className="lh-tag is-done">
+        <i className="bi bi-check-lg" aria-hidden="true" /> Completed
+      </span>
+    );
+  if (r.inProgress || r.resume)
+    return <span className="ds-act ds-act--primary ds-act--sm">Resume</span>;
+  if (r.state === 'next') return <span className="ds-act ds-act--secondary ds-act--sm">Start</span>;
+  return <span className="lh-course__idle">Not started</span>;
+}
+
+function CourseRow({ r, showTrack, showLevel, onBookmark }) {
+  const where = [showTrack && trackName(r.track), showLevel && levelName(r.level)]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <li className={`lh-course is-${r.state}`}>
       <Link href={courseHref(r.id)} className="lh-course__link">
-        <StatusMark state={r.state} />
-        <span className="lh-num lh-course__code">{r.code}</span>
+        <StatusMark r={r} />
+        <span className="lh-course__code">{r.code}</span>
         <span className="lh-course__txt">
           <span className="lh-row-title">{r.title}</span>
-          <span className="lh-row-meta">
-            {showTrack ? `${trackName(r.track)} · ${levelName(r.level)}. ` : ''}
-            {r.description}
-          </span>
+          <span className="lh-row-meta">{r.description}</span>
+          {where ? <span className="lh-row-meta">{where}</span> : null}
         </span>
-        <span className="lh-num lh-course__mins">{r.minutes} min</span>
-        <span className="lh-num lh-course__elo">{r.reward != null ? `+${r.reward} ELO` : NA}</span>
+        <span className="lh-course__mins">{r.minutes} min</span>
+        <span className="lh-course__elo">{r.reward != null ? `+${r.reward} ELO` : NA}</span>
         <span className="lh-course__status">
-          {r.state === 'completed' ? (
-            <>
-              <i className="bi bi-check2" aria-hidden="true" /> Completed
-            </>
-          ) : r.state === 'next' ? (
-            <span className="lh-go">{r.resume ? 'Resume' : 'Start'}</span>
-          ) : r.inProgress ? (
-            'In progress'
-          ) : (
-            'Not started'
-          )}
+          <CourseStatus r={r} />
         </span>
       </Link>
       <button
         type="button"
-        className="lh-icon-btn"
+        className="lh-save"
         aria-pressed={r.bookmarked}
         aria-label={r.bookmarked ? `Remove ${r.title} from saved` : `Save ${r.title}`}
         onClick={() => onBookmark(r.id, !r.bookmarked)}
@@ -770,139 +712,290 @@ export function ActivePath({
   onBookmark,
   onRetry,
 }) {
+  const ready = status === 'ready';
   const notStarted = trackDone === 0 && !rows.some((r) => r.inProgress);
-  const sub =
-    status !== 'ready'
-      ? ''
-      : notStarted
-        ? `You have not started ${trackName(trackId)} yet. Start with the ${levelName(LEVELS[0].key)}.`
-        : trackDone >= trackTotal
-          ? 'Every course in this track is complete.'
-          : `You are working in the ${levelName(current)}. Every course is open.`;
+  const sub = !ready
+    ? `${fmtInt(trackTotal)} courses across ${LEVELS.length} levels.`
+    : notStarted
+      ? `${fmtInt(trackTotal)} courses across ${LEVELS.length} levels. Start with the ${levelName(LEVELS[0].key)}.`
+      : trackDone >= trackTotal
+        ? 'Every course in this track is complete.'
+        : `You are working in the ${levelName(current)}. Every course is open.`;
+  const c = counts[level];
+  const heading = savedOnly ? 'Saved courses' : browsing ? trackName(trackId) : levelName(level);
+  const tally = !browsing
+    ? `${fmtInt(c.done)} of ${fmtInt(c.total)} complete`
+    : `${fmtInt(rows.length)} ${rows.length === 1 ? 'course' : 'courses'}${savedOnly ? ' across all tracks' : ''}`;
 
   return (
     <section
       id="lh-path"
-      className="lh-sec lh-path"
+      className="lh-path"
       aria-labelledby="lh-path-h"
       data-task-target="learning-module-card"
       tabIndex={-1}
     >
-      <header className="lh-path__head">
-        <div className="lh-path__titles">
-          <h2 id="lh-path-h" className="lh-title">
-            Active path · {trackName(trackId)}
+      <div className="lh-hero">
+        <div className="lh-hero__txt">
+          <p className="lh-hero__label">Active path</p>
+          <h2 id="lh-path-h" className="lh-hero__title">
+            {trackName(trackId)}
           </h2>
-          {sub ? <p className="lh-row-meta">{sub}</p> : null}
-        </div>
-        {status === 'ready' ? (
-          <div className="lh-path__total">
-            <span className="lh-num">{fmtRatio(trackDone, trackTotal)} complete</span>
-            <Bar value={trackDone} max={trackTotal} label={`${trackName(trackId)} completion`} />
-          </div>
-        ) : null}
-      </header>
-
-      <div className="lh-levels" role="group" aria-label="Course level">
-        {LEVELS.map((l) => {
-          const on = !browsing && l.key === level;
-          const c = counts[l.key];
-          return (
-            <button
-              key={l.key}
-              type="button"
-              className={`lh-level${on ? ' is-on' : ''}`}
-              aria-pressed={on}
-              onClick={() => onLevel(l.key)}
-            >
-              {levelName(l.key)}
-              {status === 'ready' ? (
-                <span className="lh-num lh-level__count"> ({fmtRatio(c.done, c.total)})</span>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="lh-filter">
-        <label className="lh-filter__field">
-          <i className="bi bi-search" aria-hidden="true" />
-          <span className="lh-sr">Filter all courses by title or description</span>
-          <input
-            type="search"
-            className="lh-filter__input"
-            placeholder="Filter courses by title or description"
-            value={query}
-            onChange={(e) => onQuery(e.target.value)}
-            autoComplete="off"
-          />
-        </label>
-        <button
-          type="button"
-          className={`lh-text-btn lh-toggle${savedOnly ? ' is-on' : ''}`}
-          aria-pressed={savedOnly}
-          onClick={() => onSavedOnly(!savedOnly)}
-        >
-          <i
-            className={`bi ${savedOnly ? 'bi-bookmark-fill' : 'bi-bookmark'}`}
-            aria-hidden="true"
-          />
-          <span>
-            Saved
-            {savedCount != null ? (
-              <>
-                {' '}
-                (<span className="lh-num">{fmtInt(savedCount)}</span>)
-              </>
-            ) : null}
-          </span>
-        </button>
-      </div>
-
-      {status === 'loading' ? (
-        <SkelRows rows={6} label="Loading courses" />
-      ) : status === 'error' ? (
-        <SectionError onRetry={onRetry}>Your courses could not load.</SectionError>
-      ) : (
-        <>
-          {browsing ? (
-            <p className="lh-filter__note" role="status">
-              <span className="lh-num">{fmtInt(rows.length)}</span> {savedOnly ? 'saved ' : ''}
-              {rows.length === 1 ? 'course' : 'courses'} across all tracks
+          <p className="lh-hero__sub">{sub}</p>
+          {ready ? (
+            <p className="lh-hero__done">
+              <Bar value={trackDone} max={trackTotal} label={`${trackName(trackId)} completion`} />
+              <span>
+                <span className="lh-num">{fmtRatio(trackDone, trackTotal)}</span> courses complete (
+                <span className="lh-num">{Math.round((trackDone / trackTotal) * 100)}%</span>)
+              </span>
             </p>
           ) : null}
-          {rows.length === 0 ? (
-            <p className="lh-empty">
-              {savedOnly && !query.trim()
-                ? 'No saved courses yet. Save a course with its bookmark.'
-                : 'No courses match this filter.'}{' '}
-              <button
-                type="button"
-                className="lh-text-btn lh-text-btn--accent"
-                onClick={() => {
-                  onQuery('');
-                  onSavedOnly(false);
-                }}
-              >
-                Show the active path
-              </button>
-            </p>
-          ) : (
-            <ul className="lh-courses">
-              {rows.map((r) => (
-                <CourseRow key={r.id} r={r} showTrack={browsing} onBookmark={onBookmark} />
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+        </div>
+        <i className={`bi ${trackStyle(trackId).icon} lh-hero__icon`} aria-hidden="true" />
+      </div>
+
+      <div className="lh-levels">
+        <Segmented
+          words
+          large
+          label="Course level"
+          value={browsing ? null : level}
+          onChange={onLevel}
+          options={LEVELS.map((l) => ({
+            value: l.key,
+            label: (
+              <>
+                {levelName(l.key)}
+                {ready ? (
+                  <span className="lh-levels__n">
+                    ({fmtRatio(counts[l.key].done, counts[l.key].total)})
+                  </span>
+                ) : null}
+              </>
+            ),
+          }))}
+        />
+      </div>
+
+      <Card
+        className="lh-list"
+        title={heading}
+        titleExtra={
+          ready ? (
+            <span className="lh-list__tally" role={browsing ? 'status' : undefined}>
+              {tally}
+            </span>
+          ) : null
+        }
+        tools={
+          <>
+            <label className="lh-find">
+              <i className="bi bi-search" aria-hidden="true" />
+              <span className="lh-sr">Filter this track by title or description</span>
+              <input
+                type="search"
+                placeholder="Filter courses by title or description"
+                value={query}
+                onChange={(e) => onQuery(e.target.value)}
+                autoComplete="off"
+              />
+            </label>
+            <ActionButton
+              size="sm"
+              icon={savedOnly ? 'bi-bookmark-fill' : 'bi-bookmark'}
+              aria-pressed={savedOnly}
+              onClick={() => onSavedOnly(!savedOnly)}
+            >
+              Saved{savedCount != null ? ` (${fmtInt(savedCount)})` : ''}
+            </ActionButton>
+          </>
+        }
+      >
+        {status === 'loading' ? (
+          <Skeleton rows={6} height={40} gap={16} />
+        ) : status === 'error' ? (
+          <SectionError onRetry={onRetry}>Your courses could not load.</SectionError>
+        ) : rows.length === 0 ? (
+          <p className="lh-empty">
+            {savedOnly && !query.trim()
+              ? 'No saved courses yet. Save a course with its bookmark.'
+              : savedOnly
+                ? 'No saved courses match this filter.'
+                : `No courses in ${trackName(trackId)} match this filter.`}{' '}
+            <button
+              type="button"
+              className="lh-textact"
+              onClick={() => {
+                onQuery('');
+                onSavedOnly(false);
+              }}
+            >
+              Show the active path
+            </button>
+          </p>
+        ) : (
+          <ul className="lh-courses">
+            {rows.map((r) => (
+              <CourseRow
+                key={r.id}
+                r={r}
+                showTrack={savedOnly}
+                showLevel={browsing}
+                onBookmark={onBookmark}
+              />
+            ))}
+          </ul>
+        )}
+      </Card>
     </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Daily quest                                                         */
+/* ------------------------------------------------------------------ */
+
+export function DailyQuest({
+  status,
+  coursesStatus,
+  featured,
+  featuredResume,
+  tasks,
+  resetsAt,
+  onRetry,
+  onBeginnerPath,
+}) {
+  const now = useNow();
+  const done = tasks.length > 0 && tasks.every((t) => t.done);
+  return (
+    <Card
+      className="lh-quest"
+      title="Daily quest"
+      tools={
+        status === 'ready' && resetsAt ? (
+          <span className={k.note}>
+            Resets in <span className="lh-num lh-strong">{fmtCountdown(resetsAt, now)}</span>
+          </span>
+        ) : null
+      }
+    >
+      {coursesStatus === 'loading' ? (
+        <Skeleton rows={1} height={40} />
+      ) : coursesStatus === 'error' ? null : featured ? (
+        <CourseLink
+          course={featured}
+          action={<span className="lh-go">{featuredResume ? 'Resume' : 'Start'}</span>}
+        />
+      ) : (
+        <p className="lh-empty">Every course in this track is complete.</p>
+      )}
+
+      {status === 'loading' ? (
+        <Skeleton rows={3} height={20} />
+      ) : status === 'error' ? (
+        <SectionError onRetry={onRetry}>Quest tasks could not load.</SectionError>
+      ) : done ? (
+        <p className="lh-quest__done" role="status">
+          <i className="bi bi-patch-check-fill" aria-hidden="true" />
+          <span>
+            <strong>Quest complete.</strong> You earned{' '}
+            <span className="lh-reward">+{questEarned(tasks)} ELO</span> today. Next quest in{' '}
+            <span className="lh-num">{fmtCountdown(resetsAt, now)}</span>.
+          </span>
+        </p>
+      ) : tasks.length === 0 ? (
+        <p className="lh-empty">No quest tasks today. A new quest starts at midnight UTC.</p>
+      ) : (
+        <ul
+          className="lh-tasks"
+          aria-label="Quest tasks. They are ticked for you when you finish them."
+        >
+          {tasks.map((t) => (
+            <li key={t.id} className={t.done ? 'is-done' : undefined}>
+              <i className={`bi ${t.done ? 'bi-check-circle-fill' : 'bi-circle'}`} aria-hidden />
+              <span>
+                {t.label}
+                {t.target > 1 && !t.done ? (
+                  <span className="lh-num lh-muted"> ({fmtRatio(t.progress, t.target)})</span>
+                ) : null}
+                <span className="lh-sr">{t.done ? ', done' : ', not done yet'}</span>
+              </span>
+              <span className="lh-reward">+{t.reward_elo} ELO</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {onBeginnerPath ? (
+        <button type="button" className="lh-textact lh-textact--wrap" onClick={onBeginnerPath}>
+          <i className="bi bi-mortarboard" aria-hidden="true" />
+          <span>New to investing? Start with the Bronze level of {trackName('stocks')}</span>
+        </button>
+      ) : null}
+    </Card>
   );
 }
 
 /* ------------------------------------------------------------------ */
 /* Your progress (the selected track) and the week                     */
 /* ------------------------------------------------------------------ */
+
+function Stat({ icon, label, info, loading, children }) {
+  return (
+    <div>
+      <dt>
+        <i className={`bi ${icon}`} aria-hidden="true" />
+        {label}
+        {info}
+      </dt>
+      <dd>{loading ? <Skel w={56} h={20} /> : children}</dd>
+    </div>
+  );
+}
+
+function Week({ status, streak, onRetry }) {
+  const week = Array.isArray(streak?.week) && streak.week.length === 7 ? streak.week : null;
+  const today = utcWeekday(useNow());
+  return (
+    <div className="lh-week">
+      <div className="lh-week__head">
+        <h3 className="lh-subtitle">Active days this week</h3>
+        {status === 'ready' && streak ? (
+          <span className={k.note}>
+            Best streak <span className="lh-num lh-strong">{days(streak.best)}</span>
+          </span>
+        ) : null}
+      </div>
+      {status === 'loading' ? (
+        <Skel h={40} />
+      ) : status === 'error' ? (
+        <SectionError onRetry={onRetry}>Your streak could not load.</SectionError>
+      ) : week ? (
+        <ol className="lh-week__days">
+          {week.map((on, i) => {
+            const state = on ? 'on' : i > today ? 'future' : i === today ? 'today' : 'off';
+            const said = { on: 'active', future: 'still to come', today: 'not active yet' }[state];
+            return (
+              <li key={WEEKDAYS[i]} className={`is-${state}`}>
+                <span aria-hidden="true">{WEEKDAYS[i]}</span>
+                <i
+                  className={`bi ${on ? 'bi-check-circle-fill' : state === 'off' ? 'bi-dash-circle' : 'bi-circle'}`}
+                  aria-hidden="true"
+                />
+                <span className="lh-sr">
+                  {WEEKDAY_NAMES[i]}: {said || 'no activity'}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <p className="lh-empty">{NA}</p>
+      )}
+    </div>
+  );
+}
 
 export function ProgressCard({
   status,
@@ -915,73 +1008,48 @@ export function ProgressCard({
   onRetryCourses,
   onRetryStreak,
 }) {
-  const week = Array.isArray(streak?.week) && streak.week.length === 7 ? streak.week : null;
+  const loading = status === 'loading';
   return (
-    <section className="lh-sec lh-progress" aria-labelledby="lh-prog-h">
-      <SecHead id="lh-prog-h" title="Your progress">
-        <span className="lh-meta">{trackName(trackId)}</span>
-      </SecHead>
-
+    <Card
+      className="lh-progress"
+      title="Your progress"
+      tools={<span className={k.note}>{trackName(trackId)}</span>}
+    >
       {status === 'error' ? (
         <SectionError onRetry={onRetryCourses}>Your progress could not load.</SectionError>
       ) : (
         <>
           <dl className="lh-grid2">
-            <div className="lh-cell">
-              <dt>
-                <i className="bi bi-patch-question" aria-hidden="true" /> Quizzes passed
-              </dt>
-              <dd className="lh-num">
-                {status === 'loading' ? (
-                  <Skel w={64} h={18} />
-                ) : (
-                  fmtRatio(stats.quizzesPassed, stats.total)
-                )}
-              </dd>
-            </div>
-            <div className="lh-cell">
-              <dt>
-                <i className="bi bi-bullseye" aria-hidden="true" /> Quiz accuracy
-              </dt>
-              <dd className="lh-num">
-                {status === 'loading' ? (
-                  <Skel w={48} h={18} />
-                ) : stats.accuracy != null ? (
-                  `${stats.accuracy}%`
-                ) : (
-                  NA
-                )}
-              </dd>
-            </div>
-            <div className="lh-cell">
-              <dt>
-                <i className="bi bi-clock" aria-hidden="true" /> Estimated hours
-                <Info label="This month, from the listed length of the courses you passed. Not measured time." />
-              </dt>
-              <dd className="lh-num">
-                {status === 'loading' ? <Skel w={48} h={18} /> : fmtHours(stats.minutesThisMonth)}
-              </dd>
-            </div>
-            <div className="lh-cell">
-              <dt>
-                <i className="bi bi-lightning-charge" aria-hidden="true" /> Track rating
-              </dt>
-              <dd className="lh-num">
-                {ratingStatus === 'loading' ? (
-                  <Skel w={48} h={18} />
-                ) : ratingStatus === 'error' ? (
-                  NA
-                ) : trackRating > 0 ? (
-                  fmtSigned(trackRating)
-                ) : (
-                  '0'
-                )}
-              </dd>
-            </div>
+            <Stat icon="bi-patch-question" label="Quizzes passed" loading={loading}>
+              {fmtRatio(stats.quizzesPassed, stats.total)}
+            </Stat>
+            <Stat icon="bi-bullseye" label="Quiz accuracy" loading={loading}>
+              {stats.accuracy != null ? `${stats.accuracy}%` : NA}
+            </Stat>
+            <Stat
+              icon="bi-clock"
+              label="Estimated hours"
+              loading={loading}
+              info={
+                <InfoTip
+                  label="estimated hours"
+                  text="This month, from the listed length of the courses you passed. Not measured time."
+                />
+              }
+            >
+              {fmtHours(stats.minutesThisMonth)}
+            </Stat>
+            <Stat
+              icon="bi-lightning-charge"
+              label="Track rating"
+              loading={ratingStatus === 'loading'}
+            >
+              {ratingStatus === 'error' ? NA : trackRating > 0 ? fmtSigned(trackRating) : '0'}
+            </Stat>
           </dl>
           <p className="lh-progress__foot">
             <span>
-              {status === 'loading' ? (
+              {loading ? (
                 <Skel w={150} />
               ) : stats.nextBadge.left > 0 ? (
                 <>
@@ -993,46 +1061,14 @@ export function ProgressCard({
                 'Track complete'
               )}
             </span>
-            <Link href="/learning-center/badges" className="lh-link">
+            <Link href="/learning-center/badges" className={k.link}>
               View badges <i className="bi bi-arrow-right" aria-hidden="true" />
             </Link>
           </p>
         </>
       )}
-
-      <div className="lh-week">
-        <div className="lh-week__head">
-          <h3 className="lh-subtitle">Active days this week</h3>
-          {streakStatus === 'ready' && streak ? (
-            <span className="lh-meta">
-              Best streak <span className="lh-num lh-strong">{days(streak.best)}</span>
-            </span>
-          ) : null}
-        </div>
-        {streakStatus === 'loading' ? (
-          <Skel h={34} />
-        ) : streakStatus === 'error' ? (
-          <SectionError onRetry={onRetryStreak}>Your streak could not load.</SectionError>
-        ) : week ? (
-          <ol className="lh-week__days">
-            {week.map((on, i) => (
-              <li key={WEEKDAYS[i]} className={`lh-day${on ? ' is-on' : ''}`}>
-                <span aria-hidden="true">{WEEKDAYS[i]}</span>
-                <i
-                  className={`bi ${on ? 'bi-check-circle-fill' : 'bi-circle'}`}
-                  aria-hidden="true"
-                />
-                <span className="lh-sr">
-                  {WEEKDAY_NAMES[i]}: {on ? 'active' : 'no activity'}
-                </span>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="lh-empty">{NA}</p>
-        )}
-      </div>
-    </section>
+      <Week status={streakStatus} streak={streak} onRetry={onRetryStreak} />
+    </Card>
   );
 }
 
@@ -1042,15 +1078,17 @@ export function ProgressCard({
 
 export function RecommendedCard({ status, courses, onRetry }) {
   return (
-    <section className="lh-sec lh-reco" aria-labelledby="lh-reco-h">
-      <SecHead id="lh-reco-h" title="Recommended for you">
-        <Info
-          align="end"
-          label="The next courses in curriculum order: one in this track, then other tracks."
+    <Card
+      title="Recommended for you"
+      titleExtra={
+        <InfoTip
+          label="recommendations"
+          text="The next courses in curriculum order: one in this track, then other tracks."
         />
-      </SecHead>
+      }
+    >
       {status === 'loading' ? (
-        <SkelRows rows={3} label="Loading recommended courses" />
+        <Skeleton rows={3} height={40} />
       ) : status === 'error' ? (
         <SectionError onRetry={onRetry}>Recommended courses could not load.</SectionError>
       ) : courses.length === 0 ? (
@@ -1061,25 +1099,18 @@ export function RecommendedCard({ status, courses, onRetry }) {
           </Link>
         </p>
       ) : (
-        <ul className="lh-reco__list">
+        <ul className="lh-picks">
           {courses.map((c) => (
             <li key={c.id}>
-              <Link href={courseHref(c.id)} className="lh-reco__item">
-                <span className="lh-reco__txt">
-                  <span className="lh-row-title">{c.title}</span>
-                  <span className="lh-row-meta">
-                    {trackName(c.track)} · {levelName(c.level)} ·{' '}
-                    <span className="lh-num">{c.duration_minutes} min</span>
-                  </span>
-                </span>
-                <i className="bi bi-play-fill lh-go" aria-hidden="true" />
-                <span className="lh-sr">Open course</span>
-              </Link>
+              <CourseLink
+                course={c}
+                action={<i className="bi bi-chevron-right" aria-hidden="true" />}
+              />
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -1088,36 +1119,31 @@ export function RecommendedCard({ status, courses, onRetry }) {
 /* ------------------------------------------------------------------ */
 
 export function SavedList({ status, courses, onRemove, onBrowse, onRetry }) {
-  if (status === 'loading') return <SkelRows rows={3} label="Loading saved courses" />;
+  if (status === 'loading') return <Skeleton rows={3} height={40} />;
   if (status === 'error')
     return <SectionError onRetry={onRetry}>Your saved courses could not load.</SectionError>;
   if (!courses.length)
     return (
       <p className="lh-empty">
         No saved courses yet. Save a course with its bookmark and it will show up here.{' '}
-        <button type="button" className="lh-text-btn lh-text-btn--accent" onClick={onBrowse}>
+        <button type="button" className="lh-textact" onClick={onBrowse}>
           Go to your active path
         </button>
       </p>
     );
   return (
-    <ul className="lh-saved">
+    <ul className={cx('lh-picks', 'lh-saved')}>
       {courses.map((c) => (
-        <li key={c.id} className="lh-saved__row">
-          <Link href={courseHref(c.id)} className="lh-saved__link">
-            <span className="lh-row-title">{c.title}</span>
-            <span className="lh-row-meta">
-              {trackName(c.track)} · {levelName(c.level)} ·{' '}
-              <span className="lh-num">{c.duration_minutes} min</span>
-            </span>
-          </Link>
+        <li key={c.id}>
+          <CourseLink course={c} />
           <button
             type="button"
-            className="lh-icon-btn"
+            className="lh-save"
+            aria-pressed="true"
             aria-label={`Remove ${c.title} from saved`}
             onClick={() => onRemove(c.id)}
           >
-            <i className="bi bi-bookmark-x" aria-hidden="true" />
+            <i className="bi bi-bookmark-fill" aria-hidden="true" />
           </button>
         </li>
       ))}

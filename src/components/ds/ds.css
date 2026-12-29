@@ -125,6 +125,126 @@
   margin: 0 1px;
 }
 
+/* ═══ ActionButton (Dec 27 2026): the dashboard action buttons ══
+   primary    filled emerald, one per group
+   secondary  neutral outline
+   row        compact emerald outline, for a button repeated on every table row
+   No hover lift and no glow. The name avoids "btn" so the app-wide button skin
+   (styles/affect-buttons.css) leaves these three looks alone. */
+.ds-act {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font: 600 14px/1 var(--font-sans);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.ds-act i {
+  font-size: 15px;
+  line-height: 1;
+}
+.ds-act--sm {
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 13px;
+}
+.ds-act--sm i {
+  font-size: 12px;
+}
+.ds-act--primary {
+  background: var(--emerald);
+  color: var(--bg-primary);
+}
+.ds-act--primary:hover {
+  background: color-mix(in srgb, var(--emerald) 88%, var(--text-primary));
+}
+/* White on the lighter emerald misses text contrast, so light mode fills one step deeper. */
+body.light-mode .ds-act--primary {
+  background: var(--emerald-hover);
+  color: var(--btn-primary-fg);
+}
+body.light-mode .ds-act--primary:hover {
+  background: color-mix(in srgb, var(--emerald-hover) 88%, var(--text-primary));
+}
+.ds-act--secondary {
+  border-color: color-mix(in srgb, var(--text-primary) 16%, transparent);
+}
+.ds-act--secondary:hover {
+  border-color: color-mix(in srgb, var(--text-primary) 28%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+.ds-act--secondary[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--emerald) 45%, transparent);
+  color: var(--emerald-text);
+}
+.ds-act--icon {
+  width: 40px;
+  padding: 0;
+}
+.ds-act--icon.ds-act--sm {
+  width: 32px;
+}
+.ds-act--icon.ds-act--sm i {
+  font-size: 14px;
+}
+/* Phones: one 44px height for buttons and links alike (the app raises only <button>). */
+@media (max-width: 767px) {
+  .ds-act:not(.ds-act--row) {
+    height: 44px;
+  }
+  .ds-act.ds-act--icon {
+    width: 44px;
+  }
+}
+.ds-act--row {
+  height: 30px;
+  min-width: 62px;
+  padding: 0 12px;
+  border-color: color-mix(in srgb, var(--emerald) 38%, transparent);
+  color: var(--emerald-text);
+  font-size: 13px;
+}
+.ds-act--row:hover {
+  border-color: var(--emerald);
+  background: color-mix(in srgb, var(--emerald) 8%, transparent);
+}
+/* 30 to 40px to look at, 44px to hit. */
+.ds-act::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+}
+.ds-act--row::after,
+.ds-act--sm::after {
+  inset: -7px 0;
+}
+.ds-act:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.ds-act:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-act {
+    transition: none;
+  }
+}
+
 /* ═══ Input / Select / Textarea ════════════════════════════════ */
 .ds-input,
 .ds-select,
@@ -347,7 +467,7 @@
 
 /* ═══ Card ═════════════════════════════════════════════════════ */
 .ds-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
   transition:
@@ -369,6 +489,7 @@
   background: var(--card-bg-hover);
 }
 .ds-card--elevated {
+  background: var(--bg-primary);
   box-shadow: var(--shadow-md);
 }
 .ds-card-header {
@@ -691,6 +812,47 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The dashboard standard for holdings, transactions and any other money table. The app's phone
+   rule turns every table into a block that hugs its content; a money table fills its card. */
+.ds-table.ds-table--finance {
+  display: table;
+}
+.ds-table.ds-table--finance thead th {
+  height: 40px;
+  font-family: var(--font-sans);
+  padding: 0 8px;
+  font-weight: 600;
+  letter-spacing: var(--type-label-tracking);
+  color: var(--text-muted);
+  white-space: nowrap;
+  background: transparent;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
+}
+.ds-table--finance tbody td {
+  color: var(--text-primary);
+}
+.ds-table.ds-table--finance tbody td {
+  height: 52px;
+  padding: 0 8px;
+  vertical-align: middle;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent);
+}
+.ds-table.ds-table--finance :is(th, td):first-child {
+  padding-left: 0;
+}
+.ds-table.ds-table--finance :is(th, td):last-child {
+  padding-right: 0;
+}
+.ds-table.ds-table--finance tbody tr {
+  border-bottom: 0;
+}
+.ds-table.ds-table--finance tbody tr:last-child td {
+  border-bottom: 0;
+}
+.ds-table.ds-table--finance tbody tr:hover {
+  background: color-mix(in srgb, var(--emerald) 5%, transparent);
+}
+
 /* ═══ Skeleton ═════════════════════════════════════════════════ */
 .ds-skeleton {
   background: linear-gradient(
@@ -767,7 +929,6 @@
   flex-direction: column;
   min-width: 0;
   max-width: 100%;
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   background: var(--card-bg, var(--bg-primary));
   color: var(--text-primary);
@@ -1094,7 +1255,6 @@
   border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--text-primary) 2%, var(--surface-card));
-  box-shadow: 0 1px 2px color-mix(in srgb, black 5%, transparent);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
@@ -1415,8 +1575,7 @@
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
   border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--text-primary) 2%, var(--surface-card));
-  box-shadow: 0 2px 10px color-mix(in srgb, black 4%, transparent);
+  background: transparent;
   font-family: var(--font-sans);
 }
 .ds-metric.is-up {
@@ -1663,4 +1822,166 @@ body:not(.light-mode) .ds-metric__foot {
   align-items: center;
   gap: 6px;
   font-size: var(--type-micro-size);
+}
+
+/* ── Summary metrics (SummaryMetric.jsx, Dec 28 2026) ────────────────────
+   The only place their sizes are set. 104px tall as a rule, 96px at least on
+   a phone, taller when the words need it: nothing is clipped to hold the
+   height. Equal columns, 24px apart (12px on a phone). */
+.ds-smetrics {
+  --smetric-cols: 4;
+  --smetric-gap: 24px;
+  --smetric-min: 160px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      min(
+        100%,
+        max(
+          var(--smetric-min),
+          (100% - (var(--smetric-cols) - 1) * var(--smetric-gap)) / var(--smetric-cols)
+        )
+      ),
+      1fr
+    )
+  );
+  gap: var(--smetric-gap);
+  margin: 0;
+  min-width: 0;
+}
+/* Columns from the count, so a row never leaves one metric alone on a wide screen. */
+.ds-smetrics:has(> :nth-child(2):last-child) {
+  --smetric-cols: 2;
+}
+.ds-smetrics:has(> :nth-child(3):last-child) {
+  --smetric-cols: 3;
+}
+.ds-smetrics:has(> :nth-child(5):last-child),
+.ds-smetrics:has(> :nth-child(9):last-child),
+.ds-smetrics:has(> :nth-child(10):last-child) {
+  --smetric-cols: 5;
+}
+.ds-smetrics:has(> :nth-child(6):last-child) {
+  --smetric-cols: 6;
+}
+/* Five on a tablet read as three and two, never four and one. */
+@media (max-width: 1023px) {
+  .ds-smetrics:has(> :nth-child(5):last-child) {
+    --smetric-cols: 3;
+  }
+}
+.ds-smetric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 104px;
+  padding: 14px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-nested);
+  text-align: center;
+  container-type: inline-size;
+}
+.ds-smetric__label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.ds-smetric__label > .bi {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.ds-smetric__value {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 6px;
+  max-width: 100%;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(16px, 11.5cqi, 22px); /* a long figure in a narrow tile shrinks, never breaks */
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 28px;
+}
+.ds-smetric__value.is-words {
+  font-family: var(--font-sans);
+  font-size: 18px;
+}
+.ds-smetric__value.is-pos {
+  color: var(--positive);
+}
+body.light-mode .ds-smetric__value.is-pos {
+  color: var(--emerald-text);
+}
+.ds-smetric__value.is-neg {
+  color: var(--negative);
+}
+.ds-smetric__value.is-warn {
+  color: color-mix(in srgb, var(--warning) 72%, var(--text-primary));
+}
+.ds-smetric__value.is-muted {
+  color: var(--text-muted);
+}
+/* A unit or a second figure beside the value. */
+.ds-smetric__value :is(small, .ds-smetric__unit) {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.ds-smetric__context {
+  max-width: 100%;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+}
+.ds-smetric__visual {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 8px;
+}
+.ds-smetric__skel {
+  width: 96px;
+  height: 22px;
+  margin: 9px 0 3px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.ds-smetric__skel.is-label {
+  width: 64px;
+  height: 12px;
+  margin: 2px 0;
+}
+@media (max-width: 767px) {
+  .ds-smetrics {
+    --smetric-gap: 12px;
+    --smetric-min: 140px;
+  }
+  .ds-smetric {
+    min-height: 96px;
+    padding: 12px;
+  }
+  .ds-smetric__value {
+    font-size: clamp(16px, 14cqi, 20px);
+  }
 }

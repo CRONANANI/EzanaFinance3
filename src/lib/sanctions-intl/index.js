@@ -13,7 +13,7 @@ export const LISTS = {
   eu: {
     label: 'EU consolidated financial sanctions',
     urls: [
-      'https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw',
+      'https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw', // gitleaks:allow (the EU publishes this link)
     ],
     parse: parseEuXml,
     min: 1500,

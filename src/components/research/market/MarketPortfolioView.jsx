@@ -8,8 +8,8 @@ import './market-portfolio.css';
 
 /**
  * Sector / Portfolio research surfaces, split by `section` ('industry' is the Sector view's
- * id). Sector (Dec 6 2026): the sector heatmap in the Company view's format, then the theme
- * panel (SectorView). Portfolio (Dec 6 2026): the portfolio research workspace, which keeps
+ * id). Sector (Dec 6 2026): the sector heatmap in the Company view's format
+ * (SectorView). Portfolio (Dec 6 2026): the portfolio research workspace, which keeps
  * the four models as sections. `filters` is the research page's filter state: it narrows
  * the sector tiles and chooses which portfolio models are on the page.
  */
@@ -20,6 +20,9 @@ export function MarketPortfolioView({
   filters = NO_FILTERS,
   onOpenCompany,
   onPortfolioSelection,
+  holdingQuery = '',
+  onHoldingQuery,
+  onHoldings,
 }) {
   const { direction } = filters.industry;
   return (
@@ -36,6 +39,9 @@ export function MarketPortfolioView({
           filters={filters}
           onOpenCompany={onOpenCompany}
           onSelection={onPortfolioSelection}
+          query={holdingQuery}
+          onQuery={onHoldingQuery}
+          onHoldings={onHoldings}
         />
       )}
     </div>

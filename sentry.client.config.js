@@ -13,12 +13,14 @@
    Sentry.setUser({ id }) with the account id only, never email or IP. */
 
 import * as Sentry from '@sentry/nextjs';
+import { SENTRY_WITHOUT_TOKENS } from './src/lib/security/share-links';
 
 /* No hard-coded fallback DSN (security assessment C-4): a build without
    NEXT_PUBLIC_SENTRY_DSN (forks, local) does not report into production. */
 const DSN = process.env.NEXT_PUBLIC_SENTRY_DSN || '';
 
 Sentry.init({
+  ...SENTRY_WITHOUT_TOKENS,
   dsn: DSN,
   enabled: Boolean(DSN),
   environment:

@@ -466,6 +466,7 @@ export async function runPortfolioResearch({
 
   const tickers = book.positions.map((p) => p.ticker).filter(Boolean);
   const needs = new Set(analysesFor(intent.scenarios));
+  if (intent.factorShock) needs.add('macro');
   const [sectorOf, allowed] = await Promise.all([
     readSectors(admin, tickers).catch(() => ({})),
     hasRiskPlan(access.user, admin).catch(() => false),

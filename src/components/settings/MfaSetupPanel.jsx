@@ -26,9 +26,14 @@ export function MfaSetupPanel() {
   async function startEnroll() {
     setError(null);
     setStep('enrolling');
+    /* A setup that was started and left would block this one: names are unique per account. */
+    const { data: existing } = await supabase.auth.mfa.listFactors();
+    for (const f of (existing?.all || []).filter((x) => x.status !== 'verified'))
+      await supabase.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});
+    const taken = new Set(factors.map((f) => f.friendly_name));
     const { data, error: enrollErr } = await supabase.auth.mfa.enroll({
       factorType: 'totp',
-      friendlyName: 'Ezana Finance',
+      friendlyName: taken.has('Ezana Finance') ? 'Ezana Finance backup' : 'Ezana Finance',
     });
     if (enrollErr) {
       setError(enrollErr.message);
@@ -114,6 +119,18 @@ export function MfaSetupPanel() {
         <button type="button" className="settings-btn-primary" onClick={startEnroll}>
           Set up two-factor authentication
         </button>
+      )}
+
+      {(step === 'idle' || step === 'done') && factors.length === 1 && (
+        <>
+          <p className="settings-toggle-desc" style={{ margin: '1rem 0 0.75rem' }}>
+            Add a second authenticator on another device. If you lose the first one, its codes still
+            let you in.
+          </p>
+          <button type="button" className="settings-btn-primary" onClick={startEnroll}>
+            Add a backup authenticator
+          </button>
+        </>
       )}
 
       {step === 'verifying' && qrCode && (

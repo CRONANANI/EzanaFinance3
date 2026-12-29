@@ -5,12 +5,11 @@ import { EchoFigureShell } from './EchoFigureShell';
 import { clampLabel, labelSpan, packRows, textWidth, truncate } from './fit';
 
 const W = 1120;
-const H_MIN = 620;
 const PAD = { l: 24, r: 24, t: 112, b: 40 };
 const LANE_H = 66;
 const LANES = 6; // the frame grows past this when a cluster needs more
 const LANES_MAX = 10;
-const PLAQUE_MAX = 300;
+const PLAQUE_MAX = 340;
 
 /* A plaque's `year` may be fractional (2014.75) with the readable date in
    `label` ("Oct 2014"). Then the date is the headline and the event (from
@@ -59,7 +58,7 @@ export function EchoWallTimeline({
   const windowLabels = useMemo(() => {
     const items = windows.map((w, i) => {
       const text = `W${i + 1} · ${String(w.label).toUpperCase()}`;
-      const width = textWidth(text, 16, { letterSpacing: 1.5 });
+      const width = textWidth(text, 18, { letterSpacing: 1.5 });
       const { x: lx, anchor } = clampLabel(x(w.from) + 6, width, PAD.l, W - PAD.r, 'start', 2);
       return { text, lx, anchor, span: labelSpan(lx, width, anchor) };
     });
@@ -77,7 +76,7 @@ export function EchoWallTimeline({
     const items = plaques.map((p, i) => {
       const { head, sub } = plaqueText(p);
       const px = x(p.year);
-      const wdt = Math.min(PLAQUE_MAX, 24 + Math.max(textWidth(head, 16.5), textWidth(sub, 15)));
+      const wdt = Math.min(PLAQUE_MAX, 24 + Math.max(textWidth(head, 18.5), textWidth(sub, 17.5)));
       const flip = px + wdt > W - PAD.r;
       const bx = flip ? px - wdt : px;
       return { p, i, head, sub, px, wdt, bx, span: [bx, bx + wdt] };
@@ -102,8 +101,9 @@ export function EchoWallTimeline({
     }
     return items;
   }, [plaques, x]);
-  const laneCount = Math.max(LANES, ...placed.map((it) => it.lane + 1));
-  const H = Math.max(H_MIN, PAD.t + laneCount * LANE_H + PAD.b + 8);
+  /* As tall as the lanes in use, so a short list leaves no empty wall. */
+  const laneCount = Math.max(3, ...placed.map((it) => it.lane + 1));
+  const H = PAD.t + laneCount * LANE_H + PAD.b + 8;
 
   return (
     <EchoFigureShell figureLabel={figureLabel} kicker={kicker} hint={hint} source={source}>
@@ -124,7 +124,7 @@ export function EchoWallTimeline({
               y={PAD.t - 34 - windowLabels[i].row * 18}
               textAnchor={windowLabels[i].anchor}
               className="echo-fig-mono"
-              fontSize="16"
+              fontSize="18"
               letterSpacing="1.5"
               fill="var(--text-muted)"
             >
@@ -163,7 +163,7 @@ export function EchoWallTimeline({
               y={H - PAD.b + 20}
               textAnchor="middle"
               className="echo-fig-mono"
-              fontSize="16"
+              fontSize="18"
               fill="var(--text-muted)"
             >
               {yr}
@@ -204,19 +204,19 @@ export function EchoWallTimeline({
                 y={py + 18}
                 className="echo-fig-mono"
                 fontWeight="700"
-                fontSize="16.5"
+                fontSize="18.5"
                 fill="var(--text-primary)"
               >
-                {truncate(head, wdt - 20, 16.5)}
+                {truncate(head, wdt - 20, 18.5)}
               </text>
               <text
                 x={bx + 10}
                 y={py + 35}
                 className="echo-fig-mono"
-                fontSize="15"
+                fontSize="17.5"
                 fill="var(--text-muted)"
               >
-                {truncate(sub, wdt - 20, 15)}
+                {truncate(sub, wdt - 20, 17.5)}
               </text>
             </g>
           );

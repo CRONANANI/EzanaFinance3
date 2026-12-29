@@ -1,12 +1,17 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { buildCatalystAnalysis } from '@/lib/sonar/catalysts/analysis';
 import { CompanionCatalystAnswer } from '@/components/sonar/companion/CompanionCatalystAnswer';
 import { PortfolioAnswer } from '@/components/sonar/portfolio/PortfolioAnswer';
 import { runSynthetic } from '@/lib/sonar/dev/portfolio-run';
 import { PORTFOLIOS, REFERENCE } from '@/lib/sonar/dev/portfolio-fixtures';
+import { SonarCompanionWindow } from '@/components/sonar/companion/SonarCompanionWindow';
+import { CompanionCtx } from '@/components/sonar/companion/SonarCompanionContext';
+import { ANSWER_FIXTURES } from '@/lib/sonar/dev/answer-fixtures';
+import { viewFromResearch } from '@/lib/sonar/companion/view';
+import { DEFAULT_PREFS } from '@/lib/sonar/companion/prefs';
 import '@/components/sonar/companion/sonar-companion.css';
 
 /* SYNTHETIC fixture for layout QA only: "Testco" (TCO), invented closes and events. It is
@@ -73,6 +78,71 @@ function portfolioFixture(name, question, free) {
   return runSynthetic(question, (PORTFOLIOS[name] || REFERENCE)(), { risk: !free }).payload;
 }
 
+/* ?window=compact|sidebar draws the real window (header, context, composer) around a SYNTHETIC
+   answer: ?answer=<fixture> or ?portfolio=<fixture>. Nothing is sent: asking only counts. */
+function WindowClient({ sp, portfolio, question }) {
+  const [mode, setMode] = useState(sp.get('window') === 'sidebar' ? 'sidebar' : 'compact');
+  const [asked, setAsked] = useState([]);
+  const [removed, setRemoved] = useState([]);
+  const view = useMemo(() => {
+    if (portfolio)
+      return viewFromResearch({
+        status: 'done',
+        runId: '00000000-0000-4000-8000-000000000001',
+        plan: { spec: { question } },
+        panels: { portfolio },
+      });
+    const make = ANSWER_FIXTURES[sp.get('answer')];
+    return make ? viewFromResearch(make()) : null;
+  }, [portfolio, question, sp]);
+  const none = () => {};
+  const api = {
+    ctx: {
+      workspace: 'personal',
+      pageType: 'portfolio',
+      portfolio: portfolio?.context
+        ? {
+            source: 'mock',
+            benchmark: portfolio.context.benchmark,
+            period: portfolio.context.period,
+          }
+        : null,
+    },
+    facts: null,
+    prefs: { ...DEFAULT_PREFS, suggestions: false, width: Number(sp.get('w')) || 480 },
+    ui: { open: true, mode, prefsOpen: false },
+    view,
+    activeId: 'qa',
+    entries: [{ id: 'qa', kind: 'research', status: 'done', question }],
+    streaming: false,
+    removed,
+    removeContext: (k) => setRemoved([k]),
+    restoreContext: () => setRemoved([]),
+    ask: (q) => {
+      setAsked((l) => [...l, q]);
+      return { ok: true };
+    },
+    permissions: [],
+    setMode,
+    setPrefs: none,
+    togglePrefs: none,
+    goFull: none,
+    minimize: none,
+    newConversation: none,
+    openEntry: none,
+    regenerate: none,
+    rateSuggested: none,
+  };
+  return (
+    <CompanionCtx.Provider value={api}>
+      <output data-qa="asked" hidden>
+        {JSON.stringify(asked)}
+      </output>
+      <SonarCompanionWindow />
+    </CompanionCtx.Provider>
+  );
+}
+
 export default function WidgetClient() {
   const sp = useSearchParams();
   const theme = sp.get('theme') === 'light' ? 'light' : 'dark';
@@ -86,9 +156,17 @@ export default function WidgetClient() {
     [pf, question, free],
   );
   useEffect(() => {
+    document.documentElement.classList.toggle('light-mode', theme === 'light');
+    document.documentElement.classList.toggle('dark', theme !== 'light');
     document.body.classList.toggle('light-mode', theme === 'light');
     document.body.classList.toggle('dark-mode', theme !== 'light');
   }, [theme]);
+  if (sp.get('window'))
+    return (
+      <main style={{ minHeight: '100vh', background: 'var(--bg-secondary)' }}>
+        <WindowClient sp={sp} portfolio={portfolio} question={question} />
+      </main>
+    );
   return (
     <main
       style={{ minHeight: '100vh', padding: '96px 16px 16px', background: 'var(--bg-secondary)' }}

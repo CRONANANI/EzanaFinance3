@@ -301,6 +301,81 @@ test('the second step: owed codes stop every API; sensitive work asks for a rece
   delete me.factors;
 });
 
+test('organizations: an administrator closes and opens a council, and sees nothing inside one', async () => {
+  const { GET, POST } = await load('/api/admin/organizations');
+  const calls = [];
+  stub.rpc.set_council_archived = (args) => (calls.push(args), true);
+  const url = '/api/admin/organizations';
+  const ask = (b, body) => b.call(POST, url, { method: 'POST', body });
+  const id = stub.db.organizations[0].id;
+  const change = { organizationId: id, archived: true, reason: 'Contract ended' };
+
+  authority(roleRow('personal', 'administrator'), roleRow('partner', 'staff'));
+  const admin = new Browser(account('personal'));
+  const list = await admin.call(GET, url);
+  assert.equal(list.status, 200);
+  assert.ok(!/SECRET|council question|m-council|@example/.test(JSON.stringify(list.data)));
+  assert.deepEqual(Object.keys(list.data.organizations[0]).sort(), [
+    'archived',
+    'archivedAt',
+    'id',
+    'keepUntil',
+    'legalHold',
+    'members',
+    'name',
+  ]);
+  assert.equal((await ask(admin, { ...change, reason: 'x' })).status, 400, 'a reason is needed');
+  assert.equal((await ask(admin, change)).status, 200);
+  assert.deepEqual(calls, [
+    { p_org: id, p_archived: true, p_by: account('personal').id, p_reason: 'Contract ended' },
+  ]);
+  const said = rows().filter((r) => r.details?.operation === 'organizations.archive');
+  assert.deepEqual([...new Set(said.map((r) => r.event_type))].sort(), [
+    'admin_action',
+    'admin_failed',
+    'admin_started',
+  ]);
+  assert.ok(
+    !JSON.stringify(said).includes('Contract ended'),
+    'the reason is kept with the archive',
+  );
+
+  /* An executive of that council, staff, and nobody at all: refused before anything is touched. */
+  calls.length = 0;
+  for (const key of ['council', 'all-three', 'partner'])
+    assert.equal((await ask(new Browser(account(key)), change)).status, 403, key);
+  assert.equal((await ask(new Browser(), change)).status, 401);
+  /* The server's key is used only after the second step, once that is required. */
+  process.env.ADMIN_MFA_ENFORCED = 'true';
+  assert.equal((await ask(admin, change)).data.code, 'mfa_enrollment_required');
+  delete process.env.ADMIN_MFA_ENFORCED;
+  assert.deepEqual(calls, []);
+  delete stub.rpc.set_council_archived;
+  assert.equal((await ask(admin, change)).status, 503, 'before the database has it');
+});
+
+test('legal hold: a sensitive change of its own, for administrators only', async () => {
+  const { POST } = await load('/api/admin/organizations/hold');
+  const calls = [];
+  stub.rpc.set_council_hold = (args) => (calls.push(args), true);
+  const id = stub.db.organizations[0].id;
+  const ask = (b, body) => b.call(POST, '/api/admin/organizations/hold', { method: 'POST', body });
+  const hold = { organizationId: id, hold: true, reason: 'A dispute' };
+  authority(roleRow('personal', 'administrator'), roleRow('partner', 'staff'));
+  const admin = new Browser(account('personal'));
+  assert.equal((await ask(admin, { ...hold, reason: '' })).status, 400);
+  assert.equal((await ask(admin, hold)).status, 200);
+  assert.deepEqual(calls, [
+    { p_org: id, p_hold: true, p_by: account('personal').id, p_reason: 'A dispute' },
+  ]);
+  for (const key of ['council', 'all-three', 'partner'])
+    assert.equal((await ask(new Browser(account(key)), hold)).status, 403, key);
+  assert.equal((await ask(new Browser(), hold)).status, 401);
+  assert.equal(calls.length, 1);
+  delete stub.rpc.set_council_hold;
+  assert.equal((await ask(admin, hold)).status, 503, 'before the database has it');
+});
+
 /* ── machines ──────────────────────────────────────────────────────────── */
 
 test('machine credentials: named, narrow, and never a person', async () => {
@@ -734,6 +809,4 @@ test('gate: service-role reads of council and personal tables name whose rows th
 const REVIEWED_UNSCOPED = [
   /* Two counts for the learning console; no row is read. */
   'src/app/api/admin/sonar/learning/route.js sonar_research_runs',
-  /* A scheduled job (CRON_SECRET) that scores every council's own decided pitches in turn. */
-  'src/app/api/cron/org-pitch-hindsight/route.js org_pitches',
 ];

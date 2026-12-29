@@ -71,9 +71,7 @@ body.light-mode .db-greeting-highlight {
 
 /* Hero card */
 body.light-mode .db-hero-card {
-  background: var(--card-bg);
-  border-color: transparent;
-  box-shadow: var(--shadow-sm);
+  background: transparent;
 }
 
 body.light-mode .db-hero-value {
@@ -91,9 +89,7 @@ body.light-mode .db-hero-stat-label {
 
 /* Cards */
 body.light-mode .db-card {
-  background: var(--card-bg);
-  border-color: transparent;
-  box-shadow: var(--shadow-sm);
+  background: transparent;
 }
 
 body.light-mode .db-card-header {
@@ -106,14 +102,12 @@ body.light-mode .db-card-header h3 {
 
 /* Holdings */
 body.light-mode .db-holding-card {
-  background: var(--card-bg);
+  background: var(--surface-nested);
   border-color: transparent;
 }
 
 body.light-mode .db-holding-card:hover {
   background: var(--card-bg-hover);
-  border-color: transparent;
-  box-shadow: var(--shadow-md);
 }
 
 body.light-mode .db-holding-value {
@@ -239,9 +233,7 @@ body.light-mode .settings-api-key {
    TRADING
    ══════════════════════════════ */
 body.light-mode .trd-form-card {
-  background: var(--card-bg);
-  border-color: transparent;
-  box-shadow: var(--shadow-sm);
+  background: transparent;
 }
 
 body.light-mode .trd-form-header h2 {
@@ -269,7 +261,7 @@ body.light-mode .trd-position-value {
 }
 
 body.light-mode .trd-account-card {
-  background: var(--card-bg);
+  background: transparent;
   border-color: transparent;
 }
 
@@ -675,7 +667,7 @@ body.light-mode .db-card-header h3 {
 }
 
 body.light-mode .db-card {
-  background: var(--card-bg);
+  background: transparent;
   border-color: transparent;
 }
 
@@ -760,7 +752,7 @@ body.light-mode .partner-card h3 {
 
 /* Generic component card light mode */
 body.light-mode .component-card {
-  background: var(--card-bg);
+  background: transparent;
   border-color: transparent;
 }
 

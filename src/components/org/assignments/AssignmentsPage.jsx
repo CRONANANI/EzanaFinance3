@@ -16,6 +16,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { VisuallyHidden } from '@/components/ds';
@@ -43,18 +44,6 @@ import '@/components/org/command-center/command-center.css';
 import './assignments.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
-
-function Kpi({ icon, label, loading, tone, title, children }) {
-  return (
-    <div className="tcc-kpi" role="listitem" title={title}>
-      <i className={`bi ${icon} tcc-kpi__icon${tone ? ` tcc-${tone}` : ''}`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${tone ? ` tcc-${tone}` : ''}`}>
-        {loading ? <Skel w={48} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
 
 function Notice({ children }) {
   return (
@@ -217,7 +206,7 @@ export function AssignmentsPage({
       {/* Row 1: the four figures and the page actions */}
       <div className="tcc-top oas-top">
         <div className="tcc-kpis" aria-busy={loading || undefined}>
-          <div className="tcc-kpistrip" role="list" aria-label="Assignment figures">
+          <div className="ds-smetrics" role="list" aria-label="Assignment figures">
             <Kpi
               icon="bi-folder2-open"
               label="Open"

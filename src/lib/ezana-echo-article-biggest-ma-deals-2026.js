@@ -912,7 +912,7 @@ export const biggestMaDeals2026 = {
       type: 'stage-boards',
       figureLabel: 'FIG. 7 · FOUR DEALS, FOUR CLOCKS',
       kicker:
-        'THE PENDING DEALS BY APPROVAL STAGE · FILLED CELL = CURRENT STAGE AS OF NOVEMBER 19TH, 2026 · CLICK A STAGE FOR ITS RECORD',
+        'THE PENDING DEALS BY APPROVAL STAGE · FILLED DOT = CURRENT STAGE AS OF NOVEMBER 19TH, 2026 · CLICK A STAGE FOR ITS RECORD',
       hint: 'Click any stage for what has happened and what is next.',
       source:
         'Company announcements, proxy results and closing guidance as reported by IREI, DealRoom, Pulse 2.0, Light Reading and NAND Research. Expected dates are company guidance, not forecasts.',

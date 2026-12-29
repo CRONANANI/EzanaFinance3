@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { Spinner } from '@/components/ds/Spinner';
-import { UNCLASSIFIED, allocation } from '@/lib/portfolio-research/model';
+import { Segmented } from '@/components/dashboard/kit';
+import { UNCLASSIFIED, allocation, matchHoldings } from '@/lib/portfolio-research/model';
 import { NA, day, isStale, money, pct, tone } from './format';
 
 /* ── Primitives ─────────────────────────────────────────────────── */
@@ -21,23 +22,24 @@ export function Head({ id, title, sub, children }) {
   );
 }
 
-export function TextToggle({ label, options, value, onChange, disabled = [] }) {
+export function TextToggle({ label, options, value, onChange }) {
   return (
-    <div className="pfw-toggle" role="group" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button
-          key={v}
-          type="button"
-          data-native-button
-          className={v === value ? 'is-active' : undefined}
-          aria-pressed={v === value}
-          disabled={disabled.includes(v)}
-          onClick={() => onChange(v)}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      words
+      label={label}
+      options={options.map(([v, text]) => ({ value: v, label: text }))}
+      value={value}
+      onChange={onChange}
+    />
+  );
+}
+
+export function Method({ title = 'Methodology and limitations', children }) {
+  return (
+    <details className="pfw-method">
+      <summary>{title}</summary>
+      <div className="pfw-method__body">{children}</div>
+    </details>
   );
 }
 
@@ -62,7 +64,7 @@ const BAR_TONES = 8;
 export function Allocation({ positions, sectorsState }) {
   const [mode, setMode] = useState('sector');
   const a = useMemo(() => allocation(positions, mode), [positions, mode]);
-  const shown = a.rows.slice(0, mode === 'holding' ? 12 : 12);
+  const shown = a.rows.slice(0, 12);
   const rest = a.rows.slice(shown.length);
   const restWeight = rest.reduce((s, r) => s + r.weight, 0);
   return (
@@ -154,42 +156,148 @@ export function Allocation({ positions, sectorsState }) {
 
 /* ── Risk diagnostics ───────────────────────────────────────────── */
 
+const RISK_ROWS = 12;
+
+/** A signed bar: a holding that lowers the portfolio's variance runs left of the zero line. */
+function ShareBar({ value, min, max }) {
+  const range = max - min || 1;
+  const zero = (-min / range) * 100;
+  const v = Number.isFinite(value) ? value : 0;
+  const width = (Math.abs(v) / range) * 100;
+  return (
+    <span className="pfw-bar" aria-hidden="true">
+      <span
+        className={v < 0 ? 'is-neg' : undefined}
+        style={{ left: `${v < 0 ? zero - width : zero}%`, width: `${width}%` }}
+      />
+      {min < 0 ? <i style={{ left: `${zero}%` }} /> : null}
+    </span>
+  );
+}
+
+function RiskContribution({ r }) {
+  const [all, setAll] = useState(false);
+  const rows = all ? r.holdings : r.holdings.slice(0, RISK_ROWS);
+  const shares = r.holdings.map((h) => h.riskShare).filter(Number.isFinite);
+  const min = Math.min(0, ...shares);
+  const max = Math.max(0, ...shares);
+  const cash = r.cashWeight > 0;
+  return (
+    <div className="pfw-riskc">
+      <h3 className="pfw-h3" id="pfw-riskc-h">
+        Risk contribution
+      </h3>
+      <p className="pfw-sub">
+        Share of portfolio variance: weight x covariance with the portfolio. A negative share lowers
+        it.
+      </p>
+      <div className="pfw-scroll">
+        <table className="pfw-table" aria-labelledby="pfw-riskc-h">
+          <thead>
+            <tr>
+              <th scope="col">Holding</th>
+              <th scope="col" className="pfw-num" title="At the latest daily close">
+                Risk weight
+              </th>
+              <th scope="col" className="pfw-barcol">
+                <span className="pfw-sr">Risk share, drawn</span>
+              </th>
+              <th scope="col" className="pfw-num">
+                Risk share
+              </th>
+              <th scope="col" className="pfw-num">
+                Volatility
+              </th>
+              <th scope="col" className="pfw-num">
+                Beta
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((h) => (
+              <tr key={h.ticker}>
+                <th scope="row" className="ds-num">
+                  {h.ticker}
+                </th>
+                <td className="pfw-num">{pct(h.weight)}</td>
+                <td className="pfw-barcol">
+                  <ShareBar value={h.riskShare} min={min} max={max} />
+                </td>
+                <td className="pfw-num">{pct(h.riskShare)}</td>
+                <td className="pfw-num">{pct(h.volatility, 0)}</td>
+                <td className="pfw-num">{Number.isFinite(h.beta) ? h.beta.toFixed(2) : NA}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {r.holdings.length > RISK_ROWS ? (
+        <button
+          type="button"
+          data-native-button
+          className="pfw-link"
+          aria-expanded={all}
+          onClick={() => setAll((v) => !v)}
+        >
+          {all ? 'Show fewer' : `Show all ${r.holdings.length} holdings`}
+        </button>
+      ) : null}
+      <p className="pfw-note">
+        Risk weight is quantity at the {day(r.to)} close as a share of{' '}
+        {cash ? 'account value including cash' : 'the holdings measured'}. Allocation and Holdings
+        use the last recorded price and invested value only, so the two weights can differ.
+      </p>
+    </div>
+  );
+}
+
 export function RiskDiagnostics({ risk, snap, source, onRetry }) {
   const r = risk.data;
-  const concentration = (
-    <dl className="pfw-stats">
-      <div>
-        <dt>Largest position</dt>
-        <dd className="ds-num">
-          {snap.largest
-            ? `${snap.largest.ticker || snap.largest.name} ${pct(snap.largest.weight)}`
-            : NA}
-        </dd>
-      </div>
-      <div>
-        <dt>Top five</dt>
-        <dd className="ds-num">{pct(snap.top5)}</dd>
-      </div>
-      <div>
-        <dt title="1 / sum of squared weights">Effective holdings</dt>
-        <dd className="ds-num">
-          {snap.effectiveHoldings ? snap.effectiveHoldings.toFixed(1) : NA}
-        </dd>
-      </div>
-    </dl>
-  );
+  const ready = risk.status === 'ready';
+  const stats = [
+    [
+      'Largest position',
+      snap.largest ? `${snap.largest.ticker || snap.largest.name} ${pct(snap.largest.weight)}` : NA,
+    ],
+    ['Top five', pct(snap.top5)],
+    [
+      'Effective holdings',
+      snap.effectiveHoldings ? snap.effectiveHoldings.toFixed(1) : NA,
+      '',
+      '1 / sum of squared weights',
+    ],
+    ...(ready
+      ? [
+          ['Volatility, annualized', pct(r.volatility)],
+          [`Beta to ${r.benchmark}`, Number.isFinite(r.beta) ? r.beta.toFixed(2) : NA],
+          ['1-day VaR 95%', pct(r.valueAtRisk95)],
+          ['Worst day', pct(r.worstDay), tone(r.worstDay)],
+          [
+            'Avg. pairwise correlation',
+            Number.isFinite(r.averageCorrelation) ? r.averageCorrelation.toFixed(2) : NA,
+          ],
+        ]
+      : []),
+  ];
   return (
     <section className="pfw-sec" aria-labelledby="pfw-risk-h">
       <Head
         id="pfw-risk-h"
         title="Risk diagnostics"
         sub={
-          risk.status === 'ready'
+          ready
             ? `Daily returns ${day(r.from)} to ${day(r.to)} (${r.observations} sessions), current weights, ${r.benchmark} as market`
             : 'Concentration from current weights'
         }
       />
-      {concentration}
+      <dl className="pfw-stats">
+        {stats.map(([label, value, cls, title]) => (
+          <div key={label}>
+            <dt title={title}>{label}</dt>
+            <dd className={`ds-num ${cls || ''}`}>{value}</dd>
+          </div>
+        ))}
+      </dl>
       {source === 'sample' ? (
         <StateLine>
           Return-based risk needs a connected or mock portfolio; the sample has no history.
@@ -208,85 +316,28 @@ export function RiskDiagnostics({ risk, snap, source, onRetry }) {
           Not enough shared price history to measure risk
           {r?.skipped?.length ? ` (no history: ${r.skipped.join(', ')})` : ''}.
         </StateLine>
-      ) : risk.status === 'ready' ? (
+      ) : ready ? (
         <>
-          <dl className="pfw-stats pfw-stats--risk">
-            <div>
-              <dt>Volatility, annualized</dt>
-              <dd className="ds-num">{pct(r.volatility)}</dd>
-            </div>
-            <div>
-              <dt>Beta to {r.benchmark}</dt>
-              <dd className="ds-num">{Number.isFinite(r.beta) ? r.beta.toFixed(2) : NA}</dd>
-            </div>
-            <div>
-              <dt>1-day VaR 95%</dt>
-              <dd className="ds-num">{pct(r.valueAtRisk95)}</dd>
-            </div>
-            <div>
-              <dt>Worst day</dt>
-              <dd className={`ds-num ${tone(r.worstDay)}`}>{pct(r.worstDay)}</dd>
-            </div>
-            <div>
-              <dt>Avg. pairwise correlation</dt>
-              <dd className="ds-num">
-                {Number.isFinite(r.averageCorrelation) ? r.averageCorrelation.toFixed(2) : NA}
-              </dd>
-            </div>
-          </dl>
-          <div className="pfw-scroll">
-            <table className="pfw-table pfw-riskc">
-              <caption className="pfw-cap">
-                Risk contribution: share of portfolio variance (weight x covariance with the
-                portfolio)
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Holding</th>
-                  <th scope="col" className="pfw-num">
-                    Weight
-                  </th>
-                  <th scope="col" className="pfw-num">
-                    Risk share
-                  </th>
-                  <th scope="col" className="pfw-num">
-                    Vol.
-                  </th>
-                  <th scope="col" className="pfw-num">
-                    Beta
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.holdings.slice(0, 8).map((h) => (
-                  <tr key={h.ticker}>
-                    <th scope="row" className="ds-num">
-                      {h.ticker}
-                    </th>
-                    <td className="pfw-num">{pct(h.weight)}</td>
-                    <td className="pfw-num">
-                      <span className="pfw-bar" aria-hidden="true">
-                        <span
-                          style={{ width: `${Math.max(0, Math.min(1, h.riskShare || 0)) * 100}%` }}
-                        />
-                      </span>
-                      {pct(h.riskShare)}
-                    </td>
-                    <td className="pfw-num">{pct(h.volatility, 0)}</td>
-                    <td className="pfw-num">{Number.isFinite(h.beta) ? h.beta.toFixed(2) : NA}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <RiskContribution r={r} />
           {r.skipped?.length ? (
             <p className="pfw-note">Left out for lack of price history: {r.skipped.join(', ')}.</p>
           ) : null}
-          <p className="pfw-note">
-            Historical and backward-looking: today&apos;s weights replayed over past returns.
-            Maximum drawdown is not shown: it needs the portfolio&apos;s own value history, not a
-            replay.
-          </p>
+          {r.beyondCap?.length ? (
+            <p className="pfw-note">
+              Left out, beyond the largest positions the engine measures: {r.beyondCap.join(', ')}.
+            </p>
+          ) : null}
+          <Method>
+            <p>
+              Historical and backward-looking: today&apos;s weights replayed over past returns.
+              Maximum drawdown is not shown: it needs the portfolio&apos;s own value history, not a
+              replay.
+            </p>
+            <p>
+              Largest position, top five and effective holdings use invested value at the last
+              recorded price. The other figures use the risk weights above.
+            </p>
+          </Method>
         </>
       ) : null}
     </section>
@@ -304,21 +355,27 @@ const COLS = [
   ['sector', 'Sector'],
 ];
 
-export function HoldingsTable({ positions, invested, riskRows, onOpen, onAsk, sample }) {
-  const [q, setQ] = useState('');
+export function HoldingsTable({
+  positions,
+  invested,
+  riskRows,
+  onOpen,
+  onAsk,
+  sample,
+  stale,
+  query = '',
+  onQuery,
+}) {
   const [sort, setSort] = useState({ key: 'value', dir: -1 });
   const [picked, setPicked] = useState(null);
   const riskBy = useMemo(() => new Map((riskRows || []).map((r) => [r.ticker, r])), [riskRows]);
   const rows = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    const list = positions
-      .map((p) => ({
-        ...p,
-        weight: invested > 0 ? p.value / invested : null,
-        gain: p.cost > 0 ? (p.value - p.cost) / p.cost : null,
-        risk: riskBy.get(p.ticker) || null,
-      }))
-      .filter((p) => !term || `${p.ticker} ${p.name} ${p.sector}`.toLowerCase().includes(term));
+    const list = matchHoldings(positions, query).map((p) => ({
+      ...p,
+      weight: invested > 0 ? p.value / invested : null,
+      gain: p.cost > 0 ? (p.value - p.cost) / p.cost : null,
+      risk: riskBy.get(p.ticker) || null,
+    }));
     const k = sort.key;
     return list.sort((a, b) => {
       const x = a[k];
@@ -328,28 +385,39 @@ export function HoldingsTable({ positions, invested, riskRows, onOpen, onAsk, sa
       if (y == null) return -1;
       return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sort.dir;
     });
-  }, [positions, invested, riskBy, q, sort]);
+  }, [positions, invested, riskBy, query, sort]);
   const hasRisk = riskBy.size > 0;
   return (
-    <section className="pfw-sec" aria-labelledby="pfw-hold-h">
+    <section className="pfw-sec" id="portfolio-holdings" aria-labelledby="pfw-hold-h">
       <Head
         id="pfw-hold-h"
         title="Holdings"
         sub={`${positions.length} positions${sample ? ', sample' : ''}`}
       >
-        <label className="pfw-search">
-          <i className="bi bi-search" aria-hidden="true" />
-          <span className="pfw-sr">Search holdings</span>
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search holdings"
-          />
-        </label>
+        {query.trim() ? (
+          <span className="pfw-filtered" role="status">
+            Showing {rows.length} of {positions.length} for “{query.trim()}”
+            <button
+              type="button"
+              data-native-button
+              className="pfw-link"
+              onClick={() => onQuery?.('')}
+            >
+              Clear
+            </button>
+          </span>
+        ) : null}
       </Head>
+      {stale?.count > 1 ? (
+        <p className="pfw-note pfw-warn">
+          <i className="bi bi-exclamation-triangle" aria-hidden="true" /> {stale.count} of{' '}
+          {stale.total} prices are stale
+          {stale.sameDay ? `, all from ${day(stale.oldest)}` : ''}. Values and weights use those
+          prices.
+        </p>
+      ) : null}
       <div className="pfw-scroll">
-        <table className="pfw-table pfw-holdings">
+        <table className="pfw-table pfw-holdings" aria-labelledby="pfw-hold-h">
           <thead>
             <tr>
               {COLS.map(([k, label]) => (
@@ -471,6 +539,13 @@ export function HoldingsTable({ positions, invested, riskRows, onOpen, onAsk, sa
                 </tr>
               );
             })}
+            {!rows.length ? (
+              <tr>
+                <td colSpan={hasRisk ? 10 : 8} className="pfw-muted">
+                  No holding matches.
+                </td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>
@@ -478,6 +553,13 @@ export function HoldingsTable({ positions, invested, riskRows, onOpen, onAsk, sa
         Gain on cost: current value against recorded cost basis, not a time-weighted return. Blank
         where no cost basis is recorded.
       </p>
+      <Method title="Why attribution is not shown">
+        <p>
+          Contribution over a period needs historical weights or transactions for each holding.
+          Applying today&apos;s weights to past returns would misstate it. This table shows each
+          position&apos;s gain on cost instead.
+        </p>
+      </Method>
     </section>
   );
 }

@@ -238,6 +238,7 @@ export function composeDashboard({
           lead: 'Context that leads the answer',
           composition_result: 'The composed analysis the question asked for',
           kpi_strip: 'Headline metrics for the question',
+          answer_panel: 'Records the sources returned for this part of the question',
           activity: "Ezana's computed activity panel",
           findings: 'Key findings with their evidence',
           research_team: 'Research team, confidence and method',

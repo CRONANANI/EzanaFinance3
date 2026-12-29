@@ -228,10 +228,10 @@ export function EchoGlobeRail({ rail, sections = [] }) {
       key={`${c.name}-${i}`}
       className={`echo-grail-card${i === focusIdx ? ' is-active' : ''}${extraClass}`}
     >
-      <div className="echo-grail-card-city echo-grail-mono">
+      <h3 className="echo-grail-card-city">
         {c.name}
-        {c.country ? ` · ${c.country}` : ''}
-      </div>
+        {c.country ? <span> {c.country}</span> : null}
+      </h3>
       <p className="echo-grail-card-impact">{c.impact}</p>
     </div>
   );

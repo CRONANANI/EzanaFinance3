@@ -209,7 +209,7 @@
 
 /* ── PANEL BASE (matches component-card aesthetic) ── */
 .t-panel {
-  background: var(--card-bg);
+  background: transparent;
   backdrop-filter: blur(12px);
   border: 1px solid transparent;
   border-radius: var(--radius-md, 1rem);
@@ -217,16 +217,9 @@
   flex-direction: column;
   overflow: hidden;
   min-height: 0;
-  box-shadow: var(--shadow-sm);
   transition:
     border-color 0.3s ease,
     box-shadow 0.3s ease;
-}
-
-.t-panel:hover {
-  border-color: transparent;
-  box-shadow: var(--shadow-md);
-  background-color: var(--card-bg-hover);
 }
 
 .t-panel-header {
@@ -836,7 +829,7 @@ body.light-mode .t-risk-metric {
 }
 
 .t-home-skel-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
   padding: 1.25rem;
@@ -848,9 +841,8 @@ body.light-mode .t-risk-metric {
 }
 
 body.light-mode .t-home-skel-card {
-  background: var(--card-bg);
+  background: transparent;
   border-color: transparent;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 .t-home-skel-bar {
@@ -928,7 +920,7 @@ body.light-mode .t-home-skel-bar {
 }
 
 .t-skel-card {
-  background: var(--card-bg);
+  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
 }
@@ -944,7 +936,7 @@ body.light-mode .t-skel-bar {
 }
 
 body.light-mode .t-skel-card {
-  background: var(--card-bg);
+  background: transparent;
   border-color: transparent;
 }
 

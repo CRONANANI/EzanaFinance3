@@ -1,21 +1,18 @@
 'use client';
 
 /**
- * Home dashboard (Nov 2026 redesign, DASHBOARD_REDESIGN_HANDOFF.md).
+ * Dashboard (/home-dashboard), Dec 27 2026 redesign from the founder's approved wireframe.
  *
  * Data sources: the mock portfolio (useMockPortfolio), linked accounts
- * (usePlaidPortfolioSummary + /api/plaid/holdings + batch quotes) and the
- * value series (usePortfolioValueSeries). Nov 2026: the Watchlist card was
- * removed; Sector distribution takes its place beside Holdings, and the
- * watchlist lives on /watchlist.
- * They are folded into one snapshot by buildDashboardData, which every card
- * reads, so no number disagrees with itself. Every card holds its size while
- * loading, so the page never shifts when data arrives.
+ * (usePlaidPortfolioSummary + /api/plaid/holdings + batch quotes) and the performance
+ * comparison (usePerformanceComparison, drawn by the Home page's own chart). The first two are
+ * folded into one snapshot by buildDashboardData, which every card reads, so no number
+ * disagrees with itself. Every card holds its size while loading.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { usePlaidPortfolioSummary } from '@/hooks/usePlaidPortfolioSummary';
-import { usePortfolioValueSeries } from '@/hooks/usePortfolioValueSeries';
+import { usePerformanceComparison } from '@/hooks/usePerformanceComparison';
 import { useMockPortfolio } from '@/hooks/useMockPortfolio';
 import { supabase } from '@/lib/supabase-browser';
 import {
@@ -24,24 +21,22 @@ import {
 } from '@/components/sonar/companion/SonarCompanionContext';
 import { holdingFacts } from '@/lib/sonar/companion/page-findings';
 import { BeginnerSpotlight } from '@/components/beginner/BeginnerSpotlight';
-import s from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
-import {
-  buildDashboardData,
-  fmtLongDate,
-  greetingFor,
-  rangeChange,
-  seriesRows,
-} from '@/lib/dashboard/derive';
+import { k } from '@/components/dashboard/kit';
+import own from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
+import { assetClassOf, buildDashboardData, fmtLongDate, greetingFor } from '@/lib/dashboard/derive';
 import {
   DashboardActions,
   Greeting,
   HoldingsCard,
-  KpiStrip,
-  PortfolioSnapshot,
+  MetricRow,
+  OverviewCard,
+  PerformanceCard,
   ProfitsCard,
   SectorCard,
   TransactionsCard,
 } from './sections';
+
+const s = { ...k, ...own };
 
 const num = (v) => (v == null || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 
@@ -105,7 +100,6 @@ export default function DashboardPage() {
 
   const [range, setRange] = useState('1M');
   const [custom, setCustom] = useState(null);
-  const series = usePortfolioValueSeries(range === 'CUSTOM' ? 'ALL' : range);
 
   // Time of day and the date are read after mount, so server and client agree.
   const [now, setNow] = useState(null);
@@ -136,6 +130,9 @@ export default function DashboardPage() {
     if (useMock) {
       holdings = mock.enrichedPositions.map((p) => {
         const hasQuote = !!mock.liveQuotes?.[p.symbol];
+        /* With no quote the hook values a position at the last price it traded at, which for
+           a single purchase is its own cost: that is no price, not a 0% return. */
+        const priced = hasQuote || Math.abs(p.currentPrice - p.avgCost) > 1e-9;
         return {
           ticker: p.symbol,
           company: p.name && p.name !== p.symbol ? p.name : '',
@@ -144,9 +141,11 @@ export default function DashboardPage() {
           price: p.currentPrice,
           dayChangeAbs: hasQuote ? p.dayChange : null,
           dayChangePct: hasQuote ? p.dayChangePct : null,
-          unrealizedPnl: p.pnl,
-          unrealizedPnlPct: p.pnlPct,
+          avgCost: p.avgCost > 0 ? p.avgCost : null,
+          unrealizedPnl: priced ? p.pnl : null,
+          unrealizedPnlPct: priced ? p.pnlPct : null,
           sector: p.sector || 'Other',
+          assetClass: assetClassOf(p),
         };
       });
       cash = mock.cash;
@@ -176,9 +175,11 @@ export default function DashboardPage() {
             price,
             dayChangeAbs: q && qty ? num(q.change) * qty : null,
             dayChangePct: q ? num(q.changePercent) : null,
+            avgCost: basis > 0 && qty ? basis / qty : null,
             unrealizedPnl: basis > 0 ? value - basis : null,
             unrealizedPnlPct: basis > 0 ? ((value - basis) / basis) * 100 : null,
             sector: h.sector || h.type || 'Other',
+            assetClass: assetClassOf(h),
           };
         });
       totalPnl = num(plaid.summary?.totalGainLoss);
@@ -208,17 +209,16 @@ export default function DashboardPage() {
     quotes,
   ]);
 
-  const rows = useMemo(
-    () =>
-      seriesRows(
-        range === 'CUSTOM' ? series.points : series.dataForCurrentRange || series.points,
-        data.totals.currentValue,
-        range === 'CUSTOM' ? custom : null,
-      ),
-    [range, custom, series.points, series.dataForCurrentRange, data.totals.currentValue],
-  );
-  const change = rangeChange(rows);
   const holdingsLoading = loading || (linked && linkedHoldings.loading && !linkedHoldings.data);
+  const perf = usePerformanceComparison({ mode, range, custom, data, ready: !holdingsLoading });
+  const pickRange = (r) => {
+    setRange(r);
+    setCustom(null);
+  };
+  const pickCustom = (r) => {
+    setCustom(r);
+    setRange('CUSTOM');
+  };
   /* Which portfolio is on screen, so a question about it is not asked "which one?". */
   useSonarPageContext(
     mode === 'none'
@@ -235,11 +235,8 @@ export default function DashboardPage() {
   return (
     <div className="ez-canvas">
       <div className={s.page}>
-        {/* Dec 3 2026 (founder request): the top is two sections side by side, split by a
-            rule. Left: greeting, the four metrics in a 2x2 grid, then the actions. Right: a
-            compact portfolio snapshot (value, change, the three stats stacked, chart beside). */}
-        <div className={s.topSplit}>
-          <div className={s.topLeft}>
+        <div className={s.row1}>
+          <section className={s.intro} aria-label="Portfolio summary">
             <Greeting
               firstName={firstNameOf(user)}
               greeting={now ? greetingFor(now) : null}
@@ -248,32 +245,17 @@ export default function DashboardPage() {
               mode={mode}
               loading={loading}
             />
-            <KpiStrip data={data} loading={holdingsLoading} />
+            <MetricRow data={data} loading={holdingsLoading} />
             <DashboardActions />
-          </div>
-          <div className={s.topRight}>
-            <PortfolioSnapshot
-              compact
-              data={data}
-              loading={holdingsLoading}
-              range={range}
-              onRange={(r) => {
-                setRange(r);
-                setCustom(null);
-              }}
-              custom={custom}
-              onCustom={(r) => {
-                setCustom(r);
-                setRange('CUSTOM');
-              }}
-              rows={mode === 'none' ? [] : rows}
-              change={mode === 'none' ? null : change}
-              seriesLoading={series.isLoading}
-              seriesError={series.error}
-              onRetry={series.reload}
-              mode={mode}
-            />
-          </div>
+          </section>
+          <PerformanceCard
+            perf={perf}
+            range={range}
+            onRange={pickRange}
+            custom={custom}
+            onCustom={pickCustom}
+            mode={mode}
+          />
         </div>
         <div className={s.row2}>
           <HoldingsCard
@@ -282,18 +264,24 @@ export default function DashboardPage() {
             error={linked && linkedHoldings.error && !linkedHoldings.data}
             onRetry={linkedHoldings.reload}
             range={range}
-            onRange={(r) => {
-              setRange(r);
-              setCustom(null);
-            }}
+            onRange={pickRange}
             mode={mode}
           />
-          <SectorCard data={data} loading={holdingsLoading} />
+          <div className={s.insights}>
+            <OverviewCard
+              data={data}
+              loading={holdingsLoading}
+              change={mode === 'none' ? null : perf.change}
+              changeLoading={perf.loading}
+              range={range}
+              custom={custom}
+              mode={mode}
+            />
+            <SectorCard data={data} loading={holdingsLoading} />
+            <TransactionsCard data={data} loading={loading} mode={mode} />
+          </div>
         </div>
-        <div className={s.row3}>
-          <ProfitsCard data={data} loading={holdingsLoading} />
-          <TransactionsCard data={data} loading={loading} mode={mode} />
-        </div>
+        <ProfitsCard data={data} loading={holdingsLoading} />
       </div>
 
       <BeginnerSpotlight
@@ -301,7 +289,8 @@ export default function DashboardPage() {
         steps={[
           {
             targetSelector: '[data-tour="db-snapshot"]',
-            message: 'Your portfolio snapshot: value, change and history for the range you pick.',
+            message:
+              'Your portfolio performance next to the S&P 500, the Nasdaq and gold, for the range you pick.',
             position: 'bottom',
           },
           {

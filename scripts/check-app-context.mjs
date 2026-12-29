@@ -271,6 +271,47 @@ test('another person on the same browser starts clean', async () => {
   for (const c of [core.CONTEXT_COOKIE, 'ez_portal', 'ez_org']) assert.ok(!b.jar.has(c), c);
 });
 
+test('"use a different account" signs out first, and goes only to our own pages', async () => {
+  const { POST } = await api('auth/signout');
+  const send = async (fields) => {
+    const b = new Browser(account('personal'));
+    const shell = b.request('/api/auth/signout');
+    const res = await POST(
+      new shell.constructor(shell.url, {
+        method: 'POST',
+        headers: {
+          cookie: shell.headers.get('cookie'),
+          'content-type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams(fields).toString(),
+      }),
+    );
+    assert.equal(res.status, 303);
+    const to = new URL(res.headers.get('location'));
+    return to.pathname + to.search;
+  };
+  assert.equal(await send({}), '/auth/login');
+  assert.equal(
+    await send({ to: 'signin', next: '/watchlist' }),
+    '/auth/signin?redirect=%2Fwatchlist',
+  );
+  assert.equal(
+    await send({ to: 'signup', next: '/home', ref: 'ab12' }),
+    '/auth/signup?redirect=%2Fhome&ref=AB12',
+  );
+  for (const next of ['https://evil.test', '//evil.test', '/\\evil.test', 'javascript:alert(1)'])
+    assert.equal(await send({ to: 'signin', next }), '/auth/signin?redirect=%2Fhome', next);
+  assert.equal(await send({ to: 'https://evil.test' }), '/auth/login');
+  assert.equal(await send({ to: 'signup', ref: '<script>' }), '/auth/signup?redirect=%2Fhome');
+  /* Nothing answers a Server Action: there are none (scripts/check-security-invariants.mjs). */
+  const { middleware } = await import('../src/middleware.js');
+  const call = new Browser(account('personal')).request('/auth/continue', {
+    method: 'POST',
+    headers: { 'next-action': 'abc' },
+  });
+  assert.equal((await middleware(call)).status, 404);
+});
+
 /* ── tampering ─────────────────────────────────────────────────────────── */
 
 test('the record cannot be edited, moved, replayed in a new session or outlive its date', async () => {
@@ -419,15 +460,22 @@ test('Sonar history: a council’s questions are listed and opened only in that 
   assert.equal((await b.call(GET, `/api/sonar/history?id=${councilRun.id}`)).status, 404);
 });
 
-test('sharing: a council member cannot publish research by switching to Personal', async () => {
-  const { sonarSeat } = await import('../src/lib/sonar/saved-server.js');
-  const { getUserClient } = await import('../src/lib/supabase/index.js');
-  const b = new Browser(account('personal-council'));
-  await b.door('user');
-  await b.call(async () => {
-    assert.equal(await sonarSeat(getUserClient(), b.user), 'org');
-    return Response.json({});
-  }, '/api/sonar/saved');
+/* Dec 28 2026, the owner's decision: what else an account may open neither helps nor hinders
+   sharing. Where the research was made does, so switching to Personal still publishes nothing of a
+   council's (test:sonar-scope has every kind of account). */
+test('sharing: a council’s research stays put when its author switches to Personal', async () => {
+  const { isPublishable } = await import('../src/lib/sonar/data-scope.js');
+  const me = account('personal-council').id;
+  const made = (context, org_id = null) => ({
+    user_id: me,
+    org_id,
+    report: { dataScope: { scope: 'public', rule: 2, reasons: [], context } },
+  });
+  assert.equal(isPublishable(made('organization', ORG_A), me), false);
+  assert.equal(isPublishable(made('organization'), me), false, 'even with the council left off');
+  assert.equal(isPublishable(made('partner'), me), false);
+  assert.equal(isPublishable(made('personal'), me), true);
+  assert.equal(isPublishable(made('personal'), account('super').id), false, 'not their own');
 });
 
 test('plans: Personal uses the Personal plan; admin access is one documented exception', async () => {
@@ -466,6 +514,121 @@ test('council routes check membership whatever version is claimed', async () => 
   }
 });
 
+test('an archived council is closed everywhere at once, and opening it gives back the same access', async () => {
+  const { GET: status } = await api('org/status');
+  const { POST: switchOrg } = await api('org/switch');
+  const { GET: history } = await api('sonar/history');
+  const { GET: invite } = await api('org/invites/accept');
+  const { getOrgMemberForUser } = await import('../src/lib/org-trading-server.js');
+  const { councilMemberPostingRefusal } =
+    await import('../src/lib/community/council-member-gate.js');
+  const { getAdminClient } = await import('../src/lib/supabase/index.js');
+  const set = (open) => {
+    for (const m of stub.db.org_members)
+      if (m.org_id === ORG_A) m.organizations = { ...m.organizations, is_active: open };
+    stub.db.org_invites = [
+      {
+        id: 'i',
+        token: 'a'.repeat(32),
+        org_id: ORG_A,
+        email: 'n@example.test',
+        role: 'analyst',
+        status: 'pending',
+        organizations: { is_active: open },
+      },
+    ];
+  };
+  const look = async (key) => {
+    const b = new Browser(account(key));
+    const door = await b.door('org');
+    const s = (await b.call(status, '/api/org/status')).data;
+    const envs = (await b.call(getContext, '/api/app-context')).data;
+    const sw = await b.call(switchOrg, '/api/org/switch', {
+      method: 'POST',
+      body: { orgId: ORG_A },
+    });
+    const runs = (await b.call(history, '/api/sonar/history')).data.items.map((i) => i.question);
+    /* The server's own key does not see past it either. */
+    const byServer = await getOrgMemberForUser(getAdminClient(), b.user.id, {
+      preferredOrgId: ORG_A,
+    });
+    return {
+      door: door.refused || 'open',
+      member: s.isOrgUser === true,
+      offered: envs.organizations.map((o) => o.id),
+      switched: sw.status,
+      runs,
+      byServer: byServer?.org_id || null,
+      blockedFromCommunity: Boolean(await councilMemberPostingRefusal(getAdminClient(), b.user.id)),
+    };
+  };
+  set(true);
+  const before = {
+    one: await look('council'),
+    three: await look('all-three'),
+    left: await look('revoked'),
+  };
+  assert.deepEqual([before.one.door, before.one.member, before.one.switched], ['open', true, 200]);
+  /* A page already open, in a session that chose the council. */
+  const open = new Browser(account('council'));
+  await open.door('org');
+  assert.equal((await open.call(status, '/api/org/status')).data.isOrgUser, true);
+
+  set(false);
+  assert.equal((await open.call(status, '/api/org/status')).data.isOrgUser, false, 'at once');
+  assert.deepEqual(
+    (await open.call(history, '/api/sonar/history')).data.items.map((i) => i.question),
+    ['personal question'],
+  );
+  for (const key of ['council', 'all-three', 'super']) {
+    const r = await look(key);
+    assert.equal(r.door, 403, key);
+    assert.deepEqual(
+      [r.member, r.offered, r.switched, r.byServer, r.blockedFromCommunity],
+      [false, [], 403, null, false],
+      key,
+    );
+    assert.ok(!r.runs.some((q) => /council/.test(q)), key);
+  }
+  const two = await look('two-councils');
+  assert.deepEqual([two.offered, two.byServer], [[ORG_B], ORG_B], 'the other council stays');
+  const inv = await new Browser().call(invite, `/api/org/invites/accept?token=${'a'.repeat(32)}`);
+  assert.deepEqual([inv.status, inv.data.code], [410, 'archived']);
+
+  set(true);
+  assert.deepEqual(
+    {
+      one: await look('council'),
+      three: await look('all-three'),
+      left: await look('revoked'),
+    },
+    before,
+  );
+  /* A state that cannot be read is closed. */
+  for (const m of stub.db.org_members) if (m.org_id === ORG_A) m.organizations = null;
+  assert.equal((await look('council')).door, 403);
+});
+
+test('every place that decides a council seat asks whether the council is open', () => {
+  /* The caller's own seat: a membership looked up by the signed-in person's id. */
+  const files = readdirSync('src', { recursive: true }).filter((f) => /\.jsx?$/.test(f));
+  const seats = files.filter((f) => {
+    const s = readFileSync(`src/${f}`, 'utf8');
+    return [...s.matchAll(/from\('org_members'\)[\s\S]{0,260}?;/g)].some(
+      (m) =>
+        /\.eq\('user_id', (?:user\.id|userId|user\?\.id)\)/.test(m[0]) &&
+        !/is_active \)|organizations|councilIsOpen/.test(m[0]),
+    );
+  });
+  assert.deepEqual(seats.sort(), [
+    'app/(dashboard)/onboarding/page.js' /* which questionnaire to show; the database hides an archived seat */,
+    'app/api/org/invites/accept/route.js' /* whether they joined before; the invite was checked */,
+    'app/api/sonar/research/route.js' /* after the seat was resolved for the same council */,
+    'components/TutorialWalkthrough.js' /* which tour to show; as above */,
+    'lib/account/last-in-charge.js' /* who may close their account */,
+  ]);
+});
+
 test('second factor: a door can be chosen before the code; nothing else is told', async () => {
   process.env.MFA_ENFORCED = 'true';
   const a = account('super');
@@ -474,8 +637,37 @@ test('second factor: a door can be chosen before the code; nothing else is told'
   assert.equal((await b.choose('partner')).status, 200);
   assert.equal((await b.call(getContext, '/api/app-context')).data.error, 'mfa_required');
   assert.match((await b.page('/partner-home')).to, /^\/auth\/mfa\?/);
+  /* Before the code the database shows it nothing, so no page may decide anything from that: not
+     which version this is, not that the account is new, locked or no longer a partner. */
+  for (const page of [
+    '/home',
+    '/home-dashboard',
+    '/partner-dashboard',
+    '/org-team-hub',
+    '/settings',
+  ]) {
+    const fresh = new Browser(a);
+    const r = await fresh.page(page);
+    assert.match(r.to, /^\/auth\/mfa\?redirect=/, page);
+    assert.equal(fresh.jar.has(core.CONTEXT_COOKIE), false, `${page}: nothing recorded`);
+  }
+  assert.equal((await b.page('/auth/mfa')).to, null, 'the code page itself opens');
+  /* With the code: the version chosen at the door. */
+  const door = new Browser(a, 'same-session');
+  assert.equal((await door.choose('partner')).status, 200);
+  const jar = new Map(door.jar);
+  door.signIn(a, 'same-session', 'aal2');
+  door.jar.set(core.CONTEXT_COOKIE, jar.get(core.CONTEXT_COOKIE));
+  assert.equal((await door.open('/home')).context, 'partner');
   delete a.factors;
   delete process.env.MFA_ENFORCED;
+});
+
+test('second factor: a backup authenticator can be added, and its codes are accepted', () => {
+  const panel = readFileSync('src/components/settings/MfaSetupPanel.jsx', 'utf8');
+  assert.match(panel, /factors\.length === 1 &&[\s\S]*Add a backup authenticator/);
+  const card = readFileSync('src/components/auth/MfaChallengeCard.jsx', 'utf8');
+  assert.match(card, /for \(const factorId of factorIds\)/);
 });
 
 test('tabs: another tab hears about a switch; the one that switched does not', async () => {

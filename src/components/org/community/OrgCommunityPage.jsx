@@ -26,6 +26,8 @@
  * Every section loads and fails on its own. No Team Hub sidebar: this is a
  * top navigation page like Learning Center.
  */
+import { SummaryMetrics } from '@/components/ds/SummaryMetric';
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { MemberAvatar } from '@/components/ds/Avatar';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -167,17 +169,6 @@ function NotAvailable({ children }) {
 
 /* ── KPI strip ──────────────────────────────────────────────────────────── */
 
-function Kpi({ label, loading, na, tone, title, children }) {
-  return (
-    <div className="ocm-kpi" role="listitem" title={title}>
-      <span className="ocm-kpi__label">{label}</span>
-      <span className={`ocm-kpi__value tcc-mono${na ? ' tcc-na' : tone ? ` ${tone}` : ''}`}>
-        {loading ? <Skel w={48} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
-
 function KpiStrip({ view, feed, upcoming, now }) {
   const st = (k) => view[k].status;
   const council = view.council.data;
@@ -201,12 +192,7 @@ function KpiStrip({ view, feed, upcoming, now }) {
   const fundNa = st('council') === 'error' || !fund;
   const ret = fund?.returnPct;
   return (
-    <div
-      className="ocm-kpis"
-      role="list"
-      aria-label="Council figures"
-      aria-busy={fundLoading || undefined}
-    >
+    <SummaryMetrics label="Council figures" busy={fundLoading}>
       <Kpi label="Members" title="Active members of the council" {...members}>
         {members.value}
       </Kpi>
@@ -229,7 +215,6 @@ function KpiStrip({ view, feed, upcoming, now }) {
       <Kpi label="Inbox unread" {...inb}>
         {inb.value}
       </Kpi>
-      <span className="ocm-kpis__rule" aria-hidden="true" />
       <Kpi
         label="Fund value"
         loading={fundLoading}
@@ -250,7 +235,7 @@ function KpiStrip({ view, feed, upcoming, now }) {
       <Kpi label="Positions" loading={fundLoading} na={fundNa}>
         {fundNa ? NA : fmtCount(fund.positions)}
       </Kpi>
-    </div>
+    </SummaryMetrics>
   );
 }
 
@@ -1267,7 +1252,9 @@ export function OrgCommunityPage() {
         <div className="ocm-bar__actions">
           {sampleActive || data.sampleAvailable ? (
             <span className="ocm-sample">
-              {sampleActive ? <span className="ocm-sample__label">{DEMO_COUNCIL_LABEL}</span> : null}
+              {sampleActive ? (
+                <span className="ocm-sample__label">{DEMO_COUNCIL_LABEL}</span>
+              ) : null}
               {data.sampleAvailable ? (
                 <button
                   type="button"

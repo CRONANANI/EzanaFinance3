@@ -7,7 +7,7 @@ import { useAuth } from '@/components/AuthProvider';
 /**
  * Wraps an interactive chart and intercepts clicks for non-authenticated users.
  */
-export function InteractiveChartCTAOverlay({ teaserHeadline, teaserBody, children }) {
+export function InteractiveChartCTAOverlay({ teaserHeadline, teaserBody, hint, children }) {
   const { isAuthenticated } = useAuth();
   const [showPopup, setShowPopup] = useState(false);
   const [popupPos, setPopupPos] = useState({ x: 0, y: 0 });
@@ -53,7 +53,7 @@ export function InteractiveChartCTAOverlay({ teaserHeadline, teaserBody, childre
 
       {!isAuthenticated && !showPopup && (
         <div className="echo-chart-cta-hint" aria-hidden>
-          <i className="bi bi-hand-index" /> Tap any era to explore
+          <i className="bi bi-hand-index" /> {hint || 'Tap the chart to explore'}
         </div>
       )}
 

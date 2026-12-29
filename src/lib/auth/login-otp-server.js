@@ -48,6 +48,12 @@ export async function issueLoginCode(admin, userId, { ip = null, now = new Date(
     .update({ consumed_at: now.toISOString() })
     .eq('user_id', userId)
     .is('consumed_at', null);
+  /* Old codes, with the address they were asked from, are not kept. */
+  await admin
+    .from('auth_login_codes')
+    .delete()
+    .eq('user_id', userId)
+    .lt('created_at', new Date(now.getTime() - 86_400_000).toISOString());
   const { error } = await admin.from('auth_login_codes').insert({
     user_id: userId,
     code_hash: hashLoginCode(userId, code),

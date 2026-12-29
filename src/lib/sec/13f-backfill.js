@@ -64,6 +64,65 @@ const tagText = (xml, tag) => {
   return m ? m[1].trim() : null;
 };
 
+const reportTypeOf = (s) => {
+  const t = String(s || '').toUpperCase();
+  return /NOTICE/.test(t)
+    ? 'notice'
+    : /COMBINATION/.test(t)
+      ? 'combination'
+      : /HOLDINGS/.test(t)
+        ? 'holdings'
+        : null;
+};
+
+/* ── what became of one filing (docs/security/sql/15_FILING_STATES.md) ── */
+
+export const PARSE_MAX_ATTEMPTS = 6;
+/* Hours before the next try, by how many there have been. */
+const WAIT_HOURS = [0, 3, 12, 24, 72, 168];
+/** States nothing more is done about. */
+export const PARSE_DONE = new Set(['holdings', 'empty', 'notice', 'failed']);
+
+/**
+ * The state of one 13F filing after it was read, or after reading it failed.
+ *
+ * Empty only when the filing itself says so: its cover declares no entries, or it is a holdings report whose
+ * table was read and declares none. A table with no rows and a cover that declares some is unreadable, not
+ * empty. A document that could not be fetched is neither.
+ *
+ * @param {{ cover?: object|null, rows?: number, table?: 'read'|'missing'|'unavailable'|'text', attempts?: number }} q
+ *   table  what became of the information table; 'text' is the pre-2013 text table, which is not supported
+ * @returns {{ parse_state, parse_reason, parse_attempts, parse_next_at, report_type }}
+ */
+export function parseOutcome({ cover = null, rows = 0, table, attempts = 0 }, now = new Date()) {
+  const tried = attempts + 1;
+  const as = (parse_state, parse_reason = null) => ({
+    parse_state,
+    parse_reason,
+    parse_attempts: tried,
+    parse_next_at: null,
+    report_type: cover?.reportType || null,
+  });
+  const again = (reason) => {
+    if (tried >= PARSE_MAX_ATTEMPTS) return as('failed', reason);
+    const wait = WAIT_HOURS[Math.min(tried, WAIT_HOURS.length - 1)];
+    return {
+      ...as('retry', reason),
+      parse_next_at: new Date(now.getTime() + wait * 36e5).toISOString(),
+    };
+  };
+  if (rows > 0) {
+    /* Stored all the same: which quarter may use it is decided by the quarter's own check. */
+    return as('holdings', cover?.entries != null && cover.entries !== rows ? 'rows_differ' : null);
+  }
+  if (cover?.reportType === 'notice') return as('notice', 'reported_by_other_managers');
+  if (table === 'unavailable') return again('unavailable');
+  if (cover?.entries === 0) return as('empty', 'declared_none');
+  if (table === 'text') return as('failed', 'unsupported');
+  if (table === 'missing') return again('no_table');
+  return again(cover?.entries > 0 ? 'unreadable' : 'no_rows');
+}
+
 /**
  * The parts of a 13F cover page the backfill needs: the declared row count and value, whether
  * it is an amendment, and if so which kind. 'RESTATEMENT' replaces the original; 'NEW
@@ -77,6 +136,7 @@ export function parseCover(xml) {
   return {
     ...totals,
     isAmendment,
+    reportType: reportTypeOf(tagText(xml, 'reportType')),
     amendmentType: norm === 'RESTATEMENT' || norm === 'NEW HOLDINGS' ? norm : null,
   };
 }

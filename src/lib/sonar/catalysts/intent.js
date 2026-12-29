@@ -57,6 +57,20 @@ export function statedReturn(question) {
   return Number.isFinite(v) ? v : null;
 }
 
+const MONTH_NAMES = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+];
 const iso = (d) => d.toISOString().slice(0, 10);
 const minus = (now, { days = 0, months = 0, years = 0 }) => {
   const d = new Date(now.getTime());
@@ -112,12 +126,53 @@ export function parseWindow(question, now = new Date()) {
     }[code[1]];
     return { from: iso(minus(now, span)), to, label: rangeLabel(code[1]), source: 'question' };
   }
-  if (/\bthis week\b/i.test(q))
-    return { from: iso(minus(now, { days: 7 })), to, label: 'this week', source: 'question' };
-  if (/\bthis month\b/i.test(q))
-    return { from: iso(minus(now, { months: 1 })), to, label: 'this month', source: 'question' };
-  if (/\bthis quarter\b/i.test(q))
-    return { from: iso(minus(now, { months: 3 })), to, label: 'this quarter', source: 'question' };
+  /* One session. `sessions` lets the reader of the closes start from the close before it, which a
+     calendar day cannot name after a weekend. */
+  if (
+    /\b(?:today|yesterday|intraday|this (?:morning|afternoon)|overnight|after[- ]hours|pre-?market)\b/i.test(
+      q,
+    )
+  )
+    return {
+      from: iso(minus(now, { days: 5 })),
+      to,
+      label: 'the latest session',
+      source: 'question',
+      sessions: 1,
+    };
+  const span = /\b(this|past|last)\s+(week|month|quarter|year)\b/i.exec(q);
+  if (span && !(span[1].toLowerCase() === 'this' && /year/i.test(span[2]))) {
+    const unit = span[2].toLowerCase();
+    const back = {
+      week: { days: 7 },
+      month: { months: 1 },
+      quarter: { months: 3 },
+      year: { years: 1 },
+    };
+    return {
+      from: iso(minus(now, back[unit])),
+      to,
+      label: span[1].toLowerCase() === 'this' ? `this ${unit}` : `the past ${unit}`,
+      source: 'question',
+    };
+  }
+  const since =
+    /\b(since|in|during)\s+(january|february|march|april|may|june|july|august|september|october|november|december)\b(?:\s+(20\d{2}))?/i.exec(
+      q,
+    );
+  if (since) {
+    const m = MONTH_NAMES.indexOf(since[2].toLowerCase());
+    const y = Number(since[3]) || now.getUTCFullYear() - (m > now.getUTCMonth() ? 1 : 0);
+    const start = new Date(Date.UTC(y, m, 0));
+    const end = new Date(Date.UTC(y, m + 1, 0));
+    const whole = /since/i.test(since[1]) || end > now;
+    return {
+      from: iso(start),
+      to: whole ? to : iso(end),
+      label: `${since[1].toLowerCase()} ${since[2][0].toUpperCase()}${since[2].slice(1).toLowerCase()}`,
+      source: 'question',
+    };
+  }
   if (/\b(ytd|year to date|this year)\b/i.test(q))
     return { from: `${now.getUTCFullYear()}-01-01`, to, label: 'year to date', source: 'question' };
   return { from: iso(minus(now, { months: 3 })), to, label: '3 months', source: 'default' };

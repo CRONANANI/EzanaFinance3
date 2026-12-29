@@ -36,6 +36,12 @@ const clip = (o) => {
   return s.length > MAX_JSON ? { truncated: true, size: s.length } : o;
 };
 
+/** Over the limit, the dashboard is dropped before the written answer is. */
+const clipReport = ({ dashboard, ...r }) =>
+  dashboard && JSON.stringify({ ...r, dashboard }).length <= MAX_JSON
+    ? { ...r, dashboard }
+    : clip(r);
+
 /**
  * Org runs (Nov 2026) also keep org_id and the folded research state
  * (`snapshot`), so the analyst can save the run as an org report. Until the
@@ -52,11 +58,16 @@ export async function recordRun(
     status = 'complete',
     orgId = null,
     snapshot = null,
+    /* Dec 28 2026: the answer's dashboard (presentation/stored-dashboard.js), so it reopens as it
+       was without a rerun. */
+    dashboard = null,
     /* Nov 13 (research workspace): what the run was asked with. Never an attached file's
        contents, only its name. */
     controls = null,
     parentRunId = null,
     attachmentName = null,
+    /* Which execution of the submission made this (model-ledger.js). The database refuses an older one. */
+    execution = null,
   } = {},
 ) {
   if (!admin || !run?.runId) return { snapshotStored: false };
@@ -100,12 +111,14 @@ export async function recordRun(
       },
     }),
     evidence_decisions: clip(run.methodology?.evidence),
-    report: clip({
+    report: clipReport({
       headline: run.headline || null,
       summary: run.summary || null,
       executiveConclusion: run.executiveConclusion,
       keyFindings: run.keyFindings,
       analysis: run.analysis,
+      takeaways: run.takeaways,
+      followOnResearch: run.followOnResearch,
       limitations: run.limitations,
       confidence: run.confidence,
       /* Sonar 6.3: why the stated confidence was lowered, for production audit. */
@@ -118,6 +131,7 @@ export async function recordRun(
       /* Dec 27 2026: a portfolio answer's calculated payload (the owner's row only), so it
          reopens in the full workspace without being calculated again. */
       ...(run.portfolio ? { portfolio: run.portfolio } : {}),
+      ...(dashboard ? { dashboard } : {}),
       /* Whose this answer is (data-scope.js), so anything built on it stays as private. */
       dataScope: run.dataScope || null,
     }),
@@ -133,29 +147,32 @@ export async function recordRun(
   if (controls && typeof controls === 'object') row.controls = controls;
   if (parentRunId) row.parent_run_id = parentRunId;
   if (attachmentName) row.attachment_name = String(attachmentName).slice(0, 120);
+  if (execution) row.execution = execution;
   let snapshotStored = Boolean(row.snapshot);
   let { error } = await admin.from('sonar_research_runs').upsert(row, { onConflict: 'id' });
-  /* The workspace columns are not migrated yet: keep the run without them. */
+  /* SQL 11 is not there yet, so no execution can be newer. */
   if (
     error &&
-    ('controls' in row || 'parent_run_id' in row || 'attachment_name' in row) &&
-    /controls|parent_run_id|attachment_name|column/i.test(error.message || '')
+    'execution' in row &&
+    ['42703', 'PGRST204'].includes(error.code) &&
+    /execution/.test(error.message || '')
   ) {
-    delete row.controls;
-    delete row.parent_run_id;
-    delete row.attachment_name;
+    delete row.execution;
     ({ error } = await admin.from('sonar_research_runs').upsert(row, { onConflict: 'id' }));
   }
+  /* The controls column is not migrated yet: keep the run without it. */
   if (
     error &&
-    (row.org_id || row.snapshot) &&
-    /org_id|snapshot|column/i.test(error.message || '')
+    'controls' in row &&
+    ['42703', 'PGRST204'].includes(error.code) &&
+    /controls/.test(error.message || '')
   ) {
-    /* The org columns are not migrated yet: keep the telemetry anyway. */
-    const { org_id: _o, snapshot: _s, ...plain } = row;
-    snapshotStored = false;
-    ({ error } = await admin.from('sonar_research_runs').upsert(plain, { onConflict: 'id' }));
+    /* Never the link to the earlier run or the file's name: those say who may read this one. */
+    delete row.controls;
+    ({ error } = await admin.from('sonar_research_runs').upsert(row, { onConflict: 'id' }));
   }
+  /* A run the database refuses (a council's kept as personal, a follow-up to someone else's work)
+     is not stored at all: never in a weaker form. */
   if (error) {
     snapshotStored = false;
     console.warn('[sonar-engine] run telemetry failed', error.message);

@@ -22,6 +22,7 @@ export const PERMISSION_TIERS = {
       'flag_positions',
       'grant_permissions',
       'send_to_team',
+      'manage_recruiting',
       'manage_subordinate_notifications',
     ],
   },

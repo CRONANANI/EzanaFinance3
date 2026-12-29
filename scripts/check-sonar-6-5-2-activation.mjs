@@ -218,7 +218,7 @@ test('SEC completion accounting: every requested metric-period is finished or li
   assert.match(fund, /ok: errors\.length === 0 && \(!backfill \|\| completion\.complete\)/);
 });
 
-test('SEC batches as run on Nov 29 2026: all 28 metrics once, each within the request ceiling', () => {
+test('SEC batches as run on Nov 29 2026, and the cash uses added Dec 28: all metrics once, each within the request ceiling', () => {
   const batches = [
     ['revenue'],
     ['gross_profit', 'operating_income', 'net_income', 'eps_diluted', 'operating_cash_flow'],
@@ -239,6 +239,8 @@ test('SEC batches as run on Nov 29 2026: all 28 metrics once, each within the re
       'line_of_credit',
       'shares_outstanding',
     ],
+    ['acquisitions', 'capitalized_software'],
+    ['financing_cash_flow', 'dividends_paid', 'buybacks'],
   ];
   const p = framePeriods(new Date('2026-11-29T12:00:00Z'), {
     years: 6,

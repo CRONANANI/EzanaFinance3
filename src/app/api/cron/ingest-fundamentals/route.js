@@ -26,6 +26,10 @@ import { backfillJobKey, completionReport, requestedCombos } from '@/lib/sec/bac
  * end mid-year land there), and `?backfill=1` widens the window to six
  * calendar years and twelve quarters, so trends and year-over-year quarters
  * have their history. A backfill run is heavy: pass `metrics` to split it.
+ *
+ * Phase VI (Dec 28 2026): a backfill keeps its place in ingest_progress. A run that stops on its
+ * time budget, or meets the SEC's rate limit, goes on from there, and the dispatcher stops asking
+ * once nothing is left.
  */
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -95,6 +99,23 @@ async function run(request) {
   metrics = [...metrics.slice(shift), ...metrics.slice(0, shift)];
   const requested = requestedCombos(metrics, { durations, instants });
   const finished = new Set();
+  const progressJob = backfill
+    ? backfillJobKey(
+        scope instanceof Set ? scope : ['ALL'],
+        metrics.map((m) => m.key),
+      )
+    : null;
+  if (progressJob && !(scope instanceof Set)) {
+    const { data } = await admin
+      .from('ingest_progress')
+      .select('status, detail')
+      .eq('job', progressJob)
+      .maybeSingle();
+    /* This year's frames still change, so a new start reads everything again. */
+    if (data?.status === 'partial')
+      for (const c of data.detail?.done || []) if (requested.includes(c)) finished.add(c);
+  }
+  const before = finished.size;
 
   for (const metric of metrics) {
     if (outOfTime()) break;
@@ -102,6 +123,7 @@ async function run(request) {
     let written = 0;
     for (const period of periods) {
       if (outOfTime()) break;
+      if (finished.has(`${metric.key}|${period}`)) continue;
       const frames = [];
       let periodFailed = false;
       for (const qualified of metric.concepts) {
@@ -167,11 +189,8 @@ async function run(request) {
   const completion = completionReport(requested, finished, errors.length);
   /* A ticker-scoped backfill records its outcome for the dispatcher's gates; "done" only when
      every requested metric-period finished with no error. */
-  if (backfill && scope instanceof Set) {
-    const job = backfillJobKey(
-      scope,
-      metrics.map((m) => m.key),
-    );
+  if (progressJob) {
+    const job = progressJob;
     const { error: pErr } = await admin.from('ingest_progress').upsert(
       {
         job,
@@ -179,9 +198,12 @@ async function run(request) {
         detail: {
           requested: completion.requested,
           finished: completion.finished,
+          done: scope instanceof Set ? undefined : [...finished],
+          resumed_from: before,
+          rows_per_metric: perMetric,
           unfinished: completion.unfinished.slice(0, 200),
           errors: errors.slice(0, 20),
-          rows_per_ticker: perTicker,
+          rows_per_ticker: scope instanceof Set ? perTicker : undefined,
           predecessor_rows: predecessorRows,
           started_at: new Date(started).toISOString(),
           out_of_time: outOfTime(),

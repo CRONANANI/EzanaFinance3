@@ -1,3 +1,4 @@
+import { sendModelRequest } from '@/lib/sonar/model-ledger';
 import { NextResponse } from 'next/server';
 import { withAdmin } from '@/lib/admin/guard';
 
@@ -45,7 +46,7 @@ export const GET = withAdmin('sonar.health', async (request, { user }) => {
   }
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await sendModelRequest('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

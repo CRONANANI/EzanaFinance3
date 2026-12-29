@@ -699,7 +699,6 @@
   gap: 10px;
   min-height: 160px;
   padding: 20px 24px;
-  border: 1px dashed var(--lbx-input-border);
   border-radius: var(--radius-md);
 }
 .lbx-state {
@@ -1680,7 +1679,6 @@
   justify-content: space-between;
   gap: 20px;
   padding: 28px 32px;
-  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-xl);
   background: var(--lbx-selected-tint);
 }
@@ -2049,7 +2047,6 @@
   align-items: flex-start;
   gap: 10px;
   padding: 20px;
-  border: 1px dashed var(--border-primary);
   border-radius: var(--radius-md);
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase-browser';
 import './payouts-panel.css';
@@ -195,20 +196,13 @@ export function PayoutsPanel() {
         </p>
       ) : null}
 
-      <div className="ppo-stats">
-        <div className="ppo-stat">
-          <span className="ppo-stat-label">Pending</span>
-          <span className="ppo-stat-value">{fmtUsd(pendingCents)}</span>
-        </div>
-        <div className="ppo-stat">
-          <span className="ppo-stat-label">Lifetime paid</span>
-          <span className="ppo-stat-value">{fmtUsd(lifetimeCents)}</span>
-        </div>
-        <div className="ppo-stat">
-          <span className="ppo-stat-label">Schedule</span>
-          <span className="ppo-stat-value ppo-stat-text">Monthly, 1st business day</span>
-        </div>
-      </div>
+      <SummaryMetrics label="Payout summary">
+        <SummaryMetric label="Pending">{fmtUsd(pendingCents)}</SummaryMetric>
+        <SummaryMetric label="Lifetime paid">{fmtUsd(lifetimeCents)}</SummaryMetric>
+        <SummaryMetric label="Schedule" context="On the first business day" words>
+          Monthly
+        </SummaryMetric>
+      </SummaryMetrics>
 
       <div className="settings-section">
         <h3 className="settings-section-title">

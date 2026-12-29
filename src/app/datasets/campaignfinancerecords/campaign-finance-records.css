@@ -315,7 +315,6 @@
   flex-direction: column;
   min-width: 0;
   padding: 22px;
-  border: 1px solid var(--cfi-line);
   border-radius: 12px;
   background: var(--surface-card, var(--bg-primary));
   transition: border-color 0.2s ease;
@@ -359,9 +358,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px dashed var(--cfi-line);
-  border-radius: var(--radius-md);
-  background: var(--cfi-fill);
 }
 .cfi-state-note {
   display: flex;
@@ -449,9 +445,9 @@
   border-color: color-mix(in srgb, var(--emerald) 55%, transparent);
 }
 .cfi-pill.is-on {
-  border-color: var(--cfi-ink);
-  background: var(--cfi-ink);
-  color: var(--bg-primary);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--emerald) 12%, transparent);
+  color: var(--emerald-text);
 }
 .cfi-pill:disabled {
   opacity: 0.45;
@@ -956,9 +952,9 @@ th[aria-sort='descending'] .cfi-sort {
   cursor: pointer;
 }
 .cfi-pg.is-on {
-  border-color: var(--cfi-ink);
-  background: var(--cfi-ink);
-  color: var(--bg-primary);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--emerald) 12%, transparent);
+  color: var(--emerald-text);
 }
 .cfi-pg:disabled {
   opacity: 0.4;
@@ -1124,9 +1120,8 @@ th[aria-sort='descending'] .cfi-sort {
   justify-content: center;
   min-height: 260px;
   padding: 24px;
-  border: 1px dashed var(--cfi-line);
   border-radius: var(--radius-md);
-  background: var(--cfi-fill);
+
   text-align: center;
 }
 .cfi-traj-chart .cfi-note {
@@ -1706,9 +1701,9 @@ th[aria-sort='descending'] .cfi-sort {
     border-radius: 999px;
   }
   .cfi-secnav-tab.is-on {
-    border-color: var(--cfi-ink);
-    background: var(--cfi-ink);
-    color: var(--bg-primary);
+    border-color: transparent;
+    background: color-mix(in srgb, var(--emerald) 12%, transparent);
+    color: var(--emerald-text);
   }
   .cfi-card {
     padding: 16px;

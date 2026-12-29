@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Community v3 tab panels (Nov 23 2026), besides Feed:
+ * The Community sections besides Feed, on the dashboard kit:
  *   TopicsPanel   every active topic with its real post counts (all time and
  *                 30 days), follow, search; a topic opens the filtered feed.
  *   MembersPanel  the public directory (public_profiles only: name, handle,
@@ -13,13 +13,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import s from '@/app/(dashboard)/community/community.module.css';
-import { Avatar, VerifiedBadge } from './primitives';
+import { ActionButton } from '@/components/ds';
+import { Segmented, Skeleton } from '@/components/dashboard/kit';
+import { Avatar, TopicMark, VerifiedBadge } from './primitives';
 import { useCommunityResource, sendJson } from './useCommunityResource';
 import { groupNumber } from '@/lib/community/redesign';
 import { SESSION_TYPES } from '@/lib/community/v3';
 import { SessionRow, profileHrefFor } from './CommunityRail';
 
-function PanelHead({ title, sub, children }) {
+export function PanelHead({ title, sub, children }) {
   return (
     <div className={s.cv3PanelHead}>
       <div>
@@ -54,28 +56,28 @@ export function TopicsPanel({ topics, loading, onOpenTopic, onToggleFollow }) {
   const list = useMemo(() => {
     const term = q.trim().toLowerCase();
     return topics
+      .map((t, index) => ({ ...t, index }))
       .filter((t) => !term || t.label.toLowerCase().includes(term))
-      .slice()
       .sort(
         (a, b) => (b.recent_posts || 0) - (a.recent_posts || 0) || (b.posts || 0) - (a.posts || 0),
       );
   }, [topics, q]);
   return (
-    <section>
+    <section className={s.panel}>
       <PanelHead
         title="Topics"
         sub="Post counts are live. Follow a topic to weight it in Most Relevant."
       >
         <SearchBox id="cv3-topic-q" label="Search topics" value={q} onChange={setQ} />
       </PanelHead>
-      {loading ? <div className={s.skel} style={{ height: 120 }} aria-hidden="true" /> : null}
+      {loading ? <Skeleton rows={4} height={56} /> : null}
       {!loading && !list.length ? <p className={s.empty}>No topics match.</p> : null}
       <ul className={s.cv3TopicGrid}>
         {list.map((t) => (
           <li key={t.slug} className={s.cv3TopicCard}>
             <button type="button" className={s.cv3TopicOpen} onClick={() => onOpenTopic(t.slug)}>
               <span className={s.cv3TopicName}>
-                <i className="bi bi-hash" aria-hidden="true" />
+                <TopicMark index={t.index} />
                 {t.label}
               </span>
               <span className={s.cv3Note}>
@@ -83,15 +85,14 @@ export function TopicsPanel({ topics, loading, onOpenTopic, onToggleFollow }) {
                 <span className={s.num}>{groupNumber(t.posts || 0)}</span> total
               </span>
             </button>
-            <button
-              type="button"
-              className={`${s.cv3MiniBtn} ${t.followed ? '' : s.cv3MiniBtnOn}`}
+            <ActionButton
+              size="sm"
               aria-pressed={Boolean(t.followed)}
               aria-label={`${t.followed ? 'Unfollow' : 'Follow'} ${t.label}`}
               onClick={() => onToggleFollow(t)}
             >
               {t.followed ? 'Following' : 'Follow'}
-            </button>
+            </ActionButton>
           </li>
         ))}
       </ul>
@@ -137,16 +138,15 @@ function MemberCard({ m }) {
         {m.is_me ? (
           <span className={s.cv3Tag}>You</span>
         ) : (
-          <button
-            type="button"
-            className={`${s.cv3MiniBtn} ${following ? '' : s.cv3MiniBtnOn}`}
+          <ActionButton
+            size="sm"
             aria-pressed={following}
             disabled={busy}
             onClick={toggle}
             aria-label={`${following ? 'Unfollow' : 'Follow'} ${m.name || m.username || 'member'}`}
           >
             {following ? 'Following' : 'Follow'}
-          </button>
+          </ActionButton>
         )}
       </div>
     </li>
@@ -183,17 +183,15 @@ export function MembersPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [term]);
   return (
-    <section>
+    <section className={s.panel}>
       <PanelHead title="Members" sub="Public profile details only.">
         <SearchBox id="cv3-member-q" label="Search members" value={q} onChange={setQ} />
       </PanelHead>
-      {status === 'loading' ? (
-        <div className={s.skel} style={{ height: 160 }} aria-hidden="true" />
-      ) : null}
+      {status === 'loading' ? <Skeleton rows={4} height={72} /> : null}
       {status === 'error' ? (
         <div className={s.cardError} role="alert">
           <span>Couldn&apos;t load members.</span>
-          <button type="button" className={`${s.btn} ${s.btnLink}`} onClick={() => load(0)}>
+          <button type="button" className={s.textAct} onClick={() => load(0)}>
             Retry
           </button>
         </div>
@@ -209,11 +207,7 @@ export function MembersPanel() {
         </ul>
       ) : null}
       {status === 'ready' && next != null ? (
-        <button
-          type="button"
-          className={`${s.btn} ${s.btnLink} ${s.loadMore}`}
-          onClick={() => load(next)}
-        >
+        <button type="button" className={`${s.textAct} ${s.loadMore}`} onClick={() => load(next)}>
           Load more
         </button>
       ) : null}
@@ -221,9 +215,13 @@ export function MembersPanel() {
   );
 }
 
-const EVENT_TYPES = [{ key: 'all', label: 'All types' }].concat(
-  Object.entries(SESSION_TYPES).map(([key, label]) => ({ key, label })),
+const EVENT_TYPES = [{ value: 'all', label: 'All types' }].concat(
+  Object.entries(SESSION_TYPES).map(([value, label]) => ({ value, label })),
 );
+const EVENT_SCOPES = [
+  { value: 'upcoming', label: 'Upcoming' },
+  { value: 'past', label: 'Past' },
+];
 
 export function EventsPanel() {
   const [scope, setScope] = useState('upcoming');
@@ -231,45 +229,32 @@ export function EventsPanel() {
   const res = useCommunityResource(`/api/community/sessions?scope=${scope}&limit=50`);
   const rows = (res.data?.rows || []).filter((r) => type === 'all' || r.session_type === type);
   return (
-    <section>
+    <section className={s.panel}>
       <PanelHead title="Events" sub="Times are shown in each session's own time zone.">
-        <div className={s.cv3Chips} role="group" aria-label="When">
-          {['upcoming', 'past'].map((k) => (
-            <button
-              key={k}
-              type="button"
-              className={s.cv3Chip}
-              aria-pressed={scope === k}
-              onClick={() => setScope(k)}
-            >
-              {k === 'upcoming' ? 'Upcoming' : 'Past'}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          words
+          large
+          label="When"
+          options={EVENT_SCOPES}
+          value={scope}
+          onChange={setScope}
+        />
       </PanelHead>
-      <div
-        className={s.cv3Chips}
-        role="group"
-        aria-label="Session type"
-        style={{ marginBottom: 16 }}
-      >
-        {EVENT_TYPES.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            className={s.cv3Chip}
-            aria-pressed={type === t.key}
-            onClick={() => setType(t.key)}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className={s.filterStrip}>
+        <Segmented
+          words
+          large
+          label="Session type"
+          options={EVENT_TYPES}
+          value={type}
+          onChange={setType}
+        />
       </div>
-      {res.loading ? <div className={s.skel} style={{ height: 120 }} aria-hidden="true" /> : null}
+      {res.loading ? <Skeleton rows={4} height={56} /> : null}
       {res.error ? (
         <div className={s.cardError} role="alert">
           <span>Couldn&apos;t load events.</span>
-          <button type="button" className={`${s.btn} ${s.btnLink}`} onClick={res.reload}>
+          <button type="button" className={s.textAct} onClick={res.reload}>
             Retry
           </button>
         </div>

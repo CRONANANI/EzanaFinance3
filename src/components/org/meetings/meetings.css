@@ -47,58 +47,16 @@
 }
 
 /* ── Figures: six cells split by hairlines, the page actions at the end ───── */
+.omt-kpis {
+  flex: 1 1 100%;
+}
 .omt-top {
   display: flex;
-  align-items: stretch;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 16px;
+  padding-bottom: 20px;
   border-bottom: 1px solid var(--ez-rule);
-}
-.omt-kpis {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(150px, 1.4fr) repeat(5, minmax(96px, 1fr));
-  margin: 0;
-}
-.omt-kpi {
-  min-width: 0;
-  padding: 14px 14px 12px;
-  border-left: 1px solid var(--ez-rule-subtle);
-}
-.omt-kpi:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.omt-kpi__label {
-  margin: 0 0 6px;
-  font-size: var(--type-label-size);
-  font-weight: var(--type-label-weight);
-  letter-spacing: var(--type-label-tracking);
-  text-transform: uppercase;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.omt-kpi__value {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-  white-space: nowrap;
-}
-.omt-kpi__value.tcc-na {
-  color: var(--text-muted);
-}
-.omt-kpi__sub {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .omt-top__actions {
   display: flex;
@@ -998,9 +956,6 @@
     flex-wrap: wrap;
     gap: 0;
   }
-  .omt-kpis {
-    flex: 1 1 100%;
-  }
   .omt-top__actions {
     flex: 1 1 100%;
     padding: 8px 0;
@@ -1009,16 +964,6 @@
   }
 }
 @container tcc (max-width: 700px) {
-  .omt-kpis {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .omt-kpi:nth-child(3n + 1) {
-    padding-left: 0;
-    border-left: 0;
-  }
-  .omt-kpi:nth-child(n + 4) {
-    border-top: 1px solid var(--ez-rule-subtle);
-  }
   .omt-top__actions {
     justify-content: flex-start;
   }
@@ -1081,20 +1026,6 @@
   }
 }
 @container tcc (max-width: 460px) {
-  .omt-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .omt-kpi:nth-child(n) {
-    padding-left: 14px;
-    border-left: 1px solid var(--ez-rule-subtle);
-  }
-  .omt-kpi:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
-  }
-  .omt-kpi:nth-child(n + 3) {
-    border-top: 1px solid var(--ez-rule-subtle);
-  }
   .omt-demobar {
     flex-wrap: wrap;
   }

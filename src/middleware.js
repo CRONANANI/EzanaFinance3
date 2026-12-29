@@ -19,13 +19,15 @@ import {
   signLoginOtpCookie,
 } from '@/lib/auth/login-otp';
 import { logger } from '@/lib/logger';
-import { mfaEnforced } from '@/lib/auth/assurance';
+import { assurance, hasSecondFactor, mfaEnforced } from '@/lib/auth/assurance';
+import { withoutShareToken } from '@/lib/security/share-links';
 import {
   ACCOUNT_HEADER,
   LOCK_REFUSAL,
   isPublicRead,
   lockState,
   readLock,
+  readLockSeen,
 } from '@/lib/auth/account-lock';
 import {
   CONTEXT_COOKIE,
@@ -77,7 +79,7 @@ function warnTimeout(res, pathname, requestId) {
     label: res.label,
     timedOut: Boolean(res.timedOut),
     error: res.error?.message,
-    pathname,
+    pathname: withoutShareToken(pathname),
     requestId,
   });
 }
@@ -165,11 +167,14 @@ async function firstContext(supabase, user, pathname) {
       ? isActivePartner(supabase, user)
       : supabase
           .from('org_members')
-          .select('id')
+          .select('id, organizations (is_active)')
           .eq('user_id', user.id)
           .eq('is_active', true)
-          .limit(1)
-          .then((r) => (r.error ? Promise.reject(r.error) : Boolean(r.data?.length))),
+          .then((r) =>
+            r.error
+              ? Promise.reject(r.error)
+              : (r.data || []).some((m) => m.organizations?.is_active === true),
+          ),
     T_DB_MS,
     'app-context.first',
   );
@@ -194,6 +199,11 @@ async function handle(request, requestId) {
   /* App and Android link verification files: Apple and Google fetch these
      directly and reject any redirect, so they pass through untouched. */
   if (pathname.startsWith('/.well-known/')) return NextResponse.next();
+
+  /* Ezana has no Server Actions (src/app/api/auth/signout/route.js says why), so nobody has a
+     reason to call one. Refused here, before Next.js reads the request. */
+  if (request.headers.has('next-action'))
+    return new NextResponse(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
 
   /* Ezana API v1 and its MCP server: keys authenticate and rate-limit per key
      in the route, so skip the session lookup, profile gates, CSP nonce and
@@ -427,7 +437,7 @@ async function handle(request, requestId) {
        two). It is awaited where it always was, below. withTimeout never
        rejects, so leaving it unawaited on a 429 is safe. */
     const apiProfilePromise =
-      user && !pathname.startsWith('/api/auth/') ? readLock(supabase, user.id, T_DB_MS) : null;
+      user && !pathname.startsWith('/api/auth/') ? readLockSeen(supabase, user.id, T_DB_MS) : null;
     const RL_SKIP = [
       '/api/auth/',
       '/api/webhooks/',
@@ -523,15 +533,18 @@ async function handle(request, requestId) {
       });
     };
     if (apiProfilePromise) {
-      const lock = await apiProfilePromise;
+      const { state: lock, seen } = await apiProfilePromise;
       if (lock === 'locked') {
         const apiResponse = refuseLock('locked');
         await signOutOn(request, apiResponse, pathname, requestId);
         return apiResponse;
       }
       if (lock === 'active') {
-        forwardedHeaders.set(ACCOUNT_HEADER, user.id);
-        response = nextWith(response, forwardedHeaders);
+        /* No profile seen: the route checks for itself (account-lock.js). */
+        if (seen) {
+          forwardedHeaders.set(ACCOUNT_HEADER, user.id);
+          response = nextWith(response, forwardedHeaders);
+        }
       } else {
         console.warn('[middleware] account lock not checked', requestId, pathname);
         if (!isPublicRead(request.method, pathname)) return refuseLock('unknown');
@@ -550,6 +563,30 @@ async function handle(request, requestId) {
      /home to Team Hub whatever door they had used, and a session with no recorded choice was
      shown the Partner app. */
   let context = null;
+  /* A session that still owes its second step goes to the code page before anything else is read:
+     the database shows it nothing, its own profile and memberships included (docs/security/sql/7).
+     The later gate stays as it was. */
+  const owesSecondStep =
+    MFA_ENFORCED &&
+    Boolean(user) &&
+    hasSecondFactor(user) &&
+    (await assurance({ supabase }).catch(() => ({ aal: null }))).aal !== 'aal2';
+  if (
+    owesSecondStep &&
+    !pathname.startsWith('/auth') &&
+    pathname !== '/trading' &&
+    pathname !== '/trading/mock' &&
+    (contextForPath(pathname) ||
+      matchesRoutePrefix(pathname, PARTNER_DASHBOARD_ROUTES) ||
+      (matchesRoutePrefix(pathname, USER_DASHBOARD_ROUTES) &&
+        !matchesRoutePrefix(pathname, PUBLIC_ROUTE_EXCEPTIONS)))
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/auth/mfa';
+    url.search = '';
+    url.searchParams.set('redirect', pathname + (request.nextUrl.search || ''));
+    return NextResponse.redirect(url);
+  }
   if (user) {
     const sess = await withTimeout(supabase.auth.getSession(), T_DB_MS, 'auth.getSession.context');
     const session = sess.ok ? sess.value?.data?.session : null;
@@ -557,7 +594,7 @@ async function handle(request, requestId) {
     context = await readContext(request.cookies.get(CONTEXT_COOKIE)?.value, ids);
     const inApp =
       matchesRoutePrefix(pathname, USER_DASHBOARD_ROUTES) || Boolean(contextForPath(pathname));
-    if (!context && inApp && !competitionOnly) {
+    if (!context && inApp && !competitionOnly && !owesSecondStep) {
       context = await firstContext(supabase, user, pathname);
       const value = context ? await signContext({ context, ...ids }) : null;
       if (value) response.cookies.set(CONTEXT_COOKIE, value, contextCookieOptions);
@@ -752,8 +789,9 @@ async function handle(request, requestId) {
   // "Email me a sign-in code" in Settings, must pass a six-digit emailed code
   // (src/lib/auth/login-otp.js). The pass is a signed cookie bound to this user and this
   // Supabase session, so a new sign-in is a new check. 'na' caches "not needed" for the
-  // session so the profile is read once per session. Fails OPEN on a missing secret, a
-  // timeout or a missing column (migration not applied) so nobody is locked out.
+  // session so the profile is read once per session. An answer that does not come is not a
+  // pass: the page waits, as for an account that cannot be checked. Only a database that does
+  // not have the feature (docs/security/sql/13) has nobody to ask.
   const onCodeRoute = pathname === LOGIN_OTP_PAGE;
   if (
     user &&
@@ -768,12 +806,13 @@ async function handle(request, requestId) {
       const sessionId = sessRes.ok
         ? sessionIdFromAccessToken(sessRes.value?.data?.session?.access_token)
         : null;
+      if (!sessRes.ok) return unavailablePage(response);
       const passed = sessionId
         ? await readLoginOtpCookie(request.cookies.get(LOGIN_OTP_COOKIE)?.value, {
             userId: user.id,
             sessionId,
           })
-        : 'na';
+        : null;
       if (!passed) {
         const flags = await withTimeout(
           supabase
@@ -784,20 +823,28 @@ async function handle(request, requestId) {
           T_DB_MS,
           'profiles.login_otp',
         );
-        if (flags.ok && !flags.value?.error) {
-          if (needsLoginOtp(flags.value?.data)) {
-            const url = request.nextUrl.clone();
-            url.pathname = LOGIN_OTP_PAGE;
-            url.search = '';
-            url.searchParams.set('redirect', pathname + (request.nextUrl.search || ''));
-            return NextResponse.redirect(url);
-          }
-          const na = await signLoginOtpCookie({ userId: user.id, sessionId, kind: 'na' });
-          if (na) response.cookies.set(LOGIN_OTP_COOKIE, na, loginOtpCookieOptions);
+        /* A database without the feature is remembered like any other "not needed", so it is asked
+           once per sign-in and not on every page (it was, some 580 times a day). */
+        const missing = flags.value?.error?.code === '42703';
+        if (!missing && (!flags.ok || flags.value?.error)) {
+          warnTimeout(flags, pathname, requestId);
+          return unavailablePage(response);
         }
+        if (!missing && needsLoginOtp(flags.value?.data)) {
+          const url = request.nextUrl.clone();
+          url.pathname = LOGIN_OTP_PAGE;
+          url.search = '';
+          url.searchParams.set('redirect', pathname + (request.nextUrl.search || ''));
+          return NextResponse.redirect(url);
+        }
+        const na = sessionId
+          ? await signLoginOtpCookie({ userId: user.id, sessionId, kind: 'na' })
+          : null;
+        if (na) response.cookies.set(LOGIN_OTP_COOKIE, na, loginOtpCookieOptions);
       }
     } catch (e) {
       console.warn('[middleware-login-otp] check failed:', e?.message);
+      return unavailablePage(response);
     }
   }
 

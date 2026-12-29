@@ -1,0 +1,90 @@
+/* Horizontal contribution chart (ContributionBars.jsx). Tokens only. */
+.ez-contrib {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ez-contrib__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 112px;
+  align-items: center;
+  gap: 12px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.ez-contrib__row:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.ez-contrib__label {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.ez-contrib__track {
+  position: relative;
+  height: 12px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+.ez-contrib__bar {
+  position: absolute;
+  inset-block: 0;
+  border-radius: var(--radius-sm);
+  background: var(--emerald);
+}
+.ez-contrib__bar.is-down {
+  background: var(--negative);
+}
+.ez-contrib__zero {
+  position: absolute;
+  inset-block: -4px;
+  width: 1px;
+  background: color-mix(in srgb, var(--text-primary) 35%, transparent);
+}
+.ez-contrib__value {
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+.ez-contrib__value.is-up {
+  color: var(--emerald-text);
+}
+.ez-contrib__value.is-down {
+  color: var(--negative);
+}
+/* The Home chart's tooltip: ink ground, page-coloured text. */
+.ez-contrib__tip {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 4px);
+  left: 68px;
+  max-width: calc(100% - 68px);
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  box-shadow: var(--shadow-md);
+  font: 500 12px/1.4 var(--font-sans);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.ez-contrib__row:is(:hover, :focus-visible) .ez-contrib__tip {
+  opacity: 1;
+  visibility: visible;
+}
+@media (max-width: 479px) {
+  .ez-contrib__row {
+    grid-template-columns: 48px minmax(0, 1fr) 100px;
+    gap: 8px;
+    font-size: 12px;
+  }
+}

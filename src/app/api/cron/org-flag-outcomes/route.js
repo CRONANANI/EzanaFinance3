@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { FmpAPI } from '@/lib/services/fmp';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
+import { archivedCouncilIds } from '@/lib/org-trading-server';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -88,7 +89,9 @@ async function run(request) {
   };
 
   const rows = [];
+  const closed = await archivedCouncilIds(supabase);
   for (const flag of flags) {
+    if (closed.has(flag.org_id)) continue;
     if (alreadyScored.has(flag.id)) continue;
 
     const flagMs = new Date(flag.created_at).getTime();

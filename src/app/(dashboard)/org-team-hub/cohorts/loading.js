@@ -24,10 +24,9 @@ export default function CohortsLoading() {
         <div className="coh-control__right">{bar(130, 34)}</div>
       </div>
       <div className="coh-kpis coh-kpis--top">
-        <div className="tcc-kpistrip coh-kpistrip--5">
+        <div className="ds-smetrics">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="tcc-kpi">
-              <span className="tcc-kpi__icon">{bar(20, 20)}</span>
+            <div key={i} className="ds-smetric">
               {bar(72, 10)}
               {bar(48, 16)}
             </div>

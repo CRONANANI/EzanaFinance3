@@ -12,7 +12,6 @@
     border-radius: var(--legacy-radius-lg, 12px);
     padding: var(--space-xl, 2rem);
     margin-bottom: var(--space-xl, 2rem);
-    border: 1px solid var(--border-primary);
     position: relative;
     overflow: hidden;
     width: 100%;
@@ -75,7 +74,6 @@
     padding: var(--space-sm) var(--space-md);
     background: rgba(255, 255, 255, 0.05);
     border-radius: var(--legacy-radius-md);
-    border: 1px solid var(--border-secondary);
     backdrop-filter: blur(10px);
     min-width: 72px;
 }
@@ -169,10 +167,8 @@
 .page-content .component-cards-grid .market-sentiment-card {
     background: var(--bg-card);
     backdrop-filter: blur(12px);
-    border: 1px solid var(--border-secondary);
     border-radius: var(--legacy-radius-lg);
     padding: var(--space-xl) var(--space-lg);
-    box-shadow: var(--shadow-md);
     position: relative;
     overflow: hidden;
     transition: all var(--transition-base);
@@ -212,9 +208,6 @@
 .page-content .component-cards-grid .senator-trading-card:hover,
 .page-content .component-cards-grid .patent-momentum-card:hover,
 .page-content .component-cards-grid .market-sentiment-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-lg);
-    border-color: var(--color-primary);
     background: var(--bg-card-hover);
 }
 

@@ -1,5 +1,7 @@
 # Ezana Echo — Figure System v2 (six new branded chart types)
 
+> **Layout, components and chart choice: `docs/EZANA_ECHO_EDITORIAL_DESIGN_SYSTEM.md` (Dec 28 2026).** Where this file differs from it, that one wins.
+
 Six native-SVG figure components added to the Echo figure library. Each renders
 through the shared `EchoFigureShell` (so it inherits the FIG label / kicker /
 hint / source chrome and the scroll-reveal behaviour) and is registered in the

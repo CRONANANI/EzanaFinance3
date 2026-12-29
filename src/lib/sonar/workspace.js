@@ -264,6 +264,33 @@ export function savedTitle({ headline, question } = {}) {
   return t.length > SAVED_TITLE_MAX ? `${t.slice(0, SAVED_TITLE_MAX - 1).trimEnd()}…` : t;
 }
 
+/* Parts of a web address that open something for whoever holds them. */
+const KEY_PARAM =
+  /^(?:x-(?:amz|goog)-.*|(?:access|refresh|id|auth|session|download)?_?-?token|api_?-?key|apikey|key|sig|signature|secret|client_?secret|password|passwd|pwd|auth|authorization|session(?:_?id)?|sid|jwt|awsaccesskeyid|googleaccessid|key-pair-id|credential)$/i;
+/**
+ * A source's address as anyone may see it, or null: https or http, no user name or password in it, no
+ * key or signature (a signed file link, an API call with its key), and a public host. Null leaves the
+ * source on the page by its name, without a link.
+ */
+export function publicUrl(value) {
+  if (typeof value !== 'string' || value.length > 600 || !/^https?:\/\//i.test(value)) return null;
+  let u;
+  try {
+    u = new URL(value);
+  } catch {
+    return null;
+  }
+  const host = u.hostname.toLowerCase();
+  if (u.username || u.password || u.port) return null;
+  if (!/^(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*$/.test(host)) return null; // no address, no single name
+  if (/\.(?:local|internal|localhost|lan|test|supabase\.co|vercel\.app|amazonaws\.com)$/.test(host))
+    return null;
+  const named = [...u.searchParams.keys(), ...new URLSearchParams(u.hash.slice(1)).keys()];
+  if (named.some((k) => KEY_PARAM.test(k))) return null;
+  if (/eyJ[\w-]{8,}\.|\/object\/sign\//.test(value)) return null;
+  return value;
+}
+
 /**
  * What a shared link may show. A whitelist: the question, the answer text and
  * its sources. Never the reader's identity, plan, quota, controls, organization
@@ -287,10 +314,7 @@ export function publicSnapshot(snapshot) {
           .slice(0, 40)
           .map((x) => ({
             name: text(x?.name, 160),
-            url:
-              typeof x?.url === 'string' && /^https?:\/\//i.test(x.url)
-                ? x.url.slice(0, 600)
-                : null,
+            url: publicUrl(x?.url),
           }))
           .filter((x) => x.name)
       : [],

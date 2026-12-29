@@ -19,6 +19,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { MemberAvatar } from '@/components/ds/Avatar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -60,20 +61,6 @@ import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
 const SETTINGS_HREF = '/settings?tab=organization';
 const ASSIGNMENTS_HREF = '/org-team-hub/assignments';
 const PAGE_SIZE = 25;
-
-function Kpi({ icon, label, loading, na, text = false, title, children }) {
-  return (
-    <div className="tcc-kpi" role="listitem" title={title}>
-      <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span
-        className={`tcc-kpi__value${text ? ' ogr-kpi__text' : ' tcc-mono'}${na ? ' tcc-na' : ''}`}
-      >
-        {loading ? <Skel w={48} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
 
 function Notice({ children }) {
   return (
@@ -455,7 +442,7 @@ export function GradesPage({ initialData = null, sampleViewer = false, initialMe
   const top = (
     <div className="tcc-top">
       <div className="tcc-kpis" aria-busy={loading || undefined}>
-        <div className="tcc-kpistrip ogr-kpistrip" role="list" aria-label="Grade figures">
+        <div className="ds-smetrics" role="list" aria-label="Grade figures">
           {canGrade ? (
             <>
               <Kpi

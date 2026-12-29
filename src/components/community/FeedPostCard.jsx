@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * One post in the Community feed (Nov 15 2026). Text column plus an optional
- * thumbnail; the title is the primary link (it opens the discussion), so the
+ * One post in the Community feed, one card for every post type: byline, topic, title and
+ * preview (with an image or a compact chart beside them when there is room), the financial
+ * context line, attachments and poll, then the actions; the title is the primary link (it opens the discussion), so the
  * buttons stay separately reachable. Like and save are optimistic and roll
  * back on failure. "View discussion" opens the replies inline.
  *
@@ -15,9 +16,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import s from '@/app/(dashboard)/community/community.module.css';
 import ContentActionsMenu from '@/components/moderation/ContentActionsMenu';
-import { Modal } from '@/components/ds';
+import { ActionButton, Modal } from '@/components/ds';
 import { getPostType } from '@/lib/post-types';
-import { Avatar, VerifiedBadge, TickerChip } from './primitives';
+import { Avatar, TickerChip, TopicMark, VerifiedBadge } from './primitives';
+import { k } from '@/components/dashboard/kit';
 import { sendJson } from './useCommunityResource';
 import { DiscussionThread } from './DiscussionThread';
 import { ReactionBar } from '@/components/ui/reaction-bar-clean';
@@ -66,7 +68,7 @@ function OwnPostMenu({ post, onDeleted, onCopied, onError }) {
     <div className={s.menuWrap}>
       <button
         type="button"
-        className={s.iconBtn}
+        className={s.iconAct}
         aria-label="More actions"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -108,20 +110,10 @@ function OwnPostMenu({ post, onDeleted, onCopied, onError }) {
         size="sm"
         footer={
           <div className={s.confirmActions}>
-            <button
-              type="button"
-              className={s.btn}
-              onClick={() => setConfirming(false)}
-              disabled={busy}
-            >
+            <ActionButton onClick={() => setConfirming(false)} disabled={busy}>
               Cancel
-            </button>
-            <button
-              type="button"
-              className={`${s.btn} ${s.btnDanger}`}
-              onClick={remove}
-              disabled={busy}
-            >
+            </ActionButton>
+            <button type="button" className={s.dangerLink} onClick={remove} disabled={busy}>
               {busy ? 'Deleting' : 'Delete post'}
             </button>
           </div>
@@ -136,16 +128,15 @@ function OwnPostMenu({ post, onDeleted, onCopied, onError }) {
 }
 
 /**
- * A poll as rows on hairlines: the option on the left, its share and vote
- * count on the right. The leading option's share is emerald. Choosing an
- * option votes (or moves the member's vote); sample polls stay on screen.
+ * A poll: each option with its share, its vote count and a thin bar. The member's own choice is
+ * emerald and carries a check. Choosing an option votes (or moves the vote); sample polls stay on
+ * screen.
  */
 function PostPoll({ postId, poll, myVote, isDemo, onError }) {
   const [state, setState] = useState(poll);
   const [vote, setVote] = useState(myVote || null);
   const [busy, setBusy] = useState(false);
   const total = state.options.reduce((n, o) => n + o.votes, 0);
-  const lead = Math.max(...state.options.map((o) => o.votes));
 
   const choose = async (optId) => {
     if (busy || optId === vote) return;
@@ -190,7 +181,6 @@ function PostPoll({ postId, poll, myVote, isDemo, onError }) {
       {state.question ? <p className={s.pollQ}>{state.question}</p> : null}
       {state.options.map((o) => {
         const pct = total > 0 ? Math.round((o.votes / total) * 100) : 0;
-        const leading = total > 0 && o.votes === lead;
         return (
           <button
             key={o.id}
@@ -206,12 +196,18 @@ function PostPoll({ postId, poll, myVote, isDemo, onError }) {
                 <i className="bi bi-check-lg" role="img" aria-label="Your vote" />
               ) : null}
             </span>
-            <span className={`${s.pollPct} ${leading ? s.pollLead : ''}`}>
-              {pct}% ({groupNumber(o.votes)} {o.votes === 1 ? 'vote' : 'votes'})
+            <span className={s.pollPct}>
+              <strong>{pct}%</strong> {groupNumber(o.votes)} {o.votes === 1 ? 'vote' : 'votes'}
+            </span>
+            <span className={s.bar} aria-hidden="true">
+              <span style={{ width: `${pct}%` }} />
             </span>
           </button>
         );
       })}
+      <p className={s.cv3Note}>
+        {groupNumber(total)} {total === 1 ? 'vote' : 'votes'}. Member views, not a forecast.
+      </p>
     </div>
   );
 }
@@ -224,6 +220,7 @@ export function FeedPostCard({
   onBlocked,
   onUnsaved,
   defaultOpen = false,
+  topicIndex = 0,
   followingIds,
   onFollowChange,
 }) {
@@ -245,7 +242,7 @@ export function FeedPostCard({
 
   const format = getPostType(post.post_type);
   /* v3 kinds (Research Analysis, Investment Thesis, Sonar share, ...). */
-  const kind = format ? null : kindBadge(post.post_type);
+  const kind = sentenceCase(format?.label || kindBadge(post.post_type)?.label);
   const chartSymbol = !post.image_url && embedSymbolOf(post);
   const authorId = post.author?.id;
   const canFollow = !own && !isDemo && authorId && followingIds instanceof Set;
@@ -339,38 +336,37 @@ export function FeedPostCard({
 
   return (
     <article className={s.post} aria-labelledby={`post-${post.id}-title`}>
+      <Link href={profileHref} className={s.postAvatar} tabIndex={-1} aria-hidden="true">
+        <Avatar src={post.author?.avatar_url} name={post.author?.name} size={40} />
+      </Link>
       <div className={s.postBody}>
         <div className={s.postMeta}>
-          <Link href={profileHref} className={s.author}>
-            <Avatar src={post.author?.avatar_url} name={post.author?.name} size={40} />
-            <span className={s.ellipsis}>{post.author?.name || 'Member'}</span>
-          </Link>
-          {post.author?.is_partner ? <VerifiedBadge /> : null}
-          <time
-            className={s.time}
-            dateTime={post.created_at}
-            title={new Date(post.created_at).toLocaleString()}
-          >
-            · {relativeTime(post.created_at)}
-          </time>
-          {format ? <span className={s.formatLabel}>{sentenceCase(format.label)}</span> : null}
-          {kind ? (
-            <span className={s.cv3Kind}>
-              <i className={`bi ${kind.icon}`} aria-hidden="true" />
-              {kind.label}
-            </span>
-          ) : null}
-          {canFollow ? (
-            <button
-              type="button"
-              className={s.cv3FollowLink}
-              aria-pressed={following}
-              onClick={toggleFollow}
-              aria-label={`${following ? 'Unfollow' : 'Follow'} ${post.author?.name || 'member'}`}
-            >
-              {following ? 'Following' : 'Follow'}
-            </button>
-          ) : null}
+          <div className={s.byline}>
+            <Link href={profileHref} className={s.author}>
+              {post.author?.name || 'Member'}
+            </Link>
+            {post.author?.is_partner ? <VerifiedBadge /> : null}
+            <time dateTime={post.created_at} title={new Date(post.created_at).toLocaleString()}>
+              {relativeTime(post.created_at)}
+            </time>
+            {kind ? <span className={s.kind}>{kind}</span> : null}
+            {isDemo ? (
+              <span className={s.sampleTag} title="Made-up content, shown to preview accounts only">
+                Sample
+              </span>
+            ) : null}
+            {canFollow ? (
+              <button
+                type="button"
+                className={s.cv3FollowLink}
+                aria-pressed={following}
+                onClick={toggleFollow}
+                aria-label={`${following ? 'Unfollow' : 'Follow'} ${post.author?.name || 'member'}`}
+              >
+                {following ? 'Following' : 'Follow'}
+              </button>
+            ) : null}
+          </div>
           <div className={s.postTools}>
             {flash ? (
               <span className={s.flash} role="status">
@@ -379,7 +375,7 @@ export function FeedPostCard({
             ) : null}
             <button
               type="button"
-              className={s.iconBtn}
+              className={s.iconAct}
               aria-pressed={saved}
               aria-label={saved ? 'Remove from saved' : 'Save post'}
               onClick={toggleSave}
@@ -405,59 +401,64 @@ export function FeedPostCard({
 
         {post.topic_label ? (
           <button type="button" className={s.topicLink} onClick={() => onTopic?.(post.topic_slug)}>
+            <TopicMark index={topicIndex} />
             {post.topic_label}
           </button>
         ) : null}
 
-        <h3 className={s.postTitle} id={`post-${post.id}-title`}>
-          <button type="button" onClick={() => setThreadOpen(true)} aria-expanded={threadOpen}>
-            {post.title}
-          </button>
-        </h3>
-        {post.excerpt ? <p className={s.excerpt}>{post.excerpt}</p> : null}
-        {hasMeta ? (
-          <div className={s.metaLine}>
-            {tickers.map((t) => (
-              <TickerChip key={t} ticker={t} />
-            ))}
-            {post.ticker_embed?.period && embedSymbols.length ? (
-              <>
-                <span className={s.sep} aria-hidden="true">
-                  ·
-                </span>
-                <span className={s.num}>{post.ticker_embed.period}</span>
-              </>
-            ) : null}
-            {post.conviction_pct != null ? (
-              <>
-                {tickers.length ? (
-                  <span className={s.sep} aria-hidden="true">
-                    ·
-                  </span>
+        <div className={s.postMain}>
+          <div className={s.postText}>
+            <h3 className={s.postTitle} id={`post-${post.id}-title`}>
+              <button type="button" onClick={() => setThreadOpen(true)} aria-expanded={threadOpen}>
+                {post.title}
+              </button>
+            </h3>
+            {post.excerpt ? <p className={s.excerpt}>{post.excerpt}</p> : null}
+            {hasMeta ? (
+              <div className={s.metaLine}>
+                {tickers.map((t) => (
+                  <TickerChip key={t} ticker={t} />
+                ))}
+                {post.ticker_embed?.period && embedSymbols.length ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className={s.num}>{post.ticker_embed.period}</span>
+                  </>
                 ) : null}
-                <span>
-                  Conviction <span className={s.metaValue}>{post.conviction_pct}%</span>
-                </span>
-              </>
-            ) : null}
-            {post.disclosure ? (
-              <>
-                {tickers.length || post.conviction_pct != null ? (
-                  <span className={s.sep} aria-hidden="true">
-                    ·
-                  </span>
+                {post.conviction_pct != null ? (
+                  <>
+                    {tickers.length ? <span aria-hidden="true">·</span> : null}
+                    <span>
+                      Conviction <span className={s.metaValue}>{post.conviction_pct}%</span>
+                    </span>
+                  </>
                 ) : null}
-                <span>Disclosure: {post.disclosure}</span>
-              </>
+                {post.disclosure ? (
+                  <>
+                    {tickers.length || post.conviction_pct != null ? (
+                      <span aria-hidden="true">·</span>
+                    ) : null}
+                    <span>Disclosure: {post.disclosure}</span>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+            {post.post_type === 'thesis' ? (
+              <p className={s.cv3Disclaimer}>
+                <i className="bi bi-info-circle" aria-hidden="true" /> A member&apos;s view, not
+                verified financial advice.
+              </p>
             ) : null}
           </div>
-        ) : null}
-        {post.post_type === 'thesis' ? (
-          <p className={s.cv3Disclaimer}>
-            <i className="bi bi-info-circle" aria-hidden="true" /> A member&apos;s view, not
-            verified financial advice.
-          </p>
-        ) : null}
+          {post.image_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className={s.thumb} src={post.image_url} alt="" loading="lazy" decoding="async" />
+          ) : chartSymbol ? (
+            <div className={s.cv3PostChart}>
+              <PostChart symbol={chartSymbol} period={post.ticker_embed?.period || '1M'} />
+            </div>
+          ) : null}
+        </div>
         <PostAttachment attachment={post.attachment} />
         {post.poll ? (
           <PostPoll
@@ -491,7 +492,7 @@ export function FeedPostCard({
           />
           <button
             type="button"
-            className={`${s.viewAll} ${s.viewDiscussion}`}
+            className={`${k.link} ${s.textAct}`}
             aria-expanded={threadOpen}
             onClick={() => setThreadOpen((v) => !v)}
           >
@@ -507,14 +508,6 @@ export function FeedPostCard({
           <DiscussionThread postId={post.id} onReplied={() => setComments((n) => n + 1)} />
         ) : null}
       </div>
-      {post.image_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className={s.thumb} src={post.image_url} alt="" loading="lazy" decoding="async" />
-      ) : chartSymbol ? (
-        <div className={s.cv3PostChart}>
-          <PostChart symbol={chartSymbol} period={post.ticker_embed?.period || '1M'} />
-        </div>
-      ) : null}
     </article>
   );
 }

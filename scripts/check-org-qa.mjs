@@ -68,7 +68,7 @@ test('ORG-7: tier defaults and overrides drive memberHasPermission', async () =>
   const db = createMockSupabase({
     seed: { org_member_permissions: [{ org_member_id: 'jr', permission_key: 'create_events' }] },
   });
-  const exec = { id: 'ex', role: 'executive', is_active: true };
+  const exec = { id: 'ex', role: 'executive', is_active: true, organizations: OPEN };
   const pm = { id: 'pm', role: 'portfolio_manager', sub_role: 'PM', is_active: true };
   const jr = { id: 'jr', role: 'portfolio_manager', sub_role: 'Junior PM', is_active: true };
   assert.equal(await memberHasPermission(db, exec, 'create_events'), true);
@@ -102,12 +102,28 @@ test('ORG-7: mentor_juniors is hidden from the grant UI until it gates something
 
 const ORG_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const ORG_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+/* An open council: an archived one, or one whose state is unknown, admits nobody. */
+const OPEN = { is_active: true };
 const multiOrgDb = () => {
   const db = createMockSupabase({
     seed: {
       org_members: [
-        { id: 'ma', user_id: 'u1', org_id: ORG_A, role: 'analyst', is_active: true },
-        { id: 'mb', user_id: 'u1', org_id: ORG_B, role: 'executive', is_active: true },
+        {
+          id: 'ma',
+          user_id: 'u1',
+          org_id: ORG_A,
+          role: 'analyst',
+          is_active: true,
+          organizations: OPEN,
+        },
+        {
+          id: 'mb',
+          user_id: 'u1',
+          org_id: ORG_B,
+          role: 'executive',
+          is_active: true,
+          organizations: OPEN,
+        },
         { id: 'mx', user_id: 'u1', org_id: 'gone', role: 'executive', is_active: false },
       ],
     },
@@ -155,6 +171,7 @@ const prefsDb = () =>
           role: 'portfolio_manager',
           team_id: 't1',
           is_active: true,
+          organizations: OPEN,
         },
         {
           id: 'an1',
@@ -163,6 +180,7 @@ const prefsDb = () =>
           role: 'analyst',
           team_id: 't1',
           is_active: true,
+          organizations: OPEN,
         },
         {
           id: 'an2',
@@ -171,6 +189,7 @@ const prefsDb = () =>
           role: 'analyst',
           team_id: 't2',
           is_active: true,
+          organizations: OPEN,
         },
         {
           id: 'pmB',
@@ -179,6 +198,7 @@ const prefsDb = () =>
           role: 'analyst',
           team_id: null,
           is_active: true,
+          organizations: OPEN,
         },
       ],
     },

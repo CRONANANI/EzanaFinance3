@@ -37,15 +37,13 @@ const ROUTES = [
 const COMPONENTS = [
   'CommunityPage',
   'CommunityHeader',
-  'CommunityTopics',
-  'CommunityStats',
+  'CommunityHub',
+  'CommunityRail',
+  'CommunityPanels',
+  'PostExtras',
   'CommunityFeed',
   'FeedPostCard',
   'DiscussionThread',
-  'CommunityInsights',
-  'ActiveDiscussions',
-  'CommunityLeaderboard',
-  'PeopleToFollow',
 ];
 
 test('numbers read like the spec', () => {
@@ -161,8 +159,46 @@ test('v3: new routes read as the signed-in user; the chart uses real closes', ()
   assert.doesNotMatch(extras, /MiniChart/);
   const page = read('src/components/community/CommunityPage.jsx');
   assert.match(page, /Research Builds/);
+});
+
+/* ── Three-column layout (Dec 27 2026) ──────────────────────────────── */
+test('layout: one compact heading, search over the feed, sections in the left column', () => {
+  const page = read('src/components/community/CommunityPage.jsx');
+  const hub = read('src/components/community/CommunityHub.jsx');
+  const css = read('src/app/(dashboard)/community/community.module.css');
+  assert.match(page, /<h1[^>]*>Ezana Community<\/h1>/);
+  assert.doesNotMatch(page + hub, /Build Together|A community for market intelligence/);
+  assert.match(css, /'title search actions'/, 'the header shares the columns under it');
+  assert.match(css, /'side main rail'/);
+  assert.match(hub, /key: 'saved'/, 'Saved lives in the navigation');
+  assert.match(hub, /aria-current=/);
+  assert.match(hub, /mine \? 'My topics' : 'Browse topics'/, 'never claims a follow');
+  const order = ['Overview', 'Trending', 'Events', 'Builds', 'Contributors'].map((n) =>
+    page.indexOf(`<${n}Card`),
+  );
+  assert.ok(
+    order.every((n, i) => n > 0 && (!i || n > order[i - 1])),
+    'right column order',
+  );
+});
+
+test('honest figures: unknown is not zero, samples are labelled, scoring stays explained', () => {
+  assert.match(read('src/app/api/community/overview/route.js'), /builds\.error \? null/);
+  const rail = read('src/components/community/CommunityRail.jsx');
+  assert.match(rail, /No upcoming events scheduled\./);
+  assert.match(rail, /No research builds published yet\./);
   assert.match(
-    read('src/components/community/CommunityHub.jsx'),
-    /Research\. Discuss\. Build Together\./,
+    rail,
+    /api\/community\/feed\?sort=recent&builds=1/,
+    'builds come from the feed itself',
+  );
+  assert.match(rail, /3 per post \(up to 5 a day\).*Self-engagement is excluded/);
+  const post = read('src/components/community/FeedPostCard.jsx');
+  assert.match(post, /isDemo \? \(\s*<span className=\{s\.sampleTag\}/);
+  assert.match(post, /not a forecast/);
+  assert.match(
+    read('src/components/community/PostExtras.jsx'),
+    /charts\/Sparkline/,
+    'shared chart style',
   );
 });

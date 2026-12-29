@@ -19,6 +19,8 @@
  */
 import { LEVELS, levelGuide, levelOf } from '../capabilities/levels.js';
 import { readResearchIntent } from '../semantic/research-intent.js';
+import { RESEARCH_CAPABILITY } from '../capabilities/research-capabilities.js';
+import { EVIDENCE_RULES } from '../finance/figure-contract.js';
 import { definitionsFor, measuresIn } from '../finance/interpretation.js';
 
 export const METHODOLOGIES_VERSION = 'methodologies-v2';
@@ -36,13 +38,14 @@ export const METHODOLOGIES = [
     id: 'leadership_succession',
     label: 'Leadership succession',
     re: /\b(?:succeed(?:s|ed)?|success(?:or|ion)|replace\w*|next)\b.{0,50}\b(?:ceo|chief executive|cfo|chair\w*|founder|as (?:ceo|head))\b|\b(?:ceo|chief executive|founder|leadership) (?:succession|transition|change)\b/i,
-    needs: ['sec_filings', 'disclosures', 'news'],
-    supplementary: ['market_snapshot'],
+    needs: ['leadership_records', 'corporate_events', 'news', 'sec_filings'],
+    supplementary: ['disclosures', 'prediction_markets', 'market_snapshot'],
     off: ['revenue_geo', 'product_segments', 'company_financials', 'analysts', ...RECORDS],
     calculations: [],
     compare: 'none: candidates are described, not scored',
     horizon: 'the next annual meeting to several years',
     structure: [
+      'who holds the post now and since when, from the latest dated filing or news item',
       'what the company has disclosed about succession',
       'the named executives and their roles, from filings',
       'what is reported but not confirmed',
@@ -50,7 +53,7 @@ export const METHODOLOGIES = [
     ],
     visuals: [],
     limits:
-      'No dataset here records board succession plans, so a named successor is a possibility and not a finding unless a filing says so.',
+      'Do not assume a change is still to come: if a dated record says it has happened, describe what followed. If no record here settles who is in charge today, say so. No dataset here records board succession plans, so a named successor is a possibility and not a finding unless a filing says so.',
   },
   {
     id: 'technical',
@@ -72,30 +75,36 @@ export const METHODOLOGIES = [
     calculations: ['moving averages', 'momentum', 'realized volatility', 'distance from range'],
     compare: 'the same stock’s own history',
     horizon: 'daily prices over up to 620 days',
-    structure: ['trend', 'momentum', 'volatility', 'the levels that would change the reading'],
+    structure: [
+      'trend',
+      'momentum',
+      'volatility',
+      'price levels where earlier falls or rises stopped',
+      'the levels that would change the reading',
+    ],
     visuals: ['price with moving averages', 'momentum'],
     limits:
-      'Indicators describe past prices. They do not say why the price moved or where it goes.',
+      'Indicators describe past prices. They do not say why the price moved or where it goes. A fall that has slowed is stabilization and not a confirmed reversal: say which of the two the record shows.',
   },
   {
     id: 'price_move',
     label: 'Why a price moved',
     re: /\bwhy\b.{0,60}\b(?:stock|shares?|price|up|down|rise|rose|risen|fall|fell|fallen|drop\w*|jump\w*|surg\w*|slid|sank|rall\w+|plung\w*|declin\w*)\b|\bwhat (?:moved|drove|caused|is behind|is driving)\b.{0,50}\b(?:stock|shares?|price|move|rally|drop|decline|fall|sell-?off)\b/i,
     needs: ['price_performance', 'market_snapshot', 'news', 'sec_filings'],
-    supplementary: ['estimates', 'analysts', 'company_financials'],
+    supplementary: ['corporate_events', 'estimates', 'analysts', 'company_financials'],
     off: ['revenue_geo', 'product_segments', 'competitive_products', ...RECORDS],
     calculations: ['move over the window', 'move beside the market', 'reaction on event dates'],
     compare: 'the market on the same days',
     horizon: 'the window of the move',
     structure: [
-      'the size and dates of the move',
+      'whether the move in the question happened: its size and dates, and the market’s over the same days',
       'dated events beside it, by size of reaction',
       'how much the market moved on those days',
       'what remains unexplained',
     ],
     visuals: ['price with dated events'],
     limits:
-      'An event on the same day as a move is timing, not proof of cause. If no dated event fits, say that the reason is not established.',
+      'If the prices show no such move, or the opposite, say that first. Separate events confirmed by a dated record from explanations that are only plausible. An event on the same day as a move is timing, not proof of cause. If no dated event fits, say that the reason is not established.',
   },
   {
     id: 'government_dependency',
@@ -146,7 +155,7 @@ export const METHODOLOGIES = [
     ],
     visuals: ['revenue by region'],
     limits:
-      'Reported region is often where a customer is billed, not where the product is used. Supply-side exposure is disclosed in words, seldom as a figure.',
+      'Use the company’s own region names: "Americas" usually includes Canada and Latin America and is not the United States alone, so give the domestic share only where the company reports it. When it does not, write "outside the Americas" and say that the share outside the United States is larger and not reported; never call the figure "overseas". Reported region is often where a customer is billed, not where the product is used. Supply-side exposure is disclosed in words, seldom as a figure.',
   },
   {
     id: 'valuation',
@@ -166,7 +175,7 @@ export const METHODOLOGIES = [
     ],
     visuals: ['multiples beside peers'],
     limits:
-      'A high multiple is not proof of overvaluation. Estimates are analysts’ opinions and change.',
+      'Give a margin of safety only when a valuation model for this company is in the evidence. A high multiple is not proof of overvaluation. Estimates are analysts’ opinions and change.',
   },
   {
     id: 'ownership',
@@ -221,6 +230,39 @@ export const METHODOLOGIES = [
       'Trades are reported up to 45 days late and as ranges. Records show activity, not influence or intent.',
   },
   {
+    id: 'company_risk',
+    label: 'What could go wrong',
+    re: /\b(?:up at night|bear case|red flags?|risk factors?|what could go wrong)\b/i,
+    needs: [
+      'disclosures',
+      'sec_filings',
+      'company_financials',
+      'market_snapshot',
+      'estimates',
+      'revenue_geo',
+      'export_controls',
+    ],
+    supplementary: ['product_segments', 'news', 'peer_financials', 'competitive_products'],
+    off: ['institutional_13f', 'congress_company', 'lobbying_company', 'echo'],
+    calculations: [
+      'largest segment and region as a share of revenue',
+      'change in growth and margin',
+      'price against estimated earnings',
+    ],
+    compare: 'the company’s own earlier periods; peers where the same figure exists',
+    horizon: 'the next one to three years, from what is on record now',
+    structure: [
+      'the risks this company’s own records show, largest documented exposure first',
+      'for each: the figure that shows its size, with its date',
+      'which are already happening and which are only possible',
+      'what the price already expects',
+      'what to watch, and what is not disclosed',
+    ],
+    visuals: ['revenue by segment', 'revenue by region', 'margin by period'],
+    limits:
+      'A risk factor in a filing is a warning and not a forecast. Order risks by the exposure on record, never by a probability that was not calculated, and leave out generic risks with no figure or disclosure behind them.',
+  },
+  {
     id: 'fundamentals',
     label: 'Company fundamentals',
     re: /\bfundamentals?\b|\bbalance sheet\b|\bcash flows?\b/i,
@@ -265,6 +307,14 @@ const NAMES_SOURCE = {
 const named = (source, text) => Boolean(NAMES_SOURCE[source]?.test(text));
 
 /* Objectives whose method has another name here. */
+/* Whose tests a question asks for. Each is a set of tests, not a verdict its followers share. */
+const LENS = {
+  value:
+    'the price against earnings, free cash flow and its own past range, debt, and how steady profits have been',
+  growth: 'how fast revenue and earnings grow, whether that is slowing, and what the price expects',
+  quality: 'returns on capital, margins and how steady they are, and debt',
+  income: 'the dividend, whether free cash flow covers it, and debt',
+};
 const METHOD_OF = { leadership: 'leadership_succession' };
 
 /**
@@ -308,6 +358,8 @@ export function researchBrief({
   plan,
   needs = methods[0]?.needs || [],
   reading = null,
+  composed = null,
+  roles = [],
 }) {
   const q = spec?.rawQuery || spec?.question || '';
   const lead = methods[0] || null;
@@ -331,8 +383,23 @@ export function researchBrief({
           subject: reading.subject,
           ambiguity: reading.ambiguity,
           unsupported: reading.limits,
+          lens: reading.lens || null,
+          scope: reading.scope || null,
+          resolution: reading.resolution || null,
         }
       : null,
+    /* The parts combined for this question, and the part each source plays (compose-plan.js). */
+    capabilities: composed
+      ? {
+          version: composed.version,
+          run: composed.capabilities,
+          supporting: composed.supporting,
+          unavailable: composed.unavailable,
+          limits: composed.limits,
+          views: composed.views,
+        }
+      : null,
+    evidence: roles,
     level,
     entities: uniq([
       resolution?.company?.ticker,
@@ -353,6 +420,7 @@ export function researchBrief({
     supplementary: uniq([...ran].filter((s) => !needs.includes(s))),
     calculations: uniq([
       ...methods.flatMap((m) => m.calculations),
+      ...(composed?.calculations || []),
       ...measuresIn({ text: q }).map((x) => x),
     ]),
     evidenceNeeded: LEVELS[level].requires,
@@ -382,11 +450,40 @@ export function planCheckLines(check) {
   return out;
 }
 
+const SOURCE_NAME = (s) => s.replace(/_/g, ' ');
+/** What each record is for, and what may not stand in for what was asked. */
+export function roleLines(brief) {
+  const caps = brief.capabilities;
+  if (!caps) return [];
+  const by = (role) => (brief.evidence || []).filter((e) => e.role === role);
+  const names = (xs) => xs.map((e) => SOURCE_NAME(e.source)).join(', ');
+  const parts = caps.run.map((id) => RESEARCH_CAPABILITY[id]?.label).filter(Boolean);
+  const out = [];
+  if (parts.length > 1)
+    out.push(
+      `This answer combines: ${parts.join('; ')}. Open with one conclusion for the whole question, then the strongest evidence, how the parts bear on each other, what points the other way, and what stays uncertain. Do not write one separate section for each dataset.`,
+    );
+  if (by('context').length)
+    out.push(`Context and not proof of the conclusion: ${names(by('context'))}.`);
+  if (by('leading').length)
+    out.push(
+      `May move before the event and confirms nothing: ${names(by('leading'))}. Name it as an opinion or an indicator.`,
+    );
+  const gone = by('unavailable').filter((e) => e.wanted === 'direct');
+  if (gone.length) out.push(`Not read for this answer: ${names(gone)}. Do not fill the gap.`);
+  for (const l of caps.limits.slice(0, 3)) out.push(`${l.label}: ${l.gap}`);
+  for (const o of [brief.reading?.primary, ...(brief.reading?.secondary || [])]) {
+    const r = EVIDENCE_RULES[o];
+    if (r) out.push(`Wanted: ${r.wants}. Acceptable: ${r.accepts}. Never: ${r.refuses}.`);
+  }
+  return out;
+}
+
 /** SONAR_METHOD_BLOCK=off leaves the writer's prompt as it was before Phase IV. */
 export const methodBlockEnabled = (env = process.env) => env.SONAR_METHOD_BLOCK !== 'off';
 
 /** The brief as instructions for the writer. Method only: no fact, figure or source text. */
-export function methodBlock(brief, question = '') {
+export function methodBlock(brief, question = '', reasoned = []) {
   if (!brief) return '';
   const lines = [levelGuide(brief.level)];
   const parts = (brief.reading?.secondary || []).length;
@@ -396,15 +493,28 @@ export function methodBlock(brief, question = '') {
     );
   for (const u of brief.reading?.unsupported || [])
     lines.push(
-      `Ezana has no ${u.label}. Say so in the first lines, do not estimate it, and offer the nearest evidence: ${u.nearest}.`,
+      `Ezana has no ${u.label}. Say so in the first lines and do not estimate it.${
+        u.nearest ? ` The nearest evidence, under its own name: ${u.nearest}.` : ''
+      }${u.refuses ? ` Never put in its place: ${u.refuses}.` : ''}`,
+    );
+  const lens = LENS[brief.reading?.lens];
+  if (lens)
+    lines.push(
+      `The question asks how this looks through ${brief.reading.lens} investing. Go through its usual tests one at a time, each with a figure or "not in the evidence": ${lens}. Say that such investors differ on what is enough, and do not say whether to buy.`,
+    );
+  if (brief.reading?.primary === 'definition')
+    lines.push(
+      'This asks what a term means. Explain it in plain words, how it is worked out, how it is used and what it does not show. General knowledge is right here. Do not comment on what the evidence lacks, and label any example as an illustration.',
     );
   lines.push(...planCheckLines(brief.check));
+  lines.push(...roleLines(brief));
   if (brief.structure.length)
     lines.push(
       `Cover, where the evidence allows and in this order: ${brief.structure.join('; ')}.`,
     );
   if (brief.label && brief.comparisonGroup) lines.push(`Compare with: ${brief.comparisonGroup}.`);
   lines.push(...brief.limits);
+  lines.push(...reasoned);
   const defs = definitionsFor(measuresIn({ text: question }));
   if (defs.length)
     lines.push(

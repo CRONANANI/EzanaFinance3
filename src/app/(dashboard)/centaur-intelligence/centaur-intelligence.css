@@ -106,10 +106,6 @@ body.light-mode .ci-page .er-card-body {
     rgba(184, 134, 11, 0.18) 45%,
     rgba(10, 14, 19, 0.97) 100%
   ) !important;
-  border: 1px solid rgba(212, 175, 55, 0.45) !important;
-  box-shadow:
-    0 0 32px rgba(212, 175, 55, 0.08),
-    inset 0 1px 0 rgba(212, 175, 55, 0.2);
 }
 
 .ci-page .er-hero.ci-hero-centered h1 {
@@ -144,8 +140,6 @@ body.light-mode .ci-page .er-hero.ci-hero-centered {
     rgba(184, 134, 11, 0.1) 45%,
     rgba(255, 255, 255, 0.95) 100%
   ) !important;
-  border: 1px solid rgba(184, 134, 11, 0.35) !important;
-  box-shadow: 0 2px 16px rgba(212, 175, 55, 0.1);
 }
 
 body.light-mode .ci-page .er-hero.ci-hero-centered h1 {
@@ -633,7 +627,6 @@ button:active:not(:disabled) {
 .sentinel-kpi {
   padding: 0.65rem 0.5rem;
   border-radius: var(--radius-md);
-  border: 1px solid rgba(212, 175, 55, 0.12);
   background: rgba(10, 12, 16, 0.95);
   text-align: center;
 }

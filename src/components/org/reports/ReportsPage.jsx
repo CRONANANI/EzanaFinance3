@@ -20,6 +20,7 @@
  * provides. It never draws the sidebar itself.
  */
 
+import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { VisuallyHidden } from '@/components/ds';
 import { Skel, SectionError, TextToggle } from '@/components/org/command-center/parts';
@@ -50,18 +51,6 @@ const toneClass = (v) => {
   return t === 'pos' ? ' tcc-pos' : t === 'neg' ? ' tcc-neg' : t === 'na' ? ' tcc-na' : '';
 };
 const COMPARE_MAX = 6;
-
-function Kpi({ icon, label, loading, na, toneCls = '', title, children }) {
-  return (
-    <div className="tcc-kpi" role="listitem" title={title}>
-      <i className={`bi ${icon} tcc-kpi__icon`} aria-hidden="true" />
-      <span className="tcc-kpi__label">{label}</span>
-      <span className={`tcc-kpi__value tcc-mono${na ? ' tcc-na' : toneCls}`}>
-        {loading ? <Skel w={56} h={16} /> : children}
-      </span>
-    </div>
-  );
-}
 
 function Head({ id, title, count, aside }) {
   return (
@@ -475,11 +464,7 @@ export function ReportsPage({ sampleViewer = false }) {
   const top = (
     <div className="tcc-top rpt-top">
       <div className="tcc-kpis" aria-busy={loading || undefined}>
-        <div
-          className="tcc-kpistrip rpt-kpistrip"
-          role="list"
-          aria-label="Figures from the latest report"
-        >
+        <div className="ds-smetrics" role="list" aria-label="Figures from the latest report">
           <Kpi icon="bi-file-earmark-text" label="Reports saved" loading={loading} na={failed}>
             {failed ? NA : reports.length}
           </Kpi>

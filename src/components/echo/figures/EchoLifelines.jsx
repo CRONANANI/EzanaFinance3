@@ -35,8 +35,8 @@ export function EchoLifelines({
   const [selected, setSelected] = useState(null);
   const gutters = useMemo(() => {
     const rows = groups.flatMap((g) => g.rows);
-    const name = Math.max(0, ...rows.map((r) => textWidth(r.name, 16.5)));
-    const outcome = Math.max(0, ...rows.map((r) => textWidth(`→ ${r.outcome?.label || ''}`, 15)));
+    const name = Math.max(0, ...rows.map((r) => textWidth(r.name, 18.5)));
+    const outcome = Math.max(0, ...rows.map((r) => textWidth(`→ ${r.outcome?.label || ''}`, 17.5)));
     return {
       l: Math.min(NAME_MAX, Math.max(NAME_MIN, name + 24)),
       r: Math.min(OUTCOME_MAX, Math.max(OUTCOME_MIN, outcome + 30)),
@@ -91,7 +91,7 @@ export function EchoLifelines({
               y={H - PAD.b + 18}
               textAnchor="middle"
               className="echo-fig-mono"
-              fontSize="16"
+              fontSize="18"
               fill="var(--text-muted)"
             >
               {yr}
@@ -104,7 +104,7 @@ export function EchoLifelines({
               x={16}
               y={g.y + 12}
               className="echo-fig-mono"
-              fontSize="16"
+              fontSize="18"
               letterSpacing="1.5"
               fill="var(--text-muted)"
             >
@@ -125,10 +125,10 @@ export function EchoLifelines({
                     y={r.y + 4}
                     textAnchor="end"
                     className="echo-fig-mono"
-                    fontSize="16.5"
+                    fontSize="18.5"
                     fill={active ? 'var(--emerald)' : 'var(--text-primary)'}
                   >
-                    {truncate(r.name, gutters.l - 20, 16.5)}
+                    {truncate(r.name, gutters.l - 20, 18.5)}
                   </text>
                   <rect
                     x={x(r.from) - 5}
@@ -172,10 +172,10 @@ export function EchoLifelines({
                       x={xEnd + 14}
                       y={r.y + 4}
                       className="echo-fig-mono"
-                      fontSize="15"
+                      fontSize="17.5"
                       fill="var(--text-muted)"
                     >
-                      {truncate(`→ ${r.outcome.label}`, W - xEnd - 18, 15)}
+                      {truncate(`→ ${r.outcome.label}`, W - xEnd - 18, 17.5)}
                     </text>
                   )}
                 </g>

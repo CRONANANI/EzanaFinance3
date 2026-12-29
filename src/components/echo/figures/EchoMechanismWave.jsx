@@ -1,6 +1,7 @@
 'use client';
 
 import { EchoFigureShell } from './EchoFigureShell';
+import { clampLabel, textWidth } from './fit';
 
 /**
  * F2 · mechanism-wave — a pure schematic (no data axis). One continuous wave
@@ -53,7 +54,7 @@ export function EchoMechanismWave({
             y={24}
             textAnchor="middle"
             className="echo-fig-mono"
-            fontSize="16"
+            fontSize="18"
             letterSpacing="1"
             fill="var(--text-faint)"
           >
@@ -77,7 +78,7 @@ export function EchoMechanismWave({
             y={MID - amp(peak) - 20}
             textAnchor="middle"
             className="echo-fig-mono"
-            fontSize="15"
+            fontSize="17.5"
             fill="var(--text-muted)"
           >
             {envelopeLabel}
@@ -107,6 +108,8 @@ export function EchoMechanismWave({
         {/* extremum markers + phase labels + connectors */}
         {phases.map((p, i) => {
           const labelY = 300 + i * 24;
+          const label = `${p.n} · ${String(p.label).toUpperCase()}`;
+          const at = clampLabel(cx(i), textWidth(label, 18, { letterSpacing: 0.5 }), 0, W);
           return (
             <g key={`p-${p.n}`}>
               <circle
@@ -126,15 +129,15 @@ export function EchoMechanismWave({
                 strokeDasharray="2 3"
               />
               <text
-                x={cx(i)}
+                x={at.x}
                 y={labelY}
-                textAnchor="middle"
+                textAnchor={at.anchor}
                 className="echo-fig-mono"
-                fontSize="16"
+                fontSize="18"
                 letterSpacing="0.5"
                 fill="var(--text-muted)"
               >
-                {`${p.n} · ${String(p.label).toUpperCase()}`}
+                {label}
               </text>
             </g>
           );

@@ -7,7 +7,8 @@
  * adds new matches, and drops a 'watchlist' notification into the bell.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Dropdown, MenuItem, Modal } from '@/components/ds';
+import { ActionButton, Alert, Dropdown, MenuItem, Modal } from '@/components/ds';
+import { Card, Skeleton, k } from '@/components/dashboard/kit';
 import { ASSET_CLASSES, CLASS_BY_TYPE, displayTicker } from '@/lib/watchlist/asset-classes';
 import {
   CHAMBERS,
@@ -40,9 +41,6 @@ function RuleRow({ rule, busy, recent, onToggle, onRun, onEdit, onOpen, onViewMa
   return (
     <li className="wlm-smart__rule">
       <div className="wlm-smart__rule-top">
-        <span className="wlm-smart__tile" aria-hidden="true">
-          <i className="bi bi-layers" />
-        </span>
         <span className="wlm-smart__titles">
           <button type="button" className="wlm-smart__name" onClick={() => onOpen(rule)}>
             <span className="wlm-ellipsis" title={rule.label}>
@@ -92,7 +90,7 @@ function RuleRow({ rule, busy, recent, onToggle, onRun, onEdit, onOpen, onViewMa
             <dd>
               <ul className="wlm-smart__chips" aria-label={`Recently added to ${rule.label}`}>
                 {recent.slice(0, 3).map((e) => (
-                  <li key={e.id} className="wlm-tick">
+                  <li key={e.id} className="wlm-tag">
                     {e.type === 'politician' ? e.name : displayTicker(e.ticker)}
                   </li>
                 ))}
@@ -109,29 +107,25 @@ function RuleRow({ rule, busy, recent, onToggle, onRun, onEdit, onOpen, onViewMa
         </Alert>
       ) : null}
       <div className="wlm-smart__rule-actions">
-        <button
-          data-native-button
-          type="button"
-          className="wlm-btn wlm-btn--outline wlm-btn--sm"
-          onClick={() => onEdit(rule)}
-        >
-          <i className="bi bi-pencil" aria-hidden="true" /> Edit rule
-        </button>
-        <button
-          data-native-button
-          type="button"
-          className="wlm-btn wlm-btn--outline wlm-btn--sm"
-          disabled={busy || !rule.enabled}
-          aria-busy={busy || undefined}
+        <ActionButton size="sm" icon="bi-pencil" onClick={() => onEdit(rule)}>
+          Edit rule
+        </ActionButton>
+        <ActionButton
+          size="sm"
+          icon="bi-play-fill"
+          loading={busy}
+          disabled={!rule.enabled}
           onClick={() => onRun(rule)}
         >
-          <i className={`bi ${busy ? 'bi-hourglass-split' : 'bi-play-fill'}`} aria-hidden="true" />{' '}
           Run now
-        </button>
+        </ActionButton>
         <Dropdown
           align="right"
           trigger={
-            <span className="wlm-icon-btn wlm-icon-btn--box" aria-label={`More for ${rule.label}`}>
+            <span
+              className="ds-act ds-act--secondary ds-act--sm ds-act--icon"
+              aria-label={`More for ${rule.label}`}
+            >
               <i className="bi bi-three-dots" aria-hidden="true" />
             </span>
           }
@@ -195,29 +189,20 @@ export function SmartWatchlistCard({
   };
 
   return (
-    <section className="wlm-card wlm-smart" aria-labelledby="wlm-smart-h">
-      <header className="wlm-card__head">
-        <i className="bi bi-layers wlm-card__icon" aria-hidden="true" />
-        <h2 id="wlm-smart-h" className="wlm-card__title">
-          Smart watchlists
-        </h2>
-        <button
-          data-native-button
-          type="button"
-          className="wlm-btn wlm-btn--outline wlm-btn--sm"
-          onClick={onCreate}
-        >
-          <i className="bi bi-plus-lg" aria-hidden="true" /> New Rule
-        </button>
-      </header>
-
+    <Card
+      title="Smart watchlists"
+      tools={
+        smart.rules?.length ? (
+          <ActionButton size="sm" icon="bi-plus-lg" onClick={onCreate}>
+            New rule
+          </ActionButton>
+        ) : null
+      }
+    >
       {smart.status === 'loading' ? (
-        <div className="wlm-skel-stack" aria-hidden="true">
-          <span className="wlm-skel wlm-skel--row" />
-          <span className="wlm-skel wlm-skel--row" />
-        </div>
+        <Skeleton rows={3} height={32} />
       ) : smart.status === 'error' ? (
-        <p className="wlm-empty">
+        <p className={k.note}>
           Smart watchlists could not load.{' '}
           <button type="button" className="wlm-link" onClick={smart.reload}>
             Retry
@@ -225,19 +210,13 @@ export function SmartWatchlistCard({
         </p>
       ) : smart.rules.length === 0 ? (
         <div className="wlm-smart__empty">
-          <p className="wlm-sm">
-            Set conditions once and let the list fill itself: stocks up 5% today in Technology,
-            senators who bought NVDA this quarter, gold under a price.
+          <p>Automatically discover assets that match your investment criteria.</p>
+          <p className={k.note}>
+            For example: stocks up 5% in a day, senators who bought NVDA, or gold under a price.
           </p>
-          <p className="wlm-xs wlm-muted">New matches show up here and in your notifications.</p>
-          <button
-            data-native-button
-            type="button"
-            className="wlm-btn wlm-btn--outline wlm-btn--sm"
-            onClick={onCreate}
-          >
-            <i className="bi bi-layers" aria-hidden="true" /> Create Rule
-          </button>
+          <ActionButton size="sm" icon="bi-plus-lg" onClick={onCreate}>
+            Create rule
+          </ActionButton>
         </div>
       ) : (
         <ul className="wlm-smart__rules">
@@ -256,7 +235,7 @@ export function SmartWatchlistCard({
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 

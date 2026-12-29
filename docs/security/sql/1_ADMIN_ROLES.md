@@ -1,6 +1,8 @@
 # SQL 1: administrative roles
 
 **Status: live in production.** Applied before December 28, 2026, 00:50 UTC, and checked then by
+
+The account and council ids in this public copy are made up. The real ones are in the private notes.
 reading only: `admin_users` has row security on, no access for browsers, both triggers, and exactly one active Super Admin (granted 00:44 UTC).
 Tested on a local database (`npm run test:security-db`).
 
@@ -71,7 +73,7 @@ if that account is missing, unconfirmed or banned.
 insert into public.admin_users (user_id, role, reason)
 select u.id, 'super_admin', 'Platform owner, first Super Admin'
 from auth.users u
-where u.id = 'ab8ba1cb-3ea7-4c9f-835e-a9665eb9be75'
+where u.id = '00000000-0000-4000-8000-000000000901'
   and u.email_confirmed_at is not null
   and (u.banned_until is null or u.banned_until < now())
 on conflict (user_id) do nothing;

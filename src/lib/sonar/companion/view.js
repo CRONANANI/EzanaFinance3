@@ -13,8 +13,8 @@
 import { formatFigure } from '@/lib/sonar/presentation/contracts';
 
 export const MODE_LIMITS = {
-  compact: { findings: 3, metrics: 2, visuals: 0, citations: 3 },
-  sidebar: { findings: 8, metrics: 6, visuals: 4, citations: 12 },
+  compact: { findings: 4, metrics: 6, visuals: 2, citations: 12 },
+  sidebar: { findings: 8, metrics: 8, visuals: 4, citations: 24 },
   full: { findings: Infinity, metrics: Infinity, visuals: Infinity, citations: Infinity },
 };
 
@@ -35,12 +35,25 @@ const fmtMetric = (m) => ({
   value: m.value ?? null,
   unit: m.unit || null,
   text: formatFigure(m.value, m.unit),
+  /* The figure's own period and method, when the analysis states them. */
+  period: m.period?.label || (typeof m.period === 'string' ? m.period : null),
+  method: m.method || null,
 });
+
+const subjectOf = (s) =>
+  s?.label || s?.id ? { kind: s.kind || null, id: s.id || null, label: s.label || s.id } : null;
+
+/* The writer cites as [S3] and [M:pe]; the widget lists its sources below the answer. */
+const plain = (t) =>
+  String(t || '')
+    .replace(/\s*\[(?:S\d+|M:[^\]]+)(?:,\s*(?:S\d+|M:[^\]]+))*\]/g, '')
+    .trim();
 
 export function viewFromResearch(state) {
   if (!state) return null;
   const report = state.report || state.draft?.report || null;
   const run = state.run || null;
+  const brief = state.plan?.plan?.brief || run?.methodology?.plan?.brief || null;
   const conclusion = report?.executiveConclusion?.text || run?.summary || report?.summary || null;
   return {
     kind: 'research',
@@ -59,17 +72,63 @@ export function viewFromResearch(state) {
     findings: (report?.keyFindings || [])
       .map((f) => ({
         id: f.id,
-        text: f.text || f.claim || '',
+        title: f.title || null,
+        text: f.explanation || f.text || f.claim || '',
+        comparison: f.comparison || null,
+        implication: f.implication || null,
+        caveat: f.caveat || null,
         markers: f.markers || f.evidenceIds || [],
       }))
       .filter((f) => f.text),
     metrics: (state.analysis?.metrics || []).map(fmtMetric),
     visuals: state.analysis?.visualizations || [],
+    /* Dec 27 2026: what the plan read the question as, whom it is about, and the technical
+       panel; the widget's layout follows them (presentation/answer-dashboard.js). */
+    method: brief?.intent || null,
+    /* Every part of a two-part question, so each gets its own chart. */
+    objectives: [
+      ...new Set([brief?.intent, ...(brief?.also || []), ...(brief?.reading?.secondary || [])]),
+    ].filter(Boolean),
+    /* The views of the capabilities the plan combined (engine/compose-plan.js). */
+    views: brief?.capabilities?.views || [],
+    subject: subjectOf(
+      state.plan?.subject || state.plan?.spec?.subject || run?.researchScope?.subject,
+    ),
+    /* The records each source brought back (presentation/panel-components.js draws them). */
+    panels: state.panels || null,
+    /* The writer's longer notes and its short takeaways, which the widget used to leave out. */
+    analysis: [
+      report?.summary && plain(report.summary) !== plain(conclusion) ? report.summary : null,
+      ...(report?.analysis || []).map((a) => (typeof a === 'string' ? a : a?.text)),
+      ...(report?.takeaways?.length ? report.takeaways : run?.takeaways || []).map((t) =>
+        typeof t === 'string' ? t : t?.text,
+      ),
+    ]
+      .filter(Boolean)
+      .map(plain)
+      .filter((t, i, a) => t && a.indexOf(t) === i),
+    /* A past answer's own charts, and the datasets the reader's plan no longer covers. */
+    stored: state.stored || null,
+    withheld: state.withheld || [],
+    askedAt: state.run?.researchMetadata?.startedAt || null,
+    fromHistory: state.origin === 'history' && !state.panels?.portfolio,
+    technical: state.panels?.technical?.unavailable ? null : state.panels?.technical || null,
+    unavailable: state.panels?.technical?.unavailable ? state.panels.technical.reason : null,
+    limitations: (report?.limitations || [])
+      .map((l) => (typeof l === 'string' ? l : l?.text))
+      .filter(Boolean),
+    /* `related` is often an empty list, and an empty list is not "none". */
+    related: (report?.related?.length ? report.related : report?.followOnResearch || [])
+      .filter((q) => typeof q === 'string' && q.trim())
+      .slice(0, 4),
     /* Nov 30 2026: the catalyst analysis for a "why did X move" question (catalyst-panel.js). */
     catalysts: state.panels?.catalysts || null,
     /* Dec 27 2026: the calculated portfolio answer (portfolio/answer.js). */
     portfolio: state.panels?.portfolio || null,
-    citations: evidenceList(state.evidence).map((e) => ({
+    citations: (evidenceList(state.evidence).length
+      ? evidenceList(state.evidence)
+      : evidenceList(run?.evidence)
+    ).map((e) => ({
       id: e.id,
       title: e.title || e.label || e.source || 'Source',
       url: e.url || null,

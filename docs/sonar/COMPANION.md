@@ -38,6 +38,10 @@ Risks avoided: a second research engine, a second report renderer, a second hist
 - Full: the existing Sonar page for the run; returning reopens the previous mode.
 - Phones: a bottom sheet; the launcher sits above the tab bar.
 
+### Answer layout (Dec 27 2026)
+
+Every answer is drawn from `src/lib/sonar/presentation/answer-dashboard.js` (what is shown, as data) and `src/components/sonar/answer/` (how it looks). See `docs/sonar/design/SONAR_WIDGET_RESPONSE_REDESIGN_REPORT.md`. To check a layout without a run, start the dev server with `SONAR_DEV_FIXTURES=1` and open `/dev/sonar-widget?window=compact&answer=fundamentals` (also `technical`, `education`, `contracts`, `congress`, `missing`) or `&portfolio=reference&q=...`; add `&theme=light` or `&window=sidebar`.
+
 ## 4. Known limitations
 
 - No screenshots or browser runs were made here (no app credentials). Check 1440, 1920, 1024, 768 and 390 on a preview deploy.

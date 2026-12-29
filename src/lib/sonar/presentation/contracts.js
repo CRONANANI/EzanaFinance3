@@ -132,6 +132,8 @@ export function formatFigure(value, unit = null, { currency = null, compact = fa
         style: 'currency',
         currency: cur,
         notation: 'compact',
+        /* Both, or Node.js 22, Node.js 24 and the browser write $4.10B and $4.1B. */
+        minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }).format(v);
     return new Intl.NumberFormat('en-US', {

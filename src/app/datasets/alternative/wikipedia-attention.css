@@ -52,7 +52,6 @@
 .wa-card,
 .wa-message {
   background: var(--surface-card);
-  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
 .wa-metric {

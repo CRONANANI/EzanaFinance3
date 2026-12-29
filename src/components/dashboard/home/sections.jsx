@@ -1,20 +1,25 @@
 'use client';
 
 /**
- * Home dashboard sections B to I (Nov 2026 redesign). Every section reads
- * the one derived snapshot from src/lib/dashboard/derive.js, so the same
- * number never disagrees with itself across cards.
+ * Dashboard sections (Dec 27 2026 redesign, docs/EZANA_BRANDING_GUIDE.md section 28). Every
+ * section reads the one derived snapshot from src/lib/dashboard/derive.js, so the same number
+ * never disagrees with itself across cards.
  */
+import {
+  SummaryMetric,
+  SummaryMetrics,
+  SummaryMetricsSkeleton,
+} from '@/components/ds/SummaryMetric';
 import { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import s from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
-import { CustomDateCalendar } from '@/components/ui/CustomDateCalendar';
 import {
   HOLDING_RANGES,
   HOLDINGS_PAGE,
   NA,
   SNAPSHOT_RANGES,
   TXN_ROWS,
+  assetFilters,
   diversificationBadge,
   fmtCompactMoney,
   fmtDate,
@@ -25,20 +30,35 @@ import {
   riskBadge,
   tone,
 } from '@/lib/dashboard/derive';
-import { SnapshotChart } from './SnapshotChart';
-import { EzDonut } from '@/components/charts/EzDonut';
-import { AssetList, AssetRow } from '@/components/ds';
+import { BENCHMARKS, lastReading, rangesBeyond } from '@/lib/dashboard/performance';
+import { formatTickByRange } from '@/lib/home/comparison-rows';
+import { DonutLegend } from '@/components/charts/DonutLegend';
+import { ContributionBars } from '@/components/charts/ContributionBars';
+import { SeriesLegend } from '@/components/charts/SeriesLegend';
+import { ActionButton, AssetLogo, Table, TBody, TD, TH, THead, TR } from '@/components/ds';
 import {
   Badge,
   Card,
   EmptyState,
   ErrorState,
   InfoTip,
+  Pager,
   Segmented,
   Signed,
   Skeleton,
   cx,
-} from './primitives';
+  k,
+} from '@/components/dashboard/kit';
+import own from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
+
+const s = { ...k, ...own };
+
+/* The Home page's chart, on its own chunk so the chart library stays out of first load. */
+const PortfolioComparisonChart = dynamic(
+  () =>
+    import('@/components/home/PortfolioComparisonChart').then((m) => m.PortfolioComparisonChart),
+  { ssr: false, loading: () => <div className={cx(s.skel, s.chartHold)} aria-hidden="true" /> },
+);
 
 const tradeHref = (t) => `/trading/mock?symbol=${encodeURIComponent(t)}`;
 
@@ -68,46 +88,42 @@ export function Greeting({ firstName, greeting, longDate, data, mode, loading })
     );
   }
   return (
-    <section className={s.greetRow} aria-label="Greeting">
-      <div className={s.greet}>
-        <div className={s.greetText}>
-          <h1 className={s.h1}>
-            {greeting ? `Good ${greeting}, ${firstName}` : `Welcome back, ${firstName}`}
-          </h1>
-          <p className={s.sub}>{line}</p>
-        </div>
-      </div>
-    </section>
+    <div className={s.greet}>
+      <p className={s.eyebrow}>Portfolio</p>
+      <h1 className={s.h1}>
+        {greeting ? `Good ${greeting}, ${firstName}` : `Welcome back, ${firstName}`}
+      </h1>
+      <p className={s.sub}>{line}</p>
+    </div>
   );
 }
 
-/** Deposit funds, Rebalance and Trade: sits on the KPI row, right-aligned. */
+/** Trade, Deposit funds and Rebalance, under the metrics. */
 export function DashboardActions() {
   return (
     <div className={s.actions}>
-      <Link href="/trading" className={s.btn}>
+      <ActionButton variant="primary" icon="bi-arrow-left-right" href="/trading/mock">
+        Trade
+      </ActionButton>
+      <ActionButton icon="bi-bank" href="/trading">
         Deposit funds
-      </Link>
-      <button
-        type="button"
-        className={s.btn}
+      </ActionButton>
+      <ActionButton
+        icon="bi-sliders"
         disabled
         title="Rebalancing is coming soon"
         aria-describedby="db-rebalance-note"
       >
         Rebalance
-      </button>
+      </ActionButton>
       <span id="db-rebalance-note" className={s.srOnly}>
         Coming soon
       </span>
-      <Link href="/trading/mock" className={cx(s.btn, s.btnPrimary)}>
-        Trade
-      </Link>
     </div>
   );
 }
 
-/* ── C · KPI strip ──────────────────────────────────────────────────── */
+/* ── C · Metrics ────────────────────────────────────────────────────── */
 
 const TIPS = {
   return:
@@ -116,240 +132,195 @@ const TIPS = {
   div: 'How evenly your money is spread across holdings and sectors. Ten or more similar-sized holdings across five or more sectors scores 100.',
 };
 
-function Kpi({ icon, label, tip, children }) {
-  return (
-    <div className={s.kpi}>
-      <span className={s.kpiIcon} aria-hidden="true">
-        <i className={`bi ${icon}`} />
-      </span>
-      <div className={s.kpiText}>
-        <span className={s.kpiLabel}>
-          {label}
-          {tip ? <InfoTip label={label.toLowerCase()} text={tip} /> : null}
-        </span>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-export function KpiStrip({ data, loading }) {
-  if (loading || !data) {
-    return (
-      <section className={cx(s.card, s.kpis)} aria-label="Key metrics" aria-busy="true">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className={cx(s.kpi, s.kpiSkel)}>
-            <span className={s.kpiIcon} aria-hidden="true" />
-            <div className={s.kpiText} style={{ flex: 1 }}>
-              <div className={s.skel} style={{ height: 16, width: '60%' }} />
-              <div className={s.skel} style={{ height: 22, width: '80%' }} />
-            </div>
-          </div>
-        ))}
-      </section>
-    );
-  }
+export function MetricRow({ data, loading }) {
+  if (loading || !data) return <SummaryMetricsSkeleton count={4} label="Loading key metrics" />;
   const { totals, scores, bestPerformer } = data;
+  const risk = scores.risk == null ? null : riskBadge(scores.risk);
+  const div = scores.diversification == null ? null : diversificationBadge(scores.diversification);
+  const toneOf = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : undefined);
   return (
-    <section className={cx(s.card, s.kpis)} aria-label="Key metrics">
-      <Kpi icon="bi-graph-up-arrow" label="Portfolio return" tip={TIPS.return}>
-        <span className={s.kpiValue}>
-          {totals.totalReturnPct == null ? (
-            <span className={s.muted}>{NA}</span>
-          ) : (
-            <>
-              <Signed value={totals.totalReturnPct}>{fmtSignedPct(totals.totalReturnPct)}</Signed>
-              <span className={s.kpiExtra}>({fmtSignedMoney(totals.totalPnl)})</span>
-            </>
-          )}
-        </span>
-      </Kpi>
-      <Kpi icon="bi-trophy" label="Best performer">
-        <span className={s.kpiValue}>
-          {bestPerformer ? (
-            <>
-              <span>{bestPerformer.ticker}</span>
-              <Signed value={bestPerformer.returnPct}>
-                {fmtSignedPct(bestPerformer.returnPct)}
-              </Signed>
-            </>
-          ) : (
-            <span className={s.muted}>{NA}</span>
-          )}
-        </span>
-      </Kpi>
-      <Kpi icon="bi-speedometer2" label="Risk score" tip={TIPS.risk}>
-        <span className={s.kpiValue}>
-          {scores.risk == null ? (
-            <span className={s.muted}>{NA}</span>
-          ) : (
-            <>
-              <span>
-                {scores.risk.toFixed(1)} <span className={s.kpiOf}>/ 10</span>
-              </span>
-              <Badge badge={riskBadge(scores.risk)} />
-            </>
-          )}
-        </span>
-      </Kpi>
-      <Kpi icon="bi-pie-chart" label="Diversification score" tip={TIPS.div}>
-        <span className={s.kpiValue}>
-          {scores.diversification == null ? (
-            <span className={s.muted}>{NA}</span>
-          ) : (
-            <>
-              <span>
-                {scores.diversification} <span className={s.kpiOf}>/ 100</span>
-              </span>
-              <Badge badge={diversificationBadge(scores.diversification)} />
-            </>
-          )}
-        </span>
-      </Kpi>
-    </section>
+    <SummaryMetrics label="Key metrics" className={s.keyMetrics}>
+      <SummaryMetric
+        label="Portfolio return"
+        info={<InfoTip label="portfolio return" text={TIPS.return} />}
+        na={totals.totalReturnPct == null}
+        tone={toneOf(totals.totalReturnPct)}
+        context={totals.totalReturnPct == null ? null : fmtSignedMoney(totals.totalPnl)}
+      >
+        {totals.totalReturnPct == null ? NA : fmtSignedPct(totals.totalReturnPct)}
+      </SummaryMetric>
+      <SummaryMetric
+        label="Best performer"
+        na={!bestPerformer}
+        context={
+          bestPerformer ? (
+            <Signed value={bestPerformer.returnPct}>{fmtSignedPct(bestPerformer.returnPct)}</Signed>
+          ) : null
+        }
+      >
+        {bestPerformer ? bestPerformer.ticker : NA}
+      </SummaryMetric>
+      <SummaryMetric
+        label="Risk score"
+        info={<InfoTip label="risk score" text={TIPS.risk} />}
+        na={scores.risk == null}
+        context={risk?.label}
+      >
+        {scores.risk == null ? (
+          NA
+        ) : (
+          <>
+            {scores.risk.toFixed(1)} <small>/ 10</small>
+          </>
+        )}
+      </SummaryMetric>
+      <SummaryMetric
+        label="Diversification"
+        info={<InfoTip label="diversification" text={TIPS.div} />}
+        na={scores.diversification == null}
+        context={div?.label}
+      >
+        {scores.diversification == null ? (
+          NA
+        ) : (
+          <>
+            {scores.diversification} <small>/ 100</small>
+          </>
+        )}
+      </SummaryMetric>
+    </SummaryMetrics>
   );
 }
 
-/* ── D · Portfolio snapshot ─────────────────────────────────────────── */
+/* ── D · Portfolio performance ──────────────────────────────────────── */
 
-function rangeChipLabel(range, custom) {
+const PORTFOLIO = { key: 'portfolio', label: 'Portfolio', color: 'var(--emerald)' };
+
+export function rangeLabel(range, custom) {
   if (range !== 'CUSTOM') return range;
   if (!custom?.start || !custom?.end) return 'Custom';
   return `${fmtDate(+custom.start).replace(/, \d{4}$/, '')} to ${fmtDate(+custom.end)}`;
 }
 
-export function PortfolioSnapshot({
-  compact = false,
-  data,
-  loading,
-  range,
-  onRange,
-  custom,
-  onCustom,
-  rows,
-  change,
-  seriesLoading,
-  seriesError,
-  onRetry,
-  mode,
-}) {
-  const [calendar, setCalendar] = useState(false);
-  const totals = data?.totals;
+const TICKS = { prior: 'Prior close', latest: 'Latest' };
+
+export function PerformanceCard({ perf, range, onRange, custom, onCustom, mode }) {
+  const [hidden, setHidden] = useState(() => new Set());
+  const { rows, loading, error, note } = perf;
+  const items = [PORTFOLIO, ...BENCHMARKS]
+    .filter((x) => x.key !== 'portfolio' || mode !== 'none')
+    .map((x) => {
+      const pct = lastReading(rows, x.key);
+      return {
+        ...x,
+        pct,
+        pctText: loading ? '' : fmtSignedPct(pct),
+        on: pct != null && !hidden.has(x.key),
+        disabled: pct == null,
+      };
+    });
+  const lines = items.filter((x) => x.on);
+  const formatTick = (at) => TICKS[at] || formatTickByRange(at, range);
+  const label = rangeLabel(range, custom);
+  const summary =
+    !loading && lines.length
+      ? `Returns over ${label}: ${lines.map((l) => `${l.label} ${l.pctText}`).join(', ')}.`
+      : undefined;
+
   return (
     <Card
-      title="Portfolio snapshot"
+      title="Portfolio performance"
+      className={s.chartHost}
       data-tour="db-snapshot"
+      titleExtra={
+        <InfoTip
+          label="portfolio performance"
+          text={
+            mode === 'linked'
+              ? 'Every line starts at 0% on the same day. Your line follows the recorded value of your linked accounts, so money you add or take out moves it too. It is a change in value, not a pure investment return.'
+              : 'Every line starts at 0% on the same day, one point per trading session. Your line is your trade history replayed at each day’s closing prices, cash included.'
+          }
+        />
+      }
       tools={
-        <>
-          <Segmented
-            options={SNAPSHOT_RANGES}
-            value={range}
-            onChange={onRange}
-            label="Time range"
-          />
-          <button
-            type="button"
-            className={s.rangeCustom}
-            aria-pressed={range === 'CUSTOM'}
-            onClick={() => setCalendar(true)}
-          >
-            <i className="bi bi-calendar3" aria-hidden="true" />
-            Custom
-          </button>
-        </>
+        <SeriesLegend
+          items={items}
+          onToggle={(key) =>
+            setHidden((prev) => {
+              const next = new Set(prev);
+              if (!next.delete(key)) next.add(key);
+              return next;
+            })
+          }
+        />
       }
     >
-      {calendar ? (
-        <CustomDateCalendar
-          mode="range"
-          value={custom || null}
-          onChange={(r) => {
-            if (r?.start && r?.end) onCustom(r);
-            setCalendar(false);
-          }}
-          onClose={() => setCalendar(false)}
-        />
-      ) : null}
-      <div className={cx(s.snapBody, compact && s.snapCompact)}>
-        <div className={s.snapLeft}>
-          <span className={s.snapLabel}>Current value</span>
-          {loading ? (
-            <div className={s.skel} style={{ height: 41, width: 300, maxWidth: '100%' }} />
-          ) : (
-            <span className={s.snapValue}>
-              {totals?.currentValue == null ? NA : fmtMoney(totals.currentValue)}
-            </span>
-          )}
-          <span className={cx(s.delta, s[tone(change?.abs)])}>
-            {change ? (
-              <>
-                <span>{fmtSignedPct(change.pct)}</span>
-                <span>{fmtSignedMoney(change.abs)}</span>
-              </>
-            ) : (
-              <span className={s.muted}>{loading || seriesLoading ? '' : NA}</span>
-            )}
-            <span className={s.chip}>{rangeChipLabel(range, custom)}</span>
-          </span>
-          <div className={s.stats}>
-            <div className={s.statsRow}>
-              <div className={s.stat}>
-                <span className={s.statLabel}>Open positions</span>
-                <span className={s.statValue}>{loading ? '' : (totals?.openPositions ?? NA)}</span>
-              </div>
-              <div className={s.stat}>
-                <span className={s.statLabel}>Cash balance</span>
-                <span
-                  className={s.statValue}
-                  title={mode === 'linked' ? 'Held at your institution' : undefined}
-                >
-                  {loading ? '' : totals?.cashBalance == null ? NA : fmtMoney(totals.cashBalance)}
-                </span>
-              </div>
-              <div className={s.stat}>
-                <span className={s.statLabel}>Total P&amp;L</span>
-                <span className={cx(s.statValue, s[tone(totals?.totalPnl)])}>
-                  {loading ? '' : fmtSignedMoney(totals?.totalPnl)}
-                </span>
-              </div>
-            </div>
-          </div>
+      {error && !rows.length ? (
+        <div className={s.chartHold}>
+          <ErrorState message="Couldn't load performance history." onRetry={perf.reload} />
         </div>
-        <SnapshotChart
-          rows={rows}
-          range={range}
-          loading={loading || seriesLoading}
-          error={seriesError}
-          onRetry={onRetry}
+      ) : (
+        <PortfolioComparisonChart
+          data={rows}
+          series={lines.map((l) => ({
+            key: l.key,
+            label: l.label,
+            color: l.color,
+            lead: l.key === 'portfolio',
+          }))}
+          timeframe={range}
+          ranges={SNAPSHOT_RANGES}
+          disabledRanges={rangesBeyond(perf.startedAt)}
+          onTimeframeChange={(r) => r !== 'CUSTOM' && onRange(r)}
+          onCustomDateChange={onCustom}
+          formatTick={formatTick}
+          loading={loading}
+          showChip={false}
+          summary={summary}
+          emptyText={
+            lines.length || !rows.length
+              ? 'No history for this range yet'
+              : 'Pick a line above to draw it'
+          }
+          height={248}
         />
-      </div>
+      )}
+      {note && !loading ? (
+        <p className={s.note} role="status">
+          {note}
+        </p>
+      ) : null}
     </Card>
   );
 }
 
 /* ── E · My holdings ────────────────────────────────────────────────── */
 
-function pageWindow(page, count) {
-  const max = 5;
-  let start = Math.max(0, page - 2);
-  const end = Math.min(count, start + max);
-  start = Math.max(0, end - max);
-  return Array.from({ length: end - start }, (_, i) => start + i);
-}
+/** Money or a clear N/A: a missing figure never reads as zero. */
+const Money = ({ value }) =>
+  value == null || !Number.isFinite(value) ? (
+    <span className={s.muted}>{NA}</span>
+  ) : (
+    fmtMoney(value)
+  );
 
 export function HoldingsCard({ data, loading, error, onRetry, range, onRange, mode }) {
   const [page, setPage] = useState(0);
-  const holdings = useMemo(() => data?.holdings ?? [], [data]);
+  const [filter, setFilter] = useState('All');
+  const all = useMemo(() => data?.holdings ?? [], [data]);
+  const filters = assetFilters(all);
+  const active = filters.includes(filter) ? filter : 'All';
+  const holdings = active === 'All' ? all : all.filter((h) => h.assetClass === active);
   const count = Math.max(1, Math.ceil(holdings.length / HOLDINGS_PAGE));
   const current = Math.min(page, count - 1);
-  const rows = holdings.slice(current * HOLDINGS_PAGE, current * HOLDINGS_PAGE + HOLDINGS_PAGE);
-  const from = holdings.length ? current * HOLDINGS_PAGE + 1 : 0;
-  const to = current * HOLDINGS_PAGE + rows.length;
+  const from = current * HOLDINGS_PAGE;
+  const rows = holdings.slice(from, from + HOLDINGS_PAGE);
+  const today = range === '1D';
 
   let body;
-  if (loading) body = <Skeleton rows={8} height={20} gap={14} />;
+  if (loading) body = <Skeleton rows={11} height={36} gap={16} />;
   else if (error) body = <ErrorState onRetry={onRetry} />;
-  else if (!holdings.length)
+  else if (!all.length)
     body = (
       <EmptyState
         icon="bi-briefcase"
@@ -358,87 +329,123 @@ export function HoldingsCard({ data, loading, error, onRetry, range, onRange, mo
             ? 'No holdings yet. Connect a brokerage or start mock trading.'
             : 'No open positions yet.'
         }
-        action={
-          <Link href="/trading/mock" className={s.btn}>
-            Start trading
-          </Link>
-        }
+        action={<ActionButton href="/trading/mock">Start trading</ActionButton>}
       />
     );
   else
     body = (
       <>
-        {/* Nov 22, 2026: holdings as asset tiles (ds AssetRow), the same
-            list style as the Watchlist. Value over the day's change; shares
-            and price per share in the middle column. */}
-        <AssetList
-          columns="minmax(0, 1fr) auto auto auto"
-          aria-label="Your holdings, largest first"
-        >
-          {rows.map((h) => (
-            <AssetRow
-              key={h.ticker}
-              ticker={h.ticker}
-              name={h.company}
-              meta={
-                /* Nov 30, 2026: price over shares, each on its own line, the
-                   figure in the primary colour and the unit in words. */
-                <span className={s.hMeta}>
-                  <span>
-                    <b>{fmtMoney(h.price)}</b> per share
-                  </span>
-                  <span>
-                    <b>{fmtShares(h.quantity)}</b> {h.quantity === 1 ? 'share' : 'shares'}
-                  </span>
-                </span>
-              }
-              price={fmtMoney(h.value)}
-              change={h.dayChangePct}
-              changeText={
-                h.dayChangePct == null
-                  ? NA
-                  : `${fmtSignedPct(h.dayChangePct)} (${fmtSignedMoney(h.dayChangeAbs)})`
-              }
-              buy={{ href: tradeHref(h.ticker), label: 'Trade', ariaLabel: `Trade ${h.ticker}` }}
+        <div className={s.toolbar}>
+          <Segmented
+            options={filters}
+            value={active}
+            onChange={(f) => {
+              setFilter(f);
+              setPage(0);
+            }}
+            label="Asset type"
+            words
+          />
+          <span className={s.toolbarEnd}>
+            <span className={s.toolbarLabel}>Period</span>
+            <Segmented
+              options={HOLDING_RANGES}
+              value={range}
+              onChange={onRange}
+              label="Performance period"
             />
-          ))}
-        </AssetList>
+          </span>
+        </div>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll area must be reachable by keyboard */}
+        <div className={s.scrollX} role="region" aria-label="Holdings table" tabIndex={0}>
+          <Table variant="finance" className={s.holdTable}>
+            <caption className={s.srOnly}>Your holdings, largest first</caption>
+            <THead>
+              <TR>
+                <TH scope="col">Ticker</TH>
+                <TH scope="col">Company</TH>
+                <TH scope="col" numeric>
+                  Shares
+                </TH>
+                <TH scope="col" numeric>
+                  Avg. cost
+                </TH>
+                <TH scope="col" numeric>
+                  Price
+                </TH>
+                <TH scope="col" numeric>
+                  Market value
+                </TH>
+                <TH
+                  scope="col"
+                  numeric
+                  title={
+                    today
+                      ? "Today's price move"
+                      : 'Return since you bought it, against average cost'
+                  }
+                >
+                  {today ? 'Today' : 'P&L'}
+                </TH>
+                <TH scope="col" className={s.r}>
+                  Action
+                </TH>
+              </TR>
+            </THead>
+            <TBody>
+              {rows.map((h) => {
+                const pct = today ? h.dayChangePct : h.unrealizedPnlPct;
+                const abs = today ? h.dayChangeAbs : h.unrealizedPnl;
+                return (
+                  <TR key={h.ticker}>
+                    <TD>
+                      <span className={s.asset}>
+                        <AssetLogo ticker={h.ticker} size={28} />
+                        <span className={s.ticker}>{h.ticker}</span>
+                      </span>
+                    </TD>
+                    <TD className={s.company} title={h.company || undefined}>
+                      {h.company || <span className={s.muted}>{NA}</span>}
+                    </TD>
+                    <TD numeric>{fmtShares(h.quantity)}</TD>
+                    <TD numeric>
+                      <Money value={h.avgCost} />
+                    </TD>
+                    <TD numeric>
+                      <Money value={h.price} />
+                    </TD>
+                    <TD numeric className={s.strong}>
+                      <Money value={h.value} />
+                    </TD>
+                    <TD numeric title={abs == null ? undefined : fmtSignedMoney(abs)}>
+                      {pct == null ? (
+                        <span className={s.muted}>{NA}</span>
+                      ) : (
+                        <Signed value={pct}>{fmtSignedPct(pct)}</Signed>
+                      )}
+                    </TD>
+                    <TD className={s.r}>
+                      <ActionButton
+                        variant="row"
+                        href={tradeHref(h.ticker)}
+                        aria-label={`Trade ${h.ticker}`}
+                      >
+                        Trade
+                      </ActionButton>
+                    </TD>
+                  </TR>
+                );
+              })}
+            </TBody>
+          </Table>
+        </div>
         <div className={s.tableFoot}>
           <span>
-            Showing {from}–{to} of {holdings.length}{' '}
-            {holdings.length === 1 ? 'holding' : 'holdings'}
+            {today
+              ? "Showing today's move for each holding."
+              : "P&L is the return since you bought each holding. Pick 1D for today's move."}
           </span>
-          {count > 1 ? (
-            <nav className={s.pager} aria-label="Holdings pages">
-              <button
-                type="button"
-                aria-label="Previous page"
-                disabled={current === 0}
-                onClick={() => setPage(current - 1)}
-              >
-                <i className="bi bi-chevron-left" aria-hidden="true" />
-              </button>
-              {pageWindow(current, count).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  aria-label={`Page ${p + 1}`}
-                  aria-current={p === current ? 'page' : undefined}
-                  onClick={() => setPage(p)}
-                >
-                  {p + 1}
-                </button>
-              ))}
-              <button
-                type="button"
-                aria-label="Next page"
-                disabled={current >= count - 1}
-                onClick={() => setPage(current + 1)}
-              >
-                <i className="bi bi-chevron-right" aria-hidden="true" />
-              </button>
-            </nav>
-          ) : null}
+          <Pager page={current} count={count} onPage={setPage} label="Holdings pages" />
         </div>
       </>
     );
@@ -446,24 +453,81 @@ export function HoldingsCard({ data, loading, error, onRetry, range, onRange, mo
   return (
     <Card
       title="My holdings"
+      titleExtra={!loading && all.length ? <span className={s.count}>({all.length})</span> : null}
       className={s.holdings}
       tools={
-        <>
-          <Segmented
-            options={HOLDING_RANGES}
-            value={range}
-            onChange={onRange}
-            label="Holdings range"
-            small
-          />
-          <Link href="/trading/mock" className={cx(s.link, s.linkBox)}>
-            View full portfolio
-            <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
-          </Link>
-        </>
+        <ActionButton size="sm" href="/trading/mock" iconEnd="bi-box-arrow-up-right">
+          View full portfolio
+        </ActionButton>
       }
     >
       {body}
+    </Card>
+  );
+}
+
+/* ── F · Portfolio overview ─────────────────────────────────────────── */
+
+export function OverviewCard({ data, loading, change, changeLoading, range, custom, mode }) {
+  const t = data?.totals;
+  const facts = [
+    {
+      icon: 'bi-cash-stack',
+      label: 'Cash balance',
+      title: mode === 'linked' ? 'Held at your institution' : undefined,
+      value: <Money value={t?.cashBalance} />,
+    },
+    {
+      icon: 'bi-bar-chart-line',
+      label: 'Total P&L',
+      value:
+        t?.totalPnl == null ? (
+          <span className={s.muted}>{NA}</span>
+        ) : (
+          <Signed value={t.totalPnl}>{fmtSignedMoney(t.totalPnl)}</Signed>
+        ),
+    },
+    { icon: 'bi-briefcase', label: 'Open positions', value: t?.openPositions ?? NA },
+  ];
+  return (
+    <Card title="Portfolio overview" className={s.overview}>
+      {loading ? (
+        <Skeleton rows={4} height={38} gap={20} />
+      ) : (
+        <>
+          <div className={s.current}>
+            <span className={s.factLabel}>
+              <i className="bi bi-wallet2" aria-hidden="true" />
+              Current value
+            </span>
+            <span className={s.currentValue}>
+              <Money value={t?.currentValue} />
+            </span>
+            <span className={s.currentChange}>
+              {change ? (
+                <>
+                  <Signed value={change.pct}>{fmtSignedPct(change.pct)}</Signed>
+                  <Signed value={change.abs}>{fmtSignedMoney(change.abs)}</Signed>
+                </>
+              ) : (
+                <span className={s.muted}>{changeLoading ? 'Loading' : NA}</span>
+              )}
+              <span className={s.muted}>{rangeLabel(range, custom)}</span>
+            </span>
+          </div>
+          <dl className={s.facts}>
+            {facts.map((f) => (
+              <div key={f.label} title={f.title}>
+                <dt className={s.factLabel}>
+                  <i className={`bi ${f.icon}`} aria-hidden="true" />
+                  {f.label}
+                </dt>
+                <dd>{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
     </Card>
   );
 }
@@ -474,57 +538,63 @@ export function ProfitsCard({ data, loading }) {
   const totals = data?.totals;
   const profits = data?.profits;
   let body;
-  if (loading) body = <Skeleton rows={7} height={16} />;
+  if (loading) body = <Skeleton rows={8} height={22} gap={14} />;
   else if (!profits?.rows.length && totals?.totalPnl == null)
     body = <EmptyState icon="bi-bar-chart" message="No positions to show yet." />;
   else
     body = (
-      <>
-        <div className={s.profitTop}>
+      <div className={s.profitBody}>
+        <div className={s.profitSide}>
+          <span className={s.factLabel}>Total profit or loss</span>
           <Signed value={totals?.totalPnl} className={s.profitBig}>
             {fmtSignedMoney(totals?.totalPnl)}
           </Signed>
-          <span className={cx(s.num, s.muted)} style={{ fontSize: 12 }}>
-            {totals?.totalReturnPct == null ? '' : `${fmtSignedPct(totals.totalReturnPct)} total`}
-          </span>
+          {totals?.totalReturnPct == null ? null : (
+            <span className={cx(s.sub, s.profitSub)}>
+              <Signed value={totals.totalReturnPct}>{fmtSignedPct(totals.totalReturnPct)}</Signed>{' '}
+              total return
+            </span>
+          )}
+          <dl className={s.facts}>
+            <div>
+              <dt className={s.factLabel}>Unrealized, open</dt>
+              <dd>
+                <Signed value={profits.unrealized}>{fmtSignedMoney(profits.unrealized)}</Signed>
+              </dd>
+            </div>
+            <div>
+              <dt className={s.factLabel}>Realized, closed</dt>
+              <dd>
+                <Signed value={profits.realized}>{fmtSignedMoney(profits.realized)}</Signed>
+              </dd>
+            </div>
+          </dl>
         </div>
-        {profits.rows.length ? (
-          <ul className={s.bars} aria-label="Unrealized profit and loss by position">
-            {profits.rows.map((r) => (
-              <li key={r.ticker} className={s.bar}>
-                <span style={{ fontWeight: 600 }}>{r.ticker}</span>
-                <span className={s.barTrack} aria-hidden="true">
-                  <span
-                    className={cx(s.barFill, r.pnl < 0 && s.barFillDown)}
-                    style={{ width: `${Math.max(2, r.widthPct)}%` }}
-                  />
-                </span>
-                <Signed value={r.pnl} className={s.barValue}>
-                  {fmtSignedMoney(r.pnl)}
-                </Signed>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={s.note}>Profit by position appears once you hold something.</p>
-        )}
-        {profits.realized != null && Math.abs(profits.realized) >= 0.01 ? (
-          <p className={s.note}>
-            Realized and closed positions:{' '}
-            <Signed value={profits.realized}>{fmtSignedMoney(profits.realized)}</Signed>
-          </p>
-        ) : null}
-        {profits.topWeights.length ? (
-          <div className={s.weights} aria-label="Largest positions by weight">
-            {profits.topWeights.map((w) => (
-              <span key={w.ticker}>
-                <strong>{w.ticker}</strong> {Math.round(w.weightPct)}%{' '}
-                {w.pnl == null ? '' : <Signed value={w.pnl}>{fmtSignedMoney(w.pnl)}</Signed>}
-              </span>
-            ))}
-          </div>
-        ) : null}
-      </>
+        <div className={s.profitChart}>
+          {profits.rows.length ? (
+            <>
+              <h3 className={s.subTitle}>
+                Contribution by holding
+                {profits.count > profits.rows.length
+                  ? `, largest ${profits.rows.length} of ${profits.count}`
+                  : ''}
+              </h3>
+              <ContributionBars
+                label="Unrealized profit and loss by holding"
+                rows={profits.rows.map((r) => ({
+                  key: r.ticker,
+                  label: r.ticker,
+                  value: r.pnl,
+                  valueText: fmtSignedMoney(r.pnl),
+                  detail: `${r.company || r.ticker}: ${fmtSignedPct(r.returnPct)} since purchase, ${r.weightPct.toFixed(1)}% of your portfolio`,
+                }))}
+              />
+            </>
+          ) : (
+            <p className={s.note}>Profit by position appears once you hold something.</p>
+          )}
+        </div>
+      </div>
     );
   return (
     <Card title="Total profits" className={s.profits}>
@@ -535,25 +605,9 @@ export function ProfitsCard({ data, loading }) {
 
 /* ── H · Sector distribution ────────────────────────────────────────── */
 
-function shadeClass(slice, i) {
-  if (slice.isCash) return s.sCash;
-  if (slice.name === 'Other') return s.sOther;
-  return s[`s${Math.min(i, 4)}`];
-}
-
 export function SectorCard({ data, loading }) {
   const sectors = data?.sectors ?? [];
   const total = data?.totals.currentValue;
-  /* Hovering a slice or a legend row lights both (Nov 19, 2026). */
-  const [active, setActive] = useState(null);
-  const arcs = sectors.map((x, i) => ({
-    key: x.name,
-    label: x.name,
-    value: x.value,
-    pct: x.pct,
-    className: shadeClass(x, i),
-  }));
-  const label = sectors.map((x) => `${x.name} ${x.pct}%`).join(', ');
 
   let body;
   if (loading) body = <Skeleton rows={5} height={18} />;
@@ -566,54 +620,24 @@ export function SectorCard({ data, loading }) {
     );
   else
     body = (
-      <div className={s.sectorBody} data-dense={arcs.length > 4 ? 'true' : undefined}>
-        <EzDonut
-          className={s.donut}
-          segments={arcs}
-          size={arcs.length > 4 ? 150 : 180}
-          stroke={arcs.length > 4 ? 18 : 22}
-          active={active}
-          onActiveChange={setActive}
-          ariaLabel={`Sector distribution: ${label}`}
-          renderCenter={(seg) =>
-            seg ? (
-              <>
-                <span className={s.donutLabel}>{seg.label}</span>
-                <span className={s.donutTotal}>{fmtCompactMoney(seg.value)}</span>
-                <span className={s.donutPct}>{seg.pct}%</span>
-              </>
-            ) : (
-              <>
-                <span className={s.donutLabel}>Total</span>
-                <span className={s.donutTotal}>{fmtCompactMoney(total)}</span>
-              </>
-            )
-          }
-        />
-        <ul className={s.legend}>
-          {arcs.map((a) => (
-            <li
-              key={a.key}
-              data-active={active === a.key ? 'true' : undefined}
-              onMouseEnter={() => setActive(a.key)}
-              onMouseLeave={() => setActive(null)}
-            >
-              <span className={cx(s.swatch, a.className)} aria-hidden="true" />
-              <span className={s.legendName}>{a.label}</span>
-              <span className={s.num} style={{ fontWeight: 600 }}>
-                {a.pct}%
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <DonutLegend
+        ariaLabel="Sector distribution"
+        segments={sectors.map((x) => ({
+          key: x.name,
+          label: x.name,
+          value: x.value,
+          pct: x.pct,
+          neutral: x.isCash ? 'cash' : x.name === 'Other' ? 'other' : undefined,
+        }))}
+        centerLabel="Total"
+        centerValue={fmtCompactMoney(total)}
+        segmentValue={(seg) => fmtCompactMoney(seg.value)}
+      />
     );
 
-  const count = data?.sectorCount ?? 0;
   return (
     <Card
       title="Sector distribution"
-      centerTitle
       titleExtra={
         <InfoTip
           label="sector distribution"
@@ -622,13 +646,6 @@ export function SectorCard({ data, loading }) {
       }
       className={s.sectors}
       data-tour="db-sectors"
-      tools={
-        count ? (
-          <span className={s.muted} style={{ fontSize: 12 }}>
-            {count} {count === 1 ? 'sector' : 'sectors'}
-          </span>
-        ) : null
-      }
     >
       {body}
     </Card>
@@ -640,7 +657,7 @@ export function SectorCard({ data, loading }) {
 export function TransactionsCard({ data, loading, mode }) {
   const rows = (data?.transactions ?? []).slice(0, TXN_ROWS);
   let body;
-  if (loading) body = <Skeleton rows={5} height={26} />;
+  if (loading) body = <Skeleton rows={6} height={36} gap={16} />;
   else if (!rows.length)
     body = (
       <EmptyState
@@ -650,60 +667,50 @@ export function TransactionsCard({ data, loading, mode }) {
     );
   else
     body = (
-      <table className={cx(s.table, s.txTable)}>
-        <caption className={s.srOnly}>Most recent trades, newest first</caption>
-        <thead>
-          <tr>
-            <th scope="col">Company</th>
-            <th scope="col" className={s.r}>
+      <Table variant="finance" className={s.txTable}>
+        <caption className={s.srOnly}>Most recent transactions, newest first</caption>
+        <THead>
+          <TR>
+            <TH scope="col">Date</TH>
+            <TH scope="col">Ticker</TH>
+            <TH scope="col">Type</TH>
+            <TH scope="col" numeric>
               Amount
-            </th>
-            <th scope="col" className={s.r}>
-              Date / ID
-            </th>
-          </tr>
-        </thead>
-        <tbody>
+            </TH>
+          </TR>
+        </THead>
+        <TBody>
           {rows.map((t) => (
-            <tr key={t.id}>
-              <td>
-                <span className={s.txCompany}>
-                  <span className={s.txLogo} aria-hidden="true">
-                    {t.ticker?.[0] ?? ''}
-                  </span>
-                  <span className={s.txNames}>
-                    <span className={s.ticker}>{t.ticker}</span>
-                    {t.company && t.company !== t.ticker ? (
-                      <span className={s.txName}>{t.company}</span>
-                    ) : null}
-                  </span>
-                </span>
-              </td>
-              <td className={cx(s.r, s.num, s.txAmount, s[tone(t.amount)])}>
+            <TR key={t.id}>
+              <TD title={`Transaction ${t.ref}`}>{t.date}</TD>
+              <TD className={s.ticker} title={t.company || undefined}>
+                {t.ticker || NA}
+              </TD>
+              <TD>
+                <Badge badge={t.type} />
+              </TD>
+              <TD numeric className={cx(s.strong, s[tone(t.amount)])}>
                 {fmtSignedMoney(t.amount)}
-              </td>
-              <td className={s.r}>
-                <span className={s.txWhen}>
-                  <span className={s.company}>{t.date}</span>
-                  <span className={s.txRef}>{t.ref}</span>
-                </span>
-              </td>
-            </tr>
+              </TD>
+            </TR>
           ))}
-        </tbody>
-      </table>
+        </TBody>
+      </Table>
     );
   return (
-    <Card title="Recent transactions" className={s.txns}>
-      {body}
-      {rows.length ? (
-        <div className={s.cardFoot}>
+    <Card
+      title="Recent transactions"
+      className={s.txns}
+      tools={
+        rows.length ? (
           <Link href="/trading/mock" className={s.link}>
-            View all transactions
+            View all
             <i className="bi bi-arrow-right" aria-hidden="true" />
           </Link>
-        </div>
-      ) : null}
+        ) : null
+      }
+    >
+      {body}
     </Card>
   );
 }

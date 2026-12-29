@@ -12,7 +12,7 @@
 
 .ai-analysis-card {
   border: 1px solid transparent !important;
-  background: var(--card-bg) !important;
+  background: transparent !important;
   border-radius: var(--radius-lg) !important;
   overflow: hidden;
   max-height: min(80vh, 640px);
@@ -385,7 +385,6 @@ body.light-mode .ai-analysis-content .ai-num {
 .ai-table-wrap {
   overflow-x: auto;
   margin: 0.5rem 0 0.75rem;
-  border: 1px solid var(--border-secondary);
   border-radius: var(--radius-md);
 }
 

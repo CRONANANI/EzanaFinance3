@@ -267,10 +267,6 @@
   font-weight: 500;
   color: var(--text-muted);
 }
-.pcx-kpis {
-  padding: 16px 0 20px;
-  border-bottom: 1px solid var(--ez-rule);
-}
 .pcx-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1357,13 +1353,6 @@
   .pcx-rubric-row {
     grid-template-columns: minmax(0, 1fr) 64px 64px 28px;
     gap: 8px;
-  }
-  .pcx-kpis.tcc-kpistrip {
-    grid-template-columns: repeat(2, auto);
-  }
-  .pcx-kpis .tcc-kpi:nth-child(3) {
-    padding-left: 0;
-    border-left: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

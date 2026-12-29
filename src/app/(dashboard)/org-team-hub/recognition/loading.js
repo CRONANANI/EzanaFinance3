@@ -27,11 +27,10 @@ export default function RecognitionLoading() {
       className="dashboard-page-inset ez-canvas tcc-page orc-page"
     >
       <div className="tcc-top">
-        <div className="tcc-kpis">
-          <div className="tcc-kpistrip orc-kpistrip">
+        <div className="ds-smetrics">
+          <div className="ds-smetrics">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="tcc-kpi">
-                <span className="tcc-kpi__icon">{bar(20, 20)}</span>
+              <div key={i} className="ds-smetric">
                 {bar(72, 10)}
                 {bar(48, 16)}
               </div>

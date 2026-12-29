@@ -1,0 +1,31 @@
+/* Semicircular score gauge (ScoreGauge.jsx). Tokens only. */
+.ez-gauge {
+  display: block;
+  flex: none;
+  color: var(--text-muted);
+}
+.ez-gauge.is-up {
+  color: var(--emerald);
+}
+.ez-gauge.is-warn {
+  color: var(--warning);
+}
+.ez-gauge.is-down {
+  color: var(--negative);
+}
+.ez-gauge__track,
+.ez-gauge__value {
+  fill: none;
+  stroke-width: 9;
+}
+.ez-gauge__track {
+  stroke: color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+.ez-gauge__value {
+  stroke: currentColor;
+}
+.ez-gauge__dot {
+  fill: currentColor;
+  stroke: var(--bg-primary);
+  stroke-width: 3;
+}

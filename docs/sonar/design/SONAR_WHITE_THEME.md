@@ -210,3 +210,7 @@ With a dark-mode account, the page, card and text colours were unchanged (comput
 | Board key measures                         |                                                  | ![](screens/after-board-key-measures.jpg)        |
 | Research, mobile                           | ![](screens/before-fashion-390.jpg)              | ![](screens/after-fashion-390.jpg)               |
 | Loading state                              |                                                  | ![](screens/after-loading-1440.jpg)              |
+
+## Dec 28 2026: cards without an outline
+
+Sonar cards follow `docs/EZANA_DESIGN_SYSTEM.md`: the translucent white surface stays, the hairline ring and the shadow are gone (`--sonar-card-shadow: none`, `sonar-white.css` section 3). The `--sonar-border*` tokens remain for controls, table rows, overlays and dividers, and for the reader's high-contrast mode. Primary buttons are emerald, as in the rest of the app. The floating assistant is unchanged.

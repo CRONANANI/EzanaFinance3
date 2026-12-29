@@ -335,14 +335,11 @@
 .inst-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 600px), 1fr));
-  gap: 24px;
+  gap: 40px 32px;
   align-items: stretch;
 }
 .inst-card {
-  background: var(--inst-card-bg);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--inst-card-shadow);
-  padding: 24px;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -823,8 +820,8 @@
   cursor: pointer;
 }
 .inst-chip.is-on {
-  background: var(--inst-ink);
-  color: var(--dsc-bg);
+  background: color-mix(in srgb, var(--emerald) 12%, transparent);
+  color: var(--emerald-text);
 }
 .inst-map-grid {
   display: grid;
@@ -1697,7 +1694,6 @@
   padding: 12px 16px;
   border-radius: var(--radius-md);
   background: var(--inst-card-bg);
-  box-shadow: var(--inst-card-shadow);
 }
 .inst-fp p {
   margin: 0;
@@ -1799,10 +1795,6 @@
    halo rule); on this light sheet the 13F card's depth is its fill plus this
    soft shadow, so the shadow is restated above that rule's specificity. The
    border stays transparent. */
-.ds-shell .inst .inst-card,
-.ds-shell .inst .inst-card:is(:hover, :focus-within) {
-  box-shadow: var(--inst-card-shadow);
-}
 
 /* ── Security X-ray: one left edge (institutional-security-xray-fix) ──────
    Everything in the X-ray starts at the panel's 24px inline padding: the
