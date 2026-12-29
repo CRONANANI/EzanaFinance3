@@ -7,9 +7,11 @@ import { readFileSync } from 'node:fs';
 import {
   PRODUCTION_DATABASE,
   assertHarmlessStaging,
+  keysInPreview,
   unsafeForStaging,
 } from '../src/lib/env-guard/staging.js';
 import { refuse, rows, seed } from './staging/seed.mjs';
+import { ACCOUNTS } from './app-context/accounts.mjs';
 
 const jwt = (ref) => `e.${Buffer.from(JSON.stringify({ ref })).toString('base64url')}.s`;
 const GOOD = {
@@ -58,6 +60,13 @@ test('each setting that could reach production, money or people stops it', () =>
   }
 });
 
+test('a preview says which production keys it was given, by name', () => {
+  const env = { VERCEL_ENV: 'preview', STRIPE_SECRET_KEY: 'sk_live_value', CRON_SECRET: ' ' };
+  assert.deepEqual(keysInPreview(env), ['STRIPE_SECRET_KEY']);
+  assert.deepEqual(keysInPreview({ ...env, VERCEL_ENV: 'production' }), []);
+  assert.deepEqual(keysInPreview(GOOD), [], 'staging has its own rules');
+});
+
 test('the setting on Production by mistake is reported and does not take the site down', () => {
   const said = [];
   const before = console.error;
@@ -88,7 +97,19 @@ test('the made-up data only goes to staging', async () => {
     'x',
   );
   assert.ok(wrote.filter((x) => x.includes('@')).every((x) => x.endsWith('@example.test')));
-  assert.deepEqual(wrote.slice(-4), ['organizations', 'org_members', 'partners', 'admin_users']);
+  assert.deepEqual(
+    wrote.filter((x) => !x.includes('@')),
+    [
+      'organizations',
+      'org_members',
+      'partners',
+      'admin_users',
+      'mock_trades',
+      'org_positions',
+      'org_research_notes',
+      'sonar_research_runs',
+    ],
+  );
 });
 
 test('both councils, a member who left and a removed partner are there', () => {
@@ -96,6 +117,19 @@ test('both councils, a member who left and a removed partner are there', () => {
   assert.equal(r.organizations.length, 2);
   assert.ok(r.org_members.some((m) => !m.is_active));
   assert.ok(r.partners.some((p) => p.status !== 'active'));
+});
+
+test('invented work belongs to made-up accounts, and each council has its own', () => {
+  const r = rows();
+  const people = new Set(ACCOUNTS.map((a) => a.id));
+  for (const t of ['mock_trades', 'org_positions', 'org_research_notes', 'sonar_research_runs']) {
+    assert.equal(new Set(r[t].map((x) => x.id)).size, r[t].length, `${t}: ids`);
+    for (const x of r[t]) assert.ok(people.has(x.user_id || x.author_id || x.added_by_user_id), t);
+  }
+  assert.equal(new Set(r.org_positions.map((x) => x.org_id)).size, 2);
+  /* A council's research, and research from a portfolio, never starts out public. */
+  for (const x of r.sonar_research_runs)
+    if (x.org_id || /portfolio/.test(x.question)) assert.equal(x.report.dataScope.scope, 'private');
 });
 
 test('the server asks before it answers anything', () => {

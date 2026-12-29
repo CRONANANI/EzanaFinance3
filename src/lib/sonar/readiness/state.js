@@ -127,6 +127,9 @@ const HEAVY = 0.03;
 function heavyGap(r) {
   const s = r.completeness?.significance;
   if (!s || s.matched_value_share == null) return null;
+  /* The quarter before must itself be loaded. Against a small part of it, the share says nothing. */
+  const now = Number(r.completeness.filers_indexed ?? r.completeness.eligible);
+  if (now > 0 && Number(s.prior_managers) < now / 2) return null;
   const missing = 1 - Number(s.matched_value_share);
   const big = (s.largest_missing || []).length;
   return missing > HEAVY

@@ -178,7 +178,14 @@ const nextConfig = {
     ];
   },
   images: {
-    formats: ['image/avif', 'image/webp'],
+    /* WebP only (Dec 28 2026). On Echo's artwork WebP at the qualities in lib/echo/images.js is
+       as sharp as AVIF was and converts about twenty times faster, so a new hero is not an
+       empty panel for the first reader of each size. */
+    formats: ['image/webp'],
+    /* The default list jumps from 1200 to 1920 and from 2048 to 3840, so a high-density laptop
+       got either too few pixels or far too many. */
+    deviceSizes: [640, 750, 828, 960, 1080, 1200, 1440, 1600, 1920, 2048, 2560, 2880, 3200, 3840],
+    imageSizes: [16, 32, 48, 64, 96, 128, 192, 256, 320, 384, 480],
     /* Politician portraits and other remote images change rarely; keeping
        the optimised encodes for 30 days means one cold encode per image, not
        one per minute of traffic (the default TTL is 60 seconds). */

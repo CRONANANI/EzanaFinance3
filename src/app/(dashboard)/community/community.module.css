@@ -330,11 +330,6 @@
   position: relative;
 }
 .cv3FeaturedMedia img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
   mask-image: linear-gradient(90deg, transparent, var(--text-primary) 35%);
 }
 .cv3Dots {
@@ -1308,12 +1303,13 @@
 .cv3Attach:hover {
   background: var(--c-wash);
 }
-.cv3Attach img {
+.cv3AttachMedia {
+  position: relative;
   flex: 0 0 auto;
   width: 112px;
   height: 64px;
+  overflow: hidden;
   border-radius: var(--radius-sm);
-  object-fit: cover;
 }
 .cv3AttachIcon {
   display: inline-grid;

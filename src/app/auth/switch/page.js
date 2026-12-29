@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import AuthShell from '@/components/auth/AuthShell';
 import { getAdminClient, getUserClient } from '@/lib/supabase';
-import { sessionIdFromAccessToken } from '@/lib/auth/login-otp';
+import { sessionIdFromAccessToken } from '@/lib/auth/session-signing';
 import { safeInternalPath } from '@/lib/sanitize';
 import {
   CONTEXT_COOKIE,

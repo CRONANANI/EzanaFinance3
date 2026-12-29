@@ -5,7 +5,7 @@ import { disclosureTickers } from '@/lib/disclosures/filings';
 import { governmentTickers } from '@/lib/disclosures/government-revenue';
 import { FACT_VERSIONS, versionsOf } from '@/lib/sec/fact-versions';
 import { getCompanyFacts } from '@/lib/sec/xbrl';
-import { getTickerMap, secRequestCount } from '@/lib/sec-edgar';
+import { getSubmissions, getTickerMap, secRequestCount } from '@/lib/sec-edgar';
 
 /**
  * GET /api/cron/ingest-fact-versions[?tickers=NVDA,AMD]
@@ -61,16 +61,30 @@ async function run(request) {
   const errors = [];
   let companies = 0;
   let written = 0;
-  let restated = 0;
+  let changed = 0;
   for (const ticker of due) {
     if (left() < 20_000) break;
     const cik = cikOf.get(ticker);
     try {
       // eslint-disable-next-line no-await-in-loop
-      const rows = versionsOf(await getCompanyFacts(cik))
+      const [facts, list] = await Promise.all([
+        getCompanyFacts(cik),
+        getSubmissions(cik).catch(() => null),
+      ]);
+      /* When the SEC accepted each recent filing, to the second. Older ones keep the day only. */
+      const recent = list?.filings?.recent;
+      const accepted = new Map(
+        (recent?.accessionNumber || []).map((a, i) => [a, recent.acceptanceDateTime?.[i] || null]),
+      );
+      const rows = versionsOf(facts)
         /* A figure dated before its own period ended is a mistake in the filing, and is not kept. */
         .filter((r) => r.filed_at >= r.period_end)
-        .map((r) => ({ ...r, cik, ticker }));
+        .map((r) => ({
+          ...r,
+          cik,
+          ticker,
+          accepted_at: accepted.get(r.accession_no) || null,
+        }));
       for (let i = 0; i < rows.length; i += 500) {
         // eslint-disable-next-line no-await-in-loop
         const { error } = await admin.from('company_fact_versions').upsert(rows.slice(i, i + 500), {
@@ -81,7 +95,7 @@ async function run(request) {
       readAt[ticker] = new Date().toISOString();
       companies += 1;
       written += rows.length;
-      restated += rows.filter((r) => r.version > 1).length;
+      changed += rows.filter((r) => r.version > 1).length;
     } catch (e) {
       errors.push(`${ticker}: ${e?.message || e}`);
     }
@@ -108,7 +122,7 @@ async function run(request) {
     companies,
     left: all.length - done,
     versions: written,
-    changed_later: restated,
+    changed_later: changed,
     sec_requests: secRequestCount(),
     errors: errors.slice(0, 20),
   });

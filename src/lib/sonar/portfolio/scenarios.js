@@ -33,6 +33,7 @@ export const ANALYSES = [
   'optimize',
   'contracts',
   'congress',
+  'exposures',
   'indexsectors',
 ];
 
@@ -47,6 +48,15 @@ const S = (id, label, re, needs, components, support = 'full', missing = null) =
 });
 
 export const PORTFOLIO_SCENARIOS = [
+  S(
+    'shared_exposure',
+    'What the holdings depend on together',
+    /\b(?:shared?|common|underlying|overlapping|joint)\b.{0,30}\b(?:exposures?|dependenc\w+|customers?|suppliers?|agenc\w+|drivers?)\b|\b(?:depend\w*|rel(?:y|ies)) on (?:the )?same\b|\bsame (?:customers?|suppliers?|agenc\w+|regulat\w+|government)\b|\bexport (?:controls?|rules?|restrictions?)\b|\b(?:customers?|suppliers?|agenc\w+)\b.{0,20}\bin common\b/i,
+    ['contracts', 'exposures'],
+    ['exposures', 'contracts'],
+    'partial',
+    'Counts federal money matched to a ticker and what companies say in their own filings. Suppliers, subcontracts and unnamed customers are not known.',
+  ),
   S(
     'etf_overlap',
     'What the funds hold',
@@ -295,6 +305,7 @@ export const SCENARIO = Object.fromEntries(PORTFOLIO_SCENARIOS.map((s) => [s.id,
 
 /* When a question matches several, the one whose answer the reader came for leads. */
 const LEAD_ORDER = [
+  'shared_exposure',
   'strategy_history',
   'optimization',
   'risk_adjusted',

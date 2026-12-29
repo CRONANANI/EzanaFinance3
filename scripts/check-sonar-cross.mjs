@@ -480,7 +480,7 @@ test('first reported figures: a restatement is a later version, and a past day d
     [
       [1, 100, 'original'],
       [2, 95, 'amended'],
-      [3, 97, 'restated'],
+      [3, 97, 'revised'],
     ],
   );
   const on = (d) => asKnownOn(v, d).map((r) => r.value);
@@ -549,7 +549,7 @@ test('readiness: good for today is not good for the past, and one missing giant 
   assert.deepEqual([f.descriptive.ok, f.history.ok, f.predictive.ok], [true, true, false]);
   assert.ok(suitability({ id: 'congress', state: 'current', says: '' }).predictive.ok);
   assert.ok(!suitability({ id: 'congress', state: 'not_checked' }).descriptive.ok);
-  const q = (share) =>
+  const q = (share, prior) =>
     readinessOf(
       DATASET['13f'],
       {
@@ -567,6 +567,7 @@ test('readiness: good for today is not good for the past, and one missing giant 
               complete: true,
               significance: {
                 matched_value_share: share,
+                prior_managers: prior,
                 largest: 100,
                 largest_missing: [{ cik: '1' }],
               },
@@ -579,6 +580,9 @@ test('readiness: good for today is not good for the past, and one missing giant 
   assert.equal(q(0.995).state, 'current');
   assert.equal(q(0.9).state, 'partially_ingested');
   assert.match(q(0.9).why, /about 10% of last quarter/);
+  /* Against a quarter that is itself hardly loaded, the share says nothing either way. */
+  assert.equal(q(0.9, 90).state, 'partially_ingested');
+  assert.equal(q(0.9, 10).state, 'current');
 });
 
 test('answers: evidence, instructions, drawing and plan limits all carry the link', () => {

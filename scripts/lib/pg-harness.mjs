@@ -382,5 +382,22 @@ export async function startPg({ migrations = [], extraSchema = '' } = {}) {
       rmSync(dir, { recursive: true, force: true });
     }
   };
-  return { sql, file, parallel, stop, readLog: () => readFileSync(path.join(dir, 'log'), 'utf8') };
+  return {
+    sql,
+    /** The same, in another database of this server. */
+    on: (name, text) =>
+      execFileSync(
+        psqlBin,
+        [...base.map((x, i) => (base[i - 1] === '-d' ? name : x)), '-c', text],
+        {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        },
+      ).trim(),
+    file,
+    parallel,
+    stop,
+    url: (name = 'postgres') => `postgresql://postgres@/${name}?host=${dir}&port=${port}`,
+    readLog: () => readFileSync(path.join(dir, 'log'), 'utf8'),
+  };
 }

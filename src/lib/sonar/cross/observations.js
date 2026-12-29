@@ -209,7 +209,9 @@ export const OBSERVERS = {
           panel: 'entity',
           entity: ticker,
           method: 'Recipient name against the SEC register of names, by date',
-          limit: 'Work won before a subsidiary was bought may be counted.',
+          limit: p.entity.deals?.length
+            ? `The company closed ${p.entity.deals.length} ${p.entity.deals.length === 1 ? 'purchase or sale' : 'purchases or sales'} of a business in this time (latest ${p.entity.deals[0].date}). Work won before it owned one may be counted.`
+            : 'Work won before a subsidiary was bought may be counted.',
         }),
       );
     const bought = Number(list(p.capex?.years)[0]?.acquisitions);

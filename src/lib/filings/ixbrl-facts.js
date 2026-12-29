@@ -11,13 +11,25 @@
 import { ixNumber, memberLabel } from '../sec/xbrl.js';
 import { withoutTags } from '../text/without-tags.js';
 
-export const FILING_FACTS_VERSION = 1;
+/* 2 (Dec 29 2026): customers with a share of revenue, and businesses bought, where the filing tags them. */
+export const FILING_FACTS_VERSION = 2;
 
 const DAY = 864e5;
 const AXIS = {
   'us-gaap:StatementBusinessSegmentsAxis': 'segment',
   'srt:ProductOrServiceAxis': 'product',
   'srt:StatementGeographicalAxis': 'geography',
+  'srt:MajorCustomersAxis': 'customer',
+  'us-gaap:BusinessAcquisitionAxis': 'acquisition',
+};
+/* A customer's share says what it is a share of. Only a share of revenue is kept: one of receivables is not one. */
+const SHARE_OF = 'us-gaap:ConcentrationRiskPercentage';
+const BENCHMARK = 'us-gaap:ConcentrationRiskByBenchmarkAxis';
+const RISK = 'us-gaap:ConcentrationRiskByTypeAxis';
+const OF_REVENUE = /Revenue|Sales/;
+const BOUGHT = {
+  'us-gaap:BusinessCombinationConsiderationTransferred1': 'price',
+  'us-gaap:BusinessCombinationPriceOfAcquisitionExpected': 'price_expected',
 };
 const CONSOLIDATION = 'srt:ConsolidationItemsAxis';
 /* A segment's own figure, and the lines that take the segments to the company's total. */
@@ -131,6 +143,12 @@ function subjectOf(dims) {
  *   facts: { kind, metric, axis, member, label, value, unit, span, start, end, concept }
  *   calendar: the fiscal year and quarter this filing says it covers, and when that ended
  */
+function customerShare(c) {
+  const { [BENCHMARK]: of, [RISK]: risk, ...rest } = c.dims;
+  if (!OF_REVENUE.test(of || '') || (risk && !/Customer/.test(risk))) return null;
+  const s = subjectOf(rest);
+  return s?.kind === 'customer' ? s : null;
+}
 export function factsOf(html) {
   const doc = String(html || '');
   const ctx = contextsOf(doc);
@@ -148,19 +166,24 @@ export function factsOf(html) {
     const name = attr('name');
     const result = RESULT_OF[name];
     const debt = name.startsWith('us-gaap:') ? DEBT_OF[name.slice(8)] : null;
-    if (!result && !debt) continue;
+    const other = name === SHARE_OF ? 'share_of_revenue' : BOUGHT[name] || null;
+    if (!result && !debt && !other) continue;
     const c = ctx.get(attr('contextRef'));
     if (!c?.end) continue;
     const span = spanOf(c);
     if (!span) continue;
-    const subject = subjectOf(c.dims);
+    const subject = name === SHARE_OF ? customerShare(c) : subjectOf(c.dims);
     if (!subject || (debt && !result && subject.kind !== 'total')) continue;
+    if (BOUGHT[name] && subject.kind !== 'acquisition') continue;
+    if (!BOUGHT[name] && subject.kind === 'acquisition') continue;
     const value = ixNumber(m[2], m[1]);
     if (value == null) continue;
     const unit = units.get(attr('unitRef')) || null;
-    const metric = result ? result.m : debt;
-    if (RATE.has(metric) ? !(value > 0 && value < 0.3) : unit !== 'USD') continue;
-    const kind = result ? subject.kind : 'debt';
+    const metric = result ? result.m : debt || other;
+    if (metric === 'share_of_revenue') {
+      if (!(value > 0 && value <= 1)) continue;
+    } else if (RATE.has(metric) ? !(value > 0 && value < 0.3) : unit !== 'USD') continue;
+    const kind = result || other ? subject.kind : 'debt';
     const key = [kind, metric, subject.member, span, c.start || '', c.end].join('|');
     const had = best.get(key);
     const rank = result ? result.rank : 0;
@@ -178,7 +201,7 @@ export function factsOf(html) {
       member: subject.member,
       label: subject.member ? label(subject.member) : null,
       value,
-      unit: RATE.has(metric) ? 'rate' : 'USD',
+      unit: RATE.has(metric) ? 'rate' : metric === 'share_of_revenue' ? 'share' : 'USD',
       span,
       start: c.start,
       end: c.end,

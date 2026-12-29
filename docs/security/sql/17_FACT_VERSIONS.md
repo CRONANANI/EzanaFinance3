@@ -1,6 +1,6 @@
 # SQL 17: reported figures as first published, and each later change
 
-**Status: written December 29, 2026. Not run.** Tested on a local database (`npm run test:sonar-cross`).
+**Status: approved. Whether it has run is read from the database (Check) and kept in the private notes.** Tested on a local database (`npm run test:sonar-cross`).
 It adds one table. Nothing that exists is changed. Only the server can read or write it.
 
 `sec_fundamentals` keeps the newest value for a period, so what a reader knew on a past day is lost when a company

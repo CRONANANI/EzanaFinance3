@@ -317,7 +317,8 @@ export const DATASETS = [
       observation: 'period_end',
       known: 'filed_at',
       reporting: 'four to thirteen weeks after the period',
-      revision: 'each later value is kept as its own version, amended or restated',
+      revision:
+        'each later value is its own version: amended, split, or revised where the reason is not known',
       source: 'accession number and tag',
       corporateActions: 'share figures as filed, so a later split shows as a restatement',
       lacks: ['companies outside the list that is read', 'companies that stopped filing'],

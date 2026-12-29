@@ -113,7 +113,7 @@ export function PartnerJoinClient({ token }) {
           <p className="hc-sub">
             {invite.accountExists || signedInAsInvitee
               ? `Partner access is ready for ${invite.email}. Finish below to add it to your Ezana account.`
-              : `Your partner account is set up for ${invite.email}. Choose a password and you are in.`}
+              : `Your partner account is set up for ${invite.email}. Choose a password, then confirm your email address.`}
           </p>
         </div>
       </div>
@@ -213,9 +213,12 @@ export function PartnerJoinClient({ token }) {
             ) : null}
           </form>
         )}
-        <p className="hc-muted" style={{ marginTop: 16 }}>
-          On your first sign-in we email a six-digit code to confirm the address.
-        </p>
+        {invite.accountExists || signedInAsInvitee ? null : (
+          <p className="hc-muted" style={{ marginTop: 16 }}>
+            Next, we email a six-digit code to {invite.email}. Enter it once to confirm the address
+            is yours, and your partner dashboard opens.
+          </p>
+        )}
       </section>
     </div>
   );

@@ -247,6 +247,12 @@ export function factSheet(p) {
     for (const x of p.contracts.rows.slice(0, 3))
       add('share', `${x.ticker} federal contracts over revenue`, x.ofRevenue, { of: x.ticker });
   }
+  if (p.exposures?.status === 'ok')
+    for (const x of p.exposures.rows.slice(0, 4)) {
+      add('share', `Invested value in companies tied to ${x.label}`, x.held);
+      if (x.ofRevenue != null)
+        add('share', `Revenue of the holdings from ${x.label}, by weight`, x.ofRevenue);
+    }
   if (p.attribution?.rows)
     for (const x of [...p.attribution.rows]
       .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))

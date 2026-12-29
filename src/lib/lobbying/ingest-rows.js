@@ -53,7 +53,9 @@ export async function loadFilings(admin, mappedRows) {
   const v = validateBatch(mappedRows);
   if (!v.ok) return { ok: false, loaded: 0, reason: v.reason, flags: v.flags };
   if (!v.load.length) return { ok: true, loaded: 0, reason: null, flags: v.flags };
-  const { error } = await admin.from('lobbying_filings').upsert(v.load, { onConflict: 'uuid' });
+  /* One page can list a filing twice, and one statement cannot write a row twice. The last copy is kept. */
+  const once = [...new Map(v.load.map((r) => [r.uuid, r])).values()];
+  const { error } = await admin.from('lobbying_filings').upsert(once, { onConflict: 'uuid' });
   if (error) return { ok: false, loaded: 0, reason: error.message, flags: v.flags };
-  return { ok: true, loaded: v.load.length, reason: null, flags: v.flags };
+  return { ok: true, loaded: once.length, reason: null, flags: v.flags };
 }

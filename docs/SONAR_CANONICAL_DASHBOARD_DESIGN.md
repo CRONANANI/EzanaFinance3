@@ -2,7 +2,7 @@
 
 **Design authority:** the approved Claude Design artifact "Ezana Sonar exemplary answer:
 semiconductor screen", kept with its screenshot in `docs/sonar/canonical/`
-(`exemplary-semiconductor-screen.html`, `exemplary-semiconductor-screen.png`). It is the
+(`exemplary-semiconductor-screen.png`). It is the
 reference for presentation quality and structure. Its figures are a design sample, never a
 source of financial truth: every value Sonar shows comes from a validated research output.
 

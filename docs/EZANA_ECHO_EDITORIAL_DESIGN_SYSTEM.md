@@ -133,6 +133,10 @@ value become the table). Otherwise the figure is not drawn. It never guesses a v
 - Hover is a convenience. Everything it shows can also be reached by click, keyboard or text.
 - Data hues used for text go through `echoInk()`.
 - An axis never shows a negative tick for data that cannot be negative.
+- Spacing is part of the figure. Each text stays inside its own column, items in a row share one top
+  line, signs (`×`, `→`) sit midway between what they join, and wrapped lines have a line height of 1.3
+  to 1.55. A name never sits on a line, and a drawing has no empty band. After changing a figure
+  component run `npm run echo:figure-audit` at 1890, 1440, 1100 and 390, then look at the pictures.
 
 ### Old articles
 
@@ -151,12 +155,53 @@ redraw an old figure only when the other form keeps every number and the selecto
 
 `check:echo-editorial` runs in CI. Articles published after December 28th, 2026 must pass with no warning.
 
-### Hero images on the Echo home
+### Images
 
-The Article of the Month shows the article's own hero on the Echo home. The home's story list is cached
-across deployments, so which files exist is checked when the page is drawn, never before caching
-(`src/lib/echo/hub-cache.js`). Deploy a new file first, then update the live row. A small copy of the
-photo sits under the full one while it loads.
+The rules for creating, keeping and publishing pictures are in the skill, under "Editorial Image
+Quality, Resolution and Responsive Delivery Standards". How it works:
+
+- **One path.** The master in `public/` goes through the Next.js optimiser to the reader, and is
+  compressed once. Echo has no images in Supabase Storage.
+- **One component.** `EchoImage` with a `placement`. Boxes, crops and quality are in
+  `src/lib/echo/images.js`, from measured layouts. If a layout changes, change its boxes there.
+- **The crop counts.** A 3:2 photo covering a tall phone hero is drawn almost twice as wide as the
+  screen. `echoImageSizes()` asks for that width; plain `100vw` delivered 55% of the pixels needed.
+- **WebP, not AVIF.** On five pieces of Echo art at 1920px, WebP 92 was as sharp as AVIF 90 or sharper and took
+  0.2 to 0.4 seconds to convert, against 4 to 11. The cost is a somewhat larger file.
+- **Which files exist** is checked when a page is drawn, never before the story list is cached
+  (`src/lib/echo/hub-cache.js`), because that cache outlives a deployment.
+- **Social previews** are 1200 x 630 JPEGs named after a hash of the master, so a new hero gets a new address.
+
+Masters under 1920px. They are delivered at their full size, but cannot fill a large hero sharply. Each
+needs a better original from the owner:
+
+| Article                                                | Master      |
+| ------------------------------------------------------ | ----------- |
+| `industries-that-actually-make-money-net-margins-2026` | 385 x 216   |
+| `critical-minerals-reserve-concentration-2026`         | 625 x 350   |
+| `peter-thiel-worldview-2026`                           | 640 x 842   |
+| `trump-portfolio-q1-2026`                              | 700 x 350   |
+| `fiber-optic-cable-ai-boom-benny-fazio`                | 736 x 414   |
+| `stablecoin-settlement-layer-2026`                     | 741 x 269   |
+| `central-bank-gold-cycle-2026`                         | 750 x 409   |
+| `silicon-shield-taiwan-semiconductor-dominance`        | 800 x 445   |
+| `best-sp500-stocks-26-years-2026`                      | 1000 x 600  |
+| `best-performing-commodities-iran-war-2026`            | 1024 x 579  |
+| `dominating-us-stock-market-sectors-through-the-times` | 1024 x 694  |
+| `latam-capital-markets-after-the-cows-2026`            | 1080 x 810  |
+| `post-quantum-portfolios-2026`                         | 1200 x 600  |
+| `acquirers-buy-the-pipeline-not-the-model-2026`        | 1200 x 675  |
+| `moderna-cancer-trial-trump-2026`                      | 1200 x 800  |
+| `yen-carry-trade-unwind-2026`                          | 1260 x 840  |
+| `johnny-mnemonic-tech-consolidation-2026`              | 1280 x 720  |
+| `canada-oil-consolidation-2026`                        | 1366 x 768  |
+| `crypto-legislation-prediction-markets-2026`           | 1488 x 560  |
+| `africa-billion-dollar-companies-2026`                 | 1536 x 1024 |
+| `africa-refining-capacity-dangote-inflection-2026`     | 1536 x 1024 |
+| `nvidia-worlds-second-most-valuable-asset-2026`        | 1536 x 1024 |
+| `tariff-winners-contract-losers-2026`                  | 1800 x 1800 |
+
+No picture at all: `meta-money-machine-checked-2026`, `wall-street-tokenization-ten-weeks-2026`.
 
 ## 6. Adding a chart type
 

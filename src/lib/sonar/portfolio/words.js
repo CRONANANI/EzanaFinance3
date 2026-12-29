@@ -241,6 +241,19 @@ function ownMetrics(p) {
       basis,
     );
   }
+  const x = p.exposures;
+  if (p.scenario.primary === 'shared_exposure' && x?.status === 'ok' && x.rows.length) {
+    const basis = 'Records matched to each ticker, and the companies’ own filings.';
+    add(
+      'together',
+      'In at least one',
+      x.together.held,
+      pct(x.together.held),
+      'of invested value, each company once',
+      basis,
+    );
+    add('unread', 'Nothing on file', x.unread.held, pct(x.unread.held), 'of invested value', basis);
+  }
   const k = p.contracts;
   if (p.scenario.primary === 'contracts' && k?.status === 'ok') {
     const basis = `Federal obligations in fiscal ${k.year} over reported annual revenue.`;
@@ -643,6 +656,13 @@ function missing(p, d, id) {
       p.context.source === 'fund'
         ? 'Add a mandate in the fund settings and Sonar can check the holdings against it.'
         : 'Write one in Mock Trading and Sonar can check the holdings against it.',
+    ],
+    shared_exposure: [
+      p.exposures?.failed
+        ? 'Shared exposures could not be checked'
+        : 'Nothing that several holdings share is on record',
+      p.exposures?.failed ? p.exposures.reason : null,
+      'Federal awards and customer and export statements were looked at. Suppliers, subcontracts and unnamed customers are not known, so this does not rule them out.',
     ],
     contracts: [
       p.contracts?.failed
@@ -1228,6 +1248,37 @@ export function words(p, d, params, focus, intent) {
       if (x.thesis.objective) out.push(`You wrote: “${x.thesis.objective}”`);
       out.push(`${x.checks.map((c) => `${c.label}: ${c.text}`).join('. ')}.`);
       out.push('What would end the thesis is not recorded, so it cannot be checked.');
+      break;
+    }
+    case 'shared_exposure': {
+      const x = p.exposures;
+      const common = x.rows.filter((row) => row.shared);
+      const [a] = common.length ? common : x.rows;
+      headline = !a
+        ? 'No shared customer or rule is on record, but the portfolio has moved with the economy'
+        : common.length
+          ? `${list(a.tickers.slice(0, 4))} share one exposure: ${a.label}`
+          : `One holding is tied to ${a.label}, and no exposure is shared`;
+      if (a)
+        out.push(
+          `${pct(a.held)} of invested value is in companies tied to it${a.ofRevenue == null ? '' : `, and by weight it is ${pct(a.ofRevenue)} of what the holdings sell`}. The first figure is what you hold and not what you could lose.`,
+        );
+      if (a?.whatIf)
+        out.push(
+          `If that spending were a tenth lower and sales followed, the holdings’ revenue would be ${pct(Math.abs(a.whatIf), 2)} lower by weight. That is a what-if about sales, not about prices.`,
+        );
+      if (x.twice.length)
+        out.push(
+          `${list(x.twice.slice(0, 5))} ${x.twice.length === 1 ? 'is' : 'are'} in more than one, so the shares overlap and are not added up.`,
+        );
+      if (x.unread.tickers.length)
+        out.push(
+          `Nothing is on file for ${list(x.unread.tickers.slice(0, 5))} (${pct(x.unread.held)} of invested value)${x.funds.length ? '. Funds are not looked through here' : ''}.`,
+        );
+      if (x.shorts.length)
+        out.push(`Short positions count against the total: ${list(x.shorts.slice(0, 5))}.`);
+      if (x.closed.length)
+        out.push('Federal contracts are not in your plan, so they are left out.');
       break;
     }
     case 'contracts': {

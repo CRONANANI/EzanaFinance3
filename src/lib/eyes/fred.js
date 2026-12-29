@@ -65,3 +65,22 @@ export async function fredObservations(id, start) {
     value: o.value === '.' ? null : Number(o.value),
   }));
 }
+
+/**
+ * Every value a series has had, with the days each was the current one (the source's own archive, ALFRED, on the
+ * same key). For studies of the past: lib/macro/vintages.js picks what was known on a day.
+ */
+export async function fredVintages(id, start) {
+  const j = await fredGet('series/observations', {
+    series_id: id,
+    observation_start: start,
+    realtime_start: '1776-07-04',
+    realtime_end: '9999-12-31',
+  });
+  return (j.observations || []).map((o) => ({
+    date: o.date,
+    value: o.value === '.' ? null : Number(o.value),
+    from: o.realtime_start,
+    to: o.realtime_end,
+  }));
+}

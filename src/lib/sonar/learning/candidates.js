@@ -55,6 +55,7 @@ const LOOK = {
   wrong_denominator: 'Check what the share is a share of, in the evidence and the instruction',
   wasted_request: 'Check why the second round asks a source that has nothing',
   not_opened: 'Check the reading limit for this kind of filing',
+  thin_group: 'Check which companies have no yearly results, and why',
   part_open: 'Check which evidence would settle this objective',
   cut: 'Check the length limit for this depth',
   no_text: 'Check the writer’s failures for this depth',
@@ -94,6 +95,9 @@ function signalsOf(plan, row) {
     if (how === 'failed' || how === 'skipped') add('evidence_acquisition', 'failed', source);
     if (how === 'empty') add('evidence_acquisition', 'empty', source);
   }
+  /* A group of companies of which less than half could be read. */
+  const g = o?.record?.coverage;
+  if (g?.eligible > 0 && g.read < g.eligible / 2) add('evidence_acquisition', 'thin_group', g.kind);
   for (const p of list(o?.parts))
     if (p.state === 'unresolved') add('planning', 'part_open', p.objective);
   if (plan?.writer?.truncated) add('presentation', 'cut', row.depth || 'standard');

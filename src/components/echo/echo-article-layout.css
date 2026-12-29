@@ -20,6 +20,15 @@
   --echo-sticky-top: calc(var(--navbar-height, 64px) + 1.5rem);
 }
 
+/* On a small laptop the globe gives way, not the article: with the full rail the body fell to
+   504px, and every chart's text with it. */
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .echo-article-page {
+    --echo-grail-w: 236px;
+    --echo-gutter: 1.5rem;
+  }
+}
+
 /* Top bar (back link + admin) aligned to the article grid width. */
 .echo-article-topbar {
   max-width: calc(var(--echo-sidebar-w) + var(--echo-gutter) + var(--echo-body-max));

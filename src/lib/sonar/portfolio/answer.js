@@ -37,6 +37,7 @@ import { OBJECTIVE_OF } from './reading.js';
 import { rebalance, shock } from './rebalance.js';
 import { factorExposure, macroSensitivity } from './regress.js';
 import { SCENARIO, analysesFor, asksForChange } from './scenarios.js';
+import { sharedExposures } from './exposures.js';
 import { congressActivity, contractExposure } from './shared.js';
 import {
   attachCandidates,
@@ -690,6 +691,23 @@ export function buildPortfolioAnswer(input) {
       ? contractExposure({ positions, ...extra.contracts })
       : { status: 'none', failed: true, reason: 'the contract records could not be read' }
     : null;
+  const exposures = needs.has('exposures')
+    ? extra.disclosures
+      ? sharedExposures({
+          positions: positions.map((x) => ({
+            ticker: x.ticker,
+            value: x.value,
+            name: x.name,
+            fund: Boolean(c.kinds.get(x.ticker)),
+          })),
+          contracts: extra.contracts,
+          disclosures: extra.disclosures,
+          macro,
+          closed: extra.closed || [],
+          now: new Date(input.readAt),
+        })
+      : { status: 'none', failed: true, reason: 'the filings could not be read' }
+    : null;
   const congress = needs.has('congress')
     ? extra.congress
       ? congressActivity({ positions, ...extra.congress })
@@ -787,6 +805,7 @@ export function buildPortfolioAnswer(input) {
     optimum,
     thesis,
     contracts,
+    exposures,
     congress,
     book: {
       ...wBook,
@@ -877,6 +896,7 @@ function answersIt(p, primary) {
     optimization: p.optimum,
     thesis: p.thesis,
     contracts: p.contracts,
+    shared_exposure: p.exposures,
     congress: p.congress,
     addition: p.screen || { status: p.upgrade ? 'plan' : 'none' },
     strategy_history: p.comparison,
@@ -1181,6 +1201,12 @@ function actionsFor(p, d, intent) {
         'Compare with the benchmark',
         `How does my portfolio compare with ${p.context.benchmark}?`,
       ],
+      shared_exposure: [
+        'stress',
+        'stress_test',
+        'Test a 20% market fall',
+        'Stress test my portfolio: what if the market falls 20%?',
+      ],
       contracts: [
         'sectors',
         'sector_concentration',
@@ -1369,6 +1395,8 @@ function evidenceFor(p, val, extra) {
       `Federal contract awards by company, fiscal ${p.contracts.year}, USAspending`,
       'Ezana dataset',
     );
+  if (p.exposures?.status === 'ok')
+    add('P17', 'Customer and export statements in the companies’ own filings', 'Ezana dataset');
   if (p.congress?.status === 'ok')
     add('P15', `Disclosed congressional trades since ${day(p.congress.since)}`, 'Ezana dataset');
   return e;

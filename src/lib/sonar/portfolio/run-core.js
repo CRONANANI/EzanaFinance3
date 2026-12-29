@@ -21,6 +21,8 @@ import {
 } from '@/lib/portfolio-research/model';
 import { withTimeout } from '@/lib/with-timeout';
 import { buildPortfolioAnswer, portfolioNotice, prepare } from './answer';
+import { datasetsFor } from '../presentation/stored-access';
+import { statements } from '../universe/read';
 import { PORTFOLIO_SOURCES } from './context';
 import { INDEX_FUND } from './lookthrough';
 import { planPortfolio } from './plan';
@@ -240,6 +242,13 @@ async function readThesis(admin, book, access) {
     .eq('is_active', true)
     .limit(1);
   return cleanThesis(data?.[0], 'mock');
+}
+
+/** Without a plan to read, the answer is no. */
+function mayReadContracts(plan) {
+  if (!plan) return false;
+  const datasets = datasetsFor(plan, 'standard');
+  return !datasets || datasets.includes('gov-contracts');
 }
 
 /** Federal awards by company for the last complete fiscal year, and reported revenue. */
@@ -493,48 +502,53 @@ export async function runPortfolioResearch({
   const proxy = needs.has('indexsectors') ? INDEX_FUND[intent.benchmark] || null : null;
 
   /* Everything that does not depend on the diagnosis loads together. */
-  const [closes, homeOf, dividends, macro, thesis, contracts, congress, funds] = await Promise.all([
-    clock(
-      'prices',
-      loadCloses(
-        [
-          ...benchmarks,
-          intent.benchmark,
-          ...tickers.slice(0, MAX_HOLDINGS),
-          ...traded,
-          ...(risk && needs.has('factors') ? FACTOR_TICKERS : []),
-        ],
-        from,
-        to,
-        deadline,
-        getCloses,
-        consolidated,
+  /* A shared exposure is made from the contract records, so it needs the plan they need. */
+  const closed =
+    needs.has('exposures') && !mayReadContracts(access.entitlements) ? ['gov-contracts'] : [];
+  const [closes, homeOf, dividends, macro, thesis, contracts, congress, funds, disclosures] =
+    await Promise.all([
+      clock(
+        'prices',
+        loadCloses(
+          [
+            ...benchmarks,
+            intent.benchmark,
+            ...tickers.slice(0, MAX_HOLDINGS),
+            ...traded,
+            ...(risk && needs.has('factors') ? FACTOR_TICKERS : []),
+          ],
+          from,
+          to,
+          deadline,
+          getCloses,
+          consolidated,
+        ),
       ),
-    ),
-    needs.has('home') ? soft(readHomes(admin, held), {}) : {},
-    needs.has('income') && getDividends
-      ? clock('dividends', soft(readDividends(getDividends, held, now, deadline), {}))
-      : {},
-    getMacro && (needs.has('macro') || needs.has('riskfree'))
-      ? clock('macro', soft(readMacro(getMacro, needs, from), {}))
-      : {},
-    /* A recorded thesis is read when it is asked about, or when changes are proposed. */
-    needs.has('thesis') || needs.has('candidates')
-      ? soft(readThesis(admin, book, access), null)
-      : null,
-    needs.has('contracts') ? soft(readContracts(admin, held, now), null) : null,
-    needs.has('congress') ? soft(readCongress(admin, held, now), null) : null,
-    needs.has('lookthrough')
-      ? soft(
-          readFundHoldings(admin, [
-            ...new Set([proxy, ...ownFunds, wantsStocks && 'IVV'].filter(Boolean)),
-          ]),
-          {},
-        )
-      : wantsStocks
-        ? soft(readFundHoldings(admin, ['IVV']), {})
+      needs.has('home') ? soft(readHomes(admin, held), {}) : {},
+      needs.has('income') && getDividends
+        ? clock('dividends', soft(readDividends(getDividends, held, now, deadline), {}))
         : {},
-  ]);
+      getMacro && (needs.has('macro') || needs.has('riskfree'))
+        ? clock('macro', soft(readMacro(getMacro, needs, from), {}))
+        : {},
+      /* A recorded thesis is read when it is asked about, or when changes are proposed. */
+      needs.has('thesis') || needs.has('candidates')
+        ? soft(readThesis(admin, book, access), null)
+        : null,
+      needs.has('contracts') && !closed.length ? soft(readContracts(admin, held, now), null) : null,
+      needs.has('congress') ? soft(readCongress(admin, held, now), null) : null,
+      needs.has('lookthrough')
+        ? soft(
+            readFundHoldings(admin, [
+              ...new Set([proxy, ...ownFunds, wantsStocks && 'IVV'].filter(Boolean)),
+            ]),
+            {},
+          )
+        : wantsStocks
+          ? soft(readFundHoldings(admin, ['IVV']), {})
+          : {},
+      needs.has('exposures') ? soft(statements(admin, held), null) : null,
+    ]);
 
   if (book.source === 'mock') {
     const h = await mockHistory(book, closes, now);
@@ -563,6 +577,8 @@ export async function runPortfolioResearch({
     macro,
     thesis,
     contracts,
+    disclosures,
+    closed,
     congress,
     funds,
     indexFund,

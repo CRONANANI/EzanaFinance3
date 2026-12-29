@@ -217,7 +217,6 @@ Also fixed: the Learning badges page had lost its grid and its names were unread
 | `/auth/partner/apply/verify`                    | Outside the system (public, sign-in, editorial or document page). Buttons only. |
 | `/auth/partner/signin`                          | Outside the system (public, sign-in, editorial or document page). Buttons only. |
 | `/auth/reset-password`                          | Outside the system (public, sign-in, editorial or document page). Buttons only. |
-| `/auth/sign-in-code`                            | Outside the system (public, sign-in, editorial or document page). Buttons only. |
 | `/auth/signin`                                  | Outside the system (public, sign-in, editorial or document page). Buttons only. |
 | `/auth/signin/backtest`                         | Outside the system (public, sign-in, editorial or document page). Buttons only. |
 | `/auth/signup`                                  | Outside the system (public, sign-in, editorial or document page). Buttons only. |

@@ -377,9 +377,11 @@ const SAMPLES = {
   overview: 'Tell me about my portfolio',
   contracts: 'How exposed is my portfolio to government spending?',
   congress: 'Has Congress been trading my holdings?',
+  shared_exposure: 'Which of my holdings share the same customers?',
   risk_adjusted: 'What is the Sharpe ratio of my portfolio?',
   addition: 'Which investments would add different economic exposures to my portfolio?',
 };
+const { sharedExposures } = await import('../src/lib/sonar/portfolio/exposures.js');
 test('every scenario is reached, answers, and says what it cannot calculate', () => {
   for (const s of PORTFOLIO_SCENARIOS) {
     const p = ask(SAMPLES[s.id], REFERENCE());
@@ -1317,6 +1319,51 @@ test('government spending: shared customers and dependence come from matched awa
   assert.equal(p.contracts.rows[0].ofRevenue, 0.3);
   assert.deepEqual(p.contracts.common.tickers, ['TKA', 'TKB']);
   assert.ok(!JSON.stringify(p.contracts).includes('SOMEONE'));
+});
+
+test('shared exposures: four figures kept apart, one company counted once, and a plan without contracts', () => {
+  const [A, B] = REFERENCE().book.positions.map((x) => x.ticker);
+  const dod = (ticker, total_amount) => ({
+    ticker,
+    awarding_agency: 'Department of Defense',
+    total_amount,
+  });
+  const say = (party, quote) => ({ kind: 'customer_concentration', party, quote });
+  const x = sharedExposures({
+    positions: [
+      { ticker: 'AA', value: 600 },
+      { ticker: 'BB', value: 300 },
+      { ticker: 'SH', value: -50 },
+      { ticker: 'FF', value: 50, fund: true },
+    ],
+    contracts: {
+      year: 2026,
+      contracts: [dod('AA', 50), dod('BB', 10)],
+      revenue: {
+        AA: { value: 100, periodEnd: '2026-06-30' },
+        BB: { value: 100, periodEnd: '2026-06-30' },
+      },
+    },
+    disclosures: { AA: [say('the U.S. government', 'Half of sales are to the government.')] },
+    now: new Date('2026-12-29'),
+  });
+  const agency = x.rows.find((r) => r.family === 'agency');
+  /* 600 + 300 of 1,000 gross; 0.6 x 50% + 0.3 x 10% of sales; a tenth of that. */
+  assert.deepEqual([agency.held, agency.ofRevenue, agency.whatIf], [0.9, 0.33, -0.033]);
+  assert.equal(x.rows.find((r) => r.family === 'customer').ofRevenue, null, 'not a figure it gave');
+  assert.equal(x.together.held, 0.9, 'AA is in two and counted once');
+  assert.deepEqual([x.twice, x.shorts, x.funds], [['AA'], ['SH'], ['FF']]);
+  assert.deepEqual([x.unread.tickers, x.unread.held], [['SH', 'FF'], 0.1]);
+  const a = REFERENCE();
+  a.disclosures = {
+    [A]: [say('the U.S. government', 'q')],
+    [B]: [say('the U.S. government', 'q')],
+  };
+  a.closed = ['gov-contracts'];
+  const p = ask(SAMPLES.shared_exposure, a);
+  assert.match(p.headline, /share one exposure/);
+  assert.match(p.summary.join(' '), /not what you could lose/);
+  assert.match(p.summary.join(' '), /not in your plan/);
 });
 
 test('Congress: only trades in the holdings, as counts', () => {

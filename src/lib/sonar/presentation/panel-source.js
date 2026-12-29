@@ -50,6 +50,11 @@ export const PANEL_SOURCE = {
   attention: 'public_attention',
   federalRules: 'federal_rules',
   predictionMarkets: 'prediction_markets',
+  /* Phase VII-B: the same datasets, read for a group of companies at once (universe/read.js). */
+  universe: 'company_financials',
+  universeContracts: 'contracts_history',
+  universePositions: 'holder_positioning',
+  universeCongress: 'congress_company',
 };
 /* Worked out from other panels: each entry inside names its own sources (reasoning/assess.js,
    scenario/run.js). */

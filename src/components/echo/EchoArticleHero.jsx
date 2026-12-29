@@ -12,7 +12,7 @@
  * article's own stat grid, which the body then skips.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
+import { EchoImage } from '@/components/echo/EchoImage';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
@@ -301,7 +301,6 @@ export function EchoArticleHero({
   articleTags,
   articleTracker,
 }) {
-  const remote = Boolean(image?.src && /^https?:\/\//.test(image.src));
   const heroRef = useRef(null);
   useHeaderEdges(heroRef);
   return (
@@ -314,17 +313,12 @@ export function EchoArticleHero({
         </div>
         {image && (
           <figure className={`eah-media${image.whole ? ' eah-media--whole' : ''}`}>
-            <Image
+            <EchoImage
+              placement="article-hero"
               src={image.src}
               alt={image.alt}
-              fill
+              position={image.position}
               priority
-              unoptimized={remote}
-              /* The image now bleeds to the window's right edge (about 60% of
-                 the window), and is encoded at quality 90 so photos stay crisp. */
-              sizes="(max-width: 1024px) 100vw, 62vw"
-              quality={90}
-              style={{ objectFit: 'cover', objectPosition: image.position || '50% 50%' }}
             />
           </figure>
         )}

@@ -1,3 +1,4 @@
+import { articleHeaderImage } from '@/lib/echo/article-header';
 import { NextResponse } from 'next/server';
 import { requireUser, getCurrentUser, getUserClient, getLazyAdminClient } from '@/lib/supabase';
 import { awardXP } from '@/lib/rewards';
@@ -75,7 +76,12 @@ async function buildAttachment(admin, user, type, raw) {
       .eq('article_status', 'published')
       .maybeSingle();
     if (!art) return { error: 'That Echo article was not found.' };
-    const img = art.hero_image?.src || art.cover_image_url || null;
+    /* The picture the article itself shows, or none: never a path with no file behind it. */
+    const img = articleHeaderImage({
+      slug: art.article_slug,
+      heroImage: art.hero_image,
+      coverImage: art.cover_image_url,
+    })?.src;
     return {
       attachment: {
         kind: 'echo',

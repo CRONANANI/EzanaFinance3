@@ -40,19 +40,19 @@ production project, so a separate project is the safer choice.
 
 ## Settings that keep it harmless
 
-| Setting                                                                               | Staging value                                                          |
-| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`, both Supabase keys                                        | The staging project                                                    |
-| `STRIPE_SECRET_KEY`, price ids, webhook secret                                        | Test mode only (`sk_test_`)                                            |
-| `PLAID_ENV`                                                                           | `sandbox`                                                              |
-| `ALPACA_BROKER_BASE_URL`                                                              | The Alpaca sandbox address                                             |
-| `RESEND_API_KEY`                                                                      | `re_staging_off`, so nothing can be delivered                          |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and its private key                                    | Not set                                                                |
-| `CRON_SECRET`                                                                         | Its own. Vercel runs schedules in production only, so jobs run by hand |
-| `APP_CONTEXT_SECRET`, `ADMIN_LOCK_SECRET`, `LOGIN_OTP_SECRET`, `TOKEN_ENCRYPTION_KEY` | New values                                                             |
-| `NEXT_PUBLIC_SITE_URL`                                                                | `https://staging.ezana.world`                                          |
-| `FMP_SAMPLE_MODE`                                                                     | `demo`                                                                 |
-| `ADMIN_MFA_ENFORCED`                                                                  | `true`, to rehearse it before production                               |
+| Setting                                                           | Staging value                                                          |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`, both Supabase keys                    | The staging project                                                    |
+| `STRIPE_SECRET_KEY`, price ids, webhook secret                    | Test mode only (`sk_test_`)                                            |
+| `PLAID_ENV`                                                       | `sandbox`                                                              |
+| `ALPACA_BROKER_BASE_URL`                                          | The Alpaca sandbox address                                             |
+| `RESEND_API_KEY`                                                  | `re_staging_off`, so nothing can be delivered                          |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and its private key                | Not set                                                                |
+| `CRON_SECRET`                                                     | Its own. Vercel runs schedules in production only, so jobs run by hand |
+| `APP_CONTEXT_SECRET`, `ADMIN_LOCK_SECRET`, `TOKEN_ENCRYPTION_KEY` | New values                                                             |
+| `NEXT_PUBLIC_SITE_URL`                                            | `https://staging.ezana.world`                                          |
+| `FMP_SAMPLE_MODE`                                                 | `demo`                                                                 |
+| `ADMIN_MFA_ENFORCED`                                              | `true`, to rehearse it before production                               |
 
 **`EZANA_ENV=staging` is required.** With it the server refuses to start while any of these settings could
 reach production, real money or real people (`src/lib/env-guard/staging.js`, `npm run test:staging`).
@@ -74,11 +74,10 @@ countries) may be loaded again from its source.
 ## Steps, after a yes
 
 1. Create the Supabase project. Region us-west-2, Postgres 17, Micro.
-2. Load the structure without any rows: a schema-only dump of production (`supabase db dump`, which
-   leaves data out by default). The 360 files in `supabase/migrations` do not rebuild production by
-   themselves, since some changes were made by hand, so the dump is the starting point. From then on
-   every change is a file and runs on staging first.
-3. Compare rules, functions and permissions of both databases with one query. They must match.
+2. GitHub, Settings, Environments, `staging`: only the branch `main`, with two secrets: `PRODUCTION_READ_DB_URL` (a database
+   user that may only read the structure) and `TARGET_DB_URL` (the new project).
+3. Actions, "Database structure", Run workflow, **copy**. It reads the structure of production in a read-only session,
+   without a row, builds the empty project, and compares rules, functions and permissions of both. They must match.
 4. `node scripts/staging/seed.mjs`: the made-up accounts and councils. It refuses to run on anything but staging.
 5. In Vercel: Settings, Environments, Create `staging`, follow the branch `staging`, add the
    settings above and the domain, and keep Deployment Protection on.

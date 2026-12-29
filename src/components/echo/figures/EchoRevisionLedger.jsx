@@ -14,10 +14,10 @@ import { EchoFigureShell } from './EchoFigureShell';
  */
 
 function pctFor(v, domainMax, scale) {
-  if (!domainMax) return 6;
+  if (!domainMax) return 0;
   const norm =
     scale === 'linear' ? Math.abs(v) / domainMax : Math.sqrt(Math.abs(v)) / Math.sqrt(domainMax);
-  return 6 + Math.min(1, norm) * 88;
+  return Math.min(1, norm) * 100;
 }
 
 export function EchoRevisionLedger({
@@ -67,8 +67,8 @@ export function EchoRevisionLedger({
           const afterPct = hasBoth
             ? pctFor(r.after, domainMax, scale)
             : pctFor(Number.isFinite(r.delta) ? r.delta : 0, domainMax, scale);
-          const barLeft = hasBoth ? Math.min(beforePct, afterPct) : 6;
-          const barWidth = hasBoth ? Math.abs(afterPct - beforePct) : Math.max(0, afterPct - 6);
+          const barLeft = hasBoth ? Math.min(beforePct, afterPct) : 0;
+          const barWidth = hasBoth ? Math.abs(afterPct - beforePct) : afterPct;
           const active = open === i;
 
           return (

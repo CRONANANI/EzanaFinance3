@@ -245,15 +245,16 @@ const OUTCOME = new Set([
 ]);
 const LINKING =
   /\b(?:relat\w*|connect\w*|link\w*|between|affect\w*|impact\w*|influenc\w*|translat\w*|drive[ns]?|driving|depend\w*|expos\w*|correlat\w*|follow\w*|lead(?:s|ing)? to|reflect\w*|explain\w*|alongside|beside|against|versus|vs\.?|compar\w*|consisten\w*|match\w*|around|before|after|show(?:s|ing)? up|mean for|matter\w*|hurt\w*|help\w*|risk\w*)\b/i;
-/* Two datasets that no capability had until now, by what they are and not by a company or a product. */
+/* Capabilities recognised by what the question means by them (research-capabilities.js `byRule`), whatever dataset
+   or website it names. */
 const NAMED = [
   [
     'consumer_attention',
-    /\b(?:search (?:interest|attention|trends?)|public attention|page ?views|wikipedia|consumer (?:demand|interest|attention|spending|credit))\b/i,
+    /\b(?:search (?:interest|attention|trends?|volume)|public (?:attention|interest)|page ?views|wikipedia|consumer (?:demand|interest|attention|spending|credit)|(?:brand|product) (?:interest|popularity|buzz|awareness)|(?:people|consumers|shoppers|customers) (?:are )?(?:look\w* up|searching for|reading about|talking about|interested in|losing interest|curious)|(?:interest|popularity) (?:in|of) (?:its|the|their) (?:brands?|products?|shows?|apps?))\b/i,
   ],
   [
     'event_expectations',
-    /\b(?:prediction markets?|betting markets?|polymarket|kalshi|market[- ]implied)\b/i,
+    /\b(?:prediction markets?|betting markets?|polymarket|kalshi|bettors?|(?:the |market )?odds (?:of|that|on|for)|market[- ]implied (?:odds|probabilit\w+|chances?)|(?:markets?|traders) (?:are )?(?:pricing|giving|putting) .{0,30}\b(?:chance|odds|probability))\b/i,
   ],
 ];
 

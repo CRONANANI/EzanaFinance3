@@ -5,7 +5,6 @@ import { ReactionBar } from '@/components/ui/reaction-bar-clean';
 import { OtpInput } from '@/components/ui/otp-input-clean';
 import { NotificationStack } from '@/components/ui/notification-stack-clean';
 import '@/components/nav/notification-tray.css';
-import '@/components/auth/sign-in-code.css';
 
 /* Sample content for layout QA only; never shown to readers. */
 const NOTICES = [
@@ -84,9 +83,9 @@ export default function AffectClient() {
       </section>
       <section data-qa="otp">
         <h2>OTP Input</h2>
-        <div className="ez-code-card">
-          <h1 className="ez-code-title">Check your email</h1>
-          <p className="ez-code-text">
+        <div style={{ maxWidth: 420, textAlign: 'center' }}>
+          <h1>Check your email</h1>
+          <p>
             We sent a 6-digit code to <strong>no••@ezana.world</strong>.
           </p>
           <OtpInput

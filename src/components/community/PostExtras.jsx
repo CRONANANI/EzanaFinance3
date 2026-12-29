@@ -9,6 +9,7 @@
  *                   drawn from real daily closes (stock-candles). If there is
  *                   no data the chart is omitted: no placeholder curve.
  */
+import { EchoImage } from '@/components/echo/EchoImage';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import s from '@/app/(dashboard)/community/community.module.css';
@@ -24,8 +25,9 @@ export function PostAttachment({ attachment }) {
     return (
       <Link href={attachment.url} className={s.cv3Attach}>
         {attachment.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={attachment.image} alt="" loading="lazy" decoding="async" />
+          <span className={s.cv3AttachMedia}>
+            <EchoImage placement="thumbnail" src={attachment.image} />
+          </span>
         ) : null}
         <span className={s.cv3AttachText}>
           <span className={s.cv3AttachKind}>

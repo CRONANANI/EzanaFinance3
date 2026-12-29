@@ -10,6 +10,8 @@ import { readFileSync } from 'node:fs';
 import { startPg } from './lib/pg-harness.mjs';
 import { catalogueSql } from './lib/live-catalogue.mjs';
 import { readList } from './protected-resources.mjs';
+import { rows } from './staging/seed.mjs';
+import { ACCOUNTS } from './app-context/accounts.mjs';
 import { pageDigest, publicContentOf, publicPageOf } from '../src/lib/sonar/publication.js';
 import { publicSnapshot } from '../src/lib/sonar/workspace.js';
 /* SQL 9 and SQL 11 (the count of Sonar's model calls) have their own local database and file: scripts/check-sonar-model-usage.mjs. */
@@ -21,6 +23,8 @@ import './check-filing-states.mjs';
 import './check-filing-facts.mjs';
 /* SQL 17 (figures as first reported) and SQL 18 (which 13F managers are missing). */
 import './check-sonar-cross.mjs';
+/* SQL 19. */
+import './check-sonar-universe.mjs';
 
 const at = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const blocks = (file, head) => {
@@ -1805,45 +1809,42 @@ test('SQL 7: an archived council is closed to its members, and opening it gives 
   );
 });
 
-test('SQL 13: sign-in codes: nobody is newly asked, and only the server reads or changes anything', (t) => {
+test('the made-up staging data fits the real tables and their rules', (t) => {
   if (need(t)) return;
-  const [r] = blocks('13_SIGN_IN_CODES', 'Run');
-  const [before] = blocks('13_SIGN_IN_CODES', 'Before');
-  assert.equal(db(before), '0|f');
-  db(r);
-  db(r);
-  assert.equal(db(blocks('13_SIGN_IN_CODES', 'Check')[0]), '0|0|f|f|t');
-  assert.equal(db('select count(*) from second_step_gaps()'), '0', 'on the list');
-  const me = `id = '${P.personal}'`;
-  assert.equal(
-    last(db(`${actor('personal')} select login_otp_enabled from profiles where ${me}`)),
-    'f',
-    'the middleware reads it as the person',
+  const all = rows();
+  const lit = (x) => `$j$${JSON.stringify(x)}$j$`;
+  const users = ACCOUNTS.map((a) => `('${a.id}', '${a.email}')`).join(',');
+  const parts = [
+    'organizations',
+    'org_members',
+    'org_positions',
+    'org_research_notes',
+    'mock_trades',
+    'sonar_research_runs',
+  ].map((table) => {
+    const cols = [...new Set(all[table].flatMap((x) => Object.keys(x)))].join(', ');
+    return `insert into public.${table} (${cols}) select ${cols} from json_populate_recordset(null::public.${table}, ${lit(all[table])});`;
+  });
+  db(
+    `begin; insert into auth.users (id, email) values ${users} on conflict do nothing; ${parts.join('\n')} rollback;`,
   );
-  for (const set of ['login_otp_enabled = true', 'login_otp_first_verified_at = null'])
+});
+
+test('SQL 20: two counts for the security watch, for the server only', (t) => {
+  if (need(t)) return;
+  const [r] = blocks('20_WATCH_FACTS', 'Run');
+  assert.equal(db(blocks('20_WATCH_FACTS', 'Before')[0]), '0');
+  db(r);
+  db(r);
+  assert.equal(db(blocks('20_WATCH_FACTS', 'Check')[0]), 'f|f|t|{"waiting": 0, "jobs_failed": 0}');
+  for (const who of ['visitor', 'personal', 'owner'])
     assert.throws(
-      () => db(`${actor('personal')} update profiles set ${set} where ${me}`),
+      () => db(`${actor(who)} select security_watch_facts()`),
       /permission denied/,
-      set,
+      who,
     );
-  assert.equal(act('service', `update profiles set login_otp_enabled = true where ${me}`), 1);
-  assert.throws(
-    () => db(`${actor('personal')} select * from auth_login_codes`),
-    /permission denied/,
-  );
-  act(
-    'service',
-    `insert into auth_login_codes (user_id, code_hash, expires_at) values ('${P.personal}', 'x', now())`,
-  );
-  /* A new account is not asked, until the owner decides so. */
-  assert.equal(
-    db(
-      `select column_default is not null from information_schema.columns where table_name = 'profiles' and column_name = 'login_otp_first_verified_at'`,
-    ),
-    't',
-  );
-  db(blocks('13_SIGN_IN_CODES', 'If something breaks')[0]);
-  assert.equal(db('select count(*) from profiles where login_otp_enabled'), '0');
+  assert.equal(last(db(`${actor('service')} select security_watch_facts()->>'waiting'`)), '0');
+  assert.equal(db('select count(*) from second_step_gaps()'), '0', 'still on the list');
 });
 
 test('SQL 7: records are kept until their date, a hold outlasts everything, and every decision stays', (t) => {

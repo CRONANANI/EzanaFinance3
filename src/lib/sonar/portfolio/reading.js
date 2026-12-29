@@ -28,6 +28,7 @@ export const OBJECTIVE_OF = {
   geography: 'portfolio_exposure',
   asset_class: 'portfolio_exposure',
   contracts: 'portfolio_exposure',
+  shared_exposure: 'portfolio_exposure',
   congress: 'portfolio_exposure',
   income: 'portfolio_income',
   liquidity: 'portfolio_income',

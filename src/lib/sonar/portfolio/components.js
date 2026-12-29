@@ -301,6 +301,19 @@ export const PORTFOLIO_COMPONENTS = {
     [],
     (p) => (p.contracts?.status === 'ok' ? null : 'none on record'),
   ),
+  exposures: C(
+    'What several holdings share',
+    ['exposures.rows[].{held,ofRevenue,tieLabel}'],
+    '1 exposure on record',
+    'Says that none is on record.',
+    'Table with row and column headers.',
+    ['compact', 'full'],
+    [],
+    (p) =>
+      p.exposures?.status === 'ok' && (some(p.exposures.rows) || some(p.exposures.links))
+        ? null
+        : 'none on record',
+  ),
   congress: C(
     'Congressional trades',
     ['congress.rows'],

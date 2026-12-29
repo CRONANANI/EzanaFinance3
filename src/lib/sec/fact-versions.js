@@ -7,14 +7,41 @@
  */
 import { METRICS } from './concept-map.js';
 
-export const FACT_VERSIONS = 1;
+/* 2 (Dec 29 2026): a later value is called restated only by a person. See change(). */
+export const FACT_VERSIONS = 2;
 const FORMS = /^(?:10-K|10-Q|20-F|40-F)(?:\/A|T)?$/;
 const DAY = 864e5;
+const fresh = (f) => (Date.parse(f.filed) - Date.parse(f.end)) / DAY <= 130;
 const span = (f) => {
   if (!f.start) return 'instant';
   const d = Math.round((Date.parse(f.end) - Date.parse(f.start)) / DAY);
   return d >= 350 && d <= 380 ? 'annual' : d >= 80 && d <= 100 ? 'quarter' : null;
 };
+
+/* 1,235,000 in a later report is 1,234,567 rounded, and not another figure. */
+function onlyRounded(value, last) {
+  const zeros = /0*$/.exec(String(Math.abs(Math.trunc(value))))[0].length;
+  const unit = 10 ** zeros;
+  return zeros >= 3 && Math.round(last / unit) * unit === value;
+}
+const SPLITS = [1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 40, 50, 100];
+const whole = (x) => SPLITS.some((n) => Math.abs(x / n - 1) < 0.005);
+/**
+ * What a later value is, as far as the filing shows it. A changed comparison has many reasons (a business that was
+ * sold, a new accounting rule, a correction), and the file names none. It is `revised`, and never `restated`: that
+ * word is left for a person who has read why.
+ */
+function change({ form, unit, value, last }) {
+  if (/\/A$/.test(form)) return 'amended';
+  if (
+    /shares?/i.test(unit) &&
+    last > 0 &&
+    value > 0 &&
+    (whole(value / last) || whole(last / value))
+  )
+    return 'split';
+  return 'revised';
+}
 
 /**
  * @param {object} facts  SEC companyfacts JSON
@@ -56,7 +83,7 @@ export function versionsOf(facts, { metrics = null, since = '2015-01-01' } = {})
         for (const f of sorted) {
           const value = Number(f.val);
           /* The same figure repeated in a later report is not a new version of it. */
-          if (last !== null && value === last) continue;
+          if (last !== null && (value === last || onlyRounded(value, last))) continue;
           version += 1;
           out.push({
             concept: m.key,
@@ -70,7 +97,11 @@ export function versionsOf(facts, { metrics = null, since = '2015-01-01' } = {})
             form: f.form,
             accession_no: f.accn,
             filed_at: f.filed,
-            change: version === 1 ? 'original' : /\/A$/.test(f.form) ? 'amended' : 'restated',
+            change:
+              version === 1 ? 'original' : change({ form: f.form, unit: m.unit, value, last }),
+            /* The file gives the fiscal year of the report, which is the period's own only in its first one. */
+            fiscal_year: version === 1 && fresh(f) ? Number(f.fy) || null : null,
+            fiscal_period: version === 1 && fresh(f) ? f.fp || null : null,
           });
           last = value;
         }

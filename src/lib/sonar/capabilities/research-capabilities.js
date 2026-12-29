@@ -19,6 +19,7 @@
  *   views       panel views that can draw it (presentation/panel-components.js)
  *   forward     its result rests on assumptions (scenario/). It is chosen by rules (scenario/ask.js) and
  *               not by meaning, so it has no description to match
+ *   byRule      it is recognised by words for its meaning, not by a description. `establishes` says what it shows
  *   gap         a limit of the capability itself; `available: false` when nothing here does it
  *
  * Maturity, plan restrictions and data dependencies are derived from the registries that run the
@@ -534,6 +535,25 @@ export const RESEARCH_CAPABILITIES = [
     ['company_financials', 'estimates', 'capex_monetization'],
     { calculates: ['a conditional price, its present value, price return and total return'] },
   ),
+  /* Two datasets with a meaning of their own. They are recognised by rule (cross/themes.js NAMED): a description
+     here would change what every question is compared with, and that needs a new calibration first. */
+  C('consumer_attention', 'Public attention', 'fundamentals', [], {
+    byRule: true,
+    establishes:
+      'How much the public looks up or reads about a company, its brands or its products over time',
+    required: ['public_attention'],
+    context: ['company_financials'],
+    calculates: ['views against a year before'],
+    gap: 'Attention is not purchases, and only reviewed articles are counted.',
+  }),
+  C('event_expectations', 'What prediction markets price', 'leadership', [], {
+    byRule: true,
+    establishes: 'The odds that traders in a prediction market give to a future event',
+    entities: ['company', 'market'],
+    required: ['prediction_markets'],
+    context: ['corporate_events'],
+    gap: 'A price on thin trading is not a probability anyone has checked.',
+  }),
   /* Phase VII: links between datasets (cross/themes.js). Each is found from the capabilities a question was read
      to need, so these have no description of their own to match. */
   FWD(
@@ -613,6 +633,79 @@ export const RESEARCH_CAPABILITIES = [
     {
       context: ['leadership_records'],
       gap: 'A market price is an opinion on that market’s terms.',
+    },
+  ),
+  /* Phase VII-B: research on a group of companies (universe/). Read in batches, so they plan no source of their own. */
+  FWD(
+    'universe_comparison',
+    'Companies side by side',
+    'fundamentals',
+    'universe_comparison',
+    ['company_financials'],
+    {
+      entities: ['company', 'market'],
+      calculates: ['the same reported figures for each company'],
+      gap: 'Last fiscal year only. Years do not end together.',
+    },
+  ),
+  FWD(
+    'industry_statistics',
+    'An industry or sector as a whole',
+    'fundamentals',
+    'universe_statistics',
+    ['company_financials'],
+    {
+      entities: ['company', 'market'],
+      calculates: ['the middle company, all added together, and the middle half'],
+      gap: 'No market values are stored for a group, so nothing is weighted by them.',
+    },
+  ),
+  FWD(
+    'group_relationship',
+    'Whether two figures go together across companies',
+    'fundamentals',
+    'universe_relationship',
+    ['company_financials'],
+    {
+      entities: ['company', 'market'],
+      calculates: ['a rank correlation over the companies read, with its range'],
+      gap: 'One year of companies listed today. It predicts nothing.',
+    },
+  ),
+  FWD(
+    'financial_divergence',
+    'Figures that moved apart',
+    'fundamentals',
+    'financial_divergence',
+    ['company_financials'],
+    {
+      entities: ['company', 'market'],
+      calculates: ['pairs of related figures over the same two years'],
+      gap: 'It shows that they moved apart, not why.',
+    },
+  ),
+  FWD(
+    'shared_dependencies',
+    'What several companies depend on',
+    'company_risk',
+    'shared_dependencies',
+    ['disclosures', 'company_financials'],
+    {
+      entities: ['company', 'market'],
+      calculates: ['companies tied to one agency, customer or rule, by a record for each'],
+      gap: 'Suppliers and customers that filings do not name are unknown.',
+    },
+  ),
+  FWD(
+    'research_discovery',
+    'What to look into next',
+    'company_risk',
+    'research_discovery',
+    ['company_financials'],
+    {
+      entities: ['company', 'market'],
+      calculates: ['comparisons that crossed a line set beforehand'],
+      gap: 'It finds what the stored data can show, and nothing outside it.',
     },
   ),
 ];

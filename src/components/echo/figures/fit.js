@@ -152,3 +152,105 @@ export function figTickLabeller(values, phone = false) {
   if (new Set(whole).size === values.length) return (v) => String(Math.round(Number(v)));
   return (v) => String(Math.round(Number(v) * 10) / 10);
 }
+
+/* How many drawn things a text box would touch: line samples, stems, and other texts. */
+function collisionCounter(lines, stems, taken) {
+  const PADDING = 5;
+  const samples = lines.flatMap(({ points }) =>
+    points.flatMap(([x, y], i) => {
+      if (!i) return [[x, y]];
+      const [px, py] = points[i - 1];
+      const n = Math.max(1, Math.ceil(Math.hypot(x - px, y - py) / 4));
+      return Array.from({ length: n }, (_, k) => [
+        px + ((x - px) * (k + 1)) / n,
+        py + ((y - py) * (k + 1)) / n,
+      ]);
+    }),
+  );
+  return (b) => {
+    const [x0, x1, y0, y1] = [b.x0 - PADDING, b.x1 + PADDING, b.y0 - PADDING, b.y1 + PADDING];
+    let n = 0;
+    for (const [x, y] of samples) if (x > x0 && x < x1 && y > y0 && y < y1) n += 1;
+    for (const [x, y] of stems) if (x > x0 && x < x1 && y > y0) n += 1;
+    for (const t of taken) if (x0 < t.x1 && x1 > t.x0 && y0 < t.y1 && y1 > t.y0) n += 50;
+    return n;
+  };
+}
+const textBox = (x0, y, w, size) => ({
+  x0,
+  x1: x0 + w,
+  y0: y - size * 0.8,
+  y1: y + size * 0.25,
+  y,
+});
+function firstFree(spots, frame, hits) {
+  const inside = spots.filter(
+    (b) => b.x1 <= frame.right && b.x0 >= frame.left && b.y0 >= frame.top && b.y1 <= frame.bottom,
+  );
+  let best = null;
+  for (const b of inside.length ? inside : spots) {
+    const n = hits(b);
+    if (!best || n < best.n) best = { b, n };
+    if (!n) break;
+  }
+  return best;
+}
+
+/**
+ * Where to print each line's name: beside its last point when there is room, otherwise the
+ * nearest free spot above or below, walking back along the line. "Free" means that the name
+ * touches no line, no marker, no annotation stem and no name placed before it.
+ *   lines: [{ label, points: [[x, y], …] }]
+ */
+export function placeLineLabels(lines, { size, stems = [], taken = [], ...frame }) {
+  const used = [...taken];
+  const hits = collisionCounter(lines, stems, used);
+  return lines.map(({ label, points }) => {
+    const w = textWidth(label, size);
+    const [ex, ey] = points.at(-1);
+    const spots = [textBox(ex + 10, ey + 5, w, size)];
+    /* Then along its own line, from the end back: each point and each halfway point, with the
+       name ending there or starting there, above or below. */
+    const along = points.flatMap((p, i) =>
+      i ? [[(p[0] + points[i - 1][0]) / 2, (p[1] + points[i - 1][1]) / 2], p] : [p],
+    );
+    for (const [px, py] of along.reverse()) {
+      for (let gap = 14; gap <= 50; gap += 9) {
+        for (const x0 of [px - w, px + 6]) {
+          const at = Math.max(frame.left, Math.min(x0, frame.right - w));
+          spots.push(textBox(at, py - gap, w, size), textBox(at, py + gap + size * 0.6, w, size));
+        }
+      }
+    }
+    const best = firstFree(spots, frame, hits);
+    used.push(best.b);
+    return { x: best.b.x0, y: best.b.y, clear: best.n === 0 };
+  });
+}
+
+/** A note above (or, failing that, below) its own point, clear of every line and other note. */
+export function placePointLabels(notes, lines, { size, ...frame }) {
+  const used = [];
+  const hits = collisionCounter(lines, [], used);
+  return notes.map(({ label, x, y }) => {
+    const w = textWidth(label, size);
+    const x0 = Math.max(frame.left, Math.min(x - w / 2, frame.right - w));
+    const spots = [];
+    for (let gap = 30; gap <= 200; gap += 10) spots.push(textBox(x0, y - gap, w, size));
+    for (let gap = 34; gap <= 120; gap += 10) spots.push(textBox(x0, y + gap, w, size));
+    const best = firstFree(spots, frame, hits);
+    used.push(best.b);
+    return { ...best.b, clear: best.n === 0 };
+  });
+}
+
+/** Words set in lines no wider than `max`; a single longer word keeps its own line. */
+export function wrapWords(text, max, size, opts) {
+  const out = [];
+  for (const word of String(text ?? '').split(/\s+/)) {
+    const next = out.length ? `${out.at(-1)} ${word}` : word;
+    if (out.length && textWidth(next, size, opts) <= max) out[out.length - 1] = next;
+    else out.push(word);
+  }
+  return out;
+}

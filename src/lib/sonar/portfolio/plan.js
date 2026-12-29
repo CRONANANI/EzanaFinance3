@@ -154,6 +154,13 @@ export const PORTFOLIO_TOOLS = Object.fromEntries(
       'no award on record',
     ),
     T(
+      'exposures',
+      'Customers, agencies and trade rules that several holdings share',
+      ['USAspending awards', 'reported revenue', 'company filings'],
+      'exposures.sharedExposures',
+      'nothing on record',
+    ),
+    T(
       'congress',
       'Disclosed congressional trades in the holdings',
       ['congressional disclosures'],
@@ -193,6 +200,7 @@ const DIRECT = new Set([
   'factor',
   'macro',
   'contracts',
+  'shared_exposure',
   'etf_overlap',
   'attribution',
 ]);

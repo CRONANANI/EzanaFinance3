@@ -1,21 +1,20 @@
 'use client';
 
 import { EchoFigureShell } from './EchoFigureShell';
-import { clampLabel, textWidth } from './fit';
+import { textWidth, wrapWords } from './fit';
 
 /**
- * F2 · mechanism-wave — a pure schematic (no data axis). One continuous wave
- * flows left→right through N numbered phases, amplitude growing toward the
- * crisis phase (the second-to-last) and damping into the final phase. A dashed
- * amplification envelope arcs over the top; a dashed feedback-loop arc returns
- * from the last phase to the first with an arrowhead. Schematic only — no
- * interactivity, no detail bar.
+ * F2 · mechanism-wave: a pure schematic (no data axis). One continuous wave flows left to right
+ * through N numbered phases, growing toward the crisis phase (the second-to-last) and damping
+ * into the final one. Each phase is named in its own column under the wave, on one shared line;
+ * the loop back to the start and its caption run underneath, so nothing crosses the words.
  */
 
 const W = 1120;
-const H = 460;
-const MID = 210;
-const PAD = { l: 48, r: 48 };
+const PAD = 24;
+const FS = 18;
+const LINE = 22;
+const TRACK = { letterSpacing: 0.5 };
 
 export function EchoMechanismWave({
   figureLabel,
@@ -28,61 +27,60 @@ export function EchoMechanismWave({
 }) {
   const N = phases.length;
   if (!N) return null;
-  const usable = W - PAD.l - PAD.r;
-  const phaseW = usable / N;
-  const bx = (i) => PAD.l + phaseW * i;
-  const cx = (i) => PAD.l + phaseW * (i + 0.5);
+  const phaseW = (W - PAD * 2) / N;
+  const bx = (i) => PAD + phaseW * i;
+  const cx = (i) => PAD + phaseW * (i + 0.5);
   const peak = Math.max(0, N - 2);
   const peakAmp = 28 + peak * 22;
   const amp = (i) => (i === N - 1 ? Math.max(26, peakAmp * 0.4) : 28 + i * 22);
   const dir = (i) => (i % 2 === 0 ? 1 : -1); // +1 = hump up (negative y)
+  const tallest = Math.max(...phases.map((_, i) => (dir(i) > 0 ? amp(i) : 0)));
+  const deepest = Math.max(0, ...phases.map((_, i) => (dir(i) < 0 ? amp(i) : 0)));
+  const MID = tallest + (envelopeLabel ? 48 : 16);
   const humpY = (i) => MID - dir(i) * amp(i);
 
-  // amplification envelope: dashed arc rising from the first hump to the peak phase
-  const envelope = `M ${bx(0) + 8} ${MID - amp(0)} Q ${cx(Math.floor(peak / 2))} ${
-    MID - peakAmp - 46
-  } ${cx(peak)} ${MID - amp(peak) - 12}`;
-  // feedback loop: dashed arc from the last phase back to the first, arrowhead at the first
-  const loop = `M ${cx(N - 1)} ${MID + 34} Q ${W / 2} ${H - 10} ${cx(0) + 8} ${MID + 34}`;
+  /* "Exit · Nov 12th" breaks at the dot, so a date never splits across two lines. */
+  const names = phases.map((p) => {
+    const [first, ...rest] = String(p.label).toUpperCase().split(' · ');
+    return [`${p.n} · ${first}`, ...rest].flatMap((t) => wrapWords(t, phaseW - 16, FS, TRACK));
+  });
+  const nameY = MID + deepest + 40;
+  const loopY = nameY + (Math.max(...names.map((l) => l.length)) - 1) * LINE + 14;
+  const H = loopY + (loopCaption ? 66 : 40);
+
+  /* The dashed rise stops short of the words that name it. */
+  const envHalf = envelopeLabel ? textWidth(envelopeLabel, FS) / 2 : 0;
+  const envX = Math.min(cx(peak), W - 4 - envHalf);
+  const envY = MID - tallest - 20;
+  const envelope = `M ${bx(0) + 8} ${MID - amp(0) - 8} Q ${(bx(0) + envX - envHalf) / 2} ${envY - 6} ${
+    envX - envHalf - 12
+  } ${envY - 6}`;
+  const loop = `M ${cx(N - 1)} ${loopY} C ${cx(N - 1)} ${loopY + 34} ${cx(0)} ${loopY + 34} ${cx(0)} ${loopY + 4}`;
 
   return (
     <EchoFigureShell figureLabel={figureLabel} kicker={kicker} hint={hint} source={source}>
       <svg className="echo-fig-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={figureLabel}>
-        {loopCaption && (
-          <text
-            x={W / 2}
-            y={24}
-            textAnchor="middle"
-            className="echo-fig-mono"
-            fontSize="18"
-            letterSpacing="1"
-            fill="var(--text-faint)"
-          >
-            {loopCaption}
-          </text>
-        )}
+        <line x1={PAD} y1={MID} x2={W - PAD} y2={MID} stroke="var(--border-secondary)" />
 
-        {/* baseline */}
-        <line x1={PAD.l} y1={MID} x2={W - PAD.r} y2={MID} stroke="var(--border-secondary)" />
-
-        {/* amplification envelope */}
-        <path
-          d={envelope}
-          fill="none"
-          stroke="var(--echo-chart-annotation)"
-          strokeDasharray="4 4"
-        />
         {envelopeLabel && (
-          <text
-            x={cx(peak)}
-            y={MID - amp(peak) - 20}
-            textAnchor="middle"
-            className="echo-fig-mono"
-            fontSize="17.5"
-            fill="var(--text-muted)"
-          >
-            {envelopeLabel}
-          </text>
+          <>
+            <path
+              d={envelope}
+              fill="none"
+              stroke="var(--echo-chart-annotation)"
+              strokeDasharray="4 4"
+            />
+            <text
+              x={envX}
+              y={envY}
+              textAnchor="middle"
+              className="echo-fig-mono"
+              fontSize={FS}
+              fill="var(--text-muted)"
+            >
+              {envelopeLabel}
+            </text>
+          </>
         )}
 
         {/* one stroked half-wave per phase */}
@@ -94,61 +92,55 @@ export function EchoMechanismWave({
           return <path key={`w-${p.n}`} d={d} fill="none" stroke={p.color} strokeWidth="3" />;
         })}
 
-        {/* boundary diamonds */}
-        {Array.from({ length: N + 1 }, (_, i) => (
-          <path
-            key={`d-${i}`}
-            d={`M ${bx(i)} ${MID - 5} L ${bx(i) + 5} ${MID} L ${bx(i)} ${MID + 5} L ${bx(i) - 5} ${MID} Z`}
-            fill="var(--bg-primary)"
-            stroke="var(--border-secondary)"
-            strokeWidth="1.2"
-          />
+        {phases.map((p, i) => (
+          <g key={`p-${p.n}`}>
+            <circle
+              cx={cx(i)}
+              cy={humpY(i)}
+              r="4"
+              fill="var(--bg-primary)"
+              stroke={p.color}
+              strokeWidth="2"
+            />
+            <line
+              x1={cx(i)}
+              y1={dir(i) > 0 ? MID + 6 : humpY(i) + 8}
+              x2={cx(i)}
+              y2={nameY - 20}
+              stroke="var(--echo-chart-annotation)"
+              strokeDasharray="2 3"
+            />
+            <text
+              textAnchor="middle"
+              className="echo-fig-mono"
+              fontSize={FS}
+              letterSpacing={TRACK.letterSpacing}
+              fill="var(--text-secondary)"
+            >
+              {names[i].map((line, li) => (
+                <tspan key={line} x={cx(i)} y={nameY + li * LINE}>
+                  {line}
+                </tspan>
+              ))}
+            </text>
+          </g>
         ))}
 
-        {/* extremum markers + phase labels + connectors */}
-        {phases.map((p, i) => {
-          const labelY = 300 + i * 24;
-          const label = `${p.n} · ${String(p.label).toUpperCase()}`;
-          const at = clampLabel(cx(i), textWidth(label, 18, { letterSpacing: 0.5 }), 0, W);
-          return (
-            <g key={`p-${p.n}`}>
-              <circle
-                cx={cx(i)}
-                cy={humpY(i)}
-                r="3.4"
-                fill="var(--bg-primary)"
-                stroke={p.color}
-                strokeWidth="1.6"
-              />
-              <line
-                x1={cx(i)}
-                y1={MID + 6}
-                x2={cx(i)}
-                y2={labelY - 9}
-                stroke="var(--echo-chart-annotation)"
-                strokeDasharray="2 3"
-              />
-              <text
-                x={at.x}
-                y={labelY}
-                textAnchor={at.anchor}
-                className="echo-fig-mono"
-                fontSize="18"
-                letterSpacing="0.5"
-                fill="var(--text-muted)"
-              >
-                {label}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* feedback loop arc + arrowhead into phase 1 */}
+        {/* the loop back to phase 1, with its caption under it */}
         <path d={loop} fill="none" stroke="var(--echo-chart-annotation)" strokeDasharray="5 4" />
-        <path
-          d={`M ${cx(0) + 8} ${MID + 34} l 9 -4 l -1 8 Z`}
-          fill="var(--echo-chart-annotation)"
-        />
+        <path d={`M ${cx(0)} ${loopY - 2} l 4 9 l -8 0 Z`} fill="var(--echo-chart-annotation)" />
+        {loopCaption && (
+          <text
+            x={W / 2}
+            y={loopY + 54}
+            textAnchor="middle"
+            className="echo-fig-mono"
+            fontSize={FS}
+            fill="var(--text-muted)"
+          >
+            {loopCaption}
+          </text>
+        )}
       </svg>
     </EchoFigureShell>
   );

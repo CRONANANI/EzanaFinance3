@@ -35,6 +35,11 @@ const entry = {
   count: 1,
   reason: 'a reason that is long enough to be one',
   owner: 'repository owner',
+  severity: 'high',
+  component: 'x',
+  exposure: 'none',
+  mitigation: 'none',
+  plan: 'fix it',
   until: '2027-02-28',
 };
 const NOW = new Date('2027-01-01');
@@ -72,7 +77,7 @@ test('an accepted finding covers one rule in one file, its own number, until its
 
 test('an entry without a reason, an owner or an end is refused', () => {
   assert.deepEqual(listFaults([entry]), []);
-  for (const k of ['reason', 'owner', 'until', 'count', 'rule'])
+  for (const k of ['reason', 'owner', 'until', 'count', 'rule', 'severity', 'exposure', 'plan'])
     assert.notEqual(listFaults([{ ...entry, [k]: undefined }]).length, 0, k);
   assert.notEqual(listFaults([{ ...entry, file: 'src/*' }]).length, 0);
 });

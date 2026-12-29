@@ -14,9 +14,10 @@
  * - An existing Ezana account is upgraded only when its owner is signed in
  *   as that account while redeeming. Nobody gets admin rights; the grant is
  *   partner status plus the hosting permission the invite carries.
- * - Email ownership: the account's first sign-in is gated by the six-digit
- *   email code (middleware login-OTP gate), so a link forwarded by text still
- *   needs the invitee's inbox.
+ * - Email ownership: a new account is created with profiles.email_verified left
+ *   false, because a link can be copied by hand and proves nothing. Its first page
+ *   is the ordinary address check (/auth/verify-email: a code to that inbox), as
+ *   for a council invite. An existing account keeps the state it has.
  */
 import { randomInt } from 'node:crypto';
 import { validatePassword } from '@/lib/auth/password-rules';
@@ -269,7 +270,7 @@ export async function redeemPartnerInvite(db, body = {}, signedInUser = null) {
       username,
       markApproved: true,
       canHost: invite.can_host,
-      profileUpdates: { email_verified: true, investor_questionnaire_completed: true },
+      profileUpdates: { investor_questionnaire_completed: true },
     });
     if (grant.error) throw new Error(grant.error);
     /* A competition-only account becomes a full account. */
@@ -310,7 +311,7 @@ function partnerInviteEmail(fullName, url, note) {
     <p style="font-size:20px;font-weight:700;margin:0 0 24px;">Ezana Finance</p>
     <h1 style="font-size:22px;margin:0 0 14px;">Your partner account is ready, ${name}.</h1>
     ${noteHtml}
-    <p style="font-size:15px;line-height:1.6;margin:0 0 24px;">Use the link below to set your password. It works once and expires in ${PARTNER_INVITE_TTL_DAYS} days.</p>
+    <p style="font-size:15px;line-height:1.6;margin:0 0 24px;">Use the link below to set your password. We then email you a code to confirm this address. The link works once and expires in ${PARTNER_INVITE_TTL_DAYS} days.</p>
     <p style="margin:0 0 24px;"><a href="${href}" style="font-weight:600;font-size:15px;">Set up your partner account</a></p>
   </div>
 </body></html>`;

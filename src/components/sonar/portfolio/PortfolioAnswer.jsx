@@ -681,6 +681,26 @@ const BLOCKS = {
       />
     ),
   },
+  exposures: {
+    title: 'What several holdings share',
+    render: (p, full) => (
+      <Table
+        text={full ? 4 : null}
+        head={['Exposure', 'Held', 'Of their sales', ...(full ? ['Holdings', 'Evidence'] : [])]}
+        rows={[
+          ...p.exposures.rows
+            .slice(0, full ? 10 : 5)
+            .map((r) => [
+              r.label,
+              pct(r.held),
+              ok(r.ofRevenue) ? pct(r.ofRevenue) : 'Not stated',
+              ...(full ? [r.tickers.join(', '), r.tieLabel] : []),
+            ]),
+        ]}
+        caption={`Held is invested value in those companies, not a possible loss. Of their sales is weighted by what you hold. The rows overlap and do not add up.${p.exposures.year ? ` Contracts are for federal fiscal ${p.exposures.year}.` : ''}`}
+      />
+    ),
+  },
   congress: {
     title: 'Disclosed trades by members of Congress',
     render: (p, full) => (
