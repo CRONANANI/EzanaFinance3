@@ -31,20 +31,20 @@ question
 
 **Stage B.** Each capability has one to three sentences on what it establishes. The question, with its company masked, and those sentences go through the embedder already in use (gte-small, cached). The embedder scores every finance sentence high, so the scores are read against each other with weights fitted on 220 routing questions. An objective is accepted at a share that was right 83% of the time on questions left out of each fit, and at a higher one (87%) before it replaces a reading the rules already had.
 
-| Test set | Rules alone | With meaning |
-| --- | --- | --- |
-| Held-out 4, company questions, before it joined the final fit | 19 of 41 | 30 of 41 |
-| Held-out 5, written first and run once after freezing | 5 of 30 | 11 of 30 |
+| Test set                                                      | Rules alone | With meaning |
+| ------------------------------------------------------------- | ----------- | ------------ |
+| Held-out 4, company questions, before it joined the final fit | 19 of 41    | 30 of 41     |
+| Held-out 5, written first and run once after freezing         | 5 of 30     | 11 of 30     |
 
 Held-out 5 was written to be hard: every question is indirect. Meaning gave a wrong objective on 2 of its 30. The rest it left open, and those questions now read the evidence of the two nearest capabilities instead of a general list. That last step and the part-by-part reading of compound questions were added after the run and are not measured.
 
 On the older sets, four of the 288 questions the rules read correctly now change, such as "Okay, but is it a good company?".
 
-| Setting | Default | Effect |
-| --- | --- | --- |
-| `SONAR_SEMANTIC_ROUTING` | `on` | `shadow` records only, `off` skips it |
-| `SONAR_MODEL_INTENT` | `off` | `shadow` or `on` calls a model for questions A and B both leave open. This spends money |
-| `SONAR_MODEL_INTENT_DAILY` | 200 | Most calls a day for each server instance |
+| Setting                    | Default | Effect                                                                                  |
+| -------------------------- | ------- | --------------------------------------------------------------------------------------- |
+| `SONAR_SEMANTIC_ROUTING`   | `on`    | `shadow` records only, `off` skips it                                                   |
+| `SONAR_MODEL_INTENT`       | `off`   | `shadow` or `on` calls a model for questions A and B both leave open. This spends money |
+| `SONAR_MODEL_INTENT_DAILY` | 200     | Most calls a day for each server instance                                               |
 
 If the embedder is slow (over 0.7 seconds) or down, the rules decide as before. Changing a capability description switches stage B to recording only until it is measured again.
 
@@ -58,24 +58,24 @@ A plan reads each source once, gives each part a turn before any gets a second, 
 
 Scored with the live embedder, the brief's questions combine these parts:
 
-| Question | Capabilities |
-| --- | --- |
-| Is the market underestimating the risks of Microsoft's AI spending? | Risk, competitive position, capital investment, expectations |
-| Is Amazon spending too much to stay ahead? | Competitive position, capital investment, expectations, profitability |
-| How much of Broadcom's success is already priced in? | Expectations, multiples, competitive position, profitability |
-| Which companies would struggle if Washington stopped spending so freely? | Federal procurement across listed companies |
-| Why has Oracle's rally weakened? | Price catalysts, over the move found |
+| Question                                                                 | Capabilities                                                          |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| Is the market underestimating the risks of Microsoft's AI spending?      | Risk, competitive position, capital investment, expectations          |
+| Is Amazon spending too much to stay ahead?                               | Competitive position, capital investment, expectations, profitability |
+| How much of Broadcom's success is already priced in?                     | Expectations, multiples, competitive position, profitability          |
+| Which companies would struggle if Washington stopped spending so freely? | Federal procurement across listed companies                           |
+| Why has Oracle's rally weakened?                                         | Price catalysts, over the move found                                  |
 
 These were used in development, so they show that the parts combine and are not a measure of accuracy.
 
 ## Company events and leadership
 
-| Source | Reads | Cost |
-| --- | --- | --- |
-| `corporate_events` | Form 8-K filings by item number, from the SEC's free filing list | None, cached 6 hours |
-| `leadership_records` | Insider filing titles, 8-K item 5.02, headlines, prediction markets | None |
-| `balance_sheet` | Cash, debt, liabilities, equity from stored SEC facts | None |
-| `contractor_exposure` | The 15 largest listed contractors, beside revenue | None |
+| Source                | Reads                                                               | Cost                 |
+| --------------------- | ------------------------------------------------------------------- | -------------------- |
+| `corporate_events`    | Form 8-K filings by item number, from the SEC's free filing list    | None, cached 6 hours |
+| `leadership_records`  | Insider filing titles, 8-K item 5.02, headlines, prediction markets | None                 |
+| `balance_sheet`       | Cash, debt, liabilities, equity from stored SEC facts               | None                 |
+| `contractor_exposure` | The 15 largest listed contractors, beside revenue                   | None                 |
 
 A leadership record holds the company, person, post, announcement, effective and departure dates, status, source and evidence type. An appointment is in effect only once its date has passed. A headline or a market price never names the current chief executive. 8-K events also feed the price-move analysis.
 
@@ -97,14 +97,14 @@ On every retrieval the server removes what the reader's plan no longer includes:
 
 ## Files
 
-| Area | New | Changed |
-| --- | --- | --- |
-| Understanding | `semantic/capability-match`, `calibration`, `resolve-intent`, `model-intent`, `unsupported` | `semantic/research-intent` |
-| Planning | `capabilities/research-capabilities`, `engine/compose-plan` | `engine/planner`, `methodologies`, `plan-check` |
-| Evidence | `engine/sources-corporate`, `engine/panel-evidence`, `corporate/*`, `catalysts/windows` | `engine/engine`, `catalyst-panel`, `catalysts/*` |
-| Figures | `finance/figure-contract` | |
-| Presentation | `presentation/stored-dashboard`, `stored-record`, `board-panels` | `panel-components`, `answer-dashboard`, `ResearchAnswer`, `ResearchBoard` |
-| Routes | | `sonar/research`, `sonar/history`, `sonar/semantic-calibration` |
+| Area          | New                                                                                         | Changed                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Understanding | `semantic/capability-match`, `calibration`, `resolve-intent`, `model-intent`, `unsupported` | `semantic/research-intent`                                                |
+| Planning      | `capabilities/research-capabilities`, `engine/compose-plan`                                 | `engine/planner`, `methodologies`, `plan-check`                           |
+| Evidence      | `engine/sources-corporate`, `engine/panel-evidence`, `corporate/*`, `catalysts/windows`     | `engine/engine`, `catalyst-panel`, `catalysts/*`                          |
+| Figures       | `finance/figure-contract`                                                                   |                                                                           |
+| Presentation  | `presentation/stored-dashboard`, `stored-record`, `board-panels`                            | `panel-components`, `answer-dashboard`, `ResearchAnswer`, `ResearchBoard` |
+| Routes        |                                                                                             | `sonar/research`, `sonar/history`, `sonar/semantic-calibration`           |
 
 `semantic/nearest-objective.js` is removed; stage B replaces it.
 

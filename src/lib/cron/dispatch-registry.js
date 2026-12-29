@@ -38,7 +38,22 @@
    docs/SONAR_6_5_2_FINAL_ACTIVATION.md section 24. The gate support (gate, skipIfDone in
    dispatch.js, ops_evaluate_gate in the database) stays for future staged jobs. */
 
+/* Phase VI (Dec 28 2026): six years of the cash uses added to METRICS on that day. Each asks once
+   an hour until its ingest_progress row says done, and then never again. */
+const cashBackfill = (id, metrics, minute) => ({
+  id,
+  path: `/api/cron/ingest-fundamentals?backfill=1&metrics=${metrics.join(',')}`,
+  schedule: `${minute} * * * *`,
+  skipIfDone: `sec-backfill:ALL:${[...metrics].sort().join(',')}`,
+  group: 'sec-edgar',
+  groupLimit: 1,
+  retries: 0,
+  until: '2027-02-28T00:00:00Z',
+});
+
 export const DISPATCH_JOBS = [
+  cashBackfill('backfill-cash-uses-1', ['acquisitions', 'capitalized_software'], 20),
+  cashBackfill('backfill-cash-uses-2', ['financing_cash_flow', 'dividends_paid', 'buybacks'], 50),
   /* Hosted (retail) competitions, Dec 2026: lifecycle, resting orders during
      market hours, and the after-close valuations and standings. Idempotent;
      answers quickly when there is nothing to do. */

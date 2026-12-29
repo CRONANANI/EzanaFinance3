@@ -1,6 +1,7 @@
 # SQL 7: private by default, and the second sign-in step in the database
 
-**Status: proposed, not run. Run last.** Tested on a local database with every production table and rule
+**Status: Part A run on production December 28, 2026, 23:18 UTC. Part B: the list was run and step 2 was not (243 tables
+left), so the second sign-in step is not yet required by the database. Part A must not be run again.** Tested on a local database with every production table and rule
 (`npm run test:security-db-final`). Needs SQL 4, 6 and 8, which are all on production.
 
 ## Why

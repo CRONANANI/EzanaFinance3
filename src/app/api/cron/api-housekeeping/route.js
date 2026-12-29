@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
+import { sweepLedger } from '@/lib/sonar/model-ledger';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -37,6 +38,9 @@ async function run(request) {
     .not('claim_token_hash', 'is', null)
     .lt('claim_expires_at', now);
   out.claims_expired = claims.error ? `error: ${claims.error.message}` : claims.count || 0;
+
+  /* Places in the count of model requests whose request never came back. */
+  out.model_places_released = await sweepLedger(admin).catch((e) => `error: ${e?.message || e}`);
 
   const failed = Object.values(out).some((v) => typeof v === 'string');
   if (failed) console.error('[api-housekeeping]', out);

@@ -122,6 +122,16 @@ import {
   settle,
 } from '@/lib/sonar/reasoning/assess';
 import { RESEARCH_CAPABILITY } from '@/lib/sonar/capabilities/research-capabilities';
+import { forwardAsk } from '@/lib/sonar/scenario/ask';
+import {
+  FORWARD_SOURCE,
+  forwardItems,
+  forwardLines,
+  forwardOutcome,
+  runForward,
+} from '@/lib/sonar/scenario/run';
+import { buildSensitivityPanel } from './sensitivity-panel';
+import { getMacroCached } from '@/lib/sonar/portfolio/macro-cache';
 import { nextSources, roundBudget } from '@/lib/sonar/reasoning/gaps';
 import { guardReport } from '@/lib/sonar/finance/figure-contract';
 import { CORPORATE_RUNNERS, companyEvents } from './sources-corporate';
@@ -506,7 +516,18 @@ export async function runResearch(query, opts = {}) {
      and a quick run with a sure reading stay on the rules. */
   const fromContext = ['previous', 'page'].includes(conversation?.from);
   const ruled = readResearchIntent(spec.rawQuery || query, readingCtx);
-  const reading = evidenceOverride
+  /* Phase VI: whether the question looks forward, and which method answers it (scenario/ask.js).
+     A replay, a composed screen, a memo and a quick run keep their own plan. */
+  const forwardAsked =
+    !evidenceOverride &&
+    !composition &&
+    depth !== 'quick' &&
+    !spec.memoKind &&
+    spec.format !== 'investment_memo' &&
+    ruled.primary !== 'definition'
+      ? forwardAsk(spec.rawQuery || query, { company: equityTicker })
+      : null;
+  const settledReading = evidenceOverride
     ? ruled
     : await leg(
         'intent',
@@ -524,9 +545,23 @@ export async function runResearch(query, opts = {}) {
             context: fromContext ? readingCtx.companies : [],
             datasets: Object.keys(SOURCES),
             onlyWhenOpen: depth === 'quick',
+            forward: forwardAsked,
           }),
         (r) => r.resolution?.stage,
       ).catch(() => ruled);
+  /* The method the question asked for leads. It joins what the rules read and replaces nothing. */
+  const reading = forwardAsked
+    ? {
+        ...settledReading,
+        primary:
+          settledReading.primary || RESEARCH_CAPABILITY[forwardAsked.capabilities[0]].objective,
+        status: 'clear',
+        forward: { modes: forwardAsked.modes, asks: forwardAsked.asks },
+        capabilities: [
+          ...new Set([...forwardAsked.capabilities, ...(settledReading.capabilities || [])]),
+        ],
+      }
+    : settledReading;
   const asks = new Set([reading.primary, ...reading.secondary]);
   /* "What does free cash flow mean?" is answered from fixed definitions (finance/terms.js):
      no source is read and no model is called. */
@@ -542,6 +577,7 @@ export async function runResearch(query, opts = {}) {
   const unclear = reading.resolution?.uncertainty;
   const asksBack =
     unclear?.kind === 'objective' &&
+    !forwardAsked &&
     resolution?.company?.ticker &&
     !composition &&
     !evidenceOverride &&
@@ -578,6 +614,17 @@ export async function runResearch(query, opts = {}) {
           now,
           getOhlcv: getDailyOhlcv,
           ms: 6000,
+        }).catch(() => null)
+      : Promise.resolve(null);
+  /* Phase VI: the shares against rates, the dollar and oil, only when the question is about that:
+     two bounded price requests and public economic series, no model call. */
+  const factorsP =
+    !fixed && forwardAsked?.asks.includes('factor_sensitivity')
+      ? buildSensitivityPanel({
+          ticker: equityTicker,
+          getOhlcv: getDailyOhlcv,
+          getMacro: getMacroCached,
+          now,
         }).catch(() => null)
       : Promise.resolve(null);
   /* Nov 30 2026 (side widget catalysts): "why did X rise/fall" about one listed company loads
@@ -1186,6 +1233,30 @@ export async function runResearch(query, opts = {}) {
     layout.reasoning = reasoning;
     emit('panel', { source: 'reasoning', layout: { reasoning } });
   }
+  /* The forward-looking methods the question asked for, on the panels already read. */
+  let forward = null;
+  if (forwardAsked && !fixed) {
+    let factorTimer = null;
+    const factors = await Promise.race([
+      factorsP,
+      new Promise((r) => {
+        factorTimer = setTimeout(() => r(null), Math.max(0, Math.min(2500, left())));
+      }),
+    ]);
+    if (factorTimer) clearTimeout(factorTimer);
+    forward = runForward(forwardAsked, {
+      panels: { ...layout, ...(valuation ? { valuation } : {}) },
+      valuation,
+      factors,
+      ticker: equityTicker,
+      name: resolution?.company?.name || null,
+      question: spec.rawQuery || query,
+    });
+  }
+  if (forward) {
+    layout.forward = forward;
+    emit('panel', { source: 'forward', layout: { forward } });
+  }
   if (semantic) intent = analyticalIntent(query, { spec, understood, semantic });
   /* Nov 2026: every record is classified against the intent (direct, supporting,
      background, irrelevant). Irrelevant records never reach scoring or the answer. */
@@ -1241,6 +1312,11 @@ export async function runResearch(query, opts = {}) {
       },
       score: 1,
       why: ['price_analysis'],
+    })),
+    ...forwardItems(forward).map((raw) => ({
+      evidence: { ...toEvidence(raw, { source: FORWARD_SOURCE }), restsOn: raw.restsOn },
+      score: 1,
+      why: ['scenario_step'],
     })),
     ...(memoFormat ? [] : reasoningItems(reasoning, inquiry.ticker)).map((raw) => ({
       evidence: {
@@ -1437,7 +1513,10 @@ export async function runResearch(query, opts = {}) {
             (memo ? '' : intentBlock(intent)) +
             (memo || !methodBlockEnabled()
               ? ''
-              : methodBlock(plan.brief, spec.rawQuery || query, reasoningLines(reasoning))) +
+              : methodBlock(plan.brief, spec.rawQuery || query, [
+                  ...forwardLines(forward),
+                  ...reasoningLines(reasoning),
+                ])) +
             (learning?.context ? `\n\n${learning.context}` : ''),
           /* A positioning memo writes sections per angle as well as risks. */
           maxTokens: Math.round(
@@ -1851,6 +1930,8 @@ export async function runResearch(query, opts = {}) {
     relationships: (reasoning?.relationships || []).map((r) => r.id),
     hypotheses: (reasoning?.hypotheses || []).map(({ id, status }) => ({ id, status })),
     parts: (reasoning?.completeness || []).map(({ objective, state }) => ({ objective, state })),
+    /* Which kind of forward question it was, and which methods ran. */
+    forward: forwardOutcome(forward),
     /* Two figures that were read and could not be set side by side, and why. */
     unlike,
     cohort: layout.positioning?.cohort?.status || null,

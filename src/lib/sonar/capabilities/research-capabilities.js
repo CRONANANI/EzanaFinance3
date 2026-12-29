@@ -17,6 +17,8 @@
  *   calculates  figures worked out from the records, by code
  *   builds      other capabilities whose result it needs to be interpreted
  *   views       panel views that can draw it (presentation/panel-components.js)
+ *   forward     its result rests on assumptions (scenario/). It is chosen by rules (scenario/ask.js) and
+ *               not by meaning, so it has no description to match
  *   gap         a limit of the capability itself; `available: false` when nothing here does it
  *
  * Maturity, plan restrictions and data dependencies are derived from the registries that run the
@@ -42,8 +44,12 @@ const C = (id, label, objective, describes, x = {}) => ({
   views: [],
   gap: null,
   available: true,
+  forward: false,
   ...x,
 });
+/* One forward-looking method. `run`: its id in scenario/ask.js. */
+const FWD = (id, label, objective, run, required, x = {}) =>
+  C(id, label, objective, [], { required, forward: true, run, ...x });
 
 export const RESEARCH_CAPABILITIES = [
   C(
@@ -402,6 +408,78 @@ export const RESEARCH_CAPABILITIES = [
     'scenario_analysis',
     ['what an investor’s own portfolio might lose in a market fall or an economic shock'],
     { entities: ['portfolio'], portfolio: 'stress_test' },
+  ),
+  FWD(
+    'reverse_valuation',
+    'What the price needs',
+    'valuation',
+    'reverse_dcf',
+    ['company_financials', 'estimates'],
+    {
+      calculates: ['growth, margin or discount rate at which a model equals the price'],
+      builds: ['growth_expectations'],
+      gap: 'The full cash flow model runs in deep research. A standard run works from earnings a share.',
+    },
+  ),
+  FWD(
+    'valuation_sensitivity',
+    'Value across two assumptions',
+    'valuation',
+    'sensitivity_matrix',
+    ['company_financials', 'estimates'],
+    { calculates: ['value for each pair of two assumptions'] },
+  ),
+  FWD(
+    'earnings_scenario',
+    'Earnings scenarios',
+    'fundamentals',
+    'earnings_scenarios',
+    ['company_financials', 'estimates', 'capex_monetization'],
+    {
+      calculates: ['revenue, earnings a share and free cash flow under stated assumptions'],
+      gap: 'Tax, interest and other lines below operating income keep last year’s share.',
+    },
+  ),
+  FWD(
+    'break_even',
+    'Break-even points',
+    'fundamentals',
+    'break_even',
+    ['company_financials', 'capex_monetization', 'balance_sheet'],
+    { calculates: ['how far one figure can move before a stated condition is reached'] },
+  ),
+  FWD(
+    'capital_allocation',
+    'Uses of cash compared',
+    'fundamentals',
+    'capital_allocation',
+    ['company_financials', 'capex_monetization', 'balance_sheet', 'estimates'],
+    {
+      calculates: ['earnings a share, cash and debt after each use of the same amount'],
+      gap: 'Accounting effects only. What an acquisition or an investment would earn is not assumed.',
+    },
+  ),
+  FWD(
+    'thesis_conditions',
+    'Conditions behind a view',
+    'company_risk',
+    'thesis_conditions',
+    ['company_financials', 'capex_monetization', 'estimates'],
+    {
+      context: ['balance_sheet'],
+      calculates: ['each condition against the latest reported figure'],
+    },
+  ),
+  FWD(
+    'factor_sensitivity',
+    'Sensitivity to rates, the dollar and oil',
+    'technical',
+    'factor_sensitivity',
+    ['price_performance'],
+    {
+      calculates: ['change in the share price beside each series, with its error'],
+      gap: 'One past window of two years. It does not show a cause.',
+    },
   ),
 ];
 export const RESEARCH_CAPABILITY = Object.fromEntries(RESEARCH_CAPABILITIES.map((c) => [c.id, c]));

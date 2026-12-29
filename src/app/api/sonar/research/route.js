@@ -5,6 +5,7 @@ import { hasCapability } from '@/lib/admin/identity';
 import { collectUsage } from '@/lib/sonar/llm-providers';
 import {
   claimSubmission,
+  endSubmission,
   submissionKey,
   submissionRunId,
   withModelContext,
@@ -285,17 +286,21 @@ const POST_HANDLER = withApiGuard(
     const requestId = isUuid(body?.requestId) ? body.requestId.toLowerCase() : null;
     const principal = access.user?.id ? `user:${access.user.id}` : `guest:${ipHash}`;
     const runId = requestId ? submissionRunId(principal, requestId) : crypto.randomUUID();
+    let runTry = 1;
     if (requestId) {
       const claim = await claimSubmission({
         key: submissionKey(principal, requestId),
         runId,
         userId: access.user?.id || null,
       });
+      runTry = claim.try;
       if (!claim.claimed)
         return NextResponse.json(
           {
             error:
-              'This question was already sent, so it was not run again. Open it from your research history, or ask it again.',
+              claim.state === 'running'
+                ? 'This question is still being researched. It will appear in your research history when it is done.'
+                : 'This question was already sent, so it was not run again. Open it from your research history, or ask it again.',
             reason: 'already_sent',
             runId: isGuest ? null : claim.runId,
           },
@@ -964,6 +969,7 @@ const POST_HANDLER = withApiGuard(
               userId: access.user?.id || null,
               orgId: access.scope?.orgId || null,
               runId,
+              runTry,
               purpose: 'research',
               exempt: quotaExempt,
             },
@@ -1210,6 +1216,8 @@ const POST_HANDLER = withApiGuard(
             refund: isGuest ? refundToken(runId, used) : null,
           });
         }
+        /* Cut off or failed: the same submission may be sent again (model-ledger.js). */
+        if (requestId) await endSubmission(runId, answered || portfolioNote ? 'done' : 'failed');
         clearInterval(beat);
         open = false;
         try {

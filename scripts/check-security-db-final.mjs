@@ -12,9 +12,9 @@ import { catalogueSql } from './lib/live-catalogue.mjs';
 import { readList } from './protected-resources.mjs';
 import { publicContentOf } from '../src/lib/sonar/publication.js';
 import { publicSnapshot } from '../src/lib/sonar/workspace.js';
-/* SQL 9 (the count of Sonar's model calls) has its own local database and its own file. */
+/* SQL 9 and SQL 11 (the count of Sonar's model calls) have their own local database and file: scripts/check-sonar-model-usage.mjs. */
 import './check-sonar-model-usage.mjs';
-/* So has SQL 10 (council licences). */
+/* So have SQL 10 and SQL 12 (council licences): scripts/check-sonar-entitlement-scope.mjs. */
 import './check-sonar-entitlement-scope.mjs';
 
 const at = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');

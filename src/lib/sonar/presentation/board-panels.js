@@ -52,7 +52,12 @@ export function boardPanels(state, has = {}) {
         for (let i = 0; i < Math.max(p.charts.length, p.facts.length); i += 1)
           out.push(p.charts[i], p.facts[i]);
         /* The reasoning has its own room: it is not one more chart. */
-        return [...out.filter(Boolean).slice(0, BOARD_PANELS_MAX), ...p.reasoned];
+        /* Scenarios lead, and take none of the room the charts have. */
+        return [
+          ...p.forward,
+          ...out.filter(Boolean).slice(0, p.forward.length ? 2 : BOARD_PANELS_MAX),
+          ...p.reasoned,
+        ];
       })();
   const seen = new Set();
   return from
@@ -65,7 +70,7 @@ export function boardPanels(state, has = {}) {
         !drawn.has(c.id) &&
         !(c.draws || []).some((d) => drawn.has(d)),
     )
-    .slice(0, v.stored ? 7 : BOARD_PANELS_MAX + 3)
+    .slice(0, (v.stored ? 7 : BOARD_PANELS_MAX + 3) + 1)
     .map((c) => ({
       ...c,
       title: c.title || TITLE[c.id] || (c.type === 'kpis' ? 'Figures' : null),

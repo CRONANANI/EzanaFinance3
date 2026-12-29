@@ -1,0 +1,191 @@
+/**
+ * The forward-looking part of one answer (Phase VI, Dec 28 2026).
+ *
+ *   ask.js decides what the question wants. This runs it on the panels the run has already read, checks
+ *   every study, and turns the result into a panel, evidence and instructions for the writer.
+ *
+ * Each study names the sources it rests on, worked out from its panels, so a plan limit reaches every
+ * scenario, table and matrix wherever the answer is kept or shown. No model is called for a figure. Pure.
+ */
+import { sourcesOfPanels } from '../reasoning/assess.js';
+import { MODES } from './ask.js';
+import { allocationStudy } from './allocation.js';
+import { refused } from './assumptions.js';
+import { baseOf } from './base.js';
+import { breakEvenStudy } from './breakeven.js';
+import { earningsStudy } from './earnings.js';
+import { KIND_LABEL, SCENARIO_VERSION, checkStudy } from './figures.js';
+import { matrixStudy, modelOf, priceStudy, reverseStudy } from './valuation.js';
+import { sensitivityStudy } from './sensitivity.js';
+import { thesisStudy } from './thesis.js';
+import { NO_SIGNAL, validatedSignals } from '../signals/registry.js';
+
+export const FORWARD_SOURCE = 'scenario_step';
+
+const RUN = {
+  reverse_dcf: ({ valuation, base, ticker, ask }) => {
+    const m = modelOf(valuation);
+    if (m.spec) return [reverseStudy(valuation, { ticker, asks: ask.reverse })];
+    /* Earnings alone answer a part of it. What the fuller model would add is said beside it. */
+    const price = priceStudy(base, ask.said);
+    return price.status === 'none'
+      ? [reverseStudy(valuation, { ticker }), price]
+      : [{ ...price, limits: [...price.limits, m.why] }];
+  },
+  sensitivity_matrix: ({ base, valuation, question, ask }) => [
+    matrixStudy({ base, valuation, question, said: ask.said }),
+  ],
+  earnings_scenarios: ({ base, ask }) => [earningsStudy(base, ask.said)],
+  break_even: ({ base, question, ask }) => [breakEvenStudy(base, { question, said: ask.said })],
+  capital_allocation: ({ base, question, ask }) => [
+    allocationStudy(base, { question, said: ask.said }),
+  ],
+  thesis_conditions: ({ base, question }) => [thesisStudy(base, { question })],
+  factor_sensitivity: ({ factors, ticker, ask }) => [
+    sensitivityStudy(factors, { ticker, asked: ask.factors }),
+  ],
+};
+
+/**
+ * @param {object} ask  ask.js forwardAsk()
+ * @param {{ panels, valuation, factors, ticker, name, question }} q
+ *   `factors`: engine/sensitivity-panel.js, only when it was asked for
+ * @returns {object|null} the `forward` panel
+ */
+export function runForward(
+  ask,
+  { panels, valuation = null, factors = null, ticker, name = null, question = '' },
+) {
+  if (!ask) return null;
+  const base = baseOf(panels, { ticker, name });
+  const problems = [];
+  const studies = [];
+  for (const id of ask.asks) {
+    let got = [];
+    try {
+      got = RUN[id]({ base, valuation, factors, ticker, question, ask });
+    } catch {
+      problems.push(`${id}: failed`);
+      continue;
+    }
+    for (const s of got) {
+      const bad = checkStudy(s);
+      if (bad.length) {
+        problems.push(...bad.map((b) => `${s?.id || id}: ${b}`));
+        continue;
+      }
+      if (!studies.some((x) => x.id === s.id))
+        studies.push({ ...s, sources: sourcesOfPanels(s.panels, panels) });
+    }
+  }
+  if (!studies.length && !problems.length) return null;
+  const used = new Set(studies.flatMap((s) => (s.assumptions || []).map((a) => a.of)));
+  return {
+    version: SCENARIO_VERSION,
+    modes: ask.modes,
+    modeLabels: ask.modes.map((m) => MODES[m]),
+    forecast: Boolean(ask.forecast),
+    ticker,
+    studies,
+    /* A study that broke a rule is left out and said to be, never shown with a wrong figure. */
+    left: problems.length ? ['One calculation did not pass its checks and is left out.'] : [],
+    refused: refused(ask.said, used),
+    problems: problems.slice(0, 8),
+    signals: ask.forecast ? { validated: validatedSignals().length, text: NO_SIGNAL } : null,
+  };
+}
+
+const done = (f) => (f?.studies || []).filter((s) => s.status !== 'none');
+
+/** The studies as evidence. Each says that it is calculated, on what, and what it leaves out. */
+export function forwardItems(f) {
+  return done(f).map((s) => {
+    const by = (k) => (s.outputs || []).filter((o) => o.kind === k && o.value != null);
+    const table = s.table
+      ? s.table.rows
+          .map(
+            (r) =>
+              `${r.label}: ${r.cells.map((c, i) => `${s.table.columns[i].label} ${c.text || 'n/a'}`).join(', ')}.`,
+          )
+          .join(' ')
+      : null;
+    const kinds = ['estimated', 'hypothetical']
+      .filter((k) => by(k).length)
+      .map((k) => KIND_LABEL[k].toLowerCase());
+    return {
+      category: 'calculated',
+      reliability: 0.9,
+      kind: 'aggregate',
+      title: `${s.title}${s.entity ? ` (${s.entity})` : ''}`,
+      text: [
+        s.says,
+        kinds.length ? `These figures are ${kinds.join(' and ')}.` : null,
+        table,
+        s.records
+          ? s.records
+              .map((r) => `${r.label}: ${r.text}${r.status ? ` [${r.status}]` : ''}`)
+              .join(' ')
+          : null,
+        s.assumptions?.length
+          ? `Assumptions: ${s.assumptions.map((a) => `${a.label} ${a.text} (${a.originLabel.toLowerCase()})`).join('; ')}.`
+          : null,
+        `Method: ${s.method}`,
+        `Limits: ${s.limits.join(' ')}`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+      entities: s.entity ? [s.entity] : [],
+      data: { metric: 'scenario', id: s.id, version: s.version },
+      restsOn: s.sources,
+    };
+  });
+}
+
+/** What the writer is held to when an answer looks forward. */
+export function forwardLines(f) {
+  if (!f) return [];
+  const ran = done(f);
+  const not = f.studies.filter((s) => s.status === 'none');
+  const out = [];
+  if (ran.length) {
+    out.push(
+      'Code has worked out the scenario figures in the evidence. Use them as they are and work out no others. Say what follows from which assumption, and say that it is hypothetical.',
+      'Give no scenario a probability or call it likely. Do not write that the market expects or believes a solved figure: write what the price would need under the stated assumptions.',
+      'Name the one or two assumptions the result depends on most. Keep reported results, analysts’ estimates and hypothetical figures apart in your wording.',
+    );
+    const own = ran.flatMap((s) => s.assumptions || []).filter((a) => a.origin === 'user');
+    if (own.length)
+      out.push(
+        `The reader gave these, so keep them: ${own.map((a) => `${a.label} ${a.text}`).join('; ')}.`,
+      );
+  }
+  if (ran.some((s) => s.id === 'thesis_conditions'))
+    out.push(
+      ran.find((s) => s.id === 'thesis_conditions').yours
+        ? 'Keep each condition’s status as given. Lead with one that fails, if any does.'
+        : 'The reader gave no thesis conditions. Present these as suggestions and never as the reader’s view.',
+    );
+  if (ran.some((s) => s.id === 'capital_allocation'))
+    out.push(
+      'An accounting effect on earnings a share is not value created for owners. Say so, and do not name a best use.',
+    );
+  if (f.forecast)
+    out.push(
+      `The question asks for a forecast. Say plainly that Sonar does not make one. ${NO_SIGNAL}`,
+    );
+  for (const s of not.slice(0, 2))
+    out.push(`Tell the reader what could not be calculated: ${s.title.toLowerCase()}. ${s.why}`);
+  for (const r of f.refused.slice(0, 2)) out.push(`Tell the reader: ${r}`);
+  return out;
+}
+
+/** Ids and states only, for the stored plan and the learning record. */
+export const forwardOutcome = (f) =>
+  f
+    ? {
+        modes: f.modes,
+        studies: f.studies.map((s) => ({ id: s.id, status: s.status, version: s.version || null })),
+        refused: f.refused.length,
+        failed: f.problems.length,
+      }
+    : null;

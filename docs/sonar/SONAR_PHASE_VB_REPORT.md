@@ -4,15 +4,15 @@ December 28, 2026. No paid model request was made for this work. The widget's lo
 
 ## State of each part
 
-| Part | State |
-| --- | --- |
-| Count of model requests (SQL 9) | Built and tested. **Running on production** since December 28, 2026, 16:14 UTC |
-| Money and request limits | **Not set.** The amounts are the owner's |
-| Reading questions with a model (Stage C) | Built. **Off** by default in the code, and refused by the database |
-| Financial methods, dated leadership record | **On** |
-| Council licences (SQL 10) | Resolver on. The table is on production, empty. No council has a licence, so nobody's access changed |
-| Public links | Stricter check **on**. Links themselves do not open until SQL 7 has run (another workstream) |
-| Learning signals | **On**, as counts for a person to look at. No lesson was activated |
+| Part                                       | State                                                                                                |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Count of model requests (SQL 9)            | Built and tested. **Running on production** since December 28, 2026, 16:14 UTC                       |
+| Money and request limits                   | **Not set.** The amounts are the owner's                                                             |
+| Reading questions with a model (Stage C)   | Built. **Off** by default in the code, and refused by the database                                   |
+| Financial methods, dated leadership record | **On**                                                                                               |
+| Council licences (SQL 10)                  | Resolver on. The table is on production, empty. No council has a licence, so nobody's access changed |
+| Public links                               | Stricter check **on**. Links themselves do not open until SQL 7 has run (another workstream)         |
+| Learning signals                           | **On**, as counts for a person to look at. No lesson was activated                                   |
 
 ## Decisions the owner has to make
 
@@ -60,14 +60,14 @@ any money is spent.
 
 ## 3. Financial methods
 
-| Topic | What changed |
-| --- | --- |
+| Topic                   | What changed                                                                                                                                                                                                                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Institutional ownership | Holdings are compared through managers present in both quarters. Microsoft from June to September 2026: reported shares rose 5.3% while the same managers held 4.5% fewer. Reported total, matched change, coverage and price effect are separate. A split or a changed security identifier stops the comparison |
-| Government | Contract obligations beside revenue are called scale. Dependence is stated only from revenue the company itself reports from government customers |
-| Cash | Capital spending is compared with later revenue at one and two years. Free cash flow is also shown after stock pay, and beside buybacks, dividends, acquisitions and debt |
-| Valuation | Price to earnings against its own history, free cash flow yield, and earnings growth needed at a stated multiple, always with the assumption written beside it |
-| Price move | Split into the change in earnings a share and the change in the multiple, using only results that were public on each date |
-| Explanations | Each says what is direct and what is indirect evidence, what it assumes, what is too small to count and what else would fit. "Supported" takes two different records, at least one direct, with nothing against it and nothing missing |
+| Government              | Contract obligations beside revenue are called scale. Dependence is stated only from revenue the company itself reports from government customers                                                                                                                                                                |
+| Cash                    | Capital spending is compared with later revenue at one and two years. Free cash flow is also shown after stock pay, and beside buybacks, dividends, acquisitions and debt                                                                                                                                        |
+| Valuation               | Price to earnings against its own history, free cash flow yield, and earnings growth needed at a stated multiple, always with the assumption written beside it                                                                                                                                                   |
+| Price move              | Split into the change in earnings a share and the change in the multiple, using only results that were public on each date                                                                                                                                                                                       |
+| Explanations            | Each says what is direct and what is indirect evidence, what it assumes, what is too small to count and what else would fit. "Supported" takes two different records, at least one direct, with nothing against it and nothing missing                                                                           |
 
 **A mistake from Phase V, now fixed.** The one-year share return was read as a fraction where the data holds a
 percentage, so a 12.5% rise could be written as 1,250% in the comparison of growth and price.
@@ -88,12 +88,12 @@ there. Sonar now says who was last confirmed and on what date, never that somebo
 
 `src/lib/sonar/entitlement-scope.js` is the one place that answers this.
 
-| Research | Governed by |
-| --- | --- |
-| Personal, personal portfolio | The person's subscription |
-| Council, council portfolio, library, committee | The council's licence. With none on record, each member's own subscription, as before |
-| Imported from personal | Both: a dataset has to be in each. Sonar has no such import yet |
-| Public link | Prices, company financials, news and the free plan's datasets. Not 13F, lobbying, SEC event filings or prediction markets |
+| Research                                       | Governed by                                                                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Personal, personal portfolio                   | The person's subscription                                                                                                 |
+| Council, council portfolio, library, committee | The council's licence. With none on record, each member's own subscription, as before                                     |
+| Imported from personal                         | Both: a dataset has to be in each. Sonar has no such import yet                                                           |
+| Public link                                    | Prices, company financials, news and the free plan's datasets. Not 13F, lobbying, SEC event filings or prediction markets |
 
 Membership and role are still checked first, on the server and by the database. A licence that is missing,
 suspended, not started, expired or unreadable counts as none. One member's subscription never opens a
@@ -121,14 +121,14 @@ read. Fewer than five runs is not shown. A lesson still needs a person's review 
 
 ## Outstanding
 
-| Item | Why it matters |
-| --- | --- |
+| Item                                                                                               | Why it matters                                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Company cash figures added in this phase (buybacks, dividends, acquisitions, capitalized software) | The nightly job collects them from now on. For earlier years the job has to be run twice with `?backfill=1`: once with `&metrics=acquisitions,capitalized_software` and once with `&metrics=financing_cash_flow,dividends_paid,buybacks` |
-| Government revenue reported by companies | No stored disclosure names the government yet, so this comparison has nothing to show |
-| 13F history | Three quarters are stored. A trend needs more |
-| SQL 6, 7 and 8 | Owned by another workstream. Not run here |
-| The thirty definitions in `finance/terms.js` | Still need a person's review |
-| Officer names in Form 8-K | Read by pattern. A name written unusually is listed as "not read" and never guessed |
+| Government revenue reported by companies                                                           | No stored disclosure names the government yet, so this comparison has nothing to show                                                                                                                                                    |
+| 13F history                                                                                        | Three quarters are stored. A trend needs more                                                                                                                                                                                            |
+| SQL 6, 7 and 8                                                                                     | Owned by another workstream. Not run here                                                                                                                                                                                                |
+| The thirty definitions in `finance/terms.js`                                                       | Still need a person's review                                                                                                                                                                                                             |
+| Officer names in Form 8-K                                                                          | Read by pattern. A name written unusually is listed as "not read" and never guessed                                                                                                                                                      |
 
 ## Tests
 

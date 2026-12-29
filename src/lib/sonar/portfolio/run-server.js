@@ -5,7 +5,7 @@
 import { unstable_cache } from 'next/cache';
 import { getDailyOhlcv } from '@/lib/prices/daily-bars';
 import { getDividendHistory } from '@/lib/prices/dividends';
-import { fredObservations } from '@/lib/eyes/fred';
+import { getMacroCached as getMacro } from './macro-cache';
 import { accessAllows, resolvePlanAccess } from '@/lib/billing/feature-access';
 import { synthesizePrivate } from '@/lib/sonar/llm-providers';
 import { runPortfolioResearch as run } from './run-core';
@@ -39,16 +39,6 @@ const getDividends = unstable_cache(
     return rows;
   },
   ['sonar-portfolio-dividends-v1'],
-  { revalidate: 12 * 3600 },
-);
-
-const getMacro = unstable_cache(
-  async (id, from) => {
-    const rows = (await fredObservations(id, from)).filter((o) => o.value != null);
-    if (!rows.length) throw new Error(`no observations for ${id}`);
-    return rows;
-  },
-  ['sonar-portfolio-macro-v1'],
   { revalidate: 12 * 3600 },
 );
 

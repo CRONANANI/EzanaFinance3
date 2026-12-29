@@ -623,3 +623,64 @@ test('the client folds real SSE events into state and never invents progress', a
   assert.equal(s.status, 'done');
   assert.equal(reduceEvent(s, ['unknown', {}]), s);
 });
+
+test('a forward question runs its method in the engine: panel, evidence and stored outcome, no model', async () => {
+  delete process.env.ANTHROPIC_API_KEY;
+  const { runResearch } = await import('@/lib/sonar/engine/engine');
+  const { RUNNERS } = await import('@/lib/sonar/engine/sources');
+  const q = new Proxy(
+    {},
+    {
+      get: (_, k) =>
+        k === 'then'
+          ? (res, rej) => Promise.resolve({ data: [], error: null }).then(res, rej)
+          : k === 'maybeSingle' || k === 'single'
+            ? () => Promise.resolve({ data: null, error: null })
+            : () => q,
+    },
+  );
+  const admin = { from: () => q, rpc: () => Promise.resolve({ data: null, error: null }) };
+  const original = { ...RUNNERS };
+  const quarter = (periodEnd) => ({
+    periodEnd,
+    revenue: 25e9,
+    operating_income: 6e9,
+    net_income: 5e9,
+    operating_cash_flow: 6e9,
+    capex: 1e9,
+  });
+  for (const k of Object.keys(RUNNERS)) RUNNERS[k] = async () => ({ items: [] });
+  RUNNERS.company_financials = async () => ({
+    items: [{ title: 'Reported results', text: 'Revenue was $100 billion.', entities: ['MSFT'] }],
+    layout: {
+      financials: {
+        ticker: 'MSFT',
+        quarters: ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31'].map(quarter),
+        earningsBase: [{ periodEnd: '2026-09-30', netIncome: 20e9, shares: 2e9 }],
+      },
+    },
+  });
+  const ask = async (question, depth = 'standard') => {
+    const events = [];
+    const run = await runResearch(question, {
+      admin,
+      runId: '00000000-0000-4000-8000-000000000009',
+      depth,
+      emit: (type, data) => events.push({ type, data }),
+    });
+    return { run, panel: events.find((e) => e.data?.source === 'forward')?.data.layout.forward };
+  };
+  try {
+    const { run, panel } = await ask('Give me a bear, base and bull case for Microsoft');
+    assert.equal(panel?.studies[0].id, 'earnings_scenarios', JSON.stringify(panel));
+    assert.notEqual(panel.studies[0].status, 'none');
+    const e = run.evidence.find((x) => x.source === 'scenario_step');
+    assert.match(e.text, /hypothetical/);
+    assert.ok(e.restsOn.includes('company_financials'));
+    assert.equal(run.methodology.plan.outcome.forward.studies[0].id, 'earnings_scenarios');
+    /* A plain question gets nothing of it. */
+    assert.equal((await ask('How strong is Microsoft?')).panel, undefined);
+  } finally {
+    Object.assign(RUNNERS, original);
+  }
+});

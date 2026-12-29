@@ -62,6 +62,7 @@ const read = (q, c = null) =>
 
 /* ── the registry ──────────────────────────────────────────────────────── */
 
+const { CAPABILITY_OF } = await import('../src/lib/sonar/scenario/ask.js');
 test('every capability names only sources that run, are public, and views that exist', () => {
   for (const c of RESEARCH_CAPABILITIES) {
     for (const s of [...c.required, ...c.context, ...c.leading]) {
@@ -72,7 +73,9 @@ test('every capability names only sources that run, are public, and views that e
     for (const v of c.views) assert.ok(PANEL_VIEWS[v], `${c.id}: no view ${v}`);
     for (const b of c.builds) assert.ok(RESEARCH_CAPABILITY[b], `${c.id} builds ${b}`);
     assert.ok(OBJECTIVES[c.objective], `${c.id}: ${c.objective}`);
-    assert.ok(c.describes.length, c.id);
+    /* A forward-looking method is chosen by rules, so it has nothing for the meaning match to compare. */
+    if (c.forward) assert.equal(CAPABILITY_OF[c.run], c.id);
+    else assert.ok(c.describes.length, c.id);
   }
   for (const ids of Object.values(DEFAULTS))
     for (const id of ids) assert.ok(RESEARCH_CAPABILITY[id]);

@@ -77,13 +77,28 @@ export const entitiesOf = (reading) =>
 const ANALYTICAL =
   /\b(?:why|how much|how well|whether|compare\w*|versus|vs|justif\w+|sustain\w*|worth|afford\w*|depend\w*|expos\w+|impact|affect\w*|implications?|afraid|worr\w+|bet|gamble|ahead of (?:itself|themselves)|priced)\b/i;
 
+/* The question supposes something. */
+const SUPPOSES =
+  /\b(?:what if|if|suppose|supposing|assuming|imagine|were to|what (?:would|could) happen)\b/i;
+
 /**
  * Why a model should be asked to read this question, or null: the rules and the meaning match have
  * settled it. A straightforward question never gets here.
- * @param {{ question, reading, settled, facts, carried }} q
+ * @param {{ question, reading, settled, facts, carried, forward }} q
  *   reading   by the rules; settled  after the meaning match; facts  what the match saw
+ *   forward   the methods scenario/ask.js found for a question that looks forward, or null
+ *
+ * A sure reading can still leave out most of a question. Three such cases are named here, because a
+ * question that stays away from the model has not been shown to be read well.
  */
-export function modelReason({ question, reading, settled, facts = {}, carried = false }) {
+export function modelReason({
+  question,
+  reading,
+  settled,
+  facts = {},
+  carried = false,
+  forward = null,
+}) {
   if (reading.primary === 'definition' || reading.limits?.length) return null;
   const { why = null, verdict = null, unclear = null, clauses = [], parts = [] } = facts;
   const found = [settled.primary, ...(settled.secondary || [])].filter(Boolean);
@@ -96,6 +111,31 @@ export function modelReason({ question, reading, settled, facts = {}, carried = 
     return 'generic_answer_to_a_specific_question';
   if (why === 'competing' && !verdict?.objective) return 'several_readings';
   if (why && clauses.length > 1 && !parts.length && found.length < 2) return 'parts_not_separated';
+  if (forward) return null;
+  const company = reading.subject === 'company';
+  /* "What if it loses its largest contract?" was read as "how much does it get in contracts?" */
+  if (company && SUPPOSES.test(question)) return 'supposition_not_covered';
+  /* One part of the question found an objective and another, long enough to be one, did not. */
+  if (
+    !why &&
+    clauses.length > 1 &&
+    found.length < 2 &&
+    clauses.some(
+      (c) =>
+        c.trim().split(/\s+/).length > 3 && !(reading.objectives || []).some((o) => o.clause === c),
+    )
+  )
+    return 'part_not_covered';
+  /* Sure, and only of the broadest objective, for a question that points at something narrower. */
+  if (
+    !why &&
+    company &&
+    found.length === 1 &&
+    GENERIC.has(found[0]) &&
+    !verdict?.lead &&
+    ANALYTICAL.test(question)
+  )
+    return 'broad_reading_of_a_narrow_question';
   return null;
 }
 
@@ -114,6 +154,7 @@ export async function resolveIntent(question, reading, opts = {}) {
     settled,
     facts,
     carried: Boolean(opts.context?.length),
+    forward: opts.forward || null,
   });
   const mode = modelIntentMode(env, { tester: opts.tester });
   /* Recorded in every mode, so what switching it on would ask, and cost, is known beforehand. */

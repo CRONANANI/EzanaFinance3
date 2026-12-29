@@ -841,9 +841,13 @@ export function words(p, d, params, focus, intent) {
     case 'stress_test': {
       const t = p.stress;
       headline = t
-        ? t.kind === 'sector'
-          ? `A ${pct(t.size, 0)} fall in ${t.sector} would cost about ${pct(Math.abs(t.loss))} of the account`
-          : `If past betas held, a ${pct(t.size, 0)} market fall implies a loss of about ${pct(Math.abs(t.loss))}`
+        ? t.kind === 'several'
+          ? t.rows.length
+            ? `With ${t.text}, the account would ${t.loss <= 0 ? 'lose' : 'gain'} about ${pct(Math.abs(t.loss))}`
+            : `Nothing here can be moved by ${t.text} on what was read`
+          : t.kind === 'sector'
+            ? `A ${pct(t.size, 0)} fall in ${t.sector} would cost about ${pct(Math.abs(t.loss))} of the account`
+            : `If past betas held, a ${pct(t.size, 0)} market fall implies a loss of about ${pct(Math.abs(t.loss))}`
         : 'This shock cannot be calculated';
       if (t) {
         out.push(

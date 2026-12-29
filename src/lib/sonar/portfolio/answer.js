@@ -25,7 +25,9 @@ import { factSheet } from './facts.js';
 import { cap1, day, list, num, pct, usd } from './format.js';
 import { delta, replayStats, returnsPanel, screenCandidates } from './impact.js';
 import { incomeStudy } from './income.js';
-import { readParams } from './intent.js';
+import { readParams, shocksIn } from './intent.js';
+import { factorSensitivity } from '../scenario/sensitivity.js';
+import { shockText, stressTest } from '../scenario/stress.js';
 import { liquidityStudy, volumeStats } from './liquidity.js';
 import { INDEX_FUND, fundMatrix, lookThrough, sectorsBesideIndex } from './lookthrough.js';
 import { objectivesText, readObjectives } from './objectives.js';
@@ -524,26 +526,51 @@ export function buildPortfolioAnswer(input) {
   const size = params.shock ?? 0.2;
   const marketShock =
     !shockSector && Object.keys(betas).length > 0 && !(params.sector && !shockSector);
-  const stress = wantsStress
-    ? shockSector || (!marketShock && d.topSector)
-      ? {
-          ...shock({ ...wBook, kind: 'sector', sector: shockSector || d.topSector, size }),
-          assumed: params.shock == null,
-        }
-      : marketShock
+  /* Several shocks, one to a holding, or a move in rates, the dollar or oil: each holding is moved
+     once by the most specific of them (scenario/stress.js). One sector or one market fall keeps the
+     simpler arithmetic below. */
+  const shocks = wantsStress
+    ? shocksIn(question, {
+        tickers: bookRows.map((x) => x.ticker),
+        names: Object.fromEntries(positions.map((p) => [p.ticker, p.name || ''])),
+      })
+    : [];
+  const several =
+    shocks.length > 1 || shocks.some((s) => ['security', 'factor'].includes(s.kind))
+      ? severalShocks({
+          shocks,
+          bookRows,
+          cash: cashShare,
+          betas,
+          closes,
+          bench,
+          macro: extra.macro,
+          allowed: access.risk,
+          asOf: snap.asOf,
+        })
+      : null;
+  const stress = several
+    ? several
+    : wantsStress
+      ? shockSector || (!marketShock && d.topSector)
         ? {
-            ...shock({ ...wBook, kind: 'market', size, betas }),
+            ...shock({ ...wBook, kind: 'sector', sector: shockSector || d.topSector, size }),
             assumed: params.shock == null,
-            assumptions: sensitivityAssumptions({
-              size,
-              benchmark: intent.benchmark,
-              observations: risk.observations,
-              from: risk.from,
-              to: risk.to,
-            }),
           }
-        : null
-    : null;
+        : marketShock
+          ? {
+              ...shock({ ...wBook, kind: 'market', size, betas }),
+              assumed: params.shock == null,
+              assumptions: sensitivityAssumptions({
+                size,
+                benchmark: intent.benchmark,
+                observations: risk.observations,
+                from: risk.from,
+                to: risk.to,
+              }),
+            }
+          : null
+      : null;
 
   let attr = null;
   if (needs.has('attribution') && book.source === 'mock' && study) {
@@ -874,6 +901,36 @@ const gain = (effect, key) =>
   effect?.[key] ? (key === 'maxDrawdown' ? 1 : -1) * effect[key].change : -Infinity;
 
 /** Every strategy turned into weights once, then replayed on one shared set of days. */
+/** Several shocks at once, in the shape one shock has: `size`, `loss` and `rows` with a loss each. */
+function severalShocks({ shocks, bookRows, cash, betas, closes, bench, macro, allowed, asOf }) {
+  const total = bookRows.reduce((s, x) => s + x.weight, 0) + cash;
+  const factors = [...new Set(shocks.filter((s) => s.kind === 'factor').map((s) => s.target))];
+  const links = {};
+  if (allowed && factors.length)
+    for (const x of bookRows) {
+      const f = factorSensitivity({ closes: closes[x.ticker], market: bench, series: macro || {} });
+      links[x.ticker] = Object.fromEntries((f.rows || []).map((r) => [r.key, r]));
+    }
+  const out = stressTest({
+    holdings: bookRows.map((x) => ({ ...x, weight: x.weight / total })),
+    cash: cash / total,
+    shocks,
+    betas,
+    links,
+    asOf: asOf || null,
+  });
+  return {
+    ...out,
+    kind: 'several',
+    text: out.shocks.map(shockText).join(', '),
+    size: Math.abs(out.shocks[0].size),
+    loss: out.impact,
+    rows: out.rows.map((r) => ({ ...r, loss: r.impact })),
+    missing: out.unmodelled,
+    assumed: false,
+  };
+}
+
 function measureStrategies({ strategies, wBook, closes, benchmark, weights, access }) {
   const scale = 1 + wBook.cash;
   const out = strategies.map((s) => {

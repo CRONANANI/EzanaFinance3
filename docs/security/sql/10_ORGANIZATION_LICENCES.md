@@ -94,8 +94,9 @@ values ('<council id>', 'pilot', array['echo', 'congress', 'gov-contracts', 'san
 
 ## If something breaks
 
-End the licence. The council goes back to each member's own subscription on the next request, and no
-research is lost.
+End the licence. On the next request council research shows the datasets everybody has and the council's own
+records. A member's own subscription does not bring back what the council lost, and no research is lost. A licence
+entered by mistake is removed by the owner in the database, which puts the council back to where it was.
 
 ```sql
 update public.organization_licences set status = 'ended' where org_id = '<council id>' and status = 'active';

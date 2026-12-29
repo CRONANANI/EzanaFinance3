@@ -27,6 +27,7 @@ const FIELDS = [
   'category',
   'title',
   'topic',
+  'nature',
   'primary',
   'kpis',
   'kpisFirst',

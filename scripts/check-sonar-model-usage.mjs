@@ -10,6 +10,8 @@ import { startPg } from './lib/pg-harness.mjs';
 import {
   ModelLimitError,
   claimSubmission,
+  endSubmission,
+  ledgerRequired,
   operationKey,
   reserveMicros,
   resetLedger,
@@ -300,6 +302,175 @@ test('SQL 9: recovery stops requests and keeps the record; nothing is dropped', 
   assert.match(DOC, /not a guarantee of the provider's\s+bill/);
 });
 
+/* ── SQL 11, on top of SQL 9 as it was installed ───────────────────────── */
+
+const NEXT = readFileSync(
+  new URL('docs/security/sql/11_SONAR_MODEL_USAGE_FORWARD.md', root),
+  'utf8',
+);
+const next = (head) =>
+  NEXT.split(`\n## ${head}\n`)[1]
+    .split('\n## ')[0]
+    .match(/```sql\n([\s\S]*?)```/)[1];
+const open = (id, exempt = false) =>
+  srv(`select public.open_sonar_model_attempt('${id}', ${exempt})`);
+const free = (s) => {
+  pg.sql('alter table public.sonar_model_attempts disable trigger sonar_model_attempt_rules');
+  pg.sql(s);
+  pg.sql('alter table public.sonar_model_attempts enable trigger sonar_model_attempt_rules');
+};
+
+test('SQL 11: it goes on top of SQL 9, twice, and changes no row', (t) => {
+  if (need(t)) return;
+  clear();
+  const kept = reserve('research');
+  pg.sql('delete from public.sonar_model_runs');
+  assert.equal(pg.sql(next('Before')), '4|0');
+  pg.sql(next('Run'));
+  pg.sql(next('Run'));
+  assert.equal(pg.sql(next('Check')), 't|t|f|f|f|0');
+  assert.equal(status(kept), 'reserved');
+  for (const role of ['anon', 'authenticated'])
+    for (const s of [
+      `select public.open_sonar_model_attempt('${kept}', false)`,
+      `select * from public.take_sonar_run('${key()}', gen_random_uuid(), null)`,
+      `select public.end_sonar_run(gen_random_uuid(), 'done')`,
+      'select public.sweep_sonar_model_usage()',
+    ])
+      assert.throws(() => pg.sql(as(role, s)), /permission denied/, s);
+  assert.throws(
+    () => srv("select public.sonar_model_refusal(current_date, 'all', null, null, 1, false, null)"),
+    /permission denied/,
+  );
+  clear();
+});
+
+test('SQL 11: a place that ran out, or belongs to yesterday, is not used', (t) => {
+  if (need(t)) return;
+  const late = reserve('research');
+  pg.sql(`update public.sonar_model_leases set expires_at = now() - interval '1 second'`);
+  assert.equal(open(late), 'expired');
+  assert.equal(status(late), 'expired');
+  const before = reserve('research');
+  free(`update public.sonar_model_attempts set day = day - 1 where id = '${before}'`);
+  assert.equal(open(before), 'expired');
+  assert.equal(open(before), 'expired', 'and never later');
+  assert.equal(send(before), 'f', 'the earlier way in checks the same');
+  const now = reserve('research');
+  assert.equal(open(now), 'sent');
+  assert.equal(open(now), 'not_reserved', 'once');
+  clear();
+});
+
+test('SQL 11: limits are read again when a request is sent', (t) => {
+  if (need(t)) return;
+  const cases = [
+    ['disabled', 'enabled = false'],
+    ['global', 'daily_requests = 0'],
+    ['cost', 'daily_cost_micros = 999'],
+    ['user', 'user_daily = 0'],
+    ['busy', 'max_in_flight = 0'],
+  ];
+  for (const [why, s] of cases) {
+    const id = reserve('research');
+    set('all', s);
+    assert.equal(open(id), why);
+    assert.equal(status(id), 'cancelled');
+    clear();
+  }
+  /* It does not stand in its own way: the last place can be used. */
+  set('all', 'daily_requests = 1, daily_cost_micros = 1000, max_in_flight = 1, user_daily = 1');
+  assert.equal(open(reserve('research')), 'sent');
+  clear();
+  const id = reserve('research');
+  set('all', 'user_daily = 0');
+  assert.equal(open(id, true), 'sent', 'a tester passes the personal limit only');
+  clear();
+});
+
+test('SQL 11: an unknown cost is never zero', (t) => {
+  if (need(t)) return;
+  const lost = reserve('research', { cost: null });
+  open(lost);
+  finish(lost, 'completed');
+  set('all', 'daily_cost_micros = 10000');
+  assert.equal(reserve('research'), 'unpriced_usage', 'a limit set after it');
+  set('all', 'unpriced_cost_micros = 6000');
+  ok(reserve('research', { cost: 4000 }));
+  assert.equal(reserve('research', { cost: 1 }), 'cost');
+  clear();
+  pg.sql('update public.sonar_model_controls set unpriced_cost_micros = null');
+  /* Refused, and nobody said that it cost nothing. */
+  set('all', 'daily_cost_micros = 1500');
+  const a = reserve('research');
+  open(a);
+  finish(a, 'failed');
+  assert.equal(reserve('research'), 'cost');
+  clear();
+  set('all', 'daily_cost_micros = 1500');
+  const b = reserve('research');
+  open(b);
+  finish(b, 'failed', 0);
+  ok(reserve('research'), 'known to be free');
+  clear();
+});
+
+test('SQL 11: a submission that was cut off can be sent again, a finished one never', async (t) => {
+  if (need(t)) return;
+  const k = key('cut-off');
+  const run = 'dddddddd-0000-4000-8000-000000000001';
+  const take = (user = A) =>
+    `select taken, run_id, try, state from public.take_sonar_run('${k}', '${run}', ${q(user)})`;
+  const end = (s) => srv(`select public.end_sonar_run('${run}', '${s}')`);
+  const first = await pg.parallel(Array.from({ length: 8 }, () => as('service_role', take())));
+  assert.equal(first.filter((x) => x.out.startsWith('t|')).length, 1);
+  assert.equal(srv(take()), `f|${run}|1|running`);
+  assert.equal(srv(take(B)), 'f|||', 'nothing is said to another person');
+  pg.sql(`update public.sonar_model_runs set lease_until = now() - interval '1 second'`);
+  const again = await pg.parallel(Array.from({ length: 8 }, () => as('service_role', take())));
+  assert.equal(
+    again.filter((x) => x.out === `t|${run}|2|running`).length,
+    1,
+    'one copy of the app',
+  );
+  assert.equal(end('failed'), 't');
+  assert.equal(srv(take()), `t|${run}|3|running`);
+  assert.equal(end('failed'), 't');
+  assert.equal(srv(take()), `f|${run}|3|failed`, 'three times and no more');
+  const done = key('finished');
+  srv(`select * from public.take_sonar_run('${done}', '${ORG}', ${q(A)})`);
+  srv(`select public.end_sonar_run('${ORG}', 'done')`);
+  assert.match(
+    srv(`select * from public.take_sonar_run('${done}', '${ORG}', ${q(A)})`),
+    /^f\|.*done$/,
+  );
+  assert.equal(srv(`select public.end_sonar_run('${ORG}', 'failed')`), 'f', 'an end stays an end');
+});
+
+test('SQL 11: twenty copies at once cannot pass a limit between taking and sending', async (t) => {
+  if (need(t)) return;
+  const ids = Array.from({ length: 12 }, () => reserve('research'));
+  set('all', 'daily_requests = 12, daily_cost_micros = 5000');
+  const out = await pg.parallel(
+    ids.map((id) => as('service_role', `select public.open_sonar_model_attempt('${id}', false)`)),
+  );
+  assert.equal(out.filter((x) => x.out === 'sent').length, 5);
+  const spent = pg.sql(
+    "select sum(reserved_micros) from public.sonar_model_attempts where status = 'dispatched'",
+  );
+  assert.equal(spent, '5000');
+  clear();
+});
+
+test('SQL 11: recovery stops requests and drops nothing', () => {
+  const back = NEXT.split('\n## If something breaks\n')[1];
+  assert.doesNotMatch(back, /drop /i);
+  assert.doesNotMatch(
+    next('Run'),
+    /\b(?:drop|delete from public\.sonar_model_(?:attempts|runs|controls)|truncate)\b/i,
+  );
+});
+
 /* ── the code ──────────────────────────────────────────────────────────── */
 
 const reply = (o, init) => new Response(JSON.stringify(o), init);
@@ -316,6 +487,7 @@ function fake(t, { rpc = {}, table = null, answers = [GOOD] } = {}) {
   const steps = [];
   const said = {
     reserve_sonar_model_attempt: () => ({ data: [{ id: `r${steps.length}`, reason: null }] }),
+    open_sonar_model_attempt: () => ({ data: 'sent' }),
     dispatch_sonar_model_attempt: () => ({ data: true }),
     finish_sonar_model_attempt: () => ({ data: true }),
     cancel_sonar_model_attempt: () => ({ data: true }),
@@ -323,7 +495,7 @@ function fake(t, { rpc = {}, table = null, answers = [GOOD] } = {}) {
   };
   setLedgerClient(() => ({
     rpc: async (name, args) => {
-      steps.push([name.split('_')[0], args]);
+      steps.push([name.split('_')[0].replace('open', 'dispatch'), args]);
       return said[name](args);
     },
     from: () => ({ select: () => ({ limit: async () => ({ error: table }) }) }),
@@ -362,7 +534,8 @@ test('no place, no mark, no answer from the count: nothing is sent', async (t) =
   const cases = {
     cost: { reserve_sonar_model_attempt: () => ({ data: [{ id: null, reason: 'cost' }] }) },
     unavailable: { reserve_sonar_model_attempt: () => ({ error: { code: '57014' } }) },
-    disabled: { dispatch_sonar_model_attempt: () => ({ data: false }) },
+    disabled: { open_sonar_model_attempt: () => ({ data: 'disabled' }) },
+    global: { open_sonar_model_attempt: () => ({ data: 'global' }) },
   };
   for (const [reason, rpc] of Object.entries(cases)) {
     const f = fake(t, { rpc });
@@ -398,6 +571,54 @@ test('a lost answer and an error on their side are unknown, never free', async (
   const silent = fake(t, { answers: [() => reply({ model: 'claude-haiku-4-5' })] });
   await go();
   assert.equal(silent.steps.at(-1)[1].p_cost_micros, null, 'no usage, so no confirmed cost');
+});
+
+test('a place that ran out before it was used is taken once more, and no further', async (t) => {
+  let n2 = 0;
+  const late = { open_sonar_model_attempt: () => ({ data: (n2 += 1) === 1 ? 'expired' : 'sent' }) };
+  const f = fake(t, { rpc: late });
+  await go();
+  assert.equal(f.order(), 'reserve dispatch reserve dispatch SENT finish');
+  assert.deepEqual(
+    f.steps.filter((s) => s[0] === 'reserve').map((s) => s[1].p_attempt),
+    [1, 2],
+  );
+  t.mock.restoreAll();
+  const always = fake(t, { rpc: { open_sonar_model_attempt: () => ({ data: 'expired' }) } });
+  await assert.rejects(go(), /expired/);
+  assert.ok(!always.order().includes('SENT'));
+});
+
+test('only refusals a provider does not bill are recorded as free', async (t) => {
+  for (const [code, status_, cost] of [
+    [401, 'failed', 0],
+    [429, 'failed', 0],
+    [408, 'unknown', null],
+    [499, 'unknown', null],
+    [500, 'unknown', null],
+  ]) {
+    const f = fake(t, { answers: [() => reply({}, { status: code })] });
+    await go();
+    const last = f.steps.at(-1)[1];
+    assert.deepEqual([last.p_status, last.p_cost_micros], [status_, cost], String(code));
+    t.mock.restoreAll();
+  }
+});
+
+test('production counts every request or sends none', async () => {
+  assert.equal(ledgerRequired({ VERCEL_ENV: 'production' }), true);
+  assert.equal(
+    ledgerRequired({ VERCEL_ENV: 'production', SONAR_MODEL_LEDGER: 'optional' }),
+    true,
+    'no setting turns it off there',
+  );
+  assert.equal(ledgerRequired({ VERCEL_ENV: 'preview' }), false);
+  assert.equal(ledgerRequired({ SONAR_MODEL_LEDGER: 'required' }), true);
+  setLedgerClient(() => {
+    throw new Error('down');
+  });
+  await endSubmission('x', 'done');
+  resetLedger();
 });
 
 test('a function that was removed does not bring back uncounted requests', async (t) => {
@@ -470,12 +691,22 @@ test('keys never meet across people, runs or purposes, and a submission names it
     submissionRunId('user:a', '1'),
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/,
   );
-  setLedgerClient(() => ({ rpc: async () => ({ data: [{ claimed: false, run_id: 'x' }] }) }));
+  /* The first version of the count, which knows no second try. */
+  setLedgerClient(() => ({
+    rpc: async (name) =>
+      name === 'claim_sonar_run'
+        ? { data: [{ claimed: false, run_id: 'x' }] }
+        : { error: { code: 'PGRST202' } },
+  }));
   assert.deepEqual(await claimSubmission({ key: 'k', runId: 'y' }), {
     claimed: false,
     runId: 'x',
     counted: true,
+    try: 1,
+    state: null,
   });
+  assert.notEqual(at(base), at({ ...base, runTry: 2 }), 'a second try asks again');
+  assert.equal(at(base), at({ ...base, runTry: 1 }));
   setLedgerClient(() => ({ rpc: async () => ({ data: [] }) }));
   assert.equal((await claimSubmission({ key: 'k', runId: 'y' })).claimed, false);
   resetLedger();

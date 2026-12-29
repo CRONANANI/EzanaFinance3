@@ -1,0 +1,241 @@
+/**
+ * Whether a question about a company looks forward, how, and which method answers it (Phase VI,
+ * Dec 28 2026).
+ *
+ * "What growth does this price need?" and "Why did it fall last year?" were read by the same rules, and a
+ * forward question could come back as a history. Eight kinds are told apart, and a question can be several:
+ *
+ *   historical_explanation     why something happened
+ *   current_assessment         how things stand
+ *   forward_scenario           what follows if something changes
+ *   forecast_request           what will happen. No method here answers it; it gets scenarios and says so
+ *   valuation_assumption       what a price or a value rests on
+ *   stress_test                a shock to holdings (portfolio/, with the same arithmetic in stress.js)
+ *   statistical_relationship   how one series has moved with another
+ *   thesis_evaluation          what would show a view to be wrong
+ *
+ * Rules only, and no company's name in them. What runs is decided here; the figures are not. Pure.
+ */
+import { readAssumptions } from './assumptions.js';
+import { readConditions } from './thesis.js';
+import { usesAsked } from './allocation.js';
+
+export const ASK_VERSION = 'forward-ask-v1';
+export const MODES = {
+  historical_explanation: 'Explaining the past',
+  current_assessment: 'How things stand',
+  forward_scenario: 'What follows if',
+  forecast_request: 'A forecast was asked for',
+  valuation_assumption: 'What the value rests on',
+  stress_test: 'Stress test',
+  statistical_relationship: 'How it has moved with something else',
+  thesis_evaluation: 'What would prove a view wrong',
+};
+
+/* A figure that would change. */
+const THING = String.raw`(?:revenues?|sales|growth|(?:gross |operating |net |profit )?margins?|earnings|eps|profits?|(?:free )?cash flow|capex|capital spending|multiple|p\/?e|demand|costs?)`;
+const MOVE = String.raw`(?:fall\w*|fell|drop\w*|declin\w*|shrink\w*|slow\w*|halv\w*|doubl\w*|ris\w*|rose|grow\w*|grew|expand\w*|compress\w*|contract\w*|increas\w*|decreas\w*|accelerat\w*|decelerat\w*|stay\w*|slid\w*|miss\w*|disappoint\w*|normali[sz]\w*|chang\w*|go(?:es)? (?:up|down|to)|get(?:s)? (?:worse|better)|come(?:s)? (?:down|in))`;
+const IF = String.raw`\b(?:if|suppos\w+|assum\w+|imagine|should|what (?:would|will|happens?|if)|were to)\b`;
+const VALUE = String.raw`(?:prices?|valuation|market cap(?:itali[sz]ation)?|value|stock|shares?|multiple)`;
+const MACRO = String.raw`(?:interest rates?|(?<!discount |tax |growth |run )rates?|(?:treasury |bond )?yields?|the (?:us )?dollar|dollar|oil|crude|inflation|the fed)`;
+
+const RULES = [
+  [
+    'thesis_conditions',
+    'thesis_evaluation',
+    [
+      /\bthes(?:is|es)\b|\bfalsif\w*|\binvalidat\w*|\bdisconfirm\w*/i,
+      /\b(?:prove|show) (?:me|us|it|that|this|the (?:bull|bear) case|my \w+) (?:to be )?wrong\b|\bwhat would (?:change (?:my|your) mind|(?:have to|need to) go wrong|break)\b/i,
+      /\bwhat (?:has|would have|needs) to (?:go right|go wrong|stay true|remain true|be true|happen) for\b/i,
+      /\b(?:my|our) (?:view|case|argument|conviction|reason\w*)\b/i,
+      /\bI (?:own|bought|hold|am holding|am buying|like|want to (?:buy|own)) .{2,60}\b(?:because|as long as|provided|on the basis)\b/i,
+    ],
+  ],
+  [
+    'reverse_dcf',
+    'valuation_assumption',
+    [
+      /\breverse[- ](?:engineer\w*|dcf|discounted)|\bimplied (?:revenue |earnings |sales )?(?:growth|margins?|discount rate|expectations?)/i,
+      new RegExp(
+        String.raw`\b(?:what|how much|how fast|which|how high)\b.{0,60}\b(?:need|have|has|required?|must|imply|implies|implied|assum\w+|justif\w+|support\w*|price[sd]? in|bak\w+ in|built in\w*)\b.{0,60}\b${VALUE}`,
+        'i',
+      ),
+      new RegExp(
+        String.raw`\b${VALUE}\b.{0,40}\b(?:need|requires?|impl(?:y|ies)|assumes?|bak\w+ in|pric\w+ in|count\w* on|depends? on|rests? on)\b`,
+        'i',
+      ),
+      /\bhow (?:much|fast) (?:does|must|would|will) .{2,40}\b(?:need|have) to grow\b/i,
+      /\b(?:pric(?:ed|ing)|bak(?:ed|ing)|built) in(?:to)?\b|\balready in the price\b/i,
+      /\b(?:growth|margins?) (?:is|are|would be) (?:needed|required|necessary)\b/i,
+      /\b(?:to )?justif(?:y|ies|ied) (?:the |its |this |that |today's |such an? )?(?:current |present )?(?:price|valuation|multiple|market)/i,
+    ],
+  ],
+  [
+    'sensitivity_matrix',
+    'valuation_assumption',
+    [
+      /\bsensitivity (?:table|matrix|analysis|grid)|\bmatrix\b|\btwo[- ]way table/i,
+      new RegExp(
+        String.raw`\bhow (?:sensitive|much) .{0,50}\b(?:${VALUE}|worth)\b.{0,60}\b(?:to|if|with|when|change)\b.{0,50}\b(?:growth|margins?|multiple|discount rate|wacc|terminal)`,
+        'i',
+      ),
+      /\bworth\b.{0,40}\d.{0,12}\b(?:discount rate|wacc|cost of capital|growth|times)\b/i,
+      /\b(?:different|various|a range of|range of) (?:growth|discount|terminal|margin|multiple)/i,
+    ],
+  ],
+  [
+    'capital_allocation',
+    'forward_scenario',
+    [
+      /\bcapital allocation\b|\b(?:best|better|smartest) use of (?:its |the )?cash\b|\b(?:use|spend|deploy|do with) (?:its|the|their) (?:\w+ )?cash\b/i,
+      (q) =>
+        usesAsked(q).length > 1 &&
+        /\b(?:or|vs\.?|versus|instead|rather|better|compare\w*|than)\b/i.test(q),
+      (q) =>
+        usesAsked(q).some((u) => u !== 'keep') &&
+        new RegExp(IF, 'i').test(q) &&
+        /\b(?:eps|earnings|per share|effect|impact|affect|happens?|change|do to|mean)\b/i.test(q),
+    ],
+  ],
+  [
+    'break_even',
+    'forward_scenario',
+    [
+      /\bbreak[- ]?evens?\b|\bmargin of safety\b/i,
+      /\bhow (?:far|much|low|long)\b.{0,60}\b(?:can|could|would|must|before)\b.{0,60}\b(?:fall|drop|declin\w*|shrink|compress|before|cover|afford|survive)/i,
+      /\b(?:dividend|payout|debt|interest)\b.{0,40}\b(?:safe|at risk|sustain\w*|covered|cover|afford\w*|secure)\b|\b(?:safe|sustain\w*|afford|cover) .{0,30}\b(?:dividend|debt|interest)/i,
+      /\b(?:offset|make up for|compensate for)\b.{0,40}\b(?:multiple|valuation|compression|de-?rating)/i,
+    ],
+  ],
+  [
+    'earnings_scenarios',
+    'forward_scenario',
+    [
+      /\b(?:bear|bull|base|best|worst|upside|downside)(?:[ -](?:and|or|\/) ?\w+)?[- ]case\b|\bbull\b.{0,12}\bbear\b|\bbear\b.{0,20}\bbull\b/i,
+      /\bscenarios?\b/i,
+      new RegExp(String.raw`${IF}.{0,70}\b${THING}\b.{0,25}\b${MOVE}\b`, 'i'),
+      new RegExp(
+        String.raw`\b${THING}\b.{0,25}\b${MOVE}\b.{0,30}\d.{0,60}\b(?:what|how|would|then)\b`,
+        'i',
+      ),
+      new RegExp(
+        String.raw`\b(?:project|model|estimate|forecast|predict)\w*\b.{0,50}\b${THING}`,
+        'i',
+      ),
+      new RegExp(
+        String.raw`\b(?:where|what|how (?:much|big|high))\b.{0,40}\b(?:will|could|might|would)\b.{0,50}\b(?:in|by|over|within)\b.{0,15}\b(?:20[2-4]\d|\w+ years?|next year|the future)`,
+        'i',
+      ),
+    ],
+  ],
+  [
+    'factor_sensitivity',
+    'statistical_relationship',
+    [
+      new RegExp(
+        String.raw`\b(?:sensitiv\w+|react\w*|respond\w*|mov(?:e|es|ed)|hurt\w*|benefit\w*|correlat\w*|suffer\w*|do|does|perform\w*|happens?)\b.{0,50}\b${MACRO}\b`,
+        'i',
+      ),
+      new RegExp(
+        String.raw`\b${MACRO}\b.{0,40}\b(?:${MOVE}|hurts?|helps?|affects?|weighs?)\b`,
+        'i',
+      ),
+      new RegExp(String.raw`\b${MOVE}\b.{0,12}\b${MACRO}\b`, 'i'),
+    ],
+  ],
+];
+const FORECAST =
+  /\b(?:predict\w*|forecast\w*|price target|target price|where will|will (?:it|the (?:stock|shares?|price)|[\w.&' ]{2,30}) (?:go|rise|fall|be worth|double|crash|outperform|beat|hit|reach|recover|bounce)|going to (?:go|rise|fall|crash|double|outperform|hit|reach))\b/i;
+const PAST =
+  /\b(?:why (?:did|has|have|was|were)|what (?:caused|drove|explains?|happened)|reasons? (?:for|behind))\b/i;
+const NOW = /\b(?:is|are|does|do|has|how (?:strong|healthy|expensive|risky|good))\b/i;
+const HYPOTHETICAL = new RegExp(IF, 'i');
+
+/* The capability behind each method (capabilities/research-capabilities.js). */
+export const CAPABILITY_OF = {
+  reverse_dcf: 'reverse_valuation',
+  sensitivity_matrix: 'valuation_sensitivity',
+  earnings_scenarios: 'earnings_scenario',
+  break_even: 'break_even',
+  capital_allocation: 'capital_allocation',
+  thesis_conditions: 'thesis_conditions',
+  factor_sensitivity: 'factor_sensitivity',
+};
+const MACRO_KEYS = [
+  ['rates', /\b(?:rates?|yields?|fed|treasur\w+)\b/i],
+  ['dollar', /\bdollar\b/i],
+  ['oil', /\b(?:oil|crude)\b/i],
+  ['inflation', /\binflation\b/i],
+];
+const REVERSE = [
+  ['operating_margin', /\bmargins?\b/i],
+  ['fcf_growth', /\b(?:free )?cash flow\b|\bfcf\b/i],
+  ['discount_rate', /\b(?:discount rate|wacc|return)\b/i],
+  ['terminal_growth', /\b(?:terminal|perpetual)\b/i],
+  ['revenue_growth', /\b(?:revenue|sales|growth|grow)\b/i],
+];
+
+/**
+ * @param {string} question
+ * @param {{ company?: string|null }} q  the listed company the run resolved
+ * @returns {null | { version, modes, asks, said, conditions, factors, reverse, forecast }}
+ *   null: the question does not look forward, or is about no company
+ */
+export function forwardAsk(question, { company = null } = {}) {
+  const q = String(question || '')
+    .replace(/[’]/g, "'")
+    .slice(0, 700);
+  if (!company || !q.trim()) return null;
+  const forecast = FORECAST.test(q);
+  const past = PAST.test(q);
+  const asks = [];
+  const modes = [];
+  for (const [id, mode, tests] of RULES) {
+    if (!tests.some((t) => (typeof t === 'function' ? t(q) : t.test(q)))) continue;
+    /* "Why did it fall when rates rose?" is about what happened. */
+    if (past && !HYPOTHETICAL.test(q) && id !== 'thesis_conditions' && id !== 'factor_sensitivity')
+      continue;
+    asks.push(id);
+    if (!modes.includes(mode)) modes.push(mode);
+  }
+  const said = readAssumptions(q);
+  /* A rate, a currency or an oil price that moves is not one of the company's own figures. */
+  if (
+    asks.includes('factor_sensitivity') &&
+    asks.includes('earnings_scenarios') &&
+    !Object.keys(said).length
+  )
+    if (
+      !new RegExp(String.raw`\b(?:earnings|eps|margins?|profits?|scenarios?|case)\b`, 'i').test(q)
+    )
+      asks.splice(asks.indexOf('earnings_scenarios'), 1);
+  /* The levels a view rests on are its conditions, not a case to calculate. */
+  const conditions = asks.includes('thesis_conditions') ? readConditions(q) : [];
+  if (
+    conditions.length &&
+    asks.includes('earnings_scenarios') &&
+    !/\b(?:scenarios?|cases?|eps)\b/i.test(q)
+  )
+    asks.splice(asks.indexOf('earnings_scenarios'), 1);
+  if (forecast) {
+    modes.unshift('forecast_request');
+    if (!asks.length) asks.push('earnings_scenarios');
+  }
+  if (!asks.length) return null;
+  if (past) modes.push('historical_explanation');
+  else if (NOW.test(q) && !HYPOTHETICAL.test(q)) modes.push('current_assessment');
+  const kept = new Set(RULES.filter(([id]) => asks.includes(id)).map(([, m]) => m));
+  const all = new Set(RULES.map(([, m]) => m));
+  return {
+    version: ASK_VERSION,
+    modes: [...new Set(modes)].filter((m) => !all.has(m) || kept.has(m)),
+    asks: asks.slice(0, 3),
+    left: asks.slice(3),
+    capabilities: asks.slice(0, 3).map((a) => CAPABILITY_OF[a]),
+    said,
+    conditions,
+    factors: MACRO_KEYS.filter(([, r]) => r.test(q)).map(([k]) => k),
+    reverse: REVERSE.filter(([, r]) => r.test(q)).map(([k]) => k),
+    forecast,
+  };
+}

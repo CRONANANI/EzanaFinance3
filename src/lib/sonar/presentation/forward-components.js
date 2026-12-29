@@ -1,0 +1,182 @@
+/**
+ * Forward-looking studies (scenario/run.js) as widget components (Phase VI, Dec 28 2026).
+ *
+ * A table of scenarios or a matrix is a `matrix`, solved values and conditions are `records`, and
+ * sensitivities are `bars`. The full page and the side widget draw the same ones. The assumptions follow the
+ * first study, because without them its figures mean nothing. A study that could not be calculated is one
+ * line that says why, and draws nothing. No figure is worked out here. Pure.
+ */
+import { barsOf } from './answer-primitives.js';
+import { figureContract } from '../finance/figure-contract.js';
+
+const list = (x) => (Array.isArray(x) ? x.filter(Boolean) : []);
+const HYPOTHETICAL = 'Hypothetical';
+const ESTIMATE = 'Estimated from past days';
+
+function drawn(s) {
+  const about = { method: s.method, limits: list(s.limits) };
+  const lead = s.says || null;
+  if (s.matrix)
+    return {
+      id: s.id,
+      type: 'matrix',
+      title: s.title,
+      unit: HYPOTHETICAL,
+      lead,
+      corner: s.matrix.row.label,
+      across: s.matrix.col.label,
+      columns: s.matrix.col.texts.map((label, i) => ({ id: `c${i}`, label })),
+      rows: s.matrix.row.texts.map((label, i) => ({
+        id: `r${i}`,
+        label,
+        cells: s.matrix.cells[i].map(({ text, sub, base, why }) => ({
+          text,
+          sub: sub || null,
+          on: Boolean(base),
+          why: why || null,
+        })),
+      })),
+      note: 'The marked cell holds the assumptions as listed.',
+      about,
+    };
+  if (s.table)
+    return {
+      id: s.id,
+      type: 'matrix',
+      title: s.title,
+      unit: HYPOTHETICAL,
+      lead,
+      corner: s.table.corner,
+      across: null,
+      columns: s.table.columns.map((c) => ({
+        id: c.id,
+        label: c.label,
+        own: c.kind === 'observed',
+      })),
+      rows: s.table.rows.map((r) => ({
+        id: r.id,
+        label: r.label,
+        cells: r.cells.map((c) => ({ text: c.text || '', sub: null, on: false, why: null })),
+      })),
+      note: list(s.notes).join(' ') || null,
+      about,
+    };
+  if (s.bars) {
+    const c = barsOf({
+      id: s.id,
+      title: s.title,
+      unit: s.bars.unit,
+      rows: s.bars.rows,
+      noun: 'series',
+      note: `${ESTIMATE}, plus or minus one standard error. Darker bars are clear in both halves of the window.`,
+    });
+    if (c) return { ...c, lead, about };
+  }
+  return records(s, lead, about);
+}
+const records = (s, lead, about) =>
+  list(s.records).length
+    ? {
+        id: s.id,
+        type: 'records',
+        title: s.title,
+        unit: s.id === 'thesis_conditions' ? null : HYPOTHETICAL,
+        noun: 'lines',
+        lead,
+        note: null,
+        rows: s.records.map((r) => ({
+          key: r.id,
+          label: r.label,
+          text: r.text,
+          status: r.status || null,
+        })),
+        total: s.records.length,
+        shown: 5,
+        about,
+      }
+    : null;
+
+/** Every assumption once, with where it came from. */
+function assumptionsOf(studies) {
+  const rows = [];
+  for (const s of studies)
+    for (const a of list(s.assumptions))
+      if (!rows.some((r) => r.label === a.label && r.value === a.text))
+        rows.push({
+          key: `${s.id}_${a.id}`,
+          label: a.label,
+          value: a.text,
+          text: `${a.text}${a.basis ? `, ${a.basis}` : ''}${a.asOf ? ` (as of ${String(a.asOf).slice(0, 10)})` : ''}`,
+          status: a.originLabel,
+        });
+  return rows.length
+    ? {
+        id: 'forward_assumptions',
+        type: 'records',
+        title: 'What this rests on',
+        unit: null,
+        noun: 'assumptions',
+        note: null,
+        rows,
+        total: rows.length,
+        shown: 5,
+      }
+    : null;
+}
+
+/**
+ * @param {object} forward  the run's `forward` panel
+ * @returns {{ components: object[], hypothetical: boolean }}
+ */
+export function forwardComponents(forward) {
+  const studies = list(forward?.studies);
+  const ran = studies.filter((s) => s.status !== 'none');
+  const entity = forward?.ticker || null;
+  const out = ran
+    .map((s) => {
+      const c = drawn(s);
+      return (
+        c && {
+          ...c,
+          sources: s.sources,
+          /* The method as it was, for an answer that is opened again later. */
+          version: s.version,
+          meta: figureContract(s.id, { entity, period: s.horizon || null }),
+        }
+      );
+    })
+    .filter(Boolean);
+  const rests = assumptionsOf(ran);
+  if (rests && out.length)
+    out.splice(1, 0, {
+      ...rests,
+      sources: [...new Set(ran.flatMap((s) => s.sources))],
+    });
+  for (const s of studies.filter((x) => x.status === 'none'))
+    out.push({
+      id: `not_calculated_${s.id}`,
+      type: 'records',
+      title: s.title,
+      unit: null,
+      noun: 'lines',
+      note: null,
+      rows: [{ key: 'why', label: 'Not calculated', text: s.why, status: null }],
+      total: 1,
+      shown: 1,
+      sources: [],
+    });
+  const say = [...list(forward?.refused), ...list(forward?.left), forward?.signals?.text].filter(
+    Boolean,
+  );
+  if (say.length && out.length) {
+    const at = Math.max(
+      0,
+      out.findIndex((c) => c.id === 'forward_assumptions'),
+    );
+    out[at] = { ...out[at], note: [out[at].note, ...say].filter(Boolean).join(' ') };
+  }
+  return {
+    components: out,
+    hypothetical: ran.some((s) => list(s.outputs).some((o) => o.kind === 'hypothetical')),
+  };
+}

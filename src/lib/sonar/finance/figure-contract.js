@@ -28,7 +28,49 @@ const F = (definition, x = {}) => ({
 });
 const SHARE = { unit: 'share' };
 
+/* Scenario figures. Each study also carries its own assumptions, equation and limits. */
+const HYPOTHETICAL = {
+  method: 'hypothetical',
+  source: 'Company filings and market data, with the assumptions shown',
+};
+
 export const FIGURES = {
+  earnings_scenarios: F('Results a set of assumptions would give', {
+    ...HYPOTHETICAL,
+    limitation: 'Not a forecast. No set has a likelihood.',
+  }),
+  reverse_dcf: F('The value of one assumption at which the model equals the price', {
+    ...HYPOTHETICAL,
+    ...SHARE,
+    limitation: 'A requirement of the model, not what investors expect.',
+  }),
+  price_growth: F('Growth in earnings a share that would earn the return asked for', {
+    ...HYPOTHETICAL,
+    ...SHARE,
+    limitation: 'Without dividends.',
+  }),
+  sensitivity_matrix: F('Value for each pair of two assumptions', {
+    ...HYPOTHETICAL,
+    limitation: 'No cell is more likely than another.',
+  }),
+  break_even: F('How far a figure can move before a condition is reached', {
+    ...HYPOTHETICAL,
+    limitation: 'Not a prediction that it will be reached.',
+  }),
+  capital_allocation: F('The accounts after each use of the same amount', {
+    ...HYPOTHETICAL,
+    limitation: 'Accounting effects, not value created.',
+  }),
+  thesis_conditions: F('The latest reported figure against a stated threshold', {
+    method: 'calculated',
+    unit: 'condition',
+  }),
+  factor_sensitivity: F('Change in the share price on a day with a given change in a series', {
+    ...SHARE,
+    method: 'estimated by regression on daily changes',
+    source: 'Daily prices and public economic series',
+    limitation: 'One past window. Not a cause.',
+  }),
   revenueYears: F('Revenue recognized in each fiscal year'),
   results: F('Latest reported results', {
     limitation:

@@ -17,6 +17,7 @@
  *
  * Pure. Tested in scripts/check-sonar-reasoning.mjs.
  */
+import { governmentRevenue } from '../../disclosures/government-revenue.js';
 import { decomposePrice } from '../finance/earnings-base.js';
 import { formatFigure } from '../presentation/contracts.js';
 
@@ -799,21 +800,13 @@ function governmentShare(disclosures) {
   )) {
     if (d.kind !== 'customer_concentration') continue;
     for (const q of list(d.quotes)) {
-      const t = String(q.quote || '');
-      const who =
-        t.match(
-          /\b(?:the )?(?:U\.?S\.?|United States|federal) (?:federal )?government(?: agencies| customers)?|\b(?:the )?(?:U\.?S\.? )?Department of (?:Defense|War)|\bgovernment (?:agencies|customers|entities)\b/i,
-        ) || (/government/i.test(q.party || '') ? [q.party] : null);
       /* The share has to be of revenue and of that customer: receivables or backlog are not it. */
-      const m = t.match(
-        /(\d{1,3}(?:\.\d+)?)\s?(?:%|percent) of (?:our |its |the company['’]s |consolidated |total )*((?:net )?(?:revenues?|sales))\b/i,
-      );
-      if (!who || !m || Number(m[1]) > 100) continue;
-      if (/\b(?:receivable|backlog|not|less than|foreign|state and local)\b/i.test(t)) continue;
+      const [m] = governmentRevenue(q.quote);
+      if (!m) continue;
       return {
-        share: Number(m[1]) / 100,
-        of: m[2].toLowerCase(),
-        party: who[0].replace(/^the /i, 'the '),
+        share: m.share,
+        of: m.of,
+        party: m.party,
         period:
           q.period ||
           d.period ||

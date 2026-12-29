@@ -545,6 +545,54 @@
   font-family: var(--font-mono);
 }
 
+/* cases, and one figure across two assumptions */
+.sda-matrix :is(th, td) {
+  white-space: nowrap;
+}
+.sda-matrix tbody th {
+  white-space: normal;
+  min-width: 104px;
+}
+.sda-matrix thead th {
+  color: var(--text-muted);
+}
+.sda-matrix td small {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.sda-matrix td.is-own {
+  color: var(--text-muted);
+}
+.sda-matrix td.is-on {
+  font-weight: 700;
+  color: var(--text-primary);
+  padding-right: 6px;
+  box-shadow: inset 0 0 0 1px var(--emerald);
+}
+.sda-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sda-study {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.sda .sda-limits {
+  list-style: disc;
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 /* words */
 .sda-insight {
   display: grid;

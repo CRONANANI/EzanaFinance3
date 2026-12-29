@@ -5,11 +5,11 @@ December 28, 2026. No paid model request was made for this work, and reading que
 
 ## What needs the owner
 
-| Item | State |
-| --- | --- |
+| Item                                       | State                                                                                                                                                                      |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `docs/security/sql/9_SONAR_MODEL_USAGE.md` | Written and tested on a local database. **Not run.** Until it is, answers are written as before under the limits on questions, and nothing counts model calls in one place |
-| Stage C (`SONAR_MODEL_INTENT`) | Off. Turning it on takes three things: SQL 9, the `intent` row switched on, and the Vercel setting |
-| Council library and plans | A member now reads a council report as their own plan shows it. See "Security of stored research" |
+| Stage C (`SONAR_MODEL_INTENT`)             | Off. Turning it on takes three things: SQL 9, the `intent` row switched on, and the Vercel setting                                                                         |
+| Council library and plans                  | A member now reads a council report as their own plan shows it. See "Security of stored research"                                                                          |
 
 ## What changed in the architecture
 
@@ -46,11 +46,11 @@ no figure to measure against, no earlier period, no market or peer comparison, p
 a divergence nothing explains, findings that conflict, an assumption not in the evidence, a company with
 no evidence, no company events, or a figure without its size.
 
-| Depth | Extra rounds | Sources a round | Time a round |
-| --- | --- | --- | --- |
-| Quick | 0 | 0 | 0 |
-| Standard | 1 | 2 | 6 s |
-| Deep | 2 | 3 | 12 s |
+| Depth    | Extra rounds | Sources a round | Time a round |
+| -------- | ------------ | --------------- | ------------ |
+| Quick    | 0            | 0               | 0            |
+| Standard | 1            | 2               | 6 s          |
+| Deep     | 2            | 3               | 12 s         |
 
 `SONAR_RESEARCH_ROUNDS`, `SONAR_ROUND_SOURCES` and `SONAR_ROUND_MS` can lower these and never raise them. The
 writer's time is reserved first. A source runs only if it addresses a named gap, is in the reader's plan,
@@ -173,4 +173,3 @@ New: `test:sonar-model-usage` (the SQL on a local database, with parallel connec
 refused), `test:sonar-reasoning` and `test:sonar-stored-access`. Extended: `test:sonar-corporate`,
 `test:sonar-capabilities` and `test:sonar-stored-dashboard`. The first and third also run in the security
 job.
-

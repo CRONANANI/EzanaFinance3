@@ -31,6 +31,7 @@ export const COMPONENT_TYPES = [
   'technical',
   'visual',
   'records',
+  'matrix',
 ];
 
 /** How much of an answer opens at once. Depth only: every figure and limit is the same. */
@@ -479,7 +480,7 @@ export function researchDashboard(v, { level = null } = {}) {
       : null;
   const drawnAll = tech ? [tech.chart, ...charts] : charts;
   /* The reasoning follows the first chart, which it explains. */
-  const all = [...drawnAll.slice(0, 1), ...found.reasoned, ...drawnAll.slice(1)];
+  const all = [...found.forward, ...drawnAll.slice(0, 1), ...found.reasoned, ...drawnAll.slice(1)];
   const findings = v.findings || [];
   const implications = findings.map((f) => f.implication).filter(Boolean);
   const beside = objectives.map((o) => BESIDE[o]).filter(Boolean);
@@ -494,7 +495,8 @@ export function researchDashboard(v, { level = null } = {}) {
     primary: all[0] || null,
     kpis,
     /* A valuation question is answered by the multiples; its chart is context for them. */
-    kpisFirst: objectives[0] === 'valuation' && Boolean(lead),
+    kpisFirst: objectives[0] === 'valuation' && Boolean(lead) && !found.forward.length,
+    nature: found.hypothetical ? 'Includes hypothetical figures' : null,
     /* The second part of a question gets its own chart and figures, in the order asked. */
     secondary: [...all.slice(1), ...more],
     /* What only the research library can draw (heatmaps, tables, candles). */

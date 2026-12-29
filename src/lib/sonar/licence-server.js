@@ -1,28 +1,34 @@
 /**
- * The licence a council holds (docs/security/sql/10_ORGANIZATION_LICENCES.md). SERVER ONLY. Read with the
- * server's client, because members do not read commercial terms. The caller has checked membership.
- * A council with no row, a table that is not there and a database that does not answer are all "none".
+ * What a council's licences say today (docs/security/sql/10 and 12). SERVER ONLY. Read with the server's
+ * client, because members do not read commercial terms. The caller has checked membership.
+ *
+ * "There is no licence" and "it could not be read" are different answers: the first is a council from before
+ * licences, the second refuses what a licence would have to allow (entitlement-scope.js).
  */
-import { activeLicence } from './entitlement-scope';
+import { licenceStatus } from './entitlement-scope';
 
+/* The table was never made, so no council can have a licence. */
 const NOT_THERE = new Set(['42P01', 'PGRST205']);
 
+/** @returns {Promise<{ state: string, licence: object|null, until: string|null }|null>} null: no council */
 export async function organizationLicence(admin, orgId) {
-  if (!admin || !orgId) return null;
+  if (!orgId) return null;
+  if (!admin) return licenceStatus(null);
   try {
     const { data, error } = await admin
       .from('organization_licences')
       .select('org_id, kind, status, datasets, starts_on, ends_on')
       .eq('org_id', orgId)
-      .eq('status', 'active')
-      .limit(2);
+      .order('starts_on', { ascending: false })
+      .limit(50);
     if (error) {
-      if (!NOT_THERE.has(error.code)) console.error('[licence] not read', error.code || '');
-      return null;
+      if (NOT_THERE.has(error.code)) return licenceStatus([]);
+      console.error('[licence] not read', error.code || '');
+      return licenceStatus(null);
     }
-    /* Two active rows say two things. */
-    return data?.length === 1 && data[0].org_id === orgId ? activeLicence(data[0]) : null;
+    if (!Array.isArray(data) || data.some((r) => r.org_id !== orgId)) return licenceStatus(null);
+    return licenceStatus(data);
   } catch {
-    return null;
+    return licenceStatus(null);
   }
 }

@@ -58,7 +58,7 @@ export function ResearchAnswer({ v, level = null, running = false, onAsk = null,
       {under ? null : (
         <AnswerHead
           category={running ? `${d.category}, in progress` : d.category}
-          nature={v.hypothetical ? 'Hypothetical, no trade made' : null}
+          nature={v.hypothetical ? 'Hypothetical, no trade made' : d.nature}
           title={d.title}
         >
           {v.degraded ? (

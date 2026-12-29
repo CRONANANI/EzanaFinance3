@@ -101,7 +101,11 @@ export function limitPanels(panels, gate) {
   const out = {};
   for (const [k, v] of Object.entries(panels)) {
     if (STATUS_PANELS.has(k) || k === 'portfolio') out[k] = v;
-    else if (DERIVED_PANELS.has(k)) {
+    else if (k === 'forward') {
+      /* A scenario is whole or not there: its table quotes the figures it was worked out from. */
+      const studies = list(v?.studies).filter((s) => gate.allowed(s.sources));
+      if (studies.length) out[k] = { ...v, studies };
+    } else if (DERIVED_PANELS.has(k)) {
       const own = (xs) => list(xs).filter((x) => gate.allowed(x.sources));
       const relationships = own(v?.relationships);
       const cut = relationships.length < list(v?.relationships).length;

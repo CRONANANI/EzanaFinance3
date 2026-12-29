@@ -210,7 +210,7 @@ export function BarList({ c, bare = false, children = null }) {
   const some = rows.length < c.total;
   const marked = c.rows.some((r) => r.on);
   return (
-    <Section title={bare ? null : c.title} unit={c.unit} period={c.period}>
+    <Section title={bare ? null : c.title} unit={c.unit} period={c.period || c.lead}>
       <ul className={`sda-bars ${fit(c.rows)}`}>
         {rows.map((r) => (
           <li key={r.key || r.label} className={r.on ? 'is-on' : undefined}>
@@ -389,7 +389,7 @@ export function RecordList({ c }) {
   const [open, setOpen] = useState(false);
   const rows = open ? c.rows : c.rows.slice(0, c.shown);
   return (
-    <Section title={c.title} period={c.period}>
+    <Section title={c.title} unit={c.unit} period={c.period || c.lead}>
       <ul className={`sda-records${c.rows.some((r) => r.when) ? '' : ' is-undated'}`}>
         {rows.map((r) => (
           <li key={r.key}>
@@ -429,6 +429,76 @@ export function RecordList({ c }) {
         noun={c.noun}
       />
     </Section>
+  );
+}
+
+/**
+ * A table of cases, or one figure across two assumptions. Every cell prints its value; the cell with the
+ * stated assumptions is marked by weight and a border, and named for a screen reader, not by colour alone.
+ */
+export function MatrixTable({ c }) {
+  const why = c.rows.flatMap((r) => r.cells).find((x) => x.why)?.why;
+  return (
+    <Section title={c.title} unit={c.unit} period={c.lead}>
+      <div className="sda-table sda-matrix" tabIndex={0} role="region" aria-label={c.title}>
+        <table>
+          <thead>
+            {c.across ? (
+              <tr>
+                <td />
+                <th scope="colgroup" colSpan={c.columns.length}>
+                  {c.across}
+                </th>
+              </tr>
+            ) : null}
+            <tr>
+              <th scope="col">{c.corner}</th>
+              {c.columns.map((x) => (
+                <th key={x.id} scope="col">
+                  {x.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {c.rows.map((r) => (
+              <tr key={r.id}>
+                <th scope="row">{r.label}</th>
+                {r.cells.map((x, i) => (
+                  <td
+                    key={c.columns[i].id}
+                    className={x.on ? 'is-on' : c.columns[i].own ? 'is-own' : undefined}
+                    title={x.why || undefined}
+                  >
+                    {x.text}
+                    {x.sub ? <small>{x.sub}</small> : null}
+                    {x.on ? <span className="sda-sr"> (assumptions as listed)</span> : null}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {c.note || why ? (
+        <p className="sda-note">{[c.note, why ? `n/a: ${why}` : null].filter(Boolean).join(' ')}</p>
+      ) : null}
+    </Section>
+  );
+}
+
+/** How a figure is worked out and what it leaves out, beside the figure. */
+function About({ about }) {
+  return (
+    <details className="sda-figures">
+      <summary>How this is calculated, and its limits</summary>
+      <p className="sda-note">{about.method}</p>
+      <ul className="sda-limits">
+        {about.limits.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -705,11 +775,20 @@ const DRAW = {
   technical: TechnicalCard,
   visual: LibraryVisual,
   records: RecordList,
+  matrix: MatrixTable,
 };
 
 /** Draws one component, or nothing when its type is not one of ours. */
 export function AnswerComponent({ c, ...rest }) {
   if (!drawable(c)) return null;
   const Draw = DRAW[c.type];
-  return Draw ? <Draw c={c} {...rest} /> : null;
+  if (!Draw) return null;
+  return c.about?.method ? (
+    <div className="sda-study">
+      <Draw c={c} {...rest} />
+      <About about={c.about} />
+    </div>
+  ) : (
+    <Draw c={c} {...rest} />
+  );
 }

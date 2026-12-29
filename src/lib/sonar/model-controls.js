@@ -7,6 +7,7 @@ export const LIMIT_FIELDS = {
   daily_cost_micros: 10_000_000_000,
   max_in_flight: 1_000,
   max_attempts: 10,
+  unpriced_cost_micros: 1_000_000_000,
 };
 
 /** -> { ok: true, purpose, patch } | { ok: false, error } */

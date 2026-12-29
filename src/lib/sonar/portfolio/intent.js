@@ -14,6 +14,7 @@ import { OBJECTIVES, readResearchIntent } from '../semantic/research-intent.js';
 import { joinReading } from './reading.js';
 import { findTicker, readObjectives } from './objectives.js';
 import { SECTOR_WORDS } from './vocabulary.js';
+import { readShocks } from '../scenario/stress.js';
 import { DEFAULT_BENCHMARK, DEFAULT_PERIOD, cleanPortfolioContext } from './context.js';
 
 /* "my portfolio", "our fund's holdings", "the holdings I own", "my technology exposure" */
@@ -71,6 +72,13 @@ export function readParams(question, { tickers = [], names = {} } = {}) {
   return { sector, target, shock, ticker, thisPosition };
 }
 
+/** Every shock the question states, with the holdings in hand: "tech falls 20% and rates rise 1%". */
+export const shocksIn = (question, { tickers = [], names = {} } = {}) =>
+  readShocks(question, {
+    tickerOf: (t) => findTicker(t, { tickers, names }),
+    sectorOf: (t) => SECTOR_WORDS.find(([re]) => re.test(t))?.[1] || null,
+  });
+
 /**
  * @param {string} question
  * @param {{ pageType?: string|null, portfolio?: object|null } | null} page  cleaned page context
@@ -113,6 +121,8 @@ export function portfolioIntent(question, page = null, previous = null) {
   const matched = joined.scenarios;
   /* "How would those have done historically?" compares them; "do those options fit my thesis?"
      asks about the thesis, with the same options. */
+  /* "Rates rise one point" with a size is a shock to apply, not a question about past links. */
+  const factorShock = shocksIn(q).some((s) => s.kind === 'factor');
   const scenarios =
     refersBack &&
     (!matched.length || ['diversification', 'construction', 'overview'].includes(matched[0]))
@@ -135,9 +145,12 @@ export function portfolioIntent(question, page = null, previous = null) {
         ? 'fund'
         : null;
   const base = selected || cleanPortfolioContext(previous?.portfolio);
+  const all = factorShock ? [...new Set(['stress_test', ...scenarios])] : scenarios;
   return {
-    scenarios: scenarios.length ? scenarios : ['overview'],
-    primary: scenarios[0] || 'overview',
+    scenarios: all.length ? all : ['overview'],
+    primary: all[0] || 'overview',
+    /* The economic series are read for it (run-core.js). */
+    ...(factorShock ? { factorShock: true } : {}),
     refersBack,
     /* The question in the terms of semantic/research-intent.js, for the plan and the brief. */
     reading: joined.reading,

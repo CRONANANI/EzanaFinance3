@@ -14,9 +14,10 @@
  * When the count cannot be made:
  *   the database refuses or does not answer      no request. The answer is built from the evidence
  *   it was installed and cannot count any more   no request
- *   it was never installed                       intent: no request. Everything else: as before, under
- *                                                the limits on questions (quota.js), unless
- *                                                SONAR_MODEL_LEDGER=required
+ *   it was never installed, or cannot be read    production: no request. Elsewhere (a developer's
+ *                                                machine, a preview): as before the count, under the
+ *                                                limits on questions (quota.js), and never `intent`
+ *   SONAR_MODEL_LEDGER=required | optional       says so outright, whatever the environment
  *   SONAR_MODEL_CALLS=off                        no request, whatever the database says
  *
  * No question, prompt or answer is stored: ids, counts, tokens and cost only.
@@ -25,7 +26,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash, randomUUID } from 'node:crypto';
 import { WEB_SEARCH_USD, callCostUsd, priceOf } from './model-routing.js';
 
-export const LEDGER_VERSION = 'model-ledger-v2';
+export const LEDGER_VERSION = 'model-ledger-v3';
 export const PURPOSES = ['intent', 'research', 'review', 'other'];
 const NO_FUNCTION = new Set(['PGRST202', '42883']);
 const NO_TABLE = new Set(['PGRST205', '42P01']);
@@ -47,11 +48,11 @@ export const withModelContext = (ctx, fn) => context.run({ ...modelContext(), ..
 export const withModelPurpose = (purpose, fn) => withModelContext({ purpose }, fn);
 
 let client = null;
-let state = { never: 0, counted: false };
+let state = { never: 0, old: 0, counted: false };
 /** For tests, and for a caller that already holds the client. */
 export function setLedgerClient(get) {
   client = get;
-  state = { never: 0, counted: false };
+  state = { never: 0, old: 0, counted: false };
 }
 export const resetLedger = () => setLedgerClient(null);
 async function ledger() {
@@ -84,7 +85,9 @@ const sha = (...parts) =>
  * submission to repeat, so it is its own; reading a question is keyed by the question.
  */
 export function operationKey(args, ctx = modelContext()) {
-  const scope = ctx.runId || (ctx.purpose === 'intent' && ctx.userId ? 'intent' : randomUUID());
+  /* A run sent again after it was cut off asks its questions again. */
+  const run = ctx.runId && ctx.runTry > 1 ? `${ctx.runId}:${ctx.runTry}` : ctx.runId;
+  const scope = run || (ctx.purpose === 'intent' && ctx.userId ? 'intent' : randomUUID());
   return sha(ctx.userId || 'none', scope, ctx.purpose, args?.model, args?.system, args?.user);
 }
 const operation = new AsyncLocalStorage();
@@ -99,8 +102,9 @@ export function submissionRunId(principal, requestId) {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 /**
- * Take a submission once.
- * @returns {Promise<{ claimed: boolean, runId: string|null, counted: boolean }>}
+ * Take a submission once. One that was cut off or failed can be taken again (docs/security/sql/11):
+ * `try` is 2 or 3 then, and `state` says why one was not taken.
+ * @returns {Promise<{ claimed: boolean, runId: string|null, counted: boolean, try: number, state: string|null }>}
  */
 export async function claimSubmission({ key, runId, userId = null }) {
   let db = null;
@@ -109,15 +113,36 @@ export async function claimSubmission({ key, runId, userId = null }) {
   } catch {
     /* Without the count, model requests are refused later. The run itself may start. */
   }
-  if (!db) return { claimed: true, runId, counted: false };
-  const { data, error } = await rpc(db, 'claim_sonar_run', {
-    p_key: key,
-    p_run: runId,
-    p_user: userId,
-  });
+  const uncounted = { claimed: true, runId, counted: false, try: 1, state: null };
+  if (!db) return uncounted;
+  const args = { p_key: key, p_run: runId, p_user: userId };
+  let { data, error } = await rpc(db, 'take_sonar_run', args);
+  if (NO_FUNCTION.has(error?.code)) ({ data, error } = await rpc(db, 'claim_sonar_run', args));
   const row = Array.isArray(data) ? data[0] : data;
-  if (error || (!row && !Array.isArray(data))) return { claimed: true, runId, counted: false };
-  return { claimed: row?.claimed === true, runId: row?.run_id || null, counted: true };
+  if (error || (!row && !Array.isArray(data))) return uncounted;
+  return {
+    claimed: (row?.taken ?? row?.claimed) === true,
+    runId: row?.run_id || null,
+    counted: true,
+    try: row?.try || 1,
+    state: row?.state || null,
+  };
+}
+/** The end of a run, so that a finished one is never repeated and a failed one can be. */
+export async function endSubmission(runId, state) {
+  try {
+    const db = await ledger();
+    if (db) await rpc(db, 'end_sonar_run', { p_run: runId, p_state: state });
+  } catch {
+    /* Its lease ends it. */
+  }
+}
+/** Places held by requests that never came back. For the nightly clean-up. */
+export async function sweepLedger(db) {
+  const { data, error } = await rpc(db, 'sweep_sonar_model_usage', {});
+  if (NO_FUNCTION.has(error?.code)) return null;
+  if (error) throw new Error(error.message);
+  return data;
 }
 
 /* ── what one request can cost ─────────────────────────────────────────── */
@@ -169,6 +194,13 @@ async function neverInstalled(db) {
   return true;
 }
 
+/** Whether a request nobody can count is refused. The environment decides unless it is stated. */
+export function ledgerRequired(env = process.env) {
+  if (env.SONAR_MODEL_LEDGER === 'required') return true;
+  if (env.SONAR_MODEL_LEDGER === 'optional' && env.VERCEL_ENV !== 'production') return false;
+  return env.VERCEL_ENV === 'production';
+}
+
 /** Reserve and mark as sent. Throws ModelLimitError when the request may not go out. */
 async function openAttempt(body, { provider, leaseMs, env = process.env }) {
   const ctx = modelContext();
@@ -180,7 +212,7 @@ async function openAttempt(body, { provider, leaseMs, env = process.env }) {
   if (env.SONAR_MODEL_CALLS === 'off') no('disabled');
   const uncounted = () => {
     if (purpose === 'intent') no('not_counted');
-    if (env.SONAR_MODEL_LEDGER === 'required') no('unavailable');
+    if (ledgerRequired(env)) no('unavailable');
     return null;
   };
   let db;
@@ -192,36 +224,54 @@ async function openAttempt(body, { provider, leaseMs, env = process.env }) {
   if (!db) return uncounted();
   if (Date.now() < state.never) return uncounted();
   const op = operation.getStore() || { key: operationKey(body), attempt: 0 };
-  const { data, error } = await rpc(db, 'reserve_sonar_model_attempt', {
-    p_operation: op.key,
-    p_attempt: op.attempt + 1,
-    p_purpose: purpose,
-    p_user: ctx.userId || null,
-    p_org: ctx.orgId || null,
-    p_run: ctx.runId || null,
-    p_provider: provider,
-    p_model: body?.model || null,
-    p_cost_micros: reserveMicros(body),
-    p_lease_seconds: Math.ceil(leaseMs / 1000),
-    p_exempt: Boolean(ctx.exempt),
-  });
-  if (error) {
-    if (NO_FUNCTION.has(error.code) && (await neverInstalled(db))) return uncounted();
-    console.error('[sonar-model] the count did not answer', error.code || '');
-    no('unavailable');
-  }
-  const row = Array.isArray(data) ? data[0] : data;
-  if (!row?.id) no(row?.reason || 'unavailable');
-  state.counted = true;
-  op.attempt += 1;
-  const sent = await rpc(db, 'dispatch_sonar_model_attempt', { p_id: row.id });
-  if (sent.error || sent.data !== true) {
+  /* Twice at most: a place that ran out before it was used, or was taken before midnight, is taken
+     once more, so today counts the request that today sends. */
+  for (let turn = 1; ; turn += 1) {
+    const { data, error } = await rpc(db, 'reserve_sonar_model_attempt', {
+      p_operation: op.key,
+      p_attempt: op.attempt + 1,
+      p_purpose: purpose,
+      p_user: ctx.userId || null,
+      p_org: ctx.orgId || null,
+      p_run: ctx.runId || null,
+      p_provider: provider,
+      p_model: body?.model || null,
+      p_cost_micros: reserveMicros(body),
+      p_lease_seconds: Math.ceil(leaseMs / 1000),
+      p_exempt: Boolean(ctx.exempt),
+    });
+    if (error) {
+      if (NO_FUNCTION.has(error.code) && (await neverInstalled(db))) return uncounted();
+      console.error('[sonar-model] the count did not answer', error.code || '');
+      no('unavailable');
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row?.id) no(row?.reason || 'unavailable');
+    state.counted = true;
+    op.attempt += 1;
+    /* SQL 9 alone marks without checking again; SQL 11 checks at the moment of sending. */
+    let sent =
+      Date.now() < state.old
+        ? { error: { code: 'PGRST202' } }
+        : await rpc(db, 'open_sonar_model_attempt', {
+            p_id: row.id,
+            p_exempt: Boolean(ctx.exempt),
+          });
+    if (NO_FUNCTION.has(sent.error?.code)) {
+      state.old = Date.now() + RECHECK_MS;
+      sent = await rpc(db, 'dispatch_sonar_model_attempt', { p_id: row.id });
+    }
+    if (!sent.error && (sent.data === 'sent' || sent.data === true)) return { id: row.id, db };
+    if (sent.data === 'expired' && turn === 1) continue;
     /* Not marked, so not sent. If this does not arrive either, the lease runs out at no cost. */
-    await rpc(db, 'cancel_sonar_model_attempt', { p_id: row.id });
-    no(sent.error ? 'unavailable' : 'disabled');
+    if (sent.error || sent.data === false)
+      await rpc(db, 'cancel_sonar_model_attempt', { p_id: row.id });
+    no(sent.error ? 'unavailable' : sent.data || 'disabled');
   }
-  return { id: row.id, db };
 }
+/* Refusals that providers do not bill: the request was not accepted for work. Any other error, a
+   time-out (408) among them, may have been worked on, so its reserved cost stands. */
+const NOT_BILLED = new Set([400, 401, 402, 403, 404, 405, 413, 415, 422, 429]);
 
 /** The provider's own counts, in one shape. */
 export function usageOf(data) {
@@ -254,7 +304,8 @@ async function settle(slot, status, usage = null, model = null) {
     p_cache_read: usage?.cacheReadTokens ?? null,
     p_cache_write: usage?.cacheWriteTokens ?? null,
     p_searches: usage?.webSearches ?? null,
-    p_cost_micros: usd == null ? null : Math.ceil(usd * 1e6),
+    /* Only a refusal known to be free is recorded as zero. */
+    p_cost_micros: status === 'failed' ? 0 : usd == null ? null : Math.ceil(usd * 1e6),
   });
   if (error || data !== true) console.error('[sonar-model] record failed', error?.code || '');
 }
@@ -283,8 +334,7 @@ export async function sendModelRequest(
     throw e;
   }
   if (!res.ok) {
-    /* A refused request (4xx) is not billed. An error on their side might be. */
-    await settle(slot, res.status < 500 ? 'failed' : 'unknown');
+    await settle(slot, NOT_BILLED.has(res.status) ? 'failed' : 'unknown');
     return res;
   }
   if (stream) {

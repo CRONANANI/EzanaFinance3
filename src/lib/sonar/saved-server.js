@@ -9,7 +9,7 @@ import { getAdminClient } from '@/lib/supabase';
 import { currentPlanFor } from './engine/access';
 import { SOURCE_DATASET } from './engine/planner';
 import { SONAR_DATASETS } from './entitlements';
-import { PUBLIC_DATASETS, entitlementsFor } from './entitlement-scope';
+import { PUBLIC_DATASETS, entitlementsFor, licenceStatus } from './entitlement-scope';
 import { organizationLicence } from './licence-server';
 import { isPublishable } from './data-scope';
 import { datasetsFor, limitSnapshot, limitSummary } from './presentation/stored-access';
@@ -108,7 +108,7 @@ export async function limitForReader(
         member: true,
         licence: await Promise.resolve()
           .then(() => licenceOf(orgId))
-          .catch(() => null),
+          .catch(() => licenceStatus(null)),
       })
     : own;
   const depth = row?.depth || row?.snapshot?.plan?.spec?.depth || row?.snapshot?.depth || null;

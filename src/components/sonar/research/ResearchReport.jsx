@@ -72,6 +72,7 @@ export const SOURCE_LABELS = {
   news: 'News',
   price_analysis: 'Price analysis (daily closes)',
   analysis_step: 'Comparisons and explanations, calculated',
+  scenario_step: 'Scenarios under stated assumptions, calculated',
   ipo_filings: 'IPO filings',
   company_financials: 'Reported financials (SEC)',
   product_segments: 'Revenue by segment',

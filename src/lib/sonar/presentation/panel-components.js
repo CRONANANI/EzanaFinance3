@@ -14,6 +14,7 @@
 import { axisEnd, barsOf, ok, pct } from './answer-primitives.js';
 import { figureContract } from '../finance/figure-contract.js';
 import { formatFigure } from './contracts.js';
+import { forwardComponents } from './forward-components.js';
 
 const num = (x) => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x));
 const usd = (x) => formatFigure(x, 'USD', { compact: true });
@@ -1012,6 +1013,7 @@ const PANEL_LABEL = {
   commodity: 'commodity prices',
   correlation: 'price correlation',
   valuation: 'a valuation model',
+  factorSensitivity: 'price sensitivity to economic series',
   fundFit: 'fit with your fund',
 };
 /* Handled elsewhere in the widget, or a status and not data. */
@@ -1024,7 +1026,8 @@ const empty = (x) =>
  * @param {string[]} objectives  what the question asks, the first leading
  * @param {{ ticker?: string|null, per?: number, views?: string[] }} opts  `per`: charts for each
  *   part of a question; `views`: those of the capabilities the plan combined, which come first
- * @returns {{ charts, facts, reasoned, draws: Set<string>, notDrawn: string[] }}
+ * @returns {{ charts, facts, forward, hypothetical, reasoned, draws: Set<string>, notDrawn: string[] }}
+ *   `forward`: scenarios and what they rest on, which lead when the question asked for them
  */
 export function panelComponents(
   panels,
@@ -1059,6 +1062,8 @@ export function panelComponents(
       meta: figureContract(id, { entity: ticker, period: c.period }),
     };
   };
+  const { components: forward, hypothetical } = forwardComponents(p.forward);
+  if (forward.length) used.add('forward');
   /* Asked for by its own question ("how closely do these move together"), whatever the method. */
   const together = build('correlations');
   if (together) (together.type === 'kpis' ? got : charts).push(together);
@@ -1108,5 +1113,14 @@ export function panelComponents(
         .map((k) => PANEL_LABEL[k]),
     ),
   ];
-  return { charts, facts, reasoned: reasoned.slice(0, 3), draws, notDrawn };
+  return {
+    /* Beside a scenario, two charts of what was reported are enough. */
+    charts: forward.length ? charts.slice(0, 2) : charts,
+    facts,
+    forward,
+    hypothetical,
+    reasoned: reasoned.slice(0, forward.length ? 1 : 3),
+    draws,
+    notDrawn,
+  };
 }
