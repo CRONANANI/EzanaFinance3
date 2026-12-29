@@ -7,7 +7,7 @@
  *   - a new sign-in: the session id differs, so an old choice never survives it.
  * It holds no role or permission. Verifying needs no database read.
  */
-import { hmacHex, loginOtpSecret, safeEqual } from '@/lib/auth/login-otp';
+import { hmacHex, sharedSigningSecret, safeEqual } from '@/lib/auth/session-signing';
 import { isContext } from './core';
 
 export const CONTEXT_MAX_AGE = 60 * 60 * 24 * 30;
@@ -21,18 +21,18 @@ const strong = (s) => (typeof s === 'string' && s.length >= MIN_SECRET ? s : nul
  *
  * Once APP_CONTEXT_SECRET is set it is the only key, and nothing signed with another server
  * secret is accepted again. To change it without interrupting anyone, move the old value to
- * APP_CONTEXT_SECRET_PREVIOUS for a day. Until it is set, the sign-in code key stands in, so a
+ * APP_CONTEXT_SECRET_PREVIOUS for a day. Until it is set, another server key stands in, so a
  * deployment without it still works. A choice whose key is gone is simply no choice: the next
  * page is Personal, and nobody is signed out.
  */
 export function contextSecrets(env = process.env) {
   const own = strong(env.APP_CONTEXT_SECRET);
   if (own) return [own, strong(env.APP_CONTEXT_SECRET_PREVIOUS)].filter(Boolean);
-  return [loginOtpSecret()].filter(Boolean);
+  return [sharedSigningSecret()].filter(Boolean);
 }
 /** 'dedicated' | 'shared' | 'missing', for the operator health check. Never the key. */
 export const contextSecretState = (env = process.env) =>
-  strong(env.APP_CONTEXT_SECRET) ? 'dedicated' : loginOtpSecret() ? 'shared' : 'missing';
+  strong(env.APP_CONTEXT_SECRET) ? 'dedicated' : sharedSigningSecret() ? 'shared' : 'missing';
 
 const message = (c, user, session, exp) => `app-context|${c}|${user}|${session}|${exp}`;
 

@@ -12,6 +12,7 @@ import {
   notForPublic,
   savedInScope,
 } from '@/lib/sonar/saved-server';
+import { logSecurityEvent } from '@/lib/security-audit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -145,6 +146,11 @@ export const POST = withApiGuard(
         .maybeSingle();
       if (error) {
         if (notMigrated(error)) return json(NOT_READY, 503);
+        /* The database said no to a page this route had allowed, or could not answer: counted, without the words. */
+        await logSecurityEvent('sonar_publication_failed', {
+          actorId: user.id,
+          details: { code: String(error.code || 'unknown').slice(0, 12) },
+        });
         if (error.code === '42501') return refuse('That cannot be shared by link.');
         throw error;
       }

@@ -14,10 +14,22 @@ check, not because the code is hidden.
 | Sonar's reviewed, general lessons                     | Research, questions or corrections of a person or a council            |
 |                                                       | Pricing, growth and other business strategy                            |
 
+## Four classes
+
+| Class            | What                                                                                                                                                             | Where it may be                                                                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Public**       | What a stranger may read: this repository, the site, the help center                                                                                             | Anywhere                                                                                                                                  |
+| **Internal**     | Harmless but not meant for everyone: roadmaps, pricing and growth, design hand-offs                                                                              | `EzanaOperations`, or the owner's files                                                                                                   |
+| **Confidential** | Helps an attacker, or is about our dealings: security reports, what is open, change and exception registers, incident records, recovery steps, licence questions | `EzanaOperations` only                                                                                                                    |
+| **Restricted**   | Secrets, recovery codes, customer records, exports, backups, people's research                                                                                   | Never in any repository. Secrets in Vercel, GitHub or Supabase settings; recovery codes offline with the owner; data only in the database |
+
+In doubt, take the stricter one. A private repository is not a safe for secrets. Someone who gives a document a lower class
+says so in the pull request, and the owner agrees first.
+
 ## Where the private notes live
 
 A private repository, `EzanaOperations`, with two people as members and two-step sign-in on both. It is free. Until it
-exists the owner keeps the folder `ezana-operations`, which was handed over on December 28, 2026. An agent
+exists the owner keeps the folder `ezana-operations`, which was handed over on December 29, 2026. An agent
 that needs something from it asks the owner, and hands its own findings to the owner as a file.
 
 `docs/private/` is ignored by git for working copies. A finding that is not fixed goes there, never into a commit.

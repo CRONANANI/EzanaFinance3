@@ -168,31 +168,17 @@ test('every route that reads the session by itself is behind the middleware chec
   }
 });
 
-test('emailed sign-in codes: asked for when on, and an answer that does not come is not a pass', async () => {
-  const who = account('personal');
-  const me = () => stub.db.profiles.find((p) => p.id === who.id);
-  const open = async (b = new Browser(who)) => {
-    const res = await middleware(b.request('/watchlist'));
-    b.keep(res);
-    const to = res.headers.get('location');
-    return {
-      b,
-      status: res.status,
-      to: to && new URL(to).pathname,
-      runs: res.headers.has('x-middleware-next'),
-    };
-  };
-  const off = await open();
-  assert.deepEqual([off.to, off.runs], [null, true]);
-  me().login_otp_enabled = true;
-  assert.deepEqual([(await open()).to], ['/auth/sign-in-code']);
-  /* Asked, and no clear answer. */
-  const src = readFileSync('src/middleware.js', 'utf8');
-  const gate = src.slice(src.indexOf('Email sign-in code gate'), src.indexOf('MFA gate'));
-  assert.match(
-    gate,
-    /!missing && \(!flags\.ok \|\| flags\.value\?\.error\)\) \{[^}]*return unavailablePage/s,
-  );
-  assert.match(gate, /if \(!sessRes\.ok\) return unavailablePage/);
-  assert.match(gate, /catch \(e\) \{[^}]*return unavailablePage/s);
+test('an address that is not confirmed is asked for before any private page, then the page opens', async () => {
+  const who = account('partner');
+  const me = stub.db.profiles.find((p) => p.id === who.id);
+  const b = new Browser(who);
+  await b.door('partner');
+  me.email_verified = false;
+  const res = await middleware(b.request('/partner-dashboard/welcome'));
+  const to = new URL(res.headers.get('location'));
+  assert.equal(to.pathname, '/auth/verify-email');
+  assert.equal(to.searchParams.get('redirect'), '/partner-dashboard/welcome', 'and back to it');
+  me.email_verified = true;
+  const open = await middleware(b.request('/partner-dashboard/welcome'));
+  assert.equal(open.headers.has('x-middleware-next'), true);
 });

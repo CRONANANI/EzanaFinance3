@@ -3,7 +3,7 @@ import * as Sentry from '@sentry/nextjs';
 import { Resend } from 'resend';
 import { getAdminClient } from '@/lib/supabase';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
-import { runWatch } from '@/lib/security/watch';
+import { readChecks, runWatch } from '@/lib/security/watch';
 import { senderAddress } from '@/lib/waitlist/invite';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,11 @@ async function mail(alerts) {
     from: senderAddress(),
     to: process.env.SECURITY_ALERT_EMAIL,
     subject: `Ezana security: ${alerts.length} to look at`,
-    text: alerts.map((a) => `${a.count} ${a.text}. Look in: ${a.look}`).join('\n'),
+    text: alerts
+      .map(
+        (a) => `${a.level === 'error' ? 'Now' : 'Today'}: ${a.count} ${a.text}. Look in: ${a.look}`,
+      )
+      .join('\n'),
   });
   if (error) throw new Error(error.name || 'mail');
 }
@@ -33,6 +37,7 @@ async function run() {
   const out = await runWatch({
     admin: getAdminClient(),
     report,
+    checks: readChecks,
     mail: process.env.SECURITY_ALERT_EMAIL && process.env.RESEND_API_KEY ? mail : null,
   });
   if (out.unanswered.length)

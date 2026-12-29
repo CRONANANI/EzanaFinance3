@@ -1,25 +1,14 @@
 [
   {
     "rule": "js/xss-through-dom",
-    "file": "docs/design/sled-handoff/06-prototype.html",
-    "count": 1,
-    "reason": "A design prototype in the documents folder. It is not served by the app and shows only its own sample data.",
-    "owner": "repository owner",
-    "until": "2027-06-30"
-  },
-  {
-    "rule": "js/xss-through-dom",
-    "file": "docs/sonar/canonical/exemplary-semiconductor-screen.html",
-    "count": 1,
-    "reason": "A saved reference page in the documents folder that unpacks its own content. It is not served by the app.",
-    "owner": "repository owner",
-    "until": "2027-06-30"
-  },
-  {
-    "rule": "js/xss-through-dom",
     "file": "src/components/community/redesign_v2/EvoComposer.jsx",
     "count": 1,
-    "reason": "The reader's own picture as the src of an img. React sets it as an attribute, and an img does not run a javascript: address.",
+    "severity": "high (7.8) by CodeQL's scale",
+    "component": "The preview of a picture the reader picks or pastes",
+    "exposure": "None known. Only the reader who typed the address sees it, before anything is saved.",
+    "reason": "False positive. React sets the address as the src attribute of an img, never as HTML, and browsers do not run a javascript: address there.",
+    "mitigation": "The content security policy, and React's own escaping.",
+    "plan": "Look again at the framework upgrade; show the picked file through one shared preview component.",
     "owner": "repository owner",
     "until": "2027-06-30"
   },
@@ -27,7 +16,12 @@
     "rule": "js/xss-through-dom",
     "file": "src/components/settings/SettingsPanels.jsx",
     "count": 1,
-    "reason": "The reader's own picture as the src of an img. React sets it as an attribute, and an img does not run a javascript: address.",
+    "severity": "high (7.8) by CodeQL's scale",
+    "component": "The preview of a picture the reader picks or pastes",
+    "exposure": "None known. Only the reader who typed the address sees it, before anything is saved.",
+    "reason": "False positive. React sets the address as the src attribute of an img, never as HTML, and browsers do not run a javascript: address there.",
+    "mitigation": "The content security policy, and React's own escaping.",
+    "plan": "Look again at the framework upgrade; show the picked file through one shared preview component.",
     "owner": "repository owner",
     "until": "2027-06-30"
   },
@@ -35,7 +29,12 @@
     "rule": "js/xss-through-dom",
     "file": "src/components/settings/ledger/panels/MyDetailsLedger.jsx",
     "count": 1,
-    "reason": "The reader's own picture as the src of an img. React sets it as an attribute, and an img does not run a javascript: address.",
+    "severity": "high (7.8) by CodeQL's scale",
+    "component": "The preview of a picture the reader picks or pastes",
+    "exposure": "None known. Only the reader who typed the address sees it, before anything is saved.",
+    "reason": "False positive. React sets the address as the src attribute of an img, never as HTML, and browsers do not run a javascript: address there.",
+    "mitigation": "The content security policy, and React's own escaping.",
+    "plan": "Look again at the framework upgrade; show the picked file through one shared preview component.",
     "owner": "repository owner",
     "until": "2027-06-30"
   },
@@ -43,7 +42,12 @@
     "rule": "js/incomplete-url-substring-sanitization",
     "file": "src/components/home/brokerage-brand-marks.jsx",
     "count": 1,
-    "reason": "Finds the logo for a broker's name. Nothing is allowed or fetched because of the answer.",
+    "severity": "high (7.8) by CodeQL's scale",
+    "component": "The logo beside a broker's name",
+    "exposure": "None. A wrong match shows another logo.",
+    "reason": "False positive. It compares a broker's name with a list to choose a logo. Nothing is fetched or allowed because of the answer.",
+    "mitigation": "None needed.",
+    "plan": "Match on the broker's id instead of its name when that component is next changed.",
     "owner": "repository owner",
     "until": "2027-06-30"
   }

@@ -73,8 +73,8 @@ npm run lint:dead  # knip dead-code inventory — NON-blocking, review output on
 
 ## Database changes
 
-Write a migration in `supabase/migrations/` AND apply it to the project
-(Supabase MCP/CLI) — keep file and prod in sync. After DDL, run the Supabase
+`docs/security/MIGRATIONS.md` is the one workflow: a file first, tested, merged through a pull request, then
+applied to the project by an agent with the owner's yes. A merged file never changes. After DDL, run the Supabase
 security/performance advisors. New functions: pin `search_path`, and revoke
 `EXECUTE` from `anon`/`authenticated` unless PostgREST exposure is intended.
 New tables: enable RLS; no policies = service-role-only (deliberate pattern).
