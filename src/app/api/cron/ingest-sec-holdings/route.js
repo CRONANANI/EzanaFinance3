@@ -530,7 +530,10 @@ async function run(request) {
   if ((holdingsRows || removed) && !outOfTime()) {
     const { error: effErr } = await admin.rpc('sec_13f_refresh_effective_filings');
     if (effErr && !/function .* does not exist|Could not find the function/i.test(effErr.message))
-      errors.push(`effective filings: ${effErr.message}`);
+      /* Not a failed run: the filings are stored, and the 15-minute schedule does this step again. */
+      console.warn(
+        `[ingest-sec-holdings] effective filings left to the schedule: ${effErr.message}`,
+      );
   }
 
   if (holdingsRows || positions || reparsed || removed) {
