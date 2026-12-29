@@ -1,8 +1,8 @@
 # SQL 7: private by default, and the second sign-in step in the database
 
 **Status: the first version of Part A (December 28, 2026, 23:18 UTC) and of the Part B list (23:32) ran on production.
-This corrected version has not run, and neither has Part B, step 2 (243 tables left), so the database does not yet ask
-for the second sign-in step.** Start again here with Part A: it goes on from the first version and keeps what that did,
+This corrected version has not run. Part B, step 2, which is the same in both versions, has run 5 times: 125 tables ask
+for the second sign-in step and 118 do not yet.** Start again here with Part A: it goes on from the first version and keeps what that did,
 the journal switch included. Tested from that exact state, with every production table and rule
 (`npm run test:security-db-final`). Needs SQL 4, 6 and 8, which are all on production.
 

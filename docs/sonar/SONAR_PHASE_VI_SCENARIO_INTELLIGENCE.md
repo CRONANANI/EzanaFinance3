@@ -28,15 +28,15 @@ replaced. A replay, an investment memo, a composed screen and a quick run keep t
 
 ## Production migrations executed
 
-| File                 | State on production                                                                                                                                                  |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SQL 6, SQL 8         | Already there and checked. Not run again                                                                                                                             |
-| SQL 7 Part A         | **Run** December 28, 23:18 UTC. All 23 functions match the file. 70 journal switches off; no journal, note or link existed                                           |
-| SQL 7 Part B, step 1 | **Run.** 243 tables listed, all lacking only the new rule                                                                                                            |
-| SQL 7 Part B, step 2 | **Not run.** The database tool stopped waiting for an approval. Until it runs, the database does not itself require a second sign-in step. No account has one set up |
-| SQL 9, SQL 10        | Already there. Not run again                                                                                                                                         |
-| SQL 11 (new)         | **Not run.** Model accounting: limits read again when a call is sent, a cost that is not known is never zero, a cut-off run can be sent again                        |
-| SQL 12 (new)         | **Not run.** A council licence can be renewed beside the one it follows, and two can never overlap                                                                   |
+| File                 | State on production                                                                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SQL 6, SQL 8         | Already there and checked. Not run again                                                                                                                                                                       |
+| SQL 7 Part A         | **First version run** December 28, 23:18 UTC. A corrected version was published later that evening and has not run. All 23 functions match the file. 70 journal switches off; no journal, note or link existed |
+| SQL 7 Part B, step 1 | **Run.** 243 tables listed, all lacking only the new rule                                                                                                                                                      |
+| SQL 7 Part B, step 2 | **Half run.** 125 of 243 tables have the rule, 118 are left. An approval in the database tool timed out. Every finished table keeps its rule. No account has a second step set up, so no one is affected       |
+| SQL 9, SQL 10        | Already there. Not run again                                                                                                                                                                                   |
+| SQL 11 (new)         | **Not run.** Model accounting: limits read again when a call is sent, a cost that is not known is never zero, a cut-off run can be sent again                                                                  |
+| SQL 12 (new)         | **Not run.** A council licence can be renewed beside the one it follows, and two can never overlap                                                                                                             |
 
 The code works with and without SQL 11 and SQL 12. Both change nothing that exists and carry a check and a recovery part.
 
@@ -153,7 +153,7 @@ ingestion jobs for fundamentals and disclosures.
 
 ## Outstanding decisions for the owner
 
-1. Finish SQL 7, then run SQL 11 and SQL 12.
+1. Finish SQL 7 (corrected Part A, the list again, then the tables left), then run SQL 11 and SQL 12.
 2. Spending limits for model calls. None is set.
 3. Whether testers may use a model to read questions. It costs money and stays off.
 4. Which datasets council licences include. None is entered.
