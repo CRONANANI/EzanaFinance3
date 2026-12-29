@@ -59,7 +59,7 @@ const NOT_IT =
   /\b(?:analysts?|consensus|industry|market size|addressable|compared (?:to|with) (?:our |the |prior )?(?:guidance|outlook)|exceed(?:ed|ing) (?:our |the )?(?:guidance|outlook)|above (?:our |the )?(?:guidance|outlook)|long[- ]term target|by (?:the end of )?20[3-9]\d|forward-looking statements?|risks and uncertainties)\b/i;
 const N = String.raw`\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?`;
 const SCALE = String.raw`(?:\s?(trillion|billion|million|thousand))?`;
-const TO = String.raw`\s?(?:to|and|-|\u2013|\u2014|through)\s?`;
+const TO = String.raw`\s?(?:to|and|-|–|—|through)\s?`; // reads a dash in filings: em-dash-ok
 const MONEY = {
   range: new RegExp(String.raw`\$\s?(${N})${SCALE}${TO}\$?\s?(${N})${SCALE}`, 'i'),
   point: new RegExp(String.raw`\$\s?(${N})${SCALE}`, 'i'),
