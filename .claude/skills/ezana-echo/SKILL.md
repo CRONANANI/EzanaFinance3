@@ -38,14 +38,14 @@ work. `peter-thiel-worldview-2026` is frozen.
 
 ## Components you get, and must not rebuild
 
-| Need                                    | Block or field                  | Behaviour                                                                                                     |
-| --------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Bring out one number                    | `callout`                       | White, thin emerald top line                                                                                  |
-| Explain a term                          | `[[kw:id]]text[[/kw]]`          | Glossy emerald card under Contents with a 3 second shimmer; a bottom sheet on small screens; Escape closes it |
-| Send readers to the app                 | `cta-callout`                   | Transparent, no outline, one button. Never bypass sign-in or show protected data                              |
-| Compare names that need explaining      | `dossier-bars`, `dossier-table` | One dossier area under the whole chart (under its own row in a table)                                         |
-| Place the story                         | `globeRail`                     | Transparent, bold place name, black text                                                                      |
-| Newsletter, responses, related articles | automatic                       | Fields are transparent, ring on focus, outline breathes only while typing                                     |
+| Need                                    | Block or field                  | Behaviour                                                                                                                                                                                   |
+| --------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bring out one number                    | `callout`                       | White, thin emerald top line                                                                                                                                                                |
+| Explain a term                          | `[[kw:id]]text[[/kw]]`          | Glossy emerald card (the pricing page's Advanced card) with bone text and no white boxes inside, under Contents, with a 3 second shimmer; a bottom sheet on small screens; Escape closes it |
+| Send readers to the app                 | `cta-callout`                   | Transparent, no outline, one button. Never bypass sign-in or show protected data                                                                                                            |
+| Compare names that need explaining      | `dossier-bars`, `dossier-table` | One dossier area under the whole chart (under its own row in a table)                                                                                                                       |
+| Place the story                         | `globeRail`                     | Transparent, bold place name, black text                                                                                                                                                    |
+| Newsletter, responses, related articles | automatic                       | Fields are transparent, ring on focus, outline breathes only while typing                                                                                                                   |
 
 ## Hero image
 

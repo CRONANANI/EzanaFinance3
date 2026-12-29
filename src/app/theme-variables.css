@@ -92,6 +92,9 @@
      for this: it flips to #047857 in light mode, which is one of the gradient's
      own stops. The band is a constant, so its mint is too. */
   --brand-band-mint: #6ee7b7;
+  /* Bone: the warm white for reading text on the emerald metal (the Echo explanation card).
+     A constant for the same reason as the mint. */
+  --brand-band-bone: #f7f3e8;
   /* Oct 25: the Sonar grounds' metallic finish (/datasets overview and the
      landing Sonar band). Same emerald family as --brand-band-green, finished
      like polished, lightly brushed metal. Layers, top to bottom:

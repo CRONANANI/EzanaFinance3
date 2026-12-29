@@ -221,3 +221,15 @@ test('an image missing from one deployment is never cached as missing', () => {
   assert.doesNotMatch(cached, /keep\(/, 'the cached story keeps its image path');
   assert.match(src, /hub\.articles\.map\(withPresentImages\)/);
 });
+
+test('the explanation card is the pricing metal with bone text and no boxes inside', () => {
+  const x = read(`${E}/echo-explanation.css`);
+  assert.match(x, /background: var\(--brand-band-metal\)/);
+  assert.match(x, /--ekp-ink: var\(--brand-band-bone\)/);
+  const inside = x.slice(x.indexOf('The parts under the definition'));
+  assert.ok(inside.length < x.length);
+  assert.doesNotMatch(
+    inside,
+    /background: (var\(--(bg|surface|card)|white|#)|--text-|--emerald-text/,
+  );
+});
