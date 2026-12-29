@@ -18,7 +18,7 @@ import {
   officerChanges,
   officerSection,
 } from '../sonar/corporate/officer-changes.js';
-import { LEAST_MEMBERS, SP500, membersFrom } from './index-companies.js';
+import { LEAST_MEMBERS, SP500, membersFrom, tickersOf } from './index-companies.js';
 
 const DAY = 864e5;
 const iso = (d) => new Date(d).toISOString().slice(0, 10);
@@ -49,7 +49,7 @@ async function each(list, work, go) {
   return at;
 }
 
-/** The newest filed holdings, as companies. Only runs when the fund has a newer report than the stored list. */
+/** The newest filed holdings, as companies. Asks the SEC only for a newer report or a company still missing. */
 export async function refreshMembers(admin) {
   const [fund] = must(
     await admin
@@ -68,7 +68,6 @@ export async function refreshMembers(admin) {
       .limit(1),
   );
   if (!fund?.report_date) return { state: have.length ? 'kept' : 'no_list' };
-  if (have[0]?.as_of >= fund.report_date) return { state: 'kept', asOf: have[0].as_of };
   const lines = must(
     await admin
       .from('sec_etf_holdings')
@@ -78,7 +77,27 @@ export async function refreshMembers(admin) {
       .order('line_no')
       .limit(1000),
   );
-  const { members, unmatched } = membersFrom(lines, await getTickerMap());
+  /* The list is complete when every company the fund holds has a row. Until then a run tries again. */
+  const held = new Set(tickersOf(lines));
+  const known = must(
+    await admin
+      .from('index_companies')
+      .select('ticker')
+      .eq('index_id', SP500.id)
+      .eq('active', true)
+      .limit(1000),
+  );
+  if (have[0]?.as_of >= fund.report_date && known.length >= held.size)
+    return { state: 'kept', asOf: have[0].as_of };
+  /* A company that stopped trading since is gone from the SEC's list of tickers, not from its records. */
+  const filed = must(
+    await admin
+      .from('company_industry')
+      .select('ticker, cik')
+      .in('ticker', [...held])
+      .limit(1000),
+  );
+  const { members, unmatched } = membersFrom(lines, await getTickerMap(), filed);
   if (members.length < LEAST_MEMBERS) return { state: 'too_few', found: members.length };
   const now = new Date().toISOString();
   must(
@@ -144,8 +163,18 @@ const rowOf = (c, e) => ({
   officer_state: e.items.some((i) => i.item === '5.02') ? 'pending' : 'none',
 });
 
+/* "Mondel z", "Brod n": an accented letter that an earlier version dropped. */
+const LOST_LETTER = /\p{L}{2} (?:[b-hj-z](?=[\s,.;])|[,;])/u;
+const itemText = async (url) => {
+  const text = plainText(await secFetchText(url));
+  /* A filing that sets the heading in a way nobody expected is read whole. */
+  return officerSection(text) || text.slice(0, 9000);
+};
 const keep = async (admin, f, text) => {
-  const { changes, state, posts } = officerChanges(text, { company: f.company });
+  const { changes, state, posts } = officerChanges(text, {
+    company: f.company,
+    filedAt: f.filed_at,
+  });
   must(
     await admin.rpc('save_officer_changes', {
       p_accession: f.accession_no,
@@ -221,13 +250,31 @@ export async function ingestEvents({ admin, left, now = new Date() }) {
     () => left() > 25_000,
   );
 
+  /* A newer reader goes over what the older one read, before anything new, so an answer never mixes the two. The stored
+     text is used, unless a letter was lost from it or it came out empty: those filings are opened again. */
+  const old = left() > 30_000 ? await toReadAgain(admin) : [];
+  await each(
+    old,
+    async (f) => {
+      try {
+        const kept = f.officer_text || '';
+        const text = !kept || LOST_LETTER.test(kept) ? await itemText(f.url) : kept;
+        await keep(admin, { ...f, company: names.get(f.cik)?.company || '' }, text);
+        stats.reread += 1;
+      } catch (e) {
+        errors.push(`${f.ticker} ${f.accession_no} again: ${e?.message || e}`);
+      }
+    },
+    () => left() > 25_000,
+  );
+
   const pending = left() > 30_000 ? await todo(admin) : [];
   await each(
     pending,
     async (f) => {
       f.company = names.get(f.cik)?.company || '';
       try {
-        const text = officerSection(plainText(await secFetchText(f.url)));
+        const text = await itemText(f.url);
         const got = await keep(admin, f, text);
         stats.read += 1;
         stats.changes += got.changes;
@@ -249,34 +296,6 @@ export async function ingestEvents({ admin, left, now = new Date() }) {
     () => left() > 25_000,
   );
 
-  /* A newer reader goes over the text already stored. Nothing is fetched. */
-  if (left() > 30_000) {
-    const old = must(
-      await admin
-        .from('company_filing_events')
-        .select('accession_no, cik, ticker, officer_text')
-        .lt('officer_parser', OFFICER_PARSER)
-        .in('officer_state', ['read', 'unclear'])
-        .order('filed_at', { ascending: false })
-        .limit(1000),
-    );
-    await each(
-      old,
-      async (f) => {
-        try {
-          await keep(
-            admin,
-            { ...f, company: names.get(f.cik)?.company || '' },
-            f.officer_text || '',
-          );
-          stats.reread += 1;
-        } catch (e) {
-          errors.push(`${f.ticker} ${f.accession_no} again: ${e?.message || e}`);
-        }
-      },
-      () => left() > 20_000,
-    );
-  }
   const rest = await admin
     .from('company_filing_events')
     .select('accession_no', { count: 'exact', head: true })
@@ -284,19 +303,31 @@ export async function ingestEvents({ admin, left, now = new Date() }) {
   return { members, ...stats, still_to_read: rest.count ?? null, errors };
 }
 
-async function todo(admin) {
+const toReadAgain = (admin) =>
+  pages(() =>
+    admin
+      .from('company_filing_events')
+      .select('accession_no, cik, ticker, url, filed_at, officer_text')
+      .lt('officer_parser', OFFICER_PARSER)
+      .in('officer_state', ['read', 'unclear'])
+      .order('filed_at', { ascending: false })
+      .order('accession_no'),
+  );
+const todo = (admin) =>
+  pages(() =>
+    admin
+      .from('company_filing_events')
+      .select('accession_no, cik, ticker, url, filed_at, attempts')
+      .eq('officer_state', 'pending')
+      .order('filed_at', { ascending: false })
+      .order('accession_no'),
+  );
+
+async function pages(make) {
   const out = [];
-  for (let i = 0; i < 3; i += 1) {
-    const page = must(
-      // eslint-disable-next-line no-await-in-loop
-      await admin
-        .from('company_filing_events')
-        .select('accession_no, cik, ticker, url, attempts')
-        .eq('officer_state', 'pending')
-        .order('filed_at', { ascending: false })
-        .order('accession_no')
-        .range(i * 1000, i * 1000 + 999),
-    );
+  for (let i = 0; i < 6; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const page = must(await make().range(i * 1000, i * 1000 + 999));
     out.push(...page);
     if (page.length < 1000) break;
   }

@@ -30,6 +30,7 @@ import {
   withoutReferrals,
 } from '../src/lib/sonar/answer-guard.js';
 import { panelComponents } from '../src/lib/sonar/presentation/panel-components.js';
+import { plainText } from '../src/lib/sonar/corporate/events.js';
 import { windowSpec } from '../src/lib/sonar/insider-windows.js';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -90,6 +91,67 @@ test('officers: a departure nobody is named for is unclear, not absent', () => {
   );
   assert.deepEqual([r.changes.length, r.state], [0, 'unclear']);
   assert.equal(officerChanges('').state, 'unclear');
+});
+
+test('officers: as real filings put it, with invented people', () => {
+  const says = (s, x = {}) =>
+    officerChanges(s, { company: 'Test Corp', filedAt: '2026-10-05', ...x })
+      .changes.filter((c) => c.role === 'chief_financial')
+      .map((c) => [c.change, c.person, c.interim, c.effective]);
+  /* A line that breaks in the middle, "Mr.", and a date named once and used after. */
+  assert.deepEqual(
+    says(
+      'On October 1, 2026, Ivo Marlow notified Test Corp (the\n"Company") that he will step down as Executive\nVice President and Chief Financial Officer, effective on March 1, 2027 (the "Transition Date").\nThe Board promoted Nell Harker, currently Senior Vice President, to the position of Chief Financial Officer, effective on the Transition Date. Mr.\nMarlow will assist with the transition.',
+    ),
+    [
+      ['leaves', 'Ivo Marlow', false, '2027-03-01'],
+      ['joins', 'Nell Harker', false, '2027-03-01'],
+    ],
+  );
+  /* The officer takes another post and somebody takes theirs. */
+  assert.deepEqual(
+    says(
+      'Nell Harker, Executive Vice President and Chief Financial Officer of the Company, has been appointed Chief Executive Officer. Ivo Marlow has been appointed Chief Financial Officer of the Company.',
+    ).sort(),
+    [
+      ['joins', 'Ivo Marlow', false, null],
+      ['leaves', 'Nell Harker', false, null],
+    ],
+  );
+  /* An interim holder who gives way. */
+  assert.deepEqual(
+    says(
+      "Test Corp appointed Ivo Marlow as Chief Financial Officer, effective November 30, 2026. Mr. Marlow succeeds Una F. Pell, who has served as the Company's Interim Chief Financial Officer since June 1, 2026.",
+    ),
+    [
+      ['joins', 'Ivo Marlow', false, '2026-11-30'],
+      ['leaves', 'Una F. Pell', true, null],
+    ],
+  );
+  for (const s of [
+    /* The post only describes the person. */
+    "The Board appointed Nell Harker, the Company's Chief Financial Officer, as interim principal accounting officer. In connection with her appointment, Ms. Harker will not receive additional compensation.",
+    "Nell Harker, the Company's Chief Financial Officer, will no longer also act as principal accounting officer.",
+    "Mr. Marlow will assume the position of special advisor to the Company's Chief Financial Officer.",
+    /* Another company, a part of this one, a deputy, earlier years. */
+    "Ivo Marlow, OtherCo's Senior Vice President, Chief Financial Officer and Treasurer, will depart from OtherCo effective January 1, 2027.",
+    'Una Pell has been appointed as Business Unit Chief Financial Officer, effective January 1, 2027.',
+    'The Board elected Una Pell as Chief Accounting Officer and Deputy Chief Financial Officer of the Company.',
+    'Ms. Pell retired as president and chief financial officer of Acme Insight, Inc. in April 2026.',
+  ])
+    assert.deepEqual(says(s), [], s);
+  /* An award, months after the appointment it goes back to. */
+  assert.deepEqual(
+    says(
+      'In connection with the appointment of Ivo Marlow as Chief Financial Officer effective July 1, 2026, the Committee approved an award.',
+      { filedAt: '2026-11-25' },
+    ),
+    [],
+  );
+  assert.match(
+    plainText('<p>Max Brod&#233;n and Ren&eacute;e Pell</p>'),
+    /Max Brodén and Renée Pell/,
+  );
 });
 
 test('officers: the section ends at the next item, not at an item named in a sentence', () => {
@@ -227,6 +289,7 @@ test('job: loads, reads, counts what it could not read, and the next run fetches
     index_companies: [],
     company_filing_events: [],
     officer_changes: [],
+    company_industry: [],
   };
   const admin = fakeAdmin(tables, {
     rpc: {
@@ -288,7 +351,7 @@ test('job: loads, reads, counts what it could not read, and the next run fetches
       '01': 'On October 3, 2026, Jane Doe, Chief Financial Officer of the Company, notified the Company of her decision to resign effective November 15, 2026.',
       11: 'On August 1, 2026, John Smith informed the Company that he will retire as Chief Financial Officer effective December 31, 2026.',
       12: 'On December 1, 2026, the Board appointed Mark Roe as Chief Financial Officer, effective January 1, 2027, to succeed John Smith.',
-      21: 'The Company is searching for a new Chief Financial Officer following the recent departure.',
+      21: 'The Company announced the departure of its Chief Financial Officer and is searching for a successor.',
       41: 'On June 9, 2025, Ann Lee resigned as Chief Financial Officer of the Company.',
     }[
       u
@@ -306,7 +369,13 @@ test('job: loads, reads, counts what it could not read, and the next run fetches
     const n = seen.length;
     const b = await ingestEvents({ admin, left, now: new Date(NOW.getTime() + 36e5) });
     assert.deepEqual([b.lists, b.members.state, seen.length - n], [0, 'kept', 1]);
-    await ingestEvents({ admin, left, now: NOW });
+    /* A newer reader works on the stored text; only a filing that lost a letter is opened again. */
+    const stored = tables.company_filing_events.filter((e) => e.officer_parser);
+    for (const e of stored) e.officer_parser = 1;
+    stored[0].officer_text = stored[0].officer_text.replace(/Doe|Smith/, 'Do n');
+    const m = seen.length;
+    const again = await ingestEvents({ admin, left, now: NOW });
+    assert.deepEqual([again.reread, seen.length - m], [5, 2]);
     assert.equal(
       tables.company_filing_events.find((e) => e.accession_no === '5-1').officer_state,
       'unreadable',

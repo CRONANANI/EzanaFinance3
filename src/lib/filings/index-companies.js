@@ -40,27 +40,42 @@ const tidy = (n) =>
   String(n || '')
     .replace(/\/[A-Za-z]{2,4}$/, '')
     .trim();
+/* Gone from every list of tickers since the report. */
+const CIK_BY_HAND = { KVUE: '1944048', PSKY: '2041610', WBD: '1437107' };
 const plain = (t) =>
   String(t || '')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
 
+const isShare = (l) => l.asset_category === 'EC' && Boolean(l.cusip);
+const tickerOf = (l) => issuerOf(l.ticker || BY_HAND[l.cusip] || '');
+/** One ticker for each company held. */
+export const tickersOf = (lines) => [
+  ...new Set((lines || []).filter(isShare).map(tickerOf).filter(Boolean)),
+];
+
 /**
  * @param {Array<{ name, cusip, ticker, asset_category }>} lines  one report of the fund
  * @param {object} tickerMap  the SEC's own list of tickers and company numbers
+ * @param {Array<{ ticker, cik }>} [filed]  company numbers known from filings read before
  * @returns {{ members: Array<{ cik, ticker, company }>, unmatched: string[] }}
  *   `unmatched`: shares the fund holds that no company number was found for. Rights and cash are not shares.
  */
-export function membersFrom(lines, tickerMap) {
+export function membersFrom(lines, tickerMap, filed = []) {
   const byTicker = new Map();
   for (const r of Object.values(tickerMap || {}))
     if (r?.ticker && r.cik_str != null && !byTicker.has(plain(r.ticker)))
       byTicker.set(plain(r.ticker), { cik: String(r.cik_str), title: r.title });
+  for (const f of filed)
+    if (f.cik && !byTicker.has(plain(f.ticker)))
+      byTicker.set(plain(f.ticker), { cik: String(Number(f.cik)), title: null });
+  for (const [t, cik] of Object.entries(CIK_BY_HAND))
+    if (!byTicker.has(t)) byTicker.set(t, { cik, title: null });
   const members = new Map();
   const unmatched = [];
   for (const l of lines || []) {
-    if (l.asset_category !== 'EC' || !l.cusip) continue;
-    const ticker = issuerOf(l.ticker || BY_HAND[l.cusip] || '');
+    if (!isShare(l)) continue;
+    const ticker = tickerOf(l);
     const hit = ticker ? byTicker.get(plain(ticker)) : null;
     if (!hit) unmatched.push(l.name || l.cusip);
     else if (!members.has(hit.cik))

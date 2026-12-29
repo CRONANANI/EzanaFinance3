@@ -79,6 +79,23 @@ export function eventsFrom(submissions, { since = null, until = null } = {}) {
   return out.sort((a, b) => b.filedAt.localeCompare(a.filedAt));
 }
 
+/* A person's name keeps its accents. */
+const MARKS = {
+  acute: '\u0301',
+  grave: '\u0300',
+  circ: '\u0302',
+  uml: '\u0308',
+  tilde: '\u0303',
+  cedil: '\u0327',
+  ring: '\u030a',
+  caron: '\u030c',
+};
+const character = (n) =>
+  n === 8211 || n === 8212
+    ? '-'
+    : n > 31 && n < 0x10ffff && ![160, 173, 8203].includes(n)
+      ? String.fromCodePoint(n)
+      : ' ';
 /** The text of an HTML filing, one line per block. */
 export function plainText(html) {
   return String(html || '')
@@ -89,7 +106,12 @@ export function plainText(html) {
     .replace(/&amp;/gi, '&')
     .replace(/&(?:rsquo|lsquo|#8217|#8216|#39);/gi, "'")
     .replace(/&(?:rdquo|ldquo|#8220|#8221|quot);/gi, '"')
-    .replace(/&#?\w+;/g, ' ')
+    .replace(/&#(x?)([\da-f]+);/gi, (_, x, n) => character(parseInt(n, x ? 16 : 10)))
+    .replace(/&([a-z])(acute|grave|circ|uml|tilde|cedil|ring|caron|slash);/gi, (_, l, mark) =>
+      `${l}${MARKS[mark.toLowerCase()] || ''}`.normalize('NFC'),
+    )
+    .replace(/&(?:n|m)dash;/gi, '-')
+    .replace(/&\w+;/g, ' ')
     .split('\n')
     .map((l) => l.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
