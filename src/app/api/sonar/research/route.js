@@ -498,7 +498,7 @@ const POST_HANDLER = withApiGuard(
     /* Sonar for organizations: fund fit and challenge runs (deep, org only). */
     const orgId = access.scope?.orgId || null;
     /* Read here, while the request is still open: the answer is stored after it has been sent. */
-    const madeIn = access.user ? MADE_IN[requestContext()] : null;
+    const madeIn = access.user ? MADE_IN[await requestContext()] : null;
     let fund = null;
     let challenge = null;
     let runQuery = query;

@@ -54,7 +54,7 @@ async function knownPrivate(db, user) {
 
 /** The saved item and its run, when the caller may publish it from here; else { refusal }. */
 async function publishable(user, id) {
-  const using = requestContext();
+  const using = await requestContext();
   if (using !== 'member')
     return {
       refusal: refuse(

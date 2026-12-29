@@ -268,7 +268,7 @@ test('sitemap and pages read one indexability set; cache is revalidated by the i
     );
   }
   const cron = read('src/app/api/cron/ingest-congress-trades/route.js');
-  assert.match(cron, /revalidateTag\('politician-profiles'\)/);
+  assert.match(cron, /revalidateTag\('politician-profiles'/);
 });
 
 test('tracker keeps working and links to the profiles', () => {

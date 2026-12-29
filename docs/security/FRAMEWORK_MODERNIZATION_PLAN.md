@@ -54,7 +54,12 @@ Done on December 28, 2026 on the branch, with the official migration tool plus h
 | Signing in, switching versions, tabs and signing out in a browser                 | Works                                                                                                  |
 | Admin pages at three widths                                                       | Work                                                                                                   |
 | Browser console                                                                   | No HTML differences on ten pages, after four small fixes that are now in `main` (December 28, evening) |
-| Full test list, lint, financial pages, build on Vercel                            | Not run                                                                                                |
+| Full test list, with everything on `main` taken in                                | All 212 suites pass (December 28, late evening)                                                        |
+| Lint, financial pages in a browser, build on Vercel                               | Not run                                                                                                |
+
+Taking in `main` found one more place of the kind described below: the version a piece of Sonar research was made in was
+read without waiting. The tests refused to publish it. The new bundler still stops on a style sheet that comes with the
+`lightswind` package, so the release build uses `next build --webpack`.
 
 Those tests use a stand-in for Next.js request functions, so passing them says the rules are intact,
 not that every page works.

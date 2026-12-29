@@ -154,8 +154,8 @@ test('ORG-9: a user in two orgs resolves (no maybeSingle error) and honours the 
   assert.equal(await getOrgMemberForUser(db, null), null);
 });
 
-test('ORG-9: cookie read is safe outside a request scope', () => {
-  assert.equal(readPreferredOrgId(), null);
+test('ORG-9: cookie read is safe outside a request scope', async () => {
+  assert.equal(await readPreferredOrgId(), null);
 });
 
 /* ── ORG-10: notification prefs default to the caller's membership ──── */
