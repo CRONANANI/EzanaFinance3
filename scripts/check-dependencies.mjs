@@ -7,23 +7,43 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-/* All are in Next.js 14, which gets no more fixes. The upgrade ends every one of them
-   (docs/security/FRAMEWORK_MODERNIZATION_PLAN.md). */
+/* All are in Next.js 14.2, which gets no more fixes; `fixedIn` is the first version with the fix, so 15.5.28 or
+   later ends every one of them (docs/security/FRAMEWORK_MODERNIZATION_PLAN.md). "Does not reach the app" is what
+   we believe today, not a repair: each one stays open until the upgrade. Owner of all: the repository
+   owner. */
 const UNTIL = '2027-02-28';
 const noServerActions = 'needs a Server Action; the app has none and refuses calls to one';
 export const ACCEPTED = {
-  'GHSA-p293-qw3h-jr36': 'only on Windows servers; Vercel runs Linux',
-  'GHSA-2xp9-vwfh-vxw4': 'fixed in the image library itself: sharp 0.35.4 or later is forced',
-  'GHSA-2464-fhr4-w9xw': 'fixed in the image library itself: sharp 0.35.5 or later is forced',
-  'GHSA-h25m-26qc-wcjf': noServerActions,
-  'GHSA-q4gf-8mx6-v5v3': noServerActions,
-  'GHSA-8h8q-6873-q5fj': noServerActions,
-  'GHSA-m99w-x7hq-7vfj': noServerActions,
-  'GHSA-p3m5-59mp-jv5r': noServerActions,
-  'GHSA-89xv-2m56-2m9x': 'needs a custom server and a Server Action; the app has neither',
-  'GHSA-c4j6-fc7j-m34r': 'only self-hosted servers; the advisory says Vercel is not affected',
-  'GHSA-36qx-fr4f-26g5': 'needs the Pages Router with i18n; the app has neither',
-  'GHSA-p9j2-gv94-2wf4': 'needs a rewrite whose host comes from the request; ours goes to /api/v1',
+  'GHSA-p293-qw3h-jr36': { fixedIn: '15.5.24', why: 'only on Windows servers; Vercel runs Linux' },
+  'GHSA-2xp9-vwfh-vxw4': {
+    fixedIn: '15.5.24',
+    why: 'fixed in the image library itself: sharp 0.35.4 or later is forced',
+  },
+  'GHSA-2464-fhr4-w9xw': {
+    fixedIn: '15.5.28',
+    why: 'fixed in the image library itself: sharp 0.35.5 or later is forced',
+  },
+  'GHSA-h25m-26qc-wcjf': { fixedIn: '15.0.8', why: noServerActions },
+  'GHSA-q4gf-8mx6-v5v3': { fixedIn: '15.5.15', why: noServerActions },
+  'GHSA-8h8q-6873-q5fj': { fixedIn: '15.5.16', why: noServerActions },
+  'GHSA-m99w-x7hq-7vfj': { fixedIn: '15.5.21', why: noServerActions },
+  'GHSA-p3m5-59mp-jv5r': { fixedIn: '15.5.28', why: noServerActions },
+  'GHSA-89xv-2m56-2m9x': {
+    fixedIn: '15.5.21',
+    why: 'needs a custom server and a Server Action; the app has neither',
+  },
+  'GHSA-c4j6-fc7j-m34r': {
+    fixedIn: '15.5.16',
+    why: 'only self-hosted servers; the advisory says Vercel is not affected',
+  },
+  'GHSA-36qx-fr4f-26g5': {
+    fixedIn: '15.5.16',
+    why: 'needs the Pages Router with i18n; the app has neither',
+  },
+  'GHSA-p9j2-gv94-2wf4': {
+    fixedIn: '15.5.21',
+    why: 'needs a rewrite whose host comes from the request; ours goes to /api/v1',
+  },
 };
 
 /** What is left of an `npm audit --json` answer: [{ id, severity, name, title }]. */

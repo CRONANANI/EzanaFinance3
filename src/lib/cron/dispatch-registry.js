@@ -68,6 +68,13 @@ export const DISPATCH_JOBS = [
     groupLimit: 1,
     retries: 0,
   },
+  /* Counts what a person should look at: refusals, role changes, open tables, failed jobs. */
+  {
+    id: 'security-watch',
+    path: '/api/cron/security-watch',
+    schedule: '0 */3 * * *',
+    retries: 1,
+  },
   /* Hosted (retail) competitions, Dec 2026: lifecycle, resting orders during
      market hours, and the after-close valuations and standings. Idempotent;
      answers quickly when there is nothing to do. */

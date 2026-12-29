@@ -64,3 +64,10 @@ google-services.json
 
 # Global Power Rankings live-runner reports (local only)
 scripts/empire-live-*.json
+
+# Private working notes (docs/security/PUBLIC_AND_PRIVATE.md)
+docs/private/
+*.sarif
+*.dump
+*.sqlite
+*.db

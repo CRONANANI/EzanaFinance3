@@ -258,10 +258,11 @@ test('nothing is released before every check passed', () => {
   const ci = read('.github/workflows/ci.yml');
   const jobs = [...ci.slice(ci.indexOf('\njobs:')).matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
   const gate = ci.slice(ci.indexOf('\n  release-gate:'));
-  const needs = /needs: \[([^\]]+)\]/
+  const needs = /needs:\s*\[([^\]]+)\]/
     .exec(gate)[1]
     .split(',')
-    .map((x) => x.trim());
+    .map((x) => x.trim())
+    .filter(Boolean);
   assert.deepEqual([...needs, 'release-gate'].sort(), jobs.sort(), 'every job is behind the gate');
   assert.match(gate, /if: always\(\)/);
   assert.match(gate, /name: Release gate/, 'the name Vercel waits for');
@@ -269,6 +270,88 @@ test('nothing is released before every check passed', () => {
     const job = ci.slice(ci.indexOf(`\n  ${id}:`)).split(/\n {2}[\w-]+:\n/)[1] || '';
     assert.doesNotMatch(job, /continue-on-error/, `${id} counts`);
   }
+});
+
+const flows = () => files.filter((x) => /^\.github\/(workflows|actions)\/.*\.ya?ml$/.test(x));
+
+test('a workflow never gives a stranger a secret or the right to write', () => {
+  assert.ok(flows().length > 5);
+  /* Keys are only for these files, and only on `main` or on a schedule. A new one is a decision. */
+  const WITH_SECRETS = {
+    'claude-review.yml': /head\.repo\.full_name == github\.repository/,
+    'eyes-worker.yml': /refs\/heads\/main/,
+    'lighthouse-worker.yml': /refs\/heads\/main/,
+    'perf-budget.yml': /ref: main/,
+    'sonar-validation.yml': /refs\/heads\/main/,
+  };
+  for (const f of flows()) {
+    const s = read(f).replace(/^\s*#.*$/gm, '');
+    const name = f.split('/').pop();
+    assert.doesNotMatch(
+      s,
+      /pull_request_target|workflow_run:/,
+      `${f}: runs a stranger's code with our rights`,
+    );
+    assert.doesNotMatch(s, /self-hosted/, `${f}: a public repository never uses its own runner`);
+    assert.match(
+      s,
+      /^permissions:\n {2}contents: read\n(?! {2}[\w-]+: write)/m,
+      `${f}: starts with read only`,
+    );
+    assert.doesNotMatch(s, /permissions: write-all/, f);
+    for (const [, uses] of s.matchAll(/uses:\s*(\S+)/g))
+      assert.match(uses, /^\.\/|@[0-9a-f]{40}$/, `${f}: ${uses} is not pinned to a commit`);
+    for (const [block] of s.matchAll(/run: \|\n(?:(?: {10,}.*)?\n)+|run: (?!\|).*/g))
+      assert.doesNotMatch(
+        block,
+        /\$\{\{\s*(github\.(event|head_ref|ref_name|base_ref)|inputs)\b/,
+        `${f}: text from outside inside a command; pass it through env`,
+      );
+    const keys = [...s.matchAll(/secrets\.(\w+)/g)]
+      .map((m) => m[1])
+      .filter((k) => k !== 'GITHUB_TOKEN');
+    if (keys.length) {
+      assert.ok(WITH_SECRETS[name], `${f}: is not one of the workflows that may use a key`);
+      assert.match(s, WITH_SECRETS[name], `${f}: only for our own code`);
+      const [head] = s.split(/^ {4}steps:/m);
+      assert.doesNotMatch(head, /secrets\./, `${f}: a key belongs to the step that needs it`);
+    }
+  }
+});
+
+test('code scanning and new dependencies are behind the gate, and count', () => {
+  const ci = read('.github/workflows/ci.yml');
+  assert.match(ci, /uses: \.\/\.github\/workflows\/codeql\.yml/);
+  assert.match(
+    read('.github/workflows/codeql.yml'),
+    /node scripts\/check-codeql\.mjs codeql-results/,
+  );
+  assert.doesNotMatch(read('.github/workflows/codeql.yml'), /continue-on-error/);
+  assert.match(ci, /actions\/dependency-review-action@/);
+});
+
+test('the public repository says how to report a weakness, and holds no private notes', () => {
+  assert.match(read('SECURITY.md'), /Report a vulnerability/);
+  assert.match(read('.gitignore'), /^docs\/private\/$/m);
+  for (const f of files) {
+    assert.doesNotMatch(
+      f,
+      /^docs\/private\/|\.(sqlite3?|db|dump|bak|sarif)$|(^|\/)\.env(?!\.example|\.[a-z]+\.example|\.sample)[^/]*$/,
+      `${f} is private`,
+    );
+    assert.doesNotMatch(
+      f,
+      /^docs\/security\/(?!sql\/).*(REPORT|READINESS|SIGN_OFF|CLOSURE|DATABASE_REVIEW|OPERATIONS)/,
+      `${f}: a report goes to the owner, not into the repository`,
+    );
+  }
+  for (const f of ['CLAUDE.md', 'AGENTS.md'])
+    for (const rule of [
+      '## This repository is public',
+      'open a pull request into `main`',
+      'Release gate',
+    ])
+      assert.ok(read(f).includes(rule), `${f}: "${rule}" is gone`);
 });
 
 test('one Node.js version everywhere', () => {

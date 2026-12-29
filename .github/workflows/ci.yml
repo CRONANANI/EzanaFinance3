@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+# Reads the code and nothing else. A pull request from a fork gets no secret here: this file uses none.
+permissions:
+  contents: read
+
 # Cancel an in-flight run when a new commit lands on the same ref so a quick
 # follow-up push doesn't keep an old run alive.
 concurrency:
@@ -19,10 +23,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -142,10 +148,12 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -193,10 +201,12 @@ jobs:
       REQUIRE_PG: '1'
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -230,7 +240,7 @@ jobs:
         # Every suite runs even when one fails, so one failure does not hide another.
         run: |
           failed=0
-          for s in security-invariants protected-resources admin-security app-context fail-closed council-governance sonar-scope security security-db security-db-final rls middleware oauth-gate partner sonar-portfolio-db sonar-quota-exempt sonar-model-usage sonar-stored-access; do
+          for s in security-invariants protected-resources admin-security app-context fail-closed council-governance sonar-scope security security-db security-db-final security-watch codeql-gate staging rls middleware oauth-gate partner sonar-portfolio-db sonar-quota-exempt sonar-model-usage sonar-stored-access; do
             npm run "test:$s" || { echo "::error::test:$s failed"; failed=1; }
           done
           exit $failed
@@ -241,10 +251,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -281,12 +293,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -310,10 +323,12 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
 
@@ -330,7 +345,9 @@ jobs:
       SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Gitleaks
         # Beside our own check (test:security-invariants). Values are never printed. A line that only looks
@@ -341,12 +358,49 @@ jobs:
           tar xzf /tmp/gitleaks.tgz -C /tmp gitleaks
           /tmp/gitleaks dir . --no-banner --redact --verbose
 
+  code-scanning:
+    name: Code scanning
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    uses: ./.github/workflows/codeql.yml
+
+  new-dependencies:
+    name: New dependencies
+    # What a pull request adds or changes. On a push there is nothing to compare, and it passes by itself.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: No new weakness and no licence that binds our own code
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+        with:
+          fail-on-severity: high
+          deny-licenses: AGPL-3.0-only, AGPL-3.0-or-later, GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, SSPL-1.0
+
   release-gate:
     name: Release gate
     # The one check Vercel waits for before it gives ezana.world a new version (docs/security/RELEASES.md).
     # It passes only when every job above it passed: skipped and cancelled count as no.
     if: always()
-    needs: [format-and-lint, tests, security, build, sonar-learning, dependencies, secrets]
+    needs:
+      [
+        format-and-lint,
+        tests,
+        security,
+        build,
+        sonar-learning,
+        dependencies,
+        secrets,
+        code-scanning,
+        new-dependencies,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

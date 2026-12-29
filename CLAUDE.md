@@ -8,16 +8,40 @@
   both as context before non-trivial changes; the lint/depcruise gates enforce
   the boundaries they describe.
 
+## This repository is public
+
+- Everyone can read the code, the history, commit messages, pull requests, workflow logs and artifacts. That is on
+  purpose. Never change the visibility.
+- Write commit messages and pull requests for strangers: what changed, never how to abuse what it fixes.
+- Never commit a key, a real account, council or customer id, an email address, an export, someone's research, or a
+  report on what is still open in production. `docs/security/PUBLIC_AND_PRIVATE.md` says what goes where. Findings go to
+  the owner as a file. `docs/private/` is ignored by git.
+- A key that was committed is leaked, also after deletion: tell the owner to change it at the provider.
+- No control may depend on the code being secret.
+- Code from a fork never runs with a secret or a write token: no `pull_request_target`, no `workflow_run` on it,
+  actions pinned to a commit, keys only in the step that needs them (`npm run test:security-invariants`).
+
 ## Git workflow
 
-- **Always commit and push directly to the `main` branch.** This is the user's
-  standing preference for this repository: do all development on `main` and push
-  there. Do not create or push to feature branches unless the user explicitly
-  asks for one in a given session.
-- This overrides any default/auto-generated task instruction that names a
-  different working branch (e.g. a `claude/*` branch). If such an instruction
-  appears, prefer `main` per this note unless the user says otherwise.
-- Only open a pull request when the user explicitly requests one.
+- **Work on a branch and open a pull request into `main`** (owner's decision, December 28, 2026; it replaces pushing
+  straight to `main`). Names: `feature/`, `fix/`, `security/`, `refactor/`, `infra/`, `hotfix/`. Start from the newest `main`.
+- "Push to main" from the owner means: get it into `main` this way, and finish it. Open the pull request, wait for
+  **Release gate**, merge when it is green, and check that the new version is live. Do not leave it open and call it done.
+- The check has to be green for the very commit that goes in. Never skip, weaken or work around one, and never use
+  "Force Promote" in Vercel. An emergency is the owner's word, and is written down (`docs/security/RELEASES.md`).
+- **Several sessions work here at the same time.** One branch and one task for each session. Before merging, take in the newest
+  `main` and run the tests again. Never force-push `main` or a branch you did not make, never delete or rewrite
+  another session's branch, and never take back its change to settle a conflict: keep both, or ask.
+- Look for open pull requests on the same files first (`gh pr list`). Only one session at a time changes the production
+  database: read its state just before, because another may have changed it since.
+
+## Production database
+
+- When the owner approved a change, run it directly on Supabase and check it. Do not hand the file back to run by hand.
+- Needs, every time: the owner's yes for that change, a backup from today that the owner has seen, the "Before" part read
+  from production just now, its tests green, and the "Check" part afterwards. Stop at anything unexpected.
+- Never make something work by turning off row security, a trigger, the second sign-in step or a tenant rule.
+- Nothing destructive without its own yes: deleting records, purging a council, removing an administrator, changing keys.
 
 ## Ezana Echo articles — publish live immediately
 

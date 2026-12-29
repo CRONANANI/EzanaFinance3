@@ -78,4 +78,4 @@ the word in the first line is `purge_approved_early`, after its own written yes.
 
 After: caches of its answers end within a day; notifications already sent to people stay in their own list; Supabase
 keeps the last seven daily backups, so a copy exists for up to seven days more. Emails that were sent cannot be
-recalled. Write the date, the council and who approved it in `CHANGE_REGISTER.md`.
+recalled. Write the date, the council and who approved it in the private notes.
