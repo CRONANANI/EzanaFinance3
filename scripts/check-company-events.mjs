@@ -167,7 +167,7 @@ test('officers: a chief executive of a part, of another company, or who also tak
     'Mr. Ivo Marlow is departing to assume a CEO role at a long-standing partner of the Company, effective November 1, 2026.',
     'Ivo Marlow resigned from his position as Bluefin CEO and all other positions effective October 1, 2026.',
     "The Board has appointed Nell Harker, the Company's President and Chief Executive Officer, to succeed Mr. Marlow as Chairman of the Board, effective January 1, 2027.",
-    'Ivo Marlow, President and Chief Executive Officer of Northern Harbor Company ("NHC"), has been elected a director. Mr. Marlow has served as Chief Executive Officer of NHC since 2021 and will resign from that position effective December 14, 2026.',
+    'Ivo Marlow, who currently serves as President and Chief Executive Officer, and as a director of Northern Harbor Company ("NHC"), has been elected a director. Mr. Marlow has served as Chief Executive Officer of NHC since 2021 and will resign from that position effective December 14, 2026.',
     'If, during the Performance Period, Mr. Ivo Marlow ceases to serve as Chief Executive Officer of the Company, the units remain outstanding.',
   ]) {
     const r = officerChanges(s, { company: 'Harbor Foods Inc', filedAt: '2026-10-05' });

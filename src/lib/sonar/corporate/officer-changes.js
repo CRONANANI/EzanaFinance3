@@ -566,7 +566,12 @@ export function officerChanges(section, { company = '', filedAt = null } = {}) {
         const own = phrase(says[1]).split(
           /,? (?:to (?:serve|be|the|become|assume)|as|was|were|will|has|have|had|informed|notified|announced|plans|intends|elected|resigned|retired|and [A-Z]\p{L}+ [A-Z])\b/u,
         )[0];
-        learn(p, postsIn(own, ctx));
+        /* "Chief Executive Officer, and as a director, of Acme Power": whose post it is may come after the cut. */
+        const whole = postsIn(says[1], ctx);
+        learn(
+          p,
+          postsIn(own, ctx).filter((x) => whole.some((w) => w.index === x.index)),
+        );
       }
       const head = s.slice(Math.max(0, p.index - 90), p.index);
       const right = head.match(
