@@ -18,7 +18,7 @@
  *
  * Pure. Tested in scripts/check-sonar-reasoning.mjs.
  */
-export const CANDIDATES_VERSION = 'candidates-v2';
+export const CANDIDATES_VERSION = 'candidates-v3';
 export const CATEGORIES = {
   deterministic_safeguard: 'Checks in code',
   semantic_routing: 'Reading the question',
@@ -59,6 +59,10 @@ const LOOK = {
   part_open: 'Check which evidence would settle this objective',
   cut: 'Check the length limit for this depth',
   no_text: 'Check the writer’s failures for this depth',
+  calculation_failed: 'Check the calculation and the figures it was given',
+  not_drawn: 'Check which component was dropped, and by which rule',
+  no_contrary: 'Check whether evidence against the main reading was looked for',
+  restricted: 'Nothing to correct: the reader’s plan leaves this out',
 };
 
 function signalsOf(plan, row) {
@@ -102,22 +106,54 @@ function signalsOf(plan, row) {
     if (p.state === 'unresolved') add('planning', 'part_open', p.objective);
   if (plan?.writer?.truncated) add('presentation', 'cut', row.depth || 'standard');
   if (plan?.writer?.failure) add('presentation', 'no_text', row.depth || 'standard');
+  const rec = o?.record;
+  if (rec?.calculation?.failed) add('planning', 'calculation_failed', rec.objective || 'unknown');
+  if (rec?.presentation?.notDrawn > 1) add('presentation', 'not_drawn', rec.objective || 'unknown');
+  /* Several readings were weighed and nothing was found against any of them. */
+  const h = rec?.hypotheses || {};
+  if (h.supported > 1 && Object.keys(h).length === 1)
+    add('planning', 'no_contrary', rec.objective || 'unknown');
+  for (const s of list(rec?.restricted)) add('evidence_acquisition', 'restricted', s);
   return out;
 }
 
 /**
  * @param {Array<{ plan, depth, scope, org_id }>} rows  stored runs
+ *   A row may carry `reader` (a key made for this count, never stored) and `day`: the same reader counts once a day
+ *   for a pattern, so asking a question again and again does not make one
  * @returns {{ version, counted: number, left_out: number, candidates: Array }}
  */
 export function learningCandidates(rows, { min = MIN_RUNS } = {}) {
   const own = list(rows).filter(mayCount);
   const seen = new Map();
   const ran = new Map();
+  const by = new Map();
   for (const row of own) {
     for (const s of Object.keys(row.plan?.outcome?.sources || {}))
       ran.set(s, (ran.get(s) || 0) + 1);
     const once = new Set(signalsOf(row.plan, row).map((x) => x.join('|')));
-    for (const k of once) seen.set(k, (seen.get(k) || 0) + 1);
+    const about = {
+      objective: row.plan?.outcome?.record?.objective || row.plan?.brief?.reading?.primary,
+      capabilities: row.plan?.outcome?.record?.capabilities,
+    };
+    for (const k of once) {
+      const b = by.get(k) || {
+        readers: new Set(),
+        days: new Set(),
+        objectives: new Set(),
+        caps: new Set(),
+      };
+      by.set(k, b);
+      if (row.reader) {
+        const day = `${row.reader}|${row.day}`;
+        if (b.days.has(day)) continue;
+        b.days.add(day);
+        b.readers.add(row.reader);
+      }
+      if (ID.test(String(about.objective))) b.objectives.add(about.objective);
+      for (const c of list(about.capabilities)) if (ID.test(String(c))) b.caps.add(c);
+      seen.set(k, (seen.get(k) || 0) + 1);
+    }
   }
   const candidates = [...seen.entries()]
     .map(([k, count]) => {
@@ -127,7 +163,18 @@ export function learningCandidates(rows, { min = MIN_RUNS } = {}) {
         category === 'evidence_acquisition' || signal === 'second_round'
           ? ran.get(about) || own.length
           : own.length;
-      return { category, signal, about, runs: count, of, state: 'candidate', look: LOOK[signal] };
+      return {
+        category,
+        signal,
+        about,
+        runs: count,
+        of,
+        state: 'candidate',
+        look: LOOK[signal],
+        readers: by.get(k).readers.size,
+        objectives: [...by.get(k).objectives].slice(0, 6),
+        capabilities: [...by.get(k).caps].slice(0, 8),
+      };
     })
     .filter((c) => c.runs >= min && c.runs / Math.max(1, c.of) >= MIN_SHARE)
     .sort((a, b) => b.runs / b.of - a.runs / a.of || b.runs - a.runs)

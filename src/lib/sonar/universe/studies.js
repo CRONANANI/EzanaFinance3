@@ -455,10 +455,10 @@ export function dependencyStudy({ universe: u, records, read = {} }) {
     records: s.rows.slice(0, 8).map((f) => ({
       id: f.id,
       label: f.label,
-      text: `${dependencyText(f)}. ${f.mechanism}${f.companies[0].share == null ? ` ${f.companies[0].ticker}: “${oneSentence(f.companies[0].text, 150)}”` : ''}`,
+      text: `${dependencyText(f)}. ${f.mechanism}${f.companies[0].share == null && f.companies[0].scale == null ? ` ${f.companies[0].ticker}: “${oneSentence(f.companies[0].text, 150)}”` : ''}`,
       status: TIES[f.tie],
     })),
-    method: `${looked}. An agency counts from 5% of a company’s revenue. A filing counts by what it says.`,
+    method: `${looked}. An agency is listed when its commitments equal at least 5% of a company’s revenue, a screening rule and not proof of dependence. A filing counts by what it says.`,
     version: GROUP_STUDY_VERSION,
     limits: [
       `The groups overlap. ${s.once.length} different companies are in at least one, and the groups are not added up.`,

@@ -94,12 +94,12 @@ test('feedbackBody maps presses onto the stored feedback kinds', () => {
   });
   assert.deepEqual(feedbackBody(RUN, 'down', 'Other'), {
     runId: RUN,
-    kind: 'incomplete',
+    kind: 'other',
     note: null,
   });
   assert.deepEqual(feedbackBody(RUN, 'down', 'The chart used the wrong year'), {
     runId: RUN,
-    kind: 'incomplete',
+    kind: 'other',
     note: 'The chart used the wrong year',
   });
   assert.equal(feedbackBody('ping:123', 'up'), null, 'no stored run, nothing to rate');

@@ -152,13 +152,13 @@ export const MEASURES = [
   ),
   M(
     'federal_share',
-    'Federal commitments over revenue',
+    'Federal commitments against revenue',
     /\b(?:government|federal|contracts?|contractors?|procurement|agenc\w+)\b/i,
     (r) => (r.contracts ? div(r.contracts.now, r.now?.revenue) : null),
     {
       panel: 'universeContracts',
       parts: (r) => (r.contracts ? [r.contracts.now, r.now?.revenue] : [null, null]),
-      says: 'federal money committed in the last complete fiscal year over company revenue. A commitment is not revenue',
+      says: 'relative procurement scale: federal money committed in the last complete federal year against company revenue. It is not a share of revenue',
     },
   ),
   M(

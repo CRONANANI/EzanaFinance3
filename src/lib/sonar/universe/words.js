@@ -9,6 +9,15 @@ export const oneSentence = (s, n = 190) => {
 };
 /** Who is in a shared dependency, with each company's own share where one is on record. */
 export const dependencyText = (f) =>
+  f.companies.some((c) => c.scale != null)
+    ? `commitments against a year’s revenue: ${some(
+        [...f.companies]
+          .sort((a, b) => b.scale - a.scale)
+          .map((c) => `${c.ticker} ${(c.scale * 100).toFixed(1)}%`),
+        5,
+      )}`
+    : reportedText(f);
+const reportedText = (f) =>
   f.companies.some((c) => c.share != null)
     ? some(
         [...f.companies]

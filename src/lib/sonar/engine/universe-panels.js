@@ -5,6 +5,7 @@
  * needs others to compare it with gets its industry, and the answer stays about that company.
  */
 import { companyRecords } from '@/lib/sonar/universe/measures';
+import { quarterRecords } from '@/lib/sonar/universe/quarters';
 import { industryOf, readUniverse, readUniverseFacts } from '@/lib/sonar/universe/read';
 
 export async function groupPanels({ admin, asked, companies, scope, depth, now, question, may }) {
@@ -33,6 +34,12 @@ export async function groupPanels({ admin, asked, companies, scope, depth, now, 
   return {
     universe,
     records: companyRecords(facts.rows, universe.members, facts.x),
+    quarters: facts.quarters
+      ? quarterRecords(facts.quarters.rows, universe.members, {
+          prices: facts.quarters.prices,
+          now,
+        })
+      : [],
     read: facts.read,
     focus,
     measures: asked.measures,

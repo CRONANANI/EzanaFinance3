@@ -25,6 +25,8 @@ import './check-filing-facts.mjs';
 import './check-sonar-cross.mjs';
 /* SQL 19. */
 import './check-sonar-universe.mjs';
+/* SQL 21. */
+import './check-sonar-lessons.mjs';
 
 const at = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const blocks = (file, head) => {

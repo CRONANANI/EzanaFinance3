@@ -256,10 +256,10 @@ function ownMetrics(p) {
   }
   const k = p.contracts;
   if (p.scenario.primary === 'contracts' && k?.status === 'ok') {
-    const basis = `Federal obligations in fiscal ${k.year} over reported annual revenue.`;
+    const basis = `Federal obligations in fiscal ${k.year} set against reported annual revenue. From 5% a company is listed here. That is a screening rule and not proof of dependence.`;
     add(
       'dependent',
-      'Contract-dependent',
+      'Large commitments for their size',
       k.dependent,
       pct(k.dependent),
       'of invested value',
@@ -1261,11 +1261,11 @@ export function words(p, d, params, focus, intent) {
           : `One holding is tied to ${a.label}, and no exposure is shared`;
       if (a)
         out.push(
-          `${pct(a.held)} of invested value is in companies tied to it${a.ofRevenue == null ? '' : `, and by weight it is ${pct(a.ofRevenue)} of what the holdings sell`}. The first figure is what you hold and not what you could lose.`,
+          `${pct(a.held)} of invested value is in companies tied to it${a.viaFunds ? `, ${pct(a.viaFunds)} of it inside funds` : ''}${a.ofRevenue == null ? '' : `. By weight, the companies report ${pct(a.ofRevenue)} of revenue from it`}${a.scale == null ? '' : `. By weight, the commitments equal ${pct(a.scale)} of a year’s revenue, which compares sizes and is not revenue earned`}. The invested figure is what you hold and not what you could lose.`,
         );
       if (a?.whatIf)
         out.push(
-          `If that spending were a tenth lower and sales followed, the holdings’ revenue would be ${pct(Math.abs(a.whatIf), 2)} lower by weight. That is a what-if about sales, not about prices.`,
+          `If those customers bought a tenth less, the holdings’ revenue would be ${pct(Math.abs(a.whatIf), 2)} lower by weight. That is a what-if about sales, not about prices.`,
         );
       if (x.twice.length)
         out.push(
@@ -1273,7 +1273,11 @@ export function words(p, d, params, focus, intent) {
         );
       if (x.unread.tickers.length)
         out.push(
-          `Nothing is on file for ${list(x.unread.tickers.slice(0, 5))} (${pct(x.unread.held)} of invested value)${x.funds.length ? '. Funds are not looked through here' : ''}.`,
+          `Nothing is on file for ${list(x.unread.tickers.slice(0, 5))} (${pct(x.unread.held)} of invested value)${x.funds.length ? '. Funds without a filed holdings list are not opened' : ''}.`,
+        );
+      if (x.opened?.length)
+        out.push(
+          `Inside ${list(x.opened.slice(0, 4).map((f) => `${f.ticker} (holdings of ${day(f.date)}, ${pct(f.covered, 0)} of the fund checked)`))}, only the largest companies are counted.`,
         );
       if (x.shorts.length)
         out.push(`Short positions count against the total: ${list(x.shorts.slice(0, 5))}.`);
@@ -1285,10 +1289,13 @@ export function words(p, d, params, focus, intent) {
       const c = p.contracts;
       const [a] = c.rows;
       headline = c.dependentNames.length
-        ? `${pct(c.dependent, 0)} of invested value leans on federal contracts`
-        : 'No holding leans heavily on federal contracts';
+        ? `${pct(c.dependent, 0)} of invested value is in companies with large federal commitments for their size`
+        : 'No holding has large federal commitments for its size';
       out.push(
-        `${a.ticker} has the most relative to its size: ${usd(a.amount)} in fiscal ${c.year}${a.ofRevenue ? `, ${pct(a.ofRevenue)} of a year’s revenue` : ''}${a.agency ? `, mainly from ${a.agency}` : ''}.`,
+        `${a.ticker} has the most relative to its size: ${usd(a.amount)} in fiscal ${c.year}${a.ofRevenue ? `, equal to ${pct(a.ofRevenue)} of a year’s revenue` : ''}${a.agency ? `, mainly from ${a.agency}` : ''}.`,
+      );
+      out.push(
+        'A commitment is not revenue the company has earned, and only its own filing can say how much it depends on the work.',
       );
       if (c.common)
         out.push(

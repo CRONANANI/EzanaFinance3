@@ -8,6 +8,7 @@ import { getDividendHistory } from '@/lib/prices/dividends';
 import { getMacroCached as getMacro } from './macro-cache';
 import { accessAllows, resolvePlanAccess } from '@/lib/billing/feature-access';
 import { synthesizePrivate } from '@/lib/sonar/llm-providers';
+import { refreshReleases } from '@/lib/sonar/learning/releases';
 import { runPortfolioResearch as run } from './run-core';
 
 /* Public closes, one entry per ticker and day, shared by every reader. Splits only, from
@@ -58,8 +59,9 @@ function completer(modelRouting) {
     synthesizePrivate({ system, user, maxTokens, ...(model ? { model } : {}), think: 'off' });
 }
 
-export const runPortfolioResearch = ({ modelRouting = null, ...args }) =>
-  run({
+export const runPortfolioResearch = async ({ modelRouting = null, ...args }) => {
+  await refreshReleases(args.admin);
+  return run({
     ...args,
     getCloses,
     hasRiskPlan,
@@ -67,3 +69,4 @@ export const runPortfolioResearch = ({ modelRouting = null, ...args }) =>
     getMacro,
     complete: completer(modelRouting),
   });
+};

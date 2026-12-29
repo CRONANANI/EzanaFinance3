@@ -55,6 +55,8 @@ export const PANEL_SOURCE = {
   universeContracts: 'contracts_history',
   universePositions: 'holder_positioning',
   universeCongress: 'congress_company',
+  universeQuarters: 'company_financials',
+  universePrices: 'price_performance',
 };
 /* Worked out from other panels: each entry inside names its own sources (reasoning/assess.js,
    scenario/run.js). */

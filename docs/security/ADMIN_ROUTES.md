@@ -27,7 +27,7 @@ A regular user has no row in `admin_users` and none of these.
 | `preview.samples`       | See sample content on empty pages                              | Yes            | Yes           | Yes         |
 | `preview.drafts`        | Preview unpublished and archived Echo articles                 | Yes            | Yes           | Yes         |
 
-## Routes (66)
+## Routes (67)
 
 | Route                                             | Operation                  | Capability             | Kind      | People | Machine credentials | Audit entry                                                    |
 | ------------------------------------------------- | -------------------------- | ---------------------- | --------- | ------ | ------------------- | -------------------------------------------------------------- |
@@ -79,6 +79,7 @@ A regular user has no row in `admin_users` and none of these.
 | `GET /api/admin/industries`                       | `industries.read`          | `platform.configure`   | read      | Yes    | None                | No: nothing changes                                            |
 | `POST /api/admin/industries`                      | `industries.change`        | `platform.configure`   | write     | Yes    | None                | Result                                                         |
 | `GET /api/admin/sonar/learning`                   | `sonar.learning`           | `platform.configure`   | read      | Yes    | None                | No: nothing changes                                            |
+| `POST /api/admin/sonar/learning`                  | `sonar.learning.move`      | `platform.configure`   | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |
 | `GET /api/admin/sonar/model-bench`                | `sonar.bench.read`         | `platform.configure`   | read      | Yes    | None                | No: nothing changes                                            |
 | `POST /api/admin/sonar/model-bench`               | `sonar.bench.run`          | `platform.configure`   | write     | Yes    | None                | Result                                                         |
 | `GET /api/admin/sonar/readiness`                  | `sonar.readiness.read`     | `maintenance.run`      | read      | Yes    | None                | No: nothing changes                                            |

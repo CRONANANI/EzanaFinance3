@@ -700,10 +700,12 @@ export function buildPortfolioAnswer(input) {
             name: x.name,
             fund: Boolean(c.kinds.get(x.ticker)),
           })),
-          contracts: extra.contracts,
+          contracts: extra.allContracts || extra.contracts,
           disclosures: extra.disclosures,
           macro,
           closed: extra.closed || [],
+          funds,
+          inside: extra.inside || [],
           now: new Date(input.readAt),
         })
       : { status: 'none', failed: true, reason: 'the filings could not be read' }

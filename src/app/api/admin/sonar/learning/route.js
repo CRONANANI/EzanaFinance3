@@ -11,16 +11,25 @@ import { SIGNAL_SEMANTICS } from '@/lib/sonar/companion/signal-semantics';
 import { CONTRACTS_VERSION, contractFor } from '@/lib/sonar/capabilities/contracts';
 import { RANKING, RANKING_VERSION } from '@/lib/sonar/companion/question-ranking';
 import { CATEGORIES, learningCandidates } from '@/lib/sonar/learning/candidates';
+import { governanceView } from '@/lib/sonar/learning/governance';
+import { cleanMove } from '@/lib/sonar/learning/moves';
+import { resetReleases } from '@/lib/sonar/learning/releases';
 import { withAdmin } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 /**
- * Sonar Continuous Learning Engine, admin read-only view. Shows the active snapshot (what
+ * Sonar Continuous Learning Engine, admin view. Shows the active snapshot (what
  * research runs actually use), the committed gate results, the registry tables when they
- * exist, and how many recent runs carried lessons. Nothing here changes a lesson: lessons
- * change only through a reviewed artifact commit (sonar-learning/README.md).
+ * exist, and how many recent runs carried lessons. A lesson's content changes only through a
+ * reviewed artifact commit (sonar-learning/README.md).
+ *
+ *   POST { kind: 'candidate', id, to, reason, evaluation? }   one step of a candidate
+ *        { kind: 'release', id, version, to, reason }         whether a reviewed lesson may run
+ *
+ * Each step names its reviewer and reason, is allowed from the state before it, and is written to
+ * the append-only audit by the database (docs/security/sql/21).
  */
 export const GET = withAdmin('sonar.learning', async () => {
   const admin = getAdminClient();
@@ -93,8 +102,11 @@ export const GET = withAdmin('sonar.learning', async () => {
     },
   };
 
+  const governance = await governanceView(admin, { outcomes: outcomes || [], weaknesses });
+
   return NextResponse.json({
     questions,
+    governance,
     weaknesses,
     enabled: learningEnabled(),
     boosts: learningBoostsEnabled(),
@@ -119,4 +131,47 @@ export const GET = withAdmin('sonar.learning', async () => {
     registry,
     runs30d: { total: runs ?? null, withLearning: withLearning ?? null },
   });
+});
+
+const ABSENT = new Set(['42P01', 'PGRST205', '42883', 'PGRST202']);
+export const POST = withAdmin('sonar.learning.move', async (request, { user, audit }) => {
+  const body = await request.json().catch(() => null);
+  const admin = getAdminClient();
+  const id = String(body?.id || '');
+  const read =
+    body?.kind === 'release'
+      ? await admin
+          .from('sonar_learning_releases')
+          .select('state')
+          .eq('lesson_id', id)
+          .eq('version', Number(body?.version) || 0)
+          .maybeSingle()
+      : await admin.from('sonar_learning_candidates').select('*').eq('id', id).maybeSingle();
+  /* What the state is now has to be known before it is changed. */
+  if (read.error)
+    return NextResponse.json(
+      {
+        error: ABSENT.has(read.error.code)
+          ? 'The lesson records are not set up yet (SQL 21).'
+          : 'The current state could not be read, so nothing was changed.',
+      },
+      { status: 503 },
+    );
+  const c = cleanMove(body, {
+    candidate: body?.kind === 'candidate' ? read.data : null,
+    release: body?.kind === 'release' ? read.data : null,
+    snapshot: SNAPSHOT,
+  });
+  if (!c.ok) return NextResponse.json({ error: c.error }, { status: 400 });
+  audit.target(`${c.args.p_kind}:${id}${c.args.p_version ? `@${c.args.p_version}` : ''}`, {
+    to: c.args.p_to,
+  });
+  const { data, error } = await admin.rpc('sonar_learning_move', { ...c.args, p_actor: user.id });
+  if (error)
+    return NextResponse.json(
+      { error: 'The step was refused or could not be saved. Reload and check its state.' },
+      { status: error.code === '22023' || error.code === 'P0002' ? 409 : 503 },
+    );
+  resetReleases({ rows: null, compiled: false, at: 0 });
+  return NextResponse.json({ state: data });
 });

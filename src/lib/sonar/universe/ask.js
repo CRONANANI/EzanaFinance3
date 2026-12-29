@@ -7,6 +7,7 @@
  */
 import { SECTOR_WORDS } from '../portfolio/vocabulary.js';
 import { FIGURE_WORDS, measuresAsked, pairOf } from './measures.js';
+import { quartersAsked } from './quarters.js';
 
 /* SEC standard industrial classification codes. */
 const I = (id, label, sic, re) => ({ id, label, sic, re });
@@ -140,6 +141,8 @@ export const UNIVERSE_ASKS = {
   universe_relationship: 'Whether two figures go together',
   financial_divergence: 'Figures that moved apart',
   shared_dependencies: 'What several companies depend on',
+  universe_quarters: 'Newest quarter and twelve months',
+  universe_valuation: 'Price against results',
   research_discovery: 'What to look into next',
 };
 
@@ -182,6 +185,8 @@ export function universeAsk(question, { companies = [], compares = false } = {})
       q,
     ) ||
     (measures.length === 1 && measures[0] === 'congress_net');
+  /* A method that prices each company on one set of assumptions already compares them. */
+  if (several && !elsewhere && !compares) asks.push(...quartersAsked(q));
   if (several && !asks.length && !elsewhere && (measures.length || general.test(q))) {
     if (universe.kind === 'named') {
       if (!compares) asks.push('universe_comparison');

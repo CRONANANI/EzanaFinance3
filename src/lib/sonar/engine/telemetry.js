@@ -223,6 +223,11 @@ export const FEEDBACK_KINDS = [
   'missing_relationship',
   'incorrect_calculation',
   'insufficient_depth',
+  /* Phase VIII (docs/security/sql/21). */
+  'misunderstood',
+  'too_detailed',
+  'unhelpful_chart',
+  'other',
 ];
 
 /** Validate a feedback body. Returns the clean row or an error string. */

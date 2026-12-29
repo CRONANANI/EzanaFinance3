@@ -1,0 +1,236 @@
+{
+  "set": "heldout-6",
+  "measured": "2026-12-29",
+  "stage": "rules only: no embedder, no model, no network",
+  "questions_sha256": "4e6b152000ae759f14fc9ddd6dd01debf847080b7bd0e9465ff3c4d7699177c1",
+  "note": "First and only run, before any change. Written by the same author as the reading, so it is not an independent result. Several questions accept more than one objective. Percentages of three questions a kind say little.",
+  "nearDuplicates": ["What does free cash flow mean?"],
+  "withoutNearDuplicates": {
+    "questions": 41,
+    "primaryObjective": {
+      "ok": 33,
+      "n": 41
+    },
+    "secondaryObjectives": {
+      "ok": 2,
+      "n": 3
+    },
+    "entity": {
+      "ok": 33,
+      "n": 41
+    },
+    "group": {
+      "ok": 4,
+      "n": 5
+    },
+    "capability": {
+      "ok": 32,
+      "n": 41
+    },
+    "unnecessaryClarification": {
+      "ok": 7,
+      "n": 40
+    },
+    "unsupportedRecognised": {
+      "ok": 1,
+      "n": 3
+    },
+    "confidentAndWrong": {
+      "ok": 2,
+      "n": 41
+    },
+    "askedWhenItShould": {
+      "ok": 1,
+      "n": 1
+    },
+    "conversation": {
+      "ok": 3,
+      "n": 3
+    }
+  },
+  "all": {
+    "questions": 42,
+    "primaryObjective": {
+      "ok": 34,
+      "n": 42
+    },
+    "secondaryObjectives": {
+      "ok": 2,
+      "n": 3
+    },
+    "entity": {
+      "ok": 34,
+      "n": 42
+    },
+    "group": {
+      "ok": 4,
+      "n": 5
+    },
+    "capability": {
+      "ok": 33,
+      "n": 42
+    },
+    "unnecessaryClarification": {
+      "ok": 7,
+      "n": 41
+    },
+    "unsupportedRecognised": {
+      "ok": 1,
+      "n": 3
+    },
+    "confidentAndWrong": {
+      "ok": 2,
+      "n": 42
+    },
+    "askedWhenItShould": {
+      "ok": 1,
+      "n": 1
+    },
+    "conversation": {
+      "ok": 3,
+      "n": 3
+    },
+    "byKind": {
+      "straightforward": {
+        "ok": 3,
+        "n": 3
+      },
+      "informal": {
+        "ok": 1,
+        "n": 3
+      },
+      "indirect": {
+        "ok": 3,
+        "n": 3
+      },
+      "compound": {
+        "ok": 3,
+        "n": 3
+      },
+      "comparative": {
+        "ok": 2,
+        "n": 3
+      },
+      "industry": {
+        "ok": 2,
+        "n": 3
+      },
+      "portfolio": {
+        "ok": 1,
+        "n": 3
+      },
+      "multi_turn": {
+        "ok": 3,
+        "n": 3
+      },
+      "ambiguous_entity": {
+        "ok": 3,
+        "n": 3
+      },
+      "ambiguous_period": {
+        "ok": 2,
+        "n": 3
+      },
+      "false_premise": {
+        "ok": 3,
+        "n": 3
+      },
+      "unsupported": {
+        "ok": 3,
+        "n": 3
+      },
+      "education": {
+        "ok": 2,
+        "n": 3
+      },
+      "discovery": {
+        "ok": 3,
+        "n": 3
+      }
+    },
+    "missed": [
+      {
+        "q": "is boeing ever gonna get its act together on cash?",
+        "wanted": ["fundamentals", "company_risk"],
+        "got": null
+      },
+      {
+        "q": "did i miss the boat on palantir",
+        "wanted": ["valuation", "technical"],
+        "got": null
+      },
+      {
+        "q": "Is AMD priced more richly than Nvidia?",
+        "wanted": ["valuation"],
+        "got": null
+      },
+      {
+        "q": "Are airlines making less on each ticket than a year ago?",
+        "wanted": ["fundamentals"],
+        "got": null
+      },
+      {
+        "q": "What would hurt my account most if rates jumped?",
+        "wanted": ["portfolio_factor", "portfolio_risk"],
+        "got": "scenario_analysis"
+      },
+      {
+        "q": "Am I really holding ten different bets here?",
+        "wanted": ["portfolio_diversification"],
+        "got": null
+      },
+      {
+        "q": "Was that a good quarter for Oracle?",
+        "wanted": ["fundamentals"],
+        "got": null
+      },
+      {
+        "q": "What is the difference between a contract ceiling and an obligation?",
+        "wanted": ["definition"],
+        "got": "government_dependency"
+      }
+    ]
+  },
+  "entityMissed": [
+    {
+      "q": "Who would run Berkshire if something happened to the boss?",
+      "wanted": "BRK-B",
+      "got": "BRK.B"
+    },
+    {
+      "q": "Who earns more on each dollar of sales, Visa or Mastercard?",
+      "wanted": "V",
+      "got": "MA"
+    },
+    {
+      "q": "Are airlines making less on each ticket than a year ago?",
+      "wanted": "sector",
+      "got": null
+    },
+    {
+      "q": "Which railroads turn the most revenue into cash?",
+      "wanted": "sector",
+      "got": null
+    },
+    {
+      "q": "Am I really holding ten different bets here?",
+      "wanted": "portfolio",
+      "got": null
+    },
+    {
+      "q": "Is Target a good business?",
+      "wanted": "TGT",
+      "got": null
+    },
+    {
+      "q": "How is Block doing?",
+      "wanted": "XYZ",
+      "got": null
+    },
+    {
+      "q": "Which medical device makers stand out from the rest?",
+      "wanted": "sector",
+      "got": null
+    }
+  ]
+}

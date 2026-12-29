@@ -22,6 +22,7 @@ import { withTimeout } from '@/lib/with-timeout';
 import { embedViaSupabase } from '@/lib/embeddings-gte';
 import { findExemplaryBrief, publicBrief } from '@/lib/sonar/exemplary';
 import { portfolioIntent } from '@/lib/sonar/portfolio/intent';
+import { currentSnapshot, refreshReleases } from '@/lib/sonar/learning/releases';
 import { planAdaptive } from '@/lib/sonar/adaptive/router';
 import { canonicalIntent } from '@/lib/sonar/semantic/canonical-intent';
 import { macroAttachment } from '@/lib/sonar/composer/intents';
@@ -368,7 +369,12 @@ async function handlePing(request, body, emit, preAuthUser = null) {
       try {
         /* Research Controls are part of the plan: they change the route, the readers an
            executor may call and the windows it measures over. */
-        adaptivePlan = planAdaptive(query, { thread, controls: body?.controls || null });
+        await refreshReleases(getAdminClient());
+        adaptivePlan = planAdaptive(query, {
+          thread,
+          controls: body?.controls || null,
+          learningSnapshot: currentSnapshot(),
+        });
       } catch (e) {
         console.warn('[sonar/landing] adaptive plan failed', e?.name);
       }

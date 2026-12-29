@@ -236,6 +236,8 @@ export const CAPABILITY_OF = {
   cross_events: 'link_events',
   universe_comparison: 'universe_comparison',
   universe_statistics: 'industry_statistics',
+  universe_quarters: 'group_quarters',
+  universe_valuation: 'group_valuation',
   universe_relationship: 'group_relationship',
   financial_divergence: 'financial_divergence',
   shared_dependencies: 'shared_dependencies',

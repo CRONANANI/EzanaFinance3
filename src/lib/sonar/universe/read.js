@@ -11,6 +11,7 @@ import { INDUSTRIES } from './ask';
 import { CONCEPTS } from './measures';
 import { isPrivateUniverse, universeOf } from './contract';
 import { taggedStatements } from './dependencies';
+import { QUARTER_CONCEPTS, SPLIT } from './quarters';
 
 const DAY = 864e5;
 const PAGE = 1000;
@@ -18,7 +19,8 @@ const CHUNK = 36;
 /* Ownership is counted from every holding of every manager, so fewer companies fit in one answer. */
 const POSITION_MOST = 40;
 const TAGGED_MOST = 40;
-const STATED = ['customer_concentration', 'export_risk'];
+const PRICED_MOST = 30;
+const STATED = ['infrastructure_commitments', 'customer_concentration', 'export_risk'];
 const iso = (t) => new Date(t).toISOString().slice(0, 10);
 const chunks = (xs, n) =>
   Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, (i + 1) * n));
@@ -245,6 +247,63 @@ async function results(admin, tickers, now) {
   );
   return got.flat();
 }
+/* Quarters for two years and one, the newest years, and the share counts on report covers. */
+async function quarterly(admin, tickers, now) {
+  const read = (t, concepts, type, days) =>
+    pages(
+      () =>
+        admin
+          .from('sec_fundamentals')
+          .select('ticker, concept, period_type, period_end, value')
+          .in('ticker', t)
+          .in('concept', concepts)
+          .eq('period_type', type)
+          .gte('period_end', iso(now.getTime() - days * DAY))
+          .order('ticker')
+          .order('concept')
+          .order('frame'),
+      3,
+    );
+  const got = await Promise.all(
+    chunks(tickers, CHUNK).flatMap((t) => [
+      read(t, QUARTER_CONCEPTS, 'quarter', 800),
+      read(t, QUARTER_CONCEPTS, 'annual', 550),
+      read(t, ['shares_outstanding'], 'instant', 200),
+    ]),
+  );
+  return got.flat();
+}
+/* Stored closes only. No price is requested for a comparison. */
+async function storedPrices(admin, tickers, now) {
+  const rows = (
+    await Promise.all(
+      chunks(tickers.slice(0, PRICED_MOST), 6).map((t) =>
+        rowsOf(
+          admin
+            .from('price_data_cache')
+            .select('ticker, date, close')
+            .in('ticker', t)
+            .gte('date', iso(now.getTime() - 200 * DAY))
+            .order('date')
+            .limit(PAGE),
+        ),
+      ),
+    )
+  ).flat();
+  const out = {};
+  for (const r of rows) {
+    const close = Number(r.close);
+    if (!(close > 0)) continue;
+    const had = out[r.ticker];
+    const move = had ? close / had.close : 1;
+    out[r.ticker] = {
+      close,
+      date: String(r.date).slice(0, 10),
+      jump: Boolean(had?.jump) || move >= SPLIT || move <= 1 / SPLIT,
+    };
+  }
+  return out;
+}
 async function contracts(admin, tickers, now) {
   const year = federalYear(now);
   const rows = (
@@ -383,6 +442,8 @@ export const extrasFor = (asks, question) => {
     positions: all || NEEDS.positions.test(question),
     congress: NEEDS.congress.test(question),
     statements: all || asks.includes('shared_dependencies'),
+    prices: asks.includes('universe_valuation'),
+    quarters: asks.includes('universe_quarters') || asks.includes('universe_valuation'),
   };
 };
 
@@ -436,7 +497,7 @@ export async function readUniverseFacts({
       clearTimeout(t);
     }
   };
-  const [rows, c, p, g, s, f] = await Promise.all([
+  const [rows, c, p, g, s, f, quarters, prices] = await Promise.all([
     part('results', 'universe', 'company_financials', true, () => results(admin, tickers, now)),
     part('contracts', 'universeContracts', 'contracts_history', want.contracts, () =>
       contracts(admin, tickers, now),
@@ -449,6 +510,12 @@ export async function readUniverseFacts({
     ),
     part('statements', null, 'disclosures', want.statements, () => statements(admin, tickers)),
     part('tagged', null, 'filing_facts', want.statements, () => tagged(admin, tickers)),
+    part('quarters', 'universeQuarters', 'company_financials', want.quarters, () =>
+      quarterly(admin, tickers, now),
+    ),
+    part('prices', 'universePrices', 'price_performance', want.prices, () =>
+      storedPrices(admin, tickers, now),
+    ),
   ]);
   if (p)
     read.universePositions.limit = `${p.managers.toLocaleString('en-US')} managers reported in both quarters, ${p.from} and ${p.to}. Others are left out and are not counted as sellers.${tickers.length > POSITION_MOST ? ` Read for the first ${POSITION_MOST} companies.` : ''}`;
@@ -457,6 +524,7 @@ export async function readUniverseFacts({
   return {
     rows: rows || [],
     x: { contracts: c, positions: p?.rows, congress: g, disclosures: joinStatements(s, f), now },
+    quarters: want.quarters ? { rows: quarters || [], prices: prices || {} } : null,
     read,
   };
 }

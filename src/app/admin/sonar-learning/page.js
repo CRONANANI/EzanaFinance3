@@ -1,9 +1,10 @@
 'use client';
 
 /**
- * /admin/sonar-learning: a read-only view of the Sonar Continuous Learning Engine. The
+ * /admin/sonar-learning: a view of the Sonar Continuous Learning Engine. The
  * active snapshot is what research runs use; lessons change only through a reviewed artifact
- * commit (sonar-learning/README.md), never from this page. Also the suggested questions'
+ * commit (sonar-learning/README.md), never from this page. A reviewed lesson can be held back here
+ * and candidates worked on (Governance.jsx). Also the suggested questions'
  * coverage and results (Dec 27 2026). Admins only; the API is the gate.
  */
 import { useEffect, useState } from 'react';
@@ -11,13 +12,19 @@ import { useAuth } from '@/components/AuthProvider';
 import { useIsAdmin } from '@/lib/admin-helpers-client';
 import { supabase } from '@/lib/supabase-browser';
 import { Badge, Table, THead, TBody, TR, TH, TD, Spinner, ErrorState } from '@/components/ds';
+import { Governance } from './Governance';
 import './sonar-learning-admin.css';
 
-async function load() {
+async function load(body = null) {
   const { data } = await supabase.auth.getSession();
   const t = data?.session?.access_token;
   const res = await fetch('/api/admin/sonar/learning', {
-    headers: t ? { Authorization: `Bearer ${t}` } : {},
+    method: body ? 'POST' : 'GET',
+    headers: {
+      ...(t ? { Authorization: `Bearer ${t}` } : {}),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const d = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(d.error || `HTTP ${res.status}`);
@@ -267,6 +274,17 @@ export default function SonarLearningAdmin() {
     load().then(setData, (e) => setError(e.message));
   }, [allowed]);
 
+  /* One step, then the page as it now stands. Returns what went wrong, or null. */
+  const move = async (body) => {
+    try {
+      await load(body);
+      setData(await load());
+      return null;
+    } catch (e) {
+      return e.message;
+    }
+  };
+
   if (loading || checking)
     return (
       <div className="scle-page">
@@ -389,6 +407,7 @@ export default function SonarLearningAdmin() {
         </Table>
       </div>
 
+      {data.governance ? <Governance g={data.governance} move={move} /> : null}
       <Weaknesses w={data.weaknesses} />
       <SuggestedQuestions q={data.questions} />
 

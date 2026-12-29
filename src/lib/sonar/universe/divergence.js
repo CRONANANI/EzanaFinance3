@@ -70,7 +70,7 @@ export const PAIRS = [
     a: (r) => g('federal_change', r),
     b: (r) => g('revenue_growth', r),
     test: (a, b, r) => a >= 0.2 && b <= 0 && g('federal_share', r) >= 0.05,
-    line: 'commitments up at least 20%, sales flat or down, and commitments at least 5% of revenue',
+    line: 'commitments up at least 20%, sales flat or down, and commitments equal to at least 5% of revenue',
     say: (a, b) => `Federal commitments ${signed(a)}, revenue ${signed(b)}`,
     others: [
       'Work on an award takes years, so revenue comes later',

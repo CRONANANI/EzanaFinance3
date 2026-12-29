@@ -26,6 +26,7 @@ import { statements } from '../universe/read';
 import { PORTFOLIO_SOURCES } from './context';
 import { INDEX_FUND } from './lookthrough';
 import { planPortfolio } from './plan';
+import { currentSnapshot } from '../learning/releases';
 import { FACTOR_TICKERS, MACRO_SERIES } from './regress';
 import { runFromPayload } from './run-shape';
 import { analysesFor } from './scenarios';
@@ -252,6 +253,9 @@ function mayReadContracts(plan) {
 }
 
 /** Federal awards by company for the last complete fiscal year, and reported revenue. */
+/** Companies read inside the reader's funds. The rest of a fund is said to be unread. */
+const FUND_COMPANIES = 60;
+
 async function readContracts(admin, tickers, now) {
   const d = new Date(now);
   /* The federal fiscal year ends on September 30. */
@@ -387,7 +391,7 @@ export async function runPortfolioResearch({
       timing[name] = (timing[name] || 0) + Date.now() - at;
     }
   };
-  const plan = planPortfolio(question, intent, learning);
+  const plan = planPortfolio(question, intent, { snapshot: currentSnapshot(), ...learning });
   const finish = (payload) =>
     runFromPayload(payload, {
       plan,
@@ -537,7 +541,7 @@ export async function runPortfolioResearch({
         : null,
       needs.has('contracts') && !closed.length ? soft(readContracts(admin, held, now), null) : null,
       needs.has('congress') ? soft(readCongress(admin, held, now), null) : null,
-      needs.has('lookthrough')
+      needs.has('lookthrough') || (needs.has('exposures') && ownFunds.length)
         ? soft(
             readFundHoldings(admin, [
               ...new Set([proxy, ...ownFunds, wantsStocks && 'IVV'].filter(Boolean)),
@@ -569,7 +573,40 @@ export async function runPortfolioResearch({
   const allSectors = constituents.length
     ? await soft(readManySectors(admin, [...constituents, ...held]), sectorOf)
     : sectorOf;
+  /* The largest companies inside the reader's funds, by what is invested in them. Their records are read too. */
+  let inside = [];
+  let allContracts = contracts;
+  if (needs.has('exposures') && disclosures) {
+    const value = Object.fromEntries(book.positions.map((h) => [h.ticker, Math.abs(h.value) || 0]));
+    const size = new Map();
+    for (const f of ownFunds)
+      for (const x of funds[f]?.rows || [])
+        if (x.ticker && !held.includes(x.ticker))
+          size.set(x.ticker, (size.get(x.ticker) || 0) + (value[f] || 1) * x.pct);
+    const top = [...size]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, FUND_COMPANIES)
+      .map(([t]) => t);
+    const [said, awards] = top.length
+      ? await Promise.all([
+          soft(statements(admin, top), null),
+          contracts ? soft(readContracts(admin, top, now), null) : null,
+        ])
+      : [null, null];
+    if (said) {
+      inside = top;
+      Object.assign(disclosures, said);
+      if (awards)
+        allContracts = {
+          ...contracts,
+          contracts: [...contracts.contracts, ...awards.contracts],
+          revenue: { ...contracts.revenue, ...awards.revenue },
+        };
+    }
+  }
   const extra = {
+    inside,
+    allContracts,
     consolidated,
     homeOf,
     dividends,

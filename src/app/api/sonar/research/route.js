@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { requestContext, runInScope } from '@/lib/app-context/server';
 import { hasCapability } from '@/lib/admin/identity';
 import { collectUsage } from '@/lib/sonar/llm-providers';
+import { preferencesDirective } from '@/lib/sonar/research-preferences';
 import {
   claimSubmission,
   endSubmission,
@@ -55,7 +56,7 @@ import { SONAR_QUERY_MAX } from '@/lib/sonar/limits';
 import { cleanSonarQuery } from '@/lib/sonar/estimate';
 import { rememberRun } from '@/lib/sonar/engine/memory';
 import { MADE_IN, classifyRun, reasonsOfStoredRun, scopeOfStoredRun } from '@/lib/sonar/data-scope';
-import { learningUse } from '@/lib/sonar/learning/outcome-record';
+import { closeRecord } from '@/lib/sonar/learning/outcome-record';
 import { EMPTY_RESEARCH_STATE, reduceEvent } from '@/lib/sonar/research-state';
 import { snapshotFromState } from '@/lib/org-sonar/reports';
 import {
@@ -421,7 +422,9 @@ const POST_HANDLER = withApiGuard(
     const controlsNotice = narrow.empty
       ? `Your plan has no ${sourceFamilyLabel(controls)} data for this question, so every available source was used.`
       : null;
-    const directive = controlsDirective(controls);
+    const directive = [controlsDirective(controls), preferencesDirective(body?.preferences)]
+      .filter(Boolean)
+      .join(' ');
 
     /* A follow-up: a stored parent the caller owns is the context; the client's copy is only
        re-clipped otherwise. Never conversation history. */
@@ -1177,19 +1180,24 @@ const POST_HANDLER = withApiGuard(
             context: madeIn,
           };
           run.dataScope = classifyRun(run, madeFrom);
-          if (run.methodology?.plan?.outcome?.record)
-            run.methodology.plan.outcome.record.use = learningUse(run.dataScope.scope);
+          const status = answered
+            ? run.researchMetadata?.partial
+              ? 'partial'
+              : 'complete'
+            : 'failed';
+          closeRecord(run.methodology?.plan?.outcome?.record, {
+            scope: run.dataScope.scope,
+            status,
+            dashboard,
+            ms: Date.now() - startedAt,
+          });
           const tele = await withTimeout(
             Promise.all([
               recordRun(admin, run, {
                 queryId: res.id || null,
                 userId: access.user?.id || null,
                 ipHash: isGuest ? ipHash : null,
-                status: answered
-                  ? run.researchMetadata?.partial
-                    ? 'partial'
-                    : 'complete'
-                  : 'failed',
+                status,
                 orgId: filedUnder,
                 snapshot,
                 dashboard,

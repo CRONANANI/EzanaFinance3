@@ -661,6 +661,34 @@ export const RESEARCH_CAPABILITIES = [
     },
   ),
   FWD(
+    'group_quarters',
+    'Newest quarter of several companies',
+    'fundamentals',
+    'universe_quarters',
+    ['company_financials'],
+    {
+      entities: ['company', 'market'],
+      calculates: [
+        'growth on the same quarter a year before',
+        'the change in that growth',
+        'twelve months to the newest quarter',
+      ],
+      gap: 'Many companies do not file a fourth quarter on its own.',
+    },
+  ),
+  FWD(
+    'group_valuation',
+    'Price against results of several companies',
+    'valuation',
+    'universe_valuation',
+    ['company_financials', 'price_performance'],
+    {
+      entities: ['company', 'market'],
+      calculates: ['price to sales and to earnings over the last twelve months'],
+      gap: 'Only companies with a stored price and one share count. No forecasts.',
+    },
+  ),
+  FWD(
     'group_relationship',
     'Whether two figures go together across companies',
     'fundamentals',

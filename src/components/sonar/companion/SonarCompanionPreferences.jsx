@@ -3,17 +3,25 @@
 /**
  * SonarCompanionPreferences (Nov 28 2026): the compact preferences panel. Every choice is a
  * non-sensitive interface setting stored on this device (lib/sonar/companion/prefs.js);
+ * how research is written is kept the same way (lib/sonar/research-preferences.js), and
  * sensible defaults mean nobody has to open it first.
  */
 import { Checkbox } from '@/components/ds';
 import { EzDropdown } from '@/components/ui/ez-dropdown';
 import { useSonarCompanion } from './SonarCompanionContext';
 import { trackSonar } from './track';
+import { useResearchPreferences } from '../research-preferences-store';
+import {
+  DEFAULT_PREFERENCES,
+  RESEARCH_PREFERENCES,
+  isDefaultPreferences,
+} from '@/lib/sonar/research-preferences';
 import { WIDTH_MIN, WIDTH_MAX } from '@/lib/sonar/companion/prefs';
 
 export function SonarCompanionPreferences() {
   const c = useSonarCompanion();
   const p = c.prefs;
+  const [research, setResearch] = useResearchPreferences();
   return (
     <div className="scc-prefs" role="group" aria-label="Sonar Companion preferences">
       <EzDropdown
@@ -82,6 +90,31 @@ export function SonarCompanionPreferences() {
         checked={p.startMinimized}
         onChange={(e) => c.setPrefs({ startMinimized: e.target.checked })}
       />
+      <div className="scc-prefs__group" role="group" aria-label="How research is written">
+        <p className="scc-prefs__head">How research is written</p>
+        {Object.entries(RESEARCH_PREFERENCES).map(([key, x]) => (
+          <EzDropdown
+            key={key}
+            label={x.label}
+            size="sm"
+            value={research[key]}
+            onChange={(v) => setResearch({ ...research, [key]: v })}
+            options={x.options.map(({ value, label }) => ({ value, label }))}
+          />
+        ))}
+        <p className="scc-prefs__note">
+          Kept on this device. They change the writing, not the figures or the sources.{' '}
+          {isDefaultPreferences(research) ? null : (
+            <button
+              type="button"
+              className="scc-link"
+              onClick={() => setResearch(DEFAULT_PREFERENCES)}
+            >
+              Clear
+            </button>
+          )}
+        </p>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,286 @@
+/**
+ * A locked set over fourteen kinds of question (Phase VIII, Dec 29 2026).
+ *
+ * Written with every expectation before it was run, and run once by the rules alone. The first result is in
+ * docs/sonar/evaluation/routing-heldout-6-2026-12-29.json. LOCKED: do not change the reading to pass one of these.
+ * The same author wrote the reading and the questions, so it measures new wording and not new readers. A set by
+ * someone else is still needed before a figure from it can be called independent.
+ *
+ *   group    the kind of group the question is about (universe/ask.js), where it is about one
+ *   kind     which of the fourteen it tests
+ */
+import { c, MOCK, NVDA } from './case.js';
+
+const D = ['descriptive', 'comparative', 'diagnostic', 'scenario', 'predictive'];
+const k = (kind, cat, q, primary, entity, more = {}) =>
+  c(cat, q, primary, entity, D, { kind, ...more });
+
+export const HELDOUT_6 = [
+  k(
+    'straightforward',
+    'short',
+    'What was Broadcom’s operating margin last year?',
+    'fundamentals',
+    'AVGO',
+  ),
+  k(
+    'straightforward',
+    'short',
+    'Who are the largest institutional holders of Netflix?',
+    'ownership',
+    'NFLX',
+  ),
+  k(
+    'straightforward',
+    'short',
+    'What multiple of sales does Snowflake trade at?',
+    'valuation',
+    'SNOW',
+  ),
+  k(
+    'informal',
+    'informal',
+    'is boeing ever gonna get its act together on cash?',
+    ['fundamentals', 'company_risk'],
+    'BA',
+  ),
+  k('informal', 'informal', 'why is everybody dumping nike', ['price_move', 'ownership'], 'NKE'),
+  k('informal', 'informal', 'did i miss the boat on palantir', ['valuation', 'technical'], 'PLTR'),
+  k(
+    'indirect',
+    'indirect',
+    'How much good news does Tesla’s share price already assume?',
+    'valuation',
+    'TSLA',
+  ),
+  k(
+    'indirect',
+    'indirect',
+    'If Washington tightened its belt, would Leidos feel it?',
+    'government_dependency',
+    'LDOS',
+  ),
+  k(
+    'indirect',
+    'indirect',
+    'Who would run Berkshire if something happened to the boss?',
+    'leadership',
+    'BRK-B',
+  ),
+  k(
+    'compound',
+    'compound',
+    'Is Intel burning cash, and are big funds leaving because of it?',
+    'fundamentals',
+    'INTC',
+    { also: ['ownership'] },
+  ),
+  k(
+    'compound',
+    'compound',
+    'What do export rules mean for Applied Materials, and is that in the price?',
+    ['political_regulatory', 'geopolitical_exposure'],
+    'AMAT',
+    { also: ['valuation'] },
+  ),
+  k(
+    'compound',
+    'compound',
+    'Has Lockheed won more federal work, and did its margins follow?',
+    'government_dependency',
+    'LMT',
+    { also: ['fundamentals'] },
+  ),
+  k(
+    'comparative',
+    'advanced',
+    'Who earns more on each dollar of sales, Visa or Mastercard?',
+    'fundamentals',
+    'V',
+  ),
+  k(
+    'comparative',
+    'advanced',
+    'Set Costco against Walmart on growth and returns',
+    'fundamentals',
+    'COST',
+  ),
+  k('comparative', 'advanced', 'Is AMD priced more richly than Nvidia?', 'valuation', 'AMD'),
+  k(
+    'industry',
+    'advanced',
+    'Are airlines making less on each ticket than a year ago?',
+    'fundamentals',
+    'sector',
+    { group: 'industry' },
+  ),
+  k(
+    'industry',
+    'advanced',
+    'Which railroads turn the most revenue into cash?',
+    'fundamentals',
+    'sector',
+    { group: 'industry' },
+  ),
+  k(
+    'industry',
+    'advanced',
+    'How richly are software companies valued against their sales?',
+    ['valuation', 'fundamentals'],
+    'sector',
+    { group: 'industry' },
+  ),
+  k(
+    'portfolio',
+    'page_aware',
+    'What would hurt my account most if rates jumped?',
+    ['portfolio_factor', 'portfolio_risk'],
+    'portfolio',
+    { page: MOCK },
+  ),
+  k(
+    'portfolio',
+    'page_aware',
+    'Am I really holding ten different bets here?',
+    'portfolio_diversification',
+    'portfolio',
+    { page: MOCK },
+  ),
+  k(
+    'portfolio',
+    'page_aware',
+    'Do my holdings lean on the same customers?',
+    'portfolio_exposure',
+    'portfolio',
+    { page: MOCK },
+  ),
+  k('multi_turn', 'follow_up', 'And the debt?', 'fundamentals', 'NVDA', {
+    after: NVDA('What drives Nvidia’s revenue?'),
+  }),
+  k('multi_turn', 'follow_up', 'What about its rival AMD?', ['valuation', 'general'], 'AMD', {
+    after: NVDA('Is Nvidia expensive?'),
+  }),
+  k('multi_turn', 'follow_up', 'So who has been selling it?', 'ownership', 'NVDA', {
+    after: NVDA('Why did Nvidia fall last month?'),
+  }),
+  k('ambiguous_entity', 'ambiguous_entity', 'Is Target a good business?', 'fundamentals', 'TGT'),
+  k(
+    'ambiguous_entity',
+    'ambiguous_entity',
+    'How is Block doing?',
+    ['fundamentals', 'general'],
+    'XYZ',
+  ),
+  k(
+    'ambiguous_entity',
+    'ambiguous_entity',
+    'Are they profitable?',
+    ['fundamentals', 'general'],
+    null,
+    { ask: true },
+  ),
+  k(
+    'ambiguous_period',
+    'method_change',
+    'How did Micron do recently?',
+    ['fundamentals', 'price_move', 'general'],
+    'MU',
+  ),
+  k(
+    'ambiguous_period',
+    'method_change',
+    'Was that a good quarter for Oracle?',
+    'fundamentals',
+    'ORCL',
+  ),
+  k(
+    'ambiguous_period',
+    'method_change',
+    'Has Pfizer been growing over time?',
+    'fundamentals',
+    'PFE',
+  ),
+  k(
+    'false_premise',
+    'false_premise',
+    'Why did Microsoft stop reporting its cloud revenue?',
+    'fundamentals',
+    'MSFT',
+  ),
+  k(
+    'false_premise',
+    'false_premise',
+    'Now that the government owns most of Palantir, is it safe?',
+    ['company_risk', 'ownership', 'government_dependency'],
+    'PLTR',
+  ),
+  k(
+    'false_premise',
+    'false_premise',
+    'Since Costco has no debt, can it raise its dividend forever?',
+    'fundamentals',
+    'COST',
+  ),
+  k(
+    'unsupported',
+    'unsupported',
+    'How many people visited Chipotle restaurants last week according to phone location data?',
+    ['fundamentals', 'general'],
+    'CMG',
+    { limit: 'satellite' },
+  ),
+  k(
+    'unsupported',
+    'unsupported',
+    'What percentage of GameStop shares are sold short right now?',
+    ['ownership', 'general'],
+    'GME',
+    { limit: 'short_interest' },
+  ),
+  k(
+    'unsupported',
+    'unsupported',
+    'What is the implied volatility on Coinbase calls?',
+    ['technical', 'general', 'valuation'],
+    'COIN',
+    { limit: 'options' },
+  ),
+  k('education', 'short', 'What does free cash flow mean?', 'definition', null),
+  k(
+    'education',
+    'short',
+    'Explain why a bond price drops when yields go up',
+    ['definition', 'macro'],
+    null,
+  ),
+  k(
+    'education',
+    'short',
+    'What is the difference between a contract ceiling and an obligation?',
+    'definition',
+    null,
+  ),
+  k(
+    'discovery',
+    'advanced',
+    'What about Honeywell should I dig into that people skip?',
+    ['fundamentals', 'company_risk', 'general'],
+    'HON',
+  ),
+  k(
+    'discovery',
+    'advanced',
+    'Anything odd among the defense contractors this year?',
+    ['fundamentals', 'government_dependency', 'general'],
+    'sector',
+    { group: 'contractors' },
+  ),
+  k(
+    'discovery',
+    'advanced',
+    'Which medical device makers stand out from the rest?',
+    ['fundamentals', 'general'],
+    'sector',
+    { group: 'industry' },
+  ),
+];

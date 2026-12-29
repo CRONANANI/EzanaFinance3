@@ -326,6 +326,59 @@ export const SNAPSHOT = {
       },
     },
   ],
+  staged: [],
+  previous: [
+    {
+      id: 'supply-chain-visuals-follow-data',
+      version: 1,
+      layer: 'scenario',
+      title: 'Adaptive visuals for supply-chain answers (lesson D)',
+      principle:
+        'A supply-chain answer is clearest as a value-chain map, a concentration comparison or a dated disruption timeline, each drawn only when the rows it needs were retrieved.',
+      confidence: 0.8,
+      applies: {
+        scenarios: ['C10', 'B05'],
+        domains: ['industry'],
+        keywordsAny: [
+          'supply[- ]chains?',
+          'value[- ]chains?',
+          'bottlenecks?',
+          'chokepoints?',
+          'constrain(ed|ts?)',
+          'shortages?',
+        ],
+      },
+      excludes: null,
+      directives: {
+        chartHints: [
+          {
+            family: 'value_chain_map',
+            requires:
+              'the stages of the chain and the countries or companies at each, from a retrieved source',
+            when: 'three or more sourced stages',
+          },
+          {
+            family: 'concentration_bar',
+            requires:
+              'shares of production or capacity by country or supplier, each with its source',
+            when: 'a sourced concentration figure exists',
+          },
+          {
+            family: 'disruption_timeline',
+            requires: 'dated events from retrieved reporting',
+            when: 'two or more dated disruptions',
+          },
+        ],
+        guards: [
+          'Draw a chart only from retrieved or computed rows; if the rows are missing, say what is missing instead of drawing it.',
+        ],
+      },
+      provenance: {
+        artifact: '2026-12-13-industry-supply-chain-bottlenecks',
+        observedAt: '2026-12-13',
+      },
+    },
+  ],
 };
 
 export const EVALUATIONS = [

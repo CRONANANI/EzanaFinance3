@@ -15,6 +15,7 @@
  * question asked for ({ incomplete, missing, goDeeper }).
  */
 import { readControls } from '../research-controls-store';
+import { readPreferences } from '../research-preferences-store';
 import { useCallback, useRef, useState } from 'react';
 import {
   EMPTY_RESEARCH_STATE as EMPTY,
@@ -61,6 +62,8 @@ export function useResearchStream() {
           ...(extra && typeof extra === 'object' ? extra : {}),
           /* Nov 13: Research Controls, sanitized again on the server. */
           controls: readControls(),
+          /* How this reader likes research written. Fixed choices only, checked again on the server. */
+          preferences: readPreferences(),
         }),
         signal: ac.signal,
       });

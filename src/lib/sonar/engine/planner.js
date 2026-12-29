@@ -11,6 +11,7 @@
  *
  * Pure. Unit-tested in scripts/check-sonar-engine.mjs.
  */
+import { asKnownAsk } from '@/lib/macro/as-known';
 import { SOURCES, DEFAULT_CONFIG, weightOf } from './domains';
 import { topicForText } from '@/lib/lobbying/topics';
 import { routeMacro, findCountries, frameworksForRoute } from '@/lib/sonar/macro/route';
@@ -240,6 +241,8 @@ export function macroSeriesParams(spec, resolution) {
     commodity: route.commodity,
     ranking: route.ranking,
     region: route.region,
+    /* The figure as it was public on a past day (macro/as-known.js). */
+    asKnown: asKnownAsk(spec?.rawQuery || spec?.question || ''),
   };
 }
 

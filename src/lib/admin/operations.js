@@ -211,6 +211,13 @@ export const ADMIN_OPERATIONS = {
     'read',
     'sonar_learning',
   ),
+  'sonar.learning.move': op(
+    `${A}/sonar/learning`,
+    'POST',
+    'platform.configure',
+    'sensitive',
+    'sonar_learning',
+  ),
   'sonar.bench.read': op(
     `${A}/sonar/model-bench`,
     'GET',

@@ -8,15 +8,19 @@
 import { ok, pct } from '../scenario/figures.js';
 import { median } from './measures.js';
 
-export const MATERIALITY_VERSION = 'materiality-v1';
+export const MATERIALITY_VERSION = 'materiality-v2';
 const B = (label, of, line = null, why = null) => ({ label, of, line, why });
 export const BASES = {
-  revenue: B(
-    'Share of revenue',
+  revenue: B('Share of revenue', 'revenue'),
+  /* The only one with a line outside this code, and it is about customers and nothing else. */
+  customer: B(
+    'One customer’s share of revenue',
     'revenue',
     0.1,
     'US accounting rules make a company disclose a customer from 10% of revenue',
   ),
+  /* Two sources and two calendars, so it is a scale and not a share (finance/procurement.js). */
+  procurement: B('Commitments against revenue', 'a year’s revenue'),
   operating_income: B('Share of operating income', 'operating income'),
   assets: B('Share of total assets', 'total assets'),
   cash_flow: B('Share of cash from operations', 'cash from operations'),
@@ -59,7 +63,7 @@ export function materiality(
   const value = Math.abs(amount) / against;
   return as({
     value,
-    text: `${pct(value)} of ${b.of}${period ? `, ${period}` : ''}`,
+    text: `${basis === 'procurement' ? 'equal to ' : ''}${pct(value)} of ${b.of}${period ? `, ${period}` : ''}`,
     crosses: b.line == null ? null : value >= b.line,
   });
 }

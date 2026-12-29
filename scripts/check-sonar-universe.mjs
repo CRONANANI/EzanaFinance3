@@ -325,10 +325,13 @@ test('dependencies: a record for each company, unnamed customers share nothing, 
 });
 
 test('materiality: always a share of something, with no line where none exists', () => {
-  const m = materiality('revenue', { amount: 60, against: 500, period: '2026' });
+  const m = materiality('customer', { amount: 60, against: 500, period: '2026' });
   assert.deepEqual([m.value, m.crosses], [0.12, true]);
   assert.match(m.why || materiality('revenue').missing, /amount/);
   assert.equal(materiality('operating_income', { amount: 5, against: 10 }).crosses, null);
+  /* The line for one customer is not a line for anything else. */
+  for (const b of ['revenue', 'procurement'])
+    assert.equal(materiality(b, { amount: 60, against: 500 }).crosses, null);
   assert.equal(materiality('debt', { amount: 5 }).missing, 'total debt');
   assert.equal(
     materiality('cash_flow', { amount: 5, against: -3 }).missing,

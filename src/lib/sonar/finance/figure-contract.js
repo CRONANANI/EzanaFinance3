@@ -180,6 +180,18 @@ export const FIGURES = {
     method: 'calculated',
     limitation: 'The companies read, not every company in the industry.',
   }),
+  universe_quarters: F('The newest quarter of each company against the same one a year before', {
+    ...SHARE,
+    method: 'calculated',
+    limitation: 'One quarter is not a trend, and quarters do not end together.',
+  }),
+  universe_valuation: F('Market value over the last twelve months’ result', {
+    numerator: 'the newest stored price times shares on the newest report',
+    denominator: 'revenue or net income of the last twelve months',
+    unit: 'multiple',
+    method: 'calculated',
+    limitation: 'A low multiple is not a bargain and a high one is not an error.',
+  }),
   universe_relationship: F('Order of companies on two figures, compared', {
     unit: 'ratio',
     method: 'estimated by rank correlation',

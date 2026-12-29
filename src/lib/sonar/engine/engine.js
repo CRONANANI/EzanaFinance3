@@ -104,6 +104,7 @@ import {
   renderMemoBrief,
 } from './investment-memo';
 import { loadActiveConfig } from './config-store';
+import { currentSnapshot, refreshReleases } from '@/lib/sonar/learning/releases';
 import { learningForSpec, boostDomains, learningBoostsEnabled } from '@/lib/sonar/learning/apply';
 import { INDUSTRIES as SUPPLY_INDUSTRIES } from '@/lib/sonar/adaptive/industry-supply';
 import { challengeAddendum, validateChallenge, CHALLENGE_PROMPT_SUFFIX } from './challenge';
@@ -795,7 +796,9 @@ export async function runResearch(query, opts = {}) {
   /* Dec 13 (SCLE): reviewed lessons for this question. Their checklist and guards go into
      the synthesis prompt below. Domain lifts are off unless SONAR_LEARNING_BOOSTS=on: they
      change which sources run, so they wait for a live benchmark of the candidate. */
+  await refreshReleases(admin);
   const learning = learningForSpec(spec, {
+    snapshot: currentSnapshot({ tester: Boolean(scope.tester) }),
     industry: SUPPLY_INDUSTRIES.find((i) => i.re.test(spec.rawQuery || ''))?.key || null,
   });
   if (learning && learningBoostsEnabled()) {

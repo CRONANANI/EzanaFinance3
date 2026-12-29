@@ -16,6 +16,8 @@
  * SERVER ONLY. Every runner is bounded by the executor and fails soft (a
  * throw costs that task, never the run). No vendor name in any text.
  */
+import { asKnown } from '@/lib/macro/as-known';
+import { fredVintages } from '@/lib/eyes/fred';
 import { providerParams } from '@/lib/sonar/share-class';
 import { currencyInsights } from '@/lib/sonar/insight/derived';
 import { orchestrate } from '@/lib/research-copilot/orchestrate';
@@ -758,7 +760,7 @@ async function macroSeriesSource(params, { admin, ms = 2500, maxItems = 6, now }
     !params.contextLabel &&
     (params.frameworks || []).includes('currency') &&
     route.countries.length > 0;
-  const [items, intel] = await Promise.all([
+  const [items, known, intel] = await Promise.all([
     macroBrief(admin, route, {
       limit: Math.max(maxItems, currencyAsk ? 10 : 6),
       maxCountries: 4,
@@ -766,6 +768,15 @@ async function macroSeriesSource(params, { admin, ms = 2500, maxItems = 6, now }
       timeoutMs,
       now,
     }),
+    /* No answer in time is no evidence. Today's figure does not take its place. */
+    params.asKnown
+      ? Promise.race([
+          asKnown(params.asKnown, fredVintages, { now: now || new Date() }).catch(() => null),
+          new Promise((ok) => {
+            setTimeout(() => ok(null), timeoutMs);
+          }),
+        ])
+      : null,
     currencyAsk
       ? buildCountryIntel(admin, {
           iso3: route.countries[0],
@@ -791,6 +802,21 @@ async function macroSeriesSource(params, { admin, ms = 2500, maxItems = 6, now }
   );
   const byKey = new Map(lead.map((it, i) => [it, hist[i]]));
   const pic = intel?.picture || null;
+  const knownItems = params.asKnown
+    ? [
+        {
+          kind: 'aggregate',
+          category: 'historical',
+          title: `${params.asKnown.series.label} as it was public then`,
+          text:
+            known?.text ||
+            known?.why ||
+            'The archive of past releases could not be read, so what was public on that day is not known. Today’s figure may differ from it.',
+          url: `https://alfred.stlouisfed.org/series?seid=${params.asKnown.series.id}`,
+          entities: ['United States'],
+        },
+      ]
+    : [];
   /* The computed measures as evidence (each cites the series it came from), then what the
      required families lack: a data gap is stated, never filled. */
   const intelItems = pic
@@ -851,6 +877,7 @@ async function macroSeriesSource(params, { admin, ms = 2500, maxItems = 6, now }
       },
     },
     items: [
+      ...knownItems,
       ...intelItems,
       ...items.map((it) =>
         macroItemToEvidence(it, {

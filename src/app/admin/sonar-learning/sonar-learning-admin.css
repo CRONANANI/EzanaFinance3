@@ -36,3 +36,36 @@
   color: var(--text-secondary);
   font-size: var(--type-caption-size);
 }
+.scle-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.scle-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 200px;
+}
+.scle-open {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.scle-detail {
+  margin: 8px 0 0;
+  font-size: var(--type-caption-size);
+}
+.scle-detail dt {
+  color: var(--text-secondary);
+}
+.scle-detail dd {
+  margin: 0 0 6px;
+}

@@ -668,7 +668,7 @@ const BLOCKS = {
     render: (p, full) => (
       <Table
         text={full ? 3 : null}
-        head={['Holding', 'Of revenue', 'Weight', ...(full ? ['Main agency', 'Awarded'] : [])]}
+        head={['Holding', 'Against revenue', 'Weight', ...(full ? ['Main agency', 'Awarded'] : [])]}
         rows={p.contracts.rows
           .slice(0, full ? 15 : 5)
           .map((r) => [
@@ -677,7 +677,7 @@ const BLOCKS = {
             pct(r.weight),
             ...(full ? [r.agency || 'N/A', money(r.amount)] : []),
           ])}
-        caption={`Federal obligations in fiscal ${p.contracts.year}, from USAspending.`}
+        caption={`Federal obligations in fiscal ${p.contracts.year}, from USAspending, set against a year of revenue. They compare sizes and are not a share of revenue.`}
       />
     ),
   },
@@ -686,18 +686,18 @@ const BLOCKS = {
     render: (p, full) => (
       <Table
         text={full ? 4 : null}
-        head={['Exposure', 'Held', 'Of their sales', ...(full ? ['Holdings', 'Evidence'] : [])]}
+        head={['Exposure', 'Held', 'Reported sales', ...(full ? ['Holdings', 'Evidence'] : [])]}
         rows={[
           ...p.exposures.rows
             .slice(0, full ? 10 : 5)
             .map((r) => [
               r.label,
               pct(r.held),
-              ok(r.ofRevenue) ? pct(r.ofRevenue) : 'Not stated',
+              ok(r.ofRevenue) ? pct(r.ofRevenue) : ok(r.scale) ? 'Awards only' : 'Not stated',
               ...(full ? [r.tickers.join(', '), r.tieLabel] : []),
             ]),
         ]}
-        caption={`Held is invested value in those companies, not a possible loss. Of their sales is weighted by what you hold. The rows overlap and do not add up.${p.exposures.year ? ` Contracts are for federal fiscal ${p.exposures.year}.` : ''}`}
+        caption={`Held is invested value in those companies, not a possible loss. Reported sales is what the companies say comes from it, weighted by what you hold. The rows overlap and do not add up.${p.exposures.year ? ` Contracts are for federal fiscal ${p.exposures.year}.` : ''}`}
       />
     ),
   },

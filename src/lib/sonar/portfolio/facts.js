@@ -241,17 +241,21 @@ export function factSheet(p) {
   if (p.contracts?.status === 'ok') {
     add(
       'share',
-      'Invested value in companies that lean on federal contracts',
+      'Invested value in companies with large federal commitments for their size',
       p.contracts.dependent,
     );
     for (const x of p.contracts.rows.slice(0, 3))
-      add('share', `${x.ticker} federal contracts over revenue`, x.ofRevenue, { of: x.ticker });
+      add('share', `${x.ticker} federal commitments against a year’s revenue`, x.ofRevenue, {
+        of: x.ticker,
+      });
   }
   if (p.exposures?.status === 'ok')
     for (const x of p.exposures.rows.slice(0, 4)) {
       add('share', `Invested value in companies tied to ${x.label}`, x.held);
       if (x.ofRevenue != null)
-        add('share', `Revenue of the holdings from ${x.label}, by weight`, x.ofRevenue);
+        add('share', `Reported revenue of the holdings from ${x.label}, by weight`, x.ofRevenue);
+      if (x.scale != null)
+        add('share', `Commitments from ${x.label} against a year’s revenue, by weight`, x.scale);
     }
   if (p.attribution?.rows)
     for (const x of [...p.attribution.rows]

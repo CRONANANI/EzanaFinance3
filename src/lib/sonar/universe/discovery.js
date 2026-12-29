@@ -6,6 +6,7 @@
  * it further. That question is offered. Nothing more is read until the reader asks it. There is no score: findings
  * are ordered by kind, and within a kind by size. Pure.
  */
+import { SCREEN_FROM } from '../finance/procurement.js';
 import { ok, signed } from '../scenario/figures.js';
 import { dependencyText } from './words.js';
 import { divergences } from './divergence.js';
@@ -86,19 +87,19 @@ export function discover(records, { focus = null, max = 6, words = [] } = {}) {
       size: x.size,
     });
   for (const r of records.filter((v) => about(v.ticker) && v.contracts)) {
-    const m = materiality('revenue', {
+    const m = materiality('procurement', {
       amount: r.contracts.now - r.contracts.before,
       against: r.now?.revenue,
       period: `federal fiscal ${r.contracts.year}`,
     });
-    if (!ok(m.value) || m.value < 0.05 || !(r.contracts.before > 0)) continue;
+    if (!ok(m.value) || m.value < SCREEN_FROM || !(r.contracts.before > 0)) continue;
     out.push({
       id: `procurement_${r.ticker}`,
       kind: 'procurement',
       entities: [r.ticker],
       theme: 'Federal commitments',
       observed: `Federal commitments ${signed(r.contracts.now / r.contracts.before - 1)} on the year before`,
-      mechanism: 'Committed money becomes revenue as the work is done, often over years.',
+      mechanism: 'Committed money can become revenue as the work is done, often over years.',
       period: `Federal fiscal ${r.contracts.year - 1} to ${r.contracts.year}`,
       basis: `The change is ${m.text}`,
       against: ['One large award can move a year', 'Money can be taken back later'],

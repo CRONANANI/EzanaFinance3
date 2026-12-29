@@ -95,11 +95,14 @@ export function companionText(v) {
 /* The bar's reasons, each mapped to a kind the feedback route stores (engine/telemetry.js
    FEEDBACK_KINDS). "Other" keeps the reader's words in the note. */
 export const SONAR_REASONS = [
+  ['Misread my question', 'misunderstood'],
   ['Not accurate', 'incorrect_finding'],
   ['Missed something', 'incomplete'],
   ['Not deep enough', 'insufficient_depth'],
+  ['Too much detail', 'too_detailed'],
   ['Outdated data', 'outdated_evidence'],
-  ['Other', 'incomplete'],
+  ['Unhelpful chart', 'unhelpful_chart'],
+  ['Other', 'other'],
 ];
 export const SONAR_REASON_LABELS = SONAR_REASONS.map(([label]) => label);
 const RUN_ID = /^[0-9a-f-]{36}$/i;
@@ -120,5 +123,5 @@ export function feedbackBody(runId, kind, reason) {
   if (kind !== 'down' || !reason) return null;
   const hit = SONAR_REASONS.find(([label]) => label === reason);
   if (hit) return { runId, kind: hit[1], note: hit[0] === 'Other' ? null : hit[0] };
-  return { runId, kind: 'incomplete', note: String(reason).slice(0, 1000) };
+  return { runId, kind: 'other', note: String(reason).slice(0, 1000) };
 }

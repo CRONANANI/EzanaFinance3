@@ -26,6 +26,7 @@ notes (`PUBLIC_AND_PRIVATE.md`), and an agent asks the owner for them.
 | `sql/18_13F_SIGNIFICANCE.md`               | which managers are missing from a 13F quarter, and how much they held               |
 | `sql/19_RESEARCH_UNIVERSES.md`             | one ownership count for many companies, and later changes to a figure told apart    |
 | `sql/20_WATCH_FACTS.md`                    | two counts for the security watch                                                   |
+| `sql/21_LEARNING_LIFECYCLE.md`             | the steps of a learning candidate and of a reviewed lesson, each named and audited  |
 
 ## Never done without a separate yes
 

@@ -36,6 +36,7 @@ import {
   relationshipStudy,
   statisticsStudies,
 } from '../universe/studies.js';
+import { quarterStudy, valuationStudy } from '../universe/quarters.js';
 
 export const FORWARD_SOURCE = 'scenario_step';
 
@@ -117,6 +118,8 @@ const GROUP = {
     g.records.filter((r) => r.now).length <= 8 && !['industry', 'sector'].includes(g.universe.kind)
       ? [comparisonStudy(g)]
       : statisticsStudies(g),
+  universe_quarters: (g) => [quarterStudy(g)],
+  universe_valuation: (g) => [valuationStudy(g)],
   universe_relationship: (g) => [relationshipStudy(g)],
   financial_divergence: (g) => [divergenceStudy(g)],
   shared_dependencies: (g) => [dependencyStudy(g)],
@@ -340,6 +343,14 @@ export function forwardLines(f) {
     if (has('financial_divergence'))
       out.push(
         'Say what moved apart, then what could explain it. Keep it unexplained where the evidence says so, and do not say that the market is wrong.',
+      );
+    if (has('universe_valuation'))
+      out.push(
+        'Give the multiples with the date of the price. Do not call a company cheap, expensive or mispriced: say what the multiple is set against and what would explain the difference.',
+      );
+    if (has('universe_quarters'))
+      out.push(
+        'Compare each quarter with the same quarter a year before. Do not multiply one quarter into a year.',
       );
     if (has('research_discovery'))
       out.push(

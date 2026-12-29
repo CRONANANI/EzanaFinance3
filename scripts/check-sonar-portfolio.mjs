@@ -1321,7 +1321,7 @@ test('government spending: shared customers and dependence come from matched awa
   assert.ok(!JSON.stringify(p.contracts).includes('SOMEONE'));
 });
 
-test('shared exposures: four figures kept apart, one company counted once, and a plan without contracts', () => {
+test('shared exposures: five figures kept apart, one company counted once, and a plan without contracts', () => {
   const [A, B] = REFERENCE().book.positions.map((x) => x.ticker);
   const dod = (ticker, total_amount) => ({
     ticker,
@@ -1348,8 +1348,11 @@ test('shared exposures: four figures kept apart, one company counted once, and a
     now: new Date('2026-12-29'),
   });
   const agency = x.rows.find((r) => r.family === 'agency');
-  /* 600 + 300 of 1,000 gross; 0.6 x 50% + 0.3 x 10% of sales; a tenth of that. */
-  assert.deepEqual([agency.held, agency.ofRevenue, agency.whatIf], [0.9, 0.33, -0.033]);
+  /* 600 + 300 of 1,000 gross; 0.6 x 50% + 0.3 x 10% as a scale, which is no share of sales and carries no what-if. */
+  assert.deepEqual(
+    [agency.held, agency.scale, agency.ofRevenue, agency.whatIf],
+    [0.9, 0.33, null, null],
+  );
   assert.equal(x.rows.find((r) => r.family === 'customer').ofRevenue, null, 'not a figure it gave');
   assert.equal(x.together.held, 0.9, 'AA is in two and counted once');
   assert.deepEqual([x.twice, x.shorts, x.funds], [['AA'], ['SH'], ['FF']]);

@@ -7,26 +7,30 @@
  * counted once together and never added up. Pure.
  */
 import { ok, pct } from '../scenario/figures.js';
+import { SCREEN_FROM } from '../finance/procurement.js';
 import { materiality } from './materiality.js';
 
 export const DEPENDENCY_VERSION = 'dependency-v1';
 export const TIES = {
   reported: 'Reported by the company',
-  recorded: 'On public record',
+  recorded: 'Size of public awards, not of sales',
   measured: 'Measured from past prices',
   relationship: 'Named business relationship',
   association: 'Same industry only',
   hypothetical: 'What if',
   insufficient: 'Too little evidence',
 };
-/** A company is tied to an agency from this share of its revenue. Below it, the link is real and small. */
-export const AGENCY_LEAST = 0.05;
+/** A company is listed under an agency from this procurement scale: a screening rule, not proof of dependence. */
+export const AGENCY_LEAST = SCREEN_FROM;
 
 const GOVERNMENT =
   /\b(?:u\.?s\.?|united states|federal)\b.{0,20}\bgovernment\b|\bfederal agencies\b/i;
 /* Words for a kind of customer. They name nobody, so two companies using one share nothing that is known. */
 const NOBODY =
   /^(?:the |an? |one |our )*(?:largest |major |single )?(?:distributors?|customers?|resellers?|oems?|one customer|.*\bcompany|.*\bcustomer\b.*|united states|china|taiwan|europe|asia\w*)$/i;
+/* Only what a filing says about data centers. Belonging to an industry is not a commitment. */
+const DATA_CENTER = /\bdata[- ]cent(?:er|re)s?\b/i;
+const NONE = /\b(?:did|do|does|have|had) not have any\b|\bno material\b/i;
 export const partyKey = (p) =>
   String(p || '')
     .toLowerCase()
@@ -102,13 +106,14 @@ function families(records) {
     const f = out.get(id) || { id, ...x, companies: new Map() };
     /* One company once, with its strongest record. */
     const had = f.companies.get(row.ticker);
-    if (!had || (row.share || 0) > (had.share || 0)) f.companies.set(row.ticker, row);
+    if (!had || (row.share ?? row.scale ?? 0) > (had.share ?? had.scale ?? 0))
+      f.companies.set(row.ticker, row);
     if (row.panel && !f.panels.includes(row.panel)) f.panels = [...f.panels, row.panel];
     out.set(id, f);
   };
   for (const r of records) {
     for (const a of r.contracts?.agencies || []) {
-      const m = materiality('revenue', {
+      const m = materiality('procurement', {
         amount: a.amount,
         against: r.now?.revenue,
         period: `federal fiscal ${r.contracts.year}`,
@@ -120,10 +125,16 @@ function families(records) {
           family: 'agency',
           label: a.agency,
           tie: 'recorded',
-          mechanism: 'One agency’s budget pays for part of each company’s work.',
+          mechanism:
+            'Each has large commitments from the same agency, so a change in its budget could reach all of them.',
           panels: ['universe', 'universeContracts'],
         },
-        { ticker: r.ticker, share: m.value, text: `${pct(m.value)} of revenue committed` },
+        {
+          ticker: r.ticker,
+          share: null,
+          scale: m.value,
+          text: `commitments equal to ${pct(m.value)} of a year’s revenue`,
+        },
       );
     }
     for (const d of r.disclosures || []) {
@@ -171,6 +182,23 @@ function families(records) {
             panels: ['disclosures'],
           },
           row,
+        );
+      else if (
+        d.kind === 'infrastructure_commitments' &&
+        DATA_CENTER.test(d.quote) &&
+        !NONE.test(d.quote)
+      )
+        put(
+          'spending:data_centers',
+          {
+            family: 'spending',
+            label: 'Commitments to lease or build data centers',
+            tie: 'reported',
+            mechanism:
+              'Each has promised payments for data centers in its own filing, so weaker demand for computing would leave them with the cost.',
+            panels: ['disclosures'],
+          },
+          { ...row, share: null },
         );
       else if (d.kind === 'export_risk' && /\bchin(?:a|ese)\b/i.test(`${d.party || ''} ${d.quote}`))
         put(
