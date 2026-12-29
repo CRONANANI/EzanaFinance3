@@ -1,5 +1,6 @@
 'use client';
 
+import { EchoImage } from '@/components/echo/EchoImage';
 import { headingId } from '@/lib/echo/heading-id';
 import { isFigureType } from '@/lib/echo/figures/registry';
 import { EchoFigureRenderer } from '@/components/echo/figures/EchoFigureRenderer';
@@ -63,12 +64,12 @@ export function EchoArticleBlock({ block }) {
     case 'image':
       return (
         <figure className={`echo-inline-image${block.plate ? ' echo-inline-image--plate' : ''}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <EchoImage
+            inline
+            placement="article-inline"
             src={block.src}
             alt={block.alt || ''}
             className="echo-inline-image-img"
-            loading="lazy"
           />
           {block.caption && (
             <figcaption className="echo-inline-image-caption">{block.caption}</figcaption>

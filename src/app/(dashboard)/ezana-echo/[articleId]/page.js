@@ -1,3 +1,5 @@
+import { articleHeaderImage } from '@/lib/echo/article-header';
+import SOCIAL_IMAGES from '@/lib/echo/social-images.json';
 import { notFound } from 'next/navigation';
 import localFont from 'next/font/local';
 import {
@@ -54,15 +56,23 @@ const sourceSerif = localFont({
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://ezana.world';
 
-function ogImageFor(article) {
-  return article?.heroImage?.src ? `${SITE_URL}${article.heroImage.src}` : `${SITE_URL}/logo.png`;
+/* The picture the article really shows. Social sites get a 1200 x 630 JPEG cut from the master
+   (scripts/echo-social-images.mjs): several refuse files over a few megabytes, or WebP. */
+function pictureFor(article) {
+  const src = articleHeaderImage(article)?.src;
+  if (!src) return null;
+  return src.startsWith('/') ? `${SITE_URL}${src}` : src;
+}
+function socialImageFor(article) {
+  const own = SOCIAL_IMAGES[article?.slug];
+  return own ? `${SITE_URL}${own}` : pictureFor(article) || `${SITE_URL}/logo.png`;
 }
 
 export async function generateMetadata({ params }) {
   const a = await getArticleBySlug(params.articleId);
   if (!a) return { title: 'Article | Ezana Echo' };
   const url = `${SITE_URL}/ezana-echo/${a.slug}`;
-  const image = ogImageFor(a);
+  const image = socialImageFor(a);
   return {
     title: `${a.title} | Ezana Echo`,
     description: a.excerpt,
@@ -125,7 +135,7 @@ export default async function EzanaEchoArticlePage({ params }) {
     '@type': 'Article',
     headline: article.title,
     description: article.excerpt,
-    image: [ogImageFor(article)],
+    image: [pictureFor(article) || `${SITE_URL}/logo.png`],
     datePublished: article.publishedAt || undefined,
     dateModified: article.publishedAt || undefined,
     /* A named writer is a Person; the house byline (or none) is the Ezana editorial team. */

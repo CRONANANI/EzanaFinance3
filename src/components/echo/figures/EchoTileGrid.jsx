@@ -27,6 +27,9 @@ const RAMP = [
   '--echo-chart-red',
 ];
 
+/* The pale steps carry dark codes; the strong ones carry white. */
+const LIGHT_CLASSES = new Set([0, 3]);
+
 const SQRT3 = Math.sqrt(3);
 const SIZE = 46; // hex circumradius in viewBox units (drives all spacing)
 const GAP = 5; // seam between tiles, in viewBox units
@@ -163,7 +166,7 @@ export function EchoTileGrid({
                 y={(p.cy + 6).toFixed(2)}
                 textAnchor="middle"
                 fontSize="18"
-                fill="var(--text-primary)"
+                fill={LIGHT_CLASSES.has(p.k) ? 'var(--text-primary)' : 'var(--bg-primary)'}
               >
                 {p.tile.code}
               </text>

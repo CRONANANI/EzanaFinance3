@@ -13,15 +13,9 @@
 import { unstable_cache } from 'next/cache';
 import { getHubData, getChartOfTheWeek } from '@/lib/echo-data';
 import { getArchivedArticleIds } from '@/lib/echo-article-status';
-import PUBLIC_IMAGES from '@/lib/echo/public-images.json';
+import { presentImage } from '@/lib/echo/images';
 
 export const ECHO_HUB_TAG = 'echo-hub';
-
-const present = new Set(PUBLIC_IMAGES);
-/** A local image that is not in public/ becomes null, so the packer lays out a
- *  text tile instead of an empty picture box. Remote URLs pass through. */
-const keep = (src) =>
-  typeof src === 'string' && src && (!src.startsWith('/') || present.has(src)) ? src : null;
 
 /** Only the fields the Echo home (toStory, hero pick, filters, search) reads. */
 function slim(card) {
@@ -52,11 +46,12 @@ function slim(card) {
   };
 }
 
-/** The card with only the images this deployment has. */
+/** The card with only the images this deployment has. A missing one becomes null, so the home
+ *  lays out a text tile instead of an empty picture box. */
 export const withPresentImages = (card) => ({
   ...card,
-  heroImage: keep(card.heroImage?.src) ? card.heroImage : null,
-  coverImage: keep(card.coverImage),
+  heroImage: presentImage(card.heroImage?.src) ? card.heroImage : null,
+  coverImage: presentImage(card.coverImage),
 });
 
 const readHub = unstable_cache(

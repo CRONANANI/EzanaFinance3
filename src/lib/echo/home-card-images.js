@@ -17,9 +17,8 @@
  * chosen, fill in `alt` (plain description) and, for stock photos, `credit`,
  * `source` and `license` as the rights trail.
  */
-import PUBLIC_IMAGES from '@/lib/echo/public-images.json';
+import { presentImage } from '@/lib/echo/images';
 
-const PRESENT = new Set(PUBLIC_IMAGES);
 const CARD_EXTS = ['webp', 'avif', 'jpg', 'jpeg', 'png'];
 const card = (slug) => `/images/ezana-echo/${slug}-card.webp`;
 
@@ -27,7 +26,7 @@ const card = (slug) => `/images/ezana-echo/${slug}-card.webp`;
 function cardSrc(slug) {
   for (const ext of CARD_EXTS) {
     const p = `/images/ezana-echo/${slug}-card.${ext}`;
-    if (PRESENT.has(p)) return p;
+    if (presentImage(p)) return p;
   }
   return null;
 }

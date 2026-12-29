@@ -96,6 +96,8 @@ Articles use `contentBlocks` — an array of typed blocks that the `EchoArticleC
 A figure is a block whose `type` is in `src/lib/echo/figures/registry.js`. The old `chart` block is
 drawn for published articles only and is never used in a new one.
 
+- **Spacing:** each text inside its own column, rows on one top line, signs midway, no name on a line, no
+  empty band. Check with `npm run echo:figure-audit`, then look at the pictures.
 - **Choose** with `npm run echo:figure -- --intent <what the reader should see>`; `--list` prints every
   chart with its fields. Overrides carry a reason.
 - **Fields**: `figureLabel`, `intent`, `kicker`, `hint`, `description`, `source`, then the chart's data.
@@ -152,7 +154,7 @@ drawn for published articles only and is never used in a new one.
 
 ## 4. VISUAL REQUIREMENTS
 
-- **Hero image**: Every article must have a hero image with `src`, `alt`, and `caption`. Deploy the file before pointing the live row at it (see the skill).
+- **Hero image**: Every article must have a hero image with `src`, `alt`, and `caption`. At least 1920px wide, uncompressed. The skill's image section is mandatory.
 - **Figures**: only from the registry, each answering a question the text raises.
 - **Stat grid**: Exactly one, placed after the opening paragraph.
 - **Callouts**: 1–2 for standout metrics that deserve visual emphasis.

@@ -254,6 +254,7 @@ function echoItem(card, scored) {
     mins: card.readTime || 1,
     image: card.heroImage?.src || card.coverImage || null,
     imageAlt: card.heroImage?.alt || '',
+    imagePosition: card.heroImage?.position || null,
     reason: scored.reason,
     score: scored.score,
   };

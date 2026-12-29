@@ -25,9 +25,15 @@ import { figNum, textWidth, thinStep, truncate, useFigPhone } from './fit';
 const W = 770;
 /* Nov 20, 2026: taller, with room under the plot for two-line category
    names and above it for full axis titles (no truncation). */
-const H = 470;
-const PLOT = { l: 66, r: 596, t: 128, b: 396 };
+const PLOT_H = 268;
 const CAT_FS = 13;
+
+/* The plot takes the room its axes leave: a third of the frame used to stay empty when there
+   was no right-hand axis, and the top and bottom were padded for text that was not there. */
+function plotFor(axes) {
+  const t = 80 + axes * 15;
+  return { l: 66, r: axes >= 3 ? 640 : axes === 2 ? 700 : W - 8, t, b: t + PLOT_H };
+}
 
 // Fixed color slots — bar, line 1, line 2 (per house spec).
 const SLOT_COLORS = [
@@ -52,11 +58,15 @@ function domainFor(s) {
   const vals = s.values ?? [];
   let lo = vals.length ? Math.min(...vals) : 0;
   let hi = vals.length ? Math.max(...vals) : 1;
-  if (s.kind === 'bar') lo = Math.min(0, lo);
+  if (s.kind === 'bar') {
+    lo = Math.min(0, lo);
+    hi = Math.max(0, hi);
+  }
   if (lo === hi) hi = lo + 1;
   if (s.kind !== 'bar') {
     const pad = (hi - lo) * 0.08;
-    lo -= pad;
+    /* A count or a price never has a scale that starts below zero. */
+    lo = lo >= 0 ? Math.max(0, lo - pad) : lo - pad;
     hi += pad;
   }
   return { lo, hi };
@@ -77,6 +87,7 @@ export function EchoMultiAxis({ figureLabel, kicker, hint, source, categories = 
 
   // Only the first three series are rendered; extras are ignored.
   const shown = series.slice(0, 3);
+  const PLOT = plotFor(shown.length);
   const n = categories.length;
   const bandW = n > 0 ? (PLOT.r - PLOT.l) / n : PLOT.r - PLOT.l;
   const barW = Math.min(bandW * 0.5, 46);
@@ -105,6 +116,7 @@ export function EchoMultiAxis({ figureLabel, kicker, hint, source, categories = 
     }
     return [s.slice(0, cut), s.slice(cut + 1)];
   };
+  const H = PLOT.b + (categories.some((c) => catLines(c).length > 1) ? 50 : 34);
   const catStep = Math.max(
     1,
     thinStep(
@@ -229,7 +241,7 @@ export function EchoMultiAxis({ figureLabel, kicker, hint, source, categories = 
             {ticksFor(axis3Meta.dom).map((v) => (
               <text
                 key={`ay3-${v}`}
-                x={PLOT.r + 64}
+                x={PLOT.r + 66}
                 y={axis3Meta.sy(v) + 5}
                 textAnchor="start"
                 style={MONO}

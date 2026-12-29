@@ -25,7 +25,7 @@ export const chinaReactorBuildout2026 = {
   excerpt:
     'China has 41 of the 81 reactors under construction worldwide; the United States has none. The viral chart is right. But it counts reactors, not size: America’s six planned units add up to about 1,000 megawatts, a tenth of what France’s six would deliver.',
   heroImage: {
-    src: '/images/ezana-echo/china-reactor-buildout-2026-hero-v2.webp',
+    src: '/images/ezana-echo/china-reactor-buildout-2026-hero-v3.webp',
     alt: 'Two large cooling towers releasing steam at a power station, with green fields, a river and hills behind them at sunrise.',
     caption: 'Cooling towers at a power station. File photo.',
     position: '50% 55%',

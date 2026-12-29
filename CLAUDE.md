@@ -74,6 +74,8 @@
   layout, shared components, charts only from `src/lib/echo/figures/registry.js`. An article is data:
   no styles, no code. Choose a chart with `npm run echo:figure`; `npm run check:echo-editorial` (CI)
   enforces it.
+- **Echo pictures: `EchoImage` with a `placement`, never `next/image` or `<img>`.** Masters are kept
+  uncompressed and at least 1920px wide; run `npm run echo:images` after adding one (see the skill).
 - **Echo is white (Dec 15 2026).** The Echo home and every article are brand-locked light for
   every reader; there is no dark Echo any more. Label text in figures that uses a data hue goes
   through `echoInk()` (`src/lib/echo/ink.js`). See the branding guide, section 10 (Charts).

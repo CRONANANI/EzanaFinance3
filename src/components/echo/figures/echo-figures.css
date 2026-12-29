@@ -136,7 +136,8 @@
   border: 1px solid var(--border-secondary);
   padding: 10px 8px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 12px;
+  line-height: 16px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: center;
@@ -164,7 +165,6 @@
 .echo-fig-matrix td.echo-fig-matrix-rowhead {
   text-align: left;
   color: var(--text-primary);
-  font-size: 0.74rem;
   min-width: 160px;
   /* Pinned while the table scrolls sideways, so each row keeps its label. */
   position: sticky;
@@ -234,20 +234,26 @@
 }
 .echo-fig-dossier-head {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  align-items: end;
+  font-size: 11px;
+  line-height: 15px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
   padding: 8px 0;
 }
 .echo-fig-dossier-name {
+  display: block;
   font-weight: 700;
   color: var(--text-primary);
-  font-size: 0.85rem;
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: break-word;
 }
 .echo-fig-dossier-ticker {
   font-family: var(--font-mono);
   font-size: 0.72rem;
+  line-height: 16px;
   color: var(--emerald);
   display: block;
   margin-top: 2px;
@@ -262,99 +268,129 @@
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 13px;
-  line-height: 1.55;
+  line-height: 20px;
   overflow-wrap: break-word;
 }
 
 /* Scenario chain */
-.echo-fig-scenarios {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+.echo-scn {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;
 }
-.echo-fig-scenario {
+.echo-scn__item {
+  --scn-ink: var(--text-primary);
+  padding: 20px 0;
+  border-top: 1px solid var(--border-secondary);
+}
+.echo-scn__item:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+.echo-scn--base {
+  --scn-ink: color-mix(in srgb, var(--echo-chart-blue) 80%, black);
+}
+.echo-scn--bear {
+  --scn-ink: color-mix(in srgb, var(--echo-chart-red) 80%, black);
+}
+.echo-scn__head {
+  margin-bottom: 14px;
+}
+.echo-scn__label {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+.echo-scn__range {
+  display: block;
+  color: var(--scn-ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  text-wrap: balance;
+}
+/* Steps and outcome in equal columns; the signs have a fixed gap, so they always sit midway. */
+.echo-scn__flow {
   display: grid;
-  grid-template-columns: 130px 1fr 170px;
-  gap: 14px;
-  align-items: center;
+  grid-template-columns: repeat(var(--scn-steps, 2), minmax(0, 1fr) 28px) minmax(0, 1fr);
+  align-items: stretch;
 }
-.echo-fig-scenario-label {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.echo-scn__flow[data-steps='1'] {
+  --scn-steps: 1;
 }
-.echo-fig-scenario-label strong {
-  display: block;
-  font-size: 0.95rem;
-  letter-spacing: 0;
-  text-transform: none;
-  margin-top: 2px;
+.echo-scn__flow[data-steps='3'] {
+  --scn-steps: 3;
 }
-.echo-fig-steps {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+.echo-scn__flow[data-steps='4'] {
+  --scn-steps: 4;
 }
-.echo-fig-step {
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
-  min-width: 120px;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  line-height: 1.5;
-  color: var(--text-secondary);
-  background: var(--bg-primary);
+.echo-scn__step {
+  min-width: 0;
+  padding-top: 10px;
+  border-top: 2px solid var(--border-primary);
+  overflow-wrap: break-word;
 }
-.echo-fig-step strong {
+.echo-scn__step > strong {
   display: block;
   color: var(--text-primary);
-  font-size: 0.78rem;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
 }
-.echo-fig-step-op {
-  font-family: var(--font-mono);
-  color: var(--text-muted);
-  font-size: 0.8rem;
-}
-.echo-fig-result {
-  border: 1.5px solid;
-  border-radius: var(--radius-sm);
-  padding: 12px 14px;
-  font-family: var(--font-mono);
-  text-align: left;
-}
-.echo-fig-result strong {
-  font-size: 1.05rem;
+.echo-scn__step > span {
   display: block;
-}
-.echo-fig-result span {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-}
-.echo-fig-tone-base .echo-fig-result {
-  border-color: var(--echo-chart-blue);
-  color: var(--echo-chart-blue);
-}
-.echo-fig-tone-alt .echo-fig-result {
-  border-color: var(--text-muted);
-  color: var(--text-primary);
-}
-.echo-fig-tone-bear .echo-fig-result {
-  border-color: var(--echo-chart-red);
-  color: var(--echo-chart-red);
-}
-.echo-fig-killswitch {
   margin-top: 4px;
-  border: 1.5px dashed var(--danger);
-  border-radius: var(--radius-sm);
-  padding: 8px 12px;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  color: var(--danger);
-  width: fit-content;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 19px;
+}
+.echo-scn__result {
+  border-top-color: var(--scn-ink);
+}
+.echo-scn__result > strong {
+  color: var(--scn-ink);
+}
+.echo-scn__sign {
+  padding-top: 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+.echo-scn__kill {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 2px solid var(--danger);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 21px;
+}
+.echo-scn__kill > strong {
+  display: block;
+  margin-bottom: 2px;
+  color: color-mix(in srgb, var(--danger) 85%, black);
+}
+/* Three steps and an outcome need more room than two. */
+@container (max-width: 599px) {
+  .echo-scn__flow[data-steps='3'],
+  .echo-scn__flow[data-steps='4'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .echo-scn__flow:is([data-steps='3'], [data-steps='4']) .echo-scn__sign {
+    padding: 6px 0;
+    text-align: left;
+  }
+}
+@container (max-width: 459px) {
+  .echo-scn__flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .echo-scn__sign {
+    padding: 6px 0;
+    text-align: left;
+  }
 }
 
 @media (max-width: 720px) {
@@ -398,9 +434,6 @@
   .echo-fig-dossier-cellhead {
     display: block;
   }
-  .echo-fig-scenario {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -414,8 +447,8 @@
 }
 .echo-fig-ledger-row {
   display: grid;
-  grid-template-columns: 210px 1fr 150px;
-  gap: 16px;
+  grid-template-columns: 200px minmax(0, 1fr) 116px;
+  gap: 20px;
   align-items: center;
   padding: 14px 0;
   border-bottom: 1px solid var(--border-secondary);
@@ -427,11 +460,13 @@
 }
 .echo-fig-ledger-label {
   font-family: var(--font-mono);
-  font-size: 0.82rem;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 700;
   color: var(--text-primary);
 }
 .echo-fig-ledger-sub {
+  line-height: 16px;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.04em;
@@ -439,12 +474,14 @@
 }
 .echo-fig-ledger-track {
   position: relative;
+  /* Half a marker, so one at either end stays inside the column. */
+  margin-inline: 6px;
   height: 22px;
 }
 .echo-fig-ledger-baseline {
   position: absolute;
-  left: 6%;
-  right: 6%;
+  left: 0;
+  right: 0;
   top: 50%;
   height: 1px;
   background: var(--echo-chart-grid);
@@ -496,7 +533,7 @@
   font-size: 0.68rem;
   letter-spacing: 0.04em;
   color: var(--text-muted);
-  text-align: right;
+  line-height: 18px;
   margin: 12px 0 0;
 }
 
@@ -996,12 +1033,11 @@
 }
 .echo-donut-c-label {
   max-width: 140px;
-  overflow: hidden;
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 16px;
+  text-wrap: balance;
 }
 .echo-donut-c-value {
   color: var(--text-primary);
@@ -1009,6 +1045,7 @@
   font-variant-numeric: tabular-nums;
   font-size: 24px;
   font-weight: 700;
+  line-height: 28px;
 }
 .echo-donut-c-sub {
   max-width: 150px;
@@ -1315,6 +1352,8 @@
   line-height: 24px;
 }
 .echo-dossier__tag {
+  line-height: 16px;
+  white-space: nowrap;
   margin-left: 8px;
   color: var(--emerald-text);
   font-family: var(--font-mono);
@@ -1581,7 +1620,7 @@
 .echo-boards {
   container: echo-boards / inline-size;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
   gap: 0 32px;
   font-family: var(--font-sans);
 }
@@ -1634,7 +1673,7 @@
   width: 100%;
   min-height: 0;
   height: 100%;
-  padding: 0 4px;
+  padding: 0 2px;
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
@@ -1661,6 +1700,8 @@
   background: var(--echo-board-ink);
 }
 .echo-board-label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: 12px;
   font-weight: 600;
   line-height: 16px;

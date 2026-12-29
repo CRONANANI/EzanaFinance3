@@ -17,7 +17,7 @@ export const bestSp500Stocks26Years2026 = {
   excerpt:
     'Monster Beverage returned 228,208% in 26 years, ahead of Apple and Nvidia, on a list of the S&P 500’s 20 best stocks. The leaders’ numbers hold up. But the clock starts in the dot-com wreckage, the list counts only survivors, and most US stocks have lost money over their lives.',
   heroImage: {
-    src: '/images/ezana-echo/best-sp500-stocks-26-years-2026-hero-v2.webp',
+    src: '/images/ezana-echo/best-sp500-stocks-26-years-2026-hero-v3.webp',
     alt: 'A trading screen showing an S&P 500 price chart with green and red bars.',
     caption: 'An S&P 500 chart on a trading screen. File photo, not current prices.',
     position: '30% 40%',

@@ -19,6 +19,15 @@ export async function resolve(specifier, context, nextResolve) {
   if (STUBS[specifier]) return { url: STUBS[specifier], shortCircuit: true };
   /* The package has no exports map, so Node needs the file name webpack adds. */
   if (specifier === 'next/server') return nextResolve('next/server.js', context);
+  /* webpack imports JSON as it is; Node wants to be told that it is JSON. */
+  if (specifier.endsWith('.json') && !context.importAttributes?.type) {
+    const file = specifier.startsWith('@/')
+      ? pathToFileURL(path.join(ROOT, 'src', specifier.slice(2))).href
+      : specifier;
+    const importAttributes = { type: 'json' };
+    const found = await nextResolve(file, { ...context, importAttributes });
+    return { ...found, importAttributes, shortCircuit: true };
+  }
   if (specifier.startsWith('@/')) {
     const mapped = path.join(ROOT, 'src', specifier.slice(2));
     for (const candidate of [mapped, `${mapped}.js`, `${mapped}/index.js`]) {

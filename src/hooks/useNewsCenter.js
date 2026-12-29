@@ -119,6 +119,7 @@ export function useNewsCenter({ tickers } = {}) {
               ...(c.heroImage || {}),
               src: s.image,
               alt: s.imageAlt || c.heroImage?.alt || '',
+              position: c.heroImage?.src ? c.heroImage.position : s.imagePosition,
             },
           }
         : c;

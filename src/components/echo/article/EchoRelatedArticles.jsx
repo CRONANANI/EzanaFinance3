@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { EchoImage } from '@/components/echo/EchoImage';
 import Link from 'next/link';
 import { articleEyebrow, articleHeaderImage } from '@/lib/echo/article-header';
 
@@ -24,14 +24,7 @@ export function EchoRelatedArticles({ articles }) {
               <Link href={`/ezana-echo/${a.id}`} className="echo-related__item">
                 <span className="echo-related__media">
                   {image ? (
-                    <Image
-                      src={image.src}
-                      alt=""
-                      fill
-                      unoptimized={/^https?:\/\//.test(image.src)}
-                      sizes="(max-width: 767px) 40vw, 240px"
-                      style={{ objectFit: 'cover', objectPosition: image.position || '50% 50%' }}
-                    />
+                    <EchoImage placement="related-card" src={image.src} position={image.position} />
                   ) : null}
                 </span>
                 <span className="echo-related__text">
