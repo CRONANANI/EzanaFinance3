@@ -132,10 +132,10 @@ function PortfolioViz({ tick }) {
           return (
             <line
               key={i}
-              x1={cx + r1 * Math.cos(a)}
-              y1={cy + r1 * Math.sin(a)}
-              x2={cx + r2 * Math.cos(a)}
-              y2={cy + r2 * Math.sin(a)}
+              x1={(cx + r1 * Math.cos(a)).toFixed(2)}
+              y1={(cy + r1 * Math.sin(a)).toFixed(2)}
+              x2={(cx + r2 * Math.cos(a)).toFixed(2)}
+              y2={(cy + r2 * Math.sin(a)).toFixed(2)}
               stroke={i % 6 === 0 ? HAIR2 : HAIR}
               strokeWidth="1"
             />

@@ -40,9 +40,16 @@ const DATASET_MENU = DATASET_TAXONOMY.map((d) => ({
   items: d.items.map((it) => ({ label: it.label, href: it.href, live: it.live })),
 }));
 
+const NOBODY_YET = { isAuthenticated: false, user: null, loading: true };
+
 export function Navbar() {
   const pathname = usePathname();
-  const { isAuthenticated, user, loading: authLoading } = useAuth();
+  const auth = useAuth();
+  /* The nav wakes up after the session is known, so its first render in the browser must still say what
+     the server said, or React throws the server's nav away and draws it again. */
+  const [awake, setAwake] = useState(false);
+  useEffect(() => setAwake(true), []);
+  const { isAuthenticated, user, loading: authLoading } = awake ? auth : NOBODY_YET;
   const hasFullBetaAccess = hasBetaFullAccess(user);
   const { isOrgUser } = useOrg();
   useActivityTracker();

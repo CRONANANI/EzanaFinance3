@@ -248,7 +248,9 @@ export function NotificationTray() {
     };
   }, [open, leaving, close]);
 
-  if (!isAuthenticated) return null;
+  /* The server does not know who is signed in, so the first render in the browser says the same as
+     the server's: nothing. */
+  if (!mounted || !isAuthenticated) return null;
 
   const label = `Notifications: ${items.length}${unread ? `, ${unread} unread` : ''}`;
 
