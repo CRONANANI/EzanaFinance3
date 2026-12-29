@@ -45,6 +45,7 @@
   `industries`, `institutions`, `geos`, `assetClasses`, `themes`), each value
   justified by the article's own text. The curated-seed warning in Vercel logs
   is the enforcement backstop.
+- **Use the `ezana-echo` skill (`.claude/skills/ezana-echo/`) for any Echo article or Echo page work.**
 - **`docs/EZANA_ECHO_EDITORIAL_DESIGN_SYSTEM.md` decides how every article looks (Dec 28 2026).** One
   layout, shared components, charts only from `src/lib/echo/figures/registry.js`. An article is data:
   no styles, no code. Choose a chart with `npm run echo:figure`; `npm run check:echo-editorial` (CI)

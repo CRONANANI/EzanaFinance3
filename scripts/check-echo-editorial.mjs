@@ -203,3 +203,21 @@ test('decorative motion stops when it is asked to', () => {
   assert.match(x, /ekp-shimmer 3s/);
   assert.match(x, /is-offscreen[^{]*\{\s*animation-play-state: paused/);
 });
+
+test('every article has the same margins, with or without a globe', () => {
+  const css = read(`${E}/echo-article-layout.css`) + read(`${E}/echo-article-hero.css`);
+  assert.doesNotMatch(
+    css + read(PAGE) + read(`${E}/EchoArticleHero.jsx`),
+    /--grail\b|echo-has-grail/,
+  );
+});
+
+test('an image missing from one deployment is never cached as missing', () => {
+  const src = read('src/lib/echo/hub-cache.js');
+  const cached = src.slice(
+    src.indexOf('function slim'),
+    src.indexOf('export const withPresentImages'),
+  );
+  assert.doesNotMatch(cached, /keep\(/, 'the cached story keeps its image path');
+  assert.match(src, /hub\.articles\.map\(withPresentImages\)/);
+});

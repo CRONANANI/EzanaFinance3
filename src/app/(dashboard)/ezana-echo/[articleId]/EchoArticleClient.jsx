@@ -271,7 +271,7 @@ export default function EchoArticleClient({
                 the band's right edge — the globe rail's right edge on grail
                 articles. The metadata card lives in the body grid's left column
                 (above the contents rail), not in the header. */}
-            <header className={`echo-title-band${hasGrail ? ' echo-title-band--grail' : ''}`}>
+            <header className="echo-title-band">
               <div className="echo-article-head-main">
                 <h1 className="echo-title">{article.title}</h1>
                 {article.excerpt && <p className="echo-subheading">{article.excerpt}</p>}
@@ -317,7 +317,7 @@ export default function EchoArticleClient({
               </div>
             </header>
 
-            <div className={`echo-title-divider${hasGrail ? ' echo-title-divider--grail' : ''}`} />
+            <div className="echo-title-divider" />
           </>
         ) : (
           <EchoArticleHero
@@ -327,12 +327,11 @@ export default function EchoArticleClient({
             snapshot={snapshot.stats}
             articleTags={articleTags}
             articleTracker={articleTracker}
-            wide={hasGrail}
           />
         )}
 
         {/* Zones B + C — metadata sidebar | article body */}
-        <div className={`echo-article-grid${hasGrail && grailWide ? ' echo-has-grail' : ''}`}>
+        <div className="echo-article-grid">
           {/* Left column: the sticky contents rail. The metadata card that
               used to sit above it (tickers, sectors, geos, themes) is not
               shown to readers any more; the dimensions still drive search,

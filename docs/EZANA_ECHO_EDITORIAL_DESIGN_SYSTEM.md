@@ -1,5 +1,7 @@
 # Ezana Echo Editorial Design System
 
+Short version for whoever writes the article: the skill `.claude/skills/ezana-echo/SKILL.md`.
+
 Authoritative guide to how an Ezana Echo article looks and is built (Dec 28 2026). The layout is
 the same for every article. The words and the data are what differ. The reference article is
 "The Biggest M&A Deals of 2026" (`biggest-ma-deals-2026`).
@@ -27,8 +29,9 @@ it does.
 
 - **White.** The page is the navigation's own white: `--bg-primary: var(--nav-bg-solid)` on the
   article route (`echo-article-white.css`). Never write a hex. Cards sit on that white with no fill.
-- **Three columns** from 1280px: Contents (260px), body, Geography of the Story. The globe column
-  drops first, then Contents below 1025px, where the body takes the page.
+- **Three columns** from 1280px: Contents (260px), body, globe (340px). The third column is reserved on
+  every article, with or without a `globeRail`, so all articles share the same margins. Below that the
+  globe moves into the body, and below 1025px the Contents column goes too.
 - **Space comes from tokens** set on `.echo-article-page`. A component never sets its own outer margin.
 
 | Token                    | Value | Use                                                    |
@@ -148,6 +151,13 @@ redraw an old figure only when the other form keeps every number and the selecto
 
 `check:echo-editorial` runs in CI. Articles published after December 28th, 2026 must pass with no warning.
 
+### Hero images on the Echo home
+
+The Article of the Month shows the article's own hero on the Echo home. The home's story list is cached
+across deployments, so which files exist is checked when the page is drawn, never before caching
+(`src/lib/echo/hub-cache.js`). Deploy a new file first, then update the live row. A small copy of the
+photo sits under the full one while it loads.
+
 ## 6. Adding a chart type
 
 Only when no registered chart answers the question. Add the entry to `registry.js`, its data rules to
@@ -156,8 +166,8 @@ check fails until all four agree.
 
 ## 7. Open points
 
-- **How many figures.** CLAUDE.md and the Echo skill say exactly 3; `ECHO_ARTICLE_AUTHORING.md` and
-  its check say 6 to 10, which is what recent articles carry. The owner has not chosen, so
+- **How many figures.** CLAUDE.md says exactly 3; the project's older skill file says 5 to 8; `ECHO_ARTICLE_AUTHORING.md` and
+  its check say 6 to 10, which is what recent articles carry. The owner has not chosen. The skill advises 6 to 8 until then, and
   `check:echo-editorial` does not enforce a count.
 - **Oversized figures in published articles**, drawn as written: `nvidia-worlds-second-most-valuable-asset-2026`
   FIG. 5, `banks-onchain-rails-2026`, `best-sp500-stocks-26-years-2026`.

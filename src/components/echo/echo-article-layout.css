@@ -106,20 +106,18 @@
   background: var(--border-secondary);
 }
 
-/* Grail articles ≥1280px carry a third sticky column, so the header band and
-   its divider stretch to match the grid's full width — the title, subheading,
-   byline, and metadata band all end at the globe rail's right edge. The band
-   adds 2rem for its own side padding (content box = grid columns); the
-   divider has no side padding, so it uses the raw column span. Below 1280px
-   the rail renders inline and the base widths apply. */
+/* One page width for every article (Dec 28 2026). From 1280px the page is three columns:
+   Contents, body, globe. An article without a globe keeps the third column empty, so its
+   margins and its text start where every other article's do. The band adds 2rem for its own
+   side padding; the divider has none. Below 1280px the globe sits in the body. */
 @media (min-width: 1280px) {
-  .echo-title-band--grail {
+  .echo-title-band {
     max-width: calc(
       var(--echo-sidebar-w) + var(--echo-gutter) + var(--echo-body-max) + var(--echo-gutter) +
         var(--echo-grail-w, 340px) + 2rem
     );
   }
-  .echo-title-divider--grail {
+  .echo-title-divider {
     max-width: calc(
       var(--echo-sidebar-w) + var(--echo-gutter) + var(--echo-body-max) + var(--echo-gutter) +
         var(--echo-grail-w, 340px)
@@ -176,11 +174,9 @@
   padding: 1.5rem 1rem 4rem;
 }
 
-/* ≥1280px: articles carrying a globe rail get a third sticky column. The body
-   stays minmax(0, …) so it absorbs the rail's width without overflowing; below
-   1280px the rail renders inline in the body flow instead (see EchoGlobeRail). */
+/* From 1280px the third column is always reserved, with or without a globe rail. */
 @media (min-width: 1280px) {
-  .echo-article-grid.echo-has-grail {
+  .echo-article-grid {
     grid-template-columns: var(--echo-sidebar-w) minmax(0, var(--echo-body-max)) var(
         --echo-grail-w,
         340px
