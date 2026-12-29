@@ -1,6 +1,6 @@
 # Sonar Phase VI-B: production completion, financial modelling and data reliability
 
-December 28, 2026. Code is on `main`. **Four database changes this phase needs have not run on production** (section 1), and
+December 28, 2026. Code is on `main`. **The rest of SQL 7 and five more database changes have not run on production** (section 1), and
 what depends on them says so in the product until they do.
 
 ## 1. SQL on production
@@ -15,7 +15,7 @@ what depends on them says so in the product until they do.
 | SQL 15, 13F filing states   | New. Tested locally. **Not run**                                                                                   |
 | SQL 16, company outlook     | New. Tested locally. **Not run**                                                                                   |
 
-Every statement goes through an approval in the Supabase tool. Two approvals timed out, and the tool then asks to wait for the
+Every statement goes through an approval in the Supabase tool. Three approvals timed out, and the tool then asks to wait for the
 owner. Nothing was sent another way.
 
 SQL 11 now also refuses an older attempt of a run that a newer one took over, gives earlier submissions a state from what is
