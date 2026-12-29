@@ -16,6 +16,7 @@
     "lint:dead": "knip",
     "check:echo-figures": "node scripts/check-echo-figure-count.mjs",
     "check:echo-editorial": "node --no-warnings --import ./scripts/register-sonar-loader.mjs --test scripts/check-echo-editorial.mjs",
+    "echo:images": "node scripts/echo-image-manifest.mjs && node --no-warnings --import ./scripts/register-sonar-loader.mjs scripts/echo-social-images.mjs",
     "echo:figure": "node --no-warnings --import ./scripts/register-sonar-loader.mjs scripts/echo-figure-advisor.mjs",
     "check:echo-stats": "node --no-warnings scripts/check-echo-stat-grid.mjs",
     "check:signals": "node scripts/check-signal-uniqueness.mjs",

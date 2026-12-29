@@ -5,6 +5,7 @@
  * their real title, excerpt, read time and hero image. Up to three; the
  * banner shows pagination only when there is more than one.
  */
+import { articleHeaderImage } from '@/lib/echo/article-header';
 import { NextResponse } from 'next/server';
 import { withSession } from '@/lib/community/route-session';
 
@@ -23,15 +24,21 @@ export async function GET(request) {
       .limit(3);
     if (error) throw new Error(error.message);
     const items = (data || []).map((a) => {
-      const img = a.hero_image?.src || a.cover_image_url || null;
+      const img = articleHeaderImage({
+        slug: a.article_slug,
+        title: a.article_title,
+        heroImage: a.hero_image,
+        coverImage: a.cover_image_url,
+      });
       return {
         kind: 'echo',
         slug: a.article_slug,
         title: a.article_title,
         excerpt: a.article_excerpt || '',
         read_minutes: Number(a.read_time_minutes) || null,
-        image: typeof img === 'string' ? img : null,
-        image_alt: a.hero_image?.alt || '',
+        image: img?.src || null,
+        image_alt: img?.alt || '',
+        image_position: img?.position || null,
         url: `/ezana-echo/${a.article_slug}`,
       };
     });

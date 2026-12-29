@@ -152,7 +152,7 @@ drawn for published articles only and is never used in a new one.
 
 ## 4. VISUAL REQUIREMENTS
 
-- **Hero image**: Every article must have a hero image with `src`, `alt`, and `caption`. Deploy the file before pointing the live row at it (see the skill).
+- **Hero image**: Every article must have a hero image with `src`, `alt`, and `caption`. At least 1920px wide, uncompressed. The skill's image section is mandatory.
 - **Figures**: only from the registry, each answering a question the text raises.
 - **Stat grid**: Exactly one, placed after the opening paragraph.
 - **Callouts**: 1–2 for standout metrics that deserve visual emphasis.

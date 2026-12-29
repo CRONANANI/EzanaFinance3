@@ -1,5 +1,6 @@
 'use client';
 
+import { EchoImage } from '@/components/echo/EchoImage';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useNewsCenter } from '@/hooks/useNewsCenter';
@@ -76,8 +77,14 @@ function LeadStory({ item }) {
   return (
     <ItemLink item={item} className={`nwc-lead${item.image ? '' : ' nwc-lead--text'}`}>
       {item.image && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className="nwc-lead-img" src={item.image} alt={item.imageAlt || ''} loading="lazy" />
+        <span className="nwc-lead-img">
+          <EchoImage
+            placement="home-hero"
+            src={item.image}
+            alt={item.imageAlt || ''}
+            position={item.imagePosition}
+          />
+        </span>
       )}
       <span className="nwc-lead-body">
         <span className="nwc-kind">

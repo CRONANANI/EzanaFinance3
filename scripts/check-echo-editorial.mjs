@@ -5,6 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { devFixtureRows } from '../src/lib/echo/curated-seed.js';
 import { enrichFigures, varyFigures } from '../src/lib/echo/figure-variety.js';
@@ -15,6 +16,8 @@ import {
   isFigureType,
 } from '../src/lib/echo/figures/registry.js';
 import { selectFigure } from '../src/lib/echo/figures/select.js';
+import { articleHeaderImage } from '../src/lib/echo/article-header.js';
+import { ECHO_PLACEMENTS, echoImageSize, echoImageSizes } from '../src/lib/echo/images.js';
 import { resolveFigure, validateFigure } from '../src/lib/echo/figures/validate.js';
 
 const read = (f) => fs.readFileSync(f, 'utf8');
@@ -232,4 +235,85 @@ test('the explanation card is the pricing metal with bone text and no boxes insi
     inside,
     /background: (var\(--(bg|surface|card)|white|#)|--text-|--emerald-text/,
   );
+});
+
+/* Masters too small for the Echo home hero on a large screen, kept until the owner supplies a
+   better file. Replacing one means removing it here. Never add a new article. */
+const SMALL_MASTERS = new Set([
+  'industries-that-actually-make-money-net-margins-2026',
+  'critical-minerals-reserve-concentration-2026',
+  'peter-thiel-worldview-2026',
+  'trump-portfolio-q1-2026',
+  'fiber-optic-cable-ai-boom-benny-fazio',
+  'stablecoin-settlement-layer-2026',
+  'central-bank-gold-cycle-2026',
+  'silicon-shield-taiwan-semiconductor-dominance',
+  'best-sp500-stocks-26-years-2026',
+  'best-performing-commodities-iran-war-2026',
+  'dominating-us-stock-market-sectors-through-the-times',
+  'latam-capital-markets-after-the-cows-2026',
+  'post-quantum-portfolios-2026',
+  'acquirers-buy-the-pipeline-not-the-model-2026',
+  'moderna-cancer-trial-trump-2026',
+  'yen-carry-trade-unwind-2026',
+  'johnny-mnemonic-tech-consolidation-2026',
+  'canada-oil-consolidation-2026',
+  'crypto-legislation-prediction-markets-2026',
+  'africa-billion-dollar-companies-2026',
+  'africa-refining-capacity-dangote-inflection-2026',
+  'nvidia-worlds-second-most-valuable-asset-2026',
+  'tariff-winners-contract-losers-2026',
+]);
+
+test('every master is large enough for a hero, or is a known exception', () => {
+  for (const a of articles) {
+    const slug = a.article_slug;
+    const image = articleHeaderImage({ slug, title: a.article_title, heroImage: a.hero_image });
+    if (!image?.src.startsWith('/')) continue;
+    const size = echoImageSize(image.src);
+    assert.ok(size, `${slug}: ${image.src} is not in public/. Run npm run echo:images`);
+    const enough = size.width >= ECHO_PLACEMENTS['echo-hero'].minWidth;
+    assert.equal(!enough, SMALL_MASTERS.has(slug), `${slug}: master is ${size.width}px wide`);
+    if (String(a.published_at || '').slice(0, 10) <= STANDARD_FROM) continue;
+    assert.ok(enough, `${slug}: a new article needs a master at least 1920px wide`);
+    assert.ok(a.hero_image?.alt && a.hero_image?.caption, `${slug}: hero alt and caption`);
+  }
+});
+
+test('every Echo picture goes through EchoImage', () => {
+  const files = [
+    `${E}/EchoArticleHero.jsx`,
+    `${E}/home/EchoHome.jsx`,
+    `${E}/article/EchoRelatedArticles.jsx`,
+    `${E}/article/EchoArticleBlock.jsx`,
+    'src/components/home/NewsCenter.jsx',
+    'src/components/community/CommunityHub.jsx',
+    'src/components/community/PostExtras.jsx',
+  ];
+  for (const f of files) {
+    assert.match(read(f), /<EchoImage/, f);
+    assert.doesNotMatch(read(f), /from 'next\/image'|\bquality=|\bsizes=/, f);
+  }
+  for (const f of files.slice(0, 5))
+    assert.doesNotMatch(read(f).replaceAll('<img className="eah-avatar"', ''), /<img\b/, f);
+});
+
+test('the request allows for the crop, and the presets hold', () => {
+  const flags = '/images/ezana-echo/us-strikes-cuba-nickel-cobalt-coltan-2026-hero-v3.webp';
+  /* 1.58 wide in a 0.85 phone hero: about 1.9 times the screen. */
+  assert.match(echoImageSizes('echo-hero', flags), /^\(max-width: 767px\) 18\dvw, /);
+  for (const k of ['home-hero', 'echo-hero', 'article-hero'])
+    assert.ok(ECHO_PLACEMENTS[k].quality >= 90 && ECHO_PLACEMENTS[k].quality <= 95, k);
+  const config = read('next.config.js');
+  for (const w of [1440, 1920, 2560, 2880, 3840]) assert.match(config, new RegExp(`\\b${w}\\b`));
+});
+
+test('social previews are cut from the current masters', () => {
+  execFileSync(process.execPath, [
+    '--no-warnings',
+    '--import',
+    './scripts/register-sonar-loader.mjs',
+    'scripts/echo-social-images.mjs',
+    '--check',
+  ]);
 });

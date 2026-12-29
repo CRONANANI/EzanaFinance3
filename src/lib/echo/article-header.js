@@ -15,15 +15,10 @@
  * Because step 2 is the very same function the home calls, the header and
  * the home card always show the same picture.
  */
-import PUBLIC_IMAGES from '@/lib/echo/public-images.json';
+import { presentImage } from '@/lib/echo/images';
 import { withHomeImage } from '@/lib/echo/home-card-images';
 import { ARTICLE_SUBCATEGORY, sectionById } from '@/lib/echo/home-feed';
 
-const present = new Set(PUBLIC_IMAGES);
-/* Same rule as hub-cache.js: a local image missing from public/ becomes null,
-   remote URLs pass through. */
-const keep = (src) =>
-  typeof src === 'string' && src && (!src.startsWith('/') || present.has(src)) ? src : null;
 const POSITION = /^\d{1,3}% \d{1,3}%$/;
 
 const slugOf = (article) => article?.slug || article?.id || '';
@@ -31,11 +26,11 @@ const slugOf = (article) => article?.slug || article?.id || '';
 /** { src, alt, position } for the header image, or null for a text-only header. */
 export function articleHeaderImage(article) {
   if (!article) return null;
-  const heroSrc = keep(article.heroImage?.src);
+  const heroSrc = presentImage(article.heroImage?.src);
   const story = withHomeImage({
     id: slugOf(article),
-    image: heroSrc || keep(article.coverImage),
-    imageAlt: article.heroImage?.alt || '',
+    image: heroSrc || presentImage(article.coverImage),
+    imageAlt: (heroSrc && article.heroImage?.alt) || '',
     imagePosition:
       heroSrc && POSITION.test(article.heroImage?.position || '')
         ? article.heroImage.position
@@ -44,7 +39,9 @@ export function articleHeaderImage(article) {
   if (!story?.image) return null;
   return {
     src: story.image,
-    alt: story.imageAlt || article.heroImage?.alt || article.title || '',
+    /* heroImage.alt describes the hero; when a card photo stands in for a missing one, it would
+       describe a picture that is not there. */
+    alt: story.imageAlt || (heroSrc && article.heroImage?.alt) || article.title || '',
     position: story.imagePosition || null,
     /* 'stack' art (faces across the full width) shows uncropped at 16:9. */
     whole: story.imageLayout === 'stack',

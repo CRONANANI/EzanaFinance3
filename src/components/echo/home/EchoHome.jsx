@@ -19,16 +19,13 @@
  *   6. Footer
  * The masthead stays in the route.
  *
- * Image rule: no photo renders wider than 640px. Every image box has a fixed
- * aspect ratio, a max-width cap in echo-home.css and a `sizes` string that
- * matches the cap, so next/image never fetches or upscales past it. The ONE
- * exception is the full-bleed Article of the Month (HeroBleed): `fill`,
- * `sizes="100vw"`, `priority`. An inset hero (`imageInset`) or a hero without
- * a photo keeps the capped split/text-only Hero.
+ * Image rule: every picture is an EchoImage. Its box is set in echo-home.css and measured in
+ * lib/echo/images.js. Only the Article of the Month (HeroBleed) is wider than 640px; an inset
+ * hero (`imageInset`) or one without a photo keeps the capped split or text-only Hero.
  */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { EchoImage } from '@/components/echo/EchoImage';
 import { HOME_IMAGES_ENABLED } from '@/lib/echo/home-card-images';
 import { packTiles, TOP_STORIES } from '@/lib/echo/bento-layout';
 import { SECTIONS, REGIONS, RANGES, DEFAULT_FILTERS, emptyMessage } from '@/lib/echo/home-feed';
@@ -41,18 +38,6 @@ const SECTION_SHORT = Object.fromEntries(SECTIONS.map((s) => [s.id, s.short]));
 const OUR_NAMES = '__ours';
 
 /* `sizes` per image box; keep in step with the max-width caps in the CSS. */
-const SIZES = {
-  aotm: '(max-width: 640px) calc(100vw - 32px), (max-width: 1023px) 640px, 560px',
-  lead: '(max-width: 640px) calc(100vw - 32px), (max-width: 1023px) 320px, 384px',
-  standard: '(max-width: 640px) 96px, (max-width: 1023px) 240px, 300px',
-  river: '(max-width: 640px) calc(100vw - 32px), 360px',
-  teaser: '(max-width: 640px) 96px, 168px',
-  pick: '(max-width: 640px) 88px, 112px',
-  quad: '(max-width: 640px) 96px, 132px',
-  /* the single full-bleed exception */
-  bleed: '100vw',
-};
-
 /**
  * @param {object}   props
  * @param {object}   [props.hero]          { id, title, dek, kicker, section, date, mins, image, imageAlt, href }
@@ -373,31 +358,8 @@ function HeroBleed({ hero, options, month, onChange }) {
       className={`ech-hero ech-hero--photo${hero.imageLayout === 'stack' ? ' ech-hero--stack' : ''}`}
       aria-labelledby="ech-aotm-title"
     >
-      {/* The full-size photo is converted on its first request, which can take seconds. A small
-          copy sits under it, so the hero is never an empty panel in the meantime. */}
-      <div
-        className="ech-hero__media"
-        aria-hidden="true"
-        style={
-          hero.image.startsWith('/')
-            ? {
-                backgroundImage: `url("/_next/image?url=${encodeURIComponent(hero.image)}&w=640&q=75")`,
-                backgroundSize: 'cover',
-                backgroundPosition: hero.imagePosition || 'center',
-              }
-            : undefined
-        }
-      >
-        <Image
-          src={hero.image}
-          alt=""
-          fill
-          priority
-          sizes={SIZES.bleed}
-          quality={90}
-          style={{ objectFit: 'cover', objectPosition: hero.imagePosition || 'center' }}
-          unoptimized={/^https?:/.test(hero.image)}
-        />
+      <div className="ech-hero__media" aria-hidden="true">
+        <EchoImage placement="echo-hero" src={hero.image} position={hero.imagePosition} priority />
         <span className="ech-hero__scrim" />
       </div>
       {/* Kicker and Past picks: the hero's top right corner. */}
@@ -441,7 +403,7 @@ function Teasers({ stories, admin, onPhoto = false }) {
                 className="ech-teaser__img"
                 alt={s.imageAlt || ''}
                 position={s.imagePosition}
-                sizes={SIZES.teaser}
+                placement="thumbnail"
               />
             ) : null}
             <span className="ech-teaser__body">
@@ -518,7 +480,7 @@ function EditorsPicks({ stories, admin }) {
                   className="ech-pick__img"
                   alt={s.imageAlt || ''}
                   position={s.imagePosition}
-                  sizes={SIZES.pick}
+                  placement="thumbnail"
                 />
               ) : null}
               <span className="ech-pick__body">
@@ -575,7 +537,7 @@ function LeadStory({ story, admin }) {
             className="ech-lead__img"
             alt={story.imageAlt || ''}
             position={story.imagePosition}
-            sizes={SIZES.river}
+            placement="featured-card"
           />
         ) : null}
         <span className="ech-lead__body">
@@ -610,7 +572,7 @@ function StoryQuad({ stories, admin }) {
                 className="ech-quad__img"
                 alt={s.imageAlt || ''}
                 position={s.imagePosition}
-                sizes={SIZES.quad}
+                placement="thumbnail"
               />
             ) : null}
             <span className="ech-quad__body">
@@ -769,7 +731,7 @@ function Hero({ hero, options, month, onChange }) {
           className="ech-aotm__img"
           alt={hero.imageAlt || ''}
           position={hero.imagePosition}
-          sizes={SIZES.aotm}
+          placement="featured-card"
           eager
         />
       ) : null}
@@ -1147,7 +1109,7 @@ function Card({ tile, isAdmin, onArchive, archiving }) {
             className="ech-card__img"
             alt={s.imageAlt || ''}
             position={s.imagePosition}
-            sizes={kind === 'lead' ? SIZES.lead : SIZES.standard}
+            placement={kind === 'lead' ? 'featured-card' : 'article-card'}
           />
         ) : null}
         <span className="ech-card__body">
@@ -1250,28 +1212,12 @@ function ChartLegend({ series = [] }) {
   );
 }
 
-/* Article images go through next/image, so the optimiser serves AVIF/WebP at
-   the rendered size. The wrapper span carries the box (aspect ratio and
-   max-width cap); the image fills it, object-fit cover. Remote images skip
-   the optimiser so an unlisted host cannot break the page. */
-function Picture({ src, className, alt, eager = false, sizes, position = null }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [src]);
-  if (!src || failed)
-    return <span className={`${className} ech-img-fallback`} aria-hidden="true" />;
+/* The wrapper carries the box (aspect ratio and max-width cap); EchoImage fills it. */
+function Picture({ src, className, alt, eager = false, placement, position = null }) {
+  if (!src) return <span className={`${className} ech-img-fallback`} aria-hidden="true" />;
   return (
     <span className={`${className} ech-img-box`}>
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        sizes={sizes}
-        priority={eager}
-        quality={85}
-        style={position ? { objectPosition: position } : undefined}
-        unoptimized={/^https?:/.test(src)}
-        onError={() => setFailed(true)}
-      />
+      <EchoImage placement={placement} src={src} alt={alt} position={position} priority={eager} />
     </span>
   );
 }

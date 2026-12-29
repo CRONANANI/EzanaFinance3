@@ -9,6 +9,7 @@
  *                      set by editors. Dots only when more than one is featured.
  *   FeedFilterBar      the post filters and the sort menu
  */
+import { EchoImage } from '@/components/echo/EchoImage';
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import s from '@/app/(dashboard)/community/community.module.css';
@@ -228,8 +229,12 @@ export function FeaturedBanner() {
       </div>
       {item.image ? (
         <div className={s.cv3FeaturedMedia}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={item.image} alt={item.image_alt || ''} loading="lazy" decoding="async" />
+          <EchoImage
+            placement="community-hero"
+            src={item.image}
+            alt={item.image_alt || ''}
+            position={item.image_position}
+          />
         </div>
       ) : null}
     </section>

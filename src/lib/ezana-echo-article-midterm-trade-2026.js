@@ -53,10 +53,10 @@ export const midtermTrade2026 = {
   excerpt:
     'Eighty-four days from the November 2026 midterms, prediction markets price Democrats near 62% to take the House and Republicans near 71% to hold the Senate [VERIFY: Polymarket/Kalshi]. Congressional trade filings are running roughly 40% above their 2025 pace [VERIFY: Quiver Quantitative], and the sectors being bought are the ones divided government historically rewards.',
   heroImage: {
-    src: '/images/ezana-echo/midterm-trade-2026-hero.png',
-    alt: 'Illustration of the US Capitol dome split between red and blue, overlaid with a prediction-market price chart and a ballot box.',
+    src: '/images/ezana-echo/midterm-trade-2026-hero.jpg',
+    alt: 'A Kalshi billboard on a New York tower showing live Texas Senate odds, Talarico 65% and Paxton 35%, above street traffic.',
     caption:
-      'Editorial illustration. Chamber-control odds in this article are drawn from Polymarket and Kalshi event-contract pricing; congressional trading figures from STOCK Act disclosures as compiled by Quiver Quantitative.',
+      'A Kalshi billboard in New York. Chamber-control odds in this article are drawn from Polymarket and Kalshi event-contract pricing; congressional trading figures from STOCK Act disclosures as compiled by Quiver Quantitative.',
   },
   category: 'politics-policy',
   subcategory: 'Elections',
