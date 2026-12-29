@@ -8,7 +8,15 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const DIR = 'supabase/migrations';
-const LOCK = 'supabase/migrations.lock.json';
+/* One line for each file, as sha256sum writes it. Not JSON: a name beside a long checksum looks like a key to a scanner. */
+const LOCK = 'supabase/migrations.lock';
+const readLock = () =>
+  Object.fromEntries(
+    readFileSync(LOCK, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => l.split(/\s+/).reverse()),
+  );
 /* Two files each, from before this check. Which of the two ran first cannot be told from the name. */
 const TWICE = [
   '20260325120000',
@@ -73,7 +81,7 @@ const files = readdirSync(DIR)
 if (process.argv.includes('--lock')) {
   let lock = {};
   try {
-    lock = JSON.parse(readFileSync(LOCK, 'utf8'));
+    lock = readLock();
   } catch {
     /* the first time */
   }
@@ -85,11 +93,11 @@ if (process.argv.includes('--lock')) {
     process.exit(1);
   }
   for (const f of files) lock[f.name] ??= createHash('sha256').update(f.sql).digest('hex');
-  writeFileSync(LOCK, `${JSON.stringify(lock, null, 2)}\n`);
+  writeFileSync(LOCK, `${files.map((f) => `${lock[f.name]}  ${f.name}`).join('\n')}\n`);
   console.log(`✔ ${files.length} files`);
 } else {
   test('every migration file is as it was merged, numbered once, and in the lock', () => {
-    assert.deepEqual(faults(files, JSON.parse(readFileSync(LOCK, 'utf8'))), []);
+    assert.deepEqual(faults(files, readLock()), []);
   });
 
   test('a change, a removal, an old number and a silent delete are refused', () => {
