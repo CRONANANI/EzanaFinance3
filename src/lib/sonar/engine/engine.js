@@ -133,7 +133,10 @@ import {
 import { buildSensitivityPanel } from './sensitivity-panel';
 import { buildFilingPanels } from './filing-panels';
 import { buildComparePanels, companiesIn } from './compare-panels';
-import { FILED, withLinks } from '@/lib/sonar/scenario/ask';
+import { FILED, withLinks, withUniverse } from '@/lib/sonar/scenario/ask';
+import { universeAsk } from '@/lib/sonar/universe/ask';
+import { researchRecord } from '@/lib/sonar/learning/outcome-record';
+import { groupPanels } from './universe-panels';
 import { crossAsks } from '@/lib/sonar/cross/themes';
 import { attentionBesideSales } from '@/lib/sonar/cross/attention';
 import { crossPanels, readCrossPanels } from './cross-panels';
@@ -578,7 +581,25 @@ export async function runResearch(query, opts = {}) {
           ticker: equityTicker,
         })
       : [];
-  const forwardAsked = withLinks(ruledForward, crossed);
+  /* Phase VII-B: a question about a group of companies, named or not. A composed screen or comparison has its own
+     table, so beside one only what it cannot say is added. */
+  const mayGroup =
+    !evidenceOverride &&
+    depth !== 'quick' &&
+    !spec.memoKind &&
+    spec.format !== 'investment_memo' &&
+    ruled.primary !== 'definition';
+  const groupRead = mayGroup
+    ? universeAsk(spec.rawQuery || query, {
+        companies: named,
+        compares: Boolean(ruledForward?.asks.includes('compare_companies')),
+      })
+    : null;
+  const groupAsks = (groupRead?.asks || []).filter(
+    (a) => !composition || !['universe_comparison', 'universe_statistics'].includes(a),
+  );
+  const groupAsked = groupAsks.length ? { ...groupRead, asks: groupAsks } : null;
+  const forwardAsked = withUniverse(withLinks(ruledForward, crossed), groupAsked);
   /* The method the question asked for leads. It joins what the rules read and replaces nothing. */
   const reading = forwardAsked
     ? {
@@ -689,6 +710,23 @@ export async function runResearch(query, opts = {}) {
           admin,
           getOhlcv: getDailyOhlcv,
           now,
+          may: (source) =>
+            (!entitledDatasets ||
+              !SOURCE_DATASET[source] ||
+              entitledDatasets.includes(SOURCE_DATASET[source])) &&
+            (!allowed || allowed.has(source)),
+        }).catch(() => null)
+      : Promise.resolve(null);
+  const groupP =
+    !fixed && groupAsked
+      ? groupPanels({
+          admin,
+          asked: groupAsked,
+          companies: named,
+          scope,
+          depth,
+          now,
+          question: spec.rawQuery || query,
           may: (source) =>
             (!entitledDatasets ||
               !SOURCE_DATASET[source] ||
@@ -1349,8 +1387,8 @@ export async function runResearch(query, opts = {}) {
     ]);
     if (factorTimer) clearTimeout(factorTimer);
     /* A filing not read before can take a few seconds. */
-    const [filings, others, crossRead] = await Promise.all(
-      [filedP, othersP, crossP].map((p) =>
+    const [filings, others, crossRead, group] = await Promise.all(
+      [filedP, othersP, crossP, groupP].map((p) =>
         bounded(p, Math.max(0, Math.min(4500, left()))).catch(() => null),
       ),
     );
@@ -1378,6 +1416,7 @@ export async function runResearch(query, opts = {}) {
       valuation,
       factors,
       others: others || undefined,
+      group,
       ticker: equityTicker,
       name: resolution?.company?.name || null,
       question: spec.rawQuery || query,
@@ -2085,6 +2124,12 @@ export async function runResearch(query, opts = {}) {
     ].filter(Boolean),
     corrections: [...new Set((corrected || []).map((c) => c?.rule || 'figure_meaning'))],
   };
+  /* The same in one shape for reviewed learning, as telemetry until the run is stored and its scope is known. */
+  phase1.plan.outcome.record = researchRecord({
+    plan: phase1.plan,
+    outcome: phase1.plan.outcome,
+    forward,
+  });
   /* The rendered text passes the existing grounding guard too. */
   const brief = await enforceGrounding(
     memo ? renderMemoBrief(report) : renderBrief(report),

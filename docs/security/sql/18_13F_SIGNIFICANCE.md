@@ -1,6 +1,6 @@
 # SQL 18: which managers are missing from a 13F quarter, and how much they held
 
-**Status: run on production by the owner on December 29, 2026, before 04:12 UTC.** The function is in place, for the server only. Tested on a local database (`npm run test:sonar-cross`).
+**Status: approved. Whether it has run is read from the database (Check) and kept in the private notes.** Tested on a local database (`npm run test:sonar-cross`).
 It adds one read-only function. No row is changed.
 
 A quarter can have 98% of its filings and still miss a manager that holds a tenth of everything. Counting filings does not

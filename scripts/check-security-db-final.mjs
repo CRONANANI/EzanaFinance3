@@ -21,6 +21,8 @@ import './check-filing-states.mjs';
 import './check-filing-facts.mjs';
 /* SQL 17 (figures as first reported) and SQL 18 (which 13F managers are missing). */
 import './check-sonar-cross.mjs';
+/* SQL 19. */
+import './check-sonar-universe.mjs';
 
 const at = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const blocks = (file, head) => {

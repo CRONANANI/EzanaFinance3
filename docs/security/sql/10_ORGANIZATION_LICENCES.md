@@ -1,7 +1,6 @@
 # SQL 10: what a council's licence includes
 
-**Status: run on production December 28, 2026, 16:14 UTC**, with the owner's permission. The check gave the
-expected `0`, `f`, `f`, `t`. No licence is entered. Tested on a local database
+**Status: approved. Whether it has run is read from the database (Check) and kept in the private notes.** Tested on a local database
 (`npm run test:sonar-entitlement-scope`). Needs nothing from the other files.
 
 ## Why

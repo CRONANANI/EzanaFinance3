@@ -75,6 +75,8 @@ test('every capability names only sources that run, are public, and views that e
     assert.ok(OBJECTIVES[c.objective], `${c.id}: ${c.objective}`);
     /* A forward-looking method is chosen by rules, so it has nothing for the meaning match to compare. */
     if (c.forward) assert.equal(CAPABILITY_OF[c.run], c.id);
+    /* One recognised by rule says what it establishes, and never enters the calibrated match. */
+    else if (c.byRule) assert.ok(c.establishes && !c.describes.length, c.id);
     else assert.ok(c.describes.length, c.id);
   }
   for (const ids of Object.values(DEFAULTS))

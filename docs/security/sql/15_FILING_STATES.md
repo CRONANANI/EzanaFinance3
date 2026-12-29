@@ -1,6 +1,6 @@
 # SQL 15: every 13F filing has a state, and a quarter's count is honest
 
-**Status: run on production by the owner on December 29, 2026, about 03:10 UTC.** The state columns are in place. Tested on a local database (`npm run test:filing-states`).
+**Status: approved. Whether it has run is read from the database (Check) and kept in the private notes.** Tested on a local database (`npm run test:filing-states`).
 It adds columns and replaces one read-only function. No row is removed and no holding is changed.
 
 ## Why

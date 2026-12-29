@@ -5,7 +5,7 @@
  */
 import { getSubmissions } from '@/lib/sec-edgar';
 import { cikOf, spellings } from './sources-corporate';
-import { matchSummary, namesOf, successionLinks } from '@/lib/sonar/entities/timeline';
+import { matchSummary, namesOf, openDeals, successionLinks } from '@/lib/sonar/entities/timeline';
 import { disclosureStudy } from '@/lib/sonar/cross/disclosures';
 
 const DAY = 864e5;
@@ -136,6 +136,7 @@ export function crossPanels(read, { ticker, events = [], awards = [] }) {
       ? {
           entity: {
             links: read.links,
+            deals: openDeals(events),
             awards: {
               total: awards.length,
               ...matchSummary(awards, read.links, { name: 'recipient', date: 'date' }),

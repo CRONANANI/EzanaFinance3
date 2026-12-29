@@ -5,41 +5,21 @@ what it says about that, and stop at the conclusion the records allow.
 
 ## 1. Where things stand
 
-| Kind                               | State                                                                                                      |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Implemented code                   | Everything in sections 4 to 9                                                                              |
-| Deployed production infrastructure | SQL 7, 11, 12, 14, 15, 16, 17 and 18                                                                       |
-| Populated datasets                 | Politician returns, acquisitions and software costs. The rest is still loading (section 3)                 |
-| Descriptive research               | Seven links between datasets                                                                               |
-| Historical research                | Sensitivity to rates, the dollar, oil and inflation. Returns after disclosed trades, one company at a time |
-| Exploratory relationships          | Three registered studies that cannot run yet, each with what stops it                                      |
-| Validated predictive capabilities  | **None**                                                                                                   |
+| Kind                              | State                                                                                                      |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Implemented code                  | Everything in sections 4 to 9                                                                              |
+| Descriptive research              | Seven links between datasets                                                                               |
+| Historical research               | Sensitivity to rates, the dollar, oil and inflation. Returns after disclosed trades, one company at a time |
+| Exploratory relationships         | Three registered studies that cannot run yet, each with what stops it                                      |
+| Validated predictive capabilities | **None**                                                                                                   |
 
 ## 2. Database
 
-Read from production on December 29, about 04:15 UTC.
-
-| File                          | State                                                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| SQL 7, Part B, step 2         | Finished in 10 runs. No table is left, and every value of its check is as expected                            |
-| SQL 11, 12, 14, 15, 16        | In place. The owner ran them in the Supabase editor, and the columns, functions and tables were checked after |
-| SQL 13, emailed sign-in codes | Belongs to the sign-in work, not to Sonar. Not run, and waiting for the owner there                           |
-| SQL 17, first reported values | In place. The owner ran it, and its check passed                                                              |
-| SQL 18, 13F significance      | In place. The owner ran it, and its check passed                                                              |
+SQL 7, 11, 12, 14 to 18 in `docs/security/sql/`. Which have run is kept in the private notes (`docs/security/PUBLIC_AND_PRIVATE.md`).
 
 ## 3. Ingestion
 
-Read on December 29, about 04:15 UTC.
-
-| Data                            | What had stopped it                  | Progress                                                                   |
-| ------------------------------- | ------------------------------------ | -------------------------------------------------------------------------- |
-| Politician returns              | An id that did not fit its column    | **Loaded.** 219 members and 16,195 closed trades                           |
-| Acquisitions and software costs | Scheduled at minutes that never came | **Loaded.** 38 of 38 parts, 12,844 figures                                 |
-| Financing, dividends, buybacks  | The same                             | Not started on record. Every 6 hours                                       |
-| Politician performance          | A list the supplier withdrew         | Empty. Weekly, Mondays                                                     |
-| 13F quarters of 2026 and 2025   | Empty filings that blocked the check | Finding filings: 1,190 of 1,662 managers looked up. No quarter is complete |
-| Guidance, debt and segments     | No tables                            | Empty. The last run came before SQL 16. Next at 09:00 UTC                  |
-| Results as first reported       | Did not exist                        | Empty. First run at 06:00 UTC                                              |
+How far each load has got is kept in the private notes, and read from `GET /api/admin/sonar/readiness`.
 
 **Scheduling.** A test plays every dispatched job through a year of the dispatcher's own runs and fails for one that can never be
 due. It also checks that every scheduled path has a route and a date that exists. No other broken job was found.
@@ -47,7 +27,7 @@ due. It also checks that every scheduled path has a route and a date that exists
 **13F.** A quarter now also says how many of last quarter's managers were read, what share of its reported value they held, and
 which of the largest are missing (SQL 18). A quarter missing managers with more than 3% of that value is not called whole, however
 many filings were read. The share is an estimate: a manager may have closed. It is ignored while the quarter before is itself less than
-half loaded, as it is for June 2026, where only 76 managers are on file for March.
+half loaded.
 
 **Capitol notifications.** Rebuilt on Ezana's own records. Only trades disclosed in the last five days and stored in the last three
 count, so a backfill sends nothing. They go only to people who follow the ticker and kept the notification on. **Delivery is off**
@@ -135,15 +115,7 @@ A plan without a dataset gets no link that rests on it, in a new answer or a sav
 - How many trades it takes to say anything is 30 separate days, which few companies have.
 - The filing readers from Phase VI-B have not been checked against live filings.
 
-## 11. Decisions for the owner
-
-1. Whether SQL 13, emailed sign-in codes, should run. It belongs to the sign-in work.
-2. Whether Capitol notifications may be sent.
-3. Spending limits, and whether testers may use Stage C.
-4. Which datasets a council licence includes.
-5. Whether figures from paid sources may appear in public links.
-
-## 12. Files
+## 11. Files
 
 - **Links:** `src/lib/sonar/cross/`, `engine/cross-panels.js`, `entities/timeline.js`
 - **Studies:** `signals/studies.js`, `cross/stats.js`, `cross/disclosures.js`, `cross/attention.js`

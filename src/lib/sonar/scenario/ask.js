@@ -31,6 +31,7 @@ export const MODES = {
   statistical_relationship: 'How it has moved with something else',
   thesis_evaluation: 'What would prove a view wrong',
   cross_dataset: 'How records from different places relate',
+  group_research: 'About a group of companies',
 };
 
 /* A figure that would change. */
@@ -233,6 +234,12 @@ export const CAPABILITY_OF = {
   cross_geography: 'link_geography',
   cross_consumer: 'link_consumer',
   cross_events: 'link_events',
+  universe_comparison: 'universe_comparison',
+  universe_statistics: 'industry_statistics',
+  universe_relationship: 'group_relationship',
+  financial_divergence: 'financial_divergence',
+  shared_dependencies: 'shared_dependencies',
+  research_discovery: 'research_discovery',
 };
 /* Read from the company's own documents (engine/filing-panels.js). */
 export const FILED = {
@@ -353,6 +360,12 @@ export function forwardAsk(question, { company = null, companies = 1 } = {}) {
  * leads; the methods found by rule stay beside it.
  */
 export function withLinks(ask, links) {
+  return leadWith(ask, links, 'cross_dataset');
+}
+/** The same for a question about a group of companies (universe/ask.js). */
+export const withUniverse = (ask, group) => leadWith(ask, group?.asks, 'group_research');
+
+function leadWith(ask, links, mode) {
   if (!links?.length) return ask;
   const base = ask || {
     version: ASK_VERSION,
@@ -369,7 +382,7 @@ export function withLinks(ask, links) {
   const asks = all.slice(0, 3);
   return {
     ...base,
-    modes: [...new Set([...base.modes, 'cross_dataset'])],
+    modes: [...new Set([...base.modes, mode])],
     asks,
     left: [...base.left, ...all.slice(3)],
     capabilities: asks.map((a) => CAPABILITY_OF[a]),

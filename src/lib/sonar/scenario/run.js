@@ -26,6 +26,16 @@ import { segmentScenarioStudy, segmentStudy } from './segments.js';
 import { rollingStudy, sensitivityStudy, stabilityStudy } from './sensitivity.js';
 import { thesisStudy } from './thesis.js';
 import { NO_SIGNAL, validatedSignals } from '../signals/registry.js';
+import { UNIVERSE_ASKS } from '../universe/ask.js';
+import {
+  comparisonStudy,
+  coverageStudy,
+  dependencyStudy,
+  discoveryStudy,
+  divergenceStudy,
+  relationshipStudy,
+  statisticsStudies,
+} from '../universe/studies.js';
 
 export const FORWARD_SOURCE = 'scenario_step';
 
@@ -99,6 +109,32 @@ for (const { id } of THEMES)
       crossFigures(id, { panels, ticker, question }),
     ].filter(Boolean);
 
+/* A group of companies: read in batches (universe/read.js), so no company's own panels are needed. */
+const GROUP = {
+  universe_comparison: (g) => [comparisonStudy(g)],
+  /* A list of a few companies is not a group with a middle: each has its own column. */
+  universe_statistics: (g) =>
+    g.records.filter((r) => r.now).length <= 8 && !['industry', 'sector'].includes(g.universe.kind)
+      ? [comparisonStudy(g)]
+      : statisticsStudies(g),
+  universe_relationship: (g) => [relationshipStudy(g)],
+  financial_divergence: (g) => [divergenceStudy(g)],
+  shared_dependencies: (g) => [dependencyStudy(g)],
+  research_discovery: (g) => [discoveryStudy(g)],
+};
+for (const [id, make] of Object.entries(GROUP))
+  RUN[id] = ({ group, question }) =>
+    group?.records
+      ? make({ ...group, question })
+      : [
+          {
+            id,
+            title: UNIVERSE_ASKS[id],
+            status: 'none',
+            why: `${group?.why || 'The companies could not be read in time'}.`,
+          },
+        ];
+
 /**
  * @param {object} ask  ask.js forwardAsk()
  * @param {{ panels, valuation, factors, ticker, name, question }} q
@@ -115,6 +151,7 @@ export function runForward(
     others = { read: [], dropped: [] },
     readiness = [],
     now = new Date(),
+    group = null,
     ticker,
     name = null,
     question = '',
@@ -135,6 +172,7 @@ export function runForward(
         others,
         readiness,
         now,
+        group,
         ticker,
         question,
         ask,
@@ -153,6 +191,11 @@ export function runForward(
         studies.push({ ...s, sources: sourcesOfPanels(s.panels, panels) });
     }
   }
+  /* Which companies an answer about a group is about, after what it says of them. */
+  if (group?.records && studies.some((s) => GROUP[s.id] && s.status !== 'none')) {
+    const s = coverageStudy(group);
+    if (!checkStudy(s).length) studies.push({ ...s, sources: sourcesOfPanels(s.panels, panels) });
+  }
   if (!studies.length && !problems.length) return null;
   const used = new Set(studies.flatMap((s) => (s.assumptions || []).map((a) => a.of)));
   return {
@@ -166,9 +209,20 @@ export function runForward(
     left: problems.length ? ['One calculation did not pass its checks and is left out.'] : [],
     refused: refused(ask.said, used),
     problems: problems.slice(0, 8),
+    /* How much of a group was read. A private list is only that, with no count and no name. */
+    group: group?.universe ? groupOutcome(group) : null,
     signals: ask.forecast ? { validated: validatedSignals().length, text: NO_SIGNAL } : null,
   };
 }
+
+const groupOutcome = ({ universe: u, records, read }) => ({
+  kind: u.scope === 'public' ? u.kind : 'private_list',
+  read: u.scope === 'public' ? records.filter((r) => r.now).length : null,
+  eligible: u.scope === 'public' ? u.eligible : null,
+  unread: Object.entries(read || {})
+    .filter(([, v]) => v.why)
+    .map(([k]) => k),
+});
 
 const done = (f) => (f?.studies || []).filter((s) => s.status !== 'none');
 
@@ -278,6 +332,20 @@ export function forwardLines(f) {
     out.push(
       'Never suggest that a member of Congress knew, intended or did anything wrong. Returns are from the disclosure date and are not what the member earned.',
     );
+  if (ran.some((s) => GROUP[s.id] || s.id === 'universe_order')) {
+    out.push(
+      'Answer about the group and not company by company: the main conclusion, how the companies differ, what they share, what speaks against it, and what was not read. Name how many companies the figures rest on, and never speak for a whole industry when only part of it was read.',
+      'A federal commitment is not revenue, a manager who is missing has not sold, and a shared dependency is not an expected loss. Groups that overlap are not added up.',
+    );
+    if (has('financial_divergence'))
+      out.push(
+        'Say what moved apart, then what could explain it. Keep it unexplained where the evidence says so, and do not say that the market is wrong.',
+      );
+    if (has('research_discovery'))
+      out.push(
+        'Present each finding as something to look into, with its question. Do not score them or call one an opportunity.',
+      );
+  }
   if (has('company_comparison'))
     out.push(
       'Say how the companies differ under the same assumptions. Do not name a winner or a best investment.',

@@ -136,6 +136,38 @@ export const clientLinks = (rows) =>
     .filter(Boolean);
 
 /**
+ * Customers a company names in its own filings, from the day the filing said so. Nothing says when the business
+ * began, so a record from before is not tied.
+ */
+export const customerLinks = (ticker, rows) =>
+  (rows || [])
+    .filter((r) => r.kind === 'customer_concentration' && r.party)
+    .map((r) =>
+      entityLink({
+        from: r.party,
+        to: ticker,
+        type: 'customer',
+        evidence: 'filed',
+        start: r.filedAt,
+        source: r.url || null,
+      }),
+    )
+    .filter((l) => l?.start);
+/**
+ * Businesses bought or sold, by the day the SEC's list gives (Form 8-K item 2.01). The list has no name and does
+ * not say which of the two it was, so each stays open. An award to a business bought later is not the company's.
+ */
+export const openDeals = (events) =>
+  (events || [])
+    .filter((e) => (e.items || []).some((i) => i.item === '2.01'))
+    .map((e) => ({
+      date: e.eventDate || e.filedAt,
+      status: 'unresolved',
+      source: e.accession,
+      why: 'The filing list says that a purchase or sale closed, and not of what.',
+    }));
+
+/**
  * Ties one record to a company on its date.
  * @returns {{ status: 'matched'|'undated'|'outside_period'|'unmatched', link: object|null, why: string }}
  */

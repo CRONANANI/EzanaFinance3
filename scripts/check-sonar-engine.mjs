@@ -695,6 +695,41 @@ test('a forward question runs its method in the engine: panel, evidence and stor
       link.panel?.studies.some((x) => x.id === 'cross_procurement'),
       JSON.stringify(link.panel),
     );
+    /* Phase VII-B: a question about an industry names no company, and reads its companies in one go. */
+    const tables = [];
+    const rows = {
+      company_industry: Array.from({ length: 6 }, (_, i) => ({ ticker: `T${i}`, cik: `${i + 1}` })),
+      sec_fundamentals: Array.from({ length: 6 }, (_, i) =>
+        [2025, 2024].flatMap((y) =>
+          Object.entries({ revenue: 1e9 * (y - 2020 + i), operating_income: 1e8 * (i + 1) }).map(
+            ([concept, value]) => ({ ticker: `T${i}`, concept, value, period_end: `${y}-12-31` }),
+          ),
+        ),
+      ).flat(),
+    };
+    const from = admin.from;
+    admin.from = (t) => {
+      tables.push(t);
+      if (!rows[t]) return q;
+      const p = new Proxy(
+        {},
+        {
+          get: (_, key) => (key === 'then' ? (ok) => ok({ data: rows[t], error: null }) : () => p),
+        },
+      );
+      return p;
+    };
+    const chips = await ask('How do semiconductor companies compare on operating margins?');
+    admin.from = from;
+    assert.deepEqual(
+      chips.panel?.studies.map((x) => x.id),
+      ['universe_statistics', 'universe_coverage'],
+      JSON.stringify(chips.panel),
+    );
+    assert.match(chips.panel.studies[0].says, /6 of 6 companies/);
+    assert.ok(tables.filter((t) => t === 'sec_fundamentals').length <= 3, 'not one read a company');
+    const record = chips.run.methodology.plan.outcome.record;
+    assert.deepEqual([record.use, record.coverage.kind], ['telemetry', 'industry']);
     /* The state of each dataset goes with the run, as ids. */
     const kept = two.run.methodology.plan.outcome.readiness;
     assert.ok(kept.length && kept.every((r) => r.id && r.state));

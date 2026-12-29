@@ -355,7 +355,8 @@ async function run(request) {
     const end = async (q) => {
       const outcome = parseOutcome({ cover, attempts: f.parse_attempts || 0, ...q });
       states13f[outcome.parse_state] = (states13f[outcome.parse_state] || 0) + 1;
-      if (outcome.parse_state === 'retry' || outcome.parse_state === 'failed')
+      /* A filing that will be tried again is written down with its reason. It is not a failed run. */
+      if (outcome.parse_state === 'failed')
         errors.push(`13f ${f.accession_no}: ${outcome.parse_reason}`);
       await recordFiling(admin, f, cover, outcome);
     };
@@ -444,11 +445,16 @@ async function run(request) {
       filings13f += 1;
       holdingsRows += rows.length;
     } catch (e) {
-      errors.push(`13f ${f.accession_no}: ${e?.message || e}`);
+      console.warn(`[ingest-sec-holdings] 13f ${f.accession_no}: ${e?.message || e}`);
       // eslint-disable-next-line no-await-in-loop
-      await end({ table: 'unavailable' }).catch(() => {});
+      await end({ table: 'unavailable' }).catch((x) =>
+        errors.push(`13f ${f.accession_no}: ${x?.message || x}`),
+      );
     }
   }
+  /* One missing filing is one filing. When most cannot be read, the source is down, and that is a failure. */
+  if ((states13f.retry || 0) >= 3 && states13f.retry > filings13f)
+    errors.push(`13f: ${states13f.retry} filings could not be read and wait for another try`);
 
   // ── 13D/13G stakes: new filings first, then rows from an older parser ────
   const maxReparse = Math.min(Math.max(Number(searchParams.get('maxReparse') ?? 20) || 0, 0), 60);

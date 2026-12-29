@@ -170,6 +170,46 @@ export const FIGURES = {
     source: 'Daily prices and public economic series',
     limitation: 'Windows overlap, so the path is not a test.',
   }),
+  universe_comparison: F('The same figures for each company, last fiscal year', {
+    ...SHARE,
+    method: 'calculated',
+    limitation: 'Fiscal years do not end together.',
+  }),
+  universe_statistics: F('One figure over a group of companies', {
+    ...SHARE,
+    method: 'calculated',
+    limitation: 'The companies read, not every company in the industry.',
+  }),
+  universe_relationship: F('Order of companies on two figures, compared', {
+    unit: 'ratio',
+    method: 'estimated by rank correlation',
+    limitation: 'One year, and not a cause.',
+  }),
+  universe_order: F('A group in order of one figure', {
+    ...SHARE,
+    method: 'calculated',
+    limitation: 'One figure, not a judgement of the companies.',
+  }),
+  financial_divergence: F('Two figures of one company that moved apart', {
+    unit: 'finding',
+    method: 'calculated',
+    limitation: 'What moved, not why.',
+  }),
+  shared_dependencies: F('Something several companies depend on, with a record for each', {
+    unit: 'finding',
+    method: 'calculated',
+    source: 'Company filings and federal award records',
+    limitation: 'The groups overlap and are not added up.',
+  }),
+  research_discovery: F('A comparison that crossed a line set beforehand', {
+    unit: 'finding',
+    method: 'calculated',
+    limitation: 'Something to look into, not a reason to trade.',
+  }),
+  universe_coverage: F('Which companies were read, and by which rule', {
+    unit: 'company',
+    limitation: 'Membership is today’s.',
+  }),
   revenueYears: F('Revenue recognized in each fiscal year'),
   results: F('Latest reported results', {
     limitation:

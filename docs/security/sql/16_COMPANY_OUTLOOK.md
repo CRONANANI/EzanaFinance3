@@ -1,6 +1,6 @@
 # SQL 16: guidance, segments and debt read from company filings
 
-**Status: run on production by the owner on December 29, 2026, about 03:10 UTC.** The three tables are in place, closed to people. Tested on a local database (`npm run test:filing-facts`).
+**Status: approved. Whether it has run is read from the database (Check) and kept in the private notes.** Tested on a local database (`npm run test:filing-facts`).
 It adds three tables. Nothing that exists is changed. Only the server can read or write them.
 
 Until it runs, a question about one company reads the filings itself, which is slower and keeps nothing.

@@ -480,7 +480,7 @@ test('first reported figures: a restatement is a later version, and a past day d
     [
       [1, 100, 'original'],
       [2, 95, 'amended'],
-      [3, 97, 'restated'],
+      [3, 97, 'revised'],
     ],
   );
   const on = (d) => asKnownOn(v, d).map((r) => r.value);
