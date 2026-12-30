@@ -25,7 +25,6 @@ import { k } from '@/components/dashboard/kit';
 import own from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
 import { assetClassOf, buildDashboardData, fmtLongDate, greetingFor } from '@/lib/dashboard/derive';
 import {
-  DashboardActions,
   Greeting,
   HoldingsCard,
   MetricRow,
@@ -235,7 +234,7 @@ export default function DashboardPage() {
   return (
     <div className="ez-canvas">
       <div className={s.page}>
-        <div className={s.row1}>
+        <div className={s.board}>
           <section className={s.intro} aria-label="Portfolio summary">
             <Greeting
               firstName={firstNameOf(user)}
@@ -246,28 +245,8 @@ export default function DashboardPage() {
               loading={loading}
             />
             <MetricRow data={data} loading={holdingsLoading} />
-            <DashboardActions />
           </section>
-          <PerformanceCard
-            perf={perf}
-            range={range}
-            onRange={pickRange}
-            custom={custom}
-            onCustom={pickCustom}
-            mode={mode}
-          />
-        </div>
-        <div className={s.row2}>
-          <HoldingsCard
-            data={data}
-            loading={holdingsLoading}
-            error={linked && linkedHoldings.error && !linkedHoldings.data}
-            onRetry={linkedHoldings.reload}
-            range={range}
-            onRange={pickRange}
-            mode={mode}
-          />
-          <div className={s.insights}>
+          <div className={s.charts}>
             <OverviewCard
               data={data}
               loading={holdingsLoading}
@@ -277,9 +256,28 @@ export default function DashboardPage() {
               custom={custom}
               mode={mode}
             />
-            <SectorCard data={data} loading={holdingsLoading} />
-            <TransactionsCard data={data} loading={loading} mode={mode} />
+            <PerformanceCard
+              perf={perf}
+              range={range}
+              onRange={pickRange}
+              custom={custom}
+              onCustom={pickCustom}
+              mode={mode}
+            />
+            <div className={s.pair}>
+              <SectorCard data={data} loading={holdingsLoading} />
+              <TransactionsCard data={data} loading={loading} mode={mode} />
+            </div>
           </div>
+          <HoldingsCard
+            data={data}
+            loading={holdingsLoading}
+            error={linked && linkedHoldings.error && !linkedHoldings.data}
+            onRetry={linkedHoldings.reload}
+            range={range}
+            onRange={pickRange}
+            mode={mode}
+          />
         </div>
         <ProfitsCard data={data} loading={holdingsLoading} />
       </div>

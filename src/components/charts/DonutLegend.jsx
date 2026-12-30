@@ -11,9 +11,18 @@ const shade = (seg, i) => `ez-dl-${seg.neutral || `s${Math.min(i, 4)}`}`;
  * lights both.
  *   segments: [{ key, label, value, pct, valueText?, neutral?: 'other' | 'cash' }]
  *   centerLabel / centerValue: the middle of the ring at rest
+ *   size / stroke: the ring in px (112 and 14 beside a table; larger where it has the room)
  *   segmentValue(segment): the middle while a slice is lit
  */
-export function DonutLegend({ segments, centerLabel, centerValue, segmentValue, ariaLabel }) {
+export function DonutLegend({
+  size = 112,
+  stroke = 14,
+  segments,
+  centerLabel,
+  centerValue,
+  segmentValue,
+  ariaLabel,
+}) {
   const [active, setActive] = useState(null);
   const arcs = segments.map((x, i) => ({ ...x, className: shade(x, i) }));
   const list = segments.map((x) => `${x.label} ${x.valueText || `${x.pct}%`}`).join(', ');
@@ -22,8 +31,8 @@ export function DonutLegend({ segments, centerLabel, centerValue, segmentValue, 
       <EzDonut
         className="ez-dl__donut"
         segments={arcs}
-        size={112}
-        stroke={14}
+        size={size}
+        stroke={stroke}
         active={active}
         onActiveChange={setActive}
         ariaLabel={`${ariaLabel}: ${list}`}

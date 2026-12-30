@@ -252,6 +252,7 @@ function PolicyCol({ fund }) {
             value={value}
             autoComplete="off"
             spellCheck={false}
+            data-search-caret
             placeholder="Ticker, for example BTC"
             onChange={(e) => setValue(cleanTicker(e.target.value))}
           />

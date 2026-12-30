@@ -662,6 +662,13 @@ Everything else in this guide still applies: no nested boxes, text-only tabs and
 | Score on a scale       | `ScoreGauge` (`src/components/charts/`), always beside its number and label                                                     |
 | Contribution chart     | `ContributionBars` (`src/components/charts/`): losses run left of a shared zero line                                            |
 
+### The Dashboard's layout (owner's decision, December 30, 2026)
+
+- Left: greeting, four figures on one line, then My holdings with Trade, Deposit funds, Rebalance and View full portfolio on its heading line.
+- Right: Portfolio overview directly above the performance chart, then Sector distribution under the chart on its left edge and Recent transactions beside it.
+- The chart runs to the card's right edge, in line with the last legend figure and the account icon. Its figures are in the legend, so `endTag={false}`.
+- The account menu is solid. Nothing shows through it.
+
 ### 28.4 Tables
 
 - One figure per column. Never stack a price and a share count in one cell.

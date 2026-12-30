@@ -120,8 +120,6 @@ body:not(.light-mode) .ez-canvas {
   :is(
     .db-card-header,
     .db-hero-card-header,
-    .mock-card-header,
-    .mock-trade-panel-header,
     .crx-section-head,
     .crx-empty-panel-head,
     .cr-news-chain-header,

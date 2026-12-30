@@ -393,7 +393,26 @@ test('page wiring and token discipline', () => {
   assert.equal(left.indexOf('<PreTradeCards'), -1, 'the pre-trade cards left the left column');
   assert.match(chart, /hideTitle/, 'the chart can drop its title row');
   assert.doesNotMatch(sections, /Selected asset|SubjectSwitch/, 'no chart subject switch');
-  assert.match(sections, /<AssetList/, 'open positions are asset tiles');
+  /* Dec 30, 2026: the three tables are the Dashboard's, with nothing glossy, no grey heads and
+     no outline on Close, Build thesis, Buy or Sell. */
+  assert.doesNotMatch(sections, /<AssetList/, 'open positions are a table, not tiles');
+  assert.equal(sections.match(/<Table variant="finance"/g)?.length, 3);
+  for (const label of ['Shares', 'Avg. cost', 'Price', 'Day', 'Market value', 'Weight', 'P&L'])
+    assert.ok(sections.includes(`label: '${label}'`), `${label} has its own column`);
+  assert.match(
+    css,
+    /mock-pos-table tbody tr:is\(:hover, :focus-within\) \{\s*background: var\(--abtn-primary\);/,
+    'the hovered row is one flat green',
+  );
+  for (const [name, src] of [
+    ['sections', sections],
+    ['ticket', ticket],
+    ['pre-trade cards', pre],
+    ['thesis panel', panel],
+  ])
+    for (const tag of src.match(/<button\b(?:=>|[^>])*>/g) || [])
+      if (/mock-(btn|seg__btn|side__btn)/.test(tag))
+        assert.match(tag, /data-native-button/, `${name}: a skinned button would get an outline`);
   assert.match(pre, /Enter an order in the ticket to see its effect\./);
   const route = fs.readFileSync('src/app/api/portfolio/mock-value-series/route.js', 'utf8');
   assert.match(route, /benchmark'\) === '1'/, 'the series route takes benchmark=1');
@@ -457,7 +476,7 @@ test('page wiring and token discipline', () => {
   assert.match(tradesRoute, /getActiveThesisId/, 'the server stamps the active thesis');
   assert.match(
     sections,
-    /selected=\{selected === r\.symbol\}/,
+    /selected === r\.symbol \? 'is-selected'/,
     'the ticket row is marked selected',
   );
   assert.match(sections, /aria-pressed=\{side === id\}/, 'Gainers and Losers are a pressed toggle');
@@ -473,8 +492,7 @@ test('page wiring and token discipline', () => {
   );
   assert.match(page, /<ClosePositionModal/, 'Close is confirmed in a modal');
   assert.match(page, /<ResetPortfolioModal/, 'Reset is confirmed in a modal');
-  /* Nov 23, 2026: the positions are tiles, so the sort buttons carry their
-     state in their names ("Sort by Value, descending"). */
+  /* The sort buttons carry their state in their names ("Sort by Weight, descending"). */
   assert.match(
     sections,
     /Sort by \$\{c\.label\}\$\{on \? \(sort\.dir === 'asc' \? ', ascending' : ', descending'\) : ''\}/,

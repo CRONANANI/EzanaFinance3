@@ -150,6 +150,8 @@ function MeasureCard({ result, formatTick, settled }) {
  *   formatDate          (at) => string for the tooltip and readout, when it differs from the axis
  *   detail              (row, seriesKey) => string shown after the percentage in the tooltip,
  *                       e.g. the price behind it
+ *   endTag              false where the figure is already shown beside the chart: the lines then
+ *                       run to the chart's right edge instead of stopping at the pill's gutter
  *   interactive         false for an illustrative line: no dates between its ends, no tooltip,
  *                       no measuring and no ranges, so it never reads as price history
  */
@@ -172,6 +174,7 @@ export function PortfolioComparisonChart({
   showCustom = true,
   formatDate = formatTick,
   detail,
+  endTag = true,
 }) {
   const [dragStart, setDragStart] = useState(null);
   const [dragEnd, setDragEnd] = useState(null);
@@ -324,9 +327,10 @@ export function PortfolioComparisonChart({
                 data={data}
                 margin={{
                   top: 12,
-                  right: isNum(leadLast)
-                    ? Math.ceil(endTagWidth(formatSignedPct(leadLast))) + 10
-                    : 4,
+                  right:
+                    endTag && isNum(leadLast)
+                      ? Math.ceil(endTagWidth(formatSignedPct(leadLast))) + 10
+                      : 0,
                   left: 0,
                   bottom: 0,
                 }}
@@ -391,7 +395,7 @@ export function PortfolioComparisonChart({
                   />
                 ) : null}
                 <ReferenceLine y={0} stroke="var(--border-primary)" strokeDasharray="3 4" />
-                {isNum(leadLast) && (
+                {endTag && isNum(leadLast) && (
                   <ReferenceLine
                     y={leadLast}
                     stroke="transparent"
@@ -441,9 +445,6 @@ export function PortfolioComparisonChart({
           <div className="bs-cmp-state">{emptyText}</div>
         )}
       </div>
-      {interactive ? (
-        <p className="bs-cmp-hint">Drag across the chart to compare returns over any period.</p>
-      ) : null}
     </div>
   );
 }

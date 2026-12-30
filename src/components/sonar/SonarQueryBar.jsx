@@ -49,6 +49,7 @@ export function SonarQueryBar({
             type="text"
             value={value}
             onChange={(e) => onChange(e.target.value)}
+            data-search-caret
             placeholder="Try a person, a bank, a policy, a company, or a trend..."
             aria-label="Sonar query"
             maxLength={600}
@@ -94,6 +95,7 @@ export function SonarQueryBar({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        data-search-caret
         placeholder="Try a person, a bank, a policy, a ticker..."
         aria-label="Sonar query"
         maxLength={600}

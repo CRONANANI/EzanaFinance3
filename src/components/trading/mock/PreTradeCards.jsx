@@ -33,7 +33,6 @@ export function WhatIfCard({ projection }) {
   return (
     <section className="mock-card mock-pre" aria-labelledby="mock-pre-whatif-h">
       <header className="mock-card-header">
-        <i className="bi bi-calculator mock-card-icon" aria-hidden="true" />
         <h2 id="mock-pre-whatif-h" className="mock-card-title">
           What-if impact
         </h2>
@@ -99,7 +98,6 @@ export function RiskSnapshotCard({ risk, capAlert = null }) {
   return (
     <section className="mock-card mock-pre" aria-labelledby="mock-pre-risk-h">
       <header className="mock-card-header">
-        <i className="bi bi-shield-check mock-card-icon" aria-hidden="true" />
         <h2 id="mock-pre-risk-h" className="mock-card-title">
           Risk snapshot
         </h2>
@@ -189,7 +187,6 @@ export function ThesisAlignmentCard({ thesis, fit, clauses, onBuild }) {
   return (
     <section className="mock-card mock-pre" aria-labelledby="mock-pre-fit-h">
       <header className="mock-card-header">
-        <i className="bi bi-bullseye mock-card-icon" aria-hidden="true" />
         <h2 id="mock-pre-fit-h" className="mock-card-title">
           Thesis alignment
         </h2>
@@ -200,7 +197,7 @@ export function ThesisAlignmentCard({ thesis, fit, clauses, onBuild }) {
           className="mock-pre-emptystate"
           description="Build a thesis to see how each order lines up with it."
           action={
-            <button type="button" className="mock-btn" onClick={onBuild}>
+            <button type="button" data-native-button className="mock-btn" onClick={onBuild}>
               <i className="bi bi-plus-lg" aria-hidden="true" /> Build thesis
             </button>
           }

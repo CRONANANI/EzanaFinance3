@@ -257,6 +257,7 @@ export function MemberPicker({
         aria-controls={listId}
         aria-autocomplete="list"
         aria-label={placeholder}
+        data-search-caret
         placeholder={selected ? selected.name || placeholder : allLabel || placeholder}
         value={q}
         onFocus={() => setOpen(true)}

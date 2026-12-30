@@ -1210,22 +1210,42 @@ body.light-mode .ds-act--primary:hover {
   box-shadow: none !important;
   background-color: transparent !important;
 }
-.ds-search-input:placeholder-shown:not(:focus) {
-  background-image: linear-gradient(currentColor, currentColor);
-  background-origin: content-box;
-  background-repeat: no-repeat;
-  background-position: left center;
+/* Every search field in the app blinks (Dec 30 2026), whatever its component calls itself: a
+   native search input, one whose placeholder starts with "Search", or one marked
+   data-search-caret. The landing ping bar draws its own caret and has a blank placeholder. The
+   paint is !important because many components reset `background` on their input; the size is not,
+   or the animation could not change it. */
+:is(
+    .ds-search-input,
+    input[type='search'],
+    input[placeholder^='Search' i],
+    input[data-search-caret]
+  ):placeholder-shown:not(:focus, [placeholder=' ']) {
+  background-image: linear-gradient(currentColor, currentColor) !important;
+  background-origin: content-box !important;
+  background-repeat: no-repeat !important;
+  background-position: left center !important;
   background-size: 1.5px 1.15em;
   text-indent: 9px;
   animation: ds-search-caret 1.06s steps(1, end) infinite;
 }
 @keyframes ds-search-caret {
+  0%,
+  100% {
+    background-size: 1.5px 1.15em;
+  }
   50% {
     background-size: 0 1.15em;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ds-search-input:placeholder-shown:not(:focus) {
+  :is(
+      .ds-search-input,
+      input[type='search'],
+      input[placeholder^='Search' i],
+      input[data-search-caret]
+    ):placeholder-shown:not(:focus, [placeholder=' ']) {
+    background-size: 1.5px 1.15em !important;
     animation: none;
   }
 }
@@ -1983,5 +2003,52 @@ body.light-mode .ds-smetric__value.is-pos {
   }
   .ds-smetric__value {
     font-size: clamp(16px, 14cqi, 20px);
+  }
+}
+/* Plain strip (SummaryMetrics plain): figures on the page itself, no fill. */
+.ds-smetrics.ds-smetrics--plain {
+  /* A row whose figures differ in length sets --smetric-template. */
+  grid-template-columns: var(--smetric-template, repeat(var(--smetric-cols), minmax(0, 1fr)));
+  gap: 0;
+  container-type: inline-size;
+}
+.ds-smetrics--plain > .ds-smetric {
+  container-type: normal;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 0 12px 0 16px;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+.ds-smetrics--plain > .ds-smetric:first-child {
+  padding-left: 0;
+}
+.ds-smetrics--plain > .ds-smetric + .ds-smetric {
+  border-left: 1px solid color-mix(in srgb, var(--text-primary) 11%, transparent);
+}
+.ds-smetrics--plain .ds-smetric__label {
+  min-height: 24px;
+  justify-content: flex-start;
+  text-align: left;
+}
+.ds-smetrics--plain .ds-smetric__value {
+  justify-content: flex-start;
+  margin-top: 0;
+  /* From the row's width, so every figure in it is one size. */
+  font-size: clamp(15px, 2.9cqi, 20px);
+}
+@media (max-width: 767px) {
+  .ds-smetrics.ds-smetrics--plain {
+    --smetric-cols: 2;
+    row-gap: 20px;
+  }
+  .ds-smetrics--plain .ds-smetric__value {
+    font-size: clamp(15px, 5.4cqi, 20px);
+  }
+  .ds-smetrics--plain > .ds-smetric:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
   }
 }

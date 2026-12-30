@@ -948,7 +948,9 @@ function MockTradingPageInner() {
             label: 'Thesis note',
             render: (h) =>
               h.note ? (
-                <span className="mock-note-text">{h.note}</span>
+                <span className="mock-note-text" title={h.note}>
+                  {h.note}
+                </span>
               ) : (
                 <span className="mock-muted">None</span>
               ),
@@ -1025,14 +1027,12 @@ function MockTradingPageInner() {
           <PositionsCard
             rows={sortedPositions}
             total={positionRows.length}
-            allRows={positionRows}
             loading={portfolioLoading && positionRows.length === 0}
             sort={posSort}
             onSort={togglePosSort}
             filter={posFilter}
             onFilter={setPosFilter}
             selected={selectedSymbol}
-            cap={cap}
             capTone={thesis ? (r) => capStatus(r.weight, cap) : null}
             onSelect={(r) => selectAsset(r.symbol, r.name, r.type)}
             onClose={(r) => setCloseRow(r)}
@@ -1042,6 +1042,7 @@ function MockTradingPageInner() {
               <button
                 className="mock-btn mock-btn--sm"
                 type="button"
+                data-native-button
                 onClick={() => setResetModalOpen(true)}
               >
                 <i className="bi bi-arrow-counterclockwise" aria-hidden="true" /> Reset portfolio
@@ -1069,6 +1070,7 @@ function MockTradingPageInner() {
                   {user?.id ? (
                     <button
                       type="button"
+                      data-native-button
                       className="mock-btn mock-btn--sm"
                       onClick={exportCsv}
                       disabled={exporting}

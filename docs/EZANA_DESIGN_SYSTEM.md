@@ -98,7 +98,7 @@ Home's portfolio comparison (`PortfolioComparisonChart`) is the reference.
 - 52 to 56px rows, 40px header, a hairline between rows, no outer frame and no zebra stripes.
 - The first and last columns are flush with the text above.
 - Text left, figures right in tabular mono.
-- `<Table variant="finance">` with `TH` and `TD numeric`. On phones the table scrolls sideways inside its own area.
+- `<Table variant="finance">` with `TH` and `TD numeric`. The heading row sits on the page ground, never on grey. Mock Trading's positions, activity and movers use it too. On phones the table scrolls sideways inside its own area.
 
 ## 9. Metrics
 
@@ -128,6 +128,8 @@ The row of figures at the top of a dashboard is one component everywhere: `Summa
 | Loading    | `loading`, or `SummaryMetricsSkeleton` for the row. Same height, so nothing moves                       |
 | Long notes | A sentence goes in a line under the row, not in the tile. A stale-price warning is visible, not a hover |
 
+`plain` on `SummaryMetrics` drops the tile: figures on the page itself, left aligned, one size across the row, with a hairline between them. The Dashboard uses it for both of its rows (owner's decision, December 30, 2026). Use it where the row sits directly above a chart or a table that it belongs to.
+
 Variants: `icon`, `visual` (a small chart under the context) and `words` (the value is a phrase). Council pages use `OrgKpi`, a thin wrapper over the same component.
 
 Not summary metrics, and so not this component: the eight-figure grid inside Risk diagnostics, dense report strips in Quant Lab, clickable tiles that act as buttons (Global Empire), figures drawn over a map, and the ledger's strip on Home, which is the reference page.
@@ -136,6 +138,7 @@ Not summary metrics, and so not this component: the eight-figure grid inside Ris
 
 - Page search is `SearchCombo`: 40px tall, neutral 1px outline, `--radius-md`, visible focus.
 - Fields and selects keep their outline (`--border-input`). `EzDropdown` is the dropdown: 8px corners, no shadow, never a pill.
+- An empty search field shows a blinking line before its placeholder, on every page (December 30, 2026). The rule is in `src/components/ds/ds.css` and applies by itself to `type="search"` and to a placeholder that starts with "Search". Any other wording needs `data-search-caret` on the input. It holds still under reduced motion.
 - One search per page. It searches what the page is showing, and its placeholder says so. US Equities uses "Search company or ticker", "Search sectors or sector ETFs" and "Search portfolio holdings", one per view. A table on that page does not add a second search.
 - A row that holds a search and a view switch puts the field on the left margin and the switch on the right. The switch is outside the field.
 - A dropdown that says its own value ("Mock portfolio") needs no visible label beside it. It keeps an accessible name through `label`.

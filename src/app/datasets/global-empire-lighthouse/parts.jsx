@@ -266,6 +266,7 @@ export function CountryPicker({
         aria-activedescendant={showList && hits[at] ? `${id}-${hits[at].iso}` : undefined}
         autoComplete="off"
         spellCheck={false}
+        data-search-caret
         placeholder={value && open ? 'Type a country' : placeholder}
         value={open || !value ? text : chosen}
         onFocus={() => setOpen(true)}

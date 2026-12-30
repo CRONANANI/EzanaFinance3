@@ -1,26 +1,66 @@
 /* Dashboard (/home-dashboard): only what is particular to this page. The page, cards, metrics,
    controls and chart tokens are the shared kit (src/components/dashboard/kit). Tokens only. */
 
-/* ── Summary: greeting, metrics, actions ─────────────────────────── */
+/* ── The board: two columns that keep their own heights ──────────────
+   Left: greeting, the four key figures, My holdings. Right: the portfolio's figures, its chart,
+   then sectors and recent transactions. The markup runs greeting, right column, holdings, which
+   is also the order on a phone. */
 
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 32px 40px;
+  align-items: start;
+}
 .intro {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 24px;
   min-width: 0;
 }
+.charts {
+  grid-area: 1 / 2 / span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+}
+.holdings {
+  grid-area: 2 / 1;
+  container: holdings / inline-size;
+}
 .greet {
-  padding-block: 8px;
+  padding-block: 0;
+}
+/* Sectors start on the chart's left edge; transactions end on its right one. */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+/* The value is the longest figure, the count the shortest. */
+.overview {
+  --smetric-template: minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 0.9fr);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.txns {
-  grid-column: 1 / -1;
+/* The legend ends on the chart's right edge, beside the title or on a line of its own. */
+.performance > div:first-child > div,
+.performance :global(.ez-legend) {
+  flex: 1 1 auto;
+  justify-content: space-between;
 }
 
 .chartHold {
   display: flex;
-  height: 310px;
+  height: 340px;
 }
 
 .holdTable {
@@ -43,34 +83,6 @@
 }
 .txTable td {
   white-space: nowrap;
-}
-
-/* ── Portfolio overview ──────────────────────────────────────────── */
-
-.current {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.currentValue {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
-}
-.currentChange {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  font-weight: 600;
-}
-.overview dl {
-  margin-top: auto;
 }
 
 /* ── Total profits ───────────────────────────────────────────────── */
@@ -103,19 +115,47 @@
 
 /* ── Responsive ──────────────────────────────────────────────────── */
 
-@media (max-width: 1439px) {
-  .txns {
-    grid-column: auto;
+/* Where the column is too narrow for a company column, the ticker's tooltip still names it. */
+@container holdings (max-width: 719px) {
+  .holdTable :is(th, td):nth-child(2) {
+    display: none;
+  }
+  .holdTable {
+    min-width: 0;
   }
 }
-@media (max-width: 1099px) {
-  .txns {
-    grid-column: 1 / -1;
+/* The donut stands over its legend while the column is narrow, so both keep their size. */
+@media (max-width: 1599px) {
+  .sectors :global(.ez-dl) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+  .sectors :global(.ez-dl__donut) {
+    align-self: center;
+  }
+}
+@media (max-width: 1199px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .charts,
+  .holdings {
+    grid-area: auto;
+  }
+  .sectors :global(.ez-dl) {
+    flex-direction: row;
+    align-items: center;
   }
 }
 @media (max-width: 767px) {
+  .pair,
   .profitBody {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .overview {
+    --smetric-template: initial;
   }
   /* The ticker stays in view while the figures scroll under it. */
   .holdTable :is(th, td):first-child {
@@ -125,14 +165,7 @@
     padding-right: 12px;
     background: var(--bg-primary);
   }
-  .holdTable :is(th, td):nth-child(2) {
-    display: none;
-  }
   .holdTable {
     min-width: 580px;
   }
-}
-/* Two by two beside the chart. */
-.intro .keyMetrics {
-  --smetric-cols: 2;
 }

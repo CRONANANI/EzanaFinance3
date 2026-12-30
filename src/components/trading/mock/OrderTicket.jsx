@@ -134,7 +134,6 @@ export function OrderTicket({
   return (
     <section className="mock-trade-panel mock-ticket" aria-labelledby="mock-order-h">
       <header className="mock-trade-panel-header">
-        <i className="bi bi-graph-up-arrow mock-card-icon" aria-hidden="true" />
         <h2 id="mock-order-h" className="mock-card-title">
           Place order
         </h2>
@@ -177,12 +176,12 @@ export function OrderTicket({
         )}
       </div>
 
-      {/* Nov 23, 2026: compact ticket. Buy / Sell and the amount share one row
-          so the pre-trade cards fit under the ticket on first load. */}
+      {/* Dec 30, 2026: side, then amount, each the full width of the ticket. */}
       <div className="mock-order-row">
         <div className="mock-side" role="group" aria-label="Order side">
           <button
             type="button"
+            data-native-button
             className={`mock-side__btn is-buy${isBuy ? ' is-on' : ''}`}
             aria-pressed={isBuy}
             onClick={() => onSide('buy')}
@@ -191,6 +190,7 @@ export function OrderTicket({
           </button>
           <button
             type="button"
+            data-native-button
             className={`mock-side__btn is-sell${!isBuy ? ' is-on' : ''}`}
             aria-pressed={!isBuy}
             onClick={() => onSide('sell')}
