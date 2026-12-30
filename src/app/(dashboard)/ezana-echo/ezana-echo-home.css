@@ -501,11 +501,7 @@ body:has(.eth-root) .ezana-echo-container {
   z-index: 1;
   margin-top: calc(var(--eth-bleed, 100vw) * -0.05);
   padding-top: calc(var(--eth-bleed, 100vw) * 0.025);
-  background: linear-gradient(
-    180deg,
-    transparent 0,
-    black calc(var(--eth-bleed, 100vw) * 0.025)
-  );
+  background: linear-gradient(180deg, transparent 0, black calc(var(--eth-bleed, 100vw) * 0.025));
 }
 .eth-root .ech-hero--photo .ech-hero__title a {
   transition: color 160ms ease;
@@ -543,16 +539,15 @@ body:has(.eth-root) .ezana-echo-container {
 
 /* Region and time range share one line under the section filters and use
    the same look: plain text options, the selected one in green, no pills or
-   outlines. The line scrolls sideways if it ever runs out of room. */
+   outlines. If room runs out only the time range scrolls sideways: a scrolling
+   box clips what hangs below it, so it must never hold the region menu. */
 .eth-root .ech-filterbar .ech-controls__left {
   flex-wrap: nowrap;
   gap: 4px;
   max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.eth-root .ech-filterbar .ech-controls__left::-webkit-scrollbar {
-  display: none;
+.eth-root .ech-filterbar .ech-menu {
+  flex: none;
 }
 .eth-root .ech-filterbar .ech-menu__btn {
   height: 40px;
@@ -567,7 +562,13 @@ body:has(.eth-root) .ezana-echo-container {
 .eth-root .ech-filterbar .ech-menu__btn .bi-chevron-down {
   color: var(--emerald-text);
 }
+.eth-root .ech-filterbar .ech-seg--mono::-webkit-scrollbar {
+  display: none;
+}
 .eth-root .ech-filterbar .ech-seg--mono {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   flex-wrap: nowrap;
   gap: 4px;
   padding: 0;
@@ -670,11 +671,10 @@ body:has(.eth-root) .ezana-echo-container {
 }
 
 @media (max-width: 767px) {
-  /* "All" and the region menu start on the same left edge as the
-     "Editors' picks" heading: the first option of each row loses its
-     left inset. */
-  .eth-root .ech-filterbar > .ech-tabs .ech-seg__opt:first-child,
-  .eth-root .ech-filterbar .ech-menu__btn {
+  /* "All" starts on the same left edge as the "Editors' picks" heading, so it
+     loses its left inset. The region button is outlined: its edge is on that
+     line and its label keeps the inset. */
+  .eth-root .ech-filterbar > .ech-tabs .ech-seg__opt:first-child {
     padding-left: 0;
   }
 
@@ -783,8 +783,14 @@ body:has(.eth-root) .ezana-echo-container {
    the filters and the story pictures below. EchoHomeClient publishes the
    column's edges; until it has, the older viewport-based padding applies. */
 .eth-root .ech-hero.ech-hero--photo .ech-hero__inner {
-  padding-left: var(--eth-col-left, max(48px, calc((100vw - var(--app-shell-max, 1600px)) / 2 + 24px)));
-  padding-right: var(--eth-col-right, max(48px, calc((100vw - var(--app-shell-max, 1600px)) / 2 + 24px)));
+  padding-left: var(
+    --eth-col-left,
+    max(48px, calc((100vw - var(--app-shell-max, 1600px)) / 2 + 24px))
+  );
+  padding-right: var(
+    --eth-col-right,
+    max(48px, calc((100vw - var(--app-shell-max, 1600px)) / 2 + 24px))
+  );
 }
 .eth-root .ech-hero.ech-hero--photo.ech-hero--stack .ech-hero__top {
   right: var(--eth-col-right, 28px);

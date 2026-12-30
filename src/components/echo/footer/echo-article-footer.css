@@ -562,31 +562,23 @@ body.light-mode .echo-slider-cast-btn:hover {
 
 /* ── Comments section ─────────────────────────────────────────── */
 
-.echo-footer-comments {
-  margin-top: 28px;
-}
-
 .echo-comments-list {
-  margin-top: 14px; /* was 24px */
+  margin-top: 24px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
 
 .echo-comments-item {
-  padding: 10px 0; /* was 16px */
-  border-bottom: 1px solid var(--border-primary);
-}
-
-.echo-comments-item:last-child {
-  border-bottom: none;
+  padding: 16px 0;
+  border-top: 1px solid var(--border-secondary);
 }
 
 .echo-comments-item-meta {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 9.5px; /* was 12px */
+  font-size: 13px;
+  line-height: 20px;
   color: var(--text-muted);
   margin-bottom: 4px;
 }
@@ -601,9 +593,8 @@ body.light-mode .echo-slider-cast-btn:hover {
 }
 
 .echo-comments-item-body {
-  font-family: var(--echo-font-serif);
-  font-size: 10.5px; /* was 16px */
-  line-height: 1.5; /* was 1.55 */
+  font-size: 15px;
+  line-height: 1.6;
   color: var(--text-primary);
   white-space: pre-wrap;
 }

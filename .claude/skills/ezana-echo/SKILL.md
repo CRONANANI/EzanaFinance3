@@ -38,14 +38,14 @@ work. `peter-thiel-worldview-2026` is frozen.
 
 ## Components you get, and must not rebuild
 
-| Need                                    | Block or field                  | Behaviour                                                                                                                                                                                   |
-| --------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bring out one number                    | `callout`                       | White, thin emerald top line                                                                                                                                                                |
-| Explain a term                          | `[[kw:id]]text[[/kw]]`          | Glossy emerald card (the pricing page's Advanced card) with bone text and no white boxes inside, under Contents, with a 3 second shimmer; a bottom sheet on small screens; Escape closes it |
-| Send readers to the app                 | `cta-callout`                   | Transparent, no outline, one button. Never bypass sign-in or show protected data                                                                                                            |
-| Compare names that need explaining      | `dossier-bars`, `dossier-table` | One dossier area under the whole chart (under its own row in a table)                                                                                                                       |
-| Place the story                         | `globeRail`                     | Transparent, bold place name, black text                                                                                                                                                    |
-| Newsletter, responses, related articles | automatic                       | Fields are transparent, ring on focus, outline breathes only while typing                                                                                                                   |
+| Need                                   | Block or field                  | Behaviour                                                                                                                                                                                                                                                            |
+| -------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bring out one number                   | `callout`                       | White, thin emerald top line                                                                                                                                                                                                                                         |
+| Explain a term                         | `[[kw:id]]text[[/kw]]`          | Glossy emerald card (the pricing page's Advanced card) with bone text and no white boxes inside, under Contents, with a 3 second shimmer; a bottom sheet on small screens; Escape closes it                                                                          |
+| Send readers to the app                | `cta-callout`                   | Transparent, no outline, one button. Never bypass sign-in or show protected data                                                                                                                                                                                     |
+| Compare names that need explaining     | `dossier-bars`, `dossier-table` | One dossier area under the whole chart (under its own row in a table)                                                                                                                                                                                                |
+| Place the story                        | `globeRail`                     | Transparent, bold place name, black text                                                                                                                                                                                                                             |
+| Newsletter, comments, related articles | automatic                       | One layout: hairline, 20px heading, one line of text, no avatar or indent. Text and field lines start on the article's left margin, buttons end on its right edge. Fields have no box, only a hairline under them; ring on focus, outline breathes only while typing |
 
 ## Editorial Image Quality, Resolution and Responsive Delivery Standards
 
@@ -123,6 +123,9 @@ npm run echo:figure -- --list
 - Never two scales for one unit, a donut of more than six parts, a line through names, or two figures
   that show the same numbers.
 - Legacy `chart`, `africa-map` and `network-pie` are never used in a new article.
+- In `stage-boards` (e.g. FIG. 2 of the tokenization article) the stage name, such as "Depository (now)", sits on its own
+  line and its explanation starts on the line below. The component does this; write `label` and `note` separately and never
+  repeat the name inside the note.
 - Spacing is part of the figure. Each text stays inside its own column, items in a row share one top
   line, signs (`×`, `→`) sit midway between what they join, and wrapped lines have a line height of 1.3
   to 1.55. A name never sits on a line, and a drawing has no empty band. After changing a figure

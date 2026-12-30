@@ -372,3 +372,21 @@ test('railOrder keeps the lead pick first even when it is a hero teaser', () => 
   /* Never a duplicate. */
   assert.equal(EP.railOrder([s('a')], [s('a'), s('b')], 'b').length, 2);
 });
+
+/* ── Region menu (Dec 30 2026) ──────────────────────────────────────────── */
+
+test('the row that holds the region menu never scrolls, so the menu is never clipped', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const f of [
+    'src/app/(dashboard)/ezana-echo/ezana-echo-home.css',
+    'src/components/echo/home/echo-home.css',
+  ]) {
+    const css = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    );
+    for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+      if (/\.ech-(controls__left|controls|filterbar)\s*(,|$)/.test(sel.trim()))
+        assert.doesNotMatch(body, /overflow/, `${f}: ${sel.trim()}`);
+  }
+});

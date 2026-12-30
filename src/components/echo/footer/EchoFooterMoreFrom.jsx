@@ -11,7 +11,6 @@ export function EchoFooterMoreFrom({ author }) {
   const [error, setError] = useState('');
   const id = useId();
 
-  const initial = author?.initial || (author?.name ? author.name.charAt(0).toUpperCase() : 'E');
   const firstName = author?.name ? author.name.split(' ')[0] : 'the team';
 
   const handleSubmit = async (e) => {
@@ -39,25 +38,22 @@ export function EchoFooterMoreFrom({ author }) {
 
   return (
     <section className="echo-footer-more-from">
-      <div className="echo-more-avatar" aria-hidden>
-        {initial}
-      </div>
-      <div>
-        <h4 className="echo-more-heading">More from {firstName}, every Friday and Monday.</h4>
-        <p className="echo-more-body">
-          The Ezana Echo. One markets read, written for people who&apos;d rather skip the noise.
-          Unsubscribe anytime.
-        </p>
+      <h2 className="echo-footer-heading">More from {firstName}, every Friday and Monday</h2>
+      <p className="echo-footer-lede">
+        The Ezana Echo. One markets read, written for people who&apos;d rather skip the noise.
+        Unsubscribe anytime.
+      </p>
 
-        {submitted ? (
-          <p className="echo-more-done" role="status">
-            <i className="bi bi-check2" aria-hidden /> You&apos;re in. Check your inbox to confirm.
-          </p>
-        ) : (
-          <form className="echo-more-form" onSubmit={handleSubmit}>
-            <label className="echo-field-label" htmlFor={id}>
-              Email address
-            </label>
+      {submitted ? (
+        <p className="echo-more-done" role="status">
+          <i className="bi bi-check2" aria-hidden /> You&apos;re in. Check your inbox to confirm.
+        </p>
+      ) : (
+        <form className="echo-more-form" onSubmit={handleSubmit}>
+          <label className="sr-only" htmlFor={id}>
+            Email address
+          </label>
+          <div className="echo-field-line">
             <EchoField
               id={id}
               type="email"
@@ -68,17 +64,17 @@ export function EchoFooterMoreFrom({ author }) {
               placeholder="your@email.com"
               required
             />
-            <ActionButton type="submit" variant="primary" disabled={submitting}>
-              {submitting ? 'Subscribing…' : 'Subscribe'}
-            </ActionButton>
-            {error ? (
-              <p className="echo-field-error" role="alert">
-                {error}
-              </p>
-            ) : null}
-          </form>
-        )}
-      </div>
+          </div>
+          <ActionButton type="submit" variant="primary" disabled={submitting}>
+            {submitting ? 'Subscribing…' : 'Subscribe'}
+          </ActionButton>
+          {error ? (
+            <p className="echo-field-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </form>
+      )}
     </section>
   );
 }

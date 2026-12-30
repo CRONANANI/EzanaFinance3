@@ -162,91 +162,82 @@
   line-height: 20px;
 }
 
-/* ── Newsletter ─────────────────────────────────────────────── */
-.echo-footer-more-from {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 16px;
+/* ── Newsletter and responses ─────────────────────────────────
+   Both open like Related articles: a hairline, then a heading on the article's left margin.
+   Text, field lines and buttons share that margin and the column's right edge; nothing is
+   indented and no field is boxed. */
+.echo-footer-more-from,
+.echo-footer-comments {
   margin-top: var(--echo-space-section);
+  padding-top: 32px;
+  border-top: 1px solid var(--border-secondary);
+  font-family: var(--font-sans);
   text-align: left;
 }
-.echo-more-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--emerald) 12%, transparent);
-  color: var(--emerald-text);
-  font-size: 16px;
-  font-weight: 700;
-}
-.echo-more-heading,
-.echo-comments-heading {
+.echo-footer-heading {
   margin: 0;
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.35;
 }
-.echo-more-body,
-.echo-comments-subhead {
-  margin: 4px 0 0;
+.echo-footer-lede {
+  margin: 6px 0 0;
   color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 14px;
   font-style: normal;
   line-height: 1.6;
 }
+/* One line under a field, margin to margin. The field's ring takes over on focus. */
+.echo-field-line {
+  min-width: 0;
+  border-bottom: 1px solid var(--border-primary);
+}
+.echo-field-line:focus-within {
+  border-bottom-color: transparent;
+}
+/* The words, not the field's padding, sit on the margin. */
+.echo-article-page .echo-field-line .echo-field.echo-field.echo-field {
+  width: calc(100% + 12px);
+  margin-left: -12px;
+}
 .echo-more-done {
-  margin: 12px 0 0;
+  margin: 20px 0 0;
   color: var(--emerald-text);
   font-size: 14px;
   font-weight: 600;
 }
 .echo-more-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  max-width: 480px;
-  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px 16px;
+  margin-top: 20px;
 }
-.echo-more-form .echo-field-label {
-  flex-basis: 100%;
-}
-.echo-more-form .echo-field {
-  flex: 1 1 220px;
-  width: auto;
-  margin-left: -12px; /* the text, not the padding, sits on the margin */
-}
-
-/* ── Responses ──────────────────────────────────────────────── */
-.echo-footer-comments {
-  margin-top: var(--echo-space-section);
+.echo-more-form .echo-field-error {
+  grid-column: 1 / -1;
 }
 .echo-comments-composer {
-  margin-top: 16px;
+  margin-top: 20px;
 }
 .echo-comments-composer .echo-field {
   min-height: 88px;
-  margin: 0 -12px;
-  width: calc(100% + 24px);
 }
 .echo-comments-composer-footer {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  margin-top: 8px;
+  gap: 16px;
+  margin-top: 16px;
 }
 .echo-comments-composer-meta {
+  min-width: 0;
   color: var(--text-muted);
   font-size: 13px;
+  line-height: 20px;
 }
 .echo-comments-composer-meta b {
   color: var(--text-primary);

@@ -102,32 +102,34 @@ export function EchoFooterComments({ articleId }) {
   return (
     <section className="echo-footer-comments" id="echo-comments">
       {termsModal}
-      <h3 className="echo-comments-heading">Comments</h3>
+      <h2 className="echo-footer-heading">Comments</h2>
       {comments.length === 0 ? (
-        <p className="echo-comments-subhead">
+        <p className="echo-footer-lede">
           No one&apos;s written in yet. The first thought is always the loudest.
         </p>
       ) : (
-        <p className="echo-comments-subhead">
+        <p className="echo-footer-lede">
           {comments.length} {comments.length === 1 ? 'reader has' : 'readers have'} weighed in.
         </p>
       )}
 
       <div className="echo-comments-composer">
-        <label className="echo-field-label" htmlFor={id}>
+        <label className="sr-only" htmlFor={id}>
           Your response
         </label>
-        <EchoField
-          as="textarea"
-          id={id}
-          ref={textareaRef}
-          invalid={Boolean(error)}
-          placeholder="Write a thoughtful response…"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          onKeyDown={handleKeyDown}
-          rows={3}
-        />
+        <div className="echo-field-line">
+          <EchoField
+            as="textarea"
+            id={id}
+            ref={textareaRef}
+            invalid={Boolean(error)}
+            placeholder="Write a thoughtful response…"
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            onKeyDown={handleKeyDown}
+            rows={3}
+          />
+        </div>
         {error ? (
           <p className="echo-field-error" role="alert">
             {error}

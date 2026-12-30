@@ -1729,7 +1729,10 @@
   font-size: 13px;
   line-height: 1.55;
 }
+/* The stage's name has its own line; its record starts on the next. */
 .echo-board-note strong {
+  display: block;
+  margin-bottom: 2px;
   color: var(--text-primary);
 }
 .echo-board-stats {
