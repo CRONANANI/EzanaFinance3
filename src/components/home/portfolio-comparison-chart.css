@@ -32,9 +32,9 @@
   gap: 8px;
   width: 100%;
 }
-/* Head (28) + gap + body (240) + gap + hint (18): what the loaded chart takes. */
+/* Head (28) + gap + body (240): what the loaded chart takes. */
 .bs-cmp--placeholder {
-  min-height: 302px;
+  min-height: 276px;
 }
 .bs-cmp-head {
   display: flex;
@@ -95,12 +95,6 @@
   justify-content: center;
   color: var(--bs-text-label);
   font-size: 13px;
-}
-.bs-cmp-hint {
-  margin: 0;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--bs-text-label);
 }
 
 /* The readout for a dragged window. It sits over the chart and lets the

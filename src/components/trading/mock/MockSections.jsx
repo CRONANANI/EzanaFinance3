@@ -14,7 +14,19 @@
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { AssetList, AssetRow, Button, Dropdown, MenuItem, Modal } from '@/components/ds';
+import {
+  AssetLogo,
+  Button,
+  Dropdown,
+  MenuItem,
+  Modal,
+  Table,
+  TBody,
+  TD,
+  TH,
+  THead,
+  TR,
+} from '@/components/ds';
 import {
   POSITION_FILTERS,
   fmtPct,
@@ -25,7 +37,6 @@ import {
   fmtUSD,
   normalizeMovers,
   signOf,
-  weightBarFill,
 } from '@/lib/trading/mock-ticket';
 
 const MockPortfolioChart = dynamic(() => import('@/components/trading/MockPortfolioChart'), {
@@ -72,19 +83,19 @@ export function PerformanceCard({ startingCash, top = null }) {
 /* Open positions                                                      */
 /* ------------------------------------------------------------------ */
 
-/* Nov 23, 2026: open positions as asset tiles (ds AssetRow), the same list
-   style as the Watchlist and the Dashboard. A sortable head shares the
-   tiles' columns: asset, weight (with the thesis-cap bar, shares and average
-   cost under it), market value over unrealized P&L, last price over the
-   day's change, and Close. Clicking a tile loads it into the order ticket. */
-const SORTS = [
-  { key: 'symbol', label: 'Asset', col: 'asset' },
-  { key: 'name', label: 'Company', col: 'asset' },
-  { key: 'weight', label: 'Weight', col: 'hold' },
-  { key: 'value', label: 'Value', col: 'value' },
-  { key: 'pnl', label: 'P&L', col: 'value' },
-  { key: 'current', label: 'Last', col: 'quote' },
-  { key: 'dayPct', label: 'Day', col: 'quote' },
+/* Dec 30, 2026: the Dashboard's holdings table (ds Table, finance), one figure to a column, so
+   each heading stands over its own figures. A heading sorts by its column. Clicking a row loads
+   the position into the order ticket. */
+const COLUMNS = [
+  { key: 'symbol', label: 'Ticker' },
+  { key: 'name', label: 'Company' },
+  { key: 'qty', label: 'Shares', numeric: true },
+  { key: 'avgCost', label: 'Avg. cost', numeric: true },
+  { key: 'current', label: 'Price', numeric: true },
+  { key: 'dayPct', label: 'Day', numeric: true },
+  { key: 'value', label: 'Market value', numeric: true },
+  { key: 'weight', label: 'Weight', numeric: true },
+  { key: 'pnl', label: 'P&L', numeric: true },
 ];
 
 function PosSort({ c, sort, onSort }) {
@@ -97,10 +108,12 @@ function PosSort({ c, sort, onSort }) {
       aria-label={`Sort by ${c.label}${on ? (sort.dir === 'asc' ? ', ascending' : ', descending') : ''}`}
     >
       {c.label}
-      <i
-        className={`bi ${on && sort.dir === 'asc' ? 'bi-caret-up-fill' : 'bi-caret-down-fill'}${on ? ' is-on' : ''}`}
-        aria-hidden="true"
-      />
+      {on ? (
+        <i
+          className={`bi ${sort.dir === 'asc' ? 'bi-caret-up-fill' : 'bi-caret-down-fill'}`}
+          aria-hidden="true"
+        />
+      ) : null}
     </button>
   );
 }
@@ -110,21 +123,17 @@ function PosSort({ c, sort, onSort }) {
  * total      the unfiltered count (the header count)
  * filter     'all' | 'winners' | 'losers'
  * selected   the ticker loaded in the order ticket (that row is highlighted)
- * cap        the active thesis cap (percent) or null; the weight bar is full
- *            at the cap, else at the largest weight
- * capTone    (row) => 'within' | 'nearing' | 'over', the bar's tone
+ * capTone    (row) => 'within' | 'nearing' | 'over' against the active thesis cap
  */
 export function PositionsCard({
   rows,
   total = rows.length,
-  allRows = rows,
   loading,
   sort,
   onSort,
   filter = 'all',
   onFilter,
   selected = null,
-  cap = null,
   capTone = null,
   onSelect,
   onClose,
@@ -136,7 +145,6 @@ export function PositionsCard({
   return (
     <section className="mock-card mock-positions" aria-labelledby="mock-pos-h">
       <header className="mock-card-header">
-        <i className="bi bi-briefcase mock-card-icon" aria-hidden="true" />
         <h2 id="mock-pos-h" className="mock-card-title">
           Open positions <span className="mock-count mock-num">({total})</span>
         </h2>
@@ -181,81 +189,108 @@ export function PositionsCard({
           No {filter === 'winners' ? 'winning' : 'losing'} positions right now.
         </p>
       ) : (
-        <div className="mock-pos">
-          <div className="mock-pos-head" role="group" aria-label="Sort open positions">
-            {['asset', 'hold', 'value', 'quote'].map((col) => (
-              <span key={col} className={`mock-pos-head__${col}`}>
-                {SORTS.filter((c) => c.col === col).map((c) => (
-                  <PosSort key={c.key} c={c} sort={sort} onSort={onSort} />
+        <div className="mock-table-scroll mock-pos-scroll">
+          <Table variant="finance" className="mock-pos-table">
+            <caption className="mock-sr">Open positions</caption>
+            <THead>
+              <TR>
+                {COLUMNS.map((c) => (
+                  <TH
+                    key={c.key}
+                    scope="col"
+                    numeric={c.numeric}
+                    aria-sort={
+                      sort.key === c.key
+                        ? sort.dir === 'asc'
+                          ? 'ascending'
+                          : 'descending'
+                        : undefined
+                    }
+                  >
+                    <PosSort c={c} sort={sort} onSort={onSort} />
+                  </TH>
                 ))}
-              </span>
-            ))}
-            <span className="mock-sr">Actions</span>
-          </div>
-          <AssetList className="mock-pos-list ds-asset-list--glossy" aria-label="Open positions">
-            {rows.map((r) => {
-              const dir = signOf(r.pnl);
-              const tone = capTone ? capTone(r) : 'within';
-              const fill = weightBarFill(r.weight, allRows, cap);
-              const company = r.name && r.name !== r.symbol ? r.name : 'N/A';
-              return (
-                <AssetRow
-                  key={r.symbol}
-                  className="mock-pos-row"
-                  ticker={r.symbol}
-                  name={company}
-                  logo={r.type === 'Crypto' || r.type === 'Commodity' ? null : undefined}
-                  selected={selected === r.symbol}
-                  onSelect={() => onSelect(r)}
-                  selectLabel={`Load ${r.symbol} into the order ticket`}
-                  trend={
-                    <span className="mock-pos-hold">
-                      <span className={`mock-weight is-${tone}`}>
-                        {tone !== 'within' ? (
-                          <i className="bi bi-exclamation-triangle" aria-hidden="true" />
-                        ) : null}
-                        <span className="mock-num">{fmtPct(r.weight)}</span>
-                        <span className="mock-wbar" aria-hidden="true">
-                          <span style={{ '--fill': fill }} />
+                <TH scope="col" numeric>
+                  Action
+                </TH>
+              </TR>
+            </THead>
+            <TBody>
+              {rows.map((r) => {
+                const tone = capTone ? capTone(r) : 'within';
+                const company = r.name && r.name !== r.symbol ? r.name : 'N/A';
+                return (
+                  <TR
+                    key={r.symbol}
+                    className={selected === r.symbol ? 'is-selected' : undefined}
+                    onClick={() => onSelect(r)}
+                  >
+                    <TD title={company}>
+                      <button
+                        type="button"
+                        className="mock-ticker"
+                        aria-label={`Load ${r.symbol} into the order ticket`}
+                        aria-pressed={selected === r.symbol}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelect(r);
+                        }}
+                      >
+                        <AssetLogo
+                          ticker={r.symbol}
+                          src={r.type === 'Crypto' || r.type === 'Commodity' ? null : undefined}
+                          size={28}
+                        />
+                        {r.symbol}
+                      </button>
+                    </TD>
+                    <TD className="mock-pos-company" title={company}>
+                      {company}
+                    </TD>
+                    <TD numeric>{fmtQty(r.qty)}</TD>
+                    <TD numeric>{fmtUSD(r.avgCost)}</TD>
+                    <TD numeric>{fmtUSD(r.currentPrice)}</TD>
+                    <TD numeric className={`mock-tone is-${signOf(r.dayPct)}`}>
+                      {fmtSignedPct(r.dayPct)}
+                    </TD>
+                    <TD numeric className="mock-strong">
+                      {fmtUSD(r.value)}
+                    </TD>
+                    <TD numeric className={`mock-weight is-${tone}`}>
+                      {tone !== 'within' ? (
+                        <i className="bi bi-exclamation-triangle" aria-hidden="true" />
+                      ) : null}
+                      {fmtPct(r.weight)}
+                      {tone !== 'within' ? (
+                        <span className="mock-sr">
+                          {tone === 'over' ? ', past the thesis cap' : ', nearing the thesis cap'}
                         </span>
-                        {tone !== 'within' ? (
-                          <span className="mock-sr">
-                            {tone === 'over' ? ', past the thesis cap' : ', nearing the thesis cap'}
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="mock-pos-sub mock-num">
-                        {fmtQty(r.qty)} sh · avg {fmtUSD(r.avgCost)}
-                      </span>
-                    </span>
-                  }
-                  meta={
-                    <span className="mock-pos-value">
-                      <span className="mock-num mock-strong">{fmtUSD(r.value)}</span>
-                      <span className={`mock-num mock-pl is-${dir}`}>
-                        <span className="mock-pos-pl-usd">{fmtSignedUSD(r.pnl)} </span>(
-                        {fmtSignedPct(r.pnlPct)})
-                      </span>
-                    </span>
-                  }
-                  price={fmtUSD(r.currentPrice)}
-                  change={r.dayPct}
-                  changeText={fmtSignedPct(r.dayPct)}
-                  actions={
-                    <button
-                      type="button"
-                      className="mock-btn mock-btn--sm"
-                      onClick={() => onClose(r)}
-                      disabled={pending}
-                      aria-label={`Close ${r.symbol} position`}
-                    >
-                      Close
-                    </button>
-                  }
-                />
-              );
-            })}
-          </AssetList>
+                      ) : null}
+                    </TD>
+                    <TD numeric className={`mock-pl is-${signOf(r.pnl)}`}>
+                      <span>{fmtSignedUSD(r.pnl)}</span>
+                      <span className="mock-pl__pct">{fmtSignedPct(r.pnlPct)}</span>
+                    </TD>
+                    <TD numeric>
+                      <button
+                        type="button"
+                        data-native-button
+                        className="mock-btn mock-btn--sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onClose(r);
+                        }}
+                        disabled={pending}
+                        aria-label={`Close ${r.symbol} position`}
+                      >
+                        Close
+                      </button>
+                    </TD>
+                  </TR>
+                );
+              })}
+            </TBody>
+          </Table>
         </div>
       )}
     </section>
@@ -283,7 +318,6 @@ export function ActivityCard({
   return (
     <section className="mock-card mock-activity" aria-labelledby="mock-act-h">
       <header className="mock-card-header">
-        <i className="bi bi-clock-history mock-card-icon" aria-hidden="true" />
         <h2 id="mock-act-h" className="mock-card-title">
           Activity and trade journal
         </h2>
@@ -296,64 +330,58 @@ export function ActivityCard({
       ) : (
         <>
           <div className="mock-table-scroll">
-            <table className="mock-table mock-table--journal">
+            <Table variant="finance" className="mock-act-table">
               <caption className="mock-sr">Trades, newest first</caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="is-left">
-                    Time (ET)
-                  </th>
-                  <th scope="col" className="is-left">
-                    Type
-                  </th>
-                  <th scope="col" className="is-left">
-                    Symbol
-                  </th>
-                  <th scope="col" className="is-left">
-                    Details
-                  </th>
-                  <th scope="col">Amount</th>
-                  <th scope="col" className="is-left">
-                    Position impact
-                  </th>
+              <THead>
+                <TR>
+                  <TH scope="col">Time (ET)</TH>
+                  <TH scope="col">Ticker</TH>
+                  <TH scope="col">Type</TH>
+                  <TH scope="col" numeric>
+                    Shares
+                  </TH>
+                  <TH scope="col" numeric>
+                    Price
+                  </TH>
+                  <TH scope="col" numeric>
+                    Amount
+                  </TH>
+                  <TH scope="col">Position impact</TH>
                   {columns.map((c) => (
-                    <th
-                      key={c.key}
-                      scope="col"
-                      className={c.align === 'right' ? undefined : 'is-left'}
-                    >
+                    <TH key={c.key} scope="col" numeric={c.align === 'right'}>
                       {c.label}
-                    </th>
+                    </TH>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TR>
+              </THead>
+              <TBody>
                 {list.map((h) => {
                   const buy = h.side === 'buy';
                   return (
-                    <tr key={h.id || `${h.ts}-${h.symbol}`}>
-                      <td className="is-left mock-num mock-soft">{fmtStampET(h.ts)}</td>
-                      <td className="is-left">
+                    <TR key={h.id || `${h.ts}-${h.symbol}`}>
+                      <TD>{fmtStampET(h.ts)}</TD>
+                      <TD className="mock-num mock-strong">{h.symbol}</TD>
+                      <TD>
                         <span className={`mock-badge ${buy ? 'is-up' : 'is-down'}`}>
                           {buy ? 'Buy' : 'Sell'}
                         </span>
-                      </td>
-                      <th scope="row" className="is-left mock-num mock-strong">
-                        {h.symbol}
-                      </th>
-                      <td className="is-left mock-soft mock-num">{h.details}</td>
-                      <td className="mock-num mock-strong">{fmtUSD(h.total)}</td>
-                      <td className="is-left mock-num mock-soft">{h.impactText}</td>
+                      </TD>
+                      <TD numeric>{fmtQty(h.qty)}</TD>
+                      <TD numeric>{fmtUSD(h.price)}</TD>
+                      <TD numeric className="mock-strong">
+                        {fmtUSD(h.total)}
+                      </TD>
+                      <TD>{h.impactText}</TD>
                       {columns.map((c) => (
-                        <td key={c.key} className={c.align === 'right' ? undefined : 'is-left'}>
+                        <TD key={c.key} numeric={c.align === 'right'}>
                           {c.render(h)}
-                        </td>
+                        </TD>
                       ))}
-                    </tr>
+                    </TR>
                   );
                 })}
-              </tbody>
-            </table>
+              </TBody>
+            </Table>
           </div>
           {rows.length > 5 ? (
             <button
@@ -399,7 +427,6 @@ export function MarketMoversCard({ onSelect }) {
   return (
     <section className="mock-card mock-movers" aria-labelledby="mock-mov-h">
       <header className="mock-card-header">
-        <i className="bi bi-bar-chart-line mock-card-icon" aria-hidden="true" />
         <h2 id="mock-mov-h" className="mock-card-title">
           Market movers
         </h2>
@@ -421,6 +448,7 @@ export function MarketMoversCard({ onSelect }) {
               <button
                 key={id}
                 type="button"
+                data-native-button
                 className={`mock-seg__btn${side === id ? ' is-on' : ''}`}
                 aria-pressed={side === id}
                 onClick={() => setSide(id)}
@@ -435,52 +463,52 @@ export function MarketMoversCard({ onSelect }) {
             </p>
           ) : (
             <div className="mock-table-scroll">
-              <table className="mock-table mock-table--movers">
+              <Table variant="finance" className="mock-mov-table">
                 <caption className="mock-sr">
                   Top {side === 'gainers' ? 'gainers' : 'losers'} today
                 </caption>
-                <thead>
-                  <tr>
-                    <th scope="col" className="is-left">
-                      Symbol
-                    </th>
-                    <th scope="col" className="is-left">
-                      Company
-                    </th>
-                    <th scope="col">Last</th>
-                    <th scope="col">Change</th>
-                    <th scope="col">% change</th>
-                  </tr>
-                </thead>
-                <tbody>
+                <THead>
+                  <TR>
+                    <TH scope="col">Ticker</TH>
+                    <TH scope="col">Company</TH>
+                    <TH scope="col" numeric>
+                      Price
+                    </TH>
+                    <TH scope="col" numeric>
+                      Change
+                    </TH>
+                    <TH scope="col" numeric>
+                      % change
+                    </TH>
+                  </TR>
+                </THead>
+                <TBody>
                   {rows.map((m) => (
-                    <tr key={m.ticker}>
-                      <th scope="row" className="is-left">
+                    <TR key={m.ticker}>
+                      <TD>
                         <button
                           type="button"
-                          className="mock-asset-btn"
+                          className="mock-ticker"
                           onClick={() => onSelect(m.ticker, m.name)}
                           aria-label={`Load ${m.ticker} into the order ticket, ${fmtSignedPct(m.pct)} today`}
                         >
-                          <span className="mock-num mock-strong">{m.ticker}</span>
+                          {m.ticker}
                         </button>
-                      </th>
-                      <td className="is-left mock-soft">
-                        <span className="mock-ellipsis mock-company mock-company--sm">
-                          {m.name || 'N/A'}
-                        </span>
-                      </td>
-                      <td className="mock-num">{fmtUSD(m.price)}</td>
-                      <td className={`mock-num mock-tone is-${signOf(m.change)}`}>
+                      </TD>
+                      <TD className="mock-pos-company" title={m.name || undefined}>
+                        {m.name || 'N/A'}
+                      </TD>
+                      <TD numeric>{fmtUSD(m.price)}</TD>
+                      <TD numeric className={`mock-tone is-${signOf(m.change)}`}>
                         {fmtSignedUSD(m.change)}
-                      </td>
-                      <td className={`mock-num mock-tone is-${signOf(m.pct)}`}>
+                      </TD>
+                      <TD numeric className={`mock-tone is-${signOf(m.pct)}`}>
                         {fmtSignedPct(m.pct)}
-                      </td>
-                    </tr>
+                      </TD>
+                    </TR>
                   ))}
-                </tbody>
-              </table>
+                </TBody>
+              </Table>
             </div>
           )}
         </>

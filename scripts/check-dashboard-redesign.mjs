@@ -271,8 +271,8 @@ test('wiring: one snapshot, shared pieces, copy rules', () => {
   for (const hook of hooks) assert.match(page, new RegExp(hook), `${hook} feeds the page`);
   assert.match(
     page,
-    /s\.row1[\s\S]*<Greeting[\s\S]*<MetricRow[\s\S]*<DashboardActions[\s\S]*<PerformanceCard[\s\S]*s\.row2[\s\S]*<HoldingsCard[\s\S]*<OverviewCard[\s\S]*<SectorCard[\s\S]*<TransactionsCard[\s\S]*<ProfitsCard/,
-    'the approved order',
+    /s\.board[\s\S]*<Greeting[\s\S]*<MetricRow[\s\S]*<OverviewCard[\s\S]*<PerformanceCard[\s\S]*<SectorCard[\s\S]*<TransactionsCard[\s\S]*<HoldingsCard[\s\S]*<ProfitsCard/,
+    "the owner's order of December 30, 2026: overview above the chart, sectors under it",
   );
   const sections = read('src/components/dashboard/home/sections.jsx');
   assert.doesNotMatch(sections, /<svg|ridge/i, 'no decorative header graphic');
@@ -280,7 +280,14 @@ test('wiring: one snapshot, shared pieces, copy rules', () => {
   assert.match(sections, /variant="finance"/, 'the shared money table');
   assert.match(
     sections,
-    /<ActionButton variant="primary"[\s\S]*Trade[\s\S]*Deposit funds[\s\S]*Rebalance/,
+    /<ActionButton[^>]*variant="primary"[\s\S]*Trade[\s\S]*Deposit funds[\s\S]*Rebalance[\s\S]*View full portfolio/,
+    'the actions share one line with View full portfolio',
+  );
+  assert.equal(sections.match(/<SummaryMetrics\b[^>]*\bplain\b/g)?.length, 2, 'no grey tiles');
+  assert.match(sections, /endTag=\{false\}/, "the lines end on the card's right edge");
+  assert.doesNotMatch(
+    read('src/components/home/PortfolioComparisonChart.jsx'),
+    /Drag across the chart/,
   );
   for (const col of ['Ticker', 'Company', 'Shares', 'Avg. cost', 'Price', 'Market value', 'Action'])
     assert.ok(sections.includes(col), `${col} column`);

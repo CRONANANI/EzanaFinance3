@@ -180,6 +180,7 @@ export function ResearchTab({
                   <input
                     value={company}
                     maxLength={80}
+                    data-search-caret
                     placeholder="Company or ticker, for example NVDA"
                     onChange={(e) => setCompany(e.target.value)}
                   />

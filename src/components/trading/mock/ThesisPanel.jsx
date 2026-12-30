@@ -315,7 +315,13 @@ export function ThesisPanel({
   };
 
   const build = (
-    <button type="button" className="mock-btn" onClick={onBuild} disabled={atLimit}>
+    <button
+      type="button"
+      data-native-button
+      className="mock-btn"
+      onClick={onBuild}
+      disabled={atLimit}
+    >
       <i className="bi bi-plus-lg" aria-hidden="true" /> Build thesis
     </button>
   );
@@ -331,7 +337,6 @@ export function ThesisPanel({
       aria-labelledby="mock-thesis-h"
     >
       <header className="mock-card-header">
-        <i className="bi bi-layers mock-card-icon" aria-hidden="true" />
         {strip ? (
           <h2 id="mock-thesis-h" className="mock-card-title mock-thesis-strip__title">
             <button
@@ -423,7 +428,7 @@ export function ThesisPanel({
             icon="bi-layers"
             description="Set an objective, horizon, sector focus and risk tolerance, and see how each order lines up with it."
             action={
-              <button type="button" className="mock-btn" onClick={onBuild}>
+              <button type="button" data-native-button className="mock-btn" onClick={onBuild}>
                 <i className="bi bi-plus-lg" aria-hidden="true" /> Build thesis
               </button>
             }

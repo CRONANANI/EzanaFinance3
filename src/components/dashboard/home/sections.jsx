@@ -98,18 +98,18 @@ export function Greeting({ firstName, greeting, longDate, data, mode, loading })
   );
 }
 
-/** Trade, Deposit funds and Rebalance, under the metrics. */
+/** Trade, Deposit funds, Rebalance and View full portfolio, on one line beside My holdings. */
 export function DashboardActions() {
   return (
     <div className={s.actions}>
-      <ActionButton variant="primary" icon="bi-arrow-left-right" href="/trading/mock">
+      <ActionButton size="sm" variant="primary" href="/trading/mock">
         Trade
       </ActionButton>
-      <ActionButton icon="bi-bank" href="/trading">
+      <ActionButton size="sm" href="/trading">
         Deposit funds
       </ActionButton>
       <ActionButton
-        icon="bi-sliders"
+        size="sm"
         disabled
         title="Rebalancing is coming soon"
         aria-describedby="db-rebalance-note"
@@ -119,6 +119,9 @@ export function DashboardActions() {
       <span id="db-rebalance-note" className={s.srOnly}>
         Coming soon
       </span>
+      <ActionButton size="sm" href="/trading/mock">
+        View full portfolio
+      </ActionButton>
     </div>
   );
 }
@@ -133,13 +136,14 @@ const TIPS = {
 };
 
 export function MetricRow({ data, loading }) {
-  if (loading || !data) return <SummaryMetricsSkeleton count={4} label="Loading key metrics" />;
+  if (loading || !data)
+    return <SummaryMetricsSkeleton plain count={4} label="Loading key metrics" />;
   const { totals, scores, bestPerformer } = data;
   const risk = scores.risk == null ? null : riskBadge(scores.risk);
   const div = scores.diversification == null ? null : diversificationBadge(scores.diversification);
   const toneOf = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : undefined);
   return (
-    <SummaryMetrics label="Key metrics" className={s.keyMetrics}>
+    <SummaryMetrics plain label="Key metrics">
       <SummaryMetric
         label="Portfolio return"
         info={<InfoTip label="portfolio return" text={TIPS.return} />}
@@ -230,7 +234,7 @@ export function PerformanceCard({ perf, range, onRange, custom, onCustom, mode }
   return (
     <Card
       title="Portfolio performance"
-      className={s.chartHost}
+      className={cx(s.chartHost, s.performance)}
       data-tour="db-snapshot"
       titleExtra={
         <InfoTip
@@ -282,7 +286,8 @@ export function PerformanceCard({ perf, range, onRange, custom, onCustom, mode }
               ? 'No history for this range yet'
               : 'Pick a line above to draw it'
           }
-          height={248}
+          height={300}
+          endTag={false}
         />
       )}
       {note && !loading ? (
@@ -455,11 +460,7 @@ export function HoldingsCard({ data, loading, error, onRetry, range, onRange, mo
       title="My holdings"
       titleExtra={!loading && all.length ? <span className={s.count}>({all.length})</span> : null}
       className={s.holdings}
-      tools={
-        <ActionButton size="sm" href="/trading/mock" iconEnd="bi-box-arrow-up-right">
-          View full portfolio
-        </ActionButton>
-      }
+      tools={<DashboardActions />}
     >
       {body}
     </Card>
@@ -468,65 +469,63 @@ export function HoldingsCard({ data, loading, error, onRetry, range, onRange, mo
 
 /* ── F · Portfolio overview ─────────────────────────────────────────── */
 
+/** The portfolio's own figures, on one line directly above its chart. */
 export function OverviewCard({ data, loading, change, changeLoading, range, custom, mode }) {
   const t = data?.totals;
-  const facts = [
-    {
-      icon: 'bi-cash-stack',
-      label: 'Cash balance',
-      title: mode === 'linked' ? 'Held at your institution' : undefined,
-      value: <Money value={t?.cashBalance} />,
-    },
-    {
-      icon: 'bi-bar-chart-line',
-      label: 'Total P&L',
-      value:
-        t?.totalPnl == null ? (
-          <span className={s.muted}>{NA}</span>
-        ) : (
-          <Signed value={t.totalPnl}>{fmtSignedMoney(t.totalPnl)}</Signed>
-        ),
-    },
-    { icon: 'bi-briefcase', label: 'Open positions', value: t?.openPositions ?? NA },
-  ];
+  const cashPct =
+    t?.cashBalance != null && t?.currentValue > 0 ? (t.cashBalance / t.currentValue) * 100 : null;
+  const sectors = (data?.sectors ?? []).filter((x) => !x.isCash).length;
+  const pnlTone = t?.totalPnl > 0 ? 'pos' : t?.totalPnl < 0 ? 'neg' : undefined;
   return (
-    <Card title="Portfolio overview" className={s.overview}>
+    <Card title="Portfolio overview">
       {loading ? (
-        <Skeleton rows={4} height={38} gap={20} />
+        <SummaryMetricsSkeleton plain count={4} label="Loading portfolio overview" />
       ) : (
-        <>
-          <div className={s.current}>
-            <span className={s.factLabel}>
-              <i className="bi bi-wallet2" aria-hidden="true" />
-              Current value
-            </span>
-            <span className={s.currentValue}>
-              <Money value={t?.currentValue} />
-            </span>
-            <span className={s.currentChange}>
-              {change ? (
+        <SummaryMetrics plain label="Portfolio overview" className={s.overview}>
+          <SummaryMetric
+            label="Current value"
+            na={t?.currentValue == null}
+            context={
+              change ? (
                 <>
+                  {rangeLabel(range, custom)}:{' '}
                   <Signed value={change.pct}>{fmtSignedPct(change.pct)}</Signed>
-                  <Signed value={change.abs}>{fmtSignedMoney(change.abs)}</Signed>
                 </>
+              ) : changeLoading ? (
+                'Loading'
               ) : (
-                <span className={s.muted}>{changeLoading ? 'Loading' : NA}</span>
-              )}
-              <span className={s.muted}>{rangeLabel(range, custom)}</span>
-            </span>
-          </div>
-          <dl className={s.facts}>
-            {facts.map((f) => (
-              <div key={f.label} title={f.title}>
-                <dt className={s.factLabel}>
-                  <i className={`bi ${f.icon}`} aria-hidden="true" />
-                  {f.label}
-                </dt>
-                <dd>{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </>
+                `${rangeLabel(range, custom)}: ${NA}`
+              )
+            }
+          >
+            <Money value={t?.currentValue} />
+          </SummaryMetric>
+          <SummaryMetric
+            label="Cash balance"
+            title={mode === 'linked' ? 'Held at your institution' : undefined}
+            na={t?.cashBalance == null}
+            context={cashPct == null ? null : `${cashPct.toFixed(1)}% of value`}
+          >
+            <Money value={t?.cashBalance} />
+          </SummaryMetric>
+          <SummaryMetric
+            label="Total P&L"
+            na={t?.totalPnl == null}
+            tone={pnlTone}
+            context={
+              t?.totalReturnPct == null ? null : `${fmtSignedPct(t.totalReturnPct)} total return`
+            }
+          >
+            {t?.totalPnl == null ? NA : fmtSignedMoney(t.totalPnl)}
+          </SummaryMetric>
+          <SummaryMetric
+            label="Open positions"
+            na={t?.openPositions == null}
+            context={sectors ? `${sectors} ${sectors === 1 ? 'sector' : 'sectors'}` : null}
+          >
+            {t?.openPositions ?? NA}
+          </SummaryMetric>
+        </SummaryMetrics>
       )}
     </Card>
   );
@@ -621,6 +620,8 @@ export function SectorCard({ data, loading }) {
   else
     body = (
       <DonutLegend
+        size={184}
+        stroke={20}
         ariaLabel="Sector distribution"
         segments={sectors.map((x) => ({
           key: x.name,

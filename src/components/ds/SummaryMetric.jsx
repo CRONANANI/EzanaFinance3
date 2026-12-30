@@ -12,11 +12,22 @@
 const cx = (...c) => c.filter(Boolean).join(' ');
 const TONES = { pos: 'is-pos', neg: 'is-neg', warn: 'is-warn', muted: 'is-muted' };
 
-/** Equal columns, 24px apart. The row picks its columns from how many metrics it holds. */
-export function SummaryMetrics({ label, busy = false, className, children, ...rest }) {
+/**
+ * Equal columns, 24px apart. The row picks its columns from how many metrics it holds.
+ * `plain` (Dec 30 2026, the Dashboard): no fill, left-aligned, always one line on a desktop, a
+ * hairline between neighbours.
+ */
+export function SummaryMetrics({
+  label,
+  busy = false,
+  plain = false,
+  className,
+  children,
+  ...rest
+}) {
   return (
     <div
-      className={cx('ds-smetrics', className)}
+      className={cx('ds-smetrics', plain && 'ds-smetrics--plain', className)}
       role="list"
       aria-label={label}
       aria-busy={busy || undefined}
@@ -81,9 +92,19 @@ export function SummaryMetric({
 }
 
 /** A row of placeholders while the figures load. */
-export function SummaryMetricsSkeleton({ count = 4, label = 'Loading figures', className }) {
+export function SummaryMetricsSkeleton({
+  count = 4,
+  label = 'Loading figures',
+  plain = false,
+  className,
+}) {
   return (
-    <div className={cx('ds-smetrics', className)} aria-busy="true" aria-label={label} role="group">
+    <div
+      className={cx('ds-smetrics', plain && 'ds-smetrics--plain', className)}
+      aria-busy="true"
+      aria-label={label}
+      role="group"
+    >
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="ds-smetric" aria-hidden="true">
           <span className="ds-smetric__skel is-label" />

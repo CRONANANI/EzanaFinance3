@@ -64,6 +64,7 @@ export function SonarRunPingBar({
         autoComplete="off"
         maxLength={600}
         value={value}
+        data-search-caret
         placeholder={placeholder}
         onChange={(e) => setValue(e.target.value)}
       />

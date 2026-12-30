@@ -60,6 +60,28 @@ test('the partner nav uses the same account menu (Dec 7)', () => {
   const nav = read('src/components/partner/PartnerNavbar.jsx');
   assert.match(nav, /<ProfileMenu user=\{user\} onLogout=\{handleLogout\} \/>/);
   assert.doesNotMatch(nav, /nav-settings-gear|nav-logout-btn|bi-gear|bi-box-arrow-right/);
-  assert.match(nav, /<MobileAuthNavDrawer[\s\S]{0,200}onLogout=\{handleLogout\}/, 'phones keep log out');
-  assert.match(read('src/components/Layout/profile-menu.css'), /#partnerNav\.main-nav \.nav-account-btn/);
+  assert.match(
+    nav,
+    /<MobileAuthNavDrawer[\s\S]{0,200}onLogout=\{handleLogout\}/,
+    'phones keep log out',
+  );
+  assert.match(
+    read('src/components/Layout/profile-menu.css'),
+    /#partnerNav\.main-nav \.nav-account-btn/,
+  );
+});
+
+test('the menu is solid: no page shows through it (Dec 30, 2026)', () => {
+  const css = read('src/components/Layout/profile-menu.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const panel = css.match(/\.pmn-card \{[^}]*\}/)?.[0];
+  assert.ok(panel, 'the menu panel has a rule');
+  assert.match(panel, /background: var\(--bg-primary\);/);
+  assert.doesNotMatch(css, /backdrop-filter/);
+});
+
+test('every empty search field shows the blinking line (Dec 30, 2026)', () => {
+  const css = read('src/components/ds/ds.css');
+  assert.match(css, /input\[type='search'\],\s*input\[placeholder\^='Search' i\]/);
+  assert.match(css, /input\[data-search-caret\]/);
+  assert.match(css, /@keyframes ds-search-caret/);
 });

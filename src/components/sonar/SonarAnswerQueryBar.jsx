@@ -477,6 +477,7 @@ export function SonarAnswerQueryBar({
         autoComplete="off"
         maxLength={maxLength}
         value={current}
+        data-search-caret
         placeholder={placeholder || HINTS[hint]}
         onChange={(e) => set(e.target.value)}
         onKeyDown={(e) => {

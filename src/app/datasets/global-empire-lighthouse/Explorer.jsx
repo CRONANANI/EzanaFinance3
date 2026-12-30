@@ -190,6 +190,7 @@ export function ExplorerCard({
           <input
             type="text"
             value={text}
+            data-search-caret
             placeholder="Filter by name or code"
             onChange={(e) => setText(e.target.value)}
           />

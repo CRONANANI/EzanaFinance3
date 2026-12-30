@@ -108,6 +108,7 @@ export function TickerView({
             className="orl-search__input orl-mono"
             value={input}
             onChange={(e) => setInput(e.target.value.toUpperCase())}
+            data-search-caret
             placeholder="Enter a ticker"
             list="orl-dossier-tickers"
             maxLength={12}
