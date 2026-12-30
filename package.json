@@ -425,7 +425,7 @@
     "hls.js": "^1.7.3",
     "i18n-iso-countries": "^7.14.0",
     "isomorphic-dompurify": "^3.19.0",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "lightswind": "^3.1.21",
     "lottie-web": "^5.13.0",
     "lucide-react": "^0.576.0",
