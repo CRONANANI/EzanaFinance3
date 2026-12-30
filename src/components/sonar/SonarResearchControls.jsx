@@ -51,14 +51,13 @@ function Field({ id, label, value, options, onChange, disabled }) {
  * 'inline': one compact row, for the Sonar home page above the Ping field (that page's hero is
  * always dark, so the row carries force-dark-theme).
  */
-/* Nov 23, 2026: the home page's controls as one glass dock, three segments
-   (icon, small label, value) split by hairlines, like a booking search bar.
-   The whole segment opens its dropdown (the label points at the trigger); a
-   changed setting carries an emerald dot. */
+/* The home page's controls (Dec 30 2026): one open line, the filter mark and three segments (name
+   over value) split by hairlines. The name points at its dropdown's trigger; a changed setting
+   carries a green dot. */
 const SEGMENTS = [
-  { key: 'focus', label: 'Focus', icon: 'bi-bullseye', options: FOCUS_OPTIONS },
-  { key: 'horizon', label: 'Time horizon', icon: 'bi-clock-history', options: HORIZON_OPTIONS },
-  { key: 'sources', label: 'Data sources', icon: 'bi-database', options: SOURCE_OPTIONS },
+  { key: 'focus', label: 'Focus', options: FOCUS_OPTIONS },
+  { key: 'horizon', label: 'Time horizon', options: HORIZON_OPTIONS },
+  { key: 'sources', label: 'Data sources', options: SOURCE_OPTIONS },
 ];
 
 function InlineDock({ id, controls, set, guest, custom, onReset }) {
@@ -68,7 +67,7 @@ function InlineDock({ id, controls, set, guest, custom, onReset }) {
         Research controls
       </h2>
       <div className="src-dock">
-        <span className="src-dock__badge" aria-hidden="true" title="Research controls">
+        <span className="src-dock__icon" aria-hidden="true">
           <i className="bi bi-sliders2" />
         </span>
         {SEGMENTS.map((seg) => {
@@ -77,7 +76,6 @@ function InlineDock({ id, controls, set, guest, custom, onReset }) {
           return (
             <div key={seg.key} className={`src-seg${changed ? ' is-changed' : ''}`}>
               <label className="src-seg__label" htmlFor={`${fid}-trigger`}>
-                <i className={`bi ${seg.icon}`} aria-hidden="true" />
                 {seg.label}
                 {changed ? <span className="src-seg__dot" aria-label="(changed)" /> : null}
               </label>

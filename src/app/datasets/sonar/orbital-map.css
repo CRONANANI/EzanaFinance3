@@ -905,7 +905,34 @@
   --san-panel-solid: var(--sonar-overlay-background);
   color-scheme: light;
   color: var(--dsi-ink);
+  /* Dec 30 2026: one tall white field with a quiet neutral edge. No green outline, glow or
+     brackets; the edge turns Ezana green while the field is in use. */
+  min-height: 60px;
+  padding: 8px 10px 8px 20px;
+  border: 1px solid color-mix(in srgb, var(--dsi-ink) 16%, transparent);
+  border-radius: var(--radius-xl);
   background: var(--sonar-overlay-background);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--dsi-ink) 6%, transparent);
+}
+.ds-shell--search .dsi-pingframe--composer .sqb:hover {
+  border-color: color-mix(in srgb, var(--dsi-ink) 28%, transparent);
+}
+.ds-shell--search .dsi-pingframe--composer .sqb:focus-within {
+  border-color: var(--sonar-accent);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--dsi-ink) 8%, transparent);
+}
+.ds-shell--search .dsi-pingframe--composer {
+  /* Over the map's connector, which starts behind the field. */
+  z-index: 3;
+  margin-top: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.ds-shell--search .dsi-pingframe--composer .sqb .sqb-input {
+  font-size: 16px;
+  font-weight: 500;
 }
 .ds-shell--search .dsi-pingframe--composer .sqb .sqb-input:focus-visible {
   outline: 0;

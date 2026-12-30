@@ -92,23 +92,6 @@ export function fmtDate(value) {
   });
 }
 
-/** `Monday, November 9, 2026`. */
-export function fmtLongDate(d = new Date()) {
-  return d.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-export function greetingFor(d = new Date()) {
-  const h = d.getHours();
-  if (h < 12) return 'morning';
-  if (h < 17) return 'afternoon';
-  return 'evening';
-}
-
 /* ── Rounding and scales ────────────────────────────────────────────── */
 
 /**

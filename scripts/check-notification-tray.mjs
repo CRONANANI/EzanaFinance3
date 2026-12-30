@@ -10,6 +10,7 @@ import {
   notificationDestination,
   notificationSummary,
 } from '../src/lib/notifications/destination.js';
+import { notificationCategory } from '../src/lib/notifications/category.js';
 
 test('outside links: https only, marked external, Ezana URLs stay internal', () => {
   const n = {
@@ -51,4 +52,23 @@ test('tray replaces the left bell and warns before leaving', () => {
     "'noopener,noreferrer'",
   ])
     assert.ok(tray.includes(s), s);
+});
+
+test('every category has its own colour and icon; the list and Discard are there', () => {
+  const types = [
+    'market_news',
+    'city_news',
+    'inside-the-capitol',
+    'portfolio_alerts',
+    'watchlist',
+    'community',
+    'learning',
+  ];
+  const all = types.map((t) => notificationCategory(t));
+  assert.equal(new Set(all.map((c) => c.tone)).size, types.length);
+  assert.equal(new Set(all.map((c) => c.icon)).size, types.length);
+  assert.equal(notificationCategory('other', 'Billing').label, 'Billing');
+  const tray = fs.readFileSync('src/components/nav/NotificationTray.jsx', 'utf8');
+  assert.match(tray, /discardLabel="Discard"/);
+  assert.match(tray, /List view/);
 });

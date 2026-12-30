@@ -104,16 +104,10 @@
   flex: 1.2 1 300px;
 }
 .rc-bottom {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 20px;
-}
-.rc-bottom > .rc-o {
-  flex: 1 1 400px;
-}
-.rc-bottom > .rc-p {
-  flex: 2.2 1 560px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 24px 48px;
 }
 
 /* ---------- cards ---------- */
@@ -126,7 +120,13 @@
   border-radius: var(--radius-lg);
   background: transparent;
 }
+/* Cards start on the section's own left edge, like its heading. */
+:is(.ux-overview, .rc-bottom) .rc-card {
+  padding-inline: 0;
+}
 .rc-card__head {
+  /* The canvas rules this line off; a corner radius would bend its ends. */
+  border-radius: 0 !important;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1004,23 +1004,16 @@
 }
 
 /* ---------- [O] industry ---------- */
-.rc-o {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 18px;
-}
 .rc-o__text {
-  flex: 1 1 180px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 4px;
 }
 .rc-o__link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 44px;
+  min-height: 32px;
   color: var(--text-primary);
   font-weight: 600;
   text-decoration: none;
@@ -1035,30 +1028,49 @@
   color: var(--text-secondary);
 }
 .rc-o__map {
-  flex: 1 1 180px;
   height: 110px;
   overflow: hidden;
   border-radius: var(--radius-sm);
 }
 
 /* ---------- [P] portfolio tools ---------- */
+/* No tiles behind the tools (Dec 30 2026): the page shows through, a hairline between them. */
 .rc-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .rc-tile {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
-  background: var(--rc-tint);
+  min-width: 0;
+  padding: 4px 16px;
   color: var(--text-primary);
   text-decoration: none;
 }
-.rc-tile:hover {
-  background: var(--emerald-bg);
+.rc-tile:first-child {
+  padding-left: 0;
+}
+.rc-tile + .rc-tile {
+  border-left: 1px solid color-mix(in srgb, var(--text-primary) 11%, transparent);
+}
+.rc-tile:hover .rc-tile__name {
+  color: var(--emerald-text);
+}
+@media (max-width: 1100px) {
+  .rc-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .rc-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 20px;
+  }
+  .rc-tile:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
 }
 .rc-tile__head {
   display: flex;
@@ -1075,6 +1087,12 @@
 }
 .rc-tile__name .bi {
   color: var(--rc-accent-text);
+}
+.rc-tile__figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
 }
 .rc-tile__value {
   font-size: 22px;

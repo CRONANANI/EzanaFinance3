@@ -132,7 +132,7 @@ test('the admin allowlist never ships to the browser', () => {
 
 test('browser code reads other users through public_profiles, not profiles(*)', () => {
   const offenders = SRC.filter((p) => {
-    if (p.includes('/_legacy/') || p.endsWith('/profile/ProfilePageClient.jsx')) return false;
+    if (p.includes('/_legacy/')) return false;
     const s = readFileSync(p, 'utf8');
     if (!s.includes('@/lib/supabase-browser')) return false;
     return /from\(\s*['"]profiles['"]\s*\)\s*\.select\(\s*['"]\*['"]/.test(s);

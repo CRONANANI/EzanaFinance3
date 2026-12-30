@@ -19,7 +19,6 @@ import {
   fmtQty,
   fmtSignedMoney,
   fmtSignedPct,
-  greetingFor,
   largestRemainder,
   niceTicks,
   pickTickIndices,
@@ -92,12 +91,6 @@ test('axis helpers: nice bounds, about 5 y ticks, 6 x ticks', () => {
   assert.ok(t.length >= 4 && t.length <= 7);
   assert.deepEqual(pickTickIndices(30, 6), [0, 6, 12, 17, 23, 29]);
   assert.deepEqual(pickTickIndices(3, 6), [0, 1, 2]);
-});
-
-test('greeting by local hour', () => {
-  assert.equal(greetingFor(new Date(2026, 10, 9, 8)), 'morning');
-  assert.equal(greetingFor(new Date(2026, 10, 9, 13)), 'afternoon');
-  assert.equal(greetingFor(new Date(2026, 10, 9, 19)), 'evening');
 });
 
 test('scores and badges', () => {
@@ -265,13 +258,15 @@ test('performance: ranges and the benchmark window', () => {
 
 test('wiring: one snapshot, shared pieces, copy rules', () => {
   const page = read('src/components/dashboard/home/DashboardPage.jsx');
-  assert.match(page, /buildDashboardData\(/);
+  const snapshot = read('src/hooks/usePortfolioSnapshot.js');
+  assert.match(snapshot, /buildDashboardData\(/);
   assert.match(page, /className="ez-canvas"/);
   const hooks = 'useMockPortfolio usePlaidPortfolioSummary usePerformanceComparison'.split(' ');
-  for (const hook of hooks) assert.match(page, new RegExp(hook), `${hook} feeds the page`);
+  for (const hook of hooks)
+    assert.match(page + snapshot, new RegExp(hook), `${hook} feeds the page`);
   assert.match(
     page,
-    /s\.board[\s\S]*<Greeting[\s\S]*<MetricRow[\s\S]*<OverviewCard[\s\S]*<PerformanceCard[\s\S]*<SectorCard[\s\S]*<TransactionsCard[\s\S]*<HoldingsCard[\s\S]*<ProfitsCard/,
+    /s\.board[\s\S]*<MetricRow[\s\S]*<OverviewCard[\s\S]*<PerformanceCard[\s\S]*<SectorCard[\s\S]*<TransactionsCard[\s\S]*<HoldingsCard[\s\S]*<ProfitsCard/,
     "the owner's order of December 30, 2026: overview above the chart, sectors under it",
   );
   const sections = read('src/components/dashboard/home/sections.jsx');

@@ -62,41 +62,7 @@ const PortfolioComparisonChart = dynamic(
 
 const tradeHref = (t) => `/trading/mock?symbol=${encodeURIComponent(t)}`;
 
-/* ── B · Greeting and actions ───────────────────────────────────────── */
-
-export function Greeting({ firstName, greeting, longDate, data, mode, loading }) {
-  const pct = data?.totals.totalReturnPct;
-  let line;
-  if (loading) {
-    line = <span className={s.skel} style={{ display: 'inline-block', width: 360, height: 16 }} />;
-  } else if (mode === 'none') {
-    line = <>Connect a brokerage or start mock trading to see your portfolio here.</>;
-  } else if (pct == null) {
-    line = <>Your portfolio summary updates as your linked accounts sync.</>;
-  } else {
-    const subject = mode === 'mock' ? 'Your mock portfolio is' : 'Your portfolio is';
-    const basis = mode === 'mock' ? 'since inception' : 'against cost basis';
-    line = (
-      <>
-        {subject} {pct < 0 ? 'down' : 'up'}{' '}
-        <strong>
-          <Signed value={pct}>{fmtSignedPct(pct)}</Signed>
-        </strong>{' '}
-        {basis}
-        {longDate ? ` as of ${longDate}` : ''}.
-      </>
-    );
-  }
-  return (
-    <div className={s.greet}>
-      <p className={s.eyebrow}>Portfolio</p>
-      <h1 className={s.h1}>
-        {greeting ? `Good ${greeting}, ${firstName}` : `Welcome back, ${firstName}`}
-      </h1>
-      <p className={s.sub}>{line}</p>
-    </div>
-  );
-}
+/* ── B · Actions ───────────────────────────────────────────────────── */
 
 /** Trade, Deposit funds, Rebalance and View full portfolio, on one line beside My holdings. */
 export function DashboardActions() {
@@ -137,62 +103,70 @@ const TIPS = {
 
 export function MetricRow({ data, loading }) {
   if (loading || !data)
-    return <SummaryMetricsSkeleton plain count={4} label="Loading key metrics" />;
+    return (
+      <Card title="Key figures">
+        <SummaryMetricsSkeleton plain count={4} label="Loading key metrics" />
+      </Card>
+    );
   const { totals, scores, bestPerformer } = data;
   const risk = scores.risk == null ? null : riskBadge(scores.risk);
   const div = scores.diversification == null ? null : diversificationBadge(scores.diversification);
   const toneOf = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : undefined);
   return (
-    <SummaryMetrics plain label="Key metrics">
-      <SummaryMetric
-        label="Portfolio return"
-        info={<InfoTip label="portfolio return" text={TIPS.return} />}
-        na={totals.totalReturnPct == null}
-        tone={toneOf(totals.totalReturnPct)}
-        context={totals.totalReturnPct == null ? null : fmtSignedMoney(totals.totalPnl)}
-      >
-        {totals.totalReturnPct == null ? NA : fmtSignedPct(totals.totalReturnPct)}
-      </SummaryMetric>
-      <SummaryMetric
-        label="Best performer"
-        na={!bestPerformer}
-        context={
-          bestPerformer ? (
-            <Signed value={bestPerformer.returnPct}>{fmtSignedPct(bestPerformer.returnPct)}</Signed>
-          ) : null
-        }
-      >
-        {bestPerformer ? bestPerformer.ticker : NA}
-      </SummaryMetric>
-      <SummaryMetric
-        label="Risk score"
-        info={<InfoTip label="risk score" text={TIPS.risk} />}
-        na={scores.risk == null}
-        context={risk?.label}
-      >
-        {scores.risk == null ? (
-          NA
-        ) : (
-          <>
-            {scores.risk.toFixed(1)} <small>/ 10</small>
-          </>
-        )}
-      </SummaryMetric>
-      <SummaryMetric
-        label="Diversification"
-        info={<InfoTip label="diversification" text={TIPS.div} />}
-        na={scores.diversification == null}
-        context={div?.label}
-      >
-        {scores.diversification == null ? (
-          NA
-        ) : (
-          <>
-            {scores.diversification} <small>/ 100</small>
-          </>
-        )}
-      </SummaryMetric>
-    </SummaryMetrics>
+    <Card title="Key figures">
+      <SummaryMetrics plain label="Key metrics">
+        <SummaryMetric
+          label="Portfolio return"
+          info={<InfoTip label="portfolio return" text={TIPS.return} />}
+          na={totals.totalReturnPct == null}
+          tone={toneOf(totals.totalReturnPct)}
+          context={totals.totalReturnPct == null ? null : fmtSignedMoney(totals.totalPnl)}
+        >
+          {totals.totalReturnPct == null ? NA : fmtSignedPct(totals.totalReturnPct)}
+        </SummaryMetric>
+        <SummaryMetric
+          label="Best performer"
+          na={!bestPerformer}
+          context={
+            bestPerformer ? (
+              <Signed value={bestPerformer.returnPct}>
+                {fmtSignedPct(bestPerformer.returnPct)}
+              </Signed>
+            ) : null
+          }
+        >
+          {bestPerformer ? bestPerformer.ticker : NA}
+        </SummaryMetric>
+        <SummaryMetric
+          label="Risk score"
+          info={<InfoTip label="risk score" text={TIPS.risk} />}
+          na={scores.risk == null}
+          context={risk?.label}
+        >
+          {scores.risk == null ? (
+            NA
+          ) : (
+            <>
+              {scores.risk.toFixed(1)} <small>/ 10</small>
+            </>
+          )}
+        </SummaryMetric>
+        <SummaryMetric
+          label="Diversification"
+          info={<InfoTip label="diversification" text={TIPS.div} />}
+          na={scores.diversification == null}
+          context={div?.label}
+        >
+          {scores.diversification == null ? (
+            NA
+          ) : (
+            <>
+              {scores.diversification} <small>/ 100</small>
+            </>
+          )}
+        </SummaryMetric>
+      </SummaryMetrics>
+    </Card>
   );
 }
 

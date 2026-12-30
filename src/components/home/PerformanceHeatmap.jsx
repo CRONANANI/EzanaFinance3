@@ -8,19 +8,18 @@
  * deepest green is always the best performer. Tiles open the company in
  * Research. Layout and colour logic: src/lib/home/performance-heatmap.js.
  *
- * Nov 11 2026 refresh: a deeper scale with one light ink on every tile
- * (--bs-heat-* in broadsheet.css), labels set top-left, and the one-line
- * key moved into the header so the map itself can be shorter. The map grows
+ * Dec 30 2026: the tiles take the US Equities heat map's colours (return-fill.js), so a
+ * return looks the same on both pages. Labels sit top-left and the one-line key is in the
+ * header, so the map itself can be shorter. The map grows
  * to fill the column, so both hero columns end on the same line.
  */
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  HEATMAP_METRICS,
-  fmtSignedPct,
-  heatmapTiles,
-  mixPct,
-} from '@/lib/home/performance-heatmap';
+import { returnTileFill } from '@/lib/charts/return-fill';
+import { HEATMAP_METRICS, fmtSignedPct, heatmapTiles } from '@/lib/home/performance-heatmap';
+
+/* The return at which a tile reaches full colour: a day's moves are far smaller than all time. */
+const FULL_COLOUR = { total: 40, day: 4 };
 
 export function PerformanceHeatmap({ status, positions, onAddPortfolio }) {
   const [metric, setMetric] = useState('total');
@@ -63,13 +62,13 @@ export function PerformanceHeatmap({ status, positions, onAddPortfolio }) {
             top: `${t.y}%`,
             width: `${t.w}%`,
             height: `${t.h}%`,
-            '--bs-heat-mix': `${mixPct(t.strength)}%`,
           };
           return (
             <li key={t.ticker} className="bs-heat-cell" style={style}>
               <Link
                 href={`/company-research?ticker=${encodeURIComponent(t.ticker)}`}
-                className={`bs-heat-tile is-${t.tone}${small ? ' is-small' : ''}`}
+                className={`bs-heat-tile${small ? ' is-small' : ''}`}
+                style={{ background: returnTileFill(t.pct, FULL_COLOUR[metric]) }}
                 title={`${t.ticker}${t.name ? ` · ${t.name}` : ''}: ${fmtSignedPct(t.pct)}`}
               >
                 <span className="bs-heat-sym">{t.ticker}</span>

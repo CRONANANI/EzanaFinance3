@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { needsPlate, platedLogoUrl } from '@/lib/logo-plate';
 import { cx } from './tokens';
 
 /* Asset rows (Nov 22, 2026): the one way a list of stocks and other assets
@@ -11,9 +12,11 @@ import { cx } from './tokens';
    at the founder's request, in Ezana tokens. */
 
 const logoUrl = (ticker) =>
-  ticker
-    ? `https://financialmodelingprep.com/image-stock/${encodeURIComponent(String(ticker).toUpperCase())}.png`
-    : null;
+  needsPlate(ticker)
+    ? platedLogoUrl(ticker)
+    : ticker
+      ? `https://financialmodelingprep.com/image-stock/${encodeURIComponent(String(ticker).toUpperCase())}.png`
+      : null;
 
 /**
  * The issuer's logo in a circle, or the ticker's first letter when there is
@@ -107,11 +110,18 @@ export function AssetRow({
   selectLabel,
   className,
 }) {
-  const dir = change == null || !Number.isFinite(Number(change)) ? 'flat' : change >= 0 ? 'up' : 'down';
-  const arrow = dir === 'up' ? 'bi-arrow-up-right' : dir === 'down' ? 'bi-arrow-down-right' : 'bi-dash';
+  const dir =
+    change == null || !Number.isFinite(Number(change)) ? 'flat' : change >= 0 ? 'up' : 'down';
+  const arrow =
+    dir === 'up' ? 'bi-arrow-up-right' : dir === 'down' ? 'bi-arrow-down-right' : 'bi-dash';
   return (
     <li
-      className={cx('ds-asset-row', selected && 'is-selected', onSelect && 'is-selectable', className)}
+      className={cx(
+        'ds-asset-row',
+        selected && 'is-selected',
+        onSelect && 'is-selectable',
+        className,
+      )}
       aria-current={selected || undefined}
     >
       {onSelect ? (

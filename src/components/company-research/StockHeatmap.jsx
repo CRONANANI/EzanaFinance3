@@ -20,6 +20,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { motion, useReducedMotion } from 'framer-motion';
 import { filterHeatmap } from '@/lib/research/research-filters';
 import { squarify } from '@/lib/charts/squarify';
+import { RETURN_DOWN as RED, RETURN_UP as GREEN, returnTileFill } from '@/lib/charts/return-fill';
 import {
   HEATMAP_DEFAULT_PERIOD,
   HEATMAP_PERIODS,
@@ -29,8 +30,6 @@ import './stock-heatmap.css';
 
 /* ── Layout ──────────────────────────────────────────────────────────── */
 
-const GREEN = 'var(--brand-ezana-green)';
-const RED = 'var(--negative)';
 const LABEL_H = 20;
 const GAP = 3;
 const TIP_W = 168;
@@ -38,9 +37,6 @@ const TIP_GAP = 8;
 /* A tile never shrinks below this weight, so a flat stock still shows. */
 const MIN_WEIGHT = 2;
 
-/** Diverging fill: the hue says direction, its strength says size. */
-const tileFill = (ch) =>
-  `color-mix(in srgb, ${ch >= 0 ? GREEN : RED} ${Math.round(Math.min(Math.abs(ch) / 40, 1) * 62 + 14)}%, var(--surface-card, var(--bg-primary)))`;
 const ink = (ch) => `color-mix(in oklab, ${ch >= 0 ? GREEN : RED} 70%, var(--text-primary))`;
 const fmtSigned = (v, d = 2) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}%`;
 
@@ -276,7 +272,7 @@ export function StockHeatmap({ onSelectStock, sectors = [], movers = 'all', head
                       width={Math.max(0, t.w - 1)}
                       height={Math.max(0, t.h - 1)}
                       rx={4}
-                      fill={tileFill(t.s.ch)}
+                      fill={returnTileFill(t.s.ch)}
                       stroke={
                         on
                           ? t.s.ch >= 0

@@ -136,9 +136,7 @@ body:not(.light-mode) .adc {
 .adc-toggle {
   position: relative;
   display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--adc-rule);
-  border-radius: var(--radius-md);
+  gap: 2px;
   /* The thumb marks the chosen view, so the buttons draw no surface of their own. */
   --abtn-surface: transparent;
   --abtn-selected: transparent;

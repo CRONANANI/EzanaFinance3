@@ -242,7 +242,7 @@ export function KpiStrip({
 }) {
   return (
     <section className="lh-strip" aria-label="Learning summary">
-      <SummaryMetrics label="Learning figures">
+      <SummaryMetrics plain label="Learning figures">
         <Kpi
           icon="bi-lightning-charge"
           label="LearningELO"

@@ -108,6 +108,10 @@ select:not([multiple]):not([size]):not(.ez-native-plain) {
   opacity: 0.55;
   cursor: not-allowed;
 }
+.ezdd-trigger .ezdd-value {
+  /* Words, not figures: a site-wide rule sets every '-value' class in the number face. */
+  font-family: inherit;
+}
 .ezdd-value {
   flex: 1 1 auto;
   min-width: 0;

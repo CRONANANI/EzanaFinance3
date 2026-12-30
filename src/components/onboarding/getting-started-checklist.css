@@ -8,7 +8,8 @@
    their own. */
 
 .gsc {
-  --gsc-panel: var(--bg-secondary);
+  /* White in light mode (Dec 30 2026), the page ground in dark. */
+  --gsc-panel: var(--bg-primary);
   --gsc-edge: color-mix(in srgb, var(--text-primary) 14%, transparent);
   --gsc-rule: color-mix(in srgb, var(--text-primary) 9%, transparent);
   --gsc-wash: color-mix(in srgb, var(--text-primary) 5%, transparent);

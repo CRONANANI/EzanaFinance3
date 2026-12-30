@@ -70,6 +70,8 @@
   --color-on-primary: #ffffff;
   --emerald-hover: #059669;
   --emerald-dark: #047857;
+  /* Ezana green as a filled surface under white text: the same deep green in light and dark. */
+  --ezana-green-fill: #047857;
   --emerald-bg: rgba(16, 185, 129, 0.08);
   --emerald-bg-hover: rgba(16, 185, 129, 0.12);
   --emerald-bg-subtle: rgba(16, 185, 129, 0.04);

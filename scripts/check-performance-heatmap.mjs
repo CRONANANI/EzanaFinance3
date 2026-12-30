@@ -11,7 +11,6 @@ import fs from 'node:fs';
 import {
   HEATMAP_MAX_TILES,
   heatmapTiles,
-  mixPct,
   squarify,
   tileTone,
   topPerformers,
@@ -88,10 +87,6 @@ test('colour: the best performer is the strongest tile; sign picks the tone', ()
   assert.equal(best.strength, 1);
   assert.equal(best.tone, 'up');
   assert.equal(tiles.find((t) => t.ticker === 'C').tone, 'down');
-  assert.equal(mixPct(0), 0);
-  assert.equal(mixPct(0.5), 50);
-  assert.equal(mixPct(1), 100);
-  assert.equal(mixPct(7), 100);
 });
 
 test('wiring: heat map in My Portfolio from real positions; no rules around the hero figures', () => {
@@ -124,34 +119,22 @@ test('wiring: heat map in My Portfolio from real positions; no rules around the 
   assert.doesNotMatch(section, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'tokens only');
 });
 
-test('Nov 11 refresh: deep heat scale with one ink, compact top of /home', () => {
+test('heat map colours are shared with US Equities, compact top of /home', () => {
   const css = read('src/app/(dashboard)/home/broadsheet.css');
   const page = read('src/app/(dashboard)/home/page.js');
-  // The scale's stops live in the broadsheet token blocks, for both themes.
-  for (const t of ['up-lo', 'up-hi', 'down-lo', 'down-hi', 'flat', 'ink']) {
-    assert.equal(
-      css.split(`--bs-heat-${t}:`).length - 1,
-      2,
-      `--bs-heat-${t} set for light and dark`,
-    );
+  // One colour scale with the US Equities heat map (Dec 30 2026), and none of its own.
+  for (const f of [
+    'src/components/home/PerformanceHeatmap.jsx',
+    'src/components/company-research/StockHeatmap.jsx',
+  ]) {
+    assert.match(read(f), /returnTileFill\(/, f);
   }
-  // Every stop clears 4.5:1 against the tile ink (white), so one text colour works.
-  const lum = (hex) => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-    const f = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-  };
-  const stops = [
-    ...css.matchAll(
-      /--bs-heat-(?:up|down)-(?:lo|hi): (#[0-9a-f]{6});|--bs-heat-flat: (#[0-9a-f]{6});/g,
-    ),
-  ];
-  assert.equal(stops.length, 10);
-  for (const m of stops) {
-    const hex = m[1] || m[2];
-    assert.ok(1.05 / (lum(hex) + 0.05) >= 4.5, `${hex} is dark enough for white text`);
-  }
-  assert.match(css, /\.bs-heat-tile \{[^}]*color: var\(--bs-heat-ink\)/);
+  assert.doesNotMatch(css, /--bs-heat-(up|down|flat|ink)/);
+  // The period switch is text: no track and no filled choice behind it.
+  assert.match(
+    css,
+    /\.bs-heat-seg-btn\.is-on \{\s*background: transparent;\s*color: var\(--emerald-text\)/,
+  );
   assert.doesNotMatch(read('src/components/home/PerformanceHeatmap.jsx'), /is-strong|bs-heat-note/);
   // Compaction hooks.
   assert.match(page, /bs-band--hero/);

@@ -391,7 +391,11 @@ test('layout: controls share the workspace grid; per-section errors with Retry; 
   for (const k of ['rating', 'quest', 'streak', 'courses', 'bookmarks'])
     assert.match(hub, new RegExp(`retry\\('${k}'\\)`), k);
   const css = read(CSS).replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.match(css, /\.lh-search \{\s*grid-column: 2;/, 'search sits on the centre column');
+  assert.match(
+    css,
+    /\.lh-search \{\s*grid-column: 1 \/ span 2;/,
+    'search runs from the left margin',
+  );
   assert.match(css, /\.lh-actions \{[^}]*grid-column: 3;/, 'actions sit on the right column');
   assert.doesNotMatch(css, /inset 2px|border-left: [23]px/);
   const order = [
