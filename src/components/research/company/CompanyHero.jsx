@@ -7,6 +7,7 @@
  * price the DCF, findings and peer row use.
  */
 import { useState } from 'react';
+import { platedLogoUrl } from '@/lib/logo-plate';
 import dynamic from 'next/dynamic';
 import { fmtMoney, fmtSignedMoney, fmtSignedPct, signOf } from '@/lib/research/company-research';
 
@@ -57,19 +58,22 @@ function marketStatus(sec) {
   return weekday && mins >= 570 && mins < 960 ? 'live' : 'closed';
 }
 
+/* The logo route sets a white logo on a dark plate (Nike's cannot be seen on a white page). If it
+   fails, the source's own picture is tried, then the ticker stands in. */
 function CompanyLogo({ symbol, logo }) {
-  const [failed, setFailed] = useState(false);
-  if (logo && !failed) {
+  const sources = [symbol ? platedLogoUrl(symbol) : null, logo].filter(Boolean);
+  const [at, setAt] = useState(0);
+  if (logo && sources[at]) {
     return (
       <span className="rc-logo">
         {/* eslint-disable-next-line @next/next/no-img-element -- remote issuer logo, sized by CSS */}
         <img
-          src={logo}
+          key={sources[at]}
+          src={sources[at]}
           alt=""
           width={60}
           height={60}
-          loading="lazy"
-          onError={() => setFailed(true)}
+          onError={() => setAt(at + 1)}
         />
       </span>
     );

@@ -7,11 +7,12 @@
  * out below it, and dismissing the front card slides it away while the next moves up.
  *
  * Ezana additions: `onOpen(notice)` makes a click on the front card (outside its buttons) open
- * it, and `inert` is written as an attribute string for React 18.
+ * it, `icon` and `tone` on a notice colour its mark and title by category, `discardLabel` adds a
+ * worded Discard button beside the action, and `inert` is written as an attribute string for React 18.
  */
 import { useLayoutEffect, useRef, useState } from 'react';
 const PEEK = 12; // how far each card behind peeks out below the one in front, in px
-export function NotificationStack({ notices, onDismiss, onOpen, className }) {
+export function NotificationStack({ notices, onDismiss, onOpen, discardLabel, className }) {
   const [items, setItems] = useState(notices);
   const [leaving, setLeaving] = useState(new Set());
   // New notices from the parent join the stack; dismissed ones stay gone
@@ -105,6 +106,7 @@ export function NotificationStack({ notices, onDismiss, onOpen, className }) {
               }
               data-openable={!isBehind && !gone && onOpen ? '' : undefined}
               style={{
+                '--ui-nsc-tone': notice.tone,
                 zIndex: gone ? 10 : 10 - depth,
                 transform: gone ? undefined : `translateY(${y}px) scale(${scale})`,
                 opacity: depth > 2 ? 0 : undefined,
@@ -116,6 +118,9 @@ export function NotificationStack({ notices, onDismiss, onOpen, className }) {
                 <div className="ui-nsc__top">
                   {notice.badge ? (
                     <span className="ui-nsc__badge" dir="auto" title={notice.badge}>
+                      {notice.icon ? (
+                        <i className={`bi ${notice.icon}`} aria-hidden="true" />
+                      ) : null}
                       {notice.badge}
                     </span>
                   ) : (
@@ -139,28 +144,42 @@ export function NotificationStack({ notices, onDismiss, onOpen, className }) {
                 <p className="ui-nsc__text" dir="auto">
                   {notice.text}
                 </p>
-                {notice.action &&
-                  (notice.action.href ? (
-                    <a
-                      className="ui-nsc__btn"
-                      dir="auto"
-                      href={notice.action.href}
-                      onClick={notice.action.onClick}
-                      {...(notice.action.external ? { target: '_blank', rel: 'noreferrer' } : {})}
-                    >
-                      {notice.action.label}
-                      {notice.action.external && <ArrowIcon />}
-                    </a>
-                  ) : (
+                <div className="ui-nsc__actions">
+                  {notice.action &&
+                    (notice.action.href ? (
+                      <a
+                        className="ui-nsc__btn"
+                        dir="auto"
+                        href={notice.action.href}
+                        onClick={notice.action.onClick}
+                        {...(notice.action.external ? { target: '_blank', rel: 'noreferrer' } : {})}
+                      >
+                        {notice.action.label}
+                        {notice.action.external && <ArrowIcon />}
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        className="ui-nsc__btn"
+                        dir="auto"
+                        onClick={notice.action.onClick}
+                      >
+                        {notice.action.label}
+                      </button>
+                    ))}
+                  {discardLabel ? (
                     <button
                       type="button"
-                      className="ui-nsc__btn"
-                      dir="auto"
-                      onClick={notice.action.onClick}
+                      className="ui-nsc__btn ui-nsc__btn--quiet"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        dismiss(notice);
+                      }}
                     >
-                      {notice.action.label}
+                      {discardLabel}
                     </button>
-                  ))}
+                  ) : null}
+                </div>
               </div>
             </article>
           );
@@ -347,6 +366,8 @@ const css = /* css */ `
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.ui-nsc__badge .bi { margin-right: 6px; font-size: 12px; color: var(--ui-nsc-tone, inherit); }
+.ui-nsc__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Ghost icon button */
 .ui-nsc__close {
   display: grid;
@@ -365,7 +386,7 @@ const css = /* css */ `
   font-size: 15px;
   font-weight: 500;
   line-height: 24px;
-  color: var(--ui-nsc-strong);
+  color: var(--ui-nsc-tone, var(--ui-nsc-strong));
   text-align: start;
   overflow-wrap: anywhere;
 }
@@ -400,6 +421,7 @@ const css = /* css */ `
   transition: background-color 140ms ease, box-shadow 140ms ease, transform 160ms var(--ui-nsc-ease);
 }
 :where(.ui-nsc) .ui-nsc__btn { background: var(--ui-nsc-card); box-shadow: var(--ui-nsc-shadow); color: var(--ui-nsc-strong); }
+:where(.ui-nsc) .ui-nsc__btn--quiet { background: none; box-shadow: none; color: var(--ui-nsc-text); }
 .ui-nsc__btn:has(svg) { padding: 4px 8px 4px 10px; }
 .ui-nsc__btn:hover { box-shadow: var(--ui-nsc-shadow-hover); }
 .ui-nsc__btn:active { transform: scale(0.97); }

@@ -45,17 +45,6 @@
   /* Progress card */
   --bs-elo-track-bg: rgba(0, 0, 0, 0.08);
 
-  /* Top performers heat map (Nov 11 2026): a deep scale. Each direction
-     runs from a muted end (-lo) to a deep end (-hi); a tile is a mix of the
-     two by its return. Every stop clears 4.5:1 against --bs-heat-ink, so
-     all tiles share one text colour. Light theme: deeper is better. */
-  --bs-heat-up-lo: #3b7a66;
-  --bs-heat-up-hi: #064e3b;
-  --bs-heat-down-lo: #b45454;
-  --bs-heat-down-hi: #7f1d1d;
-  --bs-heat-flat: #5b6676;
-  --bs-heat-ink: #ffffff;
-
   font-family: var(--font-sans);
   background: var(--bs-bg-light);
   color: var(--bs-text-dark);
@@ -106,12 +95,6 @@ body:not(.light-mode) .bs-shell {
   --bs-elo-track-bg: rgba(255, 255, 255, 0.06);
 
   /* Heat map on the dark canvas: stronger is better (dim to saturated). */
-  --bs-heat-up-lo: #1c4a3e;
-  --bs-heat-up-hi: #04825c;
-  --bs-heat-down-lo: #5c2626;
-  --bs-heat-down-hi: #c53030;
-  --bs-heat-flat: #3a4553;
-  --bs-heat-ink: #ffffff;
 
   background: var(--app-bg);
   color: #f0f6fc;
@@ -404,9 +387,8 @@ body.light-mode .bs-band--activity + .bs-band {
 
 /* ── Top performers heat map (My Portfolio) ──
    Treemap of the best positions: area = value, colour depth = return.
-   Nov 11 2026 refresh: tiles are solid and deep (--bs-heat-* above) with one
-   light ink, labels sit top-left, and the map stretches to fill the column
-   so the two hero columns end on the same line. */
+   Dec 30 2026: the colours are the US Equities heat map's (lib/charts/return-fill.js). Labels sit
+   top-left, and the map stretches to fill the column so the two hero columns end together. */
 .bs-heat {
   margin-top: 12px;
   flex: 1 1 auto;
@@ -441,20 +423,23 @@ body.light-mode .bs-band--activity + .bs-band {
 .bs-heat-seg {
   display: inline-flex;
   flex: 0 0 auto;
+  gap: 16px;
   margin-left: auto;
-  padding: 2px;
-  border-radius: var(--radius-md);
-  background: var(--bs-seg-bg);
 }
+/* Text only: no track behind the two, and the chosen one is emerald. */
 .bs-heat-seg-btn {
+  --abtn-surface: transparent;
+  --abtn-selected: transparent;
+  --abtn-shadow: none;
+  --abtn-shadow-hover: none;
   position: relative;
   min-height: 20px;
-  padding: 0 10px;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--bs-seg-btn-text);
-  font: 600 11px var(--font-sans);
+  font: 600 12px var(--font-sans);
   cursor: pointer;
 }
 /* 20px tall to keep the header slim; the hit area stays 44px. */
@@ -467,8 +452,8 @@ body.light-mode .bs-band--activity + .bs-band {
   color: var(--bs-text-dark);
 }
 .bs-heat-seg-btn.is-on {
-  background: var(--bs-seg-active-bg);
-  color: var(--bs-seg-active-text);
+  background: transparent;
+  color: var(--emerald-text);
 }
 .bs-heat-seg-btn:focus-visible {
   outline: 2px solid var(--border-focus);
@@ -500,27 +485,10 @@ body.light-mode .bs-band--activity + .bs-band {
   padding: 6px 8px;
   overflow: hidden;
   border-radius: var(--radius-sm);
-  color: var(--bs-heat-ink);
+  color: var(--text-primary);
   text-decoration: none;
   text-align: left;
   transition: filter 0.15s ease;
-}
-.bs-heat-tile.is-up {
-  background: color-mix(
-    in srgb,
-    var(--bs-heat-up-hi) var(--bs-heat-mix, 50%),
-    var(--bs-heat-up-lo)
-  );
-}
-.bs-heat-tile.is-down {
-  background: color-mix(
-    in srgb,
-    var(--bs-heat-down-hi) var(--bs-heat-mix, 50%),
-    var(--bs-heat-down-lo)
-  );
-}
-.bs-heat-tile.is-flat {
-  background: var(--bs-heat-flat);
 }
 .bs-heat-tile:hover {
   filter: brightness(1.12);
@@ -1586,13 +1554,13 @@ body.light-mode .bs-band + .bs-band {
   gap: 4px 12px;
   margin-top: 4px;
 }
-/* The tier chip is solid, in the heat map's deep green, so the two columns
+/* The tier chip is solid, in Ezana green, so the two columns
    share one accent weight. */
 .bs-season-tier {
   padding: 2px 9px;
   border-radius: 999px;
-  background: var(--bs-heat-up-hi);
-  color: var(--bs-heat-ink);
+  background: var(--ezana-green-fill);
+  color: var(--color-on-primary);
   font-size: 11px;
   font-weight: 700;
 }
@@ -1629,7 +1597,7 @@ body.light-mode .bs-band + .bs-band {
   height: 100%;
   min-width: 8px;
   border-radius: 99px;
-  background: var(--bs-heat-up-hi);
+  background: var(--ezana-green-fill);
   transition: width 0.4s ease;
 }
 .bs-season-marks {

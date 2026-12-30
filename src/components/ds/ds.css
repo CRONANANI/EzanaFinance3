@@ -1212,40 +1212,44 @@ body.light-mode .ds-act--primary:hover {
 }
 /* Every search field in the app blinks (Dec 30 2026), whatever its component calls itself: a
    native search input, one whose placeholder starts with "Search", or one marked
-   data-search-caret. The landing ping bar draws its own caret and has a blank placeholder. The
-   paint is !important because many components reset `background` on their input; the size is not,
-   or the animation could not change it. */
+   data-search-caret. The landing ping bar draws its own caret and has a blank placeholder.
+   The line is painted as a background, so its size may never be overridden: where another rule
+   reset it, the text colour filled the whole field and the search went black. That is why every
+   part is !important, why the list holds an id that matches nothing (it lifts the rule above any
+   class) and why the blink runs on a variable instead of on the size. */
 :is(
+    #ds-search-caret,
     .ds-search-input,
     input[type='search'],
     input[placeholder^='Search' i],
     input[data-search-caret]
   ):placeholder-shown:not(:focus, [placeholder=' ']) {
+  --ds-caret-w: 1.5px;
   background-image: linear-gradient(currentColor, currentColor) !important;
   background-origin: content-box !important;
   background-repeat: no-repeat !important;
   background-position: left center !important;
-  background-size: 1.5px 1.15em;
+  background-size: var(--ds-caret-w) 1.15em !important;
   text-indent: 9px;
   animation: ds-search-caret 1.06s steps(1, end) infinite;
 }
 @keyframes ds-search-caret {
   0%,
   100% {
-    background-size: 1.5px 1.15em;
+    --ds-caret-w: 1.5px;
   }
   50% {
-    background-size: 0 1.15em;
+    --ds-caret-w: 0px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   :is(
+      #ds-search-caret,
       .ds-search-input,
       input[type='search'],
       input[placeholder^='Search' i],
       input[data-search-caret]
     ):placeholder-shown:not(:focus, [placeholder=' ']) {
-    background-size: 1.5px 1.15em !important;
     animation: none;
   }
 }
@@ -2039,9 +2043,24 @@ body.light-mode .ds-smetric__value.is-pos {
   /* From the row's width, so every figure in it is one size. */
   font-size: clamp(15px, 2.9cqi, 20px);
 }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .ds-smetrics.ds-smetrics--plain:is(
+      :has(> :nth-child(5):last-child),
+      :has(> :nth-child(6):last-child)
+    ) {
+    --smetric-cols: 3;
+    row-gap: 20px;
+  }
+  .ds-smetrics--plain:is(:has(> :nth-child(5):last-child), :has(> :nth-child(6):last-child))
+    > .ds-smetric:nth-child(3n + 1) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
 @media (max-width: 767px) {
+  /* Set here, not through the count: the count rules above would win. */
   .ds-smetrics.ds-smetrics--plain {
-    --smetric-cols: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 20px;
   }
   .ds-smetrics--plain .ds-smetric__value {

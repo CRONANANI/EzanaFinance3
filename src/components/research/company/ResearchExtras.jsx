@@ -60,10 +60,12 @@ export function IndustryResearchCard({ profile, peers }) {
 
   return (
     <section className="rc-card rc-o" aria-labelledby="rc-o-title">
-      <div className="rc-o__text">
+      <header className="rc-card__head">
         <h3 id="rc-o-title" className="rc-card__title">
           Industry research
         </h3>
+      </header>
+      <div className="rc-o__text">
         {industry ? (
           <Link href={href} className="rc-o__link">
             {industry} <i className="bi bi-chevron-right" aria-hidden="true" />
@@ -156,13 +158,15 @@ export function PortfolioToolsCard() {
                 <i className={`bi ${t.icon}`} aria-hidden="true" />
                 {t.name}
               </span>
+            </span>
+            <span className="rc-tile__figure">
+              <span className={`rc-tile__value rc-num rc-tone--${t.tone}`}>{t.value}</span>
               {t.premium ? (
                 <span className="rc-badge rc-badge--premium">
                   <i className="bi bi-star-fill" aria-hidden="true" /> Premium
                 </span>
               ) : null}
             </span>
-            <span className={`rc-tile__value rc-num rc-tone--${t.tone}`}>{t.value}</span>
             <span className="rc-tile__caption">{t.caption}</span>
           </Link>
         ))}

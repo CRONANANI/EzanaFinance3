@@ -1,46 +1,133 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+/**
+ * A member's profile (/profile/<username>), Dec 30 2026.
+ *
+ * Top band: who they are, and their achievements beside it. Then one line of six figures, then
+ * two independent columns. On your own profile the figures, the chart and the holdings read the
+ * same snapshot as the Dashboard (usePortfolioSnapshot), so the two pages never disagree. On
+ * someone else's you see what they share: identity, rating, posts, shared trades and notes.
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
-import { useMockPortfolio } from '@/hooks/useMockPortfolio';
 import { useElo } from '@/hooks/useElo';
-import { supabase } from '@/lib/supabase-browser';
-import { useProfileActivity } from '@/hooks/useProfileActivity';
 import { useAchievements } from '@/hooks/useAchievements';
-import { computeProfileMetrics } from '@/lib/profile-metrics';
-
-import { ProfileNav } from './ProfileNav';
-import ContentActionsMenu from '@/components/moderation/ContentActionsMenu';
+import { usePortfolioSnapshot } from '@/hooks/usePortfolioSnapshot';
+import { usePerformanceComparison } from '@/hooks/usePerformanceComparison';
+import { supabase } from '@/lib/supabase-browser';
 import { shareLink } from '@/lib/share';
 import { enableNativePush } from '@/lib/native-push-client';
-import { IdentityHero } from './IdentityHero';
-import { CreatorTrackRecord } from './CreatorTrackRecord';
-import { PerfStats } from './PerfStats';
+import ContentActionsMenu from '@/components/moderation/ContentActionsMenu';
+import { ActionButton } from '@/components/ds';
+import { EmptyState, Skeleton, cx, k } from '@/components/dashboard/kit';
+import { PerformanceCard, rangeLabel } from '@/components/dashboard/home/sections';
+import { ProfileHeader } from './ProfileHeader';
 import { Achievements } from './Achievements';
-import { EloRatingCard } from './EloRatingCard';
-import { WaysToImprove } from './WaysToImprove';
-import { TradeNotesPanel } from './TradeNotesPanel';
-import { ProfileActivity } from './ProfileActivity';
-
+import { MemberFigures, OwnFigures } from './ProfileFigures';
 import {
-  mapProfileUser,
-  mapPerfStats,
-  mapAchievements,
-  mapPerformanceSeries,
-  generateHeuristicQuests,
-} from './mappers';
+  AboutCard,
+  LearningCard,
+  NextStepsCard,
+  PostsCard,
+  RatingCard,
+  TopHoldingsCard,
+} from './ProfileCards';
+import { ProfileTradeNotes } from '../ProfileTradeNotes';
+import { ProfileActivity } from './ProfileActivity';
+import { mapAchievements, mapProfileUser, nextSteps } from './mappers';
+import s from './profile.module.css';
+import '@/styles/home-canvas.css';
 
-import './profile-redesign.css';
+const CreatorTrackRecord = dynamic(() =>
+  import('./CreatorTrackRecord').then((m) => m.CreatorTrackRecord),
+);
 
-/* PerfChart pulls in Recharts and sits below the fold (renders only when
-   showChart is true, after PerfStats + Achievements). Defer it so Recharts
-   leaves the profile bundle; reserved height ≈ card (header + 240px chart). */
-const PerfChart = dynamic(() => import('./PerfChart').then((m) => ({ default: m.PerfChart })), {
-  ssr: false,
-  loading: () => <div aria-hidden style={{ minHeight: 340, width: '100%' }} />,
-});
+function OwnProfile({ user, profile, header, side }) {
+  const [range, setRange] = useState('1Y');
+  const [custom, setCustom] = useState(null);
+  const { data, mode, holdingsLoading } = usePortfolioSnapshot();
+  const perf = usePerformanceComparison({ mode, range, custom, data, ready: !holdingsLoading });
+  const positions = data?.holdings ?? [];
+  const achieved = useAchievements({
+    positions,
+    totalReturnPct: data?.totals.totalReturnPct ?? 0,
+  });
+  const achievements = useMemo(() => mapAchievements(achieved), [achieved]);
+  const steps =
+    holdingsLoading || achieved.loading
+      ? []
+      : nextSteps({
+          hasHoldings: positions.length > 0,
+          diversification: data?.scores.diversification,
+          earned: achieved.earnedCount,
+          hasBio: Boolean(profile.bio),
+        });
+  return (
+    <>
+      <div className={s.top}>
+        {header}
+        <Achievements achievements={achievements} loading={achieved.loading} />
+      </div>
+      <OwnFigures
+        data={data}
+        perf={perf}
+        rangeText={rangeLabel(range, custom)}
+        loading={holdingsLoading}
+      />
+      <div className={s.main}>
+        <div className={s.col}>
+          <PerformanceCard
+            perf={perf}
+            range={range}
+            onRange={(r) => {
+              setRange(r);
+              setCustom(null);
+            }}
+            custom={custom}
+            onCustom={(r) => {
+              setCustom(r);
+              setRange('CUSTOM');
+            }}
+            mode={mode}
+          />
+          <div className={s.pair}>
+            <TopHoldingsCard data={data} loading={holdingsLoading} />
+            <LearningCard />
+          </div>
+          <PostsCard userId={user.id} isOwn />
+        </div>
+        <div className={s.col}>
+          <AboutCard profile={profile} isOwn />
+          <RatingCard user={user} />
+          {side}
+          <NextStepsCard steps={steps} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function MemberProfile({ user, profile, header, side, trades, hidden, posts }) {
+  return (
+    <>
+      <div className={s.top} data-solo="">
+        {header}
+      </div>
+      <MemberFigures user={user} trades={trades} hidden={hidden} posts={posts} />
+      <div className={s.main}>
+        <div className={s.col}>
+          <PostsCard userId={user.id} />
+          {side}
+        </div>
+        <div className={s.col}>
+          <AboutCard profile={profile} />
+          <RatingCard user={user} />
+        </div>
+      </div>
+    </>
+  );
+}
 
 export function ProfilePageStripe({ username }) {
   const { user } = useAuth();
@@ -51,155 +138,16 @@ export function ProfilePageStripe({ username }) {
   const [following, setFollowing] = useState(false);
   const [trades, setTrades] = useState([]);
   const [privacyBlocked, setPrivacyBlocked] = useState(false);
-  const [plaidHoldingsPayload, setPlaidHoldingsPayload] = useState(null);
+  const [posts, setPosts] = useState(null);
   const [meData, setMeData] = useState(null);
   const [totalTraders, setTotalTraders] = useState(0);
-  const [chartRange, setChartRange] = useState('1M');
-  const [platformChartResp, setPlatformChartResp] = useState(null);
-
-  const mock = useMockPortfolio();
-  const activity = useProfileActivity();
   const {
     rating: eloRating,
     tier: eloTier,
     peak: eloPeak,
     transactions: eloTransactions,
   } = useElo(profile?.id);
-
-  const useLiveHoldings =
-    !!plaidHoldingsPayload?.connected && (plaidHoldingsPayload?.aggregated?.length ?? 0) > 0;
-
   const isOwn = Boolean(user?.id && profile?.id === user.id);
-
-  const portfolioTrades = useMemo(() => {
-    if (!isOwn) return null;
-    if (useLiveHoldings && plaidHoldingsPayload?.aggregated?.length) {
-      return plaidHoldingsPayload.aggregated.map((p, i) => {
-        const qty = Number(p.totalQuantity) || 0;
-        const tb = Number(p.totalCostBasis) || 0;
-        const tv = Number(p.totalValue) || 0;
-        const last = Number(p.lastPrice) || (qty > 0 ? tv / qty : 0);
-        const entry = qty > 0 ? tb / qty : last;
-        const pl =
-          p.gainLossPercent != null
-            ? Number(p.gainLossPercent)
-            : tb > 0
-              ? ((tv - tb) / tb) * 100
-              : 0;
-        const iso = new Date().toISOString();
-        return {
-          id: `plaid-${p.ticker || 'x'}-${i}`,
-          ticker: p.ticker || '?',
-          entry_price: entry,
-          exit_price: last,
-          status: 'closed',
-          pnl_percent: pl,
-          created_at: iso,
-          updated_at: iso,
-          source: 'brokerage',
-        };
-      });
-    }
-    if (mock?.enrichedPositions?.length) {
-      return mock.enrichedPositions.map((p, i) => {
-        const cost = Number(p.avgCost) || 0;
-        const cur = Number(p.currentPrice) || 0;
-        const pl = cost > 0 ? ((cur - cost) / cost) * 100 : 0;
-        const iso = new Date().toISOString();
-        return {
-          id: `mock-${p.symbol}-${i}`,
-          ticker: p.symbol,
-          entry_price: cost,
-          exit_price: cur,
-          status: 'closed',
-          pnl_percent: pl,
-          created_at: iso,
-          updated_at: iso,
-          source: 'mock',
-        };
-      });
-    }
-    return [];
-  }, [isOwn, useLiveHoldings, plaidHoldingsPayload, mock?.enrichedPositions]);
-
-  const effectiveTrades = portfolioTrades ?? trades;
-
-  const { positions, totalReturnPct, userSeriesFull, platformAverages, benchmarkReturnPct } =
-    useMemo(() => {
-      if (isOwn) {
-        return {
-          positions: activity.positions,
-          totalReturnPct: activity.totalReturnPct,
-          userSeriesFull: activity.userSeriesFull,
-          platformAverages: activity.platformAverages,
-          benchmarkReturnPct: activity.benchmarkReturnPct,
-        };
-      }
-      const closed = effectiveTrades.filter(
-        (t) => t.status === 'closed' || t.status === 'partial_exit',
-      );
-      const withPnl = closed.filter((t) => t.pnl_percent != null);
-      const avgReturn = withPnl.length
-        ? withPnl.reduce((s, t) => s + Number(t.pnl_percent), 0) / withPnl.length
-        : 0;
-      const pseudoPositions = [
-        {
-          symbol: 'PORTFOLIO',
-          qty: 1,
-          avgCost: 100,
-          currentPrice: 100 * (1 + avgReturn / 100),
-          costBasis: 100,
-          marketValue: 100 * (1 + avgReturn / 100),
-          sector: '',
-        },
-      ];
-      const today = new Date();
-      today.setUTCHours(0, 0, 0, 0);
-      const yearStart = new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
-      const daysSinceYearStart = Math.round((today.getTime() - yearStart.getTime()) / 86_400_000);
-      const points = Math.max(100, daysSinceYearStart + 1);
-      const series = Array.from({ length: points }, (_, i) => {
-        const d = new Date(today);
-        d.setUTCDate(today.getUTCDate() - (points - 1 - i));
-        const t = i / Math.max(1, points - 1);
-        return {
-          date: d.toISOString().slice(0, 10),
-          cumReturnPct: Number((avgReturn * t).toFixed(3)),
-        };
-      });
-      return {
-        positions: pseudoPositions,
-        totalReturnPct: avgReturn,
-        userSeriesFull: series,
-        platformAverages: activity.platformAverages,
-        benchmarkReturnPct: activity.benchmarkReturnPct,
-      };
-    }, [isOwn, activity, effectiveTrades]);
-
-  const achievementsState = useAchievements({
-    positions: isOwn ? positions : [],
-    totalReturnPct: isOwn ? totalReturnPct : 0,
-  });
-
-  const metrics = useMemo(
-    () =>
-      computeProfileMetrics({
-        positions,
-        trades: isOwn ? activity.trades : effectiveTrades,
-        deposits: isOwn ? activity.deposits : [],
-        benchmarkReturnPct,
-        platformAverages,
-      }),
-    [
-      positions,
-      isOwn,
-      activity.trades,
-      activity.deposits,
-      effectiveTrades,
-      benchmarkReturnPct,
-      platformAverages,
-    ],
-  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -273,6 +221,13 @@ export function ProfilePageStripe({ username }) {
         setFollowing(false);
       }
 
+      const { count } = await supabase
+        .from('community_posts')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', prof.id)
+        .is('parent_post_id', null);
+      setPosts(Number.isFinite(count) ? count : null);
+
       const viewerIsOwner = user?.id === prof.id;
       const showTrades = viewerIsOwner || prof.privacy_show_trades === true;
 
@@ -324,44 +279,6 @@ export function ProfilePageStripe({ username }) {
     load();
   }, [load]);
 
-  useEffect(() => {
-    if (!user?.id || !profile?.id || user.id !== profile.id) {
-      setPlaidHoldingsPayload(null);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) return;
-      const res = await fetch('/api/plaid/holdings', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (!cancelled) setPlaidHoldingsPayload(data);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id, profile?.id]);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/platform-aggregates?window=${encodeURIComponent(chartRange)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!cancelled) setPlatformChartResp(d);
-      })
-      .catch(() => {
-        if (!cancelled) setPlatformChartResp(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [chartRange]);
-
   const eloState = useMemo(
     () =>
       profile
@@ -391,37 +308,6 @@ export function ProfilePageStripe({ username }) {
     [profile, followerCount, eloState, meData, totalTraders],
   );
 
-  const perfStats = useMemo(() => (metrics ? mapPerfStats(metrics) : []), [metrics]);
-
-  /* The Total return card draws the year's cumulative return behind its
-     figure (the same series the performance chart uses). */
-  const returnSeries = useMemo(
-    () => (userSeriesFull ?? []).map((r) => ({ date: r.date, value: Number(r.cumReturnPct) || 0 })),
-    [userSeriesFull],
-  );
-
-  const achievements = useMemo(
-    () => (isOwn ? mapAchievements(achievementsState) : []),
-    [isOwn, achievementsState],
-  );
-
-  const performance = useMemo(
-    () => mapPerformanceSeries(userSeriesFull, chartRange, platformChartResp),
-    [userSeriesFull, chartRange, platformChartResp],
-  );
-
-  const quests = useMemo(
-    () =>
-      isOwn
-        ? generateHeuristicQuests({
-            metrics,
-            achievementsState,
-            activity: { streakDays: meData?.streakDays ?? 0 },
-          })
-        : [],
-    [isOwn, metrics, achievementsState, meData?.streakDays],
-  );
-
   const toggleFollow = useCallback(async () => {
     if (!user?.id || !profile?.id || isOwn) return;
     if (following) {
@@ -447,107 +333,75 @@ export function ProfilePageStripe({ username }) {
     await shareLink({ title: profile?.full_name || profile?.username || username, url });
   }, [profile, username]);
 
-  if (loading) {
+  if (loading)
     return (
-      <div className="profile-stripe-wrap">
-        <div className="profile-stripe-body">
-          <div className="profile-stripe-left">
-            <div
-              style={{ height: 160, background: 'var(--bg-tertiary, #f7f7f8)', borderRadius: 12 }}
-            />
-            <div
-              style={{ height: 240, background: 'var(--bg-tertiary, #f7f7f8)', borderRadius: 12 }}
-            />
-            <div
-              style={{ height: 200, background: 'var(--bg-tertiary, #f7f7f8)', borderRadius: 12 }}
-            />
-          </div>
-          <div className="profile-stripe-right">
-            <div
-              style={{ height: 280, background: 'var(--bg-tertiary, #f7f7f8)', borderRadius: 12 }}
-            />
-            <div
-              style={{ height: 240, background: 'var(--bg-tertiary, #f7f7f8)', borderRadius: 12 }}
-            />
-          </div>
-        </div>
+      <div className={cx('ez-canvas', k.page)} aria-busy="true">
+        <Skeleton rows={6} height={64} gap={24} />
       </div>
     );
-  }
 
-  if (notFound || !profileUser) {
+  if (notFound || !profileUser)
     return (
-      <div className="profile-stripe-wrap">
-        <div style={{ padding: 80, textAlign: 'center' }}>
-          <h2 style={{ fontSize: 20, fontWeight: 600 }}>Profile not found</h2>
-          <Link
-            href="/community"
-            style={{ color: 'var(--emerald, #15803d)', marginTop: 12, display: 'inline-block' }}
-          >
-            Back to Community
-          </Link>
-        </div>
+      <div className={cx('ez-canvas', k.page)}>
+        <h1 className={k.srOnly}>Profile</h1>
+        <EmptyState
+          icon="bi-person"
+          message="This profile was not found, or is private."
+          action={<ActionButton href="/community">Back to Community</ActionButton>}
+        />
       </div>
     );
-  }
 
-  const showChart = !privacyBlocked || isOwn;
+  const header = (
+    <ProfileHeader
+      user={profileUser}
+      isOwn={isOwn}
+      canFollow={!isOwn && Boolean(user?.id)}
+      following={following}
+      onFollow={toggleFollow}
+      onShare={handleShare}
+      moreMenu={
+        !isOwn && user?.id ? (
+          <ContentActionsMenu
+            contentType="profile"
+            contentId={profile.id}
+            authorId={profile.id}
+            authorName={profileUser.name || 'this member'}
+          />
+        ) : null
+      }
+    />
+  );
+  const side = (
+    <>
+      {profile.is_partner ? <CreatorTrackRecord creatorId={profile.id} canCreate={isOwn} /> : null}
+      <ProfileTradeNotes userId={profile.id} isOwn={isOwn} />
+    </>
+  );
 
   return (
-    <div className="profile-stripe-wrap">
-      <ProfileNav
-        userName={profileUser.name}
-        onShare={handleShare}
-        onFollow={toggleFollow}
-        isFollowing={following}
-        showActions={!isOwn && !!user?.id}
-        moreMenu={
-          !isOwn && profile?.id ? (
-            <ContentActionsMenu
-              contentType="profile"
-              contentId={profile.id}
-              authorId={profile.id}
-              authorName={profileUser.name || 'this member'}
-            />
-          ) : null
-        }
-      />
-
-      <div className="profile-stripe-body">
-        <div className="profile-stripe-left">
-          <IdentityHero user={profileUser} />
-          <PerfStats stats={perfStats} returnSeries={showChart ? returnSeries : null} />
-          {isOwn && <Achievements achievements={achievements} />}
-          {showChart && (
-            <PerfChart
-              performance={performance}
-              range={chartRange}
-              onRangeChange={setChartRange}
-              isLive={isOwn && activity.isLive}
-              sourceLabel={isOwn ? activity.sourceLabel : undefined}
-            />
-          )}
-        </div>
-
-        <div className="profile-stripe-right">
-          <EloRatingCard user={profileUser} />
-          {profile.is_partner && (
-            <CreatorTrackRecord
-              creatorId={profile.id}
-              canCreate={isOwn && profile.is_partner === true}
-            />
-          )}
-          {isOwn && <WaysToImprove quests={quests} />}
-          <TradeNotesPanel userId={profile.id} isOwn={isOwn} />
-        </div>
+    <div className="ez-canvas">
+      <div className={k.page}>
+        {isOwn ? (
+          <OwnProfile user={profileUser} profile={profile} header={header} side={side} />
+        ) : (
+          <MemberProfile
+            user={profileUser}
+            profile={profile}
+            header={header}
+            side={side}
+            trades={trades}
+            hidden={privacyBlocked}
+            posts={posts}
+          />
+        )}
+        {/* The home activity card and the analytics its figures link to
+            (/profile/<slug>#activity-...). Hidden on other members' profiles when they turned
+            activity off; the API enforces the same rule. */}
+        {isOwn || profile.privacy_show_activity !== false ? (
+          <ProfileActivity userId={profile.id} isOwn={isOwn} />
+        ) : null}
       </div>
-
-      {/* Activity: the home activity card plus the analytics its stats link
-          to (/profile/<slug>#activity-...). Hidden on other members' profiles
-          when they turned activity off; the API enforces the same rule. */}
-      {(isOwn || profile.privacy_show_activity !== false) && (
-        <ProfileActivity userId={profile.id} isOwn={isOwn} />
-      )}
     </div>
   );
 }

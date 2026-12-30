@@ -10,11 +10,54 @@
   color: var(--text-muted);
 }
 
-/* ── Ticker and the page's disclosure ────────────────────────────── */
+/* ── Crypto or Commodities, across the canvas ────────────────────── */
+.am2-content > header {
+  margin-bottom: -20px;
+}
+.am2-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.am2-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font: 600 15px var(--font-sans);
+  cursor: pointer;
+}
+.am2-switch button:hover {
+  color: var(--text-primary);
+}
+.am2-switch button[aria-pressed='true'] {
+  background: var(--ezana-green-fill);
+  color: var(--color-on-primary);
+}
+.am2-switch button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* ── Ticker, overview and the page's disclosure, one tight block ─── */
 .am2-context {
   display: grid;
-  gap: 12px;
+  gap: 0;
   min-width: 0;
+}
+.am2-disclosure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-top: 8px;
+  border-top: 1px solid var(--db-rule);
 }
 .am2-marquee {
   overflow: hidden;
@@ -51,7 +94,73 @@
   font-weight: 600;
 }
 
-/* ── Market overview ─────────────────────────────────────────────── */
+/* ── Market overview: four figures the reader chooses, one line each ── */
+.am2-overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 10px 0;
+  list-style: none;
+}
+.am2-overview > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  min-width: 0;
+  padding: 0 20px;
+}
+.am2-overview > li:first-child {
+  padding-left: 0;
+}
+.am2-overview > li + li {
+  border-left: 1px solid var(--db-rule);
+}
+.am2-overview .am2-spark {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+.am2-overview-pick {
+  min-width: 0;
+}
+.am2-overview-pick .ezdd-trigger.ezdd-trigger {
+  justify-content: flex-start;
+  min-height: 24px;
+  max-width: 100%;
+  padding: 0;
+  gap: 6px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-secondary);
+  font: 500 13px var(--font-sans);
+}
+.am2-overview-pick .ezdd-trigger.ezdd-trigger:hover {
+  color: var(--emerald-text);
+}
+.am2-overview-pick .ezdd-menu {
+  min-width: 200px;
+}
+.am2-overview-value {
+  grid-column: 1;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+}
+.am2-overview-value > span {
+  font-size: 12px;
+}
+.am2-overview-word {
+  font-family: var(--font-sans);
+}
 .am2-chip,
 .am2-tag {
   display: inline-flex;
@@ -316,7 +425,23 @@
 }
 
 /* ── Responsive ──────────────────────────────────────────────────── */
+@media (max-width: 1023px) {
+  .am2-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+  .am2-overview > li:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
 @media (max-width: 767px) {
+  .am2-overview > li {
+    padding: 0 12px;
+  }
+  .am2-overview .am2-spark {
+    display: none;
+  }
   .am2-side {
     grid-template-columns: minmax(0, 1fr);
   }

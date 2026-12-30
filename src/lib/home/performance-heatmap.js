@@ -131,14 +131,6 @@ export function tileTone(pct, maxAbs) {
   return { tone: pct > 0 ? 'up' : 'down', strength };
 }
 
-/**
- * How far a tile sits between the scale's two ends, as a colour-mix
- * percentage: 0% is the muted end (--bs-heat-*-lo), 100% the deep end
- * (--bs-heat-*-hi). Both ends are dark enough for the light tile ink
- * (--bs-heat-ink), so every tile uses the same text colour.
- */
-export const mixPct = (strength) => Math.round(100 * Math.max(0, Math.min(1, strength)));
-
 export const fmtSignedPct = (v) =>
   fin(v) ? `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v).toFixed(2)}%` : 'N/A';
 

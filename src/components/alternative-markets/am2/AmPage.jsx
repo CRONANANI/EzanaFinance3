@@ -16,6 +16,7 @@ import {
   COMMODITY_TABLE_TABS,
 } from '@/lib/alternative-markets-mock';
 
+import { ActionButton } from '@/components/ds';
 import { cx, k } from '@/components/dashboard/kit';
 import { MarqueeTicker } from './MarqueeTicker';
 import { AmPageHeader } from './AmPageHeader';
@@ -84,12 +85,31 @@ export function AmPage() {
   };
 
   const stats = isCrypto ? CRYPTO_STATS : COMMODITY_STATS;
-  const headlineStats = useMemo(() => stats.map(enrichHeadlineMetric), [stats]);
 
   const pricesRows = useMemo(() => {
     const source = isCrypto ? CRYPTO_ROWS_TOP20 : COMMODITY_TABLE_ROWS;
     return source.map((row, i) => enrichPricesRow(row, i));
   }, [isCrypto]);
+
+  /* What the overview can show: the headline figures, then every listed asset not among them. */
+  const overview = useMemo(() => {
+    const headline = stats.map(enrichHeadlineMetric);
+    const named = new Set(headline.map((h) => h.label.toLowerCase()));
+    return [
+      ...headline,
+      ...pricesRows
+        .filter((r) => !named.has(r.name.toLowerCase()))
+        .map((r) => ({
+          id: `row-${r.ticker}-${r.rank}`,
+          label: r.name,
+          value: r.price,
+          delta: r.chg24h,
+          positive: r.positive,
+          sparkline: r.sparkline,
+          mood: null,
+        })),
+    ];
+  }, [stats, pricesRows]);
 
   /* Movers come from the same rows as the table, so a row and its mover agree. */
   const winners = useMemo(
@@ -188,21 +208,31 @@ export function AmPage() {
   return (
     <div className="am2-page">
       <div className={cx('am2-content', k.page)}>
-        <AmPageHeader
-          assetClass={assetClass}
-          onAssetClassChange={switchClass}
-          onExport={handleExport}
-        />
+        <AmPageHeader assetClass={assetClass} onAssetClassChange={switchClass} />
 
         <div className="am2-context">
           <MarqueeTicker items={marqueeItems} />
-          <p className={k.note} role="note">
-            <i className="bi bi-info-circle" aria-hidden="true" /> Illustrative market data. These
-            are not live prices or verified market activity.
-          </p>
+          <AmMetricsGrid
+            key={assetClass}
+            assetClass={assetClass}
+            options={overview}
+            defaults={stats.map((m) => m.id)}
+          />
+          <div className="am2-disclosure">
+            <p className={k.note} role="note">
+              <i className="bi bi-info-circle" aria-hidden="true" /> Illustrative market data. These
+              are not live prices or verified market activity.
+            </p>
+            <div className={k.pageActions}>
+              <ActionButton size="sm" icon="bi-download" onClick={handleExport}>
+                Export
+              </ActionButton>
+              <ActionButton size="sm" icon="bi-star" href="/watchlist">
+                Watchlist
+              </ActionButton>
+            </div>
+          </div>
         </div>
-
-        <AmMetricsGrid stats={headlineStats} />
 
         {councilReady && (
           <CouncilWorkspace

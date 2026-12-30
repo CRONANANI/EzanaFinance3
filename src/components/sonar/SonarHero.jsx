@@ -65,13 +65,9 @@ export function SonarHero({
       {bare ? <SonarResearchControls variant="inline" /> : null}
 
       {/* Nov 23: on the Sonar home page the Ping field is the shared Research Composer bar,
-          the same one every result page uses, inside the bracket frame. */}
+          the same one every result page uses. Dec 30 2026: no bracket frame. */}
       {onCompose ? (
         <div className="dsi-pingframe dsi-pingframe--composer">
-          <span className="dsi-pingframe__c dsi-pingframe__c--tl" aria-hidden="true" />
-          <span className="dsi-pingframe__c dsi-pingframe__c--tr" aria-hidden="true" />
-          <span className="dsi-pingframe__c dsi-pingframe__c--bl" aria-hidden="true" />
-          <span className="dsi-pingframe__c dsi-pingframe__c--br" aria-hidden="true" />
           <SonarAnswerQueryBar
             value={value}
             onChange={onChange}

@@ -268,9 +268,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   min-height: 208px;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--emerald) 6%, transparent);
+  gap: 24px;
+  /* On the page itself: only the photograph has a ground (Dec 30 2026). */
+  background: transparent;
 }
 .cv3FeaturedText {
   display: flex;
@@ -278,7 +278,7 @@
   justify-content: center;
   gap: 8px;
   min-width: 0;
-  padding: 24px;
+  padding: 0;
 }
 .cv3FeaturedText p {
   margin: 0;
@@ -328,9 +328,8 @@
 }
 .cv3FeaturedMedia {
   position: relative;
-}
-.cv3FeaturedMedia img {
-  mask-image: linear-gradient(90deg, transparent, var(--text-primary) 35%);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
 }
 .cv3Dots {
   display: flex;
@@ -1524,15 +1523,9 @@
   .cv3Featured {
     grid-template-columns: minmax(0, 1fr);
   }
-  .cv3FeaturedText {
-    padding: 16px;
-  }
   .cv3FeaturedMedia {
     order: -1;
     aspect-ratio: 21 / 9;
-  }
-  .cv3FeaturedMedia img {
-    mask-image: linear-gradient(180deg, var(--text-primary) 60%, transparent);
   }
   .post {
     gap: 12px;

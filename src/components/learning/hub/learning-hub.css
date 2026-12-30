@@ -341,7 +341,7 @@ body.light-mode .lh-gem {
 /* The beginner education card is shared; on this page it lies flat. */
 
 /* ── Layout ─────────────────────────────────────────────── */
-/* One grid for the controls and the workspace, so the search sits exactly over the centre column
+/* One grid for the controls and the workspace: the search runs from the left margin over the first two columns
    and the actions over the right one. */
 .lh-layout.lh-layout {
   display: grid;
@@ -350,7 +350,7 @@ body.light-mode .lh-gem {
   align-items: start;
 }
 .lh-search {
-  grid-column: 2;
+  grid-column: 1 / span 2;
 }
 .lh-actions {
   display: flex;
@@ -403,8 +403,7 @@ body.light-mode .lh-gem {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px 24px;
-  padding-block: 8px;
+  gap: 8px 24px;
 }
 .lh-kpi__words {
   display: inline-flex;
@@ -450,7 +449,7 @@ body.light-mode .lh-gem {
   align-items: center;
   gap: 14px;
   width: 100%;
-  padding: 12px;
+  padding: 10px 0;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -459,11 +458,10 @@ body.light-mode .lh-gem {
   text-align: left;
   cursor: pointer;
 }
-.lh-track:hover {
-  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
-}
-.lh-track[aria-pressed='true'] {
-  background: var(--lh-tint);
+/* No fill, chosen or not (Dec 30 2026): the chosen track is told by its emerald name and mark. */
+.lh-track:hover .lh-track__name,
+.lh-track[aria-pressed='true'] .lh-track__name {
+  color: var(--emerald-text);
 }
 .lh-track > i {
   flex: none;
@@ -556,14 +554,7 @@ body.light-mode .lh-gem {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  overflow: hidden;
-  padding: 20px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--emerald) 5%, transparent) 35%,
-    color-mix(in srgb, var(--emerald) 20%, transparent)
-  );
+  padding: 0;
 }
 .lh-hero__txt {
   flex: 1;
@@ -603,9 +594,8 @@ body.light-mode .lh-gem {
 }
 .lh-hero__icon {
   flex: none;
-  padding-right: 12px;
   color: var(--emerald-text);
-  font-size: 56px;
+  font-size: 48px;
   line-height: 1;
   opacity: 0.55;
 }

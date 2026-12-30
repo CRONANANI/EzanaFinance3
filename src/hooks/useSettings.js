@@ -112,6 +112,8 @@ export function useSettings() {
         .update({
           user_settings: settings,
           full_name: displayName || null,
+          /* The public profile reads this column (public_profiles), not user_settings. */
+          bio: (settings.bio || '').trim() || null,
           updated_at: new Date().toISOString(),
         })
         .eq('id', user.id);

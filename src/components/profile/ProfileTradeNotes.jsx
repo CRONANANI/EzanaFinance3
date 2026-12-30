@@ -61,7 +61,7 @@ export function ProfileTradeNotes({ userId, isOwn }) {
   return (
     <section className="ptn-section">
       <header className="ptn-header">
-        <h3 className="ptn-title">Trade Notes</h3>
+        <h2 className="ptn-title">Trade notes</h2>
         {isOwn && !showAddForm && !editingTicker && (
           <button type="button" className="ptn-add-btn" onClick={() => setShowAddForm(true)}>
             <i className="bi bi-plus-circle" /> Add note

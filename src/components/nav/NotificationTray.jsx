@@ -4,7 +4,8 @@
  * NotificationTray (Nov 30 2026): replaces the top-left bell. A very small version of the
  * affectUI Notification Stack sits in the top-right of the navbar with the unread count; clicking
  * it opens a modal holding the full stack, where the member works through notifications one at
- * a time: click a card (or its button) to go to its page, or x to delete it. A notification that
+ * a time: click a card (or its button) to go to its page, or Discard to delete it unopened. The
+ * list view (remembered for the browser) shows them all in rows, with the same two choices. A notification that
  * leads outside Ezana asks first ("You are leaving Ezana").
  *
  * Data, marking read, deleting and click tracking are the same as the old bell panel
@@ -17,6 +18,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { supabase } from '@/lib/supabase-browser';
 import { mapDbNotification } from '@/components/NavNotifications';
 import { NotificationStack } from '@/components/ui/notification-stack-clean';
+import { notificationCategory } from '@/lib/notifications/category';
 import { notificationDestination, notificationSummary } from '@/lib/notifications/destination';
 import './notification-tray.css';
 
@@ -42,6 +44,8 @@ function ago(ts) {
   return `${Math.floor(h / 24)}d ago`;
 }
 
+const VIEW_KEY = 'ezana.notifications.layout';
+
 const track = (event_type, event_data) =>
   fetch('/api/notifications/track', {
     method: 'POST',
@@ -57,9 +61,25 @@ export function NotificationTray() {
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(null); // { href, label, n } awaiting confirmation
   const [mounted, setMounted] = useState(false);
+  const [view, setViewState] = useState('stack');
   const triggerRef = useRef(null);
   const dialogRef = useRef(null);
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+    try {
+      if (window.localStorage.getItem(VIEW_KEY) === 'list') setViewState('list');
+    } catch {
+      /* storage unavailable: the stack stands */
+    }
+  }, []);
+  const setView = (v) => {
+    setViewState(v);
+    try {
+      window.localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* a convenience only */
+    }
+  };
 
   /* Load: friend requests + the latest 50 stored notifications. */
   useEffect(() => {
@@ -192,9 +212,15 @@ export function NotificationTray() {
         .map((n) => {
           const dest = notificationDestination(n);
           const summary = notificationSummary(n.content);
+          const cat = notificationCategory(n.type, n.badge);
           return {
             id: n.id,
-            badge: `${n.badge || 'Notification'} · ${ago(n.time)}${n.read ? '' : ' · New'}`,
+            icon: cat.icon,
+            tone: cat.tone,
+            category: cat.label,
+            when: ago(n.time),
+            unread: !n.read,
+            badge: `${cat.label} · ${ago(n.time)}${n.read ? '' : ' · New'}`,
             title: cleanTitle(n.title) || 'Notification',
             text: summary || dest.label,
             pattern: PATTERNS[n.type] || 'orbit',
@@ -289,6 +315,7 @@ export function NotificationTray() {
               <div
                 ref={dialogRef}
                 className="ez-tray-dialog"
+                data-view={view}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="ez-tray-title"
@@ -301,23 +328,67 @@ export function NotificationTray() {
                     </h2>
                     <p className="ez-tray-sub">
                       {items.length
-                        ? `${unread} unread of ${items.length}. Open one to go to it, or delete it with x.`
+                        ? `${unread} unread of ${items.length}. Open one, or discard it without opening.`
                         : 'You are all caught up.'}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className="ez-tray-close"
-                    aria-label="Close notifications"
-                    onClick={close}
-                  >
-                    <i className="bi bi-x-lg" aria-hidden="true" />
-                  </button>
+                  <div className="ez-tray-tools">
+                    {items.length ? (
+                      <button
+                        type="button"
+                        className="ez-tray-view"
+                        onClick={() => setView(view === 'list' ? 'stack' : 'list')}
+                      >
+                        <i
+                          className={`bi ${view === 'list' ? 'bi-stack' : 'bi-list-ul'}`}
+                          aria-hidden="true"
+                        />
+                        {view === 'list' ? 'Stack view' : 'List view'}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="ez-tray-close"
+                      aria-label="Close notifications"
+                      onClick={close}
+                    >
+                      <i className="bi bi-x-lg" aria-hidden="true" />
+                    </button>
+                  </div>
                 </header>
 
-                {items.length ? (
+                {items.length && view === 'list' ? (
+                  <ul className="ez-tray-list" aria-label="All notifications">
+                    {notices.map((x) => (
+                      <li key={x.id} style={{ '--ez-tray-tone': x.tone }}>
+                        <i className={`bi ${x.icon}`} aria-hidden="true" />
+                        <button
+                          type="button"
+                          className="ez-tray-open"
+                          onClick={() => byId.get(x.id) && openNotice(byId.get(x.id))}
+                        >
+                          <span className="ez-tray-row-meta">
+                            {x.category} · {x.when}
+                            {x.unread ? <strong> · New</strong> : null}
+                          </span>
+                          <span className="ez-tray-row-title">{x.title}</span>
+                          <span className="ez-tray-row-text">{x.text}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="ez-tray-discard"
+                          aria-label={`Discard ${x.title}`}
+                          onClick={() => byId.get(x.id) && remove(byId.get(x.id))}
+                        >
+                          Discard
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : items.length ? (
                   <NotificationStack
                     className="ez-tray-stack"
+                    discardLabel="Discard"
                     notices={notices}
                     onOpen={(notice) => byId.get(notice.id) && openNotice(byId.get(notice.id))}
                     onDismiss={(notice) => byId.get(notice.id) && remove(byId.get(notice.id))}

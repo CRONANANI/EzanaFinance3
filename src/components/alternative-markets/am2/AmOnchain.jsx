@@ -11,7 +11,10 @@ export function AmOnchain({ btcStats = [], ethStats = [] }) {
       title="On-chain snapshot"
       tools={
         <Segmented
-          options={['Bitcoin', 'Ethereum']}
+          options={[
+            { value: 'Bitcoin', label: 'BTC' },
+            { value: 'Ethereum', label: 'ETH' },
+          ]}
           value={chain}
           onChange={setChain}
           label="Chain"

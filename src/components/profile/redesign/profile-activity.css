@@ -7,14 +7,13 @@
 .pact {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 32px;
   margin-bottom: 40px;
   scroll-margin-top: 96px;
 }
 .pact-card {
-  padding: 20px 24px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-card);
+  padding: 0;
+  background: transparent;
 }
 .pact-skel {
   height: 300px;
@@ -26,7 +25,7 @@
   /* Each card is as tall as its own content (Nov 24, 2026): a row no longer stretches
      the shorter card to its neighbour's height, which left empty space at its bottom. */
   align-items: start;
-  gap: 16px;
+  gap: 40px 48px;
 }
 
 .pact-section {
@@ -34,7 +33,7 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  padding: 20px 24px;
+  padding: 0;
   border-radius: var(--radius-lg);
   /* Transparent cards (Nov 24, 2026); a card reached from its stat still flashes emerald. */
   background: transparent;
