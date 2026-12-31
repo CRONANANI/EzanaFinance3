@@ -285,6 +285,79 @@ export function sectorComposition(items, maxNamed = 4) {
   };
 }
 
+/** The most assets one list chart reads, so opening a long list stays quick. */
+export const LIST_CHART_MAX = 40;
+
+/**
+ * A whole list as one line (Dec 31 2026): every asset counts the same. Each step is the average
+ * of the assets' own moves since the step before, chained from 100, so a costly share does not
+ * outweigh a cheap one and an asset that listed part-way joins from its second close. An asset
+ * without a price on a day keeps its last one. With a benchmark the line keeps to its trading
+ * days, so a coin's weekend is part of Monday. Returns candles for assetChartRows().
+ */
+export function basketCandles(series, bench = []) {
+  const dayOf = (t) => Math.floor(t / 86400) * 86400;
+  const lists = (series || [])
+    .map((candles) =>
+      (candles || [])
+        .map((c) => ({ t: Number(c.t), label: c.label, price: Number(c.price) }))
+        .filter((c) => Number.isFinite(c.t) && Number.isFinite(c.price) && c.price > 0)
+        .sort((a, b) => a.t - b.t),
+    )
+    .filter((l) => l.length);
+  if (!lists.length) return [];
+  /* Minutes only when every asset has them; otherwise all meet on the day. */
+  const intraday = lists.every((l) => l.length > 1 && dayOf(l[0].t) === dayOf(l[1].t));
+  const at = (t) => (intraday ? t : dayOf(t));
+  const labels = new Map();
+  const prices = lists.map((l) => {
+    const m = new Map();
+    for (const c of l) {
+      m.set(at(c.t), c.price);
+      if (!labels.has(at(c.t))) labels.set(at(c.t), c.label);
+    }
+    return m;
+  });
+  let times = [...labels.keys()].sort((a, b) => a - b);
+  if (!intraday && bench.length) {
+    const open = new Set(bench.map((b) => dayOf(Number(b.t))));
+    const lastOpen = Math.max(...open);
+    const kept = times.filter((t) => open.has(t) || t > lastOpen);
+    if (kept.length) times = kept;
+  }
+  /* Each asset's price at every step: its last one on or before it. */
+  const all = [...labels.keys()].sort((a, b) => a - b);
+  const steps = prices.map((m) => {
+    const out = [];
+    let price = null;
+    let i = 0;
+    for (const t of times) {
+      while (i < all.length && all[i] <= t) {
+        price = m.get(all[i]) ?? price;
+        i += 1;
+      }
+      out.push(price);
+    }
+    return out;
+  });
+  let level = 100;
+  return times.map((t, i) => {
+    if (i) {
+      const moves = steps.filter((p) => p[i - 1] != null).map((p) => p[i] / p[i - 1] - 1);
+      if (moves.length) level *= 1 + moves.reduce((sum, x) => sum + x, 0) / moves.length;
+    }
+    return { t, label: labels.get(t), price: level };
+  });
+}
+
+/** The plain average of today's moves over the items that have one. */
+export function averageDayMove(items) {
+  const moves = (items || []).map((i) => i.changePct).filter(isNum);
+  return moves.length
+    ? { pct: moves.reduce((sum, x) => sum + x, 0) / moves.length, count: moves.length }
+    : null;
+}
+
 /**
  * Rows for the asset chart: percent from the first close of the window, for the asset and (when
  * given) the benchmark, so the two are compared from one start and never on raw prices. The

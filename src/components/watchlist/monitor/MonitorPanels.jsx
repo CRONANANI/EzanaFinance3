@@ -34,7 +34,9 @@ import {
   displayTicker,
 } from '@/lib/watchlist/asset-classes';
 import {
+  LIST_CHART_MAX,
   RANGES,
+  averageDayMove,
   capBucket,
   fmtSignedPct,
   fmtSignedUSD,
@@ -266,6 +268,50 @@ function PoliticianDetail({ item, politician }) {
         Full trading profile <i className="bi bi-arrow-right" aria-hidden="true" />
       </Link>
     </div>
+  );
+}
+
+/**
+ * The whole list (Dec 31 2026), shown until one of its assets is chosen: the day's average move
+ * and the list as one equal-weight line.
+ * items  the list's priced assets with their quotes
+ */
+export function ListDetail({ label, items, range, onRange }) {
+  const day = averageDayMove(items);
+  const drawn = items.slice(0, LIST_CHART_MAX);
+  return (
+    <section className={cx(k.card, k.chartHost)} aria-labelledby="wlm-detail-h">
+      <header className={k.cardHead}>
+        <h2 id="wlm-detail-h" className={k.cardTitle}>
+          Watchlist performance
+          <InfoTip
+            label="watchlist performance"
+            text="Every asset on the list counts the same, whatever its price. The line is the average of their moves, step by step, from the start of the range. Choose an asset to see it alone."
+          />
+        </h2>
+        {day ? (
+          <span className="wlm-asset__line">
+            <span className={cx(k.num, k[signOf(day.pct)], k.strong)}>{fmtSignedPct(day.pct)}</span>
+            <span className={k.note}>
+              today, average of {day.count} {day.count === 1 ? 'asset' : 'assets'}
+            </span>
+          </span>
+        ) : null}
+      </header>
+      <WatchlistChart
+        symbols={drawn.map((i) => i.ticker)}
+        label={label}
+        range={range}
+        ranges={RANGES}
+        onRange={onRange}
+        benchmark={items.some((i) => i.type === 'stock' || i.type === 'bond_etf')}
+      />
+      {items.length > drawn.length ? (
+        <p className={k.note}>
+          The chart covers the first {drawn.length} of {items.length} assets.
+        </p>
+      ) : null}
+    </section>
   );
 }
 

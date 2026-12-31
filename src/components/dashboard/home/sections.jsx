@@ -33,7 +33,6 @@ import {
 import { BENCHMARKS, lastReading, rangesBeyond } from '@/lib/dashboard/performance';
 import { formatTickByRange } from '@/lib/home/comparison-rows';
 import { DonutLegend } from '@/components/charts/DonutLegend';
-import { ContributionBars } from '@/components/charts/ContributionBars';
 import { SeriesLegend } from '@/components/charts/SeriesLegend';
 import { ActionButton, AssetLogo, Table, TBody, TD, TH, THead, TR } from '@/components/ds';
 import {
@@ -52,6 +51,9 @@ import {
 import own from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
 
 const s = { ...k, ...own };
+
+/* From this many rows a table fills its card, so the board ends on one line. Fewer keep their size. */
+const FILL_ROWS = 5;
 
 /* The Home page's chart, on its own chunk so the chart library stays out of first load. */
 const PortfolioComparisonChart = dynamic(
@@ -335,8 +337,22 @@ export function HoldingsCard({ data, loading, error, onRetry, range, onRange, mo
             />
           </span>
         </div>
+        {/* Above the table, so its last row is the bottom of the card. */}
+        <div className={cx(s.tableFoot, s.foot)}>
+          <span>
+            {today
+              ? "Showing today's move for each holding."
+              : "P&L is the return since you bought each holding. Pick 1D for today's move."}
+          </span>
+          <Pager page={current} count={count} onPage={setPage} label="Holdings pages" />
+        </div>
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll area must be reachable by keyboard */}
-        <div className={s.scrollX} role="region" aria-label="Holdings table" tabIndex={0}>
+        <div
+          className={cx(s.scrollX, rows.length >= FILL_ROWS && s.fill)}
+          role="region"
+          aria-label="Holdings table"
+          tabIndex={0}
+        >
           <Table variant="finance" className={s.holdTable}>
             <caption className={s.srOnly}>Your holdings, largest first</caption>
             <THead>
@@ -418,14 +434,6 @@ export function HoldingsCard({ data, loading, error, onRetry, range, onRange, mo
             </TBody>
           </Table>
         </div>
-        <div className={s.tableFoot}>
-          <span>
-            {today
-              ? "Showing today's move for each holding."
-              : "P&L is the return since you bought each holding. Pick 1D for today's move."}
-          </span>
-          <Pager page={current} count={count} onPage={setPage} label="Holdings pages" />
-        </div>
       </>
     );
 
@@ -505,77 +513,6 @@ export function OverviewCard({ data, loading, change, changeLoading, range, cust
   );
 }
 
-/* ── G · Total profits ──────────────────────────────────────────────── */
-
-export function ProfitsCard({ data, loading }) {
-  const totals = data?.totals;
-  const profits = data?.profits;
-  let body;
-  if (loading) body = <Skeleton rows={8} height={22} gap={14} />;
-  else if (!profits?.rows.length && totals?.totalPnl == null)
-    body = <EmptyState icon="bi-bar-chart" message="No positions to show yet." />;
-  else
-    body = (
-      <div className={s.profitBody}>
-        <div className={s.profitSide}>
-          <span className={s.factLabel}>Total profit or loss</span>
-          <Signed value={totals?.totalPnl} className={s.profitBig}>
-            {fmtSignedMoney(totals?.totalPnl)}
-          </Signed>
-          {totals?.totalReturnPct == null ? null : (
-            <span className={cx(s.sub, s.profitSub)}>
-              <Signed value={totals.totalReturnPct}>{fmtSignedPct(totals.totalReturnPct)}</Signed>{' '}
-              total return
-            </span>
-          )}
-          <dl className={s.facts}>
-            <div>
-              <dt className={s.factLabel}>Unrealized, open</dt>
-              <dd>
-                <Signed value={profits.unrealized}>{fmtSignedMoney(profits.unrealized)}</Signed>
-              </dd>
-            </div>
-            <div>
-              <dt className={s.factLabel}>Realized, closed</dt>
-              <dd>
-                <Signed value={profits.realized}>{fmtSignedMoney(profits.realized)}</Signed>
-              </dd>
-            </div>
-          </dl>
-        </div>
-        <div className={s.profitChart}>
-          {profits.rows.length ? (
-            <>
-              <h3 className={s.subTitle}>
-                Contribution by holding
-                {profits.count > profits.rows.length
-                  ? `, largest ${profits.rows.length} of ${profits.count}`
-                  : ''}
-              </h3>
-              <ContributionBars
-                label="Unrealized profit and loss by holding"
-                rows={profits.rows.map((r) => ({
-                  key: r.ticker,
-                  label: r.ticker,
-                  value: r.pnl,
-                  valueText: fmtSignedMoney(r.pnl),
-                  detail: `${r.company || r.ticker}: ${fmtSignedPct(r.returnPct)} since purchase, ${r.weightPct.toFixed(1)}% of your portfolio`,
-                }))}
-              />
-            </>
-          ) : (
-            <p className={s.note}>Profit by position appears once you hold something.</p>
-          )}
-        </div>
-      </div>
-    );
-  return (
-    <Card title="Total profits" className={s.profits}>
-      {body}
-    </Card>
-  );
-}
-
 /* ── H · Sector distribution ────────────────────────────────────────── */
 
 export function SectorCard({ data, loading }) {
@@ -642,7 +579,7 @@ export function TransactionsCard({ data, loading, mode }) {
     );
   else
     body = (
-      <Table variant="finance" className={s.txTable}>
+      <Table variant="finance" className={cx(s.txTable, rows.length >= FILL_ROWS && s.fill)}>
         <caption className={s.srOnly}>Most recent transactions, newest first</caption>
         <THead>
           <TR>

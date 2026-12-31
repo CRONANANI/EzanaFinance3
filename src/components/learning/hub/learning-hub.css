@@ -343,12 +343,16 @@ body.light-mode .lh-gem {
 /* ── Layout ─────────────────────────────────────────────── */
 /* One grid for the whole page. The search runs from the left margin over the first two columns and
    the actions over the right one. The rating history stands two rows high on the left: the figures
-   run beside it to the right margin, and under them the tracks run up to the daily quest. */
+   run beside it to the right margin, and under them the tracks run up to the daily quest.
+
+   Dec 31 2026: no blank between the sections. The quest runs down past the tracks (row 4), so the
+   path starts right under them, and row 4 is the one that takes up the difference between the two
+   sides: both end on one line, the last course beside the last recommendation. */
 .lh-layout.lh-layout {
   display: grid;
   grid-template-columns: minmax(0, 36fr) minmax(0, 37fr) minmax(292px, 27fr);
   gap: 24px;
-  align-items: start;
+  align-items: stretch;
 }
 .lh-search {
   grid-column: 1 / span 2;
@@ -369,6 +373,48 @@ body.light-mode .lh-gem {
   grid-column: 1;
   grid-row: span 2;
 }
+.lh-rating__plot {
+  height: 248px;
+}
+/* Beside the figures and the tracks the chart takes the height they need and asks for none, so
+   nothing is pushed apart above the tracks or the quest. The open tier list may still grow it. */
+@media (min-width: 1200px) {
+  /* A band across the page (beginner, council) parts the two halves, so it keeps plain rows. */
+  .lh-layout.lh-layout:not(:has(> :is(.lh-beginner, .lcc-band))) {
+    grid-template-rows: auto auto minmax(196px, auto) 1fr auto;
+
+    > .lh-tracks {
+      grid-row: 3;
+    }
+    > .lh-quest {
+      grid-row: 3 / span 2;
+    }
+    > .lh-centre {
+      grid-row: 4 / span 2;
+    }
+    > .lh-right {
+      grid-row: 5;
+    }
+  }
+  .lh-path {
+    grid-template-rows: auto auto 1fr;
+  }
+  .lh-rating:not(:has(.lh-tier [aria-expanded='true'])) {
+    height: 0;
+    min-height: 100%;
+  }
+  /* Open, it may push the tracks down but not away from the figures, one line of 84px. */
+  .lh-layout.lh-layout:not(:has(> :is(.lh-beginner, .lcc-band))):has(
+      .lh-tier [aria-expanded='true']
+    ) {
+    grid-template-rows: auto 84px auto 1fr auto;
+  }
+  .lh-rating__plot {
+    flex: 1 1 150px;
+    height: auto;
+    min-height: 150px;
+  }
+}
 .lh-strip {
   grid-column: 2 / -1;
   min-width: 0;
@@ -383,6 +429,9 @@ body.light-mode .lh-gem {
 }
 .lh-centre {
   grid-column: 1 / span 2;
+}
+.lh-right {
+  grid-column: 3;
 }
 .lh-band,
 .lh-layout > .lcc-band {
@@ -406,12 +455,6 @@ body.light-mode .lh-gem {
 .lh-centre {
   /* The course rows read this width, not the window's. */
   container: lh-centre / inline-size;
-}
-@media (min-width: 1200px) {
-  .lh-right {
-    position: sticky;
-    top: var(--sticky-top, 88px);
-  }
 }
 
 /* ── Metrics strip ──────────────────────────────────────── */
@@ -673,6 +716,9 @@ body.light-mode .lh-gem {
   border-top: 1px solid var(--db-rule);
 }
 .lh-courses {
+  /* A short level spreads its rows down to the end of the right column. */
+  display: grid;
+  flex: 1;
   margin-bottom: -10px;
 }
 .lh-course__link {
@@ -789,8 +835,19 @@ body.light-mode .lh-gem {
   min-width: 0;
 }
 .lh-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   font-weight: 700;
+}
+/* The recommendations run down to the last course beside them. */
+.lh-right {
+  grid-template-rows: auto 1fr;
+}
+.lh-right .lh-picks {
+  display: grid;
+  flex: 1;
 }
 .lh-picks > li {
   display: flex;
@@ -809,6 +866,17 @@ body.light-mode .lh-gem {
 }
 .lh-tasks {
   border-top: 1px solid var(--db-rule);
+}
+/* Extra height goes to the tasks, so the course above them keeps its place. */
+.lh-quest > .lh-pick {
+  flex: none;
+}
+.lh-tasks,
+.lh-tracks__list {
+  flex: 1;
+}
+.lh-tasks {
+  display: grid;
 }
 .lh-tasks li {
   display: flex;
@@ -996,6 +1064,7 @@ body.light-mode .lh-gem {
   .lh-quest {
     grid-row: 3 / span 2;
     grid-column: 2;
+    align-self: start;
   }
 }
 @media (max-width: 959px) {

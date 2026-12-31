@@ -55,7 +55,6 @@ export const CARD_TITLES = {
   'dashboard-portfolio-hero': 'Portfolio overview',
   'dashboard-my-holdings': 'My Holdings',
   'dashboard-watchlist-mini': 'Watchlist',
-  'dashboard-total-profits': 'Total Profits',
   'dashboard-sector-distribution': 'Sector Distribution',
   'dashboard-recent-transactions': 'Recent Transactions',
 

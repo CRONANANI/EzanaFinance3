@@ -1,7 +1,7 @@
 /* Dashboard (/home-dashboard): only what is particular to this page. The page, cards, metrics,
    controls and chart tokens are the shared kit (src/components/dashboard/kit). Tokens only. */
 
-/* ── The board: two columns that keep their own heights ──────────────
+/* ── The board: two columns that end on one line (Dec 31 2026) ────────
    Left: the four key figures, My holdings. Right: the portfolio's figures, its chart,
    then sectors and recent transactions. The markup runs figures, right column, holdings, which
    is also the order on a phone. */
@@ -11,7 +11,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   gap: 32px 40px;
-  align-items: start;
+  align-items: stretch;
 }
 .intro {
   display: flex;
@@ -30,16 +30,13 @@
   grid-area: 2 / 1;
   container: holdings / inline-size;
 }
-/* Total profits follows the board closely: it continues the same portfolio (Dec 30 2026). */
-.tight {
-  gap: 24px;
-}
 /* Sectors start on the chart's left edge; transactions end on its right one. */
 .pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  flex: 1;
   gap: 32px;
-  align-items: start;
+  align-items: stretch;
 }
 .actions {
   display: flex;
@@ -60,6 +57,17 @@
   height: 340px;
 }
 
+/* The note and the pages stay with the controls above the table. */
+.holdings .foot {
+  margin-top: 0;
+}
+/* The rows share the height the card has. */
+.fill {
+  flex: 1;
+}
+div.fill > table {
+  height: 100%;
+}
 .holdTable {
   min-width: 640px;
 }
@@ -82,34 +90,6 @@
   white-space: nowrap;
 }
 
-/* ── Total profits ───────────────────────────────────────────────── */
-
-.profitBody {
-  display: grid;
-  grid-template-columns: minmax(260px, 1fr) minmax(0, 3fr);
-  gap: 24px 48px;
-}
-.profitSide {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.profitSide dl {
-  margin-top: 20px;
-}
-.profitBig {
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.4;
-}
-.profitSub {
-  margin-top: 0;
-}
-.profitChart {
-  min-width: 0;
-}
-
 /* ── Responsive ──────────────────────────────────────────────────── */
 
 /* Where the column is too narrow for a company column, the ticker's tooltip still names it. */
@@ -121,8 +101,8 @@
     min-width: 0;
   }
 }
-/* The donut stands over its legend while the column is narrow, so both keep their size. */
-@media (max-width: 1599px) {
+/* Beside the holdings the donut stands over its legend, which runs down to the end of the board. */
+@media (min-width: 1200px) {
   .sectors :global(.ez-dl) {
     flex-direction: column;
     align-items: stretch;
@@ -130,6 +110,9 @@
   }
   .sectors :global(.ez-dl__donut) {
     align-self: center;
+  }
+  .sectors :global(.ez-dl__legend) {
+    align-content: space-between;
   }
 }
 @media (max-width: 1199px) {
@@ -141,14 +124,9 @@
   .holdings {
     grid-area: auto;
   }
-  .sectors :global(.ez-dl) {
-    flex-direction: row;
-    align-items: center;
-  }
 }
 @media (max-width: 767px) {
-  .pair,
-  .profitBody {
+  .pair {
     grid-template-columns: minmax(0, 1fr);
   }
   /* The ticker stays in view while the figures scroll under it. */

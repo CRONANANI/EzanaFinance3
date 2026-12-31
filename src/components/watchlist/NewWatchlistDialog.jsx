@@ -174,9 +174,7 @@ export function NewWatchlistDialog({
       try {
         const results = await getThemeSuggestions(name);
         if (cancelled) return;
-        setSuggestions(
-          (results || []).filter((r) => r.exchange === 'NYSE' || r.exchange === 'NASDAQ'),
-        );
+        setSuggestions(results || []);
       } finally {
         if (!cancelled) setLoadingSuggestions(false);
       }
@@ -614,7 +612,7 @@ export function NewWatchlistDialog({
                 <span className="nwd-label-inline">
                   <Bi name="stars" /> {heading}
                 </span>
-                <span className="nwd-hint">NYSE &amp; NASDAQ only</span>
+                <span className="nwd-hint">US-listed companies</span>
               </div>
               {loadingSuggestions ? (
                 <div className="nwd-muted">Finding matches…</div>
@@ -634,9 +632,6 @@ export function NewWatchlistDialog({
                           <span className="nwd-sug-sym">{s.symbol}</span>
                           <span className="nwd-sug-name" title={s.name}>
                             {s.name}
-                          </span>
-                          <span className={`nwd-badge nwd-badge-${s.exchange.toLowerCase()}`}>
-                            {s.exchange}
                           </span>
                           {s.sector && <span className="nwd-sug-sector">{s.sector}</span>}
                         </div>

@@ -1,6 +1,32 @@
 /* The watchlist board (Dec 31 2026): six columns on the page itself. A name over a hairline makes a
    column; there is no box, fill or shadow. Sits inside the dashboard kit's .page. Tokens only. */
 
+/* The lists first, the page's actions in a column at the right margin. */
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 176px;
+  gap: 32px;
+  align-items: start;
+}
+.lists {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+.tools {
+  display: grid;
+  grid-column: 2;
+  grid-row: 1;
+  gap: 8px;
+}
+.tools :is(.tool, .tool > [role='button']) {
+  display: flex !important;
+  width: 100%;
+}
+.tools .tool:global(.ds-act) {
+  justify-content: flex-start;
+}
+
 .board {
   --wlb-row: 44px;
 
@@ -95,6 +121,13 @@ a.title:hover,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The chosen asset is green and its neighbours step back until they are pointed at. */
+.row[aria-current] :is(.symbol, .name) {
+  color: var(--emerald-text);
+}
+.column[data-chosen] .row:not([aria-current], :hover, :focus-visible) {
+  opacity: 0.6;
+}
 .row:hover .symbol {
   color: var(--emerald-text);
 }
@@ -149,6 +182,20 @@ a.title:hover,
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+@media (max-width: 1023px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .lists,
+  .tools {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .tools {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 /* Phones: the columns stand in one row that is swiped, so the page below stays near. */
 @media (max-width: 767px) {
   .board {
@@ -158,6 +205,9 @@ a.title:hover,
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
+  }
+  .tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .column {
     scroll-snap-align: start;

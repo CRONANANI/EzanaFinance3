@@ -404,6 +404,15 @@ test('layout: controls share the workspace grid; per-section errors with Retry; 
   );
   assert.match(css, /\.lh-strip \{\s*grid-column: 2 \/ -1;/, 'figures run to the right margin');
   assert.doesNotMatch(cards, /type="search"/, 'one search on the page');
+  /* Dec 31 2026: no blank above or below the tracks and the quest, and both sides end together. */
+  assert.match(css, /grid-template-rows: auto auto minmax\(196px, auto\) 1fr auto;/);
+  assert.match(css, /> \.lh-centre \{\s*grid-row: 4 \/ span 2;/);
+  assert.match(css, /> \.lh-quest \{\s*grid-row: 3 \/ span 2;/);
+  assert.match(
+    cards,
+    /className="lh-go">\s*<i className="bi bi-play-fill"/,
+    'the arrow stands left of Resume',
+  );
   assert.doesNotMatch(css, /inset 2px|border-left: [23]px/);
   const order = [
     'LearningSearch',

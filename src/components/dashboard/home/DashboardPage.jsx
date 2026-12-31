@@ -16,14 +16,13 @@ import {
 } from '@/components/sonar/companion/SonarCompanionContext';
 import { holdingFacts } from '@/lib/sonar/companion/page-findings';
 import { BeginnerSpotlight } from '@/components/beginner/BeginnerSpotlight';
-import { cx, k } from '@/components/dashboard/kit';
+import { k } from '@/components/dashboard/kit';
 import own from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
 import {
   HoldingsCard,
   MetricRow,
   OverviewCard,
   PerformanceCard,
-  ProfitsCard,
   SectorCard,
   TransactionsCard,
 } from './sections';
@@ -59,7 +58,7 @@ export default function DashboardPage() {
 
   return (
     <div className="ez-canvas">
-      <div className={cx(s.page, s.tight)}>
+      <div className={s.page}>
         <h1 className={s.srOnly}>Dashboard</h1>
         <div className={s.board}>
           <section className={s.intro} aria-label="Portfolio summary">
@@ -98,7 +97,6 @@ export default function DashboardPage() {
             mode={mode}
           />
         </div>
-        <ProfitsCard data={data} loading={holdingsLoading} />
       </div>
 
       <BeginnerSpotlight

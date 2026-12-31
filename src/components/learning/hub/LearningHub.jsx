@@ -58,7 +58,6 @@ import {
   trackStats,
   validTrack,
 } from '@/lib/learning/hub-model';
-import { useStickyColumn } from '@/hooks/useStickyColumn';
 import { cx, k } from '@/components/dashboard/kit';
 import { useLearningHub } from './useLearningHub';
 import {
@@ -234,7 +233,6 @@ export function LearningHub() {
   );
 
   const savedCount = hub.bookmarksStatus === 'ready' ? hub.bookmarks.length : null;
-  const sideRef = useStickyColumn();
 
   return (
     <div className="lh-page dashboard-page-inset ez-canvas">
@@ -334,7 +332,7 @@ export function LearningHub() {
             onRetry={retryCourses}
           />
         </div>
-        <div className="lh-right" ref={sideRef}>
+        <div className="lh-right">
           <ProgressCard
             status={coursesStatus}
             trackId={trackId}

@@ -27,7 +27,12 @@ import s from './watchlist-board.module.css';
 
 const VISIBLE_ROWS = 5;
 
-function Row({ list, item, onOpen }) {
+/** One of the page's actions beside the board; all of them are one width. */
+export const BoardButton = ({ className, ...props }) => (
+  <ActionButton className={cx(s.tool, className)} {...props} />
+);
+
+function Row({ list, item, chosen, onOpen }) {
   const politician = item.type === 'politician';
   const symbol = displayTicker(item.ticker);
   const listed = item.type === 'stock' || item.type === 'bond_etf';
@@ -36,6 +41,7 @@ function Row({ list, item, onOpen }) {
       <Link
         href={watchlistHref(list, item)}
         className={s.row}
+        aria-current={chosen ? 'true' : undefined}
         onClick={(e) => onOpen?.(e, list, item)}
       >
         <AssetLogo
@@ -60,10 +66,16 @@ function Row({ list, item, onOpen }) {
   );
 }
 
-function ListColumn({ list, rows, smart, active, onOpen }) {
+function ListColumn({ list, rows, smart, active, selectedKey, onOpen }) {
+  const chosen = active && rows.some((i) => `${i.type}:${i.ticker}` === selectedKey);
   const scrolls = rows.length > VISIBLE_ROWS;
   return (
-    <section className={s.column} aria-label={list.label} data-active={active || undefined}>
+    <section
+      className={s.column}
+      aria-label={list.label}
+      data-active={active || undefined}
+      data-chosen={chosen || undefined}
+    >
       <h3 className={s.head}>
         <Link
           href={watchlistHref(list)}
@@ -89,7 +101,13 @@ function ListColumn({ list, rows, smart, active, onOpen }) {
           aria-label={`${list.label}, ${rows.length} assets`}
         >
           {rows.map((item) => (
-            <Row key={`${item.type}:${item.ticker}`} list={list} item={item} onOpen={onOpen} />
+            <Row
+              key={`${item.type}:${item.ticker}`}
+              list={list}
+              item={item}
+              chosen={active && `${item.type}:${item.ticker}` === selectedKey}
+              onOpen={onOpen}
+            />
           ))}
         </ul>
       ) : (
@@ -137,9 +155,10 @@ function FilterMenu({ value, onChange }) {
   const on = value !== 'all';
   return (
     <Dropdown
-      align="left"
+      align="right"
+      className={s.tool}
       trigger={
-        <span className={cx('ds-act ds-act--secondary', on && s.filterOn)}>
+        <span className={cx('ds-act ds-act--secondary', s.tool, on && s.filterOn)}>
           <i className="bi bi-funnel" aria-hidden="true" />
           {on ? current.label : 'Filter watchlists'}
         </span>
@@ -165,7 +184,8 @@ function FilterMenu({ value, onChange }) {
  * lists         useWatchlists() lists
  * quotes        useQuotes() quotes for their symbols
  * activeId      the list the page below is showing (Watchlist page)
- * tools         controls on the right of the first row
+ * selectedKey   `type:ticker` of the asset the page shows: green in the open list, the rest faded
+ * tools         the page's actions, one under the other to the right of the board
  * onOpen        (event, list, item | null, { add }) => void, to answer a link in place
  * onCreate      (suggestion) => void
  */
@@ -173,6 +193,7 @@ export function WatchlistBoard({
   lists,
   quotes,
   activeId = null,
+  selectedKey = null,
   loading = false,
   error = null,
   onRetry,
@@ -206,54 +227,57 @@ export function WatchlistBoard({
   const failed = Boolean(error) && !lists.length;
 
   return (
-    <section className={k.card} aria-label="My watchlists">
-      <div className={k.cardHead}>
+    <section className={s.shell} aria-label="My watchlists">
+      {/* First in the page, so the keyboard meets the actions before the long lists. */}
+      <div className={s.tools}>
         {filterMenu}
-        <div className={k.headTools}>{tools}</div>
+        {tools}
       </div>
-
-      {failed ? (
-        <ErrorState message="Your watchlists could not load." onRetry={onRetry} />
-      ) : (
-        <div className={s.board}>
-          {loading && !lists.length ? (
-            Array.from({ length: BOARD_SIZE }, (_, i) => (
-              <div key={i} className={s.column}>
-                <Skeleton rows={VISIBLE_ROWS + 1} height={32} gap={12} />
-              </div>
-            ))
-          ) : (
-            <>
-              {cards.map(({ list, rows, smart }) => (
-                <ListColumn
-                  key={list.id}
-                  list={list}
-                  rows={rows}
-                  smart={smart}
-                  active={list.id === activeId}
-                  onOpen={onOpen}
-                />
-              ))}
-              {suggestions.map((sg) => (
-                <SuggestedColumn key={sg.label} suggestion={sg} onCreate={onCreate} />
-              ))}
-            </>
-          )}
-          {!loading && !cards.length && !suggestions.length ? (
-            <p className={s.none} role="status">
-              No watchlist matches this filter.
-            </p>
-          ) : null}
-        </div>
-      )}
-      {pages > 1 ? (
-        <div className={k.tableFoot}>
-          <span>
-            {at * BOARD_SIZE + 1} to {at * BOARD_SIZE + cards.length} of {shown.length} watchlists
-          </span>
-          <Pager page={at} count={pages} onPage={setPage} label="Watchlist pages" />
-        </div>
-      ) : null}
+      <div className={cx(k.card, s.lists)}>
+        {failed ? (
+          <ErrorState message="Your watchlists could not load." onRetry={onRetry} />
+        ) : (
+          <div className={s.board}>
+            {loading && !lists.length ? (
+              Array.from({ length: BOARD_SIZE }, (_, i) => (
+                <div key={i} className={s.column}>
+                  <Skeleton rows={VISIBLE_ROWS + 1} height={32} gap={12} />
+                </div>
+              ))
+            ) : (
+              <>
+                {cards.map(({ list, rows, smart }) => (
+                  <ListColumn
+                    key={list.id}
+                    list={list}
+                    rows={rows}
+                    smart={smart}
+                    active={list.id === activeId}
+                    selectedKey={selectedKey}
+                    onOpen={onOpen}
+                  />
+                ))}
+                {suggestions.map((sg) => (
+                  <SuggestedColumn key={sg.label} suggestion={sg} onCreate={onCreate} />
+                ))}
+              </>
+            )}
+            {!loading && !cards.length && !suggestions.length ? (
+              <p className={s.none} role="status">
+                No watchlist matches this filter.
+              </p>
+            ) : null}
+          </div>
+        )}
+        {pages > 1 ? (
+          <div className={k.tableFoot}>
+            <span>
+              {at * BOARD_SIZE + 1} to {at * BOARD_SIZE + cards.length} of {shown.length} watchlists
+            </span>
+            <Pager page={at} count={pages} onPage={setPage} label="Watchlist pages" />
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

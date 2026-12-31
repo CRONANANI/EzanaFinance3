@@ -45,7 +45,7 @@ import {
   useWatchlistAlerts,
 } from '@/hooks/useWatchlistMonitor';
 import { NewWatchlistDialog } from '@/components/watchlist/NewWatchlistDialog';
-import { CLASS_BY_ID, classIdOfType, isPriced } from '@/lib/watchlist/asset-classes';
+import { ASSET_CLASSES, CLASS_BY_ID, classIdOfType, isPriced } from '@/lib/watchlist/asset-classes';
 import {
   classCounts,
   itemsForClass,
@@ -53,7 +53,7 @@ import {
   writeUrlState,
 } from '@/lib/watchlist/watchlist-view';
 import { ClassTabs } from '@/components/watchlist/monitor/MonitorParts';
-import { WatchlistBoard } from '@/components/watchlist/board/WatchlistBoard';
+import { BoardButton, WatchlistBoard } from '@/components/watchlist/board/WatchlistBoard';
 import { firstClass } from '@/lib/watchlist/board';
 import { SecuritiesTable } from '@/components/watchlist/monitor/SecuritiesTable';
 import { MonitoringNote, NoteModal } from '@/components/watchlist/monitor/MonitoringNote';
@@ -63,6 +63,7 @@ import {
   AddAssetDialog,
   AssetDetail,
   Holders,
+  ListDetail,
   ListTools,
 } from '@/components/watchlist/monitor/MonitorPanels';
 import {
@@ -229,9 +230,21 @@ function WatchlistMonitor() {
     if (items.length) markChecklistView('watchlist.sector_exposure');
   }, [items.length]);
 
+  /* No asset chosen: the panel shows the whole list (Dec 31 2026). Members of Congress have no
+     price to draw, so that class still opens on its first name. */
   const selected = useMemo(
-    () => items.find((i) => String(i.ticker).toUpperCase() === url.symbol) || items[0] || null,
-    [items, url.symbol],
+    () =>
+      items.find((i) => String(i.ticker).toUpperCase() === url.symbol) ||
+      (classId === 'politicians' ? items[0] : null) ||
+      null,
+    [items, url.symbol, classId],
+  );
+  const listItems = useMemo(
+    () =>
+      ASSET_CLASSES.filter((c) => c.id !== 'politicians').flatMap((c) =>
+        itemsForClass(activeList, c.id, quotes),
+      ),
+    [activeList, quotes],
   );
   const selectedKey = selected ? itemKey(selected) : null;
   /* The Sonar Companion follows the selected row (its context chip and the
@@ -288,13 +301,15 @@ function WatchlistMonitor() {
   const stockSelectedOnce = useRef(false);
   const select = useCallback(
     (item) => {
-      setUrl({ symbol: String(item.ticker).toUpperCase() });
+      const symbol = String(item.ticker).toUpperCase();
+      /* The chosen asset, chosen again, gives the whole list back. */
+      setUrl({ symbol: symbol === url.symbol ? null : symbol });
       if (item.type === 'stock' && !stockSelectedOnce.current) {
         stockSelectedOnce.current = true;
         completeTask('watchlist_1');
       }
     },
-    [setUrl, completeTask],
+    [setUrl, completeTask, url.symbol],
   );
 
   const changeClass = (id) => setUrl({ classId: id, symbol: null });
@@ -304,10 +319,12 @@ function WatchlistMonitor() {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
     e.preventDefault();
     setSmartOnly(false);
+    const symbol = item ? String(item.ticker).toUpperCase() : null;
+    const again = symbol === url.symbol && list.id === activeList?.id;
     setUrl({
       listId: list.id,
       classId: item ? classIdOfType(item.type) : firstClass(list),
-      symbol: item ? String(item.ticker).toUpperCase() : null,
+      symbol: again ? null : symbol,
     });
     completeTask('watchlist_2');
     if (add) setAddOpen(true);
@@ -494,6 +511,7 @@ function WatchlistMonitor() {
           lists={watchlists}
           quotes={quotes}
           activeId={activeList?.id}
+          selectedKey={selectedKey}
           loading={loading}
           error={error}
           onRetry={() => refresh({ force: true })}
@@ -501,20 +519,20 @@ function WatchlistMonitor() {
           onCreate={setNewList}
           tools={
             <>
-              <ActionButton
+              <BoardButton
                 icon="bi-plus-lg"
                 data-task-target="watchlist-create-list"
                 onClick={() => setNewList({})}
               >
                 New list
-              </ActionButton>
-              <ActionButton
+              </BoardButton>
+              <BoardButton
                 icon="bi-lightning-charge"
                 onClick={() => setSmartDialog({ open: true, rule: null })}
               >
                 Create smart rule
-              </ActionButton>
-              <ActionButton
+              </BoardButton>
+              <BoardButton
                 variant="primary"
                 icon="bi-plus-lg"
                 data-task-target="watchlist-add-button"
@@ -522,7 +540,7 @@ function WatchlistMonitor() {
                 onClick={() => setAddOpen(true)}
               >
                 Add asset
-              </ActionButton>
+              </BoardButton>
             </>
           }
         />
@@ -537,12 +555,31 @@ function WatchlistMonitor() {
               alertsFor={alertsFor}
               onAlertsChange={setListAlerts}
             />
+            {selected && classId !== 'politicians' ? (
+              <ActionButton size="sm" icon="bi-graph-up" onClick={() => setUrl({ symbol: null })}>
+                Show whole list
+              </ActionButton>
+            ) : null}
             <ClassTabs value={classId} counts={counts} onChange={changeClass} />
           </div>
         ) : null}
 
-        {/* The selected asset. A class with nothing in it skips straight to its table. */}
-        {selected ? (
+        {/* The whole list, or the asset chosen in it. A class with nothing in it skips straight to its table. */}
+        {!selected && items.length ? (
+          <div className="wlm-work">
+            <ListDetail
+              key={activeList.id}
+              label={activeList.label}
+              items={listItems}
+              range={url.range}
+              onRange={(range) => setUrl({ range })}
+            />
+            <div className="wlm-col wlm-col--side">
+              <WatchlistSignals items={items} classId={classId} />
+              {classId === 'stocks' ? <WatchlistComposition items={items} /> : null}
+            </div>
+          </div>
+        ) : selected ? (
           <div className="wlm-work">
             <div className="wlm-col">
               <AssetDetail

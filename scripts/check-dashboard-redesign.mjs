@@ -266,10 +266,16 @@ test('wiring: one snapshot, shared pieces, copy rules', () => {
     assert.match(page + snapshot, new RegExp(hook), `${hook} feeds the page`);
   assert.match(
     page,
-    /s\.board[\s\S]*<MetricRow[\s\S]*<OverviewCard[\s\S]*<PerformanceCard[\s\S]*<SectorCard[\s\S]*<TransactionsCard[\s\S]*<HoldingsCard[\s\S]*<ProfitsCard/,
+    /s\.board[\s\S]*<MetricRow[\s\S]*<OverviewCard[\s\S]*<PerformanceCard[\s\S]*<SectorCard[\s\S]*<TransactionsCard[\s\S]*<HoldingsCard/,
     "the owner's order of December 30, 2026: overview above the chart, sectors under it",
   );
   const sections = read('src/components/dashboard/home/sections.jsx');
+  /* The owner removed the Total profits card on December 31, 2026. */
+  assert.doesNotMatch(page + sections, /ProfitsCard|Total profits/);
+  const board = read('src/app/(dashboard)/home-dashboard/dashboard.module.css');
+  assert.match(board, /\.board \{[^}]*align-items: stretch;/, 'both columns end on one line');
+  assert.match(board, /\.pair \{[^}]*flex: 1;[^}]*align-items: stretch;/);
+  assert.match(sections, /rows\.length >= FILL_ROWS && s\.fill/, 'tables fill their card');
   assert.doesNotMatch(sections, /<svg|ridge/i, 'no decorative header graphic');
   assert.match(sections, /home\/PortfolioComparisonChart/, "the Home page's own chart");
   assert.match(sections, /variant="finance"/, 'the shared money table');

@@ -1,7 +1,8 @@
 'use client';
 
 /**
- * The selected asset's chart (Dec 27 2026), drawn by the Home page's shared chart.
+ * The selected asset's chart (Dec 27 2026), drawn by the Home page's shared chart. With `symbols`
+ * (Dec 31 2026) it draws a whole list as one equal-weight line instead (basketCandles).
  *
  * Closes come from /api/market-data/stock-candles. The asset and the S&P 500 (through SPY, its
  * ETF) are both shown as percent from the first close of the window, so they are compared from
@@ -17,7 +18,12 @@ import { InfoTip, k } from '@/components/dashboard/kit';
 import { PortfolioComparisonChart } from '@/components/home/PortfolioComparisonChart';
 import { SeriesLegend } from '@/components/charts/SeriesLegend';
 import { indexColor } from '@/lib/home/comparison-rows';
-import { assetChartRows, fmtSignedPct, fmtUSD } from '@/lib/watchlist/watchlist-view';
+import {
+  assetChartRows,
+  basketCandles,
+  fmtSignedPct,
+  fmtUSD,
+} from '@/lib/watchlist/watchlist-view';
 
 export const BENCHMARK = { symbol: 'SPY', label: 'S&P 500' };
 
@@ -69,33 +75,87 @@ async function loadCandles(symbol, range, { signal, attempt = 0 } = {}) {
   return candles;
 }
 
+/* Lists are read a few assets at a time, so one list does not use up the price feed. */
+const AT_ONCE = 4;
+
+/** Every asset's candles; one that fails is left out, and none at all is an error. */
+async function loadBasket(symbols, range, signal) {
+  const out = new Map();
+  const queue = [...symbols];
+  let error = null;
+  const worker = async () => {
+    while (queue.length) {
+      if (signal.aborted) return;
+      const symbol = queue.shift();
+      try {
+        // eslint-disable-next-line no-await-in-loop -- each worker takes one asset at a time
+        const candles = await loadCandles(symbol, range, { signal });
+        if (candles.length) out.set(symbol, candles);
+      } catch (e) {
+        if (e?.name === 'AbortError') return;
+        error = e;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: AT_ONCE }, worker));
+  if (!out.size && error) throw error;
+  return [...out.values()];
+}
+
 /**
  * symbol     the asset ticker (a stock, ETF, commodity or crypto pair)
- * label      what the legend calls it (display ticker)
+ * symbols    instead of symbol: the assets of a list, drawn as one line
+ * label      what the legend calls it (display ticker, or the list's name)
  * range      the selected range (URL state)
  * ranges     the ranges offered
  * onRange    (range) => void
  * benchmark  false to leave the S&P 500 out (crypto, commodities)
  */
-export function WatchlistChart({ symbol, label, range, ranges, onRange, benchmark = true }) {
-  const [state, setState] = useState({ status: 'loading', candles: [], error: null });
+export function WatchlistChart({
+  symbol,
+  symbols,
+  label,
+  range,
+  ranges,
+  onRange,
+  benchmark = true,
+}) {
+  /* One string, so the same assets in a new array do not load again. */
+  const basket = symbols ? symbols.join(',') : null;
+  const [state, setState] = useState({ status: 'loading', candles: [], error: null, count: 0 });
   const [bench, setBench] = useState([]);
   const [showBench, setShowBench] = useState(true);
   const [nonce, setNonce] = useState(0);
   const abortRef = useRef(null);
 
   useEffect(() => {
-    if (!symbol) return undefined;
+    if (!symbol && !basket) return undefined;
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
-    setState((s) => ({ status: 'loading', candles: s.candles, error: null }));
+    setState((s) => ({ ...s, status: 'loading', error: null }));
     setBench([]);
     (async () => {
       try {
+        if (basket) {
+          /* The benchmark comes first here: the list keeps to its trading days. */
+          const b = benchmark
+            ? await loadCandles(BENCHMARK.symbol, range, { signal: ctrl.signal }).catch(() => [])
+            : [];
+          const series = await loadBasket(basket.split(','), range, ctrl.signal);
+          if (ctrl.signal.aborted) return;
+          setState({
+            status: 'ready',
+            candles: basketCandles(series, b),
+            error: null,
+            count: series.length,
+          });
+          setBench(b);
+          return;
+        }
         const candles = await loadCandles(symbol, range, { signal: ctrl.signal });
         if (ctrl.signal.aborted) return;
-        setState({ status: 'ready', candles, error: null });
+        setState({ status: 'ready', candles, error: null, count: 1 });
         /* The benchmark goes second, so it never delays the asset's own line. */
         if (benchmark && symbol !== BENCHMARK.symbol && candles.length) {
           try {
@@ -107,11 +167,11 @@ export function WatchlistChart({ symbol, label, range, ranges, onRange, benchmar
         }
       } catch (e) {
         if (e?.name === 'AbortError' || ctrl.signal.aborted) return;
-        setState({ status: 'error', candles: [], error: e?.busy ? 'busy' : 'failed' });
+        setState({ status: 'error', candles: [], error: e?.busy ? 'busy' : 'failed', count: 0 });
       }
     })();
     return () => ctrl.abort();
-  }, [symbol, range, benchmark, nonce]);
+  }, [symbol, basket, range, benchmark, nonce]);
 
   const retry = useCallback(() => {
     CACHE.delete(`${symbol}|${range}`);
@@ -182,7 +242,11 @@ export function WatchlistChart({ symbol, label, range, ranges, onRange, benchmar
         formatTick={(at) => labels.get(at) || ''}
         formatDate={(at) => (range === '1D' ? labels.get(at) || '' : fullDate(at))}
         detail={(row, key) =>
-          key === 'asset' ? fmtUSD(row.price) : `SPY ${fmtUSD(row.benchClose)}`
+          key === 'bench'
+            ? `SPY ${fmtUSD(row.benchClose)}`
+            : basket
+              ? `${state.count} ${state.count === 1 ? 'asset' : 'assets'}`
+              : fmtUSD(row.price)
         }
         loading={state.status === 'loading' && !rows.length}
         summary={
@@ -193,6 +257,12 @@ export function WatchlistChart({ symbol, label, range, ranges, onRange, benchmar
         emptyText={`No price history for ${label} in this range (${range}).`}
         height={300}
       />
+      {basket && state.status === 'ready' && state.count && state.count < symbols.length ? (
+        <p className={k.note}>
+          Price history for {state.count} of {symbols.length} assets. The rest have none in this
+          range.
+        </p>
+      ) : null}
     </div>
   );
 }

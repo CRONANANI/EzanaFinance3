@@ -7,6 +7,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import * as suggest from '../src/lib/watchlist-suggestions.js';
+import * as industry from '../src/lib/watchlist/industry-search.js';
 import {
   CONDITIONS,
   MAX_CONDITIONS,
@@ -927,6 +929,97 @@ test('chart rows: percent from the first close, benchmark joined by day or by ti
   assert.ok(Math.abs(intraday[1].bench - 1) < 1e-9, 'an intraday benchmark is not flat');
   assert.deepEqual(view.assetChartRows([], []), []);
   assert.equal(view.assetChartRows([{ t: 1, price: 5 }])[0].bench, undefined);
+});
+
+test('list chart: every asset counts the same, on the benchmark days, from real closes only', () => {
+  const day = (d) => Date.UTC(2026, 11, d) / 1000;
+  const c = (...xs) => xs.map(([d, price]) => ({ t: day(d), label: `Dec ${d}`, price }));
+  /* A 10 dollar share up 10% and a 1,000 dollar one down 10% cancel out. */
+  const even = view.basketCandles([c([1, 10], [2, 11]), c([1, 1000], [2, 900])]);
+  assert.ok(Math.abs(even[1].price - 100) < 1e-9);
+  /* An asset that lists later joins from its second close; a missing day keeps the last price. */
+  const late = view.basketCandles([c([1, 100], [2, 110], [4, 121]), c([2, 50], [3, 50], [4, 60])]);
+  assert.deepEqual(
+    late.map((x) => Math.round(x.price * 100) / 100),
+    [100, 110, 110, 126.5],
+  );
+  /* With a benchmark a weekend is part of the next trading day. */
+  const mixed = view.basketCandles(
+    [c([4, 100], [5, 105], [6, 110], [7, 120])],
+    c([4, 600], [7, 606]),
+  );
+  assert.deepEqual(
+    mixed.map((x) => [x.t, Math.round(x.price)]),
+    [
+      [day(4), 100],
+      [day(7), 120],
+    ],
+  );
+  assert.deepEqual(view.basketCandles([[], []]), []);
+  assert.deepEqual(
+    view.averageDayMove([{ changePct: 2 }, { changePct: -1 }, { changePct: null }]),
+    {
+      pct: 0.5,
+      count: 2,
+    },
+  );
+  assert.equal(view.averageDayMove([{}]), null);
+  const page = read(PAGE);
+  assert.match(page, /<ListDetail/, 'the whole list shows until an asset is chosen');
+  assert.match(page, /selectedKey=\{selectedKey\}[\s\S]*Show whole list/);
+  const board = read('src/components/watchlist/board/watchlist-board.module.css');
+  assert.match(board, /\.row\[aria-current\][^{]*\{\s*color: var\(--emerald-text\)/);
+  assert.match(board, /\[data-chosen\] \.row:not\([^{]*\{\s*opacity/);
+});
+
+test('suggestions: a list name finds its companies, by whole words', () => {
+  const syms = (q) => suggest.themeCompanies(q).map((c) => c.symbol);
+  assert.ok(syms('steel').includes('NUE') && syms('Steel stocks').includes('STLD'));
+  for (const s of ['MSFT', 'GOOGL', 'NVDA']) assert.ok(syms('frontier models').includes(s), s);
+  assert.deepEqual(syms('My frontier model'), syms('frontier models'), 'one form for plurals');
+  assert.ok(syms('batteries').includes('ALB') && syms('data centers').includes('EQIX'));
+  assert.ok(!syms('retail').includes('PLTR'), '"ai" is not a word of "retail"');
+  assert.deepEqual(syms('seven'), [], '"ev" is not a word of "seven"');
+  assert.deepEqual(syms(''), []);
+  assert.ok(syms('semicond').includes('NVDA'), 'the word still being typed');
+  for (const t of suggest.__TEST_ONLY__.THEME_LIST) {
+    assert.ok(t.words.length && t.companies.length >= 4, t.words[0]);
+    assert.equal(new Set(t.companies.map((c) => c.symbol)).size, t.companies.length, t.words[0]);
+    for (const c of t.companies) assert.ok(/^[A-Z.]{1,5}$/.test(c.symbol) && c.name, c.symbol);
+  }
+});
+
+test('suggestions: the industry search reads words safely and ranks by fit, then size', () => {
+  assert.deepEqual(industry.searchWords('The best Steel stocks'), ['steel']);
+  assert.deepEqual(industry.searchWords("st%,),x.eq.'"), []);
+  const row = (ticker, cik, entity_name, sic_description) => ({
+    ticker,
+    cik,
+    entity_name,
+    sic_description,
+  });
+  const rows = [
+    row('AAA', 1, 'Steelcase Inc', 'Office Furniture'),
+    row('NUE', 2, 'NUCOR CORP', 'Steel Works, Blast Furnaces & Rolling Mills'),
+    row('CMC', 3, 'COMMERCIAL METALS CO', 'Steel Works, Blast Furnaces & Rolling Mills'),
+    row('CMCWS', 3, 'COMMERCIAL METALS CO', 'Steel Works, Blast Furnaces & Rolling Mills'),
+    row('ZZZ', 4, 'Bluesteele', 'Banks'),
+  ];
+  const out = industry.rankCompanies(
+    rows,
+    ['steel'],
+    new Map([
+      ['NUE', 35e9],
+      ['CMC', 7e9],
+    ]),
+  );
+  assert.deepEqual(
+    out.map((c) => c.symbol),
+    ['NUE', 'CMC', 'AAA'],
+    'no warrants, and no word inside another',
+  );
+  assert.equal(out[0].name, 'Nucor Corp');
+  assert.equal(industry.industryLabel('Services-Prepackaged Software'), 'Prepackaged Software');
 });
 
 test('composition: counts names, keeps the unclassified visible, null without sectors', () => {

@@ -115,15 +115,22 @@ const days = (n) => `${fmtInt(n)} day${n === 1 ? '' : 's'}`;
 const courseMeta = (c) =>
   `${trackName(c.track)} · ${levelName(c.level)} · ${c.duration_minutes} min`;
 
-/** One course in a side list: play icon, title, where it sits, then an action. */
-function CourseLink({ course, action }) {
+/** One course in a side list: play icon, title, where it sits, then an action (`go`: the play
+ * icon stands beside this word instead). */
+function CourseLink({ course, action, go }) {
   return (
     <Link href={courseHref(course.id)} className="lh-pick">
-      <i className="bi bi-play-fill" aria-hidden="true" />
+      {go ? null : <i className="bi bi-play-fill" aria-hidden="true" />}
       <span className="lh-pick__txt">
         <span className="lh-row-title">{course.title}</span>
         <span className="lh-row-meta">{courseMeta(course)}</span>
       </span>
+      {go ? (
+        <span className="lh-go">
+          <i className="bi bi-play-fill" aria-hidden="true" />
+          {go}
+        </span>
+      ) : null}
       {action}
     </Link>
   );
@@ -529,8 +536,7 @@ export function RatingHistory({
     >
       {status === 'loading' ? (
         <div
-          className={k.skel}
-          style={{ height: 248 }}
+          className={cx(k.skel, 'lh-rating__plot')}
           aria-busy="true"
           aria-label="Loading chart"
         />
@@ -546,8 +552,7 @@ export function RatingHistory({
         </div>
       ) : (
         <div
-          className="bs-cmp-body"
-          style={{ height: 248 }}
+          className="bs-cmp-body lh-rating__plot"
           role="img"
           aria-label={`LearningELO over ${range}: from ${fmtInt(data[0].rating)} to ${tag}`}
         >
@@ -856,10 +861,7 @@ export function DailyQuest({
       {coursesStatus === 'loading' ? (
         <Skeleton rows={1} height={40} />
       ) : coursesStatus === 'error' ? null : featured ? (
-        <CourseLink
-          course={featured}
-          action={<span className="lh-go">{featuredResume ? 'Resume' : 'Start'}</span>}
-        />
+        <CourseLink course={featured} go={featuredResume ? 'Resume' : 'Start'} />
       ) : (
         <p className="lh-empty">Every course in this track is complete.</p>
       )}

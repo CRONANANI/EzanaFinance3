@@ -566,6 +566,10 @@
    and tables from the ds library, the chart from /home. This part holds
    only what is particular to the Watchlist. */
 
+/* The lists start close under the navigation bar (Dec 31 2026). */
+.wlm-page.ez-canvas {
+  margin-top: -16px;
+}
 .wlm-col {
   display: flex;
   flex-direction: column;
@@ -986,8 +990,11 @@
   cursor: pointer;
 }
 .wlm-pick:hover,
-.is-selected .wlm-pick {
+.is-selected :is(.wlm-pick, .wlm-sec__name) {
   color: var(--emerald-text);
+}
+.wlm-sec__table tbody:has(> .is-selected) > tr:not(.is-selected, :hover, :focus-within) {
+  opacity: 0.6;
 }
 .wlm-sort {
   display: inline-flex;
