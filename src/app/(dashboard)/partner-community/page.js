@@ -8,6 +8,7 @@ import { CommunitySocialConnectCard } from '@/components/community/CommunitySoci
 import { PartnerPreviewEmpty } from '@/components/partner/PartnerPreviewEmpty';
 import '../partner.css';
 import '@/components/partner/badges.css';
+import { VisuallyHidden } from '@/components/ds';
 
 const MAX_CHARS = 280;
 const EMOJIS = [
@@ -255,7 +256,9 @@ export default function PartnerCommunityPage() {
   return (
     <div className="ptr-page">
       <div className="ptr-page-header">
-        <h1 className="ptr-page-title">Community Hub</h1>
+        <VisuallyHidden>
+          <h1>Community Hub</h1>
+        </VisuallyHidden>
         <div className="ptr-tab-group">
           {[
             { key: 'feed', label: 'Feed', icon: 'bi-newspaper' },

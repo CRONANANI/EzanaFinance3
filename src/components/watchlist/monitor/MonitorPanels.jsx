@@ -2,7 +2,7 @@
 
 /**
  * Watchlist panels (Dec 27 2026): the selected asset (header, actions, chart, or a politician's
- * trades), its 13F holders, the list selector (with rename, list settings and delete) and the
+ * trades), its 13F holders, the open list's menu (rename, list settings, delete) and the
  * add-asset dialog.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -25,7 +25,6 @@ import {
   TR,
 } from '@/components/ds';
 import { Badge, Card, InfoTip, Skeleton, cx, k } from '@/components/dashboard/kit';
-import { EzDropdown } from '@/components/ui/ez-dropdown';
 import { useCompanySearchFinnhub } from '@/hooks/useFinnhub';
 import {
   ASSET_CLASSES,
@@ -562,113 +561,38 @@ function DeleteListModal({ list, onClose, onDelete }) {
   );
 }
 
-/* Past this many lists, a dropdown of all of them joins the strip. */
-const MANY_LISTS = 6;
-
 /**
- * The user's watchlists in one strip: name, asset count and the selected state, with the open
- * list's menu (rename, settings, delete) and New List beside it. The strip scrolls sideways, and
- * a dropdown with type-ahead joins it when there are many lists.
+ * The open list's menu: rename, settings and delete.
  *   alertsFor(listId) -> boolean; onAlertsChange(listId, on)
  */
-export function ListSelector({
-  lists,
-  activeList,
-  smartListIds,
-  onListChange,
-  onNewList,
-  onRename,
-  onDelete,
-  alertsFor,
-  onAlertsChange,
-  loading,
-}) {
+export function ListTools({ list, onRename, onDelete, alertsFor, onAlertsChange }) {
   const [renaming, setRenaming] = useState(null);
   const [settings, setSettings] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
   return (
-    <nav className="wlm-lists" aria-label="My watchlists">
-      {loading ? (
-        <div className="wlm-lists__strip" aria-hidden="true">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className={k.skel} style={{ width: 150, height: 40 }} />
-          ))}
-        </div>
-      ) : lists.length ? (
-        <ul className="wlm-lists__strip">
-          {lists.map((l) => {
-            const on = l.id === activeList?.id;
-            const smart = smartListIds?.has(l.id);
-            return (
-              <li key={l.id}>
-                <button
-                  type="button"
-                  className="wlm-lists__item"
-                  aria-current={on || undefined}
-                  title={l.label}
-                  onClick={() => onListChange(l.id)}
-                >
-                  <i className={`bi ${smart ? 'bi-lightning-charge' : 'bi-folder'}`} aria-hidden />
-                  <span className="wlm-lists__name">{l.label}</span>
-                  {smart ? <span className={k.srOnly}>Smart list</span> : null}
-                  <span className="wlm-lists__count">
-                    {l.stocks?.length || 0}
-                    <span className={k.srOnly}> assets</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className={k.note}>No lists yet. Create one to start tracking.</p>
-      )}
-
-      <div className="wlm-lists__tools">
-        {lists.length > MANY_LISTS ? (
-          <EzDropdown
-            label="All watchlists"
-            options={lists.map((l) => ({
-              value: l.id,
-              label: `${l.label} (${l.stocks?.length || 0})`,
-            }))}
-            value={activeList?.id}
-            onChange={onListChange}
-          />
-        ) : null}
-        {activeList ? (
-          <Dropdown
-            align="right"
-            trigger={
-              <span
-                className="ds-act ds-act--secondary ds-act--icon"
-                aria-label={`${activeList.label} options: rename, settings, delete`}
-              >
-                <i className="bi bi-three-dots" aria-hidden="true" />
-              </span>
-            }
+    <>
+      <Dropdown
+        align="left"
+        trigger={
+          <span
+            className="ds-act ds-act--secondary ds-act--icon ds-act--sm"
+            aria-label={`${list.label} options: rename, settings, delete`}
           >
-            <MenuItem icon="bi-pencil" onClick={() => setRenaming(activeList)}>
-              Rename
-            </MenuItem>
-            <MenuItem icon="bi-gear" onClick={() => setSettings(activeList)}>
-              List settings
-            </MenuItem>
-            <MenuItem icon="bi-trash3" danger onClick={() => setDeleting(activeList)}>
-              Delete
-            </MenuItem>
-          </Dropdown>
-        ) : null}
-        <ActionButton
-          icon="bi-plus-lg"
-          data-task-target="watchlist-create-list"
-          onClick={onNewList}
-        >
-          New List
-        </ActionButton>
-      </div>
-
+            <i className="bi bi-three-dots" aria-hidden="true" />
+          </span>
+        }
+      >
+        <MenuItem icon="bi-pencil" onClick={() => setRenaming(list)}>
+          Rename
+        </MenuItem>
+        <MenuItem icon="bi-gear" onClick={() => setSettings(list)}>
+          List settings
+        </MenuItem>
+        <MenuItem icon="bi-trash3" danger onClick={() => setDeleting(list)}>
+          Delete
+        </MenuItem>
+      </Dropdown>
       <RenameListModal list={renaming} onClose={() => setRenaming(null)} onRename={onRename} />
       <ListSettingsModal
         list={settings}
@@ -677,7 +601,7 @@ export function ListSelector({
         onClose={() => setSettings(null)}
       />
       <DeleteListModal list={deleting} onClose={() => setDeleting(null)} onDelete={onDelete} />
-    </nav>
+    </>
   );
 }
 

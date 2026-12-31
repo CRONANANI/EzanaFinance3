@@ -29,6 +29,7 @@ import './kairos-signal.css';
 import { KairosCorrelationsCard } from '@/components/kairos/KairosCorrelationsCard';
 import { KairosEventsCard } from '@/components/kairos/KairosEventsCard';
 import { DateSelector } from '@/components/ui/DateSelector';
+import { VisuallyHidden } from '@/components/ds';
 
 /* ── Region config ─────────────────────────────────────────── */
 const REGIONS = [
@@ -2355,61 +2356,49 @@ export default function KairosSignalPage() {
 
   return (
     <div className="kairos-page">
-      <header className="kairos-hero kairos-hero--compact">
-        <div className="kairos-hero-inner">
-          <div className="kairos-hero-badge">
-            <i className="bi bi-activity" aria-hidden />
-            Alternative data
+      <VisuallyHidden>
+        <h1>Kairos Signal</h1>
+      </VisuallyHidden>
+      {/* AI-generated weather summary from the weather overview endpoint. Hidden when there is none,
+never replaced by placeholder copy. */}
+      {owmData?.overview && (
+        <div
+          style={{
+            marginBottom: '1rem',
+            padding: '0.6rem 0.85rem',
+            background: 'rgba(212, 175, 55, 0.04)',
+            border: '1px solid transparent',
+            borderRadius: 10,
+            maxWidth: 700,
+          }}
+        >
+          <div
+            style={{
+              fontSize: 'var(--type-micro-size)',
+              fontWeight: 700,
+              color: 'var(--gold-champagne)',
+              textTransform: 'uppercase',
+              letterSpacing: 'var(--type-label-tracking)',
+              marginBottom: '0.2rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+            }}
+          >
+            <i className="bi bi-robot" /> AI Weather Summary: {region.label}
           </div>
-          <h1>Kairos Signal</h1>
-          <p className="kairos-hero-lead">
-            Live weather and environmental data mapped to commodity markets. Track conditions across
-            key production regions and pair physical signals with market context.
+          <p
+            style={{
+              fontSize: 'var(--type-micro-size)',
+              color: '#c9d1d9',
+              lineHeight: 1.6,
+              margin: 0,
+            }}
+          >
+            {owmData.overview}
           </p>
-          {/* AI-generated weather summary from OpenWeather's One Call overview
-              endpoint. Hidden when the OWM key is unset or the endpoint
-              returned no narrative — never falls back to placeholder copy so
-              the hero doesn't lie about live data. */}
-          {owmData?.overview && (
-            <div
-              style={{
-                marginTop: '0.75rem',
-                padding: '0.6rem 0.85rem',
-                background: 'rgba(212, 175, 55, 0.04)',
-                border: '1px solid transparent',
-                borderRadius: 10,
-                maxWidth: 700,
-              }}
-            >
-              <div
-                style={{
-                  fontSize: 'var(--type-micro-size)',
-                  fontWeight: 700,
-                  color: 'var(--gold-champagne)',
-                  textTransform: 'uppercase',
-                  letterSpacing: 'var(--type-label-tracking)',
-                  marginBottom: '0.2rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.3rem',
-                }}
-              >
-                <i className="bi bi-robot" /> AI Weather Summary: {region.label}
-              </div>
-              <p
-                style={{
-                  fontSize: 'var(--type-micro-size)',
-                  color: '#c9d1d9',
-                  lineHeight: 1.6,
-                  margin: 0,
-                }}
-              >
-                {owmData.overview}
-              </p>
-            </div>
-          )}
         </div>
-      </header>
+      )}
 
       <div className="kairos-controls">
         <RegionPicker value={regionId} onChange={setRegionId} />

@@ -6,6 +6,7 @@ import { Alert, EmptyState, SkeletonTable } from '@/components/ds';
 import { TIE_RULES } from '@/lib/competitions/retail/leaderboard';
 import { api, money, when } from './client';
 import { Leaderboard } from './Leaderboard';
+import { VisuallyHidden } from '@/components/ds';
 
 function DemoPreview() {
   const [demo, setDemo] = useState(undefined);
@@ -21,7 +22,10 @@ function DemoPreview() {
           See a running game: {demo.game.name} <span className="hc-demo-label">{demo.label}</span>
         </span>
       </h2>
-      <p className="hc-muted">{demo.pricesNote} Players, trades and dates are invented to show what the host console looks like.</p>
+      <p className="hc-muted">
+        {demo.pricesNote} Players, trades and dates are invented to show what the host console looks
+        like.
+      </p>
       <div className="hc-kpis">
         {[
           ['Players', demo.counts.approved],
@@ -54,11 +58,9 @@ export function HostedCompetitionsList() {
   return (
     <>
       <div className="hc-head">
-        <div>
-          <span className="hc-label">Hosting</span>
-          <h1 className="hc-title">Competitions</h1>
-          <p className="hc-sub">Create, run and monitor stock market games for your community. Games are unrated and offer no prizes.</p>
-        </div>
+        <VisuallyHidden>
+          <h1>Competitions</h1>
+        </VisuallyHidden>
         {canHost ? (
           <div className="hc-actions">
             <Link href="/partner-dashboard/welcome?replay=1" className="hc-link">
@@ -75,7 +77,9 @@ export function HostedCompetitionsList() {
         <Alert tone="info">Hosting is being switched on for Ezana. Check back shortly.</Alert>
       ) : null}
       {state && state.standing?.enabled !== false && !canHost ? (
-        <Alert tone="info">Hosting is not turned on for your partner account. Contact Ezana to host a competition.</Alert>
+        <Alert tone="info">
+          Hosting is not turned on for your partner account. Contact Ezana to host a competition.
+        </Alert>
       ) : null}
       <section className="hc-section">
         {!state && !error ? <SkeletonTable rows={4} /> : null}
@@ -85,7 +89,10 @@ export function HostedCompetitionsList() {
             title="No competitions yet"
             description="Start from the Casual preset and publish when the dates are set."
             action={
-              <Link href="/partner-dashboard/competitions/new?preset=casual" className="hc-btn hc-btn--primary">
+              <Link
+                href="/partner-dashboard/competitions/new?preset=casual"
+                className="hc-btn hc-btn--primary"
+              >
                 Create your first competition
               </Link>
             }
@@ -99,8 +106,12 @@ export function HostedCompetitionsList() {
                   <th scope="col">Game</th>
                   <th scope="col">Status</th>
                   <th scope="col">Trading</th>
-                  <th scope="col" className="hc-num">Players</th>
-                  <th scope="col" className="hc-num">Waiting</th>
+                  <th scope="col" className="hc-num">
+                    Players
+                  </th>
+                  <th scope="col" className="hc-num">
+                    Waiting
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -114,7 +125,9 @@ export function HostedCompetitionsList() {
                     </td>
                     <td>{g.phase_label}</td>
                     <td>
-                      {g.trading_starts_at ? `${when(g.trading_starts_at, false)} to ${when(g.trading_ends_at, false)}` : 'Dates not set'}
+                      {g.trading_starts_at
+                        ? `${when(g.trading_starts_at, false)} to ${when(g.trading_ends_at, false)}`
+                        : 'Dates not set'}
                     </td>
                     <td className="hc-num">{g.players}</td>
                     <td className="hc-num">{g.pending}</td>

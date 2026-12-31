@@ -3,8 +3,9 @@
 /**
  * A member's profile (/profile/<username>), Dec 30 2026.
  *
- * Top band: who they are, and their achievements beside it. Then one line of six figures, then
- * two independent columns. On your own profile the figures, the chart and the holdings read the
+ * Top band: who they are, and their achievements beside it, ending on one line. Then two
+ * independent columns, the year of activity, and its analytics. Another member's profile also has
+ * one line of six figures and their posts in the first column. On your own profile the chart and the holdings read the
  * same snapshot as the Dashboard (usePortfolioSnapshot), so the two pages never disagree. On
  * someone else's you see what they share: identity, rating, posts, shared trades and notes.
  */
@@ -21,10 +22,10 @@ import { enableNativePush } from '@/lib/native-push-client';
 import ContentActionsMenu from '@/components/moderation/ContentActionsMenu';
 import { ActionButton } from '@/components/ds';
 import { EmptyState, Skeleton, cx, k } from '@/components/dashboard/kit';
-import { PerformanceCard, rangeLabel } from '@/components/dashboard/home/sections';
+import { PerformanceCard } from '@/components/dashboard/home/sections';
 import { ProfileHeader } from './ProfileHeader';
 import { Achievements } from './Achievements';
-import { MemberFigures, OwnFigures } from './ProfileFigures';
+import { MemberFigures } from './ProfileFigures';
 import {
   AboutCard,
   LearningCard,
@@ -69,12 +70,6 @@ function OwnProfile({ user, profile, header, side }) {
         {header}
         <Achievements achievements={achievements} loading={achieved.loading} />
       </div>
-      <OwnFigures
-        data={data}
-        perf={perf}
-        rangeText={rangeLabel(range, custom)}
-        loading={holdingsLoading}
-      />
       <div className={s.main}>
         <div className={s.col}>
           <PerformanceCard
@@ -95,7 +90,6 @@ function OwnProfile({ user, profile, header, side }) {
             <TopHoldingsCard data={data} loading={holdingsLoading} />
             <LearningCard />
           </div>
-          <PostsCard userId={user.id} isOwn />
         </div>
         <div className={s.col}>
           <AboutCard profile={profile} isOwn />
@@ -399,7 +393,11 @@ export function ProfilePageStripe({ username }) {
             (/profile/<slug>#activity-...). Hidden on other members' profiles when they turned
             activity off; the API enforces the same rule. */}
         {isOwn || profile.privacy_show_activity !== false ? (
-          <ProfileActivity userId={profile.id} isOwn={isOwn} />
+          <ProfileActivity
+            userId={profile.id}
+            isOwn={isOwn}
+            posts={isOwn ? <PostsCard userId={profile.id} isOwn /> : null}
+          />
         ) : null}
       </div>
     </div>

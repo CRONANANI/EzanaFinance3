@@ -7,8 +7,7 @@
 .pact {
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  margin-bottom: 40px;
+  gap: 40px;
   scroll-margin-top: 96px;
 }
 .pact-card {
@@ -21,17 +20,18 @@
 
 .pact-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* Each card is as tall as its own content (Nov 24, 2026): a row no longer stretches
-     the shorter card to its neighbour's height, which left empty space at its bottom. */
-  align-items: start;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 40px 48px;
+}
+.pact-grid--lists {
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  align-items: start;
 }
 
 .pact-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
   padding: 0;
   border-radius: var(--radius-lg);
@@ -43,10 +43,15 @@
 .pact-section:target {
   background: color-mix(in srgb, var(--emerald) 8%, transparent);
 }
+/* Every line of the heading is one line high, so the row's charts start level. */
 .pact-section__head {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 4px;
+}
+.pact-section__head > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pact-section__title {
   margin: 0;
@@ -64,8 +69,10 @@
   outline-offset: 2px;
 }
 .pact-section__value {
-  font-size: 18px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.3;
   color: var(--text-primary);
 }
@@ -111,7 +118,7 @@
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
-  height: 120px;
+  height: 132px;
 }
 .pact-bars__col {
   display: flex;
@@ -157,6 +164,7 @@
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
+  min-height: 24px;
   font-size: 13px;
 }
 .pact-rows__name {
@@ -194,15 +202,15 @@
   white-space: nowrap;
 }
 
-@media (max-width: 900px) {
-  .pact-grid {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 1199px) {
+  .pact-grid:not(.pact-grid--lists) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 480px) {
-  .pact-card,
-  .pact-section {
-    padding: 16px;
+@media (max-width: 639px) {
+  .pact-grid.pact-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

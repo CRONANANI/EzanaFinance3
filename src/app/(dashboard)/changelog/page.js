@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import './changelog.css';
+import { VisuallyHidden } from '@/components/ds';
 
 const CATEGORY_CONFIG = {
   feature: { label: 'NEW FEATURE', color: '#10b981', icon: 'bi-plus-circle' },
@@ -86,19 +87,16 @@ export default function ChangelogPage() {
     fetchChangelog();
   }, [fetchChangelog]);
 
-  const filtered = filterCat === 'all'
-    ? entries
-    : entries.filter((e) => e.category === filterCat);
+  const filtered = filterCat === 'all' ? entries : entries.filter((e) => e.category === filterCat);
 
   const grouped = groupByDate(filtered);
 
   return (
     <div className="cl-page">
       <div className="cl-header">
-        <div className="cl-header-left">
-          <h1 className="cl-title">Platform Changelog</h1>
-          <p className="cl-subtitle">Every feature, fix, and improvement shipped to Ezana Finance.</p>
-        </div>
+        <VisuallyHidden>
+          <h1>Platform Changelog</h1>
+        </VisuallyHidden>
         <div className="cl-header-right">
           <span className="cl-entry-count">{entries.length} updates</span>
         </div>
@@ -117,7 +115,11 @@ export default function ChangelogPage() {
             key={key}
             type="button"
             className={`cl-filter-pill ${filterCat === key ? 'is-active' : ''}`}
-            style={filterCat === key ? { borderColor: cfg.color, color: cfg.color, background: `${cfg.color}12` } : {}}
+            style={
+              filterCat === key
+                ? { borderColor: cfg.color, color: cfg.color, background: `${cfg.color}12` }
+                : {}
+            }
             onClick={() => setFilterCat(key)}
           >
             <i className={`bi ${cfg.icon}`} /> {cfg.label}
@@ -132,12 +134,20 @@ export default function ChangelogPage() {
       ) : error ? (
         <div className="cl-error">
           <i className="bi bi-exclamation-triangle" /> {error}
-          <button type="button" onClick={fetchChangelog} className="cl-retry">Retry</button>
+          <button type="button" onClick={fetchChangelog} className="cl-retry">
+            Retry
+          </button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="cl-empty">
           <i className="bi bi-inbox" />
-          <p>No changelog entries{filterCat !== 'all' ? ` in ${CATEGORY_CONFIG[filterCat]?.label || filterCat}` : ''} yet.</p>
+          <p>
+            No changelog entries
+            {filterCat !== 'all'
+              ? ` in ${CATEGORY_CONFIG[filterCat]?.label || filterCat}`
+              : ''}{' '}
+            yet.
+          </p>
         </div>
       ) : (
         <div className="cl-timeline">
@@ -146,7 +156,9 @@ export default function ChangelogPage() {
               <div className="cl-date-header">
                 <div className="cl-date-dot" />
                 <span className="cl-date-label">{formatDate(dateKey)}</span>
-                <span className="cl-date-count">{dayEntries.length} update{dayEntries.length !== 1 ? 's' : ''}</span>
+                <span className="cl-date-count">
+                  {dayEntries.length} update{dayEntries.length !== 1 ? 's' : ''}
+                </span>
               </div>
 
               {dayEntries.map((entry) => {
@@ -159,7 +171,14 @@ export default function ChangelogPage() {
                     <div className="cl-entry-dot" style={{ borderColor: cat.color }} />
                     <div className="cl-entry-content">
                       <div className="cl-entry-header">
-                        <span className="cl-entry-category" style={{ color: cat.color, borderColor: `${cat.color}40`, background: `${cat.color}12` }}>
+                        <span
+                          className="cl-entry-category"
+                          style={{
+                            color: cat.color,
+                            borderColor: `${cat.color}40`,
+                            background: `${cat.color}12`,
+                          }}
+                        >
                           <i className={`bi ${cat.icon}`} /> {cat.label}
                         </span>
                         {isPinned && (
@@ -167,7 +186,9 @@ export default function ChangelogPage() {
                             <i className="bi bi-pin-angle-fill" /> Pinned
                           </span>
                         )}
-                        <span className="cl-entry-ago">{timeAgo(entry.released_at || entry.created_at)}</span>
+                        <span className="cl-entry-ago">
+                          {timeAgo(entry.released_at || entry.created_at)}
+                        </span>
                       </div>
 
                       <h3 className="cl-entry-title">{entry.title}</h3>
@@ -191,7 +212,8 @@ export default function ChangelogPage() {
                       )}
 
                       <div className="cl-entry-time">
-                        <i className="bi bi-clock" /> {formatTime(entry.released_at || entry.created_at)}
+                        <i className="bi bi-clock" />{' '}
+                        {formatTime(entry.released_at || entry.created_at)}
                       </div>
                     </div>
                   </div>

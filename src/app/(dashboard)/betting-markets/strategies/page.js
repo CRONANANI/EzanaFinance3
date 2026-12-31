@@ -3,6 +3,7 @@ import { STRATEGIES, STATUS_LABEL } from '@/lib/strategies/catalog';
 import { VERIFY_MIN_BETS } from '@/lib/strategies/metrics';
 import { StrategyDeskLegal } from './legal';
 import './strategies.css';
+import { VisuallyHidden } from '@/components/ds';
 
 export const metadata = { title: 'Strategy Desk | Ezana' };
 
@@ -17,17 +18,14 @@ export default function StrategyDeskPage() {
       <Link className="sd-back" href="/betting-markets">
         <i className="bi bi-arrow-left" aria-hidden="true" /> Betting Markets
       </Link>
-      <p className="sd-eyebrow">Ezana Strategy Desk</p>
-      <h1 className="sd-title">Strategies with a record you can check</h1>
-      <p className="sd-lead">
-        Ezana&apos;s own sports betting and prediction-market strategies. Every one reads as plain
-        rules and is judged against the prices actually paid, not by how often it wins.
-      </p>
+      <VisuallyHidden>
+        <h1>Ezana Strategy Desk</h1>
+      </VisuallyHidden>
       <p className="sd-rule-note">
-        <strong>How a strategy earns Verified.</strong> At least {VERIFY_MIN_BETS} settled bets,
-        all counted after its rules were fixed; a win rate above the break-even its prices imply,
-        by more than chance allows; and a profit after fees. A strategy that wins 90% of the time
-        at 93 cents a contract still loses money.
+        <strong>How a strategy earns Verified.</strong> At least {VERIFY_MIN_BETS} settled bets, all
+        counted after its rules were fixed; a win rate above the break-even its prices imply, by
+        more than chance allows; and a profit after fees. A strategy that wins 90% of the time at 93
+        cents a contract still loses money.
       </p>
       <ul className="sd-list">
         {STRATEGIES.map((s) => (

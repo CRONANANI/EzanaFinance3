@@ -10,6 +10,7 @@
 import Link from 'next/link';
 import { researchMenu } from '../workspace-rail-helpers';
 import './research-workspace.css';
+import { VisuallyHidden } from '@/components/ds';
 
 export function ResearchMenu({ current }) {
   const items = researchMenu({ signedIn: true, current });
@@ -37,7 +38,7 @@ export function ResearchMenu({ current }) {
   );
 }
 
-export function ResearchWorkspaceShell({ current, title, lede = null, actions = null, children }) {
+export function ResearchWorkspaceShell({ current, title, actions = null, children }) {
   return (
     <div className="srw">
       <aside className="srw-side">
@@ -45,11 +46,9 @@ export function ResearchWorkspaceShell({ current, title, lede = null, actions = 
       </aside>
       <main className="srw-main">
         <header className="srw-head">
-          <div>
-            <p className="srw-eyebrow">Sonar</p>
-            <h1 className="srw-title">{title}</h1>
-            {lede ? <p className="srw-lede">{lede}</p> : null}
-          </div>
+          <VisuallyHidden>
+            <h1>{title}</h1>
+          </VisuallyHidden>
           {actions ? <div className="srw-actions">{actions}</div> : null}
         </header>
         {children}

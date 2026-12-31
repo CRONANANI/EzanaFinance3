@@ -162,13 +162,13 @@ test('v3: new routes read as the signed-in user; the chart uses real closes', ()
 });
 
 /* ── Three-column layout (Dec 27 2026) ──────────────────────────────── */
-test('layout: one compact heading, search over the feed, sections in the left column', () => {
+test('layout: no visible title, search from the left margin, sections in the left column', () => {
   const page = read('src/components/community/CommunityPage.jsx');
   const hub = read('src/components/community/CommunityHub.jsx');
   const css = read('src/app/(dashboard)/community/community.module.css');
-  assert.match(page, /<h1[^>]*>Ezana Community<\/h1>/);
+  assert.match(page, /<h1 className=\{k\.srOnly\}>Ezana Community<\/h1>/);
   assert.doesNotMatch(page + hub, /Build Together|A community for market intelligence/);
-  assert.match(css, /'title search actions'/, 'the header shares the columns under it');
+  assert.match(css, /'search search actions'/, 'the header shares the columns under it');
   assert.match(css, /'side main rail'/);
   assert.match(hub, /key: 'saved'/, 'Saved lives in the navigation');
   assert.match(hub, /aria-current=/);

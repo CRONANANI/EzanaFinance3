@@ -40,11 +40,7 @@ export default function HistoryClient() {
   }, [load, context]);
 
   return (
-    <ResearchWorkspaceShell
-      current="history"
-      title="Research history"
-      lede="Your standard and deep research runs, and the quick pings made on this device."
-    >
+    <ResearchWorkspaceShell current="history" title="Research history">
       <section className="srw-section" aria-labelledby="srw-runs">
         <h2 id="srw-runs" className="srw-section-title">
           Research runs

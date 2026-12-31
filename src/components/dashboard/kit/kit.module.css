@@ -312,23 +312,6 @@
   line-height: 1.3;
   text-transform: uppercase;
 }
-.h1 {
-  margin: 0;
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-  color: var(--db-ink);
-}
-.sub {
-  margin: 8px 0 0;
-  color: var(--db-body);
-  font-size: 14px;
-  line-height: 1.5;
-}
-.sub strong {
-  font-weight: 600;
-}
 .metrics {
   /* Takes up the height of the chart beside it, within reason. */
   flex: 1;
@@ -510,9 +493,6 @@
   .insights {
     grid-template-columns: minmax(0, 1fr);
   }
-  .h1 {
-    font-size: 26px;
-  }
   .actions > * {
     flex: 1 1 auto;
   }
@@ -541,17 +521,7 @@
 
 /* A full-width band of metric tiles (Alternative Markets, Watchlist): roomier than the four
    beside the Dashboard's chart. */
-/* The page header: label, heading and one line, with the page's actions on the right. */
-.pageHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px 32px;
-}
-.pageHead > div:first-child {
-  min-width: 0;
-}
+
 .pageActions {
   display: flex;
   flex-wrap: wrap;

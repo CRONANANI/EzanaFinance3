@@ -69,11 +69,7 @@ export default function LibraryClient() {
   const current = folders.find((f) => f.id === selected) || null;
 
   return (
-    <ResearchWorkspaceShell
-      current="library"
-      title="Research library"
-      lede="Your saved research, in folders."
-    >
+    <ResearchWorkspaceShell current="library" title="Research library">
       {state === 'error' ? (
         <p className="srw-error" role="alert">
           Your research library is not available right now.

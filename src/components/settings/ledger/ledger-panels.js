@@ -35,114 +35,28 @@ const BillingPanel = dynLedgerPanel('BillingPanel');
 const EmailPanel = dynLedgerPanel('EmailPanel');
 const IntegrationsPanel = dynLedgerPanel('IntegrationsPanel');
 
+/* What the breadcrumb and the hidden heading call each section. */
 export const LEDGER_PAGE_META = {
-  'my-details': {
-    eyebrow: 'Account',
-    title: 'My details',
-    helper:
-      'Update your personal information and contact details. Changes sync across every device on your account.',
-  },
-  appearance: {
-    eyebrow: 'Account',
-    title: 'Appearance',
-    helper: 'Theme, language, and regional formatting.',
-  },
-  profile: {
-    eyebrow: 'Account',
-    title: 'Profile',
-    helper: 'Your public profile, social links, and trading defaults.',
-  },
-  password: {
-    eyebrow: 'Account',
-    title: 'Password & security',
-    helper: 'Manage credentials, two-factor authentication, and active sessions.',
-  },
-  family: {
-    eyebrow: 'Workspace',
-    title: 'Family',
-    helper: 'Share your Ezana plan with family members.',
-  },
-  plan: {
-    eyebrow: 'Workspace',
-    title: 'Plan',
-    helper: 'Your subscription, usage, and available upgrades.',
-  },
-  billing: {
-    eyebrow: 'Workspace',
-    title: 'Billing',
-    helper: 'Payment methods, billing address, and invoice history.',
-  },
-  referrals: {
-    eyebrow: 'Workspace',
-    title: 'Referrals',
-    helper:
-      'Share your code. When 5 friends sign up with it and verify their email, you get 12 months of Personal Advanced free.',
-  },
-  partners: {
-    eyebrow: 'Workspace',
-    title: 'Partners',
-    helper: 'Manage partner accounts and roles.',
-  },
-  'echo-articles': {
-    eyebrow: 'Workspace',
-    title: 'Echo articles',
-    helper: 'Archive or restore Ezana Echo articles (admin).',
-  },
-  email: {
-    eyebrow: 'Preferences',
-    title: 'Email',
-    helper: 'Transactional notices and marketing updates.',
-  },
-  notifications: {
-    eyebrow: 'Preferences',
-    title: 'Notifications',
-    helper: 'Desktop, email, and in-app alerts.',
-  },
-  integrations: {
-    eyebrow: 'Preferences',
-    title: 'Integrations',
-    helper: 'Connected services and brokerages.',
-  },
-  api: {
-    eyebrow: 'Developer',
-    title: 'API',
-    helper: 'API keys, usage limits, and webhooks.',
-  },
-  'privacy-data': {
-    eyebrow: 'Developer',
-    title: 'Privacy & data',
-    helper: 'Export your data and submit data subject requests.',
-  },
-  'platform-changelog': {
-    eyebrow: 'Developer',
-    title: 'Platform changelog',
-    helper: 'Recent updates, improvements, and fixes.',
-  },
-  organization: {
-    eyebrow: 'Workspace',
-    title: 'Organization',
-    helper: 'Members, invites, teams, fund configuration, cohorts, and branding.',
-  },
-  'my-role': {
-    eyebrow: 'Organization',
-    title: 'My role & access',
-    helper: 'Your role, team, and exactly what your council seat lets you do.',
-  },
-  payouts: {
-    eyebrow: 'Partner',
-    title: 'Payouts',
-    helper: 'Your payout account, schedule, and history.',
-  },
+  'my-details': { title: 'My details' },
+  appearance: { title: 'Appearance' },
+  profile: { title: 'Profile' },
+  password: { title: 'Password & security' },
+  family: { title: 'Family' },
+  plan: { title: 'Plan' },
+  billing: { title: 'Billing' },
+  referrals: { title: 'Referrals' },
+  partners: { title: 'Partners' },
+  'echo-articles': { title: 'Echo articles' },
+  email: { title: 'Email' },
+  notifications: { title: 'Notifications' },
+  integrations: { title: 'Integrations' },
+  api: { title: 'API' },
+  'privacy-data': { title: 'Privacy & data' },
+  'platform-changelog': { title: 'Platform changelog' },
+  organization: { title: 'Organization' },
+  'my-role': { title: 'My role & access' },
+  payouts: { title: 'Payouts' },
 };
-
-/* Eyebrow ordinal derived from the live visible nav order (see
-   getVisibleNavKeys in SettingsLedgerShell) so numbering always matches what
-   the rail actually shows for the current role. */
-export function eyebrowFor(activeTab, visibleKeys, groupLabel) {
-  const i = visibleKeys.indexOf(activeTab);
-  const num = i >= 0 ? String(i + 1).padStart(2, '0') : '';
-  return num ? `${num} · ${groupLabel}` : groupLabel;
-}
 
 /* The app adds a Face ID / fingerprint toggle above the password panel. */
 const LegacyPassword = wrapLegacyPanel(PasswordPanel);

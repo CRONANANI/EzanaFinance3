@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { VisuallyHidden } from '@/components/ds';
 
 const NAV_GROUPS = [
   {
@@ -120,12 +121,6 @@ export function buildNavGroups({ partnersTabAllowed, orgTabAllowed, isOrgUser, i
     .filter((g) => g.items.length > 0);
 }
 
-export function getVisibleNavKeys({ partnersTabAllowed, orgTabAllowed, isOrgUser, isPartner }) {
-  return buildNavGroups({ partnersTabAllowed, orgTabAllowed, isOrgUser, isPartner }).flatMap((g) =>
-    g.items.map((it) => it.key),
-  );
-}
-
 export function SettingsLedgerShell({
   activeKey,
   onSelect,
@@ -134,8 +129,6 @@ export function SettingsLedgerShell({
   isOrgUser,
   isPartner,
   pageTitle,
-  pageEyebrow,
-  pageHelper,
   saveStatus,
   backLabel = 'Dashboard',
   backHref = '/home',
@@ -153,8 +146,6 @@ export function SettingsLedgerShell({
               <span className="sl-brand-wm">Ezana</span>
               <span className="sl-brand-chip">SETTINGS</span>
             </div>
-            <div className="sl-rail-title">Settings</div>
-            <div className="sl-rail-sub">Manage your account &amp; preferences</div>
           </div>
 
           <nav className="sl-nav" aria-label="Settings sections">
@@ -200,11 +191,9 @@ export function SettingsLedgerShell({
           </div>
 
           <div className="sl-content">
-            <div className="sl-phead">
-              {pageEyebrow ? <div className="eyebrow sl-phead-eye">{pageEyebrow}</div> : null}
-              <h1 className="sl-h1">{pageTitle}</h1>
-              {pageHelper ? <p className="sl-helper">{pageHelper}</p> : null}
-            </div>
+            <VisuallyHidden>
+              <h1>{pageTitle}</h1>
+            </VisuallyHidden>
             {children}
           </div>
         </div>

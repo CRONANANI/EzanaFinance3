@@ -10,6 +10,10 @@
  * scrolls to (and focuses) the matching section once the data is in,
  * because the sections render client-side after the hash has been read.
  *
+ * Layout (Dec 31 2026): the four figures stand in one row, each a heading of the
+ * same four lines over a chart or list of the same height. Under them one row of
+ * lists: recent posts (your own profile), top days, and what you do.
+ *
  * Everything is derived from the same year the card shows (pure helpers in
  * src/lib/activity-density.js) plus the per-source breakdown the API adds
  * with include=breakdown. Shown on your own profile, and on someone else's
@@ -26,6 +30,7 @@ import {
   topStreaks,
   weekdayActivity,
 } from '@/lib/activity-density';
+import { Card } from '@/components/dashboard/kit';
 import './profile-activity.css';
 
 const ActivityDensityCard = dynamic(
@@ -86,7 +91,8 @@ function Rank({ pct }) {
   );
 }
 
-function Section({ id, title, value, pct, children }) {
+/** Title, figure, one line about it and the rank: the same four lines in every section of a row. */
+function Section({ id, title, value, detail, pct, children }) {
   return (
     <section id={id} className="pact-section" aria-labelledby={`${id}-h`}>
       <header className="pact-section__head">
@@ -94,6 +100,7 @@ function Section({ id, title, value, pct, children }) {
           {title}
         </h3>
         <div className="pact-section__value">{value}</div>
+        {detail ? <p className="pact-note">{detail}</p> : null}
         {pct !== undefined ? <Rank pct={pct} /> : null}
       </header>
       {children}
@@ -153,7 +160,8 @@ function Rows({ label, items }) {
   );
 }
 
-export function ProfileActivity({ userId, isOwn }) {
+/** `posts` is a card for the last row, beside the lists (your own profile). */
+export function ProfileActivity({ userId, isOwn, posts = null }) {
   const [data, setData] = useState({ status: 'loading' });
   const onData = useCallback((d) => setData(d), []);
 
@@ -170,12 +178,13 @@ export function ProfileActivity({ userId, isOwn }) {
       loginOnlyDays: cells.filter((c) => c.count === 0 && c.login).length,
       months: monthlyActivity(cells).slice(-12),
       weekdays: weekdayActivity(cells),
-      top: topDays(cells, 5),
+      /* As many days as there are kinds of action, so the two lists end together. */
+      top: topDays(cells, Math.min(8, Math.max(5, data.breakdown?.length || 0))),
       streaks: topStreaks(cells, 3),
       activeToday: last?.level > 0,
       atRisk: !(last?.level > 0) && prev?.level > 0,
     };
-  }, [data.model]);
+  }, [data.model, data.breakdown]);
 
   // Land on the section a home stat linked to, once it exists.
   useEffect(() => {
@@ -198,140 +207,161 @@ export function ProfileActivity({ userId, isOwn }) {
         <ActivityDensityCard variant="profile" userId={isOwn ? null : userId} onData={onData} />
       </div>
 
-      {private_ ? null : derived ? (
-        <div className="pact-grid">
-          <Section
-            id="activity-active-days"
-            title="Active days"
-            value={`${plural(derived.stats.activeDays, 'day', 'days')} of ${nf.format(derived.totalDays)} (${nf1.format(
-              (derived.stats.activeDays / derived.totalDays) * 100,
-            )}%)`}
-            pct={pct.activeDays ?? null}
-          >
-            <p className="pact-note">
-              {plural(derived.actionDays, 'day', 'days')} with actions,{' '}
-              {plural(derived.loginOnlyDays, 'day', 'days')} logged in only.
-            </p>
-            <Bars
-              caption="Active days by month"
-              items={derived.months.map((m) => {
-                const ms = dayMs(`${m.month}-01`);
-                return {
-                  key: m.month,
-                  label: dfMonth.format(ms),
-                  value: m.activeDays,
-                  title: `${dfMonthLong.format(ms)}: ${plural(m.activeDays, 'active day', 'active days')}`,
-                };
-              })}
-            />
-          </Section>
-
-          <Section
-            id="activity-busiest-day"
-            title="Busiest day"
-            value={
-              derived.stats.busiest.date
-                ? `${plural(derived.stats.busiest.count, 'action', 'actions')} on ${dfDay.format(dayMs(derived.stats.busiest.date))}`
-                : 'No actions yet'
-            }
-            pct={pct.busiestDay ?? null}
-          >
-            <h4 className="pact-sub">Top days</h4>
-            <Rows
-              label="Days with the most actions"
-              items={derived.top.map((d) => ({
-                key: d.date,
-                name: dfDay.format(dayMs(d.date)),
-                value: d.count,
-                display: plural(d.count, 'action', 'actions'),
-              }))}
-            />
-            <h4 className="pact-sub">Average actions by weekday</h4>
-            <Bars
-              caption="Average actions by weekday"
-              items={WEEKDAYS_MON_FIRST.map((dow) => {
-                const w = derived.weekdays[dow];
-                return {
-                  key: String(dow),
-                  label: weekdayName(dow),
-                  value: w.avgActions,
-                  title: `${weekdayName(dow)}: ${nf1.format(w.avgActions)} actions on average`,
-                };
-              })}
-            />
-          </Section>
-
-          <Section
-            id="activity-longest-streak"
-            title="Longest streak"
-            value={
-              derived.stats.longest.days
-                ? `${plural(derived.stats.longest.days, 'day', 'days')}, ${range(derived.stats.longest.start, derived.stats.longest.end)}`
-                : 'No streak yet'
-            }
-            pct={pct.longestStreak ?? null}
-          >
-            <h4 className="pact-sub">Top streaks</h4>
-            <Rows
-              label="Longest runs of active days"
-              items={derived.streaks.map((r) => ({
-                key: r.start,
-                name: range(r.start, r.end),
-                value: r.days,
-                display: plural(r.days, 'day', 'days'),
-              }))}
-            />
-          </Section>
-
-          <Section
-            id="activity-current-streak"
-            title="Current streak"
-            value={plural(derived.stats.current.days, 'day', 'days')}
-            pct={pct.currentStreak ?? null}
-          >
-            <p className="pact-note">
-              {derived.activeToday
-                ? 'Active today.'
-                : derived.atRisk
-                  ? isOwn
-                    ? 'Not active yet today. Log in or take an action to keep the streak going.'
-                    : 'Not active yet today.'
-                  : isOwn
-                    ? 'Start a new streak by logging in or taking an action today.'
-                    : 'No active streak right now.'}
-            </p>
-            {derived.stats.longest.days > 0 ? (
-              <p className="pact-note">
-                {derived.stats.current.days >= derived.stats.longest.days
-                  ? `This is ${isOwn ? 'your' : 'their'} longest streak.`
-                  : `${plural(
-                      derived.stats.longest.days - derived.stats.current.days + 1,
-                      'more day',
-                      'more days',
-                    )} to beat ${isOwn ? 'your' : 'their'} longest streak.`}
-              </p>
-            ) : null}
-          </Section>
-
-          {Array.isArray(data.breakdown) ? (
+      {private_ || !derived ? (
+        data.status === 'loading' ? null : (
+          posts
+        )
+      ) : (
+        <>
+          <div className="pact-grid">
             <Section
-              id="activity-breakdown"
-              title={isOwn ? 'What you do on Ezana' : 'What they do on Ezana'}
-              value={plural(derived.stats.total, 'action', 'actions')}
+              id="activity-active-days"
+              title="Active days"
+              value={plural(derived.stats.activeDays, 'day', 'days')}
+              detail={`${nf1.format((derived.stats.activeDays / derived.totalDays) * 100)}% of the year, ${nf.format(derived.loginOnlyDays)} logged in only`}
+              pct={pct.activeDays ?? null}
             >
+              <Bars
+                caption="Active days by month"
+                items={derived.months.map((m) => {
+                  const ms = dayMs(`${m.month}-01`);
+                  return {
+                    key: m.month,
+                    label: dfMonth.format(ms),
+                    value: m.activeDays,
+                    title: `${dfMonthLong.format(ms)}: ${plural(m.activeDays, 'active day', 'active days')}`,
+                  };
+                })}
+              />
+            </Section>
+
+            <Section
+              id="activity-busiest-day"
+              title="Busiest day"
+              value={
+                derived.stats.busiest.date
+                  ? plural(derived.stats.busiest.count, 'action', 'actions')
+                  : 'No actions yet'
+              }
+              detail={
+                derived.stats.busiest.date
+                  ? dfDay.format(dayMs(derived.stats.busiest.date))
+                  : 'Your busiest day will show here'
+              }
+              pct={pct.busiestDay ?? null}
+            >
+              <Bars
+                caption="Average actions by weekday"
+                items={WEEKDAYS_MON_FIRST.map((dow) => {
+                  const w = derived.weekdays[dow];
+                  return {
+                    key: String(dow),
+                    label: weekdayName(dow),
+                    value: w.avgActions,
+                    title: `${weekdayName(dow)}: ${nf1.format(w.avgActions)} actions on average`,
+                  };
+                })}
+              />
+            </Section>
+
+            <Section
+              id="activity-longest-streak"
+              title="Longest streak"
+              value={
+                derived.stats.longest.days
+                  ? plural(derived.stats.longest.days, 'day', 'days')
+                  : 'No streak yet'
+              }
+              detail={
+                range(derived.stats.longest.start, derived.stats.longest.end) ||
+                'Two active days in a row start one'
+              }
+              pct={pct.longestStreak ?? null}
+            >
+              <h4 className="pact-sub">Top streaks</h4>
               <Rows
-                label="Actions by type"
-                items={data.breakdown.map((b) => ({
-                  key: b.source,
-                  name: SOURCE_LABELS[b.source] || b.source,
-                  value: b.actions,
-                  display: nf.format(b.actions),
+                label="Longest runs of active days"
+                items={derived.streaks.map((r) => ({
+                  key: r.start,
+                  name: range(r.start, r.end),
+                  value: r.days,
+                  display: plural(r.days, 'day', 'days'),
                 }))}
               />
             </Section>
-          ) : null}
-        </div>
-      ) : null}
+
+            <Section
+              id="activity-current-streak"
+              title="Current streak"
+              value={plural(derived.stats.current.days, 'day', 'days')}
+              detail={
+                derived.activeToday
+                  ? 'Active today'
+                  : derived.atRisk
+                    ? 'Not active yet today'
+                    : 'No active streak right now'
+              }
+              pct={pct.currentStreak ?? null}
+            >
+              <h4 className="pact-sub">Against the record</h4>
+              <Rows
+                label="Current streak against the longest one"
+                items={[
+                  ['Current', derived.stats.current.days],
+                  ['Longest', derived.stats.longest.days],
+                ].map(([name, n]) => ({
+                  key: name,
+                  name,
+                  value: n,
+                  display: plural(n, 'day', 'days'),
+                }))}
+              />
+              {derived.stats.longest.days > 0 ? (
+                <p className="pact-note">
+                  {derived.stats.current.days >= derived.stats.longest.days
+                    ? `This is ${isOwn ? 'your' : 'their'} longest streak.`
+                    : `${plural(
+                        derived.stats.longest.days - derived.stats.current.days + 1,
+                        'more day',
+                        'more days',
+                      )} to beat ${isOwn ? 'your' : 'their'} longest streak.`}
+                </p>
+              ) : null}
+            </Section>
+          </div>
+
+          <div className="pact-grid pact-grid--lists">
+            {posts}
+            <Card title="Top days">
+              <Rows
+                label="Days with the most actions"
+                items={derived.top.map((d) => ({
+                  key: d.date,
+                  name: dfDay.format(dayMs(d.date)),
+                  value: d.count,
+                  display: plural(d.count, 'action', 'actions'),
+                }))}
+              />
+            </Card>
+            {Array.isArray(data.breakdown) ? (
+              <Card
+                id="activity-breakdown"
+                title={isOwn ? 'What you do on Ezana' : 'What they do on Ezana'}
+              >
+                <Rows
+                  label="Actions by type"
+                  items={data.breakdown.map((b) => ({
+                    key: b.source,
+                    name: SOURCE_LABELS[b.source] || b.source,
+                    value: b.actions,
+                    display: nf.format(b.actions),
+                  }))}
+                />
+              </Card>
+            ) : null}
+          </div>
+        </>
+      )}
     </div>
   );
 }

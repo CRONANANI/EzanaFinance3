@@ -41,13 +41,19 @@ import {
   bigMoves,
   filterItems,
   paginate,
-  pulseSummary,
   sonarPrompt,
   sortItems,
   readUrlState,
   writeUrlState,
 } from '../src/lib/watchlist/watchlist-view.js';
 import * as view from '../src/lib/watchlist/watchlist-view.js';
+import {
+  BOARD_SIZE,
+  SUGGESTED_LISTS,
+  boardLists,
+  boardSuggestions,
+  watchlistHref,
+} from '../src/lib/watchlist/board.js';
 import { classIdOfType, displayTicker } from '../src/lib/watchlist/asset-classes.js';
 
 const read = (p) => fs.readFileSync(p, 'utf8');
@@ -329,62 +335,59 @@ test('formatting and URL state', () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* Market Monitor 2.0: pulse, table, notes, explanations               */
+/* Market Monitor 2.0: table, notes, explanations                      */
 /* ------------------------------------------------------------------ */
 
-test('pulse: tracked, breadth from priced items only, scoped alerts', () => {
-  const items = itemsForClass(LIST, 'stocks', { ...QUOTES, MSFT: { price: 400 } });
-  const p = pulseSummary({
-    list: LIST,
-    classId: 'stocks',
-    items,
-    smartWeekCount: 3,
-    unreadAlerts: [
-      { created_at: '2026-11-09T14:00:00Z', tickers: ['AAPL'] },
-      { created_at: '2026-11-09T14:30:00Z', tickers: ['ZZZZ'] },
-      { created_at: '2026-11-09T13:00:00Z', tickers: [] },
-    ],
-    now: NOW,
-  });
-  assert.deepEqual(p.tracked, { total: 6, inClass: 3, classLabel: 'Stocks' });
-  assert.deepEqual(p.breadth, { priced: 2, up: 1, down: 1, pct: 50 });
-  assert.equal(p.disclosures, null);
-  assert.deepEqual(p.smartMatches, { count: 3, days: 7 });
-  assert.deepEqual(p.alerts, { unread: 1, latestAt: '2026-11-09T14:00:00Z', scoped: true });
-
-  const untagged = pulseSummary({
-    list: LIST,
-    classId: 'stocks',
-    items,
-    unreadAlerts: [{ created_at: '2026-11-08T10:00:00Z' }, { created_at: '2026-11-09T10:00:00Z' }],
-    now: NOW,
-  });
-  assert.deepEqual(untagged.alerts, {
-    unread: 2,
-    latestAt: '2026-11-09T10:00:00Z',
-    scoped: false,
-  });
-  assert.equal(pulseSummary({ list: LIST, classId: 'crypto', items: [] }).breadth, null);
+test('board: filters keep the lists that match and show only their matching rows', () => {
+  const crypto = { id: 'l2', label: 'Coins', stocks: [{ type: 'crypto', ticker: 'ETHUSD' }] };
+  const smart = { id: 'l3', label: 'Dips', stocks: [], smart: { enabled: true } };
+  const paused = { id: 'l4', label: 'Old', stocks: [], smart: { enabled: false } };
+  const lists = [{ ...LIST, label: 'Mixed' }, crypto, smart, paused];
+  const ids = (f, o) => boardLists(lists, f, o).map((c) => c.list.id);
+  assert.deepEqual(ids('all'), ['l1', 'l2', 'l3', 'l4'], 'empty lists stay on the full board');
+  assert.deepEqual(ids('crypto'), ['l1', 'l2']);
+  assert.deepEqual(ids('bonds'), ['l1'], 'the older bond type counts as a bond ETF');
+  assert.deepEqual(ids('smart'), ['l3'], 'a paused rule is not a smart watchlist');
+  assert.deepEqual(ids('movers', { quotes: { AAPL: { price: 1, changePct: -5 } } }), ['l1']);
+  assert.deepEqual(ids('movers', { quotes: QUOTES }), []);
+  const [mixed] = boardLists(lists, 'stocks', { quotes: QUOTES });
+  assert.deepEqual(
+    mixed.rows.map((r) => r.ticker),
+    ['XOM', 'AAPL', 'MSFT'],
+    'starred first',
+  );
 });
 
-test('pulse: politicians show disclosures, never breadth', () => {
-  const items = itemsForClass(LIST, 'politicians', {});
-  const p = pulseSummary({
-    list: LIST,
-    classId: 'politicians',
-    items,
-    politicians: {
-      P000197: { trades: [{ date: '2026-11-01' }, { date: '2026-10-20' }, { date: '2026-08-01' }] },
-    },
-    now: NOW,
-  });
-  assert.equal(p.breadth, null);
-  assert.deepEqual(p.disclosures, { count: 2, capped: false, days: 30 });
+test('board: empty columns get suggestions the member does not have', () => {
+  const have = [{ label: ' ai LEADERS ', stocks: [] }];
+  const all = boardSuggestions(have, 'all', BOARD_SIZE - 1);
+  assert.equal(all.length, 5);
+  assert.ok(!all.some((s) => s.label === 'AI leaders'));
+  assert.ok(boardSuggestions([], 'crypto', 6).every((s) => s.kind === 'crypto'));
+  for (const c of ['stocks', 'bonds', 'commodities', 'politicians', 'crypto'])
+    assert.ok(boardSuggestions([], c, 6).length > 0, c);
+  assert.deepEqual(boardSuggestions([], 'starred', 6), []);
+  assert.deepEqual(boardSuggestions([], 'all', 0), []);
+  assert.equal(new Set(SUGGESTED_LISTS.map((s) => s.label)).size, SUGGESTED_LISTS.length);
   assert.equal(
-    pulseSummary({ list: LIST, classId: 'politicians', items, politicians: {}, now: NOW })
-      .disclosures,
-    null,
-    'no data means the card is omitted, not zero',
+    watchlistHref({ id: 'x', stocks: [{ type: 'crypto', ticker: 'BTCUSD' }] }),
+    '/watchlist?class=crypto&list=x',
+  );
+  assert.equal(
+    watchlistHref({ id: 'x', stocks: [] }, { type: 'stock', ticker: 'aapl' }),
+    '/watchlist?symbol=AAPL&list=x',
+  );
+});
+
+test('board: on the Dashboard and the Watchlist page, with no title text or overview figures', () => {
+  const page = read(PAGE);
+  assert.match(page, /<WatchlistBoard/);
+  assert.match(page, /<h1 className=\{k\.srOnly\}>Watchlist<\/h1>/);
+  assert.match(read('src/components/dashboard/home/DashboardPage.jsx'), /<DashboardWatchlists \/>/);
+  const all = [PAGE, ...COMPONENTS].map(read).join('\n');
+  assert.doesNotMatch(
+    all,
+    /Tracked assets|Market breadth|New smart matches|Track investment ideas/,
   );
 });
 
@@ -599,8 +602,6 @@ const COMPONENTS = [
     'MonitorParts.jsx',
     'MonitorPanels.jsx',
     'SmartWatchlist.jsx',
-    'CommandBar.jsx',
-    'PulseRow.jsx',
     'SecuritiesTable.jsx',
     'MonitoringNote.jsx',
     'SignalExplainer.jsx',
@@ -610,6 +611,8 @@ const COMPONENTS = [
     'useAskSonar.js',
   ].map((f) => `src/components/watchlist/monitor/${f}`),
   'src/components/watchlist/NewWatchlistDialog.jsx',
+  'src/components/watchlist/board/WatchlistBoard.jsx',
+  'src/components/watchlist/board/DashboardWatchlists.jsx',
 ];
 
 test('page: real data hooks, smart card, no sample data or recharts', () => {
@@ -706,21 +709,12 @@ test('migration: notes are owner-only, smart events carry match details', () => 
    recent alerts and the learning link under the table and in the side
    column). Dec 5 2026: no outline around any component card; controls keep
    theirs. */
-test('watchlist layout: kit cards, list strip, lower panels', () => {
+test('watchlist layout: kit cards, lower panels', () => {
   const css = read(CSS);
   assert.doesNotMatch(
     css,
     /box-shadow:\s*inset\s+-?\d+px\s+0\s+0/,
     'no left or right bar drawn over a flush row (it overlaps the text)',
-  );
-  assert.match(
-    css,
-    /\.wlm-lists__item\[aria-current\] \{\s*border-color: color-mix\(in srgb, var\(--emerald\)/,
-  );
-  assert.match(
-    css,
-    /\.wlm-lists__strip \{[^}]*overflow-x: auto/,
-    'many lists scroll, never wrap away',
   );
   assert.doesNotMatch(
     css,
@@ -803,12 +797,11 @@ test('components: Bootstrap Icons only, no em dashes, no raw colours', () => {
   }
 });
 
-test('stage B: layout wiring, segmented tabs, one list selector', () => {
+test('stage B: layout wiring, segmented tabs, one list menu', () => {
   const all = [PAGE, ...COMPONENTS].map(read).join('\n');
   for (const s of [
     'data-task-target="watchlist-add-button"',
     'data-task-target="watchlist-create-list"',
-    'pulseSummary',
     'sortItems',
     'filterItems',
     'paginate',
@@ -817,14 +810,14 @@ test('stage B: layout wiring, segmented tabs, one list selector', () => {
     '/trading/mock?symbol=',
     '/sonar?q=',
     'Checked while Ezana is open in this browser.',
-    'ListSelector',
+    'ListTools',
   ]) {
     assert.ok(all.includes(s), s);
   }
   assert.doesNotMatch(all, /QuoteStrip|AlsoInWatchlist|CoursesCard/);
   assert.doesNotMatch(all, /suitab|risk tolerance|alignment score|real-time|continuously/i);
-  assert.doesNotMatch(read(PAGE), /wlm-title|<h1/, 'no page title block');
-  assert.doesNotMatch(read(PAGE), /<select/, 'one list selector, the strip');
+  assert.doesNotMatch(read(PAGE), /wlm-title|k\.pageHead|k\.eyebrow/, 'no page title block');
+  assert.doesNotMatch(read(PAGE), /<select/, 'lists are chosen on the board');
   const dialog = read('src/components/watchlist/NewWatchlistDialog.jsx');
   assert.match(dialog, /key: 'bond_etf'/, 'Bond ETF is a new-list kind');
   assert.match(dialog, /BOND_ETFS/);
@@ -866,7 +859,6 @@ test('market monitor 2.0: wiring', () => {
   for (const s of [
     'data-task-target="watchlist-add-button"',
     'data-task-target="watchlist-create-list"',
-    'pulseSummary',
     'sortItems',
     'filterItems',
     'paginate',
@@ -888,13 +880,7 @@ test('stage D: note, explainer and catalysts follow the stored facts', () => {
   const note = read('src/components/watchlist/monitor/MonitoringNote.jsx');
   const explainer = read('src/components/watchlist/monitor/SignalExplainer.jsx');
   const cat = read('src/components/watchlist/monitor/CatalystPanel.jsx');
-  for (const s of [
-    'parseNote(',
-    'NOTE_FIELDS',
-    'NOTE_LABELS',
-    'NOTE_LIMITS',
-    'Review by',
-  ])
+  for (const s of ['parseNote(', 'NOTE_FIELDS', 'NOTE_LABELS', 'NOTE_LIMITS', 'Review by'])
     assert.ok(note.includes(s), s);
   assert.match(note, /error\?\.field === f/, 'the field error shows inline');
   assert.match(note, /Delete this note\?/, 'delete confirms inside the modal');

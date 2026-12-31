@@ -1,7 +1,7 @@
 'use client';
 
-import { SettingsLedgerShell, getVisibleNavKeys } from './SettingsLedgerShell';
-import { LEDGER_PANEL_MAP, LEDGER_PAGE_META, eyebrowFor } from './ledger-panels';
+import { SettingsLedgerShell } from './SettingsLedgerShell';
+import { LEDGER_PANEL_MAP, LEDGER_PAGE_META } from './ledger-panels';
 import SectionBoundary from '@/components/errors/SectionBoundary';
 import '@/app/settings/settings-ledger.css';
 
@@ -21,17 +21,7 @@ export function SettingsLedger({
   saving,
   hideGlobalSave,
 }) {
-  const meta = LEDGER_PAGE_META[activeTab] || {
-    eyebrow: 'Settings',
-    title: activeTab,
-    helper: '',
-  };
-  const visibleKeys = getVisibleNavKeys({
-    partnersTabAllowed,
-    orgTabAllowed,
-    isOrgUser,
-    isPartner,
-  });
+  const meta = LEDGER_PAGE_META[activeTab] || { title: activeTab };
   const Panel = LEDGER_PANEL_MAP[activeTab];
 
   return (
@@ -43,8 +33,6 @@ export function SettingsLedger({
       isOrgUser={isOrgUser}
       isPartner={isPartner}
       pageTitle={meta.title}
-      pageEyebrow={eyebrowFor(activeTab, visibleKeys, meta.eyebrow)}
-      pageHelper={meta.helper}
       saveStatus={saveStatus}
       backLabel={backLabel}
       backHref={backHref}

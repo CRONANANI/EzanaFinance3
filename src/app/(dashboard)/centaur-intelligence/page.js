@@ -16,6 +16,7 @@ import { ChamberCard, useAmbientSpeaker } from '@/components/centaur/chamber/Cha
 import { AdvisorModal } from '@/components/centaur/chamber/AdvisorModal';
 import { ADVISORS } from '@/lib/centaur-advisors';
 import dynamicImport from 'next/dynamic';
+import { VisuallyHidden } from '@/components/ds';
 
 /* SentinelReportModal is a modal + Recharts-heavy dialog that never renders
    before the user clicks a sentinel. Ship it in its own chunk so it doesn't
@@ -299,23 +300,12 @@ export default function CentaurIntelligencePage() {
   return (
     <TooltipProvider delayDuration={120}>
       <div className="dashboard-page-inset er-page ci-page">
-        <div className="er-hero ci-hero-centered ci-hero-wrap">
-          <div className="er-hero-left">
-            <Link href="/home" className="er-back-link">
-              <i className="bi bi-chevron-left" /> Back to Home
-            </Link>
-            <div className="er-hero-title-row">
-              <div className="er-hero-icon">
-                <i className="bi bi-lightning-charge-fill" />
-              </div>
-              <div className="ci-hero-title-block">
-                <h1>Centaur Intelligence</h1>
-                <p className="er-hero-sub">Your AI-powered investment command center</p>
-              </div>
-            </div>
-          </div>
-          <div className="er-hero-badge">COMMAND CENTER</div>
-        </div>
+        <VisuallyHidden>
+          <h1>Centaur Intelligence</h1>
+        </VisuallyHidden>
+        <Link href="/home" className="er-back-link ci-back">
+          <i className="bi bi-chevron-left" /> Back to Home
+        </Link>
 
         <div className="er-card sentinel-card">
           <div className="er-card-header">

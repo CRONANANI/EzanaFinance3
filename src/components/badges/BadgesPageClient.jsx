@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { useAchievements, isEarned } from '@/hooks/useAchievements';
 import { useMockPortfolio } from '@/hooks/useMockPortfolio';
 import './badges-page.css';
+import { VisuallyHidden } from '@/components/ds';
 
 const CATEGORY_LABEL = {
   community: 'Community',
@@ -145,7 +146,9 @@ export function BadgesPageClient() {
           <ArrowLeft size={14} /> Back
         </button>
         <div className="bp-header-titles">
-          <h1 className="bp-title">All Achievements</h1>
+          <VisuallyHidden>
+            <h1>All Achievements</h1>
+          </VisuallyHidden>
           <p className="bp-subtitle">
             {loading ? '–' : `${earnedCount} of ${totalCount} earned · ${pct}% complete`}
           </p>

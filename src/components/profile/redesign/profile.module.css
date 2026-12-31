@@ -1,24 +1,24 @@
 /* My Profile and member profiles (Dec 30 2026). On the dashboard kit: no card has a fill, an
-   outline or a shadow. The top band is the person and their achievements, then one line of
-   figures, then two independent columns. */
+   outline or a shadow. The top band is the person and their achievements, then two independent
+   columns. */
 
 .top {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 32px 48px;
-  align-items: start;
 }
 .top[data-solo] {
   grid-template-columns: minmax(0, 1fr);
 }
 .who {
   display: flex;
-  align-items: flex-start;
   gap: 20px;
   min-width: 0;
 }
 .whoText {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
 }
 .nameRow {
@@ -53,7 +53,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 14px;
+  padding-top: 14px;
+}
+/* The buttons end on the line the achievements end on, until all of those are opened. */
+.top:not([data-solo], :has([aria-expanded='true'])) .whoActions {
+  margin-top: auto;
 }
 
 /* ── Achievements ── */

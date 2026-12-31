@@ -18,6 +18,7 @@ import {
   daysBetween,
 } from '@/lib/competitions/pitch-circuit';
 import './pitch-circuit.css';
+import { VisuallyHidden } from '@/components/ds';
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -251,16 +252,9 @@ export function PitchCircuitClient({ todayIso }) {
   return (
     <div className="pcc-page">
       <header className="pcc-head">
-        <div>
-          <p className="pcc-eyebrow">
-            <i className="bi bi-signpost-split" aria-hidden="true" /> Pitch Circuit
-          </p>
-          <h1 className="pcc-h1">Inter-university stock pitch competitions</h1>
-          <p className="pcc-lead">
-            The external competitions your analysts can enter, with eligibility, idea rules, prizes
-            and the full round timeline from each organizer&apos;s latest published edition.
-          </p>
-        </div>
+        <VisuallyHidden>
+          <h1>Inter-university stock pitch competitions</h1>
+        </VisuallyHidden>
         <Link href="/org-competitions" className="ds-btn ds-btn--secondary">
           <i className="bi bi-trophy" aria-hidden="true" /> Host Command Center
         </Link>

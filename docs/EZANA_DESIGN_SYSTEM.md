@@ -28,12 +28,12 @@ An odd page is not a precedent. If a feature needs an exception, write the reaso
 
 ## 2. Page containers
 
-| Element           | Rule                                                                                                                                                                       |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Width and margins | The app shell sets them: 1600px at most, 32px gutters (16px on phones). A page root sets neither `max-width` nor side padding. Checked by `scripts/check-page-canvas.mjs`. |
-| Edges             | The first text on a page starts on the left gutter and the last control ends on the right one.                                                                             |
-| Heights           | Content decides. No fixed heights to fill a row, except charts.                                                                                                            |
-| Header            | Function only: a heading, one line at most, and the page's controls. No illustrations, landscapes, dotted grounds or fake charts.                                          |
+| Element           | Rule                                                                                                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Width and margins | The app shell sets them: 1600px at most, 32px gutters (16px on phones). A page root sets neither `max-width` nor side padding. Checked by `scripts/check-page-canvas.mjs`.                                                                                                                 |
+| Edges             | The first text on a page starts on the left gutter and the last control ends on the right one.                                                                                                                                                                                             |
+| Heights           | Content decides. No fixed heights to fill a row, except charts.                                                                                                                                                                                                                            |
+| Header            | No title block (owner, December 31 2026): no label, page name or sentence in the top left. The page opens with its controls or its first section, and its `h1` is hidden for screen readers (`VisuallyHidden`, or `k.srOnly`). The name of a person, company or fund is content and stays. |
 
 ## 3. Spacing
 
@@ -177,6 +177,7 @@ A search field is never dark on a light page: its caret is one rule in `ds.css`,
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Tokens                                                    | `src/app/theme-variables.css`                                                                          |
 | Page, `Card`, `Segmented`, `SearchCombo`, states          | `src/components/dashboard/kit/`                                                                        |
+| Watchlist board (six columns: Dashboard, Watchlist)       | `src/components/watchlist/board/`, rules in `src/lib/watchlist/board.js`                               |
 | `SummaryMetric`, `ActionButton`, `Table`, dialogs, fields | `src/components/ds/`                                                                                   |
 | App-wide button skin                                      | `src/styles/affect-buttons.css`                                                                        |
 | Charts and legends                                        | `src/components/charts/`, `src/components/home/PortfolioComparisonChart.jsx`, `src/lib/chart-theme.js` |

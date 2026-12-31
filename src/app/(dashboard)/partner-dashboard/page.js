@@ -5,6 +5,7 @@ import { AnimatedCounter } from '@/components/partner/AnimatedCounter';
 import { PartnerPreviewEmpty } from '@/components/partner/PartnerPreviewEmpty';
 import { usePartnerPayouts, fmtUsdCents, fmtPayoutDate } from '@/hooks/usePartnerPayouts';
 import '../partner.css';
+import { VisuallyHidden } from '@/components/ds';
 
 /* QA PAR-5: earnings and payouts come from /api/partner/payouts. Copiers,
    strategies, audience, content and activity have no data source yet, so
@@ -38,9 +39,9 @@ export default function PartnerDashboardPage() {
 
   return (
     <div className="ptr-page">
-      <div className="ptr-page-header">
-        <h1 className="ptr-page-title">Partner Dashboard</h1>
-      </div>
+      <VisuallyHidden>
+        <h1>Partner Dashboard</h1>
+      </VisuallyHidden>
 
       {error ? (
         <p className="ptr-inline-error" role="alert">
