@@ -1474,7 +1474,7 @@ body.light-mode .settings-api-key {
     color: #111827;
   }
   body.light-mode .settings-mobile-dropdown {
-    background: rgba(255, 255, 255, 0.98);
+    background: var(--bg-primary);
   }
   body.light-mode .settings-mobile-item-label {
     color: #1f2937;
@@ -1915,9 +1915,7 @@ body.light-mode .settings-delete-modal__input:focus {
 }
 .settings-billing-toggle {
   display: inline-flex;
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-md);
-  padding: 4px;
+  padding: 0;
   gap: 4px;
   margin-bottom: 1rem;
 }
@@ -1931,8 +1929,7 @@ body.light-mode .settings-delete-modal__input:focus {
   color: var(--muted-foreground);
 }
 .settings-billing-toggle-btn.active {
-  background: white;
-  color: var(--foreground);
+  color: var(--emerald-text);
   font-weight: 600;
 }
 .settings-plan-card.popular {

@@ -92,8 +92,7 @@
 
 .elo-lb-table-wrap {
   overflow-x: auto;
-  background: var(--bg-secondary);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  background: transparent;
   border-radius: var(--radius-lg);
 }
 
@@ -120,7 +119,7 @@
   color: var(--text-muted);
   text-align: left;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  background: var(--bg-tertiary);
+  background: transparent;
 }
 
 .elo-lb-th-rank {
@@ -283,7 +282,7 @@ body.light-mode .elo-lb-table-wrap {
   border-color: rgba(0, 0, 0, 0.08);
 }
 body.light-mode .elo-lb-table thead th {
-  background: rgba(0, 0, 0, 0.02);
+  background: transparent;
   border-bottom-color: rgba(0, 0, 0, 0.08);
   color: #64748b;
 }

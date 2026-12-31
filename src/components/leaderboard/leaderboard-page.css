@@ -33,7 +33,8 @@
   height: 36px;
   padding: 0 12px;
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  border: 1px solid var(--border-input);
+  background: transparent;
   color: var(--text-muted);
 }
 .lbp-search input {

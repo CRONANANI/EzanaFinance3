@@ -23,7 +23,7 @@ const toneOf = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : undefined);
 const plural = (n, word) => `${n} ${n === 1 ? word : `${word}s`}`;
 
 export function OwnFigures({ data, perf, rangeText, loading }) {
-  if (loading || !data) return <SummaryMetricsSkeleton plain count={6} label="Loading figures" />;
+  if (loading || !data) return <SummaryMetricsSkeleton count={6} label="Loading figures" />;
   const { totals, scores, bestPerformer, transactions } = data;
   const mine = lastReading(perf.rows, 'portfolio');
   const index = lastReading(perf.rows, 'spx');
@@ -32,7 +32,7 @@ export function OwnFigures({ data, perf, rangeText, loading }) {
     (transactions || []).map((t) => ({ side: t.type.label, openDate: t.ts })),
   );
   return (
-    <SummaryMetrics plain label="Your figures">
+    <SummaryMetrics label="Your figures">
       <SummaryMetric
         label="Total return"
         na={totals.totalReturnPct == null}
@@ -102,7 +102,7 @@ export function MemberFigures({ user, trades, hidden, posts }) {
   const wins = closed.filter((t) => Number(t.pnl_percent) > 0).length;
   const why = hidden ? 'Not shared' : 'No closed trades';
   return (
-    <SummaryMetrics plain label={`${user.name}'s figures`}>
+    <SummaryMetrics label={`${user.name}'s figures`}>
       <SummaryMetric label="ELO rating" context={`Peak ${Number(user.peak || 0).toLocaleString()}`}>
         {Number(user.rating || 0).toLocaleString()}
       </SummaryMetric>

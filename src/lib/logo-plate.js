@@ -18,8 +18,6 @@ export function isWhiteMark(rgba) {
   return total > 0 && solid > 0 && clear / total > 0.15 && white / solid > 0.95;
 }
 
-/** Symbols whose white logo is known, for lists that load logos straight from the source. */
-const KNOWN_WHITE = new Set(['NKE']);
-export const needsPlate = (ticker) => KNOWN_WHITE.has(String(ticker || '').toUpperCase());
-export const platedLogoUrl = (ticker) =>
-  `/api/fmp/logo?symbol=${encodeURIComponent(String(ticker || '').toUpperCase())}`;
+/** Every logo in the app comes from this address, so a white one is readable wherever it is shown. */
+export const companyLogoUrl = (ticker) =>
+  ticker ? `/logo/${encodeURIComponent(String(ticker).toUpperCase())}.png` : null;

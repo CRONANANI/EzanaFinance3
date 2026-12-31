@@ -640,8 +640,8 @@
   color: var(--text-primary);
 }
 .mock-side__btn.is-buy.is-on {
-  background: var(--abtn-primary);
-  color: var(--abtn-on-primary);
+  background: var(--ezana-green-fill);
+  color: var(--color-on-primary);
 }
 .mock-side__btn.is-sell.is-on {
   background: var(--negative);

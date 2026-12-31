@@ -4,7 +4,18 @@ The design rules for every signed-in page of Ezana: retail, datasets, partner an
 
 **The signed-in Home page (`/home`) is the visual reference.** Other pages are brought into line with it. It is not redesigned to match them. Where an older wireframe or document disagrees with Home, Home wins, unless a rule below says otherwise.
 
-[`EZANA_BRANDING_GUIDE.md`](EZANA_BRANDING_GUIDE.md) holds the brand, copy, chart and page-type detail. If the two differ on an application page, this document decides.
+**When two things disagree, the first of these wins** (owner's decision, December 30, 2026):
+
+1. What the current task asks for.
+2. This document.
+3. The shared components in section 12.
+4. Home.
+5. Documents about one feature.
+6. How a page happens to look today.
+
+An odd page is not a precedent. If a feature needs an exception, write the reason and how far it goes in section 13.
+
+[`EZANA_BRANDING_GUIDE.md`](EZANA_BRANDING_GUIDE.md) holds the brand, copy, chart and page-type detail. Ezana Echo articles follow [`EZANA_ECHO_EDITORIAL_DESIGN_SYSTEM.md`](EZANA_ECHO_EDITORIAL_DESIGN_SYSTEM.md). If they differ from this document on an application page, this document decides.
 
 ---
 
@@ -66,6 +77,7 @@ Inline styles are not read by the guard. Do not write `border:` or `boxShadow:` 
 | Icon        | One Bootstrap Icon, 40px box (32px compact), no fill. An active icon turns emerald, never a black square. | Bookmark, menu, refresh, close                 |
 | Destructive | Negative text on a light red fill, confirmed in a dialog.                                                 | Delete, Reset                                  |
 
+- A button changes colour on hover and nothing else: no lift, glow or gradient. Corners are `--radius-md`. A filter, a benchmark or an analysis control is never a full pill.
 - New code uses `ActionButton` (`@/components/ds`): `variant="primary" | "secondary" | "row"`, `size="sm"`.
 - Older buttons with `btn` or `button` in the class name get the same look from `src/styles/affect-buttons.css`. Its tokens (`--abtn-primary`, `--abtn-selected`, `--abtn-shadow`) are the only place to change it.
 - The top navigation, the floating Sonar assistant and the public landing page keep their own buttons. They are outside this system.
@@ -73,7 +85,7 @@ Inline styles are not read by the guard. Do not write `border:` or `boxShadow:` 
 
 ## 6. Tabs, periods and selected states
 
-- Tabs, view switches and period selectors are text only. The selected one is emerald text.
+- Tabs, view switches and period selectors are text only. The selected one is emerald text. There is no grey track behind the group and no line around it.
 - A selected button or pill is emerald text on a light emerald tint. No black fill.
 - Use `Segmented` (dashboard kit) for tabs and `DateSelector` (`src/components/ui`) for periods. The order is `1D 1W 1M 3M 6M 1Y 3Y 5Y 10Y ALL`, using only ranges that have data.
 
@@ -119,30 +131,30 @@ The row of figures at the top of a dashboard is one component everywhere: `Summa
 </SummaryMetrics>
 ```
 
-| Part       | Standard                                                                                                |
-| ---------- | ------------------------------------------------------------------------------------------------------- |
-| Height     | 104px, never under 96px. Every metric in a row is the same height                                       |
-| Order      | Label, value, one line of context, all centred                                                          |
-| Padding    | 14px 20px (12px on phones)                                                                              |
-| Gap        | 24px between metrics (12px on phones)                                                                   |
-| Surface    | `--surface-nested` with `--radius-lg`. No outline, shadow, stripe or glow, in light or dark             |
-| Columns    | Equal, chosen from how many metrics the row holds. Five sit in one row on desktop and wrap when narrow  |
-| Colour     | `tone` only when the sign or state means something. The sign is always in the text too                  |
-| Missing    | `na` with N/A and a reason in the context. Never zero and never a guess                                 |
-| Loading    | `loading`, or `SummaryMetricsSkeleton` for the row. Same height, so nothing moves                       |
-| Long notes | A sentence goes in a line under the row, not in the tile. A stale-price warning is visible, not a hover |
+| Part       | Standard                                                                                             |
+| ---------- | ---------------------------------------------------------------------------------------------------- |
+| Height     | 80px, more only when the words need it. Nothing is clipped                                           |
+| Order      | Label, value, one line of context, all centred                                                       |
+| Gap        | 24px between columns, 20px between rows (12 and 16px on phones)                                      |
+| Surface    | The page itself. No fill, outline, shadow, stripe or line between figures, in light or dark          |
+| Columns    | Equal, from how many figures the row holds. Up to six in one line, three on a tablet, two on a phone |
+| Colour     | `tone` only when the sign or state means something. The sign is always in the text too               |
+| Missing    | `na` with N/A and a reason in the context. Never zero and never a guess                              |
+| Loading    | `loading`, or `SummaryMetricsSkeleton` for the row. Same height, so nothing moves                    |
+| Long notes | A sentence goes in a line under the row. A stale-price warning is visible, not a hover               |
 
-`plain` on `SummaryMetrics` drops the tile: figures on the page itself, left aligned, one size across the row, with a hairline between them. The Dashboard uses it for both of its rows (owner's decision, December 30, 2026), and so do My Profile and the Learning Center. Use it where the row sits directly above a chart or a table that it belongs to.
+This replaced the grey tile and the separate `plain` strip on December 31, 2026. There is one look.
 
 Variants: `icon`, `visual` (a small chart under the context) and `words` (the value is a phrase). Council pages use `OrgKpi`, a thin wrapper over the same component.
 
-Not summary metrics, and so not this component: the eight-figure grid inside Risk diagnostics, dense report strips in Quant Lab, clickable tiles that act as buttons (Global Empire), figures drawn over a map, and the ledger's strip on Home, which is the reference page.
+Not summary metrics, and so not this component: the eight-figure grid inside Risk diagnostics, dense report strips in Quant Lab, clickable tiles that act as buttons (Global Empire), figures drawn over a map, the overview on Alternative Markets (each figure's name is its picker), and the ledger's strip on Home.
 
 ## 10. Search, filters and fields
 
 - Page search is `SearchCombo`: 40px tall, neutral 1px outline, `--radius-md`, visible focus.
-- Fields and selects keep their outline (`--border-input`). `EzDropdown` is the dropdown: 8px corners, no shadow, never a pill.
+- Fields and selects keep their outline (`--border-input`). `EzDropdown` is the dropdown: 8px corners, never a pill. **Every menu is solid**: nothing behind it shows through. Notifications are the one layer that lets the page show, at its edges.
 - An empty search field shows a blinking line before its placeholder, on every page (December 30, 2026). The rule is in `src/components/ds/ds.css` and applies by itself to `type="search"` and to a placeholder that starts with "Search". Any other wording needs `data-search-caret` on the input. It holds still under reduced motion.
+- Do not focus a search field when the page opens. The placeholder names what is searched: courses, members, holdings, the active market.
 - One search per page. It searches what the page is showing, and its placeholder says so. US Equities uses "Search company or ticker", "Search sectors or sector ETFs" and "Search portfolio holdings", one per view. A table on that page does not add a second search.
 - A row that holds a search and a view switch puts the field on the left margin and the switch on the right. The switch is outside the field.
 - A dropdown that says its own value ("Mock portfolio") needs no visible label beside it. It keeps an accessible name through `label`.
@@ -166,6 +178,9 @@ A search field is never dark on a light page: its caret is one rule in `ds.css`,
 | `SummaryMetric`, `ActionButton`, `Table`, dialogs, fields | `src/components/ds/`                                                                                   |
 | App-wide button skin                                      | `src/styles/affect-buttons.css`                                                                        |
 | Charts and legends                                        | `src/components/charts/`, `src/components/home/PortfolioComparisonChart.jsx`, `src/lib/chart-theme.js` |
+| Company logos                                             | `AssetLogo` (`src/components/ds/`), one address: `companyLogoUrl` in `src/lib/logo-plate.js`           |
+| A member's display choices                                | `src/lib/user-preferences/display.js`                                                                  |
+| Notification categories                                   | `src/lib/notifications/category.js`                                                                    |
 | Period selector, dropdown                                 | `src/components/ui/DateSelector.jsx`, `EzDropdown`                                                     |
 | Older pages placed on the canvas                          | `src/styles/home-canvas.css` (imported last)                                                           |
 | Dataset page alignment                                    | `src/app/datasets/ds-align.css`                                                                        |
@@ -227,3 +242,29 @@ Prohibited:
 ## 15. Outside this system
 
 Public, editorial, sign-in and document pages reuse the controls (buttons, fields, dropdowns) and keep their own layouts. This includes the landing page, pricing, Ezana Echo, the help center and the API guide.
+
+## 16. Working with this system
+
+**Before building**, settle these without writing them up:
+
+- Whose page is it (member, council, partner, admin, public), what does the person come to do, and what do they need to see first?
+- Which container, which existing components and which tokens apply? Is a new component really needed, or a variant of one?
+- What is the one primary action? What do loading, empty, error and disabled look like?
+- Light, dark, 390px, keyboard.
+- Is the data real, is missing or stale data shown as such, and are the permissions unchanged?
+
+**When a correction is asked for**, decide what it is before changing anything:
+
+| It is about                                    | Change it in                                                   |
+| ---------------------------------------------- | -------------------------------------------------------------- |
+| A principle (no grey boxes)                    | This document, the token or shared rule, and a check           |
+| A shared piece (search, figures, tables, menu) | The component, so every page gets it. Then look at three pages |
+| One product (Sonar, Echo)                      | That product's own document and shared files                   |
+| One page                                       | The page                                                       |
+| A choice of the moment (which article leads)   | The setting or the record. Never a rule                        |
+
+A pattern seen wrong on one page is looked for on the others. A single preference is not turned into a rule for everything.
+
+**When something new is reusable**, it goes into the shared folder, gets a line in section 12, and replaces copies of itself. A variant exists for a different job, not to restyle one page.
+
+**Checks.** `npm run lint:design` (CI) holds the rules that kept being broken: figures without a box, buttons without lift or glow, switches without a track, table headings on the page, solid menus, the search caret, one heat map scale, and no new hand-made search field or figure strip. Files that had their own before are listed in `scripts/design-baseline.json`; the list may only shrink (`node scripts/check-design-governance.mjs --update`). `lint:cards`, `lint:branding`, `lint:type` and `check-page-canvas` cover the rest. Never add a file to the list to get past the check.

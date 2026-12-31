@@ -38,14 +38,14 @@ work. `peter-thiel-worldview-2026` is frozen.
 
 ## Components you get, and must not rebuild
 
-| Need                                   | Block or field                  | Behaviour                                                                                                                                                                                                                                                            |
-| -------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bring out one number                   | `callout`                       | White, thin emerald top line                                                                                                                                                                                                                                         |
-| Explain a term                         | `[[kw:id]]text[[/kw]]`          | Glossy emerald card (the pricing page's Advanced card) with bone text and no white boxes inside, under Contents, with a 3 second shimmer; a bottom sheet on small screens; Escape closes it                                                                          |
-| Send readers to the app                | `cta-callout`                   | Transparent, no outline, one button. Never bypass sign-in or show protected data                                                                                                                                                                                     |
-| Compare names that need explaining     | `dossier-bars`, `dossier-table` | One dossier area under the whole chart (under its own row in a table)                                                                                                                                                                                                |
-| Place the story                        | `globeRail`                     | Transparent, bold place name, black text                                                                                                                                                                                                                             |
-| Newsletter, comments, related articles | automatic                       | One layout: hairline, 20px heading, one line of text, no avatar or indent. Text and field lines start on the article's left margin, buttons end on its right edge. Fields have no box, only a hairline under them; ring on focus, outline breathes only while typing |
+| Need                               | Block or field                  | Behaviour                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bring out one number               | `callout`                       | White, thin emerald top line                                                                                                                                                                                                                                                                                                                  |
+| Explain a term                     | `[[kw:id]]text[[/kw]]`          | Glossy emerald card (the pricing page's Advanced card) with bone text and no white boxes inside, under Contents, with a 3 second shimmer; a bottom sheet on small screens; Escape closes it                                                                                                                                                   |
+| Send readers to the app            | `cta-callout`                   | Transparent, no outline, one button. Never bypass sign-in or show protected data                                                                                                                                                                                                                                                              |
+| Compare names that need explaining | `dossier-bars`, `dossier-table` | One dossier area under the whole chart (under its own row in a table)                                                                                                                                                                                                                                                                         |
+| Place the story                    | `globeRail`                     | Transparent, bold place name, black text                                                                                                                                                                                                                                                                                                      |
+| Article foot                       | automatic                       | Every article ends the same way: More from Ezana Echo (three articles with image, category, title, date, reading time), Every Friday and Monday (the newsletter), Comments, Your response. Hairline, 20px heading and one line of text each, on the article's margins; buttons end on the right edge. Never write these parts into an article |
 
 ## Editorial Image Quality, Resolution and Responsive Delivery Standards
 
@@ -150,6 +150,23 @@ third. Vary the types between articles, but only where the data allows a choice.
    explains, the page never scrolls sideways.
 5. Push to `main`, wait for the deployment, then upsert the row in `public.echo_articles` from the
    article module. Exactly one article is featured.
+
+## What an article gets without asking
+
+The owner should never have to ask for these again. They come from the shared components; an article
+that breaks one is a fault in the component or in the data, so fix it there for every article:
+
+- Same reading margins, type sizes and spacing. Same article foot, comments and response field.
+- In a figure, a subheading (a stage, a pool, a custodian) has its own line and its explanation starts
+  below it. Never both on one line.
+- Sharp pictures: the largest real original, kept unchanged and at least 1920px wide (3840px when one
+  exists), served in the size of its place. Never enlarge a small picture, never use a thumbnail as a hero.
+  Headlines stay text, not part of the picture. Alt text says what is shown.
+- Buttons, fields, menus and icons are the app's own (`docs/EZANA_DESIGN_SYSTEM.md`).
+- Numbers, logos and labels in a figure match the source exactly.
+
+Which article leads the home page is a setting (`articleOfMonth` and `AOTM_HISTORY`, plus the one row with
+`is_featured`), not a rule. Changing it never means editing a page.
 
 ## Changing Echo itself
 

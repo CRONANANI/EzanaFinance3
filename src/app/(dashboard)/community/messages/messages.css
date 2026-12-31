@@ -855,7 +855,7 @@ body.light-mode .m-bubble--self {
   background: var(--emerald);
   color: #fff;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;

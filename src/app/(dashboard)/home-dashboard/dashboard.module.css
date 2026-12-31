@@ -41,10 +41,6 @@
   gap: 32px;
   align-items: start;
 }
-/* The value is the longest figure, the count the shortest. */
-.overview {
-  --smetric-template: minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 0.9fr);
-}
 .actions {
   display: flex;
   align-items: center;
@@ -154,9 +150,6 @@
   .pair,
   .profitBody {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .overview {
-    --smetric-template: initial;
   }
   /* The ticker stays in view while the figures scroll under it. */
   .holdTable :is(th, td):first-child {

@@ -416,9 +416,8 @@ export default function EchoArticleClient({
               articleAuthor={article.author}
               articlePublishedAt={article.publishedAt}
               articleTracker={articleTracker}
+              related={<EchoRelatedArticles articles={relatedCards} />}
             />
-
-            <EchoRelatedArticles articles={relatedCards} />
           </div>
 
           {/* Sticky third column ≥1280px (single instance — inline copy above is

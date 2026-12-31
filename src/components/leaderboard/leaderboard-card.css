@@ -3,7 +3,7 @@
    hex, Bootstrap Icons; light mode flips the same tokens. Medal colours: gold (--gold),
    silver (muted text) and bronze (orange toward muted text). */
 .lbc {
-  --lbc-surface: color-mix(in srgb, var(--text-primary) 3%, transparent);
+  --lbc-surface: transparent;
   --lbc-band: color-mix(in srgb, var(--text-primary) 4%, transparent);
   --lbc-rule: color-mix(in srgb, var(--text-primary) 8%, transparent);
   --lbc-wash: color-mix(in srgb, var(--text-primary) 5%, transparent);

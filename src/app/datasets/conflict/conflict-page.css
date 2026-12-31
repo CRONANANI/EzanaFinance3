@@ -184,9 +184,7 @@
 .cfx-seg {
   display: inline-flex;
   gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  padding: 0;
 }
 .cfx-seg-btn {
   appearance: none;
@@ -205,11 +203,9 @@
 }
 .cfx-seg-btn:hover {
   color: var(--text-primary);
-  background: color-mix(in srgb, var(--emerald) 14%, transparent);
 }
 .cfx-seg-btn.is-on {
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--emerald) 28%, transparent);
+  color: var(--emerald-text);
 }
 .cfx-select select {
   appearance: none;

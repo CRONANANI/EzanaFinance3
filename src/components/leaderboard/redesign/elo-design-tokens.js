@@ -16,9 +16,9 @@ export { TIERS, TIER_LIST, tierForRating, getTier } from '@/lib/elo-tier-colors'
 
 const ELO_LIGHT = {
   page: {
-    bg: '#f8f8f9',
-    surface: '#ffffff',
-    surfaceAlt: '#f7f7f8',
+    bg: 'transparent',
+    surface: 'transparent',
+    surfaceAlt: 'transparent',
     ink: '#0a0a0a',
     inkSoft: '#525252',
     inkMuted: '#8a8a8a',
@@ -53,9 +53,9 @@ const ELO_LIGHT = {
 
 const ELO_DARK = {
   page: {
-    bg: '#0a0e13',
-    surface: '#0d1117',
-    surfaceAlt: '#161b22',
+    bg: 'transparent',
+    surface: 'transparent',
+    surfaceAlt: 'transparent',
     ink: '#f0f6fc',
     inkSoft: '#c9d1d9',
     inkMuted: '#8b949e',

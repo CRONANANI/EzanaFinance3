@@ -163,7 +163,7 @@
 }
 
 /* ── Newsletter and responses ─────────────────────────────────
-   Both open like Related articles: a hairline, then a heading on the article's left margin.
+   Both open like More from Ezana Echo: a hairline, then a heading on the article's left margin.
    Text, field lines and buttons share that margin and the column's right edge; nothing is
    indented and no field is boxed. */
 .echo-footer-more-from,
@@ -182,6 +182,12 @@
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.35;
+}
+.echo-footer-subheading {
+  display: block;
+  margin: 0 0 4px;
+  color: var(--text-primary);
+  font: 600 14px/20px var(--font-sans);
 }
 .echo-footer-lede {
   margin: 6px 0 0;
@@ -239,12 +245,16 @@
   font-size: 13px;
   line-height: 20px;
 }
+.echo-comments-composer-meta a {
+  color: var(--emerald-text);
+  font-weight: 600;
+}
 .echo-comments-composer-meta b {
   color: var(--text-primary);
   font-weight: 600;
 }
 
-/* ── Related articles: pictures and headlines, no cards ─────── */
+/* ── More from Ezana Echo: pictures and headlines, no cards ─────── */
 .echo-related {
   margin-top: var(--echo-space-section);
   padding-top: 32px;

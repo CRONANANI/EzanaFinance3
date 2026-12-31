@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { isWhiteMark, needsPlate, platedLogoUrl } from '../src/lib/logo-plate.js';
+import { companyLogoUrl, isWhiteMark } from '../src/lib/logo-plate.js';
 
 const px = (n, rgba) => Array.from({ length: n }, () => rgba).flat();
 const CLEAR = [0, 0, 0, 0];
@@ -22,12 +22,14 @@ test('white on clear needs a plate; anything readable on white does not', () => 
   assert.equal(isWhiteMark([]), false);
 });
 
-test('the route takes a symbol and nothing else from the caller', () => {
-  assert.equal(needsPlate('nke'), true);
-  assert.equal(needsPlate('AAPL'), false);
-  assert.equal(platedLogoUrl('a/b?c'), '/api/fmp/logo?symbol=A%2FB%3FC');
-  const route = fs.readFileSync('src/app/api/fmp/logo/route.js', 'utf8');
-  assert.equal((route.match(/searchParams\.get\(/g) || []).length, 1);
+test('one address for every logo; the route takes a symbol and nothing else', () => {
+  assert.equal(companyLogoUrl('nke'), '/logo/NKE.png');
+  assert.equal(companyLogoUrl('a/b?c'), '/logo/A%2FB%3FC.png');
+  assert.equal(companyLogoUrl(''), null);
+  const route = fs.readFileSync('src/app/logo/[file]/route.js', 'utf8');
+  assert.doesNotMatch(route, /searchParams/);
   assert.match(route, /SYMBOL\.test\(symbol\)/);
   assert.match(route, /https:\/\/financialmodelingprep\.com\/image-stock\//);
+  /* No list of special companies: the picture itself decides. */
+  assert.doesNotMatch(fs.readFileSync('src/lib/logo-plate.js', 'utf8'), /new Set|'NKE'/);
 });

@@ -1115,7 +1115,7 @@ body.light-mode .trd-account-value {
   color: #111827;
 }
 body.light-mode .trd-search-dropdown {
-  background: rgba(255, 255, 255, 0.98);
+  background: var(--bg-primary);
   border-color: rgba(0, 0, 0, 0.08);
 }
 body.light-mode .trd-search-symbol {

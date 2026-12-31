@@ -73,6 +73,10 @@ jobs:
       - name: Borderless card guard
         run: npm run lint:cards && node --no-warnings --test scripts/check-card-borders-rules.mjs
 
+      # The shared pieces keep their shape, and new search fields and figure rows use them.
+      - name: Design rules
+        run: npm run lint:design
+
       - name: Type scale ratchet
         # Per-file counts of sub-11px text, 800/900 weights and raw caps
         # tracking may only go down. Baseline: scripts/type-scale-baseline.json.

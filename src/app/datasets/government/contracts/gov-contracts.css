@@ -1255,7 +1255,7 @@
   --gx-hair-strong: var(--text-muted);
   --gx-well: var(--bg-primary);
   --gx-well-hover: var(--surface-card-hover);
-  --gx-head: var(--bg-secondary);
+  --gx-head: var(--bg-primary);
   --gx-field: var(--surface-input);
   --gx-accent: var(--emerald-text);
   margin-top: 18px;

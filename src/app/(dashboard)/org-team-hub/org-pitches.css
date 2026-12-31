@@ -672,9 +672,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
-  padding: 0.75rem 1rem;
-  background: var(--emerald-bg);
-  border-radius: var(--radius-md);
+  padding: 0;
   font-size: 0.75rem;
   color: var(--text-muted);
   margin-bottom: 1rem;

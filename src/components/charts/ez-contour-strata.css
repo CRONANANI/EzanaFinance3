@@ -325,7 +325,7 @@
 .ecs-table thead th {
   position: sticky;
   top: 0;
-  background: var(--surface-card, var(--bg-primary));
+  background: var(--bg-primary);
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: var(--type-label-tracking);

@@ -40,7 +40,7 @@
   padding: 4px 6px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
-  background: var(--surface-input);
+  background: transparent;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;

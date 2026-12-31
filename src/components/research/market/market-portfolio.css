@@ -176,10 +176,7 @@
 /* Segmented control (stress test mode) ------------------------------------ */
 .stc-tabs {
   display: inline-flex;
-  padding: 3px;
-  border-radius: var(--radius-md);
-  background: var(--inset);
-  border: 1px solid var(--border-secondary);
+  padding: 0;
   gap: 2px;
 }
 
@@ -205,9 +202,7 @@
 }
 
 .stc-tab-btn.is-active {
-  background: var(--emerald);
-  /* Page ink: near-black on dark emerald, white on light emerald. */
-  color: var(--bg-primary);
+  color: var(--emerald-text);
 }
 
 .stc-tab-btn:focus-visible {

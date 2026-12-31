@@ -163,9 +163,7 @@
 .lc3-shell .lc3-seg {
   display: inline-flex;
   gap: 2px;
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--lc3-seg-bg);
+  padding: 0;
 }
 .lc3-shell .lc3-seg-btn {
   border: none;

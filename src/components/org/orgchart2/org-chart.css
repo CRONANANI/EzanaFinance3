@@ -89,10 +89,7 @@
 .oc2-tabs {
   display: inline-flex;
   gap: 4px;
-  padding: 4px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-primary);
-  background: var(--surface-card, transparent);
+  padding: 0;
   margin-bottom: 1.25rem;
 }
 .oc2-tab {
@@ -113,8 +110,7 @@
   color: var(--text-primary);
 }
 .oc2-tab.is-active {
-  background: var(--emerald, var(--emerald));
-  color: #fff;
+  color: var(--emerald-text);
 }
 
 /* ── Faculty advisor lane ───────────────────────────────────────────────── */

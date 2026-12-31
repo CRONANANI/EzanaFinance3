@@ -33,7 +33,7 @@ test('order: the member and achievements first, then six figures on one line', (
     figures.indexOf('export function MemberFigures'),
   );
   assert.equal((body.match(/<SummaryMetric\b(?!s)/g) || []).length, 6);
-  assert.match(body, /<SummaryMetrics plain/);
+  assert.match(body, /<SummaryMetrics label/);
 });
 
 test('figures come from the member, never from a fixed average or a drawn curve', () => {

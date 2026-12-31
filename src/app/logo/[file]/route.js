@@ -13,17 +13,23 @@ const PLATE = { r: 17, g: 24, b: 39, alpha: 1 };
 const DAY = 86_400;
 
 /**
- * GET /api/fmp/logo?symbol=NKE: the issuer's logo, readable on a white page. The picture always
+ * GET /logo/NKE.png: the issuer's logo, readable on a white page. The picture always
  * comes from the one fixed source; only the symbol varies. A logo drawn in white is set on a dark
  * plate, every other logo is passed on as it is. No logo, or a source that fails: 404, and the
- * page shows the ticker.
+ * page shows the ticker. The address ends in .png so the picture is kept at the edge like any other
+ * image, and a page full of logos costs no request budget.
  */
 export const GET = withApiGuard(
-  async (request) => {
-    const symbol = String(new URL(request.url).searchParams.get('symbol') || '').toUpperCase();
+  async (_request, _user, { params }) => {
+    const symbol = String((await params).file || '')
+      .replace(/\.png$/i, '')
+      .toUpperCase();
     if (!SYMBOL.test(symbol)) return NextResponse.json({ error: 'Bad symbol' }, { status: 400 });
     const missing = () =>
-      new NextResponse(null, { status: 404, headers: { 'Cache-Control': 'public, max-age=300' } });
+      new NextResponse(null, {
+        status: 404,
+        headers: { 'Cache-Control': 'public, max-age=300, s-maxage=3600' },
+      });
     try {
       const res = await fetchWithTimeout(
         `https://financialmodelingprep.com/image-stock/${encodeURIComponent(symbol)}.png`,

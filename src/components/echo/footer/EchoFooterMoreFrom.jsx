@@ -4,14 +4,12 @@ import { useId, useState } from 'react';
 import { ActionButton } from '@/components/ds/ActionButton';
 import { EchoField } from '../article/EchoField';
 
-export function EchoFooterMoreFrom({ author }) {
+export function EchoFooterMoreFrom() {
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const id = useId();
-
-  const firstName = author?.name ? author.name.split(' ')[0] : 'the team';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -38,7 +36,7 @@ export function EchoFooterMoreFrom({ author }) {
 
   return (
     <section className="echo-footer-more-from">
-      <h2 className="echo-footer-heading">More from {firstName}, every Friday and Monday</h2>
+      <h2 className="echo-footer-heading">Every Friday and Monday</h2>
       <p className="echo-footer-lede">
         The Ezana Echo. One markets read, written for people who&apos;d rather skip the noise.
         Unsubscribe anytime.
