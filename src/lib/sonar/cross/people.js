@@ -98,7 +98,7 @@ export function payStudy(rows = []) {
           b.netIncome != null && a.netIncome != null ? Math.sign(b.netIncome - a.netIncome) : null,
         shares: b.tsr > 0 && a.tsr > 0 ? b.tsr / a.tsr - 1 : null,
         peers: b.peerTsr > 0 && a.peerTsr > 0 ? b.peerTsr / a.peerTsr - 1 : null,
-        newChief: a.name !== b.name,
+        newChief: Boolean(a.name && b.name && a.name !== b.name),
       },
     ];
   });
