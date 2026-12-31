@@ -105,7 +105,7 @@ export function MetricRow({ data, loading }) {
   if (loading || !data)
     return (
       <Card title="Key figures">
-        <SummaryMetricsSkeleton count={4} label="Loading key metrics" />
+        <SummaryMetricsSkeleton edges count={4} label="Loading key metrics" />
       </Card>
     );
   const { totals, scores, bestPerformer } = data;
@@ -114,7 +114,7 @@ export function MetricRow({ data, loading }) {
   const toneOf = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : undefined);
   return (
     <Card title="Key figures">
-      <SummaryMetrics label="Key metrics">
+      <SummaryMetrics edges label="Key metrics">
         <SummaryMetric
           label="Portfolio return"
           info={<InfoTip label="portfolio return" text={TIPS.return} />}
@@ -453,9 +453,9 @@ export function OverviewCard({ data, loading, change, changeLoading, range, cust
   return (
     <Card title="Portfolio overview">
       {loading ? (
-        <SummaryMetricsSkeleton count={4} label="Loading portfolio overview" />
+        <SummaryMetricsSkeleton edges count={4} label="Loading portfolio overview" />
       ) : (
-        <SummaryMetrics label="Portfolio overview">
+        <SummaryMetrics edges label="Portfolio overview">
           <SummaryMetric
             label="Current value"
             na={t?.currentValue == null}

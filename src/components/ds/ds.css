@@ -1585,6 +1585,7 @@ body:not(.light-mode) .ds-metric__foot {
   justify-content: center;
   gap: 6px;
   max-width: 100%;
+  min-height: 24px; /* the height of an info button, so labels with and without one line up */
   color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 12px;
@@ -1683,5 +1684,47 @@ body.light-mode .ds-smetric__value.is-pos {
   }
   .ds-smetric__value {
     font-size: clamp(16px, 14cqi, 20px);
+  }
+}
+/* First figure on the left edge, last on the right one, the space between them even. The value's
+   size comes from the row, because a column here is only as wide as its words. */
+.ds-smetrics.ds-smetrics--edges {
+  container-type: inline-size;
+  grid-template-columns: repeat(var(--smetric-cols), auto);
+  justify-content: space-between;
+}
+.ds-smetrics--edges > .ds-smetric {
+  container-type: normal;
+}
+.ds-smetrics--edges .ds-smetric__value {
+  font-size: clamp(15px, 3.6cqi, 22px);
+}
+.ds-smetrics--edges > .ds-smetric:first-child {
+  align-items: flex-start;
+  text-align: left;
+}
+.ds-smetrics--edges > .ds-smetric:last-child {
+  align-items: flex-end;
+  text-align: right;
+}
+/* The info mark, not the empty rim of its button, ends on the edge. */
+.ds-smetrics--edges > .ds-smetric:last-child .ds-smetric__label:has(button) {
+  max-width: none;
+  margin-right: -5px;
+}
+@media (max-width: 767px) {
+  .ds-smetrics.ds-smetrics--edges {
+    grid-template-columns: repeat(2, auto);
+  }
+  .ds-smetrics--edges > .ds-smetric:nth-child(odd) {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .ds-smetrics--edges > .ds-smetric:nth-child(even) {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .ds-smetrics--edges .ds-smetric__value {
+    font-size: 20px;
   }
 }
