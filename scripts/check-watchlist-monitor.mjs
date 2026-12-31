@@ -379,11 +379,14 @@ test('board: empty columns get suggestions the member does not have', () => {
   );
 });
 
-test('board: on the Dashboard and the Watchlist page, with no title text or overview figures', () => {
+test('board: on the Watchlist page only, with no title text or overview figures', () => {
   const page = read(PAGE);
   assert.match(page, /<WatchlistBoard/);
   assert.match(page, /<h1 className=\{k\.srOnly\}>Watchlist<\/h1>/);
-  assert.match(read('src/components/dashboard/home/DashboardPage.jsx'), /<DashboardWatchlists \/>/);
+  assert.doesNotMatch(
+    read('src/components/dashboard/home/DashboardPage.jsx'),
+    /Watchlists|WatchlistBoard/,
+  );
   const all = [PAGE, ...COMPONENTS].map(read).join('\n');
   assert.doesNotMatch(
     all,
@@ -612,7 +615,6 @@ const COMPONENTS = [
   ].map((f) => `src/components/watchlist/monitor/${f}`),
   'src/components/watchlist/NewWatchlistDialog.jsx',
   'src/components/watchlist/board/WatchlistBoard.jsx',
-  'src/components/watchlist/board/DashboardWatchlists.jsx',
 ];
 
 test('page: real data hooks, smart card, no sample data or recharts', () => {

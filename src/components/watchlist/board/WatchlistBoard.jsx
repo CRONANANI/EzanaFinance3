@@ -6,7 +6,7 @@
  * used carry a suggested list under its name. More than six lists turn pages, and the filter keeps
  * the lists that hold one kind of asset.
  *
- * Used by the Dashboard (DashboardWatchlists) and the Watchlist page. Data comes in as props; the
+ * Used by the Watchlist page. Data comes in as props; the
  * helpers are in src/lib/watchlist/board.js. Every name and row is a link to the Watchlist page,
  * which `onOpen` may answer in place.
  */
@@ -132,12 +132,12 @@ function SuggestedColumn({ suggestion, onCreate }) {
   );
 }
 
-function FilterMenu({ value, onChange, align }) {
+function FilterMenu({ value, onChange }) {
   const current = BOARD_FILTERS.find((f) => f.id === value) || BOARD_FILTERS[0];
   const on = value !== 'all';
   return (
     <Dropdown
-      align={align}
+      align="left"
       trigger={
         <span className={cx('ds-act ds-act--secondary', on && s.filterOn)}>
           <i className="bi bi-funnel" aria-hidden="true" />
@@ -165,7 +165,6 @@ function FilterMenu({ value, onChange, align }) {
  * lists         useWatchlists() lists
  * quotes        useQuotes() quotes for their symbols
  * activeId      the list the page below is showing (Watchlist page)
- * title         visible heading (Dashboard); without one the board is named for screen readers
  * tools         controls on the right of the first row
  * onOpen        (event, list, item | null, { add }) => void, to answer a link in place
  * onCreate      (suggestion) => void
@@ -177,7 +176,6 @@ export function WatchlistBoard({
   loading = false,
   error = null,
   onRetry,
-  title,
   tools,
   onOpen,
   onCreate,
@@ -199,7 +197,6 @@ export function WatchlistBoard({
   const filterMenu = (
     <FilterMenu
       value={filter}
-      align={title ? 'right' : 'left'}
       onChange={(id) => {
         setFilter(id);
         setPage(0);
@@ -209,24 +206,10 @@ export function WatchlistBoard({
   const failed = Boolean(error) && !lists.length;
 
   return (
-    <section
-      className={k.card}
-      data-tour="watchlist-board"
-      aria-label={title ? undefined : 'My watchlists'}
-      aria-labelledby={title ? 'wlb-title' : undefined}
-    >
+    <section className={k.card} aria-label="My watchlists">
       <div className={k.cardHead}>
-        {title ? (
-          <h2 id="wlb-title" className={k.cardTitle}>
-            {title}
-          </h2>
-        ) : (
-          filterMenu
-        )}
-        <div className={k.headTools}>
-          {title ? filterMenu : null}
-          {tools}
-        </div>
+        {filterMenu}
+        <div className={k.headTools}>{tools}</div>
       </div>
 
       {failed ? (

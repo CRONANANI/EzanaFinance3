@@ -177,7 +177,7 @@ A search field is never dark on a light page: its caret is one rule in `ds.css`,
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Tokens                                                    | `src/app/theme-variables.css`                                                                          |
 | Page, `Card`, `Segmented`, `SearchCombo`, states          | `src/components/dashboard/kit/`                                                                        |
-| Watchlist board (six columns: Dashboard, Watchlist)       | `src/components/watchlist/board/`, rules in `src/lib/watchlist/board.js`                               |
+| Watchlist board (six columns, Watchlist page only)        | `src/components/watchlist/board/`, rules in `src/lib/watchlist/board.js`                               |
 | `SummaryMetric`, `ActionButton`, `Table`, dialogs, fields | `src/components/ds/`                                                                                   |
 | App-wide button skin                                      | `src/styles/affect-buttons.css`                                                                        |
 | Charts and legends                                        | `src/components/charts/`, `src/components/home/PortfolioComparisonChart.jsx`, `src/lib/chart-theme.js` |

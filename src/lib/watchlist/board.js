@@ -1,6 +1,6 @@
 /**
- * The watchlist board (Dec 31 2026): six columns, one watchlist each, at the top of the Dashboard
- * and the Watchlist page. Pure helpers: which lists a filter keeps, which of their rows it shows,
+ * The watchlist board (Dec 31 2026): six columns, one watchlist each, at the top of the
+ * Watchlist page. Pure helpers: which lists a filter keeps, which of their rows it shows,
  * and the suggested lists that fill the columns the member has not used.
  * Tested by scripts/check-watchlist-monitor.mjs.
  */
