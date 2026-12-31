@@ -63,11 +63,9 @@ body.light-mode .beginner-metric-popover {
 }
 
 .beginner-edu-card {
-  border-radius: var(--radius-lg);
-  border: 1px solid transparent;
-  background: var(--emerald-bg, color-mix(in srgb, var(--emerald) 6%, transparent));
-  padding: 16px 18px;
-  margin-bottom: 16px;
+  /* On the page itself: a learning note is not a panel. */
+  padding: 0;
+  margin-bottom: 24px;
 }
 
 .beginner-edu-card__eyebrow {
@@ -202,9 +200,7 @@ body.light-mode .beginner-lc-banner__text {
 }
 
 .beginner-first-analysis {
-  border-radius: var(--radius-lg);
-  background: var(--emerald-bg, color-mix(in srgb, var(--emerald) 6%, transparent));
-  padding: 20px;
+  padding: 0;
   text-align: center;
   margin: 16px 0;
 }

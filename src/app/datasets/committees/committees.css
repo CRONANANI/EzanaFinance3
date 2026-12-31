@@ -205,9 +205,7 @@
 .cmx-seg {
   display: inline-flex;
   gap: 2px;
-  background: var(--cmx-tile-bg);
-  border-radius: var(--cmx-r-tile);
-  padding: 3px;
+  padding: 0;
 }
 .cmx-seg-btn {
   border: 0;
@@ -230,8 +228,7 @@
   color: var(--cmx-ink);
 }
 .cmx-seg-btn.is-on {
-  background: var(--cmx-card-bg);
-  color: var(--cmx-ink);
+  color: var(--emerald-text);
 }
 .cmx-seg--mono .cmx-seg-btn {
   font-family: var(--cmx-mono);

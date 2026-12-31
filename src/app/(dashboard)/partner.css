@@ -101,8 +101,7 @@ body .main-nav.partner-nav {
   top: 100%;
   left: 0;
   min-width: 240px;
-  background: rgba(10, 14, 19, 0.95);
-  backdrop-filter: blur(16px);
+  background: var(--bg-primary);
   border: 1px solid rgba(212, 168, 83, 0.12);
   border-radius: var(--radius-xl);
   padding: 0.5rem;

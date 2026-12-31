@@ -362,7 +362,7 @@
   letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
-  background: var(--bg-tertiary);
+  background: transparent;
 }
 .ccd-table .ccd-num {
   text-align: right;

@@ -719,9 +719,7 @@
 .inst-tabs {
   display: inline-flex;
   gap: 4px;
-  padding: 4px;
-  border-radius: var(--radius-md);
-  background: var(--inst-track);
+  padding: 0;
   flex-wrap: wrap;
 }
 .inst-tab {
@@ -736,9 +734,7 @@
   cursor: pointer;
 }
 .inst-tab.is-on {
-  background: var(--dsc-bg);
-  color: var(--inst-ink);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--dsc-ink) 12%, transparent);
+  color: var(--emerald-text);
 }
 .inst-flow-rows,
 .inst-lag-rows,
@@ -809,8 +805,8 @@
 }
 .inst-chip {
   border: 0;
-  border-radius: 9999px;
-  background: var(--inst-track);
+  border-radius: var(--radius-md);
+  background: transparent;
   color: var(--inst-muted);
   font: inherit;
   font-size: 12px;

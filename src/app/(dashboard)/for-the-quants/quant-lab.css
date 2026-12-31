@@ -1054,9 +1054,7 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-md);
-  background: var(--ez-hover);
+  padding: 0;
 }
 
 .qlx-seg button {
@@ -1073,8 +1071,7 @@
 }
 
 .qlx-seg button[aria-pressed='true'] {
-  background: var(--emerald-bg-hover);
-  color: var(--emerald);
+  color: var(--emerald-text);
 }
 
 .qlx-tabs {

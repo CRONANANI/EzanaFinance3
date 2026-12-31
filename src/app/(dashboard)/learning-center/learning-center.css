@@ -602,10 +602,7 @@
 }
 .lc-ap-tier-tabs {
   display: flex;
-  padding: 4px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  padding: 0;
   gap: 2px;
   flex-wrap: wrap;
 }

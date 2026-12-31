@@ -5,7 +5,6 @@ import { EchoFooterByline } from './EchoFooterByline';
 import { EchoFooterSentimentSection } from './EchoFooterSentimentSection';
 import { EchoFooterWorthIt } from './EchoFooterWorthIt';
 import { EchoFooterReactions } from './EchoFooterReactions';
-import { EchoFooterDiscuss } from './EchoFooterDiscuss';
 import { EchoFooterMoreFrom } from './EchoFooterMoreFrom';
 import { EchoFooterComments } from './EchoFooterComments';
 import './echo-article-footer.css';
@@ -16,6 +15,7 @@ export function EchoArticleFooter({
   articleAuthor,
   articlePublishedAt,
   articleTracker,
+  related,
 }) {
   const baseAuthor =
     typeof articleAuthor === 'string'
@@ -42,8 +42,10 @@ export function EchoArticleFooter({
         articleTitle={articleTitle}
         articleTracker={articleTracker}
       />
-      <EchoFooterDiscuss articleId={articleId} />
-      <EchoFooterMoreFrom author={author} />
+      {/* The article's foot, in this order for every article: more to read, the newsletter, what
+          readers said, and a place to answer. */}
+      {related}
+      <EchoFooterMoreFrom />
       <EchoFooterComments articleId={articleId} />
     </div>
   );

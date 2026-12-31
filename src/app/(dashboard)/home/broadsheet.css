@@ -20,7 +20,7 @@
   --bs-cream-event-hover: rgba(0, 0, 0, 0.08);
   --bs-cream-flag-bg: #0f172a;
   --bs-cream-flag-text: #ffffff;
-  --bs-cream-today-bg: #0f172a;
+  --bs-cream-today-bg: var(--ezana-green-fill);
   --bs-cream-today-text: #ffffff;
 
   /* Dark-band colors — in light mode, "dark" bands are also white */
@@ -73,8 +73,8 @@ body:not(.light-mode) .bs-shell {
   --bs-cream-event-hover: rgba(255, 255, 255, 0.08);
   --bs-cream-flag-bg: #34d399;
   --bs-cream-flag-text: #0b0d10;
-  --bs-cream-today-bg: #34d399;
-  --bs-cream-today-text: #0b0d10;
+  --bs-cream-today-bg: var(--ezana-green-fill);
+  --bs-cream-today-text: #ffffff;
 
   --bs-bg-dark: var(--app-bg);
   --bs-dark-text: #e2e8f0;
@@ -870,7 +870,7 @@ body.light-mode .bs-band--activity + .bs-band {
   color: var(--bs-text-label);
   background: var(--bs-cream-card-bg);
   border: 1px solid var(--bs-cream-border);
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition:
     color 0.12s,
@@ -882,9 +882,9 @@ body.light-mode .bs-band--activity + .bs-band {
   border-color: var(--bs-cream-event-hover);
 }
 .bs-sched-chip.is-active {
-  color: var(--bs-cream-today-text);
-  background: var(--bs-cream-today-bg);
-  border-color: var(--bs-cream-today-bg);
+  color: var(--emerald-text);
+  background: var(--emerald-bg);
+  border-color: transparent;
 }
 .bs-sched-chip-dot {
   width: 7px;
@@ -1395,7 +1395,7 @@ body.light-mode .bs-band + .bs-band {
   gap: 8px;
   padding: 6px 12px;
   border: 1px solid var(--bs-border-rule);
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   background: transparent;
   font-family: inherit;
   font-size: 12px;
@@ -1411,19 +1411,15 @@ body.light-mode .bs-band + .bs-band {
   border-color: var(--bs-text-dark);
   color: var(--bs-text-dark);
 }
-.bs-index-chip--active:hover {
-  background: var(--bs-text-dark);
-  color: var(--bs-bg-light);
-  border-color: var(--bs-text-dark);
-}
+/* Chosen: Ezana green text on its light tint, never a black fill. */
 .bs-index-chip--active,
 .bs-index-chip--active .bs-index-chip-pct {
-  color: var(--bs-bg-light);
+  color: var(--emerald-text);
   opacity: 1;
 }
 .bs-index-chip--active {
-  background: var(--bs-text-dark);
-  border-color: var(--bs-text-dark);
+  background: var(--emerald-bg);
+  border-color: transparent;
 }
 .bs-index-chip-dot {
   width: 8px;
@@ -1695,7 +1691,7 @@ body.light-mode .bs-band + .bs-band {
   display: inline-flex;
   align-items: stretch;
   border: 1px solid var(--bs-border-rule);
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   font-size: 12px;
   font-weight: 600;
   color: var(--bs-text-label);
@@ -1705,9 +1701,9 @@ body.light-mode .bs-band + .bs-band {
     border-color 0.15s;
 }
 .bs-series-chip--active {
-  background: var(--bs-text-dark);
-  border-color: var(--bs-text-dark);
-  color: var(--bs-bg-light);
+  background: var(--emerald-bg);
+  border-color: transparent;
+  color: var(--emerald-text);
 }
 .bs-series-chip:not(.bs-series-chip--active):hover {
   border-color: var(--bs-text-dark);
@@ -1726,12 +1722,12 @@ body.light-mode .bs-band + .bs-band {
 .bs-series-main {
   gap: 8px;
   padding: 6px 8px 6px 12px;
-  border-radius: 999px 0 0 999px;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
 }
 .bs-series-caret {
   padding: 0 10px 0 8px;
   border-left: 1px solid color-mix(in srgb, currentColor 28%, transparent);
-  border-radius: 0 999px 999px 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
   font-size: 11px;
 }
 .bs-series-main:focus-visible,

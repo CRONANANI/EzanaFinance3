@@ -161,6 +161,18 @@ export function NotificationTray() {
     }
   }, []);
 
+  /* Reading is not discarding: these stay in the list, without the New mark. */
+  const markAllRead = useCallback(async () => {
+    const ids = items.filter((n) => !n.read && !String(n.id).startsWith('fr-')).map((n) => n.id);
+    setItems((prev) => prev.map((x) => ({ ...x, read: true })));
+    if (!ids.length) return;
+    try {
+      await supabase.from('user_notifications').update({ read: true }).in('id', ids);
+    } catch {
+      /* table missing or RLS */
+    }
+  }, [items]);
+
   const remove = useCallback(async (n) => {
     setItems((prev) => prev.filter((x) => x.id !== n.id));
     if (String(n.id).startsWith('fr-')) return;
@@ -333,6 +345,12 @@ export function NotificationTray() {
                     </p>
                   </div>
                   <div className="ez-tray-tools">
+                    {unread ? (
+                      <button type="button" className="ez-tray-view" onClick={markAllRead}>
+                        <i className="bi bi-check2-all" aria-hidden="true" />
+                        Mark all read
+                      </button>
+                    ) : null}
                     {items.length ? (
                       <button
                         type="button"
@@ -374,6 +392,16 @@ export function NotificationTray() {
                           <span className="ez-tray-row-title">{x.title}</span>
                           <span className="ez-tray-row-text">{x.text}</span>
                         </button>
+                        {x.unread ? (
+                          <button
+                            type="button"
+                            className="ez-tray-discard"
+                            aria-label={`Mark ${x.title} as read`}
+                            onClick={() => byId.get(x.id) && markRead(byId.get(x.id))}
+                          >
+                            Mark read
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           className="ez-tray-discard"

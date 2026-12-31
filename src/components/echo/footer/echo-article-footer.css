@@ -463,7 +463,7 @@ body.light-mode .echo-slider-cast-btn:hover {
 .echo-worthit-tile {
   background: var(--bg-secondary, var(--bg-primary));
   border: 1px solid transparent;
-  border-radius: 999px; /* slim pill */
+  border-radius: var(--radius-md); /* slim pill */
   padding: 3px 14px; /* ~80% thinner than the old stacked tile */
   display: flex;
   flex-direction: row;
@@ -539,27 +539,6 @@ body.light-mode .echo-slider-cast-btn:hover {
   opacity: 0.7;
 }
 
-/* ── Discuss inline link ──────────────────────────────────────── */
-
-.echo-footer-discuss {
-  font-family: var(--echo-font-serif);
-  font-style: italic;
-  font-size: 11px; /* was 17px */
-  color: var(--text-secondary, var(--text-muted));
-  text-align: center;
-  margin-top: 20px;
-}
-
-.echo-footer-discuss-link {
-  font-family: var(--font-sans);
-  font-style: normal;
-  color: var(--echo-accent);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
-}
-
 /* ── Comments section ─────────────────────────────────────────── */
 
 .echo-comments-list {
@@ -569,10 +548,16 @@ body.light-mode .echo-slider-cast-btn:hover {
 }
 
 .echo-comments-item {
+  display: flex;
+  gap: 12px;
   padding: 16px 0;
   border-top: 1px solid var(--border-secondary);
 }
 
+.echo-comments-item-main {
+  flex: 1;
+  min-width: 0;
+}
 .echo-comments-item-meta {
   display: flex;
   align-items: center;

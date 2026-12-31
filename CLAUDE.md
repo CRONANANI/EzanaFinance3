@@ -222,18 +222,33 @@
 - A husky `pre-push` hook (`.husky/pre-push`) enforces this: pushes to any remote whose URL is not `EzanaFinance3` are blocked. If a push is blocked, the fix is `git remote set-url origin https://github.com/CRONANANI/EzanaFinance3.git` — not bypassing the hook. `ALLOW_MIRROR_PUSH=1` remains as an explicit escape hatch.
 - After every push, sanity check: the commit SHA at the top of `git log origin/main` should appear in the next Vercel deployment's "Cloning …" log line.
 
-## Design system (permanent)
+## Mandatory Ezana UI/UX and Design System Protocol
 
-- `docs/EZANA_DESIGN_SYSTEM.md` decides how every signed-in page looks. The signed-in Home page is
-  the visual reference. Read it before building or changing any page or component.
-- Component cards have no outline, ring, accent stripe, glow or shadow, in light or dark, and do
-  not get a grey box instead. `npm run lint:cards` enforces it in CI. An exception needs a
-  functional reason and an entry in `scripts/card-border-exceptions.json`.
-- Summary figures use `SummaryMetrics` and `SummaryMetric` (`src/components/ds/SummaryMetric.jsx`;
-  `OrgKpi` on council pages). Never write a new KPI tile or strip. Section 9 lists the exceptions.
-- Primary buttons are emerald, never black. Secondary buttons are a neutral outline. Charts have
-  no glow.
-- Fix the shared rule. No blanket `border: none !important` and no override stylesheet.
+`docs/EZANA_DESIGN_SYSTEM.md` decides how every signed-in page looks, for members, councils, partners
+and administrators. It is a requirement, not a reference. The signed-in Home page is the visual model.
+
+Before creating, changing or extending anything a person sees:
+
+1. Read that document. For Echo use the `ezana-echo` skill, for Sonar `docs/sonar/design/SONAR_WHITE_THEME.md`.
+2. Find the shared component, the page container, the tokens, the chart settings, and the button,
+   search, dropdown and table that already exist (its section 12). Reuse them.
+3. Plan light, dark, phone, keyboard, and the loading, empty and error states with the feature, not after it.
+4. If a shared piece falls short, correct it there. Do not style one page around it. A new pattern goes
+   into the shared folder and into the document in the same pull request.
+5. When the owner corrects something that recurs, look for it on the other pages and fix the cause. Decide first
+   whether it is a principle, a shared piece, one product, one page or a passing choice (section 16).
+
+What wins when things disagree: the task, the design system, the shared components, Home, feature
+documents, the page as it is. A page that looks different today is not a precedent.
+
+Never again on any page: outlined, shadowed, grey or green boxes around a section; a dark search
+field in light mode; tall figure tiles (use `SummaryMetrics`, or `OrgKpi` on council pages); a track behind
+a switch; grey table headings; see-through menus; black primary buttons (emerald) or full-pill filters;
+a green that is not a token; glow; page margins of its own; icons other than Bootstrap Icons.
+
+`npm run lint:design`, `lint:cards`, `lint:branding`, `lint:type` and `scripts/check-page-canvas.mjs` enforce it in CI.
+Exceptions need a functional reason in the document (section 13). No blanket `border: none !important`, no override stylesheet,
+and never remove a focus ring.
 
 ## Branding contract
 
@@ -261,5 +276,4 @@
 - `docs/EZANA_BRANDING_GUIDE.md` is the Branding and UI Guide: one document
   for the brand and design rules (Part A) and for how pages are built
   (Part B: the ds library, buttons, cards on the canvas, tokens, the
-  pre-ship checklist). Read it before building or redesigning any page. It
-  replaces every earlier branding or design-system guide.
+  pre-ship checklist). On an application page `docs/EZANA_DESIGN_SYSTEM.md` wins.

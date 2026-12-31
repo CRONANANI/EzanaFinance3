@@ -725,10 +725,7 @@ html.dark .settings-ledger .sl-toggle {
 /* Segmented */
 .settings-ledger .sl-seg {
   display: inline-flex;
-  border: 1px solid var(--field-line);
-  background: var(--field-fill);
-  border-radius: var(--radius-md);
-  padding: 3px;
+  padding: 0;
   gap: 2px;
 }
 .settings-ledger .sl-seg-btn {
@@ -755,8 +752,7 @@ html.dark .settings-ledger .sl-toggle {
   line-height: 1;
 }
 .settings-ledger .sl-seg-btn.is-active {
-  background: var(--em-tint);
-  color: var(--em-ink);
+  color: var(--emerald-text);
 }
 
 /* Badge */

@@ -36,7 +36,7 @@ export function EarnXpModal({ open, onClose }) {
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: page.surface,
+          background: 'var(--bg-primary)',
           border: `1px solid ${page.border}`,
           borderRadius: 12,
           padding: 24,

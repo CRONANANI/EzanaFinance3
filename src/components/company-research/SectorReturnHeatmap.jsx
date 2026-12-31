@@ -13,6 +13,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { RETURN_DOWN, RETURN_UP, returnTileFill } from '@/lib/charts/return-fill';
 import { squarify } from '@/lib/charts/squarify';
 import {
   HEATMAP_DEFAULT_PERIOD,
@@ -22,18 +23,16 @@ import {
 import { CANONICAL_TO_DISPLAY } from '@/lib/fmp/sector-performance';
 import './stock-heatmap.css';
 
-const GREEN = 'var(--brand-ezana-green)';
-const RED = 'var(--negative)';
 const GAP = 3;
 const TIP_W = 188;
 const TIP_GAP = 8;
 /* A tile never shrinks below this weight, so a flat sector still shows. */
 const MIN_WEIGHT = 1;
 
-/** Diverging fill, as on the company map; sector moves are smaller, so full depth comes sooner. */
-const tileFill = (ch) =>
-  `color-mix(in srgb, ${ch >= 0 ? GREEN : RED} ${Math.round(Math.min(Math.abs(ch) / 20, 1) * 62 + 14)}%, var(--surface-card, var(--bg-primary)))`;
-const ink = (ch) => `color-mix(in oklab, ${ch >= 0 ? GREEN : RED} 70%, var(--text-primary))`;
+/** The shared scale; sector moves are smaller than company ones, so full depth comes sooner. */
+const tileFill = (ch) => returnTileFill(ch, 20);
+const ink = (ch) =>
+  `color-mix(in oklab, ${ch >= 0 ? RETURN_UP : RETURN_DOWN} 70%, var(--text-primary))`;
 const fmtSigned = (v, d = 2) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}%`;
 
 /** A label cut to the tile's width (about 7px a character at the tile's type size). */
@@ -264,8 +263,8 @@ export function SectorReturnHeatmap({ onSelectSector, direction = 'all', header 
                       stroke={
                         on
                           ? t.s.ch >= 0
-                            ? GREEN
-                            : RED
+                            ? RETURN_UP
+                            : RETURN_DOWN
                           : 'color-mix(in srgb, var(--text-primary) 10%, transparent)'
                       }
                       strokeWidth={pinned ? 2 : on ? 1.5 : 1}

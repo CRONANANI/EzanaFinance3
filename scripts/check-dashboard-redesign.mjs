@@ -278,7 +278,7 @@ test('wiring: one snapshot, shared pieces, copy rules', () => {
     /<ActionButton[^>]*variant="primary"[\s\S]*Trade[\s\S]*Deposit funds[\s\S]*Rebalance[\s\S]*View full portfolio/,
     'the actions share one line with View full portfolio',
   );
-  assert.equal(sections.match(/<SummaryMetrics\b[^>]*\bplain\b/g)?.length, 2, 'no grey tiles');
+  assert.equal(sections.match(/<SummaryMetrics\b/g)?.length, 2, 'the shared figure row');
   assert.match(sections, /endTag=\{false\}/, "the lines end on the card's right edge");
   assert.doesNotMatch(
     read('src/components/home/PortfolioComparisonChart.jsx'),

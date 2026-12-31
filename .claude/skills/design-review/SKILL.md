@@ -5,8 +5,9 @@ description: Review new or changed UI against the Ezana Design System and theme 
 
 # Design Review
 
-Validate that UI changes conform to the Ezana Design System (`src/components/ds`)
-and the token system (`src/app/theme-variables.css`). Run this before committing UI.
+Validate that UI changes conform to `docs/EZANA_DESIGN_SYSTEM.md` (it decides), the shared components
+(`src/components/ds`, `src/components/dashboard/kit`) and the tokens (`src/app/theme-variables.css`).
+Run this before committing UI. Section 16 of that document says at which level a correction belongs.
 
 ## 1. Inventory the diff
 
@@ -19,6 +20,8 @@ and the token system (`src/app/theme-variables.css`). Run this before committing
 Run the enforcement script on changed UI paths:
 
 ```
+npm run lint:design                      # the shared pieces and the rules that kept being broken
+npm run lint:cards                       # no outlined or shadowed cards
 npm run lint:ds                          # the ds library itself
 node scripts/check-ds-hex.mjs <path>     # any migrated dir/file
 ```
@@ -36,9 +39,14 @@ node scripts/check-ds-hex.mjs <path>     # any migrated dir/file
 
 ## 3. Brand fidelity (visual)
 
-- [ ] Spacing matches the `.ds-*` anatomy (Button `8px 14px` / `--radius-md`; Card
-      `--radius-lg`; Badge pill). No off-scale padding/radius.
-- [ ] Hover states: primary lifts + emerald glow; secondary/ghost shift surface.
+- [ ] No box: no outline, shadow, grey or green panel around a section. Space and type separate it.
+- [ ] Rows 40px apart, columns 24px. The first text starts on the left margin, the last control ends
+      on the right one. Nothing is stretched to match a taller neighbour.
+- [ ] Figures are `SummaryMetrics`; money tables are `Table variant="finance"` with headings over
+      their own columns; return heat maps use `returnTileFill`.
+- [ ] Buttons change colour on hover, nothing else. Switches have no track. Menus are solid.
+- [ ] Search is never dark on a light page and its placeholder names what it searches.
+- [ ] Each recurring problem was fixed in the shared piece, and three other pages were looked at.
 - [ ] Typography: text in `--font-sans` (Plus Jakarta Sans); icons are Bootstrap Icons.
 
 ## 4. Light / dark legibility

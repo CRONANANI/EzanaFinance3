@@ -70,7 +70,7 @@
   height: 32px;
   padding: 0 14px;
   border: 0;
-  border-radius: var(--radius-pill, 9999px);
+  border-radius: var(--radius-md);
   background: var(--eqb-wash);
   color: var(--eqb-pos);
   font-family: var(--font-sans);
@@ -197,7 +197,7 @@
   min-height: 28px;
   padding: 4px 11px;
   border: 1px solid var(--eqb-border);
-  border-radius: var(--radius-pill, 9999px);
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   color: var(--eqb-ink);
   font-family: var(--font-sans);
@@ -356,7 +356,7 @@
 .eqb-table th {
   position: sticky;
   top: 0;
-  background: var(--bg-secondary);
+  background: var(--bg-primary);
   font-weight: 600;
   font-size: var(--type-label-size);
   letter-spacing: var(--type-label-tracking);

@@ -27,7 +27,7 @@ Wireframes drawn from generic dashboard habits get these wrong. Check every artb
 9. **No em dashes anywhere.** Use a comma, a period, a colon or parentheses.
 10. **No invented data.** Every number, ticker and name in a wireframe is labelled sample content, and nothing is drawn that the product has no data for.
 11. **Nothing drawn ever sits on text.** A selection bar, a rule, a wash, a border or an icon never touches or overlaps a label. See section 6.6.
-12. **Every dropdown is the Ezana standard dropdown.** A frosted, fully rounded trigger with a chevron, a frosted menu, and the selected item in bold emerald with a check. It is the one control allowed a border and a rounded trigger on the canvas. See section 6.7.
+12. **Every dropdown is the Ezana standard dropdown.** An outlined trigger with 8px corners and a chevron, a solid menu, and the selected item in bold emerald with a check. See section 6.7.
 
 ---
 
@@ -145,11 +145,7 @@ Overlays only: modals, dropdown menus, popovers, tooltips, toasts and the mobile
 
 ## 5. KPI strips and stat tiles
 
-- A KPI strip is compact: about 48px tall, not a row of tall boxes.
-- It is only as wide as its content. It does not stretch to fill the row, and page-level action buttons share its row on the right.
-- Each KPI: a 28px icon tile, a 12px grey label, an 18px value in the mono font. Cells are separated by vertical hairlines.
-- The first KPI starts on the left line.
-- Headline metric tiles with a sparkline (for example Bitcoin, Ethereum, Total market cap, Fear and Greed) are about 85px tall: label row on top, the value and its change line stacked on the left, a small sparkline (about 84 by 28) on the right. No coloured corner glow.
+A row of figures is `SummaryMetrics`. Its sizes and rules are in section 9 of [`EZANA_DESIGN_SYSTEM.md`](EZANA_DESIGN_SYSTEM.md): on the page itself, centred, 80px tall, equal columns.
 
 ---
 
@@ -231,7 +227,7 @@ Every dropdown in the app (a field that picks one value from a list) uses one de
 **Menu**
 
 - Opens 8px below the trigger, at least as wide as the trigger (192px minimum), aligned to its start (or end with `align="end"`).
-- `var(--radius-lg)` corners, the same border, a 92% opaque ground with a 20px backdrop blur, `var(--shadow-lg)`, 4px inner padding. Scrolls past 320px (or 60% of the screen).
+- `var(--radius-lg)` corners, the same border, a solid ground (December 31, 2026), `var(--shadow-lg)`, 4px inner padding. Scrolls past 320px (or 60% of the screen).
 - Options are 36px rows with `var(--radius-sm)` hover wash. The selected option is **bold emerald text with a check on the right**; nothing else marks it. An option may carry a grey hint line under its label.
 - Fades in over 0.14s with a 2px drop; no motion under reduced motion.
 
@@ -522,7 +518,6 @@ States every button has: hover (0.15s colour change only), keyboard focus (2px r
 
 **Known gaps between this guide and the library today.** The library predates the flat canvas, so on canvas pages do not use these as they ship:
 
-- `Button variant="primary"` lifts 1px and glows on hover. The guide says no lift and no glow. Cancel both on canvas pages (`transform: none; box-shadow: none`).
 - `Button variant="ghost"` shows a faint wash on hover. The guide says emerald text on hover.
 
 On dashboard pages use `ActionButton` (section 28.3).

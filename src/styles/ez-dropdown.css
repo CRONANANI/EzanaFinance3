@@ -21,7 +21,8 @@
 select:not([multiple]):not([size]):not(.ez-native-plain) {
   --ezdd-bg: color-mix(in srgb, var(--bg-primary) 60%, transparent);
   --ezdd-bg-hover: color-mix(in srgb, var(--text-primary) 6%, var(--bg-primary));
-  --ezdd-menu-bg: color-mix(in srgb, var(--bg-primary) 92%, transparent);
+  /* A menu is solid: nothing behind it shows through. */
+  --ezdd-menu-bg: var(--bg-primary);
   --ezdd-border: color-mix(in srgb, var(--text-primary) 14%, transparent);
   --ezdd-text: var(--text-primary);
   --ezdd-muted: var(--text-muted);
@@ -43,7 +44,7 @@ select:not([multiple]):not([size]):not(.ez-native-plain) {
     var(--dsi-ink, var(--text-primary)) 8%,
     var(--dsi-base, var(--bg-primary))
   );
-  --ezdd-menu-bg: color-mix(in srgb, var(--dsi-base, var(--bg-primary)) 95%, transparent);
+  --ezdd-menu-bg: var(--dsi-base, var(--bg-primary));
   --ezdd-border: var(--dsi-line-faint, var(--border-primary));
   --ezdd-text: var(--dsi-ink, var(--text-primary));
   --ezdd-muted: var(--dsi-ink-muted, var(--text-muted));
@@ -158,8 +159,6 @@ select:not([multiple]):not([size]):not(.ez-native-plain) {
   border: 1px solid var(--ezdd-border);
   border-radius: var(--radius-lg);
   background: var(--ezdd-menu-bg);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
   box-shadow: var(--ezdd-menu-shadow);
   animation: ezdd-fade-in 0.14s ease-out both;
 }

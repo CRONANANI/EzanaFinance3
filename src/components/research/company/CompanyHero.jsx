@@ -7,7 +7,7 @@
  * price the DCF, findings and peer row use.
  */
 import { useState } from 'react';
-import { platedLogoUrl } from '@/lib/logo-plate';
+import { companyLogoUrl } from '@/lib/logo-plate';
 import dynamic from 'next/dynamic';
 import { fmtMoney, fmtSignedMoney, fmtSignedPct, signOf } from '@/lib/research/company-research';
 
@@ -61,7 +61,7 @@ function marketStatus(sec) {
 /* The logo route sets a white logo on a dark plate (Nike's cannot be seen on a white page). If it
    fails, the source's own picture is tried, then the ticker stands in. */
 function CompanyLogo({ symbol, logo }) {
-  const sources = [symbol ? platedLogoUrl(symbol) : null, logo].filter(Boolean);
+  const sources = [symbol ? companyLogoUrl(symbol) : null, logo].filter(Boolean);
   const [at, setAt] = useState(0);
   if (logo && sources[at]) {
     return (

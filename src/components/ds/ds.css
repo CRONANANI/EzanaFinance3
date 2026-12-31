@@ -88,8 +88,6 @@
 }
 .ds-btn--primary:hover {
   background: var(--emerald-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px var(--emerald-glow);
 }
 .ds-btn--secondary {
   background: var(--surface-card);
@@ -116,8 +114,6 @@
 }
 .ds-btn--danger:hover {
   background: var(--negative);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px var(--danger-bg);
 }
 
 /* The button's loading mark is the shared Spinner (Button.jsx). */
@@ -1254,74 +1250,7 @@ body.light-mode .ds-act--primary:hover {
   }
 }
 
-/* ══ Asset rows (AssetRow.jsx, Nov 22, 2026) ═══════════════════════════
-   How the Watchlist and the Dashboard list stocks and other assets, at the
-   founder's request (from the 21st.dev stock card): each asset its own soft
-   tile, logo, ticker over name, price over an arrowed day change, and a Buy
-   button. A deliberate exception to the flat-card rule for asset lists.
-   --ds-asset-cols sets the columns; a head row can share it. */
-.ds-asset-list {
-  --ds-asset-cols: minmax(0, 1fr) auto auto;
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ds-asset-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--ds-asset-cols);
-  align-items: center;
-  column-gap: 16px;
-  min-height: 68px;
-  padding: 12px 16px;
-  border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--text-primary) 2%, var(--surface-card));
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease,
-    background 0.2s ease;
-}
-.ds-asset-row:hover {
-  transform: translateY(-1px) scale(1.01);
-  border-color: color-mix(in srgb, var(--emerald) 22%, transparent);
-  box-shadow: 0 10px 24px -14px color-mix(in srgb, black 28%, transparent);
-}
-.ds-asset-row.is-selected {
-  border-color: color-mix(in srgb, var(--emerald) 45%, transparent);
-  background: color-mix(in srgb, var(--emerald) 6%, var(--surface-card));
-}
-.ds-asset-row__hit {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  cursor: pointer;
-}
-.ds-asset-row__hit:focus-visible {
-  outline: 2px solid var(--emerald);
-  outline-offset: 2px;
-}
-.ds-asset-row.is-selectable .ds-asset-row__id,
-.ds-asset-row.is-selectable .ds-asset-row__trend,
-.ds-asset-row.is-selectable .ds-asset-row__meta,
-.ds-asset-row.is-selectable .ds-asset-row__quote {
-  position: relative;
-  pointer-events: none;
-}
-.ds-asset-row__id {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 14px;
-}
+/* A company's logo in a circle (AssetLogo.jsx): the one place a logo is drawn in a list. */
 .ds-asset-logo {
   display: inline-flex;
   flex: none;
@@ -1341,248 +1270,6 @@ body.light-mode .ds-act--primary:hover {
   height: 100%;
   object-fit: contain;
   background: white;
-}
-.ds-asset-row__names {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-.ds-asset-row__sym {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-primary);
-  font-size: var(--type-card-title-size);
-  font-weight: var(--weight-strong);
-  line-height: 1.2;
-}
-.ds-asset-row__name {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-  overflow: hidden;
-  color: var(--text-muted);
-  font-size: var(--type-caption-size);
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ds-asset-row__trend {
-  display: flex;
-  justify-content: center;
-}
-.ds-asset-row__meta {
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--type-caption-size);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
-.ds-asset-row__quote {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-  white-space: nowrap;
-}
-.ds-asset-row__px {
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-size: var(--type-card-title-size);
-  font-weight: var(--weight-medium);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-.ds-asset-row__chg {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-family: var(--font-mono);
-  font-size: var(--type-caption-size);
-  font-weight: var(--weight-medium);
-  font-variant-numeric: tabular-nums;
-}
-.ds-asset-row__chg .bi {
-  font-size: 0.875rem;
-}
-.ds-asset-row__chg.is-up {
-  color: var(--positive);
-}
-.ds-asset-row__chg.is-down {
-  color: var(--negative);
-}
-.ds-asset-row__chg.is-flat {
-  color: var(--text-muted);
-}
-.ds-asset-row__end {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-}
-.ds-asset-row__buy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 56px;
-  min-height: 32px;
-  margin-right: 4px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-fg);
-  font-size: var(--type-caption-size);
-  font-weight: var(--weight-medium);
-  line-height: 1;
-  text-decoration: none;
-  transition: filter 0.15s ease;
-}
-.ds-asset-row__buy:hover {
-  filter: brightness(1.08);
-  color: var(--btn-primary-fg);
-}
-.ds-asset-row__buy:focus-visible {
-  outline: 2px solid var(--emerald);
-  outline-offset: 2px;
-}
-/* Glossy variant (Nov 23, 2026, owner's request; Watchlist securities and
-   Mock Trading open positions): AssetList glossy. No border, outline or fill
-   until hover. Hover or keyboard focus fills the tile with glossy emerald and
-   turns everything inside to contrasting white; the Buy or row button inverts
-   to white on emerald. The hover never scales the tile (a scaled tile pushed
-   its edge past a clipping list). Tiles are about 35% shorter: 44px, a 30px
-   logo, tighter padding and line heights. */
-.ds-asset-list--glossy {
-  gap: 4px;
-}
-.ds-asset-list--glossy > .ds-asset-row {
-  min-height: 44px;
-  padding: 4px 16px;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-.ds-asset-list--glossy > .ds-asset-row .ds-asset-logo {
-  width: 30px !important;
-  height: 30px !important;
-  font-size: 12px !important;
-}
-.ds-asset-list--glossy > .ds-asset-row :is(.ds-asset-row__id) {
-  gap: 12px;
-}
-.ds-asset-list--glossy > .ds-asset-row :is(.ds-asset-row__names, .ds-asset-row__quote) {
-  gap: 0;
-}
-.ds-asset-list--glossy > .ds-asset-row :is(.ds-asset-row__sym, .ds-asset-row__px) {
-  line-height: 1.15;
-}
-.ds-asset-list--glossy > .ds-asset-row .ds-asset-row__name {
-  line-height: 1.2;
-}
-.ds-asset-list--glossy > .ds-asset-row .ds-asset-row__chg {
-  line-height: 1.15;
-}
-.ds-asset-list--glossy > .ds-asset-row .ds-asset-row__chg .bi {
-  line-height: 1;
-}
-.ds-asset-list--glossy > .ds-asset-row .ds-asset-row__buy {
-  min-height: 28px;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    filter 0.15s ease;
-}
-.ds-asset-list--glossy > .ds-asset-row.is-selected {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--emerald) 7%, transparent);
-}
-.ds-asset-list--glossy > .ds-asset-row:is(:hover, :focus-within) {
-  transform: none;
-  border-color: transparent;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, white 22%, transparent) 0%,
-      color-mix(in srgb, white 6%, transparent) 46%,
-      transparent 54%
-    ),
-    linear-gradient(135deg, var(--emerald) 0%, var(--emerald-hover) 55%, var(--emerald-dark) 100%);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 35%, transparent),
-    0 8px 20px -12px color-mix(in srgb, var(--emerald-dark) 70%, transparent);
-}
-/* Contrast on the emerald fill: every text, arrow, icon and sparkline turns white. */
-.ds-asset-list--glossy > .ds-asset-row:is(:hover, :focus-within),
-.ds-asset-list--glossy
-  > .ds-asset-row:is(:hover, :focus-within)
-  :is(span, i, svg, button:not(.ds-asset-row__hit)) {
-  color: var(--btn-primary-fg);
-}
-.ds-asset-list--glossy > .ds-asset-row:is(:hover, :focus-within) span.ds-asset-row__name {
-  color: color-mix(in srgb, var(--btn-primary-fg) 82%, transparent);
-}
-.ds-asset-list--glossy > .ds-asset-row:is(:hover, :focus-within) svg path {
-  stroke: var(--btn-primary-fg);
-}
-.ds-asset-list--glossy > .ds-asset-row:is(:hover, :focus-within) span.ds-asset-logo {
-  color: var(--emerald-dark);
-  background: var(--btn-primary-fg);
-  box-shadow: 0 0 0 2px color-mix(in srgb, white 70%, transparent);
-}
-.ds-asset-list--glossy > .ds-asset-row:is(:hover, :focus-within) a.ds-asset-row__buy {
-  border-color: transparent;
-  background: var(--btn-primary-fg);
-  color: var(--emerald-dark);
-}
-.ds-asset-list--glossy
-  > .ds-asset-row:is(:hover, :focus-within)
-  .ds-asset-row__end
-  :is([class*='icon-btn']:hover) {
-  background: color-mix(in srgb, white 16%, transparent);
-}
-.ds-asset-list--glossy > .ds-asset-row:is(:hover, :focus-within) .ds-asset-row__hit:focus-visible {
-  outline-color: var(--btn-primary-fg);
-  outline-offset: -2px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ds-asset-list--glossy > .ds-asset-row,
-  .ds-asset-list--glossy > .ds-asset-row .ds-asset-row__buy {
-    transition: none;
-  }
-}
-@media (max-width: 560px) {
-  .ds-asset-row {
-    column-gap: 10px;
-    padding: 10px 12px;
-  }
-  .ds-asset-row__id {
-    gap: 10px;
-  }
-  .ds-asset-row .ds-asset-logo {
-    width: 32px !important;
-    height: 32px !important;
-  }
-  .ds-asset-row__meta,
-  .ds-asset-row__trend {
-    display: none;
-  }
-  .ds-asset-row__buy {
-    min-width: 44px;
-    padding: 0 10px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ds-asset-row,
-  .ds-asset-row:hover {
-    transform: none;
-    transition: none;
-  }
 }
 
 /* ══ Metric cards (MetricCard.jsx, Nov 22, 2026) ═══════════════════════
@@ -1848,64 +1535,47 @@ body:not(.light-mode) .ds-metric__foot {
   font-size: var(--type-micro-size);
 }
 
-/* ── Summary metrics (SummaryMetric.jsx, Dec 28 2026) ────────────────────
-   The only place their sizes are set. 104px tall as a rule, 96px at least on
-   a phone, taller when the words need it: nothing is clipped to hold the
-   height. Equal columns, 24px apart (12px on a phone). */
+/* ── Summary metrics (SummaryMetric.jsx) ─────────────────────────────────
+   The only place their sizes are set. Figures stand on the page itself: no fill, no outline, no
+   line between them (Dec 31 2026). Centred, in equal columns, 80px tall as a rule and taller when
+   the words need it: nothing is clipped to hold the height. */
 .ds-smetrics {
   --smetric-cols: 4;
-  --smetric-gap: 24px;
-  --smetric-min: 160px;
-  width: 100%;
   display: grid;
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(
-      min(
-        100%,
-        max(
-          var(--smetric-min),
-          (100% - (var(--smetric-cols) - 1) * var(--smetric-gap)) / var(--smetric-cols)
-        )
-      ),
-      1fr
-    )
-  );
-  gap: var(--smetric-gap);
-  margin: 0;
+  grid-template-columns: repeat(var(--smetric-cols), minmax(0, 1fr));
+  gap: 20px 24px;
+  width: 100%;
   min-width: 0;
+  margin: 0;
 }
 /* Columns from the count, so a row never leaves one metric alone on a wide screen. */
+.ds-smetrics:has(> :only-child) {
+  --smetric-cols: 1;
+}
 .ds-smetrics:has(> :nth-child(2):last-child) {
   --smetric-cols: 2;
 }
 .ds-smetrics:has(> :nth-child(3):last-child) {
   --smetric-cols: 3;
 }
-.ds-smetrics:has(> :nth-child(5):last-child),
-.ds-smetrics:has(> :nth-child(9):last-child),
-.ds-smetrics:has(> :nth-child(10):last-child) {
+.ds-smetrics:is(
+  :has(> :nth-child(5):last-child),
+  :has(> :nth-child(9):last-child),
+  :has(> :nth-child(10):last-child)
+) {
   --smetric-cols: 5;
 }
 .ds-smetrics:has(> :nth-child(6):last-child) {
   --smetric-cols: 6;
 }
-/* Five on a tablet read as three and two, never four and one. */
-@media (max-width: 1023px) {
-  .ds-smetrics:has(> :nth-child(5):last-child) {
-    --smetric-cols: 3;
-  }
-}
 .ds-smetric {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   min-width: 0;
-  min-height: 104px;
-  padding: 14px 20px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-nested);
+  min-height: 80px;
+  padding: 4px 0;
   text-align: center;
   container-type: inline-size;
 }
@@ -1933,12 +1603,16 @@ body:not(.light-mode) .ds-metric__foot {
   justify-content: center;
   gap: 2px 6px;
   max-width: 100%;
-  margin-top: 6px;
+  margin-top: 4px;
   overflow-wrap: anywhere;
   color: var(--text-primary);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(16px, 11.5cqi, 22px); /* a long figure in a narrow tile shrinks, never breaks */
+  font-size: clamp(
+    16px,
+    11.5cqi,
+    22px
+  ); /* a long figure in a narrow column shrinks, never breaks */
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 28px;
@@ -1996,78 +1670,18 @@ body.light-mode .ds-smetric__value.is-pos {
   height: 12px;
   margin: 2px 0;
 }
-@media (max-width: 767px) {
-  .ds-smetrics {
-    --smetric-gap: 12px;
-    --smetric-min: 140px;
+/* Five or six read as rows of three on a tablet; everything reads as pairs on a phone. */
+@media (max-width: 1023px) {
+  .ds-smetrics:is(:has(> :nth-child(5):last-child), :has(> :nth-child(6):last-child)) {
+    --smetric-cols: 3;
   }
-  .ds-smetric {
-    min-height: 96px;
-    padding: 12px;
+}
+@media (max-width: 767px) {
+  .ds-smetrics.ds-smetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
   }
   .ds-smetric__value {
     font-size: clamp(16px, 14cqi, 20px);
-  }
-}
-/* Plain strip (SummaryMetrics plain): figures on the page itself, no fill. */
-.ds-smetrics.ds-smetrics--plain {
-  /* A row whose figures differ in length sets --smetric-template. */
-  grid-template-columns: var(--smetric-template, repeat(var(--smetric-cols), minmax(0, 1fr)));
-  gap: 0;
-  container-type: inline-size;
-}
-.ds-smetrics--plain > .ds-smetric {
-  container-type: normal;
-  align-items: flex-start;
-  justify-content: flex-start;
-  min-height: 0;
-  padding: 0 12px 0 16px;
-  border-radius: 0;
-  background: none;
-  text-align: left;
-}
-.ds-smetrics--plain > .ds-smetric:first-child {
-  padding-left: 0;
-}
-.ds-smetrics--plain > .ds-smetric + .ds-smetric {
-  border-left: 1px solid color-mix(in srgb, var(--text-primary) 11%, transparent);
-}
-.ds-smetrics--plain .ds-smetric__label {
-  min-height: 24px;
-  justify-content: flex-start;
-  text-align: left;
-}
-.ds-smetrics--plain .ds-smetric__value {
-  justify-content: flex-start;
-  margin-top: 0;
-  /* From the row's width, so every figure in it is one size. */
-  font-size: clamp(15px, 2.9cqi, 20px);
-}
-@media (min-width: 768px) and (max-width: 1023px) {
-  .ds-smetrics.ds-smetrics--plain:is(
-      :has(> :nth-child(5):last-child),
-      :has(> :nth-child(6):last-child)
-    ) {
-    --smetric-cols: 3;
-    row-gap: 20px;
-  }
-  .ds-smetrics--plain:is(:has(> :nth-child(5):last-child), :has(> :nth-child(6):last-child))
-    > .ds-smetric:nth-child(3n + 1) {
-    padding-left: 0;
-    border-left: 0;
-  }
-}
-@media (max-width: 767px) {
-  /* Set here, not through the count: the count rules above would win. */
-  .ds-smetrics.ds-smetrics--plain {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 20px;
-  }
-  .ds-smetrics--plain .ds-smetric__value {
-    font-size: clamp(15px, 5.4cqi, 20px);
-  }
-  .ds-smetrics--plain > .ds-smetric:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
   }
 }

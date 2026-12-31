@@ -3,7 +3,9 @@
 import { useId, useState, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
+import Link from 'next/link';
 import { ActionButton } from '@/components/ds/ActionButton';
+import { Avatar } from '@/components/ds/Avatar';
 import { EchoField } from '@/components/echo/article/EchoField';
 import { SaveAuthPrompt } from '@/components/echo/EchoSaveButton';
 import ContentActionsMenu from '@/components/moderation/ContentActionsMenu';
@@ -104,17 +106,45 @@ export function EchoFooterComments({ articleId }) {
       {termsModal}
       <h2 className="echo-footer-heading">Comments</h2>
       {comments.length === 0 ? (
-        <p className="echo-footer-lede">
-          No one&apos;s written in yet. The first thought is always the loudest.
-        </p>
+        <p className="echo-footer-lede">No responses yet.</p>
       ) : (
         <p className="echo-footer-lede">
-          {comments.length} {comments.length === 1 ? 'reader has' : 'readers have'} weighed in.
+          {comments.length} {comments.length === 1 ? 'response' : 'responses'}.
         </p>
       )}
 
+      {comments.length > 0 && (
+        <div className="echo-comments-list">
+          {comments.map((c) => (
+            <div key={c.id} className="echo-comments-item">
+              <Avatar
+                name={c.author?.name || 'Reader'}
+                src={c.author?.avatarUrl}
+                size={32}
+                decorative
+              />
+              <div className="echo-comments-item-main">
+                <div className="echo-comments-item-meta">
+                  <b>{c.author?.name || 'Reader'}</b>
+                  {c.createdAt && ` · ${formatCommentDate(c.createdAt)}`}
+                  <ContentActionsMenu
+                    className="echo-comments-item-menu"
+                    contentType="echo_comment"
+                    contentId={c.id}
+                    authorId={c.userId}
+                    authorName={c.author?.name || 'this reader'}
+                    onBlocked={(id) => setComments((prev) => prev.filter((x) => x.userId !== id))}
+                  />
+                </div>
+                <div className="echo-comments-item-body">{c.content}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="echo-comments-composer">
-        <label className="sr-only" htmlFor={id}>
+        <label className="echo-footer-subheading" htmlFor={id}>
           Your response
         </label>
         <div className="echo-field-line">
@@ -137,7 +167,10 @@ export function EchoFooterComments({ articleId }) {
         ) : null}
         <div className="echo-comments-composer-footer">
           <div className="echo-comments-composer-meta">
-            Posting as <b>{userLabel}</b> · Markdown supported
+            Posting as <b>{userLabel}</b>.{' '}
+            <Link href={`/community?article=${encodeURIComponent(articleId)}`}>
+              Discuss it in Community
+            </Link>
           </div>
           <ActionButton
             variant="primary"
@@ -148,28 +181,6 @@ export function EchoFooterComments({ articleId }) {
           </ActionButton>
         </div>
       </div>
-
-      {comments.length > 0 && (
-        <div className="echo-comments-list">
-          {comments.map((c) => (
-            <div key={c.id} className="echo-comments-item">
-              <div className="echo-comments-item-meta">
-                <b>{c.author?.name || 'Reader'}</b>
-                {c.createdAt && ` · ${formatCommentDate(c.createdAt)}`}
-                <ContentActionsMenu
-                  className="echo-comments-item-menu"
-                  contentType="echo_comment"
-                  contentId={c.id}
-                  authorId={c.userId}
-                  authorName={c.author?.name || 'this reader'}
-                  onBlocked={(id) => setComments((prev) => prev.filter((x) => x.userId !== id))}
-                />
-              </div>
-              <div className="echo-comments-item-body">{c.content}</div>
-            </div>
-          ))}
-        </div>
-      )}
 
       {showAuthPrompt && (
         <SaveAuthPrompt

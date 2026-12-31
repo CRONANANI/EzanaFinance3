@@ -279,17 +279,15 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-pill, 9999px);
-  padding: 8px 12px;
+  padding: 0;
 }
 .ptx-legend-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--bg-primary);
+  background: transparent;
   border: 1px solid var(--border-primary);
-  border-radius: var(--radius-pill, 9999px);
+  border-radius: var(--radius-md);
   padding: 4px 11px;
   font-size: var(--ds-type-fine-size);
   color: var(--text-secondary);

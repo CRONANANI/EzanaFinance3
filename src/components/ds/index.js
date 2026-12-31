@@ -35,7 +35,7 @@ export { Alert } from './Alert';
 export { EmptyState, ErrorState } from './EmptyState';
 export { IconButton } from './IconButton';
 export { VisuallyHidden } from './VisuallyHidden';
-export { AssetRow, AssetList, AssetLogo } from './AssetRow';
+export { AssetLogo } from './AssetLogo';
 export { MetricCard } from './MetricCard';
 export { Avatar, AvatarGroup, MemberAvatar, OrganizationAvatar, AgentAvatar } from './Avatar';
 export { TagInput, TagList } from './TagInput';

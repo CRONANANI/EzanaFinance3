@@ -402,7 +402,7 @@ body.light-mode .ai-analysis-content .ai-num {
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: var(--type-label-tracking);
-  background: var(--inset);
+  background: transparent;
   border-bottom: 1px solid var(--border-secondary);
   white-space: nowrap;
 }
