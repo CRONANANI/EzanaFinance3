@@ -123,7 +123,7 @@ Two presentation weaknesses can now be recorded and reviewed: led with the wrong
 - The nine sources are public records and were added to `PUBLIC_SOURCES` on purpose. Insider trades need the insider dataset, filings-based ones the SEC filings dataset, crowd forecasts the prediction markets dataset.
 - Portfolio and council research stays private. Row security, roles and tenant rules were not touched.
 - No SQL migration was needed. No paid provider, paid evaluation or licence was added.
-- Loaders are cached and imported only when planned; the page no longer reserves or shifts space for empty parts.
+- Loaders are cached and imported only when planned; the page no longer reserves space for parts that may stay empty, so a price comparison that loads late moves what is below it.
 
 ## 12. Governance
 
