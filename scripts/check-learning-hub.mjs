@@ -397,15 +397,22 @@ test('layout: controls share the workspace grid; per-section errors with Retry; 
     'search runs from the left margin',
   );
   assert.match(css, /\.lh-actions \{[^}]*grid-column: 3;/, 'actions sit on the right column');
+  assert.match(
+    css,
+    /\.lh-rating \{\s*grid-column: 1;\s*grid-row: span 2;/,
+    'the chart is far left',
+  );
+  assert.match(css, /\.lh-strip \{\s*grid-column: 2 \/ -1;/, 'figures run to the right margin');
+  assert.doesNotMatch(cards, /type="search"/, 'one search on the page');
   assert.doesNotMatch(css, /inset 2px|border-left: [23]px/);
   const order = [
     'LearningSearch',
     'PageActions',
+    'RatingHistory',
     'KpiStrip',
     'TracksCard',
-    'RatingHistory',
-    'ActivePath',
     'DailyQuest',
+    'ActivePath',
     'ProgressCard',
     'RecommendedCard',
   ].map((n) => (hub.indexOf(`<${n}\n`) >= 0 ? hub.indexOf(`<${n}\n`) : hub.indexOf(`<${n} `)));
@@ -424,7 +431,7 @@ test('rating chart: shared styles, a stepped line, real points only', () => {
   assert.match(cards, /tierRows\(\)/, 'the full tier ladder stays available');
 });
 
-test('search covers the catalogue; the list filter covers one track', () => {
+test('search covers the catalogue', () => {
   const gold = searchCatalogue('crypto gold', 3);
   assert.equal(gold.courses.length, 3);
   assert.ok(gold.total > 3);
@@ -432,8 +439,6 @@ test('search covers the catalogue; the list filter covers one track', () => {
   assert.deepEqual(searchCatalogue('betting').tracks, ['betting']);
   assert.match(searchCatalogue('short selling').courses[0].title, /Short Selling/, 'title first');
   assert.deepEqual(searchCatalogue('  '), { tracks: [], courses: [], total: 0 });
-  const one = catalogueRows({ query: 'risk', track: 'stocks' }, MAP, new Set());
-  assert.ok(one.length > 0 && one.every((r) => r.track === 'stocks'));
   assert.equal(utcWeekday(Date.parse('2026-12-28T00:30:00Z')), 0, 'Monday');
   assert.equal(utcWeekday(Date.parse('2026-12-27T23:30:00Z')), 6, 'Sunday');
 });

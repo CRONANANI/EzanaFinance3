@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Sparkles, Loader2, Search, ArrowUpRight } from 'lucide-react';
 import './research-copilot.css';
+import { VisuallyHidden } from '@/components/ds';
 
 const EXAMPLES = [
   "What's our coverage on critical-minerals supply chains?",
@@ -65,13 +66,9 @@ export default function ResearchCopilotPage() {
 
   return (
     <div className="rc-page">
-      <div className="rc-head">
-        <h1 className="rc-title">Research copilot</h1>
-        <p className="rc-sub">
-          Ask across research notes, Ezana Echo, prediction markets, congressional trades, and
-          government contracts. Answers are synthesized only from retrieved sources, cited per claim.
-        </p>
-      </div>
+      <VisuallyHidden>
+        <h1>Research copilot</h1>
+      </VisuallyHidden>
 
       <form className="rc-form" onSubmit={ask}>
         <textarea
@@ -85,7 +82,11 @@ export default function ResearchCopilotPage() {
           aria-label="Ask the research copilot"
         />
         <button type="submit" className="rc-ask" disabled={loading || !query.trim()}>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {loading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Sparkles className="h-4 w-4" />
+          )}
           Ask
         </button>
       </form>

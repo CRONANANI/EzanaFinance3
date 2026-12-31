@@ -5,7 +5,7 @@
  *
  * Data: one portfolio snapshot (usePortfolioSnapshot) that every card reads, so no number
  * disagrees with itself, and the performance comparison (usePerformanceComparison, drawn by the
- * Home page's own chart). Every card holds its size while loading.
+ * Home page's own chart). The member's watchlists come first (Dec 31 2026). Every card holds its size while loading.
  */
 import { useState } from 'react';
 import { usePortfolioSnapshot } from '@/hooks/usePortfolioSnapshot';
@@ -17,6 +17,7 @@ import {
 import { holdingFacts } from '@/lib/sonar/companion/page-findings';
 import { BeginnerSpotlight } from '@/components/beginner/BeginnerSpotlight';
 import { cx, k } from '@/components/dashboard/kit';
+import { DashboardWatchlists } from '@/components/watchlist/board/DashboardWatchlists';
 import own from '@/app/(dashboard)/home-dashboard/dashboard.module.css';
 import {
   HoldingsCard,
@@ -61,6 +62,7 @@ export default function DashboardPage() {
     <div className="ez-canvas">
       <div className={cx(s.page, s.tight)}>
         <h1 className={s.srOnly}>Dashboard</h1>
+        <DashboardWatchlists />
         <div className={s.board}>
           <section className={s.intro} aria-label="Portfolio summary">
             <MetricRow data={data} loading={holdingsLoading} />
@@ -104,6 +106,11 @@ export default function DashboardPage() {
       <BeginnerSpotlight
         pageKey="home-dashboard"
         steps={[
+          {
+            targetSelector: '[data-tour="watchlist-board"]',
+            message: 'Your watchlists, side by side. Pick a name or a row to open it.',
+            position: 'bottom',
+          },
           {
             targetSelector: '[data-tour="db-snapshot"]',
             message:

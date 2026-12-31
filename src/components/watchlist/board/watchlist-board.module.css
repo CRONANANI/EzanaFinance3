@@ -1,0 +1,165 @@
+/* The watchlist board (Dec 31 2026): six columns on the page itself. A name over a hairline makes a
+   column; there is no box, fill or shadow. Sits inside the dashboard kit's .page. Tokens only. */
+
+.board {
+  --wlb-row: 44px;
+
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 24px;
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0;
+  border-bottom: 1px solid var(--db-rule);
+}
+.column[data-active] .head {
+  border-bottom-color: var(--emerald);
+}
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--db-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.title > span:not([class]) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.title > i,
+a.title:hover,
+.title[aria-current] {
+  color: var(--emerald-text);
+}
+.suggested {
+  color: var(--db-muted);
+}
+.count {
+  flex: none;
+  color: var(--db-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Five rows show; a longer list scrolls inside its column. */
+.rows,
+.empty {
+  height: calc(5 * var(--wlb-row));
+}
+.rows {
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--wlb-row);
+  color: inherit;
+  text-decoration: none;
+}
+.id,
+.figures {
+  display: grid;
+  gap: 1px;
+  line-height: 1.35;
+}
+.id {
+  flex: 1;
+  min-width: 0;
+}
+.symbol {
+  overflow: hidden;
+  color: var(--db-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row:hover .symbol {
+  color: var(--emerald-text);
+}
+.name {
+  overflow: hidden;
+  color: var(--db-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.figures {
+  flex: none;
+  padding-right: 4px;
+  font-size: 12px;
+  text-align: right;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--db-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.empty p {
+  margin: 0;
+}
+.none {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 32px 0;
+  color: var(--db-muted);
+  font-size: 14px;
+  text-align: center;
+}
+.filterOn,
+.menuOn {
+  color: var(--emerald-text);
+}
+
+.title:focus-visible,
+.row:focus-visible,
+.rows:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+@media (max-width: 1279px) {
+  .board {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* Phones: the columns stand in one row that is swiped, so the page below stays near. */
+@media (max-width: 767px) {
+  .board {
+    grid-template-columns: none;
+    grid-auto-columns: min(78%, 300px);
+    grid-auto-flow: column;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .column {
+    scroll-snap-align: start;
+  }
+}

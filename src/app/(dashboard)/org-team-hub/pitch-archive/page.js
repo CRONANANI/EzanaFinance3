@@ -41,6 +41,7 @@ function ArchiveAnalyticsStrip() {
 }
 import '../team-hub.css';
 import '../org-pitches.css';
+import { VisuallyHidden } from '@/components/ds';
 
 export default function OrgPitchArchivePage() {
   const { isOrgUser, isLoading } = useOrg();
@@ -57,13 +58,9 @@ export default function OrgPitchArchivePage() {
   return (
     <div className="dashboard-page-inset th-page op-page">
       <div className="op-hero">
-        <div>
+        <VisuallyHidden>
           <h1>Pitch Archive</h1>
-          <p className="op-hero-sub">
-            Searchable history of every pitch the council has reviewed: decisions, votes, and
-            hindsight performance.
-          </p>
-        </div>
+        </VisuallyHidden>
         <div className="op-hero-actions">
           <Link href="/org-team-hub/pitch-archive/compare" className="op-btn op-btn--ghost">
             <i className="bi bi-columns-gap" /> Compare

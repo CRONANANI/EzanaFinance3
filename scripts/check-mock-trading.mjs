@@ -450,6 +450,8 @@ test('page wiring and token discipline', () => {
   assert.match(panel, /parseThesis\(form, \{ sectors: CANONICAL_SECTORS \}\)/);
   assert.match(panel, /CANONICAL_TO_DISPLAY/, 'sector labels use the display names');
   assert.match(panel, /<Tabs/, 'thesis tabs use the ds Tabs');
+  assert.match(panel, /onClick=\{\(\) => onEdit\(active\)\}/, 'Edit is a button, not a menu');
+  assert.match(panel, /onClick=\{\(\) => onDelete\(active\)\}/, 'Delete is a button, not a menu');
   assert.match(panel, /THESIS_TEMPLATES/, 'starter templates are offered, never seeded');
   assert.match(panel, /Create and switch between investment theses for this paper account\./);
   assert.match(pre, /aria-label=\{`Thesis fit \$\{score\} percent`\}/, 'the ring is labelled');

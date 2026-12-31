@@ -177,7 +177,6 @@ export default function SavedClient() {
     <ResearchWorkspaceShell
       current="saved"
       title="Saved research"
-      lede="Answers you saved, as you saw them."
       actions={
         <form
           className="srw-inline-form"

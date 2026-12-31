@@ -142,7 +142,7 @@ function RowActions({ item, lists, activeListId, onMove, actionsFor }) {
 /**
  * items          itemsForClass(activeList, classId, quotes)
  * listEmpty      the active list has no items in any class
- * smartOnly      the smart-only filter (set by the pulse row and smart card)
+ * smartOnly      the smart-only filter (also set by the smart card)
  */
 export function SecuritiesTable({
   cls,

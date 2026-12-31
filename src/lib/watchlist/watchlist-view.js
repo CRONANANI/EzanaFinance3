@@ -178,89 +178,12 @@ export function writeUrlState(base, { classId, symbol, range, listId }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Market Monitor 2.0: pulse row, securities table, signals            */
+/* Market Monitor 2.0: securities table, signals                       */
 /* ------------------------------------------------------------------ */
 
 /** A day move at or over this percent is a "big move" (same threshold as the alerts). */
 export const BIG_MOVE_PCT = 5;
 export const PAGE_SIZE = 25;
-export const SMART_WINDOW_DAYS = 7;
-const DAY_MS = 86400000;
-
-/**
- * The four pulse cards. Pure: everything comes from data the page already has.
- *   list            the active list ({ stocks: [...] })
- *   classId         the active tab
- *   items           itemsForClass(list, classId, quotes)
- *   smartWeekCount  smart adds to this list in the last 7 days (server count)
- *   unreadAlerts    unread 'watchlist' notifications [{ created_at, tickers }]
- *   politicians     { [bioguideId]: { trades: [{ date }] } } (politicians tab)
- */
-export function pulseSummary({
-  list,
-  classId,
-  items = [],
-  smartWeekCount = 0,
-  unreadAlerts = [],
-  politicians = {},
-  now = Date.now(),
-}) {
-  const all = list?.stocks || [];
-  const tracked = {
-    total: all.length,
-    inClass: items.length,
-    classLabel: CLASS_BY_ID[classId]?.label || '',
-  };
-
-  let breadth = null;
-  let disclosures = null;
-  if (classId === 'politicians') {
-    let count = 0;
-    let known = false;
-    let capped = false;
-    for (const i of items) {
-      const trades = politicians[i.ticker]?.trades;
-      if (!Array.isArray(trades)) continue;
-      known = true;
-      const recent = trades.filter((t) => {
-        const ms = Date.parse(t.date);
-        return Number.isFinite(ms) && now - ms <= 30 * DAY_MS && ms <= now + DAY_MS;
-      }).length;
-      count += recent;
-      /* The page loads each member's latest few trades; all of them recent means there may be more. */
-      if (trades.length > 0 && recent === trades.length) capped = true;
-    }
-    disclosures = known ? { count, capped, days: 30 } : null;
-  } else {
-    const priced = items.filter((i) => isNum(i.changePct));
-    const up = priced.filter((i) => i.changePct > 0).length;
-    const down = priced.filter((i) => i.changePct < 0).length;
-    breadth = priced.length
-      ? { priced: priced.length, up, down, pct: (up / priced.length) * 100 }
-      : null;
-  }
-
-  const inList = new Set(all.map((i) => String(i.ticker).toUpperCase()));
-  const tagged = unreadAlerts.filter((a) => Array.isArray(a.tickers) && a.tickers.length > 0);
-  const scoped = tagged.length > 0;
-  const counted = scoped
-    ? tagged.filter((a) => a.tickers.some((t) => inList.has(String(t).toUpperCase())))
-    : unreadAlerts;
-  const latestAt =
-    counted
-      .map((a) => a.created_at)
-      .filter(Boolean)
-      .sort()
-      .pop() || null;
-
-  return {
-    tracked,
-    breadth,
-    disclosures,
-    smartMatches: { count: Math.max(0, Number(smartWeekCount) || 0), days: SMART_WINDOW_DAYS },
-    alerts: { unread: counted.length, latestAt, scoped },
-  };
-}
 
 export const SORT_KEYS = ['ticker', 'name', 'price', 'changePct'];
 

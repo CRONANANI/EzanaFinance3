@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import './real-estate.css';
+import { VisuallyHidden } from '@/components/ds';
 
 // Property types for the filter pill row.
 const PROPERTY_TYPES = ['All', 'Residential', 'Commercial', 'Industrial', 'Land', 'Mixed-Use'];
@@ -158,15 +159,9 @@ export default function RealEstateMarketplacePage() {
 
   return (
     <div className="re-page">
-      <div className="re-hero">
-        <h1 className="re-hero-title">
-          <span className="re-gold">Real Estate</span> Marketplace
-        </h1>
-        <p className="re-hero-sub">
-          Fractional property investments from vetted sponsors. Invest in real estate starting at
-          $100.
-        </p>
-      </div>
+      <VisuallyHidden>
+        <h1>Real Estate Marketplace</h1>
+      </VisuallyHidden>
 
       <div className="re-kpi-grid">
         <div className="re-kpi">

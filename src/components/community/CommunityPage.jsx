@@ -162,7 +162,7 @@ export function CommunityPage() {
     <div className="ez-canvas">
       <div className={cx(k.page, s.page)}>
         <div className={s.layout}>
-          <h1 className={s.heading}>Ezana Community</h1>
+          <h1 className={k.srOnly}>Ezana Community</h1>
           <CommunitySearch
             className={s.search}
             topics={topics}

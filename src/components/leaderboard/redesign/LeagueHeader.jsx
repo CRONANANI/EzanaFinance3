@@ -5,6 +5,7 @@ import { getTier } from '@/lib/elo-tier-colors';
 import { NumberText } from './NumberText';
 import { type as typeTokens } from './elo-design-tokens';
 import { useEloTheme } from './EloThemeContext';
+import { VisuallyHidden } from '@/components/ds';
 
 export function LeagueHeader({ league, onEarnXp }) {
   const { page, brand } = useEloTheme();
@@ -29,38 +30,13 @@ export function LeagueHeader({ league, onEarnXp }) {
       }}
     >
       <div style={{ flex: 1, minWidth: 280 }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: 12,
-            fontFamily: typeTokens.sans,
-            marginBottom: 6,
-          }}
-        >
-          <span style={{ color: page.inkMuted }}>Community</span>
-          <span style={{ color: page.borderStrong }}>/</span>
-          <span style={{ color: page.ink, fontWeight: 600 }}>Leaderboard</span>
-        </div>
-
-        <h1
-          style={{
-            margin: 0,
-            fontFamily: typeTokens.sans,
-            fontWeight: 600,
-            fontSize: 26,
-            letterSpacing: '-0.6px',
-            color: page.ink,
-            lineHeight: 1.1,
-          }}
-        >
-          ELO Leaderboard
-        </h1>
+        <VisuallyHidden>
+          <h1>ELO Leaderboard</h1>
+        </VisuallyHidden>
 
         <p
           style={{
-            margin: '6px 0 0',
+            margin: 0,
             fontSize: 13,
             color: page.inkSoft,
             fontWeight: 400,

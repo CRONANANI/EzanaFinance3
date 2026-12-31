@@ -24,6 +24,7 @@ import { SettingsLedger } from '@/components/settings/ledger/SettingsLedger';
 import SectionBoundary from '@/components/errors/SectionBoundary';
 import './settings.css';
 import './settings-partner.css';
+import { VisuallyHidden } from '@/components/ds';
 
 /* The account settings panels all live in one ~1644-line client module
    (SettingsPanels.jsx). Only the active tab's panel ever renders, so we defer
@@ -434,10 +435,9 @@ function SettingsInner() {
 
       <div className="settings-layout">
         <aside className="settings-sidebar">
-          <div className="settings-sidebar-header">
-            <h1 className="settings-title">Settings</h1>
-            <p className="settings-subtitle">Manage your account and preferences</p>
-          </div>
+          <VisuallyHidden>
+            <h1>Settings</h1>
+          </VisuallyHidden>
           <nav className="settings-nav">
             {tabs.map((tab, i) => (
               <button

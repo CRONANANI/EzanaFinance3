@@ -839,6 +839,15 @@
   gap: 12px;
   font-size: 15px;
 }
+.mock-thesis-head__actions {
+  display: flex;
+  flex: none;
+  gap: 16px;
+}
+.mock-btn--danger,
+.mock-btn--danger:hover:not(:disabled) {
+  color: var(--negative);
+}
 .mock-thesis-dl {
   display: flex;
   flex-direction: column;

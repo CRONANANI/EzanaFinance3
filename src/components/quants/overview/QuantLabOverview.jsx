@@ -36,6 +36,7 @@ import {
   strategyType,
   ticks,
 } from './overview-math';
+import { VisuallyHidden } from '@/components/ds';
 
 const BASE = '/for-the-quants';
 const W = 600;
@@ -946,17 +947,15 @@ export function QuantLabOverview() {
       <header className="qlo-header">
         <div className="qlo-header-text">
           <div className="qlx-row">
-            <h1 className="qlo-h1">Quant Lab</h1>
+            <VisuallyHidden>
+              <h1>Quant Lab</h1>
+            </VisuallyHidden>
             {accessLabel && (
               <span className="qlx-tag qlx-tag--ok">
                 <i className="bi bi-check2-circle" aria-hidden /> {accessLabel}
               </span>
             )}
           </div>
-          <p className="qlx-sub">
-            Build, backtest and evaluate systematic investment strategies using Ezana&apos;s
-            quantitative research tools.
-          </p>
         </div>
         <div className="qlx-row qlo-header-actions">
           {state === 'ready' && strategies.length > 0 && (

@@ -15,6 +15,7 @@ import '../../../../app-legacy/pages/home-dashboard.css';
 import '../../../../app-legacy/components/learning/learning-opportunities.css';
 import './betting-markets.css';
 import TraderProfileModal from '@/components/polymarket/TraderProfileModal';
+import { VisuallyHidden } from '@/components/ds';
 
 const LEADER_ALL = [
   {
@@ -1058,25 +1059,9 @@ export default function BettingMarketsPage() {
         }}
       >
         <div>
-          <h1
-            style={{
-              fontSize: '1.125rem',
-              fontWeight: 700,
-              color: 'var(--bm-heading)',
-              margin: 0,
-            }}
-          >
-            Betting Markets
-          </h1>
-          <p
-            style={{
-              fontSize: '0.75rem',
-              color: 'var(--bm-muted)',
-              margin: '0.15rem 0 0',
-            }}
-          >
-            Prediction markets, sports odds &amp; EV analysis
-          </p>
+          <VisuallyHidden>
+            <h1>Betting Markets</h1>
+          </VisuallyHidden>
           {/* Nov 18: Ezana's own strategies with a checkable record. */}
           <Link
             href="/betting-markets/strategies"
@@ -1084,7 +1069,6 @@ export default function BettingMarketsPage() {
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              marginTop: 6,
               fontSize: '0.8125rem',
               fontWeight: 600,
               color: 'var(--emerald-text)',

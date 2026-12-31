@@ -105,10 +105,6 @@ export default function PartnerHomePage() {
           <h1 className="ptr-hero-title">
             {getGreeting()}, {displayName}
           </h1>
-          <p className="ptr-hero-sub">
-            Welcome to your Partner Hub. Manage your strategies, grow your audience, and track your
-            earnings.
-          </p>
           <div className="ptr-hero-stats">
             <div className="ptr-hero-stat">
               <span className="ptr-hero-stat-value">

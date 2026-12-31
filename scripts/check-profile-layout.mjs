@@ -24,16 +24,27 @@ test('cards: no outline or shadow', () => {
     assert.doesNotMatch(read(`${R}${f}.jsx`), /boxShadow|border: `1px/, f);
 });
 
-test('order: the member and achievements first, then six figures on one line', () => {
-  const own = page.slice(page.indexOf('function OwnProfile'));
-  assert.ok(own.indexOf('{header}') < own.indexOf('<OwnFigures'), 'header above the figures');
-  const figures = read(`${R}ProfileFigures.jsx`);
-  const body = figures.slice(
-    figures.indexOf('export function OwnFigures'),
-    figures.indexOf('export function MemberFigures'),
+test('order: the member and achievements first; your own profile has no row of figures', () => {
+  const own = page.slice(
+    page.indexOf('function OwnProfile'),
+    page.indexOf('function MemberProfile'),
   );
-  assert.equal((body.match(/<SummaryMetric\b(?!s)/g) || []).length, 6);
-  assert.match(body, /<SummaryMetrics label/);
+  assert.ok(own.indexOf('{header}') < own.indexOf('<Achievements'));
+  assert.doesNotMatch(own, /Figures/);
+  const figures = read(`${R}ProfileFigures.jsx`);
+  assert.equal((figures.match(/<SummaryMetric\b(?!s)/g) || []).length, 6, 'other members have six');
+  assert.match(css, /\.whoActions \{\s*margin-top: auto;/, 'the buttons end with the achievements');
+});
+
+test('activity: four figures in one row, then one row of lists with the recent posts', () => {
+  const act = read(`${R}ProfileActivity.jsx`);
+  for (const id of ['active-days', 'busiest-day', 'longest-streak', 'current-streak', 'breakdown'])
+    assert.match(act, new RegExp(`id="activity-${id}"`), id);
+  assert.match(act, /pact-grid--lists">\s*\{posts\}/);
+  assert.match(
+    read(`${R}profile-activity.css`),
+    /\.pact-grid \{[^}]*repeat\(4, minmax\(0, 1fr\)\)/,
+  );
 });
 
 test('figures come from the member, never from a fixed average or a drawn curve', () => {

@@ -1,28 +1,29 @@
 'use client';
 
 /**
- * Learning Center (Dec 28 2026), three columns on the dashboard kit
+ * Learning Center (Dec 31 2026), three columns on the dashboard kit
  * (docs/EZANA_BRANDING_GUIDE.md section 28). No page title: the page opens
  * with its controls.
  *
- *   Controls  the course search over the centre column; Saved courses and
- *             Resume learning over the right one. The left stays empty.
- *   Metrics   rating, tier, streak, badges and active tracks
- *   Left      your tracks
- *   Centre    rating history, then the active path: track, levels, courses
- *   Right     daily quest, your progress with the week, recommended
+ *   Controls  the course search from the left margin; Saved courses and
+ *             Resume learning over the right column
+ *   Top       rating history on the left. Beside it, to the right margin:
+ *             rating, tier, streak, badges and active tracks, and under them
+ *             your tracks in one row, then the daily quest
+ *   Below     the active path (track, levels, courses) across the first two
+ *             columns; your progress with the week and recommended beside it
  *
  * The document order is the phone order. The selected track is in the URL
  * (?track=stocks) and also becomes the user's main track, which the daily
  * quest and "Resume learning" follow. The page search covers the whole
- * catalogue; the filter in the course list covers the selected track, and
- * Saved covers every saved course so its count matches the header.
+ * catalogue and is the only search; Saved covers every saved course so its
+ * count matches the header.
  *
  * The same page serves retail, org and partner accounts. Master admin and
  * demo accounts can see sample content (useLearningHub), labelled as such.
  *
  * Council learning (Nov 2026): council members, once org loading has
- * finished, also get the "Council learning" band under the KPI strip
+ * finished, also get the "Council learning" band under the top row
  * (src/components/learning/council). Everyone else sees the hub unchanged;
  * the band's hook fetches nothing for them.
  */
@@ -94,7 +95,6 @@ export function LearningHub() {
   const [range, setRange] = useState('3M');
   const [savedOpen, setSavedOpen] = useState(false);
   const [level, setLevel] = useState(null);
-  const [query, setQuery] = useState('');
   const [savedOnly, setSavedOnly] = useState(false);
   const [notice, setNotice] = useState(null);
 
@@ -129,8 +129,7 @@ export function LearningHub() {
       sp.set('track', id);
       router.replace(`${pathname}?${sp.toString()}`, { scroll: false });
       if (id !== hub.mainTrack) hub.setMainTrack(id);
-      /* Choosing a track clears the list's filters and shows its path. */
-      setQuery('');
+      /* Choosing a track leaves the saved list and shows its path. */
       setSavedOnly(false);
     },
     [router, pathname, searchParams, hub],
@@ -146,7 +145,6 @@ export function LearningHub() {
 
   const showPath = useCallback(() => {
     setSavedOpen(false);
-    setQuery('');
     setSavedOnly(false);
     requestAnimationFrame(() => document.getElementById('lh-path')?.focus());
   }, []);
@@ -163,17 +161,12 @@ export function LearningHub() {
     () => ratingSeries(ratingData?.history || [], rating ?? 0, range),
     [ratingData, rating, range],
   );
-  const browsing = savedOnly || query.trim().length > 0;
   const rows = useMemo(
     () =>
-      browsing
-        ? catalogueRows(
-            { query, savedOnly, track: savedOnly ? null : trackId },
-            progressById,
-            bookmarked,
-          )
+      savedOnly
+        ? catalogueRows({ savedOnly }, progressById, bookmarked)
         : pathRows(trackId, shownLevel, progressById, bookmarked),
-    [browsing, query, savedOnly, trackId, shownLevel, progressById, bookmarked],
+    [savedOnly, trackId, shownLevel, progressById, bookmarked],
   );
   const counts = useMemo(() => levelCounts(trackId, progressById), [trackId, progressById]);
   const featured = useMemo(() => nextCourse(trackId, progressById), [trackId, progressById]);
@@ -212,7 +205,7 @@ export function LearningHub() {
   const offerBeginnerPath =
     coursesStatus === 'ready' &&
     stocksBronze.done < stocksBronze.total &&
-    !(trackId === 'stocks' && shownLevel === LEVELS[0].key && !browsing);
+    !(trackId === 'stocks' && shownLevel === LEVELS[0].key && !savedOnly);
   const openBeginnerPath = useCallback(() => {
     selectTrack('stocks');
     setLevel(LEVELS[0].key);
@@ -241,7 +234,6 @@ export function LearningHub() {
   );
 
   const savedCount = hub.bookmarksStatus === 'ready' ? hub.bookmarks.length : null;
-  const tracksRef = useStickyColumn();
   const sideRef = useStickyColumn();
 
   return (
@@ -264,6 +256,18 @@ export function LearningHub() {
           onSaved={() => setSavedOpen(true)}
         />
 
+        <RatingHistory
+          status={ratingStatus}
+          points={series}
+          range={range}
+          onRange={setRange}
+          rating={rating}
+          tier={tier}
+          next={next}
+          network={ratingData?.network}
+          onRetry={() => hub.retry('rating')}
+        />
+
         <KpiStrip
           ratingStatus={ratingStatus}
           rating={rating}
@@ -280,6 +284,25 @@ export function LearningHub() {
           onSample={hub.setSampleShown}
         />
 
+        <TracksCard
+          status={coursesStatus}
+          tracks={tracks}
+          selected={trackId}
+          onSelect={selectTrack}
+          onRetry={retryCourses}
+        />
+
+        <DailyQuest
+          status={hub.quest.status}
+          coursesStatus={coursesStatus}
+          featured={featured}
+          featuredResume={!!featured && progressById[featured.id]?.status === 'in_progress'}
+          tasks={hub.quest.data?.bonus || []}
+          resetsAt={hub.quest.data?.resets_at}
+          onRetry={() => hub.retry('quest')}
+          onBeginnerPath={offerBeginnerPath ? openBeginnerPath : null}
+        />
+
         {beginner?.band === 'beginner' ? (
           <div className="lh-band lh-beginner">
             <InvestingBasicsCard />
@@ -290,27 +313,7 @@ export function LearningHub() {
           <CouncilLearning council={council} pathCounts={pathCounts} onOpenLevel={openLevel} />
         ) : null}
 
-        <div className="lh-left" ref={tracksRef}>
-          <TracksCard
-            status={coursesStatus}
-            tracks={tracks}
-            selected={trackId}
-            onSelect={selectTrack}
-            onRetry={retryCourses}
-          />
-        </div>
         <div className="lh-centre">
-          <RatingHistory
-            status={ratingStatus}
-            points={series}
-            range={range}
-            onRange={setRange}
-            rating={rating}
-            tier={tier}
-            next={next}
-            network={ratingData?.network}
-            onRetry={() => hub.retry('rating')}
-          />{' '}
           <ActivePath
             status={coursesStatus}
             trackId={trackId}
@@ -318,9 +321,6 @@ export function LearningHub() {
             current={cur}
             counts={counts}
             rows={rows}
-            browsing={browsing}
-            query={query}
-            onQuery={setQuery}
             savedOnly={savedOnly}
             onSavedOnly={setSavedOnly}
             savedCount={savedCount}
@@ -328,7 +328,6 @@ export function LearningHub() {
             trackTotal={stats.total}
             onLevel={(l) => {
               setLevel(l);
-              setQuery('');
               setSavedOnly(false);
             }}
             onBookmark={toggleBookmark}
@@ -336,16 +335,6 @@ export function LearningHub() {
           />
         </div>
         <div className="lh-right" ref={sideRef}>
-          <DailyQuest
-            status={hub.quest.status}
-            coursesStatus={coursesStatus}
-            featured={featured}
-            featuredResume={!!featured && progressById[featured.id]?.status === 'in_progress'}
-            tasks={hub.quest.data?.bonus || []}
-            resetsAt={hub.quest.data?.resets_at}
-            onRetry={() => hub.retry('quest')}
-            onBeginnerPath={offerBeginnerPath ? openBeginnerPath : null}
-          />{' '}
           <ProgressCard
             status={coursesStatus}
             trackId={trackId}
@@ -356,7 +345,7 @@ export function LearningHub() {
             streak={streak}
             onRetryCourses={retryCourses}
             onRetryStreak={() => hub.retry('streak')}
-          />{' '}
+          />
           <RecommendedCard status={coursesStatus} courses={recos} onRetry={retryCourses} />
         </div>
       </div>

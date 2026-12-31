@@ -187,7 +187,7 @@ export function PostsCard({ userId, isOwn }) {
       .eq('user_id', userId)
       .is('parent_post_id', null)
       .order('created_at', { ascending: false })
-      .limit(4)
+      .limit(5)
       .then(({ data, error }) => {
         if (live) setState({ status: error ? 'error' : 'ready', posts: data || [] });
       });

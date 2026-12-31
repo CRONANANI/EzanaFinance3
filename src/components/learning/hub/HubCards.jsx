@@ -513,7 +513,7 @@ export function RatingHistory({
 
   return (
     <Card
-      className={k.chartHost}
+      className={cx(k.chartHost, 'lh-rating')}
       title="Rating history"
       titleExtra={<span className={k.count}>(LearningELO)</span>}
       tools={
@@ -700,9 +700,6 @@ export function ActivePath({
   current,
   counts,
   rows,
-  browsing,
-  query,
-  onQuery,
   savedOnly,
   onSavedOnly,
   savedCount,
@@ -722,10 +719,10 @@ export function ActivePath({
         ? 'Every course in this track is complete.'
         : `You are working in the ${levelName(current)}. Every course is open.`;
   const c = counts[level];
-  const heading = savedOnly ? 'Saved courses' : browsing ? trackName(trackId) : levelName(level);
-  const tally = !browsing
+  const heading = savedOnly ? 'Saved courses' : levelName(level);
+  const tally = !savedOnly
     ? `${fmtInt(c.done)} of ${fmtInt(c.total)} complete`
-    : `${fmtInt(rows.length)} ${rows.length === 1 ? 'course' : 'courses'}${savedOnly ? ' across all tracks' : ''}`;
+    : `${fmtInt(rows.length)} ${rows.length === 1 ? 'course' : 'courses'} across all tracks`;
 
   return (
     <section
@@ -760,7 +757,7 @@ export function ActivePath({
           words
           large
           label="Course level"
-          value={browsing ? null : level}
+          value={savedOnly ? null : level}
           onChange={onLevel}
           options={LEVELS.map((l) => ({
             value: l.key,
@@ -783,33 +780,20 @@ export function ActivePath({
         title={heading}
         titleExtra={
           ready ? (
-            <span className="lh-list__tally" role={browsing ? 'status' : undefined}>
+            <span className="lh-list__tally" role={savedOnly ? 'status' : undefined}>
               {tally}
             </span>
           ) : null
         }
         tools={
-          <>
-            <label className="lh-find">
-              <i className="bi bi-search" aria-hidden="true" />
-              <span className="lh-sr">Filter this track by title or description</span>
-              <input
-                type="search"
-                placeholder="Filter courses by title or description"
-                value={query}
-                onChange={(e) => onQuery(e.target.value)}
-                autoComplete="off"
-              />
-            </label>
-            <ActionButton
-              size="sm"
-              icon={savedOnly ? 'bi-bookmark-fill' : 'bi-bookmark'}
-              aria-pressed={savedOnly}
-              onClick={() => onSavedOnly(!savedOnly)}
-            >
-              Saved{savedCount != null ? ` (${fmtInt(savedCount)})` : ''}
-            </ActionButton>
-          </>
+          <ActionButton
+            size="sm"
+            icon={savedOnly ? 'bi-bookmark-fill' : 'bi-bookmark'}
+            aria-pressed={savedOnly}
+            onClick={() => onSavedOnly(!savedOnly)}
+          >
+            Saved{savedCount != null ? ` (${fmtInt(savedCount)})` : ''}
+          </ActionButton>
         }
       >
         {status === 'loading' ? (
@@ -818,19 +802,8 @@ export function ActivePath({
           <SectionError onRetry={onRetry}>Your courses could not load.</SectionError>
         ) : rows.length === 0 ? (
           <p className="lh-empty">
-            {savedOnly && !query.trim()
-              ? 'No saved courses yet. Save a course with its bookmark.'
-              : savedOnly
-                ? 'No saved courses match this filter.'
-                : `No courses in ${trackName(trackId)} match this filter.`}{' '}
-            <button
-              type="button"
-              className="lh-textact"
-              onClick={() => {
-                onQuery('');
-                onSavedOnly(false);
-              }}
-            >
+            No saved courses yet. Save a course with its bookmark.{' '}
+            <button type="button" className="lh-textact" onClick={() => onSavedOnly(false)}>
               Show the active path
             </button>
           </p>
@@ -841,7 +814,7 @@ export function ActivePath({
                 key={r.id}
                 r={r}
                 showTrack={savedOnly}
-                showLevel={browsing}
+                showLevel={savedOnly}
                 onBookmark={onBookmark}
               />
             ))}

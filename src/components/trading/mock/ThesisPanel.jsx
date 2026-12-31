@@ -446,21 +446,26 @@ export function ThesisPanel({
               <>
                 <div className="mock-thesis-head">
                   <span className="mock-strong">{active.name}</span>
-                  <Dropdown
-                    align="right"
-                    trigger={
-                      <span className="mock-icon-btn" aria-label={`Actions for ${active.name}`}>
-                        <i className="bi bi-three-dots" aria-hidden="true" />
-                      </span>
-                    }
-                  >
-                    <MenuItem icon="bi-pencil" onClick={() => onEdit(active)}>
-                      Edit thesis
-                    </MenuItem>
-                    <MenuItem icon="bi-trash" danger onClick={() => onDelete(active)}>
-                      Delete thesis
-                    </MenuItem>
-                  </Dropdown>
+                  <div className="mock-thesis-head__actions">
+                    <button
+                      type="button"
+                      data-native-button
+                      className="mock-btn mock-btn--sm"
+                      aria-label={`Edit ${active.name}`}
+                      onClick={() => onEdit(active)}
+                    >
+                      <i className="bi bi-pencil" aria-hidden="true" /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      data-native-button
+                      className="mock-btn mock-btn--sm mock-btn--danger"
+                      aria-label={`Delete ${active.name}`}
+                      onClick={() => onDelete(active)}
+                    >
+                      <i className="bi bi-trash3" aria-hidden="true" /> Delete
+                    </button>
+                  </div>
                 </div>
                 {strip ? null : (
                   <button

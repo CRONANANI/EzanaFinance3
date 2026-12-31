@@ -84,7 +84,16 @@ function resolveExchange(result) {
   return 'NASDAQ';
 }
 
-export function NewWatchlistDialog({ open, onOpenChange, onCreated, createList, addItem }) {
+/** `initialName` and `initialKind` start the dialog from a suggested list. */
+export function NewWatchlistDialog({
+  open,
+  onOpenChange,
+  onCreated,
+  createList,
+  addItem,
+  initialName = '',
+  initialKind = 'stock',
+}) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [color, setColor] = useState(PRESET_COLORS[5].id);
@@ -99,6 +108,12 @@ export function NewWatchlistDialog({ open, onOpenChange, onCreated, createList, 
   const dialogRef = useRef(null);
   const nameInputRef = useRef(null);
   const previouslyFocused = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setName(initialName);
+    setKind(initialKind);
+  }, [open, initialName, initialKind]);
 
   useEffect(() => {
     if (!open) return undefined;

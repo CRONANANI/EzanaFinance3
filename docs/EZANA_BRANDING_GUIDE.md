@@ -621,7 +621,7 @@ Cards follow section 4.1 here as everywhere: no outline, fill, shadow or glow, a
 | No company logos (11)              | Small issuer logos (28px, `AssetLogo`) beside a ticker in a holdings table, with a letter fallback. |
 | A donut's legend sits beneath (10) | The legend sits to the right when there is room.                                                    |
 
-Page headers carry function only: a small section label, a heading, one supporting line and the page's controls. **No decorative graphics in a dashboard header**: no mountains, financial landscapes, background charts or illustrations (owner's decision, Dec 27 2026). Real charts are not decoration.
+Pages have no header block (section 13, confirmed by the owner on December 31 2026): the first row is the page's controls or its first section. **No decorative graphics in a dashboard header**: no mountains, financial landscapes, background charts or illustrations (owner's decision, Dec 27 2026). Real charts are not decoration.
 
 Everything else in this guide still applies: no nested boxes, text-only tabs and period selectors, Bootstrap Icons, tokens only, no em dashes, no invented data.
 
@@ -649,7 +649,7 @@ Everything else in this guide still applies: no nested boxes, text-only tabs and
 | Rows for that chart    | `src/lib/home/comparison-rows.js` (every line rebased to 0% on one session)                                                     |
 | Legend that toggles    | `SeriesLegend` (`src/components/charts/`)                                                                                       |
 | Period selector        | `DateSelector` (`src/components/ui/`), with `disabledRanges` for ranges longer than the history                                 |
-| Header and metric band | `k.pageHead` with `k.pageActions`; `SummaryMetrics` for a full-width row of metrics                                             |
+| Metric band            | `SummaryMetrics` for a full-width row of metrics                                                                                |
 | Page search            | `SearchCombo` from the kit: the field, Cmd or Ctrl K, and a grouped result menu. The page supplies the results                  |
 | Donut and its legend   | `DonutLegend` (`src/components/charts/`), over `EzDonut`                                                                        |
 | Small line of closes   | `Sparkline` (`src/components/charts/`), in tables and in posts (`fluid`)                                                        |
@@ -691,7 +691,7 @@ Alternative Markets is the reference.
 
 The Watchlist is the reference.
 
-- Saved lists are a horizontal strip, never a sidebar. The strip scrolls, and past six lists a dropdown of all of them joins it. Rename, settings and delete live in one menu for the open list.
+- Saved lists are the board (`WatchlistBoard`): six columns, each a name over five rows with the rest scrolling inside it, a filter by kind of asset, and pages past six lists. Unused columns carry a suggested list. Rename, settings and delete live in one menu beside the open list's name. No row of overview figures.
 - One asset against a benchmark: both lines as percent from the first close of the range, with the real closes in the tooltip. Never two raw prices on one axis. No benchmark for crypto or commodities.
 - A list is not a portfolio: composition is a count of names, unclassified names are their own slice, and the card says so.
 - Quarterly filings carry their reporting period and "not current ownership".
@@ -701,7 +701,7 @@ The Watchlist is the reference.
 
 Community is the reference.
 
-- Three columns: the page's own navigation (about 17%), the feed (58%), discovery cards (25%), 32px apart. The header is three elements on the same columns: a compact heading, the search over the feed at its exact width, the actions. No tagline.
+- Three columns: the page's own navigation (about 17%), the feed (58%), discovery cards (25%), 32px apart. The first row is two elements on the same columns: the search from the left margin to the end of the feed, the actions. No tagline.
 - Page navigation is a list of links with an icon and a label, 40px tall. The current one has a light emerald wash with emerald text and carries `aria-current`. Below 1200px it becomes a strip above the feed.
 - Posts are divided by a hairline, not boxed. One post layout for every post type: byline, topic, title, preview, one line of financial context, attachments, then actions. Its height comes from its content. A compact chart sits beside the text and moves under it on phones.
 - Side columns use `useStickyColumn` (`src/hooks/`): a short column sticks under the top bar, a tall one scrolls until its last card is in view. Never a second scrollbar.
@@ -713,9 +713,9 @@ Community is the reference.
 
 The Learning Center is the reference.
 
-- A page with no title opens with its controls. The search, the actions and the workspace share **one grid**, so the search has exactly the width of the centre column. Never match it with margins. The `h1` stays for screen readers.
+- A page with no title opens with its controls. The search, the actions and the workspace share **one grid**, so the search ends where the second column ends. The rating history stands on the far left; the figures run beside it to the right margin, and the tracks are one row under them, up to the daily quest. Never match it with margins. The `h1` stays for screen readers.
 - A short row of metrics is `SummaryMetrics`, as on every other dashboard. See section 9 of the design system.
-- The page search covers everything on offer. A filter inside a list covers that list only, and its card says how many match.
+- The page search covers everything on offer and is the only search on the page.
 - A rating that moves only when something happens is a **stepped** line (`stepAfter`), with the shared grid, gradient, tooltip, period selector and end tag (`EndTag`). Never smooth it and never fill gaps.
 - Structured rows use fixed columns for figures and status, and the text column takes the rest. In a narrow column the figures move under the title (a container query, not a window width).
 - Rating tiers say "tier", course levels say "level".

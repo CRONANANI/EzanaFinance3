@@ -8,6 +8,7 @@ import { CreatorVideoStudio } from '@/components/learning/video/CreatorVideoStud
 import { PartnerPreviewEmpty } from '@/components/partner/PartnerPreviewEmpty';
 import '../partner.css';
 import '../ezana-echo/echo-publish.css';
+import { VisuallyHidden } from '@/components/ds';
 
 /* QA PAR-12: course authoring is not built yet. The old sample courses,
    revenue, ratings, reviews and their dead Create/Edit/Continue buttons are
@@ -58,7 +59,9 @@ export default function PartnerLearningPage() {
   return (
     <div className="ptr-page">
       <div className="ptr-page-header">
-        <h1 className="ptr-page-title">Creator Studio</h1>
+        <VisuallyHidden>
+          <h1>Creator Studio</h1>
+        </VisuallyHidden>
         <div className="ptr-page-header-right">
           <div className="ptr-tab-group" role="tablist" aria-label="Creator Studio sections">
             {[

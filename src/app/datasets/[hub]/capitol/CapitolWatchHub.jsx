@@ -35,6 +35,7 @@ import Leaderboard from './Leaderboard';
 import Portfolio from './Portfolio';
 import StateMap from './StateMap';
 import './capitol-hub.css';
+import { VisuallyHidden } from '@/components/ds';
 
 /* ── modules ──────────────────────────────────────────────────────────── */
 
@@ -140,16 +141,9 @@ async function DatasetTileAsync({ item, index }) {
 
 export default function CapitolWatchHub({ dimension }) {
   const intro = (
-    <>
-      <p className="cwh-eyebrow">
-        <i className={`bi ${dimension.biIcon}`} aria-hidden="true" /> DATASETS · CAPITOL WATCH
-      </p>
-      <h1 className="cwh-title">{dimension.label}</h1>
-      <p className="cwh-purpose">
-        What Congress is doing with money right now: trades, committees, campaign cash, lobbying and
-        the contracts that follow.
-      </p>
-    </>
+    <VisuallyHidden>
+      <h1>{dimension.label}</h1>
+    </VisuallyHidden>
   );
 
   /* The canvas registry, in default (member) order. `w` is the default column
