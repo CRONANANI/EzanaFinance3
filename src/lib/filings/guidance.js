@@ -281,7 +281,17 @@ export function readGuidance(text, { currency = 'USD' } = {}) {
       } else if (/\b(?:basis points|bps)\b/i.test(piece) && !/%|percent/.test(piece)) return;
       if (!v || !plausible({ ...m, unit }, v)) return;
       const period = p || under?.period || null;
-      const why = !period ? 'no_period' : found.length > 3 ? 'many_metrics' : null;
+      const said = basisOf(piece) || basisOf(s.slice(0, at)) || under?.basis || null;
+      /* "GAAP and non-GAAP gross margin" with one figure: which of the two it is, the sentence does
+         not say. It is kept with its sentence, and nothing uses it. */
+      const one = said === 'both' ? null : said;
+      const why = !period
+        ? 'no_period'
+        : found.length > 3
+          ? 'many_metrics'
+          : said === 'both'
+            ? 'two_bases'
+            : null;
       push({
         metric: m.id,
         unit,
@@ -290,7 +300,7 @@ export function readGuidance(text, { currency = 'USD' } = {}) {
         point: v.point,
         growth,
         period,
-        basis: basisOf(piece) || basisOf(s.slice(0, at)) || under?.basis || null,
+        basis: one,
         resolved: !why,
         why,
         quote: s,

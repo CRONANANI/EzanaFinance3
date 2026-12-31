@@ -124,3 +124,16 @@ const cachedSearch = unstable_cache(loadSearch, ['titans-insider-search-v1'], CA
 export function searchInsider({ ticker, insider }) {
   return ticker ? cachedSearch('ticker', ticker) : cachedSearch('insider', insider || '');
 }
+
+/** The day of the oldest form stored: how far back a search can look. */
+async function loadSince() {
+  if (!supa()) return null;
+  const { data, error } = await getAdminClient()
+    .from('sec_insider_transactions')
+    .select('filed_at')
+    .order('filed_at', { ascending: true })
+    .limit(1);
+  if (error) throw new Error(error.message);
+  return data?.[0]?.filed_at || null;
+}
+export const getInsiderSince = unstable_cache(loadSince, ['titans-insider-since-v1'], CACHE);

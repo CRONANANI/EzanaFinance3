@@ -410,12 +410,29 @@ export function Governance({ g, move }) {
       </Rows>
       <FeedbackReview f={g.feedback} move={move} />
       <h2 className="scle-h2">Research data</h2>
-      <Rows head={['Dataset', 'State', 'Newest']} empty="It could not be read.">
+      <p className="scle-note">
+        The state is what a reader can rely on. Collection is whether its jobs work. A source that
+        publishes months later is late by design, and a job without its key is waiting, not broken.
+      </p>
+      <Rows
+        head={['Dataset', 'State', 'Newest', 'Collection', 'Last good run']}
+        empty="It could not be read."
+      >
         {(g.readiness?.datasets || []).map((d) => (
           <TR key={d.id}>
             <TD>{d.label || d.id}</TD>
             <TD className="scle-small">{d.says}</TD>
             <TD className="scle-small">{d.latest || 'none'}</TD>
+            <TD className="scle-small">
+              {d.health?.says || NOT}
+              {(d.health?.jobs || []).map((j) => (
+                <div key={j.job}>
+                  {j.job}: {words(j.state)}
+                  {j.note ? `. ${j.note}` : ''}
+                </div>
+              ))}
+            </TD>
+            <TD className="scle-small">{d.health?.lastSuccess?.slice(0, 10) || 'none'}</TD>
           </TR>
         ))}
       </Rows>

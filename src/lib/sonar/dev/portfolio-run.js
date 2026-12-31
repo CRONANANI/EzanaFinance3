@@ -50,6 +50,7 @@ export function syntheticExtra(acc) {
       thesis: acc.thesis || null,
       contracts: acc.contracts || { contracts: [], revenue: {}, year: 2026 },
       congress: acc.congress || { trades: [], since: '2025-12-26' },
+      insiders: acc.insiders || { trades: [], since: '2025-12-26' },
       disclosures: acc.disclosures || null,
       closed: acc.closed || [],
     },

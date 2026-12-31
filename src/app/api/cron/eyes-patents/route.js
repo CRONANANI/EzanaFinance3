@@ -14,6 +14,13 @@ export const maxDuration = 300;
 
 async function run(request) {
   const started = Date.now();
+  /* Without its free key this job cannot run. That is a setting, not a fault (readiness/health.js). */
+  if (!process.env.PATENTSVIEW_API_KEY)
+    return NextResponse.json({
+      ok: true,
+      skipped: true,
+      reason: 'not configured: PATENTSVIEW_API_KEY',
+    });
   try {
     const result = await ingestPatents(getAdminClient());
     revalidateTag('eyes');

@@ -63,6 +63,8 @@ export const SOURCE_LABELS = {
   insider_trades: 'Insider trades (SEC Form 4)',
   country_rankings: 'Global Empire Rankings',
   property_market: 'Commercial property, United States',
+  consumer_spending: 'Consumer spending, United States',
+  legislation: 'Bills and committee meetings',
   contracts_history: 'Federal contract obligations',
   institutional_13f: '13F institutional holdings',
   sec_filings: 'SEC filings',

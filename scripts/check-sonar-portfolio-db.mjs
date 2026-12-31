@@ -72,6 +72,7 @@ create table if not exists public.sec_etf_holdings (series_id text, report_date 
   pct_value numeric, asset_category text, country text);
 create table if not exists public.company_contract_history (ticker text, awarding_agency text,
   total_amount numeric, award_count int, fiscal_year int);
+create table if not exists public.sec_insider_transactions (issuer_ticker text, table_kind text, transaction_code text, reporter_cik text, transaction_date date, filed_at timestamptz, value_usd numeric);
 create table if not exists public.congress_trades (ticker text, type text, bioguide_id text, transaction_date date);
 alter table public.sonar_research_runs add column if not exists org_id uuid;
 alter table public.sec_fundamentals add column if not exists value numeric, add column if not exists period_end date,

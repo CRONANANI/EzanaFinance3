@@ -73,6 +73,7 @@ export const COVERED_BY_EXISTING = {
   'executive-compensation': 'R executive_pay',
   'etf-holdings': 'R fund_holdings',
   'commercial-real-estate': 'R property_market',
+  'alternative?dataset=spending': 'R consumer_spending',
   'global-empire-lighthouse': 'R country_rankings',
   'crowd-forecasts': 'R crowd_forecasts',
 };
@@ -85,12 +86,6 @@ export const COVERED_BY_EXISTING = {
  */
 export const EXCLUDED = {
   'night-lights': 'The table is empty: the ingest has not stored a reading yet.',
-  /* Consumer Spending Trends (/datasets/alternative?dataset=spending; the coverage check
-     keys datasets by their menu link). Census retail sales rows land in
-     macro_series_values, so macro_series_latest has them, but the Sonar macro catalogue
-     has no retail-sales family, so no answer cites them yet. */
-  'alternative?dataset=spending':
-    'Census retail sales stored in macro_series_values; no Sonar macro catalogue family yet, adapter tracked.',
 };
 
 /**

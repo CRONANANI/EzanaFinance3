@@ -38,7 +38,7 @@ import { rebalance, shock } from './rebalance.js';
 import { factorExposure, macroSensitivity } from './regress.js';
 import { SCENARIO, analysesFor, asksForChange } from './scenarios.js';
 import { sharedExposures } from './exposures.js';
-import { congressActivity, contractExposure } from './shared.js';
+import { congressActivity, contractExposure, insiderActivity } from './shared.js';
 import {
   attachCandidates,
   destinationOf,
@@ -168,7 +168,7 @@ const STRATEGY_SCENARIOS = ['diversification', 'construction', 'strategy_history
  *   access: { risk: boolean } whether the plan includes holdings-level risk (Quant Lab)
  *   previous: { focus, strategies, objectives, bookKey } from the caller's last portfolio answer
  *   extra: what run-core loaded for this question: { funds, sectorOf, homeOf, dividends,
- *     riskFree, macro, thesis, contracts, congress, stocks, consolidated }
+ *     riskFree, macro, thesis, contracts, congress, insiders, stocks, consolidated }
  */
 export function prepare(input) {
   const { question, book, closes, access = { risk: false }, extra = {} } = input;
@@ -731,6 +731,13 @@ export function buildPortfolioAnswer(input) {
       ? congressActivity({ positions, ...extra.congress })
       : { status: 'none', failed: true, reason: 'the disclosures could not be read' }
     : null;
+  const insiders = needs.has('insiders')
+    ? extra.insiders?.closed
+      ? { status: 'none', closed: true, reason: 'trades by insiders are not in your plan' }
+      : extra.insiders
+        ? insiderActivity({ positions, ...extra.insiders })
+        : { status: 'none', failed: true, reason: 'the insider forms could not be read' }
+    : null;
 
   /* Past betas times one market fall, for today's weights and each option. Arithmetic on the
      replay above, not a second simulation; asked for only by questions about diversifying. */
@@ -845,6 +852,7 @@ export function buildPortfolioAnswer(input) {
     contracts,
     exposures,
     congress,
+    insiders,
     book: {
       ...wBook,
       invested: val.aligned ? snap.invested : null,
@@ -936,6 +944,7 @@ function answersIt(p, primary) {
     contracts: p.contracts,
     shared_exposure: p.exposures,
     congress: p.congress,
+    insiders: p.insiders,
     addition: p.screen || { status: p.upgrade ? 'plan' : 'none' },
     strategy_history: p.comparison,
     risk_adjusted: p.study?.adjusted || { status: 'none' },
@@ -1459,6 +1468,12 @@ function evidenceFor(p, val, extra) {
     add('P17', 'Customer and export statements in the companies’ own filings', 'Ezana dataset');
   if (p.congress?.status === 'ok')
     add('P15', `Disclosed congressional trades since ${day(p.congress.since)}`, 'Ezana dataset');
+  if (p.insiders?.status === 'ok')
+    add(
+      'P18',
+      `Open-market trades by insiders filed since ${day(p.insiders.since)}`,
+      'Ezana dataset',
+    );
   return e;
 }
 

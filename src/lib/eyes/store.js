@@ -162,6 +162,13 @@ async function loadCre() {
 }
 export const getCre = unstable_cache(loadCre, ['eyes-cre-v1'], CACHE);
 
+/** Household credit, saving and income, for Sonar beside retail sales. No page of its own. */
+async function loadHouseholds() {
+  const series = await seriesFor(getAdminClient(), 'consumer', isoDaysAgo(1100));
+  return { series, through: maxDate(...series.map((s) => s.lastDate)) };
+}
+export const getHouseholds = unstable_cache(loadHouseholds, ['eyes-households-v1'], CACHE);
+
 /* ── Patent Activity ─────────────────────────────────────────────────── */
 
 export const CPC_SECTIONS = {

@@ -554,6 +554,38 @@ export const RESEARCH_CAPABILITIES = [
     context: ['corporate_events'],
     gap: 'A price on thin trading is not a probability anyone has checked.',
   }),
+  /* Dec 31 2026: recognised by rule for the same reason. */
+  C('insider_trading', 'Trades by company insiders', 'ownership', [], {
+    byRule: true,
+    establishes: 'What officers and directors bought and sold on the market',
+    entities: ['company', 'officer or director'],
+    required: ['insider_trades'],
+    context: ['corporate_events'],
+    gap: 'Whether a sale was on a trading plan is not stored.',
+  }),
+  C('executive_compensation', 'Executive pay', 'leadership', [], {
+    byRule: true,
+    establishes: 'What the chief executive was paid, and the return to shareholders beside it',
+    required: ['executive_pay'],
+    context: ['company_financials'],
+    gap: 'The targets behind the pay are not stored.',
+  }),
+  C('large_stakes', 'Holders of more than 5%', 'ownership', [], {
+    byRule: true,
+    establishes: 'Who filed as a holder of more than 5%, and the purpose they stated',
+    entities: ['company', 'investor'],
+    required: ['activist_stakes'],
+    context: ['corporate_events'],
+    gap: 'The first day above 5% can be days before the filing.',
+  }),
+  C('fund_exposure', 'Funds that hold a company', 'ownership', [], {
+    byRule: true,
+    establishes: 'Which tracked funds hold a company, and at what weight',
+    entities: ['company', 'fund'],
+    required: ['fund_holdings'],
+    context: ['holder_positioning'],
+    gap: 'Only the funds tracked, from reports up to two months old.',
+  }),
   /* Phase VII: links between datasets (cross/themes.js). Each is found from the capabilities a question was read
      to need, so these have no description of their own to match. */
   FWD(
@@ -619,9 +651,12 @@ export const RESEARCH_CAPABILITIES = [
     'cross_consumer',
     ['public_attention', 'company_financials'],
     {
-      context: ['macro_series'],
-      calculates: ['page views and sales, each against a year before'],
-      gap: 'Only companies with a reviewed article.',
+      context: ['macro_series', 'consumer_spending'],
+      calculates: [
+        'page views and sales, each against a year before',
+        'company sales beside all US stores of its kind',
+      ],
+      gap: 'Page views need a reviewed article, and store sales an industry code for a kind of store.',
     },
   ),
   FWD(
@@ -635,6 +670,45 @@ export const RESEARCH_CAPABILITIES = [
       gap: 'A market price is an opinion on that market’s terms.',
     },
   ),
+  FWD(
+    'link_insider',
+    'Trades by company insiders, events and results',
+    'ownership',
+    'cross_insider',
+    ['insider_trades', 'corporate_events', 'company_financials'],
+    {
+      calculates: ['returns against the market from the first session after a filing'],
+      gap: 'Forms are stored from September 2026 only, so few companies have enough for a test.',
+    },
+  ),
+  FWD(
+    'link_pay',
+    'Executive pay, profit and shareholder return',
+    'leadership',
+    'cross_pay',
+    ['executive_pay', 'company_financials'],
+    {
+      context: ['corporate_events'],
+      calculates: ['pay by year beside net income and shareholder return'],
+      gap: 'Five years at most, and not the targets behind the pay.',
+    },
+  ),
+  FWD(
+    'link_activist',
+    'Large holders and what the company did next',
+    'ownership',
+    'cross_activist',
+    ['activist_stakes', 'corporate_events', 'company_financials'],
+    {
+      calculates: ['return against the market since the first Schedule 13D on file'],
+      gap: 'What a holder asked for in private is not known.',
+    },
+  ),
+  FWD('link_funds', 'Funds that hold the company', 'ownership', 'cross_funds', ['fund_holdings'], {
+    context: ['holder_positioning'],
+    calculates: ['the effect of a move in the shares on each fund'],
+    gap: 'Only the funds tracked, from reports up to two months old.',
+  }),
   /* Phase VII-B: research on a group of companies (universe/). Read in batches, so they plan no source of their own. */
   FWD(
     'universe_comparison',

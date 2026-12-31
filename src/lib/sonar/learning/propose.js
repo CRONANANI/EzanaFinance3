@@ -48,6 +48,34 @@ const TRY = {
     'Name this gap in the plan and look for the evidence that closes it',
     'More rounds within the same limit',
   ),
+  stale_evidence: T(
+    'State the date of the evidence first, and prefer a newer source where one is read',
+    'An older record that is still the right one could be passed over',
+  ),
+  duplicate_evidence: T(
+    'Give both records the origin they share, so they count once',
+    'Two separate records could be taken for one',
+  ),
+  unsupported_exposure: T(
+    'Say a company is exposed only where its own filing or a dated record says so',
+    'Real exposure that nobody filed would go unsaid',
+  ),
+  missing_materiality: T(
+    'Set the figure beside revenue, profit or the size of the position',
+    'More figures in a short answer',
+  ),
+  misleading_number: T(
+    'Give the base, the period and the usual range beside the figure',
+    'Longer sentences',
+  ),
+  wrong_period: T(
+    'Read the period in the question first, then the conversation, then the page',
+    'A follow-up that meant the earlier period could move',
+  ),
+  carried_context: T(
+    'Drop a company, period or filter from before when the question names its own',
+    'A follow-up that relied on it could lose it',
+  ),
   incompatible_figures: T(
     'Check periods and units before the two figures are set side by side',
     'Useful comparisons could be held back',

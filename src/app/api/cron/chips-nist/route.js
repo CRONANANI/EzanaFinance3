@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { fetchNistPages } from '@/lib/ingest/chips/nist';
-import { bustIndustryCache, finishRun, startRun, upsertAndMatch } from '@/lib/ingest/chips/persist';
+import { bustIndustryCache, upsertAndMatch } from '@/lib/ingest/chips/persist';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
 
 /**
@@ -17,24 +17,20 @@ export const maxDuration = 300;
 
 async function run(request) {
   const admin = getAdminClient();
-  const runId = await startRun(admin, 'chips_nist');
   try {
     const { entries, pages, robots } = await fetchNistPages();
     if (robots === 'disallowed') {
-      await finishRun(admin, runId, { status: 'failed', error: 'robots' });
       return NextResponse.json({ ok: false, error: 'robots' });
     }
     const ctx = await upsertAndMatch(admin, entries);
-    await finishRun(admin, runId, { status: 'ok', ...ctx });
     bustIndustryCache('semiconductors');
-    return NextResponse.json({ ok: true, pages, ...ctx });
+    return NextResponse.json({ ok: true, pages, ...ctx, errors: ctx.errors.slice(0, 10) });
   } catch (e) {
-    await finishRun(admin, runId, {
-      status: 'failed',
-      error: String(e?.message || e).slice(0, 500),
-    });
     console.error('[cron/chips-nist] failed:', e?.message);
-    return NextResponse.json({ ok: false, error: 'ingest failed' }, { status: 502 });
+    return NextResponse.json(
+      { ok: false, error: String(e?.message || e).slice(0, 300) },
+      { status: 502 },
+    );
   }
 }
 

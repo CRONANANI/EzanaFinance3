@@ -86,6 +86,7 @@ const PORTFOLIO_TITLE = {
   thesis: 'Against your thesis',
   contracts: 'Government spending exposure',
   congress: 'Congressional trading in your holdings',
+  insiders: 'Trades by insiders of your companies',
   overview: 'Portfolio overview',
 };
 /* Questions whose first picture is how much of the money sits in one place. */

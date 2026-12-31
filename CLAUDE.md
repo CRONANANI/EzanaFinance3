@@ -135,6 +135,31 @@ Sonar responses must be designed as adaptive financial intelligence interfaces r
   (`src/lib/sonar/engine/sources-live.js` reads the page's own loader), a cue, a gate, a freshness record
   and a line in `src/lib/sonar/sources/registry.js`. If its table is empty, the registry says that.
 
+## Datasets and research relationships (permanent, December 31, 2026)
+
+- **A page that shows data is not an integrated dataset.** From the start a new one needs: a job that reports what it could not
+  read, its history, a contract in `src/lib/sonar/readiness/contracts.js` (freshness, delay, point in time), its source on every
+  figure, a gate, one loader that page and research share, a cue by meaning, a method, its limits, and the datasets it could be
+  joined with.
+- **A job says what kind of trouble it is in.** Without its key it returns `skipped` with `not configured: <KEY>`; a retired one
+  is listed in `readiness/health.js`; a row a table refuses is reported and does not lose the rest. A constraint is never
+  loosened to make a job pass. A run that ended is not a dataset that is whole: look at the rows.
+- **A relationship is supported only when it runs.** An entry in a registry is not one. It needs a purpose, an entity match, dates
+  that line up, a calculation, a least amount of evidence, limits, the gates of every dataset in it and a figure contract
+  (`src/lib/sonar/cross/`: `themes.js`, `observations.js`, `study.js`). Two datasets with one ticker are not a relationship, and
+  how many there are is not a measure of anything. What cannot be supported is written down with what is missing.
+- **Evidence keeps its kind:** observed, calculated, exposure, association, mechanism, hypothesis, hypothetical, documented cause.
+  Two records of one origin are one. No answer sounds surer than its evidence.
+- **Four dates are never swapped:** when it happened, when it was published, when anyone could read it, when Ezana stored it. A
+  disclosure is not live activity, a missing value is not zero, and part of a dataset is not all of it.
+- **Questions are read by meaning.** A new capability joins the composable reading (`capabilities/`, `semantic/`), with no handler
+  for one example question. For the period, the question wins, then the conversation, then the page, then the default. "Last week"
+  (it ended) and "the past week" (seven days back) are two periods.
+- **Records being public does not open what Ezana makes of them.** A combined result keeps the strictest gate of what it rests on,
+  in an answer, in a public link and in evidence recalled from earlier research.
+- **Get more from data already here before paying for more.** A new source is weighed by its research value, coverage,
+  reliability, the joins it allows, work and cost.
+
 ## Sonar white identity (permanent)
 
 - Sonar is permanently white in light and dark accounts: every Sonar surface root carries

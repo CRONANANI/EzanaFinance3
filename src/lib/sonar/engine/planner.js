@@ -43,12 +43,15 @@ export const SOURCE_DATASET = {
   campaign_finance: 'congress',
   ipo_filings: 'ipo-filings',
   /* Dec 31 2026: company filings and forecasts carry the gate of the dataset beside them. Ship
-     traffic, conflict records, country rankings and property series are public statistics. */
+     traffic, conflict records, country rankings, property series and
+     consumer spending are public statistics. */
   crowd_forecasts: 'prediction-markets',
   fund_holdings: 'sec-filings',
   executive_pay: 'sec-filings',
   activist_stakes: 'sec-filings',
   insider_trades: 'insider-buys',
+  /* Bills and hearings belong to the congressional family, as campaign finance does. */
+  legislation: 'congress',
   /* Dec 27 2026: the richer readers of an investment memo read the same datasets, so they carry
      the same gate. Without it a memo showed what a report on the same plan did not. */
   contracts_profile: 'gov-contracts',
@@ -185,6 +188,8 @@ export function paramsFor(source, resolution, spec) {
     case 'shipping_activity':
     case 'crowd_forecasts':
     case 'property_market':
+    case 'consumer_spending':
+    case 'legislation':
       return { query: spec.rawQuery || spec.question || '' };
     case 'armed_conflict':
     case 'country_rankings':

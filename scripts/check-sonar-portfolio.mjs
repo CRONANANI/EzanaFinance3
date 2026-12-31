@@ -377,6 +377,7 @@ const SAMPLES = {
   overview: 'Tell me about my portfolio',
   contracts: 'How exposed is my portfolio to government spending?',
   congress: 'Has Congress been trading my holdings?',
+  insiders: 'Have insiders at companies I own bought?',
   shared_exposure: 'Which of my holdings share the same customers?',
   risk_adjusted: 'What is the Sharpe ratio of my portfolio?',
   addition: 'Which investments would add different economic exposures to my portfolio?',
@@ -762,6 +763,7 @@ test('an answer that cannot be given says so, says why, and does not change the 
     ['What is the Sharpe ratio of my portfolio?', ['riskFree'], /cannot be calculated/],
     ['How international are my holdings?', ['homeOf', 'funds'], /cannot be shown/],
     ['Has Congress been trading my holdings?', ['congress'], /could not be checked/],
+    ['Have insiders at companies I own bought?', ['insiders'], /could not be checked/],
     ['How exposed is my portfolio to government spending?', ['contracts'], /could not be checked/],
     ['Does my portfolio fit my thesis?', ['thesis'], /No thesis is recorded/],
   ];
@@ -1387,6 +1389,34 @@ test('Congress: only trades in the holdings, as counts', () => {
     null,
     'someone else’s portfolio',
   );
+});
+
+test('insiders: purchases lead, one trade filed twice is one, and only what is held counts', () => {
+  const a = REFERENCE();
+  const t = (ticker, code, who, value) => ({ ticker, code, who, date: '2026-11-03', value });
+  a.insiders = {
+    since: '2026-09-30',
+    trades: [
+      t('TKA', 'P', '1', 5e5),
+      t('TKA', 'P', '1', 5e5),
+      t('TKA', 'P', '2', 1e5),
+      t('TKB', 'S', '3', 9e6),
+      t('ZZZ', 'P', '4', 1e9),
+      t('TKA', 'A', '5', 1e9),
+    ],
+  };
+  const p = ask('Have insiders at companies I own bought?', a);
+  assert.match(p.headline, /bought shares in 1 of your holdings/);
+  assert.deepEqual(
+    p.insiders.rows.map((r) => [r.ticker, r.buyers, r.bought, r.sold]),
+    [
+      ['TKA', 2, 6e5, 0],
+      ['TKB', 0, 0, 9e6],
+    ],
+  );
+  assert.match(p.summary.join(' '), /a sale alone says little/);
+  a.insiders = { closed: true };
+  assert.match(ask('Have insiders at companies I own bought?', a).headline, /not in your plan/);
 });
 
 test('thesis: checked against what was written, and each option says if it breaks it', () => {

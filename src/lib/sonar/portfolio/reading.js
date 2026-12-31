@@ -30,6 +30,7 @@ export const OBJECTIVE_OF = {
   contracts: 'portfolio_exposure',
   shared_exposure: 'portfolio_exposure',
   congress: 'portfolio_exposure',
+  insiders: 'portfolio_exposure',
   income: 'portfolio_income',
   liquidity: 'portfolio_income',
   rebalancing: 'portfolio_change',

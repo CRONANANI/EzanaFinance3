@@ -340,6 +340,25 @@ export const CAPABILITIES = {
     semantics: 'the country as a whole, not a city or a building',
     freshDays: 200,
   },
+  consumer_spending: {
+    kind: 'engine',
+    engineSources: ['consumer_spending'],
+    tables: ['macro_series_values', 'eyes_series', 'eyes_series_obs'],
+    label: 'US retail sales by kind of store, household credit, saving and income',
+    period: 'monthly; household series weekly, monthly or quarterly',
+    semantics:
+      'sales are seasonally adjusted and before inflation; stores as a whole, not one company',
+    freshDays: 75,
+  },
+  legislation_records: {
+    kind: 'engine',
+    engineSources: ['legislation'],
+    tables: ['congress_bills', 'congress_meetings'],
+    label: 'Recently updated bills and committee meetings',
+    period: 'the day of the latest action or of the meeting',
+    semantics: 'the bills Congress updated most recently, not every bill',
+    freshDays: 30,
+  },
   crowd_forecasts: {
     kind: 'engine',
     engineSources: ['crowd_forecasts'],

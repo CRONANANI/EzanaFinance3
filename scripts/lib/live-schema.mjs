@@ -36,6 +36,10 @@ alter table public.lobbying_client_tickers enable row level security;
 create policy "public read lct" on public.lobbying_client_tickers for select using (true);
 revoke insert, update, delete on public.lobbying_client_tickers from anon, authenticated;
 grant select on public.lobbying_client_tickers to anon, authenticated;
+create table public.industry_companies (id uuid primary key default gen_random_uuid(), company_name text, ticker text);
+create table public.industry_facilities (id uuid primary key default gen_random_uuid());
+create table public.industry_metrics (id uuid primary key default gen_random_uuid());
+create table public.industry_risks (id uuid primary key default gen_random_uuid());
 create table if not exists public.sec_fundamentals (id bigint generated always as identity primary key,
   ticker text, cik text, entity_name text);
 ${['plaid_accounts', 'plaid_holdings', 'plaid_transactions']

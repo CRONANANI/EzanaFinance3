@@ -86,6 +86,8 @@ const TABLES = {
   insider_trades: 'Form 4 transactions',
   country_rankings: 'published country scores',
   property_market: 'seven US property series',
+  consumer_spending: 'Census retail sales since 1992',
+  legislation: 'recently updated bills and committee meetings',
   /* Read through a filing summary since Dec 27 2026; checked against production by query. */
   lobbying_company: 'lobbying filing summary',
   lobbying_leaders: 'lobbying filing summary',

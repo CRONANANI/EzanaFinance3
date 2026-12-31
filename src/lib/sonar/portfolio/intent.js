@@ -20,7 +20,7 @@ import { isPeriod, readPeriod } from './period.js';
 
 /* "my portfolio", "our fund's holdings", "the holdings I own", "my technology exposure" */
 const OWN =
-  /\b(my|our)\b(?:\s+\w+){0,3}?\s+(portfolio|holdings?|positions?|allocation|investments|stocks|account|fund|exposure|dependence|diversification)\b|\b(stocks|shares|funds|holdings) (that )?I (own|hold)\b|\bwhat I (own|hold)\b|\b(am|are) (I|we)\b.{0,30}\b(exposed|concentrated|diversified|overweight|underweight|hedged)\b/i;
+  /\b(my|our)\b(?:\s+\w+){0,3}?\s+(portfolio|holdings?|positions?|allocation|investments|stocks|companies|account|fund|exposure|dependence|diversification)\b|\b(stocks|shares|funds|holdings|companies|names) (that )?I (own|hold)\b|\bwhat I (own|hold)\b|\b(am|are) (I|we)\b.{0,30}\b(exposed|concentrated|diversified|overweight|underweight|hedged)\b/i;
 /* A pointer that only means something with a selection on the page. */
 const POINTER =
   /\b(this|these|the|here)\b(?:\s+\w+){0,2}?\s*(portfolio|holdings?|positions?|allocation|benchmark|chart|fund)\b|\b(diversif\w+|rebalanc\w+|stress[- ]?test) (this|it|these)\b/i;

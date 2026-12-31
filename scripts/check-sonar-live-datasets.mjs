@@ -30,6 +30,8 @@ const LIVE = [
   'insider_trades',
   'country_rankings',
   'property_market',
+  'consumer_spending',
+  'legislation',
 ];
 const plan = (q, entitledDatasets = ALL_DATASET_IDS) => {
   const u = understandDeterministic(q);
@@ -54,6 +56,8 @@ test('each dataset is planned for its own questions, without its name', () => {
     insider_trades: ['Are insiders buying NVIDIA?', 'What were the largest insider sales?'],
     country_rankings: ['Which countries rank highest on innovation?'],
     property_market: ['How is commercial real estate doing?'],
+    consumer_spending: ['Are consumers cutting back?', 'How are retail sales doing?'],
+    legislation: ['What bills about semiconductors are moving through Congress?'],
   }))
     for (const q of qs) assert.ok(plan(q).includes(source), `${q}: ${plan(q)}`);
 });
@@ -87,6 +91,7 @@ test('every source has a contract, a gate decision, a label, a scope and a fresh
     activist_stakes: 'sec-filings',
     fund_holdings: 'sec-filings',
     crowd_forecasts: 'prediction-markets',
+    legislation: 'congress',
   }))
     assert.equal(SOURCE_DATASET[s], gate);
   assert.ok(!plan('Are insiders buying NVIDIA?', ['echo']).includes('insider_trades'));

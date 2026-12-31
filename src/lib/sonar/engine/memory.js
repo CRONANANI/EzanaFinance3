@@ -24,8 +24,14 @@ const MAX_RECALL = 6;
 export const subjectKey = (subject) =>
   subject ? `${subject.kind}:${String(subject.id).toLowerCase()}` : null;
 
-/** Candidate historical evidence for a subject. */
-export async function recallEvidence(admin, { subject, scope = {}, now = new Date() }) {
+/**
+ * Candidate historical evidence for a subject.
+ * @param {(source: string) => boolean} q.may  whether this run may read a source. Without an answer, nothing is.
+ */
+export async function recallEvidence(
+  admin,
+  { subject, scope = {}, now = new Date(), may = () => false },
+) {
   const key = subjectKey(subject);
   if (!admin || !key) return [];
   const since = new Date(now.getTime() - MAX_AGE_DAYS * 864e5).toISOString();
@@ -44,7 +50,9 @@ export async function recallEvidence(admin, { subject, scope = {}, now = new Dat
   if (error || !data?.length) return [];
   /* Checked again on the way out: a shared row whose source is not public, or whose provenance
      says otherwise, is left where it is and never used. */
-  const usable = data.filter((r) => r.scope !== 'public' || isSharedRow(r));
+  const usable = data.filter(
+    (r) => may(r.evidence?.source) && (r.scope !== 'public' || isSharedRow(r)),
+  );
   return usable.map((r) => ({
     ...toEvidence(
       { ...r.evidence, title: `${r.evidence.title} (from prior research)` },

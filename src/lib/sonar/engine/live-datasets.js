@@ -1,7 +1,7 @@
 /**
  * Live datasets that had a page and no way into a research answer (Dec 31 2026): ship traffic,
  * armed conflict, crowd forecasts, fund holdings, executive pay, activist stakes, insider trades,
- * country rankings and commercial property. Each builder turns what the page's own loader returns
+ * country rankings, commercial property, consumer spending and legislation. Each builder turns what the page's own loader returns
  * into evidence for one question. No ingestion, no model, and no figure the page could not show:
  * every number is read or summed here, with its period and what it does not cover in the text.
  *
@@ -264,6 +264,52 @@ export function crowdEvidence(rows, question = '', { limit = 6 } = {}) {
   }));
 }
 
+/** The words that make an event what it is. Its numbers count: 2026 and 2027 are two events. */
+const eventWords = (q) =>
+  new Set(
+    norm(q)
+      .trim()
+      .split(' ')
+      .filter((w) => /\d/.test(w) || (w.length > 1 && !STOP.has(w))),
+  );
+export function sameEvent(a, b) {
+  const [x, y] = [eventWords(a.question), eventWords(b.question)];
+  const nums = (s) =>
+    [...s]
+      .filter((w) => /\d/.test(w))
+      .sort()
+      .join(' ');
+  if (x.size < 2 || y.size < 2 || nums(x) !== nums(y)) return false;
+  if (a.ends && b.ends && Math.abs(Date.parse(a.ends) - Date.parse(b.ends)) > 45 * 86400000)
+    return false;
+  const both = [...x].filter((w) => y.has(w)).length;
+  return both / (x.size + y.size - both) >= 0.7;
+}
+/** One event that both a crowd and a market put a number on. Only a close match of the words is one. */
+export function crowdBesideMarkets(rows, markets) {
+  const out = [];
+  for (const r of rows || []) {
+    const m = (markets || []).find(
+      (x) =>
+        ok(x.probability) &&
+        sameEvent(
+          { question: r.question, ends: r.close_date },
+          { question: x.question, ends: x.end_date },
+        ),
+    );
+    if (!m || !ok(r.probability)) continue;
+    const [c, k] = [Number(r.probability) * 100, Number(m.probability) * 100];
+    out.push(
+      item(
+        `Crowd and market on one event: ${r.question}`,
+        `The play-money crowd gave ${c.toFixed(0)}% on ${day(r.indexed_at)}, the market “${m.question}” ${k.toFixed(0)}% on ${day(m.indexed_at)}, ${Math.abs(c - k).toFixed(0)} points apart. Matched by their words and closing dates. Their terms can differ, and neither number is established as right.`,
+        { date: day(r.indexed_at), period: day(r.indexed_at), url: m.link || null },
+      ),
+    );
+  }
+  return out.slice(0, 2);
+}
+
 /* ── fund holdings ──────────────────────────────────────────────────── */
 
 const FUND_NOTE =
@@ -443,7 +489,15 @@ export function stakeEvidence(rows, { tickers = [], question = '' } = {}) {
 
 const INSIDER_NOTE =
   'Open-market purchases and sales reported on Form 4, due within two business days. Many sales follow plans set months ahead, so a sale alone is not a view on the shares.';
-export function insiderEvidence({ overview = null, rows = [], ticker = null, question = '' } = {}) {
+export function insiderEvidence({
+  overview = null,
+  rows = [],
+  ticker = null,
+  question = '',
+  since = null,
+} = {}) {
+  /* The forms stored do not reach back a year yet, and an answer may not say that they do. */
+  const span0 = since ? `the forms filed since ${day(since)}` : 'the forms read';
   if (ticker) {
     const own = rows.filter((r) => ['P', 'S'].includes(r.code) && !r.derivative && r.date);
     if (!own.length)
@@ -451,8 +505,8 @@ export function insiderEvidence({ overview = null, rows = [], ticker = null, que
         ? [
             item(
               `Insider trades: ${ticker}`,
-              `No open-market purchase or sale by an insider of ${ticker} is on file for the last 12 months; the ${rows.length} reported transactions are awards, exercises, gifts or tax payments. ${INSIDER_NOTE}`,
-              { date: rows[0].date, period: 'Last 12 months', entities: [ticker] },
+              `No open-market purchase or sale by an insider of ${ticker} is in ${span0}; the ${rows.length} reported transactions are awards, exercises, gifts or tax payments. ${INSIDER_NOTE}`,
+              { date: rows[0].date, period: span0, entities: [ticker] },
             ),
           ]
         : [];
@@ -467,9 +521,7 @@ export function insiderEvidence({ overview = null, rows = [], ticker = null, que
     const [b, s] = [side('P'), side('S')];
     /* The loader stops at 500 rows; past that a total is of the newest ones. */
     const span =
-      rows.length >= 500
-        ? `the ${own.length} newest trades, from ${own.at(-1).date}`
-        : 'the last 12 months';
+      rows.length >= 500 ? `the ${own.length} newest trades, from ${own.at(-1).date}` : span0;
     return [
       item(
         `Insider purchases and sales: ${ticker}`,
@@ -645,3 +697,219 @@ export function propertyEvidence(d) {
     })
     .filter(Boolean);
 }
+
+/* ── consumer spending ──────────────────────────────────────────────── */
+
+const RETAIL = [
+  ['44X72', 'Total retail and food services', null],
+  ['441', 'Motor vehicle and parts dealers', /\b(cars?|autos?|vehicles?|dealers?)\b/i],
+  ['442', 'Furniture and home furnishings stores', /\b(furniture|furnishings?)\b/i],
+  ['443', 'Electronics and appliance stores', /\b(electronics?|appliances?)\b/i],
+  [
+    '444',
+    'Building material and garden stores',
+    /\b(home improvement|building materials?|garden|diy)\b/i,
+  ],
+  ['445', 'Food and beverage stores', /\b(grocer\w*|supermarkets?|food stores?)\b/i],
+  ['446', 'Health and personal care stores', /\b(pharmac\w*|drug ?stores?|personal care)\b/i],
+  ['447', 'Gasoline stations', /\b(gasoline|fuel|gas stations?|petrol)\b/i],
+  ['448', 'Clothing stores', /\b(cloth\w*|apparel|fashion)\b/i],
+  [
+    '452',
+    'General merchandise stores',
+    /\b(general merchandise|department stores?|discount stores?|warehouse clubs?)\b/i,
+  ],
+  ['454', 'Nonstore retailers', /\b(online|e-?commerce|nonstore)\b/i],
+  ['722', 'Restaurants and bars', /\b(restaurants?|dining|eating out|bars)\b/i],
+];
+const HOUSEHOLD = {
+  DRCCLACBS: ['Credit card delinquency rate at banks', 'percent'],
+  CCLACBW027SBOG: ['Credit card loans at US banks', 'usd', 1e9],
+  PSAVERT: ['Personal saving rate', 'percent'],
+  DSPIC96: ['Disposable income after inflation, annual rate', 'usd', 1e9],
+  PCEC96: ['Consumer spending after inflation, annual rate', 'usd', 1e9],
+  TDSP: ['Household debt payments, share of disposable income', 'percent'],
+};
+const RETAIL_NOTE =
+  'Seasonally adjusted and before inflation, so a rise in prices counts as a rise in sales. The newest month is an advance estimate and is revised. United States stores as a whole, not one company.';
+const at12 = (pts, last) => {
+  const from = `${Number(last.period.slice(0, 4)) - 1}${last.period.slice(4)}`;
+  return pts.find((p) => p.period === from);
+};
+/**
+ * @param {object} d  getConsumerSpending(): monthly retail sales in USD millions
+ * @param {object} h  getHouseholds(): household series
+ */
+export function consumerEvidence(d, h, question = '') {
+  const rows = RETAIL.map(([code, label, re]) => {
+    const pts = (d?.series?.[code] || []).filter((p) => ok(p.value));
+    const last = pts.at(-1);
+    const before = pts.at(-2);
+    const year = last ? at12(pts, last) : null;
+    return last
+      ? {
+          code,
+          label,
+          named: Boolean(re?.test(question)),
+          last,
+          change: year ? (last.value / year.value - 1) * 100 : null,
+          month: before ? (last.value / before.value - 1) * 100 : null,
+        }
+      : null;
+  }).filter(Boolean);
+  const out = [];
+  const say = (r) =>
+    `${r.label}: ${usd(r.last.value * 1e6)} in ${r.last.period}${ok(r.change) ? `, ${pct(r.change)} on a year earlier` : ''}`;
+  const total = rows.find((r) => r.code === '44X72');
+  if (total) {
+    const cpi = (d.cpi || []).filter((p) => ok(p.value));
+    const c = cpi.find((p) => p.period === total.last.period);
+    const was = c ? at12(cpi, c) : null;
+    const prices = was
+      ? ` Consumer prices changed by ${pct((c.value / was.value - 1) * 100)} over the same year.`
+      : '';
+    out.push(
+      item(
+        'Retail and restaurant sales, United States',
+        `${say(total)}${ok(total.month) ? `, ${pct(total.month)} on the month before` : ''}.${prices} ${RETAIL_NOTE}`,
+        { date: `${total.last.period}-01`, period: total.last.period },
+      ),
+    );
+  }
+  for (const r of rows.filter((x) => x.named).slice(0, 3))
+    out.push(
+      item(`Retail sales: ${r.label}`, `${say(r)}. ${RETAIL_NOTE}`, {
+        date: `${r.last.period}-01`,
+        period: r.last.period,
+      }),
+    );
+  /* One month for every bar. A category published later would not be comparable. */
+  const same = rows
+    .filter((r) => r.code !== '44X72' && ok(r.change) && r.last.period === total?.last.period)
+    .sort(by((r) => r.change));
+  if (same.length > 1)
+    out.push(
+      item(
+        'Retail sales by kind of store, change on a year earlier',
+        `${total.last.period}: ${same.map((r) => `${r.label} ${pct(r.change)}`).join('; ')}. ${RETAIL_NOTE}`,
+        {
+          date: `${total.last.period}-01`,
+          period: total.last.period,
+          ...ranking(
+            'retail_change',
+            'Retail sales, change on a year earlier',
+            'percent',
+            same.map((r) => ({ label: r.label, value: r.change })),
+            {
+              period: total.last.period,
+              source: 'US Census Bureau',
+              method: 'seasonally adjusted monthly sales against the same month a year earlier',
+            },
+          ),
+        },
+      ),
+    );
+  const series = new Map((h?.series || []).map((s) => [s.id, s]));
+  for (const [id, [label, kind, scale]] of Object.entries(HOUSEHOLD)) {
+    const pts = (series.get(id)?.points || []).filter((p) => ok(p.value));
+    const last = pts.at(-1);
+    if (!last) continue;
+    const from = yearBefore(last.date);
+    const prior = pts.findLast?.(
+      (p) => p.date <= from && Date.parse(from) - Date.parse(p.date) <= 10 * 86400000,
+    );
+    const is = (p) => (kind === 'usd' ? usd(p.value * scale) : `${one(p.value)}%`);
+    out.push(
+      item(
+        label,
+        `${label}: ${is(last)} at ${last.date}${prior ? (kind === 'usd' ? `, ${pct((last.value / prior.value - 1) * 100)} against a year earlier` : `, against ${is(prior)} a year earlier`) : ''}. United States households as a whole.`,
+        { date: last.date, period: last.date },
+      ),
+    );
+  }
+  return out.slice(0, 9);
+}
+
+/* ── legislation ────────────────────────────────────────────────────── */
+
+const ASIDE = new Set(
+  'the and for are what which who when where how why does did has have was were with about from that this these those into any new bill bills act acts law laws legislation congress congressional house senate committee committees hearing hearings meeting meetings pass passed passing passes vote votes voting recent recently latest upcoming scheduled week month today moving move through pending being introduced currently right now there their they will would could affect affecting impact stage status happening going track most out would schedule'.split(
+    ' ',
+  ),
+);
+const stem = (w) => (w.length > 4 ? w.replace(/(ies|es|s)$/, '') : w);
+const topicOf = (q) => [
+  ...new Set(
+    norm(q)
+      .trim()
+      .split(' ')
+      .filter((w) => w.length > 2 && !ASIDE.has(w) && !/^\d+$/.test(w))
+      .map(stem),
+  ),
+];
+const BILL = { hr: 'H.R.', s: 'S.', hres: 'H.Res.', sres: 'S.Res.', hjres: 'H.J.Res.', sjres: 'S.J.Res.', hconres: 'H.Con.Res.', sconres: 'S.Con.Res.' }; // prettier-ignore
+const billName = (b) => `${BILL[b.type] || String(b.type || '').toUpperCase()} ${b.number}`;
+/**
+ * @param {{ bills: object[], meetings: object[] }} d
+ * A bill's own words only. The passage estimate stored beside a bill is a model's and is not evidence.
+ */
+export function legislationEvidence(d, question = '', { now = new Date() } = {}) {
+  const bills = (d?.bills || []).filter((b) => b.title && b.latest_action_date);
+  const meetings = (d?.meetings || []).filter((m) => m.title && m.meeting_date);
+  const words = topicOf(question);
+  const fits = (text) => {
+    const t = norm(text);
+    return words.filter((w) => t.includes(` ${w}`)).length;
+  };
+  const pick = (rows, textOf, dateOf) => {
+    const newest = [...rows].sort((a, b) => String(dateOf(b)).localeCompare(String(dateOf(a))));
+    if (!words.length) return newest;
+    const hit = newest.map((r) => [r, fits(textOf(r))]).filter(([, n]) => n > 0);
+    const best = Math.max(0, ...hit.map(([, n]) => n));
+    return hit.filter(([, n]) => n === best).map(([r]) => r);
+  };
+  const cover = `From the ${int(bills.length)} recently updated bills Ezana holds, not every bill.`;
+  const out = [];
+  const mine = pick(
+    bills,
+    (b) => `${b.title} ${b.policy_area || ''}`,
+    (b) => b.latest_action_date,
+  );
+  for (const b of mine.slice(0, 5))
+    out.push({
+      ...item(
+        `${billName(b)}: ${String(b.title).slice(0, 140)}`,
+        `${billName(b)}, ${b.title}.${b.policy_area ? ` Subject: ${b.policy_area}.` : ''}${b.introduced_date ? ` Introduced ${b.introduced_date}.` : ''} Latest action, ${b.latest_action_date}: ${b.latest_action_text || 'not stated'}. ${cover}`,
+        {
+          date: b.latest_action_date,
+          period: b.latest_action_date,
+          url: billUrl(b),
+          entities: [billName(b)],
+        },
+      ),
+      kind: 'record',
+    });
+  const wants = /\b(hearings?|meetings?|mark-?ups?|testif\w*|committees?)\b/i.test(question);
+  const today = now.toISOString().slice(0, 10);
+  const held = pick(
+    meetings,
+    (m) => `${m.title} ${m.committee || ''}`,
+    (m) => m.meeting_date,
+  );
+  if (wants || (words.length && held.length))
+    for (const m of held.slice(0, wants ? 5 : 2))
+      out.push({
+        ...item(
+          `Committee meeting: ${String(m.title).slice(0, 140)}`,
+          `${m.meeting_date > today ? 'Scheduled for' : 'Dated'} ${m.meeting_date}${m.committee ? `, ${m.committee}` : ''}${m.chamber ? ` (${m.chamber})` : ''}: ${m.title}. A meeting can be moved or called off after this was read.`,
+          { date: m.meeting_date, period: m.meeting_date },
+        ),
+        kind: 'record',
+      });
+  return out;
+}
+const SLUG = { hr: 'house-bill', s: 'senate-bill', hres: 'house-resolution', sres: 'senate-resolution', hjres: 'house-joint-resolution', sjres: 'senate-joint-resolution', hconres: 'house-concurrent-resolution', sconres: 'senate-concurrent-resolution' }; // prettier-ignore
+const billUrl = (b) =>
+  SLUG[b.type]
+    ? `https://www.congress.gov/bill/${b.congress}th-congress/${SLUG[b.type]}/${b.number}`
+    : null;

@@ -50,6 +50,7 @@ const primaryDocUrl = (cik, accessionNo) =>
 
 /** Latest NPORT-P for a series: { accessionNo, cik, filedAt, method } or null. */
 async function latestNport(fund, methods) {
+  let unanswered = null;
   try {
     const atom = await secFetchText(
       `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${fund.series_id}&type=NPORT-P&dateb=&owner=include&count=10&output=atom`,
@@ -59,10 +60,15 @@ async function latestNport(fund, methods) {
       methods.atom += 1;
       return { ...entries[0], cik: entries[0].cik || fund.filer_cik, method: 'atom' };
     }
-  } catch {
-    /* fall through to the trust's submissions */
+  } catch (e) {
+    /* The series index did not answer. The trust's newest filings may still hold it; if they do not,
+       that is an unanswered question and not "no filing". */
+    unanswered = e;
   }
-  if (!fund.filer_cik) return null;
+  if (!fund.filer_cik) {
+    if (unanswered) throw unanswered;
+    return null;
+  }
   const sub = await getSubmissions(fund.filer_cik);
   const r = sub?.filings?.recent || {};
   let probes = 0;
@@ -82,6 +88,7 @@ async function latestNport(fund, methods) {
       };
     }
   }
+  if (unanswered) throw unanswered;
   return null;
 }
 
@@ -153,7 +160,8 @@ async function run(request) {
   const { data: funds } = await admin
     .from('sec_etf_funds')
     .select('*')
-    .in('status', ['pending', 'ok', 'error'])
+    /* A fund without a filing is looked for again: it may file later, and an index can be incomplete. */
+    .in('status', ['pending', 'ok', 'error', 'no_nport'])
     .order('synced_at', { ascending: true });
 
   // ── 2. Find each fund's latest filing ───────────────────────────────────
@@ -164,6 +172,19 @@ async function run(request) {
       // eslint-disable-next-line no-await-in-loop
       const latest = await latestNport(f, methods);
       if (!latest) {
+        /* Holdings already stored stay in use with their own date. */
+        if (f.latest_accession) {
+          // eslint-disable-next-line no-await-in-loop
+          await admin
+            .from('sec_etf_funds')
+            .update({
+              status: 'ok',
+              status_detail: 'No newer filing found',
+              synced_at: new Date().toISOString(),
+            })
+            .eq('series_id', f.series_id);
+          continue;
+        }
         // eslint-disable-next-line no-await-in-loop
         await admin
           .from('sec_etf_funds')
@@ -197,7 +218,8 @@ async function run(request) {
         await admin
           .from('sec_etf_funds')
           .update({
-            status: 'error',
+            /* What is stored from an earlier filing is still that filing's. */
+            status: fund.report_date ? 'ok' : 'error',
             status_detail: 'Filing did not match this series',
             synced_at: now,
           })
@@ -209,9 +231,9 @@ async function run(request) {
         await admin
           .from('sec_etf_funds')
           .update({
-            status: 'error',
+            status: fund.report_date ? 'ok' : 'error',
             status_detail: 'Schedule of investments not public in the latest filing',
-            latest_accession: latest.accessionNo,
+            ...(fund.report_date ? {} : { latest_accession: latest.accessionNo }),
             synced_at: now,
           })
           .eq('series_id', fund.series_id);

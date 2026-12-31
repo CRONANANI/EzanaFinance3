@@ -736,6 +736,24 @@ const BLOCKS = {
       />
     ),
   },
+  insiders: {
+    title: 'Open-market trades by company insiders',
+    render: (p, full) => (
+      <Table
+        head={['Holding', 'Bought', 'Buyers', 'Sold', ...(full ? ['Sellers', 'Latest'] : [])]}
+        rows={p.insiders.rows
+          .slice(0, full ? 15 : 6)
+          .map((r) => [
+            r.ticker,
+            r.buyers ? money(r.bought) : 'none',
+            r.buyers,
+            r.sellers ? money(r.sold) : 'none',
+            ...(full ? [r.sellers, day(r.last)] : []),
+          ])}
+        caption={`Forms filed since ${day(p.insiders.since)}. Awards and tax payments are left out.`}
+      />
+    ),
+  },
 };
 
 /* ── the scenario builder ──────────────────────────────────────────────── */
@@ -1005,6 +1023,8 @@ function sizeOf(id, p) {
       return table(count(p.liquidity?.rows));
     case 'congress':
       return table(count(p.congress?.rows));
+    case 'insiders':
+      return table(count(p.insiders?.rows));
     case 'matrix':
     case 'fund_matrix':
       return [7, 6, 420];

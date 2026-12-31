@@ -45,7 +45,11 @@ async function run(request) {
     const latest = wrote.length ? await refreshLatest(admin) : 'skipped (no rows written)';
     const errors = results.flatMap((r) => (r.errors || []).map((e) => `${r.source}: ${e}`));
     return NextResponse.json({
-      ok: errors.length === 0,
+      /* Each source stands alone: one that refuses does not make the others' figures a failure. */
+      ok:
+        errors.length === 0 ||
+        wrote.length > 0 ||
+        results.some((r) => !r.skipped && !r.errors?.length),
       ran: results.filter((r) => !r.skipped).map((r) => r.source),
       rowsWritten: wrote.reduce((n, r) => n + r.rowsWritten, 0),
       duplicatesDropped: results.reduce((n, r) => n + (r.duplicatesDropped || 0), 0),

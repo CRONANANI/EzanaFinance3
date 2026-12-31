@@ -74,6 +74,28 @@ export const PAIRS = {
     window: 'A two-year election cycle beside calendar years; the years are stated.',
     never: 'Influence, or that the same organisations are behind both.',
   },
+  'insiders-results': {
+    label: 'Trades by insiders and reported results',
+    sources: ['insider_trades', 'company_financials'],
+    key: 'ticker of the issuer',
+    window:
+      'Trades filed within two business days, beside results that arrive weeks after a quarter.',
+    never: 'What an insider knew, or whether a sale was planned long before.',
+  },
+  'pay-results': {
+    label: 'Executive pay and reported results',
+    sources: ['executive_pay', 'company_financials'],
+    key: 'ticker, by fiscal year',
+    window: 'Both by the company’s fiscal year. Pay is public a few months later.',
+    never: 'Why the board set the amount. Total pay is an accounting value.',
+  },
+  'crowd-markets': {
+    label: 'Crowd forecasts and prediction markets',
+    sources: ['crowd_forecasts', 'prediction_markets'],
+    key: 'the same event, by the words of both questions and their closing dates',
+    window: 'Each as it stood when last read, on dates that are stated.',
+    never: 'Which of the two is right. Terms can differ, and one has no money at stake.',
+  },
   'commodity-portfolio': {
     label: 'Oil prices and the reader’s holdings',
     sources: ['portfolio:macro'],

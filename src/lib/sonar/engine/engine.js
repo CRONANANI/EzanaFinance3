@@ -1092,7 +1092,17 @@ export async function runResearch(query, opts = {}) {
     ? evidenceOverride.memory || []
     : fixed
       ? []
-      : await recallEvidence(admin, { subject: resolution.subject, scope, now }).catch(() => []);
+      : await recallEvidence(admin, {
+          subject: resolution.subject,
+          scope,
+          now,
+          /* The same rule as a source read now. */
+          may: (source) =>
+            (!entitledDatasets ||
+              !SOURCE_DATASET[source] ||
+              entitledDatasets.includes(SOURCE_DATASET[source])) &&
+            (!allowed || allowed.has(source)),
+        }).catch(() => []);
   const layout = {};
   const raw = [];
   const ctxBase = { admin, now };
@@ -1452,6 +1462,7 @@ export async function runResearch(query, opts = {}) {
           ticker: equityTicker,
           events: layout.corporateEvents?.events || [],
           awards: layout.contractsProfile?.awards || [],
+          quarters: layout.financials?.quarters || [],
         }),
         ...(crossRead?.topics
           ? {

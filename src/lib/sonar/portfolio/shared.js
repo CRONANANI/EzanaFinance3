@@ -81,3 +81,40 @@ export function congressActivity({ positions, trades = [], since }) {
     ? { status: 'ok', since, rows, none: [...held].filter((t) => !by.has(t)) }
     : { status: 'none', reason: 'no disclosed trades in these holdings', since };
 }
+
+/**
+ * Open-market trades by insiders of the companies held (Dec 31 2026). Awards, exercises and tax payments are
+ * left out before this. Purchases come first: a sale is often planned long before.
+ * @param {{ positions, trades: Array<{ ticker, code, who, date, value }>, since }} q  `since`: the first form read
+ */
+export function insiderActivity({ positions, trades = [], since }) {
+  const weight = new Map(positions.map((p) => [p.ticker, p.weight]));
+  const by = new Map();
+  const seen = new Set();
+  for (const t of trades) {
+    /* The same trade on an amended form is one trade. */
+    const key = [t.ticker, t.who, t.date, t.code, t.value].join('|');
+    if (!weight.has(t.ticker) || !['P', 'S'].includes(t.code) || seen.has(key)) continue;
+    seen.add(key);
+    const x = by.get(t.ticker) || {
+      ticker: t.ticker,
+      weight: weight.get(t.ticker) ?? null,
+      buyers: new Set(),
+      sellers: new Set(),
+      bought: 0,
+      sold: 0,
+      last: null,
+    };
+    const buy = t.code === 'P';
+    (buy ? x.buyers : x.sellers).add(t.who);
+    x[buy ? 'bought' : 'sold'] += Number(t.value) || 0;
+    if (!x.last || t.date > x.last) x.last = t.date;
+    by.set(t.ticker, x);
+  }
+  const rows = [...by.values()]
+    .map((x) => ({ ...x, buyers: x.buyers.size, sellers: x.sellers.size }))
+    .sort((a, b) => b.bought - a.bought || b.sold - a.sold);
+  return rows.length
+    ? { status: 'ok', since, rows, none: [...weight.keys()].filter((t) => !by.has(t)) }
+    : { status: 'none', reason: 'no open-market trade by an insider in these holdings', since };
+}

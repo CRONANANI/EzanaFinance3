@@ -37,6 +37,7 @@ export function metricsFor(p, d) {
       'geography',
       'contracts',
       'congress',
+      'insiders',
       'thesis',
       'macro',
       'etf_overlap',
@@ -701,6 +702,17 @@ function missing(p, d, id) {
       p.congress?.failed ? p.congress.reason : null,
       p.congress?.since
         ? `Checked from ${day(p.congress.since)}. Trades can be disclosed up to 45 days late.`
+        : null,
+    ],
+    insiders: [
+      p.insiders?.closed
+        ? 'Trades by insiders are not in your plan'
+        : p.insiders?.failed
+          ? 'Trades by insiders could not be checked'
+          : 'No open-market trade by an insider of these companies',
+      p.insiders?.failed ? p.insiders.reason : null,
+      p.insiders?.since
+        ? `Checked in the forms filed since ${day(p.insiders.since)}. Awards and tax payments are left out.`
         : null,
     ],
     addition: ['No addition could be tested', p.screen?.reason, null],
@@ -1369,6 +1381,24 @@ export function words(p, d, params, focus, intent) {
       out.push(
         'Members often use advisers and index-like accounts, so a trade is not a view on the company.',
       );
+      break;
+    }
+    case 'insiders': {
+      const c = p.insiders;
+      const bought = c.rows.filter((x) => x.buyers);
+      const sold = c.rows.filter((x) => x.sellers);
+      headline = bought.length
+        ? `Insiders bought shares in ${bought.length} of your holdings since ${day(c.since)}`
+        : `No insider bought shares in your holdings since ${day(c.since)}`;
+      if (bought.length)
+        out.push(
+          `${list(bought.slice(0, 3).map((x) => `${x.ticker}, ${usd(x.bought)} by ${x.buyers} ${x.buyers === 1 ? 'person' : 'people'}${x.weight != null ? ` (${pct(x.weight, 1)} of your holdings)` : ''}`))}.`,
+        );
+      if (sold.length)
+        out.push(
+          `Insiders sold in ${sold.length}: ${list(sold.slice(0, 3).map((x) => `${x.ticker}, ${usd(x.sold)}`))}. Many sales follow a plan set months before, so a sale alone says little.`,
+        );
+      if (c.none.length) out.push(`Nothing was reported for ${list(c.none.slice(0, 5))}.`);
       break;
     }
     default:

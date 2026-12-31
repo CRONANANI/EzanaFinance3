@@ -996,7 +996,7 @@ export function getFundHoldings(cik) {
    (activist-store imports this module's 13F helpers). */
 
 /* ── Titans Shadow steps 2 to 4 (each in its own module) ───────────── */
-export { getInsiderOverview, searchInsider } from './insider-store';
+export { getInsiderOverview, getInsiderSince, searchInsider } from './insider-store';
 export { getFundamentalsTable, getFundamentalsHistory } from './fundamentals-store';
 export { getExecCompTable, getExecCompHistory } from './exec-comp-store';
 export { getEtfFunds, getEtfFund, getEtfHolders, getEtfOverlap } from './etf-store';

@@ -30,6 +30,11 @@ const SETTLE = {
     'The company’s own account of what a rule stops it from selling, and of where it makes and buys.',
   cross_consumer: 'Two or more years of matching quarters, for several companies.',
   cross_events: 'A filing or an official decision.',
+  cross_insider:
+    'Several years of forms across many companies, with sales on a trading plan marked as such.',
+  cross_pay: 'More years, and the targets the board set beforehand.',
+  cross_activist: 'What the holder asked for and what the company agreed to, in their own filings.',
+  cross_funds: 'Each fund’s own statement of what it follows and why it holds the shares.',
 };
 
 export function crossStudy(
@@ -116,9 +121,13 @@ export function crossStudy(
 /** The figures that go with a link, or null. Only where the records hold them. */
 export function crossFigures(id, { panels, ticker, question = '' }) {
   if (id === 'cross_procurement') return commitments(panels, ticker, question);
-  if (id === 'cross_congress') return afterDisclosure(panels, ticker);
+  if (id === 'cross_congress')
+    return afterDisclosure(panels.congressEvents, 'congressEvents', ticker);
+  if (id === 'cross_insider') return afterDisclosure(panels.insider?.study, 'insider', ticker);
+  if (id === 'cross_pay') return payByYear(panels, ticker);
+  if (id === 'cross_funds') return fundMove(panels, ticker);
   if (id === 'cross_geography') return regionFall(panels, ticker);
-  if (id === 'cross_consumer') return attentionPath(panels, ticker);
+  if (id === 'cross_consumer') return attentionPath(panels, ticker) || retailPath(panels, ticker);
   return null;
 }
 
@@ -244,8 +253,7 @@ function commitments(p, ticker, question) {
   };
 }
 
-function afterDisclosure(p, ticker) {
-  const s = p.congressEvents;
+function afterDisclosure(s, panel, ticker) {
   const cells = ['purchases', 'sales'].flatMap((k) =>
     (s?.[k]?.horizons || []).filter((h) => h.n).map((h) => ({ k, h })),
   );
@@ -267,7 +275,7 @@ function afterDisclosure(p, ticker) {
         text: signed(x.h.average),
         unit: 'share',
         date: s.to,
-        panels: ['congressEvents'],
+        panels: [panel],
       }),
     ),
     table: {
@@ -301,7 +309,179 @@ function afterDisclosure(p, ticker) {
       'One company, chosen because it was asked about, so this is a description and no test of a rule.',
       'Prices are adjusted for splits and leave out dividends. Trading costs are not taken off.',
     ],
-    panels: ['congressEvents'],
+    panels: [panel],
+  };
+}
+
+/** Pay by year with what stood beside it. A year without a figure says so. */
+function payByYear(p, ticker) {
+  const s = p.pay;
+  if (!s || s.years.length < 2) return null;
+  const step = new Map(s.steps.map((x) => [x.year, x]));
+  return {
+    id: 'pay_and_results',
+    title: 'Chief executive pay beside profit and return',
+    status: 'ok',
+    entity: ticker,
+    says: `Total pay was ${money(s.latest.total)} in fiscal ${s.latest.fiscalYear}${step.get(s.latest.fiscalYear) ? `, ${signed(step.get(s.latest.fiscalYear).pay)} on the year before` : ''}.`,
+    horizon: 'as reported',
+    assumptions: [],
+    inputs: [],
+    outputs: s.years.map((y) =>
+      figure(`pay_${y.fiscalYear}`, y.total, 'observed', {
+        label: `Total pay, fiscal ${y.fiscalYear}`,
+        text: money(y.total),
+        unit: 'USD',
+        date: y.filedAt ? String(y.filedAt).slice(0, 10) : null,
+        panels: ['pay'],
+      }),
+    ),
+    table: {
+      corner: 'Fiscal year',
+      unit: 'As reported',
+      columns: [
+        { id: 'pay', label: 'Total pay', kind: 'observed' },
+        { id: 'income', label: 'Net income', kind: 'observed' },
+        { id: 'tsr', label: 'Shares, over the year', kind: 'observed' },
+        { id: 'peer', label: 'Peer group', kind: 'observed' },
+      ],
+      rows: s.years.map((y) => {
+        const d = step.get(y.fiscalYear);
+        const or = (v) => (ok(v) ? { text: signed(v), value: v } : { text: 'not stated' });
+        return {
+          id: `y${y.fiscalYear}`,
+          label: String(y.fiscalYear),
+          cells: [
+            { text: money(y.total), value: y.total },
+            ok(y.netIncome)
+              ? { text: money(y.netIncome), value: y.netIncome }
+              : { text: 'not stated' },
+            or(d?.shares),
+            or(d?.peers),
+          ],
+        };
+      }),
+    },
+    method:
+      'The company’s pay-versus-performance table. The return of one year is the value of $100 at its end over the value a year before.',
+    version: CROSS_VERSION,
+    limits: [
+      'Total pay is an accounting value, not money received.',
+      'The company chooses its own peer group.',
+    ],
+    panels: ['pay'],
+  };
+}
+
+/** What a move in one share does to each fund, at its reported weight and with everything else held. */
+function fundMove(p, ticker) {
+  const rows = (p.funds || []).filter((f) => f.pct > 0).slice(0, 6);
+  if (!rows.length) return null;
+  const cut = assume('others_change', -0.1, 'illustrative', {
+    as: 'share_fall',
+    label: 'Fall in the share price',
+    basis: 'the same for every fund',
+  });
+  return {
+    id: 'fund_exposure',
+    title: 'Funds with the largest weight, and a 10% fall in the shares',
+    status: 'ok',
+    entity: ticker,
+    says: `A 10% fall in the shares would take ${pct((rows[0].pct / 100) * 0.1, 2)} off ${rows[0].ticker}, with its other holdings unchanged.`,
+    horizon: 'one move',
+    assumptions: [cut],
+    inputs: rows.map((f) =>
+      figure(`weight_${f.ticker}`, f.pct / 100, 'observed', {
+        label: `Weight in ${f.ticker}`,
+        text: pct(f.pct / 100),
+        unit: 'share',
+        date: f.reportDate,
+        panels: ['funds'],
+      }),
+    ),
+    outputs: rows.map((f) =>
+      figure(`effect_${f.ticker}`, (f.pct / 100) * cut.value, 'hypothetical', {
+        label: `Change in ${f.ticker}`,
+        text: signed((f.pct / 100) * cut.value, 2),
+        unit: 'share',
+        horizon: 'one move',
+        assumptions: [cut.id],
+        panels: ['funds'],
+      }),
+    ),
+    table: {
+      corner: 'Fund',
+      columns: [
+        { id: 'weight', label: 'Weight', kind: 'observed' },
+        { id: 'effect', label: 'Change in the fund', kind: 'hypothetical' },
+      ],
+      rows: rows.map((f) => ({
+        id: f.ticker,
+        label: f.ticker,
+        cells: [
+          { text: pct(f.pct / 100), value: f.pct / 100, sub: f.reportDate },
+          { text: signed((f.pct / 100) * cut.value, 2), value: (f.pct / 100) * cut.value },
+        ],
+      })),
+    },
+    method: 'Reported weight x the assumed move.',
+    version: CROSS_VERSION,
+    limits: [
+      'Weights have moved since the report.',
+      'Other holdings often fall with it, which this leaves out.',
+    ],
+    panels: ['funds'],
+  };
+}
+
+/** Store sales beside the company’s own, where no page views are tied to it. */
+function retailPath(p, ticker) {
+  const k = p.retail;
+  if (!k || k.rows.length < 2) return null;
+  const rows = k.rows.slice(-8);
+  const last = rows.at(-1);
+  return {
+    id: 'retail_and_sales',
+    title: 'Company sales beside all US stores of its kind',
+    status: 'ok',
+    entity: ticker,
+    says: `In the quarter to ${last.end} the company’s revenue changed ${signed(last.company)} and sales of all US ${k.label} ${signed(last.category)}.`,
+    horizon: 'as reported',
+    assumptions: [],
+    inputs: [],
+    outputs: rows.map((r) =>
+      figure(`gap_${r.end}`, r.company - r.category, 'calculated', {
+        label: `Company less all stores, quarter to ${r.end}`,
+        text: signed(r.company - r.category),
+        unit: 'share',
+        date: r.end,
+        panels: ['retail', 'financials'],
+      }),
+    ),
+    table: {
+      corner: 'Quarter to',
+      unit: 'Against a year before',
+      columns: [
+        { id: 'company', label: 'Company revenue', kind: 'observed' },
+        { id: 'stores', label: 'All US stores', kind: 'observed' },
+      ],
+      rows: rows.map((r) => ({
+        id: r.end,
+        label: r.end,
+        cells: [
+          { text: signed(r.company), value: r.company },
+          { text: signed(r.category), value: r.category },
+        ],
+      })),
+    },
+    method:
+      'Growth on the same quarter a year before. Store sales are the three months nearest the company’s quarter, before inflation.',
+    version: CROSS_VERSION,
+    limits: [
+      'Company revenue includes other countries and other lines of business.',
+      'Growing faster than all stores is not the same as taking customers from them.',
+    ],
+    panels: ['retail', 'financials'],
   };
 }
 

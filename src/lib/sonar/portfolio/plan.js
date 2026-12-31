@@ -168,6 +168,13 @@ export const PORTFOLIO_TOOLS = Object.fromEntries(
       'nothing disclosed',
     ),
     T(
+      'insiders',
+      'Open-market trades by insiders of the companies held',
+      ['SEC Form 4'],
+      'shared.insiderActivity',
+      'nothing reported',
+    ),
+    T(
       'indexsectors',
       'Sector weights of the index, from a fund that tracks it',
       ['N-PORT filings', 'sector table'],
@@ -195,6 +202,7 @@ const DIRECT = new Set([
   'income',
   'geography',
   'congress',
+  'insiders',
   'thesis',
   'risk_adjusted',
   'factor',

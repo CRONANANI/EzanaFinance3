@@ -107,6 +107,40 @@ export function commitmentsBesideGrowth(p) {
     .filter((r) => r.change != null || r.next != null);
 }
 
+/** What the shares did after trades became public, for either kind of trader. A test only with enough days. */
+function afterTrades(s, panel, ticker) {
+  const out = [];
+  for (const k of ['purchases', 'sales']) {
+    const h = s[k].horizons.find((x) => x.horizon === 21);
+    if (!h?.n) continue;
+    const base = `${h.n} separate days on which ${k} were disclosed. Over the next 21 sessions the shares did ${signed(h.average)} against the market on average, and beat it ${h.above} of ${h.n} times.`;
+    const clear = h.enough && Math.abs(h.t ?? 0) >= 1.96;
+    /* A purchase followed by a fall, or a sale followed by a rise, speaks against it. */
+    const way = (k === 'purchases') === h.average > 0;
+    out.push(
+      observe(
+        !h.enough ? 'insufficient' : clear ? (way ? 'association' : 'against') : 'insufficient',
+        {
+          id: `after_${k}`,
+          label: `After disclosed ${k}`,
+          text: h.enough
+            ? `${base} ${clear ? 'That is larger than its error.' : 'That is within its error, so it shows nothing.'}`
+            : `${base} At least ${s.least} are needed for a test.`,
+          panel,
+          entity: ticker,
+          period: `${s.from} to ${s.to}`,
+          metric: 'return against the market',
+          unit: 'share',
+          value: h.average,
+          method: 'First session after disclosure, 21 sessions, less the market',
+          limit: 'One company. Days overlap.',
+        },
+      ),
+    );
+  }
+  return out;
+}
+
 export const OBSERVERS = {
   cross_procurement(p, { ticker }) {
     const out = [];
@@ -368,37 +402,7 @@ export const OBSERVERS = {
         limit: 'Amounts are ranges, and an amendment is not marked as one.',
       }),
     ];
-    for (const [k, label] of [
-      ['purchases', 'purchases'],
-      ['sales', 'sales'],
-    ]) {
-      const h = s[k].horizons.find((x) => x.horizon === 21);
-      if (!h?.n) continue;
-      const base = `${h.n} separate days on which ${label} were disclosed. Over the next 21 sessions the shares did ${signed(h.average)} against the market on average, and beat it ${h.above} of ${h.n} times.`;
-      const clear = h.enough && Math.abs(h.t ?? 0) >= 1.96;
-      /* A purchase followed by a fall, or a sale followed by a rise, speaks against it. */
-      const way = (k === 'purchases') === h.average > 0;
-      out.push(
-        observe(
-          !h.enough ? 'insufficient' : clear ? (way ? 'association' : 'against') : 'insufficient',
-          {
-            id: `after_${k}`,
-            label: `After disclosed ${label}`,
-            text: h.enough
-              ? `${base} ${clear ? 'That is larger than its error.' : 'That is within its error, so it shows nothing.'}`
-              : `${base} At least ${s.least} are needed for a test.`,
-            panel: 'congressEvents',
-            entity: ticker,
-            period: `${s.from} to ${s.to}`,
-            metric: 'return against the market',
-            unit: 'share',
-            value: h.average,
-            method: 'First session after disclosure, 21 sessions, less the market',
-            limit: 'One company. Days overlap.',
-          },
-        ),
-      );
-    }
+    out.push(...afterTrades(s, 'congressEvents', ticker));
     if (!s.hasPrices)
       out.push(
         missing(
@@ -606,6 +610,54 @@ export const OBSERVERS = {
             ),
       );
     }
+    const k = p.retail;
+    const kLast = k?.rows.at(-1);
+    if (kLast)
+      out.push(
+        observe('context', {
+          id: 'retail_latest',
+          label: `Sales of all US ${k.label}`,
+          text: `In the quarter to ${kLast.end}, sales of all US ${k.label} changed ${signed(kLast.category)} on a year before and the company’s revenue ${signed(kLast.company)}. It grew faster than they did in ${k.ahead} of ${k.rows.length} quarters.`,
+          panel: 'retail',
+          entity: ticker,
+          observed: kLast.end,
+          period: `quarter to ${kLast.end}`,
+          metric: 'store sales growth',
+          unit: 'share',
+          value: kLast.category,
+          method: 'Three months of store sales against the same months a year before',
+          limit:
+            'Company revenue includes other countries and other lines of business. Neither side is adjusted for prices.',
+        }),
+        k.correlation == null
+          ? observe('insufficient', {
+              id: 'retail_sales',
+              label: 'Store sales and company sales, year on year',
+              text: `${k.rows.length} quarters have both figures. At least ${k.least} are needed.`,
+              panel: 'retail',
+              entity: ticker,
+            })
+          : observe(
+              k.interval?.[0] > 0
+                ? 'association'
+                : k.interval?.[1] < 0
+                  ? 'against'
+                  : 'insufficient',
+              {
+                id: 'retail_sales',
+                label: 'Store sales and company sales, year on year',
+                text: `Over ${k.rows.length} quarters the correlation is ${k.correlation.toFixed(2)}${k.interval ? `, with a 95% range of ${k.interval.map((v) => v.toFixed(2)).join(' to ')}` : ''}.`,
+                panel: 'retail',
+                entity: ticker,
+                period: `${k.rows[0].end} to ${kLast.end}`,
+                metric: 'correlation',
+                unit: 'ratio',
+                value: k.correlation,
+                method: 'Growth on the same quarter a year before, both sides',
+                limit: 'A company this size can itself be part of the store sales.',
+              },
+            ),
+      );
     for (const i of list(p.macro?.items).slice(0, 3))
       out.push(
         observe('context', {
@@ -673,6 +725,281 @@ export const OBSERVERS = {
         ),
       );
     out.push(results(p, ticker));
+    return out;
+  },
+
+  cross_insider(p, { ticker }) {
+    const s = p.insider;
+    if (!s || !(s.bought.trades || s.sold.trades))
+      return [
+        missing(
+          'insider',
+          'Trades by insiders',
+          s
+            ? `No open-market purchase or sale by an insider was found in the forms read since ${s.since}. Awards and tax payments are left out.`
+            : 'The insider forms were not read.',
+          'insider',
+        ),
+        results(p, ticker),
+      ];
+    const [b, d] = [s.bought, s.sold];
+    const out = [
+      observe(b.together >= 3 ? 'indirect' : 'context', {
+        id: 'insider_purchases',
+        label: 'Purchases by insiders',
+        text: b.trades
+          ? `${b.people} ${b.people === 1 ? 'insider' : 'insiders'} bought ${money(b.value)} on the market in the forms read since ${s.since}${b.together >= 3 ? `, ${b.together} of them within 30 days of each other` : ''}.`
+          : `No insider bought on the market in the forms read since ${s.since}.`,
+        panel: 'insider',
+        entity: ticker,
+        publicAt: s.study.to,
+        metric: 'purchases',
+        unit: 'USD',
+        value: b.value,
+        method: 'Shares times price of each reported trade, added up',
+        limit: 'A purchase shows a view, not a fact about the business.',
+      }),
+    ];
+    if (d.trades)
+      out.push(
+        observe('context', {
+          id: 'insider_sales',
+          label: 'Sales by insiders',
+          text: `${d.people} ${d.people === 1 ? 'insider' : 'insiders'} sold ${money(d.value)}. Many sales follow a plan set months before, so a sale alone says little.`,
+          panel: 'insider',
+          entity: ticker,
+          publicAt: s.study.to,
+          metric: 'sales',
+          unit: 'USD',
+          value: d.value,
+          method: 'Shares times price of each reported trade, added up',
+          limit: 'Whether a sale was on a trading plan is not stored.',
+        }),
+      );
+    out.push(...afterTrades(s.study, 'insider', ticker));
+    for (const n of s.study.near.slice(0, 2))
+      out.push(
+        observe('context', {
+          id: `insider_near_${n.trade}_${n.filed}_${n.type}`,
+          label: 'A company event close to a trade',
+          text: `${n.event} was filed on ${n.filed}. An insider’s ${n.type} is dated ${n.trade}. Two dates near each other show nothing about why.`,
+          panel: 'corporateEvents',
+          entity: ticker,
+          observed: n.trade,
+          publicAt: n.disclosed,
+        }),
+      );
+    const both = p.bothBought;
+    if (both?.insiders && both.members)
+      out.push(
+        observe('context', {
+          id: 'insiders_and_congress',
+          label: 'Insiders and members of Congress',
+          text: both.days
+            ? `On ${both.days} ${both.days === 1 ? 'day' : 'days'} an insider bought within 30 days of a purchase by a member of Congress. The two are reported under different laws, and neither explains the other.`
+            : 'No purchase by an insider was within 30 days of one by a member of Congress.',
+          panel: 'bothBought',
+          entity: ticker,
+          metric: 'days',
+          unit: 'count',
+          value: both.days,
+          method: 'Trade dates compared',
+        }),
+      );
+    out.push(outlook(p, ticker), results(p, ticker));
+    return out;
+  },
+
+  cross_pay(p, { ticker }) {
+    const s = p.pay;
+    if (!s)
+      return [
+        missing(
+          'pay',
+          'Executive pay',
+          'No pay table of this company is on file, so its pay cannot be set beside results.',
+          'pay',
+        ),
+        results(p, ticker),
+      ];
+    const y = s.latest;
+    const url = y.href || null;
+    const span = `fiscal ${s.years[0].fiscalYear} to ${y.fiscalYear}`;
+    const out = [
+      observe('context', {
+        id: 'pay_latest',
+        label: 'Total pay of the chief executive',
+        text: `${y.name ? `${y.name}: ` : ''}${money(y.total)} in fiscal ${y.fiscalYear}${ok(y.paid) ? `, and ${money(y.paid)} once share awards are valued again` : ''}.${y.shared ? ' More than one person held the post that year; the larger amount is shown.' : ''}`,
+        panel: 'pay',
+        entity: ticker,
+        publicAt: y.filedAt,
+        period: `fiscal ${y.fiscalYear}`,
+        metric: 'total pay',
+        unit: 'USD',
+        value: y.total,
+        url,
+        limit: 'An accounting value, most of it in shares, and not money received.',
+      }),
+    ];
+    if (y.tsr > 0 && y.peerTsr > 0)
+      out.push(
+        observe('context', {
+          id: 'return_beside_peers',
+          label: 'Return to shareholders and to the peer group',
+          text: `$100 put in at the start of the company’s table was worth $${Math.round(y.tsr)}, against $${Math.round(y.peerTsr)} in the peer group the company chose.`,
+          panel: 'pay',
+          entity: ticker,
+          publicAt: y.filedAt,
+          period: `to fiscal ${y.fiscalYear}`,
+          metric: 'return against peers',
+          unit: 'share',
+          value: y.tsr / y.peerTsr - 1,
+          method: 'One value over the other, less one',
+          url,
+        }),
+      );
+    for (const [id, label, r, what] of [
+      ['pay_profit', 'Pay and profit', s.profit, 'net income'],
+      ['pay_return', 'Pay and shareholder return', s.returns, 'the value of the shares'],
+    ]) {
+      if (!r.n) continue;
+      const part = r.same / r.n;
+      out.push(
+        observe(
+          r.n < 4
+            ? 'insufficient'
+            : part >= 0.75
+              ? 'association'
+              : part <= 0.25
+                ? 'against'
+                : 'insufficient',
+          {
+            id,
+            label,
+            text: `Pay moved the same way as ${what} in ${r.same} of ${r.n} years.${r.n < 4 ? ' That is too few years to read anything from.' : ''}`,
+            panel: 'pay',
+            entity: ticker,
+            period: span,
+            metric: 'years that moved the same way',
+            method: 'Direction of each change from one year to the next',
+            limit: 'A few years, and awards are often made in advance.',
+          },
+        ),
+      );
+    }
+    const swap = s.steps.filter((x) => x.newChief).at(-1);
+    if (swap)
+      out.push(
+        observe('alternative', {
+          id: 'new_chief',
+          label: 'A change of chief executive',
+          text: `The post changed hands in fiscal ${swap.year}. A first year often holds a one-time award.`,
+          panel: 'pay',
+          entity: ticker,
+          period: `fiscal ${swap.year}`,
+        }),
+      );
+    out.push(results(p, ticker));
+    return out;
+  },
+
+  cross_activist(p, { ticker }) {
+    const s = p.stakes;
+    if (!s?.holders.length)
+      return [
+        missing(
+          'stakes',
+          'Large holders',
+          'No filing by a holder of more than 5% of this company is on file.',
+          'stakes',
+        ),
+        results(p, ticker),
+      ];
+    const out = s.holders.slice(0, 4).map((h) =>
+      observe(/13D/.test(h.form) ? 'exposure' : 'context', {
+        id: `stake_${h.accession}`,
+        label: /13D/.test(h.form)
+          ? 'A holder who may seek change'
+          : 'A holder who files as passive',
+        text: `${h.holder || 'A holder whose name was not confirmed'}: ${h.percent.toFixed(1)}% of the shares, Schedule ${h.form}${h.filedAt ? ` filed ${String(h.filedAt).slice(0, 10)}` : ''}.${h.purposes?.length ? ` Stated purpose: ${h.purposes.join(', ')}.` : ''}`,
+        panel: 'stakes',
+        entity: h.holder,
+        observed: h.eventDate,
+        publicAt: h.filedAt,
+        metric: 'share of the class',
+        unit: 'share',
+        value: h.percent / 100,
+        origin: h.accession,
+        url: h.url,
+      }),
+    );
+    if (s.first) {
+      out.push(
+        ...s.followed.slice(0, 3).map((e) =>
+          observe('precedes', {
+            id: `after_stake_${e.accession}`,
+            label: 'Filed by the company afterwards',
+            text: `${e.label}, filed ${e.filedAt}, after the Schedule 13D of ${String(s.first.filedAt).slice(0, 10)}. That it came after does not show that the holder brought it about.`,
+            panel: 'corporateEvents',
+            entity: ticker,
+            observed: e.eventDate,
+            publicAt: e.filedAt,
+            origin: e.accession,
+            url: e.url,
+          }),
+        ),
+      );
+      if (s.since)
+        out.push(
+          observe('context', {
+            id: 'since_stake',
+            label: 'Shares since the first Schedule 13D on file',
+            text: `From ${s.since.from} to ${s.since.to} the shares changed ${signed(s.since.shares)} and the market ${signed(s.since.market)}. One case, with everything else that happened in it.`,
+            panel: 'stakes',
+            entity: ticker,
+            period: `${s.since.from} to ${s.since.to}`,
+            metric: 'return against the market',
+            unit: 'share',
+            value: s.since.shares - s.since.market,
+            method: 'Change in the shares less the change in a broad market fund',
+          }),
+        );
+    }
+    out.push(results(p, ticker));
+    return out;
+  },
+
+  cross_funds(p, { ticker }) {
+    const rows = list(p.funds);
+    if (!rows.length)
+      return [missing('funds', 'Funds', 'None of the funds tracked holds this company.', 'funds')];
+    const out = rows.slice(0, 5).map((f) =>
+      observe(f.pct >= 1 ? 'exposure' : 'context', {
+        id: `fund_${f.ticker}`,
+        label: `Weight in ${f.ticker}`,
+        text: `${f.pct.toFixed(1)}% of ${f.fund || f.ticker}, ${money(f.value)}, on ${f.reportDate}.`,
+        panel: 'funds',
+        entity: f.ticker,
+        observed: f.reportDate,
+        metric: 'weight',
+        unit: 'share',
+        value: f.pct / 100,
+        limit: 'From the fund’s last public report.',
+      }),
+    );
+    out.push(
+      observe('context', {
+        id: 'funds_total',
+        label: 'Held by the funds tracked',
+        text: `${rows.length} tracked ${rows.length === 1 ? 'fund holds' : 'funds hold'} ${money(rows.reduce((t, f) => t + f.value, 0))} of the shares together, each on the date of its own report.`,
+        panel: 'funds',
+        entity: ticker,
+        metric: 'value held',
+        unit: 'USD',
+        value: rows.reduce((t, f) => t + f.value, 0),
+        method: 'Reported values added up',
+      }),
+    );
     return out;
   },
 };

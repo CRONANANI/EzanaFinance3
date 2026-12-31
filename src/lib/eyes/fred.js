@@ -19,6 +19,14 @@ export const EYES_FRED_SERIES = [
   /* Supply Chain Monitoring */
   { id: 'FRGSHPUSM649NCIS', dataset: 'supply' }, // Cass Freight Index: shipments, monthly
   { id: 'FRGEXPUSM649NCIS', dataset: 'supply' }, // Cass Freight Index: expenditures, monthly
+  /* Households, for research beside Census retail sales. Published by the Federal Reserve and the
+     Bureau of Economic Analysis. */
+  { id: 'DRCCLACBS', dataset: 'consumer' }, // credit card delinquency rate, quarterly
+  { id: 'CCLACBW027SBOG', dataset: 'consumer' }, // credit card loans, weekly
+  { id: 'PSAVERT', dataset: 'consumer' }, // personal saving rate, monthly
+  { id: 'DSPIC96', dataset: 'consumer' }, // real disposable income, monthly
+  { id: 'PCEC96', dataset: 'consumer' }, // real consumer spending, monthly
+  { id: 'TDSP', dataset: 'consumer' }, // household debt service, quarterly
 ];
 
 const API = 'https://api.stlouisfed.org/fred';

@@ -21,8 +21,9 @@ export const USER_AGENT =
 /* Assistance award-type codes: 02-05 grants and cooperative agreements,
    07 direct loans, 08 guaranteed/insured loans. */
 export const AWARD_TYPE_GROUPS = [
-  { id: 'grants', codes: ['02', '03', '04', '05'] },
-  { id: 'loans', codes: ['07', '08'] },
+  { id: 'grants', codes: ['02', '03', '04', '05'], amount: 'Award Amount' },
+  /* A loan has a face value and no award amount. Asking for the wrong one is refused (HTTP 400). */
+  { id: 'loans', codes: ['07', '08'], amount: 'Loan Value' },
 ];
 
 export const FIELDS = [
@@ -44,23 +45,37 @@ export const FIELDS = [
   'generated_internal_id',
 ];
 
+/* What a loan record carries in place of an award's amounts and dates. */
+const LOAN_FIELDS = [
+  ...FIELDS.filter((f) => !['Award Amount', 'Total Outlays', 'Start Date', 'End Date'].includes(f)),
+  'Loan Value',
+  'Subsidy Cost',
+  'Issued Date',
+];
+
 const PAGE_LIMIT = 100;
 const PAGE_DELAY_MS = 300;
 const MAX_RETRIES = 5;
 
-export function buildBody({ codes, page, startDate = CHIPS_ACT_SIGNED, endDate }) {
+export function buildBody({
+  codes,
+  page,
+  startDate = CHIPS_ACT_SIGNED,
+  endDate,
+  amount = 'Award Amount',
+}) {
   return {
     subawards: false,
     limit: PAGE_LIMIT,
     page,
     order: 'desc',
-    sort: 'Award Amount',
+    sort: amount,
     filters: {
       program_numbers: [PROGRAM_NUMBER],
       award_type_codes: codes,
       time_period: [{ start_date: startDate, end_date: endDate }],
     },
-    fields: FIELDS,
+    fields: amount === 'Loan Value' ? LOAN_FIELDS : FIELDS,
   };
 }
 
@@ -88,7 +103,11 @@ export async function postWithRetry(body, { fetchImpl = fetch, baseDelayMs = 500
     }
     lastStatus = res.status;
     if (res.ok) return res.json();
-    if (res.status !== 429 && res.status < 500) break;
+    if (res.status !== 429 && res.status < 500) {
+      /* What the service says is wrong with the request. It holds nothing private. */
+      const said = await res.text?.().catch(() => '');
+      throw new Error(`usaspending http ${lastStatus}${said ? `: ${said.slice(0, 200)}` : ''}`);
+    }
   }
   throw new Error(`usaspending http ${lastStatus}`);
 }
@@ -102,18 +121,29 @@ export async function fetchAllChipsAwards({
 } = {}) {
   const end = endDate || new Date().toISOString().slice(0, 10);
   const rows = [];
+  const failed = [];
   for (const group of AWARD_TYPE_GROUPS) {
-    for (let page = 1; page <= 100; page += 1) {
-      if (page > 1) await sleep(delayMs);
-      const json = await postWithRetry(buildBody({ codes: group.codes, page, endDate: end }), {
-        fetchImpl,
-        baseDelayMs,
-      });
-      const results = Array.isArray(json?.results) ? json.results : [];
-      for (const r of results) rows.push({ ...r, _group: group.id });
-      if (json?.page_metadata?.hasNext !== true) break;
+    try {
+      for (let page = 1; page <= 100; page += 1) {
+        if (page > 1) await sleep(delayMs);
+        const json = await postWithRetry(
+          buildBody({ codes: group.codes, page, endDate: end, amount: group.amount }),
+          {
+            fetchImpl,
+            baseDelayMs,
+          },
+        );
+        const results = Array.isArray(json?.results) ? json.results : [];
+        for (const r of results) rows.push({ ...r, _group: group.id });
+        if (json?.page_metadata?.hasNext !== true) break;
+      }
+    } catch (e) {
+      /* One kind of award that cannot be read does not lose the other. */
+      failed.push(`${group.id}: ${e?.message || e}`);
     }
   }
+  if (failed.length === AWARD_TYPE_GROUPS.length) throw new Error(failed.join('; '));
+  rows.failed = failed;
   return rows;
 }
 
@@ -122,7 +152,8 @@ const ymd = (v) => (v && /^\d{4}-\d{2}-\d{2}/.test(String(v)) ? String(v).slice(
 /** One USAspending result -> a chips_awards row. */
 export function toAwardRow(r) {
   const internal = r.generated_internal_id || r.internal_id;
-  const amount = r['Award Amount'];
+  /* The face value of a loan is what may be lent. It is not money granted. */
+  const amount = r._group === 'loans' ? r['Loan Value'] : r['Award Amount'];
   const code = r['Award Type'] && /^\d{2}$/.test(String(r['Award Type'])) ? r['Award Type'] : null;
   return {
     source: 'usaspending',
@@ -141,9 +172,9 @@ export function toAwardRow(r) {
       r['Place of Performance Country Code'] === 'USA'
         ? 'US'
         : r['Place of Performance Country Code'] || 'US',
-    start_date: ymd(r['Start Date']),
+    start_date: ymd(r['Start Date'] || r['Issued Date']),
     end_date: ymd(r['End Date']),
-    action_date: ymd(r['Start Date']),
+    action_date: ymd(r['Start Date'] || r['Issued Date']),
     description: r.Description || null,
     source_url: internal
       ? `https://www.usaspending.gov/award/${encodeURIComponent(internal)}`

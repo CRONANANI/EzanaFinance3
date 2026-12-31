@@ -112,11 +112,22 @@ async function fetchEvents(cursor) {
     limit: String(PAGE_LIMIT),
   });
   if (cursor) params.set('cursor', cursor);
-  const res = await fetch(`${KALSHI_BASE}/events?${params}`, {
-    headers: { Accept: 'application/json' },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(15_000),
-  });
+  let res = null;
+  /* Too many requests is a wait, not an end: three tries, as long apart as the service asks for. */
+  for (let i = 0; i < 3; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    res = await fetch(`${KALSHI_BASE}/events?${params}`, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (res.status !== 429 || i === 2) break;
+    const wait = Math.min(10, Number(res.headers.get('retry-after')) || 2 * (i + 1));
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((r) => {
+      setTimeout(r, wait * 1000);
+    });
+  }
   if (!res.ok) throw new Error(`kalshi events ${res.status}`);
   const json = await res.json();
   return {

@@ -93,7 +93,7 @@ export async function congressGet(path, params = {}, opts = {}) {
 /* ── typed endpoint helpers ─────────────────────────────────────────────── */
 
 /** Latest / updated bills for a Congress (incremental sync uses sort=updateDate+desc). */
-export function listBills({ congress, limit = 100, offset = 0, sort = 'updateDate+desc' }, opts) {
+export function listBills({ congress, limit = 100, offset = 0, sort = 'updateDate desc' }, opts) {
   const path = congress ? `bill/${congress}` : 'bill';
   return congressGet(path, { limit, offset, sort }, opts);
 }
@@ -131,7 +131,16 @@ export function listHouseVotes({ congress, limit = 100, offset = 0 } = {}, opts)
 
 export function listCommitteeMeetings({ congress, limit = 100, offset = 0 } = {}, opts) {
   const path = congress ? `committee-meeting/${congress}` : 'committee-meeting';
-  return congressGet(path, { limit, offset, sort: 'updateDate+desc' }, opts);
+  return congressGet(path, { limit, offset, sort: 'updateDate desc' }, opts);
+}
+
+/** One committee meeting: its title, date, status, committees and documents. The list has none of these. */
+export function getCommitteeMeeting(congress, chamber, eventId, opts) {
+  return congressGet(
+    `committee-meeting/${congress}/${String(chamber).toLowerCase()}/${eventId}`,
+    {},
+    opts,
+  );
 }
 
 /** Member detail incl. committee assignments (by bioguideId). */

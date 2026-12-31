@@ -7,7 +7,9 @@
  * answer says which period it used instead.
  *
  * A code is a page's choice ('6M', 'YTD', 'ALL'), a length ('1D', '1W', '10D', '2Y'), a span of
- * the calendar ('WTD', 'MTD') or a date ('FROM:2026-03-01'). Pure and client-safe.
+ * the calendar so far ('WTD', 'MTD', 'QTD'), the one before it, which has ended ('PW', 'PM', 'PQ'),
+ * trading sessions ('5S') or a date ('FROM:2026-03-01'). "The past week" is seven days back from
+ * the last close; "last week" is the week that ended. Pure and client-safe.
  * Tested in scripts/check-sonar-portfolio-period.mjs.
  */
 import { PERIODS, periodStart } from '../../portfolio-research/model.js';
@@ -17,7 +19,7 @@ const NUMBER = {
   eight: 8, nine: 9, ten: 10, twelve: 12,
 }; // prettier-ignore
 const WORD = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-const UNIT = { D: 'day', W: 'week', M: 'month', Y: 'year' };
+const UNIT = { D: 'day', W: 'week', M: 'month', Y: 'year', S: 'trading session' };
 const MONTHS =
   'january february march april may june july august september october november december'.split(
     ' ',
@@ -25,7 +27,9 @@ const MONTHS =
 const MONTH = MONTHS.map((m) => (m === 'may' ? m : `${m}|${m.slice(0, m === 'september' ? 4 : 3)}`))
   .join('|')
   .concat('|sep');
-const LENGTH = /^([1-9]\d{0,2})([DWMY])$/;
+const LENGTH = /^([1-9]\d{0,2})([DWMYS])$/;
+const SO_FAR = ['WTD', 'MTD', 'QTD', 'YTD'];
+const ENDED = ['PW', 'PM', 'PQ'];
 const FROM = /^FROM:(\d{4}-\d{2}-\d{2})$/;
 
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -39,7 +43,7 @@ const shortDay = (day) =>
   });
 
 export const isPeriod = (x) =>
-  PERIODS.includes(x) || ['WTD', 'MTD'].includes(x) || LENGTH.test(x) || FROM.test(x);
+  PERIODS.includes(x) || SO_FAR.includes(x) || ENDED.includes(x) || LENGTH.test(x) || FROM.test(x);
 
 /* The date a "since March 3" names: the latest one that is not in the future. */
 function sinceDate(q, now) {
@@ -72,7 +76,7 @@ export function readPeriod(question, now = Date.now()) {
   if (hit(/\b(all[- ]time|since (?:i (?:started|opened|began)|inception)|entire history)\b/i))
     return { code: 'ALL', words: 'the whole history' };
   const n = q.match(
-    /\b(?:(?:past|last|previous|over|in|for|trailing)\s+(?:the\s+)?(?:past\s+|last\s+)?)?(\d{1,3}|an?|one|two|couple(?: of)?|three|few|four|five|six|seven|eight|nine|ten|twelve)[- ](?:trading |business |calendar )?(day|week|month|quarter|year)s?\b(?!\s+(?:treasury|bond|note|yield|bill|moving|average|high|low|old|target))/i,
+    /\b(?:(?:past|last|previous|over|in|for|trailing)\s+(?:the\s+)?(?:past\s+|last\s+)?)?(\d{1,3}|an?|one|two|couple(?: of)?|three|few|four|five|six|seven|eight|nine|ten|twelve)[- ](?:trading |business |calendar |market )?(day|week|month|quarter|year|session)s?\b(?!\s+(?:treasury|bond|note|yield|bill|moving|average|high|low|old|target))/i,
   );
   /* "The next five years" and "a one-day loss" are not a period to look back over. */
   const before = n
@@ -93,17 +97,24 @@ export function readPeriod(question, now = Date.now()) {
   if (counted) {
     const k = Number(n[1]) || NUMBER[n[1].toLowerCase().split(' ')[0]];
     const u = n[2].toLowerCase();
-    const [k2, letter] = u === 'quarter' ? [k * 3, 'M'] : [k, u[0].toUpperCase()];
+    /* Five trading days are five closes, whatever the calendar did. Seven days are not. */
+    const sessions =
+      u === 'session' || (u === 'day' && /\b(trading|business|market) day/i.test(n[0]));
+    const [k2, letter] = u === 'quarter' ? [k * 3, 'M'] : [k, sessions ? 'S' : u[0].toUpperCase()];
     const code = letter === 'M' && k2 === 12 ? '1Y' : `${k2}${letter}`;
     if (k > 0 && isPeriod(code)) return { code, words: periodWords(code) };
   }
   const plain = [
     [/\b(today|todays|yesterday|intraday|this morning|last session|latest session)\b/i, '1D'],
     [/\b(this week|week[- ]to[- ]date|wtd)\b/i, 'WTD'],
+    [/(?<!\b(?:the|this|over) )\b(?:last|previous|prior) week\b|\b(?:last|previous|prior) (?:full|completed?|calendar|trading) week\b/i, 'PW'],
     [/\b(?:past|last|previous|prior|weekly|over the) ?week\b|\b1W\b|\bweekly (?:gain|loss|return|performance|move)\b/i, '1W'],
     [/\b(this month|month[- ]to[- ]date|mtd)\b/i, 'MTD'],
+    [/(?<!\b(?:the|this|over) )\b(?:last|previous|prior) month\b|\b(?:last|previous|prior) (?:full|completed?|calendar) month\b/i, 'PM'],
     [/\b(?:past|last|previous|prior) month\b|\b1M\b/i, '1M'],
-    [/\b(?:this|past|last|previous) quarter\b|\b3M\b/i, '3M'],
+    [/\b(this quarter|quarter[- ]to[- ]date|qtd)\b/i, 'QTD'],
+    [/(?<!\b(?:the|this|over) )\b(?:last|previous|prior) quarter\b|\b(?:last|previous|prior) (?:full|completed?|calendar) quarter\b/i, 'PQ'],
+    [/\b(?:past|last|previous) quarter\b|\b3M\b/i, '3M'],
     [/\b6M\b/, '6M'],
     [/\b(?:past|last|previous) year\b|\b1Y\b/i, '1Y'],
   ].find(([re]) => re.test(q)); // prettier-ignore
@@ -130,6 +141,10 @@ export function periodWords(code) {
     '1W': 'the past week',
     WTD: 'this week',
     MTD: 'this month',
+    QTD: 'this quarter',
+    PW: 'the previous week',
+    PM: 'the previous month',
+    PQ: 'the previous quarter',
     YTD: 'this year',
     ALL: 'the full history',
   }[code];
@@ -146,18 +161,38 @@ export function periodWords(code) {
 export function overPeriod(code) {
   const from = code?.match(FROM);
   if (from) return `since ${shortDay(from[1])}`;
-  if (['WTD', 'MTD', 'YTD'].includes(code)) return `so far ${periodWords(code)}`;
-  return `${code === '1D' ? 'in' : 'over'} ${periodWords(code)}`;
+  if (SO_FAR.includes(code)) return `so far ${periodWords(code)}`;
+  return `${['1D', ...ENDED].includes(code) ? 'in' : 'over'} ${periodWords(code)}`;
 }
 
 /** A label for a figure: "1W return", "Return since Mar 1, 2026". */
 export function periodReturnLabel(code) {
   const from = code?.match(FROM);
+  if (ENDED.includes(code)) return `Return in ${periodWords(code)}`;
   return from ? `Return since ${shortDay(from[1])}` : `${code} return`;
 }
 /** The code as a person reads it: "SPY · 1W", "SPY · Since Mar 1, 2026". */
 export const periodTag = (code) =>
-  FROM.test(code) ? `Since ${shortDay(code.match(FROM)[1])}` : code;
+  FROM.test(code)
+    ? `Since ${shortDay(code.match(FROM)[1])}`
+    : ({ PW: 'Previous week', PM: 'Previous month', PQ: 'Previous quarter' }[code] ?? code);
+
+/* The first day of the calendar span a day is in: Monday, the 1st, or the 1st of the quarter. */
+function spanStart(d, unit) {
+  const x = new Date(d);
+  if (unit === 'W') x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7));
+  else x.setUTCDate(1);
+  if (unit === 'Q') x.setUTCMonth(x.getUTCMonth() - (x.getUTCMonth() % 3));
+  return x;
+}
+const dayBefore = (d) => new Date(d.getTime() - 86400000);
+
+/** The last day the period counts to, or null when it runs to the newest close. */
+export function windowEnd(days, code) {
+  if (!ENDED.includes(code) || !days.length) return null;
+  const end = iso(dayBefore(spanStart(at(days.at(-1)), code[1])));
+  return days.findLast((x) => x <= end) || null;
+}
 
 /**
  * The first day the period counts from. A length asked for in days or weeks starts at the last
@@ -169,6 +204,8 @@ export function windowStart(days, code) {
   const last = days.at(-1);
   if (!last || code === 'ALL') return days[0] || null;
   if (code === '1D') return days.at(-2) || null;
+  const steps = code.match(LENGTH);
+  if (steps?.[2] === 'S') return days.at(-Number(steps[1]) - 1) || days[0];
   if (PERIODS.includes(code)) {
     const start = periodStart(last, code);
     return start ? days.find((d) => d >= start) : days[0];
@@ -179,6 +216,10 @@ export function windowStart(days, code) {
   if (from) d.setTime(at(from[1]).getTime());
   else if (code === 'WTD') d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) - 1);
   else if (code === 'MTD') d.setUTCDate(0);
+  else if (code === 'QTD') d.setTime(dayBefore(spanStart(d, 'Q')).getTime());
+  else if (ENDED.includes(code))
+    /* The close before the span began, so its first day counts. */
+    d.setTime(dayBefore(spanStart(dayBefore(spanStart(d, code[1])), code[1])).getTime());
   else if (m[2] === 'D') d.setUTCDate(d.getUTCDate() - Number(m[1]));
   else if (m[2] === 'W') d.setUTCDate(d.getUTCDate() - 7 * Number(m[1]));
   else if (m[2] === 'M') d.setUTCMonth(d.getUTCMonth() - Number(m[1]));
@@ -198,6 +239,9 @@ export function reaches(days, code) {
   if (from) start = from[1];
   else if (code === 'YTD') start = `${last.slice(0, 4)}-01-01`;
   else if (code === 'MTD') start = `${last.slice(0, 7)}-01`;
+  else if (code === 'QTD') start = iso(spanStart(d, 'Q'));
+  else if (ENDED.includes(code)) start = iso(spanStart(dayBefore(spanStart(d, code[1])), code[1]));
+  else if (m?.[2] === 'S') return days.length > Number(m[1]);
   else if (code === 'WTD') return true;
   else {
     const k = Number(m[1]);

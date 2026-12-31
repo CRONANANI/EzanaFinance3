@@ -20,7 +20,7 @@ import {
 import { TRADING_DAYS, mean, stdev } from '../../quants/metrics.js';
 import { riskAdjusted } from './regress.js';
 import { PERIODS, cleanSeries } from '../../portfolio-research/model.js';
-import { windowStart } from './period.js';
+import { windowEnd, windowStart } from './period.js';
 
 export const MIN_OBS = 20;
 export const MIN_ANNUAL = 252;
@@ -55,7 +55,8 @@ export function benchmarkStudy(points, closes, period, riskFree = null) {
   const both = port.filter((p) => bench.get(p.day) > 0);
   const days = both.map((p) => p.day);
   const start = windowStart(days, period);
-  const shared = both.filter((p) => start && p.day >= start);
+  const end = windowEnd(days, period);
+  const shared = both.filter((p) => start && p.day >= start && (!end || p.day <= end));
   const n = shared.length - 1;
   /* A page's period needs two days; one session or one week is what was asked for. */
   if (n < (PERIODS.includes(period) ? 2 : 1))

@@ -234,6 +234,10 @@ export const CAPABILITY_OF = {
   cross_geography: 'link_geography',
   cross_consumer: 'link_consumer',
   cross_events: 'link_events',
+  cross_insider: 'link_insider',
+  cross_pay: 'link_pay',
+  cross_activist: 'link_activist',
+  cross_funds: 'link_funds',
   universe_comparison: 'universe_comparison',
   universe_statistics: 'industry_statistics',
   universe_quarters: 'group_quarters',
@@ -255,6 +259,7 @@ export const FILED = {
   cross_congress: ['guidance'],
   cross_positioning: ['guidance'],
   cross_consumer: ['guidance'],
+  cross_insider: ['guidance'],
   cross_geography: ['facts'],
 };
 const MACRO_KEYS = [

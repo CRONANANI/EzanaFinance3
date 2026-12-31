@@ -5,10 +5,13 @@
  */
 import {
   conflictEvidence,
+  consumerEvidence,
+  crowdBesideMarkets,
   crowdEvidence,
   fundEvidence,
   fundsNamed,
   insiderEvidence,
+  legislationEvidence,
   payEvidence,
   propertyEvidence,
   rankingEvidence,
@@ -26,8 +29,12 @@ export const LIVE_RUNNERS = {
     return { items: conflictEvidence(await getConflictOverview(), { question: query, countries }) };
   },
   crowd_forecasts: async ({ query }) => {
-    const { openCrowdForecasts } = await import('@/lib/lighthouse/store');
-    return { items: crowdEvidence(await openCrowdForecasts(500), query) };
+    const { openCrowdForecasts, openMarketsLike } = await import('@/lib/lighthouse/store');
+    const rows = await openCrowdForecasts(500);
+    const items = crowdEvidence(rows, query);
+    const shown = rows.filter((r) => items.some((i) => i.title === r.question));
+    const markets = await openMarketsLike(shown.map((r) => r.question)).catch(() => []);
+    return { items: [...crowdBesideMarkets(shown, markets), ...items] };
   },
   fund_holdings: async ({ query, tickers }) => {
     const { getEtfFunds, getEtfFund, getEtfHolders } = await import('@/lib/titans/store');
@@ -51,15 +58,20 @@ export const LIVE_RUNNERS = {
     };
   },
   insider_trades: async ({ query, tickers }) => {
-    const { getInsiderOverview, searchInsider } = await import('@/lib/titans/store');
+    const { getInsiderOverview, getInsiderSince, searchInsider } =
+      await import('@/lib/titans/store');
     if (!tickers.length)
       return { items: insiderEvidence({ overview: await getInsiderOverview(), question: query }) };
+    const since = await getInsiderSince().catch(() => null);
     const each = await Promise.all(
-      tickers
-        .slice(0, 3)
-        .map(async (ticker) =>
-          insiderEvidence({ ticker, rows: await searchInsider({ ticker }), question: query }),
-        ),
+      tickers.slice(0, 3).map(async (ticker) =>
+        insiderEvidence({
+          ticker,
+          rows: await searchInsider({ ticker }),
+          question: query,
+          since,
+        }),
+      ),
     );
     return { items: each.flat() };
   },
@@ -70,5 +82,20 @@ export const LIVE_RUNNERS = {
   property_market: async () => {
     const { getCre } = await import('@/lib/eyes/store');
     return { items: propertyEvidence(await getCre()) };
+  },
+  consumer_spending: async ({ query }) => {
+    const [{ getConsumerSpending }, { getHouseholds }] = await Promise.all([
+      import('@/lib/census-retail/store'),
+      import('@/lib/eyes/store'),
+    ]);
+    const [spending, households] = await Promise.all([
+      getConsumerSpending(),
+      getHouseholds().catch(() => null),
+    ]);
+    return { items: consumerEvidence(spending, households, query) };
+  },
+  legislation: async ({ query }) => {
+    const { getLegislation } = await import('@/lib/congress/store');
+    return { items: legislationEvidence(await getLegislation(), query) };
   },
 };

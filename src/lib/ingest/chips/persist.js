@@ -17,19 +17,6 @@ import { amountsConflict, normalizeRecipient } from '@/lib/ingest/chips/normaliz
 
 export const INDUSTRY_ID = 'semiconductors';
 
-export async function startRun(admin, job) {
-  const { data } = await admin.from('ingest_runs').insert({ job }).select('id').maybeSingle();
-  return data?.id || null;
-}
-
-export async function finishRun(admin, id, patch) {
-  if (!id) return;
-  await admin
-    .from('ingest_runs')
-    .update({ finished_at: new Date().toISOString(), ...patch })
-    .eq('id', id);
-}
-
 async function queue(admin, kind, refTable, refId, details) {
   const { data: open } = await admin
     .from('industry_review_queue')
@@ -178,7 +165,7 @@ export async function matchAward(admin, award, ctx = { queued: 0 }) {
  * `rows` are chips_awards shapes; NIST rows carry `sites`, kept in raw.
  */
 export async function upsertAndMatch(admin, rows) {
-  const ctx = { fetched: rows.length, inserted: 0, updated: 0, queued: 0 };
+  const ctx = { fetched: rows.length, inserted: 0, updated: 0, queued: 0, errors: [] };
   for (const row of rows) {
     const { sites, _alias, ...rest } = row;
     const record = { ...rest, raw: { ...(rest.raw || {}), ...(sites ? { sites } : {}) } };
@@ -216,7 +203,12 @@ export async function upsertAndMatch(admin, rows) {
       .upsert(record, { onConflict: 'source,source_record_id' })
       .select('*')
       .maybeSingle();
-    if (error || !saved) continue;
+    if (error || !saved) {
+      /* The table itself is missing or closed: no row can be saved, so stop and say so. */
+      if (/^(42|PGRST)/.test(error?.code || '')) throw new Error(`chips_awards: ${error.message}`);
+      ctx.errors.push(`${record.source_record_id}: ${error?.message || 'not saved'}`);
+      continue;
+    }
     if (existing) ctx.updated += 1;
     else ctx.inserted += 1;
     if (statusChanged) {

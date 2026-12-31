@@ -154,7 +154,9 @@ test('on the way out: a questionable shared row is never used, and stays where i
     row('user:someone', { source: 'portfolio', title: 'theirs' }),
   );
   const titles = async (scope) =>
-    (await recallEvidence(db, { subject: SUBJECT, scope })).map((e) => e.title.split(' (')[0]);
+    (await recallEvidence(db, { subject: SUBJECT, scope, may: () => true })).map(
+      (e) => e.title.split(' (')[0],
+    );
   assert.deepEqual(await titles({}), ['good']);
   assert.deepEqual(await titles({ userId: 'me', orgId: ORG_B }), ['good'], 'not another council');
   assert.deepEqual(await titles({ userId: 'me', orgId: ORG_A }), ['good', 'alpha only']);

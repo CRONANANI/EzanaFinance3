@@ -27,7 +27,16 @@ const U2 = '22222222-2222-4222-8222-222222222222';
 
 let pg = null;
 test.before(async () => {
-  pg = await startPg({ migrations: MIGRATIONS });
+  pg = await startPg({
+    migrations: MIGRATIONS,
+    /* Live tables that later migrations add columns to, outside the shared stub. */
+    extraSchema: ['industry_companies', 'industry_facilities', 'industry_metrics', 'industry_risks']
+      .map(
+        (t) =>
+          `create table if not exists public.${t} (id uuid primary key default gen_random_uuid(), company_name text, ticker text);`,
+      )
+      .join('\n'),
+  });
   if (pg) {
     pg.sql(`insert into auth.users (id) values ('${U1}'), ('${U2}');
             insert into profiles (id) values ('${U1}'), ('${U2}');`);

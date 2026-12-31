@@ -33,6 +33,7 @@ export const ANALYSES = [
   'optimize',
   'contracts',
   'congress',
+  'insiders',
   'exposures',
   'indexsectors',
 ];
@@ -207,6 +208,15 @@ export const PORTFOLIO_SCENARIOS = [
     'Trades are disclosed up to 45 days late and as dollar ranges, so only counts are shown.',
   ),
   S(
+    'insiders',
+    'Trades by insiders of your companies',
+    /\binsiders?\b(?!\s+(?:trading laws?|information|tips?))|\b(?:executives?|officers?|directors|management|ceos?)\b[^?.]{0,50}\b(?:buy(?:s|ing)?(?!\s*-?back)|bought(?! back)|sell\w*|sold|purchas\w*)\b/i,
+    ['insiders'],
+    ['insiders'],
+    'full',
+    'Forms are stored from September 2026 only. Whether a sale was on a trading plan is not stored.',
+  ),
+  S(
     'risk_adjusted',
     'Risk-adjusted performance',
     /\bsharpe\b|\brisk[- ]adjusted\b|\bjensen\w*\b|\balpha\b|\bexcess returns?\b|\bfor the risk\b/i,
@@ -318,6 +328,7 @@ const LEAD_ORDER = [
   'thesis',
   'contracts',
   'congress',
+  'insiders',
   'diversification',
   'attribution',
   'risk_contribution',

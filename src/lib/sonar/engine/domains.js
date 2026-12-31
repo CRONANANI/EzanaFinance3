@@ -181,6 +181,8 @@ export const DOMAINS = {
     label: 'Insider trades',
     cues: [
       /\b(insider (?:buy\w*|sell\w*|purchases?|sales?|trades?|transactions?|activity)|insiders (?:are |have been |have |recently )*(?:buy\w*|sell\w*|bought|sold|purchas\w*|trad\w*)|form 4s?)\b/i,
+      /* The same thing without the word: officers and directors dealing in their own shares. */
+      /\b(?:executives?|officers?|directors|management|ceos?|cfos?|board members?)\b[^?]{0,40}\b(?:buy(?:s|ing)?(?!\s*-?back)|sell\w*|bought(?! back)|sold|purchas\w*|dump\w*)\b[^?]{0,25}\b(?:shares?|stock)\b/i,
       /\b(?:buy\w*|sell\w*|bought|sold)\b[^?]{0,40}\bby insiders?\b/i,
     ],
   },
@@ -194,6 +196,19 @@ export const DOMAINS = {
     label: 'Commercial property',
     cues: [
       /\b(commercial (?:real estate|propert(?:y|ies)|mortgages?)|office (?:construction|vacanc\w*|buildings?|propert\w*)|cre (?:loans?|prices?|market|delinquenc\w*)|nonresidential construction|factory construction)\b/i,
+    ],
+  },
+  consumer: {
+    label: 'Consumer spending',
+    cues: [
+      /\b(consumer (?:spending|demand|credit|debt)|retail (?:sales|spending)|household (?:spending|savings?|debt payments?)|shoppers?|credit card (?:debt|delinquenc\w*|balances?|loans?)|personal saving rate|disposable income|restaurant (?:sales|spending))\b/i,
+      /\b(?:consumers?|households?|americans|people)\b[^?]{0,30}\b(?:spending|spend|spent|cutting back|pulling back|buying (?:more|less|fewer)|saving)\b/i,
+    ],
+  },
+  legislation: {
+    label: 'Bills and hearings',
+    cues: [
+      /\b(legislation|(?:pending|new|recent|proposed|house|senate|bipartisan) bills?|bills? (?:in|before|moving|working|going|about|on|that|passed|pending)\b|(?:congressional|committee|house|senate) (?:hearings?|markups?|mark-ups?)|hearings? (?:on|about|scheduled|this))/i,
     ],
   },
   editorial: { label: 'Ezana editorial', cues: [] },
@@ -247,6 +262,8 @@ export const SOURCES = {
   insider_trades: { category: 'corporate_filings', reliability: 0.95, needs: [] },
   country_rankings: { category: 'ezana_datasets', reliability: 0.8, needs: [] },
   property_market: { category: 'historical', reliability: 0.9, needs: [] },
+  consumer_spending: { category: 'historical', reliability: 0.9, needs: [] },
+  legislation: { category: 'government_records', reliability: 0.95, needs: [] },
   industry_registry: { category: 'ezana_datasets', reliability: 0.8, needs: ['industry'] },
   prediction_markets: { category: 'ezana_datasets', reliability: 0.6, needs: [] },
   echo: { category: 'supporting_research', reliability: 0.6, needs: [] },
@@ -391,6 +408,8 @@ export const DEFAULT_CONFIG = {
     insider: { insider_trades: 1, news: 0.3 },
     rankings: { country_rankings: 1 },
     property: { property_market: 1, news: 0.5 },
+    consumer: { consumer_spending: 1, news: 0.4 },
+    legislation: { legislation: 1, news: 0.5 },
     editorial: { echo: 1 },
     news: { news: 1 },
   },

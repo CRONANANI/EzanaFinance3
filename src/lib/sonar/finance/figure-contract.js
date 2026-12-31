@@ -139,6 +139,40 @@ export const FIGURES = {
     method: 'calculated',
     limitation: 'A market price confirms nothing.',
   }),
+  cross_insider: F('What each record says about insiders’ trades and the company', {
+    unit: 'finding',
+    method: 'calculated',
+    limitation: 'A trade shows neither knowledge nor intent.',
+  }),
+  cross_pay: F('What each record says about pay and results', {
+    unit: 'finding',
+    method: 'calculated',
+    limitation: 'Total pay is an accounting value.',
+  }),
+  cross_activist: F('What each record says about large holders and the company', {
+    unit: 'finding',
+    method: 'calculated',
+    limitation: 'What came after a filing did not necessarily come from it.',
+  }),
+  cross_funds: F('What each fund reports of the company', {
+    unit: 'finding',
+    method: 'calculated',
+    limitation: 'Only the funds tracked.',
+  }),
+  pay_and_results: F('Chief executive pay by year beside profit and return', {
+    limitation: 'Total pay is an accounting value, not money received.',
+  }),
+  fund_exposure: F('Change in each fund if the shares fell', {
+    ...HYPOTHETICAL,
+    ...SHARE,
+    limitation: 'At the reported weight, with other holdings unchanged.',
+  }),
+  retail_and_sales: F('Company sales and all US stores of its kind against a year before', {
+    ...SHARE,
+    method: 'calculated',
+    source: 'US Census Bureau and company filings',
+    limitation: 'Company revenue includes other countries and lines of business.',
+  }),
   commitments_and_revenue: F('Federal commitments by year beside later company growth', {
     limitation: 'Company revenue is from all customers.',
   }),

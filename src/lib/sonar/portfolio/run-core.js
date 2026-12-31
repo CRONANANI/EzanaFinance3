@@ -252,6 +252,12 @@ function mayReadContracts(plan) {
   return !datasets || datasets.includes('gov-contracts');
 }
 
+function mayReadInsiders(plan) {
+  if (!plan) return false;
+  const datasets = datasetsFor(plan, 'standard');
+  return !datasets || datasets.includes('insider-buys');
+}
+
 /** Federal awards by company for the last complete fiscal year, and reported revenue. */
 /** Companies read inside the reader's funds. The rest of a fund is said to be unread. */
 const FUND_COMPANIES = 60;
@@ -297,6 +303,38 @@ async function readCongress(admin, tickers, now) {
     .limit(2000);
   if (error) throw new Error(error.message);
   return { trades: data || [], since };
+}
+
+async function readInsiders(admin, tickers, now) {
+  const [rows, oldest] = await Promise.all([
+    admin
+      .from('sec_insider_transactions')
+      .select('issuer_ticker, transaction_code, reporter_cik, transaction_date, value_usd')
+      .in('issuer_ticker', tickers)
+      .eq('table_kind', 'non_derivative')
+      .in('transaction_code', ['P', 'S'])
+      .gte('transaction_date', iso(now - 365 * DAY))
+      .order('transaction_date', { ascending: false })
+      .limit(1000),
+    admin
+      .from('sec_insider_transactions')
+      .select('filed_at')
+      .order('filed_at', { ascending: true })
+      .limit(1),
+  ]);
+  if (rows.error || oldest.error) throw new Error((rows.error || oldest.error).message);
+  const first = String(oldest.data?.[0]?.filed_at || '').slice(0, 10);
+  const year = iso(now - 365 * DAY);
+  return {
+    since: first > year ? first : year,
+    trades: (rows.data || []).map((r) => ({
+      ticker: r.issuer_ticker,
+      code: r.transaction_code,
+      who: r.reporter_cik,
+      date: r.transaction_date,
+      value: r.value_usd,
+    })),
+  };
 }
 
 /** The mock account's daily value, from the trades of its current run and the same closes that
@@ -511,50 +549,65 @@ export async function runPortfolioResearch({
   /* A shared exposure is made from the contract records, so it needs the plan they need. */
   const closed =
     needs.has('exposures') && !mayReadContracts(access.entitlements) ? ['gov-contracts'] : [];
-  const [closes, homeOf, dividends, macro, thesis, contracts, congress, funds, disclosures] =
-    await Promise.all([
-      clock(
-        'prices',
-        loadCloses(
-          [
-            ...benchmarks,
-            intent.benchmark,
-            ...tickers.slice(0, MAX_HOLDINGS),
-            ...traded,
-            ...(risk && needs.has('factors') ? FACTOR_TICKERS : []),
-          ],
-          from,
-          to,
-          deadline,
-          getCloses,
-          consolidated,
-        ),
+  const [
+    closes,
+    homeOf,
+    dividends,
+    macro,
+    thesis,
+    contracts,
+    congress,
+    insiders,
+    funds,
+    disclosures,
+  ] = await Promise.all([
+    clock(
+      'prices',
+      loadCloses(
+        [
+          ...benchmarks,
+          intent.benchmark,
+          ...tickers.slice(0, MAX_HOLDINGS),
+          ...traded,
+          ...(risk && needs.has('factors') ? FACTOR_TICKERS : []),
+        ],
+        from,
+        to,
+        deadline,
+        getCloses,
+        consolidated,
       ),
-      needs.has('home') ? soft(readHomes(admin, held), {}) : {},
-      needs.has('income') && getDividends
-        ? clock('dividends', soft(readDividends(getDividends, held, now, deadline), {}))
+    ),
+    needs.has('home') ? soft(readHomes(admin, held), {}) : {},
+    needs.has('income') && getDividends
+      ? clock('dividends', soft(readDividends(getDividends, held, now, deadline), {}))
+      : {},
+    getMacro && (needs.has('macro') || needs.has('riskfree'))
+      ? clock('macro', soft(readMacro(getMacro, needs, from), {}))
+      : {},
+    /* A recorded thesis is read when it is asked about, or when changes are proposed. */
+    needs.has('thesis') || needs.has('candidates')
+      ? soft(readThesis(admin, book, access), null)
+      : null,
+    needs.has('contracts') && !closed.length ? soft(readContracts(admin, held, now), null) : null,
+    needs.has('congress') ? soft(readCongress(admin, held, now), null) : null,
+    needs.has('insiders')
+      ? mayReadInsiders(access.entitlements)
+        ? soft(readInsiders(admin, held, now), null)
+        : { closed: true }
+      : null,
+    needs.has('lookthrough') || (needs.has('exposures') && ownFunds.length)
+      ? soft(
+          readFundHoldings(admin, [
+            ...new Set([proxy, ...ownFunds, wantsStocks && 'IVV'].filter(Boolean)),
+          ]),
+          {},
+        )
+      : wantsStocks
+        ? soft(readFundHoldings(admin, ['IVV']), {})
         : {},
-      getMacro && (needs.has('macro') || needs.has('riskfree'))
-        ? clock('macro', soft(readMacro(getMacro, needs, from), {}))
-        : {},
-      /* A recorded thesis is read when it is asked about, or when changes are proposed. */
-      needs.has('thesis') || needs.has('candidates')
-        ? soft(readThesis(admin, book, access), null)
-        : null,
-      needs.has('contracts') && !closed.length ? soft(readContracts(admin, held, now), null) : null,
-      needs.has('congress') ? soft(readCongress(admin, held, now), null) : null,
-      needs.has('lookthrough') || (needs.has('exposures') && ownFunds.length)
-        ? soft(
-            readFundHoldings(admin, [
-              ...new Set([proxy, ...ownFunds, wantsStocks && 'IVV'].filter(Boolean)),
-            ]),
-            {},
-          )
-        : wantsStocks
-          ? soft(readFundHoldings(admin, ['IVV']), {})
-          : {},
-      needs.has('exposures') ? soft(statements(admin, held), null) : null,
-    ]);
+    needs.has('exposures') ? soft(statements(admin, held), null) : null,
+  ]);
 
   if (book.source === 'mock') {
     const h = await mockHistory(book, closes, now);
@@ -619,6 +672,7 @@ export async function runPortfolioResearch({
     disclosures,
     closed,
     congress,
+    insiders,
     funds,
     indexFund,
     sectorOf: allSectors,

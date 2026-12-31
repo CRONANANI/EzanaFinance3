@@ -10,7 +10,9 @@ import {
   isPeriod,
   overPeriod,
   periodWords,
+  reaches,
   readPeriod,
+  windowEnd,
   windowStart,
 } from '../src/lib/sonar/portfolio/period.js';
 import { portfolioIntent } from '../src/lib/sonar/portfolio/intent.js';
@@ -32,6 +34,37 @@ test('a period is read however it is said', () => {
   ])
     assert.equal(code(q), want, q);
   assert.ok(isPeriod('1W') && isPeriod('FROM:2026-03-01') && !isPeriod('soon'));
+});
+
+test('two periods that sound alike are kept apart', () => {
+  for (const [q, want] of [
+    ['How did I do over the past 5 trading sessions?', '5S'],
+    ['How did I do over the last five trading days?', '5S'],
+    ['How did I do over the past seven days?', '7D'],
+    ['How did I do over the last week?', '1W'],
+    ['How did I do last week?', 'PW'],
+    ['How did I do in the previous full month?', 'PM'],
+    ['How did I do last quarter?', 'PQ'],
+    ['How did I do this quarter?', 'QTD'],
+    ['How did I do quarter to date?', 'QTD'],
+    ['How did I do over the trailing twelve months?', '1Y'],
+  ])
+    assert.equal(code(q), want, q);
+  /* Weekdays from Sep 28 to Thursday Dec 31, without Christmas. */
+  const days = Array.from({ length: 95 }, (_, i) => new Date(Date.UTC(2026, 8, 28 + i)))
+    .filter((d) => ![0, 6].includes(d.getUTCDay()))
+    .map((d) => d.toISOString().slice(0, 10))
+    .filter((d) => d <= '2026-12-31' && d !== '2026-12-25');
+  const span = (c) => [windowStart(days, c), windowEnd(days, c)];
+  /* The week of Dec 21 to 24 counts from the close of the 18th. */
+  assert.deepEqual(span('PW'), ['2026-12-18', '2026-12-24']);
+  assert.deepEqual(span('PM'), ['2026-10-30', '2026-11-30']);
+  assert.deepEqual(span('WTD'), ['2026-12-24', null]);
+  assert.deepEqual(span('QTD'), ['2026-09-30', null]);
+  /* Five closes back is a day earlier than a week back, because of the holiday. */
+  assert.deepEqual(span('5S'), ['2026-12-23', null]);
+  assert.deepEqual(span('1W'), ['2026-12-24', null]);
+  assert.ok(!reaches(days, 'PQ') && reaches(days, 'PM'));
 });
 
 test('words that hold a length of time but ask for no period are left alone', () => {

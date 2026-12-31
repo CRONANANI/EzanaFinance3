@@ -176,13 +176,14 @@ export const THEMES = [
     entities: ['company', 'brand'],
     mechanism: ['People look something up', 'Some of them buy', 'The company books sales'],
     primary: ['public_attention', 'company_financials'],
-    supporting: ['company_guidance', 'macro_series', 'filing_facts'],
+    supporting: ['consumer_spending', 'company_guidance', 'macro_series', 'filing_facts'],
     contradictory: 'Attention and sales moving in opposite directions.',
     calculations: ['revenue_vs_margin'],
-    datasets: ['search_interest', 'fundamentals', 'macro', 'guidance'],
+    datasets: ['search_interest', 'consumer', 'fundamentals', 'macro', 'guidance'],
     temporal:
-      'Views are daily, sales quarterly. Only whole quarters are compared, with the same quarter a year before.',
-    matching: 'An article is tied to a company or a brand by a reviewed list.',
+      'Views are daily, store sales monthly and company sales quarterly. Only whole quarters are compared, with the same quarter a year before.',
+    matching:
+      'An article is tied to a company or a brand by a reviewed list. A kind of store follows from the company’s SEC industry code.',
     materiality: 'Several quarters in a row, not one.',
     alternatives: ['News about the company', 'Season', 'Prices rather than volumes'],
     confounders: [
@@ -223,6 +224,123 @@ export const THEMES = [
       'A market that moved confirms nothing.',
     ],
   }),
+  T('cross_insider', {
+    label: 'Trades by company insiders, events and results',
+    objective: 'ownership',
+    for: ['insider_trading'],
+    entities: ['company', 'officer or director'],
+    mechanism: [
+      'An officer or director buys or sells shares on the market',
+      'It is filed within two business days',
+      'Results, guidance and the share price follow',
+    ],
+    primary: ['insider_trades', 'corporate_events'],
+    supporting: ['company_financials', 'company_guidance', 'congress_company'],
+    contradictory: 'Purchases followed by a fall against the market, or by weaker results.',
+    calculations: [],
+    datasets: ['insider', 'filings', 'fundamentals', 'prices', 'guidance'],
+    temporal: 'Returns start at the first session after the form was filed, not at the trade.',
+    matching: 'The issuer’s ticker on the form. One trade repeated on an amended form is one.',
+    materiality:
+      'Purchases by at least three people within 30 days. A sale alone is not weighed, because many are planned.',
+    alternatives: [
+      'A trading plan set months before',
+      'Taxes, diversification or an option that was about to expire',
+      'Purchases required by a share ownership rule',
+    ],
+    confounders: [
+      'Shares received as pay are left out, and they are most of what insiders get',
+      'Few trades in one company',
+    ],
+    limits: [
+      'Nothing here shows what an insider knew or meant.',
+      'Whether a sale was on a trading plan is not stored.',
+    ],
+  }),
+  T('cross_pay', {
+    label: 'Executive pay, profit and shareholder return',
+    objective: 'leadership',
+    for: ['executive_compensation'],
+    entities: ['company', 'chief executive'],
+    mechanism: [
+      'The board sets pay, most of it in shares',
+      'The company reports a profit and the shares return something',
+      'Pay is reported in the next proxy statement',
+    ],
+    primary: ['executive_pay', 'company_financials'],
+    supporting: ['price_performance', 'corporate_events'],
+    contradictory: 'Pay that rises in years when profit and return fall.',
+    calculations: [],
+    datasets: ['exec_pay', 'fundamentals'],
+    temporal: 'Fiscal years, public with the proxy statement a few months after the year ends.',
+    matching: 'The company’s own pay-versus-performance table.',
+    materiality: 'At least four changes from one year to the next.',
+    alternatives: [
+      'A new chief executive, whose first year often holds a one-time award',
+      'Share awards valued on the day they were granted',
+      'Pay set to match other companies',
+    ],
+    confounders: ['Total pay is an accounting value, not money received'],
+    limits: [
+      'A few years cannot show that pay follows results.',
+      'Why the board set an amount is in the proxy statement, not in these figures.',
+    ],
+  }),
+  T('cross_activist', {
+    label: 'Large holders and what the company did next',
+    objective: 'ownership',
+    for: ['large_stakes'],
+    entities: ['company', 'investor'],
+    mechanism: [
+      'An investor passes 5% and files',
+      'It may ask the company for changes',
+      'The company acts or does not',
+      'The shares move against the market',
+    ],
+    primary: ['activist_stakes', 'corporate_events'],
+    supporting: ['company_financials', 'price_performance'],
+    contradictory: 'No filing by the company in the year after, or shares that trail the market.',
+    calculations: [],
+    datasets: ['stakes', 'filings', 'prices', 'fundamentals'],
+    temporal: 'What followed is counted from the day the holder filed, for one year.',
+    matching: 'The company’s ticker on the filing. The holder is the one the filing confirms.',
+    materiality: 'More than 5% of a class of shares, which is what has to be filed.',
+    alternatives: [
+      'Changes the company had already planned',
+      'Results or a market move at the same time',
+    ],
+    confounders: ['Holders who file as passive can still talk to the company'],
+    limits: [
+      'Filing on Schedule 13D is not a campaign.',
+      'What came after a filing is not shown to come from it.',
+    ],
+  }),
+  T('cross_funds', {
+    label: 'Funds that hold the company',
+    objective: 'ownership',
+    for: ['fund_exposure'],
+    entities: ['company', 'fund'],
+    mechanism: [
+      'A fund holds the shares at a weight',
+      'The shares move',
+      'The fund moves by the weight times that move',
+    ],
+    primary: ['fund_holdings'],
+    supporting: ['holder_positioning', 'price_performance'],
+    contradictory: 'A small weight in every fund read.',
+    calculations: [],
+    datasets: ['funds', '13f'],
+    temporal:
+      'Weights are from each fund’s last public report, up to two months old when published.',
+    matching: 'The security’s identifier in the fund’s report, through a table to its ticker.',
+    materiality: 'A weight of at least 1% of the fund.',
+    alternatives: ['An index fund holds what its index holds'],
+    confounders: ['Weights move with the price between reports'],
+    limits: [
+      'Only the funds tracked here, not every fund.',
+      'A fund that holds the shares has not judged the company.',
+    ],
+  }),
 ];
 export const THEME = Object.fromEntries(THEMES.map((t) => [t.id, t]));
 
@@ -244,13 +362,26 @@ const OUTCOME = new Set([
   'earnings_scenario',
 ]);
 const LINKING =
-  /\b(?:relat\w*|connect\w*|link\w*|between|affect\w*|impact\w*|influenc\w*|translat\w*|drive[ns]?|driving|depend\w*|expos\w*|correlat\w*|follow\w*|lead(?:s|ing)? to|reflect\w*|explain\w*|alongside|beside|against|versus|vs\.?|compar\w*|consisten\w*|match\w*|around|before|after|show(?:s|ing)? up|mean for|matter\w*|hurt\w*|help\w*|risk\w*)\b/i;
+  /\b(?:relat\w*|connect\w*|link\w*|between|affect\w*|impact\w*|influenc\w*|translat\w*|drive[ns]?|driving|depend\w*|expos\w*|correlat\w*|follow\w*|lead(?:s|ing)? to|reflect\w*|explain\w*|alongside|beside|against|versus|vs\.?|compar\w*|both|agree\w*|consisten\w*|match\w*|around|before|after|show(?:s|ing)? up|mean for|matter\w*|hurt\w*|help\w*|risk\w*)\b/i;
 /* Capabilities recognised by what the question means by them (research-capabilities.js `byRule`), whatever dataset
    or website it names. */
 const NAMED = [
   [
+    'insider_trading',
+    /\b(?:insiders?(?!\s+(?:trading|information|tips?))|form 4s?)\b|\b(?:executives?|officers?|directors|management|ceos?|cfos?|board members?)\b[^?.]{0,40}\b(?:buy(?:s|ing)?(?!\s*-?back)|sell\w*|bought(?! back)|sold|purchas\w*)\b[^?.]{0,25}\b(?:shares?|stock)\b/i,
+  ],
+  [
+    'executive_compensation',
+    /\b(?:(?:executives?|ceos?|chief executives?|management)(?:['’]s?)? (?:pay|paid|compensation|salary|remuneration)|pay[- ](?:versus|vs\.?|for)[- ]performance|overpaid|underpaid)\b/i,
+  ],
+  [
+    'large_stakes',
+    /\b(?:activist\w*|13-?d\b|(?:large|new|big) (?:stakes?|holders?)|stake (?:in|above|over)|took a stake)/i,
+  ],
+  ['fund_exposure', /\b(?:etfs?|index funds?|exchange[- ]traded funds?|mutual funds?)\b/i],
+  [
     'consumer_attention',
-    /\b(?:search (?:interest|attention|trends?|volume)|public (?:attention|interest)|page ?views|wikipedia|consumer (?:demand|interest|attention|spending|credit)|(?:brand|product) (?:interest|popularity|buzz|awareness)|(?:people|consumers|shoppers|customers) (?:are )?(?:look\w* up|searching for|reading about|talking about|interested in|losing interest|curious)|(?:interest|popularity) (?:in|of) (?:its|the|their) (?:brands?|products?|shows?|apps?))\b/i,
+    /\b(?:search (?:interest|attention|trends?|volume)|public (?:attention|interest)|page ?views|wikipedia|consumer (?:demand|interest|attention|spending|credit)|retail (?:sales|spending)|(?:brand|product) (?:interest|popularity|buzz|awareness)|(?:people|consumers|shoppers|customers) (?:are )?(?:look\w* up|searching for|reading about|talking about|interested in|losing interest|curious)|(?:interest|popularity) (?:in|of) (?:its|the|their) (?:brands?|products?|shows?|apps?))\b/i,
   ],
   [
     'event_expectations',
@@ -274,7 +405,7 @@ export function crossAsks(question, { capabilities = [], ticker = null } = {}) {
   if (
     !outcome &&
     sides.length < 2 &&
-    !/\b(?:results?|revenue|sales|earnings|business|share price|stock|company|financ\w+|events?|profit\w*|margins?)\b/i.test(
+    !/\b(?:results?|revenue|sales|earnings|business|share price|stock|company|financ\w+|events?|profit\w*|margins?|shareholders?|returns?|performance)\b/i.test(
       q,
     )
   )

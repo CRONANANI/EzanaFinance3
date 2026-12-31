@@ -57,6 +57,7 @@ async function run(request) {
     tickers = [...tickers.slice(s), ...tickers.slice(0, s)];
   }
   const errors = [];
+  const rejected = [];
   const stats = { companies: 0, releases: 0, reports: 0, guidance: 0, unresolved: 0, facts: 0 };
   for (const ticker of tickers) {
     if (left() < 30_000 || stats.releases + stats.reports >= MAX_FILINGS) break;
@@ -77,7 +78,9 @@ async function run(request) {
         // eslint-disable-next-line no-await-in-loop
         const got = await (filing.kind === 'release' ? readRelease : readReport)(filing, cik);
         // eslint-disable-next-line no-await-in-loop
-        await saveRead(admin, { ticker, cik, filing, got });
+        const refused = await saveRead(admin, { ticker, cik, filing, got });
+        for (const r of refused)
+          rejected.push(`${ticker} ${filing.accession} ${r.metric} ${r.period || ''}: ${r.why}`);
         done.add(filing.accession);
         if (filing.kind === 'release') {
           stats.releases += 1;
@@ -93,10 +96,12 @@ async function run(request) {
     }
   }
   return NextResponse.json({
-    ok: errors.length === 0,
+    /* A filing that failed is read again next run. Work that was saved makes the run partial, not failed. */
+    ok: errors.length === 0 || stats.releases + stats.reports > 0,
     ...stats,
+    rejected: rejected.slice(0, 20),
     sec_requests: secRequestCount(),
-    errors: errors.slice(0, 20),
+    errors: [...errors, ...rejected.map((r) => `row refused: ${r}`)].slice(0, 20),
   });
 }
 

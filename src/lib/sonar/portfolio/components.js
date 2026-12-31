@@ -324,6 +324,16 @@ export const PORTFOLIO_COMPONENTS = {
     [],
     (p) => (p.congress?.status === 'ok' ? null : 'none disclosed'),
   ),
+  insiders: C(
+    'Trades by company insiders',
+    ['insiders.rows'],
+    '1 reported trade',
+    'Says that none was reported.',
+    'Table with row and column headers.',
+    ['compact', 'full'],
+    [],
+    (p) => (p.insiders?.status === 'ok' ? null : 'none reported'),
+  ),
   freshness: C(
     'Data and methods',
     ['freshness'],

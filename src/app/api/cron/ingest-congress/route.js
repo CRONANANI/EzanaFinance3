@@ -7,6 +7,8 @@ import {
   listBills,
   getBillActions,
   getBillSubjects,
+  getBill,
+  getCommitteeMeeting,
   listCommitteeMeetings,
 } from '@/lib/congress/client';
 import { deriveStage } from '@/lib/congress/stage';
@@ -30,6 +32,8 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const maxDuration = 300;
 
+const BILLS_MS = 170_000;
+const MEETINGS_MS = 240_000;
 const DEFAULT_CONGRESS = 119; // current Congress; override via ?congress=
 
 function partyLetter(p) {
@@ -41,6 +45,7 @@ function partyLetter(p) {
 }
 
 async function run(request) {
+  const started = Date.now();
   if (!hasCongressKey()) {
     return NextResponse.json(
       { ok: false, error: 'Congress.gov key (datagovapi) not configured' },
@@ -59,21 +64,30 @@ async function run(request) {
   const errors = [];
 
   // 1 · recently-updated bills (incremental via updateDate sort)
-  const billsRes = await listBills({ congress, limit, sort: 'updateDate+desc' }, { budget });
+  const billsRes = await listBills({ congress, limit, sort: 'updateDate desc' }, { budget });
   const bills = Array.isArray(billsRes.data?.bills) ? billsRes.data.bills : [];
 
-  for (const b of bills) {
+  const one = async (listed) => {
+    let b = listed;
     try {
       const type = String(b.type || '').toLowerCase();
       const number = Number(b.number);
-      if (!type || !number) continue;
+      if (!type || !number) return;
       const id = `${congress}-${type}-${number}`;
 
       // enrich with actions + subjects (each 1 request, budget-guarded)
-      const [actRes, subjRes] = await Promise.all([
+      const [billRes, actRes, subjRes] = await Promise.all([
+        getBill(congress, type, number, { budget }).catch(() => ({ data: null })),
         getBillActions(congress, type, number, { budget }).catch(() => ({ data: null })),
         getBillSubjects(congress, type, number, { budget }).catch(() => ({ data: null })),
       ]);
+      /* The list names a bill. Its sponsor, subject area and introduction are on the bill itself. */
+      if (!billRes.data?.bill) {
+        /* Saving without them would blank what an earlier run stored. */
+        errors.push(`bill ${id}: ${billRes.error || 'details not read'}`);
+        return;
+      }
+      b = { ...listed, ...billRes.data.bill };
       const actions = Array.isArray(actRes.data?.actions) ? actRes.data.actions : [];
       const subjects = Array.isArray(subjRes.data?.subjects?.legislativeSubjects)
         ? subjRes.data.subjects.legislativeSubjects.map((s) => s.name).filter(Boolean)
@@ -99,7 +113,8 @@ async function run(request) {
         introduced_date: b.introducedDate || null,
         update_date: b.updateDate || null,
         stage,
-        raw: b,
+        raw: listed,
+        synced_at: new Date().toISOString(),
       };
       const passage = estimatePassage({
         stage,
@@ -116,7 +131,7 @@ async function run(request) {
         .upsert(record, { onConflict: 'id' });
       if (upErr) {
         errors.push(`bill ${id}: ${upErr.message}`);
-        continue;
+        return;
       }
       billsUpserted += 1;
 
@@ -141,30 +156,62 @@ async function run(request) {
     } catch (e) {
       errors.push(e?.message || 'bill error');
     }
-  }
+  };
+  /* Four at a time and never past the time for bills: a run that is cut off leaves the rest to the next. */
+  for (let i = 0; i < bills.length && Date.now() - started < BILLS_MS; i += 4)
+    // eslint-disable-next-line no-await-in-loop
+    await Promise.all(bills.slice(i, i + 4).map(one));
 
   // 2 · recent committee meetings / hearings
   try {
     const mRes = await listCommitteeMeetings({ congress, limit: 40 }, { budget });
-    const meetings = Array.isArray(mRes.data?.committeeMeetings) ? mRes.data.committeeMeetings : [];
-    for (const m of meetings) {
-      const eventId = String(m.eventId || m.jacketNumber || '');
-      if (!eventId) continue;
+    const listed = Array.isArray(mRes.data?.committeeMeetings) ? mRes.data.committeeMeetings : [];
+    /* Meetings stored before their details were read, newest first. */
+    const { data: bare } = await admin
+      .from('congress_meetings')
+      .select('event_id, chamber, raw')
+      .is('title', null)
+      .order('synced_at', { ascending: false })
+      .limit(60);
+    const todo = new Map(listed.map((m) => [String(m.eventId || ''), m]));
+    for (const r of bare || [])
+      if (!todo.has(r.event_id) && r.chamber)
+        todo.set(r.event_id, r.raw || { eventId: r.event_id, chamber: r.chamber });
+    const queue = [...todo].filter(([id]) => id);
+    const detail = async ([eventId, m]) => {
+      const got = await getCommitteeMeeting(m.congress || congress, m.chamber, eventId, { budget });
+      const d = got.data?.committeeMeeting;
+      /* Without its details a meeting is a number. It is not stored as a hearing. */
+      if (!d?.title && !d?.date) return;
       const { error } = await admin.from('congress_meetings').upsert(
         {
           event_id: eventId,
-          chamber: m.chamber || null,
-          committee: m.committee?.name || null,
-          meeting_date: m.date || null,
-          title: m.title || null,
-          related_bills: null,
-          document_urls: null,
-          raw: m,
+          chamber: d.chamber || m.chamber || null,
+          committee:
+            (d.committees || [])
+              .map((c) => c.name)
+              .filter(Boolean)
+              .join('; ') || null,
+          meeting_date: d.date || null,
+          title: d.title || null,
+          related_bills:
+            (d.relatedItems?.bills || []).map((x) => `${x.congress}-${x.type}-${x.number}`) || null,
+          document_urls: (d.meetingDocuments || []).map((x) => x.url).filter(Boolean),
+          raw: { ...m, type: d.type || null, status: d.meetingStatus || null },
+          synced_at: new Date().toISOString(),
         },
         { onConflict: 'event_id' },
       );
-      if (!error) meetingsUpserted += 1;
-    }
+      if (error) errors.push(`meeting ${eventId}: ${error.message}`);
+      else meetingsUpserted += 1;
+    };
+    for (let i = 0; i < queue.length && Date.now() - started < MEETINGS_MS; i += 4)
+      // eslint-disable-next-line no-await-in-loop
+      await Promise.all(
+        queue
+          .slice(i, i + 4)
+          .map((x) => detail(x).catch((e) => errors.push(`meeting ${x[0]}: ${e?.message || e}`))),
+      );
   } catch (e) {
     errors.push(`meetings: ${e?.message}`);
   }

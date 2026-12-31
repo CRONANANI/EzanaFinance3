@@ -59,3 +59,28 @@ export function openCrowdForecasts(limit = 150) {
     return data || [];
   });
 }
+
+/** Open prediction markets whose title holds most words of a question, for a crowd forecast beside a market. */
+export function openMarketsLike(questions) {
+  return safe('markets like a forecast', async (admin) => {
+    const each = await Promise.all(
+      (questions || []).slice(0, 6).map(async (q) => {
+        const words = String(q)
+          .replace(/[^\p{L}\p{N} ]+/gu, ' ')
+          .split(/\s+/)
+          .filter((w) => w.length > 3)
+          .slice(0, 5);
+        if (words.length < 2) return [];
+        const { data, error } = await admin
+          .from('prediction_market_index')
+          .select('question, probability, end_date, link, indexed_at')
+          .eq('status', 'active')
+          .textSearch('tsv', words.join(' '), { type: 'plain', config: 'english' })
+          .limit(20);
+        if (error) throw new Error(error.message);
+        return data || [];
+      }),
+    );
+    return each.flat();
+  });
+}

@@ -105,6 +105,45 @@ export function parseRecentActions(html) {
   return [...seen.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
+/**
+ * One notice's own page -> the notice, or null when the page is not one. The listing is drawn by
+ * the browser since Dec 2026 and holds no links as delivered; a notice's page still states its
+ * title and its release date, at an address made of that date.
+ */
+export function parseActionPage(html, id) {
+  const [day, suffix] = String(id).split('_');
+  const date = isoFromSlug(day);
+  const src = String(html || '');
+  const head =
+    src.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ||
+    src.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1];
+  const title = clean(head || '').replace(/\s*\|\s*Office of Foreign Assets Control.*$/i, '');
+  /* The page must state its own date. Without it this could be any page of the site. */
+  const [y, m, d] = [day.slice(0, 4), day.slice(4, 6), day.slice(6, 8)];
+  const states =
+    new RegExp(`\\b${m}/${d}/${y}\\b`).test(clean(src)) || src.includes(`datetime="${y}-${m}-${d}`);
+  if (!date || !states || title.length < 4 || /^(recent actions|page not found)$/i.test(title))
+    return null;
+  return {
+    id: suffix ? `${day}_${suffix}` : day,
+    date,
+    title: title.slice(0, 400),
+    url: `${BASE}/recent-actions/${id}`,
+    ...classifyTitle(title),
+  };
+}
+
+/** The addresses to try for a span of days, weekends left out, newest first. A second notice of a day ends in _33. */
+export function actionIds(from, to, { max = 40 } = {}) {
+  const out = [];
+  for (let t = Date.parse(`${to}T12:00:00Z`); t >= Date.parse(`${from}T00:00:00Z`); t -= 864e5) {
+    const d = new Date(t);
+    if ([0, 6].includes(d.getUTCDay())) continue;
+    out.push(d.toISOString().slice(0, 10).replaceAll('-', ''));
+  }
+  return out.slice(0, max);
+}
+
 export const ACTION_KIND_LABEL = {
   designation: 'Designation',
   removal: 'Removal',

@@ -288,15 +288,11 @@ async function run(request) {
        reader holds Storage Object Viewer only, so a fallback would fail
        partway through with a permission error after writing part of an
        export. */
-    return NextResponse.json(
-      {
-        ok: false,
-        error:
-          'GCP_LOADER_SERVICE_ACCOUNT_JSON not configured. The read-only ' +
-          'GCP_SERVICE_ACCOUNT_JSON cannot create objects or run load jobs.',
-      },
-      { status: 500 },
-    );
+    return NextResponse.json({
+      ok: true,
+      skipped: true,
+      reason: 'not configured: GCP_LOADER_SERVICE_ACCOUNT_JSON',
+    });
   }
 
   const { searchParams } = new URL(request.url);

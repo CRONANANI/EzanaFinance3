@@ -40,3 +40,15 @@ Sonar answers research questions with a team: a Research Director routes each qu
 - Findings only: no advice, no price targets in Ezana's voice, no motive or misconduct inferred from disclosures.
 - Specialists agreeing is not verification when they read the same source; the auditor checks evidence diversity.
 - Respect budgets: tokens per analyst, deadline per mode, cost cap per run.
+
+## Adding a dataset or a link between datasets (Dec 31 2026)
+
+The rules are in `CLAUDE.md`, "Datasets and research relationships". The order of work:
+
+1. **Look at the rows first.** Count them, find the newest and the oldest day, and check that the columns a method needs are filled. No source for an empty table: `sources/registry.js` says it is empty.
+2. **Source:** a pure builder in `engine/live-datasets.js` (its text states period, coverage and what it is not), a runner in `engine/sources-live.js` that calls the page's own loader, then `domains.js`, `planner.js` (gate and params), `data-scope.js`, `research-controls.js`, `ResearchReport.jsx`, `capabilities/maturity.js`, `analysts/dataset-capabilities.js`, `readiness/contracts.js` and `sources/registry.js`. `npm run test:sonar-live-datasets` fails when one is missing.
+3. **Link:** a theme in `cross/themes.js`, its read in `engine/cross-panels.js` behind `may()`, the arithmetic in a pure file of `cross/`, an observer, a figure in `cross/study.js`, `scenario/ask.js`, `capabilities/research-capabilities.js`, `finance/figure-contract.js`, and the panel's source in `presentation/panel-source.js` (this decides which plan and which public link may show it).
+4. **Say how weak it is.** Below the least amount of evidence an observation is `insufficient`. A sale, a stake or a holding is `context` or `exposure`, not support.
+5. **Health** (`readiness/health.js`) is for the people who run the jobs. No answer quotes it.
+
+Tests: `npm run test:sonar-research-integration`, `test:sonar-cross`, `test:sonar-live-datasets`.

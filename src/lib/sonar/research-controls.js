@@ -83,13 +83,13 @@ export const SOURCE_OPTIONS = [
     key: 'government',
     label: 'Government and political data',
     match:
-      /^(congress_sector|congress_company|congress_activity|politician_dossier|lobbying_leaders|lobbying_company|lobbying_associations|lobbying_profile|contracts_history|contracts_profile|contractor_exposure|sanctions|export_controls|federal_rules|campaign_finance)$/,
+      /^(congress_sector|congress_company|congress_activity|politician_dossier|lobbying_leaders|lobbying_company|lobbying_associations|lobbying_profile|contracts_history|contracts_profile|contractor_exposure|sanctions|export_controls|federal_rules|campaign_finance|legislation)$/,
   },
   {
     key: 'macro',
     label: 'Macro and economic data',
     match:
-      /^(macro_country|macro_series|shipping_activity|armed_conflict|country_rankings|property_market)$/,
+      /^(macro_country|macro_series|shipping_activity|armed_conflict|country_rankings|property_market|consumer_spending)$/,
   },
 ];
 
