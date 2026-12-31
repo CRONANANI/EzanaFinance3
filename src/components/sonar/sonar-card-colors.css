@@ -260,10 +260,12 @@
   /* Card material: translucent white (the background, never the element, is translucent),
      a green-grey hairline, the lightest shadow, no blur. Panels inside a card are the
      secondary surface, opaque enough that the backdrop never shows through a table. */
-  --sonar-card-surface: var(--sonar-card-background);
-  --sonar-inset-surface: var(--sonar-surface-secondary);
-  --sonar-card-outline: var(--sonar-border-subtle);
-  --sonar-card-outline-hover: var(--sonar-border);
+  /* Dec 31 2026: a section is a heading and the space around it, as on Home and the Dashboard.
+     No fill, no outline; the board stands on one ground (sonar-white.css, section 6). */
+  --sonar-card-surface: transparent;
+  --sonar-inset-surface: transparent;
+  --sonar-card-outline: transparent;
+  --sonar-card-outline-hover: transparent;
   --sonar-card-highlight: inset 0 0 0 transparent;
   --sonar-card-depth: var(--sonar-card-shadow);
   --sonar-card-blur: none;

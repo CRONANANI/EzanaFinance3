@@ -335,7 +335,6 @@ body.scc-docked.scc-docked-left .dashboard-main {
   margin: 0;
   padding: 6px 10px 6px var(--scc-gap);
   border-bottom: 1px solid var(--scc-rule);
-  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
   font-size: 12px;
   color: var(--scc-muted);
 }
@@ -692,43 +691,6 @@ body.scc-docked.scc-docked-left .dashboard-main {
    "Why did X rise/fall" in the side widget: header, numbered expandable catalysts, a mini
    chart, collapsed limitations and sources. App tokens only, so the widget follows the
    reader's light or dark theme; no outlines, hairlines only between rows. */
-.scc-cat {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-.scc-cat-header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.scc-cat-move {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.scc-cat-move .bi {
-  font-size: 18px;
-}
-.scc-cat-move.is-up {
-  color: var(--emerald-text);
-}
-.scc-cat-move.is-down {
-  color: var(--negative);
-}
-.scc-cat-span {
-  margin: 0 0 6px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--scc-muted);
-}
 .scc-cat-note {
   margin: 0;
   padding: 8px 10px;
@@ -858,7 +820,6 @@ body.scc-docked.scc-docked-left .dashboard-main {
 .scc-cat-cite {
   padding: 2px 8px;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
   color: var(--text-secondary);
   font-size: 11px;
   text-decoration: none;
@@ -991,4 +952,26 @@ a.scc-cat-cite:hover {
 }
 .scc-loading .scc-muted {
   margin: 0;
+}
+
+/* The shape of an answer while it is worked out: a figure, its line and its period. */
+.scc-shape {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.scc-shape > span {
+  height: 12px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+}
+.scc-shape > :nth-child(1) {
+  width: 72%;
+}
+.scc-shape > :nth-child(2) {
+  width: 34%;
+  height: 32px;
+}
+.scc-shape > :nth-child(3) {
+  width: 48%;
 }

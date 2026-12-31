@@ -175,7 +175,6 @@
 @container srb (max-width: 679px) {
   .srb .srb-grid,
   .srb .srb-card,
-  .srb .srb-kpis,
   .srb .srb-stack,
   .srb .vsn-card {
     /* Dec 1 2026: the external card gap stays the research card gap at every width; only the

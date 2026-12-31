@@ -280,11 +280,46 @@
   text-decoration: underline;
 }
 
-/* the full workspace */
+/* The full workspace: the spacing of Home and the Dashboard, and a grid of twelve. */
 .pfa.is-full {
-  gap: 20px;
-  max-width: 1200px;
+  --sda-gap-section: 32px;
+  --sda-gap: 16px;
+  gap: 40px;
   font-size: 15px;
+}
+.pfa-top {
+  display: grid;
+  gap: 24px 56px;
+}
+.pfa-grid {
+  display: grid;
+  gap: 40px 32px;
+}
+.pfa-cell {
+  min-width: 0;
+}
+.pfa-words {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 1000px) {
+  .pfa-top {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  .pfa-top > :only-child {
+    grid-column: 1 / -1;
+  }
+  .pfa-top .sda-share {
+    min-width: 420px;
+  }
+  .pfa-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .pfa-cell {
+    grid-column: span var(--span);
+    grid-row: span var(--rows);
+  }
 }
 .pfa.is-full .sda-title {
   font-size: 22px;

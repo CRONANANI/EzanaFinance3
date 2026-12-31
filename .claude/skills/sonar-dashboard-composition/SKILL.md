@@ -26,21 +26,32 @@ Pair with these skills, do not duplicate them:
 
 ## 1. The universal response shell (reuse it, never rebuild it)
 
-| #   | Element                                             | Component                                                                | Permanent?                                                                     |
-| --- | --------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| 1   | Search pill (query bar)                             | `SonarAnswerQueryBar.jsx`                                                | Always                                                                         |
-| 2-4 | Research controls, Evidence and sources, Next steps | `SonarAnswerFrame.jsx` tools row (standard Ezana dropdown)               | Always                                                                         |
-| 5   | Left research navigation                            | `SonarAnswerFrame.jsx` + `lib/sonar/answer-sections.js`                  | Always (deep sections locked until run)                                        |
-| -   | "Read as" line (normalized wording)                 | `SonarComposerRows.jsx`, `answer-contract.js` `composeSuggestion`        | When the wording was normalized                                                |
-| 6   | KPI row (four tiles above the Desk Summary)         | `ResearchBoard.jsx` `kpiQuartet`                                         | When the answer has four real figures; fewer is fine, decorative tiles are not |
-| 7   | Desk Summary                                        | `SonarDeskSummary.jsx`                                                   | Always                                                                         |
-| 8   | Adaptive dashboard                                  | `lib/sonar/dashboard/compose.js` → `ResearchBoard` / `CompositionReport` | Contents vary by question                                                      |
-| 9   | Evidence, checks, coverage gaps, methodology        | `MethodologySection.jsx`, Evidence and sources section                   | Gaps always visible; full methodology is a deep section                        |
-| 10  | Suggested follow-ups                                | `lib/sonar/dashboard/followups.js`                                       | Always, specific to the answer                                                 |
-| 11  | Follow-up input                                     | `SonarFollowUp.jsx`                                                      | Always                                                                         |
+| #   | Element                                             | Component                                                                | Permanent?                                              |
+| --- | --------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------- |
+| 1   | Search pill (query bar)                             | `SonarAnswerQueryBar.jsx`                                                | Always                                                  |
+| 2-4 | Research controls, Evidence and sources, Next steps | `SonarAnswerFrame.jsx` tools row (standard Ezana dropdown)               | Always                                                  |
+| 5   | Left research navigation                            | `SonarAnswerFrame.jsx` + `lib/sonar/answer-sections.js`                  | Always (deep sections locked until run)                 |
+| -   | "Read as" line (normalized wording)                 | `SonarComposerRows.jsx`, `answer-contract.js` `composeSuggestion`        | When the wording was normalized                         |
+| 6   | Desk Summary                                        | `SonarDeskSummary.jsx`                                                   | Always                                                  |
+| 7   | Key measures, under the answer                      | `ResearchBoard.jsx` `SummaryMetrics`, `informativeTiles`                 | Only figures about the subject; none is fine            |
+| 8   | Adaptive dashboard                                  | `lib/sonar/dashboard/compose.js` → `ResearchBoard` / `CompositionReport` | Contents vary by question                               |
+| 9   | Evidence, checks, coverage gaps, methodology        | `MethodologySection.jsx`, Evidence and sources section                   | Gaps always visible; full methodology is a deep section |
+| 10  | Suggested follow-ups                                | `lib/sonar/dashboard/followups.js`                                       | Always, specific to the answer                          |
+| 11  | Follow-up input                                     | `SonarFollowUp.jsx`                                                      | Always                                                  |
 
 A new answer type plugs into these. It never ships a second shell, a second query bar or a
 second Desk Summary.
+
+**Dec 31 2026, owner's decision.** Spacing, order and density of the page and the assistant are in
+`docs/EZANA_DESIGN_SYSTEM.md`, section 17. Where an older reference here shows tiles above the summary,
+card fills, 10px gaps or icons in headings, section 17 wins.
+
+- The answer leads, then its figure, then the chart that shows it. `lib/sonar/presentation/emphasis.js`
+  picks both for page and assistant (`mainFigure`, `orderCharts`, `presentationLevel`).
+- A period, company or benchmark named in the question wins over the page's
+  (`lib/sonar/portfolio/period.js`, `lib/sonar/engine/asked-return.js`).
+- A stored answer is drawn with today's layout and its own figures and period; it is never recalculated.
+- A figure is said once. A missing part closes its space. Colour judges returns only.
 
 ## 2. Composition reasoning (do this before choosing any chart)
 

@@ -30,11 +30,3 @@ export const day = (iso) =>
 export const list = (xs) =>
   xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
 export const cap1 = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-export const PERIOD_WORDS = {
-  '1M': 'one month',
-  '3M': 'three months',
-  '6M': 'six months',
-  YTD: 'this year',
-  '1Y': 'one year',
-  ALL: 'the full history',
-};

@@ -1,7 +1,4 @@
 {
-  "src/app/(dashboard)/alternative-markets/am2.css": {
-    "sub-floor": 1
-  },
   "src/app/(dashboard)/betting-markets/betting-markets.css": {
     "sub-floor": 1
   },
@@ -75,7 +72,7 @@
   },
   "src/app/datasets/[hub]/hub.css": {
     "sub-floor": 3,
-    "caps-tracking": 4
+    "caps-tracking": 3
   },
   "src/app/datasets/campaignfinancerecords/campaign-finance-records.css": {
     "sub-floor": 9,

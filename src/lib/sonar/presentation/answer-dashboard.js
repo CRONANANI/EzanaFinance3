@@ -13,9 +13,20 @@
  * Works on stored answers, needs no request, and is pure. Tested in
  * scripts/check-sonar-answer-dashboard.mjs.
  */
+import { readPeriod } from '../portfolio/period.js';
 import { MEASURES } from '../finance/interpretation.js';
 import { axisEnd, barsOf, domainOf, ok, pct } from './answer-primitives.js';
 import { formatFigure } from './contracts.js';
+import {
+  figuresIn,
+  findingOf,
+  mainFigure,
+  orderCharts,
+  PRESENTATION_LEVELS,
+  presentationLevel,
+  toneOf,
+  withoutRepeats,
+} from './emphasis.js';
 import { panelComponents } from './panel-components.js';
 
 export { axisEnd, barsOf };
@@ -38,10 +49,10 @@ export const COMPONENT_TYPES = [
 /** How much of an answer opens at once. Depth only: every figure and limit is the same. */
 export function depthFor(level) {
   return level === 'foundational'
-    ? { kpis: 4, rows: 5, explain: true }
+    ? { kpis: 3, rows: 5, explain: true }
     : level === 'advanced'
       ? { kpis: 6, rows: 8, explain: false }
-      : { kpis: 4, rows: 6, explain: false };
+      : { kpis: 3, rows: 6, explain: false };
 }
 
 /* ── portfolio ─────────────────────────────────────────────────────────── */
@@ -92,6 +103,8 @@ const NATURE = {
 };
 
 const ACTION = {
+  mover: ['bi-search', 'Look at the holding that moved it'],
+  longer: ['bi-clock-history', 'See the longer period'],
   compare: ['bi-graph-up', 'Compare strategies'],
   trim: ['bi-sliders', 'Adjust the largest position'],
   through: ['bi-layers', 'Look inside the funds'],
@@ -121,6 +134,124 @@ export const portfolioActions = (list = []) =>
       };
     });
 
+/* The four largest parts of the whole for the allocation bar; what is left is one last part. */
+function partsOf(rows = [], key) {
+  const top = rows
+    .filter((r) => r.weight > 0)
+    .slice(0, 4)
+    .map((r) => ({ label: r[key], value: r.weight, text: pct(r.weight) }));
+  const rest = 1 - top.reduce((s, r) => s + r.value, 0);
+  return rest > 0.005
+    ? [...top, { label: 'Other', value: rest, text: pct(rest), rest: true }]
+    : top;
+}
+
+/* An answer kept from before periods were read says which one it used, and how to get the other. */
+function olderCoverage(p) {
+  if (p.coverage === null || !p.study || p.context?.asked) return null;
+  const asked = readPeriod(p.question, Date.parse(p.context?.readAt) || undefined);
+  if (!asked?.code || asked.code === p.context?.period) return null;
+  return {
+    asked: asked.words,
+    covers: `${dayText(p.study.from)} to ${dayText(p.study.to)}`,
+    exact: false,
+    why: 'Ask again to have that period measured.',
+  };
+}
+
+/* The figure that answers each kind of question by itself. */
+const MAIN = {
+  attribution: 'return',
+  benchmark: 'return',
+  drawdown: 'drawdown',
+  risk_adjusted: 'return',
+  income: 'yield',
+  correlation: 'correlation',
+  risk_contribution: 'volatility',
+};
+
+/** The return with the benchmark and the gap beside it, or another scenario's own figure. */
+function portfolioMain(p) {
+  const id = MAIN[p.scenario?.primary];
+  const m = (p.metrics || []).find((x) => x.id === id);
+  if (!m) return null;
+  const s = p.study;
+  if (id !== 'return' || !s) return { ...kpi(m), tone: null };
+  const gap = s.activeReturn;
+  return {
+    ...kpi(m),
+    label: 'Portfolio return',
+    tone: toneOf(m),
+    sub: null,
+    beside: [
+      { label: p.context.benchmark, text: signed(s.benchmarkReturn) },
+      ok(gap) && Math.abs(gap) >= 0.0005
+        ? { label: gap < 0 ? 'Behind' : 'Ahead', text: `${(Math.abs(gap) * 100).toFixed(1)} pts` }
+        : null,
+    ].filter(Boolean),
+    period: `${dayText(s.from)} to ${dayText(s.to)}`,
+  };
+}
+const signed = (x) => (ok(x) ? `${x > 0 ? '+' : ''}${pct(x)}` : 'N/A');
+const dayText = (iso) =>
+  new Date(`${String(iso).slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+/**
+ * The words under the charts. A paragraph a model wrote keeps its words, with its first sentence
+ * as the headline. The calculated lines of a return question become findings that say what a
+ * figure means, because the chart above already lists every contribution.
+ */
+function portfolioFindings(p, texts) {
+  const a = p.attribution;
+  if (p.synthesis?.by === 'model' || p.scenario?.primary !== 'attribution' || !a?.rows?.length)
+    return texts.map(findingOf);
+  const out = [];
+  const big = a.rows.reduce((x, y) =>
+    Math.abs(y.contribution) > Math.abs(x.contribution) ? y : x,
+  );
+  out.push({
+    title: `${big.ticker} mattered most`,
+    text: `It ${big.contribution < 0 ? 'took' : 'added'} ${(Math.abs(big.contribution) * 100).toFixed(1)} percentage points ${big.contribution < 0 ? 'from' : 'to'} the return, ${big.contribution < 0 ? 'more than any other holding' : 'the largest effect of any holding'}.`,
+  });
+  const top = p.concentration?.sectors?.[0];
+  if (top?.weight >= 0.4)
+    out.push({
+      title: `${top.sector} sets the direction`,
+      text: `It is ${pct(top.weight)} of invested value, so one piece of news for that sector moves most of the account at once.`,
+    });
+  for (const t of texts.filter((x) => !/^Largest (?:detractors|helpers):/.test(x)))
+    out.push(findingOf(t));
+  return out;
+}
+
+/** "TKB and TKC added the most. FNA took the most." The amounts are in the chart. */
+function movedBy(p) {
+  const rows = p.scenario?.primary === 'attribution' ? p.attribution?.rows || [] : [];
+  const up = rows
+    .filter((r) => r.contribution > 0.0005)
+    .sort((a, b) => b.contribution - a.contribution);
+  const down = rows
+    .filter((r) => r.contribution < -0.0005)
+    .sort((a, b) => a.contribution - b.contribution);
+  const say = (list, verb) =>
+    list.length
+      ? `${list
+          .slice(0, 2)
+          .map((r) => r.ticker)
+          .join(' and ')} ${verb} the most.`
+      : null;
+  const both = [say(up, 'added'), say(down, 'took')];
+  /* What explains the direction of the return comes first. */
+  return (
+    ((p.study?.portfolioReturn ?? 0) < 0 ? both.reverse() : both).filter(Boolean).join(' ') || null
+  );
+}
+
 function sectorShare(p) {
   const top = p.concentration?.sectors?.find((s) => s.sector === p.book?.topSector);
   if (!top || !(top.weight > 0) || top.weight > 1) return null;
@@ -134,6 +265,7 @@ function sectorShare(p) {
     restLabel: 'Other sectors',
     restText: pct(1 - top.weight),
     basis: p.concentration.basis,
+    parts: partsOf(p.concentration.sectors, 'sector'),
   };
 }
 function holdingShare(p) {
@@ -150,6 +282,7 @@ function holdingShare(p) {
     restLabel: 'Other holdings',
     restText: pct(1 - h.weight),
     basis: p.concentration.basis,
+    parts: partsOf(p.concentration.holdings, 'ticker'),
   };
 }
 
@@ -248,6 +381,23 @@ export function portfolioDashboard(p, { level = null } = {}) {
   const has = new Set(p.components || []);
   const repeats =
     share && !p.unsupported?.length && /_concentration$/.test(id) && !p.synthesis?.model;
+  /* A short first sentence opens the answer. A long one is a finding under the charts. */
+  const onScreen = figuresIn([
+    ...(p.metrics || []).slice(0, depth.kpis + 1).flatMap((m) => [m.text, m.sub]),
+    ...(share?.parts || []).map((x) => x.text),
+  ]);
+  const byModel = p.synthesis?.by === 'model';
+  const lines = (p.summary || [])
+    .map((t) => (byModel || !share ? t : withoutRepeats(t, onScreen)))
+    .filter(Boolean);
+  const opens =
+    !repeats && lines[0] && (lines[0].length <= 160 || lines.length === 1 || !p.metrics?.length);
+  const said = {
+    lead: opens && !/^Largest (?:detractors|helpers):/.test(lines[0]) ? lines[0] : null,
+    by: byModel ? null : movedBy(p),
+    rest: [],
+  };
+  said.rest = said.lead ? lines.slice(1) : lines;
   const add = [];
   if (share && !has.has('holdings')) add.push('holdings');
   if (ABOUT_RISK.includes(id) && !has.has('risk')) add.push('risk');
@@ -259,8 +409,10 @@ export function portfolioDashboard(p, { level = null } = {}) {
     conclusion: p.headline,
     /* On a concentration question the first sentence repeats the figures drawn right below it, so
        it is read after them. */
-    lead: repeats ? null : p.summary?.[0] || null,
-    findings: (p.summary || []).slice(repeats ? 0 : 1),
+    lead: [said.lead, said.by].filter(Boolean).join(' ') || null,
+    findings: portfolioFindings(p, said.rest),
+    main: share ? null : portfolioMain(p),
+    coverage: p.coverage || olderCoverage(p),
     primary: share,
     kpis: kpis.length ? { id: 'kpis', type: 'kpis', items: kpis, shown: depth.kpis } : null,
     explain: depth.explain,
@@ -479,7 +631,11 @@ export function researchDashboard(v, { level = null } = {}) {
     : rest.length
       ? { id: 'kpis', type: 'kpis', shown: depth.kpis, items: rest }
       : null;
-  const drawnAll = tech ? [tech.chart, ...charts] : charts;
+  const ask = { question: v.question || '', objectives };
+  const ordered = tech ? [tech.chart, ...charts] : orderCharts(charts, ask);
+  /* A question for one figure gets the figure and at most two charts, as on the page (compose.js). */
+  const scope = presentationLevel(ask.question);
+  const drawnAll = ordered.slice(0, PRESENTATION_LEVELS[scope].charts);
   /* The reasoning follows the first chart, which it explains. */
   const all = [...found.forward, ...drawnAll.slice(0, 1), ...found.reasoned, ...drawnAll.slice(1)];
   const findings = v.findings || [];
@@ -489,6 +645,7 @@ export function researchDashboard(v, { level = null } = {}) {
   const out = {
     version: DASHBOARD_VERSION,
     category,
+    scope,
     /* A headline names the finding; the topic stands in when there is none. */
     title: v.headline || title || null,
     topic: v.headline ? title : null,
@@ -519,9 +676,12 @@ export function researchDashboard(v, { level = null } = {}) {
     plain: !all.length && !kpis && !findings.length,
   };
   /* A past answer shows the charts it was given, not charts drawn from data it did not have. */
-  return v.stored
+  const whole = v.stored
     ? { ...out, ...v.stored.dashboard, title: out.title || v.stored.dashboard.title, plain: false }
     : out;
+  /* Chosen from what is drawn, so an answer kept before this existed has one too. */
+  const one = mainFigure(whole.kpis?.items, ask);
+  return { ...whole, main: one ? { ...one, tone: toneOf(one) } : null };
 }
 
 const FACTS_TITLE = {

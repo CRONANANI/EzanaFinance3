@@ -22,6 +22,7 @@
  * Tokens only, mono for numbers, Bootstrap Icons. Data: src/lib/sonar/research-board.js.
  */
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useId, useMemo, useState } from 'react';
 import { VisuallyHidden } from '@/components/ds';
 import { EVIDENCE_CATEGORIES } from '@/lib/sonar/engine/domains';
@@ -33,7 +34,9 @@ import {
   boardSummary,
   boardBullets,
   boardKpis,
+  informativeTiles,
   kpiQuartet,
+  metricTone,
   methodologyLines,
   evidenceGroups,
   citedEvidence,
@@ -394,46 +397,24 @@ function DotMap({ rows, label }) {
 
 /* ── 2. KPI strip ─────────────────────────────────────────────────────── */
 
-/* Nov 7: shorter tiles, everything centred: the icon over the value, label and note. */
+/* Dec 31 2026: the app's own summary metrics (components/ds), under the answer. Only figures that
+   bear on the question come here (informativeTiles): the confidence class, the checks and "one
+   company screened" are about the run, and stand with the method. */
 function Kpis({ tiles }) {
   return (
-    <ul className="srb-kpis" aria-label="Key measures" style={{ '--srb-kpis': tiles.length }}>
+    <SummaryMetrics label="Key measures" className="srb-figures">
       {tiles.map((t) => (
-        <li
+        <SummaryMetric
           key={t.id}
-          /* Dec 1 2026: a result tile is the answer role (emerald tile); a base tile (the
-             population a result is counted over) is the method role (slate tile). */
-          className={`srb-card srb-kpi role-${t.kind === 'base' ? 'method' : 'answer'}${t.muted ? ' is-muted' : ''}`}
-          data-kpi={t.id}
-          data-kind={t.kind === 'base' ? 'base' : 'result'}
+          label={t.label}
+          context={t.sub || null}
+          tone={metricTone(t)}
+          valueClassName="srb-figure-value"
         >
-          <span className="srb-kpi-head">
-            <span className="sonar-card__icon srb-kpi-ico" aria-hidden="true">
-              <i className={`bi ${t.icon}`} />
-            </span>
-            <span className="srb-kpi-value">{t.value}</span>
-          </span>
-          <span className="srb-kpi-label">{t.label}</span>
-          {t.sub ? <span className="srb-kpi-sub">{t.sub}</span> : null}
-          {/* Nov 29 2026: the checks tile opens its failures and links to the methodology. */}
-          {t.id === 'checks' && t.failed?.length ? (
-            <details className="srb-kpi-fail">
-              <summary>
-                {t.failed.length === 1
-                  ? '1 check did not pass'
-                  : `${t.failed.length} checks did not pass`}
-              </summary>
-              <ul>
-                {t.failed.map((f) => (
-                  <li key={f}>{f}</li>
-                ))}
-              </ul>
-              {t.href ? <a href={t.href}>Methodology and limitations</a> : null}
-            </details>
-          ) : null}
-        </li>
+          {t.value}
+        </SummaryMetric>
       ))}
-    </ul>
+    </SummaryMetrics>
   );
 }
 
@@ -450,8 +431,8 @@ function FindingFlags({ f, runId }) {
       </p>
     );
   return (
-    <p className="srb-flags">
-      <span className="srb-muted">Flag:</span>
+    <details className="srb-flags">
+      <summary>Report a problem</summary>
       <button type="button" className="srb-textbtn" onClick={() => flag('incorrect_finding')}>
         Incorrect
       </button>
@@ -461,7 +442,7 @@ function FindingFlags({ f, runId }) {
       <button type="button" className="srb-textbtn" onClick={() => flag('outdated_evidence')}>
         Outdated
       </button>
-    </p>
+    </details>
   );
 }
 
@@ -491,47 +472,42 @@ function Findings({
       <Eyebrow id={id} icon="bi-lightbulb">
         {title}
       </Eyebrow>
-      {findings.map((f) => (
-        <article key={f.id} className="srb-finding">
-          <header className="srb-finding-head">
-            <span className="srb-tag">Key finding</span>
-            <span className={`srb-status is-${f.kind.id}`}>
-              <i className={`bi ${KIND_ICON[f.kind.id]}`} aria-hidden="true" />
-              {f.kind.label}
-            </span>
-            {f.validation?.action === 'downgraded' ? (
-              <span className="srb-status is-qualified">Qualified</span>
-            ) : null}
-          </header>
-          <h3 className="srb-finding-title">{f.title}</h3>
-          <p className="srb-finding-text">
-            {f.explanation} <Cites markers={f.markers} onCite={onCite} />
-          </p>
-          {f.comparison ? (
-            <p className="srb-finding-calc">
-              <i className="bi bi-arrow-left-right" aria-hidden="true" />
-              {f.comparison}
+      {/* A finding is a headline and what explains it, on the page itself. */}
+      <div className="srb-findings">
+        {findings.map((f) => (
+          <article key={f.id} className="srb-finding">
+            <h3 className="srb-finding-title">{f.title}</h3>
+            <p className="srb-finding-text">
+              {f.explanation} <Cites markers={f.markers} onCite={onCite} />
             </p>
-          ) : null}
-          {f.implication || f.caveat ? (
-            <dl className="srb-finding-notes">
-              {f.implication ? (
-                <div>
-                  <dt>Why it matters</dt>
-                  <dd>{f.implication}</dd>
-                </div>
-              ) : null}
-              {f.caveat ? (
-                <div>
-                  <dt>Qualification</dt>
-                  <dd>{f.caveat}</dd>
-                </div>
-              ) : null}
-            </dl>
-          ) : null}
-          <FindingFlags f={f} runId={runId} />
-        </article>
-      ))}
+            {f.comparison ? <p className="srb-finding-calc">{f.comparison}</p> : null}
+            {f.implication || f.caveat ? (
+              <dl className="srb-finding-notes">
+                {f.implication ? (
+                  <div>
+                    <dt>Why it matters</dt>
+                    <dd>{f.implication}</dd>
+                  </div>
+                ) : null}
+                {f.caveat ? (
+                  <div>
+                    <dt>Qualification</dt>
+                    <dd>{f.caveat}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            ) : null}
+            <footer className="srb-finding-foot">
+              <span className={`srb-status is-${f.kind.id}`}>
+                <i className={`bi ${KIND_ICON[f.kind.id]}`} aria-hidden="true" />
+                {f.kind.label}
+                {f.validation?.action === 'downgraded' ? ', qualified' : ''}
+              </span>
+              <FindingFlags f={f} runId={runId} />
+            </footer>
+          </article>
+        ))}
+      </div>
       {interp.map((a) => (
         <p key={a.id} className="srb-interp">
           <span className="srb-tag is-interp">Interpretation</span> {a.text}{' '}
@@ -570,83 +546,31 @@ function Findings({
 
 /* ── 3b. team, confidence and methodology ─────────────────────────────── */
 
-function TeamAndMethod({ team, run, lines }) {
-  const tid = useId();
-  const mid = useId();
-  const people = (team?.specialists || []).filter((s) => s?.title);
-  const audit = team?.audit;
-  const total = Number(audit?.total) || audit?.checks?.length || 0;
-  const passed = total
-    ? Number(audit?.passed ?? (audit?.checks || []).filter((c) => c.pass).length) || 0
-    : 0;
+function Team({ people }) {
+  const id = useId();
   return (
-    <div className="srb-stack">
-      {people.length || run?.confidence ? (
-        <section className="srb-card" aria-labelledby={tid}>
-          <Eyebrow id={tid} role="method" icon="bi-people">
-            Research team and confidence
-          </Eyebrow>
-          <ul className="srb-team">
-            {people.map((p) => (
-              <li key={p.id} className="srb-person">
-                <i className="bi bi-person-circle srb-person-ico" aria-hidden="true" />
-                <span>
-                  <span className="srb-person-role">
-                    {p.role === 'lead' ? 'Lead analyst' : 'Supporting analyst'}
-                  </span>
-                  <span className="srb-person-title">{p.title}</span>
-                  {p.status === 'missing' ? (
-                    <span className="srb-person-note">
-                      Did not report in time; the answer was written without this view.
-                    </span>
-                  ) : p.conclusion ? (
-                    <span className="srb-person-note">{p.conclusion}</span>
-                  ) : null}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <dl className="srb-conf">
-            {run?.confidence ? (
-              <div>
-                <dt>Confidence level</dt>
-                <dd>
-                  <span className={`srb-conf-pill is-${run.confidence}`}>
-                    {String(run.confidence).toUpperCase()}
-                  </span>
-                </dd>
-              </div>
+    <section className="srb-card" aria-labelledby={id}>
+      <Eyebrow id={id} role="method" icon="bi-people">
+        Research team
+      </Eyebrow>
+      <ul className="srb-team">
+        {people.map((p) => (
+          <li key={p.id} className="srb-person">
+            <span className="srb-person-title">{p.title}</span>
+            <span className="srb-person-role">
+              {p.role === 'lead' ? 'Lead analyst' : 'Supporting analyst'}
+            </span>
+            {p.status === 'missing' ? (
+              <span className="srb-person-note">
+                Did not report in time; the answer was written without this view.
+              </span>
+            ) : p.conclusion ? (
+              <span className="srb-person-note">{p.conclusion}</span>
             ) : null}
-            {total ? (
-              <div>
-                <dt>Checks passed</dt>
-                <dd className="srb-mono">
-                  {passed} of {total}
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-        </section>
-      ) : null}
-      {lines.length ? (
-        <section className="srb-card" aria-labelledby={mid}>
-          <Eyebrow id={mid} role="method">
-            Methodology and source quality
-          </Eyebrow>
-          <dl className="srb-lines">
-            {lines.map((l) => (
-              <div key={l.id} className="srb-line">
-                <dt>
-                  <i className={`bi ${l.icon}`} aria-hidden="true" />
-                  {l.label}
-                </dt>
-                <dd>{l.text}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ) : null}
-    </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -658,7 +582,15 @@ function LineChart({ vis, takeaway = null }) {
   if (!g) return null;
   /* Nov 30 2026 (homepage design system, chart-system.js): the lead line is emerald, negative
      when the window is down, over a gradient that fades from 0.25 to 0 of its own colour. */
-  const tone = g.changePct != null && g.changePct < 0 ? 'down' : 'up';
+  /* A price that fell is bad news; a yield, a rate, an index or a share count that fell is not. */
+  const judged = /\b(price|return|performance|close)\b/i.test(
+    `${vis.title || ''} ${vis.metric || ''}`,
+  );
+  const tone = judged && g.changePct != null && g.changePct < 0 ? 'down' : 'up';
+  /* A rate moves by points: 4.12% to 3.66% is down 0.46 points, not 11%. */
+  const inPoints = /percent|%/i.test(vis.unit || '') && !judged;
+  const span = Math.abs((g.ticks.at(-1)?.value ?? 0) - (g.ticks[0]?.value ?? 0));
+  const tickDecimals = span > 0 && span / Math.max(1, g.ticks.length - 1) < 1 ? 2 : 0;
   const stroke = leadColor(tone);
   const desc = `${vis.title}, ${dateLabel(g.from)} to ${dateLabel(g.to)}: from ${fmtNum(g.first, { decimals: 2 })} to ${fmtNum(g.last, { decimals: 2 })}, low ${fmtNum(g.low, { decimals: 2 })}, high ${fmtNum(g.high, { decimals: 2 })}.`;
   const up = g.changePct != null && g.changePct >= 0;
@@ -668,16 +600,17 @@ function LineChart({ vis, takeaway = null }) {
         <figcaption className="srb-chart-title">
           {vis.title}
           <span className="srb-chart-sub">
-            {vis.unit ? `${vis.unit}, ` : ''}
-            {plainMethod(vis.method || '')}
+            {[vis.unit, plainMethod(vis.method || '')].filter(Boolean).join(', ')}
           </span>
         </figcaption>
         {g.changePct != null ? (
           <span className="srb-chart-delta">
-            <span className={`srb-chip ${up ? 'is-up' : 'is-down'}`}>
+            <span className={`srb-chip ${judged ? (up ? 'is-up' : 'is-down') : ''}`}>
               <i className={`bi ${toneIcon(up ? 'up' : 'down')}`} aria-hidden="true" />
               {up ? '+' : '−'}
-              {fmtNum(Math.abs(g.changePct))}%
+              {inPoints
+                ? `${fmtNum(Math.abs(g.last - g.first), { decimals: 2 })} points`
+                : `${fmtNum(Math.abs(g.changePct))}%`}
             </span>
             <span className="srb-mono srb-muted">
               {fmtNum(g.first, { decimals: 2, compact: true })} to{' '}
@@ -690,7 +623,7 @@ function LineChart({ vis, takeaway = null }) {
         <div className="srb-plot-y" aria-hidden="true">
           {g.ticks.map((t) => (
             <span key={t.value} style={{ top: `${t.y}%` }}>
-              {fmtNum(t.value, { decimals: 0, compact: true })}
+              {fmtNum(t.value, { decimals: tickDecimals, compact: true })}
             </span>
           ))}
         </div>
@@ -742,11 +675,16 @@ function LineChart({ vis, takeaway = null }) {
       </div>
       {takeaway ? <p className="srb-takeaway">{takeaway}</p> : null}
       <p className="srb-cap">
-        Source: {vis.source}. Period:{' '}
-        {vis.period?.label ||
-          [vis.period?.from, vis.period?.to].filter(Boolean).join(' to ') ||
-          'as reported'}
-        .
+        {[
+          vis.source ? `Source: ${vis.source}.` : null,
+          `Period: ${
+            vis.period?.label ||
+            [vis.period?.from, vis.period?.to].filter(Boolean).join(' to ') ||
+            `${dateLabel(g.from)} to ${dateLabel(g.to)}`
+          }.`,
+        ]
+          .filter(Boolean)
+          .join(' ')}
       </p>
     </figure>
   );
@@ -841,8 +779,7 @@ function RankingModule({ vis, takeaway = null }) {
         <figcaption id={id} className="srb-chart-title">
           {rank.title}
           <span className="srb-chart-sub">
-            {rank.unit ? `${rank.unit}, ` : ''}
-            {rank.period}
+            {[rank.unit, rank.period].filter(Boolean).join(', ')}
           </span>
         </figcaption>
         <div className="srb-views" role="group" aria-label="Show as">
@@ -919,7 +856,12 @@ function RankingModule({ vis, takeaway = null }) {
       )}
       {takeaway ? <p className="srb-takeaway">{takeaway}</p> : null}
       <p className="srb-cap">
-        Source: {vis.source}. {vis.method ? `Method: ${plainMethod(vis.method)}.` : ''}
+        {[
+          vis.source ? `Source: ${vis.source}.` : null,
+          vis.method ? `Method: ${plainMethod(vis.method)}.` : null,
+        ]
+          .filter(Boolean)
+          .join(' ')}
       </p>
     </figure>
   );
@@ -1031,8 +973,10 @@ function Charts({ items: planned, unavailable = [], Fallback, onAsk = null }) {
 
 /* ── 5b. methodology and limitations ──────────────────────────────────── */
 
-function Limits({ lines, limitations }) {
+function Limits({ lines, limitations, confidence = null, audit = null }) {
   const id = useId();
+  const total = Number(audit?.total) || audit?.checks?.length || 0;
+  const failed = (audit?.checks || []).filter((c) => !c.pass).map((c) => c.label || c.id);
   if (!lines.length && !limitations.length) return null;
   return (
     <section className="srb-card" aria-labelledby={id}>
@@ -1051,6 +995,28 @@ function Limits({ lines, limitations }) {
               <dd>{l.text}</dd>
             </div>
           ))}
+        {confidence ? (
+          <div className="srb-line">
+            <dt>
+              <i className="bi bi-shield-check" aria-hidden="true" />
+              Confidence
+            </dt>
+            <dd>
+              {`${String(confidence)[0].toUpperCase()}${String(confidence).slice(1)}, as the research rated its own evidence`}
+            </dd>
+          </div>
+        ) : null}
+        {total ? (
+          <div className="srb-line">
+            <dt>
+              <i className="bi bi-clipboard-check" aria-hidden="true" />
+              Checks
+            </dt>
+            <dd>
+              {`${total - failed.length} of ${total} passed${failed.length ? `. Not passed: ${failed.join(', ')}` : ''}`}
+            </dd>
+          </div>
+        ) : null}
         {limitations.length ? (
           <div className="srb-line">
             <dt>
@@ -1395,6 +1361,8 @@ export default function ResearchBoard({
     ? { symbol: marketTicker, benchmark: benchmarkFor({ ticker: marketTicker }) }
     : null;
 
+  /* Without named analysts there is no team to show; confidence and checks are in the method. */
+  const people = (team?.specialists || []).filter((p) => p?.title);
   const generic = [
     /* Nov 13: the Desk Summary takes the full row; the snapshot moves to the row under it. */
     {
@@ -1463,13 +1431,9 @@ export default function ResearchBoard({
           ),
         }
       : null,
-    {
-      id: 'team',
-      section: 'team',
-      span: 5,
-      min: 5,
-      node: <TeamAndMethod team={team} run={run} lines={lines} />,
-    },
+    people.length
+      ? { id: 'team', section: 'team', span: 5, min: 5, node: <Team people={people} /> }
+      : null,
     vizPlan.items.length || vizPlan.unavailable.length
       ? {
           id: 'charts',
@@ -1501,7 +1465,14 @@ export default function ResearchBoard({
       span: 12,
       min: 5,
       mid: 6,
-      node: <Limits lines={lines} limitations={boardLimits} />,
+      node: (
+        <Limits
+          lines={lines}
+          limitations={boardLimits}
+          confidence={run?.confidence || null}
+          audit={team?.audit || null}
+        />
+      ),
     },
     groups.length
       ? {
@@ -1845,7 +1816,7 @@ export default function ResearchBoard({
     : corrOk
       ? correlationKpis(corrSection)
       : null;
-  const quartet =
+  const quartet = informativeTiles(
     screenQuartet && screenQuartet.length >= 2
       ? screenQuartet
       : kpiQuartet({
@@ -1854,7 +1825,9 @@ export default function ResearchBoard({
           evidenceCount: evidence.length,
           audit: team?.audit || null,
           metrics,
-        });
+        }),
+  );
+  const firstAnswerId = (cells.find((c) => c.section === 'answer') || cells[0])?.id;
   const readAs = (() => {
     try {
       return composeSuggestion(runQuestion);
@@ -1865,7 +1838,7 @@ export default function ResearchBoard({
   const blocks = unlocked ? (deepBlocks || []).filter((b) => b && b.node) : [];
   const present = [
     ...new Set([
-      'metrics',
+      ...(quartet.length ? ['metrics'] : []),
       ...cells.map((c) => c.section),
       ...blocks.map((b) => b.key).filter(Boolean),
     ]),
@@ -2001,10 +1974,6 @@ export default function ResearchBoard({
                 </button>
               </p>
             ) : null}
-            {/* Nov 29 2026: four KPI cards above the Desk Summary, for every answer. */}
-            <section className="srb-kpi-row" id={sectionId('metrics')} aria-label="Key measures">
-              <Kpis tiles={quartet} />
-            </section>
             <div className="srb-grid">
               {cells.map((c) => (
                 <div
@@ -2028,6 +1997,16 @@ export default function ResearchBoard({
                   <SonarCardBoundary cardId={c.id} title={c.title}>
                     {c.node}
                   </SonarCardBoundary>
+                  {/* The answer, then the figures it rests on, then the charts. */}
+                  {c.id === firstAnswerId && quartet.length ? (
+                    <section
+                      className="srb-kpi-row"
+                      id={sectionId('metrics')}
+                      aria-label="Key measures"
+                    >
+                      <Kpis tiles={quartet} />
+                    </section>
+                  ) : null}
                 </div>
               ))}
             </div>

@@ -279,8 +279,6 @@ test('the screen layout pairs cards content-aware (no stranded card, no forced h
   assert.match(css, /grid-template-columns: minmax\(0, 7fr\) minmax\(0, 5fr\)/);
   assert.match(jsx, /screenLayout\(screenLayoutCards\(bp, detail\)\)/);
   assert.match(jsx, /Pending data review \(not ranked\)/);
-  const rbcss = read('src/components/sonar/research/research-board.css');
-  assert.match(rbcss, /\.srb \.srb-kpi \{[^}]*align-items: flex-start;[^}]*text-align: left;/);
 });
 
 /* ── the other families keep one owner too ──────────────────────────────── */

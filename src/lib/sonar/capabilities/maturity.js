@@ -75,6 +75,17 @@ const TABLES = {
   federal_rules: 'federal rules table',
   public_attention: 'Wikipedia article views, 26 topics',
   campaign_finance: '538 sitting members',
+  /* Added Dec 31 2026 (live-datasets.js). The page of each reads the same records daily; no
+     production research run has used them yet. */
+  shipping_activity: 'daily ship transits and port calls',
+  armed_conflict: 'conflict events since January 2024',
+  crowd_forecasts: 'open play-money forecasts',
+  fund_holdings: 'fund holdings reports',
+  executive_pay: 'pay-versus-performance tables',
+  activist_stakes: 'Schedule 13D and 13G records',
+  insider_trades: 'Form 4 transactions',
+  country_rankings: 'published country scores',
+  property_market: 'seven US property series',
   /* Read through a filing summary since Dec 27 2026; checked against production by query. */
   lobbying_company: 'lobbying filing summary',
   lobbying_leaders: 'lobbying filing summary',

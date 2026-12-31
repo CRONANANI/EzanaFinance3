@@ -14,6 +14,7 @@
  * the board has no class for. Sonar card rule: no outlines, tokens only, findings only.
  */
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useMemo, useState } from 'react';
 import {
   METRICS,
@@ -42,13 +43,12 @@ const STATE_TONE = {
   failed: 'is-bad',
 };
 
-function Tile({ label, value, note, tone = '' }) {
+/* The app's own summary metric. A rise or a fall in managers is toned; a count is not. */
+function Tile({ label, value, note, tone = null }) {
   return (
-    <li className={`srb-card srb-kpi sio-kpi ${tone}`}>
-      <span className="srb-kpi-value">{value}</span>
-      <span className="srb-kpi-label">{label}</span>
-      {note ? <span className="srb-kpi-sub">{note}</span> : null}
-    </li>
+    <SummaryMetric label={label} context={note || null} tone={tone}>
+      {value}
+    </SummaryMetric>
   );
 }
 
@@ -258,7 +258,7 @@ export default function OwnershipReport({ analysis, fulfillment = null, onFollow
         </div>
       </div>
 
-      <ul className="srb-kpis">
+      <SummaryMetrics label="Key measures" className="srb-figures">
         <Tile
           label={isMember ? `Eligible ${name} equities` : 'Holdings ranked'}
           value={fmtInt(o.universe?.eligible)}
@@ -273,10 +273,9 @@ export default function OwnershipReport({ analysis, fulfillment = null, onFollow
           label="Most 13F managers"
           value={leader ? fmtInt(leader.managers) : 'N/A'}
           note={leader ? `${leader.ticker}, ${leader.issuer}` : null}
-          tone="is-accent"
         />
         <Tile label="Reporting quarter" value={q} note={`Period ${o.period}`} />
-      </ul>
+      </SummaryMetrics>
 
       <div className="sio-grid">
         <div className="srb-card sio-span-2">
@@ -365,7 +364,7 @@ export default function OwnershipReport({ analysis, fulfillment = null, onFollow
       </div>
 
       {qoq ? (
-        <ul className="srb-kpis">
+        <SummaryMetrics label="Key measures" className="srb-figures">
           <Tile
             label="Quarterly participation"
             value={`${qoq.up} up · ${qoq.down} down`}
@@ -375,20 +374,20 @@ export default function OwnershipReport({ analysis, fulfillment = null, onFollow
             label="New 13F managers"
             value={fmtInt(qoq.added)}
             note="Positions opened by comparable filers"
-            tone="is-up"
+            tone="pos"
           />
           <Tile
             label="Exited 13F managers"
             value={fmtInt(qoq.exited)}
             note="Positions closed by comparable filers"
-            tone="is-down"
+            tone="neg"
           />
           <Tile
             label="Data coverage"
             value={fmtPct(o.coverage?.ratio, 0)}
             note={`${fmtInt(o.coverage?.filers)} of ${fmtInt(o.coverage?.best)} filers in the best recent quarter`}
           />
-        </ul>
+        </SummaryMetrics>
       ) : null}
 
       <div className="sio-grid">

@@ -50,14 +50,15 @@ const compose = (q, m = model(q), extra = []) =>
 
 /* ── 1, 2. the KPI quartet ─────────────────────────────────────────────── */
 
-test('four KPI slots, in order, above the Desk Summary, for every answer', () => {
+/* Dec 31 2026, owner's decision: the answer comes first, then its figures, and a figure about the
+   run (confidence, checks, "1 company screened") is in the methodology section, not a tile. */
+test('the key measures follow the answer, and only figures about the subject are shown', () => {
   const rb = read('src/components/sonar/research/ResearchBoard.jsx');
-  const kpiAt = rb.indexOf('<section className="srb-kpi-row"');
-  const gridAt = rb.indexOf('<div className="srb-grid">', kpiAt);
-  assert.ok(
-    kpiAt > 0 && gridAt > kpiAt,
-    'the KPI row renders before the grid (whose first card is the Desk Summary)',
-  );
+  const kpiAt = rb.indexOf('className="srb-kpi-row"');
+  const gridAt = rb.indexOf('<div className="srb-grid">');
+  assert.ok(gridAt > 0 && kpiAt > gridAt, 'the row is inside the grid, after the answer card');
+  assert.match(rb, /c\.id === firstAnswerId && quartet\.length/);
+  assert.match(rb, /<SummaryMetrics label="Key measures"/, "the app's own summary metrics");
   assert.match(rb, /false\n\s*\? \{ id: 'kpis'/, 'no generic KPI strip inside the grid');
   const q = RB.kpiQuartet({
     kpis: RB.boardKpis({
@@ -105,6 +106,13 @@ test('four KPI slots, in order, above the Desk Summary, for every answer', () =>
     'Data that is not current is flagged',
   ]);
   assert.equal(q[3].href, '#sa-methodology');
+  assert.deepEqual(
+    RB.informativeTiles(q).map((t) => t.id),
+    ['metric'],
+  );
+  assert.equal(RB.informativeTiles([{ id: 'universe', value: '52' }]).length, 1);
+  assert.equal(RB.metricTone({ label: 'Total debt', value: '+$2B' }), null);
+  assert.equal(RB.metricTone({ label: 'One-year return', value: '-4.1%' }), 'neg');
 });
 
 test('the KPI slots adapt to macro, comparison and qualitative answers without fake values', () => {

@@ -16,6 +16,7 @@
  * interactive: chamber and window toggles, keyboard reachable, values in text for screen
  * readers. Sonar card rule: no outlines, tokens only, mono for numbers, Bootstrap Icons.
  */
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useId, useState } from 'react';
 import {
   activityHeadline,
@@ -136,25 +137,27 @@ function Takeaways({ d }) {
 function Kpis({ d }) {
   const tiles = activityKpis(d);
   return (
-    <ul
-      className="srb-kpis srb-cab-kpis"
-      aria-label="Key measures"
-      style={{ '--srb-kpis': tiles.length }}
-    >
+    <SummaryMetrics label="Key measures" className="srb-figures">
       {tiles.map((t) => (
-        <li key={t.id} className="srb-card srb-kpi">
-          <i className={`bi ${t.icon} srb-kpi-ico`} aria-hidden="true" />
-          <span className="srb-kpi-text">
-            <span className="srb-kpi-label">{t.label}</span>
-            <span className="srb-kpi-value">{t.value}</span>
-            {t.delta ? (
-              <span className={`srb-cab-delta is-${t.delta.tone}`}>{t.delta.text}</span>
-            ) : null}
-            {t.sub ? <span className="srb-kpi-sub">{t.sub}</span> : null}
-          </span>
-        </li>
+        <SummaryMetric
+          key={t.id}
+          label={t.label}
+          context={
+            t.delta || t.sub ? (
+              <>
+                {t.delta ? (
+                  <span className={`srb-cab-delta is-${t.delta.tone}`}>{t.delta.text}</span>
+                ) : null}
+                {t.delta && t.sub ? ' ' : null}
+                {t.sub || null}
+              </>
+            ) : null
+          }
+        >
+          {t.value}
+        </SummaryMetric>
       ))}
-    </ul>
+    </SummaryMetrics>
   );
 }
 

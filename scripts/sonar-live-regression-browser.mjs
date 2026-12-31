@@ -36,7 +36,7 @@ const CONTRAST = `(() => {
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const out = [];
   for (const sel of [
-    /* cards and numbers */ '.sds-headline', '.sds-summary p', '.sds-takeaways li', '.sds-src-name', '.srb-kpi-value', '.srb-kpi-label', '.ssd-title', '.ssd-sub', '.ssd-table td.is-accent', '.ssd-table td.is-num', '.ssd-check', '.ssd-gaps li', '.srb-chart-title', '.srb-bars-val',
+    /* cards and numbers */ '.sds-headline', '.sds-summary p', '.sds-takeaways li', '.sds-src-name', '.srb-kpi-row .ds-smetric__value', '.srb-kpi-row .ds-smetric__label', '.ssd-title', '.ssd-sub', '.ssd-table td.is-accent', '.ssd-table td.is-num', '.ssd-check', '.ssd-gaps li', '.srb-chart-title', '.srb-bars-val',
     /* buttons and controls */ '.srb-suggest-q > span:first-child', '.srb-pill', '.srb-view', '.ssa-btn', '.stl-title', '.srb-disclose-sum',
     /* an open dropdown and a chart tooltip, when the page has them */ '.stl-pop:not([hidden]) .stl-ev-name', '.stl-pop:not([hidden]) .src-label', '.src-tip-val', '.sxb-chart-tip span',
   ]) {
@@ -84,7 +84,7 @@ for (const key of CASES) {
           text: c.innerText.slice(0, 80),
         }));
         const overflow = document.documentElement.scrollWidth - window.innerWidth;
-        const kpis = [...document.querySelectorAll('.srb-kpi')].map(
+        const kpis = [...document.querySelectorAll('.srb-kpi-row .ds-smetric')].map(
           (k) => getComputedStyle(k).textAlign,
         );
         const screen = document.querySelector('[data-visual="screen-dashboard"]');

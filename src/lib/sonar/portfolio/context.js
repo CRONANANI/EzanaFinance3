@@ -8,6 +8,7 @@
  * Pure and client-safe.
  */
 import { BENCHMARKS, PERIODS } from '../../portfolio-research/model.js';
+import { periodTag } from './period.js';
 
 export const PORTFOLIO_SOURCES = {
   mock: { label: 'Mock portfolio', simulated: true },
@@ -47,18 +48,25 @@ export const contextKey = (p) => (p ? `${p.source}|${p.benchmark}|${p.period}` :
 
 /** "Mock portfolio · SPY · 6M" */
 export const contextLabel = (p) =>
-  p ? [PORTFOLIO_SOURCES[p.source]?.label, p.benchmark, p.period].filter(Boolean).join(' · ') : '';
+  p
+    ? [PORTFOLIO_SOURCES[p.source]?.label, p.benchmark, periodTag(p.period)]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
 
 /**
  * What changed between the selection an answer used and the page's current one, in words, or
  * null. The answer keeps its own snapshot; it is never silently re-read as the new selection.
  */
 export function contextChange(answered, current) {
-  if (!answered || !current || contextKey(answered) === contextKey(current)) return null;
+  if (!answered || !current) return null;
+  /* A period the question itself named does not go out of date with the page's. */
+  const now = answered.asked ? { ...current, period: answered.period } : current;
+  if (contextKey(answered) === contextKey(now)) return null;
   const parts = [];
   if (answered.source !== current.source)
     parts.push(PORTFOLIO_SOURCES[current.source]?.label.toLowerCase());
   if (answered.benchmark !== current.benchmark) parts.push(current.benchmark);
-  if (answered.period !== current.period) parts.push(current.period);
+  if (answered.period !== now.period) parts.push(current.period);
   return `This answer used ${contextLabel(answered)}. The page now shows ${parts.join(', ')}. Ask again to use it.`;
 }

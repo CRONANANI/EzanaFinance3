@@ -169,14 +169,13 @@ test('executive answer: the headline is the title, with a meta line and key take
   assert.ok(!rb.includes('—'), 'no em dash');
 });
 
-/* Nov 30 2026 (Sonar 6.7 repair, approved benchmark): compact tiles, left-aligned. */
-test('KPI tiles: shorter, left-aligned', () => {
+/* Dec 31 2026, owner's decision: the row is the app's own summary metrics (components/ds), so the
+   board has no tile style of its own. */
+test("key measures: the shared summary metric, no tile of the board's own", () => {
   const css = read('src/components/sonar/research/research-board.css');
-  const kpi = css.slice(css.indexOf('.srb .srb-kpi {'), css.indexOf('.srb .srb-kpi-head'));
-  assert.match(kpi, /flex-direction: column/);
-  assert.match(kpi, /align-items: flex-start/);
-  assert.match(kpi, /text-align: left/);
-  assert.match(kpi, /padding: 12px 14px/);
+  const rb = read('src/components/sonar/research/ResearchBoard.jsx');
+  assert.match(rb, /from '@\/components\/ds\/SummaryMetric'/);
+  assert.doesNotMatch(css, /\.srb-kpi \{/, 'no private tile');
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, 'no hex');
 });
 

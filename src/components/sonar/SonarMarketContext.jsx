@@ -268,13 +268,15 @@ export default function SonarMarketContext({ symbol, benchmark = null }) {
   if (state === 'loading') {
     return <div className="smc smc--wait" aria-busy="true" aria-label="Loading market context" />;
   }
+  /* No prices for the period: the answer does without the chart. A failed load can be tried again. */
+  if (state === 'empty') return null;
   if (state !== 'ready' || !cmp) {
     return (
       <section className="smc smc--empty" aria-labelledby={titleId}>
         <h3 id={titleId} className="smc-title">
           Market context
         </h3>
-        <p className="smc-none">Market data is not available for the selected period.</p>
+        <p className="smc-none">The price comparison did not load.</p>
         <button type="button" className="smc-retry" onClick={load}>
           <i className="bi bi-arrow-clockwise" aria-hidden="true" />
           Retry

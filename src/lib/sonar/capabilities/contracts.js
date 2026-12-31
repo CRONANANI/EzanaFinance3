@@ -44,6 +44,14 @@ export const PHRASING = {
     mustNot: /\b(demand|sales|popular\w*|sentiment)\b/i,
     why: 'views of a tracked set of Wikipedia articles',
   },
+  crowd_forecasts: {
+    must: /\bcrowd|forecasters?\b/i,
+    why: 'play-money opinion, not a market price',
+  },
+  shipping_activity: {
+    mustNot: /\b(cause\w*|blockade\w*)\b/i,
+    why: 'counts ships, not the reason they moved',
+  },
   federal_rules: {
     mustNot: /\baffect\w*|\bimpact\w*/i,
     why: 'a sector tag does not show that a company is affected',

@@ -54,6 +54,16 @@ export function analyze(evidence, spec = {}) {
     if (!d?.metric) continue;
     const src = sourceLabel[d.metric];
 
+    /* A live dataset's own ranking (live-datasets.js): the rows its text states, drawn. */
+    if (d.metric === 'native_ranking' && d.native?.rows?.length >= 2) {
+      visualizations.push({
+        ...d.native,
+        type: d.native.rows.some((r) => r.value < 0) ? 'bars' : 'leaderboard',
+        evidenceIds: [e.id],
+      });
+      continue;
+    }
+
     if (d.metric === 'lobbying_spend' && Array.isArray(d.rows) && d.rows.length) {
       const rows = d.rows.filter((r) => r.total > 0);
       const total = rows.reduce((s, r) => s + r.total, 0);
@@ -240,7 +250,21 @@ export function analyze(evidence, spec = {}) {
 
     if (d.metric === 'price_change' && Array.isArray(d.rows) && d.rows.length) {
       const ytd = d.rows.map((r) => r.ytd).filter((v) => v != null);
-      if (ytd.length) {
+      if (d.asked) {
+        metrics.push(
+          metric(
+            'median_asked_change',
+            `Median share price change, ${d.asked.words}`,
+            median(d.rows.map((r) => r.asked)),
+            {
+              unit: 'percent',
+              method: 'median price change over the period asked, across the companies',
+              inputs: [e.id],
+              period: { to: e.date, label: `${d.asked.words}, to ${e.date}` },
+            },
+          ),
+        );
+      } else if (ytd.length) {
         metrics.push(
           metric('median_ytd_change', 'Median year-to-date share price change', median(ytd), {
             unit: 'percent',
@@ -253,14 +277,21 @@ export function analyze(evidence, spec = {}) {
       visualizations.push({
         id: 'performance_leaders',
         type: 'leaderboard',
-        title: 'Share price change, year to date',
+        title: `Share price change, ${d.asked ? d.asked.words : 'year to date'}`,
         unit: 'percent',
-        period: { to: e.date, label: `year to date as of ${e.date}` },
+        period: {
+          to: e.date,
+          label: `${d.asked ? d.asked.words : 'year to date'} as of ${e.date}`,
+        },
         source: src,
-        method: 'percent change from the first trading day of the year to the last close',
-        rows: d.rows
-          .slice(0, 10)
-          .map((r) => ({ label: r.ticker, sub: r.name, value: r.ytd ?? r.y1 })),
+        method: d.asked
+          ? 'percent change in the closing price over the period asked'
+          : 'percent change from the first trading day of the year to the last close',
+        rows: d.rows.slice(0, 10).map((r) => ({
+          label: r.ticker,
+          sub: r.name,
+          value: d.asked ? r.asked : (r.ytd ?? r.y1),
+        })),
         evidenceIds: [e.id],
       });
     }

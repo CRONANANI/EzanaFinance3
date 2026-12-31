@@ -39,6 +39,8 @@ export const WEAKNESSES = {
   unsupported_conclusion: W('Conclusion without support', 'research_synthesis'),
   incomplete_answer: W('Answer left something out', 'research_synthesis'),
   poor_presentation: W('Badly shown', 'adaptive_presentation'),
+  wrong_visual: W('Led with the wrong chart', 'adaptive_presentation'),
+  repeated_information: W('Said the same thing twice', 'adaptive_presentation'),
   lost_context: W('Lost the conversation', 'conversation_continuity'),
   restricted_by_plan: W('Left out by the plan', 'evidence_acquisition'),
 };
@@ -82,7 +84,7 @@ export const FEEDBACK_WEAKNESS = {
   outdated_evidence: 'thin_evidence',
   insufficient_depth: 'incomplete_answer',
   too_detailed: 'poor_presentation',
-  unhelpful_chart: 'poor_presentation',
+  unhelpful_chart: 'wrong_visual',
 };
 
 /** @returns {{ weakness, label, domain, certainty, certaintyLabel }|null} */

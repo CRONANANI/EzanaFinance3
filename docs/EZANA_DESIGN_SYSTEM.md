@@ -270,3 +270,27 @@ A pattern seen wrong on one page is looked for on the others. A single preferenc
 **When something new is reusable**, it goes into the shared folder, gets a line in section 12, and replaces copies of itself. A variant exists for a different job, not to restyle one page.
 
 **Checks.** `npm run lint:design` (CI) holds the rules that kept being broken: figures without a box, buttons without lift or glow, switches without a track, table headings on the page, solid menus, the search caret, one heat map scale, and no new hand-made search field or figure strip. Files that had their own before are listed in `scripts/design-baseline.json`; the list may only shrink (`node scripts/check-design-governance.mjs --update`). `lint:cards`, `lint:branding`, `lint:type` and `check-page-canvas` cover the rest. Never add a file to the list to get past the check.
+
+## 17. Sonar answers: one system, two densities
+
+A Sonar answer is drawn in two places from one set of results: the research page (`ResearchBoard.jsx`) and the assistant (`src/components/sonar/answer/`). They differ in space and in what is folded away, never in a figure, a period or a conclusion. Which figure and which chart lead is decided once, by fixed rules, in `src/lib/sonar/presentation/emphasis.js`. No model chooses a layout.
+
+| Space            | Research page (`sonar-white.css`, section 6)     | Assistant (`sonar-answer.css`)           |
+| ---------------- | ------------------------------------------------ | ---------------------------------------- |
+| Between sections | `--sonar-row-gap` 40px, 32px on phones           | `--sda-gap-section` 22px                 |
+| Side by side     | `--sonar-col-gap` 24px                           | `--sda-gap`                              |
+| Inside a section | none: a heading and its content on the page      | none                                     |
+| Figures          | `SummaryMetrics`, under the answer               | one large figure, then a two-column grid |
+| Charts           | the board's 12 columns, heights from the content | `--sda-chart`, 120 to 180px              |
+| Next questions   | rows, two columns when wide                      | rows of 36 to 44px                       |
+
+The assistant follows the account's theme; the page is always white. Rules for both:
+
+- **Order.** The conclusion, the figure it rests on, the chart that shows it, what explains it, what speaks against it, what is missing, what to ask next. A part with nothing to say is left out and its space closes.
+- **Say a figure once.** A sentence whose every figure is already on screen is dropped (`withoutRepeats`).
+- **A figure earns its place.** The run's confidence, its checks and "1 company screened" are about the run. They stand in the methodology section, never in the row of figures (`informativeTiles`).
+- **Enough, not more.** `presentationLevel` reads the question: one figure asked for gets at most two charts, whatever the depth.
+- **Colour judges returns only.** A yield, a debt, a share count or an index that fell is not red.
+- **A rate moves by points.** 4.12% to 3.66% is down 0.46 points, not 11%.
+- **Reserve no space for what may not come.** A chart that has not loaded takes none.
+- **An action says what it does.** "Simulate reducing ORCL to 10%", never "Reduce ORCL": nothing is traded by asking.

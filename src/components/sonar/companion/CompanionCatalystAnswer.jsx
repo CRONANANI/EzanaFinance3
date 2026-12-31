@@ -16,7 +16,7 @@
  * computes a figure. Theme tokens only, so it follows the app's light or dark mode.
  */
 import { useId, useState } from 'react';
-import { AnswerHead, ResearchActions } from '@/components/sonar/answer/AnswerParts';
+import { AnswerHead, ResearchActions, MainFigure } from '@/components/sonar/answer/AnswerParts';
 import { SONAR_CHART, fillStops, leadColor, toneOf } from '@/lib/sonar/chart-system';
 
 const pct = (v, d = 2) =>
@@ -176,24 +176,32 @@ export function CompanionCatalystAnswer({ data, onAsk, onOpenFull }) {
   const label = String(data.window?.label || 'Window').replace(/^(\d+) ([a-z]+?)s?$/i, '$1-$2');
   return (
     <article className="sda scc-cat" aria-label={`${data.ticker} price move catalysts`}>
-      <header className="scc-cat-header">
-        <AnswerHead category="Market research" title={`Why ${data.ticker} moved`} />
-        <p className={`scc-cat-move ${up ? 'is-up' : 'is-down'}`}>
-          <i
-            className={`bi ${up ? 'bi-arrow-up-right' : 'bi-arrow-down-right'}`}
-            aria-hidden="true"
-          />
-          {pct(data.return)}
-        </p>
-        <p className="scc-cat-span">
-          {label} · close {shortDate(data.window.from)} to close {shortDate(data.window.to)}
-          {data.benchmark ? ` · ${data.benchmark.symbol} ${pct(data.benchmark.return, 1)}` : ''}
-        </p>
+      <AnswerHead category="Market research" title={`Why ${data.ticker} moved`}>
         {data.stated && !data.stated.agrees ? (
-          <p className="scc-cat-note">{data.stated.note}</p>
+          <p className="sda-coverage" role="note">
+            <i className="bi bi-info-circle" aria-hidden="true" />
+            <span>{data.stated.note}</span>
+          </p>
         ) : null}
-        <p className="scc-summary">{data.answer}</p>
-      </header>
+      </AnswerHead>
+      <MainFigure
+        m={{
+          label: `${data.ticker}, ${label}`,
+          text: pct(data.return),
+          tone: up ? 'pos' : 'neg',
+          period: `Close ${shortDate(data.window.from)} to close ${shortDate(data.window.to)}`,
+          beside: data.benchmark
+            ? [{ label: data.benchmark.symbol, text: pct(data.benchmark.return, 1) }]
+            : [],
+        }}
+      />
+      {/* The move and its dated events first, the words that explain them after. */}
+      <CatalystMiniChart
+        series={data.series}
+        markers={data.markers.map((m) => ({ rank: m.rank, date: m.date }))}
+        ticker={data.ticker}
+      />
+      <p>{data.answer}</p>
 
       {data.catalysts.length ? (
         <ol className="scc-cat-list" aria-label="Catalysts">
@@ -214,12 +222,6 @@ export function CompanionCatalystAnswer({ data, onAsk, onOpenFull }) {
             : 'No dated event in the record meets the evidence bar for a catalyst.'}
         </p>
       )}
-
-      <CatalystMiniChart
-        series={data.series}
-        markers={data.markers.map((m) => ({ rank: m.rank, date: m.date }))}
-        ticker={data.ticker}
-      />
 
       <details className="scc-cat-fold">
         <summary>What the evidence does not prove</summary>

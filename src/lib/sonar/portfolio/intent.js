@@ -16,6 +16,7 @@ import { findTicker, readObjectives } from './objectives.js';
 import { SECTOR_WORDS } from './vocabulary.js';
 import { readShocks } from '../scenario/stress.js';
 import { DEFAULT_BENCHMARK, DEFAULT_PERIOD, cleanPortfolioContext } from './context.js';
+import { isPeriod, readPeriod } from './period.js';
 
 /* "my portfolio", "our fund's holdings", "the holdings I own", "my technology exposure" */
 const OWN =
@@ -42,13 +43,6 @@ const BENCH_WORDS = [
   [/\b(nasdaq|qqq)\b/i, 'QQQ'],
   [/\b(russell|iwm|small[- ]caps?)\b/i, 'IWM'],
   [/\b(dow( jones)?|dia)\b/i, 'DIA'],
-];
-const PERIOD_WORDS = [
-  [/\b(ytd|year to date|this year)\b/i, 'YTD'],
-  [/\b(6|six)[- ]months?\b|\b6M\b/i, '6M'],
-  [/\b(3|three)[- ]months?\b|\b3M\b|\b(this|last|past) quarter\b/i, '3M'],
-  [/\b(1|one|a|last|past)[- ](year|12 months)\b|\b1Y\b|\b12 months\b/i, '1Y'],
-  [/\b(1|one|a|last|past)[- ]month\b|\b1M\b/i, '1M'],
 ];
 const pctNear = (text, re) => {
   const m = String(text).match(re);
@@ -87,7 +81,7 @@ export const shocksIn = (question, { tickers = [], names = {} } = {}) =>
  * @returns null when this is not a question about the reader's portfolio, else
  *   { scenarios, primary, source, benchmark, period, objectives, refs }
  */
-export function portfolioIntent(question, page = null, previous = null) {
+export function portfolioIntent(question, page = null, previous = null, now = Date.now()) {
   const q = String(question || '').trim();
   if (!q || WATCHLIST.test(q)) return null;
   const selected = cleanPortfolioContext(page?.portfolio);
@@ -145,6 +139,18 @@ export function portfolioIntent(question, page = null, previous = null) {
         ? 'fund'
         : null;
   const base = selected || cleanPortfolioContext(previous?.portfolio);
+  const asked = readPeriod(q, now);
+  /* "Examine GLW's contribution" after "why am I up this week?" is still about the week. */
+  const kept =
+    !asked &&
+    previous?.portfolio?.asked &&
+    isPeriod(previous.portfolio.period) &&
+    ['attribution', 'benchmark', 'drawdown'].includes(scenarios[0])
+      ? previous.portfolio.period
+      : null;
+  /* "How did my portfolio do this month?" asks for the return over that month. */
+  if (asked && (!scenarios.length || scenarios[0] === 'overview'))
+    scenarios.splice(0, scenarios.length, 'benchmark');
   const all = factorShock ? [...new Set(['stress_test', ...scenarios])] : scenarios;
   return {
     scenarios: all.length ? all : ['overview'],
@@ -157,7 +163,11 @@ export function portfolioIntent(question, page = null, previous = null) {
     /* An explicitly named portfolio wins over the page; the page wins over the last answer. */
     source: named || base?.source || null,
     benchmark: BENCH_WORDS.find(([re]) => re.test(q))?.[1] || base?.benchmark || DEFAULT_BENCHMARK,
-    period: PERIOD_WORDS.find(([re]) => re.test(q))?.[1] || base?.period || DEFAULT_PERIOD,
+    /* The period in the question, then the one the last answer was asked about, then the page's. */
+    period: asked?.code || kept || base?.period || DEFAULT_PERIOD,
+    /* What the page shows, for figures a short period has too few days for. */
+    basePeriod: base?.period || DEFAULT_PERIOD,
+    asked: asked || (kept ? { code: kept, words: previous.portfolio.asked } : null),
     /* Goals and constraints from the words alone; run-core reads them again with the holdings
        in hand, so "my Oracle position" resolves. */
     objectives: readObjectives(q, {

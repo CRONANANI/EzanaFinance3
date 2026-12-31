@@ -135,6 +135,67 @@ export const DOMAINS = {
       /\b(campaign (?:finance|money|funds?|cash|contributions?|donations?|spending)|(?:political|campaign) (?:fundraising|donors?)|super pacs?|pac money|political action committees?|outside (?:spending|money)|raised the most (?:campaign )?money)\b/i,
     ],
   },
+  /* Dec 31 2026: live datasets a research answer could not reach (live-datasets.js). Each cue
+     names what the dataset records, so a question about its topic in general is left alone. */
+  shipping: {
+    label: 'Ship traffic and freight',
+    cues: [
+      /\b(ship(?:ping)? (?:traffic|transits?|volumes?|activity)|port (?:calls?|congestion|activity|traffic|volumes?)|busiest ports?|ports? (?:is|are) (?:the )?busiest|chokepoints?|choke points?|maritime traffic|vessels?|freight (?:index|volumes?|shipments|rates)|container (?:traffic|ships?)|tanker (?:traffic|transits?))\b/i,
+      /\b(?:strait of \w+|suez|panama canal|bab[- ]el[- ]mandeb|bosporus|hormuz|malacca)\b/i,
+      /\bships? (?:are |is )?(?:passing|crossing|going|moving|transit\w*)\b/i,
+    ],
+  },
+  conflict: {
+    label: 'Armed conflict records',
+    cues: [
+      /\b(armed conflicts?|(?:conflict|war|battle|combat) (?:deaths?|casualties|fatalities)|deadliest (?:wars?|conflicts?)|(?:active|ongoing|current) (?:wars?|conflicts?)|organi[sz]ed violence|killed in (?:the )?(?:war|conflict|fighting)\w*|countries (?:are )?at war|most violent countries)\b/i,
+    ],
+  },
+  crowd: {
+    label: 'Crowd forecasts',
+    cues: [
+      /\b(crowd[- ]?forecasts?|crowd[- ]?sourced (?:forecasts?|predictions?)|forecasters?|manifold|play[- ]money|wisdom of (?:the )?crowds?)\b/i,
+    ],
+  },
+  fund_holdings: {
+    label: 'Fund holdings',
+    cues: [
+      /\b(?:etfs?|index funds?|exchange[- ]traded funds?)\b(?=[^?]*\b(?:hold\w*|own\w*|weight\w*|contain\w*|exposure|inside|largest|biggest|positions?)\b)|\b(?:hold\w*|own\w*|weight\w*|contain\w*|exposure|inside|largest|biggest|which|positions?)\b(?=[^?]*\b(?:etfs?|index funds?|exchange[- ]traded funds?)\b)/i,
+      /\b(?:top|largest|biggest) (?:\w+ )?holdings (?:of|in) (?:the )?[A-Z]{3,4}\b/,
+    ],
+  },
+  executive_pay: {
+    label: 'Executive pay',
+    cues: [
+      /\b(?:executive|ceo|chief executive)(?:['’]?s)? (?:pay|compensation|salary|salaries|remuneration)\b|\b(?:highest|best|lowest|most)[- ]paid (?:ceos?|executives?|chief executives?)\b|\bceos? (?:paid|earns?|makes?)\b|\bpay (?:versus|vs\.?) performance\b/i,
+      /\bhow much (?:is|does|did|was)\b[^?]*\bceo\b[^?]*\b(?:paid|earn|make)\b/i,
+    ],
+  },
+  activism: {
+    label: 'Activist and large stakes',
+    cues: [
+      /\b(activist (?:investors?|stakes?|funds?|campaigns?|positions?|shareholders?)|13-?[dg]s?\b|schedule 13[dg]|stakes? (?:above|over|of more than) (?:5|five))/i,
+    ],
+  },
+  insider: {
+    label: 'Insider trades',
+    cues: [
+      /\b(insider (?:buy\w*|sell\w*|purchases?|sales?|trades?|transactions?|activity)|insiders (?:are |have been |have |recently )*(?:buy\w*|sell\w*|bought|sold|purchas\w*|trad\w*)|form 4s?)\b/i,
+      /\b(?:buy\w*|sell\w*|bought|sold)\b[^?]{0,40}\bby insiders?\b/i,
+    ],
+  },
+  rankings: {
+    label: 'Country rankings',
+    cues: [
+      /\b(empire rankings?|global (?:power|empire) rankings?|(?:most|more) powerful (?:countries|nations|country|nation)|countr(?:y|ies) rank\w* (?:\w+ )?(?:by|on|for|in) (?:power|innovation|education|military|competitiveness|reserve|governance|infrastructure)|rank\w* (?:of )?(?:countries|nations) (?:by|on) (?:power|innovation|education|military|competitiveness|governance|infrastructure))\b/i,
+    ],
+  },
+  property: {
+    label: 'Commercial property',
+    cues: [
+      /\b(commercial (?:real estate|propert(?:y|ies)|mortgages?)|office (?:construction|vacanc\w*|buildings?|propert\w*)|cre (?:loans?|prices?|market|delinquenc\w*)|nonresidential construction|factory construction)\b/i,
+    ],
+  },
   editorial: { label: 'Ezana editorial', cues: [] },
   news: {
     label: 'Recent developments',
@@ -176,6 +237,16 @@ export const SOURCES = {
   federal_rules: { category: 'government_records', reliability: 0.95, needs: [] },
   public_attention: { category: 'ezana_datasets', reliability: 0.8, needs: [] },
   campaign_finance: { category: 'government_records', reliability: 0.95, needs: [] },
+  shipping_activity: { category: 'ezana_datasets', reliability: 0.85, needs: [] },
+  armed_conflict: { category: 'historical', reliability: 0.9, needs: [] },
+  /* Opinion with nothing at stake: below prediction markets. */
+  crowd_forecasts: { category: 'ezana_datasets', reliability: 0.45, needs: [] },
+  fund_holdings: { category: 'corporate_filings', reliability: 0.95, needs: [] },
+  executive_pay: { category: 'corporate_filings', reliability: 0.95, needs: [] },
+  activist_stakes: { category: 'corporate_filings', reliability: 0.9, needs: [] },
+  insider_trades: { category: 'corporate_filings', reliability: 0.95, needs: [] },
+  country_rankings: { category: 'ezana_datasets', reliability: 0.8, needs: [] },
+  property_market: { category: 'historical', reliability: 0.9, needs: [] },
   industry_registry: { category: 'ezana_datasets', reliability: 0.8, needs: ['industry'] },
   prediction_markets: { category: 'ezana_datasets', reliability: 0.6, needs: [] },
   echo: { category: 'supporting_research', reliability: 0.6, needs: [] },
@@ -311,6 +382,15 @@ export const DEFAULT_CONFIG = {
     regulation: { federal_rules: 1, news: 0.5 },
     attention: { public_attention: 1, news: 0.4 },
     campaign_finance: { campaign_finance: 1, news: 0.3 },
+    shipping: { shipping_activity: 1, news: 0.5 },
+    conflict: { armed_conflict: 1, news: 0.5 },
+    crowd: { crowd_forecasts: 1, prediction_markets: 0.6 },
+    fund_holdings: { fund_holdings: 1 },
+    executive_pay: { executive_pay: 1, news: 0.3 },
+    activism: { activist_stakes: 1, news: 0.4 },
+    insider: { insider_trades: 1, news: 0.3 },
+    rankings: { country_rankings: 1 },
+    property: { property_market: 1, news: 0.5 },
     editorial: { echo: 1 },
     news: { news: 1 },
   },

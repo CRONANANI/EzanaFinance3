@@ -453,74 +453,11 @@
 
 /* ── 2. KPI strip ─────────────────────────────────────────────────────── */
 
-.srb .srb-kpis {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sonar-gap-dense, 16px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-@container srb (min-width: 680px) {
-  .srb .srb-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@container srb (min-width: 1080px) {
-  .srb .srb-kpis {
-    grid-template-columns: repeat(var(--srb-kpis, 4), minmax(0, 1fr));
-  }
-}
 /* Sonar 6.7: a one- or two-tile KPI strip beside the lead visual stacks its tiles so they
    fill the chart's height instead of leaving an empty panel. */
-@container srb (min-width: 1080px) {
-  .srb .srb-cell[data-layout='side'] .srb-kpis {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: minmax(0, 1fr);
-    height: 100%;
-  }
-}
 
 /* Nov 30 2026 (Sonar 6.7 repair, approved benchmark): compact and left-aligned, icon and
    value on one line, label and scope under them. Replaces the Nov 7 centred tiles. */
-.srb .srb-kpi {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
-  padding: 12px 14px;
-  text-align: left;
-}
-.srb .srb-kpi-head {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-}
-.srb .srb-kpi-ico {
-  font-size: 1rem;
-  color: var(--srb-accent);
-}
-.srb .srb-kpi-value {
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: var(--type-value-lg-size);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-  color: var(--text-primary);
-}
-.srb .srb-kpi-label {
-  margin-top: 2px;
-  font-size: var(--type-caption-size);
-  line-height: 1.3;
-  color: var(--text-primary);
-}
-.srb .srb-kpi-sub {
-  font-size: var(--type-micro-size);
-  line-height: 1.35;
-  color: var(--text-muted);
-}
 
 /* ── 3a. findings ─────────────────────────────────────────────────────── */
 
@@ -1445,37 +1382,7 @@
 .srb .srb-kpi-row {
   margin: 0 0 var(--sonar-gap, 10px);
 }
-.srb .srb-kpi-row .srb-kpis {
-  gap: var(--sonar-gap-dense, 8px);
-}
-.srb .srb-kpi-row .srb-kpi {
-  height: 100%;
-}
-.srb .srb-kpi.is-muted .srb-kpi-value {
-  font-size: var(--type-value-sm-size);
-  color: var(--text-secondary);
-}
-.srb .srb-kpi-fail {
-  margin-top: 4px;
-  font-size: var(--type-micro-size);
-  color: var(--text-secondary);
-  text-align: left;
-}
-.srb .srb-kpi-fail summary {
-  cursor: pointer;
-  color: var(--warning);
-}
-.srb .srb-kpi-fail summary:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-.srb .srb-kpi-fail ul {
-  margin: 4px 0;
-  padding-left: 16px;
-}
-.srb .srb-kpi-fail a {
-  color: var(--emerald-text);
-}
+
 .force-dark-theme .srb {
   /* Dec 1 2026: no scrim. The cards are transparent veils over the Sonar ground (their blur
      softens anything busy behind them), so a board-wide wash would only tint them grey.
@@ -1613,18 +1520,6 @@
 
 /* KPI tiles: the value leads, its icon in a 28px tinted tile (answer emerald for a result,
    method slate for a base population). */
-.srb .srb-kpi .srb-kpi-ico {
-  font-size: 15px;
-}
-.srb .srb-kpi-head {
-  gap: 10px;
-}
-.srb .srb-kpi-label {
-  color: var(--sonar-text-secondary, var(--text-primary));
-}
-.srb .srb-kpi-sub {
-  color: var(--sonar-text-faint, var(--text-muted));
-}
 
 /* Suggested follow-ups: the explore role (violet) on the header and each question's arrow;
    each question an inset chip with the neutral hairline. */
@@ -1670,9 +1565,7 @@
   margin-top: 0;
   margin-bottom: 0;
 }
-.srb .srb-kpi-row .srb-kpis {
-  gap: var(--sonar-research-card-gap, 10px);
-}
+
 /* A grid cell that holds two cards (the technical chart over its price levels) spaces them
    the same gap apart; they touched before. */
 .srb .srb-cell {

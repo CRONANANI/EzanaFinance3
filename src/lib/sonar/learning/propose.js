@@ -76,6 +76,14 @@ const TRY = {
     'Choose the component by its data contract and drop repeats',
     'A helpful second view could go',
   ),
+  wrong_visual: T(
+    'Lead with the chart that shows what was asked, by the measure and the period of the question',
+    'A chart that suits another question could lose its place',
+  ),
+  repeated_information: T(
+    'State a figure once, in the first place it belongs',
+    'A reader who starts in the middle could miss it',
+  ),
 };
 const slug = (s) =>
   String(s)

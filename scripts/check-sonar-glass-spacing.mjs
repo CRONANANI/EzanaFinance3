@@ -55,10 +55,10 @@ test('board children carry no margins that would compound the gap', () => {
     BOARD,
     /\.srb > :is\(\.srb-readas, \.srb-kpi-row, \.srb-suggest, \.sdash-inspector, \.sfu, \.srb-block\) \{\s*margin-top: 0;\s*margin-bottom: 0;/,
   );
-  assert.match(
-    BOARD,
-    /\.srb \.srb-kpi-row \.srb-kpis \{\s*gap: var\(--sonar-research-card-gap, 10px\);/,
-  );
+  /* Dec 31 2026: a Sonar board uses the app's rhythm, 40px between rows and 24px side by side. */
+  const white = read('src/components/sonar/sonar-white.css');
+  assert.match(white, /--sonar-row-gap: 40px;\s*--sonar-col-gap: 24px;/);
+  assert.match(white, /--sonar-research-card-gap: var\(--sonar-col-gap\);/);
   assert.match(BOARD, /\.srb \.srb-cell \{\s*gap: var\(--sonar-research-card-gap, 10px\);/);
 });
 

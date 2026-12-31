@@ -49,6 +49,8 @@ import { POSITIONING_RUNNERS } from './sources-positioning';
 import { FUND_RUNNERS } from './sources-fund';
 import { codesForBuckets, companyLobbying } from './lobbying-read';
 import { NATIVE_RUNNERS } from './sources-native';
+import { LIVE_RUNNERS } from './sources-live';
+import { askedReturn, rankAsked } from './asked-return';
 import { CORPORATE_RUNNERS } from './sources-corporate';
 import { readError } from './read-error';
 
@@ -583,7 +585,8 @@ async function revenueGeo({ tickers, names }, { ms }) {
   };
 }
 
-async function pricePerformance({ tickers, names, universeLabel }, { ms, now }) {
+async function pricePerformance({ tickers, names, universeLabel, query }, { ms, now }) {
+  const want = askedReturn(query, now.getTime());
   const rows = await mapLimit(tickers.slice(0, 20), 6, async (t) => {
     const d = await fmpJson('stock-price-change', { symbol: t }, ms);
     const r = (Array.isArray(d) ? d[0] : d) || null;
@@ -596,25 +599,32 @@ async function pricePerformance({ tickers, names, universeLabel }, { ms, now }) 
       m3: n(r['3M']),
       ytd: n(r.ytd ?? r.YTD),
       y1: n(r['1Y']),
+      asked: want?.column ? n(r[want.column] ?? r[want.column.toUpperCase()]) : null,
     };
   });
-  const ranked = rankPerformance(rows.filter(Boolean));
+  const found = rows.filter(Boolean);
+  const byAsked = want?.column ? rankAsked(found) : [];
+  const ranked = byAsked.length ? byAsked : rankPerformance(found);
   if (!ranked.length) return { items: [] };
   const asOf = iso(now);
   const line = (r) =>
-    `${r.ticker} YTD ${r.ytd != null ? pct(r.ytd) : 'n/a'}, 1Y ${r.y1 != null ? pct(r.y1) : 'n/a'}`;
+    `${r.ticker} ${byAsked.length ? `${pct(r.asked)} ${want.over}, ` : ''}YTD ${r.ytd != null ? pct(r.ytd) : 'n/a'}, 1Y ${r.y1 != null ? pct(r.y1) : 'n/a'}`;
   return {
     layout: { performance: { asOf, rows: ranked, count: ranked.length } },
     items: [
       {
         kind: 'aggregate',
         title: `Share price performance, ${universeLabel || 'these companies'}`,
-        text: `Share price change as of ${asOf} across ${ranked.length} ${universeLabel || 'companies'}, best first: ${ranked
+        text: `${want && !byAsked.length ? `The question asks about ${want.words}; a price change over that period was not available, so these figures do not answer it. ` : ''}Share price change as of ${asOf} across ${ranked.length} ${universeLabel || 'companies'}, best first: ${ranked
           .slice(0, 6)
           .map(line)
           .join('; ')}. Weakest: ${ranked.slice(-2).map(line).join('; ')}.`,
         date: asOf,
-        data: { metric: 'price_change', rows: ranked },
+        data: {
+          metric: 'price_change',
+          rows: ranked,
+          ...(byAsked.length ? { asked: { words: want.words, over: want.over } } : {}),
+        },
         entities: ranked.slice(0, 6).map((r) => r.ticker),
       },
     ],
@@ -1015,6 +1025,7 @@ export const RUNNERS = {
   ...MEMO_RUNNERS,
   ...POSITIONING_RUNNERS,
   ...NATIVE_RUNNERS,
+  ...LIVE_RUNNERS,
   ...CORPORATE_RUNNERS,
   /* Sonar for organizations: a fund fit run only (added by the engine). */
   ...FUND_RUNNERS,

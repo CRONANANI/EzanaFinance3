@@ -41,13 +41,6 @@
 }
 
 /* KPI tones. */
-.sio .sio-kpi.is-accent .srb-kpi-value,
-.sio .sio-kpi.is-up .srb-kpi-value {
-  color: var(--srb-accent);
-}
-.sio .sio-kpi.is-down .srb-kpi-value {
-  color: var(--negative);
-}
 
 /* Columns: two thirds and one third, as the rest of the board. */
 .sio .sio-grid {

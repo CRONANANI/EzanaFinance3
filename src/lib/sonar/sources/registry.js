@@ -61,11 +61,20 @@ export const COVERED_BY_EXISTING = {
   campaignfinancerecords: 'P capitol.campaign_finance',
   committees: 'P capitol.committee_seats',
   patents: 'P eyes.patents',
-  'supply-chain': 'P eyes.chokepoints + P eyes.ports',
+  'supply-chain': 'P eyes.chokepoints + P eyes.ports + R shipping_activity',
   'oecd-macro': 'P lighthouse.oecd',
   'world-bank': 'Q macro (core source macro-indicators reads macro_series_values)',
   'geopolitical-risk': 'Q macro (GPR, EPU, WUI, UCDP, GDELT via macro-indicators)',
   'whale-moves': 'P titans.whale_moves',
+  /* R: a source of the research engine (engine/sources-native.js and sources-live.js). */
+  'agency-rulings': 'R federal_rules',
+  alternative: 'R public_attention',
+  insider: 'R insider_trades',
+  'executive-compensation': 'R executive_pay',
+  'etf-holdings': 'R fund_holdings',
+  'commercial-real-estate': 'R property_market',
+  'global-empire-lighthouse': 'R country_rankings',
+  'crowd-forecasts': 'R crowd_forecasts',
 };
 
 /**
@@ -75,20 +84,7 @@ export const COVERED_BY_EXISTING = {
  * coverage test fails.
  */
 export const EXCLUDED = {
-  insider: 'EzanaQL catalog entry exists but is not yet populated; V sweep tracked.',
-  'executive-compensation': 'EzanaQL catalog entry not yet populated; V sweep tracked.',
-  'etf-holdings': 'EzanaQL catalog entry not yet populated; V sweep tracked.',
-  'night-lights':
-    'Monthly brightness time-series, no entity-level rows to cite yet; adapter tracked.',
-  'commercial-real-estate':
-    'Market-wide FRED series, no entity-level rows to cite yet; adapter tracked.',
-  'global-empire-lighthouse':
-    'Composite country rankings, reached via macro rank; dedicated adapter tracked.',
-  'crowd-forecasts': 'Play-money crowd forecasts; relevance model and adapter tracked.',
-  'agency-rulings':
-    'Federal Register documents read live through a 30-minute cache, not stored; Sonar adapter tracked.',
-  alternative:
-    'Wikipedia article attention (public-attention proxy, not demand or sentiment); Sonar adapter tracked.',
+  'night-lights': 'The table is empty: the ingest has not stored a reading yet.',
   /* Consumer Spending Trends (/datasets/alternative?dataset=spending; the coverage check
      keys datasets by their menu link). Census retail sales rows land in
      macro_series_values, so macro_series_latest has them, but the Sonar macro catalogue

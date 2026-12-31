@@ -71,13 +71,13 @@ export const SOURCE_OPTIONS = [
     key: 'market',
     label: 'Market data',
     match:
-      /^(market_snapshot|analysts|price_performance|commodity_series|estimates|prediction_markets|public_attention)$/,
+      /^(market_snapshot|analysts|price_performance|commodity_series|estimates|prediction_markets|public_attention|crowd_forecasts)$/,
   },
   {
     key: 'filings',
     label: 'Filings and fundamentals',
     match:
-      /^(sec_filings|disclosures|company_financials|product_segments|peer_financials|revenue_geo|customer_capex|capex_monetization|hyperscaler_capex|institutional_13f|holder_positioning|ipo_filings|corporate_events|leadership_records|balance_sheet)$/,
+      /^(sec_filings|disclosures|company_financials|product_segments|peer_financials|revenue_geo|customer_capex|capex_monetization|hyperscaler_capex|institutional_13f|holder_positioning|ipo_filings|corporate_events|leadership_records|balance_sheet|fund_holdings|executive_pay|activist_stakes|insider_trades)$/,
   },
   {
     key: 'government',
@@ -88,7 +88,8 @@ export const SOURCE_OPTIONS = [
   {
     key: 'macro',
     label: 'Macro and economic data',
-    match: /^(macro_country|macro_series)$/,
+    match:
+      /^(macro_country|macro_series|shipping_activity|armed_conflict|country_rankings|property_market)$/,
   },
 ];
 

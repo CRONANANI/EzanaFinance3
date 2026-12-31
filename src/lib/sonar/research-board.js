@@ -429,6 +429,28 @@ export function kpiQuartet({
   return [metric, confidence, universe, checks];
 }
 
+/**
+ * The tiles a reader needs under the answer (Dec 31 2026): figures about the subject. What the
+ * run says about itself (its confidence class, its checks, one company "screened", a figure it
+ * does not have) is not a finding. It is stated once, in the methodology section.
+ */
+export function informativeTiles(tiles = []) {
+  return (tiles || []).filter(
+    (t) =>
+      t &&
+      !t.muted &&
+      !['confidence', 'checks'].includes(t.id) &&
+      !(t.id === 'universe' && !(toNum(t.value) >= 2)),
+  );
+}
+
+/** A return is good or bad news; a level, a ratio or a debt is neither. The sign is in the text. */
+export function metricTone(t) {
+  if (!/\b(return|price change|against the (?:s&p|index|market))\b/i.test(String(t?.label || '')))
+    return null;
+  return /^\s*[-−]/.test(String(t.value)) ? 'neg' : /^\s*\+/.test(String(t.value)) ? 'pos' : null;
+}
+
 /* ------------------------------------------------------------------ methodology */
 
 /**

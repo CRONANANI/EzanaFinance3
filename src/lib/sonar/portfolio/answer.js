@@ -148,6 +148,8 @@ export function bookKey(positions, cash) {
   return h.toString(36);
 }
 
+import { coverageOf, overPeriod, periodWords, reaches } from './period.js';
+
 /* More are tried than offered: some do the opposite of their aim for this portfolio, and some
    come to the same trades. */
 const CONSIDERED = 5;
@@ -169,7 +171,13 @@ const STRATEGY_SCENARIOS = ['diversification', 'construction', 'strategy_history
  *     riskFree, macro, thesis, contracts, congress, stocks, consolidated }
  */
 export function prepare(input) {
-  const { question, intent, book, closes, access = { risk: false }, extra = {} } = input;
+  const { question, book, closes, access = { risk: false }, extra = {} } = input;
+  /* An account younger than the period is described from its first day, not as "over a year". */
+  const recorded = (book.source === 'mock' && book.points ? book.points : []).map((p) => p.day);
+  const intent =
+    recorded.length > 1 && !reaches(recorded, input.intent.period)
+      ? { ...input.intent, period: `FROM:${recorded[0]}` }
+      : input.intent;
   const val = valueHoldings(book.positions, closes, closes[intent.benchmark]);
   const positions = val.positions;
   const snap = snapshot(positions, book.cash);
@@ -213,6 +221,11 @@ export function prepare(input) {
   const rf = needs.has('riskfree') ? extra.riskFree : null;
   const accountStudy =
     !flows && book.points ? benchmarkStudy(book.points, bench, intent.period, rf) : null;
+  /* A week has too few days for a beta. Those figures keep the page's longer period, and say so. */
+  const longer =
+    accountStudy?.status === 'short' && intent.period !== intent.basePeriod
+      ? benchmarkStudy(book.points, bench, intent.basePeriod, null)
+      : null;
   /* A holding without current prices would end every shared window on its last day. */
   const priced = positions.filter(
     (p) => p.ticker && p.quantity > 0 && !val.behind.includes(p.ticker),
@@ -230,7 +243,7 @@ export function prepare(input) {
     accountStudy?.status && accountStudy.status !== 'none'
       ? { ...accountStudy, basis: 'account' }
       : null;
-  const okStudy = study?.status === 'ok' ? study : null;
+  const okStudy = study?.status === 'ok' ? study : longer?.status === 'ok' ? longer : null;
 
   const kinds = new Map(positions.map((p) => [p.ticker || p.name, fundKind(p)]));
   const isBroad = (p) => BROAD.has(kinds.get(p.ticker || p.name)?.kind);
@@ -301,6 +314,7 @@ export function prepare(input) {
       : [];
   return {
     ...input,
+    intent,
     access,
     extra,
     val,
@@ -320,6 +334,7 @@ export function prepare(input) {
     risk,
     study,
     okStudy,
+    longer: longer?.status === 'ok' ? longer : null,
     kinds,
     d,
     weights,
@@ -376,6 +391,7 @@ export function buildPortfolioAnswer(input) {
     benchmark: intent.benchmark,
     benchmarkLabel: benchmarkLabel(intent.benchmark),
     period: intent.period,
+    ...(intent.asked ? { asked: intent.asked.words } : {}),
     readAt,
   };
   const lead = SCENARIO[intent.primary];
@@ -788,6 +804,26 @@ export function buildPortfolioAnswer(input) {
     study: study
       ? { ...study, series: thin(study.series), rolling: thin(study.rolling || []) }
       : null,
+    /* The figures a short period has too few days for, measured over the page's period. */
+    longer: c.longer
+      ? {
+          period: intent.basePeriod,
+          from: c.longer.from,
+          to: c.longer.to,
+          observations: c.longer.observations,
+          beta: c.longer.beta,
+          correlation: c.longer.correlation,
+          volatility: c.longer.volatility,
+          benchmarkVolatility: c.longer.benchmarkVolatility,
+        }
+      : null,
+    coverage: coverageOf({
+      asked: intent.asked || null,
+      used: periodWords(intent.period),
+      study,
+      days: (book.points || []).map((x) => x.day),
+      readAt,
+    }),
     risk,
     screen: screen ? { ...screen, rows: screen.rows.slice(0, 8) } : null,
     strategies,
@@ -1120,7 +1156,11 @@ function limitationsFor(p, intent, flows, book) {
     out.push(
       'This account’s value includes deposits and withdrawals, so its return is not compared with the benchmark. Risk figures replay today’s weights instead.',
     );
-  if (p.study?.status === 'short')
+  if (p.study?.status === 'short' && p.longer)
+    out.push(
+      `Beta and correlation use ${p.longer.observations} trading days, because ${p.study.observations} ${p.study.observations === 1 ? 'is' : 'are'} too few for either.`,
+    );
+  else if (p.study?.status === 'short')
     out.push(
       `Correlation and beta need at least ${MIN_OBS} shared trading days; ${p.study.observations} are recorded.`,
     );
@@ -1232,6 +1272,24 @@ function actionsFor(p, d, intent) {
       );
     return a;
   }
+  /* The holding that moved the return most, over the same days, and the longer view of a short one. */
+  const moved = intent.primary === 'attribution' ? p.attribution?.rows || [] : [];
+  if (moved.length) {
+    const top = moved.reduce((x, y) =>
+      Math.abs(y.contribution) > Math.abs(x.contribution) ? y : x,
+    );
+    a.push({
+      id: 'mover',
+      label: `What happened to ${top.ticker} ${overPeriod(p.context.period)}`,
+      question: `Why did ${top.ticker} move ${overPeriod(p.context.period)}?`,
+    });
+  }
+  if (moved.length && p.longer)
+    a.push({
+      id: 'longer',
+      label: `The same question over ${periodWords(p.longer.period)}`,
+      question: `What drove my portfolio’s return over ${periodWords(p.longer.period)}?`,
+    });
   if (p.strategies.some((s) => s.effect))
     add(
       'compare',
@@ -1243,7 +1301,7 @@ function actionsFor(p, d, intent) {
     add(
       'trim',
       'rebalancing',
-      `See the effect of cutting ${d.largest.ticker} to ${pct(starterLimits(d).position, 0)}`,
+      `Simulate reducing ${d.largest.ticker} to ${pct(starterLimits(d).position, 0)}`,
       `What happens to my portfolio if I reduce ${d.largest.ticker} to ${pct(starterLimits(d).position, 0)}?`,
     );
   if (p.look?.kinds.length && !done.has('etf_overlap') && p.look.funds.length)
@@ -1272,7 +1330,7 @@ function actionsFor(p, d, intent) {
       'why',
       'attribution',
       `Why did I trail ${p.context.benchmark}?`,
-      `Why did my mock portfolio underperform ${p.context.benchmark} over ${p.context.period === 'YTD' ? 'this year' : p.context.period}?`,
+      `Why did my mock portfolio underperform ${p.context.benchmark} ${overPeriod(p.context.period)}?`,
     );
   if (!p.strategies.length)
     add('div', 'diversification', 'How could I diversify?', 'How could I diversify my portfolio?');

@@ -16,6 +16,7 @@
  * Pure, deterministic and client-safe: identical inputs give an identical spec. No model call.
  * Unit-tested in scripts/check-sonar-6-7.mjs.
  */
+import { PRESENTATION_LEVELS, presentationLevel } from '../presentation/emphasis.js';
 import { packDetailRows } from '../country-intel-view.js';
 import { CARD_TYPES, VISUAL_SPANS, isRegisteredType } from './cards.js';
 import {
@@ -142,7 +143,12 @@ export function composeDashboard({
 } = {}) {
   const cls = classifyTasks({ question, intent, spec });
   const { tasks, theme } = cls;
-  const budget = VISUAL_BUDGET[depth] ?? VISUAL_BUDGET.standard;
+  /* Dec 31 2026: a question for one figure is not answered with a wall of charts, at any depth. */
+  const level = presentationLevel(question);
+  const budget = Math.min(
+    VISUAL_BUDGET[depth] ?? VISUAL_BUDGET.standard,
+    PRESENTATION_LEVELS[level].charts,
+  );
   const valuationAsked = tasks.some((t) => VALUATION_TASKS.includes(t.id) && t.weight >= 0.6);
   const hasModel = candidates.some(
     (c) => c?.type === 'valuation_model' || isValuationPart(c?.type),
@@ -511,6 +517,7 @@ export function composeDashboard({
     researchIntentLabel: THEME_LABELS[theme] || theme,
     tasks,
     depth,
+    level,
     budget,
     deskSummary: cards.find((c) => c.type === 'desk_summary')?.id || null,
     owner: effOwner

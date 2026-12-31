@@ -8,6 +8,9 @@ description: The one layout every Ezana Sonar answer uses (quick ping, standard 
 What a dashboard shows inside this layout (chart choice, the visual contract, render
 verification) is the `sonar-dashboard-composition` skill; its quality reference is template 04.
 
+Spacing, density and order for the research page and the assistant:
+`docs/EZANA_DESIGN_SYSTEM.md`, section 17 (Dec 31 2026). It wins over older notes on tiles and card fills.
+
 Every Sonar answer is one board with a side navigation. The approved mock-ups and the rules are in
 `docs/sonar/answer-templates/README.md`. Read it first, and open the template images it lists.
 
@@ -39,8 +42,8 @@ Every Sonar answer is one board with a side navigation. The approved mock-ups an
 
 1. Map every card to one of the twelve section keys. Deep keys render only when
    `access.unlocked`, and the first cell of each section gets the `sa-<key>` anchor.
-2. Keep the row order from the README: belt, answer and snapshot, KPI strip, findings, charts and
-   data, methodology, sources.
+2. Keep the row order: belt, answer, its figures, charts and data, findings, methodology, sources.
+   A section with nothing to show is left out.
 3. Pack the rows with `boardSpans`. Never leave a lone narrow column.
 4. Follow the Sonar card rule: no outlines or borders, tokens only, no em dashes, findings only.
    Data gaps stay visible on free answers.
@@ -51,7 +54,7 @@ Every Sonar answer is one board with a side navigation. The approved mock-ups an
      (`src/lib/sonar/dot-map.js`, grid in `world-dots.js`), with the five listed under it;
    - on a finished research board, Back and the ping bar sit at the top of the sections
      column (`navTop`), never as a dark full-width bar above the answer;
-   - KPI tiles are short (left-aligned since the Nov 30 2026 Sonar 6.7 repair);
+   - key measures are the app's `SummaryMetrics`, under the answer (Dec 31 2026);
    - a currency answer leads its findings with computed Key findings
      (`src/lib/sonar/macro/fx-findings.js`), each linked to the chart that shows it, and never
      shows the same series in two charts.

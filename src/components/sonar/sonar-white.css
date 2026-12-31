@@ -187,35 +187,6 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
   top: 1px;
 }
 
-/* The research board's key measures strip (standard and deep research): the same density.
-   Was icon and value on one line with the label and scope stacked under them (90px at
-   1440px); now the value sits beside its label and scope, about half the height. */
-.srb .srb-kpi-row .srb-kpi.srb-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: 12px;
-  row-gap: 0;
-  padding: 8px 12px;
-}
-.srb .srb-kpi-row .srb-kpi .srb-kpi-head {
-  grid-row: span 2;
-}
-.srb .srb-kpi-row .srb-kpi .srb-kpi-value {
-  font-size: 22px;
-  line-height: 26px;
-}
-.srb .srb-kpi-row .srb-kpi .srb-kpi-label {
-  margin: 0;
-  line-height: 16px;
-}
-.srb .srb-kpi-row .srb-kpi .srb-kpi-sub {
-  line-height: 15px;
-}
-.srb .srb-kpi-row .srb-kpi .srb-kpi-fail {
-  grid-column: 1 / -1;
-}
-
 /* ── 5. Controls tuned for the dark ground ───────────────────────────────────────────────
    Buttons keep the app-wide affectUI skin (styles/affect-buttons.css), which now gives every
    Sonar surface its light set in both account themes: the dark chip for primary actions and
@@ -265,4 +236,322 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
 .sonar-theme :is(input, textarea)::placeholder {
   color: var(--sonar-text-muted);
   opacity: 1;
+}
+
+/* Section titles on the boards that are not a research board (a ping, a country, a member of
+   Congress, an industry): the same app section title, no icon, no spaced capitals. */
+.sonar-theme.sonar-theme :is(.snr-bd-eyebrow, .cpr-eyebrow, .sxb-section-title) {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--text-primary);
+}
+.sonar-theme :is(.snr-bd-eyebrow, .cpr-eyebrow) > .bi {
+  display: none;
+}
+
+/* Evidence and coverage on the ping boards: rows on the page, split by a hairline, no panels. */
+.sonar-theme.sonar-theme .snr-board .snr-bd-ev {
+  gap: 0;
+}
+.sonar-theme.sonar-theme .snr-board .snr-bd-evrow {
+  padding: 12px 0;
+  border-radius: 0;
+  background: none;
+}
+.sonar-theme.sonar-theme .snr-board .snr-bd-evrow + .snr-bd-evrow {
+  background: linear-gradient(var(--sonar-border-subtle), var(--sonar-border-subtle)) top / 100% 1px
+    no-repeat;
+}
+.sonar-theme.sonar-theme .snr-board .snr-bd-cov {
+  gap: 16px 24px;
+}
+.sonar-theme.sonar-theme .snr-board .snr-bd-covchip {
+  padding: 0;
+  background: none;
+}
+
+/* ── 6. The research board on the page ─────────────────────────────────────────────────
+   Dec 31 2026. The board follows Home and the Dashboard (docs/EZANA_DESIGN_SYSTEM.md, sections 3
+   and 4): a section is a heading and room around it, not a box. These are the only spacing
+   values of a Sonar board; the components read them.
+
+     rows of the board   40px    side by side   24px    heading to content   16px
+     inside a section    none    phones         32px between rows
+
+   One quiet ground lies behind the whole board, so a backdrop dot never sits behind a figure. */
+.sonar-theme .srb {
+  --sonar-row-gap: 40px;
+  --sonar-col-gap: 24px;
+  --sonar-head-gap: 16px;
+  --sonar-research-card-gap: var(--sonar-col-gap);
+  --sonar-gap: var(--sonar-col-gap);
+  --sonar-pad: 0;
+  --sonar-pad-chart: 0;
+  position: relative;
+  z-index: 0;
+  gap: var(--sonar-row-gap);
+}
+.sonar-theme .srb::before {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  z-index: -1;
+  background: var(--sonar-plot-background);
+  pointer-events: none;
+}
+.sonar-theme .srb .srb-grid {
+  gap: var(--sonar-row-gap) var(--sonar-col-gap);
+  align-items: start;
+}
+.sonar-theme .srb .srb-cell {
+  gap: 24px;
+}
+.sonar-theme .srb :is(.srb-card, .ssd-card, .vsn-card, .srl, .sds, .srb-exec),
+.sonar-theme .srb > .srb-block {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.sonar-theme .srb :is(.ssd, .ssd-row, .ssd-col) {
+  gap: var(--sonar-row-gap) var(--sonar-col-gap);
+}
+/* Headings: the app's section title. The role's round icon and the spaced capitals said nothing
+   the words do not. */
+.sonar-theme .srb .sonar-card__icon,
+.sonar-theme .srb .sds-tile {
+  display: none;
+}
+.sonar-theme .srb :is(.srb-eyebrow, .srb-eyebrow-h)[class*='role-'],
+.sonar-theme .srb :is(.srb-eyebrow, .srb-eyebrow-h)[class*='role-'] .sonar-card__eyebrow,
+.sonar-theme .srb :is(.srb-chart-title, .srl-title, .ssd-title) {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--text-primary) !important;
+}
+.sonar-theme .srb .sds-eyebrow {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
+}
+
+.sonar-theme .srb :is(.sds-label, .srb-minihead, .sxb-kicker, .srl-view, .srl-meta) {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sonar-theme .srb .srb-finding .srb-finding-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+/* Table headings: words in the text face, on the page. A name that opens something is a link,
+   not a small box. */
+.sonar-theme .srb :is(.srl, .srb-tablewrap, .ssd) table thead :is(th, th button) {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sonar-theme .srb :is(.srl, .ssd) table tbody :is(th, td) :is(button, a) {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The figures under the answer keep the app's own look (ds.css). */
+/* One figure stands under the answer it belongs to, not in the middle of an empty row. */
+.sonar-theme .srb .srb-figures:has(> :only-child) {
+  --smetric-cols: 4;
+}
+.sonar-theme .srb .srb-figures > :only-child {
+  align-items: flex-start;
+  text-align: left;
+}
+.sonar-theme .srb .srb-kpi-row {
+  margin-top: 8px;
+}
+
+/* Findings: two columns of a headline and its explanation, no chip and no panel. */
+.sonar-theme .srb .srb-findings {
+  display: grid;
+  gap: 28px 48px;
+}
+.sonar-theme .srb .srb-finding {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.sonar-theme .srb .srb-finding-calc {
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.sonar-theme .srb .srb-finding-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  font-size: 12px;
+}
+.sonar-theme .srb .srb-finding-foot .srb-status {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sonar-theme .srb .srb-flags > summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--text-muted);
+}
+.sonar-theme .srb .srb-flags > summary::-webkit-details-marker {
+  display: none;
+}
+.sonar-theme .srb .srb-flags > summary:is(:hover, :focus-visible) {
+  color: var(--emerald-text);
+}
+@container srb (min-width: 900px) {
+  .sonar-theme .srb .srb-findings:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* A findings section that shares its row stays in one column. */
+.sonar-theme .srb .srb-cell[style*='--srb-span: 7'] .srb-findings,
+.sonar-theme .srb .srb-cell[style*='--srb-span: 8'] .srb-findings {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Method: two columns of label and text, small, after everything that was found. */
+.sonar-theme .srb .srb-lines {
+  display: grid;
+  gap: 12px 48px;
+}
+.sonar-theme .srb .srb-line {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.sonar-theme .srb .srb-line dt .bi {
+  display: none;
+}
+@container srb (min-width: 900px) {
+  .sonar-theme .srb .srb-cell[style*='--srb-span: 12'] .srb-lines {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Bars: one flat colour on the page, no track. */
+.sonar-theme .srb :is(.srb-snap-bar, .srb-bars-track) {
+  background: none;
+}
+.sonar-theme .srb :is(.srb-snap-bar, .srb-bars-track) > span {
+  border-radius: var(--radius-sm);
+  background: var(--emerald);
+}
+.sonar-theme .srb :is(.srb-bars-track) {
+  height: 8px;
+}
+
+/* The evidence control is a text action: the tools row above holds the full list. */
+.sonar-theme .srb .sds-ev {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  color: var(--emerald-text);
+}
+.sonar-theme .srb .smc {
+  padding: 0;
+  background: none;
+}
+
+/* Chart or table, and every other switch on a board: words, the chosen one emerald. */
+.sonar-theme .srb .srb-views {
+  gap: 14px;
+  padding: 0;
+  background: none;
+}
+.sonar-theme .srb .srb-view {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.sonar-theme .srb .srb-view .bi {
+  display: none;
+}
+.sonar-theme .srb .srb-view.is-on {
+  background: none;
+  color: var(--emerald-text);
+}
+
+/* Next questions: rows, as in the widget. */
+.sonar-theme .srb .srb-suggest-list {
+  display: grid;
+  gap: 0 48px;
+}
+.sonar-theme .srb .srb-suggest .srb-suggest-q {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.sonar-theme .srb .srb-suggest .srb-suggest-q > .bi {
+  margin-left: auto;
+  color: var(--text-muted);
+}
+.sonar-theme .srb .srb-suggest .srb-suggest-q:hover {
+  color: var(--emerald-text);
+}
+@container srb (min-width: 900px) {
+  .sonar-theme .srb .srb-suggest-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .sonar-theme .srb {
+    --sonar-row-gap: 32px;
+  }
+}
+/* A reader who asked for more contrast gets the edges back. */
+@media (prefers-contrast: more), (forced-colors: active) {
+  .sonar-theme .srb :is(.srb-card, .ssd-card, .vsn-card, .srl, .sds) {
+    padding: 16px;
+    border: 1px solid var(--sonar-border);
+  }
 }

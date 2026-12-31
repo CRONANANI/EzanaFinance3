@@ -36,7 +36,7 @@ and the images carry what future work needs.
 
 ## 2. Information hierarchy
 
-Answer first (KPI row and headline), proof second (charts), exact values third (table),
+Answer first (headline, then its figures), proof second (charts), exact values third (table),
 trust fourth (checks, gaps, sources), then where to go next. A reader who stops after the
 Desk Summary has the answer, its size and its main caveat.
 

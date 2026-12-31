@@ -12,15 +12,18 @@ import {
   AnswerComponent,
   AnswerHead,
   BarList,
+  CoverageNotice,
   Disclosure,
   Findings,
   Insight,
   LineChart,
+  MainFigure,
   ResearchActions,
   StateNote,
 } from '@/components/sonar/answer/AnswerParts';
 import { barsOf, portfolioDashboard } from '@/lib/sonar/presentation/answer-dashboard';
 import { EzDropdown } from '@/components/ui/ez-dropdown';
+import { packBento } from '@/lib/sonar/dashboard/layout';
 import { contextChange } from '@/lib/sonar/portfolio/context';
 import { modelledVolatility, rebalance } from '@/lib/sonar/portfolio/rebalance';
 import './portfolio-answer.css';
@@ -58,6 +61,7 @@ const Bars = ({ bare = true, ...c }) => {
 const Lines = ({ lines, label, height = 120, format = (v) => sgn(v) }) => (
   <LineChart
     zero
+    area
     lines={lines.map((l) => ({
       id: l.id,
       label: l.label,
@@ -226,7 +230,7 @@ const BLOCKS = {
               points: p.study.series.map((s) => ({ day: s.day, v: s.benchmark })),
             },
           ]}
-          height={full ? 200 : 110}
+          height={full ? 220 : 140}
         />
         {full && p.study.rolling?.length > 1 ? (
           <div className="pfa-split">
@@ -349,13 +353,15 @@ const BLOCKS = {
           noun="holdings"
           shown={full ? 15 : 6}
         />
-        <p className="pfa-note">
-          All holdings together: {sgn(p.attribution.total)}
-          {p.attribution.missing.length
-            ? `. No prices for ${p.attribution.missing.join(', ')}`
-            : ''}
-          .
-        </p>
+        {full || p.attribution.missing.length || Math.abs(p.attribution.unexplained) >= 0.005 ? (
+          <p className="pfa-note">
+            All holdings together: {sgn(p.attribution.total)}
+            {p.attribution.missing.length
+              ? `. No prices for ${p.attribution.missing.join(', ')}`
+              : ''}
+            .
+          </p>
+        ) : null}
       </>
     ),
   },
@@ -961,6 +967,60 @@ function Strategy({ s, open, onToggle, onTry }) {
   );
 }
 
+/* ── how wide each piece is in the workspace ───────────────────────────── */
+
+const count = (x) => (Array.isArray(x) ? x.length : 0);
+/** [preferred twelfths, least twelfths, estimated height]. A table with many columns takes a row. */
+function sizeOf(id, p) {
+  const bars = (n) => [6, 4, 90 + 30 * Math.min(n, 15)];
+  const table = (n, wide = false) => [wide ? 12 : 6, wide ? 8 : 5, 90 + 32 * Math.min(n, 15)];
+  switch (id) {
+    case 'performance':
+      return p.study?.rolling?.length > 1 ? [12, 7, 480] : [7, 6, 330];
+    case 'attribution':
+      return [5, 4, 110 + 30 * Math.min(count(p.attribution?.rows), 15)];
+    case 'sectors':
+      return bars(count(p.concentration?.sectors));
+    case 'classes':
+      return bars(count(p.concentration?.classes));
+    case 'stress':
+      return bars(count(p.stress?.rows));
+    case 'geography':
+      return bars(count(p.look?.countries));
+    case 'risk':
+      return table(count(p.risk?.holdings));
+    case 'sector_index':
+      return table(count(p.sectorIndex?.rows));
+    case 'income':
+      return table(count(p.income?.rows), true);
+    case 'fits':
+      return table(4);
+    case 'adjusted':
+      return table(3);
+    case 'factors':
+      return table(count(p.factors?.rows));
+    case 'macro':
+      return table(count(p.macro?.rows));
+    case 'liquidity':
+      return table(count(p.liquidity?.rows));
+    case 'congress':
+      return table(count(p.congress?.rows));
+    case 'matrix':
+    case 'fund_matrix':
+      return [7, 6, 420];
+    default:
+      return [12, 8, 420];
+  }
+}
+/** Rows of the grid, by the board's own packing: reading order kept, no short piece stretched. */
+function packCells(list) {
+  const items = list.filter(Boolean);
+  const placed = new Map(
+    packBento(items.map(([id, , [span, min, h]]) => ({ id, span, min, h }))).map((x) => [x.id, x]),
+  );
+  return items.map(([id, node]) => ({ id, node, ...placed.get(id) }));
+}
+
 /* ── the answer ────────────────────────────────────────────────────────── */
 
 export function PortfolioAnswer({
@@ -1015,8 +1075,20 @@ export function PortfolioAnswer({
   const blocks = p.components.filter(
     (id) => BLOCKS[id] && !drawn.has(id) && (full || id !== 'screen'),
   );
-  if (p.components.includes('concentration') && !blocks.includes('sectors')) blocks.push('sectors');
-  const lead = full ? blocks : blocks.slice(0, d.primary ? 0 : 1);
+  const fewSectors = Boolean(d.primary?.parts) && p.concentration.sectors.length <= 5;
+  if (!full && fewSectors && blocks.includes('sectors'))
+    blocks.splice(blocks.indexOf('sectors'), 1);
+  /* The allocation bar already names every sector when there are few. */
+  if (p.components.includes('concentration') && !blocks.includes('sectors') && !fewSectors)
+    blocks.push('sectors');
+  /* How the options were screened is method: it follows what was found. */
+  if (full && blocks.includes('screen')) blocks.push(...blocks.splice(blocks.indexOf('screen'), 1));
+  /* A question about a return opens with the two lines when there are enough days for them, and
+     then with what each holding added. */
+  if (blocks.includes('performance') && ['attribution', 'benchmark'].includes(p.scenario.primary))
+    blocks.sort((a, b) => (b === 'performance') - (a === 'performance'));
+  const about = p.scenario.primary === 'attribution' ? 2 : 1;
+  const lead = full ? blocks : blocks.slice(0, d.primary ? 0 : about);
   const rest = full ? [] : blocks.slice(lead.length);
   const canBuild = p.book.holdings.length > 1;
   const showBuilder = canBuild && (seed || p.components.includes('rebalance'));
@@ -1026,8 +1098,9 @@ export function PortfolioAnswer({
       {BLOCKS[id].render(p, full)}
     </section>
   );
-  /* A question about returns opens with the two lines, and the figures explain them. */
-  const chartFirst = !full && !d.primary && lead[0] === 'performance';
+  /* The chart comes before the smaller figures, which explain it. */
+  const chartFirst =
+    !d.primary && ['performance', 'attribution', 'stress', 'compare'].includes(lead[0]);
   const strategiesLead = p.components[0] === 'strategies';
   const strategies = p.strategies.length ? (
     <section className="pfa-block">
@@ -1062,10 +1135,39 @@ export function PortfolioAnswer({
     </>
   );
 
+  /* The workspace: each piece as wide as what it holds, packed in reading order. A piece that has
+     nothing to show takes no place. */
+  const cells = full
+    ? packCells([
+        ...lead.filter((id) => id !== 'screen').map((id) => [id, block(id), sizeOf(id, p)]),
+        d.drawn.holdings && [
+          'holdings',
+          <AnswerComponent key="h" c={d.drawn.holdings} />,
+          [6, 5, 90 + 30 * d.drawn.holdings.shown],
+        ],
+        d.drawn.risk && [
+          'risk-pairs',
+          <AnswerComponent key="r" c={d.drawn.risk} />,
+          [6, 5, 120 + 76 * d.drawn.risk.shown],
+        ],
+        (d.findings.length || d.insight) && [
+          'findings',
+          <div key="f" className="pfa-words">
+            <Findings items={d.findings} shown={8} />
+            {d.insight ? <Insight>{d.insight}</Insight> : null}
+          </div>,
+          [6, 5, 60 + 84 * (d.findings.length + (d.insight ? 1 : 0))],
+        ],
+        lead.includes('screen') && ['screen', block('screen'), sizeOf('screen', p)],
+      ])
+    : [];
+
   return (
     <article className={`sda pfa${full ? ' is-full' : ''}`} aria-label="Portfolio answer">
       <AnswerHead category={d.category} nature={d.nature} title={d.title} conclusion={d.conclusion}>
         {full ? <p className="sda-note">{`${c.text} · ${c.holdings} holdings`}</p> : null}
+        {/* What the figures cover is said before any of them. */}
+        <CoverageNotice c={d.coverage} />
         {beside}
         {d.lead ? <p>{d.lead}</p> : null}
         {p.interpreting ? (
@@ -1075,21 +1177,53 @@ export function PortfolioAnswer({
         ) : null}
       </AnswerHead>
 
-      {chartFirst ? lead.map(block) : null}
-      <div className={d.primary && d.kpis ? 'sda-top' : 'sda-stack'}>
-        {d.primary ? <AnswerComponent c={d.primary} /> : null}
-        {d.kpis ? <AnswerComponent c={d.kpis} explain={d.explain} /> : null}
-      </div>
+      {full ? (
+        <>
+          {d.main || d.primary || d.kpis ? (
+            <div className="pfa-top">
+              {d.main ? <MainFigure m={d.main} /> : null}
+              {d.primary ? <AnswerComponent c={d.primary} /> : null}
+              {d.kpis ? (
+                <AnswerComponent c={d.kpis} explain={d.explain} without={d.main?.id} />
+              ) : null}
+            </div>
+          ) : null}
+          {strategiesLead ? strategies : null}
+          <div className="pfa-grid">
+            {cells.map((c) => (
+              <div
+                key={c.id}
+                className="pfa-cell"
+                style={{ '--span': c.span, '--rows': c.rowSpan }}
+              >
+                {c.node}
+              </div>
+            ))}
+          </div>
+          {strategiesLead ? null : strategies}
+        </>
+      ) : (
+        <>
+          {d.main ? <MainFigure m={d.main} /> : null}
+          {chartFirst ? block(lead[0]) : null}
+          <div className={d.primary && d.kpis ? 'sda-top' : 'sda-stack'}>
+            {d.primary ? <AnswerComponent c={d.primary} /> : null}
+            {d.kpis ? (
+              <AnswerComponent c={d.kpis} explain={d.explain} without={d.main?.id} />
+            ) : null}
+          </div>
 
-      {strategiesLead ? strategies : null}
-      {!d.primary && !chartFirst ? lead.map(block) : null}
-      {d.drawn.holdings ? <AnswerComponent c={d.drawn.holdings} /> : null}
-      {d.drawn.risk ? <AnswerComponent c={d.drawn.risk} /> : null}
-      {d.insight ? <Insight>{d.insight}</Insight> : null}
-      {d.primary ? lead.map(block) : null}
-      {strategiesLead ? null : strategies}
+          {strategiesLead ? strategies : null}
+          {!d.primary ? lead.slice(chartFirst ? 1 : 0).map(block) : null}
+          {d.drawn.holdings ? <AnswerComponent c={d.drawn.holdings} /> : null}
+          {d.drawn.risk ? <AnswerComponent c={d.drawn.risk} /> : null}
+          {d.insight ? <Insight>{d.insight}</Insight> : null}
+          {d.primary ? lead.map(block) : null}
+          {strategiesLead ? null : strategies}
 
-      <Findings items={d.findings.map((text) => ({ text }))} shown={full ? 8 : 3} />
+          <Findings items={d.findings} shown={3} />
+        </>
+      )}
       {p.wouldChange ? <p className="pfa-sub">What would change this: {p.wouldChange}</p> : null}
 
       {showBuilder ? (

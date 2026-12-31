@@ -214,3 +214,7 @@ With a dark-mode account, the page, card and text colours were unchanged (comput
 ## Dec 28 2026: cards without an outline
 
 Sonar cards follow `docs/EZANA_DESIGN_SYSTEM.md`: the translucent white surface stays, the hairline ring and the shadow are gone (`--sonar-card-shadow: none`, `sonar-white.css` section 3). The `--sonar-border*` tokens remain for controls, table rows, overlays and dividers, and for the reader's high-contrast mode. Primary buttons are emerald, as in the rest of the app. The floating assistant is unchanged.
+
+## Dec 31 2026: sections on the page
+
+The research board follows Home and the Dashboard. A section is a heading with room around it: no fill, outline, padding, round icon or spaced capitals. One quiet ground lies behind the whole board, so a backdrop dot never sits behind a figure. This replaces the translucent cards of section 6 and the metric strip of section 5 on the research board. Spacing tokens and the shared rules for page and assistant: `docs/EZANA_DESIGN_SYSTEM.md`, section 17.

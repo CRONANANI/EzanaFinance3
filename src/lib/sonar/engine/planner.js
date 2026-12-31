@@ -42,6 +42,13 @@ export const SOURCE_DATASET = {
      article page views are public statistics, like the macro series: no gate. */
   campaign_finance: 'congress',
   ipo_filings: 'ipo-filings',
+  /* Dec 31 2026: company filings and forecasts carry the gate of the dataset beside them. Ship
+     traffic, conflict records, country rankings and property series are public statistics. */
+  crowd_forecasts: 'prediction-markets',
+  fund_holdings: 'sec-filings',
+  executive_pay: 'sec-filings',
+  activist_stakes: 'sec-filings',
+  insider_trades: 'insider-buys',
   /* Dec 27 2026: the richer readers of an investment memo read the same datasets, so they carry
      the same gate. Without it a memo showed what a report on the same plan did not. */
   contracts_profile: 'gov-contracts',
@@ -175,6 +182,26 @@ export function paramsFor(source, resolution, spec) {
     case 'public_attention':
     case 'campaign_finance':
       return { query: spec.rawQuery || spec.question || '' };
+    case 'shipping_activity':
+    case 'crowd_forecasts':
+    case 'property_market':
+      return { query: spec.rawQuery || spec.question || '' };
+    case 'armed_conflict':
+    case 'country_rankings':
+      return { query: spec.rawQuery || spec.question || '', countries: r.countries || [] };
+    /* The companies the question names: never a sector's whole list. */
+    case 'fund_holdings':
+    case 'executive_pay':
+    case 'activist_stakes':
+    case 'insider_trades':
+      return {
+        query: spec.rawQuery || spec.question || '',
+        tickers: r.company?.ticker
+          ? [...new Set([r.company.ticker, ...tickers.slice(0, 5)])].slice(0, 6)
+          : tickers.length <= 6
+            ? tickers
+            : [],
+      };
     case 'sanctions':
       return { countries: r.countries || [], query: spec.rawQuery };
     case 'news':
@@ -201,6 +228,7 @@ export function paramsFor(source, resolution, spec) {
       p.names = r.universe?.names || {};
       p.universeLabel = r.universe?.label || null;
       p.years = yearsFor(spec);
+      if (source === 'price_performance') p.query = spec.rawQuery || spec.question || '';
       return p;
     }
   }

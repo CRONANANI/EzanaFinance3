@@ -20,10 +20,12 @@
  * Pure except for the injected `complete` call. SERVER ONLY.
  */
 
+import { answersWithReturn } from './words.js';
+import { overPeriod } from './period.js';
 import { levelGuide } from '../capabilities/levels.js';
 import { BASIS, definitionsFor, measuresIn, misreading } from '../finance/interpretation.js';
 
-export const SYNTHESIS_VERSION = 'portfolio-synthesis-v3';
+export const SYNTHESIS_VERSION = 'portfolio-synthesis-v4';
 const MAX_PARAGRAPHS = 4;
 
 export const SYSTEM = `You are the portfolio analyst inside Sonar, a research tool. You explain ONE portfolio to its owner using only calculated evidence.
@@ -54,7 +56,10 @@ Reply with JSON only:
  "paragraphs": [{"text": "one to three sentences", "facts": ["F1"]}],
  "strategies": [{"id": "strategy id", "text": "one sentence on why it fits or does not fit what the reader wants", "facts": ["F2"]}],
  "wouldChange": "one sentence: what further research or answer from the reader would change this"}
-Use two to four paragraphs.`;
+The reader sees the headline, the return, a chart of the period and each holding's contribution above your words. Do not list those figures again: say what they mean together.
+Start each paragraph with a short sentence of under 100 characters that could stand as its heading, then one or two sentences that explain it.
+"period" is what the figures cover. If "requestedPeriod" differs, do not repeat that: the page already says so. Never say the period asked for is missing when the two are the same.
+Use one to three paragraphs, each under 50 words.`;
 
 /** What the model sees. Text from the reader is marked as data. */
 export function synthesisInput(p, plan, { style = '' } = {}) {
@@ -63,7 +68,9 @@ export function synthesisInput(p, plan, { style = '' } = {}) {
     readerWants: p.objectives.text || 'not stated',
     observedByReader: p.objectives.observed,
     benchmark: p.context.benchmark,
-    period: p.context.period,
+    period: overPeriod(p.context.period),
+    requestedPeriod: p.coverage?.asked || null,
+    periodCovered: p.coverage?.exact ?? true,
     simulatedAccount: p.context.simulated,
     calculatedSummary: [p.headline, ...p.summary],
     facts: p.facts.map(({ id, kind, label, text, basis }) => ({
@@ -332,7 +339,8 @@ export async function synthesize(p, plan, { complete, timeoutMs = 20_000, style 
     if (!v.ok) return keep(v.why, { ...meta, model: reply?.model || null });
     return {
       ...p,
-      headline: v.headline,
+      /* For a return the calculated sentence is the answer; the model explains it. */
+      headline: answersWithReturn(p) ? p.headline : v.headline,
       summary: v.summary.map((x) => x.text),
       cites: v.summary.map((x) => x.facts),
       calculated: { headline: p.headline, summary: p.summary },

@@ -226,6 +226,15 @@ function LoadingStages({ stage, catalyst }) {
   return (
     <div className="scc-thinking">
       <ThinkingLoader phases={phases} phase={at} size="sm" />
+      {/* From the reading of the records on, the shape an answer opens with. No figure, no
+          chart axis: whether there will be one is not known yet. */}
+      {at > 0 ? (
+        <span className="scc-shape" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
+      ) : null}
     </div>
   );
 }

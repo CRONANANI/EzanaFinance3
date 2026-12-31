@@ -9,6 +9,7 @@
  * quantity, account id or name of the reader is in the sheet, so none reaches a model.
  */
 import { fix, isNum, num, pct, sgn } from './format.js';
+import { overPeriod } from './period.js';
 
 const RATIO = new Set(['correlation', 'beta', 'sharpe', 'count', 'factor', 'days', 'effective']);
 
@@ -42,10 +43,10 @@ export function factSheet(p) {
   add('count', 'Number of holdings', p.context.holdings);
   const s = p.study;
   if (s) {
-    add('return', `Portfolio return over ${p.context.period}`, s.portfolioReturn, {
+    add('return', `Portfolio return ${overPeriod(p.context.period)}`, s.portfolioReturn, {
       basis: account,
     });
-    add('return', `${B} return over ${p.context.period}`, s.benchmarkReturn, {
+    add('return', `${B} return ${overPeriod(p.context.period)}`, s.benchmarkReturn, {
       of: B,
       basis: account,
     });

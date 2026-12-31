@@ -11,6 +11,7 @@ import {
   Disclosure,
   Findings,
   Insight,
+  MainFigure,
   ResearchActions,
   StateNote,
 } from './AnswerParts';
@@ -91,11 +92,19 @@ export function ResearchAnswer({ v, level = null, running = false, onAsk = null,
         </AnswerHead>
       )}
 
+      {/* The figure that answers it, the chart that shows it, then the figures beside it. */}
       {d.primary || d.kpis ? (
         <div className={d.primary && d.kpis ? 'sda-top' : 'sda-stack'}>
-          {d.primary && !d.kpisFirst ? <AnswerComponent c={d.primary} /> : null}
-          {d.kpis ? <AnswerComponent c={d.kpis} explain={d.explain} /> : null}
-          {d.primary && d.kpisFirst ? <AnswerComponent c={d.primary} /> : null}
+          <div className="sda-lede">
+            {under ? null : <MainFigure m={d.main} />}
+            {d.kpisFirst && d.kpis ? (
+              <AnswerComponent c={d.kpis} explain={d.explain} without={under ? null : d.main?.id} />
+            ) : null}
+            {d.primary ? <AnswerComponent c={d.primary} /> : null}
+          </div>
+          {d.kpis && !d.kpisFirst ? (
+            <AnswerComponent c={d.kpis} explain={d.explain} without={under ? null : d.main?.id} />
+          ) : null}
         </div>
       ) : null}
       {v.unavailable ? <StateNote>{v.unavailable}</StateNote> : null}

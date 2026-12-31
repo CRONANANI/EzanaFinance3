@@ -25,9 +25,10 @@
 export const NATURAL_RATIO = 1.6;
 /* A card this many times taller than its would-be row starts a new row. */
 export const SPLIT_RATIO = 3;
-/* Two stacked cards (plus the 10px gap) may total up to this share of the tall card. */
+/* Two stacked cards (plus the row gap) may total up to this share of the tall card. */
 export const STACK_FILL = 1.15;
-const GAP = 10;
+/* The space between two rows of the board (--sonar-row-gap). */
+const GAP = 40;
 
 /* Estimated content heights (px) by card type and visual representation. */
 const TYPE_H = {

@@ -122,6 +122,19 @@
   Ezana lacks the data, say so in one line, give what is supported, and spend no ping. The check is
   `src/lib/sonar/answer-guard.js`; a new place that writes an answer goes through it. `docs/sonar/COMPANY_EVENTS.md`.
 
+## Sonar answers are interfaces (permanent)
+
+Sonar responses must be designed as adaptive financial intelligence interfaces rather than generic text-based chatbot responses. Where supported by the available evidence, prioritize the primary analytical conclusion, financial values and relevant visualizations before extended explanatory prose. Use shared Ezana design tokens, compact widget-specific component variants, accurate financial formatting and progressive disclosure.
+
+- Layout, density and order: `docs/EZANA_DESIGN_SYSTEM.md`, section 17. One set of results for page and
+  assistant; what leads is decided by rules in `src/lib/sonar/presentation/emphasis.js`, never by a model.
+- **A period, company or benchmark in the question wins over the one a page has selected**
+  (`src/lib/sonar/portfolio/period.js`). If it cannot be answered the answer says so and does not put
+  another period in its place.
+- **A dataset with a page is a dataset Sonar can read.** A new one gets a source
+  (`src/lib/sonar/engine/sources-live.js` reads the page's own loader), a cue, a gate, a freshness record
+  and a line in `src/lib/sonar/sources/registry.js`. If its table is empty, the registry says that.
+
 ## Sonar white identity (permanent)
 
 - Sonar is permanently white in light and dark accounts: every Sonar surface root carries

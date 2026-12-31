@@ -453,7 +453,8 @@ test('the Desk Summary is one shared component, borderless, tokens only, no em d
     assert.match(mc, new RegExp(`\\b${fn}\\(`), `Market Context uses ${fn}`);
   assert.match(mc, /role="img"/);
   assert.match(mc, /aria-pressed=\{r\.key === active\}/);
-  assert.match(mc, /Market data is not available for the selected period\./);
+  /* Dec 31 2026: no prices for the period means no chart, not a panel that says so. */
+  assert.match(mc, /if \(state === 'empty'\) return null;/);
   assert.match(
     readSrc('src/components/sonar/SonarDeskSummary.jsx'),
     /dynamic\(\(\) => import\('\.\/SonarMarketContext'\)/,

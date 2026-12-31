@@ -7,7 +7,8 @@
 import { METHODS } from './analytics.js';
 import { SENSITIVITY_LABEL, explainedVariation } from '../finance/interpretation.js';
 import { benchmarkLabel } from './context.js';
-import { PERIOD_WORDS, cap1, day, isNum, list, num, pct, points, sgn, usd } from './format.js';
+import { cap1, day, isNum, list, num, pct, points, sgn, usd } from './format.js';
+import { overPeriod, periodReturnLabel, periodWords } from './period.js';
 import { GOALS } from './objectives.js';
 import { MACRO_SERIES } from './regress.js';
 import { SCENARIO } from './scenarios.js';
@@ -44,13 +45,14 @@ export function metricsFor(p, d) {
   )
     return ownMetrics(p);
   const s = p.study?.status === 'ok' ? p.study : null;
+  const long = s ? null : p.longer || null;
   const m = [];
   const add = (id, label, value, text, sub, basis) =>
     value != null && m.push({ id, label, value, text, sub, basis });
   if (p.study)
     add(
       'return',
-      `${p.context.period} return`,
+      periodReturnLabel(p.context.period),
       p.study.portfolioReturn,
       sgn(p.study.portfolioReturn),
       `${p.context.benchmark} ${sgn(p.study.benchmarkReturn)}`,
@@ -89,6 +91,25 @@ export function metricsFor(p, d) {
       pct(s.maxDrawdown),
       `${p.context.benchmark} ${pct(s.benchmarkMaxDrawdown)}`,
       METHODS.drawdown,
+    );
+  } else if (long) {
+    const over = `${p.context.benchmark}, ${periodWords(long.period)}`;
+    add(
+      'correlation',
+      'Correlation',
+      long.correlation,
+      num(long.correlation),
+      `with ${over}`,
+      METHODS.correlation,
+    );
+    add('beta', 'Beta', long.beta, num(long.beta), `to ${over}`, METHODS.beta);
+    add(
+      'volatility',
+      'Volatility',
+      long.volatility,
+      pct(long.volatility),
+      `${p.context.benchmark} ${pct(long.benchmarkVolatility)}, ${periodWords(long.period)}`,
+      METHODS.volatility,
     );
   } else if (p.risk.status === 'ok') {
     add(
@@ -281,6 +302,8 @@ function similarity(p) {
   const s = p.study;
   if (!s) return null;
   const B = p.context.benchmark;
+  /* A short period was asked for. Its few days are not a gap in the record. */
+  if (s.status !== 'ok' && p.longer) return null;
   if (s.status !== 'ok')
     return `Only ${s.observations} shared trading days are recorded, too few to measure how closely the portfolio follows ${B}.`;
   const how =
@@ -709,6 +732,38 @@ function missing(p, d, id) {
 /* ── one answer per kind of question ───────────────────────────────────── */
 
 /* "How has my portfolio performed?" asks for the return; "does it move like the market?" does not. */
+/* The account's own return is the answer to these, so the calculated sentence stays the headline. */
+export const answersWithReturn = (p) =>
+  Boolean(p.study) &&
+  (p.scenario?.primary === 'attribution' ||
+    (p.scenario?.primary === 'benchmark' &&
+      (Boolean(p.context.asked) || ASKS_RETURN.test(p.question || ''))));
+
+/** "Your portfolio rose 2.1% over the past week, 0.8 percentage points ahead of SPY". */
+export function returnLine(p) {
+  const s = p.study;
+  const B = p.context.benchmark;
+  const flat = Math.abs(s.portfolioReturn) < 0.0005;
+  const gap = Math.abs(s.activeReturn) < 0.0005;
+  return `Your portfolio ${flat ? 'was flat' : `${s.portfolioReturn < 0 ? 'fell' : 'rose'} ${pct(Math.abs(s.portfolioReturn))}`} ${overPeriod(p.context.period)}, ${gap ? `level with ${B}` : `${points(s.activeReturn)} ${s.activeReturn < 0 ? 'behind' : 'ahead of'} ${B}`}`;
+}
+
+/* "Why is it up so much?" when it fell. What the question takes for granted is checked first. */
+const SAYS_UP =
+  /\b(?:up|gain\w*|rose|risen|rising|rall(?:y|ied)|jump\w*|climb\w*|soar\w*|surg\w+|so (?:strong|well|good))\b/i;
+const SAYS_DOWN =
+  /\b(?:down|fell|fallen|falling|drop\w*|declin\w+|lost|losing|loss\w*|sank|slid|plung\w+|so (?:bad|badly|poorly|weak))\b/i;
+export function premiseOf(p) {
+  const s = p.study;
+  const q = String(p.question || '');
+  if (!s || /\bup or down\b/i.test(q)) return null;
+  const up = SAYS_UP.test(q) && !SAYS_DOWN.test(q);
+  const down = SAYS_DOWN.test(q) && !SAYS_UP.test(q);
+  if (up && s.portfolioReturn < -0.0005) return `It was not up ${overPeriod(p.context.period)}.`;
+  if (down && s.portfolioReturn > 0.0005) return `It was not down ${overPeriod(p.context.period)}.`;
+  return null;
+}
+
 const ASKS_RETURN =
   /\b(?:perform\w*|returns?|beat\w*|(?:out|under)-?perform\w*|ahead|behind|lag\w*|trail\w*|keep(?:ing)? (?:up|pace)|do(?:ing|ne)? (?:well|badly|better|worse)|gain\w*|up or down|made|lost|losing)\b/i;
 
@@ -733,10 +788,8 @@ export function words(p, d, params, focus, intent) {
     case 'benchmark':
       headline = !p.study
         ? `No comparable history against ${B}`
-        : s && ASKS_RETURN.test(p.question || '') && isNum(s.activeReturn)
-          ? Math.abs(s.activeReturn) < 0.0005
-            ? `Level with ${B} over ${PERIOD_WORDS[p.context.period]}`
-            : `${points(s.activeReturn)} ${s.activeReturn < 0 ? 'behind' : 'ahead of'} ${B} over ${PERIOD_WORDS[p.context.period]}`
+        : answersWithReturn(p)
+          ? returnLine(p)
           : s
             ? s.correlation >= 0.85
               ? `Close to ${B} in direction${s.beta >= 1.15 ? ', larger in size' : ''}`
@@ -744,6 +797,7 @@ export function words(p, d, params, focus, intent) {
                 ? `Similar direction to ${B}, not a mirror`
                 : `Not very similar to ${B}`
             : `Too little history to compare with ${B}`;
+      if (answersWithReturn(p) && premiseOf(p)) out.push(premiseOf(p));
       if (sim) out.push(sim);
       if (s)
         out.push(
@@ -769,14 +823,13 @@ export function words(p, d, params, focus, intent) {
     case 'attribution': {
       const a = p.attribution;
       const gap = p.study?.activeReturn;
-      headline = a?.rows?.length
-        ? `${a.rows[0].contribution < 0 ? a.rows[0].ticker : a.rows.at(-1).ticker} mattered most over ${PERIOD_WORDS[p.context.period]}`
-        : 'Contribution by holding is not available';
+      headline = p.study ? returnLine(p) : 'Contribution by holding is not available';
       const premise = /under-?perform|\btrail|\blag|behind/i.test(p.question) && gap > 0.0005;
-      if (premise) out.push(`It did not trail ${B} over ${PERIOD_WORDS[p.context.period]}.`);
-      if (p.study)
+      if (premise) out.push(`It did not trail ${B} ${overPeriod(p.context.period)}.`);
+      else if (premiseOf(p)) out.push(premiseOf(p));
+      if (p.study && !a?.rows?.length)
         out.push(
-          `The portfolio returned ${sgn(p.study.portfolioReturn)} against ${sgn(p.study.benchmarkReturn)} for ${B}${isNum(gap) ? `, ${points(gap)} ${gap < 0 ? 'behind' : 'ahead'}` : ''}.`,
+          'Which holdings moved it is not available: the trades behind them are not on record.',
         );
       if (a?.rows?.length) {
         const neg = a.rows.filter((x) => x.contribution < 0).slice(0, 3);
@@ -792,9 +845,10 @@ export function words(p, d, params, focus, intent) {
           out.push(
             `Largest helpers: ${list(pos.map((x) => `${x.ticker} (${sgn(x.contribution)})`))}.`,
           );
-        if (s?.beta && Math.abs(s.benchmarkReturn) >= 0.02)
+        const beta = (s || p.longer)?.beta;
+        if (beta && Math.abs(p.study.benchmarkReturn) >= 0.02)
           out.push(
-            `A beta of ${s.beta.toFixed(2)} alone would put the portfolio near ${sgn(s.beta * s.benchmarkReturn)} for this ${B} move; the rest came from which companies you hold.`,
+            `A beta of ${beta.toFixed(2)} alone would put the portfolio near ${sgn(beta * p.study.benchmarkReturn)} for this ${B} move; the rest came from which companies you hold.`,
           );
         if (Math.abs(a.unexplained) >= 0.005)
           out.push(

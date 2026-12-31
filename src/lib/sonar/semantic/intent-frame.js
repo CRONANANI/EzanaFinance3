@@ -33,6 +33,15 @@ const DATASETS = [
   ['estimates', /\b(?:analysts?['’]? |consensus |earnings )estimates?\b/i],
   ['prediction_markets', /\bprediction markets?\b|\bpolymarket\b|\bkalshi\b/i],
   ['public_attention', /\bwikipedia\b/i],
+  [
+    'insider_trades',
+    /\binsider (?:trades?|transactions?|filings?|purchases|sales)\b|\bform 4s?\b/i,
+  ],
+  ['activist_stakes', /\b(?:schedule )?13-?[dg]s?\b|\bactivist (?:stakes?|filings?)\b/i],
+  ['fund_holdings', /\betf holdings?\b|\bn-?port\b/i],
+  ['executive_pay', /\b(?:executive|ceo) (?:pay|compensation)\b/i],
+  ['country_rankings', /\bempire rankings?\b/i],
+  ['crowd_forecasts', /\bcrowd forecasts?\b|\bmanifold\b/i],
   ['echo', /\bezana echo\b/i],
 ];
 export const namedDatasets = (q) => DATASETS.filter(([, re]) => re.test(q)).map(([id]) => id);

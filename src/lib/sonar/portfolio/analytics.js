@@ -19,7 +19,8 @@ import {
 } from '../../quants/risk.js';
 import { TRADING_DAYS, mean, stdev } from '../../quants/metrics.js';
 import { riskAdjusted } from './regress.js';
-import { cleanSeries, periodStart } from '../../portfolio-research/model.js';
+import { PERIODS, cleanSeries } from '../../portfolio-research/model.js';
+import { windowStart } from './period.js';
 
 export const MIN_OBS = 20;
 export const MIN_ANNUAL = 252;
@@ -50,11 +51,14 @@ export const METHODS = {
 export function benchmarkStudy(points, closes, period, riskFree = null) {
   const port = cleanSeries((points || []).map((p) => ({ at: p.day, value: p.value })));
   if (port.length < 2) return { status: 'none', reason: 'no history', observations: 0 };
-  const start = periodStart(port[port.length - 1].day, period);
   const bench = new Map((closes || []).map((c) => [c.date, c.close]));
-  const shared = port.filter((p) => (!start || p.day >= start) && bench.get(p.day) > 0);
+  const both = port.filter((p) => bench.get(p.day) > 0);
+  const days = both.map((p) => p.day);
+  const start = windowStart(days, period);
+  const shared = both.filter((p) => start && p.day >= start);
   const n = shared.length - 1;
-  if (n < 2)
+  /* A page's period needs two days; one session or one week is what was asked for. */
+  if (n < (PERIODS.includes(period) ? 2 : 1))
     return { status: 'none', reason: 'no shared days with the benchmark', observations: 0 };
   const pr = [];
   const br = [];

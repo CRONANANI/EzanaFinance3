@@ -28,17 +28,54 @@ const day = (iso) => {
 
 /* ── heading ───────────────────────────────────────────────────────────── */
 
+/** The kind of research, then the answer itself. The topic is a quiet label, never a second title. */
 export function AnswerHead({ category, nature = null, title, conclusion = null, children = null }) {
   return (
     <header className="sda-head">
       <p className="sda-eyebrow">
         <span>{category}</span>
+        {conclusion && title ? <span className="sda-topic">{title}</span> : null}
         {nature ? <span className="sda-nature">{nature}</span> : null}
       </p>
-      {title ? <h3 className="sda-title">{title}</h3> : null}
-      {conclusion ? <p className="sda-conclusion">{conclusion}</p> : null}
+      {conclusion || title ? <h3 className="sda-title">{conclusion || title}</h3> : null}
       {children}
     </header>
+  );
+}
+
+/** The period asked for beside the one the figures cover. Drawn only when they differ. */
+export function CoverageNotice({ c }) {
+  if (!c || c.exact) return null;
+  return (
+    <p className="sda-coverage" role="note">
+      <i className="bi bi-info-circle" aria-hidden="true" />
+      <span>
+        Requested: <b>{c.asked}</b>. {c.covers ? <>Available: </> : null}
+        {c.covers ? <b>{c.covers}</b> : null}
+        {c.covers ? '. ' : ''}
+        {c.why}
+      </span>
+    </p>
+  );
+}
+
+/** The one figure that answers the question, with what it is compared with and its period. */
+export function MainFigure({ m }) {
+  if (!m) return null;
+  return (
+    <dl className="sda-main">
+      <div>
+        <dt>{m.label}</dt>
+        <dd className={`sda-main-v${m.tone ? ` is-${m.tone}` : ''}`}>{m.text}</dd>
+        {m.period || m.sub ? <dd className="sda-main-s">{m.period || m.sub}</dd> : null}
+      </div>
+      {(m.beside || []).map((b) => (
+        <div key={b.label} className="is-beside">
+          <dt>{b.label}</dt>
+          <dd className="sda-kpi-v">{b.text}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -77,40 +114,36 @@ function More({ open, onToggle, total, shown, noun }) {
 
 /* ── how much of the whole ─────────────────────────────────────────────── */
 
+/** One share of the whole, large, over the whole it is part of. */
 export function ShareCard({ c }) {
-  const R = 33;
-  const round = 2 * Math.PI * R;
-  const at = Math.max(0, Math.min(1, c.value));
+  const parts = c.parts?.length
+    ? c.parts
+    : [
+        { label: c.short || c.label, value: Math.max(0, Math.min(1, c.value)), text: c.text },
+        { label: c.restLabel, value: 1 - c.value, text: c.restText, rest: true },
+      ];
   return (
     <section className="sda-share" aria-label={`${c.title}: ${c.text} ${c.label}`}>
-      <div className="sda-share-fig">
-        <p className="sda-label">{c.title}</p>
-        <p className="sda-big">{c.text}</p>
-        <p className="sda-share-name">{c.label}</p>
+      <p className="sda-label">{c.title}</p>
+      <p className="sda-big">
+        {c.text} <span className="sda-share-name">{c.label}</span>
+      </p>
+      <div className="sda-alloc" aria-hidden="true">
+        {parts.map((x, i) => (
+          <span
+            key={x.label}
+            className={x.rest ? 'is-rest' : `is-p${i}`}
+            style={{ flexGrow: x.value }}
+          />
+        ))}
       </div>
-      <svg viewBox="0 0 80 80" className="sda-donut" aria-hidden="true">
-        <circle cx="40" cy="40" r={R} className="sda-donut-rest" />
-        <circle
-          cx="40"
-          cy="40"
-          r={R}
-          className="sda-donut-on"
-          strokeDasharray={`${at * round} ${round}`}
-          transform="rotate(-90 40 40)"
-        />
-        <text x="40" y="44.5" className="sda-donut-v">
-          {c.text}
-        </text>
-      </svg>
       <ul className="sda-legend">
-        <li>
-          <i className="sda-dot is-on" aria-hidden="true" />
-          {c.short || c.label}
-        </li>
-        <li>
-          <i className="sda-dot" aria-hidden="true" />
-          {c.restLabel} <b>{c.restText}</b>
-        </li>
+        {parts.map((x, i) => (
+          <li key={x.label}>
+            <i className={`sda-dot ${x.rest ? 'is-rest' : `is-p${i}`}`} aria-hidden="true" />
+            {x.label} <b>{x.text}</b>
+          </li>
+        ))}
       </ul>
       <p className="sda-note">{c.basis}</p>
     </section>
@@ -119,11 +152,17 @@ export function ShareCard({ c }) {
 
 /* ── figures ───────────────────────────────────────────────────────────── */
 
-export function KpiGrid({ c, explain = false }) {
+/* Three or fewer sit in one row; four are two by two, so no figure is left alone on a line. */
+const across = (n) => (n === 4 || n === 2 ? 2 : n === 1 ? 1 : 3);
+
+export function KpiGrid({ c, explain = false, without = null }) {
   const [open, setOpen] = useState(false);
-  const items = open ? c.items : c.items.slice(0, c.shown);
-  const said = items.filter((m) => m.says);
+  const [told, setTold] = useState(null);
+  const all = without ? c.items.filter((m) => m.id !== without) : c.items;
+  const items = open ? all : all.slice(0, c.shown);
   const id = useId();
+  if (!items.length) return null;
+  const said = explain ? items.filter((m) => m.says) : items.filter((m) => m.says && m.id === told);
   return (
     <section className="sda-kpis-wrap" aria-labelledby={c.title ? id : undefined}>
       {c.title ? (
@@ -131,35 +170,44 @@ export function KpiGrid({ c, explain = false }) {
           {c.title}
         </h4>
       ) : null}
-      <dl className="sda-kpis">
+      <dl className={`sda-kpis is-c${across(items.length)}`}>
         {items.map((m) => (
-          <div key={m.id} title={m.basis || undefined}>
-            <dt>{m.label}</dt>
+          <div key={m.id}>
+            <dt>
+              {m.label}
+              {m.says && !explain ? (
+                <button
+                  type="button"
+                  data-native-button
+                  className="sda-tell"
+                  aria-expanded={told === m.id}
+                  aria-controls={`${id}-says`}
+                  aria-label={`What ${m.label} means`}
+                  onClick={() => setTold((t) => (t === m.id ? null : m.id))}
+                >
+                  <i className="bi bi-info-circle" aria-hidden="true" />
+                </button>
+              ) : null}
+            </dt>
             <dd className="sda-kpi-v">{m.text}</dd>
             {m.sub ? <dd className="sda-kpi-s">{m.sub}</dd> : null}
           </div>
         ))}
       </dl>
+      <div id={`${id}-says`} className="sda-says" aria-live="polite">
+        {said.map((m) => (
+          <p key={m.id}>
+            <b>{m.label}</b> {`${m.says[0].toUpperCase()}${m.says.slice(1)}.`}
+          </p>
+        ))}
+      </div>
       <More
         open={open}
         onToggle={() => setOpen((v) => !v)}
-        total={c.items.length}
+        total={all.length}
         shown={c.shown}
         noun="figures"
       />
-      {said.length ? (
-        <details className="sda-means" open={explain || undefined}>
-          <summary>What these figures mean</summary>
-          <dl>
-            {said.map((m) => (
-              <div key={m.id}>
-                <dt>{m.label}</dt>
-                <dd>{`${m.says[0].toUpperCase()}${m.says.slice(1)}.`}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      ) : null}
     </section>
   );
 }
@@ -211,7 +259,7 @@ export function BarList({ c, bare = false, children = null }) {
   const marked = c.rows.some((r) => r.on);
   return (
     <Section title={bare ? null : c.title} unit={c.unit} period={c.period || c.lead}>
-      <ul className={`sda-bars ${fit(c.rows)}`}>
+      <ul className={`sda-bars ${fit(c.rows)}${c.diverging ? ' is-div' : ''}`}>
         {rows.map((r) => (
           <li key={r.key || r.label} className={r.on ? 'is-on' : undefined}>
             <span className="sda-bar-l" title={r.title || r.label}>
@@ -602,7 +650,7 @@ export function LineChart({ lines, label, height = 128, zero = false, format, ar
     return d;
   };
   const move = (e) => {
-    const r = box.current.getBoundingClientRect();
+    const r = box.current.querySelector('svg').getBoundingClientRect();
     setAt(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) / r.width) * (n - 1)))));
   };
   const step = (e) => {
@@ -638,15 +686,15 @@ export function LineChart({ lines, label, height = 128, zero = false, format, ar
           {area ? (
             <defs>
               <linearGradient id={`a${gid}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="var(--emerald)" stopOpacity="0.16" />
-                <stop offset="1" stopColor="var(--emerald)" stopOpacity="0" />
+                <stop offset="0" stopColor="var(--emerald)" stopOpacity={0.16} />
+                <stop offset="1" stopColor="var(--emerald)" stopOpacity={zero ? 0.04 : 0} />
               </linearGradient>
             </defs>
           ) : null}
           {zero ? <line x1="0" x2={W} y1={y(0)} y2={y(0)} className="sda-zero" /> : null}
           {area && lines[0].points.every((p) => ok(p.y)) ? (
             <path
-              d={`${path(lines[0].points)}L${W},${height}L0,${height}Z`}
+              d={`${path(lines[0].points)}L${W},${zero ? y(0) : height}L0,${zero ? y(0) : height}Z`}
               fill={`url(#a${gid})`}
             />
           ) : null}
@@ -716,10 +764,8 @@ export function TechnicalCard({ c }) {
 
 export function Insight({ children }) {
   return (
-    <aside className="sda-insight" aria-label="Sonar insight">
-      <p className="sda-insight-t">
-        <i className="bi bi-lightbulb" aria-hidden="true" /> Sonar insight
-      </p>
+    <aside className="sda-insight" aria-label="What it means">
+      <i className="bi bi-lightbulb" aria-hidden="true" />
       <p>{children}</p>
     </aside>
   );
@@ -783,14 +829,12 @@ export function ResearchActions({ actions, onAsk, title = 'Explore this research
               title={a.question}
               onClick={() => go(a)}
             >
-              <span className="sda-act-i">
-                <i className={`bi ${a.icon}`} aria-hidden="true" />
-              </span>
+              <i className={`bi ${a.icon} sda-act-i`} aria-hidden="true" />
               <span className="sda-act-t">
                 <b>{a.title}</b>
                 {a.text ? <small>{a.text}</small> : null}
               </span>
-              <i className="bi bi-arrow-up-right sda-act-go" aria-hidden="true" />
+              <i className="bi bi-arrow-right sda-act-go" aria-hidden="true" />
             </button>
           </li>
         ))}
