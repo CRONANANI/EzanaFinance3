@@ -145,6 +145,8 @@ The row of figures at the top of a dashboard is one component everywhere: `Summa
 
 This replaced the grey tile and the separate `plain` strip on December 31, 2026. There is one look.
 
+`edges` puts the first figure on the row's left edge and the last on its right one. Use it where the row sits directly above a table or chart of the same width (Key figures and Portfolio overview on the Dashboard).
+
 Variants: `icon`, `visual` (a small chart under the context) and `words` (the value is a phrase). Council pages use `OrgKpi`, a thin wrapper over the same component.
 
 Not summary metrics, and so not this component: the eight-figure grid inside Risk diagnostics, dense report strips in Quant Lab, clickable tiles that act as buttons (Global Empire), figures drawn over a map, the overview on Alternative Markets (each figure's name is its picker), and the ledger's strip on Home.
