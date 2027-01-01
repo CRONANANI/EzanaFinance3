@@ -144,7 +144,8 @@ test('what a host writes cannot add markup to an email', () => {
   });
   m.button.href = 'https://example.test/';
   const { html, text } = renderEmail(m);
-  assert.doesNotMatch(html, /<script|<img|<b>Cup/);
+  const lower = html.toLowerCase();
+  for (const tag of ['<script', '<img', '<b>cup']) assert.equal(lower.includes(tag), false, tag);
   assert.ok(text.length > 50, 'a plain-text version for every email');
 });
 
