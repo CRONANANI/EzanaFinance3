@@ -33,12 +33,14 @@ Every email is a row in `hosted_competition_messages` with a dedupe key, so a re
 
 `queued`, `sending`, `sent`, then `delivered`, `bounced` or `complained` from the provider's signed report (`/api/webhooks/resend`), or `failed` or `suppressed`. **Sent is not delivered**, and the console says so. A bounce or a complaint puts the address in `email_suppressions`.
 
-| Email                                                                             | Class                                                              | When              |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------- |
-| Invitation, and a reminder 48 hours before registration closes                    | carries its own way to say no                                      | the host sends it |
-| Registered, request received, approved, declined, removed, disqualified, restored | operational                                                        | at once           |
-| Change of rules or dates, cancelled, final results                                | operational                                                        | at once           |
-| Starts tomorrow, ends tomorrow, announcement, weekly rank                         | optional: unsubscribe link and the Competitions switch in Settings | at the time       |
+| Email                                                          | Class                                                              | When              |
+| -------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------- |
+| Invitation, and a reminder 48 hours before registration closes | carries its own way to say no                                      | the host sends it |
+| Registered, request received, approved, declined, restored     | operational                                                        | at once           |
+| Change of rules or dates, cancelled, final results             | operational                                                        | at once           |
+| Starts tomorrow, ends tomorrow, announcement, weekly rank      | optional: unsubscribe link and the Competitions switch in Settings | at the time       |
+
+Removing or disqualifying someone sends no email: their page says it, with the way to contact the host.
 
 ## Limits
 
