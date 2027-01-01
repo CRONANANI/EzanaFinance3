@@ -144,7 +144,7 @@ import {
 import { buildSensitivityPanel } from './sensitivity-panel';
 import { buildFilingPanels } from './filing-panels';
 import { buildComparePanels, companiesIn } from './compare-panels';
-import { FILED, withLinks, withUniverse } from '@/lib/sonar/scenario/ask';
+import { FILED, withLinks, withUniverse, withValuation } from '@/lib/sonar/scenario/ask';
 import { groupIn, universeAsk } from '@/lib/sonar/universe/ask';
 import { researchRecord } from '@/lib/sonar/learning/outcome-record';
 import { groupPanels } from './universe-panels';
@@ -171,7 +171,8 @@ import { gateEvidence } from '@/lib/sonar/insight/relevance';
 import { objectiveOf, typedGate } from './typed-relevance.js';
 import { canonicalIntent } from '@/lib/sonar/semantic/canonical-intent';
 import { applyInsightStep } from '@/lib/sonar/insight/pipeline';
-import { fetchDeepValuation, storedClose } from '@/lib/sonar/valuation/fetch';
+import { readValuation, storedClose } from '@/lib/sonar/valuation/fetch';
+import { asksProductPrice } from '@/lib/sonar/entities/issuer';
 import { buildTechnicalPanel, wantsTechnical } from '@/lib/sonar/engine/technical-panel';
 import { buildCorrelationPanel, wantsCorrelation } from '@/lib/sonar/engine/correlation-panel';
 import { buildCatalystPanel, wantsCatalysts } from '@/lib/sonar/engine/catalyst-panel';
@@ -508,20 +509,23 @@ export async function runResearch(query, opts = {}) {
   /* Nov 28 2026: a frozen-evidence replay carries the valuation model captured with its
      evidence (before this a replayed deep run never had one, so a DCF question could not be
      answered in an evaluation). */
+  const readWorth = (x = {}) =>
+    readValuation(equityTicker, {
+      ms: 6000,
+      now,
+      /* Sonar 6.6: the question chooses the modelling operations and carries follow-up
+         assumption changes ("recalculate with a 10% WACC"). Deterministic, no model call. */
+      question: spec.rawQuery || query,
+      previousModel: modellingFollowUp?.previousModel || null,
+      /* Nov 28 2026: the stored close when there is no live quote (never estimated). */
+      priceLookup: (t) => storedClose(admin, t, now),
+      ...x,
+    }).catch(() => null);
+  const deepWorthP =
+    !evidenceOverride && equityTicker && depth === 'deep' ? readWorth() : Promise.resolve(null);
   const valuationP = evidenceOverride
     ? Promise.resolve(depth === 'deep' && equityTicker ? evidenceOverride.valuation || null : null)
-    : equityTicker && depth === 'deep'
-      ? fetchDeepValuation(equityTicker, {
-          ms: 6000,
-          now,
-          /* Sonar 6.6: the question chooses the modelling operations and carries follow-up
-             assumption changes ("recalculate with a 10% WACC"). Deterministic, no model call. */
-          question: spec.rawQuery || query,
-          previousModel: modellingFollowUp?.previousModel || null,
-          /* Nov 28 2026: the stored close when there is no live quote (never estimated). */
-          priceLookup: (t) => storedClose(admin, t, now),
-        }).catch(() => null)
-      : Promise.resolve(null);
+    : deepWorthP.then((r) => r?.model || null);
   /* Nov 29 2026 (6.7 production hardening): a technical-analysis question about one listed
      company loads its daily bars beside retrieval and builds the same ohlcv_technical
      section the adaptive route does (technical-panel.js): one bounded provider request, the
@@ -620,7 +624,19 @@ export async function runResearch(query, opts = {}) {
     (a) => !composition || !['universe_comparison', 'universe_statistics'].includes(a),
   );
   const groupAsked = groupAsks.length ? { ...groupRead, asks: groupAsks } : null;
-  const forwardAsked = withUniverse(withLinks(ruledForward, crossed), groupAsked);
+  /* Jan 1 2027: whether a company is worth its price is worked out at every depth, from the same reads the deep
+     model makes. Before, a standard run had one multiple, and a company the model refuses had nothing. */
+  const worthAsked =
+    mayCalculate &&
+    !groupAsked &&
+    !modellingFollowUp &&
+    Boolean(equityTicker || resolution?.unlisted) &&
+    [settledReading.primary, ...(settledReading.secondary || [])].includes('valuation') &&
+    !asksProductPrice(spec.rawQuery || query);
+  const forwardAsked = withValuation(
+    withUniverse(withLinks(ruledForward, crossed), groupAsked),
+    worthAsked,
+  );
   /* Dec 29 2026: a list of company filings ("which S&P 500 companies announced a CFO departure?") is read from
      Ezana's own record of them. The list is the answer, so nothing else is read and no model is called. */
   const mayList =
@@ -731,6 +747,12 @@ export async function runResearch(query, opts = {}) {
     depth !== 'quick' &&
     Boolean(equityTicker) &&
     (asks.has('price_move') || wantsCatalysts(spec.rawQuery || query));
+  const worthP =
+    !fixed && worthAsked && equityTicker && mayRead('estimates')
+      ? depth === 'deep'
+        ? deepWorthP
+        : readWorth({ also: named.map((c) => c.ticker) })
+      : Promise.resolve(null);
   const filed = [
     ...new Set([
       ...(forwardAsked?.asks || []).flatMap((a) => FILED[a] || []),
@@ -1454,7 +1476,25 @@ export async function runResearch(query, opts = {}) {
         bounded(p, Math.max(0, Math.min(4500, left()))).catch(() => null),
       ),
     );
+    const worth = worthAsked
+      ? await bounded(worthP, Math.max(0, Math.min(5000, left()))).catch(() => null)
+      : null;
+    if (worth?.inputs)
+      trace.push({
+        leg: 'valuation',
+        ok: true,
+        ms: 0,
+        note: Object.entries(worth.inputs.outcomes)
+          .filter(([, v]) => v !== 'ok')
+          .map(([k, v]) => `${k}=${v}`)
+          .join(' '),
+      });
     forward = runForward(forwardAsked, {
+      worth: {
+        inputs: worth?.inputs || null,
+        valuation: worth?.model || null,
+        unlisted: resolution?.unlisted || null,
+      },
       panels: {
         ...layout,
         ...(filings || {}),

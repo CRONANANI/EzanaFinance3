@@ -201,7 +201,8 @@ const kinds = (d) => [d.primary, ...d.secondary].filter(Boolean).map((c) => c.id
 test('the records behind an answer become its charts, by the kind of question', () => {
   for (const [id, charts, first] of [
     ['results', ['revenueYears', 'segments'], 'Revenue'],
-    ['valuation', ['peerGrowth', 'revenueYears', 'results'], 'Price to earnings'],
+    /* Jan 1 2027: what the company has sold comes before how peers compare. */
+    ['valuation', ['revenueYears', 'peerMargins', 'results'], 'Price to earnings'],
     ['dependency', ['contractYears', 'holders', 'holderFacts'], 'Contract obligations'],
     ['geography', ['regions', 'segments'], null],
     ['risk', ['segments', 'regions', 'multiples'], 'Revenue'],

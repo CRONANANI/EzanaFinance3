@@ -70,6 +70,9 @@ export function SonarAnswerFrame({
      ([{ key, parent, label, id }], coverage.js subNavFor): a valuation answer lists Cash flow,
      Sensitivities, Assumptions; a technical answer its price and momentum card. */
   subnav = [],
+  /* Jan 1 2027: the parts of this page that have something in them, in reading order
+     ([{ key, label, id }], dashboard/skeleton.js). Without it, the sections in `present`. */
+  report = null,
   /* Dec 6: the message actions bar (SonarMessageActions), the answer's last row. The host
      passes it only once the answer is complete. */
   actions = null,
@@ -85,6 +88,17 @@ export function SonarAnswerFrame({
     [key, unlocked, equity, openKey],
   );
   const [active, setActive] = useState(null);
+  /* A link whose part is not on the page is left out, whatever the host said it would draw. */
+  const [missing, setMissing] = useState(() => new Set());
+  const reportKey = (report || []).map((s) => s.key).join('|');
+  useEffect(() => {
+    const gone = [...(report || []), ...nav.filter((s) => !s.locked)]
+      .filter((s) => !document.getElementById(s.id))
+      .map((s) => s.id);
+    setMissing((prev) =>
+      prev.size === gone.length && gone.every((id) => prev.has(id)) ? prev : new Set(gone),
+    );
+  });
   /* After a nav click the clicked section stays current while the smooth scroll runs, so the
      spy does not flicker through the sections it passes. */
   const holdUntil = useRef(0);
@@ -125,14 +139,15 @@ export function SonarAnswerFrame({
       raf = 0;
       if (performance.now() < holdUntil.current) return;
       const line = window.innerHeight * 0.35;
-      const tops = nav.map((s) =>
+      const spied = report?.length ? report : nav;
+      const tops = spied.map((s) =>
         s.locked ? undefined : document.getElementById(s.id)?.getBoundingClientRect().top,
       );
       const doc = document.documentElement;
       const atBottom =
         window.innerHeight + window.scrollY >= doc.scrollHeight - 2 &&
         doc.scrollHeight > window.innerHeight;
-      const next = activeKey(nav, tops, line, atBottom);
+      const next = activeKey(spied, tops, line, atBottom);
       setActive((prev) => (prev === next ? prev : next));
     };
     const onScroll = () => {
@@ -146,7 +161,8 @@ export function SonarAnswerFrame({
       window.removeEventListener('resize', onScroll);
       if (raf) window.cancelAnimationFrame(raf);
     };
-  }, [nav]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nav, reportKey]);
 
   const go = useCallback((e, s) => {
     const el = document.getElementById(s.id);
@@ -164,7 +180,9 @@ export function SonarAnswerFrame({
   /* Nov 28: a deep section the page shows to everyone (an investment memo's methodology)
      sits in Current report, so it is never presented as a completed deep run. */
   const inReport = (s) => s.tier === 'free' || (!unlocked && open.includes(s.key));
-  const free = nav.filter((s) => !s.locked && inReport(s));
+  const free = (report?.length ? report : nav.filter((s) => !s.locked && inReport(s))).filter(
+    (s) => !missing.has(s.id),
+  );
   const deepOpen = nav.filter((s) => !s.locked && s.tier === 'deep' && !inReport(s));
   const locked = nav.filter((s) => s.locked);
   const cta = !unlocked ? access?.cta || null : null;

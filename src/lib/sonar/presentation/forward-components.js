@@ -30,6 +30,22 @@ function drawn(s) {
       lastText: s.series.points.at(-1).y.toFixed(2),
       about,
     };
+  if (s.facts)
+    return {
+      id: s.id,
+      type: 'kpis',
+      title: s.title,
+      shown: 4,
+      items: s.facts.map((x) => ({
+        id: x.id,
+        label: x.label,
+        text: x.text,
+        sub: x.sub,
+        basis: null,
+        says: null,
+      })),
+      about,
+    };
   if (s.matrix)
     return {
       id: s.id,
@@ -233,7 +249,8 @@ export function forwardComponents(forward) {
   }
   const rests = assumptionsOf(ran);
   if (rests && out.length)
-    out.splice(1, 0, {
+    /* After the cases of a valuation, which say what they change, else after the first study. */
+    out.splice(Math.max(1, out.findIndex((c) => c.id === 'valuation_cases') + 1), 0, {
       ...rests,
       sources: [...new Set(ran.flatMap((s) => s.sources))],
     });

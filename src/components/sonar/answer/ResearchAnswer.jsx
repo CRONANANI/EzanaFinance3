@@ -32,6 +32,10 @@ const measureText = (m) =>
     .filter(Boolean)
     .join('. ') + '.';
 
+/* The models behind a valuation. In a narrow answer they open on request; the page shows them all. */
+const isModel = (c) =>
+  (c.id.startsWith('valuation_') && c.id !== 'valuation_range') || c.id === 'forward_assumptions';
+
 const FINDINGS_TITLE = { under: 'What else the research found', definition: 'What to know' };
 
 /* `under`: the answer follows the price-move card, which already has the heading and the first
@@ -39,6 +43,9 @@ const FINDINGS_TITLE = { under: 'What else the research found', definition: 'Wha
 export function ResearchAnswer({ v, level = null, running = false, onAsk = null, under = false }) {
   const d = researchDashboard(v, { level });
   const limits = (v.limitations || []).map(text).filter(Boolean);
+  const valued = d.primary?.id === 'valuation_range';
+  const models = valued ? d.secondary.filter(isModel) : [];
+  const shown = valued ? d.secondary.filter((c) => !isModel(c)) : d.secondary;
   const methods = (v.metrics || []).filter((m) => m.method);
   const measures = [d.primary, d.kpis, ...d.secondary]
     .map((c) => c?.meta && { ...c.meta, title: c.title || c.meta.definition })
@@ -111,7 +118,7 @@ export function ResearchAnswer({ v, level = null, running = false, onAsk = null,
       {d.beside.map((t) => (
         <StateNote key={t}>{t}</StateNote>
       ))}
-      {d.secondary.map((c) => (
+      {shown.map((c) => (
         <AnswerComponent key={c.id} c={c} />
       ))}
       {d.library.length ? (
@@ -119,6 +126,13 @@ export function ResearchAnswer({ v, level = null, running = false, onAsk = null,
       ) : null}
       <Findings items={findings} title={FINDINGS_TITLE[under ? 'under' : v.method]} />
       {d.insight ? <Insight>{d.insight}</Insight> : null}
+      {models.length ? (
+        <Disclosure title="The cases, peers and what the price needs" icon="bi-table">
+          {models.map((c) => (
+            <AnswerComponent key={c.id} c={c} />
+          ))}
+        </Disclosure>
+      ) : null}
       {d.analysis.length && !running ? (
         <Disclosure title="More detail" icon="bi-text-paragraph">
           {d.analysis.map((t) => (

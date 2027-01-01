@@ -380,7 +380,8 @@ test('reading order: summary, metrics, visuals, evidence, methodology, sources',
   assert.ok(pos('methodology') < pos('sources'));
 });
 
-test('a small KPI strip rides beside the lead visual instead of stretching across a row', () => {
+/* Jan 1 2027: every page has its figures in a part of their own (dashboard/skeleton.js). */
+test('the figures stand in their own row before the lead visual', () => {
   const s = C.composeDashboard({
     question: 'Is NVIDIA technically oversold?',
     candidates: [
@@ -391,9 +392,10 @@ test('a small KPI strip rides beside the lead visual instead of stretching acros
   });
   const k = s.cards.find((c) => c.id === 'kpis');
   const p = s.cards.find((c) => c.id === 'p');
-  assert.equal(k.layout, 'side');
-  assert.equal(k.row, p.row);
-  assert.equal(k.span.wide + p.span.wide, 12);
+  assert.ok(k.row < p.row);
+  assert.equal(k.span.wide, 12);
+  assert.equal(p.span.wide, 12);
+  assert.deepEqual([k.region, p.region], ['metrics', 'primary']);
 });
 
 test('the visual card budget follows research depth', () => {
@@ -468,7 +470,7 @@ test('an invalid spec fails validation and the board falls back', () => {
   );
   const board = read('src/components/sonar/research/ResearchBoard.jsx');
   assert.match(board, /const useComposed = Boolean\(dashSpec && dashCheck\?\.ok\);/);
-  assert.match(board, /: legacyCells;/);
+  assert.match(board, /: withRegions\(legacyCells\);/);
 });
 
 test('a failed card does not crash the answer; partial data is labelled', () => {

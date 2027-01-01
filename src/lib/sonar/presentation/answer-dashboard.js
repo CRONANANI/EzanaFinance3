@@ -628,7 +628,7 @@ export function researchDashboard(v, { level = null } = {}) {
   );
   const rest = own.filter((m) => !said.has(m.text));
   const kpis = lead
-    ? { ...lead, id: 'kpis', shown: depth.kpis, items: [...lead.items, ...rest] }
+    ? { ...lead, id: 'kpis', of: lead.id, shown: depth.kpis, items: [...lead.items, ...rest] }
     : rest.length
       ? { id: 'kpis', type: 'kpis', shown: depth.kpis, items: rest }
       : null;

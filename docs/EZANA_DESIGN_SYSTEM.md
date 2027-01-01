@@ -288,6 +288,8 @@ A Sonar answer is drawn in two places from one set of results: the research page
 The assistant follows the account's theme; the page is always white. Rules for both:
 
 - **Order.** The conclusion, the figure it rests on, the chart that shows it, what explains it, what speaks against it, what is missing, what to ask next. A part with nothing to say is left out and its space closes.
+- **Seven parts, always in this order on a full page** (`src/lib/sonar/dashboard/skeleton.js`): desk summary, key figures, primary analysis, supporting analysis, interpretation and risks, evidence and methodology, follow-up. Each is its own 12-column grid, 40px from the next, with its name over it. The first analysis card is the primary one and takes the full width. An empty part has no heading and no link.
+- **A valuation** leads with the market value beside each case, marked, on one scale. The cases, the grid and the peers follow as tables. In the assistant they open on request. A calculated bar is never drawn as an observed one: its label says model.
 - **Say a figure once.** A sentence whose every figure is already on screen is dropped (`withoutRepeats`).
 - **A figure earns its place.** The run's confidence, its checks and "1 company screened" are about the run. They stand in the methodology section, never in the row of figures (`informativeTiles`).
 - **Enough, not more.** `presentationLevel` reads the question: one figure asked for gets at most two charts, whatever the depth.

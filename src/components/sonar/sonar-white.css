@@ -310,6 +310,23 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
 .sonar-theme .srb .srb-cell {
   gap: 24px;
 }
+/* The parts every answer has (dashboard/skeleton.js): one name over each, 40px between them. */
+.srb .srb-region {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sonar-head-gap, 16px);
+  min-width: 0;
+  scroll-margin-top: 96px;
+}
+.srb .srb-region[data-region='followup'] {
+  gap: var(--sonar-col-gap, 24px);
+}
+.srb .srb-region-h {
+  margin: 0;
+  color: var(--sonar-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
 .sonar-theme .srb :is(.srb-card, .ssd-card, .vsn-card, .srl, .sds, .srb-exec),
 .sonar-theme .srb > .srb-block {
   padding: 0;

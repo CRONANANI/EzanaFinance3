@@ -13,6 +13,7 @@ import { panelComponents } from './panel-components.js';
 import { drawable } from './answer-dashboard.js';
 
 export const BOARD_PANELS_MAX = 4;
+const VALUATION_MAX = 12;
 const TITLE = {
   results: 'Latest results',
   balance: 'Balance sheet',
@@ -41,7 +42,10 @@ export function boardPanels(state, has = {}) {
   const from = v.stored
     ? [v.stored.dashboard.primary, v.stored.dashboard.kpis, ...v.stored.dashboard.secondary]
     : (() => {
-        if (!v.panels || !(v.objectives.length || v.views.length || v.panels.eventScreen))
+        if (
+          !v.panels ||
+          !(v.objectives.length || v.views.length || v.panels.eventScreen || v.panels.forward)
+        )
           return [];
         const p = panelComponents(v.panels, v.objectives, {
           ticker: v.subject?.kind === 'company' ? v.subject.id : null,
@@ -55,25 +59,34 @@ export function boardPanels(state, has = {}) {
         /* The reasoning has its own room: it is not one more chart. */
         /* Scenarios lead, and take none of the room the charts have. */
         return [
+          ...p.facts.filter((c) => c.id === 'valuation_now'),
           ...p.forward,
           ...out.filter(Boolean).slice(0, p.forward.length ? 2 : BOARD_PANELS_MAX),
           ...p.reasoned,
         ];
       })();
   const seen = new Set();
-  return from
-    .filter(
-      (c) =>
-        drawable(c) &&
-        !skip.has(c.id) &&
-        !seen.has(c.id) &&
-        seen.add(c.id) &&
-        !drawn.has(c.id) &&
-        !(c.draws || []).some((d) => drawn.has(d)),
-    )
-    .slice(0, (v.stored ? 7 : BOARD_PANELS_MAX + 3) + 1)
-    .map((c) => ({
-      ...c,
-      title: c.title || TITLE[c.id] || (c.type === 'kpis' ? 'Figures' : null),
-    }));
+  return (
+    from
+      .filter(
+        (c) =>
+          drawable(c) &&
+          !skip.has(c.id) &&
+          !seen.has(c.id) &&
+          seen.add(c.id) &&
+          !drawn.has(c.id) &&
+          !(c.draws || []).some((d) => drawn.has(d)),
+      )
+      /* A valuation is one answer made of several methods, so it is not cut in the middle. */
+      .slice(
+        0,
+        from.some((c) => c?.id === 'valuation_range')
+          ? VALUATION_MAX
+          : (v.stored ? 7 : BOARD_PANELS_MAX + 3) + 1,
+      )
+      .map((c) => ({
+        ...c,
+        title: c.title || TITLE[c.id] || (c.type === 'kpis' ? 'Figures' : null),
+      }))
+  );
 }

@@ -37,6 +37,10 @@ import { sanitizeThread } from '@/lib/sonar/adaptive/thread-context';
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
 import { eventScreenAsk } from '@/lib/sonar/corporate/event-screen';
 import { guardDeep } from '@/lib/sonar/answer-guard';
+import { mentionedCompany } from '@/lib/sonar/company-mentions';
+import { canonicalMatches } from '@/lib/sonar/canonical-entities';
+import { asksAboutCompany, asksProductPrice, findIssuer } from '@/lib/sonar/entities/issuer';
+import { readResearchIntent } from '@/lib/sonar/semantic/research-intent';
 import { questionContract, contractNextSteps } from '@/lib/sonar/answer-contract';
 /**
  * POST /api/sonar/landing-query. The landing page's guest Sonar.
@@ -355,6 +359,25 @@ async function handlePing(request, body, emit, preAuthUser = null) {
       }
     }
 
+    /* Jan 1 2027: a company no list in the code has (it listed last month, or is small) is looked up in the
+       SEC's register before the question is routed. "Is Anthropic overvalued?" used to reach this point with no
+       company and was answered from articles, without one market figure. One bounded read, never a model call. */
+    const hostStandard =
+      Array.isArray(body?.research) &&
+      body.research.includes('standard') &&
+      body?.mode !== 'quick' &&
+      standardResearchEnabled();
+    const known =
+      body?.force ||
+      mentionedCompany(query) ||
+      canonicalMatches(query).some((m) => m.type === 'company');
+    const looked =
+      known || body?.noCorrect || !asksAboutCompany(query)
+        ? null
+        : await withTimeout(findIssuer(getAdminClient(), query), 900, 'issuer');
+    const issuer = looked?.ok ? looked.value?.issuer || null : null;
+    const unlisted = looked?.ok ? looked.value?.unlisted || null : null;
+
     /* Adaptive research: plan the question (pure, no I/O, nothing spent). `thread` is what a
        follow-up was asked under; it is context for resolving "him" or "that company", never a
        fact. A follow-up no executor takes is handed back to the host as standard research,
@@ -419,6 +442,25 @@ async function handlePing(request, body, emit, preAuthUser = null) {
        question would otherwise be routed. A company it names keeps its own path. */
     const eventAsk = body?.force || thread ? null : eventScreenAsk(query);
     if (eventAsk) computedFamily = null;
+    /* Whether a company is worth its price is worked out by research, which keeps one saved answer for the page
+       and the widget. So is any question about a company only the register knows. */
+    const company = issuer || mentionedCompany(query) || null;
+    const worthAsk =
+      !eventAsk &&
+      !portfolioAsk &&
+      !asksProductPrice(query) &&
+      readResearchIntent(query, { company, companies: company ? [company] : [] }).primary ===
+        'valuation' &&
+      Boolean(known || issuer || unlisted);
+    if (hostStandard && !body?.force && (worthAsk || issuer))
+      return NextResponse.json({
+        researchMode: 'standard',
+        query: (thread && adaptivePlan?.resolvedQuestion) || query,
+        followUp: Boolean(thread),
+        classification: null,
+        goDeeper: null,
+        disclaimer: DISCLAIMER,
+      });
     const runsAdaptive = Boolean(adaptivePlan?.executable) && !computedFamily && !eventAsk;
     if (adaptivePlan) {
       console.log('[sonar/landing] adaptive plan', {
@@ -711,7 +753,9 @@ async function handlePing(request, body, emit, preAuthUser = null) {
             label: typeof f.label === 'string' ? f.label.slice(0, 80) : f.id,
             surface: f.surface || null,
           }
-        : null;
+        : issuer
+          ? { kind: 'ticker', id: issuer.ticker, label: issuer.name, surface: null }
+          : null;
 
     /* Adaptive research runs on the reservation made above: one ping, settled once. A run
        that returns no usable report falls through to the pipeline on the same reservation,

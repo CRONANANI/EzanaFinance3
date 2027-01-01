@@ -31,6 +31,7 @@ import {
 } from '@/lib/sonar/industries';
 import { COMMODITIES } from '@/lib/sonar/commodity-stats';
 import { hyperscalerPeers } from '@/lib/sonar/ai-infrastructure';
+import { asksAboutCompany, findIssuer } from '@/lib/sonar/entities/issuer';
 import { LOWERCASE_WORDS } from '@/lib/sonar/understand/blocklist';
 
 /** Normalised alias key: lower case, letters and digits only. */
@@ -128,6 +129,8 @@ export async function resolveResearch(understood, { query, admin, ms = 1100, dom
   const active = new Set(domains.filter((d) => d.score >= 0.5).map((d) => d.id));
   const out = {
     ambiguous: null,
+    /* A name the question gives that no listing was found for. */
+    unlisted: null,
     subject: null,
     company: null,
     politician: null,
@@ -169,6 +172,20 @@ export async function resolveResearch(understood, { query, admin, ms = 1100, dom
   }
   const dbTicker =
     dbAlias && !dbAlias.ambiguous && dbAlias.confidence >= 0.8 ? dbAlias.ticker : null;
+  /* The SEC's register of listed companies, for one no list above has (entities/issuer.js). */
+  const found =
+    !alias &&
+    !tickerEnt &&
+    !mention &&
+    !dbTicker &&
+    !dbAlias?.ambiguous &&
+    !centralBankOnly &&
+    !entity('person_politician') &&
+    asksAboutCompany(query)
+      ? await bound(findIssuer(admin, query), Math.min(ms, 900))
+      : null;
+  if (found?.issuer) out.notes.push(`company:register_${found.issuer.via}`);
+  if (found?.unlisted) out.unlisted = found.unlisted;
   const companyP = alias
     ? bound(resolveCompany(alias), ms)
     : tickerEnt
@@ -177,7 +194,9 @@ export async function resolveResearch(understood, { query, admin, ms = 1100, dom
         ? bound(resolveCompany(`$${mention.ticker}`), ms)
         : dbTicker
           ? bound(resolveCompany(`$${dbTicker}`), ms)
-          : null;
+          : found?.issuer
+            ? Promise.resolve({ ticker: found.issuer.ticker, name: found.issuer.name })
+            : null;
 
   /* Politician: by id from the understood entity, else by name. */
   const polEnt = entity('person_politician');

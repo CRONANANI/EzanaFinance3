@@ -991,7 +991,7 @@ export const OBJECTIVE_VIEWS = {
     charts: ['revenueYears', 'segments', 'peerMargins'],
     facts: ['results', 'balance'],
   },
-  valuation: { charts: ['peerGrowth', 'peerMargins'], facts: ['multiples'] },
+  valuation: { charts: ['revenueYears', 'peerGrowth', 'peerMargins'], facts: ['multiples'] },
   technical: { charts: [], facts: ['returns'] },
   price_move: { charts: ['performance', 'corporateEvents'], facts: ['returns'] },
   government_dependency: {
@@ -1149,8 +1149,12 @@ export function panelComponents(
       meta: figureContract(id, { entity: ticker, period: c.period }),
     };
   };
-  const { components: forward, hypothetical } = forwardComponents(p.forward);
-  if (forward.length) used.add('forward');
+  const made = forwardComponents(p.forward);
+  const { hypothetical } = made;
+  const forward = made.components.filter((c) => c.type !== 'kpis');
+  if (made.components.length) used.add('forward');
+  /* What the market pays today leads the figures. */
+  got.push(...made.components.filter((c) => c.type === 'kpis'));
   /* Asked for by its own question ("how closely do these move together"), whatever the method. */
   const together = build('correlations');
   if (together) (together.type === 'kpis' ? got : charts).push(together);
@@ -1183,7 +1187,12 @@ export function panelComponents(
         n += 1;
       }
     }
-    for (const id of views.facts) if (!got.some((f) => f?.id === id)) got.push(build(id));
+    for (const id of views.facts)
+      if (
+        !got.some((f) => f?.id === id) &&
+        !(id === 'multiples' && got.some((f) => f?.id === 'valuation_now'))
+      )
+        got.push(build(id));
   }
   /* What the analysis step worked out, after the figures it rests on. A timeline replaces the
      plain list of filings, and three of these are enough beside the charts. */

@@ -217,6 +217,7 @@ const HYPOTHETICAL = new RegExp(IF, 'i');
 export const CAPABILITY_OF = {
   reverse_dcf: 'reverse_valuation',
   sensitivity_matrix: 'valuation_sensitivity',
+  valuation_case: 'valuation_assessment',
   earnings_scenarios: 'earnings_scenario',
   break_even: 'break_even',
   capital_allocation: 'capital_allocation',
@@ -368,6 +369,23 @@ export function forwardAsk(question, { company = null, companies = 1 } = {}) {
  */
 export function withLinks(ask, links) {
   return leadWith(ask, links, 'cross_dataset');
+}
+/**
+ * A question read to be about a valuation gets the whole set of methods (valuation-case.js). A method it names
+ * itself stays in front.
+ */
+export function withValuation(ask, on) {
+  if (!on) return ask;
+  const own = ask?.asks || [];
+  if (!own.length) return leadWith(ask, ['valuation_case'], 'valuation_assumption');
+  const asks = own.length > 2 ? [...own.slice(0, 2), 'valuation_case'] : [...own, 'valuation_case'];
+  return {
+    ...ask,
+    asks,
+    left: [...ask.left, ...own.slice(2)],
+    modes: [...new Set([...ask.modes, 'valuation_assumption'])],
+    capabilities: asks.map((a) => CAPABILITY_OF[a]),
+  };
 }
 /** The same for a question about a group of companies (universe/ask.js). */
 export const withUniverse = (ask, group) => leadWith(ask, group?.asks, 'group_research');

@@ -78,6 +78,7 @@ import { useSonarPlan } from '@/components/sonar/useSonarPlan';
 import { useSavedRelated } from '@/components/sonar/useSavedRelated';
 import { deskFields } from '@/lib/sonar/saved';
 import { nextSteps, followUpContext } from '@/lib/sonar/workspace';
+import { inReadingOrder } from '@/lib/sonar/dashboard/skeleton';
 import { anchorCells, canRender } from '@/lib/sonar/answer-sections';
 import './country-intel.css';
 import './sonar-country-board.css';
@@ -576,184 +577,192 @@ export function SonarCountryBoard({
   });
 
   /* Reading order; each cell's preferred and narrowest width in 12ths. */
-  const cells = [
-    /* Nov 13: the Desk Summary takes the full row; the country card moves under it. */
-    {
-      id: 'exec',
-      section: 'answer',
-      span: 12,
-      min: 12,
-      node: (
-        <ExecutiveAnswer
-          live={live}
-          intel={intel}
-          deepAction={deepAction}
-          notice={notice}
-          saveable
-        />
-      ),
-    },
-    { id: 'intel', section: 'answer', span: 5, min: 5, node: <IntelHead dossier={dossier} /> },
-    (intel.rows || []).length
-      ? { id: 'breakdown', section: 'metrics', span: 6, min: 5, node: <Breakdown intel={intel} /> }
-      : null,
-    sourceCoverage(live).length
-      ? { id: 'coverage', section: 'sources', span: 6, min: 5, node: <Coverage live={live} /> }
-      : null,
-    findings.length
-      ? {
-          id: 'keyfindings',
-          section: 'findings',
-          span: 12,
-          min: 12,
-          node: <KeyFindings findings={findings} />,
-        }
-      : null,
-    datasetEvidence(live).length
-      ? { id: 'evidence', section: 'findings', span: 7, min: 6, node: <Evidence live={live} /> }
-      : null,
-    news || extra
-      ? {
-          id: 'news',
-          section: 'sources',
-          span: 5,
-          min: 4,
-          hidden: !news && !extraFilled,
-          node: (
-            <div className="snr-bd-stack">
-              {news ? <div className="snr-bd-card snr-bd-host">{news}</div> : null}
-              {extra ? (
-                <div className="snr-bd-extra" ref={extraRef}>
-                  {extra}
-                </div>
-              ) : null}
-            </div>
-          ),
-        }
-      : null,
-    intelChartItems(intel.charts).length
-      ? { id: 'charts', section: 'charts', span: 12, min: 12, node: <Charts intel={intel} /> }
-      : null,
-    intel.transmission?.nodes?.length
-      ? {
-          id: 'map',
-          section: 'charts',
-          span: 12,
-          min: 12,
-          node: (
-            <section className="snr-bd-card" aria-labelledby={mapId}>
-              <Eyebrow icon="bi-diagram-3" id={mapId}>
-                How pressure can travel
-              </Eyebrow>
-              <TransmissionMap map={intel.transmission} headingId={mapId} />
-            </section>
-          ),
-        }
-      : null,
-    /* Nov 7: UCDP organized violence, when the ping asks about conflict or the country had
+  const cells = inReadingOrder(
+    [
+      /* Nov 13: the Desk Summary takes the full row; the country card moves under it. */
+      {
+        id: 'exec',
+        section: 'answer',
+        span: 12,
+        min: 12,
+        node: (
+          <ExecutiveAnswer
+            live={live}
+            intel={intel}
+            deepAction={deepAction}
+            notice={notice}
+            saveable
+          />
+        ),
+      },
+      { id: 'intel', section: 'answer', span: 5, min: 5, node: <IntelHead dossier={dossier} /> },
+      (intel.rows || []).length
+        ? {
+            id: 'breakdown',
+            section: 'metrics',
+            span: 6,
+            min: 5,
+            node: <Breakdown intel={intel} />,
+          }
+        : null,
+      sourceCoverage(live).length
+        ? { id: 'coverage', section: 'sources', span: 6, min: 5, node: <Coverage live={live} /> }
+        : null,
+      findings.length
+        ? {
+            id: 'keyfindings',
+            section: 'findings',
+            span: 12,
+            min: 12,
+            node: <KeyFindings findings={findings} />,
+          }
+        : null,
+      datasetEvidence(live).length
+        ? { id: 'evidence', section: 'findings', span: 7, min: 6, node: <Evidence live={live} /> }
+        : null,
+      news || extra
+        ? {
+            id: 'news',
+            section: 'sources',
+            span: 5,
+            min: 4,
+            hidden: !news && !extraFilled,
+            node: (
+              <div className="snr-bd-stack">
+                {news ? <div className="snr-bd-card snr-bd-host">{news}</div> : null}
+                {extra ? (
+                  <div className="snr-bd-extra" ref={extraRef}>
+                    {extra}
+                  </div>
+                ) : null}
+              </div>
+            ),
+          }
+        : null,
+      intelChartItems(intel.charts).length
+        ? { id: 'charts', section: 'charts', span: 12, min: 12, node: <Charts intel={intel} /> }
+        : null,
+      intel.transmission?.nodes?.length
+        ? {
+            id: 'map',
+            section: 'charts',
+            span: 12,
+            min: 12,
+            node: (
+              <section className="snr-bd-card" aria-labelledby={mapId}>
+                <Eyebrow icon="bi-diagram-3" id={mapId}>
+                  How pressure can travel
+                </Eyebrow>
+                <TransmissionMap map={intel.transmission} headingId={mapId} />
+              </section>
+            ),
+          }
+        : null,
+      /* Nov 7: UCDP organized violence, when the ping asks about conflict or the country had
        1,000+ deaths in the last 12 months (landing-country.js sets conflictFocus). */
-    dossier.conflict && dossier.conflictFocus
-      ? {
-          id: 'conflict',
-          section: 'charts',
-          span: 12,
-          min: 12,
-          node: (
-            <section className="snr-bd-card" aria-labelledby={cfId}>
-              <ConflictCountryPanel
-                data={dossier.conflict}
-                compact
-                headingId={cfId}
-                href={`/datasets/conflict?country=${dossier.conflict.iso3}`}
-              />
-            </section>
-          ),
-        }
-      : null,
-    hasStory
-      ? {
-          id: 'story',
-          section: 'charts',
-          span: 6,
-          min: 5,
-          mid: 6,
-          node: (
-            <div className="snr-bd-card snr-bd-host">
-              <StoryCard dossier={dossier} />
-            </div>
-          ),
-        }
-      : null,
-    hasIndicators
-      ? {
-          id: 'indicators',
-          section: 'charts',
-          span: 6,
-          min: 5,
-          mid: 6,
-          node: (
-            <div className="snr-bd-card snr-bd-host">
-              <KeyIndicatorsCard dossier={dossier} />
-            </div>
-          ),
-        }
-      : null,
-    scenarios.length
-      ? {
-          id: 'scenarios',
-          section: 'scenarios',
-          span: 7,
-          min: 6,
-          node: (
-            <div className="snr-bd-card snr-bd-sec">
-              <ScenariosSection scenarios={scenarios} id={`${mapId}-scn`} />
-            </div>
-          ),
-        }
-      : null,
-    monitor.length || brief?.bottomLine
-      ? {
-          id: 'monitor',
-          section: 'monitor',
-          span: 5,
-          min: 4,
-          node: (
-            <div className="snr-bd-card snr-bd-sec">
-              <MonitorSection monitor={monitor} id={`${mapId}-mon`} />
-              {brief?.bottomLine ? (
-                <div className="snr-cii-sec">
-                  <h4 className="snr-cii-h">Bottom line</h4>
-                  <p className="snr-cii-para">{brief.bottomLine}</p>
-                </div>
-              ) : null}
-            </div>
-          ),
-        }
-      : null,
-    missing.length
-      ? {
-          id: 'missing',
-          section: 'sources',
-          span: 12,
-          min: 12,
-          node: (
-            <section className="snr-bd-card snr-bd-missing" aria-labelledby={naId}>
-              <i className="bi bi-exclamation-circle snr-bd-missing-ico" aria-hidden="true" />
-              <h3 id={naId} className="snr-bd-missing-title">
-                Data not available
-              </h3>
-              <p className="snr-bd-missing-text">
-                {missingSentence(missing) ||
-                  `${missing.map((m) => sentenceCase(m)).join(', ')} are not in Ezana's data.`}
-              </p>
-            </section>
-          ),
-        }
-      : null,
-  ]
-    .filter(Boolean)
-    /* Nov 6: the deep sections (scenarios, what to monitor) render only when unlocked. */
-    .filter((c) => canRender(c.section, Boolean(access?.unlocked)));
+      dossier.conflict && dossier.conflictFocus
+        ? {
+            id: 'conflict',
+            section: 'charts',
+            span: 12,
+            min: 12,
+            node: (
+              <section className="snr-bd-card" aria-labelledby={cfId}>
+                <ConflictCountryPanel
+                  data={dossier.conflict}
+                  compact
+                  headingId={cfId}
+                  href={`/datasets/conflict?country=${dossier.conflict.iso3}`}
+                />
+              </section>
+            ),
+          }
+        : null,
+      hasStory
+        ? {
+            id: 'story',
+            section: 'charts',
+            span: 6,
+            min: 5,
+            mid: 6,
+            node: (
+              <div className="snr-bd-card snr-bd-host">
+                <StoryCard dossier={dossier} />
+              </div>
+            ),
+          }
+        : null,
+      hasIndicators
+        ? {
+            id: 'indicators',
+            section: 'charts',
+            span: 6,
+            min: 5,
+            mid: 6,
+            node: (
+              <div className="snr-bd-card snr-bd-host">
+                <KeyIndicatorsCard dossier={dossier} />
+              </div>
+            ),
+          }
+        : null,
+      scenarios.length
+        ? {
+            id: 'scenarios',
+            section: 'scenarios',
+            span: 7,
+            min: 6,
+            node: (
+              <div className="snr-bd-card snr-bd-sec">
+                <ScenariosSection scenarios={scenarios} id={`${mapId}-scn`} />
+              </div>
+            ),
+          }
+        : null,
+      monitor.length || brief?.bottomLine
+        ? {
+            id: 'monitor',
+            section: 'monitor',
+            span: 5,
+            min: 4,
+            node: (
+              <div className="snr-bd-card snr-bd-sec">
+                <MonitorSection monitor={monitor} id={`${mapId}-mon`} />
+                {brief?.bottomLine ? (
+                  <div className="snr-cii-sec">
+                    <h4 className="snr-cii-h">Bottom line</h4>
+                    <p className="snr-cii-para">{brief.bottomLine}</p>
+                  </div>
+                ) : null}
+              </div>
+            ),
+          }
+        : null,
+      missing.length
+        ? {
+            id: 'missing',
+            section: 'sources',
+            span: 12,
+            min: 12,
+            node: (
+              <section className="snr-bd-card snr-bd-missing" aria-labelledby={naId}>
+                <i className="bi bi-exclamation-circle snr-bd-missing-ico" aria-hidden="true" />
+                <h3 id={naId} className="snr-bd-missing-title">
+                  Data not available
+                </h3>
+                <p className="snr-bd-missing-text">
+                  {missingSentence(missing) ||
+                    `${missing.map((m) => sentenceCase(m)).join(', ')} are not in Ezana's data.`}
+                </p>
+              </section>
+            ),
+          }
+        : null,
+    ]
+      .filter(Boolean)
+      /* Nov 6: the deep sections (scenarios, what to monitor) render only when unlocked. */
+      .filter((c) => canRender(c.section, Boolean(access?.unlocked))),
+  );
 
   const spans = boardSpans(cells.filter((c) => !c.hidden));
   const anchors = anchorCells(cells.filter((c) => !c.hidden));

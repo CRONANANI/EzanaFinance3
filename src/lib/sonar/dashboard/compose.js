@@ -30,6 +30,7 @@ import {
 import { classifyTasks, THEME_LABELS } from './tasks.js';
 import { VALUATION_PARTS, isValuationPart, selectValuationParts } from './valuation-parts.js';
 import { estimateHeight, packBento } from './layout.js';
+import { inReadingOrder, regionsOf } from './skeleton.js';
 import { OWNED_LEGACY_TYPES, ownerOf, relevanceOf, visualDomain } from './ownership.js';
 
 export const DASHBOARD_VERSION = 'sonar-dashboard-6.7';
@@ -237,7 +238,8 @@ export function composeDashboard({
       index,
       ...(span ? { span } : {}),
       group: def.group,
-      priority: c.type === 'desk_summary' ? 0 : 20,
+      /* A card that answers the question itself comes before the charts chosen beside it. */
+      priority: c.type === 'desk_summary' ? 0 : c.leads ? 0.5 : 20,
       reason:
         {
           desk_summary: 'Direct answer, findings and sources (always first)',
@@ -430,23 +432,18 @@ export function composeDashboard({
 
   /* 3. Reading order: group, then priority, then the order the research produced. */
   selected.sort((a, b) => a.group - b.group || a.priority - b.priority || a.index - b.index);
+  /* Then by the parts every answer has (skeleton.js). */
+  selected.splice(0, selected.length, ...inReadingOrder(selected));
+  const regions = regionsOf(selected);
 
-  /* 4. Spans. A KPI strip of one or two tiles followed by the lead visual becomes a side
-     rail (4 columns, tiles stacked) beside it (8 columns); with no visual after it, it takes
-     the row. Otherwise the lead visual is prominent and a compact card that follows it sits
-     beside it. */
+  /* 4. Spans. The lead visual is prominent, and a compact card that follows it sits beside it. */
   const firstVisual = selected.findIndex((c) => c.type === 'visual');
   const kIdx = selected.findIndex((c) => c.type === 'kpi_strip');
   const kpi = kIdx >= 0 ? selected[kIdx] : null;
-  const smallKpi = kpi && Number.isInteger(kpi.tiles) && kpi.tiles > 0 && kpi.tiles <= 2;
-  const kpiSide = Boolean(smallKpi && firstVisual === kIdx + 1);
-  if (smallKpi && !kpiSide) kpi.span = { wide: 12, min: 12, mid: 6 };
-  if (kpiSide) {
-    kpi.span = { wide: 4, min: 4, mid: 3 };
-    kpi.layout = 'side';
-    const lead = selected[firstVisual];
-    lead.span = { ...lead.span, wide: 8, min: Math.min(lead.span.min, 8), mid: 3 };
-  } else if (firstVisual >= 0) {
+  /* Jan 1 2027: the figures are a part of their own on every page (skeleton.js), so a short row of them
+     takes the row and is not set beside the chart that follows. */
+  if (kpi && Number.isInteger(kpi.tiles) && kpi.tiles > 0) kpi.span = { wide: 12, min: 12, mid: 6 };
+  if (firstVisual >= 0) {
     const lead = selected[firstVisual];
     const next = selected[firstVisual + 1];
     /* A lead that asks for the full width (the technical price chart, preferSpan wide 12)
@@ -467,17 +464,29 @@ export function composeDashboard({
   });
   /* Height-aware bento packing (layout.js): reading order kept, short cards stack beside a
      tall one or keep their natural height. The mid grid keeps plain rows. */
-  const wide = new Map(packBento(cellsForPacking, 12).map((r) => [r.id, r]));
-  const mid = new Map(
-    packDetailRows(
-      cellsForPacking.map((c) => ({
+  const wide = new Map();
+  const mid = new Map();
+  /* Each part is its own grid, so no card of one shares a row with a card of the next. */
+  let rowsBefore = 0;
+  for (const region of new Set(cellsForPacking.map((c) => regions.get(c.id)))) {
+    const part = cellsForPacking.filter((c) => regions.get(c.id) === region);
+    let last = rowsBefore;
+    for (const r of packBento(part, 12)) {
+      const row = Number.isInteger(r.row) ? r.row + rowsBefore : r.row;
+      if (Number.isInteger(row)) last = Math.max(last, row + (r.rowSpan || 1));
+      wide.set(r.id, { ...r, row });
+    }
+    rowsBefore = last;
+    for (const r of packDetailRows(
+      part.map((c) => ({
         id: c.id,
         span: c.mid || Math.max(3, Math.round(c.span / 2)),
         min: c.mid || Math.max(3, Math.round((c.min || c.span) / 2)),
       })),
       6,
-    ).map((r) => [r.id, r]),
-  );
+    ))
+      mid.set(r.id, r);
+  }
 
   const cards = selected.map((c) => {
     const def = CARD_TYPES[c.type];
@@ -486,6 +495,7 @@ export function composeDashboard({
       id: c.id,
       type: c.type,
       title: c.title || null,
+      region: regions.get(c.id),
       family: def.family,
       representation: c.rep || null,
       priority: c.priority,

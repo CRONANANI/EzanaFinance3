@@ -52,3 +52,11 @@ The rules are in `CLAUDE.md`, "Datasets and research relationships". The order o
 5. **Health** (`readiness/health.js`) is for the people who run the jobs. No answer quotes it.
 
 Tests: `npm run test:sonar-research-integration`, `test:sonar-cross`, `test:sonar-live-datasets`.
+
+## Valuation questions (Jan 1 2027)
+
+- `scenario/valuation-case.js` works out the figures at every depth. An analyst explains them and adds no multiple, case or target
+  of its own. A new method is a study there: its inputs, equation, limits, and which companies it does not fit.
+- The reference arithmetic is `finmodel/cash-margin.js`, checked against a worked example in
+  `scripts/check-sonar-valuation-case.mjs`. That example is for tests. It never reaches an answer.
+- A read that failed is classed in `engine/provider.js`. Say what is missing and whether asking again can help. Never fill it in.

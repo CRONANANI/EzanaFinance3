@@ -12,6 +12,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+import { REGIONS } from '../src/lib/sonar/dashboard/skeleton.js';
+
 const C = await import('../src/lib/sonar/dashboard/compose.js');
 const VP = await import('../src/lib/sonar/dashboard/valuation-parts.js');
 const CV = await import('../src/lib/sonar/dashboard/coverage.js');
@@ -54,10 +56,13 @@ const compose = (q, m = model(q), extra = []) =>
    run (confidence, checks, "1 company screened") is in the methodology section, not a tile. */
 test('the key measures follow the answer, and only figures about the subject are shown', () => {
   const rb = read('src/components/sonar/research/ResearchBoard.jsx');
-  const kpiAt = rb.indexOf('className="srb-kpi-row"');
-  const gridAt = rb.indexOf('<div className="srb-grid">');
-  assert.ok(gridAt > 0 && kpiAt > gridAt, 'the row is inside the grid, after the answer card');
-  assert.match(rb, /c\.id === firstAnswerId && quartet\.length/);
+  /* Jan 1 2027: the parts of a page come in one order, and the figures are the second of them. */
+  assert.deepEqual(
+    REGIONS.slice(0, 3).map((r) => r.id),
+    ['answer', 'metrics', 'primary'],
+  );
+  assert.match(rb, /r\.id === 'metrics' \? \(\s*<div className="srb-kpi-row"/);
+  assert.match(rb, /metrics: quartet\.length > 0/);
   assert.match(rb, /<SummaryMetrics label="Key measures"/, "the app's own summary metrics");
   assert.match(rb, /false\n\s*\? \{ id: 'kpis'/, 'no generic KPI strip inside the grid');
   const q = RB.kpiQuartet({

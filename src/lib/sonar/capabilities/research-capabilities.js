@@ -422,6 +422,21 @@ export const RESEARCH_CAPABILITIES = [
       gap: 'The full cash flow model runs in deep research. A standard run works from earnings a share.',
     },
   ),
+  /* Recognised by rule, so what every question is compared with stays as it was calibrated. */
+  C('valuation_assessment', 'What it may be worth', 'valuation', [], {
+    byRule: true,
+    forward: true,
+    run: 'valuation_case',
+    establishes:
+      'Whether the market value is above or below what cash flow cases, peers and today’s profit give',
+    required: ['estimates', 'market_snapshot'],
+    context: ['company_financials', 'peer_financials', 'sec_filings'],
+    calculates: [
+      'multiples, three cash flow cases, a sensitivity table and what today’s price would need',
+    ],
+    builds: ['growth_expectations'],
+    gap: 'Parts of a company are not valued one by one, and a property trust has multiples only.',
+  }),
   FWD(
     'valuation_sensitivity',
     'Value across two assumptions',

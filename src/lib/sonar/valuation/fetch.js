@@ -13,6 +13,7 @@
  */
 import { valuationPrices, priceContractEnabled } from '@/lib/prices/sonar-valuation-prices';
 import { fmp } from '@/lib/sonar/engine/sources-memo';
+import { readProvider } from '@/lib/sonar/engine/provider';
 import { buildValuationHistory, valuationSnapshot, LOOKBACK_YEARS } from './history';
 import { buildValuationModel, peerComparison } from './model';
 import { industryPeers } from './peers';
@@ -25,16 +26,16 @@ const num = (v) => {
 const first = (d) => (Array.isArray(d) ? d[0] : d) || null;
 
 /** The provider payloads behind the history (run alongside the dossier's own legs). */
-export async function fetchValuationRaw(ticker, { ms = 3500, now = new Date() } = {}) {
+export async function fetchValuationRaw(ticker, { ms = 3500, now = new Date(), read = fmp } = {}) {
   const t = String(ticker || '').toUpperCase();
   const from = new Date(now);
   /* One extra year so the first month-ends have four filed quarters behind them. */
   from.setUTCFullYear(from.getUTCFullYear() - LOOKBACK_YEARS - 1);
   const [income, cashflow, balance, caps, estimates] = await Promise.all([
-    fmp('income-statement', { symbol: t, period: 'quarter', limit: 28 }, ms),
-    fmp('cash-flow-statement', { symbol: t, period: 'quarter', limit: 28 }, ms),
-    fmp('balance-sheet-statement', { symbol: t, period: 'quarter', limit: 28 }, ms),
-    fmp(
+    read('income-statement', { symbol: t, period: 'quarter', limit: 28 }, ms),
+    read('cash-flow-statement', { symbol: t, period: 'quarter', limit: 28 }, ms),
+    read('balance-sheet-statement', { symbol: t, period: 'quarter', limit: 28 }, ms),
+    read(
       'historical-market-capitalization',
       {
         symbol: t,
@@ -44,7 +45,7 @@ export async function fetchValuationRaw(ticker, { ms = 3500, now = new Date() } 
       },
       ms,
     ),
-    fmp('analyst-estimates', { symbol: t, period: 'annual', limit: 6 }, ms),
+    read('analyst-estimates', { symbol: t, period: 'annual', limit: 6 }, ms),
   ]);
   return { income, cashflow, balance, caps, estimates };
 }
@@ -59,12 +60,12 @@ export function snapshotFromRaw(raw, { quote = null, now = new Date() } = {}) {
   }
 }
 
-async function peerRow(t, ms) {
+async function peerRow(t, ms, read = fmp) {
   const [r, k, g, p] = await Promise.all([
-    fmp('ratios-ttm', { symbol: t }, ms),
-    fmp('key-metrics-ttm', { symbol: t }, ms),
-    fmp('financial-growth', { symbol: t, period: 'annual', limit: 1 }, ms),
-    fmp('profile', { symbol: t }, ms),
+    read('ratios-ttm', { symbol: t }, ms),
+    read('key-metrics-ttm', { symbol: t }, ms),
+    read('financial-growth', { symbol: t, period: 'annual', limit: 1 }, ms),
+    read('profile', { symbol: t }, ms),
   ]);
   const R = first(r) || {};
   const K = first(k) || {};
@@ -92,6 +93,7 @@ async function peerRow(t, ms) {
     operatingMargin:
       num(R.operatingProfitMarginTTM) != null ? num(R.operatingProfitMarginTTM) * 100 : null,
     beta: num(P.beta),
+    price: num(P.price),
   };
 }
 
@@ -157,7 +159,15 @@ export async function storedClose(admin, ticker, now = new Date(), env = process
 }
 
 /** The deep research valuation model, or null. */
-export async function fetchDeepValuation(
+export const fetchDeepValuation = async (ticker, opts) => (await readValuation(ticker, opts)).model;
+
+/**
+ * The model, and the figures it was built from (scenario/valuation-case.js). A company the model refuses (a
+ * loss, no beta, listed last month) still has figures, and they used to be dropped with it.
+ *
+ * `outcomes`: what happened to each read of the company itself, by name (engine/provider.js outcomeOf).
+ */
+export async function readValuation(
   ticker,
   {
     quote = null,
@@ -167,9 +177,17 @@ export async function fetchDeepValuation(
     capexTerminalPct = null,
     question = '',
     previousModel = null,
+    /* Companies the question compares this one with, which join its industry peers. */
+    also = [],
   } = {},
 ) {
   const t = String(ticker || '').toUpperCase();
+  const outcomes = {};
+  const read = async (path, params, wait) => {
+    const r = await readProvider(path, params, wait);
+    outcomes[path] = r.outcome;
+    return r.data;
+  };
   try {
     /* A live quote's price first; otherwise the stored close (dated and labelled). */
     if (!(num(quote?.price) > 0) && priceLookup) {
@@ -179,11 +197,11 @@ export async function fetchDeepValuation(
     }
     const tFrom = new Date(now.getTime() - 14 * 24 * 3600 * 1000).toISOString().slice(0, 10);
     const [raw, subject, treasury] = await Promise.all([
-      fetchValuationRaw(t, { ms, now }),
-      peerRow(t, ms),
+      fetchValuationRaw(t, { ms, now, read }),
+      peerRow(t, ms, read),
       fmp('treasury-rates', { from: tFrom, to: now.toISOString().slice(0, 10) }, ms),
     ]);
-    if (!Array.isArray(raw.caps) || !raw.caps.length) return null;
+    const capped = Array.isArray(raw.caps) && raw.caps.length > 0;
     const history = buildValuationHistory({ ...raw, quote }, { now });
     const tr = (Array.isArray(treasury) ? treasury : [])
       .filter((r) => num(r?.year10) != null)
@@ -196,6 +214,7 @@ export async function fetchDeepValuation(
     const consensusGrowth =
       nextFy && history.ttm?.revenue > 0 ? num(nextFy.revenueAvg) / history.ttm.revenue - 1 : null;
     const sel = industryPeers(subject.industry, t, { max: 6 });
+    sel.peers = [...new Set([...also, ...sel.peers])].filter((p) => p && p !== t).slice(0, 7);
     /* QA Nov 29: peer ratio rows and peer statements are fetched in one parallel wave (the
        statements only need the ticker), not one wave after the other. Bounded at the
        selected peers (max 6): 4 ratio calls + 2 statement calls each, all cached 6 hours. */
@@ -206,13 +225,37 @@ export async function fetchDeepValuation(
     const peers = rows.filter((p) => p && (p.pe != null || p.evEbitda != null || p.ps != null));
     /* Sonar 6.6: statement components for the selected peers. */
     const components = rows
-      .map((row, k) => (row && peers.includes(row) && statements[k] ? peerComponents(row, statements[k]) : null))
+      .map((row, k) =>
+        row && peers.includes(row) && statements[k] ? peerComponents(row, statements[k]) : null,
+      )
       .filter(Boolean);
     const t0 = history.ttm || {};
     const reportedCurrency =
       (Array.isArray(raw.income) ? raw.income : []).find((r) => r?.reportedCurrency)
         ?.reportedCurrency || null;
-    return buildValuationModel({
+    const inputs = caseInputs({
+      ticker: t,
+      raw,
+      history,
+      subject,
+      peers,
+      logic: sel.logic,
+      treasury: tr,
+      reportedCurrency,
+      quote,
+      outcomes,
+      now,
+    });
+    /* The model weighs debt against a market value over time, which a first-day listing does not have. */
+    if (!capped) return { model: null, inputs };
+    const build = (x) => {
+      try {
+        return buildValuationModel(x);
+      } catch {
+        return null;
+      }
+    };
+    const model = build({
       history,
       market: { beta: subject.beta, riskFree: tr ? num(tr.year10) / 100 : null },
       consensusGrowth,
@@ -233,7 +276,8 @@ export async function fetchDeepValuation(
         revenueGrowth:
           history.growth?.revenueYoyPct != null ? history.growth.revenueYoyPct / 100 : null,
         revenueGrowthBasis: 'ttm_yoy',
-        operatingMargin: t0.revenue > 0 && t0.operatingIncome != null ? t0.operatingIncome / t0.revenue : null,
+        operatingMargin:
+          t0.revenue > 0 && t0.operatingIncome != null ? t0.operatingIncome / t0.revenue : null,
       },
       meta: {
         ticker: t,
@@ -248,9 +292,86 @@ export async function fetchDeepValuation(
         peerUniverse: sel.logic?.note || null,
       },
     });
+    return { model, inputs };
   } catch {
-    return null;
+    return { model: null, inputs: null };
   }
+}
+
+/** What a valuation needs, each with its date. A figure that was not read is null. Nothing is estimated. */
+function caseInputs({
+  ticker,
+  raw,
+  history: h,
+  subject,
+  peers,
+  logic,
+  treasury,
+  reportedCurrency,
+  quote,
+  outcomes,
+  now,
+}) {
+  const c = h.current || {};
+  const rows = (x) => (Array.isArray(x) ? x : []);
+  const latest = (x) =>
+    rows(x)
+      .filter((r) => r?.date)
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] || null;
+  const quarters = rows(raw.income)
+    .filter((r) => r?.date && num(r.revenue) != null)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+    .map((r) => ({
+      end: String(r.date).slice(0, 10),
+      revenue: num(r.revenue),
+      operatingIncome: num(r.operatingIncome),
+    }));
+  const book = latest(raw.balance);
+  return {
+    ticker,
+    name: subject.name && subject.name !== ticker ? subject.name : null,
+    sector: subject.sector || null,
+    industry: subject.industry || null,
+    currency: reportedCurrency,
+    priceCurrency: subject.currency || null,
+    price: num(quote?.price) ?? subject.price ?? null,
+    priceAsOf: quote?.asOf || null,
+    marketCap: c.marketCap ?? subject.marketCap ?? null,
+    marketCapAsOf: c.marketCap != null ? c.marketCapAsOf : now.toISOString().slice(0, 10),
+    ttm: h.ttm || null,
+    revenueGrowth: h.growth?.revenueYoyPct != null ? h.growth.revenueYoyPct / 100 : null,
+    quarters: quarters.slice(0, 8),
+    cash: c.cash ?? null,
+    debt: c.debt ?? null,
+    minority: c.minority ?? null,
+    balanceAsOf: book ? String(book.date).slice(0, 10) : null,
+    bookEquity: num(book?.totalStockholdersEquity ?? book?.totalEquity),
+    beta: subject.beta,
+    riskFree: treasury ? num(treasury.year10) / 100 : null,
+    riskFreeAsOf: treasury?.date || null,
+    estimates: rows(raw.estimates)
+      .filter((r) => r?.date && num(r.revenueAvg) > 0)
+      .map((r) => ({
+        end: String(r.date).slice(0, 10),
+        revenue: num(r.revenueAvg),
+        analysts: num(r.numAnalystsRevenue ?? r.numberAnalystEstimatedRevenue),
+      }))
+      .sort((a, b) => a.end.localeCompare(b.end)),
+    peers: peers.map((p) => ({
+      ticker: p.ticker,
+      name: p.name,
+      marketCap: p.marketCap,
+      ev: p.ev,
+      pe: p.pe,
+      ps: p.ps > 0 ? p.ps : null,
+      evEbitda: p.evEbitda > 0 ? p.evEbitda : null,
+      revenueGrowth: p.revenueGrowth != null ? p.revenueGrowth / 100 : null,
+      operatingMargin: p.operatingMargin != null ? p.operatingMargin / 100 : null,
+      beta: p.beta,
+    })),
+    peerNote: logic?.note || null,
+    outcomes,
+  };
 }
 
 /**
@@ -269,7 +390,10 @@ async function peerStatements(ticker, ms) {
 }
 
 function peerComponents(row, { inc, cf }) {
-  const facts = canonicalFromFmp({ income: Array.isArray(inc) ? inc : [], cashflow: Array.isArray(cf) ? cf : [] }, { ticker: row.ticker });
+  const facts = canonicalFromFmp(
+    { income: Array.isArray(inc) ? inc : [], cashflow: Array.isArray(cf) ? cf : [] },
+    { ticker: row.ticker },
+  );
   const sum = (concept) => {
     const q = facts
       .filter((f) => f.concept === concept)
@@ -289,8 +413,12 @@ function peerComponents(row, { inc, cf }) {
     .filter((f) => f.concept === 'revenue')
     .map((f) => ({ value: f.value, periodEnd: f.periodEnd }))
     .sort((a, b) => String(b.periodEnd).localeCompare(String(a.periodEnd)));
-  const seam = revQ.length >= 8 ? (Date.parse(revQ[3].periodEnd) - Date.parse(revQ[4].periodEnd)) / 86400000 : null;
-  const priorRev = seam != null && seam >= 80 && seam <= 100 ? ttmOf(revQ.slice(4, 8)) : { value: null };
+  const seam =
+    revQ.length >= 8
+      ? (Date.parse(revQ[3].periodEnd) - Date.parse(revQ[4].periodEnd)) / 86400000
+      : null;
+  const priorRev =
+    seam != null && seam >= 80 && seam <= 100 ? ttmOf(revQ.slice(4, 8)) : { value: null };
   const revYoy = rev.value != null && priorRev.value > 0 ? rev.value / priorRev.value - 1 : null;
   return {
     ticker: row.ticker,

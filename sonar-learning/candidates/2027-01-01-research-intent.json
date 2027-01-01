@@ -1,0 +1,227 @@
+{
+  "schema": "intent-candidate-v1",
+  "status": "candidate",
+  "activated": false,
+  "approvedBy": null,
+  "scope": "A second reading of the objective of a question, beside the rules. Not used in any answer.",
+  "createdAt": "2027-01-01",
+  "checksum": "1c74523f79391af4",
+  "data": {
+    "training": {
+      "from": ["routing/development.js", "brief of 2026-12-31"],
+      "questions": 62
+    },
+    "thresholds": {
+      "from": ["routing/validation.js"],
+      "questions": 39
+    },
+    "regression": {
+      "from": ["routing/heldout-1.js"],
+      "questions": 55,
+      "note": "Read before this model existed. Not independent."
+    },
+    "independent": "Not measured. routing/heldout-2.js is locked and was not opened.",
+    "privacy": "Written questions only. No question, portfolio or correction of a reader."
+  },
+  "rollback": "Delete this file. No answer depends on it.",
+  "thresholds": {
+    "fundamentals": 0.1,
+    "ownership": 0.5,
+    "portfolio_diversification": 0.7,
+    "portfolio_risk": 0.5,
+    "price_move": 0.4,
+    "technical": 0.4,
+    "valuation": 0.5
+  },
+  "results": {
+    "fundamentals": {
+      "candidate": {
+        "precision": 0.35,
+        "recall": 0.78,
+        "f1": 0.48,
+        "falsePositives": 13,
+        "of": 9
+      },
+      "rules": {
+        "precision": 0.8,
+        "recall": 0.89,
+        "f1": 0.84,
+        "falsePositives": 2,
+        "of": 9
+      }
+    },
+    "ownership": {
+      "candidate": {
+        "precision": 1,
+        "recall": 0.5,
+        "f1": 0.67,
+        "falsePositives": 0,
+        "of": 4
+      },
+      "rules": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "falsePositives": 0,
+        "of": 4
+      }
+    },
+    "portfolio_diversification": {
+      "candidate": {
+        "precision": null,
+        "recall": 0,
+        "f1": 0,
+        "falsePositives": 0,
+        "of": 2
+      },
+      "rules": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "falsePositives": 0,
+        "of": 2
+      }
+    },
+    "portfolio_risk": {
+      "candidate": {
+        "precision": 1,
+        "recall": 0.67,
+        "f1": 0.8,
+        "falsePositives": 0,
+        "of": 3
+      },
+      "rules": {
+        "precision": 0.67,
+        "recall": 0.67,
+        "f1": 0.67,
+        "falsePositives": 1,
+        "of": 3
+      }
+    },
+    "price_move": {
+      "candidate": {
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.86,
+        "falsePositives": 1,
+        "of": 3
+      },
+      "rules": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "falsePositives": 0,
+        "of": 3
+      }
+    },
+    "technical": {
+      "candidate": {
+        "precision": 1,
+        "recall": 0.4,
+        "f1": 0.57,
+        "falsePositives": 0,
+        "of": 5
+      },
+      "rules": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "falsePositives": 0,
+        "of": 5
+      }
+    },
+    "valuation": {
+      "candidate": {
+        "precision": 1,
+        "recall": 0.9,
+        "f1": 0.95,
+        "falsePositives": 0,
+        "of": 10
+      },
+      "rules": {
+        "precision": 1,
+        "recall": 0.9,
+        "f1": 0.95,
+        "falsePositives": 0,
+        "of": 10
+      }
+    }
+  },
+  "weights": {
+    "featureVersion": "planner-ideas-v1-34",
+    "modelVersion": "intent-candidate-2027-01-01",
+    "dimension": 35,
+    "heads": [
+      {
+        "label": "fundamentals",
+        "w": [
+          -1.5794, 3.6636, -1.1165, -0.9982, 0.5555, -1.7833, 0, 0, -1.2035, 0, -1.1463, 0.1973,
+          0.2931, -0.6286, -0.2594, 0, -0.3815, -0.3741, 2.8487, -0.2691, -0.1156, -0.4971, -0.3072,
+          -1.2004, -0.4707, -0.789, 0.6198, -0.765, -0.3656, 1.6958, -0.4918, 0, -0.5518, 0.1832,
+          1.2974
+        ],
+        "b": -3.132
+      },
+      {
+        "label": "ownership",
+        "w": [
+          -1.7728, -0.3018, -1.0668, -0.1852, 0.4049, -0.449, 0, 0, -0.4168, 0, -0.792, 5.1644,
+          2.6466, -0.924, -0.2347, 0, -0.3155, -0.1708, -0.3155, -0.3257, -0.1423, -0.544, -0.259,
+          -0.9441, -0.3542, -1.1251, -1.0168, -0.1633, 0.6308, 0.1812, 0.4008, 0, -0.4564, 0.2925,
+          0.7839
+        ],
+        "b": -3.0067
+      },
+      {
+        "label": "portfolio_diversification",
+        "w": [
+          -1.1733, -0.2316, -0.8375, 0.1946, 1.0655, -0.1536, 0, 0, -0.6464, 0, 1.3927, -0.6634,
+          -0.906, -0.3383, -0.3557, 0, -0.2171, -0.1667, -0.2171, 0.6985, -0.1608, 0.3014, 0.8044,
+          6.3732, 1.9243, 2.1552, -0.7302, -0.4236, -0.2489, -1.0549, -0.4685, 0, -0.3897, 0.9788,
+          -1.803
+        ],
+        "b": -1.8188
+      },
+      {
+        "label": "portfolio_risk",
+        "w": [
+          -1.2834, -0.9122, -0.5296, -0.9295, 0.2771, 0.4224, 0, 0, -0.2435, 0, -0.5252, -0.5041,
+          -0.6651, -0.2166, -0.1694, 0, -0.1315, 2.0888, -0.1315, -0.1566, -0.0709, -0.3642,
+          -0.1369, -1.6038, 1.0808, 0.2972, 3.9353, 0.6177, -0.1904, -0.4655, 0.8538, 0, -0.2417,
+          2.8873, -1.3868
+        ],
+        "b": -2.6962
+      },
+      {
+        "label": "price_move",
+        "w": [
+          -1.2418, 0.7903, -0.735, 2.2613, 0.9154, 5.4569, 0, 0, -0.3302, 0, -0.4956, 0.4089,
+          0.3673, -0.3017, -0.6984, 0, -0.1589, -0.0955, -0.1589, -0.442, -0.2445, -0.9709, -0.2258,
+          -0.5557, -0.8575, -2.0319, -1.0355, -0.0413, -0.2497, -0.6508, 0.8246, 0, -0.2736,
+          -1.0125, -0.5378
+        ],
+        "b": -3.0726
+      },
+      {
+        "label": "technical",
+        "w": [
+          -0.529, -0.9755, 5.1486, -1.2512, -0.5047, -0.8426, 0, 0, -0.3067, 0, -0.606, -0.4938,
+          -0.5078, -0.368, -0.1833, 0, -0.2418, -0.4657, -0.2418, -0.1896, -0.6812, -0.3415,
+          -0.1485, -0.7838, -0.4013, -0.6499, 2.3343, -0.5735, -1.3044, -0.5496, -0.4012, 0, 1.1108,
+          -0.8484, 0.5582
+        ],
+        "b": -3.2895
+      },
+      {
+        "label": "valuation",
+        "w": [
+          7.1725, 0.6529, -0.1571, -1.0759, 0.1737, -1.3428, 0, 0, -0.0743, 0, 0.8284, -0.7971,
+          -0.8665, -0.5015, 0.4651, 0, -0.3429, -0.2551, 2.9912, -0.3223, -0.1696, -0.6791, -0.2809,
+          -0.6628, -0.4669, -0.3006, -0.469, -0.0834, -0.3964, -0.0295, -0.7734, 0, -1.5457, -0.167,
+          -0.6117
+        ],
+        "b": -2.0637
+      }
+    ]
+  }
+}

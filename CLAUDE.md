@@ -160,6 +160,23 @@ Sonar responses must be designed as adaptive financial intelligence interfaces r
 - **Get more from data already here before paying for more.** A new source is weighed by its research value, coverage,
   reliability, the joins it allows, work and cost.
 
+## Every answer has one shape, and a valuation is worked out (permanent, January 1, 2027)
+
+- **One order on every full page:** desk summary, key figures, primary analysis, supporting analysis, interpretation and risks,
+  evidence and methodology, follow-up (`src/lib/sonar/dashboard/skeleton.js`). Charts come before the prose that explains them. A
+  part with nothing in it is left out with its heading and its link. The list beside an answer is built from what is on the page.
+  The assistant draws the same components from the same saved run, with the models folded away.
+- **"Cannot be assessed" is not an answer before the figures were looked for.** A company is found by its name in the SEC's
+  register when no list has it (`entities/issuer.js`), and no ticker is ever guessed. What came back is classed by what happened
+  (`engine/provider.js`: no record, not in the plan, a limit, a slow read), and the answer says which figure is missing and why.
+- **A valuation runs at every depth** (`scenario/valuation-case.js`): multiples, three cash flow cases, a grid, what the price
+  needs, and peers. The method fits the company: no price to earnings on a loss, book value and return for a bank, no value to
+  shareholders without cash and debt, one currency. Reported, estimated and illustrative figures keep their labels. Cases are not
+  forecasts, a quarter times four is not a year, and no answer says to buy or sell.
+- **What a product costs, what a company is worth, a price level, a price move and a funding history are five questions.**
+- **A trained reading stays a candidate** (`sonar-learning/candidates/`) until a person turns it on after questions nobody tuned
+  against. Nothing that answers a question may import it.
+
 ## Sonar white identity (permanent)
 
 - Sonar is permanently white in light and dark accounts: every Sonar surface root carries

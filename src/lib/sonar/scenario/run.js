@@ -16,6 +16,7 @@ import { breakEvenStudy } from './breakeven.js';
 import { earningsStudy } from './earnings.js';
 import { KIND_LABEL, SCENARIO_VERSION, checkStudy } from './figures.js';
 import { matrixStudy, modelOf, priceStudy, reverseStudy } from './valuation.js';
+import { valuationStudies } from './valuation-case.js';
 import { crossFigures, crossStudy } from '../cross/study.js';
 import { THEMES } from '../cross/themes.js';
 import { compareStudy } from './compare.js';
@@ -50,6 +51,8 @@ const RUN = {
       ? [reverseStudy(valuation, { ticker }), price]
       : [{ ...price, limits: [...price.limits, m.why] }];
   },
+  valuation_case: ({ worth, base, ticker, question }) =>
+    valuationStudies({ ...(worth || {}), base, ticker, question }),
   sensitivity_matrix: ({ base, valuation, question, ask }) => [
     matrixStudy({ base, valuation, question, said: ask.said }),
   ],
@@ -150,6 +153,8 @@ export function runForward(
   {
     panels,
     valuation = null,
+    /* valuation/fetch.js readValuation(), for the methods of valuation-case.js */
+    worth = null,
     factors = null,
     others = { read: [], dropped: [] },
     readiness = [],
@@ -171,6 +176,7 @@ export function runForward(
         base,
         panels,
         valuation,
+        worth,
         factors,
         others,
         readiness,
@@ -193,6 +199,15 @@ export function runForward(
       if (!studies.some((x) => x.id === s.id))
         studies.push({ ...s, sources: sourcesOfPanels(s.panels, panels) });
     }
+  }
+  /* Two methods can answer the same thing. The one the question named stays, unless it found nothing. */
+  for (const [named, own] of [
+    ['reverse_dcf', 'valuation_needs'],
+    ['sensitivity_matrix', 'valuation_grid'],
+  ]) {
+    const a = studies.findIndex((s) => s.id === named);
+    const b = studies.findIndex((s) => s.id === own);
+    if (a >= 0 && b >= 0) studies.splice(studies[a].status === 'none' ? a : b, 1);
   }
   /* Which companies an answer about a group is about, after what it says of them. */
   if (group?.records && studies.some((s) => GROUP[s.id] && s.status !== 'none')) {
@@ -251,6 +266,12 @@ export function forwardItems(f) {
       title: `${s.title}${s.entity ? ` (${s.entity})` : ''}`,
       text: [
         s.says,
+        s.facts
+          ? `${s.facts.map((x) => `${x.label} ${x.text}${x.sub ? ` (${x.sub})` : ''}`).join('; ')}.`
+          : null,
+        s.bars && s.id === 'valuation_range'
+          ? `${s.bars.rows.map((x) => `${x.label} ${x.text}`).join('; ')}.`
+          : null,
         kinds.length ? `These figures are ${kinds.join(' and ')}.` : null,
         table,
         s.records
@@ -302,6 +323,11 @@ export function forwardLines(f) {
         `The reader gave these, so keep them: ${own.map((a) => `${a.label} ${a.text}`).join('; ')}.`,
       );
   }
+  if (ran.some((s) => s.id.startsWith('valuation_')))
+    out.push(
+      'Answer whether it looks highly or lowly valued on these figures, conditionally: open with the market value beside the cases, then the multiple beside the peers, then what the price would need, then what supports the price and what speaks against it. Do not say that it cannot be assessed. Do not say to buy or sell.',
+      'The cases are Ezana’s illustrations. Name them as cases and never as the value, a target or a forecast. Do not call revenue from one quarter times four a year’s revenue.',
+    );
   if (ran.some((s) => s.id === 'thesis_conditions'))
     out.push(
       ran.find((s) => s.id === 'thesis_conditions').yours

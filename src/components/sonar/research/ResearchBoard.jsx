@@ -92,6 +92,7 @@ import { snapshotFromModel } from '@/lib/sonar/valuation/history';
 import { exploreValuationAction } from '@/lib/sonar/ping-board';
 import { anchorCells, canRender, sectionId } from '@/lib/sonar/answer-sections';
 import { composeDashboard, validateDashboardSpec } from '@/lib/sonar/dashboard/compose';
+import { inReadingOrder, pageRegions, regionId, regionsOf } from '@/lib/sonar/dashboard/skeleton';
 import { boardPanels } from '@/lib/sonar/presentation/board-panels';
 import { AnswerComponent } from '@/components/sonar/answer/AnswerParts';
 import { SonarCardBoundary } from '@/components/sonar/dashboard/SonarCardBoundary';
@@ -914,6 +915,12 @@ const CARD_TYPE_OF = {
   gaps: 'gaps',
 };
 
+/** The earlier layout in the same order of parts, for an answer the composer did not lay out. */
+function withRegions(cells) {
+  const of = regionsOf(cells);
+  return inReadingOrder(cells).map((c) => ({ ...c, region: of.get(c.id) }));
+}
+
 /* The planned charts (viz-plan.js): each says what it shows, none repeats another. */
 function Charts({ items: planned, unavailable = [], Fallback, onAsk = null }) {
   const id = useId();
@@ -1616,7 +1623,7 @@ export default function ResearchBoard({
     : null;
   /* Dec 28 2026: the components the side widget draws, for what this board does not chart itself
      (presentation/board-panels.js). A screen or a correlation answer has its own cards. */
-  const panelCells =
+  const boardParts =
     activity || screenA || corrSection
       ? []
       : boardPanels(state, {
@@ -1625,20 +1632,33 @@ export default function ResearchBoard({
             .filter(Boolean),
           price: Boolean(techCell),
           valuation: Boolean(valuationModel),
-        }).map((c) => ({
-          id: `panel:${c.id}`,
-          section: 'charts',
-          span: 6,
-          min: 4,
-          node: (
-            <div className="srb-card">
-              <div className="sda">
-                <AnswerComponent c={c} />
-              </div>
-            </div>
-          ),
-          candidate: { type: 'answer_panel', title: c.title || null },
-        }));
+        });
+  /* What the market pays is the row of figures under the answer, not one more card. */
+  const paid = boardParts.find((c) => [c.id, c.of].includes('valuation_now')) || null;
+  const panelCells = boardParts
+    .filter((c) => c !== paid)
+    .map((c) => ({
+      id: `panel:${c.id}`,
+      section: 'charts',
+      span: 6,
+      min: 4,
+      node: (
+        <div className="srb-card">
+          <div className="sda">
+            <AnswerComponent c={c} />
+          </div>
+        </div>
+      ),
+      candidate: {
+        type: 'answer_panel',
+        title: c.title || null,
+        leads: c.id.startsWith('valuation_') || c.id === 'forward_assumptions',
+        /* A table with many columns needs the row. */
+        ...(c.type === 'matrix' && c.columns.length > 3
+          ? { span: { wide: 12, min: 8, mid: 6 } }
+          : {}),
+      },
+    }));
   const composedPool = activity
     ? []
     : [
@@ -1763,9 +1783,10 @@ export default function ResearchBoard({
           layout: card.layout,
           rowSpan: card.rowSpan || 1,
           natural: Boolean(card.natural),
+          region: card.region,
         };
       })
-    : legacyCells;
+    : withRegions(legacyCells);
   /* Sonar 6.7 repair: related results that are not the answer, collapsed at the end of the
      analytical body under "Additional context" (closed by default, never a primary card). */
   const contextCells = useComposed
@@ -1774,8 +1795,9 @@ export default function ResearchBoard({
         .filter((c) => c && (c.node || c.renderNode))
     : [];
   if (contextCells.length) {
-    const at = cells.findIndex((c) => c.section === 'methodology' || c.section === 'sources');
+    const at = cells.findIndex((c) => ['interpretation', 'evidence'].includes(c.region));
     const cell = {
+      region: 'supporting',
       id: 'additional-context',
       section: 'charts',
       span: 12,
@@ -1807,7 +1829,9 @@ export default function ResearchBoard({
            six implicit columns that squeeze the Desk Summary to nothing). */
         ...(contextCells.length ? [['additional-context', { wide: 12, mid: 6 }]] : []),
       ])
-    : boardSpans(cells);
+    : new Map(
+        pageRegions({ cells }).flatMap((r) => (r.cells.length ? [...boardSpans(r.cells)] : [])),
+      );
   const anchors = anchorCells(cells);
   /* P1 (Nov 30 2026): a screen's own quartet (matches, the median of each condition, the
      comparable filers) replaces the generic one; built from the screen record only. */
@@ -1817,17 +1841,20 @@ export default function ResearchBoard({
       ? correlationKpis(corrSection)
       : null;
   const quartet = informativeTiles(
-    screenQuartet && screenQuartet.length >= 2
-      ? screenQuartet
-      : kpiQuartet({
-          kpis,
-          spec: state.plan?.spec || null,
-          evidenceCount: evidence.length,
-          audit: team?.audit || null,
-          metrics,
-        }),
+    paid
+      ? paid.items
+          .slice(0, 5)
+          .map((i) => ({ id: i.id, icon: 'bi-tag', value: i.text, label: i.label, sub: i.sub }))
+      : screenQuartet && screenQuartet.length >= 2
+        ? screenQuartet
+        : kpiQuartet({
+            kpis,
+            spec: state.plan?.spec || null,
+            evidenceCount: evidence.length,
+            audit: team?.audit || null,
+            metrics,
+          }),
   );
-  const firstAnswerId = (cells.find((c) => c.section === 'answer') || cells[0])?.id;
   const readAs = (() => {
     try {
       return composeSuggestion(runQuestion);
@@ -1912,6 +1939,10 @@ export default function ResearchBoard({
     else if (onRun) onRun(sug.q);
   };
   const subnav = useComposed ? subNavFor(cells, dashSpec, anchors) : [];
+  const followup = Boolean(
+    (suggestions.length && (onRun || onAskFollowUp)) || (onAskFollowUp && run),
+  );
+  const regions = pageRegions({ cells, metrics: quartet.length > 0, followup });
   const coverage = dashSpec
     ? compositionCoverage({
         question: runQuestion,
@@ -1934,7 +1965,10 @@ export default function ResearchBoard({
       research={researchMenu({ signedIn })}
       queryBar={queryBar}
       followUps={<SonarRelatedQuestions questions={relatedQs} onAsk={onRun} />}
-      subnav={subnav}
+      subnav={subnav
+        .map((n) => ({ ...n, parent: cells.find((c) => c.id === n.cardId)?.region }))
+        .filter((n) => n.parent === 'supporting')}
+      report={regions.map((r) => ({ key: r.id, label: r.label, id: r.anchor }))}
     >
       <SonarSelectionProvider>
         <div
@@ -1974,42 +2008,56 @@ export default function ResearchBoard({
                 </button>
               </p>
             ) : null}
-            <div className="srb-grid">
-              {cells.map((c) => (
-                <div
-                  key={c.id}
-                  id={
-                    anchors.get(c.id) ||
-                    (subnav.some((n) => n.cardId === c.id)
-                      ? `sa-card-${c.id.replace(/[^a-z0-9_-]/gi, '-')}`
-                      : undefined)
-                  }
-                  data-card={c.id}
-                  className={`srb-cell srb-cell--${c.id.replace(/[^a-z0-9_-]/gi, '-')}`}
-                  data-layout={c.layout || undefined}
-                  data-rows={c.rowSpan > 1 ? c.rowSpan : undefined}
-                  data-natural={c.natural ? 'true' : undefined}
-                  style={{
-                    '--srb-span': clampSpan(spans.get(c.id)?.wide, 12),
-                    '--srb-span-mid': clampSpan(spans.get(c.id)?.mid, 6),
-                  }}
+            {regions
+              .filter((r) => r.id !== 'followup')
+              .map((r) => (
+                <section
+                  key={r.id}
+                  id={r.anchor}
+                  className="srb-region"
+                  data-region={r.id}
+                  aria-label={r.label}
                 >
-                  <SonarCardBoundary cardId={c.id} title={c.title}>
-                    {c.node}
-                  </SonarCardBoundary>
-                  {/* The answer, then the figures it rests on, then the charts. */}
-                  {c.id === firstAnswerId && quartet.length ? (
-                    <section
-                      className="srb-kpi-row"
-                      id={sectionId('metrics')}
-                      aria-label="Key measures"
-                    >
+                  {['answer', 'metrics'].includes(r.id) ? null : (
+                    <p className="srb-region-h" aria-hidden="true">
+                      {r.label}
+                    </p>
+                  )}
+                  {r.id === 'metrics' ? (
+                    <div className="srb-kpi-row" id={sectionId('metrics')}>
                       <Kpis tiles={quartet} />
-                    </section>
+                    </div>
                   ) : null}
-                </div>
+                  {r.cells.length ? (
+                    <div className="srb-grid">
+                      {r.cells.map((c) => (
+                        <div
+                          key={c.id}
+                          id={
+                            anchors.get(c.id) ||
+                            (subnav.some((n) => n.cardId === c.id)
+                              ? `sa-card-${c.id.replace(/[^a-z0-9_-]/gi, '-')}`
+                              : undefined)
+                          }
+                          data-card={c.id}
+                          className={`srb-cell srb-cell--${c.id.replace(/[^a-z0-9_-]/gi, '-')}`}
+                          data-layout={c.layout || undefined}
+                          data-rows={c.rowSpan > 1 ? c.rowSpan : undefined}
+                          data-natural={c.natural ? 'true' : undefined}
+                          style={{
+                            '--srb-span': clampSpan(spans.get(c.id)?.wide, 12),
+                            '--srb-span-mid': clampSpan(spans.get(c.id)?.mid, 6),
+                          }}
+                        >
+                          <SonarCardBoundary cardId={c.id} title={c.title}>
+                            {c.node}
+                          </SonarCardBoundary>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </section>
               ))}
-            </div>
           </WorkbenchProvider>
           {supporting ? (
             <section className="srb-support" id="sa-risks-summary" aria-label={supportingTitle}>
@@ -2040,38 +2088,6 @@ export default function ResearchBoard({
               </details>
             </section>
           ) : null}
-          {suggestions.length && (onRun || onAskFollowUp) ? (
-            <section className="srb-card srb-suggest" aria-labelledby="srb-suggest-h">
-              <h2 id="srb-suggest-h" className="srb-eyebrow-h role-explore">
-                <span className="sonar-card__icon" aria-hidden="true">
-                  <i className="bi bi-compass" />
-                </span>
-                <span className="sonar-card__eyebrow">Suggested follow-ups</span>
-              </h2>
-              <ul className="srb-suggest-list">
-                {suggestions.map((sug) => (
-                  <li key={sug.q}>
-                    <button
-                      type="button"
-                      className="srb-suggest-q"
-                      data-kind={sug.kind}
-                      onClick={() => askSuggestion(sug)}
-                    >
-                      <span>{sug.q}</span>
-                      <span className="srb-suggest-kind">
-                        {sug.kind === 'model'
-                          ? 'Recalculates this model'
-                          : sug.kind === 'ask'
-                            ? 'Follow-up on this research'
-                            : 'New research'}
-                      </span>
-                      <i className="bi bi-arrow-right" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
           {dashSpec ? (
             <SonarCompositionInspector
               spec={dashSpec}
@@ -2080,14 +2096,55 @@ export default function ResearchBoard({
               coverage={coverage}
             />
           ) : null}
-          {onAskFollowUp && run ? (
-            <SonarFollowUp
-              context={fuContext}
-              parentRunId={runId || null}
-              onAsk={onAskFollowUp}
-              onRestore={onRestore}
-              currentId={runId ? `research:${runId}` : null}
-            />
+          {followup ? (
+            <section
+              className="srb-region"
+              data-region="followup"
+              id={regionId('followup')}
+              aria-label="Follow-up"
+            >
+              {suggestions.length && (onRun || onAskFollowUp) ? (
+                <section className="srb-card srb-suggest" aria-labelledby="srb-suggest-h">
+                  <h2 id="srb-suggest-h" className="srb-eyebrow-h role-explore">
+                    <span className="sonar-card__icon" aria-hidden="true">
+                      <i className="bi bi-compass" />
+                    </span>
+                    <span className="sonar-card__eyebrow">Suggested follow-ups</span>
+                  </h2>
+                  <ul className="srb-suggest-list">
+                    {suggestions.map((sug) => (
+                      <li key={sug.q}>
+                        <button
+                          type="button"
+                          className="srb-suggest-q"
+                          data-kind={sug.kind}
+                          onClick={() => askSuggestion(sug)}
+                        >
+                          <span>{sug.q}</span>
+                          <span className="srb-suggest-kind">
+                            {sug.kind === 'model'
+                              ? 'Recalculates this model'
+                              : sug.kind === 'ask'
+                                ? 'Follow-up on this research'
+                                : 'New research'}
+                          </span>
+                          <i className="bi bi-arrow-right" aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+              {onAskFollowUp && run ? (
+                <SonarFollowUp
+                  context={fuContext}
+                  parentRunId={runId || null}
+                  onAsk={onAskFollowUp}
+                  onRestore={onRestore}
+                  currentId={runId ? `research:${runId}` : null}
+                />
+              ) : null}
+            </section>
           ) : null}
           {blocks.map((b, i) => {
             const first = b.key && !seenKeys.has(b.key);

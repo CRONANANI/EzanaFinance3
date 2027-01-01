@@ -42,8 +42,9 @@ Every Sonar answer is one board with a side navigation. The approved mock-ups an
 
 1. Map every card to one of the twelve section keys. Deep keys render only when
    `access.unlocked`, and the first cell of each section gets the `sa-<key>` anchor.
-2. Keep the row order: belt, answer, its figures, charts and data, findings, methodology, sources.
-   A section with nothing to show is left out.
+2. Keep the order of parts in `src/lib/sonar/dashboard/skeleton.js` (`inReadingOrder`, `pageRegions`): desk summary, key
+   figures, primary analysis, supporting analysis, interpretation and risks, evidence and methodology, follow-up. A new card
+   type is added to `BY_TYPE` only when it is not analysis. A part with nothing to show is left out, link included.
 3. Pack the rows with `boardSpans`. Never leave a lone narrow column.
 4. Follow the Sonar card rule: no outlines or borders, tokens only, no em dashes, findings only.
    Data gaps stay visible on free answers.

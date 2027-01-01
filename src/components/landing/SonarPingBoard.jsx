@@ -63,6 +63,7 @@ import {
 import { SonarDeskSummary, SonarRelatedQuestions } from '@/components/sonar/SonarDeskSummary';
 import { deskSourceRows, deskTakeaways, summaryParas } from '@/lib/sonar/desk-summary';
 import { benchmarkFor } from '@/lib/sonar/market-context';
+import { inReadingOrder } from '@/lib/sonar/dashboard/skeleton';
 import { anchorCells, isEquityAnswer } from '@/lib/sonar/answer-sections';
 import { ValuationSnapshot } from '@/components/sonar/valuation/ValuationSnapshot';
 import { CongressProfileReport } from '@/components/sonar/congress/CongressProfileReport';
@@ -407,80 +408,84 @@ export function SonarPingBoard({
           }),
         }
       : null;
-  const cells = [
-    lead
-      ? {
-          id: 'visual',
-          section: 'charts',
-          span: 12,
-          min: 12,
-          node: <Visual visual={visual} lead live={live} notice={notice} deepAction={deepAction} />,
-        }
-      : /* Nov 13: the Desk Summary takes the full row; the snapshot moves under it. */
-        {
-          id: 'exec',
-          section: 'answer',
-          span: 12,
-          min: 12,
-          node: identity ? (
-            <CompanyExecutive
-              live={live}
-              identity={identity}
-              deepAction={deepAction}
-              notice={notice}
-              sources={sources}
-              market={market}
-              actions={saveActions}
-            />
-          ) : (
-            <Executive
-              live={live}
-              answer={answer}
-              deepAction={deepAction}
-              notice={notice}
-              sources={sources}
-              actions={saveActions}
-            />
-          ),
-        },
-    right === 'valuation'
-      ? {
-          id: 'valuation',
-          section: 'answer',
-          span: 5,
-          min: 5,
-          node: (
-            <div className="snr-bd-card snr-pb-vsn">
-              <ValuationSnapshot
-                snapshot={snapshot}
+  const cells = inReadingOrder(
+    [
+      lead
+        ? {
+            id: 'visual',
+            section: 'charts',
+            span: 12,
+            min: 12,
+            node: (
+              <Visual visual={visual} lead live={live} notice={notice} deepAction={deepAction} />
+            ),
+          }
+        : /* Nov 13: the Desk Summary takes the full row; the snapshot moves under it. */
+          {
+            id: 'exec',
+            section: 'answer',
+            span: 12,
+            min: 12,
+            node: identity ? (
+              <CompanyExecutive
+                live={live}
                 identity={identity}
-                action={exploreValuationAction(access, { hasSection: false })}
-                onDeep={onDeep}
+                deepAction={deepAction}
+                notice={notice}
+                sources={sources}
+                market={market}
+                actions={saveActions}
               />
-            </div>
-          ),
-        }
-      : null,
-    right === 'matches'
-      ? { id: 'matches', section: 'answer', span: 5, min: 5, node: <Matches live={live} /> }
-      : null,
-    /* Nov 9: only when there are measures to show (no empty row, no "Key metrics" nav item). */
-    kpiTiles.length
-      ? { id: 'kpis', section: 'metrics', span: 12, min: 12, node: <Kpis tiles={kpiTiles} /> }
-      : null,
-    matches
-      ? { id: 'evidence', section: 'findings', span: 7, min: 6, node: <Evidence live={live} /> }
-      : null,
-    sourceCoverage(live).length
-      ? { id: 'coverage', section: 'sources', span: 5, min: 4, node: <Coverage live={live} /> }
-      : null,
-    visual && !lead
-      ? { id: 'visual', section: 'charts', span: 12, min: 12, node: <Visual visual={visual} /> }
-      : null,
-    (live.webSources || []).length
-      ? { id: 'web', section: 'sources', span: 12, min: 12, node: <WebSources live={live} /> }
-      : null,
-  ].filter(Boolean);
+            ) : (
+              <Executive
+                live={live}
+                answer={answer}
+                deepAction={deepAction}
+                notice={notice}
+                sources={sources}
+                actions={saveActions}
+              />
+            ),
+          },
+      right === 'valuation'
+        ? {
+            id: 'valuation',
+            section: 'answer',
+            span: 5,
+            min: 5,
+            node: (
+              <div className="snr-bd-card snr-pb-vsn">
+                <ValuationSnapshot
+                  snapshot={snapshot}
+                  identity={identity}
+                  action={exploreValuationAction(access, { hasSection: false })}
+                  onDeep={onDeep}
+                />
+              </div>
+            ),
+          }
+        : null,
+      right === 'matches'
+        ? { id: 'matches', section: 'answer', span: 5, min: 5, node: <Matches live={live} /> }
+        : null,
+      /* Nov 9: only when there are measures to show (no empty row, no "Key metrics" nav item). */
+      kpiTiles.length
+        ? { id: 'kpis', section: 'metrics', span: 12, min: 12, node: <Kpis tiles={kpiTiles} /> }
+        : null,
+      matches
+        ? { id: 'evidence', section: 'findings', span: 7, min: 6, node: <Evidence live={live} /> }
+        : null,
+      sourceCoverage(live).length
+        ? { id: 'coverage', section: 'sources', span: 5, min: 4, node: <Coverage live={live} /> }
+        : null,
+      visual && !lead
+        ? { id: 'visual', section: 'charts', span: 12, min: 12, node: <Visual visual={visual} /> }
+        : null,
+      (live.webSources || []).length
+        ? { id: 'web', section: 'sources', span: 12, min: 12, node: <WebSources live={live} /> }
+        : null,
+    ].filter(Boolean),
+  );
   const spans = boardSpans(cells);
   const anchors = anchorCells(cells);
   /* Nov 21: the content inside the shell comes from the exemplary layout for this kind of
