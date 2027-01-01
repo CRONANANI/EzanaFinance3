@@ -260,10 +260,10 @@
   outline-offset: 2px;
 }
 
-/* ── Smart rule dialog (Dec 31 2026) ────────────────────────
-   Four parts in one column, 24px apart, on one set of edges. The head and the
-   actions stay put; the parts scroll between them. It opens outside the page
-   root, so it uses no --db-* value. */
+/* ── Smart rule dialog (Jan 1 2027) ─────────────────────────
+   Two sides on the page's own white: the rule is built on the left and read back, tried, limited
+   and named on the right. The head and the actions stay put; the sides scroll between them. It
+   opens outside the page root, so it uses no --db-* value. */
 .wlm-rule.ds-modal {
   display: flex;
   flex-direction: column;
@@ -278,37 +278,49 @@
 .wlm-rule .ds-modal-body {
   display: grid;
   flex: 1;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 32px;
+  align-items: start;
   min-height: 0;
   overflow-y: auto;
 }
 .wlm-rule .ds-modal-footer {
+  flex-wrap: wrap;
   align-items: center;
 }
-.wlm-rule__off {
-  display: inline-flex;
+.wlm-rule__aside {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-right: auto;
   font-size: 13px;
 }
-.wlm-btn.wlm-rule__off {
-  padding-left: 0;
-}
+.wlm-rule__build,
+.wlm-rule__read,
 .wlm-rule__part {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.wlm-rule__build,
+.wlm-rule__read {
+  gap: 28px;
+}
+.wlm-rule__part {
   gap: 16px;
 }
-.wlm-rule__part + .wlm-rule__part {
-  padding-top: 24px;
-  border-top: 1px solid var(--border-primary);
+.wlm-rule__part > .ds-act {
+  justify-self: start;
 }
-.wlm-rule__part h3 {
+.wlm-rule__part :is(h3, .wlm-choices > legend:not(.wlm-field__label)) {
   margin: 0;
   color: var(--text-primary);
   font-size: 15px;
   font-weight: 700;
+}
+.wlm-rule__part .wlm-choices > legend:not(.wlm-field__label) {
+  margin-bottom: 10px;
 }
 .wlm-rule__head {
   display: flex;
@@ -319,6 +331,21 @@
 }
 .wlm-rule__head [role='group'] button:last-child {
   padding-right: 0;
+}
+.wlm-rule__sentence {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.wlm-rule__sentence strong {
+  color: var(--text-primary);
+}
+.wlm-rule__name {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
 }
 .wlm-field,
 .wlm-choices {
@@ -388,6 +415,7 @@
 .wlm-field__input {
   box-sizing: border-box;
   height: 40px;
+  background-color: transparent;
 }
 .wlm-field__input {
   display: flex;
@@ -396,7 +424,6 @@
   padding: 0 11px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
-  background: var(--surface-input);
   color: var(--text-muted);
   font-size: 13px;
 }
@@ -418,42 +445,52 @@
 }
 .wlm-rule__conds {
   display: grid;
-  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* A condition is a row between hairlines, not a box. */
 .wlm-cond {
   display: grid;
   gap: 14px;
-  padding: 16px;
-  border-radius: var(--radius-md);
-  background: var(--surface-nested);
+  padding-block: 16px;
+  border-top: 1px solid var(--border-primary);
+}
+.wlm-cond:last-child {
+  border-bottom: 1px solid var(--border-primary);
 }
 .wlm-cond__head {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 220px) 1fr;
   align-items: center;
   gap: 12px;
 }
+.wlm-cond__join {
+  color: var(--emerald-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.wlm-cond__tools {
+  display: flex;
+  justify-content: flex-end;
+}
 .wlm-cond__body {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  /* Under the kind of condition, past the joining word. */
+  padding-left: 56px;
 }
 .wlm-field--full {
   grid-column: 1 / -1;
 }
-.wlm-rule__add {
-  justify-self: start;
-}
 .wlm-rule__limits {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  align-items: end;
-  gap: 12px 24px;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px 16px;
 }
-.wlm-rule__limits .ds-checkbox {
+.wlm-rule__limits .wlm-choices__row {
+  align-items: center;
   min-height: 40px;
 }
 .wlm-rule__note {
@@ -473,16 +510,22 @@
 }
 .wlm-rule__matches li {
   display: grid;
-  grid-template-columns: minmax(72px, 1fr) 96px 76px minmax(0, 2fr);
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 12px;
-  min-height: 40px;
+  gap: 2px 12px;
+  padding-block: 8px;
 }
 .wlm-rule__matches li + li {
   border-top: 1px solid var(--border-primary);
 }
-.wlm-rule__matches li > :is(:nth-child(2), :nth-child(3)) {
-  text-align: right;
+.wlm-rule__matches li > :last-child {
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
+@media (max-width: 899px) {
+  .wlm-rule .ds-modal-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 639px) {
   .wlm-rule :is(.ds-modal-header, .ds-modal-body, .ds-modal-footer) {
@@ -491,23 +534,14 @@
   .wlm-rule__classes {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .wlm-cond__head {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .wlm-cond__head > span {
-    grid-row: 2;
-    grid-column: 1 / -1;
-  }
-  .wlm-cond__body,
-  .wlm-rule__limits {
+  .wlm-cond__body {
     grid-template-columns: minmax(0, 1fr);
+    padding-left: 0;
   }
-  .wlm-rule__matches li {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-  }
-  .wlm-rule__matches li > :last-child {
-    grid-column: 1 / -1;
-    padding-bottom: 8px;
+  .wlm-rule .ds-modal-footer > .ds-act {
+    flex: 1 1 auto;
+    padding-inline: 10px;
+    font-size: 13px;
   }
 }
 
@@ -611,38 +645,12 @@
   color: var(--emerald-text);
 }
 
-/* ── The open list and its asset classes ─────────────────────────── */
-.wlm-open {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.wlm-open .wlm-tabs {
-  margin-left: auto;
-}
-.wlm-tabs__count {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-}
 .wlm-pick:focus-visible,
 .wlm-sort:focus-visible,
 .wlm-learn:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
-.wlm-tabs {
-  max-width: 100%;
-}
-.wlm-tabs button {
-  flex: none;
-}
-.wlm-tabs__count {
-  margin-left: 8px;
-  color: var(--text-muted);
-}
-
 /* ── Selected asset ──────────────────────────────────────────────── */
 .wlm-asset {
   display: flex;
@@ -1100,14 +1108,6 @@
 @media (max-width: 767px) {
   .wlm-col--side {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .wlm-tabs {
-    width: 100%;
-  }
-  .wlm-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
   .wlm-asset__actions {
     margin-left: 0;

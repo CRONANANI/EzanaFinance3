@@ -41,6 +41,7 @@ import {
   ShoppingCart,
   LogOut,
 } from 'lucide-react';
+import { SonarMark } from '@/components/sonar/companion/SonarMark';
 import { cn } from '@/lib/utils';
 import { OPEN_EVENT } from '@/lib/mobile-nav/catalog';
 import { useEnvironments } from '@/hooks/useEnvironments';
@@ -511,17 +512,17 @@ export function MobileAuthNavDrawer({
                               : 'border-transparent text-foreground hover:bg-muted/80',
                         )}
                       >
-                        <Icon
-                          className={cn(
-                            'h-4 w-4 shrink-0',
-                            active
-                              ? 'text-primary'
-                              : item.accent === 'sonar'
-                                ? 'text-emerald-600'
-                                : 'text-muted-foreground',
-                          )}
-                          aria-hidden
-                        />
+                        {item.accent === 'sonar' ? (
+                          <SonarMark size={18} className="shrink-0" />
+                        ) : (
+                          <Icon
+                            className={cn(
+                              'h-4 w-4 shrink-0',
+                              active ? 'text-primary' : 'text-muted-foreground',
+                            )}
+                            aria-hidden
+                          />
+                        )}
                         <div className="min-w-0 flex-1">
                           <div className="truncate">
                             {item.href === '/ezana-echo' ? (

@@ -9,7 +9,7 @@ import { AmPct } from './AmPct';
  * Biggest gainers and losers by 24 hour change, from the same illustrative rows as the prices
  * table, and only those rows: the card says how many. Picking one shows it in the chart.
  */
-export function AmMovers({ winners = [], losers = [], total, selected, onRowClick }) {
+export function AmMovers({ winners = [], losers = [], total, selected, onRowClick, starOf }) {
   const [side, setSide] = useState('Gainers');
   const rows = (side === 'Gainers' ? winners : losers).slice(0, 5);
   return (
@@ -52,14 +52,17 @@ export function AmMovers({ winners = [], losers = [], total, selected, onRowClic
               >
                 <TD className="am2-rank">{row.rank}</TD>
                 <TD>
-                  <button
-                    type="button"
-                    className={cx(k.ticker, 'am2-pick-name')}
-                    aria-pressed={selected === row.ticker}
-                    aria-label={`Show ${row.name} in the chart`}
-                  >
-                    {row.ticker}
-                  </button>
+                  <span className="am2-named">
+                    <button
+                      type="button"
+                      className={cx(k.ticker, 'am2-pick-name')}
+                      aria-pressed={selected === row.ticker}
+                      aria-label={`Show ${row.name} in the chart`}
+                    >
+                      {row.ticker}
+                    </button>
+                    {starOf?.(row)}
+                  </span>
                 </TD>
                 <TD numeric>{row.price}</TD>
                 <TD numeric>

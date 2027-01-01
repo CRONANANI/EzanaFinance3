@@ -13,7 +13,7 @@ const storeKey = (cls) => `alt-markets.overview.${cls}`;
  * figure is its picker, so changing one takes one click; the choice is kept with the account.
  * `options` are the page's own sample figures (its headline figures, then every listed asset).
  */
-export function AmMetricsGrid({ assetClass, options, defaults }) {
+export function AmMetricsGrid({ assetClass, options, defaults, starOf }) {
   const [picked, setPicked] = useState(defaults);
   /* A choice made before the account answers is not undone by the answer. */
   const touched = useRef(false);
@@ -53,14 +53,17 @@ export function AmMetricsGrid({ assetClass, options, defaults }) {
         const m = options.find((o) => o.id === id);
         return (
           <li key={slot}>
-            <EzDropdown
-              label={`Figure ${slot + 1}: ${m.label}. Change`}
-              size="sm"
-              options={items}
-              value={id}
-              onChange={(next) => choose(slot, next)}
-              className="am2-overview-pick"
-            />
+            <span className="am2-overview-name">
+              <EzDropdown
+                label={`Figure ${slot + 1}: ${m.label}. Change`}
+                size="sm"
+                options={items}
+                value={id}
+                onChange={(next) => choose(slot, next)}
+                className="am2-overview-pick"
+              />
+              {m.row ? starOf?.(m.row) : null}
+            </span>
             <span className="am2-overview-value">
               {m.mood ? m.mood.num : m.value}
               {m.mood ? (

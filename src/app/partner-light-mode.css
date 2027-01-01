@@ -7,7 +7,6 @@
 /* ── NAVBAR ── */
 body.light-mode .partner-nav {
   background: var(--app-bg);
-  border-bottom-color: rgba(146, 115, 29, 0.2);
 }
 body.light-mode .partner-nav .nav-link {
   color: #64748b;

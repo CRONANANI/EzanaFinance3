@@ -6,7 +6,7 @@
  * the engine (src/lib/watchlist/smart-engine.js) runs it hourly and on save,
  * adds new matches, and drops a 'watchlist' notification into the bell.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionButton, Alert, Checkbox, Dropdown, MenuItem, Modal, Select } from '@/components/ds';
 import { Card, Segmented, Skeleton, k } from '@/components/dashboard/kit';
 import { ASSET_CLASSES, CLASS_BY_TYPE, displayTicker } from '@/lib/watchlist/asset-classes';
@@ -25,6 +25,7 @@ import {
   newCondition,
   sanitizeRule,
 } from '@/lib/watchlist/smart-rules';
+import { listTitle } from '@/lib/watchlist/list-title';
 import { fmtSignedPct, fmtTime, fmtUSD, signOf } from '@/lib/watchlist/watchlist-view';
 
 /* ------------------------------------------------------------------ */
@@ -304,6 +305,30 @@ function Choices({ label, options, values, onChange }) {
   );
 }
 
+/** Common values for a field, one click each. */
+function Presets({ label, options, isOn, onPick }) {
+  return (
+    <fieldset className="wlm-choices">
+      <legend className="wlm-field__label">{label}</legend>
+      <div className="wlm-choices__row">
+        {options.map((o) => (
+          <ActionButton key={o.label} size="sm" aria-pressed={isOn(o)} onClick={() => onPick(o)}>
+            {o.label}
+          </ActionButton>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+const DAY_PRESETS = [
+  { label: '+3%', op: 'gte', value: 3 },
+  { label: '+5%', op: 'gte', value: 5 },
+  { label: '-3%', op: 'lte', value: -3 },
+  { label: '-5%', op: 'lte', value: -5 },
+];
+const LIMITS = [10, 25, 50];
+
 const DAY_OPTIONS = [7, 30, 90, 180, 365].map((d) => ({ id: String(d), label: `Last ${d} days` }));
 const PARTY_ANY = [{ id: 'any', label: 'Any party' }, ...PARTIES];
 
@@ -327,6 +352,12 @@ function ConditionEditor({ c, onChange }) {
             suffix="%"
             value={c.value}
             onChange={(value) => set({ value })}
+          />
+          <Presets
+            label="Quick picks"
+            options={DAY_PRESETS}
+            isOn={(p) => c.op === p.op && c.value === p.value}
+            onPick={({ op, value }) => set({ op, value })}
           />
         </>
       );
@@ -520,15 +551,31 @@ function ConditionEditor({ c, onChange }) {
 /* Builder dialog                                                      */
 /* ------------------------------------------------------------------ */
 
+const up = (value) => ({ type: 'day_change', op: 'gte', value });
+const down = (value) => ({ type: 'day_change', op: 'lte', value });
+/* For the classes with no sector, size or trades to screen: the day's moves. */
+const MOVES = (big) => [
+  { label: 'Rising today', match: 'all', conditions: [up(big)] },
+  { label: 'Falling today', match: 'all', conditions: [down(-big)] },
+  { label: 'Big moves either way', match: 'any', conditions: [up(big), down(-big)] },
+];
+
 const TEMPLATES = {
   stock: [
     {
       label: 'Top gainers',
       match: 'all',
-      conditions: [
-        { type: 'day_change', op: 'gte', value: 5 },
-        { type: 'market_cap', min: 2, max: null },
-      ],
+      conditions: [up(5), { type: 'market_cap', min: 2, max: null }],
+    },
+    {
+      label: 'Large caps on sale',
+      match: 'all',
+      conditions: [down(-3), { type: 'market_cap', min: 50, max: null }],
+    },
+    {
+      label: 'Tech dip',
+      match: 'all',
+      conditions: [{ type: 'sector', sectors: ['Technology'] }, down(-3)],
     },
     {
       label: 'Congress buying',
@@ -536,20 +583,50 @@ const TEMPLATES = {
       conditions: [{ ...newCondition('congress_traded'), min_members: 2 }],
     },
     {
-      label: 'Tech dip',
+      label: 'Congress selling',
       match: 'all',
-      conditions: [
-        { type: 'sector', sectors: ['Technology'] },
-        { type: 'day_change', op: 'lte', value: -3 },
-      ],
+      conditions: [{ ...newCondition('congress_traded'), side: 'sell', min_members: 2 }],
     },
   ],
+  bond_etf: MOVES(1),
+  commodity: MOVES(2),
+  crypto: MOVES(5),
   politician: [
     { label: 'Active traders', match: 'all', conditions: [newCondition('trade_activity')] },
     { label: 'Big trades', match: 'all', conditions: [newCondition('trade_size')] },
     { label: 'Bought NVDA', match: 'all', conditions: [newCondition('traded_ticker')] },
+    {
+      label: 'Active senators',
+      match: 'all',
+      conditions: [newCondition('chamber'), newCondition('trade_activity')],
+    },
   ],
 };
+/* What the rule screens, in the summary sentence. */
+const SUBJECTS = {
+  stock: 'stocks',
+  bond_etf: 'bond ETFs',
+  commodity: 'commodities',
+  crypto: 'crypto assets',
+  politician: 'members of Congress',
+};
+const IDLE = { status: 'idle', matches: [], candidates: 0, error: null };
+
+/** A name from the rule itself: the template it still equals, else its first two conditions. */
+function suggestName(draft) {
+  const same = (TEMPLATES[draft.asset_class] || []).find(
+    (t) =>
+      t.match === draft.match && JSON.stringify(t.conditions) === JSON.stringify(draft.conditions),
+  );
+  const words = same
+    ? same.label
+    : draft.conditions
+        .slice(0, 2)
+        .map(describeCondition)
+        .filter(Boolean)
+        .join(draft.match === 'any' ? ' or ' : ' and ');
+  return listTitle(words).slice(0, 60).trim();
+}
 
 function draftFrom(rule) {
   if (!rule) {
@@ -575,57 +652,72 @@ function draftFrom(rule) {
 /**
  * Create or edit a smart watchlist. `rule` (from the card) puts it in edit
  * mode. `onSaved(result)` gets the API response.
+ *
+ * Jan 1 2027: two sides. On the left the rule is built: what to watch, a template, the conditions.
+ * On the right it is read back in words, tried against today's market, limited and named.
  */
-export function SmartWatchlistDialog({ open, rule, smart, onClose, onSaved }) {
-  const [draft, setDraft] = useState(() => draftFrom(rule));
-  const [preview, setPreview] = useState({
-    status: 'idle',
-    matches: [],
-    candidates: 0,
-    error: null,
-  });
-  const [saving, setSaving] = useState(false);
+export function SmartWatchlistDialog({ open, rule: opened, smart, onClose, onSaved }) {
+  /* "Duplicate rule" keeps the draft and leaves the rule it came from alone. */
+  const [copying, setCopying] = useState(false);
+  const rule = copying ? null : opened;
+  const [draft, setDraft] = useState(() => draftFrom(opened));
+  const [preview, setPreview] = useState(IDLE);
+  const [saving, setSaving] = useState(null);
   const [error, setError] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /* A preview answers the rule it was asked about, never one edited since. */
+  const asked = useRef(0);
 
   useEffect(() => {
     if (open) {
-      setDraft(draftFrom(rule));
-      setPreview({ status: 'idle', matches: [], candidates: 0, error: null });
+      setCopying(false);
+      setDraft(draftFrom(opened));
+      setPreview(IDLE);
       setError(null);
       setConfirmDelete(false);
     }
-  }, [open, rule]);
+  }, [open, opened]);
 
   const offered = useMemo(() => conditionsFor(draft.asset_class), [draft.asset_class]);
   const check = useMemo(() => sanitizeRule(draft), [draft]);
+  const ruleKey = `${draft.asset_class}|${draft.match}|${JSON.stringify(draft.conditions)}`;
+  useEffect(() => {
+    asked.current += 1;
+    setPreview(IDLE);
+  }, [ruleKey]);
 
-  const setClass = (asset_class) => {
-    setDraft((d) => ({
-      ...d,
-      asset_class,
-      conditions: [newCondition(conditionsFor(asset_class)[0])],
-    }));
-    setPreview({ status: 'idle', matches: [], candidates: 0, error: null });
-  };
+  const patch = (p) => setDraft((d) => ({ ...d, ...p }));
+  const setClass = (asset_class) =>
+    patch({ asset_class, conditions: [newCondition(conditionsFor(asset_class)[0])] });
   const setCond = (i, c) =>
     setDraft((d) => ({ ...d, conditions: d.conditions.map((x, j) => (j === i ? c : x)) }));
   const removeCond = (i) =>
     setDraft((d) => ({ ...d, conditions: d.conditions.filter((_, j) => j !== i) }));
-  /* A new condition starts as the first kind the rule does not use yet. */
-  const addCond = () =>
-    setDraft((d) => {
-      const used = new Set(d.conditions.map((c) => c.type));
-      const type = offered.find((t) => !used.has(t)) || offered[0];
-      return { ...d, conditions: [...d.conditions, newCondition(type)] };
-    });
-  const changeType = (i, type) => setCond(i, newCondition(type));
+  const addCond = (c, at = draft.conditions.length) =>
+    setDraft((d) => ({
+      ...d,
+      conditions: [...d.conditions.slice(0, at), c, ...d.conditions.slice(at)],
+    }));
+  const full = draft.conditions.length >= MAX_CONDITIONS;
+  const used = new Set(draft.conditions.map((c) => c.type));
+
+  const startOver = () => {
+    setDraft(draftFrom(opened && !copying ? opened : null));
+    setError(null);
+  };
+  const duplicate = () => {
+    setDraft((d) => ({ ...d, label: `${d.label} Copy`.slice(0, 80) }));
+    setCopying(true);
+    setConfirmDelete(false);
+  };
 
   const runPreview = async () => {
     if (!check.ok) return;
-    setPreview((p) => ({ ...p, status: 'loading', error: null }));
+    const id = (asked.current += 1);
+    setPreview({ ...IDLE, status: 'loading' });
     try {
       const out = await smart.preview(check.rule);
+      if (id !== asked.current) return;
       setPreview({
         status: 'ready',
         matches: out.matches || [],
@@ -633,221 +725,256 @@ export function SmartWatchlistDialog({ open, rule, smart, onClose, onSaved }) {
         error: null,
       });
     } catch (e) {
-      setPreview({ status: 'error', matches: [], candidates: 0, error: e.message });
+      if (id === asked.current) setPreview({ ...IDLE, status: 'error', error: e.message });
     }
   };
 
-  const save = async () => {
+  /* `how`: 'run' saves it on, 'pause' saves it off. An edit keeps the state the rule has. */
+  const save = async (how) => {
     if (!check.ok) {
       setError(check.error);
       return;
     }
-    if (!draft.label.trim()) {
-      setError('Give the smart watchlist a name.');
-      return;
-    }
-    setSaving(true);
+    const label = listTitle(draft.label) || suggestName(draft);
+    setSaving(how);
     setError(null);
     try {
       const out = rule
-        ? await smart.update(rule.id, {
-            label: draft.label.trim(),
-            rule: { ...check.rule, enabled: rule.enabled },
-          })
-        : await smart.create(draft.label.trim(), check.rule);
+        ? await smart.update(rule.id, { label, rule: { ...check.rule, enabled: rule.enabled } })
+        : await smart.create(label, { ...check.rule, enabled: how !== 'pause' });
       onSaved(out, !rule);
     } catch (e) {
       setError(e.message);
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   };
 
   const remove = async () => {
-    setSaving(true);
+    setSaving('off');
     try {
       await smart.remove(rule.id);
       onSaved({ removed: true }, false);
     } catch (e) {
       setError(e.message);
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   };
 
   const templates = TEMPLATES[draft.asset_class] || [];
+  const isTemplate = (t) =>
+    t.match === draft.match && JSON.stringify(t.conditions) === JSON.stringify(draft.conditions);
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      size="720px"
+      size="980px"
       className="wlm-rule"
-      title={rule ? 'Edit smart rule' : 'Create smart rule'}
+      title={rule ? 'Edit smart rule' : copying ? 'Duplicate smart rule' : 'Create smart rule'}
       footer={
         <>
-          {rule ? (
-            confirmDelete ? (
-              <span className="wlm-rule__off">
+          <span className="wlm-rule__aside">
+            {rule && confirmDelete ? (
+              <>
                 <span>Keep the list, stop auto-adding?</span>
                 <button
                   type="button"
                   className="wlm-btn wlm-btn--sm wlm-btn--danger"
-                  disabled={saving}
+                  disabled={Boolean(saving)}
                   onClick={remove}
                 >
                   Turn off
                 </button>
-              </span>
+                <ActionButton size="sm" onClick={() => setConfirmDelete(false)}>
+                  Keep it
+                </ActionButton>
+              </>
             ) : (
-              <button
-                type="button"
-                className="wlm-btn wlm-btn--sm wlm-rule__off"
-                onClick={() => setConfirmDelete(true)}
-              >
-                Make it a regular list
-              </button>
-            )
-          ) : null}
+              <>
+                <ActionButton size="sm" icon="bi-arrow-counterclockwise" onClick={startOver}>
+                  {rule ? 'Undo changes' : 'Start over'}
+                </ActionButton>
+                {rule ? (
+                  <>
+                    <ActionButton size="sm" icon="bi-copy" onClick={duplicate}>
+                      Duplicate rule
+                    </ActionButton>
+                    <ActionButton
+                      size="sm"
+                      icon="bi-lightning-charge"
+                      onClick={() => setConfirmDelete(true)}
+                    >
+                      Make it a regular list
+                    </ActionButton>
+                  </>
+                ) : null}
+              </>
+            )}
+          </span>
           <ActionButton onClick={onClose}>Cancel</ActionButton>
-          <ActionButton variant="primary" loading={saving} disabled={!check.ok} onClick={save}>
+          {rule ? null : (
+            <ActionButton
+              icon="bi-pause"
+              loading={saving === 'pause'}
+              disabled={!check.ok || Boolean(saving)}
+              onClick={() => save('pause')}
+            >
+              Save as paused
+            </ActionButton>
+          )}
+          <ActionButton
+            variant="primary"
+            icon={rule ? undefined : 'bi-play-fill'}
+            loading={saving === 'run'}
+            disabled={!check.ok || Boolean(saving)}
+            onClick={() => save('run')}
+          >
             {rule ? 'Save changes' : 'Create and run'}
           </ActionButton>
         </>
       }
     >
-      <section className="wlm-rule__part">
-        <label className="wlm-field">
-          <span className="wlm-field__label">Name</span>
-          <input
-            className="ds-input"
-            maxLength={80}
-            value={draft.label}
-            placeholder="For example, Momentum tech"
-            onChange={(e) => setDraft((d) => ({ ...d, label: e.target.value }))}
-          />
-        </label>
-        <fieldset className="wlm-choices">
-          <legend className="wlm-field__label">What to watch</legend>
-          <div className="wlm-rule__classes">
-            {ASSET_CLASSES.map((c) => (
-              <button
-                key={c.type}
-                type="button"
-                className="wlm-rule__class"
-                aria-pressed={draft.asset_class === c.type}
-                disabled={!!rule && draft.asset_class !== c.type}
-                onClick={() => setClass(c.type)}
-              >
-                <i className={`bi ${c.icon}`} aria-hidden="true" />
-                {c.label}
-              </button>
-            ))}
-          </div>
-          {rule ? (
-            <span className="wlm-xs wlm-muted">The kind of asset is fixed once a rule exists.</span>
-          ) : null}
-        </fieldset>
-        {!rule && templates.length ? (
+      <div className="wlm-rule__build">
+        <section className="wlm-rule__part">
           <fieldset className="wlm-choices">
-            <legend className="wlm-field__label">Start from a template (optional)</legend>
+            <legend>What to watch</legend>
+            <div className="wlm-rule__classes">
+              {ASSET_CLASSES.map((c) => (
+                <button
+                  key={c.type}
+                  type="button"
+                  className="wlm-rule__class"
+                  aria-pressed={draft.asset_class === c.type}
+                  disabled={!!rule && draft.asset_class !== c.type}
+                  onClick={() => (draft.asset_class === c.type ? null : setClass(c.type))}
+                >
+                  <i className={`bi ${c.icon}`} aria-hidden="true" />
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            {rule ? (
+              <span className="wlm-xs wlm-muted">
+                The kind of asset is fixed once a rule exists. Duplicate the rule to change it.
+              </span>
+            ) : null}
+          </fieldset>
+          <fieldset className="wlm-choices">
+            <legend>Start from a template</legend>
             <div className="wlm-choices__row">
               {templates.map((t) => (
                 <ActionButton
                   key={t.label}
                   size="sm"
-                  onClick={() =>
-                    setDraft((d) => ({
-                      ...d,
-                      match: t.match,
-                      conditions: t.conditions,
-                      label: d.label || t.label,
-                    }))
-                  }
+                  aria-pressed={isTemplate(t)}
+                  onClick={() => patch({ match: t.match, conditions: t.conditions })}
                 >
                   {t.label}
                 </ActionButton>
               ))}
             </div>
           </fieldset>
-        ) : null}
-      </section>
+        </section>
 
-      <section className="wlm-rule__part" aria-labelledby="wlm-rule-conds">
-        <div className="wlm-rule__head">
-          <h3 id="wlm-rule-conds">Conditions</h3>
-          <Segmented
-            words
-            label="Add an asset when"
-            value={draft.match}
-            onChange={(match) => setDraft((d) => ({ ...d, match }))}
-            options={[
-              { value: 'all', label: 'All must match' },
-              { value: 'any', label: 'Any can match' },
-            ]}
-          />
-        </div>
-        <ol className="wlm-rule__conds">
-          {draft.conditions.map((c, i) => (
-            // eslint-disable-next-line react/no-array-index-key
-            <li key={i} className="wlm-cond">
-              <div className="wlm-cond__head">
-                <Select
-                  aria-label={`Condition ${i + 1}`}
-                  value={c.type}
-                  onChange={(e) => changeType(i, e.target.value)}
-                  options={offered.map((t) => ({ value: t, label: CONDITIONS[t].label }))}
-                />
-                <span className="wlm-xs wlm-muted">{describeCondition(c)}</span>
-                <button
-                  type="button"
-                  className="wlm-icon-btn"
-                  aria-label={`Remove condition ${i + 1}`}
-                  disabled={draft.conditions.length <= 1}
-                  onClick={() => removeCond(i)}
-                >
-                  <i className="bi bi-trash3" aria-hidden="true" />
-                </button>
+        <section className="wlm-rule__part" aria-labelledby="wlm-rule-conds">
+          <div className="wlm-rule__head">
+            <h3 id="wlm-rule-conds">Conditions</h3>
+            <Segmented
+              words
+              label="Add an asset when"
+              value={draft.match}
+              onChange={(match) => patch({ match })}
+              options={[
+                { value: 'all', label: 'All must match' },
+                { value: 'any', label: 'Any can match' },
+              ]}
+            />
+          </div>
+          <ol className="wlm-rule__conds">
+            {draft.conditions.map((c, i) => (
+              // eslint-disable-next-line react/no-array-index-key
+              <li key={i} className="wlm-cond">
+                <div className="wlm-cond__head">
+                  <span className="wlm-cond__join">
+                    {i === 0 ? 'When' : draft.match === 'any' ? 'Or' : 'And'}
+                  </span>
+                  <Select
+                    aria-label={`Condition ${i + 1}`}
+                    value={c.type}
+                    onChange={(e) => setCond(i, newCondition(e.target.value))}
+                    options={offered.map((t) => ({ value: t, label: CONDITIONS[t].label }))}
+                  />
+                  <span className="wlm-cond__tools">
+                    <button
+                      type="button"
+                      className="wlm-icon-btn"
+                      aria-label={`Duplicate condition ${i + 1}`}
+                      title="Duplicate"
+                      disabled={full}
+                      onClick={() => addCond(c, i + 1)}
+                    >
+                      <i className="bi bi-copy" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="wlm-icon-btn"
+                      aria-label={`Remove condition ${i + 1}`}
+                      title="Remove"
+                      disabled={draft.conditions.length <= 1}
+                      onClick={() => removeCond(i)}
+                    >
+                      <i className="bi bi-trash3" aria-hidden="true" />
+                    </button>
+                  </span>
+                </div>
+                <div className="wlm-cond__body">
+                  <ConditionEditor c={c} onChange={(next) => setCond(i, next)} />
+                </div>
+              </li>
+            ))}
+          </ol>
+          {full ? (
+            <p className="wlm-rule__note">A rule holds up to {MAX_CONDITIONS} conditions.</p>
+          ) : (
+            <fieldset className="wlm-choices">
+              <legend>Add a condition</legend>
+              <div className="wlm-choices__row">
+                {/* The kinds not in use yet; once all are, every kind again. */}
+                {(offered.every((t) => used.has(t))
+                  ? offered
+                  : offered.filter((t) => !used.has(t))
+                ).map((t) => (
+                  <ActionButton
+                    key={t}
+                    size="sm"
+                    icon="bi-plus-lg"
+                    onClick={() => addCond(newCondition(t))}
+                  >
+                    {CONDITIONS[t].label}
+                  </ActionButton>
+                ))}
               </div>
-              <div className="wlm-cond__body">
-                <ConditionEditor c={c} onChange={(next) => setCond(i, next)} />
-              </div>
-            </li>
-          ))}
-        </ol>
-        {draft.conditions.length < MAX_CONDITIONS ? (
-          <ActionButton size="sm" icon="bi-plus-lg" className="wlm-rule__add" onClick={addCond}>
-            Add condition
-          </ActionButton>
-        ) : null}
-      </section>
+            </fieldset>
+          )}
+        </section>
+      </div>
 
-      <section className="wlm-rule__part" aria-labelledby="wlm-rule-limits">
-        <h3 id="wlm-rule-limits">Limits and alerts</h3>
-        <div className="wlm-rule__limits">
-          <NumField
-            label="Keep at most"
-            step="1"
-            min="1"
-            suffix="items"
-            value={draft.max_items}
-            onChange={(v) =>
-              setDraft((d) => ({ ...d, max_items: Math.min(MAX_ITEMS_CAP, Math.max(1, v || 1)) }))
-            }
-          />
-          <Checkbox
-            label="Notify me when something is added"
-            checked={draft.notify}
-            onChange={(e) => setDraft((d) => ({ ...d, notify: e.target.checked }))}
-          />
-        </div>
-      </section>
-
-      <section className="wlm-rule__part" aria-labelledby="wlm-rule-preview">
-        <div className="wlm-rule__head">
-          <h3 id="wlm-rule-preview">Preview</h3>
+      <div className="wlm-rule__read">
+        <section className="wlm-rule__part" aria-labelledby="wlm-rule-sum">
+          <h3 id="wlm-rule-sum">Your rule</h3>
+          {check.ok ? (
+            <p className="wlm-rule__sentence">
+              Ezana checks {SUBJECTS[draft.asset_class]} every hour and adds the ones that match:{' '}
+              <strong>{describeRule(check.rule)}</strong>.
+            </p>
+          ) : (
+            <p className="wlm-rule__note is-error" role="alert">
+              {check.error}
+            </p>
+          )}
           <ActionButton
-            size="sm"
             icon="bi-eye"
             loading={preview.status === 'loading'}
             disabled={!check.ok}
@@ -855,50 +982,91 @@ export function SmartWatchlistDialog({ open, rule, smart, onClose, onSaved }) {
           >
             See what matches now
           </ActionButton>
-        </div>
-        {!check.ok ? (
-          <p className="wlm-rule__note is-error" role="alert">
-            {check.error}
-          </p>
-        ) : preview.status === 'error' ? (
-          <p className="wlm-rule__note is-error" role="alert">
-            {preview.error}
-          </p>
-        ) : preview.status === 'ready' ? (
-          preview.matches.length === 0 ? (
-            <p className="wlm-rule__note">
-              Nothing matches right now ({preview.candidates} checked). The list fills as conditions
-              are met.
-            </p>
-          ) : (
-            <ul className="wlm-rule__matches">
-              {preview.matches.map((m) => (
-                <li key={`${m.type}:${m.ticker}`}>
-                  <span className="wlm-num wlm-strong">
-                    {m.type === 'politician' ? m.name : m.display}
-                  </span>
-                  <span className="wlm-num">{m.price != null ? fmtUSD(m.price) : null}</span>
-                  <span className={`wlm-num wlm-tone is-${signOf(m.changePct)}`}>
-                    {m.changePct != null ? fmtSignedPct(m.changePct) : null}
-                  </span>
-                  <span className="wlm-muted wlm-ellipsis" title={m.reason}>
-                    {m.reason}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )
-        ) : (
-          <p className="wlm-rule__note">
-            Up to 10 new matches are added per run. Runs happen hourly.
-          </p>
-        )}
-        {error ? (
-          <Alert tone="error" className="wlm-rule__error">
-            {error}
-          </Alert>
-        ) : null}
-      </section>
+          <div aria-live="polite">
+            {preview.status === 'error' ? (
+              <p className="wlm-rule__note is-error">{preview.error}</p>
+            ) : preview.status === 'ready' ? (
+              preview.matches.length === 0 ? (
+                <p className="wlm-rule__note">
+                  Nothing matches right now ({preview.candidates} checked). The list fills as
+                  conditions are met.
+                </p>
+              ) : (
+                <ul className="wlm-rule__matches">
+                  {preview.matches.map((m) => (
+                    <li key={`${m.type}:${m.ticker}`}>
+                      <span className="wlm-num wlm-strong">
+                        {m.type === 'politician' ? m.name : m.display}
+                      </span>
+                      <span className="wlm-num">{m.price != null ? fmtUSD(m.price) : null}</span>
+                      <span className={`wlm-num wlm-tone is-${signOf(m.changePct)}`}>
+                        {m.changePct != null ? fmtSignedPct(m.changePct) : null}
+                      </span>
+                      <span className="wlm-muted wlm-ellipsis" title={m.reason}>
+                        {m.reason}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )
+            ) : (
+              <p className="wlm-rule__note">Up to 10 new matches are added each time it runs.</p>
+            )}
+          </div>
+        </section>
+
+        <section className="wlm-rule__part" aria-labelledby="wlm-rule-limits">
+          <h3 id="wlm-rule-limits">Limits and alerts</h3>
+          <div className="wlm-rule__limits">
+            <NumField
+              label="Keep at most"
+              step="1"
+              min="1"
+              suffix="items"
+              value={draft.max_items}
+              onChange={(v) => patch({ max_items: Math.min(MAX_ITEMS_CAP, Math.max(1, v || 1)) })}
+            />
+            <Presets
+              label="Quick picks"
+              options={LIMITS.map((value) => ({ label: String(value), value }))}
+              isOn={(o) => draft.max_items === o.value}
+              onPick={(o) => patch({ max_items: o.value })}
+            />
+          </div>
+          <Checkbox
+            label="Notify me when something is added"
+            checked={draft.notify}
+            onChange={(e) => patch({ notify: e.target.checked })}
+          />
+        </section>
+
+        <section className="wlm-rule__part">
+          <div className="wlm-rule__name">
+            <label className="wlm-field">
+              <span className="wlm-field__label">Watchlist name</span>
+              <input
+                className="ds-input"
+                maxLength={80}
+                value={draft.label}
+                placeholder={check.ok ? suggestName(draft) : 'For example, Momentum Tech'}
+                onChange={(e) => patch({ label: e.target.value })}
+              />
+            </label>
+            <ActionButton
+              icon="bi-magic"
+              disabled={!check.ok}
+              onClick={() => patch({ label: suggestName(draft) })}
+            >
+              Suggest
+            </ActionButton>
+          </div>
+          {error ? (
+            <Alert tone="error" className="wlm-rule__error">
+              {error}
+            </Alert>
+          ) : null}
+        </section>
+      </div>
     </Modal>
   );
 }

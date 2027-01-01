@@ -16,7 +16,7 @@ import {
   COMMODITY_TABLE_TABS,
 } from '@/lib/alternative-markets-mock';
 
-import { ActionButton } from '@/components/ds';
+import { useAddToWatchlist } from '@/components/watchlist/add/AddToWatchlist';
 import { cx, k } from '@/components/dashboard/kit';
 import { MarqueeTicker } from './MarqueeTicker';
 import { AmPageHeader } from './AmPageHeader';
@@ -43,6 +43,7 @@ import {
   enrichPricesRow,
   onchainRows,
   sectorGroups,
+  watchlistAsset,
 } from './am2-mappers';
 
 import '@/app/(dashboard)/alternative-markets/am2.css';
@@ -67,7 +68,8 @@ const CouncilChartActions = dynamic(
 
 /*
  * Every market figure on this page is fixed illustrative data built into the
- * app; nothing claims to be live or delayed. Council members (once their
+ * app; nothing claims to be live or delayed. The footer, the chart and the tables
+ * say so (the line under the overview went on Jan 1 2027). Council members (once their
  * membership is known) also see two council bands and chart actions; the
  * page is otherwise the same for everyone.
  */
@@ -95,8 +97,13 @@ export function AmPage() {
   const overview = useMemo(() => {
     const headline = stats.map(enrichHeadlineMetric);
     const named = new Set(headline.map((h) => h.label.toLowerCase()));
+    /* The table's row behind a headline figure: by name, or by the symbol it names ("Oil (WTI)"). */
+    const rowOf = (label) =>
+      pricesRows.find(
+        (r) => r.name.toLowerCase() === label.toLowerCase() || label.includes(`(${r.ticker})`),
+      ) || null;
     return [
-      ...headline,
+      ...headline.map((h) => ({ ...h, row: rowOf(h.label) })),
       ...pricesRows
         .filter((r) => !named.has(r.name.toLowerCase()))
         .map((r) => ({
@@ -107,6 +114,7 @@ export function AmPage() {
           positive: r.positive,
           sparkline: r.sparkline,
           mood: null,
+          row: r,
         })),
     ];
   }, [stats, pricesRows]);
@@ -174,34 +182,9 @@ export function AmPage() {
     }));
   }, [isCrypto]);
 
-  const handleExport = () => {
-    const rows = pricesRows.map((r) => ({
-      rank: r.rank,
-      asset: r.name,
-      price: r.price,
-      '24h_pct': r.chg24h,
-      '7d_pct': r.chg7d == null ? 'N/A' : r.chg7d,
-      mcap: r.mcap,
-    }));
-    // Quote + escape every cell (asset names can contain commas) and
-    // neutralize spreadsheet formula injection.
-    const esc = (v) => {
-      let s = String(v ?? '');
-      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    const csv = [
-      Object.keys(rows[0] || {}).join(','),
-      ...rows.map((r) => Object.values(r).map(esc).join(',')),
-    ].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `alternative-markets-${assetClass}-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  /* The star beside an asset's name. Sample figures are never saved: only which asset it is. */
+  const star = useAddToWatchlist();
+  const starOf = (row) => star.starFor(watchlistAsset(row, isCrypto));
 
   const pick = (r) => setPicked(r.ticker);
 
@@ -217,21 +200,8 @@ export function AmPage() {
             assetClass={assetClass}
             options={overview}
             defaults={stats.map((m) => m.id)}
+            starOf={starOf}
           />
-          <div className="am2-disclosure">
-            <p className={k.note} role="note">
-              <i className="bi bi-info-circle" aria-hidden="true" /> Illustrative market data. These
-              are not live prices or verified market activity.
-            </p>
-            <div className={k.pageActions}>
-              <ActionButton size="sm" icon="bi-download" onClick={handleExport}>
-                Export
-              </ActionButton>
-              <ActionButton size="sm" icon="bi-star" href="/watchlist">
-                Watchlist
-              </ActionButton>
-            </div>
-          </div>
         </div>
 
         {councilReady && (
@@ -254,6 +224,7 @@ export function AmPage() {
               rows={chartRows}
               assets={pricesRows}
               onAssetSelect={setPicked}
+              star={starOf(selectedRow)}
               actions={
                 councilReady ? (
                   <CouncilChartActions
@@ -281,6 +252,7 @@ export function AmPage() {
               total={pricesRows.length}
               selected={selectedRow?.ticker}
               onRowClick={pick}
+              starOf={starOf}
             />
           </div>
         </div>
@@ -295,6 +267,7 @@ export function AmPage() {
             tabs={isCrypto ? CRYPTO_TABLE_TABS : COMMODITY_TABLE_TABS}
             selected={selectedRow?.ticker}
             onRowClick={pick}
+            starOf={starOf}
           />
           <div className={cx('am2-side', !isCrypto && 'am2-side--stack')}>
             {isCrypto ? (
@@ -316,6 +289,7 @@ export function AmPage() {
 
         <AmPageFooter />
       </div>
+      {star.dialog}
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { AmSpark } from './AmSpark';
 
 const PAGE = 10;
 
-export function AmPricesTable({ rows, title, tabs, selected, onRowClick }) {
+export function AmPricesTable({ rows, title, tabs, selected, onRowClick, starOf }) {
   const filters = useMemo(() => tabs.map((t) => ({ value: t.id, label: t.label })), [tabs]);
   const [tab, setTab] = useState('all');
   const [sort, setSort] = useState(null); // null | 'desc' | 'asc'
@@ -96,20 +96,23 @@ export function AmPricesTable({ rows, title, tabs, selected, onRowClick }) {
               >
                 <TD className="am2-rank">{row.rank}</TD>
                 <TD>
-                  <button
-                    type="button"
-                    className="am2-asset"
-                    aria-pressed={selected === row.ticker}
-                    aria-label={`Show ${row.name} in the chart`}
-                  >
-                    <span className="am2-tile" aria-hidden="true">
-                      {row.ticker.slice(0, 3)}
-                    </span>
-                    <span className="am2-pick-name">{row.name}</span>
-                    {row.name.toUpperCase() === row.ticker ? null : (
-                      <span className="am2-asset-sym">{row.ticker}</span>
-                    )}
-                  </button>
+                  <span className="am2-named">
+                    <button
+                      type="button"
+                      className="am2-asset"
+                      aria-pressed={selected === row.ticker}
+                      aria-label={`Show ${row.name} in the chart`}
+                    >
+                      <span className="am2-tile" aria-hidden="true">
+                        {row.ticker.slice(0, 3)}
+                      </span>
+                      <span className="am2-pick-name">{row.name}</span>
+                      {row.name.toUpperCase() === row.ticker ? null : (
+                        <span className="am2-asset-sym">{row.ticker}</span>
+                      )}
+                    </button>
+                    {starOf?.(row)}
+                  </span>
                 </TD>
                 <TD numeric className={k.strong}>
                   {row.price}

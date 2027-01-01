@@ -381,7 +381,7 @@ body.light-mode .lh-gem {
 @media (min-width: 1200px) {
   /* A band across the page (beginner, council) parts the two halves, so it keeps plain rows. */
   .lh-layout.lh-layout:not(:has(> :is(.lh-beginner, .lcc-band))) {
-    grid-template-rows: auto auto minmax(196px, auto) 1fr auto;
+    grid-template-rows: auto auto minmax(178px, auto) 1fr auto;
 
     > .lh-tracks {
       grid-row: 3;
@@ -397,7 +397,7 @@ body.light-mode .lh-gem {
     }
   }
   .lh-path {
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto 1fr;
   }
   .lh-rating:not(:has(.lh-tier [aria-expanded='true'])) {
     height: 0;
@@ -410,9 +410,9 @@ body.light-mode .lh-gem {
     grid-template-rows: auto 84px auto 1fr auto;
   }
   .lh-rating__plot {
-    flex: 1 1 150px;
+    flex: 1 1 130px;
     height: auto;
-    min-height: 150px;
+    min-height: 130px;
   }
 }
 .lh-strip {
@@ -481,13 +481,6 @@ body.light-mode .lh-gem {
   color: var(--emerald-text);
   text-decoration: underline;
 }
-.lh-sample {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-}
-
 /* ── Your tracks ────────────────────────────────────────── */
 .lh-tracks__list,
 .lh-courses,
@@ -627,11 +620,11 @@ body.light-mode .lh-gem {
 
 /* ── Active path ────────────────────────────────────────── */
 .lh-hero {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  /* The two columns of the page above it: the track on the left, its levels on the right. */
+  display: grid;
+  grid-template-columns: minmax(0, 36fr) minmax(0, 37fr);
   gap: 24px;
-  padding: 0;
+  align-items: start;
 }
 .lh-hero__txt {
   flex: 1;
@@ -669,31 +662,22 @@ body.light-mode .lh-gem {
 .lh-hero__done .lh-bar {
   flex: 0 1 240px;
 }
-.lh-hero__icon {
-  flex: none;
-  color: var(--emerald-text);
-  font-size: 48px;
-  line-height: 1;
-  opacity: 0.55;
-}
+/* The levels read like the tracks above them and stand under them, on the same left edge. */
 .lh-levels {
-  margin-block: -8px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.lh-levels > div {
-  flex-wrap: nowrap;
-  gap: 8px;
+.lh-levels .lh-gem {
+  width: 12px;
+  height: 12px;
+  margin: 4px 0 4px 3px;
 }
-.lh-levels button {
-  flex: none;
-}
-.lh-levels__n {
-  margin-left: 6px;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
+.lh-levels .lh-track__name {
+  min-height: 0;
 }
 
 /* ── Course list ────────────────────────────────────────── */
@@ -778,6 +762,12 @@ body.light-mode .lh-gem {
 /* Narrow centre column (small laptops with two side columns, phones): duration and reward move
    under the title, and the row keeps its status and its action. */
 @container lh-centre (max-width: 619px) {
+  .lh-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lh-levels {
+    gap: 12px;
+  }
   .lh-course__link {
     grid-template-areas:
       'mark txt txt status'
@@ -1067,6 +1057,17 @@ body.light-mode .lh-gem {
     align-self: start;
   }
 }
+@media (min-width: 960px) and (max-width: 1199px) {
+  /* No band parts the page: your progress follows the quest instead of waiting for the tracks. */
+  .lh-layout.lh-layout:not(:has(> :is(.lh-beginner, .lcc-band))) {
+    > .lh-quest {
+      grid-row: 3;
+    }
+    > .lh-right {
+      grid-row: 4 / span 2;
+    }
+  }
+}
 @media (max-width: 959px) {
   .lh-layout.lh-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -1082,9 +1083,6 @@ body.light-mode .lh-gem {
   .lh-right,
   .lh-path {
     gap: 16px;
-  }
-  .lh-hero__icon {
-    display: none;
   }
   .lh-save {
     width: 44px;

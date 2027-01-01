@@ -3,12 +3,7 @@
  * are always calculated from the active list, class and live quotes; nothing
  * here is sample data. Tested by scripts/check-watchlist-monitor.mjs.
  */
-import {
-  ASSET_CLASSES,
-  CLASS_BY_ID,
-  classIdOfType,
-  displayTicker,
-} from '@/lib/watchlist/asset-classes';
+import { CLASS_BY_ID, classIdOfType, displayTicker } from '@/lib/watchlist/asset-classes';
 
 const LOCALE = 'en-US';
 export const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -91,12 +86,11 @@ export function itemsForClass(list, classId, quotes = {}) {
     });
 }
 
-/** Count of items per class in a list, for the tabs. */
-export function classCounts(list) {
-  const out = Object.fromEntries(ASSET_CLASSES.map((c) => [c.id, 0]));
-  for (const i of list?.stocks || []) out[classIdOfType(i.type)] += 1;
-  return out;
-}
+/** Starred rows first, each group keeping the order it came in. */
+export const starredFirst = (items) => [
+  ...(items || []).filter((i) => i.starredAt),
+  ...(items || []).filter((i) => !i.starredAt),
+];
 
 /* ------------------------------------------------------------------ */
 /* Insights                                                            */

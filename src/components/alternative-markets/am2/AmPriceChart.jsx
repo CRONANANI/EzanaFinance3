@@ -34,6 +34,7 @@ export function AmPriceChart({
   rows,
   assets = [],
   onAssetSelect,
+  star = null,
   actions = null,
 }) {
   return (
@@ -57,6 +58,7 @@ export function AmPriceChart({
             value={assetTicker}
             onChange={onAssetSelect}
           />
+          {star}
         </>
       }
     >

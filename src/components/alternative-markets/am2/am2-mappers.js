@@ -5,6 +5,29 @@
  * they are never derived or invented.
  */
 
+/* A commodity row's ticker is the page's own; a watchlist stores the futures symbol. */
+const FUTURES = {
+  WTI: 'CL=F',
+  NATGAS: 'NG=F',
+  BRENT: 'BZ=F',
+  RBOB: 'RB=F',
+  GOLD: 'GC=F',
+  SILVER: 'SI=F',
+  COPPER: 'HG=F',
+  PLAT: 'PL=F',
+  WHEAT: 'ZW=F',
+  CORN: 'ZC=F',
+  SOY: 'ZS=F',
+  COFFEE: 'KC=F',
+};
+
+/** A row as a watchlist item, or null when a watchlist has no symbol for it. */
+export function watchlistAsset(row, isCrypto) {
+  if (isCrypto) return { type: 'crypto', ticker: `${row.ticker}USD`, name: row.name };
+  const ticker = FUTURES[row.ticker];
+  return ticker ? { type: 'commodity', ticker, name: row.name } : null;
+}
+
 export function synthesizeSparkline(currentPriceStr, deltaPct, n = 24) {
   const current = parseFloat(String(currentPriceStr).replace(/[$,]/g, '')) || 100;
   const start = current / (1 + deltaPct / 100);

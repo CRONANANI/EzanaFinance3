@@ -1,0 +1,115 @@
+/* The star beside an asset's name and the dialog it opens (AddToWatchlist.jsx). The dialog stands
+   outside the page root, so it uses no --db-* value. Tokens only. */
+.star {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.star:hover {
+  color: var(--text-primary);
+}
+.star.on {
+  color: var(--gold);
+}
+.star:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.body {
+  display: grid;
+  gap: 16px;
+}
+.choices {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+}
+.choices > legend {
+  margin-bottom: 8px;
+}
+.atwChoice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.atwChoice input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--emerald);
+}
+.atwChoice:focus-within {
+  border-color: var(--border-focus);
+}
+.chosen {
+  border-color: color-mix(in srgb, var(--emerald) 45%, transparent);
+  background: color-mix(in srgb, var(--emerald) 8%, transparent);
+}
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tag {
+  color: var(--emerald-text);
+  font-size: 12px;
+}
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.held {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.held i {
+  color: var(--gold);
+}
+.error {
+  margin: 0;
+  color: var(--negative);
+  font-size: 13px;
+}
+@media (max-width: 767px) {
+  .star {
+    width: 44px;
+    height: 44px;
+  }
+}

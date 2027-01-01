@@ -85,3 +85,35 @@ test('every empty search field shows the blinking line (Dec 30, 2026)', () => {
   assert.match(css, /input\[data-search-caret\]/);
   assert.match(css, /@keyframes ds-search-caret/);
 });
+
+test('no line under the top bar, for members, councils or partners (Jan 1, 2027)', () => {
+  const files = [
+    'src/components/Layout/nav-sonar-dark.css',
+    'src/app/(dashboard)/partner.css',
+    'src/app/(dashboard)/layout.css',
+    'src/app/partner-light-mode.css',
+    'src/app/light-mode.css',
+  ];
+  for (const f of files) {
+    const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      /* The bar itself, not what stands in it: the last part of the selector. */
+      const last = selector
+        .trim()
+        .split(/\s+(?![^()]*\))/)
+        .pop();
+      if (!/\.(main|partner)-nav(?![\w-])|main-nav--sonar|#partnerNav/.test(last)) continue;
+      assert.doesNotMatch(
+        body,
+        /border(-bottom)?(-color)?:\s*(?!0|none)\S|box-shadow:\s*(?!none)\S/,
+        `${f}: ${selector.trim()}`,
+      );
+    }
+  }
+  assert.match(read(files[0]), /border-bottom: 0 !important;/);
+});
+
+test('Sonar in the logo menu wears the ibex face of the corner assistant (Jan 1, 2027)', () => {
+  const dial = read('src/components/Layout/NavDial.jsx');
+  assert.match(dial, /item\.variant === 'sonar' \? \(\s*<SonarMark/);
+});

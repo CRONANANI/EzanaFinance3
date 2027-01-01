@@ -44,20 +44,13 @@
   outline-offset: 2px;
 }
 
-/* ── Ticker, overview and the page's disclosure, one tight block ─── */
+/* ── Ticker and overview, one tight block close above the chart ─── */
 .am2-context {
   display: grid;
   gap: 0;
   min-width: 0;
-}
-.am2-disclosure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-  padding-top: 8px;
-  border-top: 1px solid var(--db-rule);
+  margin-bottom: -20px;
+  border-bottom: 1px solid var(--db-rule);
 }
 .am2-marquee {
   overflow: hidden;
@@ -119,6 +112,14 @@
 .am2-overview .am2-spark {
   grid-row: 1 / span 2;
   grid-column: 2;
+}
+/* A name and its star. */
+.am2-overview-name,
+.am2-named {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 .am2-overview-pick {
   min-width: 0;
@@ -261,7 +262,8 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.am2-pick button,
+/* Not the star: it brings its own box. */
+.am2-pick button[aria-pressed],
 .am2-sort {
   padding: 0;
   border: 0;

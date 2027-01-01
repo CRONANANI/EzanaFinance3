@@ -5,7 +5,12 @@
  * Tested by scripts/check-watchlist-monitor.mjs.
  */
 import { ASSET_CLASSES, classIdOfType } from '@/lib/watchlist/asset-classes';
-import { BIG_MOVE_PCT, itemsForClass, writeUrlState } from '@/lib/watchlist/watchlist-view';
+import {
+  BIG_MOVE_PCT,
+  itemsForClass,
+  starredFirst,
+  writeUrlState,
+} from '@/lib/watchlist/watchlist-view';
 
 export const BOARD_SIZE = 6;
 
@@ -21,18 +26,18 @@ export const BOARD_FILTERS = [
 /* The names are ones the New watchlist dialog can suggest companies for; the others open it on
    the right kind of asset. */
 export const SUGGESTED_LISTS = [
-  { label: 'AI leaders', kind: 'stock' },
-  { label: 'Congress trades', kind: 'politician' },
-  { label: 'Major crypto', kind: 'crypto' },
-  { label: 'Precious metals', kind: 'commodity' },
-  { label: 'Treasury bonds', kind: 'bond_etf' },
-  { label: 'Dividend income', kind: 'stock' },
+  { label: 'AI Leaders', kind: 'stock' },
+  { label: 'Congress Trades', kind: 'politician' },
+  { label: 'Major Crypto', kind: 'crypto' },
+  { label: 'Precious Metals', kind: 'commodity' },
+  { label: 'Treasury Bonds', kind: 'bond_etf' },
+  { label: 'Dividend Income', kind: 'stock' },
   { label: 'Semiconductors', kind: 'stock' },
   { label: 'Defense', kind: 'stock' },
   { label: 'Healthcare', kind: 'stock' },
-  { label: 'Big tech', kind: 'stock' },
-  { label: 'Corporate bonds', kind: 'bond_etf' },
-  { label: 'Energy commodities', kind: 'commodity' },
+  { label: 'Big Tech', kind: 'stock' },
+  { label: 'Corporate Bonds', kind: 'bond_etf' },
+  { label: 'Energy Commodities', kind: 'commodity' },
 ];
 
 const isClass = (id) => ASSET_CLASSES.some((c) => c.id === id);
@@ -43,8 +48,7 @@ const nameKey = (label) =>
 
 /** Every row of a list, of every class, with quotes merged in and starred rows first. */
 function rowsOf(list, quotes) {
-  const rows = ASSET_CLASSES.flatMap((c) => itemsForClass(list, c.id, quotes));
-  return [...rows.filter((r) => r.starredAt), ...rows.filter((r) => !r.starredAt)];
+  return starredFirst(ASSET_CLASSES.flatMap((c) => itemsForClass(list, c.id, quotes)));
 }
 
 /** The lists a filter keeps, in the member's order: [{ list, rows, smart }]. */

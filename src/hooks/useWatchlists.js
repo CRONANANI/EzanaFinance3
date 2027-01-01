@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { supabase } from '@/lib/supabase-browser';
+import { listTitle } from '@/lib/watchlist/list-title';
 
 /**
  * Fetches and mutates the authenticated user's watchlists from the server.
@@ -117,7 +118,13 @@ export function useWatchlists() {
           },
           { force },
         );
-        setWatchlists(Array.isArray(data?.watchlists) ? data.watchlists : []);
+        /* Every screen shows a list's name with its words capitalized (Jan 1 2027). */
+        setWatchlists(
+          (Array.isArray(data?.watchlists) ? data.watchlists : []).map((l) => ({
+            ...l,
+            label: listTitle(l.label),
+          })),
+        );
       } catch (e) {
         console.error('[useWatchlists] refresh error:', e?.message);
         setError(e?.message || 'Failed to load watchlists');
@@ -257,13 +264,16 @@ export function useWatchlists() {
       try {
         const res = await authedFetch('/api/watchlists', {
           method: 'POST',
-          body: JSON.stringify({ label: label.trim() }),
+          body: JSON.stringify({ label: listTitle(label) }),
         });
         if (!res.ok) throw await readServerError(res);
         const data = await res.json();
         const newList = data.watchlist;
         if (!newList) throw new Error('No list returned');
-        setWatchlists((prev) => [...prev, { ...newList, stocks: [] }]);
+        setWatchlists((prev) => [
+          ...prev,
+          { ...newList, label: listTitle(newList.label), stocks: [] },
+        ]);
         return { ok: true, listId: newList.id };
       } catch (e) {
         console.error('[useWatchlists] createList error:', e?.message);
@@ -279,12 +289,12 @@ export function useWatchlists() {
       if (!listId || !label?.trim()) return { ok: false, reason: 'invalid' };
       const prevState = watchlists;
       setWatchlists((prev) =>
-        prev.map((l) => (l.id === listId ? { ...l, label: label.trim() } : l)),
+        prev.map((l) => (l.id === listId ? { ...l, label: listTitle(label) } : l)),
       );
       try {
         const res = await authedFetch(`/api/watchlists/${listId}`, {
           method: 'PATCH',
-          body: JSON.stringify({ label: label.trim() }),
+          body: JSON.stringify({ label: listTitle(label) }),
         });
         if (!res.ok) throw await readServerError(res);
         return { ok: true };

@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase-browser';
 import { useAuth } from '@/components/AuthProvider';
+import { listTitle } from '@/lib/watchlist/list-title';
 
 const keyOf = (list) => [...new Set((list || []).filter(Boolean))].sort().join(',');
 
@@ -246,7 +247,7 @@ export function useSmartWatchlists(authedFetch) {
       const d = await call('/api/watchlists/smart');
       setState({
         status: 'ready',
-        rules: d.rules || [],
+        rules: (d.rules || []).map((r) => ({ ...r, label: listTitle(r.label) })),
         events: d.events || [],
         weekCounts: d.weekCounts || {},
         error: null,
