@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
-import { embedViaSupabase, supaEmbedConfigured } from '@/lib/embeddings-gte';
+import { embedPatiently, supaEmbedConfigured } from '@/lib/embeddings-gte';
 import { chunkDocument } from '@/lib/rag/chunker';
 import { cronRoute } from '@/lib/cron/with-cron-lock';
 
@@ -52,7 +52,7 @@ async function embedAll(items) {
       const i = cursor;
       cursor += 1;
       // eslint-disable-next-line no-await-in-loop
-      items[i].embedding = await embedViaSupabase(items[i].text);
+      items[i].embedding = await embedPatiently(items[i].text);
     }
   }
   await Promise.all(Array.from({ length: Math.min(EMBED_CONCURRENCY, items.length) }, worker));

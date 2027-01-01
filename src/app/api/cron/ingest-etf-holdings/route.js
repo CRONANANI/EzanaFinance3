@@ -166,11 +166,16 @@ async function run(request) {
 
   // ── 2. Find each fund's latest filing ───────────────────────────────────
   const toParse = [];
-  for (const f of funds || []) {
+  /* A lookup that got no answer goes once more to the end of the queue. */
+  const queue = [...(funds || [])];
+  const again = new Set();
+  let answered = 0;
+  for (const f of queue) {
     if (outOfTime()) break;
     try {
       // eslint-disable-next-line no-await-in-loop
       const latest = await latestNport(f, methods);
+      answered += 1;
       if (!latest) {
         /* Holdings already stored stay in use with their own date. */
         if (f.latest_accession) {
@@ -199,7 +204,11 @@ async function run(request) {
       if (latest.accessionNo !== f.latest_accession || f.status !== 'ok')
         toParse.push({ fund: f, latest });
     } catch (e) {
-      errors.push(`${f.ticker} lookup: ${e?.message || e}`);
+      if (again.has(f.series_id)) errors.push(`${f.ticker} lookup: ${e?.message || e}`);
+      else {
+        again.add(f.series_id);
+        queue.push(f);
+      }
     }
   }
 
@@ -334,7 +343,9 @@ async function run(request) {
   }
 
   return NextResponse.json({
-    ok: errors.length === 0,
+    /* One fund without an answer keeps what is stored. The run is then partial, not failed. */
+    ok: errors.length === 0 || answered > 0,
+    read: answered,
     funds_by_status: byStatus,
     unresolved_tickers: unresolved,
     lookup_method: methods,

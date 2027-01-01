@@ -125,3 +125,23 @@ test('logger.child carries its fields on every line', async () => {
   assert.equal(lines[0].job, 'x');
   assert.equal(lines[0].n, 1);
 });
+
+test('a batch job asks the embedding function again, and gives up after its last wait', async () => {
+  const { embedPatiently } = await import('../src/lib/embeddings-gte.js');
+  let calls = 0;
+  const after = (n) => async () => ((calls += 1) > n ? [1] : null);
+  assert.deepEqual(await embedPatiently('text', { embed: after(2), waits: [0, 0] }), [1]);
+  assert.equal(calls, 3);
+  calls = 0;
+  assert.equal(await embedPatiently('text', { embed: after(9), waits: [0, 0] }), null);
+  assert.equal(calls, 3);
+  calls = 0;
+  assert.equal(await embedPatiently(' ', { embed: after(9), waits: [0, 0] }), null);
+  assert.equal(calls, 1);
+});
+
+test('one fund lookup without an answer makes the run partial, not failed', () => {
+  const o = cronRunOutcome({ ok: true, read: 45, errors: ['IWM lookup: timeout'] }, 200);
+  assert.equal(o.status, 'partial');
+  assert.equal(o.rows_read, 45);
+});

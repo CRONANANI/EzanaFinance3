@@ -46,3 +46,23 @@ export async function embedViaSupabase(input) {
     return null;
   }
 }
+
+/**
+ * For a job that embeds many texts. Under steady load the function is restarted now and then and the calls it
+ * held get no answer, so each text is tried again after a pause. A reader's request uses embedViaSupabase and
+ * does not wait.
+ */
+export async function embedPatiently(
+  input,
+  { embed = embedViaSupabase, waits = [1000, 3000, 8000] } = {},
+) {
+  for (let i = 0; ; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const v = await embed(input);
+    if (v || i >= waits.length || !String(input || '').trim()) return v;
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((done) => {
+      setTimeout(done, waits[i]);
+    });
+  }
+}
