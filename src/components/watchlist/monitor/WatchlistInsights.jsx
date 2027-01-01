@@ -30,11 +30,12 @@ const LEARN_HREF = '/help-center/user/article/watchlist-guide';
 const tickerOf = (i) => (i.type === 'politician' ? i.name : displayTicker(i.ticker));
 
 /**
- * items    the visible rows (itemsForClass with quotes)
- * classId  the active asset class
+ * items  every priced asset on the list, with its quote. Sectors are counted over its stocks only.
  */
-export function WatchlistSignals({ items, classId }) {
-  const ins = computeInsights(items, classId);
+export function WatchlistSignals({ items }) {
+  const ins = computeInsights(items);
+  const stocks = items.filter((i) => i.type === 'stock');
+  const { sector } = computeInsights(stocks, 'stocks');
   const moves = bigMoves(items);
   const mover = (label, icon, it) => ({
     icon,
@@ -58,15 +59,13 @@ export function WatchlistSignals({ items, classId }) {
         </span>
       ),
     },
-    ...(classId === 'stocks'
+    ...(stocks.length
       ? [
           {
             icon: 'bi-pie-chart',
             label: 'Sector concentration',
-            value: ins.sector ? `${Math.round(ins.sector.pct)}%` : 'N/A',
-            extra: (
-              <span className="wlm-muted">{ins.sector ? ins.sector.name : 'Not on record'}</span>
-            ),
+            value: sector ? `${Math.round(sector.pct)}%` : 'N/A',
+            extra: <span className="wlm-muted">{sector ? sector.name : 'Not on record'}</span>,
           },
         ]
       : []),
@@ -74,7 +73,7 @@ export function WatchlistSignals({ items, classId }) {
   return (
     <Card title="Watchlist signals" tools={<span className={k.note}>Today</span>}>
       {ins.priced === 0 ? (
-        <p className={k.note}>No quotes for this class yet, so there is nothing to compare.</p>
+        <p className={k.note}>No quotes for this list yet, so there is nothing to compare.</p>
       ) : (
         <dl className={cx(k.facts, 'wlm-facts')}>
           {rows.map((r) => (

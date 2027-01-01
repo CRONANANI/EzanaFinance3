@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { EzanaNavLogo } from '@/components/brand/EzanaNavLogo';
+import { SonarMark } from '@/components/sonar/companion/SonarMark';
 import { isBetaLockedRoute } from '@/lib/beta-locked-routes';
 import './nav-dial.css';
 
@@ -364,7 +365,11 @@ export function NavDial({
                 };
                 const body = (
                   <>
-                    <i className={`bi ${item.icon}`} aria-hidden="true" />
+                    {item.variant === 'sonar' ? (
+                      <SonarMark size={30} className="nd-item-mark" />
+                    ) : (
+                      <i className={`bi ${item.icon}`} aria-hidden="true" />
+                    )}
                     <span className="nd-item-label">{item.short || item.title}</span>
                   </>
                 );

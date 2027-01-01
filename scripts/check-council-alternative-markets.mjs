@@ -206,7 +206,17 @@ test('redesign (Dec 27 2026): sample figures stay sample figures', async () => {
   assert.match(chart, /interactive=\{false\}/, 'no dates, tooltip or measuring on a drawn line');
   assert.match(chart, /not price history/);
   const page = read('src/components/alternative-markets/am2/AmPage.jsx');
-  assert.match(page, /not live prices or verified market activity/);
+  /* Jan 1 2027 (owner): the line under the overview, Export and Watchlist are gone. The footer, the
+     chart and the tables still say the figures are illustrative. */
+  assert.doesNotMatch(page, /am2-disclosure|handleExport|href="\/watchlist"/);
+  assert.match(read('src/components/alternative-markets/am2/AmPageFooter.jsx'), /not market data/);
+  assert.match(page, /useAddToWatchlist\(\)/, 'a star beside an asset opens the watchlist dialog');
+  assert.deepEqual(m.watchlistAsset({ ticker: 'GOLD', name: 'Gold' }, false), {
+    type: 'commodity',
+    ticker: 'GC=F',
+    name: 'Gold',
+  });
+  assert.equal(m.watchlistAsset({ ticker: 'BTC', name: 'Bitcoin' }, true).ticker, 'BTCUSD');
   const whales = read('src/components/alternative-markets/am2/AmOnchain.jsx');
   assert.doesNotMatch(whales, /etherscan|blockchain\.com|href=/, 'sample wallets link nowhere');
   assert.doesNotMatch(read('src/components/alternative-markets/am2/AmNews.jsx'), /href=/);

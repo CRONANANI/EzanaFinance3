@@ -272,8 +272,8 @@ function PoliticianDetail({ item, politician }) {
 }
 
 /**
- * The whole list (Dec 31 2026), shown until one of its assets is chosen: the day's average move
- * and the list as one equal-weight line.
+ * The whole list (Dec 31 2026), shown until one of its assets is chosen: its name, the day's
+ * average move and the list as one equal-weight line.
  * items  the list's priced assets with their quotes
  */
 export function ListDetail({ label, items, range, onRange }) {
@@ -283,9 +283,9 @@ export function ListDetail({ label, items, range, onRange }) {
     <section className={cx(k.card, k.chartHost)} aria-labelledby="wlm-detail-h">
       <header className={k.cardHead}>
         <h2 id="wlm-detail-h" className={k.cardTitle}>
-          Watchlist performance
+          {label}
           <InfoTip
-            label="watchlist performance"
+            label={`the performance of ${label}`}
             text="Every asset on the list counts the same, whatever its price. The line is the average of their moves, step by step, from the start of the range. Choose an asset to see it alone."
           />
         </h2>
@@ -327,6 +327,7 @@ export function AssetDetail({
   activeListId = null,
   updatedAt = null,
   onSendToTeam,
+  onShowList = null,
 }) {
   const askSonar = useAskSonar();
   const others = lists.filter((l) => l.id !== activeListId);
@@ -405,6 +406,11 @@ export function AssetDetail({
           </div>
         ) : null}
         <div className="wlm-asset__actions">
+          {onShowList ? (
+            <ActionButton size="sm" icon="bi-graph-up" onClick={onShowList}>
+              Show whole list
+            </ActionButton>
+          ) : null}
           {item.type === 'stock' ? (
             <ActionButton
               size="sm"
@@ -608,10 +614,11 @@ function DeleteListModal({ list, onClose, onDelete }) {
 }
 
 /**
- * The open list's menu: rename, settings and delete.
+ * The open list's menu, one of the actions beside the board: rename, settings and delete.
+ *   className  the width of those actions (BOARD_TOOL)
  *   alertsFor(listId) -> boolean; onAlertsChange(listId, on)
  */
-export function ListTools({ list, onRename, onDelete, alertsFor, onAlertsChange }) {
+export function ListTools({ list, className, onRename, onDelete, alertsFor, onAlertsChange }) {
   const [renaming, setRenaming] = useState(null);
   const [settings, setSettings] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -619,13 +626,15 @@ export function ListTools({ list, onRename, onDelete, alertsFor, onAlertsChange 
   return (
     <>
       <Dropdown
-        align="left"
+        align="right"
+        className={className}
         trigger={
           <span
-            className="ds-act ds-act--secondary ds-act--icon ds-act--sm"
-            aria-label={`${list.label} options: rename, settings, delete`}
+            className={cx('ds-act ds-act--secondary', className)}
+            aria-label={`Manage list ${list.label}: rename, settings, delete`}
           >
-            <i className="bi bi-three-dots" aria-hidden="true" />
+            <i className="bi bi-sliders" aria-hidden="true" />
+            Manage list
           </span>
         }
       >

@@ -374,7 +374,8 @@ test('sample content is gated on the server and never saved', () => {
   assert.match(hook, /\/api\/learning\/sample/);
   /* Both writes return before any request while sample content is showing. */
   assert.equal((hook.match(/if \(sampleOn\) \{/g) || []).length, 2);
-  assert.match(read(CARDS), /Sample content/);
+  /* Jan 1 2027 (owner): the page carries no label or switch for it. */
+  assert.doesNotMatch(read(CARDS), /Sample content|sample content/);
 });
 
 test('layout: controls share the workspace grid; per-section errors with Retry; no title block', () => {
@@ -405,7 +406,7 @@ test('layout: controls share the workspace grid; per-section errors with Retry; 
   assert.match(css, /\.lh-strip \{\s*grid-column: 2 \/ -1;/, 'figures run to the right margin');
   assert.doesNotMatch(cards, /type="search"/, 'one search on the page');
   /* Dec 31 2026: no blank above or below the tracks and the quest, and both sides end together. */
-  assert.match(css, /grid-template-rows: auto auto minmax\(196px, auto\) 1fr auto;/);
+  assert.match(css, /grid-template-rows: auto auto minmax\(178px, auto\) 1fr auto;/);
   assert.match(css, /> \.lh-centre \{\s*grid-row: 4 \/ span 2;/);
   assert.match(css, /> \.lh-quest \{\s*grid-row: 3 \/ span 2;/);
   assert.match(

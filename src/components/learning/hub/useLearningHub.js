@@ -97,15 +97,6 @@ export function useLearningHub() {
     setLocal(sample ? { bookmarks: sample.bookmarks, mainTrack: sample.mainTrack } : null);
   }, [sample]);
 
-  const setSampleShown = useCallback((on) => {
-    setSampleOff(!on);
-    try {
-      window.localStorage.setItem(SAMPLE_PREF, on ? 'on' : 'off');
-    } catch {
-      /* Not remembered when storage is blocked. */
-    }
-  }, []);
-
   const setMainTrack = useCallback(
     async (track) => {
       if (sampleOn) {
@@ -183,13 +174,11 @@ export function useLearningHub() {
       bookmarks: view.bookmarks.data?.bookmarks || [],
       bookmarksStatus: view.bookmarks.status,
       mainTrack: view.main.data?.main_track || null,
-      sampleAvailable: !!sample,
       sampleKnown: sample !== undefined,
       sampleOn,
-      setSampleShown,
       retry: loadOne,
       setMainTrack,
       toggleBookmark,
     };
-  }, [res, sample, sampleOn, local, setSampleShown, loadOne, setMainTrack, toggleBookmark]);
+  }, [res, sample, sampleOn, local, loadOne, setMainTrack, toggleBookmark]);
 }

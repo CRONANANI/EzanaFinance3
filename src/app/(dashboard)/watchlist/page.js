@@ -4,7 +4,7 @@
  * Watchlist: Market Monitor 2.0 (Nov 2026) plus Smart Watchlists.
  *
  * Everything on the page is the user's own data: the active watchlist's items
- * per asset class with live quotes, the selected asset's panel (chart,
+ * with live quotes, the selected asset's panel (chart,
  * holders), one securities table, signals computed from the
  * visible items, the latest 'watchlist' notifications, and the smart
  * watchlist rules with their auto-adds.
@@ -17,9 +17,10 @@
  *
  * Dec 27 2026: rebuilt on the dashboard kit from the founder's approved wireframe
  * (docs/EZANA_BRANDING_GUIDE.md section 28). Dec 31 2026: no page title and no
- * overview figures. Rows: the board of the member's lists with the page's
- * actions, the open list's asset classes, then the selected asset beside its
- * monitoring cards, then the table beside smart rules and alerts.
+ * overview figures. Jan 1 2027: no row with the list's name and asset classes
+ * either. Rows: the board of the member's lists with the page's actions, then
+ * the open list (the chart carries its name) or the selected asset beside its
+ * monitoring cards, then every asset on the list beside smart rules and alerts.
  * home-canvas.css stays the last CSS import.
  */
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -45,16 +46,20 @@ import {
   useWatchlistAlerts,
 } from '@/hooks/useWatchlistMonitor';
 import { NewWatchlistDialog } from '@/components/watchlist/NewWatchlistDialog';
-import { ASSET_CLASSES, CLASS_BY_ID, classIdOfType, isPriced } from '@/lib/watchlist/asset-classes';
+import { ASSET_CLASSES, classIdOfType, isPriced } from '@/lib/watchlist/asset-classes';
 import {
-  classCounts,
   itemsForClass,
+  starredFirst,
   readUrlState,
   writeUrlState,
 } from '@/lib/watchlist/watchlist-view';
-import { ClassTabs } from '@/components/watchlist/monitor/MonitorParts';
-import { BoardButton, WatchlistBoard } from '@/components/watchlist/board/WatchlistBoard';
+import {
+  BOARD_TOOL,
+  BoardButton,
+  WatchlistBoard,
+} from '@/components/watchlist/board/WatchlistBoard';
 import { firstClass } from '@/lib/watchlist/board';
+import { listTitle } from '@/lib/watchlist/list-title';
 import { SecuritiesTable } from '@/components/watchlist/monitor/SecuritiesTable';
 import { MonitoringNote, NoteModal } from '@/components/watchlist/monitor/MonitoringNote';
 import { SignalExplainer } from '@/components/watchlist/monitor/SignalExplainer';
@@ -77,7 +82,6 @@ import {
   WatchlistComposition,
   WatchlistSignals,
 } from '@/components/watchlist/monitor/WatchlistInsights';
-import { ActionButton } from '@/components/ds';
 import { Skeleton, cx, k } from '@/components/dashboard/kit';
 import './watchlist.css';
 import '@/styles/home-canvas.css';
@@ -201,7 +205,6 @@ function WatchlistMonitor() {
     [watchlists, url.listId],
   );
   const classId = url.classId;
-  const cls = CLASS_BY_ID[classId];
 
   /* ---------------- data ---------------- */
   const pricedOf = (lists) =>
@@ -220,32 +223,37 @@ function WatchlistMonitor() {
   );
   const { byId: politicians } = usePoliticians(politicianIds);
 
-  const items = useMemo(
-    () => itemsForClass(activeList, classId, quotes),
-    [activeList, classId, quotes],
-  );
-  const counts = useMemo(() => classCounts(activeList), [activeList]);
-  /* Getting Started checklist: the table's Sector column shows how the list is spread. */
-  useEffect(() => {
-    if (items.length) markChecklistView('watchlist.sector_exposure');
-  }, [items.length]);
-
-  /* No asset chosen: the panel shows the whole list (Dec 31 2026). Members of Congress have no
-     price to draw, so that class still opens on its first name. */
-  const selected = useMemo(
-    () =>
-      items.find((i) => String(i.ticker).toUpperCase() === url.symbol) ||
-      (classId === 'politicians' ? items[0] : null) ||
-      null,
-    [items, url.symbol, classId],
-  );
+  /* Everything on the list, of every class: priced assets in one table, members of Congress in
+     their own (they have a party and trades where an asset has a price). */
   const listItems = useMemo(
     () =>
-      ASSET_CLASSES.filter((c) => c.id !== 'politicians').flatMap((c) =>
-        itemsForClass(activeList, c.id, quotes),
+      starredFirst(
+        ASSET_CLASSES.filter((c) => c.id !== 'politicians').flatMap((c) =>
+          itemsForClass(activeList, c.id, quotes),
+        ),
       ),
     [activeList, quotes],
   );
+  const members = useMemo(() => itemsForClass(activeList, 'politicians'), [activeList]);
+  const stocks = useMemo(() => listItems.filter((i) => i.type === 'stock'), [listItems]);
+  /* Getting Started checklist: the composition card shows how the list is spread. */
+  useEffect(() => {
+    if (stocks.length) markChecklistView('watchlist.sector_exposure');
+  }, [stocks.length]);
+
+  /* No asset chosen: the panel shows the whole list (Dec 31 2026). Members of Congress have no
+     price to draw, so a list of nothing else opens on its first name. */
+  const selected = useMemo(() => {
+    const hits = [...listItems, ...members].filter(
+      (i) => String(i.ticker).toUpperCase() === url.symbol,
+    );
+    return (
+      hits.find((i) => classIdOfType(i.type) === classId) ||
+      hits[0] ||
+      (listItems.length ? null : members[0]) ||
+      null
+    );
+  }, [listItems, members, url.symbol, classId]);
   const selectedKey = selected ? itemKey(selected) : null;
   /* The Sonar Companion follows the selected row (its context chip and the
      question prefix), not the symbol the page was first opened with. A
@@ -303,7 +311,10 @@ function WatchlistMonitor() {
     (item) => {
       const symbol = String(item.ticker).toUpperCase();
       /* The chosen asset, chosen again, gives the whole list back. */
-      setUrl({ symbol: symbol === url.symbol ? null : symbol });
+      setUrl({
+        classId: classIdOfType(item.type),
+        symbol: symbol === url.symbol ? null : symbol,
+      });
       if (item.type === 'stock' && !stockSelectedOnce.current) {
         stockSelectedOnce.current = true;
         completeTask('watchlist_1');
@@ -312,7 +323,6 @@ function WatchlistMonitor() {
     [setUrl, completeTask, url.symbol],
   );
 
-  const changeClass = (id) => setUrl({ classId: id, symbol: null });
   /* A name or a row on the board opens here, without a page load. A modified click (new tab)
      is left to the link. */
   const openFromBoard = (e, list, item, { add = false } = {}) => {
@@ -405,11 +415,8 @@ function WatchlistMonitor() {
       }
       notify(`Added ${asset.type === 'politician' ? asset.name : asset.ticker}`);
       if (asset.type === 'stock') completeTask('watchlist_1');
-      const assetClass = classIdOfType(asset.type);
-      if (assetClass !== classId)
-        setUrl({ classId: assetClass, symbol: String(asset.ticker).toUpperCase() });
     },
-    [activeList, addItem, notify, completeTask, classId, setUrl],
+    [activeList, addItem, notify, completeTask],
   );
 
   const alertsFor = (listId) => !!prefs[listId]?.alertsEnabled;
@@ -430,7 +437,7 @@ function WatchlistMonitor() {
 
   const rename = async (listId, label) => {
     const r = await renameList(listId, label);
-    if (r && r.ok !== false) notify(`Renamed to ${label}`);
+    if (r && r.ok !== false) notify(`Renamed to ${listTitle(label)}`);
     return r;
   };
   const removeList = async (list) => {
@@ -466,9 +473,11 @@ function WatchlistMonitor() {
         classId: classIdOfType(out.rule.assetClass),
       });
     notify(
-      n
-        ? `Saved. ${n} added now; new matches will keep coming.`
-        : 'Saved. Nothing matches yet; it checks every hour.',
+      out?.rule?.enabled === false
+        ? 'Saved as paused. Turn it on under Smart watchlists when you are ready.'
+        : n
+          ? `Saved. ${n} added now; new matches will keep coming.`
+          : 'Saved. Nothing matches yet; it checks every hour.',
     );
   };
 
@@ -532,6 +541,16 @@ function WatchlistMonitor() {
               >
                 Create smart rule
               </BoardButton>
+              {activeList ? (
+                <ListTools
+                  list={activeList}
+                  className={BOARD_TOOL}
+                  onRename={rename}
+                  onDelete={removeList}
+                  alertsFor={alertsFor}
+                  onAlertsChange={setListAlerts}
+                />
+              ) : null}
               <BoardButton
                 variant="primary"
                 icon="bi-plus-lg"
@@ -545,27 +564,8 @@ function WatchlistMonitor() {
           }
         />
 
-        {activeList ? (
-          <div className="wlm-open">
-            <h2 className={k.cardTitle}>{activeList.label}</h2>
-            <ListTools
-              list={activeList}
-              onRename={rename}
-              onDelete={removeList}
-              alertsFor={alertsFor}
-              onAlertsChange={setListAlerts}
-            />
-            {selected && classId !== 'politicians' ? (
-              <ActionButton size="sm" icon="bi-graph-up" onClick={() => setUrl({ symbol: null })}>
-                Show whole list
-              </ActionButton>
-            ) : null}
-            <ClassTabs value={classId} counts={counts} onChange={changeClass} />
-          </div>
-        ) : null}
-
-        {/* The whole list, or the asset chosen in it. A class with nothing in it skips straight to its table. */}
-        {!selected && items.length ? (
+        {/* The whole list, or the asset chosen in it. An empty list skips straight to its table. */}
+        {!selected && listItems.length ? (
           <div className="wlm-work">
             <ListDetail
               key={activeList.id}
@@ -575,8 +575,8 @@ function WatchlistMonitor() {
               onRange={(range) => setUrl({ range })}
             />
             <div className="wlm-col wlm-col--side">
-              <WatchlistSignals items={items} classId={classId} />
-              {classId === 'stocks' ? <WatchlistComposition items={items} /> : null}
+              <WatchlistSignals items={listItems} />
+              {stocks.length ? <WatchlistComposition items={stocks} /> : null}
             </div>
           </div>
         ) : selected ? (
@@ -593,6 +593,7 @@ function WatchlistMonitor() {
                 lists={watchlists}
                 activeListId={activeList?.id}
                 updatedAt={quotesAt}
+                onShowList={listItems.length ? () => setUrl({ symbol: null }) : null}
                 onSendToTeam={canSend ? (it) => setSendTicker(it.ticker) : null}
               />
               {selected.type === 'stock' ? (
@@ -605,10 +606,8 @@ function WatchlistMonitor() {
               />
             </div>
             <div className="wlm-col wlm-col--side">
-              {classId === 'politicians' ? null : (
-                <WatchlistSignals items={items} classId={classId} />
-              )}
-              {classId === 'stocks' ? <WatchlistComposition items={items} /> : null}
+              {listItems.length ? <WatchlistSignals items={listItems} /> : null}
+              {stocks.length ? <WatchlistComposition items={stocks} /> : null}
               <SignalExplainer
                 item={selected}
                 rule={activeRule}
@@ -648,25 +647,38 @@ function WatchlistMonitor() {
 
         <div className="wlm-work">
           <div className="wlm-col">
-            <SecuritiesTable
-              cls={cls}
-              items={items}
-              listEmpty={!loading && (activeList?.stocks || []).length === 0}
-              loading={loading}
-              sparks={sparks}
-              politicians={politicians}
-              selectedKey={selectedKey}
-              lists={watchlists}
-              activeListId={activeList?.id}
-              smartOnly={smartOnly}
-              onSmartOnly={setSmartOnly}
-              onSelect={select}
-              onStar={star}
-              onMove={move}
-              onRemove={remove}
-              onAdd={() => setAddOpen(true)}
-              onCreateRule={() => setSmartDialog({ open: true, rule: null })}
-            />
+            {[
+              listItems.length || !members.length
+                ? { id: 'assets', label: 'Watchlist securities', rows: listItems }
+                : null,
+              members.length
+                ? { id: 'politicians', label: 'Members of Congress', rows: members }
+                : null,
+            ]
+              .filter(Boolean)
+              .map((t) => (
+                <SecuritiesTable
+                  key={t.id}
+                  kind={t.id}
+                  title={t.label}
+                  items={t.rows}
+                  listEmpty={!loading && (activeList?.stocks || []).length === 0}
+                  loading={loading}
+                  sparks={sparks}
+                  politicians={politicians}
+                  selectedKey={selectedKey}
+                  lists={watchlists}
+                  activeListId={activeList?.id}
+                  smartOnly={smartOnly}
+                  onSmartOnly={setSmartOnly}
+                  onSelect={select}
+                  onStar={star}
+                  onMove={move}
+                  onRemove={remove}
+                  onAdd={() => setAddOpen(true)}
+                  onCreateRule={() => setSmartDialog({ open: true, rule: null })}
+                />
+              ))}
           </div>
           <div className="wlm-col wlm-col--side">
             <SmartWatchlistCard

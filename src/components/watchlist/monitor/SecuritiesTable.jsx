@@ -1,15 +1,16 @@
 'use client';
 
 /**
- * Watchlist securities (Market Monitor 2.0, Nov 2026): one table for the
- * active list's items in the active class.
+ * Watchlist securities (Market Monitor 2.0, Nov 2026): one table for every
+ * priced asset on the active list (Jan 1 2027: of every class), and the same
+ * table for the members of Congress on it, which have other columns.
  *
  * Rows come from the pure helpers in watchlist-view.js:
  *   paginate(sortItems(filterItems(items, { q, starredOnly, smartOnly }), key, dir), page)
  * The Added Reason column is addedLabel(item): "Manual", or the stored smart
  * reason, never one composed here. Sparklines come from useSparklines.
  *
- * Dec 27 2026: the shared money table (52px rows, one figure per column). Every class renders as
+ * Dec 27 2026: the shared money table (52px rows, one figure per column). It renders as
  * one table (Ticker, Name, Price, Day Change, 1M Trend,
  * Starred, Added Reason, Actions; politicians swap the price columns for
  * party, chamber and latest disclosure). The per-row Buy button left the row
@@ -40,7 +41,7 @@ const COLLAPSED_ROWS = 6;
 
 const PRICED_COLS = [
   { key: 'ticker', label: 'Ticker', left: true },
-  { key: 'name', label: 'Company', left: true },
+  { key: 'name', label: 'Name', left: true },
   { key: 'price', label: 'Price' },
   { key: 'changePct', label: 'Day change' },
 ];
@@ -140,12 +141,14 @@ function RowActions({ item, lists, activeListId, onMove, actionsFor }) {
 }
 
 /**
- * items          itemsForClass(activeList, classId, quotes)
+ * kind           'assets' | 'politicians'
+ * items          the list's rows of that kind, with quotes
  * listEmpty      the active list has no items in any class
  * smartOnly      the smart-only filter (also set by the smart card)
  */
 export function SecuritiesTable({
-  cls,
+  kind,
+  title,
   items,
   listEmpty,
   loading,
@@ -168,15 +171,15 @@ export function SecuritiesTable({
   const [sort, setSort] = useState({ key: null, dir: 'asc' });
   const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState(false);
-  const isPol = cls.id === 'politicians';
+  const isPol = kind === 'politicians';
   const actionsFor = useRowActionItems({ lists, activeListId, onMove, onStar, onRemove });
 
-  useEffect(() => setPage(1), [q, starredOnly, smartOnly, sort, cls.id, activeListId]);
+  useEffect(() => setPage(1), [q, starredOnly, smartOnly, sort, activeListId]);
   useEffect(() => {
     setQ('');
     setSort({ key: null, dir: 'asc' });
     setExpanded(false);
-  }, [cls.id, activeListId]);
+  }, [activeListId]);
 
   const onSort = (key) =>
     setSort((s) => ({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' }));
@@ -213,8 +216,6 @@ export function SecuritiesTable({
         }
       />
     );
-  } else if (!items.length) {
-    body = <EmptyClass cls={cls} onAdd={onAdd} />;
   } else if (!view.total) {
     body = (
       <p className={k.note}>
@@ -239,12 +240,14 @@ export function SecuritiesTable({
         <div
           className={cx(k.scrollX, 'wlm-sec__scroll')}
           role="region"
-          aria-label="Watchlist securities table"
+          aria-label={`${title} table`}
           tabIndex={0}
         >
           <table className="ds-table ds-table--finance wlm-sec__table">
             <caption className={k.srOnly}>
-              {cls.label} in this watchlist, sortable by ticker, name, price and day change
+              {isPol
+                ? 'Members of Congress on this watchlist, sortable by name'
+                : 'Assets on this watchlist, sortable by ticker, name, price and day change'}
             </caption>
             <thead>
               <tr>
@@ -422,8 +425,8 @@ export function SecuritiesTable({
 
   return (
     <Card
-      id="wlm-securities"
-      title="Watchlist securities"
+      id={isPol ? 'wlm-members' : 'wlm-securities'}
+      title={title}
       titleExtra={items.length ? <span className={k.count}>({items.length})</span> : null}
       tools={
         !listEmpty && items.length ? (
@@ -460,20 +463,6 @@ export function SecuritiesTable({
     >
       {body}
     </Card>
-  );
-}
-
-export function EmptyClass({ cls, onAdd }) {
-  return (
-    <EmptyState
-      icon={cls.icon}
-      message={`No ${cls.label.toLowerCase()} in this watchlist yet.`}
-      action={
-        <ActionButton size="sm" icon="bi-plus-lg" onClick={onAdd}>
-          Add {cls.singular}
-        </ActionButton>
-      }
-    />
   );
 }
 

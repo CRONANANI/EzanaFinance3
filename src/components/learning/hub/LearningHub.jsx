@@ -20,7 +20,8 @@
  * count matches the header.
  *
  * The same page serves retail, org and partner accounts. Master admin and
- * demo accounts can see sample content (useLearningHub), labelled as such.
+ * demo accounts see sample content (useLearningHub). Jan 1 2027: the page carries no label or
+ * switch for it (owner's decision); members never receive it.
  *
  * Council learning (Nov 2026): council members, once org loading has
  * finished, also get the "Council learning" band under the top row
@@ -277,9 +278,9 @@ export function LearningHub() {
           badges={(courses?.badges || []).length}
           activeTracks={activeTrackCount(progressById)}
           totalTracks={TRACK_IDS.length}
-          sampleAvailable={hub.sampleAvailable}
-          sampleOn={hub.sampleOn}
-          onSample={hub.setSampleShown}
+          next={next}
+          coursesDone={tracks.reduce((n, t) => n + t.done, 0)}
+          coursesTotal={tracks.reduce((n, t) => n + t.total, 0)}
         />
 
         <TracksCard

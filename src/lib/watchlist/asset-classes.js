@@ -91,11 +91,27 @@ export const CRYPTO = [
   { ticker: 'LTCUSD', name: 'Litecoin', display: 'LTC' },
 ];
 
+/* Assets Alternative Markets lists that the rules do not screen: a name and a short symbol only. */
+const ALSO_LISTED = [
+  { ticker: 'UNIUSD', name: 'Uniswap', display: 'UNI' },
+  { ticker: 'SUIUSD', name: 'Sui', display: 'SUI' },
+  { ticker: 'PEPEUSD', name: 'PEPE', display: 'PEPE' },
+  { ticker: 'WIFUSD', name: 'WIF', display: 'WIF' },
+  { ticker: 'TRXUSD', name: 'Tron', display: 'TRX' },
+  { ticker: 'SHIBUSD', name: 'Shiba Inu', display: 'SHIB' },
+  { ticker: 'NEARUSD', name: 'Near', display: 'NEAR' },
+  { ticker: 'APTUSD', name: 'Aptos', display: 'APT' },
+  { ticker: 'BZ=F', name: 'Brent Crude', display: 'BZ=F' },
+  { ticker: 'RB=F', name: 'Gasoline', display: 'RB=F' },
+  { ticker: 'ZS=F', name: 'Soybeans', display: 'ZS=F' },
+  { ticker: 'KC=F', name: 'Coffee', display: 'KC=F' },
+];
+
 export const FIXED_UNIVERSE = { bond_etf: BOND_ETFS, commodity: COMMODITIES, crypto: CRYPTO };
 
-const DISPLAY = Object.fromEntries(CRYPTO.map((c) => [c.ticker, c.display]));
+const DISPLAY = Object.fromEntries([...CRYPTO, ...ALSO_LISTED].map((c) => [c.ticker, c.display]));
 const NAMES = Object.fromEntries(
-  [...BOND_ETFS, ...COMMODITIES, ...CRYPTO].map((u) => [u.ticker, u.name]),
+  [...BOND_ETFS, ...COMMODITIES, ...CRYPTO, ...ALSO_LISTED].map((u) => [u.ticker, u.name]),
 );
 
 /** The symbol people read: BTCUSD -> BTC, GC=F -> GC=F, BRK.B stays. */

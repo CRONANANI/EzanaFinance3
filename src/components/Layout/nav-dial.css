@@ -208,6 +208,12 @@ html
   font-size: 1.25rem;
   line-height: 1;
 }
+/* Sonar's own mark, the ibex face of the assistant in the corner (Jan 1 2027). Taller than an
+   icon, so it closes up to its label and the label keeps its line. */
+.nd-item-mark {
+  display: block;
+  margin-block: -6px -4px;
+}
 .nd-item-label {
   font-size: var(--type-micro-size);
   font-weight: var(--weight-medium);

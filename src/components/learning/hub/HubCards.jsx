@@ -243,9 +243,9 @@ export function KpiStrip({
   badges,
   activeTracks,
   totalTracks,
-  sampleAvailable,
-  sampleOn,
-  onSample,
+  next,
+  coursesDone,
+  coursesTotal,
 }) {
   return (
     <section className="lh-strip" aria-label="Learning summary">
@@ -264,7 +264,13 @@ export function KpiStrip({
         >
           {fmtInt(rating)}
         </Kpi>
-        <Kpi icon="bi-award" label="Current tier" status={ratingStatus} words>
+        <Kpi
+          icon="bi-award"
+          label="Current tier"
+          status={ratingStatus}
+          context={next ? `${fmtInt(next.needed)} ELO to ${tierName(next.tier)}` : null}
+          words
+        >
           {tier ? (
             <span className="lh-kpi__words">
               <TierMark tierKey={tier.key} />
@@ -274,39 +280,34 @@ export function KpiStrip({
             NA
           )}
         </Kpi>
-        <Kpi icon="bi-fire" label="Current streak" status={streakStatus}>
+        <Kpi
+          icon="bi-fire"
+          label="Current streak"
+          status={streakStatus}
+          context={streak ? `Best ${days(streak.best)}` : null}
+        >
           {streak ? days(streak.current) : NA}
         </Kpi>
-        <Kpi icon="bi-patch-check" label="Badges earned" status={coursesStatus}>
+        <Kpi
+          icon="bi-patch-check"
+          label="Badges earned"
+          status={coursesStatus}
+          context="Track levels completed"
+        >
           <Link href="/learning-center/badges" className="lh-kpi__link">
             {fmtInt(badges)}
             <span className="lh-sr"> badges earned, open the badges page</span>
           </Link>
         </Kpi>
-        <Kpi icon="bi-layers" label="Active tracks" status={coursesStatus}>
+        <Kpi
+          icon="bi-layers"
+          label="Active tracks"
+          status={coursesStatus}
+          context={`${fmtInt(coursesDone)} of ${fmtInt(coursesTotal)} courses`}
+        >
           {fmtRatio(activeTracks, totalTracks)}
         </Kpi>
       </SummaryMetrics>
-      {sampleAvailable ? (
-        <p className="lh-sample">
-          {sampleOn ? (
-            <span
-              className="lh-tag"
-              title="Only admin and demo accounts see this. Nothing done to it is saved."
-            >
-              Sample content
-            </span>
-          ) : null}
-          <button
-            type="button"
-            className="lh-textact"
-            aria-label={sampleOn ? 'Hide sample content and show my data' : undefined}
-            onClick={() => onSample(!sampleOn)}
-          >
-            {sampleOn ? 'Hide' : 'Show sample content'}
-          </button>
-        </p>
-      ) : null}
     </section>
   );
 }
@@ -754,30 +755,35 @@ export function ActivePath({
             </p>
           ) : null}
         </div>
-        <i className={`bi ${trackStyle(trackId).icon} lh-hero__icon`} aria-hidden="true" />
-      </div>
-
-      <div className="lh-levels">
-        <Segmented
-          words
-          large
-          label="Course level"
-          value={savedOnly ? null : level}
-          onChange={onLevel}
-          options={LEVELS.map((l) => ({
-            value: l.key,
-            label: (
-              <>
-                {levelName(l.key)}
-                {ready ? (
-                  <span className="lh-levels__n">
-                    ({fmtRatio(counts[l.key].done, counts[l.key].total)})
+        {/* Jan 1 2027: the levels stand here, under the tracks, so this half is not blank. */}
+        <ul className="lh-levels" aria-label="Course level">
+          {LEVELS.map((l) => {
+            const n = counts[l.key];
+            return (
+              <li key={l.key}>
+                <button
+                  type="button"
+                  className="lh-track"
+                  aria-pressed={!savedOnly && level === l.key}
+                  onClick={() => onLevel(l.key)}
+                >
+                  <TierMark tierKey={levelLabel(l.key).toLowerCase()} />
+                  <span className="lh-track__body">
+                    <span className="lh-track__name">{levelName(l.key)}</span>
+                    {ready ? (
+                      <Bar value={n.done} max={n.total} label={`${levelName(l.key)} progress`} />
+                    ) : status === 'loading' ? (
+                      <Skel h={6} />
+                    ) : null}
+                    <span className="lh-track__count">
+                      {ready ? fmtRatio(n.done, n.total) : `${NA} / ${fmtInt(n.total)}`} completed
+                    </span>
                   </span>
-                ) : null}
-              </>
-            ),
-          }))}
-        />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
       <Card

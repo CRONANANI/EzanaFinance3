@@ -18,7 +18,7 @@ html :is(body .main-nav.main-nav--sonar, body.sonar-ping-active :is(#mainNav, #p
   --nav-sonar-tint: var(--sonar-accent-subtle);
   color-scheme: light;
   background: var(--sonar-page-background) !important;
-  border-bottom: 1px solid var(--sonar-border-subtle) !important;
+  border-bottom: 0 !important; /* no line under the bar, on any page (Jan 1 2027) */
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;

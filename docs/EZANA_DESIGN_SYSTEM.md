@@ -35,6 +35,8 @@ An odd page is not a precedent. If a feature needs an exception, write the reaso
 | Heights           | Content decides. No fixed heights to fill a row, except charts.                                                                                                                                                                                                                            |
 | Header            | No title block (owner, December 31 2026): no label, page name or sentence in the top left. The page opens with its controls or its first section, and its `h1` is hidden for screen readers (`VisuallyHidden`, or `k.srOnly`). The name of a person, company or fund is content and stays. |
 
+The top bar has no line, border or shadow under it, on any page, for members, councils or partners (owner, January 1, 2027). Sonar's white bar and the partner bar follow the same rule.
+
 ## 3. Spacing
 
 | Between                   | Desktop                                                                             | Phone         |
@@ -58,6 +60,8 @@ This is the rule most often broken.
 - No full-height vertical rule between components. A short hairline between metrics in a strip, and one beside a side column, are as far as it goes.
 
 `--card-border` is transparent in every theme and stays so.
+
+**A dialog stands on the page's own ground** (`--bg-primary`): white in light mode, never `--bg-secondary`, which is grey there. Its fields have no fill of their own.
 
 **One quiet fill exists**, `--surface-nested`, for an item that must read as a separate object inside a section: a comment, a task on a board, a note. Never for a page section.
 
@@ -178,6 +182,7 @@ A search field is never dark on a light page: its caret is one rule in `ds.css`,
 | Tokens                                                    | `src/app/theme-variables.css`                                                                          |
 | Page, `Card`, `Segmented`, `SearchCombo`, states          | `src/components/dashboard/kit/`                                                                        |
 | Watchlist board (six columns, Watchlist page only)        | `src/components/watchlist/board/`, rules in `src/lib/watchlist/board.js`                               |
+| Star and "Add to watchlist" dialog for any asset name     | `src/components/watchlist/add/AddToWatchlist.jsx`, prediction in `src/lib/watchlist/predict-list.js`   |
 | `SummaryMetric`, `ActionButton`, `Table`, dialogs, fields | `src/components/ds/`                                                                                   |
 | App-wide button skin                                      | `src/styles/affect-buttons.css`                                                                        |
 | Charts and legends                                        | `src/components/charts/`, `src/components/home/PortfolioComparisonChart.jsx`, `src/lib/chart-theme.js` |

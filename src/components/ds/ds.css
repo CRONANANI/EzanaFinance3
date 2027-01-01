@@ -629,7 +629,8 @@ body.light-mode .ds-act--primary:hover {
   max-width: 480px;
   max-height: 90vh;
   overflow-y: auto;
-  background: var(--bg-secondary);
+  /* The page's own ground: white in light mode, never the grey tier (Jan 1 2027). */
+  background: var(--bg-primary);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xl);
@@ -660,6 +661,10 @@ body.light-mode .ds-act--primary:hover {
     max-width: none !important;
     border-left: 0;
   }
+}
+/* Fields in a dialog are white like it: the outline is enough. */
+.ds-modal :is(.ds-input, .ds-textarea) {
+  background: transparent;
 }
 .ds-modal:focus {
   outline: none;

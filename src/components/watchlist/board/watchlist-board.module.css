@@ -193,7 +193,7 @@ a.title:hover,
     grid-row: auto;
   }
   .tools {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
   }
 }
 /* Phones: the columns stand in one row that is swiped, so the page below stays near. */
@@ -208,6 +208,10 @@ a.title:hover,
   }
   .tools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Five actions in two columns: the main one takes its own line. */
+  .tools > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .column {
     scroll-snap-align: start;

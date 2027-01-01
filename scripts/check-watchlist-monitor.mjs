@@ -32,7 +32,6 @@ import {
   parseNote,
 } from '../src/lib/watchlist/notes.js';
 import {
-  classCounts,
   computeInsights,
   fmtSignedPct,
   fmtUSD,
@@ -57,6 +56,8 @@ import {
   watchlistHref,
 } from '../src/lib/watchlist/board.js';
 import { classIdOfType, displayTicker } from '../src/lib/watchlist/asset-classes.js';
+import { listTitle } from '../src/lib/watchlist/list-title.js';
+import { listsHolding, predictWatchlist } from '../src/lib/watchlist/predict-list.js';
 
 const read = (p) => fs.readFileSync(p, 'utf8');
 const NOW = Date.parse('2026-11-09T15:00:00Z');
@@ -285,13 +286,6 @@ test('items per class: starred first, quotes merged, legacy bond type mapped', (
     ['XOM', 'AAPL', 'MSFT'],
   );
   assert.equal(items[1].price, 200);
-  assert.deepEqual(classCounts(LIST), {
-    stocks: 3,
-    bonds: 1,
-    commodities: 0,
-    politicians: 1,
-    crypto: 1,
-  });
   assert.equal(classIdOfType('bond'), 'bonds');
   assert.equal(displayTicker('BTCUSD'), 'BTC');
 });
@@ -364,7 +358,7 @@ test('board: empty columns get suggestions the member does not have', () => {
   const have = [{ label: ' ai LEADERS ', stocks: [] }];
   const all = boardSuggestions(have, 'all', BOARD_SIZE - 1);
   assert.equal(all.length, 5);
-  assert.ok(!all.some((s) => s.label === 'AI leaders'));
+  assert.ok(!all.some((s) => s.label === 'AI Leaders'));
   assert.ok(boardSuggestions([], 'crypto', 6).every((s) => s.kind === 'crypto'));
   for (const c of ['stocks', 'bonds', 'commodities', 'politicians', 'crypto'])
     assert.ok(boardSuggestions([], c, 6).length > 0, c);
@@ -734,16 +728,15 @@ test('watchlist layout: kit cards, lower panels', () => {
   assert.match(ins, /alerts\?\.items/, 'alerts come from the stored notifications');
 });
 
-test('asset-class tabs switch the table in place', () => {
+test('the list and its rows open in place', () => {
   const page = read(PAGE);
   assert.match(
     page,
-    /itemsForClass\(activeList, classId, quotes\)/,
-    'the table rows follow the tab',
+    /ASSET_CLASSES\.filter\(\(c\) => c\.id !== 'politicians'\)\.flatMap/,
+    'the table holds every priced asset on the list, of any class',
   );
-  assert.match(page, /items=\{items\}/);
   assert.match(page, /window\.history\.replaceState\(/, 'URL state updates in place');
-  assert.doesNotMatch(page, /router\.replace\(/, 'no server round trip per tab click');
+  assert.doesNotMatch(page, /router\.replace\(/, 'no server round trip per click');
 });
 
 test('Sonar buttons open the Sonar Companion', () => {
@@ -801,7 +794,7 @@ test('components: Bootstrap Icons only, no em dashes, no raw colours', () => {
   }
 });
 
-test('stage B: layout wiring, segmented tabs, one list menu', () => {
+test('stage B: layout wiring, one table per kind, one list menu', () => {
   const all = [PAGE, ...COMPONENTS].map(read).join('\n');
   for (const s of [
     'data-task-target="watchlist-add-button"',
@@ -825,11 +818,12 @@ test('stage B: layout wiring, segmented tabs, one list menu', () => {
   const dialog = read('src/components/watchlist/NewWatchlistDialog.jsx');
   assert.match(dialog, /key: 'bond_etf'/, 'Bond ETF is a new-list kind');
   assert.match(dialog, /BOND_ETFS/);
-  assert.match(
-    read('src/components/watchlist/monitor/MonitorParts.jsx'),
-    /k\.segWords/,
-    'shared tabs',
-  );
+  /* Jan 1 2027: the chart carries the list's name; no row of name, dots and asset classes. */
+  assert.doesNotMatch(all, /ClassTabs|wlm-open|Watchlist performance/);
+  const panels = read('src/components/watchlist/monitor/MonitorPanels.jsx');
+  assert.match(panels, /className=\{k\.cardTitle\}>\s*\{label\}/);
+  assert.match(panels, /Manage list/, 'rename, settings and delete stay in reach');
+  assert.match(read(PAGE), /Members of Congress/);
   const tbl = read('src/components/watchlist/monitor/SecuritiesTable.jsx');
   assert.match(
     tbl,
@@ -966,7 +960,8 @@ test('list chart: every asset counts the same, on the benchmark days, from real 
   assert.equal(view.averageDayMove([{}]), null);
   const page = read(PAGE);
   assert.match(page, /<ListDetail/, 'the whole list shows until an asset is chosen');
-  assert.match(page, /selectedKey=\{selectedKey\}[\s\S]*Show whole list/);
+  assert.match(page, /onShowList=\{/);
+  assert.match(read('src/components/watchlist/monitor/MonitorPanels.jsx'), /Show whole list/);
   const board = read('src/components/watchlist/board/watchlist-board.module.css');
   assert.match(board, /\.row\[aria-current\][^{]*\{\s*color: var\(--emerald-text\)/);
   assert.match(board, /\[data-chosen\] \.row:not\([^{]*\{\s*opacity/);
@@ -1039,4 +1034,55 @@ test('composition: counts names, keeps the unclassified visible, null without se
     ],
   );
   assert.equal(view.sectorComposition([{}, {}]), null);
+});
+
+/* ------------------------------------------------------------------ */
+/* Jan 1 2027: names, the star and the predicted list, the rule dialog  */
+/* ------------------------------------------------------------------ */
+
+test('list names: every word starts with a capital, the rest stays as typed', () => {
+  assert.equal(listTitle('AI leaders'), 'AI Leaders');
+  assert.equal(listTitle('  my S&P 500 picks '), 'My S&P 500 Picks');
+  assert.equal(listTitle('iShares bond funds'), 'iShares Bond Funds');
+  assert.equal(listTitle('énergie'), 'Énergie');
+  assert.equal(listTitle(null), '');
+  for (const s of SUGGESTED_LISTS) assert.equal(s.label, listTitle(s.label));
+  assert.match(read('src/hooks/useWatchlists.js'), /label: listTitle\(l\.label\)/);
+});
+
+test('predicted list: by what the asset is, what a list is called and what it holds', () => {
+  const coin = (ticker, name) => ({ type: 'crypto', ticker, name });
+  const metal = { type: 'commodity', ticker: 'GC=F', name: 'Gold' };
+  const share = { type: 'stock', ticker: 'NVDA', name: 'NVIDIA' };
+  const lists = [
+    { id: 'ai', label: 'AI Leaders', stocks: [share, share, share, coin('BTCUSD', 'Bitcoin')] },
+    { id: 'coins', label: 'Long Term', stocks: [coin('ETHUSD', 'Ethereum')] },
+    { id: 'metals', label: 'Precious Metals', stocks: [metal] },
+  ];
+  const sol = predictWatchlist(coin('SOLUSD', 'Solana'), lists);
+  assert.equal(sol.listId, 'coins', 'a list of coins before a list of shares with one coin');
+  assert.match(sol.reason, /already holds Ethereum/);
+  const silver = { type: 'commodity', ticker: 'SI=F', name: 'Silver' };
+  assert.equal(predictWatchlist(silver, lists).listId, 'metals');
+  /* Wheat is a commodity, but not a precious metal: a new list, named for what it is. */
+  const wheat = predictWatchlist({ type: 'commodity', ticker: 'ZW=F', name: 'Wheat' }, lists);
+  assert.deepEqual([wheat.listId, wheat.label], [null, 'Agriculture']);
+  /* A list that has the asset is never offered, however its ticker was stored. */
+  const gold = predictWatchlist(metal, lists);
+  assert.equal(gold.listId, null);
+  const short = [{ id: 'x', label: 'Crypto', stocks: [coin('BTC', 'BTC')] }];
+  assert.equal(listsHolding(coin('BTCUSD', 'Bitcoin'), short).length, 1);
+  assert.equal(predictWatchlist(coin('BTCUSD', 'Bitcoin'), short).label, 'Major Crypto');
+  assert.equal(predictWatchlist(coin('PEPEUSD', 'PEPE'), []).label, 'Memecoins');
+});
+
+test('rule dialog: on the white page ground, with a template for every class', () => {
+  const ds = read('src/components/ds/ds.css');
+  assert.match(ds, /\n\.ds-modal \{[^}]*background: var\(--bg-primary\);/);
+  const dialog = read('src/components/watchlist/monitor/SmartWatchlist.jsx');
+  for (const c of ['stock', 'bond_etf', 'commodity', 'crypto', 'politician'])
+    assert.match(dialog, new RegExp(`\\n  ${c}: (\\[|MOVES)`), c);
+  for (const s of ['Save as paused', 'Start over', 'Duplicate rule', 'See what matches now'])
+    assert.ok(dialog.includes(s), s);
+  assert.match(dialog, /enabled: how !== 'pause'/);
 });

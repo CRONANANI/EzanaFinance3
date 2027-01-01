@@ -27,6 +27,9 @@ import s from './watchlist-board.module.css';
 
 const VISIBLE_ROWS = 5;
 
+/** The class that gives a menu beside the board the width of its buttons. */
+export const BOARD_TOOL = s.tool;
+
 /** One of the page's actions beside the board; all of them are one width. */
 export const BoardButton = ({ className, ...props }) => (
   <ActionButton className={cx(s.tool, className)} {...props} />
