@@ -254,6 +254,34 @@ test('what was not read is said, and nothing is put in its place', () => {
   assert.match(JSON.stringify(study(filed, 'valuation_now').facts), /\$4 billion/);
 });
 
+test('the base case reaches the revenue analysts expect, however fast that is', () => {
+  const s = run({
+    estimates: [
+      { end: '2027-12-31', revenue: 30e9 },
+      { end: '2028-12-31', revenue: 60e9 },
+    ],
+  });
+  const last = study(s, 'valuation_cases').table.rows.find((r) => r.id === 'revenue').cells[1].text;
+  assert.match(last, /billion|trillion/);
+  assert.ok(/trillion/.test(last) || Number(last.replace(/[^\d.]/g, '')) > 60, last);
+  assert.match(study(s, 'valuation_cases').table.rows[0].cells[1].text, /^500/);
+});
+
+test('a balance sheet from before the listing says so, and a short record still has its growth', () => {
+  const s = run({
+    listed: '2026-11-19',
+    revenueGrowth: null,
+    quarters: [
+      { end: '2026-09-30', revenue: 3e9, operatingIncome: 0 },
+      { end: '2025-09-30', revenue: 1e9, operatingIncome: 0 },
+    ],
+  });
+  const now = study(s, 'valuation_now');
+  assert.match(now.limits.join(' '), /before the shares were listed on Nov 19, 2026/);
+  assert.equal(now.facts.find((f) => f.id === 'growth').label, 'Revenue growth, latest quarter');
+  assert.equal(now.facts.find((f) => f.id === 'growth').value, 2);
+});
+
 test('the method fits the kind of company', () => {
   const bank = run({
     industry: 'Banks - Diversified',

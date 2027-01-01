@@ -94,6 +94,7 @@ async function peerRow(t, ms, read = fmp) {
       num(R.operatingProfitMarginTTM) != null ? num(R.operatingProfitMarginTTM) * 100 : null,
     beta: num(P.beta),
     price: num(P.price),
+    listed: P.ipoDate ? String(P.ipoDate).slice(0, 10) : null,
   };
 }
 
@@ -332,6 +333,7 @@ function caseInputs({
     name: subject.name && subject.name !== ticker ? subject.name : null,
     sector: subject.sector || null,
     industry: subject.industry || null,
+    listed: subject.listed || null,
     currency: reportedCurrency,
     priceCurrency: subject.currency || null,
     price: num(quote?.price) ?? subject.price ?? null,

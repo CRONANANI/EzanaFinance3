@@ -127,7 +127,10 @@ function baseYear(x, base) {
     : null;
 }
 
-/** Yearly growth analysts' revenue estimates imply after the base year, as far as they go. */
+/**
+ * Growth from year to year that reaches analysts' expected revenue for each year, as far as it goes. The
+ * amounts are theirs: a fast year is not capped, or the base case would sit below the estimates it names.
+ */
 function estimatedGrowth(x, from) {
   const out = [];
   let prev = { end: from.end, revenue: from.revenue };
@@ -135,7 +138,7 @@ function estimatedGrowth(x, from) {
     const gap = days(prev.end, e.end) / 365.25;
     if (!(gap >= (out.length ? 0.9 : 0.5))) continue;
     if (gap > 1.6) break;
-    out.push((e.revenue / prev.revenue) ** (1 / gap) - 1);
+    out.push(e.revenue / prev.revenue - 1);
     prev = e;
   }
   return out.slice(0, 5);
@@ -209,13 +212,21 @@ const pathModel = (p) => ({
 
 const CASE_LABEL = { bear: 'Bear case', base: 'Base case', bull: 'Bull case' };
 
+const sameCurrency = (x) => !x.currency || !x.priceCurrency || x.currency === x.priceCurrency;
+/** The latest quarter against the same one a year before, for a company with less than two years filed. */
+function quarterGrowth(x) {
+  const q = x.quarters?.[0];
+  const before = (x.quarters || []).find((p) => q && Math.abs(days(p.end, q.end) - 365) < 20);
+  return before?.revenue > 0 ? q.revenue / before.revenue - 1 : null;
+}
+
 /** Three cases for a company the operating-driver model refuses. */
 function pathCases(x, from, bridge) {
   const est = estimatedGrowth(x, from);
-  const g0 = est[0] ?? (from.runRate ? null : x.revenueGrowth);
+  const g0 = est[0] ?? (from.runRate ? null : (x.revenueGrowth ?? quarterGrowth(x)));
   const startsAt = ok(g0) ? clamp(g0, -0.3, 1.5) : 0.1;
   const later = 0.03;
-  const known = est.length ? est.map((g) => clamp(g, -0.3, 1.5)) : [startsAt];
+  const known = est.length ? est : [startsAt];
   const growth = [...known, ...fade(known.at(-1), later, YEARS - known.length + 1).slice(1)];
   const peerMargins = (x.peers || []).map((p) => p.operatingMargin).filter((v) => ok(v) && v > 0);
   const enough = peerMargins.length >= 3;
@@ -290,7 +301,9 @@ function casesOf({ x, valuation, from, bridge }) {
     };
   if (FINANCIAL.has(type)) return bookCases(x, from);
   const m = modelOf(valuation);
-  if (m.spec) {
+  /* That model holds growth at 30% a year. Where analysts expect more, it would contradict them. */
+  const fast = from && sameCurrency(x) && estimatedGrowth(x, from)[0] > 0.35;
+  if (m.spec && !fast) {
     const runs = runScenarios(m.spec);
     return {
       kind: 'drivers',
@@ -304,11 +317,11 @@ function casesOf({ x, valuation, from, bridge }) {
   }
   if (!from)
     return { why: 'No revenue for the company could be read, so there is nothing to project.' };
-  if (x.currency && x.priceCurrency && x.currency !== x.priceCurrency)
+  if (!sameCurrency(x))
     return {
       why: `The accounts are in ${x.currency} and the shares trade in ${x.priceCurrency}. No exchange rate was applied, so no value is set beside the price.`,
     };
-  return { kind: 'path', ...pathCases(x, from, bridge) };
+  return { kind: 'path', differs: Boolean(m.spec), ...pathCases(x, from, bridge) };
 }
 const scenarioOf = (spec, c = {}) => {
   const n = valueOf(spec.horizon) ?? 5;
@@ -443,7 +456,8 @@ export function valuationStudies({
   const cash = x.cash ?? base?.cash ?? null;
   const debt = x.debt ?? base?.debt ?? null;
   const cur = x.currency || 'USD';
-  const sameMoney = !x.currency || !x.priceCurrency || x.currency === x.priceCurrency;
+  const sameMoney = sameCurrency(x);
+  const lately = ok(x.revenueGrowth) ? null : quarterGrowth(x);
   const bridge = ok(cash) && ok(debt) ? cash - debt - (x.minority || 0) : null;
   const ev = ok(cap) && ok(bridge) && sameMoney ? cap - bridge : null;
   const type = classifyBusiness({ sector: x.sector, industry: x.industry });
@@ -491,6 +505,15 @@ export function valuationStudies({
         unit: 'share',
         date: from?.end,
       }),
+    ok(lately) &&
+      f(
+        'growth',
+        'Revenue growth, latest quarter',
+        lately,
+        signed(lately, lately > 2 ? 0 : 1),
+        'calculated',
+        { unit: 'share', date: x.quarters[0].end },
+      ),
     now.pb &&
       f('pb', 'Price to book value', now.pb, times(now.pb), 'calculated', {
         unit: 'times',
@@ -508,7 +531,7 @@ export function valuationStudies({
     now.forward &&
       f(
         'forward_multiple',
-        `${ev ? 'Enterprise' : 'Market'} value to next year’s revenue`,
+        `${ev ? 'Enterprise' : 'Market'} value to revenue expected in ${next.end.slice(0, 4)}`,
         now.forward,
         times(now.forward),
         'estimated',
@@ -548,6 +571,11 @@ export function valuationStudies({
         ...(loss ? ['The company made a loss, so it has no price to earnings multiple.'] : []),
         ...(ok(cap) && !ok(ev) && !financial
           ? ['Cash or debt was not read, so the multiples use market value.']
+          : []),
+        ...(x.listed && x.balanceAsOf && x.listed > x.balanceAsOf
+          ? [
+              `Cash and debt are from ${on(x.balanceAsOf)}, before the shares were listed on ${on(x.listed)}. Money raised then, and debt that became shares, are not in them.`,
+            ]
           : []),
         ...gaps,
         'A multiple describes the price. On its own it does not say whether the price is right.',
@@ -630,6 +658,11 @@ export function valuationStudies({
           : `Free cash flow to the business for ${years} years from revenue, operating margin, tax and reinvestment, discounted to today, plus the value of the years after, plus cash less debt.`;
     const limits = [
       'The cases are illustrations. They are not forecasts and none is more likely than another.',
+      ...(made.differs
+        ? [
+            'Ezana’s detailed model in deep research holds growth at 30% a year, so its value is lower.',
+          ]
+        : []),
       ...(from?.runRate
         ? ['Revenue is the latest quarter times four. It is not a reported year.']
         : []),
