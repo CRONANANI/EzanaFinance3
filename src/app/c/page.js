@@ -1,79 +1,117 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { Alert, EmptyState, SkeletonTable } from '@/components/ds';
+import { useCallback, useEffect, useState } from 'react';
+import { ActionButton, Alert, EmptyState, SkeletonText } from '@/components/ds';
 import { api, money, when } from '@/components/competitions/retail/client';
+import { Banner, Section, Status } from '@/components/competitions/retail/ui';
+import { useAuth } from '@/components/auth-context';
 
-const JOIN_LABEL = { open: 'Open', request: 'Request to join', invite: 'Invite only', password: 'Password' };
+const JOIN = {
+  open: 'Open to everyone',
+  request: 'The host approves each person',
+  invite: 'By invitation',
+  password: 'With a password from the host',
+};
 
-export default function GameDirectoryPage() {
+export default function CompetitionDirectoryPage() {
   const [state, setState] = useState(null);
   const [error, setError] = useState(null);
+  const [mine, setMine] = useState([]);
+  const { user } = useAuth() || {};
+  const load = useCallback(async () => {
+    setError(null);
+    const r = await api('/api/retail-competitions');
+    if (r.ok) setState(r.data);
+    else setError(r.data.error || 'The competitions could not be loaded.');
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   useEffect(() => {
-    api('/api/retail-competitions').then((r) => {
-      if (r.ok) setState(r.data);
-      else setError(r.data.error || 'Games could not be loaded.');
-    });
-  }, []);
+    if (user?.id) api('/api/retail-competitions/joined').then((r) => r.ok && setMine(r.data.games));
+    else setMine([]);
+  }, [user?.id]);
 
   return (
-    <>
-      <div className="hc-head">
-        <div>
-          <span className="hc-label">Hosted games</span>
-          <h1 className="hc-title">Stock market games</h1>
-          <p className="hc-sub">Virtual cash, real US market prices, live standings. Free to join.</p>
-        </div>
+    <div className="hc-stack-lg">
+      <div>
+        <h1 className="hc-page-title">Investment competitions</h1>
+        <p className="hc-body">
+          Trade US stocks and ETFs with virtual cash, and see how you rank. Free to join, with no
+          real money.
+        </p>
       </div>
-      <section className="hc-section">
-        {error ? <Alert tone="error">{error}</Alert> : null}
-        {!state && !error ? <SkeletonTable rows={4} /> : null}
-        {state && !state.games.length ? (
-          <EmptyState icon="bi-trophy" title="No public games right now" description="Games appear here when a host publishes one. A host can also share a private link." />
-        ) : null}
-        {state?.games?.length ? (
-          <div className="hc-table-wrap">
-            <table className="hc-table">
-              <thead>
-                <tr>
-                  <th scope="col">Game</th>
-                  <th scope="col">Host</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Trading</th>
-                  <th scope="col" className="hc-num">Starting cash</th>
-                  <th scope="col" className="hc-num">Players</th>
-                  <th scope="col">Joining</th>
-                </tr>
-              </thead>
-              <tbody>
-                {state.games.map((g) => (
-                  <tr key={g.slug}>
-                    <td>
-                      <Link href={`/c/${g.slug}`} className="hc-link">
-                        {g.name}
-                      </Link>
-                      {g.description ? <div className="hc-muted">{g.description.slice(0, 140)}</div> : null}
-                    </td>
-                    <td>{g.host}</td>
-                    <td>{g.phaseLabel}</td>
-                    <td>
+      {mine.length ? (
+        <Section id="mine" title="Your competitions">
+          <ul className="hc-directory">
+            {mine.map((g) => (
+              <li key={g.slug}>
+                <Link href={`/c/${g.slug}`}>
+                  <Banner url={g.bannerUrl} name={g.name} />
+                  <span className="hc-directory-body">
+                    <Status state={g.entry === 'pending' ? 'pending' : g.phase}>
+                      {g.entry === 'pending' ? 'Waiting for the host' : g.phaseLabel}
+                    </Status>
+                    <strong>{g.name}</strong>
+                    <span className="hc-muted">
                       {when(g.tradingStartsAt, false)} to {when(g.tradingEndsAt, false)}
-                    </td>
-                    <td className="hc-num">{money(g.startingCash)}</td>
-                    <td className="hc-num">
-                      {g.players}
-                      {g.capacity ? ` / ${g.capacity}` : ''}
-                    </td>
-                    <td>{JOIN_LABEL[g.joinMode]}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+      {error ? (
+        <div className="hc-stack">
+          <Alert tone="error">{error}</Alert>
+          <div>
+            <ActionButton icon="bi-arrow-clockwise" onClick={load}>
+              Try again
+            </ActionButton>
           </div>
-        ) : null}
-      </section>
-    </>
+        </div>
+      ) : null}
+      {!state && !error ? <SkeletonText lines={6} /> : null}
+      {state && !state.games.length ? (
+        <EmptyState
+          icon="bi-trophy"
+          title="No public competitions right now"
+          description="They appear here when a host publishes one. If you were invited to a private competition, open the link in your invitation."
+        />
+      ) : null}
+      {state?.games?.length ? (
+        <Section id="public" title={mine.length ? 'Public competitions' : null}>
+          <ul className="hc-directory">
+            {state.games.map((g) => (
+              <li key={g.slug}>
+                <Link href={`/c/${g.slug}`}>
+                  <Banner url={g.bannerUrl} name={g.name} />
+                  <span className="hc-directory-body">
+                    <Status state={g.phase}>
+                      {g.registrationOpen ? 'Registration open' : g.phaseLabel}
+                    </Status>
+                    <strong>{g.name}</strong>
+                    <span className="hc-muted">Hosted by {g.host}</span>
+                    <span className="hc-muted">
+                      {when(g.tradingStartsAt, false)} to {when(g.tradingEndsAt, false)} ·{' '}
+                      {money(g.startingCash).replace('.00', '')} virtual cash
+                    </span>
+                    <span className="hc-muted">
+                      {JOIN[g.joinMode]} · {g.players}{' '}
+                      {g.players === 1 ? 'participant' : 'participants'}
+                      {g.capacity ? ` of ${g.capacity}` : ''}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+    </div>
   );
 }

@@ -39,6 +39,7 @@ import {
   competitionPageAllowed,
   isCompetitionScoped,
 } from '@/lib/auth/competition-scope';
+import { inviteCookieOptions, inviteHandoff } from '@/lib/competitions/retail/invite-cookie';
 
 const ALLOWED_ORIGINS = ['https://ezana.world', 'http://localhost:3000', 'http://127.0.0.1:3000'];
 
@@ -191,6 +192,23 @@ async function handle(request, requestId) {
   /* App and Android link verification files: Apple and Google fetch these
      directly and reject any redirect, so they pass through untouched. */
   if (pathname.startsWith('/.well-known/')) return NextResponse.next();
+
+  /* An invitation moves from the address into a cookie no script can read, before any page,
+     analytics tag or log of ours sees it. Opening a link uses nothing up. */
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const invite = inviteHandoff(pathname, request.nextUrl.searchParams);
+    if (invite) {
+      const clean = request.nextUrl.clone();
+      clean.pathname = invite.to;
+      clean.search = '';
+      const res = NextResponse.redirect(clean, 303);
+      res.cookies.set(invite.name, invite.value, inviteCookieOptions(clean.protocol === 'https:'));
+      res.headers.set('Cache-Control', 'no-store');
+      res.headers.set('Referrer-Policy', 'no-referrer');
+      res.headers.set('X-Robots-Tag', 'noindex');
+      return res;
+    }
+  }
 
   /* Ezana has no Server Actions (src/app/api/auth/signout/route.js says why), so nobody has a
      reason to call one. Refused here, before Next.js reads the request. */

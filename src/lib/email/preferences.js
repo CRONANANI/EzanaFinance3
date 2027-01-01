@@ -34,6 +34,8 @@
  *     confirmations   order / trade receipts
  *                  → email_transactional_confirmations AND notifications_email_trades
  *     price_alert  watchlist price alerts → notifications_email_alerts
+ *     competitions  competition reminders, announcements and weekly standings
+ *                  → notifications_email_competitions (default on: only people who joined)
  */
 import { getDefaultUserSettings } from '@/lib/user-settings-defaults';
 
@@ -48,6 +50,7 @@ export const EMAIL_CATEGORIES = {
     optOut: true,
     settings: ['email_transactional_confirmations', 'notifications_email_trades'],
   },
+  competitions: { optOut: true, settings: ['notifications_email_competitions'] },
   price_alert: { optOut: true, settings: ['notifications_email_alerts'] },
 };
 

@@ -1,4 +1,4 @@
-/** GET /api/retail-competitions/:id/host/export?kind=standings|trades|players  CSV for the host. */
+/** GET /api/retail-competitions/:id/host/export?kind=registrations|participants|standings|trades|performance|results|invitations  CSV for the host. */
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase';
 import { withApiGuard } from '@/lib/api-guard';

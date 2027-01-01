@@ -977,8 +977,8 @@ insert into public.protected_resources (kind, name, access, visitors) values
   ('function', 'org_meeting_ballot_counts(uuid[])', 'personal', false),
   ('function', 'org_pitch_ballot_counts(uuid[])', 'personal', false),
   ('function', 'sonar_run_publishable(uuid)', 'personal', false);
-insert into public.protected_resources (kind, name, access) select 'bucket', x, 'public' from regexp_split_to_table('avatars congress-photos', '\s+') x;
-insert into public.protected_resources (kind, name, access) select 'bucket', x, 'private' from regexp_split_to_table('org-uploads pitch-deliverables org-dossiers', '\s+') x;
+insert into public.protected_resources (kind, name, access) select 'bucket', x, 'public' from regexp_split_to_table('avatars competition-banners congress-photos', '\s+') x;
+insert into public.protected_resources (kind, name, access) select 'bucket', x, 'private' from regexp_split_to_table('org-dossiers org-uploads pitch-deliverables', '\s+') x;
 insert into public.protected_resources (kind, name, access) select 'table', 'company_filing_events', 'server' where to_regclass('public.company_filing_events') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'index_companies', 'server' where to_regclass('public.index_companies') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'officer_changes', 'server' where to_regclass('public.officer_changes') is not null;
@@ -994,6 +994,10 @@ insert into public.protected_resources (kind, name, access) select 'table', 'son
 insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_controls', 'server' where to_regclass('public.sonar_model_controls') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_leases', 'server' where to_regclass('public.sonar_model_leases') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'sonar_model_runs', 'server' where to_regclass('public.sonar_model_runs') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'hosted_competition_registrations', 'server' where to_regclass('public.hosted_competition_registrations') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'hosted_competition_messages', 'server' where to_regclass('public.hosted_competition_messages') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'hosted_competition_funnel', 'server' where to_regclass('public.hosted_competition_funnel') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'email_suppressions', 'server' where to_regclass('public.email_suppressions') is not null;
 -- list: end
 
 -- Files: every bucket except the two public ones, so a new bucket starts closed.

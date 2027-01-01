@@ -10,18 +10,19 @@ Any partner can host when `partners.can_host_competitions` is true. It is **serv
 
 Hosts can manage only their own games (and games where they are a co-host). They cannot change balances or trades, override scoring, or see other hosts' games.
 
-## Private partner invite (Anwar)
+## Private partner invite
 
 1. An admin opens `/admin/partner-invites`, enters a name and email, leaves "Turn on competition hosting" on, and creates the invite. The link is shown once; only the SHA-256 hash of its token is stored. Valid 14 days, single use.
-2. The invitee opens `/partner/join?invite=...`. The page shows their name and email and asks only for a password (no LinkedIn, documents, spreadsheets or accreditation), plus the age and terms boxes.
+2. The invitee opens the link. The middleware keeps its token in an HTTP-only cookie and shows `/partner/join`. The page shows their name and email and asks only for a password (no LinkedIn, documents, spreadsheets or accreditation), plus the age and terms boxes.
 3. On submit the server:
    - **claims** the invite with `claim_partner_invite(hash)`: one atomic `UPDATE ... WHERE used_by IS NULL ... RETURNING`, so exactly one of any number of concurrent requests wins;
-   - creates the account (email confirmed, questionnaire marked complete, `user_metadata.partner_invite_id` set) or, if an account with that email exists, upgrades it **only** when the caller is signed in as that account;
+   - creates the account (questionnaire marked complete, `user_metadata.partner_invite_id` set, the address not yet confirmed) or, if an account with that email exists, upgrades it **only** when the caller is signed in as that account;
    - grants partner access with hosting on, and removes any competition-only scope;
    - on any failure calls `release_partner_invite()` so the same link can be retried.
 4. A retry after a partial failure is idempotent: an account already created by this invite (matched by `partner_invite_id`) is reused, never duplicated.
-5. The browser signs in and goes to `/partner-dashboard/welcome`. The existing first-sign-in email code confirms the address.
+5. The browser signs in and goes to `/partner-dashboard/welcome`. A code to the inbox confirms the address first.
+6. A link that no longer works says why: used, expired, withdrawn, or being used right now.
 
 ## Onboarding walkthrough
 
-`/partner-dashboard/welcome` has six steps (welcome, finding your way, Competitions, creating a game, running it, fair by design). It can be skipped and replayed from Competitions. The last step opens the studio on the Casual preset.
+`/partner-dashboard/welcome` has six steps (welcome, finding your way, Competitions, creating a competition, running it, fair by design). It can be skipped and replayed from Competitions. The last step opens the studio on the beginner template.

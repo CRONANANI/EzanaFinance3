@@ -26,6 +26,8 @@ export const COMPETITION_SCOPE_PAGES = Object.freeze([]);
 /** API prefixes a competition-only account may call. */
 export const COMPETITION_SCOPE_APIS = Object.freeze([
   '/api/retail-competitions',
+  /* Accepting a partner invite is how such an account becomes a full one; the route checks the invite. */
+  '/api/partner-invite',
   '/api/auth/',
   '/api/health',
 ]);

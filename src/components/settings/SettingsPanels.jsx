@@ -1492,6 +1492,11 @@ export function NotificationsPanel({ onSave, settings, updateSetting }) {
       desc: 'When someone engages with you',
     },
     {
+      key: 'notifications_email_competitions',
+      label: 'Competition updates',
+      desc: 'Reminders, announcements and weekly standings in competitions you joined',
+    },
+    {
       key: 'notifications_email_newsletter',
       label: 'Weekly newsletter',
       desc: 'Market insights and tips',

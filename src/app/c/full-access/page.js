@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { ActionButton } from '@/components/ds';
 
 export const metadata = { title: 'Your competition account | Ezana' };
 
@@ -8,30 +8,23 @@ export const metadata = { title: 'Your competition account | Ezana' };
  */
 export default function FullAccessPage() {
   return (
-    <div className="hc-walk">
-      <div className="hc-head">
-        <div>
-          <span className="hc-label">Competition account</span>
-          <h1 className="hc-title">This account is for stock market games</h1>
-        </div>
+    <div className="hc-stack-lg hc-narrow">
+      <h1 className="hc-page-title">This page is not part of your competition account</h1>
+      <p className="hc-body">
+        You joined Ezana through a competition, so your account opens your competitions: your
+        portfolio, trading, standings and results.
+      </p>
+      <p className="hc-body">
+        You are also on the waitlist for the rest of Ezana, with company research, market data and
+        the AI analyst. When your place comes up, the same sign-in opens everything, and your
+        competition history stays.
+      </p>
+      <div className="hc-actions">
+        <ActionButton variant="primary" href="/c">
+          Back to competitions
+        </ActionButton>
+        <ActionButton href="/pricing">What Ezana offers</ActionButton>
       </div>
-      <section className="hc-section">
-        <p className="hc-body">
-          You joined Ezana through a hosted game, so your account opens your games: the trading desk, quotes for the stocks you trade, your
-          history and the standings. The rest of Ezana, including research, Sonar, Echo and the full trading tools, is not part of it yet.
-        </p>
-        <p className="hc-body">
-          Your email is on the Ezana waitlist. When your full account is approved, the same sign-in opens everything and your game history stays.
-        </p>
-        <div className="hc-actions" style={{ marginTop: 16 }}>
-          <Link href="/c" className="hc-btn hc-btn--primary">
-            Back to games
-          </Link>
-          <Link href="/pricing" className="hc-btn hc-btn--text">
-            See Ezana plans
-          </Link>
-        </div>
-      </section>
     </div>
   );
 }

@@ -19,6 +19,7 @@
  *   is the ordinary address check (/auth/verify-email: a code to that inbox), as
  *   for a council invite. An existing account keeps the state it has.
  */
+import { liftScope } from './scope-upgrade.js';
 import { randomInt } from 'node:crypto';
 import { validatePassword } from '@/lib/auth/password-rules';
 import { findAuthUserIdByEmail, grantPartnerAccess } from '@/lib/partner-admin';
@@ -128,12 +129,22 @@ export async function previewPartnerInvite(db, token) {
   if (!looksLikeToken(token)) return DEAD;
   const { data, error } = await db
     .from('partner_invites')
-    .select('id, full_name, email, note, used_at, revoked_at, expires_at')
+    .select('id, full_name, email, note, used_at, used_by, revoked_at, expires_at')
     .eq('token_hash', hashToken(token))
     .maybeSingle();
   if (error && isMissingSchema(error)) return DEAD;
-  if (!data || data.used_at || data.revoked_at || Date.parse(data.expires_at) < Date.now())
-    return DEAD;
+  if (!data) return DEAD;
+  /* This person holds the real link, so they may know why it does not work. */
+  const why = data.used_by
+    ? 'used'
+    : data.revoked_at
+      ? 'revoked'
+      : Date.parse(data.expires_at) < Date.now()
+        ? 'expired'
+        : data.used_at
+          ? 'busy'
+          : null;
+  if (why) return { status: 410, body: { ...DEAD.body, reason: why } };
   /* An existing account (not one this invite created on an earlier, failed try) is
      upgraded only while signed in as it, so the page offers sign-in, not a password.
      Only the holder of this email's invite learns that the account exists. */
@@ -275,11 +286,7 @@ export async function redeemPartnerInvite(db, body = {}, signedInUser = null) {
     if (grant.error) throw new Error(grant.error);
     /* A competition-only account becomes a full account. */
     const { data: u } = await db.auth.admin.getUserById(userId);
-    const meta = u?.user?.app_metadata || {};
-    if (meta.access_scope) {
-      const { access_scope: _s, competition_slug: _c, ...rest } = meta;
-      await db.auth.admin.updateUserById(userId, { app_metadata: rest });
-    }
+    if (u?.user?.app_metadata?.access_scope) await liftScope(db, userId);
     const { error: usedErr } = await db
       .from('partner_invites')
       .update({ used_by: userId, used_at: new Date().toISOString() })

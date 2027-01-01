@@ -194,7 +194,11 @@ export function TutorialWalkthrough() {
       pathname?.includes('/onboarding') ||
       pathname?.includes('/settings') ||
       pathname?.includes('/auth') ||
-      pathname?.includes('/select-plan')
+      pathname?.includes('/select-plan') ||
+      /* The partner area has its own tour; competition pages have one of their own too. */
+      pathname?.startsWith('/partner-dashboard') ||
+      pathname === '/c' ||
+      pathname?.startsWith('/c/')
     )
       return;
     const {

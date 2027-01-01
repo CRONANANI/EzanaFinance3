@@ -100,7 +100,8 @@ export function marketStatus(date = new Date()) {
   if (HOLIDAYS[day]) return { open: false, day, reason: 'holiday', holiday: HOLIDAYS[day] };
   if (!isTradingDay(day)) return { open: false, day, reason: 'weekend' };
   if (minutes < OPEN_MINUTES) return { open: false, day, reason: 'pre_market' };
-  if (minutes >= closeMinutes(day)) return { open: false, day, reason: 'after_close' };
+  if (minutes >= closeMinutes(day))
+    return { open: false, day, reason: 'after_close', sinceClose: minutes - closeMinutes(day) };
   return { open: true, day, reason: 'open' };
 }
 
@@ -136,3 +137,17 @@ export const MARKET_STATUS_COPY = Object.freeze({
   after_close: 'Market closed for the day',
   unknown_calendar: 'Market calendar not available for this date',
 });
+
+/** Market days from one instant to another (New York), counted up to `max`. */
+export function tradingDaysBetween(startIso, endIso, max = 400) {
+  const end = tradingDayKey(new Date(endIso));
+  const d = new Date(`${tradingDayKey(new Date(startIso))}T12:00:00Z`);
+  let n = 0;
+  for (let i = 0; i < max; i += 1) {
+    const key = d.toISOString().slice(0, 10);
+    if (key > end) break;
+    if (isTradingDay(key)) n += 1;
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return n;
+}
