@@ -179,12 +179,23 @@ async function loadRow(admin, userId) {
 }
 
 /**
+ * `updated_at` is the row's version, so no two saves may share one. The time now, or one
+ * millisecond past the last save when the clock has not moved on from it (two saves in the same
+ * millisecond, or a server whose clock is a little behind).
+ */
+function nextStamp(prev) {
+  const last = prev == null ? NaN : Date.parse(prev);
+  const now = Date.now();
+  return new Date(Number.isFinite(last) ? Math.max(now, last + 1) : now).toISOString();
+}
+
+/**
  * Compare-and-swap write of the portfolio JSON: succeeds only if the row
- * still carries `prevUpdatedAt` (or, with no row, if the insert wins).
+ * still carries `prevRow.updated_at` (or, with no row, if the insert wins).
  * Returns { ok, conflict, error, updated_at }.
  */
 async function casWrite(admin, userId, prevRow, portfolio) {
-  const updated_at = new Date().toISOString();
+  const updated_at = nextStamp(prevRow?.updated_at);
   if (!prevRow) {
     const { error } = await admin
       .from('mock_portfolios')
@@ -357,11 +368,15 @@ export async function resetMockPortfolio(admin, userId, body) {
     }
     startingCash = Math.round(n);
   }
-  const updated_at = new Date().toISOString();
-  const portfolio = freshPortfolio(startingCash, updated_at);
-  const { error } = await admin
-    .from('mock_portfolios')
-    .upsert({ user_id: userId, portfolio, updated_at }, { onConflict: 'user_id' });
-  if (error) return { status: 500, body: { error: error.message } };
-  return { status: 200, body: { success: true, portfolio, updated_at } };
+  /* The same guarded save as a trade, so a trade worked out before the reset cannot undo it. */
+  for (let attempt = 0; attempt < CAS_ATTEMPTS; attempt++) {
+    const { data: row, error: loadErr } = await loadRow(admin, userId);
+    if (loadErr) return { status: 500, body: { error: loadErr.message } };
+    const portfolio = freshPortfolio(startingCash, new Date().toISOString());
+    const w = await casWrite(admin, userId, row, portfolio);
+    if (w.ok) return { status: 200, body: { success: true, portfolio, updated_at: w.updated_at } };
+    if (!w.conflict)
+      return { status: 500, body: { error: w.error?.message || 'Portfolio write failed' } };
+  }
+  return { status: 409, body: { error: 'Portfolio changed during the reset. Try again.' } };
 }

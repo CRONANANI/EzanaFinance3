@@ -167,6 +167,65 @@ test('mock trade: 10 parallel buys never overdraw; a repeated request id fills o
   assert.equal(db2.rows('mock_portfolios')[0].portfolio.cash, 4_900);
 });
 
+/* The version of a portfolio row is its updated_at. With the clock standing still every save falls
+   in one millisecond, which is when two of them used to share a version and lose an update. */
+test('mock trade: saves in the same millisecond never overwrite each other', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-25T00:00:00.000Z') });
+  const db = tradeDb(freshPortfolio(5_000));
+  const buy = () =>
+    executeMockTrade(db, UID, { ticker: 'AAPL', side: 'buy', amount: 1000 }, quoteAt(100));
+  const filled = (await Promise.all(Array.from({ length: 10 }, buy))).filter(
+    (r) => r.status === 200,
+  ).length;
+  assert.ok(filled >= 1);
+  const [row] = db.rows('mock_portfolios');
+  assert.equal(row.portfolio.cash, 5_000 - filled * 1000);
+  assert.equal(row.portfolio.positions.AAPL.qty, filled * 10);
+  assert.equal(db.rows('mock_trades').length, filled);
+});
+
+test('mock trade: each save is stamped later than the last, also when the clock is behind', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-24T23:59:00.000Z') });
+  const db = tradeDb(freshPortfolio(5_000));
+  const stamps = [db.rows('mock_portfolios')[0].updated_at];
+  for (let i = 0; i < 3; i += 1) {
+    const r = await executeMockTrade(
+      db,
+      UID,
+      { ticker: 'AAPL', side: 'buy', amount: 100 },
+      quoteAt(10),
+    );
+    assert.equal(r.status, 200);
+    stamps.push(r.body.updated_at);
+  }
+  await resetMockPortfolio(db, UID, { action: 'reset' });
+  stamps.push(db.rows('mock_portfolios')[0].updated_at);
+  for (let i = 1; i < stamps.length; i += 1)
+    assert.ok(Date.parse(stamps[i]) > Date.parse(stamps[i - 1]), stamps.join(' '));
+});
+
+test('mock reset: a trade worked out before the reset cannot undo it', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-25T00:00:00.000Z') });
+  const db = tradeDb(freshPortfolio(5_000));
+  /* The reset lands after the trade read the portfolio and before it saves. */
+  let wasReset = false;
+  const r = await executeMockTrade(
+    db,
+    UID,
+    { ticker: 'AAPL', side: 'buy', amount: 1000 },
+    {
+      ...quoteAt(100),
+      getActiveThesisId: async () => {
+        if (!wasReset) await resetMockPortfolio(db, UID, { action: 'reset' });
+        wasReset = true;
+        return null;
+      },
+    },
+  );
+  assert.equal(r.status, 200);
+  assert.equal(db.rows('mock_portfolios')[0].portfolio.cash, 99_000, 'bought from the new account');
+});
+
 test('mock-portfolio POST accepts only a reset', async () => {
   const db = createMockSupabase();
   for (const bad of [
