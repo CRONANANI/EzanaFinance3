@@ -20,7 +20,7 @@ A fourth hid the other three: every failed read looked the same. A plan limit, a
 | Where it is sent   | Any wording that asks whether a company is worth its price goes to standard research, which saves one result for the page and the assistant                                                                  | `landing-query/route.js`        |
 | What is read       | Each read has an outcome. Only a passing failure is tried again, once. A miss is kept for minutes and not for hours                                                                                          | `engine/provider.js`            |
 | How it is valued   | See the next table                                                                                                                                                                                           | `scenario/valuation-case.js`    |
-| How it is laid out | Seven parts in one order on every full page. An empty part has no heading and no link. The assistant draws the same components and folds the models away                                                     | `dashboard/skeleton.js`         |
+| How it is laid out | Seven parts in one order on research, quick and country answers. An empty part has no heading and no link. The assistant draws the same components and folds the models away                                 | `dashboard/skeleton.js`         |
 | What watches it    | A daily check of what the market-data provider returns for an old listing, a new one and names with none                                                                                                     | `api/cron/sonar-provider-check` |
 
 ## Methods
@@ -58,5 +58,6 @@ It is stored with the status `candidate`, unapproved, and a test fails if anythi
 - A prospectus is not read by Sonar. Its figures appear when the market-data provider has entered them. Until then a company whose only accounts are in one has no model.
 - The balance sheet of a new listing can be older than the listing. The money raised and debt that became shares are then not in it, and the answer says so.
 - The detailed model in deep research holds growth at 30% a year. Where analysts expect more than 35%, the cases follow the analysts, so the two differ and the answer says why.
+- The adaptive reports keep their own order of sections. Their list leaves out links to parts that are not on the page.
 - Peers come from an industry list kept by hand. A company in an industry with no list has no peer table.
 - No migration was needed. No paid model evaluation ran.
