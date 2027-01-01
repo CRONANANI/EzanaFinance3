@@ -74,18 +74,28 @@ async function run(request) {
     if (!data || data.length < 1000) break;
   }
   const staleBefore = Date.now() - STALE_DAYS * 86400000;
-  const queue = [
-    ...tickers.filter((t) => !have.has(t)),
-    ...tickers
-      .filter((t) => have.has(t) && have.get(t) < staleBefore)
-      .sort((a, b) => have.get(a) - have.get(b)),
-  ].slice(0, max);
 
   /* Ticker to CIK from the SEC's own list. */
   const map = await getTickerMap();
   const cikOf = new Map();
   for (const [cik, ticker] of buildCikTickerIndex(map))
     cikOf.set(String(ticker).toUpperCase(), cik);
+  /* Dec 31 2026: ticker_sectors only gains a company once it has filed figures, so one that had just listed was
+     in no name lookup at all. The SEC lists it from its first day. Primary tickers only, newest registrants
+     (the highest numbers) first. */
+  const known = new Set(tickers);
+  const listed = [...cikOf]
+    .filter(([t]) => !known.has(t) && !have.has(t))
+    .sort((a, b) => Number(b[1]) - Number(a[1]))
+    .map(([t]) => t);
+  const queue = [
+    ...tickers.filter((t) => !have.has(t)),
+    ...listed,
+    ...tickers
+      .filter((t) => have.has(t) && have.get(t) < staleBefore)
+      .sort((a, b) => have.get(a) - have.get(b)),
+  ].slice(0, max);
+
   for (const k of Object.keys(map || {})) {
     const row = map[k];
     const t = String(row?.ticker || '').toUpperCase();

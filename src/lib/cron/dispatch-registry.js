@@ -101,6 +101,16 @@ export const DISPATCH_JOBS = [
     schedule: '0 3 * * *',
     retries: 1,
   },
+  /* Dec 31 2026: does the market-data plan answer for what a valuation needs, recent listings included?
+     About 40 requests a day; the outcome of each is kept for a person to read. */
+  {
+    id: 'sonar-provider-check',
+    path: '/api/cron/sonar-provider-check',
+    schedule: '0 3 * * *',
+    group: 'fmp',
+    groupLimit: 1,
+    retries: 0,
+  },
   /* Hosted (retail) competitions, Dec 2026: lifecycle, resting orders during
      market hours, and the after-close valuations and standings. Idempotent;
      answers quickly when there is nothing to do. */

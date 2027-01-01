@@ -24,13 +24,9 @@
  */
 import { cohortOf, cohortText } from '@/lib/sonar/finance/ownership-cohort';
 import { earningsBase } from '@/lib/sonar/finance/earnings-base';
-import { providerParams } from '@/lib/sonar/share-class';
-import { fetchWithTimeout } from '@/lib/http/fetch-json';
-import { getFmpKey } from '@/lib/fmp/upcoming-events';
+import { readProvider } from './provider';
 import { cacheGet, cacheSet } from './cache';
 import { readError } from './read-error';
-
-const FMP_STABLE = 'https://financialmodelingprep.com/stable';
 
 export const usdB = (v) => {
   const n = Number(v);
@@ -52,22 +48,9 @@ const shares = (n) => {
   return `${Math.round(v).toLocaleString('en-US')} shares`;
 };
 
+/** The provider's answer, or null when there is none. What went wrong is in readProvider. */
 export async function fmp(path, params, ms) {
-  const key = getFmpKey();
-  if (!key) return null;
-  const cacheKey = `fmp:${path}:${JSON.stringify(params)}`;
-  const hit = await cacheGet(cacheKey);
-  if (hit !== undefined) return hit;
-  try {
-    const qs = new URLSearchParams({ ...providerParams(params), apikey: key }).toString();
-    const res = await fetchWithTimeout(`${FMP_STABLE}/${path}?${qs}`, { cache: 'no-store' }, ms);
-    if (!res.ok) return null;
-    const data = await res.json();
-    await cacheSet(cacheKey, data, 6 * 3600);
-    return data;
-  } catch {
-    return null;
-  }
+  return (await readProvider(path, params, ms)).data;
 }
 
 const CONCEPTS = [
