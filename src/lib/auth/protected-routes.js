@@ -26,6 +26,7 @@ export const USER_DASHBOARD_ROUTES = [
   '/centaur-intelligence',
   '/kairos-signal',
   '/settings',
+  '/professional',
   '/org-team-hub',
   /* App-shell tools that were reachable signed out (a logged-out visitor could
      click Sonar in the app nav and land inside the app). */

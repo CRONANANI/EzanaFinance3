@@ -267,6 +267,15 @@ Sonar responses must be designed as adaptive financial intelligence interfaces r
 - `npm run test:security-invariants` keeps a test behind each rule. What a test cannot judge needs a
   person's security review. `docs/security/README.md`.
 
+## Professional profiles (permanent, January 2, 2027)
+
+- `docs/PROFESSIONAL_IDENTITY_AND_NETWORK.md` is the plan and its state. A phase is called open only when it works in production.
+- Everything a reader gets goes through `viewOf` (`src/lib/professional/model.js`). Private until the owner turns on that one audience; each
+  choice is a line of consent that is never edited. No backfill makes or opens a profile.
+- Publishing, approving, crediting and consent are steps in the database (SQL 23), never a plain write from a route.
+- A council's record is never shown, linked or copied by a profile. Credentials come from records, never from a form.
+- Hosting, judging or sponsoring a competition never gives access to people who look for work.
+
 ## Org (university) surface
 
 - `src/lib/orgMockData.js` was deleted in the QA remediation (ORG-6): the Team

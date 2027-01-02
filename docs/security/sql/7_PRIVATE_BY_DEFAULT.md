@@ -979,6 +979,13 @@ insert into public.protected_resources (kind, name, access, visitors) values
   ('function', 'sonar_run_publishable(uuid)', 'personal', false);
 insert into public.protected_resources (kind, name, access) select 'bucket', x, 'public' from regexp_split_to_table('avatars congress-photos', '\s+') x;
 insert into public.protected_resources (kind, name, access) select 'bucket', x, 'private' from regexp_split_to_table('org-uploads pitch-deliverables org-dossiers', '\s+') x;
+insert into public.protected_resources (kind, name, access) select 'table', 'professional_profiles', 'server' where to_regclass('public.professional_profiles') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'professional_consents', 'server' where to_regclass('public.professional_consents') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'professional_links', 'server' where to_regclass('public.professional_links') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'professional_works', 'server' where to_regclass('public.professional_works') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'professional_work_people', 'server' where to_regclass('public.professional_work_people') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'professional_work_events', 'server' where to_regclass('public.professional_work_events') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'professional_recommendations', 'server' where to_regclass('public.professional_recommendations') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'company_filing_events', 'server' where to_regclass('public.company_filing_events') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'index_companies', 'server' where to_regclass('public.index_companies') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'officer_changes', 'server' where to_regclass('public.officer_changes') is not null;

@@ -21,12 +21,14 @@
  */
 
 /** Page prefixes a competition-only account may open under the protected app. */
-export const COMPETITION_SCOPE_PAGES = Object.freeze([]);
+export const COMPETITION_SCOPE_PAGES = Object.freeze(['/professional']);
 
 /** API prefixes a competition-only account may call. */
 export const COMPETITION_SCOPE_APIS = Object.freeze([
   '/api/retail-competitions',
   '/api/auth/',
+  /* A professional profile is free for every account, a player's too. It opens nothing else. */
+  '/api/professional',
   '/api/health',
 ]);
 
