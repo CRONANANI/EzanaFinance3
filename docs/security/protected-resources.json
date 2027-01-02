@@ -2340,6 +2340,15 @@
     "quant_model_votes"
   ],
   "planned": {
+    "docs/security/sql/23_PROFESSIONAL_IDENTITY.md": {
+      "professional_profiles": "server",
+      "professional_consents": "server",
+      "professional_links": "server",
+      "professional_works": "server",
+      "professional_work_people": "server",
+      "professional_work_events": "server",
+      "professional_recommendations": "server"
+    },
     "supabase/migrations/20261229160000_company_filing_events.sql": {
       "company_filing_events": "server",
       "index_companies": "server",

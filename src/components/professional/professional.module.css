@@ -1,0 +1,219 @@
+/* The professional profile: its page (/p/<address>) and its desk (/professional).
+   docs/EZANA_DESIGN_SYSTEM.md. No boxes: type and space separate the parts. Tokens only. */
+.view {
+  display: grid;
+  gap: 32px;
+  min-width: 0;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.photo {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+}
+.initials {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 24px;
+  font-weight: 600;
+}
+.name {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.headline {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.muted {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 24px 48px;
+  align-items: start;
+}
+.stack {
+  display: grid;
+  gap: 32px;
+  min-width: 0;
+}
+.part {
+  min-width: 0;
+}
+.title {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.prose {
+  margin: 0;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list > li {
+  padding: 12px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+  overflow-wrap: anywhere;
+}
+.list > li:first-child {
+  padding-top: 0;
+}
+.list > li:last-child {
+  border-bottom: 0;
+}
+.itemTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.itemTitle a,
+.link {
+  color: var(--emerald-text);
+  text-decoration: none;
+}
+.itemTitle a:hover,
+.link:hover {
+  color: var(--text-primary);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+}
+.checked {
+  color: var(--emerald-text);
+}
+.quote {
+  margin: 0 0 6px;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+/* The page on its own, outside the app */
+.page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: calc(var(--navbar-height, 64px) + 32px) 20px 64px;
+}
+.closed {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 48px 0;
+}
+
+/* The desk */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.form {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px 16px;
+}
+.group {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.group > legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.entry {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px 16px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.row > :first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.note {
+  margin: 0;
+  max-width: 760px;
+  color: var(--text-secondary);
+}
+.error {
+  margin: 0;
+  color: var(--negative);
+}
+@media (max-width: 760px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .view,
+  .stack {
+    gap: 28px;
+  }
+  .name {
+    font-size: 22px;
+  }
+}

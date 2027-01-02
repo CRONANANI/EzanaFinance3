@@ -1,6 +1,7 @@
 'use client';
 
 /** The person: ring and photo, name, tier, the facts that are true of any member, and actions. */
+import { useEffect, useState } from 'react';
 import { ActionButton } from '@/components/ds';
 import { CreatorBadge } from '@/components/community/redesign_v2/CreatorBadge';
 import { XPRing } from './XPRing';
@@ -8,6 +9,25 @@ import { TierChip } from './TierChip';
 import s from './profile.module.css';
 
 const int = (n) => Number(n || 0).toLocaleString('en-US');
+
+/** The way to your professional profile. Not drawn while that feature is closed. */
+function ProfessionalLink() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/professional/profile?status=1')
+      .then((r) => alive && setReady(r.ok))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return ready ? (
+    <ActionButton size="sm" href="/professional">
+      Professional profile
+    </ActionButton>
+  ) : null;
+}
 
 export function ProfileHeader({ user, isOwn, canFollow, following, onFollow, onShare, moreMenu }) {
   const joined = user.joinedAt
@@ -54,6 +74,7 @@ export function ProfileHeader({ user, isOwn, canFollow, following, onFollow, onS
               Edit profile
             </ActionButton>
           ) : null}
+          {isOwn ? <ProfessionalLink /> : null}
           <ActionButton size="sm" onClick={onShare}>
             Share
           </ActionButton>
