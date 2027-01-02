@@ -6,6 +6,7 @@
  * on a member, what is aging, what is due for review) is decided in one place
  * from the rows the server sends.
  */
+import { money, signedPercent } from './format/financial.js';
 import { AGING_DAYS } from './pitch/rules.js';
 
 export const NA = 'N/A';
@@ -151,17 +152,9 @@ export const CONVICTION = ['', 'Very low', 'Low', 'Medium', 'High', 'Very high']
 // ── Formatting ───────────────────────────────────────────────────────────────
 const fin = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
-export function fmtMoney(v) {
-  const n = fin(v);
-  if (n == null) return NA;
-  return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+export const fmtMoney = (v) => money(v);
 /** A signed percentage with two decimals. */
-export function fmtPct(v) {
-  const n = fin(v);
-  if (n == null) return NA;
-  return `${n > 0 ? '+' : n < 0 ? '-' : ''}${Math.abs(n).toFixed(2)}%`;
-}
+export const fmtPct = (v) => signedPercent(v);
 /** A share or a size: no sign. */
 export function fmtShare(v) {
   const n = fin(v);

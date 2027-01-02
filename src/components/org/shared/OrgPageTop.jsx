@@ -18,25 +18,33 @@
  * Folding the figures away keeps them mounted, so nothing is fetched again.
  */
 import { useEffect, useId, useRef, useState } from 'react';
-import { useKpisShown } from './useOrgWorkspace';
+import { useKpisEverywhere, useKpisShown } from './useOrgWorkspace';
 import './org-workspace.css';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
-/** Shows or hides one page's figures. */
+/** Shows or hides one page's figures. Once a page differs from the rest, its choice can be given to all of them. */
 export function OrgKpiToggle({ page, controls }) {
   const [shown, setShown] = useKpisShown(page);
+  const [everywhere, setEverywhere] = useKpisEverywhere();
   return (
-    <button
-      type="button"
-      className="okpi-toggle"
-      aria-expanded={shown}
-      aria-controls={controls}
-      onClick={() => setShown(!shown)}
-    >
-      <i className={`bi ${shown ? 'bi-chevron-up' : 'bi-chevron-down'}`} aria-hidden="true" />
-      {shown ? 'Hide figures' : 'Show figures'}
-    </button>
+    <>
+      <button
+        type="button"
+        className="okpi-toggle"
+        aria-expanded={shown}
+        aria-controls={controls}
+        onClick={() => setShown(!shown)}
+      >
+        <i className={`bi ${shown ? 'bi-chevron-up' : 'bi-chevron-down'}`} aria-hidden="true" />
+        {shown ? 'Hide figures' : 'Show figures'}
+      </button>
+      {shown !== everywhere ? (
+        <button type="button" className="okpi-toggle is-all" onClick={() => setEverywhere(shown)}>
+          {shown ? 'Show on every page' : 'Hide on every page'}
+        </button>
+      ) : null}
+    </>
   );
 }
 

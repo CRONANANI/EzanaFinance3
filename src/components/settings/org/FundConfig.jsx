@@ -99,8 +99,8 @@ export function FundConfig() {
                   onChange={(e) => set('benchmark_symbol', e.target.value.toUpperCase())}
                 />
                 <span className="settings-field-hint">
-                  Fund performance and alpha are measured against this symbol, and it&apos;s the
-                  label shown on the Team Hub and Fund Analytics. Use any symbol Ezana can price
+                  Fund performance and excess return are measured against this symbol, and it&apos;s
+                  the label shown on the Team Hub and Fund Analytics. Use any symbol Ezana can price
                   (e.g. SPY, XIU.TO, VFV.TO).
                 </span>
               </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import './real-estate.css';
@@ -163,24 +164,12 @@ export default function RealEstateMarketplacePage() {
         <h1>Real Estate Marketplace</h1>
       </VisuallyHidden>
 
-      <div className="re-kpi-grid">
-        <div className="re-kpi">
-          <div className="re-kpi-value">{LISTINGS.length}</div>
-          <div className="re-kpi-label">Active Listings</div>
-        </div>
-        <div className="re-kpi">
-          <div className="re-kpi-value">{formatCurrency(totalRaised)}</div>
-          <div className="re-kpi-label">Total Capital Raised</div>
-        </div>
-        <div className="re-kpi">
-          <div className="re-kpi-value">{avgReturn.toFixed(1)}%</div>
-          <div className="re-kpi-label">Avg Target Return</div>
-        </div>
-        <div className="re-kpi">
-          <div className="re-kpi-value">$100</div>
-          <div className="re-kpi-label">Minimum Investment</div>
-        </div>
-      </div>
+      <SummaryMetrics label="Listings">
+        <SummaryMetric label="Active listings">{LISTINGS.length}</SummaryMetric>
+        <SummaryMetric label="Total capital raised">{formatCurrency(totalRaised)}</SummaryMetric>
+        <SummaryMetric label="Average target return">{avgReturn.toFixed(1)}%</SummaryMetric>
+        <SummaryMetric label="Minimum investment">$100</SummaryMetric>
+      </SummaryMetrics>
 
       <div
         style={{

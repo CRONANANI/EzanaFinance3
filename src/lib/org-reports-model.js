@@ -26,6 +26,7 @@
  * Pure: no React, no fetch, no server imports.
  */
 
+import { money, signedPercent } from './format/financial.js';
 export const NA = 'N/A';
 export const DEFAULT_PERIOD = 'Current Term';
 export const PAYLOAD_VERSION = 2;
@@ -45,22 +46,9 @@ export const EXPORT_SCOPES = {
 const finite = (v) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
 export const num = finite;
 
-export function fmtMoney(v) {
-  const n = finite(v);
-  if (n == null) return NA;
-  const s = Math.abs(n).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${n < 0 ? '-' : ''}$${s}`;
-}
+export const fmtMoney = (v) => money(v);
 
-export function fmtPct(v, digits = 2) {
-  const n = finite(v);
-  if (n == null) return NA;
-  const r = Number(n.toFixed(digits));
-  return `${r > 0 ? '+' : r < 0 ? '-' : ''}${Math.abs(r).toFixed(digits)}%`;
-}
+export const fmtPct = (v, digits = 2) => signedPercent(v, digits);
 
 export function fmtPts(v) {
   const n = finite(v);

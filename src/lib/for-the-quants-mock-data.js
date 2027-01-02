@@ -80,7 +80,7 @@ export const LATEST_BACKTESTS = [
     maxDd: '-8.3%',
     winRate: '64%',
     trades: '47',
-    alpha: '+11.3%',
+    alpha: '+11.3 pp',
     chartSeed: 11,
   },
   {
@@ -92,7 +92,7 @@ export const LATEST_BACKTESTS = [
     maxDd: '-12.1%',
     winRate: '58%',
     trades: '23',
-    alpha: '+36.2%',
+    alpha: '+36.2 pp',
     chartSeed: 22,
   },
 ];
@@ -229,7 +229,7 @@ export const STRATEGY_DETAILS = {
       maxDd: '-6.1%',
       trades: 312,
       benchmark: '+18.2%',
-      alpha: '+124.1%',
+      alpha: '+124.1 pp',
     },
   },
   'momentum-congress': {
@@ -258,7 +258,7 @@ export const STRATEGY_DETAILS = {
       maxDd: '-9.4%',
       trades: 156,
       benchmark: '+14.1%',
-      alpha: '+75.6%',
+      alpha: '+75.6 pp',
     },
   },
   'pairs-etfs': {
@@ -280,7 +280,7 @@ export const STRATEGY_DETAILS = {
       maxDd: '-7.2%',
       trades: 89,
       benchmark: '+16.0%',
-      alpha: '+51.2%',
+      alpha: '+51.2 pp',
     },
   },
   'vol-breakout': {
@@ -302,7 +302,7 @@ export const STRATEGY_DETAILS = {
       maxDd: '-11.0%',
       trades: 214,
       benchmark: '+12.4%',
-      alpha: '+42.4%',
+      alpha: '+42.4 pp',
     },
   },
   'sector-ml': {
@@ -324,7 +324,7 @@ export const STRATEGY_DETAILS = {
       maxDd: '-8.9%',
       trades: 48,
       benchmark: '+19.2%',
-      alpha: '+29.1%',
+      alpha: '+29.1 pp',
     },
   },
 };
@@ -680,7 +680,7 @@ export const COMPARISON_STRATEGIES = [
     maxDd: '-8.2%',
     winRate: '67%',
     trades: 42,
-    alpha: '+6.3%',
+    alpha: '+6.3 pp',
     color: '#6366f1',
   },
   {
@@ -691,7 +691,7 @@ export const COMPARISON_STRATEGIES = [
     maxDd: '-12.1%',
     winRate: '58%',
     trades: 89,
-    alpha: '+2.1%',
+    alpha: '+2.1 pp',
     color: '#10b981',
   },
   {
@@ -702,7 +702,7 @@ export const COMPARISON_STRATEGIES = [
     maxDd: '-6.8%',
     winRate: '72%',
     trades: 28,
-    alpha: '+10.0%',
+    alpha: '+10.0 pp',
     color: '#f59e0b',
   },
   {
@@ -713,7 +713,7 @@ export const COMPARISON_STRATEGIES = [
     maxDd: '-9.5%',
     winRate: '62%',
     trades: 156,
-    alpha: '-0.3%',
+    alpha: '-0.3 pp',
     color: '#ec4899',
   },
   {
@@ -724,7 +724,7 @@ export const COMPARISON_STRATEGIES = [
     maxDd: '-10.4%',
     winRate: '61%',
     trades: 36,
-    alpha: '+4.6%',
+    alpha: '+4.6 pp',
     color: '#06b6d4',
   },
 ];

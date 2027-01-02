@@ -22,6 +22,7 @@
  * The only actions are the viewer's own: add a name to their personal list
  * (refused while the sample shows) and, with the right, Send to team.
  */
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useId, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Skeleton, SkeletonRegion } from '@/components/ds';
@@ -289,21 +290,19 @@ function Strip({ status, strip, onRetry }) {
     ['Near a position cap', strip?.nearCap, 'bi-shield-exclamation'],
   ];
   return (
-    <div className="cwl-strip" aria-busy={status === 'loading' || undefined}>
+    <SummaryMetrics label="Names on watch" busy={status === 'loading'} className="cwl-strip">
       {cells.map(([label, value, icon]) => (
-        <div key={label} className="cwl-kpi">
-          <i className={`bi ${icon} cwl-kpi__icon`} aria-hidden="true" />
-          <span className="cwl-kpi__text">
-            <span className="cwl-kpi__label">{label}</span>
-            {status === 'loading' ? (
-              <Skeleton height={14} width={32} />
-            ) : (
-              <span className="cwl-kpi__value cwl-num">{value ?? NA}</span>
-            )}
-          </span>
-        </div>
+        <SummaryMetric
+          key={label}
+          icon={icon}
+          label={label}
+          loading={status === 'loading'}
+          na={value == null}
+        >
+          {value ?? NA}
+        </SummaryMetric>
       ))}
-    </div>
+    </SummaryMetrics>
   );
 }
 

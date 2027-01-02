@@ -1,5 +1,6 @@
 'use client';
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useCallback, useRef, useState } from 'react';
 import { TickerTagInput } from '@/components/ds/TagInputVariants';
 
@@ -51,11 +52,9 @@ function RunBar({ value, onChange, onRun, loading, placeholder, label, children 
 
 function Stat({ label, value, note }) {
   return (
-    <div className="ftqm-stat">
-      <p className="ftqm-stat-label">{label}</p>
-      <p className="ftqm-stat-value">{value}</p>
-      {note ? <p className="ftqm-stat-note">{note}</p> : null}
-    </div>
+    <SummaryMetric label={label} context={note}>
+      {value}
+    </SummaryMetric>
   );
 }
 
@@ -119,7 +118,7 @@ export function GarchTool() {
       {error ? <p className="ftqm-error">{error}</p> : null}
       {data ? (
         <>
-          <div className="ftqm-stats">
+          <SummaryMetrics label="Model readings" variant="analytical">
             <Stat label="Volatility now" value={pct(data.currentVol)} note="Annualized" />
             <Stat label="Tomorrow" value={pct(data.nextVol)} note="One day ahead" />
             <Stat label="Long-run level" value={pct(data.sampleVol)} note="Sample average" />
@@ -128,7 +127,7 @@ export function GarchTool() {
               value={data.halfLifeDays ? `${num(data.halfLifeDays, 0)} days` : 'n/a'}
               note={`alpha ${num(data.alpha, 3)}, beta ${num(data.beta, 3)}`}
             />
-          </div>
+          </SummaryMetrics>
           <VolChart series={data.series} forecast={data.forecast} longRun={data.sampleVol} />
           <p className="ftqm-note">
             {data.ticker}: volatility is {data.nextVol > data.sampleVol ? 'above' : 'below'} its
@@ -217,7 +216,7 @@ export function MarkovTool() {
               </tbody>
             </table>
           </div>
-          <div className="ftqm-stats">
+          <SummaryMetrics label="Model readings" variant="analytical">
             {data.states.map((s, i) => (
               <Stat
                 key={s}
@@ -226,7 +225,7 @@ export function MarkovTool() {
                 note={`Long run ${pct(data.stationary[i], 0)}`}
               />
             ))}
-          </div>
+          </SummaryMetrics>
           <p className="ftqm-note">
             {data.hasMemory
               ? `Today's state changes tomorrow's odds for ${data.ticker} (chi-square ${num(data.chiSquare, 1)}, p ${data.pValue < 0.001 ? 'under 0.001' : num(data.pValue, 3)}).`

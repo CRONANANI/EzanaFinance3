@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 
 /** A flat section: a heading and whitespace. No surface (branding guide 4.1). */
@@ -56,6 +57,31 @@ export function Empty({ children, href, action, onAction }) {
       ) : null}
     </p>
   );
+}
+
+/**
+ * A long table beside short sections shows its first rows and opens to all of them. Give it the full list, already
+ * filtered and sorted, so the first rows are the first of everything and nothing is out of reach.
+ * @returns {[object[], React.ReactNode]} the rows to draw and the button under them
+ */
+export function useFirstRows(rows, first = 10) {
+  const [all, setAll] = useState(false);
+  const list = rows || [];
+  /* One more row than fits is shown rather than hidden behind a button. */
+  const long = list.length > first + 1;
+  return [
+    long && !all ? list.slice(0, first) : list,
+    long ? (
+      <button
+        type="button"
+        className="tcc-textbtn tcc-textbtn--accent tcc-more"
+        aria-expanded={all}
+        onClick={() => setAll((v) => !v)}
+      >
+        {all ? 'Show fewer' : `Show all ${list.length}`}
+      </button>
+    ) : null,
+  ];
 }
 
 export function ArrowLink({ href, children, className = '' }) {

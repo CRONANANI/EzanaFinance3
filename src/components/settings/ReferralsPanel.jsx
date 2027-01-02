@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from '@/components/ds';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase-browser';
@@ -71,7 +72,13 @@ export function ReferralsPanel() {
   };
 
   if (status === 'loading') {
-    return <div className="ref-panel ref-panel--loading" aria-busy="true" />;
+    return (
+      <div className="ref-panel" aria-busy="true" aria-label="Loading your referral code">
+        {['100%', '82%', '90%', '64%'].map((w) => (
+          <Skeleton key={w} width={w} height={16} style={{ marginBottom: 16 }} />
+        ))}
+      </div>
+    );
   }
   if (status === 'error' || !data?.code) {
     return (

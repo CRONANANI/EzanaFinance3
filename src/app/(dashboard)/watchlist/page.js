@@ -82,7 +82,7 @@ import {
   WatchlistComposition,
   WatchlistSignals,
 } from '@/components/watchlist/monitor/WatchlistInsights';
-import { Skeleton, cx, k } from '@/components/dashboard/kit';
+import { Skeleton, k } from '@/components/dashboard/kit';
 import './watchlist.css';
 import '@/styles/home-canvas.css';
 import { markChecklistView } from '@/lib/onboarding/markView';
@@ -636,10 +636,10 @@ function WatchlistMonitor() {
           </div>
         ) : loading ? (
           <div className="wlm-work" aria-hidden="true">
-            <div className={cx(k.card, 'wlm-hold')}>
+            <div className={k.card}>
               <Skeleton rows={6} height={40} gap={20} />
             </div>
-            <div className={cx(k.card, 'wlm-hold')}>
+            <div className={k.card}>
               <Skeleton rows={6} height={40} gap={20} />
             </div>
           </div>

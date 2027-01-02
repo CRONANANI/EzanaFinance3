@@ -1,5 +1,6 @@
 'use client';
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Alert, EmptyState, SkeletonTable } from '@/components/ds';
@@ -26,19 +27,18 @@ function DemoPreview() {
         {demo.pricesNote} Players, trades and dates are invented to show what the host console looks
         like.
       </p>
-      <div className="hc-kpis">
+      <SummaryMetrics label="Competition figures">
         {[
           ['Players', demo.counts.approved],
           ['Waiting for approval', demo.counts.pending],
           ['Trades', demo.counts.trades],
           ['Starting cash', money(demo.game.rules.startingCash)],
         ].map(([label, v]) => (
-          <div className="hc-kpi" key={label}>
-            <div className="hc-kpi-label">{label}</div>
-            <div className="hc-kpi-value">{v}</div>
-          </div>
+          <SummaryMetric key={label} label={label}>
+            {v}
+          </SummaryMetric>
         ))}
-      </div>
+      </SummaryMetrics>
       <Leaderboard rows={demo.standings.slice(0, 8)} kind="provisional" tieRules={TIE_RULES} />
     </section>
   );

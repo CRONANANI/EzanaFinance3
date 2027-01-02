@@ -42,7 +42,8 @@ node scripts/check-ds-hex.mjs <path>     # any migrated dir/file
 - [ ] No box: no outline, shadow, grey or green panel around a section. Space and type separate it.
 - [ ] Rows 40px apart, columns 24px. The first text starts on the left margin, the last control ends
       on the right one. Nothing is stretched to match a taller neighbour.
-- [ ] Figures are `SummaryMetrics`; money tables are `Table variant="finance"` with headings over
+- [ ] Figures are `SummaryMetrics` in one of its four looks (standard, `OrgKpi`, analytical, featured), written with
+      `src/lib/format/financial.js`. A shortened amount carries `full`. Money tables are `Table variant="finance"` with headings over
       their own columns; return heat maps use `returnTileFill`.
 - [ ] Buttons change colour on hover, nothing else. Switches have no track. Menus are solid.
 - [ ] Search is never dark on a light page and its placeholder names what it searches.
@@ -61,6 +62,17 @@ the figures shown and folded, at 1440, 1280, 768 and 390px:
 - [ ] Every gap has a reason. Look for fixed heights, doubled padding, a control alone on its row, a short section
       stretched to its neighbour. Remove the cause, not the symptom.
 - [ ] Currency, %, pp and counts are told apart. Excess return is not called alpha.
+
+## 3c. Every dashboard (design system, section 19)
+
+Run `npm run test:dashboard-system`, then for each changed page:
+
+- [ ] Order: what needs an answer, what explains it, detail, record. No figure appears twice.
+- [ ] Width follows content, and no section is stretched or padded to match its neighbour.
+- [ ] See it loading, empty and full. Empty is a line or two; loading has the size of full; folded takes nothing.
+- [ ] Each gap over 40px has a named cause, corrected where it is shared. Three other users of that piece were looked at.
+- [ ] 1440, 1280, 1024, 768, 390px: no sideways page scroll, and every column or sentence can still be reached.
+- [ ] Each financial name matches its method. Stored fields and past records keep theirs.
 
 ## 4. Light / dark legibility
 

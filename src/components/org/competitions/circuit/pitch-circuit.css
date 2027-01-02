@@ -110,43 +110,6 @@
   letter-spacing: var(--type-card-title-tracking);
 }
 
-/* ── stat strip ── */
-.pcc-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-.pcc-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 1.25rem 1.5rem;
-  border-radius: var(--radius-lg);
-  background: var(--surface-card);
-}
-.pcc-stat-label {
-  font-family: var(--font-mono);
-  font-size: var(--type-eyebrow-size);
-  letter-spacing: var(--type-eyebrow-tracking);
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-.pcc-stat-value {
-  font-family: var(--font-mono);
-  font-size: var(--type-value-lg-size);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-}
-.pcc-stat-value--date {
-  color: var(--org-ink, var(--emerald));
-}
-.pcc-stat-sub {
-  font-size: var(--type-caption-size);
-  color: var(--text-faint);
-}
-
 /* ── season calendar ── */
 .pcc-season {
   margin-bottom: 1.5rem;
@@ -626,9 +589,6 @@
   }
 }
 @media (max-width: 900px) {
-  .pcc-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .pcc-hero,
   .pcc-detail-cols {
     grid-template-columns: 1fr;

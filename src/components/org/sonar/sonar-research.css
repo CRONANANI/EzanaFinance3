@@ -94,6 +94,14 @@
 .osp-gap {
   margin-top: 32px;
 }
+/* The long report table takes the full width under the two columns, so neither column is left
+   with empty space beside it and the table does not fold its titles. */
+.osp-wide {
+  grid-column: 1 / -1;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--ez-rule);
+}
 .osp-aside {
   font-size: 13px;
   font-weight: 600;

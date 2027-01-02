@@ -16,6 +16,7 @@
  * Pure: no React, no fetch, no server imports.
  */
 
+import { money, signedPercent } from './format/financial.js';
 export const NA = 'N/A';
 export const MANAGER_ROLES = ['executive', 'portfolio_manager'];
 export const POST_TYPES = ['discussion', 'question', 'update', 'announcement'];
@@ -528,20 +529,8 @@ export function fmtAgo(iso, now = Date.now()) {
   if (mins < 24 * 60) return `${Math.round(mins / 60)}h ago`;
   return fmtDay(iso);
 }
-export function fmtMoney(v) {
-  if (v == null || !Number.isFinite(Number(v))) return NA;
-  return Number(v).toLocaleString('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-export function fmtSignedPct(v) {
-  if (v == null || !Number.isFinite(Number(v))) return NA;
-  const n = Number(v);
-  return `${n > 0 ? '+' : n < 0 ? '-' : ''}${Math.abs(n).toFixed(2)}%`;
-}
+export const fmtMoney = (v) => money(v);
+export const fmtSignedPct = (v) => signedPercent(v, 2);
 export const fmtCount = (v) => (v == null || !Number.isFinite(Number(v)) ? NA : String(v));
 
 /* ── Sample content: actions applied on the page only ───────────────────── */

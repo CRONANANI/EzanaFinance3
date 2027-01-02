@@ -82,12 +82,12 @@ a.title:hover,
   font-weight: 500;
 }
 
-/* Five rows show; a longer list scrolls inside its column. */
-.rows,
+/* Five rows show; a longer list scrolls inside its column. A shorter one takes the room it needs. */
 .empty {
-  height: calc(5 * var(--wlb-row));
+  min-height: calc(2 * var(--wlb-row));
 }
 .rows {
+  max-height: calc(5 * var(--wlb-row));
   margin: 0;
   padding: 0;
   overflow-y: auto;

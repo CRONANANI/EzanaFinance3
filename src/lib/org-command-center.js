@@ -5,6 +5,7 @@
  * already loads. Nothing is invented: a missing input yields null and the
  * page prints N/A.
  */
+import { money, moneyCompact, points, signedPercent } from './format/financial.js';
 import { buildTeamCalendar } from './org-team-calendar.js';
 
 export const NA = 'N/A';
@@ -13,40 +14,16 @@ const DAY_MS = 86400000;
 const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
 /** $240.05K, $1.24M, $950.00. Missing reads N/A. */
-export function fmtMoneyCompact(v) {
-  const n = num(v);
-  if (n == null) return NA;
-  const abs = Math.abs(n);
-  const sign = n < 0 ? '-' : '';
-  if (abs >= 1e9) return `${sign}$${(abs / 1e9).toFixed(2)}B`;
-  if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}M`;
-  if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(2)}K`;
-  return `${sign}$${abs.toFixed(2)}`;
-}
+export const fmtMoneyCompact = (v) => moneyCompact(v);
 
 /** $240,050.12 */
-export function fmtMoney(v) {
-  const n = num(v);
-  if (n == null) return NA;
-  return `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
+export const fmtMoney = (v) => money(v);
 
 /** +46.13%, -0.92%. Missing reads N/A. */
-export function fmtSignedPct(v, digits = 2) {
-  const n = num(v);
-  if (n == null) return NA;
-  return `${n >= 0 ? '+' : '-'}${Math.abs(n).toFixed(digits)}%`;
-}
+export const fmtSignedPct = (v, digits = 2) => signedPercent(v, digits);
 
 /** +36.65 pp. The gap between two returns is in percentage points, never in percent. */
-export function fmtSignedPp(v, digits = 2) {
-  const n = num(v);
-  if (n == null) return NA;
-  return `${n >= 0 ? '+' : '-'}${Math.abs(n).toFixed(digits)} pp`;
-}
+export const fmtSignedPp = (v, digits = 2) => points(v, digits);
 
 /** 'pos' | 'neg' | 'na' for colouring a signed figure. Missing is never positive. */
 export function toneOf(v) {

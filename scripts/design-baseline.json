@@ -42,7 +42,6 @@
     "src/components/org/council-rankings/RankingsPage.jsx",
     "src/components/org/dossiers/DossierBrowser.jsx",
     "src/components/org/grades/GradesPage.jsx",
-    "src/components/org/pitches/ArchivePitchList.jsx",
     "src/components/org/pitches/PitchPipelinePage.jsx",
     "src/components/org/research-library/LibraryView.jsx",
     "src/components/org/shared/OrgTaskBoard.jsx",

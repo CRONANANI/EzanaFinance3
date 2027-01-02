@@ -337,27 +337,6 @@ body.light-mode .ptr-hero-avatar-initials {
   line-height: 1.5;
 }
 
-.ptr-hero-stats {
-  display: flex;
-  gap: 2.5rem;
-}
-.ptr-hero-stat {
-  display: flex;
-  flex-direction: column;
-}
-.ptr-hero-stat-value {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--type-value-lg-size);
-  font-weight: var(--type-value-lg-weight);
-  color: #f0f6fc;
-}
-.ptr-hero-stat-label {
-  font-size: 0.6875rem;
-  color: #6b7280;
-  font-weight: 600;
-}
-
 /* ══════════════════════════════
    QUICK LINKS GRID
    ══════════════════════════════ */
@@ -1522,11 +1501,6 @@ body.light-mode .ptr-hero-avatar-initials {
   .partner-badges-count {
     text-align: center;
   }
-  .ptr-hero-stats {
-    flex-wrap: wrap;
-    gap: 1.25rem;
-    justify-content: center;
-  }
   .ptr-hero-title {
     font-size: 1.5rem;
   }
@@ -1569,18 +1543,17 @@ body.light-mode .ptr-hero-avatar-initials {
 
 /* ── Preview / empty states (QA PAR-5, PAR-7, PAR-12) ── */
 .ptr-preview-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  min-height: 140px;
-  padding: 1.5rem 0;
-  text-align: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  row-gap: 0.25rem;
+  padding: 1rem 0;
   color: var(--text-muted);
 }
 .ptr-preview-empty > i {
+  grid-row: span 2;
   font-size: 1.25rem;
+  line-height: 1.25;
   color: var(--gold-champagne);
 }
 .ptr-preview-empty-title {
@@ -1589,7 +1562,8 @@ body.light-mode .ptr-hero-avatar-initials {
   color: var(--text-secondary);
 }
 .ptr-preview-empty-body {
-  max-width: 420px;
+  grid-column: 2;
+  max-width: 60ch;
   font-size: var(--type-caption-size);
   line-height: 1.5;
 }

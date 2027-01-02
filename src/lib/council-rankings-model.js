@@ -13,6 +13,7 @@
  *
  * No React, no fetch, no server imports.
  */
+import { percent, signedPercent } from './format/financial.js';
 import { TIERS, WEIGHTS } from './council-elo/model.js';
 
 export const NA = 'N/A';
@@ -174,18 +175,10 @@ export function fmtSigned(v) {
 }
 
 /** Signed percentage, one decimal: "+17.8%", "-0.9%". */
-export function fmtPctSigned(v) {
-  const n = Number(v);
-  if (v == null || v === '' || !Number.isFinite(n)) return NA;
-  return `${n > 0 ? '+' : n < 0 ? '-' : ''}${Math.abs(n).toFixed(1)}%`;
-}
+export const fmtPctSigned = (v) => signedPercent(v, 1);
 
 /** Unsigned percentage, one decimal (volatility). */
-export function fmtPct(v) {
-  const n = Number(v);
-  if (v == null || v === '' || !Number.isFinite(n)) return NA;
-  return `${n.toFixed(1)}%`;
-}
+export const fmtPct = (v) => percent(v, 1);
 
 /** A drawdown is a loss: shown negative whichever sign it was typed with. */
 export function fmtDrawdown(v) {
@@ -210,7 +203,12 @@ export const toneOf = (v) => {
 export const RATIO_FIELDS = [
   { key: 'roi_pct', label: 'Return', unit: '%', hint: 'Period return, percent' },
   { key: 'sharpe', label: 'Sharpe', unit: '', hint: 'Weighted most' },
-  { key: 'benchmark_alpha_pct', label: 'Alpha', unit: '%', hint: 'Versus benchmark, percent' },
+  {
+    key: 'benchmark_alpha_pct',
+    label: 'Alpha',
+    unit: '%',
+    hint: 'Against the benchmark, as your council measures it',
+  },
   { key: 'max_drawdown_pct', label: 'Max drawdown', unit: '%', hint: 'Largest fall, percent' },
   { key: 'volatility_pct', label: 'Volatility', unit: '%', hint: 'Percent' },
 ];

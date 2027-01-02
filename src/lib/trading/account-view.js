@@ -7,6 +7,7 @@
  * talks to the network or moves money. Suite: scripts/check-trading-account.mjs
  */
 
+import { money, signedMoney, signedPercent } from '../format/financial.js';
 const NA = 'N/A';
 
 /** Finite number from a number or numeric string, else null. */
@@ -22,27 +23,13 @@ const money2 = new Intl.NumberFormat('en-US', {
 });
 
 /** $1,234.56, or N/A. Negative values read -$1,234.56. */
-export function fmtMoney(v) {
-  const n = num(v);
-  if (n === null) return NA;
-  return `${n < 0 ? '-' : ''}$${money2.format(Math.abs(n))}`;
-}
+export const fmtMoney = (v) => money(v);
 
 /** +$244.50, -$38.25, $0.00, or N/A. */
-export function fmtSignedMoney(v) {
-  const n = num(v);
-  if (n === null) return NA;
-  const sign = n > 0 ? '+' : n < 0 ? '-' : '';
-  return `${sign}$${money2.format(Math.abs(n))}`;
-}
+export const fmtSignedMoney = (v) => signedMoney(v);
 
 /** +2.77%, -0.86%, 0.00%, or N/A. Takes a percentage, not a fraction. */
-export function fmtSignedPct(v) {
-  const n = num(v);
-  if (n === null) return NA;
-  const sign = n > 0 ? '+' : n < 0 ? '-' : '';
-  return `${sign}${Math.abs(n).toFixed(2)}%`;
-}
+export const fmtSignedPct = (v) => signedPercent(v, 2);
 
 /** A price or per-share figure with two decimals and no currency sign. */
 export function fmtPrice(v) {

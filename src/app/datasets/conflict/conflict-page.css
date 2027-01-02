@@ -126,33 +126,6 @@
 .is-better {
   color: var(--positive);
 }
-
-/* KPI strip */
-.cfx-kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cfx-kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.cfx-kpi-label,
-.cfx-kpi-sub {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-.cfx-kpi-value {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
 .cfx-delta {
   font-family: var(--font-mono);
   font-size: 0.75rem;

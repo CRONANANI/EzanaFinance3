@@ -18,6 +18,7 @@
  * council's own records (or the labelled sample). Nothing here writes.
  * Flat sections, hairlines, text-only actions, one filled button per group.
  */
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import Link from 'next/link';
 import { SkeletonRegion, Skeleton } from '@/components/ds';
 import {
@@ -158,15 +159,13 @@ export function CouncilBand({ council }) {
       { label: 'Teams', value: <span className="cue-num">{o.teams}</span> },
     ];
     body = (
-      <dl className="cue-kpis">
+      <SummaryMetrics label="Council fund">
         {kpis.map((k) => (
-          <div key={k.label} className="cue-kpi">
-            <dt className="cue-kpi__label">{k.label}</dt>
-            <dd className="cue-kpi__value">{k.value}</dd>
-            {k.note ? <dd className="cue-kpi__note">{k.note}</dd> : null}
-          </div>
+          <SummaryMetric key={k.label} label={k.label} context={k.note}>
+            {k.value}
+          </SummaryMetric>
         ))}
-      </dl>
+      </SummaryMetrics>
     );
   }
 
