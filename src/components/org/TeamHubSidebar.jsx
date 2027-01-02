@@ -91,7 +91,7 @@ export function TeamHubSidebar({ selected, role, member, loading, counts: counts
   }, [controlled, fetchCounts]);
 
   const selectedKey = resolveTeamHubSelected(selected);
-  const sections = orgNavSectionsFor(activeRole);
+  const sections = orgNavSectionsFor(activeRole, counts?.open);
   const isActive = (item) =>
     pendingKey
       ? pendingKey === item.key

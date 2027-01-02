@@ -25,8 +25,8 @@ const TABS = [
   { value: 'work', label: 'Body of work' },
   { value: 'credentials', label: 'Credentials' },
   { value: 'recommendations', label: 'Recommendations' },
-  { value: 'card', label: 'Ezana Card' },
-  { value: 'connections', label: 'Connections' },
+  { value: 'card', label: 'Ezana Card', network: true },
+  { value: 'connections', label: 'Connections', network: true },
   { value: 'sharing', label: 'Sharing' },
 ];
 
@@ -35,7 +35,8 @@ export function ProfessionalDesk() {
   const [failed, setFailed] = useState(null);
   /* The tab is in the address, so a link, the sidebar and the back button all reach it. */
   const asked = useSearchParams()?.get('tab');
-  const tab = TABS.some((t) => t.value === asked) ? asked : 'profile';
+  const tabs = TABS.filter((t) => !t.network || desk?.network);
+  const tab = tabs.some((t) => t.value === asked) ? asked : 'profile';
   const setTab = (t) =>
     window.history.pushState(
       null,
@@ -113,7 +114,7 @@ export function ProfessionalDesk() {
             words
             large
             label="Professional profile"
-            options={TABS.map((t) =>
+            options={tabs.map((t) =>
               t.value === 'work' && desk.waiting.length
                 ? { ...t, label: `${t.label} (${desk.waiting.length} waiting)` }
                 : t,

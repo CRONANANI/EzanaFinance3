@@ -31,6 +31,7 @@ const APP_SHELL_EXTRAS = [
   '/badges',
   '/changelog',
   '/council-rankings',
+  '/councils',
   '/real-estate',
 ];
 

@@ -7,7 +7,7 @@
    Usage: node --no-warnings --test scripts/check-org-cohorts.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createMockSupabase } from './lib/mock-supabase.mjs';
 import {
   graduatesOf,
@@ -227,11 +227,30 @@ test('anti-anchoring: notes of others stay locked until the viewer submits', () 
   );
 });
 
-test('the application form shows no public link', () => {
-  for (const f of ['RecruitmentTab.jsx', 'ApplicantDialogs.jsx']) {
-    const src = read(`src/components/org/cohorts/${f}`);
-    assert.doesNotMatch(src, /public_slug|\/apply\//);
-  }
+test('the application form shows its public link only while a manager has turned the page on', () => {
+  assert.doesNotMatch(
+    read('src/components/org/cohorts/RecruitmentTab.jsx'),
+    /public_slug|\/apply\//,
+  );
+  const src = read('src/components/org/cohorts/ApplicantDialogs.jsx');
+  assert.match(src, /const on = form\.public_page === true;/);
+  assert.match(src, /\{on \? \(\s*<a className="tcc-link" href=\{path\}/);
+  assert.equal(
+    src.match(/\/apply\//g).filter(Boolean).length,
+    2,
+    'one address, and the comment on it',
+  );
+  /* The page is there, and it answers only for a form that someone made public. */
+  assert.ok(existsSync('src/app/apply/[slug]/page.js'));
+  assert.match(
+    read('src/lib/councils/server.js'),
+    /\.eq\('public_slug', slug\)\s*\.eq\('public_page', true\)/,
+  );
+  /* A new form has none. */
+  const post = read('src/app/api/org/cohorts/[id]/forms/route.js')
+    .split('export const POST')[1]
+    .split('export const PATCH')[0];
+  assert.doesNotMatch(post, /public_page/);
 });
 
 /* ── Onboarding scoped to the cohort ────────────────────────────────────── */
