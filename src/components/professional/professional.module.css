@@ -217,3 +217,97 @@
     font-size: 22px;
   }
 }
+
+/* The Ezana Card: the one object here with an edge, because it is a card to hold up. */
+.card {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  max-width: 420px;
+  padding: 20px 24px 24px;
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--emerald-text) 6%, var(--bg-primary));
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cardBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.cardBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+.cardWho {
+  display: grid;
+  flex: 1 1 180px;
+  gap: 4px;
+  min-width: 0;
+}
+.cardWho > .photo {
+  margin-bottom: 8px;
+}
+.cardAt {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 4px 0 0;
+}
+.cardCreds {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cardCreds > li {
+  display: grid;
+}
+.qr {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--radius-md);
+  background: white;
+}
+.qrDark {
+  fill: black;
+}
+.cardCols {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 32px 64px;
+  align-items: start;
+}
+.cardPreview {
+  margin: 20px 0;
+}
+.cardPage {
+  max-width: 460px;
+}
+.eventPart {
+  margin-top: 40px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+}
+@media (max-width: 900px) {
+  .cardCols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

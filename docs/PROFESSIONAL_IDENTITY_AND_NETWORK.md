@@ -3,13 +3,15 @@
 The plan of January 2, 2027, in five phases, each released on its own. This document says what exists, what each phase
 adds, and where the next one starts. A phase is listed as open only when it is usable in production.
 
-| Phase | What                                                                                                   | State                      |
-| ----- | ------------------------------------------------------------------------------------------------------ | -------------------------- |
-| 1     | Professional profile, body of work, attribution, credentials, recommendations                          | Open since January 2, 2027 |
-| 2     | Council directory and profiles, public recruitment, digital card, approved employers, event networking | Not started                |
-| 3     | Workspaces, channels, work inbox, council search, Research Studio, frozen theses                       | Not started                |
-| 4     | Network overview, people, connections, messages, collaborations, Research Exchange, events             | Not started                |
-| 5     | Council onboarding, advisors, succession, knowledge base, alumni, opportunities, recruiting pipeline   | Not started                |
+| Phase | What                                                                                                 | State                                              |
+| ----- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| 1     | Professional profile, body of work, attribution, credentials, recommendations                        | Open since January 2, 2027                         |
+| 2a    | The Ezana Card, approved employers, consent to employers, event networking, connections              | Code written and tested. Opens when SQL 24 has run |
+| 2b    | Council directory and profiles, claiming, founding program, public recruitment, demonstrations       | Next                                               |
+| 2c    | Track record, attachments, reporting a recommendation, an independent reviewer                       | After 2b                                           |
+| 3     | Workspaces, channels, work inbox, council search, Research Studio, frozen theses                     | Not started                                        |
+| 4     | Network overview, people, connections, messages, collaborations, Research Exchange, events           | Not started                                        |
+| 5     | Council onboarding, advisors, succession, knowledge base, alumni, opportunities, recruiting pipeline | Not started                                        |
 
 ## Phase 1
 
@@ -57,13 +59,52 @@ author's own), hosted games and pitch competition results, blocks (`user_blocks`
 - No track record of theses and outcomes yet: that needs the council's permission for figures, and comes with Phase 2 council profiles.
 - A council with one executive cannot approve that executive's own work.
 - Recommendations cannot be reported from the page yet. The person can hide one, and the author can withdraw it.
-- Employer discovery has a place in the consent table and no switch on screen, because there is nobody it would show a person to.
 
-## What Phase 2 starts from
+## Phase 2a
 
-- `src/lib/competitions/recruiting.js` has consent checks for pitch competitions and no route. It decides by the name of a firm, which is not
-  proof of one: employer membership comes first, and then this helper reads from it.
-- `partners` has one status and no separate permissions. Hosting, judging, sponsoring and recruiting need their own, each granted by an administrator.
+### What a person can do
+
+- Turn on an **Ezana Card**: a QR code and a link (`/card/<code>`) with their name and the few things they choose. The code says
+  nothing about them, outlives a change of username or page address, and stops for good when it is replaced or turned off. A future NFC
+  card needs nothing more.
+- Say yes to **employers approved by Ezana**, or only to those let into **one competition** they play in. Each is a choice of its own, off
+  at first, with a line of consent, and can be taken back. Entering a competition never depends on either.
+- Ask someone to **connect**, answer, take back, remove, block. Messages use the app's own inbox and open once both agreed.
+
+### What an employer can do (`/employer`)
+
+- Ask Ezana for an account. An administrator who does not belong to it decides (`/admin/network`). Colleagues are invited and accept.
+- Search people who said yes, open their page, save them with a private note, and ask to connect in the employer's name. At an event:
+  only its players who said yes there, and only if Ezana let the employer in.
+- Nobody is scored or ranked. Looks and searches are counted, with a limit for each day, and there is no export.
+
+### Where it is
+
+| Piece                              | Where                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Card, search and their cleaning    | `src/lib/professional/card.js`                                                                    |
+| Queries, for one named person each | `src/lib/professional/network.js`                                                                 |
+| Routes                             | `/api/professional/{card,connections,events}`, `/api/employer/*`, `/api/admin/network`            |
+| Pages                              | `/professional` (Ezana Card, Connections, Sharing), `/card/<code>`, `/employer`, `/admin/network` |
+| Tables and steps                   | `docs/security/sql/24_EMPLOYERS_CARDS_CONNECTIONS.md`                                             |
+| Tests                              | `check-professional-network.mjs`, `check-professional-network-db.mjs`                             |
+| Switch                             | `PROFESSIONAL_NETWORK=off` closes it and leaves profiles open                                     |
+
+### Decisions
+
+- **Consent is asked of the database at each look** (`employer_can_see`). A saved person who takes it back leaves every list at once.
+- **The search is asked of the page the employer may read**, so words of a closed part cannot be guessed from a result.
+- **Hosting, judging, sponsoring and academic partnership are separate rights**, and none of them recruits. The query that went by the
+  name of a firm is gone. Talent flags of pitch competition judges are shown to no employer.
+- **The host of a competition sees nothing new**, and cannot let an employer in.
+
+### Known limits
+
+- One search reads at most 60 pages, from the first 400 people who said yes. Enough now; it needs an index later.
+- An account made only to play a competition can connect, but has no inbox until it has full access.
+- A recruiter needs a professional profile to ask to connect, so the other person can see who asks.
+
+## What Phase 2b starts from
+
 - `org_application_forms` and `org_applicants` carry council recruitment inside the app. The public form writes to the same tables.
 - `/council-rankings/[orgId]` is the page to grow into a council's public profile.
-- The card shows the profile's address, which its owner can change at any time. Nothing else is needed for a future NFC card.
