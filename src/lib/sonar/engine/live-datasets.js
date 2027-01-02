@@ -489,6 +489,40 @@ export function stakeEvidence(rows, { tickers = [], question = '' } = {}) {
 
 const INSIDER_NOTE =
   'Open-market purchases and sales reported on Form 4, due within two business days. Many sales follow plans set months ahead, so a sale alone is not a view on the shares.';
+/**
+ * Open-market trades by the company's own people, by month and one by one (Form 4, codes P and S). Awards,
+ * exercises, gifts and tax payments are not decisions to buy or sell and are left out.
+ */
+export function insiderPanel({ ticker, rows = [], since = null }) {
+  const own = rows
+    .filter((r) => ['P', 'S'].includes(r.code) && !r.derivative && r.date)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  if (!own.length) return null;
+  const by = new Map();
+  for (const r of own) {
+    const m = String(r.date).slice(0, 7);
+    const at = by.get(m) || { month: m, bought: 0, sold: 0, purchases: 0, sales: 0 };
+    at[r.code === 'P' ? 'bought' : 'sold'] += ok(r.value) ? Number(r.value) : 0;
+    at[r.code === 'P' ? 'purchases' : 'sales'] += 1;
+    by.set(m, at);
+  }
+  return {
+    ticker,
+    since,
+    total: own.length,
+    months: [...by.values()].sort((a, b) => a.month.localeCompare(b.month)),
+    latest: own.slice(0, 12).map((r) => ({
+      insider: r.insider,
+      title: r.title || null,
+      side: r.code === 'P' ? 'bought' : 'sold',
+      date: r.date,
+      shares: ok(r.shares) ? Number(r.shares) : null,
+      value: ok(r.value) ? Number(r.value) : null,
+      url: r.href || null,
+    })),
+  };
+}
+
 export function insiderEvidence({
   overview = null,
   rows = [],

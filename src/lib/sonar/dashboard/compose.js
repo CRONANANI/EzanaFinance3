@@ -144,6 +144,10 @@ export function composeDashboard({
      compositionOwner: a computed screen, an ownership ranking). The composer adds the
      valuation and technical owners it finds itself. */
   owner = null,
+  /* Jan 2 2027: the chart the selection put first (presentation/select.js), and the charts that say what another
+     part of the answer already says. The page and the assistant then lead with the same thing. */
+  lead = null,
+  repeats = [],
 } = {}) {
   const cls = classifyTasks({ question, intent, spec });
   const { tasks, theme } = cls;
@@ -242,7 +246,8 @@ export function composeDashboard({
       ...(span ? { span } : {}),
       group: def.group,
       /* A card that answers the question itself comes before the charts chosen beside it. */
-      priority: c.type === 'desk_summary' ? 0 : c.leads ? 0.5 : 20,
+      priority:
+        c.type === 'desk_summary' ? 0 : c.leads ? 0.5 : c.tier === 'supplementary' ? 30 : 20,
       reason:
         {
           desk_summary: 'Direct answer, findings and sources (always first)',
@@ -323,6 +328,11 @@ export function composeDashboard({
       reject(c, 'unavailable_data');
       continue;
     }
+    if (repeats.includes(c.vis?.id)) {
+      reject(c, 'redundant', 'shown by another part of the answer');
+      trace.push({ id: c.id, representation: rep, shape, outcome: 'redundant' });
+      continue;
+    }
     const s = scoreVisual(c, rep, tasks, theme);
     trace.push({ id: c.id, representation: rep, shape, ...s, outcome: 'scored' });
     if (s.relevance <= 0) {
@@ -331,7 +341,14 @@ export function composeDashboard({
     }
     scored.push({ ...c, rep, ...s });
   }
-  scored.sort((a, b) => b.score - a.score || a.index - b.index || a.id.localeCompare(b.id));
+  /* The technical card keeps the lead of a technical answer: it holds the price, the volume and the RSI. */
+  const first = (c) => (lead && c.vis?.id === lead && !technicalLeads ? 1 : 0);
+  const technicalLeads =
+    theme === 'technical' && scored.some((c) => c.componentId === 'price-technical');
+  scored.sort(
+    (a, b) =>
+      first(b) - first(a) || b.score - a.score || a.index - b.index || a.id.localeCompare(b.id),
+  );
   const seen = new Set();
   let kept = 0;
   /* With the technical card's RSI pane on the page, a separate RSI chart repeats it. */

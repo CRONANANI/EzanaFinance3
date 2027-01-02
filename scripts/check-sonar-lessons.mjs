@@ -64,8 +64,9 @@ const run = (reader, day, over = {}) => ({
 test('domains, weaknesses and impact: one vocabulary, and nothing about access can be learned', () => {
   assert.equal(Object.keys(LEARNING_DOMAINS).length, 13);
   /* Dec 31 2026: seven kinds that the first list folded into thin evidence or a wrong conclusion. Jan 2 2027: four
-     more, for an event that was not needed, a plan, a source and evidence that were left out. */
-  assert.equal(Object.keys(W.WEAKNESSES).length, 35);
+     more, for an event that was not needed, a plan, a source and evidence that were left out. Later the same day:
+     three for how an answer is put together, its order, a chart without the data for it, and its space. */
+  assert.equal(Object.keys(W.WEAKNESSES).length, 38);
   for (const [id, w] of Object.entries(W.WEAKNESSES)) assert.ok(LEARNING_DOMAINS[w.domain], id);
   for (const [s, x] of Object.entries(W.SIGNAL_WEAKNESS)) {
     assert.ok(W.WEAKNESSES[x.weakness], s);

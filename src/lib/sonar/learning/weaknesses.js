@@ -50,6 +50,9 @@ export const WEAKNESSES = {
   incomplete_answer: W('Answer left something out', 'research_synthesis'),
   poor_presentation: W('Badly shown', 'adaptive_presentation'),
   wrong_visual: W('Led with the wrong chart', 'adaptive_presentation'),
+  wrong_order: W('The parts that matter most came last', 'adaptive_presentation'),
+  unsupported_visual: W('A chart the data could not support', 'adaptive_presentation'),
+  poor_layout: W('Empty or crowded space', 'adaptive_presentation'),
   repeated_information: W('Said the same thing twice', 'adaptive_presentation'),
   lost_context: W('Lost the conversation', 'conversation_continuity'),
   carried_context: W(

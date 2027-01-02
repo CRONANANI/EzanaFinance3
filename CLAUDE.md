@@ -166,6 +166,13 @@ Sonar responses must be designed as adaptive financial intelligence interfaces r
   and rhythm come from `src/components/sonar/sonar-shell.css`, rows from `AnswerGrid.jsx` and `packRows`. No answer type, company
   or person gets a container, a `max-width`, side padding, a grid or a row plan of its own. No column is left empty and no space
   is held for what is not there. A change here runs `npm run test:sonar-answer-shell`.
+- **The question chooses what is drawn, and the data only allows it** (January 2, 2027; section 17, "What an answer shows"). Every
+  component has a contract in `src/lib/sonar/presentation/component-contracts.js`, and `select.js` beside it picks for the page,
+  the assistant and stored answers alike. Extend those two. Never add a second renderer, registry, schema or a rule for one
+  company, person, country or commodity. The order of display is never shown as a confidence. A change here runs
+  `npm run test:sonar-selection`.
+- **Each part of a question keeps its own evidence.** An industry's results shown beside a market's history are not its exposure
+  to that market, and the answer says which was measured.
 - **One order on every full page:** desk summary, key figures, primary analysis, supporting analysis, interpretation and risks,
   evidence and methodology, follow-up (`src/lib/sonar/dashboard/skeleton.js`). Charts come before the prose that explains them. A
   part with nothing in it is left out with its heading and its link. The list beside an answer is built from what is on the page.

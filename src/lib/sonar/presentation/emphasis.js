@@ -4,41 +4,9 @@
  * and no figure is worked out here. Pure. Tested in scripts/check-sonar-emphasis.mjs.
  */
 
-const COMMON = new Set(
-  'the and for with from that this what which when does did has have had was were are how why who into over past last week month year years quarter company portfolio my your their its our been being much many more most than about would could should'.split(
-    ' ',
-  ),
-);
-/* One idea, several words. Each group reads as its first word. */
-const SAME = [
-  ['revenue', 'sales', 'turnover', 'topline'],
-  ['margin', 'margins', 'profitability', 'profitable'],
-  ['cash', 'fcf', 'cashflow'],
-  ['earnings', 'profit', 'income', 'eps'],
-  ['capex', 'capital', 'investment', 'spending'],
-  ['contract', 'contracts', 'obligations', 'awards', 'government', 'federal'],
-  ['holder', 'holders', 'institutions', 'institutional', 'funds', 'ownership', 'owns'],
-  ['segment', 'segments', 'business', 'divisions'],
-  ['region', 'regions', 'geographic', 'geography', 'countries', 'china'],
-  ['valuation', 'multiple', 'multiples', 'expensive', 'cheap', 'overvalued', 'undervalued', 'price to earnings'],
-  ['debt', 'leverage', 'borrowing', 'refinancing', 'maturity', 'maturities'],
-  ['trades', 'congress', 'congressional', 'senators'],
-  ['peer', 'peers', 'competitors', 'rivals'],
-  ['rsi', 'overbought', 'oversold', 'momentum'],
-  ['volatility', 'volatile', 'swings'],
-  ['return', 'returned', 'performance', 'performed'],
-]; // prettier-ignore
-const BASE = new Map(SAME.flatMap(([base, ...rest]) => [base, ...rest].map((w) => [w, base])));
+import { ideasOf } from './ideas.js';
 
-/** The ideas in a text, common words left out. */
-export function ideasOf(text) {
-  const words = String(text || '')
-    .toLowerCase()
-    .replace(/[’']s\b/g, '')
-    .split(/[^a-z0-9]+/)
-    .filter((w) => w.length > 2 && !COMMON.has(w));
-  return new Set(words.map((w) => BASE.get(w) || BASE.get(w.replace(/s$/, '')) || w));
-}
+export { ideasOf };
 const shared = (a, b) => [...a].filter((x) => b.has(x)).length;
 
 /* A price or a value that went up or down. A larger debt, weight or beta is neither good nor bad. */
@@ -111,6 +79,60 @@ export function orderCharts(list = [], ctx = {}) {
   const best = scored.reduce((a, b) => (b.s > a.s ? b : a));
   if (best === scored[0] || best.s - scored[0].s < 4) return charts;
   return [best.c, ...charts.filter((c) => c !== best.c)];
+}
+
+/* The words of a statement that carry it, for telling one statement from another. */
+const gist = (t) =>
+  new Set(
+    String(t || '')
+      .toLowerCase()
+      .match(/[a-z]{3,}|\d[\d.,]*\d|\d/g) || [],
+  );
+/**
+ * Whether a statement says what another already said: nearly all its words are there, and no figure is new.
+ * Short ones are never judged: too few words to tell.
+ */
+export function sameStatement(a, b) {
+  const [x, y] = [gist(a), gist(b)];
+  if (x.size < 5 || y.size < 5) return String(a || '').trim() === String(b || '').trim();
+  if ([...x].some((w) => /\d/.test(w) && !y.has(w))) return false;
+  return shared(x, y) / x.size >= 0.85;
+}
+/** Statements without those already made, in `said` or earlier in the list. */
+export function distinctLines(list = [], said = [], text = (x) => x) {
+  const before = said.filter(Boolean);
+  return list.filter((x) => {
+    const t = text(x);
+    if (!t) return Boolean(x);
+    if (before.some((b) => sameStatement(t, b))) return false;
+    before.push(t);
+    return true;
+  });
+}
+/** Findings without a second one that states the same thing. One with more to explain is the one kept. */
+export function distinctFindings(list = [], said = []) {
+  const words = (f) => [f?.title || f?.text, f?.explanation].filter(Boolean).join(' ');
+  return distinctLines(list, said, words);
+}
+
+/** A record once, however many parts of the answer cite it: one page is one source. */
+export function distinctSources(list = []) {
+  const seen = new Set();
+  return list.filter((s) => {
+    const url = String(s?.url || s?.href || '')
+      .toLowerCase()
+      .replace(/^https?:\/\/(?:www\.)?/, '')
+      .replace(/[?#].*$/, '')
+      .replace(/\/+$/, '');
+    /* Two records of one dataset page are two records: without a path of its own a link tells nothing. */
+    const key = url.includes('/')
+      ? `${url}|${String(s.title || s.label || '').toLowerCase()}`
+      : null;
+    if (!key) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 const FIGURE = /[+\-−]?\$?\d[\d,]*(?:\.\d+)?%?/g;

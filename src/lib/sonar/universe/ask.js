@@ -147,6 +147,24 @@ export const UNIVERSE_ASKS = {
 };
 
 /**
+ * The group beside a question about a market (commodity/ask.js groupBeside): its reported results, in the order of
+ * the figure asked about. How much each company moves with the market is not measured, and the study says so.
+ */
+export function besideMarket(found, market) {
+  if (!found) return null;
+  const own = measuresAsked(found.asked).filter((m) => m !== 'congress_net');
+  const measures = own.length ? own : ['operating_margin', 'margin_change', 'revenue_growth'];
+  return {
+    universe: found.group,
+    asks: ['universe_statistics'],
+    measures,
+    rank: measures[0],
+    lowest: false,
+    beside: market,
+  };
+}
+
+/**
  * @param {string} question
  * @param {{ companies?: Array<{ ticker, name }>, compares?: boolean }} q
  *   `compares`: a method that applies one set of assumptions to the companies already answers the comparison

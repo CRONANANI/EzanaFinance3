@@ -12,9 +12,9 @@
  *   places  a placement the composer already worked out ([{ id, span, mid, row, stack }]), else packed here
  *   Wrap    wraps each card (an error boundary)
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { packDetailRows } from '@/lib/sonar/country-intel-view';
-import { packRows } from '@/lib/sonar/dashboard/layout';
+import { packRows, repack } from '@/lib/sonar/dashboard/layout';
 import './sonar-shell.css';
 
 const midSpans = (cells) =>
@@ -65,6 +65,36 @@ function useEmptyCards(ref) {
   return empty;
 }
 
+/* The estimates above are checked against the page once for each set of cards, before the browser paints them, and
+   only where there are twelve columns. Nothing is watched afterwards: a chart that loads later, a window that is
+   dragged or a list that is opened never moves a card. */
+const WIDE = 1040;
+const MOST_READS = 6;
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+function useDrawnHeights(ref, cells, placed, key) {
+  const [fit, setFit] = useState(null);
+  const reads = useRef(new Set());
+  useBeforePaint(() => {
+    const root = ref.current;
+    if (!root || reads.current.has(key) || reads.current.size >= MOST_READS) return;
+    if (root.clientWidth < WIDE) return;
+    reads.current.add(key);
+    const drawn = new Map();
+    for (const el of root.querySelectorAll('.sag-cell')) {
+      const p = placed.get(el.dataset.card);
+      if (p && el.offsetHeight) drawn.set(el.dataset.card, { h: el.offsetHeight, span: p.span });
+    }
+    const shown = cells.filter((c) => placed.has(c.id));
+    const next = repack(
+      shown,
+      shown.map((c) => placed.get(c.id)),
+      drawn,
+    );
+    if (next) setFit({ key, places: next.map((p) => ({ ...p, mid: placed.get(p.id).mid })) });
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return fit?.key === key ? fit.places : null;
+}
+
 export function placesOf(cells) {
   const mid = midSpans(cells);
   return packRows(cells).map((p) => ({ ...p, mid: mid.get(p.id) || 6 }));
@@ -76,7 +106,7 @@ export function AnswerGrid({ cells, places = null, className = '', cellClass = '
     .join('|');
   const ref = useRef(null);
   const empty = useEmptyCards(ref);
-  const placed = useMemo(() => {
+  const first = useMemo(() => {
     const out = new Set(empty ? empty.split('|') : []);
     const gone = cells.some((c) => out.has(c.id) || c.hidden);
     const list = gone
@@ -85,6 +115,11 @@ export function AnswerGrid({ cells, places = null, className = '', cellClass = '
     return new Map(list.map((p) => [p.id, p]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [places, key, empty]);
+  const fitted = useDrawnHeights(ref, cells, first, `${key}#${empty}`);
+  const placed = useMemo(
+    () => (fitted ? new Map(fitted.map((p) => [p.id, p])) : first),
+    [fitted, first],
+  );
   const cell = (c, p) => (
     <div
       key={c.id}

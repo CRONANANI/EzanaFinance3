@@ -45,5 +45,6 @@ export async function groupPanels({ admin, asked, companies, scope, depth, now, 
     measures: asked.measures,
     rank: asked.rank,
     lowest: asked.lowest,
+    beside: asked.beside || null,
   };
 }

@@ -378,6 +378,63 @@ export const FIGURES = {
     source: 'Senate lobbying disclosures',
     limitation: 'Spending does not show influence.',
   }),
+  estimates: F('Reported revenue, then the average analyst estimate for the years ahead', {
+    source: 'Company filings and analyst estimates',
+    limitation: 'An estimate is a forecast by analysts and is revised often.',
+  }),
+  insiderMonths: F('Open-market purchases and sales by insiders', {
+    source: 'SEC Form 4',
+    limitation:
+      'Many sales follow plans set months ahead. Awards and option exercises are left out.',
+  }),
+  insiderTrades: F('Open-market purchases and sales by insiders', {
+    unit: 'trades',
+    source: 'SEC Form 4',
+    limitation: 'Many sales follow plans set months ahead.',
+  }),
+  stakesOnRecord: F('Share of the class a holder reported', {
+    unit: '% of the class',
+    source: 'Schedule 13D and 13G filings',
+    limitation: 'Holders of 5% or less do not file.',
+  }),
+  fundsHolding: F('Weight of the company in each fund', {
+    unit: '% of the fund',
+    source: 'Fund holdings reports',
+    limitation: 'Reports are dated and weights change daily.',
+  }),
+  payYears: F('Total pay in the summary compensation table', {
+    source: 'Proxy statements',
+    limitation: 'Share awards count in full in the year they are made, not when they are paid.',
+  }),
+  memberTrades: F('Trades the member disclosed', {
+    unit: 'trades',
+    source: 'STOCK Act disclosures',
+    limitation: 'Disclosed up to 45 days late and as ranges.',
+  }),
+  memberHoldings: F('Estimated share of the holdings the member disclosed', {
+    unit: '% of the estimated total',
+    source: 'Financial disclosures',
+    limitation: 'Estimated from disclosed ranges. Not verified wealth.',
+  }),
+  rulesOnRecord: F('Federal rules on record', {
+    unit: 'rules',
+    source: 'Federal Register',
+    limitation: 'A rule listed is not a statement that it applies to one company.',
+  }),
+  marketsOnRecord: F('Questions traded on prediction markets', {
+    unit: 'markets',
+    source: 'Prediction markets',
+    limitation: 'A price is the view of the market’s traders and not a probability by Ezana.',
+  }),
+  supplyChain: F('Layers of the supply chain the company sells into', {
+    unit: 'layers',
+    source: 'Ezana’s supply chain framework',
+    limitation: 'Not a complete list of suppliers.',
+  }),
+  rivalProducts: F('Competing products announced by other companies', {
+    unit: 'products',
+    source: 'Company announcements',
+  }),
   returns: F('Change in share price between two closes', {
     ...SHARE,
     numerator: 'change in close',

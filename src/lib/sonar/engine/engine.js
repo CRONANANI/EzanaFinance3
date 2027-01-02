@@ -151,10 +151,11 @@ import {
   withUniverse,
   withValuation,
 } from '@/lib/sonar/scenario/ask';
-import { shockAsk } from '@/lib/sonar/commodity/ask';
+import { COMMODITY } from '@/lib/sonar/commodity/universe';
+import { groupBeside, shockAsk } from '@/lib/sonar/commodity/ask';
 import { readShocks } from '@/lib/sonar/commodity/read';
 import { getCommoditySeries } from '@/lib/sonar/commodity-series';
-import { groupIn, universeAsk } from '@/lib/sonar/universe/ask';
+import { besideMarket, groupIn, universeAsk } from '@/lib/sonar/universe/ask';
 import { researchRecord } from '@/lib/sonar/learning/outcome-record';
 import { groupPanels } from './universe-panels';
 import { crossAsks } from '@/lib/sonar/cross/themes';
@@ -632,16 +633,6 @@ export async function runResearch(query, opts = {}) {
   const groupAsks = (groupRead?.asks || []).filter(
     (a) => !composition || !['universe_comparison', 'universe_statistics'].includes(a),
   );
-  const groupAsked = groupAsks.length ? { ...groupRead, asks: groupAsks } : null;
-  /* Jan 1 2027: whether a company is worth its price is worked out at every depth, from the same reads the deep
-     model makes. Before, a standard run had one multiple, and a company the model refuses had nothing. */
-  const worthAsked =
-    mayCalculate &&
-    !groupAsked &&
-    !modellingFollowUp &&
-    Boolean(equityTicker || resolution?.unlisted) &&
-    [settledReading.primary, ...(settledReading.secondary || [])].includes('valuation') &&
-    !asksProductPrice(spec.rawQuery || query);
   /* Jan 2 2027: what wars, sanctions, lost supply or recessions have done to a market is history that is on
      record. No event has to be named or confirmed for it. */
   const shocksAsked = mayCalculate
@@ -651,6 +642,23 @@ export async function runResearch(query, opts = {}) {
         previous: conversation?.before || null,
       })
     : null;
+  /* A question about a market can ask about an industry too: each part has its own evidence. */
+  const groupAsked =
+    (shocksAsked && mayGroup
+      ? besideMarket(
+          groupBeside(spec.rawQuery || query),
+          COMMODITY[shocksAsked.lead]?.label || 'that market',
+        )
+      : null) || (groupAsks.length ? { ...groupRead, asks: groupAsks } : null);
+  /* Jan 1 2027: whether a company is worth its price is worked out at every depth, from the same reads the deep
+     model makes. Before, a standard run had one multiple, and a company the model refuses had nothing. */
+  const worthAsked =
+    mayCalculate &&
+    !groupAsked &&
+    !modellingFollowUp &&
+    Boolean(equityTicker || resolution?.unlisted) &&
+    [settledReading.primary, ...(settledReading.secondary || [])].includes('valuation') &&
+    !asksProductPrice(spec.rawQuery || query);
   const forwardAsked = withShocks(
     withValuation(withUniverse(withLinks(ruledForward, crossed), groupAsked), worthAsked),
     shocksAsked,

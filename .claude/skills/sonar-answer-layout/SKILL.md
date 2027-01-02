@@ -50,7 +50,8 @@ Every Sonar answer is one board with a side navigation. The approved mock-ups an
    type is added to `BY_TYPE` only when it is not analysis. A part with nothing to show is left out, link included.
 3. Hand the cards to `AnswerGrid` in reading order, with a preferred width, a least width and an estimated height. Never write
    rows, columns, a container, a `max-width` or side padding for one answer type, one company or one person. Run
-   `npm run test:sonar-answer-shell`.
+   `npm run test:sonar-answer-shell`. Estimates are checked against the drawn heights once, before the first paint
+   (`repack` in `layout.js`). Fix a wrong estimate in `componentHeight`. Never add a resize watcher.
 4. Follow the Sonar card rule: no outlines or borders, tokens only, no em dashes, findings only.
    Data gaps stay visible on free answers.
 5. Add tests in `scripts/check-sonar-answer-sections.mjs` (or the board's own check script), then

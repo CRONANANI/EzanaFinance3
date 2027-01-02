@@ -11,6 +11,7 @@ import {
   fundEvidence,
   fundsNamed,
   insiderEvidence,
+  insiderPanel,
   legislationEvidence,
   payEvidence,
   propertyEvidence,
@@ -63,17 +64,17 @@ export const LIVE_RUNNERS = {
     if (!tickers.length)
       return { items: insiderEvidence({ overview: await getInsiderOverview(), question: query }) };
     const since = await getInsiderSince().catch(() => null);
-    const each = await Promise.all(
-      tickers.slice(0, 3).map(async (ticker) =>
-        insiderEvidence({
-          ticker,
-          rows: await searchInsider({ ticker }),
-          question: query,
-          since,
-        }),
-      ),
+    const read = await Promise.all(
+      tickers
+        .slice(0, 3)
+        .map(async (ticker) => ({ ticker, rows: await searchInsider({ ticker }) })),
     );
-    return { items: each.flat() };
+    /* The same trades as rows, so the answer can show them and not only say them. */
+    const panel = insiderPanel({ ...read[0], since });
+    return {
+      items: read.flatMap((r) => insiderEvidence({ ...r, question: query, since })),
+      ...(panel ? { layout: { insiderTrades: panel } } : {}),
+    };
   },
   country_rankings: async ({ query, countries }) => {
     const { getEmpireSnapshot } = await import('@/lib/empire-public-store');

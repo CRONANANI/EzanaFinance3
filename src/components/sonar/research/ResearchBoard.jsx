@@ -101,7 +101,8 @@ import {
   regionsOf,
 } from '@/lib/sonar/dashboard/skeleton';
 import { componentHeight, componentSpan, findingsHeight } from '@/lib/sonar/dashboard/layout';
-import { LEADING_FIGURES, boardPanels } from '@/lib/sonar/presentation/board-panels';
+import { distinctLines } from '@/lib/sonar/presentation/emphasis';
+import { LEADING_FIGURES, boardOrder, boardPanels } from '@/lib/sonar/presentation/board-panels';
 import { AnswerComponent } from '@/components/sonar/answer/AnswerParts';
 import { SonarCardBoundary } from '@/components/sonar/dashboard/SonarCardBoundary';
 import { SonarCompositionInspector } from '@/components/sonar/dashboard/SonarCompositionInspector';
@@ -1216,7 +1217,9 @@ export default function ResearchBoard({
   const techNotes = [techPanel?.unavailable ? techPanel.reason : null, techPanel?.staleNote || null]
     .filter(Boolean)
     .filter((n) => !limitations.includes(n));
-  const boardLimits = techNotes.length ? [...techNotes, ...limitations] : limitations;
+  const boardLimits = distinctLines([...techNotes, ...limitations], [], (l) =>
+    typeof l === 'string' ? l : l?.text || l?.reason || '',
+  );
   const lines = methodologyLines({ rank, metrics, run, limitations: boardLimits, sourceLabels });
   const groups = evidenceGroups(evidence, EVIDENCE_CATEGORIES);
   /* Records the written answer cites: key findings' evidence and the summary's markers. */
@@ -1473,7 +1476,7 @@ export default function ResearchBoard({
       : null,
   ].filter(Boolean);
   /* What the writer found beyond the summary, when no finding card says it. */
-  const points =
+  const rawPoints =
     (report?.keyFindings || []).length || (report?.analysis || []).length
       ? []
       : desk
@@ -1482,6 +1485,11 @@ export default function ResearchBoard({
             run?.takeaways || report?.takeaways,
             boardBullets(report, rank).map((b) => b.text),
           );
+  /* A point the written answer already makes is not listed under it again. */
+  const points = distinctLines(rawPoints, [
+    run?.headline || report?.headline,
+    run?.summary || report?.summary,
+  ]);
   const replaced = new Set(['exec', 'snapshot', 'kpis', 'charts']);
   const baseCells = (
     activity
@@ -1603,6 +1611,7 @@ export default function ResearchBoard({
           price: Boolean(techCell),
           valuation: Boolean(valuationModel),
         });
+  const order = boardParts.length ? boardOrder(state, boardParts) : { lead: null, repeats: [] };
   /* What the market pays is the row of figures under the answer, not one more card. */
   const paid =
     boardParts.find((c) => LEADING_FIGURES.includes(c.id) || LEADING_FIGURES.includes(c.of)) ||
@@ -1624,7 +1633,13 @@ export default function ResearchBoard({
       candidate: {
         type: 'answer_panel',
         title: c.title || null,
-        leads: /^(?:valuation|shock)_/.test(c.id) || c.id === 'forward_assumptions',
+        leads:
+          c.id === order.lead ||
+          /^(?:valuation|shock)_/.test(c.id) ||
+          /* The second part of a question about a market stands where the selection put it. */
+          (/^universe_/.test(c.id) && boardParts.some((x) => /^shock_/.test(x.id))) ||
+          c.id === 'forward_assumptions',
+        tier: c.tier || null,
         estHeight: componentHeight(c).h,
         flow: componentHeight(c).flow,
         span: componentSpan(c),
@@ -1742,6 +1757,8 @@ export default function ResearchBoard({
         spec: state.plan?.spec || null,
         depth: state.plan?.spec?.depth === 'deep' ? 'deep' : 'standard',
         owner,
+        lead: order.lead,
+        repeats: order.repeats,
         candidates: composedPool.map((c) => ({
           id: c.id,
           type: c.candidate?.type || CARD_TYPE_OF[c.id] || 'unregistered',

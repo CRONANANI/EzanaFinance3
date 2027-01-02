@@ -16,6 +16,7 @@ import {
   StateNote,
 } from './AnswerParts';
 import { researchDashboard } from '@/lib/sonar/presentation/answer-dashboard';
+import { distinctLines, distinctSources } from '@/lib/sonar/presentation/emphasis';
 
 const text = (l) =>
   typeof l === 'string' ? l : [l?.measure, l?.reason].filter(Boolean).join(': ');
@@ -55,21 +56,25 @@ const FINDINGS_TITLE = { under: 'What else the research found', definition: 'Wha
    part of the question, so only the rest is drawn. */
 export function ResearchAnswer({ v, level = null, running = false, onAsk = null, under = false }) {
   const d = researchDashboard(v, { level });
-  const limits = (v.limitations || []).map(text).filter(Boolean);
+  const limits = distinctLines((v.limitations || []).map(text).filter(Boolean));
+  const cited = distinctSources(v.citations);
   const whole = WHOLE.find((w) => w.leads.includes(d.primary?.id));
   const isModel = (c) =>
     Boolean(whole) &&
     !whole.keeps.includes(c.id) &&
     (whole.is.test(c.id) || c.id === 'forward_assumptions');
   const models = d.secondary.filter(isModel);
-  const shown = d.secondary.filter((c) => !isModel(c));
+  const rest = d.secondary.filter((c) => !isModel(c));
+  /* The narrow answer keeps what carries it. What only adds to it opens on request, and the page shows it all. */
+  const extra = rest.filter((c) => c.tier === 'supplementary');
+  const shown = rest.filter((c) => c.tier !== 'supplementary');
   const methods = (v.metrics || []).filter((m) => m.method);
   const measures = [d.primary, d.kpis, ...d.secondary]
     .map((c) => c?.meta && { ...c.meta, title: c.title || c.meta.definition })
     .filter(Boolean);
   const about =
     measures.length ||
-    v.citations.length ||
+    cited.length ||
     limits.length ||
     methods.length ||
     d.notDrawn.length ||
@@ -150,6 +155,13 @@ export function ResearchAnswer({ v, level = null, running = false, onAsk = null,
           ))}
         </Disclosure>
       ) : null}
+      {extra.length ? (
+        <Disclosure title="Related figures" icon="bi-bar-chart">
+          {extra.map((c) => (
+            <AnswerComponent key={c.id} c={c} />
+          ))}
+        </Disclosure>
+      ) : null}
       {d.analysis.length && !running ? (
         <Disclosure title="More detail" icon="bi-text-paragraph">
           {d.analysis.map((t) => (
@@ -162,8 +174,8 @@ export function ResearchAnswer({ v, level = null, running = false, onAsk = null,
       {about && !running ? (
         <Disclosure
           title={
-            v.citations.length
-              ? `Methodology, limitations and sources (${v.citations.length})`
+            cited.length
+              ? `Methodology, limitations and sources (${cited.length})`
               : 'Methodology and limitations'
           }
         >
@@ -212,11 +224,11 @@ export function ResearchAnswer({ v, level = null, running = false, onAsk = null,
               Charts are not stored with a past answer. Ask again to draw them from current data.
             </p>
           ) : null}
-          {v.citations.length ? (
+          {cited.length ? (
             <div>
               <h5>Sources</h5>
               <ul>
-                {v.citations.map((s) => (
+                {cited.map((s) => (
                   <li key={s.id || s.title}>
                     {s.url ? (
                       <a href={s.url} target="_blank" rel="noopener noreferrer">

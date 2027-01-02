@@ -461,6 +461,18 @@ export const lensOf = (text) => LENSES.find(([, re]) => re.test(text))?.[0] || n
 const SPLIT =
   /[?;]\s+|[.!]\s+(?=[A-Z])|,?\s+(?:and|but|while|whereas|plus|also|then|or)\s+(?=(?:is|are|was|were|do|does|did|has|have|had|how|what|what's|which|who|why|would|could|should|can|will|where|when|if|hedge|insiders|institutions|congress)\b)|,?\s+(?:despite|even though|although|given that|yet)\s+/i;
 
+/* "Is it overvalued given its growth and its contracts?" asks one thing and names what to weigh in it. */
+const BASIS =
+  /^(.{10,}?),? (?:given|considering|taking into account|in (?:light|view) of|on the strength of|based on)(?: that)? (?=\S+ \S)(.+)$/i;
+/**
+ * A clause as what it asks and what it rests on, in that order: the judgement leads and each thing named after it
+ * is evidence for it. Left whole when the first part asks nothing clear on its own.
+ */
+function withBasis(clause, asks) {
+  const m = BASIS.exec(clause);
+  return m && asks(m[1]) ? [{ clause: m[1] }, { clause: m[2], basis: true }] : [{ clause }];
+}
+
 /** The clauses of a question that ask something of their own. */
 export function clausesOf(text) {
   const parts = tidy(text)
@@ -570,12 +582,18 @@ export function readResearchIntent(question, ctx = {}) {
     !limits.length &&
     TEACHING.test(text) &&
     !POINTS.test(text.replace(/\bdoes it mean\b/i, ''));
-  const read = clausesOf(text).map((clause) => {
+  const asksAlone = (part) =>
+    (score(conceptsIn(part, { names, ticker: ctx.company?.ticker }), subject)[0]?.score || 0) >=
+    CLEAR;
+  const clauses = clausesOf(text).flatMap((c) => withBasis(c, asksAlone));
+  const read = clauses.map(({ clause, basis }) => {
     const ideas = conceptsIn(clause, { names, ticker: ctx.company?.ticker });
     /* A clause keeps the question's subject unless it names the reader's account itself. */
     const own = OWN.test(clause) && !OTHER_BOOK.test(clause);
     const s = own ? 'portfolio' : subject;
-    return { clause, subject: s, ideas: [...ideas.keys()], ranked: score(ideas, s) };
+    /* Results are part of any judgement of a company, so naming them as the basis adds no part of its own. */
+    const ranked = score(ideas, s).filter((x) => !basis || x.id !== 'fundamentals');
+    return { clause, subject: s, ideas: [...ideas.keys()], ranked };
   });
   const picked = [];
   const add = (id, s, clause) => {

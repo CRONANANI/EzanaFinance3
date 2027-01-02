@@ -329,6 +329,18 @@ page edge | gutter | research menu | 24px | answer, to the same gutter on the ri
 - **Figures** are one strip on the left edge (`AnswerFigures.jsx`). Fewer than four keep the width of four. A multiple of a loss reads "Not meaningful". A return over a period longer than the listing is missing.
 - **Evidence** is one section at the foot: what was used, the cited records behind one line, each once, and the limits once.
 
+### What an answer shows, and how large (January 2, 2027)
+
+Subject decides the data. The question decides the method and the lead. The evidence decides what can be shown. The composer decides order and size, and this document decides the look. Tests: `npm run test:sonar-selection`.
+
+- **Every component has a contract** (`src/lib/sonar/presentation/component-contracts.js`): the question it answers, the kinds of question it is evidence for, what it measures and in what shape, the least data it needs, and whether it appears only when asked for. A new view of a panel comes with one. Definition, source and limit stay in `finance/figure-contract.js`, width and height in `dashboard/layout.js`.
+- **One selection** (`presentation/select.js`) for the page, the assistant and a stored answer. A component has to be about the question, hold enough data and add something. Each part of a compound question gets its best component before any part gets a second. Data that arrived is not a reason to draw it.
+- **Three places:** primary leads, supporting explains or answers a further part, supplementary adds. The page shows them in that order. The assistant folds the third under "Related figures". The place is never shown as a score, a rating or a confidence.
+- **Said once.** One measure in one shape is one component, whichever step drew it. Findings, points and limits that say the same thing with no new figure are one. One page is one source.
+- **What is missing** is a sentence beside what stands in for it. A figure that is small is left out, unless the question asks about it: then "almost none" is the answer.
+- **An estimate is marked** in the chart, in its label and in its note. A member's holdings are estimates from disclosed ranges and say so.
+- **Real heights, once.** On a page wide enough for twelve columns, `AnswerGrid` reads the drawn heights before the first paint and repacks only if that closes 15% or more of the empty area. Reading order and least widths hold. Nothing is measured again for the same cards, and nothing moves when a chart loads or a window is dragged.
+
 ## 18. The council workspace
 
 Every Team Hub page, Trading Desk, Competitions and Council Rankings (owner, January 2, 2027). The space belongs to the analysis: what is not being read can be put away, and putting it away gives all of its room back. `npm run test:org-workspace` holds these rules.

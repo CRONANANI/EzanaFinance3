@@ -60,6 +60,14 @@ card fills, 10px gaps or icons in headings, section 17 wins.
   asks for), `OBJECTIVE_VIEWS` in `presentation/panel-components.js` (components per objective), `references/QUERY_FAMILIES.md`.
 - How wide and tall a component is belongs to its kind. Fix a wrong estimate there, never with a row written for one answer.
 - The same saved result feeds the page and the assistant. Neither recalculates or has a schema of its own.
+- **To add or change what an answer shows:** give the view a contract in `presentation/component-contracts.js` (what it answers,
+  for which objectives, its measure and shape, the least data, `askedOnly` unless most questions of that kind need it), a
+  definition in `finance/figure-contract.js` and a builder in `PANEL_VIEWS`. `presentation/select.js` does the choosing. If the
+  wrong chart leads, fix its contract or the reading of the question, never the one answer.
+- When something is off, name it with `learning/weaknesses.js`: wrong objective, unread source, incomplete plan, wrong chart
+  first, wrong order, repeated, unsupported chart, poor use of space, badly shown. A question that led to a fix is a development
+  example from then on, and never an unseen one.
+- Run `npm run test:sonar-selection` and `npm run test:sonar-answer-shell`.
 
 ## 2. Composition reasoning (do this before choosing any chart)
 

@@ -1014,7 +1014,7 @@ export const RUNNERS = {
               predictionMarkets: {
                 markets: out.items
                   .slice(0, 8)
-                  .map(({ title, date, url }) => ({ title, date, url })),
+                  .map(({ title, text, date, url }) => ({ title, text, date, url })),
               },
             },
           }

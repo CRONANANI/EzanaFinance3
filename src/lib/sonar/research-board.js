@@ -14,6 +14,7 @@ import { visualDomain } from './dashboard/ownership.js';
 import { findingKind } from './insight/select.js';
 import { isRankRestatement } from './insight/redundancy.js';
 import { measuresOf } from './insight/intent.js';
+import { distinctFindings } from './presentation/emphasis.js';
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 const toNum = (v) => (num(v) ? v : Number.isFinite(Number(v)) ? Number(v) : null);
@@ -222,7 +223,8 @@ export function boardFindings(report, rank = null) {
   const kept = leader
     ? all.filter((f) => f.id !== 'finding_rank' && !isRankRestatement(f, leader))
     : all;
-  return (kept.length ? kept : all).map((f) => ({ ...f, kind: findingKind(f) }));
+  /* Two findings that say the same thing in nearly the same words are one (presentation/emphasis.js). */
+  return distinctFindings(kept.length ? kept : all).map((f) => ({ ...f, kind: findingKind(f) }));
 }
 
 /* ------------------------------------------------------------------ KPI strip */

@@ -2,8 +2,9 @@
  * How the cards of a Sonar answer share its rows (Jan 2 2027; height-aware since Nov 29 2026).
  *
  * Every full-page answer is packed here, whatever it is about: research, a ping, a country, a member of Congress.
- * Cards stay in reading order. Nothing is reordered, measured after it is drawn or moved by a model, so the same
- * cards always give the same page.
+ * Cards stay in reading order. Nothing is reordered or moved by a model, so the same cards always give the same
+ * page. On a wide page the grid reads the drawn heights once, before the first paint, and repacks only when that
+ * closes a clear part of the empty area (repack).
  *
  * The sequence is cut into groups, each one of a few compositions, and the cut with the least empty area wins:
  *
@@ -162,7 +163,7 @@ export function componentSpan(c) {
 export const heightAt = (c, span) => {
   const h = Number.isFinite(c.h) ? c.h : 300;
   const flow = Math.max(0, Math.min(1, c.flow || 0));
-  return h * (1 - flow + flow * ((c.span || COLS) / span));
+  return h * (1 - flow + flow * ((c.at || c.span || COLS) / span));
 };
 
 /**
@@ -239,4 +240,53 @@ export function packRows(items) {
           stack: c.cards.length > 1 ? `stack-${c.cards[0].id}` : null,
         });
   return out;
+}
+
+/* How much of the empty area a second packing has to close before cards may change places. */
+export const WORTH_MOVING = 0.15;
+/* Less than this is never worth moving a card for: about one short card. */
+const LEAST_GAIN = 4 * 120;
+
+/** The empty area of a placement, in twelfths times pixels. */
+export function emptyArea(items, places) {
+  const of = new Map((items || []).map((c) => [c.id, c]));
+  const rows = new Map();
+  for (const p of places || []) {
+    const c = of.get(p.id);
+    if (!c) continue;
+    const at = p.row ?? p.id;
+    const cols = rows.get(at) || new Map();
+    const key = p.stack || p.id;
+    const col = cols.get(key) || { span: p.span, h: -GAP };
+    col.h += heightAt(c, p.span) + GAP;
+    cols.set(key, col);
+    rows.set(at, cols);
+  }
+  let out = 0;
+  for (const cols of rows.values()) {
+    const all = [...cols.values()];
+    const H = Math.max(...all.map((c) => c.h));
+    out += all.reduce((s, c) => s + c.span * (H - c.h), 0);
+    out += Math.max(0, COLS - all.reduce((s, c) => s + c.span, 0)) * H;
+  }
+  return out;
+}
+
+/**
+ * The placement once the real heights are known, or null to leave the cards where they are. A card keeps its
+ * minimum width and its place in the reading order, whatever its height turned out to be.
+ * @param {object[]} items   as for packRows()
+ * @param {object[]} places  where the cards are now
+ * @param {Map<string, { h: number, span: number }>} drawn  the height of each card and the width it had
+ */
+export function repack(items, places, drawn) {
+  if (!items?.length || items.length < 3) return null;
+  const real = items.map((c) => {
+    const d = drawn.get(c.id);
+    /* Far below its estimate, a card has not loaded what it shows yet: the estimate is the better guess. */
+    return d?.h >= heightAt(c, d?.span) / 2 ? { ...c, h: d.h, at: d.span } : c;
+  });
+  const next = packRows(real);
+  const [now, then] = [emptyArea(real, places), emptyArea(real, next)];
+  return now - then >= Math.max(LEAST_GAIN, WORTH_MOVING * now) ? next : null;
 }

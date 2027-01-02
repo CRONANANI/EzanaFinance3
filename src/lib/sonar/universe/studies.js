@@ -155,8 +155,15 @@ export function statisticsStudies({
   measures = [],
   rank = null,
   lowest = false,
+  /* A market the same question asks about (universe/ask.js besideMarket). */
+  beside = null,
   read = {},
 }) {
+  const apart = beside
+    ? [
+        `How much each company gains or loses when the price of ${beside} moves is not measured. These are its reported results and not its exposure.`,
+      ]
+    : [];
   const id = 'universe_statistics';
   const title = `${u.label}: the group as a whole`;
   const lines = pick(measures).map((m) => ({
@@ -224,6 +231,7 @@ export function statisticsStudies({
       })),
     },
     notes: [
+      ...apart,
       'The middle company counts each one once. All together adds them up, so large companies lead.',
     ],
     method: `${use.map(({ m }) => `${m.label}: ${m.says}`).join('. ')}. All together divides the sums, over companies that have both figures.`,
@@ -280,7 +288,9 @@ export function statisticsStudies({
       },
       method: `Ordered by one figure only. ${m.label}: ${m.says}.`,
       version: GROUP_STUDY_VERSION,
+      ...(apart.length ? { notes: apart } : {}),
       limits: [
+        ...apart,
         'The order is of this figure and nothing else. It is not a list of better investments.',
         ...(r.small
           ? [

@@ -18,6 +18,7 @@ import { MEASURES } from '../finance/interpretation.js';
 import { axisEnd, barsOf, domainOf, ok, pct } from './answer-primitives.js';
 import { formatFigure } from './contracts.js';
 import {
+  distinctFindings,
   figuresIn,
   findingOf,
   mainFigure,
@@ -27,7 +28,9 @@ import {
   toneOf,
   withoutRepeats,
 } from './emphasis.js';
+import { COMPONENT_CONTRACTS } from './component-contracts.js';
 import { panelComponents } from './panel-components.js';
+import { LEFT_OUT, saysOf, withTiers } from './select.js';
 
 export { axisEnd, barsOf };
 
@@ -603,12 +606,20 @@ export function researchDashboard(v, { level = null } = {}) {
     ticker: v.subject?.kind === 'company' ? v.subject.id : null,
     per: objectives.length > 1 ? 1 : 2,
     views: v.views || [],
+    question: v.question || '',
   });
   /* A chart the panels already give is not drawn a second time. */
   const drawn = (v.visuals || [])
     .filter((x) => !found.draws.has(x?.id))
     .map((x) => ({ raw: x, c: compactVisual(x, depth.rows), one: oneFigure(x) }));
-  const charts = [...found.charts, ...drawn.filter((x) => x.c).map((x) => x.c)];
+  /* One measure in one shape is said once: the panel's chart has the full history and its limits. The analysis
+     step's own charts are compared only with the panels', because two of them can be about two companies. */
+  const told = new Set(found.charts.map(saysOf));
+  const repeated = drawn.filter((x) => x.c && told.has(saysOf(x.c)));
+  const charts = [
+    ...found.charts,
+    ...drawn.filter((x) => x.c && !repeated.includes(x)).map((x) => x.c),
+  ];
   const name = v.subject?.label || '';
   const own = [
     ...drawn.map((x) => x.one && { ...x.one, analysis: true }).filter(Boolean),
@@ -639,10 +650,26 @@ export function researchDashboard(v, { level = null } = {}) {
   const scope = presentationLevel(ask.question);
   const drawnAll = ordered.slice(0, PRESENTATION_LEVELS[scope].charts);
   /* The reasoning follows the first chart, which it explains. */
-  const all = [...found.forward, ...drawnAll.slice(0, 1), ...found.reasoned, ...drawnAll.slice(1)];
-  const findings = v.findings || [];
+  const all = withTiers(
+    [
+      ...partsInTurn(found.forward),
+      ...drawnAll.slice(0, 1),
+      ...found.reasoned,
+      ...drawnAll.slice(1),
+    ],
+    { ...ask, planned: v.views || [], panels: v.panels || {} },
+  );
+  const findings = distinctFindings(v.findings || [], [v.headline]);
   const implications = findings.map((f) => f.implication).filter(Boolean);
-  const beside = objectives.map((o) => BESIDE[o]).filter(Boolean);
+  /* A caveat stands beside the figures it is about: the one for 13F filings needs figures from them. */
+  const on = new Set([...all, lead, ...others].filter(Boolean).flatMap((c) => c.panels || []));
+  const beside = objectives
+    .filter(
+      (o) =>
+        o !== 'ownership' || !on.has('insiderTrades') || on.has('holders') || on.has('positioning'),
+    )
+    .map((o) => BESIDE[o])
+    .filter(Boolean);
   const more = others.map((k) => ({ ...k, title: FACTS_TITLE[k.id] || 'More figures' }));
   const out = {
     version: DASHBOARD_VERSION,
@@ -669,6 +696,22 @@ export function researchDashboard(v, { level = null } = {}) {
     analysis: v.analysis || [],
     beside: charts.length || kpis ? beside : [],
     notDrawn: found.notDrawn,
+    /* What could have been drawn and is not, with the reason. For a check and the inspector, not for the reader. */
+    left: [
+      ...found.left,
+      ...repeated.map((x) => ({
+        id: x.c.id,
+        title: x.c.title || null,
+        why: 'repeats',
+        label: LEFT_OUT.repeats,
+      })),
+      ...ordered.slice(drawnAll.length).map((c) => ({
+        id: c.id,
+        title: c.title || null,
+        why: 'no_room',
+        label: LEFT_OUT.no_room,
+      })),
+    ],
     actions: (v.related || []).map((q) => ({
       id: q,
       icon: 'bi-search',
@@ -685,8 +728,24 @@ export function researchDashboard(v, { level = null } = {}) {
     : out;
   /* Chosen from what is drawn, so an answer kept before this existed has one too. */
   /* Figures that only mean something side by side, a rise and a fall, have no one figure in front. */
-  const one = whole.kpis?.of === 'shock_figures' ? null : mainFigure(whole.kpis?.items, ask);
+  /* Nor do figures of a later part stand in front of the first one's answer. */
+  const later =
+    objectives.length > 1 &&
+    COMPONENT_CONTRACTS[whole.kpis?.of] &&
+    !COMPONENT_CONTRACTS[whole.kpis.of].answers.includes(objectives[0]);
+  const one =
+    whole.kpis?.of === 'shock_figures' || later ? null : mainFigure(whole.kpis?.items, ask);
   return { ...whole, main: one ? { ...one, tone: toneOf(one) } : null };
+}
+
+/* A market's history and a group's results answer two parts of one question. The second part follows the charts
+   that answer the first, ahead of that part's own detail. */
+const FIRST_PART = 3;
+export function partsInTurn(list = []) {
+  const second = list.filter((c) => /^universe_/.test(c.id));
+  const first = list.filter((c) => !second.includes(c));
+  if (!second.length || !first.some((c) => /^shock_/.test(c.id))) return list;
+  return [...first.slice(0, FIRST_PART), ...second, ...first.slice(FIRST_PART)];
 }
 
 const FACTS_TITLE = {

@@ -15,6 +15,10 @@ import { axisEnd, barsOf, ok, pct } from './answer-primitives.js';
 import { figureContract } from '../finance/figure-contract.js';
 import { formatFigure } from './contracts.js';
 import { forwardComponents, missingLine } from './forward-components.js';
+import { COMPONENT_CONTRACTS } from './component-contracts.js';
+import { ideasOf } from './ideas.js';
+import { selectComponents } from './select.js';
+import { ruleBears } from '../cross/rules.js';
 
 const num = (x) => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x));
 const usd = (x) => formatFigure(x, 'USD', { compact: true });
@@ -983,6 +987,275 @@ function peerBars(peers, key, title, date) {
   });
 }
 
+/* Jan 2 2027: panels that arrived and had no view. Each is drawn only where its contract says it belongs
+   (component-contracts.js): most need the question to ask for them. */
+Object.assign(PANEL_VIEWS, {
+  /* What was reported, then what analysts expect. The two are never one series: expected years are marked. */
+  estimates: {
+    from: ['expectations'],
+    build: (p) => {
+      const ahead = list(p.expectations?.forward).filter((f) => ok(num(f.revenueAvg)));
+      if (!ahead.length) return null;
+      const past = annual(p)
+        .filter((y) => ok(num(y.revenue)) && y.periodEnd < ahead[0].fiscalYearEnd)
+        .slice(0, 3)
+        .reverse();
+      const row = (x, v, open) => ({ x, values: [v], texts: [usd(v)], open, fmt: usd });
+      const analysts = ahead.map((f) => f.analysts).filter(Boolean);
+      return periods({
+        id: 'estimates',
+        title: 'Revenue reported, and expected by analysts',
+        unit: 'US dollars',
+        keys: ['revenue'],
+        source: 'Company filings and analyst estimates',
+        rows: [
+          ...past.map((y) => row(`FY${String(y.periodEnd).slice(0, 4)}`, num(y.revenue), false)),
+          ...ahead.map((f) =>
+            row(`FY${String(f.fiscalYearEnd).slice(0, 4)} est.`, num(f.revenueAvg), true),
+          ),
+        ],
+        note: `A lighter column is an estimate${analysts.length ? `, the average of ${Math.min(...analysts)}${Math.max(...analysts) > Math.min(...analysts) ? ` to ${Math.max(...analysts)}` : ''} analysts` : ''} as of ${day(p.expectations.asOf)}. It is their forecast and not a result`,
+      });
+    },
+  },
+  insiderMonths: {
+    from: ['insiderTrades'],
+    build: (p) => {
+      const t = p.insiderTrades;
+      return periods({
+        id: 'insiderMonths',
+        title: 'Open-market trades by insiders',
+        unit: 'US dollars',
+        keys: ['bought', 'sold'],
+        source: 'SEC Form 4',
+        rows: list(t?.months)
+          .slice(-12)
+          .map((m) => ({
+            x: m.month,
+            values: [num(m.bought), num(m.sold)],
+            texts: [usd(num(m.bought)), usd(num(m.sold))],
+            fmt: usd,
+          })),
+        note: `${t?.since ? `Forms filed since ${day(t.since)}. ` : ''}Many sales follow plans set months ahead, so a sale alone is not a view on the shares`,
+      });
+    },
+  },
+  insiderTrades: {
+    from: ['insiderTrades'],
+    build: (p) =>
+      records({
+        id: 'insiderTrades',
+        title: 'Latest trades by insiders',
+        noun: 'trades',
+        shown: 5,
+        rows: list(p.insiderTrades?.latest).map((r, i) => ({
+          key: `${r.insider}-${r.date}-${i}`,
+          when: day(r.date),
+          label: r.title ? `${r.insider}, ${r.title}` : r.insider,
+          text: [
+            r.side === 'bought' ? 'Bought' : 'Sold',
+            ok(r.shares) ? `${Math.round(r.shares).toLocaleString('en-US')} shares` : null,
+            ok(r.value) ? `for ${usd(r.value)}` : null,
+          ]
+            .filter(Boolean)
+            .join(' '),
+          status: null,
+          url: r.url || null,
+        })),
+      }),
+  },
+  stakesOnRecord: {
+    from: ['stakes'],
+    build: (p) =>
+      barsOf({
+        id: 'stakesOnRecord',
+        title: 'Holders of more than 5%',
+        unit: '% of the class',
+        noun: 'holders',
+        least: 1,
+        note: 'The newest Schedule 13D or 13G of each holder.',
+        rows: list(p.stakes?.holders).map((h) => ({
+          key: h.holder || h.accession,
+          label: h.holder || 'Name not given',
+          title: `${h.holder || 'Holder'}, Schedule ${h.form}`,
+          value: num(h.percent),
+          text: ok(num(h.percent)) ? `${num(h.percent).toFixed(1)}%` : 'N/A',
+        })),
+      }),
+  },
+  fundsHolding: {
+    from: ['funds'],
+    build: (p) =>
+      barsOf({
+        id: 'fundsHolding',
+        title: 'Funds with the largest weight in it',
+        unit: '% of the fund',
+        noun: 'funds',
+        note: 'Each fund’s newest report. Weights change daily.',
+        rows: list(p.funds).map((f) => ({
+          key: f.ticker || f.name,
+          label: f.ticker || f.name,
+          title: f.name || f.ticker,
+          value: num(f.pct),
+          text: ok(num(f.pct)) ? `${num(f.pct).toFixed(1)}%` : 'N/A',
+        })),
+      }),
+  },
+  payYears: {
+    from: ['pay'],
+    build: (p) =>
+      periods({
+        id: 'payYears',
+        title: 'Pay of the chief executive',
+        unit: 'US dollars',
+        keys: ['total'],
+        source: 'Proxy statements',
+        rows: list(p.pay?.years)
+          .slice(-6)
+          .map((y) => ({
+            x: `FY${y.fiscalYear}`,
+            values: [num(y.total)],
+            texts: [usd(num(y.total))],
+            fmt: usd,
+          })),
+        note: 'As reported in the summary table, where awards count in full in the year they are made',
+      }),
+  },
+  memberTrades: {
+    from: ['politician'],
+    build: (p, { question = '' }) => {
+      const d = p.politician;
+      const wants = ideasOf(question);
+      const [buys, sells] = [list(d?.buys12m), list(d?.sells12m)];
+      const row = (side) => (g, i) => ({
+        key: `${side}-${g.ticker}-${i}`,
+        when: g.last ? day(g.last) : null,
+        label: g.company ? `${g.ticker}, ${g.company}` : g.ticker,
+        text: `${side}, ${g.count} ${g.count === 1 ? 'trade' : 'trades'}${g.range ? `, ${String(g.range).replace('–', ' to ')} disclosed` : ''}`,
+        status: null,
+      });
+      /* The side the question names, or both. */
+      const rows =
+        wants.has('buying') && !wants.has('selling')
+          ? buys.map(row('Bought'))
+          : wants.has('selling') && !wants.has('buying')
+            ? sells.map(row('Sold'))
+            : [...buys.map(row('Bought')), ...sells.map(row('Sold'))];
+      return records({
+        id: 'memberTrades',
+        title: `${d?.name || 'The member'}: trades in the past year`,
+        noun: 'positions',
+        shown: 8,
+        note: 'Filed as ranges, up to 45 days after the trade. Largest disclosed total first.',
+        rows,
+      });
+    },
+  },
+  memberHoldings: {
+    from: ['politician'],
+    build: (p) => {
+      const d = p.politician;
+      return shareBars({
+        id: 'memberHoldings',
+        title: `${d?.name || 'The member'}: estimated holdings`,
+        unit: '% of the estimated total',
+        noun: 'positions',
+        rows: list(d?.holdings).map((h) => ({
+          label: h.ticker || h.tag,
+          share: num(h.share),
+          value: num(h.est),
+        })),
+        note: 'Estimated from the middle of the ranges disclosed. Not verified wealth, and funds and property may be missing.',
+      });
+    },
+  },
+  rulesOnRecord: {
+    from: ['exportControls', 'federalRules'],
+    build: (p, { question = '' }) => {
+      const own = list(p.exportControls?.rules).map((r) => ({ ...r, kind: 'Export control' }));
+      const other = list(p.federalRules?.rules)
+        .filter((r) => ruleBears(r, { question }))
+        .map((r) => ({
+          title: r.title,
+          date: r.published,
+          effective: r.effective,
+          url: r.url,
+          kind: r.status,
+        }));
+      return records({
+        id: 'rulesOnRecord',
+        title: 'Federal rules on record',
+        noun: 'rules',
+        shown: 5,
+        note: 'From the Federal Register. A rule listed here is not a statement that it applies to one company.',
+        rows: [...own, ...other].map((r, i) => ({
+          key: `${r.url || r.title}-${i}`,
+          when: day(r.date),
+          label: r.title,
+          text: r.effective ? `Takes effect ${day(r.effective)}` : 'Published',
+          status: r.kind || null,
+          url: r.url || null,
+        })),
+      });
+    },
+  },
+  marketsOnRecord: {
+    from: ['predictionMarkets'],
+    build: (p) =>
+      records({
+        id: 'marketsOnRecord',
+        title: 'What prediction markets ask',
+        noun: 'markets',
+        shown: 4,
+        note: 'A price on a market is the view of its traders. It is not a forecast by Ezana and not a decision.',
+        rows: list(p.predictionMarkets?.markets).map((m, i) => ({
+          key: `${m.url || m.title}-${i}`,
+          when: m.date ? day(m.date) : null,
+          label: m.title,
+          text: m.text || null,
+          status: 'Market opinion',
+          url: m.url || null,
+        })),
+      }),
+  },
+  supplyChain: {
+    from: ['valueChain'],
+    build: (p) =>
+      records({
+        id: 'supplyChain',
+        title: 'Where it sits in the supply chain',
+        noun: 'layers',
+        shown: 6,
+        note: 'An analytical framework, not a complete list of suppliers.',
+        rows: list(p.valueChain?.layers).map((l) => ({
+          key: l.id || l.label,
+          label: l.label,
+          text: l.subject ? `Sells ${l.subject.products}` : 'Buys from others here',
+          status: l.subject ? 'Operates here' : null,
+        })),
+      }),
+  },
+  rivalProducts: {
+    from: ['competitors'],
+    build: (p) =>
+      records({
+        id: 'rivalProducts',
+        title: 'Competing products on record',
+        noun: 'products',
+        shown: 5,
+        note: 'From each company’s own announcements.',
+        rows: list(p.competitors).map((r, i) => ({
+          key: `${r.company}-${r.product}-${i}`,
+          when: r.date ? day(r.date) : null,
+          label: `${r.company}, ${r.product}`,
+          text: r.statement,
+          status: r.isCustomer ? 'Also a customer' : null,
+          url: r.url || null,
+        })),
+      }),
+  },
+});
+
 /* ── which views a question gets ───────────────────────────────────────── */
 
 const FALLBACK = { charts: ['revenueYears', 'segments'], facts: ['results'] };
@@ -991,16 +1264,23 @@ export const OBJECTIVE_VIEWS = {
     charts: ['revenueYears', 'segments', 'peerMargins'],
     facts: ['results', 'balance'],
   },
-  valuation: { charts: ['revenueYears', 'peerGrowth', 'peerMargins'], facts: ['multiples'] },
+  valuation: {
+    /* The estimates hold the reported years too, so with both on file the plain history gives way. */
+    charts: ['estimates', 'revenueYears', 'peerGrowth', 'peerMargins'],
+    facts: ['multiples'],
+  },
   technical: { charts: [], facts: ['returns'] },
   price_move: { charts: ['performance', 'corporateEvents'], facts: ['returns'] },
   government_dependency: {
     charts: ['contractorExposure', 'contractYears', 'agencies', 'contractors'],
     facts: ['contractFacts'],
   },
-  ownership: { charts: ['holders', 'holderTrend'], facts: ['holderFacts'] },
+  ownership: {
+    charts: ['holders', 'holderTrend', 'insiderMonths', 'insiderTrades', 'stakesOnRecord'],
+    facts: ['holderFacts'],
+  },
   political_regulatory: {
-    charts: ['congressMonths', 'lobbyingYears'],
+    charts: ['memberTrades', 'memberHoldings', 'congressMonths', 'lobbyingYears', 'rulesOnRecord'],
     facts: ['congressFacts'],
   },
   geopolitical_exposure: { charts: ['regions', 'regionShare', 'segments'], facts: [] },
@@ -1058,6 +1338,7 @@ const PANEL_LABEL = {
   congressEvents: 'disclosed trades and prices',
   bothBought: 'purchases by insiders and members of Congress',
   insider: 'trades by company insiders',
+  insiderTrades: 'trades by company insiders',
   pay: 'executive pay',
   stakes: 'large holders',
   funds: 'fund weights',
@@ -1119,7 +1400,7 @@ const empty = (x) =>
 export function panelComponents(
   panels,
   objectives = [],
-  { ticker = null, per = 2, views: planned = [] } = {},
+  { ticker = null, per = 2, views: planned = [], question = '' } = {},
 ) {
   const p = panels || {};
   const parts = objectives.filter((o) => OBJECTIVE_VIEWS[o]);
@@ -1132,14 +1413,12 @@ export function panelComponents(
     if (!v || !v.from.some((k) => !empty(p[k]))) return null;
     let c = null;
     try {
-      c = v.build(p, { ticker });
+      c = v.build(p, { ticker, question });
     } catch {
       /* A stored or changed panel costs its own chart and nothing else. */
     }
     if (!c) return null;
     const from = v.from.filter((k) => !empty(p[k]));
-    from.forEach((k) => used.add(k));
-    (v.draws || []).forEach((d) => draws.add(d));
     /* What the figures are, and which panels they rest on (a stored answer is checked against
        the reader's plan by them). */
     return {
@@ -1155,45 +1434,70 @@ export function panelComponents(
   if (made.components.length) used.add('forward');
   /* What the market pays today leads the figures. */
   got.push(...made.components.filter((c) => c.type === 'kpis'));
+  const take = (c) => {
+    c.panels.forEach((k) => used.add(k));
+    c.draws.forEach((d) => draws.add(d));
+    return c;
+  };
   /* Asked for by its own question ("how closely do these move together"), whatever the method. */
   const together = build('correlations');
-  if (together) (together.type === 'kpis' ? got : charts).push(together);
+  if (together) (together.type === 'kpis' ? got : charts).push(take(together));
   const listed = build('eventScreen');
-  if (listed) charts.push(listed);
-  /* The capabilities the plan combined say most precisely what the question is about. */
-  let first = 0;
-  for (const id of planned) {
-    if (first >= 2 || charts.some((c) => c.id === id) || got.some((f) => f?.id === id)) continue;
-    const c = build(id);
-    if (!c) continue;
-    if (c.type === 'kpis') got.push(c);
-    else {
-      charts.push(c);
-      first += 1;
-    }
-  }
-  for (const views of parts.length
+  if (listed) charts.push(take(listed));
+  /* The candidates: what the plan combined, what the mapping gives this kind of question, and whatever else
+     arrived that the question names. select.js decides which of them the answer shows. */
+  const baseline = parts.length
     ? parts.map((o) => OBJECTIVE_VIEWS[o])
-    : first
+    : planned.length
       ? []
-      : [FALLBACK]) {
-    let n = 0;
-    for (const id of views.charts) {
-      if (n >= per || charts.length >= 5) break;
-      if (charts.some((c) => c.id === id)) continue;
-      const c = build(id);
-      if (c) {
-        charts.push(c);
-        n += 1;
-      }
-    }
-    for (const id of views.facts)
-      if (
-        !got.some((f) => f?.id === id) &&
-        !(id === 'multiples' && got.some((f) => f?.id === 'valuation_now'))
-      )
-        got.push(build(id));
-  }
+      : [FALLBACK];
+  const words = ideasOf(question);
+  const names = Object.entries(COMPONENT_CONTRACTS)
+    .filter(
+      ([id, k]) =>
+        PANEL_VIEWS[id] && k.shape !== 'reason' && [...ideasOf(k.about)].some((w) => words.has(w)),
+    )
+    .map(([id]) => id);
+  const ids = [
+    ...new Set([
+      ...planned,
+      ...baseline.flatMap((b) => b.charts),
+      ...baseline.flatMap((b) => b.facts),
+      ...names,
+    ]),
+  ].filter((id) => !['correlations', 'eventScreen'].includes(id));
+  const pool = ids
+    .filter((id) => !(id === 'multiples' && got.some((f) => f?.id === 'valuation_now')))
+    .map(build)
+    .filter(Boolean);
+  const ask = {
+    question,
+    objectives: parts,
+    planned: parts.length || planned.length ? planned : ids,
+    panels: p,
+  };
+  const figures = selectComponents(
+    pool.filter((c) => c.type === 'kpis'),
+    ask,
+  );
+  got.push(...figures.chosen.map(take));
+  /* Two charts for one kind of question, one for each part of several, and one more where the plan or the
+     question itself points at it. */
+  const base = Math.max(1, parts.length) * per;
+  const drawings = pool.filter((c) => c.type !== 'kpis');
+  const usual = new Set(baseline.flatMap((b) => b.charts));
+  const extra = Math.min(
+    2,
+    drawings.filter((c) => planned.includes(c.id) || (names.includes(c.id) && !usual.has(c.id)))
+      .length,
+  );
+  const picked = selectComponents(drawings, {
+    ...ask,
+    per,
+    room: Math.min(base + extra, 5) - charts.length,
+  });
+  charts.push(...picked.chosen.map(take));
+  const left = [...picked.left, ...figures.left];
   /* What the analysis step worked out, after the figures it rests on. A timeline replaces the
      plain list of filings, and three of these are enough beside the charts. */
   const reasoned = ['explanations', 'comparisons', 'timeline', 'coverage']
@@ -1241,7 +1545,9 @@ export function panelComponents(
   ];
   return {
     /* Beside a scenario, two charts of what was reported are enough. */
-    charts: forward.length ? charts.slice(0, 2) : charts,
+    charts: forward.length ? charts.slice(0, Math.max(2, parts.length)) : charts,
+    /* What could have been drawn and is not, with the reason. */
+    left,
     facts,
     forward,
     hypothetical,

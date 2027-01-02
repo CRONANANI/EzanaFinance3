@@ -9,8 +9,9 @@
  * A past run brings its stored components instead, since its panels are not kept. Pure.
  */
 import { viewFromResearch } from '../companion/view.js';
-import { panelComponents } from './panel-components.js';
-import { drawable } from './answer-dashboard.js';
+import { compactVisual, drawable, researchDashboard } from './answer-dashboard.js';
+import { purposeOf } from './component-contracts.js';
+import { saysOf } from './select.js';
 
 export const BOARD_PANELS_MAX = 4;
 const WHOLE_MAX = 12;
@@ -33,6 +34,39 @@ const TITLE = {
   multiples: 'Valuation multiples',
 };
 
+/* The same selection the assistant shows (researchDashboard): the page decides nothing of its own about what the
+   answer needs, only what its own cards already draw. */
+function answerOf(v, state) {
+  if (v.stored) return v.stored.dashboard;
+  const any = v.objectives.length || v.views.length || v.panels?.eventScreen || v.panels?.forward;
+  return v.panels && any ? researchDashboard(v, { level: state.level || null }) : null;
+}
+/* The row of figures under its own name, without those the page's own strip of figures shows. */
+function figuresOf(k, v) {
+  if (!k?.of || v.stored) return null;
+  const items = k.items.filter((m) => !m.analysis);
+  return items.length && k.of !== 'kpis' ? { ...k, id: k.of, items } : null;
+}
+
+/**
+ * What leads the answer on the page, as in the assistant, and the charts of the analysis step that say what a panel
+ * already says. The board hands both to the composer (dashboard/compose.js).
+ * @returns {{ lead: string|null, repeats: string[] }}
+ */
+export function boardOrder(state, parts = []) {
+  const v = viewFromResearch(state);
+  const d = v && !v.portfolio ? answerOf(v, state) : null;
+  if (!d) return { lead: null, repeats: [] };
+  const on = new Set(parts.filter((c) => c.type !== 'kpis').map(saysOf));
+  return {
+    lead: d.primary?.id || null,
+    repeats: (v.visuals || [])
+      .map((x) => ({ id: x?.id, c: compactVisual(x) }))
+      .filter((x) => x.c && x.id !== d.primary?.id && on.has(saysOf(x.c)))
+      .map((x) => x.id),
+  };
+}
+
 /**
  * @param {object} state  research state (live, saved or from history)
  * @param {{ drawn?: string[], price?: boolean, valuation?: boolean, correlation?: boolean }} has
@@ -48,31 +82,36 @@ export function boardPanels(state, has = {}) {
     ...(has.price ? ['returns', 'technical'] : []),
     ...(has.valuation ? ['multiples'] : []),
   ]);
+  const d = answerOf(v, state);
+  if (!d) return [];
+  const own = figuresOf(d.kpis, v);
+  const more = d.secondary || [];
+  const [charts, others] = [
+    [d.primary, ...more].filter((c) => c && c.type !== 'kpis'),
+    more.filter((c) => c?.type === 'kpis'),
+  ];
   const from = v.stored
-    ? [v.stored.dashboard.primary, v.stored.dashboard.kpis, ...v.stored.dashboard.secondary]
+    ? [d.primary, d.kpis, ...more]
     : (() => {
-        if (
-          !v.panels ||
-          !(v.objectives.length || v.views.length || v.panels.eventScreen || v.panels.forward)
-        )
-          return [];
-        const p = panelComponents(v.panels, v.objectives, {
-          ticker: v.subject?.kind === 'company' ? v.subject.id : null,
-          per: v.objectives.length > 1 ? 1 : 2,
-          views: v.views,
-        });
+        const analysis = new Set((v.visuals || []).map((x) => x?.id));
+        const panels = charts.filter((c) => !analysis.has(c.id) && c.type !== 'technical');
+        const studies = panels.filter((c) => purposeOf(c).study);
+        const reasoned = panels.filter((c) => purposeOf(c).shape === 'reason');
+        const drawnHere = panels.filter((c) => !studies.includes(c) && !reasoned.includes(c));
+        const facts = [own, ...others].filter((c) => c && !LEADING_FIGURES.includes(c.id));
         /* Figures and charts in turn, so the limit never leaves only one kind. */
-        const out = [];
-        for (let i = 0; i < Math.max(p.charts.length, p.facts.length); i += 1)
-          out.push(p.charts[i], p.facts[i]);
-        /* The reasoning has its own room: it is not one more chart. */
-        /* Scenarios lead, and take none of the room the charts have. */
+        const turns = [];
+        for (let i = 0; i < Math.max(drawnHere.length, facts.length); i += 1)
+          turns.push(drawnHere[i], facts[i]);
+        /* Scenarios lead and the reasoning has its own room: neither takes what the charts have. */
         return [
-          ...p.facts.filter((c) => LEADING_FIGURES.includes(c.id)),
-          ...p.forward,
-          ...out.filter(Boolean).slice(0, p.forward.length ? 2 : BOARD_PANELS_MAX),
-          ...p.reasoned,
-        ];
+          own && LEADING_FIGURES.includes(own.id) ? own : null,
+          ...studies,
+          ...turns
+            .filter(Boolean)
+            .slice(0, studies.length ? Math.max(2, v.objectives.length) : BOARD_PANELS_MAX),
+          ...reasoned,
+        ].filter(Boolean);
       })();
   const seen = new Set();
   return (

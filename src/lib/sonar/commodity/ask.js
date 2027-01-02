@@ -14,6 +14,7 @@
  */
 import { COMMODITY, commoditiesIn } from './universe.js';
 import { EPISODES } from './episodes.js';
+import { INDUSTRIES, groupIn } from '../universe/ask.js';
 
 export const SHOCK_ASK_VERSION = 'shock-ask-v1';
 
@@ -120,6 +121,27 @@ const shape = (r) => {
   };
 };
 
+/* A second part that asks about companies, and an industry named for what it earns. */
+const SECOND =
+  /^(.{15,}?)[,;]? (?:and|then) ((?:which|what|who|whose|how|are|is|do|does|could|would|where)\b.+)$/i;
+const EARNS = /\b(?:profits?|profitab\w+|margins?|earnings)\b/i;
+/**
+ * The group of companies a question about a market also asks about, or null.
+ * @returns {{ market: string, group: object, asked: string }|null} `market` is the part about the market
+ */
+export function groupBeside(question) {
+  const q = String(question || '').slice(0, 700);
+  const two = SECOND.exec(q);
+  const named =
+    two && MARKET_OTHER.test(two[2]) && !MARKET_OTHER.test(two[1]) ? groupIn(two[2]) : null;
+  if (named && ['industry', 'sector'].includes(named.kind))
+    return { market: two[1], group: named, asked: two[2] };
+  if (!EARNS.test(q) || MARKET_OTHER.test(q)) return null;
+  /* "Airline profitability": the industry is named by what it earns. Oil and gas are the market itself here. */
+  const own = INDUSTRIES.find((i) => i.id !== 'oil_gas' && i.re.test(q));
+  return own ? { market: q, group: { kind: 'industry', id: own.id }, asked: q } : null;
+}
+
 /**
  * @param {string} question
  * @param {{ company?: unknown, companies?: number, previous?: string|null }} q  the company the question is about,
@@ -128,7 +150,10 @@ const shape = (r) => {
  */
 export function shockAsk(question, { company = null, companies = 0, previous = null } = {}) {
   if (company || companies) return null;
-  const r = read(question);
+  /* "..., and which energy companies are exposed?" adds a group to a question about a market. The market's history
+     answers the first part and the group's own results the second (groupBeside). */
+  const parts = groupBeside(question);
+  const r = read(parts?.market || question);
   if (!r.q.trim()) return null;
   const market = r.ids.length > 0 || r.all;
   const moved = r.kinds.length > 0 || r.named.length > 0;

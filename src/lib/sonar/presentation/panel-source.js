@@ -49,6 +49,7 @@ export const PANEL_SOURCE = {
   /* Dec 31 2026: more links between datasets. `bothBought` holds congressional trades too, so it needs their plan. */
   bothBought: 'congress_company',
   insider: 'insider_trades',
+  insiderTrades: 'insider_trades',
   pay: 'executive_pay',
   stakes: 'activist_stakes',
   funds: 'fund_holdings',
