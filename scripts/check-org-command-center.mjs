@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   TEAM_HUB_NAV,
+  orgNavSectionsFor,
   teamHubNavFor,
   isTeamHubNavActive,
   teamHubCount,
@@ -35,37 +36,66 @@ import { buildCommandCenterSample } from '../src/lib/org-command-center-sample.j
 const read = (p) => fs.readFileSync(p, 'utf8');
 const NOW = Date.UTC(2026, 10, 15, 12);
 
-test('sidebar: 17 destinations in order, with the role rules', () => {
-  assert.equal(TEAM_HUB_NAV.length, 17);
-  assert.deepEqual(
-    TEAM_HUB_NAV.map((i) => i.label),
-    [
-      'Command Center',
-      'Trading Desk',
-      'Fund Analytics',
-      'Assignments',
-      'Org Chart',
-      'Pitch Pipeline',
-      'Research Library',
-      'Sonar Research',
-      'Meetings',
-      'Recognition',
-      'Grades',
-      'Competitions',
-      'Council Rankings',
-      'Cohorts',
-      'Compliance',
-      'Reports',
-      'Team Permissions',
-    ],
-  );
-  assert.equal(teamHubNavFor('executive').length, 17);
+test('sidebar: three sections in order, with the role rules', () => {
+  const names = (role) =>
+    Object.fromEntries(orgNavSectionsFor(role).map((s) => [s.label, s.items.map((i) => i.label)]));
+  const executive = names('executive');
+  assert.deepEqual(Object.keys(executive), ['Team Hub', 'Investment Network', 'Professional']);
+  assert.deepEqual(executive['Team Hub'], [
+    'Command Center',
+    'Trading Desk',
+    'Fund Analytics',
+    'Assignments',
+    'Org Chart',
+    'Pitch Pipeline',
+    'Research Library',
+    'Sonar Research',
+    'Meetings',
+    'Recognition',
+    'Grades',
+    'Cohorts',
+    'Compliance',
+    'Reports',
+    'Team Permissions',
+  ]);
+  assert.deepEqual(executive['Investment Network'], ['Council Rankings', 'Competitions']);
+  assert.deepEqual(executive.Professional, [
+    'My Professional Profile',
+    'Body of Work',
+    'Credentials',
+    'Messages',
+  ]);
   const pm = teamHubNavFor('portfolio_manager').map((i) => i.key);
-  assert.equal(pm.length, 16);
+  assert.equal(pm.length, TEAM_HUB_NAV.length - 1);
   assert.ok(!pm.includes('cohorts'));
   const analyst = teamHubNavFor('analyst').map((i) => i.key);
-  assert.equal(analyst.length, 14);
+  assert.equal(analyst.length, TEAM_HUB_NAV.length - 3);
   for (const k of ['cohorts', 'compliance', 'reports']) assert.ok(!analyst.includes(k));
+  assert.equal(new Set(TEAM_HUB_NAV.map((i) => i.key)).size, TEAM_HUB_NAV.length);
+});
+
+test('sidebar: every destination is a page that exists', () => {
+  for (const { href } of TEAM_HUB_NAV) {
+    const dir = `src/app/(dashboard)${href.split('?')[0]}`;
+    assert.ok(fs.existsSync(`${dir}/page.js`), href);
+  }
+  const desk = read('src/components/professional/ProfessionalDesk.jsx');
+  for (const { tab } of TEAM_HUB_NAV.filter((i) => i.tab))
+    assert.ok(desk.includes(`value: '${tab}'`), tab);
+});
+
+test('sidebar: it stays on shared pages for a verified member, and only for one', () => {
+  const shell = read('src/components/org/OrgShell.js');
+  assert.match(shell, /if \(!\(await hasCouncilSidebar\(\{ own \}\)\)\) return children;/);
+  for (const d of ['council-rankings', 'org-trading', 'org-competitions'])
+    assert.match(read(`src/app/(dashboard)/${d}/layout.js`), /<OrgShell>/);
+  for (const d of ['professional', 'community/messages'])
+    assert.match(read(`src/app/(dashboard)/${d}/layout.js`), /<OrgShell own>/);
+  for (const d of ['p', 'c', 'competitions'])
+    assert.ok(
+      !fs.existsSync(`src/app/${d}/layout.js`) ||
+        !/OrgShell|TeamHubShell/.test(read(`src/app/${d}/layout.js`)),
+    );
 });
 
 test('sidebar: current page, counts and the member line', () => {
@@ -75,6 +105,11 @@ test('sidebar: current page, counts and the member line', () => {
   assert.ok(isTeamHubNavActive('/org-team-hub/pitches', by.pitchPipeline));
   assert.ok(isTeamHubNavActive('/org-team-hub/pitch-archive/compare', by.pitchPipeline));
   assert.ok(isTeamHubNavActive('/council-rankings/abc', by.councilRankings));
+  const pro = (tab) =>
+    TEAM_HUB_NAV.filter((i) => isTeamHubNavActive('/professional', i, tab)).map((i) => i.key);
+  assert.deepEqual(pro(null), ['proProfile']);
+  assert.deepEqual(pro('work'), ['proWork']);
+  assert.deepEqual(pro('sharing'), ['proProfile'], 'a tab without a line belongs to the profile');
   assert.equal(teamHubCount(by.meetings, { meetings: null }), null);
   assert.equal(teamHubCount(by.meetings, { meetings: { value: 0, tone: 'neutral' } }), null);
   assert.equal(teamHubCount(by.assignments, { assignments: { value: '0/16' } }), null);

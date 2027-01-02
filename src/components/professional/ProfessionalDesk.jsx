@@ -6,6 +6,7 @@
  * database decide that, and this page only asks.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ActionButton, VisuallyHidden } from '@/components/ds';
 import { EmptyState, ErrorState, Segmented, Skeleton, cx, k } from '@/components/dashboard/kit';
 import { call } from './api';
@@ -28,7 +29,15 @@ const TABS = [
 export function ProfessionalDesk() {
   const [desk, setDesk] = useState(null);
   const [failed, setFailed] = useState(null);
-  const [tab, setTab] = useState('profile');
+  /* The tab is in the address, so a link, the sidebar and the back button all reach it. */
+  const asked = useSearchParams()?.get('tab');
+  const tab = TABS.some((t) => t.value === asked) ? asked : 'profile';
+  const setTab = (t) =>
+    window.history.pushState(
+      null,
+      '',
+      t === 'profile' ? '/professional' : `/professional?tab=${t}`,
+    );
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
 

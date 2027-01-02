@@ -1,15 +1,7 @@
 import '../org-team-hub/org-design-system.css';
-import { TeamHubShell } from '@/components/org/TeamHubShell';
-import { readWorkspace } from '@/lib/org-workspace/server';
+import { OrgShell } from '@/components/org/OrgShell';
 
-/**
- * Competitions lives outside the org-team-hub route group but is an org page, so
- * it renders inside the same shared TeamHubShell for one consistent sidebar.
- */
+/** Competitions, in the shared council sidebar (TeamHubShell). */
 export default function OrgCompetitionsLayout({ children }) {
-  return (
-    <TeamHubShell fade={false} workspace={readWorkspace()}>
-      {children}
-    </TeamHubShell>
-  );
+  return <OrgShell>{children}</OrgShell>;
 }
