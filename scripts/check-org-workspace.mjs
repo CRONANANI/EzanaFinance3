@@ -240,7 +240,7 @@ const shellCss = read('src/components/org/team-hub-shell.css');
 test('three widths; a hidden sidebar leaves no column and one button to undo it', () => {
   assert.deepEqual(P.NAV_STATES, ['expanded', 'compact', 'hidden']);
   assert.match(side, /nav === 'hidden' \? \(\s*<div className="thub-reopen">/);
-  assert.match(side, /aria-label="Show the Team Hub sidebar"/);
+  assert.match(side, /aria-label="Show the sidebar"/);
   assert.match(shellCss, /\.thub-reopen \+ \.thub-main \{\s*padding-left: 0;/);
   assert.match(shellCss, /\.thub-side\.is-compact \{\s*flex-basis: 56px/);
 });
@@ -254,7 +254,7 @@ test('compact keeps every name for screen readers and shows it on focus as well 
 });
 
 test('small screens get a dialog with the same list, not a column', () => {
-  assert.match(side, /<Modal[\s\S]*?placement="side"[\s\S]*?\{list\}\s*<\/Modal>/);
+  assert.match(side, /<Modal[\s\S]*?placement="side"[\s\S]*?\{listFor\('panel'\)\}\s*<\/Modal>/);
   assert.match(side, /aria-haspopup="dialog"/);
   assert.match(
     shellCss,
@@ -263,9 +263,14 @@ test('small screens get a dialog with the same list, not a column', () => {
 });
 
 test('the server reads the choice for the first paint in every council layout', () => {
-  for (const d of ['org-team-hub', 'org-trading', 'org-competitions', 'council-rankings']) {
+  for (const f of ['app/(dashboard)/org-team-hub/layout.js', 'components/org/OrgShell.js']) {
+    const s = read(`src/${f}`);
+    assert.match(s, /<TeamHubShell[^>]* workspace=\{readWorkspace\(\)\}/, f);
+    assert.doesNotMatch(s, /'use client'/, f);
+  }
+  for (const d of ['org-trading', 'org-competitions', 'council-rankings', 'professional']) {
     const s = read(`src/app/(dashboard)/${d}/layout.js`);
-    assert.match(s, /workspace=\{readWorkspace\(\)\}/, d);
+    assert.match(s, /<OrgShell/, d);
     assert.doesNotMatch(s, /'use client'/, d);
   }
   const gate = read('src/app/(dashboard)/org-team-hub/layout.js');

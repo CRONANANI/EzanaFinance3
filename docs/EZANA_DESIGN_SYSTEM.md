@@ -365,8 +365,10 @@ Every Team Hub page, Trading Desk, Competitions and Council Rankings (owner, Jan
 - **A breach is never folded away.** Give `OrgPageTop` an `alert`, in words: it stands beside the toggle while the figures are folded.
 - **Formats.** Section 9's. The gap between two returns is in percentage points ("+36.65 pp") and called excess return. "Alpha" is for a figure adjusted for risk (section 19). Counts read "1 of 4". Colour only when the sign or the state means something.
 
-**Sidebar: three widths.**
+**Sidebar: three sections, three widths.**
 
+- One sidebar and one list (`ORG_NAV_SECTIONS`, `src/components/org/team-hub-nav.js`): Team Hub is the council's own work, Investment Network is other councils and events, Professional is the member's own. A small heading and a thin line separate them; compact keeps the line. A destination is added when its page works, never before.
+- It stays while a member moves between the three (`OrgShell`). A page that others open too gets it only after the membership is verified, and the member's own pages (`own`) only while they are using Organization. Public pages (`/p`, `/c`) never have it.
 - Expanded (208px), compact (56px, icons) and hidden (no column and no line). Under 900px it is a slim bar that opens the same list in a side panel.
 - Compact keeps the names for screen readers and shows them on hover and on keyboard focus. The current page and the counts stay visible.
 - Hidden leaves one small button at the start of the page's toolbar. Nothing floats over the page.
