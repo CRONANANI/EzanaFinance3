@@ -1,6 +1,6 @@
 # SQL 23: a professional profile, private until its owner says otherwise
 
-**Status: written and tested on a local database (`npm run test:professional`). Whether it has run is read from the
+**Status: approved. Tested on a local database (`npm run test:professional`). Whether it has run is read from the
 database (Check) and kept in the private notes.** Needs SQL 7. It adds seven empty tables and six functions. No
 existing table, row or rule is changed, no account gets a profile by it, and nothing becomes public.
 
