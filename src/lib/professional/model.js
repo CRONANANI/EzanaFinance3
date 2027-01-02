@@ -5,7 +5,7 @@
  */
 
 /** The wording a person agreed to. Change the text in VISIBILITY and this changes with it. */
-export const CONSENT_WORDING = 'v1-2027-01';
+export const CONSENT_WORDING = 'v2-2027-01';
 
 export const VISIBILITY = [
   {
@@ -18,11 +18,16 @@ export const VISIBILITY = [
     label: 'People signed in to Ezana',
     text: 'Signed-in members can open your page and see the parts you leave open to them. It does not show you to employers.',
   },
+  {
+    scope: 'employer',
+    label: 'Employers approved by Ezana',
+    text: 'Employers that Ezana has approved can find you, save you and write private notes about you. They read the parts open to signed-in members, and your career interests and graduation year unless those are marked Only me. They never see holdings, council records or anything you marked Only me. You do not need this to enter a competition or to have a page.',
+  },
 ];
 export const SCOPES = VISIBILITY.map((v) => v.scope);
 
 /** Who is reading. A link you share by hand is its own audience, with the widest view after yours. */
-export const AUDIENCES = ['public', 'network', 'link', 'owner'];
+export const AUDIENCES = ['public', 'network', 'employer', 'link', 'owner'];
 
 export const SECTIONS = [
   { key: 'about', label: 'About' },
@@ -48,9 +53,14 @@ export const levelOf = (sections, key) => {
   return SECTION_LEVELS.some((l) => l.value === v) ? v : DEFAULT_LEVEL[key] || 'public';
 };
 const RANK = { public: 0, network: 1, link: 2, owner: 3 };
-/** May this audience read something open to `level`? Unknown words read nothing. */
-export const mayRead = (audience, level) =>
-  audience in RANK && level in RANK && RANK[audience] >= RANK[level];
+/**
+ * May this audience read something open to `level`? Unknown words read nothing. An employer reads
+ * what signed-in members read, and no more: the one addition (career) is made in `viewOf`.
+ */
+export const mayRead = (audience, level) => {
+  const as = audience === 'employer' ? 'network' : audience;
+  return as in RANK && level in RANK && RANK[as] >= RANK[level];
+};
 
 export const SPECIALIZATIONS = [
   'Equity research',
@@ -322,11 +332,18 @@ export const VERIFIED_BY = {
 export function viewOf(
   { profile, person, works = [], credentials = [], recommendations = [] },
   audience,
+  { employerMaySee = false } = {},
 ) {
   if (!profile || !AUDIENCES.includes(audience)) return null;
   if (audience === 'public' && !profile.public_on) return null;
   if (audience === 'network' && !profile.network_on && !profile.public_on) return null;
-  const open = (key) => mayRead(audience, levelOf(profile.sections, key));
+  /* Said by the database for this employer and this person, now (employer_can_see, SQL 24). */
+  if (audience === 'employer' && employerMaySee !== true) return null;
+  const open = (key) => {
+    const level = levelOf(profile.sections, key);
+    if (audience === 'employer' && key === 'career') return level !== 'owner';
+    return mayRead(audience, level);
+  };
   const d = profile.details || {};
   const view = {
     handle: profile.handle,

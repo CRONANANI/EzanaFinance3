@@ -6,6 +6,7 @@ import { Segmented } from '@/components/dashboard/kit';
 import { VISIBILITY } from '@/lib/professional/model';
 import { shareLink } from '@/lib/share';
 import { call } from './api';
+import { EventChoices } from './EventChoices';
 import { ProfessionalView } from './ProfessionalView';
 import s from './professional.module.css';
 
@@ -61,6 +62,7 @@ export function SharingTab({ desk, run, busy }) {
           choice. It cannot take back what someone already saw or copied.
         </p>
       </section>
+      <EventChoices />
       <section>
         <h2 className={s.title}>Your address</h2>
         <p className={s.note}>
@@ -178,6 +180,7 @@ export function SharingTab({ desk, run, busy }) {
             options={[
               { value: 'public', label: 'Everyone' },
               { value: 'network', label: 'Signed in' },
+              { value: 'employer', label: 'Approved employers' },
               { value: 'link', label: 'With a private link' },
             ]}
             value={preview ? as : null}

@@ -155,7 +155,7 @@ test('every admin, council, partner, payment and message route in the app is clo
   walk('src/app/api');
   const METHODS = /export (?:const|async function|function) (GET|POST|PUT|PATCH|DELETE)\b/g;
   const SHUT =
-    /^\/api\/(admin|org|partner|partner-invite|stripe|alpaca|snaptrade|brokerage|messages|account|support|newsletter|notifications|cron|pitch|hosted|retail-competitions|judge)(\/|$)/;
+    /^\/api\/(admin|org|partner|partner-invite|stripe|alpaca|snaptrade|brokerage|messages|account|employer|professional\/(?:card|connections|events|people|links|visibility|recommendations)|support|newsletter|notifications|cron|pitch|hosted|retail-competitions|judge)(\/|$)/;
   const OPEN = new Set(['GET /api/org/status', 'GET /api/partner/status']);
   let seen = 0;
   for (const dir of routes) {

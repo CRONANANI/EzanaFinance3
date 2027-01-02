@@ -1,5 +1,5 @@
 /**
- * SQL 24 (docs/security/sql/24_DEMO_ACCESS.md), run exactly as written on a throwaway local Postgres:
+ * SQL 25 (docs/security/sql/25_DEMO_ACCESS.md), run exactly as written on a throwaway local Postgres:
  * a demo account keeps its own work and leaves nothing where another member would see it.
  * Part of: npm run test:middleware
  */
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { startPg } from './lib/pg-harness.mjs';
 
-const doc = readFileSync('docs/security/sql/24_DEMO_ACCESS.md', 'utf8');
+const doc = readFileSync('docs/security/sql/25_DEMO_ACCESS.md', 'utf8');
 const block = (head) => doc.split(`\n## ${head}\n`)[1].split('```sql\n')[1].split('```')[0];
 const u = (n) => `aaaaaaaa-0000-4000-8000-00000000000${n}`;
 const [DEMO, MEMBER, ADMIN] = [1, 2, 3].map(u);
@@ -40,7 +40,7 @@ const SCHEMA = `
   create policy ch on storage.objects for update to authenticated using (true);
   grant select, insert, update on storage.objects to authenticated;`;
 
-test('SQL 24 on a local database', async (t) => {
+test('SQL 25 on a local database', async (t) => {
   const pg = await startPg({ extraSchema: SCHEMA });
   if (!pg) return t.skip('no local Postgres');
   t.after(() => pg.stop());

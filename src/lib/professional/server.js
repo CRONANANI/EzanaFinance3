@@ -31,12 +31,14 @@ const NOT_OPEN = () => new Refused('Professional profiles are not open yet.', 50
 const MISSING_TABLE = new Set(['42P01', 'PGRST205', 'PGRST202']);
 
 /** Throws what a person may read. What the database said stays in the log. */
-function check(error, fallback = 'That did not work. Please try again.') {
+export function check(error, fallback = 'That did not work. Please try again.') {
   if (!error) return;
   if (MISSING_TABLE.has(error.code)) throw NOT_OPEN();
   if (error.code === '42501') throw new Refused('You cannot do that.', 403);
   if (error.code === 'P0002') throw new Refused('Not found.', 404);
   if (error.code === '22023') throw new Refused('That step is not possible now.', 409);
+  if (error.code === '53400')
+    throw new Refused('That is enough for today. Try again tomorrow.', 429);
   if (error.code === '23505') throw new Refused('That is already there.', 409);
   console.error('professional', error.code, error.message);
   throw new Refused(fallback, 500);
@@ -55,11 +57,11 @@ export async function isReady() {
 
 /* ── Reading ─────────────────────────────────────────────────────────────── */
 
-const PROFILE =
-  'user_id, handle, headline, about, location, graduation_year, details, sections, shown_credentials, public_on, network_on';
+export const PROFILE =
+  'user_id, handle, headline, about, location, graduation_year, details, sections, shown_credentials, public_on, network_on, employer_on';
 
 /** Name and picture. Null for an account that is closed, so its page is gone with it. */
-async function personOf(db, userId) {
+export async function personOf(db, userId) {
   const { data, error } = await db
     .from('profiles')
     .select('full_name, display_name, username, avatar_url, user_settings, is_disabled, deleted_at')
@@ -78,7 +80,7 @@ const photoOf = (p) => {
   const url = p?.avatar_url || p?.user_settings?.avatar_url || '';
   return /^https:\/\//.test(url) ? url : null;
 };
-async function namesOf(db, ids) {
+export async function namesOf(db, ids) {
   const want = [...new Set(ids.filter(Boolean))];
   if (!want.length) return new Map();
   const { data, error } = await db
@@ -230,7 +232,7 @@ async function recommendationsOf(db, userId) {
   }));
 }
 
-async function recordsOf(db, userId, works) {
+export async function recordsOf(db, userId, works) {
   const memberships = await membershipsOf(db, userId);
   const [games, pitches] = await Promise.all([
     gamesOf(db, userId),
@@ -242,7 +244,7 @@ async function recordsOf(db, userId, works) {
   return { memberships, credentials: credentialsFrom({ memberships, games, pitches, works }) };
 }
 
-async function pageOf(db, profile, audience) {
+export async function pageOf(db, profile, audience, grant) {
   const userId = profile.user_id;
   const [person, works, recommendations] = await Promise.all([
     personOf(db, userId),
@@ -261,6 +263,7 @@ async function pageOf(db, profile, audience) {
       recommendations: recommendations.filter((r) => r.about_id === userId && r.author),
     },
     audience,
+    grant,
   );
 }
 
@@ -306,8 +309,11 @@ export async function readPage({ handle, viewerId = null, token = null }) {
 export async function previewPage(userId, as) {
   const db = open();
   const profile = await ownProfile(db, userId);
-  if (!['public', 'network', 'link'].includes(as)) throw new Refused('Unknown audience.');
-  return pageOf(db, { ...profile, public_on: true, network_on: true }, as);
+  if (!['public', 'network', 'employer', 'link'].includes(as))
+    throw new Refused('Unknown audience.');
+  return pageOf(db, { ...profile, public_on: true, network_on: true }, as, {
+    employerMaySee: true,
+  });
 }
 
 /* ── The owner's desk ────────────────────────────────────────────────────── */
@@ -316,7 +322,7 @@ const ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
 const newHandle = () =>
   Array.from({ length: 12 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
 
-async function ownProfile(db, userId) {
+export async function ownProfile(db, userId) {
   const { data, error } = await db
     .from('professional_profiles')
     .select(PROFILE)
@@ -373,6 +379,7 @@ const pickFlags = (p) => ({
   handle: p.handle,
   public_on: p.public_on,
   network_on: p.network_on,
+  employer_on: p.employer_on,
   shown_credentials: p.shown_credentials || [],
 });
 
@@ -707,7 +714,7 @@ export async function correctWork(userId, id) {
 }
 
 /** An account by its exact username. A person who blocked the asker reads as not there. */
-async function accountNamed(db, userId, username) {
+export async function accountNamed(db, userId, username) {
   const name = text(username, 60).replace(/^@/, '');
   if (!name) throw new Refused('Enter their Ezana username.');
   const { data, error } = await db

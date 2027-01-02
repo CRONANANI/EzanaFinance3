@@ -281,12 +281,13 @@ Sonar responses must be designed as adaptive financial intelligence interfaces r
   choice is a line of consent that is never edited. No backfill makes or opens a profile.
 - Publishing, approving, crediting and consent are steps in the database (SQL 23), never a plain write from a route.
 - A council's record is never shown, linked or copied by a profile. Credentials come from records, never from a form.
-- Hosting, judging or sponsoring a competition never gives access to people who look for work.
+- Hosting, judging or sponsoring a competition never gives access to people who look for work. An employer is a verified membership
+  (SQL 24), never a name, and each look asks `employer_can_see` again. People are never scored or ranked.
 
 ## Demo accounts for prospects (permanent, January 2, 2027)
 
 - `docs/DEMO_ACCESS.md`. A demo account opens what is on the lists in `src/lib/auth/demo-scope.js` and nothing else: a new page or
-  API is closed to it until someone adds it on purpose. Never add one that pays, sends, publishes, exports or shows a member.
+  group of APIs is closed to it until someone adds it on purpose. Never add one that pays, sends, publishes, exports or shows a member.
 - It is the Personal version only. It is never a partner, a council member or an administrator, and is never counted as a member.
 - Made-up content it sees is marked as a sample on the page.
 

@@ -2340,8 +2340,20 @@
     "quant_model_votes"
   ],
   "planned": {
-    "docs/security/sql/24_DEMO_ACCESS.md": {
+    "docs/security/sql/25_DEMO_ACCESS.md": {
       "demo_access": "server"
+    },
+    "docs/security/sql/24_EMPLOYERS_CARDS_CONNECTIONS.md": {
+      "employers": "server",
+      "employer_members": "server",
+      "employer_events": "server",
+      "partner_capabilities": "server",
+      "event_employers": "server",
+      "professional_event_people": "server",
+      "professional_cards": "server",
+      "professional_connections": "server",
+      "employer_candidates": "server",
+      "employer_activity": "server"
     },
     "docs/security/sql/23_PROFESSIONAL_IDENTITY.md": {
       "professional_profiles": "server",

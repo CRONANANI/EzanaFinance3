@@ -32,6 +32,8 @@ import './check-sonar-calibration.mjs';
 /* SQL 23. */
 import './check-professional-db.mjs';
 /* SQL 24. */
+import './check-professional-network-db.mjs';
+/* SQL 25. */
 import './check-demo-access-db.mjs';
 
 const at = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -1855,13 +1857,13 @@ test('SQL 20: two counts for the security watch, for the server only', (t) => {
   assert.equal(db('select count(*) from second_step_gaps()'), '0', 'still on the list');
 });
 
-test('SQL 24: on the live tables, a demo account writes to its own work and to nothing else', (t) => {
+test('SQL 25: on the live tables, a demo account writes to its own work and to nothing else', (t) => {
   if (need(t)) return;
-  assert.equal(db(blocks('24_DEMO_ACCESS', 'Before')[0]), '0|t');
-  const [r] = blocks('24_DEMO_ACCESS', 'Run');
+  assert.equal(db(blocks('25_DEMO_ACCESS', 'Before')[0]), '0|t');
+  const [r] = blocks('25_DEMO_ACCESS', 'Run');
   db(r);
   db(r);
-  assert.equal(db(blocks('24_DEMO_ACCESS', 'Check')[0]), 't|f|t|0');
+  assert.equal(db(blocks('25_DEMO_ACCESS', 'Check')[0]), 't|f|t|0');
   /* What is left open is this list and nothing else, whatever the live structure holds. */
   const open = db(`select string_agg(c.relname, ' ' order by c.relname) from pg_class c
     where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and not c.relispartition

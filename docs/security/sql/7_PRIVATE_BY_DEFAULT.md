@@ -980,6 +980,16 @@ insert into public.protected_resources (kind, name, access, visitors) values
 insert into public.protected_resources (kind, name, access) select 'bucket', x, 'public' from regexp_split_to_table('avatars congress-photos', '\s+') x;
 insert into public.protected_resources (kind, name, access) select 'bucket', x, 'private' from regexp_split_to_table('org-uploads pitch-deliverables org-dossiers', '\s+') x;
 insert into public.protected_resources (kind, name, access) select 'table', 'demo_access', 'server' where to_regclass('public.demo_access') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'employers', 'server' where to_regclass('public.employers') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'employer_members', 'server' where to_regclass('public.employer_members') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'employer_events', 'server' where to_regclass('public.employer_events') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'partner_capabilities', 'server' where to_regclass('public.partner_capabilities') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'event_employers', 'server' where to_regclass('public.event_employers') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'professional_event_people', 'server' where to_regclass('public.professional_event_people') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'professional_cards', 'server' where to_regclass('public.professional_cards') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'professional_connections', 'server' where to_regclass('public.professional_connections') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'employer_candidates', 'server' where to_regclass('public.employer_candidates') is not null;
+insert into public.protected_resources (kind, name, access) select 'table', 'employer_activity', 'server' where to_regclass('public.employer_activity') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'professional_profiles', 'server' where to_regclass('public.professional_profiles') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'professional_consents', 'server' where to_regclass('public.professional_consents') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'professional_links', 'server' where to_regclass('public.professional_links') is not null;

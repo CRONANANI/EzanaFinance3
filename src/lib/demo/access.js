@@ -1,6 +1,6 @@
 /**
  * Demo accounts for prospects. SERVER ONLY. What one may open is in src/lib/auth/demo-scope.js;
- * the table is SQL 24; how to use it is docs/DEMO_ACCESS.md.
+ * the table is SQL 25; how to use it is docs/DEMO_ACCESS.md.
  *
  * - An administrator makes a link for one person. The link is shown once; only its digest is kept.
  * - Opening it makes the account, signs the browser in and counts the visit. There is no password:

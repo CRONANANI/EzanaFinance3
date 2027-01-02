@@ -1,4 +1,4 @@
-# SQL 24: demo accounts for prospects
+# SQL 25: demo accounts for prospects
 
 **Status: proposed. Tested on a local database (`npm run test:middleware`). Whether it has run is read from the
 database (Check) and kept in the private notes.** Needs SQL 7. It adds one empty table, two functions, a rule on the

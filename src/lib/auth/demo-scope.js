@@ -8,8 +8,9 @@
  * The middleware enforces both on every page and API request. The account is the Personal version
  * of Ezana and nothing else: never a partner, a council member or an administrator.
  *
- * Everything is closed unless it is on a list here. A new page or API is therefore closed to demo
- * accounts until someone adds it on purpose (npm run test:middleware).
+ * Everything is closed unless it is on a list here. A new page, or a new group of APIs, is therefore
+ * closed to demo accounts until someone adds it on purpose (npm run test:middleware). A new route
+ * inside a group that is open follows the group: close it here if it reaches another person.
  *
  * Pure: imported by the middleware (edge runtime), the server and the browser.
  */
@@ -180,7 +181,7 @@ const API_READ = [
   '/api/politicians/',
   '/api/portfolio',
   '/api/prediction-markets/',
-  '/api/professional/',
+  '/api/professional/view',
   '/api/profile/',
   '/api/quants/portfolio-risk',
   '/api/quiver/congress-trades',
