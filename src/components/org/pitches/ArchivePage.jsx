@@ -158,7 +158,7 @@ export function ArchivePage() {
           }
         >
           <div className="opp-filters">
-            <label className="opp-search opa-search">
+            <label className="opp-search">
               <i className="bi bi-search" aria-hidden="true" />
               <VisuallyHidden>Search the archive</VisuallyHidden>
               <Input

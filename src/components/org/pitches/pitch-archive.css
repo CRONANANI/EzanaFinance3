@@ -99,8 +99,3 @@
     display: block;
   }
 }
-
-.opa-search > .ds-field {
-  flex: 1;
-  min-width: 0;
-}
