@@ -48,6 +48,14 @@ export const ADMIN_OPERATIONS = {
     'sensitive',
     'user',
   ),
+
+  /* Demo accounts for prospects (src/lib/demo) */
+  'demo.list': op(`${A}/demo-access`, 'GET', 'users.manage', 'read', 'demo_access', {
+    auditRead: true,
+  }),
+  'demo.create': op(`${A}/demo-access`, 'POST', 'users.manage', 'sensitive', 'demo_access'),
+  'demo.change': op(`${A}/demo-access`, 'PATCH', 'users.manage', 'sensitive', 'demo_access'),
+
   'elo.award': op(`${A}/elo/award`, 'POST', 'users.manage', 'write', 'user'),
   'elo.reconcile': op(`${A}/elo/reconcile`, 'POST', 'users.manage', 'write', 'user'),
   'elo.self-test': op(`${A}/elo/self-test`, 'POST', 'maintenance.run', 'write', 'user'),

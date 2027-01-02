@@ -7,6 +7,8 @@
 import { NextResponse } from 'next/server';
 import { withSession, PRIVATE } from '@/lib/community/route-session';
 import { displayNameOf } from '@/lib/community/redesign';
+import { demoMembers } from '@/lib/community/demo-page';
+import { isDemoScoped } from '@/lib/auth/demo-scope';
 
 export const dynamic = 'force-dynamic';
 const PAGE = 24;
@@ -19,6 +21,11 @@ export async function GET(request) {
       .slice(0, 60)
       .replace(/[%_,()]/g, ' ');
     const offset = Math.max(0, parseInt(sp.get('offset') || '0', 10) || 0);
+    if (isDemoScoped(user.app_metadata))
+      return NextResponse.json(
+        { members: offset ? [] : demoMembers(q), next: null },
+        { headers: PRIVATE },
+      );
     let query = supabase
       .from('public_profiles')
       .select(

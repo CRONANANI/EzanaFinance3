@@ -9,15 +9,18 @@
 import { NextResponse } from 'next/server';
 import { withSession, ttlCache, PRIVATE } from '@/lib/community/route-session';
 import { isMissingSchema } from '@/lib/community/v3';
+import { isDemoScoped } from '@/lib/auth/demo-scope';
 
 export const dynamic = 'force-dynamic';
 const cache = ttlCache(60_000);
 
 export async function GET(request) {
-  return withSession(request, 'contributors', async ({ supabase }) => {
+  return withSession(request, 'contributors', async ({ user, supabase }) => {
     const sp = new URL(request.url).searchParams;
     const days = Math.min(365, Math.max(1, parseInt(sp.get('days') || '30', 10) || 30));
     const limit = Math.min(50, Math.max(1, parseInt(sp.get('limit') || '5', 10) || 5));
+    if (isDemoScoped(user.app_metadata))
+      return NextResponse.json({ days, rows: [] }, { headers: PRIVATE });
     const key = `${days}:${limit}`;
     let body = cache.get(key);
     if (!body) {

@@ -31,6 +31,8 @@ import './check-sonar-lessons.mjs';
 import './check-sonar-calibration.mjs';
 /* SQL 23. */
 import './check-professional-db.mjs';
+/* SQL 24. */
+import './check-demo-access-db.mjs';
 
 const at = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const blocks = (file, head) => {
@@ -1850,6 +1852,31 @@ test('SQL 20: two counts for the security watch, for the server only', (t) => {
       who,
     );
   assert.equal(last(db(`${actor('service')} select security_watch_facts()->>'waiting'`)), '0');
+  assert.equal(db('select count(*) from second_step_gaps()'), '0', 'still on the list');
+});
+
+test('SQL 24: on the live tables, a demo account writes to its own work and to nothing else', (t) => {
+  if (need(t)) return;
+  assert.equal(db(blocks('24_DEMO_ACCESS', 'Before')[0]), '0|t');
+  const [r] = blocks('24_DEMO_ACCESS', 'Run');
+  db(r);
+  db(r);
+  assert.equal(db(blocks('24_DEMO_ACCESS', 'Check')[0]), 't|f|t|0');
+  /* What is left open is this list and nothing else, whatever the live structure holds. */
+  const open = db(`select string_agg(c.relname, ' ' order by c.relname) from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and not c.relispartition
+      and (has_any_column_privilege('authenticated', c.oid, 'insert, update') or has_table_privilege('authenticated', c.oid, 'delete'))
+      and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'demo_read_only')`);
+  const own = r.match(/own text\[\] := array\[([\s\S]*?)\]/)[1].match(/[a-z_]+/g);
+  for (const name of open.split(' '))
+    assert.ok(own.includes(name), `${name} is open to a demo account`);
+  const demo = `set role authenticated; set request.jwt.claims = '${JSON.stringify({ sub: P.personal, role: 'authenticated', aal: 'aal1', app_metadata: { access_scope: 'demo' } })}';`;
+  for (const stmt of [
+    `insert into community_posts (user_id, content) values ('${P.personal}', 'hi')`,
+    `insert into user_follows (follower_id, following_id) values ('${P.personal}', '${P.partner}')`,
+    `delete from org_members`,
+  ])
+    assert.throws(() => db(`${demo} ${stmt}`), /a demo account cannot change this/, stmt);
   assert.equal(db('select count(*) from second_step_gaps()'), '0', 'still on the list');
 });
 

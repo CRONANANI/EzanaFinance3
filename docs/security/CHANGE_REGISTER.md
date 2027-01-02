@@ -29,6 +29,7 @@ notes (`PUBLIC_AND_PRIVATE.md`), and an agent asks the owner for them.
 | `sql/21_LEARNING_LIFECYCLE.md`             | the steps of a learning candidate and of a reviewed lesson, each named and audited  |
 | `sql/22_INTELLIGENCE_REVIEW.md`            | feedback sorted with a reason, weaknesses a reviewer found, a trial that ends       |
 | `sql/23_PROFESSIONAL_IDENTITY.md`          | a professional profile, private until its owner says otherwise                      |
+| `sql/24_DEMO_ACCESS.md`                    | demo links for prospects, and a demo account leaves nothing where members look      |
 
 ## Never done without a separate yes
 

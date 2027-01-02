@@ -1,3 +1,5 @@
+import { isDemoScoped } from './auth/demo-scope.js';
+
 /**
  * Beta v0 launch — single source of truth for which routes are locked
  * until v1.0. Used by:
@@ -24,13 +26,15 @@ export const BETA_FULL_ACCESS_EMAILS = [
 ];
 
 /**
- * Returns true if the given user's email is in the full-access allowlist.
+ * Returns true if the given user's email is in the full-access allowlist, or the account is a
+ * prospect's demo account: which pages that one opens is decided in auth/demo-scope.js.
  * Case-insensitive, handles undefined/null user gracefully.
  *
- * @param {{ email?: string | null } | null | undefined} user
+ * @param {{ email?: string | null, app_metadata?: object } | null | undefined} user
  * @returns {boolean}
  */
 export function hasBetaFullAccess(user) {
+  if (isDemoScoped(user?.app_metadata)) return true;
   const email = user?.email?.toLowerCase()?.trim();
   if (!email) return false;
   return BETA_FULL_ACCESS_EMAILS.some((allowed) => allowed.toLowerCase() === email);

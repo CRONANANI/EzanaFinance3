@@ -39,6 +39,16 @@ import {
   competitionPageAllowed,
   isCompetitionScoped,
 } from '@/lib/auth/competition-scope';
+import {
+  DEMO_CLOSED_PAGE,
+  DEMO_ENDED_PAGE,
+  DEMO_LIMITS,
+  demoApiAllowed,
+  demoEnded,
+  demoPageAllowed,
+  isDemoScoped,
+  isPaidQuestion,
+} from '@/lib/auth/demo-scope';
 
 const ALLOWED_ORIGINS = ['https://ezana.world', 'http://localhost:3000', 'http://127.0.0.1:3000'];
 
@@ -172,6 +182,43 @@ async function firstContext(supabase, user, pathname) {
   );
   if (!res.ok) return null;
   return resolveContext({ requested, allowed: { [requested]: res.value === true } });
+}
+
+/* A demo account ends on its date, and every one of them when demo access is switched off. */
+const demoOver = (meta) => process.env.DEMO_ACCESS === 'off' || demoEnded(meta);
+const closedToDemo = (error, code, status = 403) =>
+  NextResponse.json({ error, code }, { status, headers: { 'Cache-Control': 'no-store' } });
+
+/* What a demo account may ask of an API (src/lib/auth/demo-scope.js), or the refusal. Questions
+   that run a model are counted for the account and for all demo accounts together; when they
+   cannot be counted they are not asked. */
+async function demoRefusal(request, pathname, meta, userId) {
+  /* Opening a link is how an ended demo is replaced, and leaving is always possible. */
+  const door = pathname.startsWith('/api/demo/') || pathname === '/api/auth/signout';
+  if (demoOver(meta) && !door) return closedToDemo('This demo has ended.', 'DEMO_ENDED');
+  if (!demoApiAllowed(request.method, pathname, userId))
+    return closedToDemo('This is switched off in the demo.', 'DEMO_SCOPE');
+  if (!isPaidQuestion(request.method, pathname)) return null;
+  const { checkRateLimit } = await import('@/lib/persistent-rate-limit');
+  const day = 24 * 60 * 60 * 1000;
+  for (const [key, limit] of [
+    [`demo:questions:${userId || 'unknown'}`, DEMO_LIMITS.questionsPerDay],
+    ['demo:questions:all', DEMO_LIMITS.questionsPerDayAll],
+  ]) {
+    // eslint-disable-next-line no-await-in-loop
+    const res = await withTimeout(
+      checkRateLimit(key, limit, day, { failClosed: true }),
+      T_DB_MS,
+      'demo.questions',
+    );
+    if (!res.ok || !res.value?.allowed)
+      return closedToDemo(
+        'This demo has used its research questions for today. They come back tomorrow.',
+        'DEMO_LIMIT',
+        429,
+      );
+  }
+  return null;
 }
 
 export async function middleware(request) {
@@ -359,8 +406,9 @@ async function handle(request, requestId) {
   const hasSession = request.cookies.getAll().some((c) => /^sb-.+-auth-token/.test(c.name));
   if (authUnknown) warnTimeout(authRes, pathname, requestId);
   let user = null;
-  /* app_metadata of the verified session, for the competition-only scope. */
+  /* app_metadata of the verified session, for the competition-only and demo scopes. */
   let scopeMeta = null;
+  let scopeUserId = null;
   let sessionId = null;
   if (authRes.ok) {
     if (isApiRequest) {
@@ -384,10 +432,15 @@ async function handle(request, requestId) {
         T_AUTH_API_MS,
         'auth.getClaims.bearer',
       );
-      if (bearerRes.ok) scopeMeta = bearerRes.value?.data?.claims?.app_metadata || null;
+      if (bearerRes.ok) {
+        scopeMeta = bearerRes.value?.data?.claims?.app_metadata || null;
+        scopeUserId = bearerRes.value?.data?.claims?.sub || null;
+      }
     }
   }
   const competitionOnly = isCompetitionScoped(scopeMeta);
+  const demo = isDemoScoped(scopeMeta);
+  scopeUserId = user?.id || scopeUserId;
 
   /** OAuth / PKCE callback — session is established client-side; do not gate */
   if (pathname === '/auth/callback' || pathname.startsWith('/auth/callback/')) {
@@ -405,6 +458,10 @@ async function handle(request, requestId) {
         },
         { status: 403 },
       );
+    }
+    if (demo) {
+      const refused = await demoRefusal(request, pathname, scopeMeta, scopeUserId);
+      if (refused) return refused;
     }
     const origin = request.headers.get('origin') || '';
     if (ALLOWED_ORIGINS.some((o) => origin === o)) {
@@ -452,7 +509,7 @@ async function handle(request, requestId) {
         const { checkRateLimit, logSecurityEvent } = await import('@/lib/persistent-rate-limit');
         const ip = getClientIp(request) || 'unknown';
         const rlKey = user?.id ? `global:user:${user.id}` : `global:${ip}`;
-        const rlLimit = user?.id ? 300 : 100;
+        const rlLimit = demo ? DEMO_LIMITS.requestsPerMinute : user?.id ? 300 : 100;
         const limited = await withTimeout(
           checkRateLimit(rlKey, rlLimit, 60 * 1000),
           T_RATE_LIMIT_MS,
@@ -548,6 +605,20 @@ async function handle(request, requestId) {
     }
 
     return response;
+  }
+
+  /* A demo account (src/lib/auth/demo-scope.js): it ends on its date, and a page that is not part
+     of the demo says so. Its own pages (/demo/...) always open. */
+  if (user && demo && pathname !== '/demo' && !pathname.startsWith('/demo/')) {
+    const ended = demoOver(scopeMeta);
+    if (ended || !demoPageAllowed(pathname, user.id)) {
+      const url = request.nextUrl.clone();
+      url.pathname = ended ? DEMO_ENDED_PAGE : DEMO_CLOSED_PAGE;
+      url.search = '';
+      const go = NextResponse.redirect(url);
+      if (ended) await signOutOn(request, go, pathname, requestId);
+      return go;
+    }
   }
 
   /* The active application context (src/lib/app-context/core.js): what this session chose, never
@@ -708,7 +779,7 @@ async function handle(request, requestId) {
 
     if (profile?.is_disabled === true) {
       const url = request.nextUrl.clone();
-      url.pathname = '/account-locked';
+      url.pathname = demo ? DEMO_ENDED_PAGE : '/account-locked';
       url.search = '';
       const redirectResponse = NextResponse.redirect(url);
       await signOutOn(request, redirectResponse, pathname, requestId);

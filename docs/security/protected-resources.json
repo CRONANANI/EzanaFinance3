@@ -2340,6 +2340,9 @@
     "quant_model_votes"
   ],
   "planned": {
+    "docs/security/sql/24_DEMO_ACCESS.md": {
+      "demo_access": "server"
+    },
     "docs/security/sql/23_PROFESSIONAL_IDENTITY.md": {
       "professional_profiles": "server",
       "professional_consents": "server",

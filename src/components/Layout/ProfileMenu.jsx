@@ -26,6 +26,7 @@ import { usePathname } from 'next/navigation';
 import { Avatar } from '@/components/ds/Avatar';
 import { useEnvironments } from '@/hooks/useEnvironments';
 import { useChecklistProgress } from '@/hooks/useChecklistProgress';
+import { demoEndDate, demoMenu, isDemoScoped } from '@/lib/auth/demo-scope';
 import './profile-menu.css';
 
 const count = new Intl.NumberFormat('en');
@@ -206,9 +207,10 @@ export function ProfileMenu({ user, onLogout }) {
   };
 
   if (!user?.id) return null;
-  const email = user.email || '';
+  const demo = isDemoScoped(user.app_metadata);
+  const email = demo ? `Ends ${demoEndDate(user)}` : user.email || '';
   const name = me?.name || user.user_metadata?.full_name || '';
-  const items = accountItems(user.id);
+  const items = demoMenu(accountItems(user.id), user);
 
   return (
     <span className="pmn" ref={rootRef}>
@@ -294,7 +296,7 @@ export function ProfileMenu({ user, onLogout }) {
             )}
           </div>
 
-          <SetupProgress onNavigate={() => close(false)} />
+          {demo ? null : <SetupProgress onNavigate={() => close(false)} />}
         </div>
       ) : null}
     </span>

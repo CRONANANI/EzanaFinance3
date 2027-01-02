@@ -15,6 +15,7 @@ import { NavDial } from '@/components/Layout/NavDial';
 import { MobileAuthNavDrawer } from '@/components/Layout/MobileAuthNavDrawer';
 import { useActivityTracker } from '@/hooks/useActivityTracker';
 import { isBetaLockedRoute, hasBetaFullAccess } from '@/lib/beta-locked-routes';
+import { demoMenu, isDemoScoped } from '@/lib/auth/demo-scope';
 import { DATASET_TAXONOMY, isNavigable, isPreview } from '@/lib/datasets/taxonomy';
 import '@/components/ui/animated-nav.css';
 import './nav-datasets-light.css';
@@ -1027,7 +1028,7 @@ export function Navbar() {
             notifications come first). ── */}
         <div className="nav-left-zone">
           <NotificationTray />
-          {isAuthenticated && <GettingStartedChecklist />}
+          {isAuthenticated && !isDemoScoped(user?.app_metadata) && <GettingStartedChecklist />}
         </div>
 
         {/* ── CENTRE: the Ezana mark. It opens the navigation dial, whose hub
@@ -1035,7 +1036,7 @@ export function Navbar() {
             (Dashboard, Research, Trading, Sonar, Watchlist, Community,
             Learning Center) are its wedges. ── */}
         <NavDial
-          items={userNavItems}
+          items={demoMenu(userNavItems, user)}
           pathname={pathname}
           homeHref="/home"
           hasFullBetaAccess={hasFullBetaAccess}

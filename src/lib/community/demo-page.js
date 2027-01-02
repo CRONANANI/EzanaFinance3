@@ -272,6 +272,37 @@ export function demoFeedPosts({ tab, topic, topics }) {
   return posts;
 }
 
+/* A prospect's demo account (auth/demo-scope.js) sees the sample community and no member's post,
+   name or count: these stand in for the routes that have no other sample. */
+export function demoOnlyFeed({ v3, tab, sort, kinds, builds, topic, topics, more }) {
+  const trending = (v3 ? sort : tab) === 'trending';
+  const posts =
+    more || builds || tab === 'saved'
+      ? []
+      : demoFeedPosts({ tab: trending ? 'trending' : 'latest', topic, topics }).filter(
+          (p) => !kinds || kinds.includes(p.post_type || 'discussion'),
+        );
+  return v3 ? { sort, posts, next: null } : { tab, topic, posts, next: null };
+}
+
+export const demoOverview = () => ({
+  members: Object.keys(PEOPLE).length,
+  builds: 0,
+  discussions: POSTS.length,
+});
+
+export const demoMembers = (q = '') =>
+  Object.keys(PEOPLE)
+    .filter((key) => PEOPLE[key].name.toLowerCase().includes(q.trim().toLowerCase()))
+    .map((key) => ({
+      ...author(key),
+      bio: 'Sample member',
+      role: PEOPLE[key].type,
+      posts_30d: POSTS.filter((p) => p.who === key).length,
+      following: false,
+      is_me: false,
+    }));
+
 /** Real rows and sample rows in one list, in the tab's order. */
 export function mergeFeed(tab, real, demo) {
   const all = [...real, ...demo];
