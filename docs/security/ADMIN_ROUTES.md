@@ -27,7 +27,7 @@ A regular user has no row in `admin_users` and none of these.
 | `preview.samples`       | See sample content on empty pages                              | Yes            | Yes           | Yes         |
 | `preview.drafts`        | Preview unpublished and archived Echo articles                 | Yes            | Yes           | Yes         |
 
-## Routes (73)
+## Routes (75)
 
 | Route                                             | Operation                  | Capability             | Kind      | People | Machine credentials | Audit entry                                                    |
 | ------------------------------------------------- | -------------------------- | ---------------------- | --------- | ------ | ------------------- | -------------------------------------------------------------- |
@@ -55,6 +55,8 @@ A regular user has no row in `admin_users` and none of these.
 | `GET /api/admin/partner-invites`                  | `partners.invites`         | `partners.manage`      | read      | Yes    | None                | No: nothing changes                                            |
 | `POST /api/admin/partner-invites`                 | `partners.invite`          | `partners.manage`      | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |
 | `DELETE /api/admin/partner-invites`               | `partners.invite-revoke`   | `partners.manage`      | write     | Yes    | None                | Result                                                         |
+| `GET /api/admin/councils`                         | `councils.list`            | `organizations.manage` | read      | Yes    | None                | Yes: shows personal information                                |
+| `POST /api/admin/councils`                        | `councils.change`          | `organizations.manage` | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |
 | `GET /api/admin/network`                          | `network.list`             | `partners.manage`      | read      | Yes    | None                | Yes: shows personal information                                |
 | `POST /api/admin/network`                         | `network.decide`           | `partners.manage`      | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |
 | `PUT /api/admin/network`                          | `network.grant`            | `partners.manage`      | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |

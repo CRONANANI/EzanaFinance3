@@ -29,9 +29,30 @@ function cleanFields(fields) {
     }));
 }
 
-/* GET /api/org/cohorts/:id/forms — application forms for the cohort. The public
-   intake page itself is out of scope; the manager-side builder + is_open toggle
-   + slug (informational public link) live here. */
+/* What the public page says (/apply/<slug>). `public_page` is a choice of its own: a form that is
+   open inside the council is not on the internet until someone turns this on. */
+function pageWords(body) {
+  const out = {};
+  for (const [k, max] of [
+    ['title', 120],
+    ['intro', 2000],
+    ['eligibility', 1000],
+  ])
+    if (k in body)
+      out[k] =
+        String(body[k] || '')
+          .trim()
+          .slice(0, max) || null;
+  for (const k of ['opens_at', 'closes_at'])
+    if (k in body) {
+      const t = Date.parse(body[k]);
+      out[k] = Number.isFinite(t) ? new Date(t).toISOString() : null;
+    }
+  if ('public_page' in body) out.public_page = body.public_page === true;
+  return out;
+}
+
+/* GET /api/org/cohorts/:id/forms — application forms for the cohort, with what the public page says. */
 export const GET = withApiGuard(
   async (request, user, context) => {
     const supabase = getUserClient();
@@ -128,7 +149,7 @@ export const PATCH = withApiGuard(
     const formId = body?.form_id;
     if (!formId) return NextResponse.json({ error: 'form_id required' }, { status: 400 });
 
-    const update = {};
+    const update = pageWords(body);
     if ('fields' in body) update.fields = cleanFields(body.fields);
     if ('is_open' in body) update.is_open = !!body.is_open;
     if ('blind_screening' in body) update.blind_screening = !!body.blind_screening;

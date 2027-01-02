@@ -13,6 +13,7 @@ const PAGES = [
   ['/admin/organizations', 'Organizations'],
   ['/admin/network', 'Network'],
   ['/admin/demo-access', 'Demo access'],
+  ['/admin/councils', 'Council directory'],
 ];
 
 export function SecurityNav() {

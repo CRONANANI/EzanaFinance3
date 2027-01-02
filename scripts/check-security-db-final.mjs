@@ -35,6 +35,8 @@ import './check-professional-db.mjs';
 import './check-professional-network-db.mjs';
 /* SQL 25. */
 import './check-demo-access-db.mjs';
+/* SQL 26. */
+import './check-councils-db.mjs';
 
 const at = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const blocks = (file, head) => {

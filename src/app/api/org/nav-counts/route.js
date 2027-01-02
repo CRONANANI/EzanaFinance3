@@ -78,6 +78,25 @@ export const GET = withApiGuard(
       cnt(() => head('org_assignments').in('status', ['submitted', 'under_review'])),
     ]);
 
+    /* Destinations offered only once they work (team-hub-nav.js, `needs`). No answer means no. */
+    const works = async (q) => {
+      try {
+        const { data, error } = await q;
+        return error ? null : data;
+      } catch {
+        return null;
+      }
+    };
+    const db = getAdminClient();
+    const [card, listed] = await Promise.all([
+      process.env.PROFESSIONAL_NETWORK === 'off'
+        ? null
+        : works(db.from('professional_cards').select('id').limit(1)),
+      process.env.COUNCIL_DIRECTORY === 'off'
+        ? null
+        : works(db.from('council_listings').select('id').eq('listed', true).limit(1)),
+    ]);
+
     // Positive-or-null: render nothing at zero.
     const pos = (value, tone) => (value && value > 0 ? { value, tone } : null);
 
@@ -85,6 +104,7 @@ export const GET = withApiGuard(
       asgTotal && asgTotal > 0 ? { value: `${asgOpen ?? 0}/${asgTotal}`, tone: 'accent' } : null;
 
     return NextResponse.json({
+      open: { network: card !== null, directory: Boolean(listed?.length) },
       assignments,
       pitchPipeline: pos(pitchActive, 'neutral'),
       researchLibrary: pos(researchPublished, 'neutral'),

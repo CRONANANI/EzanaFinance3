@@ -271,3 +271,13 @@ test('a player’s account gets this and nothing more', () => {
     assert.ok(!competitionApiAllowed(p), p);
   assert.equal(COMPETITION_SCOPE_APIS.length, 4);
 });
+
+test('a page asks who is signed in with a helper that can know', () => {
+  /* getCurrentUser() needs a request. Without one it answers null, and a signed-in reader was
+     treated as a visitor on /p until January 2, 2027. */
+  for (const f of ['p/[handle]', 'card/[code]', '(dashboard)/councils/[slug]']) {
+    const s = readFileSync(`src/app/${f}/page.js`, 'utf8');
+    assert.match(s, /await getPageUser\(\)/, f);
+    assert.doesNotMatch(s, /getCurrentUser/, f);
+  }
+});

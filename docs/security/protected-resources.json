@@ -2343,6 +2343,16 @@
     "docs/security/sql/25_DEMO_ACCESS.md": {
       "demo_access": "server"
     },
+    "docs/security/sql/26_COUNCIL_DIRECTORY.md": {
+      "council_listings": "server",
+      "council_listing_managers": "server",
+      "council_listing_people": "server",
+      "council_listing_events": "server",
+      "council_claims": "server",
+      "council_pilots": "server",
+      "council_applications": "server",
+      "demo_passes": "server"
+    },
     "docs/security/sql/24_EMPLOYERS_CARDS_CONNECTIONS.md": {
       "employers": "server",
       "employer_members": "server",
