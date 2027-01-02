@@ -3,13 +3,13 @@
 The plan of January 2, 2027, in five phases, each released on its own. This document says what exists, what each phase
 adds, and where the next one starts. A phase is listed as open only when it is usable in production.
 
-| Phase | What                                                                                                   | State                                              |
-| ----- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| 1     | Professional profile, body of work, attribution, credentials, recommendations                          | Code written and tested. Opens when SQL 23 has run |
-| 2     | Council directory and profiles, public recruitment, digital card, approved employers, event networking | Not started                                        |
-| 3     | Workspaces, channels, work inbox, council search, Research Studio, frozen theses                       | Not started                                        |
-| 4     | Network overview, people, connections, messages, collaborations, Research Exchange, events             | Not started                                        |
-| 5     | Council onboarding, advisors, succession, knowledge base, alumni, opportunities, recruiting pipeline   | Not started                                        |
+| Phase | What                                                                                                   | State                      |
+| ----- | ------------------------------------------------------------------------------------------------------ | -------------------------- |
+| 1     | Professional profile, body of work, attribution, credentials, recommendations                          | Open since January 2, 2027 |
+| 2     | Council directory and profiles, public recruitment, digital card, approved employers, event networking | Not started                |
+| 3     | Workspaces, channels, work inbox, council search, Research Studio, frozen theses                       | Not started                |
+| 4     | Network overview, people, connections, messages, collaborations, Research Exchange, events             | Not started                |
+| 5     | Council onboarding, advisors, succession, knowledge base, alumni, opportunities, recruiting pipeline   | Not started                |
 
 ## Phase 1
 
