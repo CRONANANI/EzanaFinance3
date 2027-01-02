@@ -75,6 +75,8 @@ function compact(c) {
   delete out.draws;
   if (out.points) out.points = thin(out.points);
   if (out.lines) out.lines = out.lines.map((l) => ({ ...l, points: thin(l.points) }));
+  /* The countries behind the map are many and the table has the ones that matter. */
+  if (out.geo) out.geo = { ...out.geo, countries: undefined, rows: out.geo.rows.slice(0, 10) };
   if (out.rows?.length > 25) out.rows = out.rows.slice(0, 25);
   return out;
 }

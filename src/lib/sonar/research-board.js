@@ -10,6 +10,7 @@
  * total they use. Copy rules: sentence case, no em dashes, findings only.
  */
 
+import { valueParts, valueText } from './presentation/value-text.js';
 import { visualDomain } from './dashboard/ownership.js';
 import { findingKind } from './insight/select.js';
 import { isRankRestatement } from './insight/redundancy.js';
@@ -51,8 +52,14 @@ export function fmtMetric(m) {
     if (a >= 1e6) return minus(`$${(n / 1e6).toFixed(1)}M`);
     return minus(`$${Math.round(n).toLocaleString('en-US')}`);
   }
-  return fmtNum(n);
+  return minus(valueText(n, m.unit) ?? fmtNum(n));
 }
+
+/** A metric for a tile: the number, and the unit set small beside it. */
+const tileOf = (m) => {
+  const p = valueParts(m?.value, m?.unit);
+  return p ? { value: minus(p.text), per: p.per } : { value: fmtMetric(m), per: null };
+};
 
 /* ------------------------------------------------------------------ the ranking */
 
@@ -257,7 +264,7 @@ export function boardKpis({
     out.push({
       id: 'metric',
       icon: toNum(m.value) < 0 ? 'bi-graph-down-arrow' : 'bi-graph-up-arrow',
-      value: fmtMetric(m),
+      ...tileOf(m),
       label: m.label.replace(/\s+over the period shown$/i, ''),
       sub: m.period?.label || null,
     });
@@ -415,7 +422,7 @@ export function kpiQuartet({
       extra.push({
         id: `measure:${x.id || i}`,
         icon: toNum(x.value) < 0 ? 'bi-graph-down-arrow' : 'bi-graph-up-arrow',
-        value: fmtMetric(x),
+        ...tileOf(x),
         label,
         sub: x.period?.label || null,
       });

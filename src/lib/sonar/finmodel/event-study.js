@@ -45,6 +45,14 @@ export function monthlyMap(rows, { asOf = null } = {}) {
   return map;
 }
 
+/** Change in points from month to month, only between months that follow each other. */
+export function monthlyDifferences(rows, { asOf = null } = {}) {
+  const map = monthlyMap(rows, { asOf });
+  const out = new Map();
+  for (const [i, v] of map) if (num(v) && num(map.get(i - 1))) out.set(i, v - map.get(i - 1));
+  return out;
+}
+
 /** Log change of each month on the month just before it. A price of zero or less has none. */
 export function monthlyLogChanges(rows, o) {
   const prices = monthlyMap(rows, o);
@@ -148,10 +156,18 @@ export function eventStudyDaily(rows, event, offsets = SESSIONS, { asOf = null }
 const none = (n, missing, status) => ({ r: null, n, missing, status });
 
 /** Correlation of two series' monthly log changes over the months both have. */
-export function correlateMonthly(aRows, bRows, { from, to, minN = MIN_CHANGES, asOf = null } = {}) {
+export function correlateMonthly(
+  aRows,
+  bRows,
+  /* `second: 'difference'` for a rate, which moves by points and can be zero or below. */
+  { from, to, minN = MIN_CHANGES, asOf = null, second = 'log' } = {},
+) {
   if (!Number.isInteger(minN) || minN < 3) throw new Error('Invalid minimum n');
   const a = monthlyLogChanges(aRows, { asOf });
-  const b = monthlyLogChanges(bRows, { asOf });
+  const b =
+    second === 'difference'
+      ? monthlyDifferences(bRows, { asOf })
+      : monthlyLogChanges(bRows, { asOf });
   const start = monthIndex(from);
   const end = monthIndex(to);
   if (start > end) throw new Error('Invalid range');

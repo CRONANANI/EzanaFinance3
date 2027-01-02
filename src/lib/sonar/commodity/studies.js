@@ -108,6 +108,127 @@ const measured = (m, episodes) =>
     .filter((x) => x.s.status !== 'missing-baseline' && x.s.points.some((p) => p.price != null));
 const at = (x, offset) => x.s.points.find((p) => p.offset === offset);
 
+/* ── the price itself, with the events on it ───────────────────────────── */
+
+/* What a reader meets first: the whole history on record, with each event where it happened. */
+function priceStudy(m, cases, older) {
+  const points = m.rows.filter((r) => ok(r.price)).map((r) => ({ x: r.period, y: r.price }));
+  if (points.length < 24) return null;
+  const low = points.reduce((a, b) => (b.y < a.y ? b : a));
+  const high = points.reduce((a, b) => (b.y > a.y ? b : a));
+  const row = (x, o) => {
+    const p = at(x, o);
+    return p?.changePct == null
+      ? null
+      : {
+          label: o === 1 ? 'One month on' : `${o} months on`,
+          text: `${pct(p.changePct)}, ${price(p.price)}`,
+          tone: p.changePct > 0 ? 'pos' : p.changePct < 0 ? 'neg' : null,
+        };
+  };
+  return study('shock_price', `${m.c.label}, with the events marked`, {
+    entity: m.c.label,
+    horizon: `${monthName(points[0].x)} to ${monthName(points.at(-1).x)}`,
+    says: `Between ${monthName(points[0].x)} and ${monthName(points.at(-1).x)}, the monthly average was lowest in ${monthName(low.x)} (${price(low.y)}) and highest in ${monthName(high.x)} (${price(high.y)}).`,
+    series: {
+      unit: `US$ ${m.c.unit.replace(/^an? /, 'per ')}`,
+      basis: 'Monthly average',
+      short: m.c.label,
+      points,
+      events: cases.map((x) => ({
+        id: x.e.id,
+        title: x.e.name,
+        x: x.e.month,
+        when: monthName(x.e.month, true),
+        text: `${x.e.dated ? `${x.e.dated}. ` : ''}${x.e.mechanism}`,
+        rows: [
+          { label: 'Month before', text: price(x.s.baseline), tone: null },
+          row(x, 1),
+          row(x, 3),
+          row(x, 12),
+        ].filter(Boolean),
+        source: x.e.source,
+        limit: 'The change is measured around the event. Other things moved the price too.',
+      })),
+    },
+    outputs: [
+      figure('low', low.y, 'observed', { unit: 'USD', date: low.x }),
+      figure('high', high.y, 'observed', { unit: 'USD', date: high.x }),
+    ],
+    method:
+      'Monthly average prices as published. Each event stands in the first month in which the market could respond, and its changes are from the average of the month before.',
+    limits: [
+      ...PRICE_LIMITS,
+      'Events were chosen for their weight in this market and the evidence on record. They are not every event of the period.',
+      ...(older.length
+        ? ['Earlier events were measured on another benchmark and have a table of their own.']
+        : []),
+    ],
+  });
+}
+
+/* ── what else moves with it ───────────────────────────────────────────── */
+
+/* Gold pays no interest and is priced in dollars. Both are measured here; what central banks buy is not. */
+function driversStudy(m, drivers) {
+  const as = (r) => (r?.rows || []).map((x) => ({ period: x.period, price: x.value }));
+  const dollar = as(drivers?.dollar);
+  const cpi = new Map(as(drivers?.cpi).map((r) => [monthIndex(r.period), r.price]));
+  /* The rate less what prices rose over the same year, where both are on record. */
+  const real = as(drivers?.policy).flatMap((r) => {
+    const i = monthIndex(r.period);
+    const [now, then] = [cpi.get(i), cpi.get(i - 12)];
+    return ok(r.price) && ok(now) && ok(then) && then > 0
+      ? [{ period: r.period, price: r.price - 100 * (now / then - 1) }]
+      : [];
+  });
+  const rows = [
+    ['dollar', 'US dollar', dollar, 'log'],
+    ['real', 'US interest rate after inflation', real, 'difference'],
+  ]
+    .map(([key, name, b, second]) => {
+      if (b.length < STEADY_CHANGES + 1) return null;
+      const to = [m.last, b.at(-1).period].sort()[0];
+      const from = monthOf(
+        Math.max(
+          monthIndex(b[0].period),
+          monthIndex(m.rows[0].period),
+          monthIndex(SAMPLE_FROM) - 1,
+        ) + 1,
+      );
+      const c = correlateMonthly(m.rows, b, { from, to, second });
+      return c.r == null ? null : { key, name, c, from, to };
+    })
+    .filter(Boolean);
+  if (!rows.length) return null;
+  const how = (r) => (r <= -0.1 ? 'against' : r >= 0.1 ? 'with' : 'independently of');
+  return study('shock_drivers', `What ${m.c.label} moves against`, {
+    entity: m.c.label,
+    says: `${rows.map((x, i) => `${i ? 'it' : m.c.label} moved ${how(x.c.r)} the ${x.name} (${coef(x.c.r)})`).join(', and ')}.`,
+    bars: {
+      unit: 'correlation, -1 to +1',
+      scale: 'correlation',
+      noun: 'measures',
+      rows: rows.map((x) => ({
+        key: x.key,
+        label: `${x.name} (${x.c.n} months)`,
+        value: x.c.r,
+        text: coef(x.c.r),
+      })),
+      note: `Below zero, the two usually moved in opposite directions. ${rows.map((x) => `${x.name}: ${monthName(x.from, true)} to ${monthName(x.to, true)}`).join('. ')}.`,
+    },
+    outputs: rows.map((x) =>
+      figure(x.key, x.c.r, 'estimated', { unit: 'correlation', date: x.to }),
+    ),
+    method:
+      'Correlation of monthly changes. The dollar is its broad value against trading partners (Bank for International Settlements). The interest rate is the US policy rate less the rise in consumer prices over the same year (BIS and IMF), and its change is in points.',
+    limits: [
+      'Moving together is not one causing the other, and the link was stronger in some years than in others.',
+      'What central banks buy, and what inflation people expect, are not measured here.',
+    ],
+  });
+}
+
 /* ── the cases on one axis ─────────────────────────────────────────────── */
 
 const axis = Array.from({ length: BEFORE + AFTER + 1 }, (_, i) => i - BEFORE);
@@ -577,7 +698,7 @@ function pathsStudy(m, ask, groups) {
 
 /* ── the answer ────────────────────────────────────────────────────────── */
 
-function figuresStudy(m, cases, markets, together, older) {
+function figuresStudy(m, cases, markets, together, older, moved = null) {
   const sized = cases.filter((x) => at(x, MARK)?.changePct != null);
   if (!sized.length) sized.push(...older.filter((x) => at(x, MARK)?.changePct != null));
   const by = [...sized].sort((a, b) => at(b, MARK).changePct - at(a, MARK).changePct);
@@ -594,7 +715,16 @@ function figuresStudy(m, cases, markets, together, older) {
   if (by.length) add('most', by[0]);
   if (by.length > 1) add('least', by.at(-1));
   const other = markets?.bars.rows.find((r) => r.key !== m.c.id);
-  if (other)
+  /* Gold is read against the dollar, and the market that moved most beside it says little about it. */
+  const dollar = moved?.bars.rows.find((r) => r.key === 'dollar');
+  if (dollar)
+    facts.push({
+      id: 'dollar',
+      label: `${m.c.label} and the US dollar`,
+      text: dollar.text,
+      sub: 'Correlation of monthly changes',
+    });
+  else if (other)
     facts.push({
       id: 'other',
       label: `${other.label}, ${markets.caseName}`,
@@ -619,7 +749,8 @@ function figuresStudy(m, cases, markets, together, older) {
     id: 'latest',
     label: `${m.c.label} now`,
     text: price(last.price),
-    sub: `${monthName(last.period, true)} average, ${m.c.unit}`,
+    per: m.c.unit.replace(/^an? /, 'per '),
+    sub: `${monthName(last.period, true)} average`,
   });
   return study('shock_figures', 'At a glance', {
     entity: m.c.label,
@@ -639,6 +770,7 @@ export function shockStudies({
   series,
   output = null,
   daily = null,
+  drivers = null,
   outcomes = {},
   now = new Date(),
 }) {
@@ -701,6 +833,8 @@ export function shockStudies({
     ];
   if (markets && lost.length)
     markets.limits = [...markets.limits, `No stored price answered for ${and(lost)}.`];
+  const priced = shown.length ? priceStudy(lead, shown, older) : null;
+  const moved = drivers && c.group === 'haven' ? driversStudy(lead, drivers) : null;
   const byDay = lines.length ? dailyStudy(lead, shown, daily) : null;
   const tail = [
     byDay,
@@ -716,12 +850,12 @@ export function shockStudies({
   ];
   /* What was asked leads: how markets move together, which moved most, or what happened around the events. The two
      rankings of markets stand side by side, and the tables behind them follow. */
-  const events = [...lines, olderStudy];
+  const events = [priced, ...lines, olderStudy];
   const order = ask.together
     ? [together, stable, ...events, markets, peaks]
     : ask.all
       ? [markets, together, peaks, ...events, stable]
-      : [...events, markets, together, peaks, stable];
+      : [...events, moved, markets, together, peaks, stable];
   return [
     figuresStudy(
       lead,
@@ -729,6 +863,7 @@ export function shockStudies({
       markets,
       ask.together ? together : null,
       older.map((x) => ({ ...x, of: oldM.c })),
+      moved,
     ),
     ...order,
     ...tail,

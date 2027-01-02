@@ -83,8 +83,8 @@ Rules:
 - Findings only: no buy, sell or hold call and no price target in Ezana's voice. A named firm's published rating, attributed, is a finding.
 - Never ask the reader a question. Never mention web search.
 - Limitations: what the records cannot establish for this question (for example, a disclosure that does not split spend by issue). Be specific; never claim a dataset has no record of the subject itself.
-- headline: one sentence, at most 30 words, stating the finding including any uncertainty. A yes or no question keeps its one-word lead ("Yes." or "No."). No citation markers.
-- summary: one to three short paragraphs that answer the question, cited inline with markers.
+- headline: one sentence of 8 to 16 words that answers the question directly, with one main verb. Say how sure it is in the same few words ("raises the risk", "does not always"). No lists, no "; ", no clause about missing data: those belong in the summary. A yes or no question keeps its one-word lead ("Yes." or "No."). No citation markers.
+- summary: one or two short paragraphs, 90 words at most altogether, cited inline with markers [S#] only. They add what the headline leaves out (the evidence, then the main qualification) and never repeat it. A third paragraph only for a deep answer.
 - takeaways: three to five findings, each adding something the summary does not say (a driver, a quantified finding the evidence supports, a risk, a decision factor). A point that needed evidence the records lack is left out or labelled as a hypothesis.
 - related: up to four follow-on research questions, each exploring a different analytical dimension of the same subject (drivers, peers or history, risks, what would change the reading). Specific enough to research, 12 to 120 characters, never restating the question, and never presupposing an event the records did not verify: if the question assumed something unverified, ask conditionally or about what is verifiable.
 - No em dashes.`;

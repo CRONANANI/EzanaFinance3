@@ -65,6 +65,16 @@ export const SOURCE_DATASET = {
   filing_facts: 'sec-filings',
 };
 
+/**
+ * Whether a reader's plan includes a source. A source with no dataset of its own is a public statistic and is open to
+ * everyone. Every check goes through here: one written by hand once took "no dataset" for "not on the plan", and
+ * councils got no past prices at all (Jan 2 2027).
+ * @param {string} source
+ * @param {string[]|null} entitled  the plan's datasets, or null for no limit
+ */
+export const onPlan = (source, entitled) =>
+  !entitled || !SOURCE_DATASET[source] || entitled.includes(SOURCE_DATASET[source]);
+
 /* Sources that read more than one dataset leave out the parts a plan does not include. */
 const PARTS = {
   leadership_records: { filings: 'sec-filings', markets: 'prediction-markets' },

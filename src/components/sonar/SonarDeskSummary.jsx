@@ -27,6 +27,8 @@ import { useId, useState } from 'react';
 import { VisuallyHidden } from '@/components/ds';
 import { splitCitations } from '@/lib/sonar/ping-board';
 import { dayLabel } from '@/lib/sonar/desk-summary';
+import { briefOf, conciseHeadline } from '@/lib/sonar/answer-extras';
+import { sameStatement } from '@/lib/sonar/presentation/emphasis';
 import './sonar-desk-summary.css';
 
 /** Citation markers as small links to the sources section. */
@@ -167,7 +169,16 @@ export function SonarDeskSummary({
   const panelId = useId();
   const [evOpen, setEvOpen] = useState(false);
   const asOf = dayLabel(dataAsOf);
-  const title = headline || question || 'Research answer';
+  /* Jan 2 2027: every board's answer is edited the same way here. The headline is one or two lines, what
+     qualifies it opens the text, and the text is two short paragraphs with the rest one click away. */
+  const said = conciseHeadline(headline);
+  const title = said.headline || question || 'Research answer';
+  const lines =
+    said.rest && !summary.some((p) => sameStatement(said.rest, p))
+      ? [`${said.rest}${summary[0] ? ` ${summary[0]}` : ''}`, ...summary.slice(1)]
+      : summary;
+  const brief = briefOf(lines);
+  const behind = [...brief.more, ...more];
   return (
     <article className="sds" aria-labelledby={id}>
       {/* Dec 13 2026 (universal Desk Summary): one full-width column. Header row (label,
@@ -208,19 +219,19 @@ export function SonarDeskSummary({
             {title}
           </h2>
           {body ||
-            (summary.length ? (
+            (brief.shown.length ? (
               <div className="sds-summary">
-                {summary.map((p, i) => (
+                {brief.shown.map((p, i) => (
                   <p key={i} className={leadFirst && i === 0 ? 'sds-lead' : undefined}>
                     <Cited text={p} />
                   </p>
                 ))}
               </div>
             ) : null)}
-          {more.length ? (
+          {behind.length ? (
             <details className="sds-more">
               <summary>More from the brief</summary>
-              {more.map((p, i) => (
+              {behind.map((p, i) => (
                 <p key={i}>
                   <Cited text={p} />
                 </p>

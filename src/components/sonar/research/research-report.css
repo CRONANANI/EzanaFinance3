@@ -424,11 +424,6 @@
 .srr-bar-down {
   fill: var(--negative);
 }
-.srr-line {
-  fill: none;
-  stroke: var(--emerald);
-  stroke-width: 1.5;
-}
 .srr-axis-labels {
   display: flex;
   justify-content: space-between;

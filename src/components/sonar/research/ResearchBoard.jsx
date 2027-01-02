@@ -42,7 +42,6 @@ import {
   evidenceGroups,
   citedEvidence,
   researchResources,
-  lineGeometry,
   fmtNum,
   fmtMetric,
   execMeta,
@@ -53,7 +52,13 @@ import {
   correlationEvidence,
   contractYearStates,
 } from '@/lib/sonar/research-board';
-import { placeRanking, dotMapGeometry, WORLD_COLS, WORLD_ROWS } from '@/lib/sonar/dot-map';
+import { placeRanking } from '@/lib/sonar/dot-map';
+import { geographyOf } from '@/lib/sonar/geography';
+import { periodText } from '@/lib/sonar/time-series';
+import { basisOf, valueText } from '@/lib/sonar/presentation/value-text';
+import { SonarTimeSeries } from '@/components/sonar/charts/SonarTimeSeries';
+import { SonarGeography } from '@/components/sonar/charts/SonarGeography';
+import { readable } from '@/lib/sonar/research-state';
 import { planPresentation } from '@/lib/sonar/presentation/planner';
 import {
   SonarAdaptiveVisual,
@@ -101,6 +106,7 @@ import {
   regionsOf,
 } from '@/lib/sonar/dashboard/skeleton';
 import { componentHeight, componentSpan, findingsHeight } from '@/lib/sonar/dashboard/layout';
+import { onlyNew } from '@/lib/sonar/presentation/identity';
 import { distinctLines } from '@/lib/sonar/presentation/emphasis';
 import { LEADING_FIGURES, boardOrder, boardPanels } from '@/lib/sonar/presentation/board-panels';
 import { AnswerComponent } from '@/components/sonar/answer/AnswerParts';
@@ -120,7 +126,7 @@ import {
   screenSources,
 } from '@/lib/sonar/dashboard/screen-charts';
 import { withUnits } from '@/lib/sonar/dashboard/units';
-import { fillStops, leadColor, toneIcon } from '@/lib/sonar/chart-system';
+import { toneIcon } from '@/lib/sonar/chart-system';
 import {
   answerEvidence,
   compositionOwner,
@@ -149,12 +155,6 @@ const SonarMarketContext = dynamic(() => import('@/components/sonar/SonarMarketC
 });
 const TechnicalCard = dynamic(() => import('@/components/sonar/dashboard/TechnicalCard'));
 const PriceLevelsCard = dynamic(() => import('@/components/sonar/dashboard/PriceLevelsCard'));
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const dateLabel = (x) => {
-  const m = /^(\d{4})-(\d{2})/.exec(String(x || ''));
-  return m ? `${MONTHS[Number(m[2]) - 1]} ${m[1]}` : String(x || '');
-};
 
 /* The reader sees what kind of claim each finding is (select.js findingKind). An
    interpretation is never labelled verified because its inputs were. */
@@ -287,13 +287,10 @@ function Executive({
 
 /* ── 1b. top snapshot ─────────────────────────────────────────────────── */
 
-/* Nov 7: a country ranking's top five on a dotted world map, each ranked country lit in
-   emerald (deeper for a higher rank) with its rank marker, and the five listed under it.
-   A ranking that is not of countries keeps the bar list. */
+/* The first five of a ranking. One of countries has its map and table in the analysis instead (SonarGeography). */
 function Snapshot({ rank }) {
   const id = useId();
   const rows = rankingRows(rank, 5);
-  const placed = placeRanking(rows);
   const sub = (
     <p className="srb-sub">
       {rank.title}
@@ -301,99 +298,32 @@ function Snapshot({ rank }) {
       {rank.period ? `, ${rank.period}` : ''}
     </p>
   );
-  if (!placed.isCountries) {
-    return (
-      <section className="srb-card" aria-labelledby={id}>
-        <Eyebrow id={id} icon="bi-list-ol">
-          Top {rows.length} snapshot
-        </Eyebrow>
-        {sub}
-        <ol className="srb-snap">
-          {rows.map((r) => (
-            <li key={r.label} className="srb-snap-row">
-              <span className="srb-snap-rank" aria-hidden="true">
-                #{r.rank}
-              </span>
-              <span className="srb-snap-body">
-                <span className="srb-snap-name">
-                  <VisuallyHidden>Rank {r.rank}: </VisuallyHidden>
-                  {r.label}
-                </span>
-                <span className="srb-snap-bar" aria-hidden="true">
-                  <span style={{ width: `${r.width}%` }} />
-                </span>
-              </span>
-              <span className="srb-snap-val">{r.display}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-    );
-  }
   return (
-    <section className="srb-card srb-mapcard" aria-labelledby={id}>
-      <Eyebrow id={id} icon="bi-globe-americas">
+    <section className="srb-card" aria-labelledby={id}>
+      <Eyebrow id={id} icon="bi-list-ol">
         Top {rows.length} snapshot
       </Eyebrow>
       {sub}
-      <DotMap rows={placed.rows} label={`${rank.title}: top ${rows.length} on a world map`} />
-      <ol className="srb-maplist">
-        {placed.rows.map((r) => (
-          <li key={r.label} className={`srb-maplist-row is-r${r.rank}`}>
-            <span className="srb-maplist-rank" aria-hidden="true">
-              {r.rank}
+      <ol className="srb-snap">
+        {rows.map((r) => (
+          <li key={r.label} className="srb-snap-row">
+            <span className="srb-snap-rank" aria-hidden="true">
+              #{r.rank}
             </span>
-            <span className="srb-maplist-name">
-              <VisuallyHidden>Rank {r.rank}: </VisuallyHidden>
-              {r.label}
+            <span className="srb-snap-body">
+              <span className="srb-snap-name">
+                <VisuallyHidden>Rank {r.rank}: </VisuallyHidden>
+                {r.label}
+              </span>
+              <span className="srb-snap-bar" aria-hidden="true">
+                <span style={{ width: `${r.width}%` }} />
+              </span>
             </span>
-            <span className="srb-maplist-val">{r.display}</span>
-            <span className="srb-maplist-share" aria-hidden="true">
-              <span style={{ width: `${r.width}%` }} />
-            </span>
+            <span className="srb-snap-val">{r.display}</span>
           </li>
         ))}
       </ol>
     </section>
-  );
-}
-
-function DotMap({ rows, label }) {
-  const geo = useMemo(() => dotMapGeometry(rows), [rows]);
-  const names = new Map(rows.map((r) => [r.iso3, r.label]));
-  return (
-    <div className="srb-map" role="img" aria-label={`${label}. The list below gives each value.`}>
-      <svg
-        viewBox={`0 0 ${WORLD_COLS} ${WORLD_ROWS}`}
-        preserveAspectRatio="xMidYMid meet"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path d={geo.base} className="srb-map-land" />
-        {geo.ranked.map((g) => (
-          <path key={g.iso3} d={g.d} className={`srb-map-hit is-r${g.rank}`} />
-        ))}
-        {geo.markers
-          .filter((m) => m.moved)
-          .map((m) => (
-            <line key={m.iso3} x1={m.ax} y1={m.ay} x2={m.x} y2={m.y} className="srb-map-leader" />
-          ))}
-      </svg>
-      {geo.markers.map((m) => (
-        <span
-          key={m.iso3}
-          className={`srb-map-pin is-r${m.rank}`}
-          style={{
-            left: `${(m.x / WORLD_COLS) * 100}%`,
-            top: `${(m.y / WORLD_ROWS) * 100}%`,
-          }}
-          title={names.get(m.iso3) || m.iso3}
-          aria-hidden="true"
-        >
-          {m.rank}
-        </span>
-      ))}
-    </div>
   );
 }
 
@@ -449,7 +379,17 @@ function citedRecords(report, evidence, rank) {
 function Findings({ report, runId, onCite, title = 'Key findings', rank = null }) {
   const id = useId();
   const findings = boardFindings(report, rank);
-  const interp = (report?.analysis || []).filter((a) => a?.text);
+  /* What it means is said once: not again after the summary, a finding or another interpretation said it. What
+     limits or turns a statement always stays (presentation/identity.js). */
+  const interp = onlyNew(
+    (report?.analysis || []).filter((a) => a?.text),
+    [
+      report?.headline,
+      report?.summary,
+      report?.executiveConclusion?.text,
+      ...findings.flatMap((f) => [f.title, f.explanation, f.implication, f.caveat]),
+    ],
+  );
   if (!findings.length && !interp.length) return null;
   return (
     <section className="srb-card" aria-labelledby={id}>
@@ -492,12 +432,20 @@ function Findings({ report, runId, onCite, title = 'Key findings', rank = null }
           </article>
         ))}
       </div>
-      {interp.map((a) => (
-        <p key={a.id} className="srb-interp">
-          <span className="srb-tag is-interp">Interpretation</span> {a.text}{' '}
-          <Cites markers={a.markers} onCite={onCite} />
-        </p>
-      ))}
+      {interp.length ? (
+        <div className="srb-means srb-finding">
+          <h3 className="srb-finding-title">What it means</h3>
+          {interp.map((a) => (
+            <p key={a.id} className="srb-interp">
+              {a.text} <Cites markers={a.markers} onCite={onCite} />
+            </p>
+          ))}
+          <p className="srb-status is-interpretation">
+            <i className={`bi ${KIND_ICON.interpretation}`} aria-hidden="true" />
+            Interpretation of the records cited
+          </p>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -535,115 +483,59 @@ function Team({ people }) {
 /* ── 4. charts ────────────────────────────────────────────────────────── */
 
 function LineChart({ vis, takeaway = null }) {
-  const gid = useId().replace(/:/g, '');
-  const g = lineGeometry(vis.series);
-  if (!g) return null;
-  /* Nov 30 2026 (homepage design system, chart-system.js): the lead line is emerald, negative
-     when the window is down, over a gradient that fades from 0.25 to 0 of its own colour. */
+  const points = (vis.series || []).filter((p) => p && p.y != null && Number.isFinite(Number(p.y)));
+  if (points.length < 2) return null;
   /* A price that fell is bad news; a yield, a rate, an index or a share count that fell is not. */
   const judged = /\b(price|return|performance|close)\b/i.test(
     `${vis.title || ''} ${vis.metric || ''}`,
   );
-  const tone = judged && g.changePct != null && g.changePct < 0 ? 'down' : 'up';
   /* A rate moves by points: 4.12% to 3.66% is down 0.46 points, not 11%. */
   const inPoints = /percent|%/i.test(vis.unit || '') && !judged;
-  const span = Math.abs((g.ticks.at(-1)?.value ?? 0) - (g.ticks[0]?.value ?? 0));
-  const tickDecimals = span > 0 && span / Math.max(1, g.ticks.length - 1) < 1 ? 2 : 0;
-  const stroke = leadColor(tone);
-  const desc = `${vis.title}, ${dateLabel(g.from)} to ${dateLabel(g.to)}: from ${fmtNum(g.first, { decimals: 2 })} to ${fmtNum(g.last, { decimals: 2 })}, low ${fmtNum(g.low, { decimals: 2 })}, high ${fmtNum(g.high, { decimals: 2 })}.`;
-  const up = g.changePct != null && g.changePct >= 0;
+  const [a, z] = [points[0], points.at(-1)].map((p) => ({ x: p.x, y: Number(p.y) }));
+  const by = inPoints ? z.y - a.y : a.y ? ((z.y - a.y) / Math.abs(a.y)) * 100 : null;
+  const up = by != null && by >= 0;
+  const say = (v) => valueText(v, vis.unit) ?? fmtNum(v, { decimals: 2, compact: true });
   return (
     <figure className="srb-card srb-chart">
       <div className="srb-chart-head">
         <figcaption className="srb-chart-title">
           {vis.title}
-          <span className="srb-chart-sub">
-            {[vis.unit, plainMethod(vis.method || '')].filter(Boolean).join(', ')}
-          </span>
+          {vis.unit ? <span className="srb-chart-sub">{vis.unit}</span> : null}
         </figcaption>
-        {g.changePct != null ? (
+        {by != null ? (
           <span className="srb-chart-delta">
             <span className={`srb-chip ${judged ? (up ? 'is-up' : 'is-down') : ''}`}>
               <i className={`bi ${toneIcon(up ? 'up' : 'down')}`} aria-hidden="true" />
               {up ? '+' : '−'}
               {inPoints
-                ? `${fmtNum(Math.abs(g.last - g.first), { decimals: 2 })} points`
-                : `${fmtNum(Math.abs(g.changePct))}%`}
+                ? `${fmtNum(Math.abs(by), { decimals: 2 })} points`
+                : `${fmtNum(Math.abs(by))}%`}
             </span>
-            <span className="srb-mono srb-muted">
-              {fmtNum(g.first, { decimals: 2, compact: true })} to{' '}
-              {fmtNum(g.last, { decimals: 2, compact: true })}
-            </span>
+            <span className="srb-mono srb-muted">{`${periodText(a.x)} to ${periodText(z.x)}`}</span>
           </span>
         ) : null}
       </div>
-      <div className="srb-plot" role="img" aria-label={desc}>
-        <div className="srb-plot-y" aria-hidden="true">
-          {g.ticks.map((t) => (
-            <span key={t.value} style={{ top: `${t.y}%` }}>
-              {fmtNum(t.value, { decimals: tickDecimals, compact: true })}
-            </span>
-          ))}
-        </div>
-        <svg
-          className="srb-plot-svg"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          focusable="false"
-        >
-          {g.ticks.map((t) => (
-            <line
-              key={t.value}
-              x1="0"
-              x2="100"
-              y1={t.y}
-              y2={t.y}
-              className="srb-gridline"
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
-          <defs>
-            <linearGradient id={`srbFill${gid}`} x1="0" y1="0" x2="0" y2="1">
-              {fillStops(stroke).map((st) => (
-                <stop
-                  key={st.offset}
-                  offset={st.offset}
-                  stopColor={st.color}
-                  stopOpacity={st.opacity}
-                />
-              ))}
-            </linearGradient>
-          </defs>
-          <path d={g.area} className="srb-area" style={{ fill: `url(#srbFill${gid})` }} />
-          <path
-            d={g.line}
-            className="srb-linepath"
-            style={{ stroke }}
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        <div className="srb-plot-x" aria-hidden="true">
-          {g.xLabels.map((l) => (
-            <span key={l.x} style={{ left: `${l.x}%` }}>
-              {dateLabel(l.label)}
-            </span>
-          ))}
-        </div>
-      </div>
-      {takeaway ? <p className="srb-takeaway">{takeaway}</p> : null}
-      <p className="srb-cap">
-        {[
-          vis.source ? `Source: ${vis.source}.` : null,
-          `Period: ${
-            vis.period?.label ||
-            [vis.period?.from, vis.period?.to].filter(Boolean).join(' to ') ||
-            `${dateLabel(g.from)} to ${dateLabel(g.to)}`
-          }.`,
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      </p>
+      <SonarTimeSeries
+        lines={[{ id: vis.id || 'line', label: vis.short || (judged ? 'Price' : 'Value'), points }]}
+        unit={vis.unit}
+        basis={basisOf({ ...vis, points })}
+        events={vis.events || []}
+        judged={judged}
+        change={inPoints ? 'points' : 'percent'}
+        height={240}
+        label={`${vis.title}, from ${say(a.y)} in ${periodText(a.x)} to ${say(z.y)} in ${periodText(z.x)}`}
+      />
+      {/* The change over the period is the chip above. */}
+      {takeaway && !/^(?:up|down|unchanged)\b/i.test(takeaway) ? (
+        <p className="srb-takeaway">{takeaway}</p>
+      ) : null}
+      {vis.source ? (
+        <p className="srb-cap">
+          {`Source: ${vis.source}.`}
+          {/* "Daily close" is said above the chart already. */}
+          {String(vis.method || '').split(' ').length > 3 ? ` ${plainMethod(vis.method)}.` : ''}
+        </p>
+      ) : null}
     </figure>
   );
 }
@@ -717,6 +609,11 @@ function ScatterModule({ vis, takeaway = null }) {
 }
 
 function RankingModule({ vis, takeaway = null }) {
+  /* Countries: the map and the table are one part, and there is no second one of the same ranking. */
+  if (geographyOf(vis)) return <SonarGeography vis={vis} takeaway={takeaway} />;
+  return <RankedBars vis={vis} takeaway={takeaway} />;
+}
+function RankedBars({ vis, takeaway = null }) {
   const id = useId();
   const [view, setView] = useState('chart');
   const rank = rankingOf([vis]);
@@ -827,6 +724,12 @@ function RankingModule({ vis, takeaway = null }) {
 
 /* Sonar 6.7: one planned chart as its own node, so the dashboard composer can place each
    chart in its own bento cell. Same renderers as Charts. */
+const withoutSaid = (item, titles) =>
+  item.spec?.takeaway && !onlyNew([item.spec.takeaway], titles).length
+    ? { ...item, spec: { ...item.spec, takeaway: null } }
+    : item.spec?.takeaway && titles.includes(item.spec.takeaway)
+      ? { ...item, spec: { ...item.spec, takeaway: null } }
+      : item;
 function chartNode(item, { Fallback = null, onAsk = null, now = null } = {}) {
   const { vis: v, spec } = item;
   const takeaway = spec?.takeaway || null;
@@ -1101,7 +1004,7 @@ function Gaps({ limitations }) {
  * ChartFallback   ResearchChart, for chart types the board does not draw itself
  */
 export default function ResearchBoard({
-  state,
+  state: given,
   team,
   limitations = [],
   sourceLabels = {},
@@ -1144,6 +1047,7 @@ export default function ResearchBoard({
   supportingRisks = [],
   supportingOpen = false,
 }) {
+  const state = useMemo(() => readable(given), [given]);
   const unlocked = Boolean(access?.unlocked);
   const sonarPlan = useSonarPlan();
   const signedIn = !sonarPlan.isGuest;
@@ -1366,7 +1270,7 @@ export default function ResearchBoard({
         />
       ),
     },
-    rank
+    rank && !placeRanking(rank.rows).isCountries
       ? { id: 'snapshot', section: 'answer', span: 5, min: 5, node: <Snapshot rank={rank} /> }
       : null,
     vSnap
@@ -1645,6 +1549,8 @@ export default function ResearchBoard({
         span: componentSpan(c),
       },
     }));
+  /* A finding is stated once: under its chart only when no finding card says it (identity.js). */
+  const saidTitles = boardFindings(report, rank).map((f) => f.title);
   const composedPool = activity
     ? []
     : [
@@ -1694,7 +1600,7 @@ export default function ResearchBoard({
           section: 'charts',
           span: 6,
           min: 4,
-          node: chartNode(item, {
+          node: chartNode(withoutSaid(item, saidTitles), {
             Fallback: ChartFallback,
             onAsk: onRun,
             now: run?.answeredAt ? new Date(run.answeredAt) : null,
@@ -1708,6 +1614,10 @@ export default function ResearchBoard({
             views: item.views || [],
             title: item.title || item.vis?.title || null,
             sources: item.vis?.source ? [item.vis.source] : [],
+            /* The map and its table need two thirds of a row at least, and take no more height than a chart. */
+            ...(/^(?:bars|leaderboard)$/.test(item.vis?.type) && geographyOf(item.vis)
+              ? { geographic: true, preferSpan: { wide: 12, min: 8, mid: 6 }, estHeight: 430 }
+              : {}),
             evidenceIds: item.vis?.evidenceIds || [],
           },
         })),
@@ -1862,9 +1772,14 @@ export default function ResearchBoard({
       : null;
   const quartet = informativeTiles(
     paid
-      ? paid.items
-          .slice(0, 5)
-          .map((i) => ({ id: i.id, icon: 'bi-tag', value: i.text, label: i.label, sub: i.sub }))
+      ? paid.items.slice(0, 5).map((i) => ({
+          id: i.id,
+          icon: 'bi-tag',
+          value: i.value || i.text,
+          per: i.per || null,
+          label: i.label,
+          sub: i.sub,
+        }))
       : screenQuartet && screenQuartet.length >= 2
         ? screenQuartet
         : kpiQuartet({

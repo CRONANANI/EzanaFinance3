@@ -4,6 +4,7 @@
  * quiet link to run your own research. No account, no menu, no actions. Server component.
  */
 import Link from 'next/link';
+import { resolveReferences } from '@/lib/sonar/references';
 import './research-workspace.css';
 
 const MODE = { quick: 'Quick ping', standard: 'Standard research', deep: 'Deep research' };
@@ -38,7 +39,7 @@ export function SharedResearchView({ data }) {
       </div>
     );
   }
-  const paras = String(data.summary || '')
+  const paras = resolveReferences(data.summary || '')
     .split(/\n\s*\n/)
     .map((p) => p.replace(/\[(S?\d+)\]/g, '').trim())
     .filter(Boolean);
@@ -48,7 +49,7 @@ export function SharedResearchView({ data }) {
       <p className="srw-eyebrow">Shared research</p>
       <p className="srw-public-q">{data.question}</p>
       {meta.length ? <p className="srw-row-meta">{meta.join(' · ')}</p> : null}
-      <h1 className="srw-title">{data.headline || data.question}</h1>
+      <h1 className="srw-title">{resolveReferences(data.headline || '') || data.question}</h1>
       {paras.map((p, i) => (
         <p key={i} className="srw-public-p">
           {p}
@@ -61,7 +62,11 @@ export function SharedResearchView({ data }) {
           </h2>
           <ul className="srw-public-list">
             {data.takeaways.map((t, i) => (
-              <li key={i}>{t.replace(/\[(S?\d+)\]/g, '').trim()}</li>
+              <li key={i}>
+                {resolveReferences(t)
+                  .replace(/\[(S?\d+)\]/g, '')
+                  .trim()}
+              </li>
             ))}
           </ul>
         </section>

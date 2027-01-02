@@ -272,141 +272,6 @@
   text-align: right;
 }
 
-/* ── 1c. dotted map snapshot ──────────────────────────────────────────── */
-
-.srb .srb-mapcard {
-  gap: 10px;
-}
-.srb .srb-map {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 144 / 56;
-  margin: 2px 0 0;
-}
-.srb .srb-map svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.srb .srb-map-land,
-.srb .srb-map-hit {
-  fill: none;
-  stroke-linecap: round;
-  stroke-width: 0.62;
-}
-.srb .srb-map-land {
-  stroke: color-mix(in srgb, var(--text-muted) 38%, transparent);
-}
-/* Rank 1 deepest; the ramp stays emerald so the map reads as one series. */
-.srb .srb-map-hit {
-  stroke-width: 0.8;
-}
-.srb .srb-map-hit.is-r1 {
-  stroke: var(--emerald);
-}
-.srb .srb-map-hit.is-r2 {
-  stroke: color-mix(in srgb, var(--emerald) 84%, transparent);
-}
-.srb .srb-map-hit.is-r3 {
-  stroke: color-mix(in srgb, var(--emerald) 70%, transparent);
-}
-.srb .srb-map-hit.is-r4 {
-  stroke: color-mix(in srgb, var(--emerald) 58%, transparent);
-}
-.srb .srb-map-hit.is-r5 {
-  stroke: color-mix(in srgb, var(--emerald) 48%, transparent);
-}
-.srb .srb-map-leader {
-  stroke: color-mix(in srgb, var(--emerald-text) 70%, transparent);
-  stroke-width: 0.25;
-}
-.srb .srb-map-pin {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  transform: translate(-50%, -50%);
-  border-radius: 999px;
-  background: var(--emerald);
-  box-shadow: 0 2px 8px color-mix(in srgb, black 40%, transparent);
-  font-family: var(--font-mono);
-  font-size: var(--type-micro-size);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--bg-primary);
-  pointer-events: none;
-}
-.srb .srb-maplist {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.srb .srb-maplist-row {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto;
-  grid-template-rows: auto auto;
-  align-items: center;
-  column-gap: 10px;
-  row-gap: 4px;
-  padding: 6px 8px;
-  border-radius: var(--radius-md);
-}
-.srb .srb-maplist-row:nth-child(odd) {
-  background: var(--srb-row);
-}
-.srb .srb-maplist-rank {
-  grid-row: 1 / span 2;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--emerald) 18%, transparent);
-  font-family: var(--font-mono);
-  font-size: var(--type-micro-size);
-  font-weight: 700;
-  color: var(--srb-accent);
-}
-.srb .srb-maplist-row.is-r1 .srb-maplist-rank {
-  background: var(--emerald);
-  color: var(--bg-primary);
-}
-.srb .srb-maplist-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--type-caption-size);
-  font-weight: 600;
-  color: var(--text-primary);
-}
-.srb .srb-maplist-val {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--type-caption-size);
-  color: var(--text-primary);
-  text-align: right;
-}
-.srb .srb-maplist-share {
-  grid-column: 2 / span 2;
-  display: block;
-  height: 3px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text-muted) 18%, transparent);
-  overflow: hidden;
-}
-.srb .srb-maplist-share > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--emerald);
-}
-
 /* ── 2. KPI strip ─────────────────────────────────────────────────────── */
 
 /* Sonar 6.7: a one- or two-tile KPI strip beside the lead visual stacks its tiles so they
@@ -443,10 +308,6 @@
   letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
   color: var(--srb-accent);
-}
-.srb .srb-tag.is-interp {
-  background: color-mix(in srgb, var(--warning) 18%, transparent);
-  color: var(--warning);
 }
 .srb .srb-status {
   display: inline-flex;
@@ -597,10 +458,9 @@
   line-height: 1.6;
   color: var(--text-secondary) !important;
 }
-.srb .srb-interp {
-  padding: 12px 14px;
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--warning) 6%, transparent);
+.srb .srb-means {
+  display: grid;
+  gap: 8px;
 }
 .srb .srb-flags {
   display: flex;
@@ -816,12 +676,36 @@
   line-height: 1.5;
   color: var(--text-secondary);
 }
+/* Each gap starts where the heading starts. Its dot is its own, with the lines after the first set under the text. */
 .srb .srb-gaps {
+  display: grid;
+  gap: 8px;
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.srb .srb-gaps li {
+  position: relative;
   padding-left: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.srb .srb-gaps li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+.srb .srb-gaps li:only-child {
+  padding-left: 0;
+}
+.srb .srb-gaps li:only-child::before {
+  content: none;
 }
 
 /* ── 4. charts ────────────────────────────────────────────────────────── */
@@ -898,53 +782,6 @@
 .srb .srb-chip.is-down {
   background: var(--sonar-chip-down-bg);
   color: var(--negative, var(--warning));
-}
-.srb .srb-plot {
-  position: relative;
-  height: 200px;
-  margin: 4px 0 22px 40px;
-}
-.srb .srb-plot-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.srb .srb-gridline {
-  stroke: var(--sonar-grid);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-}
-.srb .srb-area {
-  fill: color-mix(in srgb, var(--emerald) 12%, transparent);
-}
-.srb .srb-linepath {
-  fill: none;
-  stroke: var(--emerald-text);
-  stroke-width: 1.75;
-  stroke-linejoin: round;
-}
-.srb .srb-plot-y span,
-.srb .srb-plot-x span {
-  position: absolute;
-  font-family: var(--font-mono);
-  font-size: var(--type-micro-size);
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-.srb .srb-plot-y span {
-  right: calc(100% + 8px);
-  transform: translateY(-50%);
-}
-.srb .srb-plot-x span {
-  top: calc(100% + 6px);
-  transform: translateX(-50%);
-}
-.srb .srb-plot-x span:first-child {
-  transform: none;
-}
-.srb .srb-plot-x span:last-child {
-  transform: translateX(-100%);
 }
 .srb .srb-bars {
   display: flex;
@@ -1110,10 +947,6 @@
   }
   .srb .srb-exec-deep {
     margin-left: 0;
-  }
-  .srb .srb-map-pin {
-    width: 17px;
-    height: 17px;
   }
 }
 

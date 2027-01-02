@@ -189,6 +189,13 @@ Sonar responses must be designed as adaptive financial intelligence interfaces r
   prices on record (`src/lib/sonar/commodity/`: `ask.js`, `episodes.js`, `universe.js`, `read.js`, `studies.js`), with cases
   that rose and cases that fell. A new event goes in `episodes.js` with a month, a public source and a mechanism, and never
   with a price outcome. Changes are from the month before, correlations are of changes, and the two are separate rankings.
+- **What an answer says and draws** (January 2, 2027; section 17, "What an answer says, and its maps and charts"). The question
+  stays as it was typed and its reading is stored apart. No internal reference reaches a reader. One finding has one drawing. A
+  map is a compact component beside its table and leads only a question about places. Every line over time is
+  `SonarTimeSeries`, which reads out real observations only. A question about events and a market leads with the price and the
+  events on it. Fix the shared component, never one answer. A change here runs `npm run test:sonar-refinement`.
+- **A public source is on every plan.** Whether a reader may use a source is asked of `onPlan` (`engine/planner.js`) and never
+  written out again. A source with no dataset behind it is open. Missing today's price is no reason to leave out the history.
 - **Evidence fails one finding at a time.** A source that does not answer costs the figure that rests on it and is named there.
   An answer that read something never returns only that it could not verify something else.
 - **A trained reading stays a candidate** (`sonar-learning/candidates/`) until a person turns it on after questions nobody tuned

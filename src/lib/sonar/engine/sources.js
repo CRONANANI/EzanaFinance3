@@ -740,7 +740,13 @@ export function macroItemToEvidence(it, { history = null, contextLabel = null } 
       derived: m.mode === 'yoy_from_index',
       history: history || null,
       ranking: m.ranking
-        ? { rows: m.ranking.rows, order: m.ranking.order, mix: m.ranking.mix }
+        ? {
+            rows: m.ranking.rows,
+            order: m.ranking.order,
+            mix: m.ranking.mix,
+            countries: m.ranking.countries || null,
+            world: m.ranking.world || null,
+          }
         : null,
       projection: m.projection || null,
       context: contextLabel || null,

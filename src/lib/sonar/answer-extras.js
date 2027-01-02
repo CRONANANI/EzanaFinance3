@@ -2,7 +2,7 @@
 // Sonar research workspace (Nov 13 2026): the Desk Summary's fields, written in the same
 // model call that already writes the answer and validated here before they reach a client.
 //
-//   headline    one sentence, at most 30 words, states the finding with any uncertainty
+//   headline    one sentence, written to 8 to 16 words; over 30 it is refused (conciseAnswer below shortens one)
 //   summary     one to three short paragraphs
 //   takeaways   three to five findings that add to the summary (fewer than two: none)
 //   related     zero to four follow-on research questions
@@ -47,6 +47,88 @@ export function cleanHeadline(v) {
     .replace(/^headline\s*:\s*/i, '');
   if (!s || words(s) > HEADLINE_MAX_WORDS) return null;
   return s;
+}
+
+/* What a headline aims for, and where a longer one is divided. */
+export const HEADLINE_AIM = [8, 16];
+const HEADLINE_LONG = 17;
+/* Where a second statement starts. Only between two whole statements: "despite the sanctions" is part of the first. */
+const TURNS = [
+  /;\s+/,
+  /,\s+(?=(?:though|although|while|whereas|but|yet|because)\b)/i,
+  /\s+(?=(?:although|even though|whereas)\b)/i,
+];
+const LEADS = /^(?:though|although|even though|while|whereas|but|yet|and)\s+/i;
+
+/**
+ * A headline of one or two lines, and the part of a longer one that qualifies it. Nothing is dropped: the second
+ * part opens the text under the headline. A headline with no place to divide it is left as it was written.
+ * @returns {{ headline: string|null, rest: string|null }}
+ */
+export function conciseHeadline(v) {
+  const s = String(v || '').trim();
+  if (!s) return { headline: null, rest: null };
+  if (words(s) < HEADLINE_LONG) return { headline: s, rest: null };
+  /* "No. The price assumes ..." keeps its one word. */
+  const lead = /^(?:yes|no|not yet|partly)[.,:]\s+/i.exec(s)?.[0] || '';
+  const body = s.slice(lead.length);
+  /* "Seven companies pass: A, B, C and D". The names are the detail. */
+  const named = /^(.{20,}?):\s+((?:[^,;]+,\s+){2,}.+)$/.exec(body);
+  if (named && words(named[1]) >= 5 && words(named[1]) < HEADLINE_LONG + 2)
+    return {
+      headline: `${lead}${named[1]}.`,
+      rest: `These are ${named[2].replace(/[.\s]*$/, '')}.`,
+    };
+  for (const at of TURNS) {
+    const m = at.exec(body);
+    if (!m) continue;
+    const first = body.slice(0, m.index).replace(/[,;:\s]+$/, '');
+    const second = body.slice(m.index + m[0].length).trim();
+    if (words(first) < 6 || words(first) >= HEADLINE_LONG + 2 || words(second) < 3) continue;
+    /* "Because rates rose" says why, and keeps saying it on its own. */
+    const own = /^because\b/i.test(second) ? `this is ${second}` : second.replace(LEADS, '');
+    const rest = `${own[0].toUpperCase()}${own.slice(1)}`.replace(/[.\s]*$/, '.');
+    return { headline: `${lead}${first}.`, rest };
+  }
+  return { headline: s, rest: null };
+}
+
+/* What stands under the headline before "More from the brief". */
+export const BRIEF_MAX_WORDS = 95;
+const sentencesOf = (p) => p.split(/(?<=[.!?](?:\s?\[S?\d+\])*)\s+(?=[A-Z“"(])/).filter(Boolean);
+
+/**
+ * The text under a headline: one or two short paragraphs, cut between sentences, and the rest behind a control.
+ * @param {string[]} paras
+ * @returns {{ shown: string[], more: string[] }}
+ */
+export function briefOf(paras = [], max = BRIEF_MAX_WORDS) {
+  const shown = [];
+  const more = [];
+  let used = 0;
+  for (const p of paras.filter(Boolean)) {
+    if (more.length || shown.length === 2) {
+      more.push(p);
+      continue;
+    }
+    const keep = [];
+    const over = [];
+    for (const s of sentencesOf(p)) {
+      const n = words(s);
+      if (!over.length && (used + n <= max || (!shown.length && !keep.length))) {
+        keep.push(s);
+        used += n;
+      } else over.push(s);
+    }
+    if (keep.length) shown.push(keep.join(' '));
+    if (over.length) more.push(over.join(' '));
+  }
+  /* A few words left over are not worth a control. */
+  if (more.length && words(more.join(' ')) <= 18) {
+    shown.splice(-1, 1, [shown.at(-1), ...more].filter(Boolean).join(' '));
+    more.length = 0;
+  }
+  return { shown, more };
 }
 
 /** One to three paragraphs joined by a blank line, or null. Accepts a string or a list. */
@@ -122,7 +204,7 @@ export function deskTrailerRules({ company = false } = {}) {
   const lines = company
     ? [related]
     : [
-        `Headline: one sentence, at most 30 words, stating the finding including any uncertainty. A yes or no question keeps its one-word lead ("Yes." or "No.").`,
+        `Headline: one sentence of 8 to 16 words that answers the question directly, with one main verb. Say how sure it is in the same few words ("raises the risk", "does not always"). No lists, no "; ", no clause about missing data: those belong in the summary. A yes or no question keeps its one-word lead ("Yes." or "No.").`,
         `Takeaway: three to five lines, each a finding the brief's paragraphs do not already say (a driver, a quantified finding the sources support, a risk, a decision factor). A point that needed evidence the sources lack is left out or labelled as a hypothesis.`,
         related,
       ];

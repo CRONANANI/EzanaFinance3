@@ -43,8 +43,10 @@ import {
   paramsFor,
   withPlanParts,
   SOURCE_DATASET,
+  onPlan,
   DEPTHS,
 } from './planner';
+import { resolveReport } from '@/lib/sonar/references';
 import { routeMacro } from '@/lib/sonar/macro/route';
 import { classifyCore } from '@/lib/sonar/research-mode-core';
 import { ANALYSTS } from '@/lib/sonar/analysts/registry';
@@ -772,7 +774,7 @@ export async function runResearch(query, opts = {}) {
   /* Phase VI-B: guidance, segments and debt from the company's own filings, for the methods that rest on
      them. The same dataset as the filing list, so the same plan. */
   const mayRead = (source) =>
-    (!entitledDatasets || entitledDatasets.includes(SOURCE_DATASET[source])) &&
+    onPlan(source, entitledDatasets) &&
     (!allowed || allowed.has(source) || allowed.has('sec_filings'));
   /* Why a price moved: a changed outlook is one of the explanations tested. */
   const movedAsked =
@@ -807,11 +809,7 @@ export async function runResearch(query, opts = {}) {
           admin,
           getOhlcv: getDailyOhlcv,
           now,
-          may: (source) =>
-            (!entitledDatasets ||
-              !SOURCE_DATASET[source] ||
-              entitledDatasets.includes(SOURCE_DATASET[source])) &&
-            (!allowed || allowed.has(source)),
+          may: (source) => onPlan(source, entitledDatasets) && (!allowed || allowed.has(source)),
         }).catch(() => null)
       : Promise.resolve(null);
   const shocksP =
@@ -836,11 +834,7 @@ export async function runResearch(query, opts = {}) {
           depth,
           now,
           question: spec.rawQuery || query,
-          may: (source) =>
-            (!entitledDatasets ||
-              !SOURCE_DATASET[source] ||
-              entitledDatasets.includes(SOURCE_DATASET[source])) &&
-            (!allowed || allowed.has(source)),
+          may: (source) => onPlan(source, entitledDatasets) && (!allowed || allowed.has(source)),
         }).catch(() => null)
       : Promise.resolve(null);
   /* The other companies of a comparison, through the readers the first one has. */
@@ -1164,11 +1158,7 @@ export async function runResearch(query, opts = {}) {
           scope,
           now,
           /* The same rule as a source read now. */
-          may: (source) =>
-            (!entitledDatasets ||
-              !SOURCE_DATASET[source] ||
-              entitledDatasets.includes(SOURCE_DATASET[source])) &&
-            (!allowed || allowed.has(source)),
+          may: (source) => onPlan(source, entitledDatasets) && (!allowed || allowed.has(source)),
         }).catch(() => []);
   const layout = {};
   const raw = [];
@@ -1567,6 +1557,8 @@ export async function runResearch(query, opts = {}) {
       others: others || undefined,
       group,
       shocks: shockRead ? { ...shockRead, ask: shocksAsked } : null,
+      /* Left out by the reader's own choice of sources is not "did not answer". */
+      shocksLeftOut: Boolean(shocksAsked && !mayRead('macro_series')),
       ticker: equityTicker,
       name: resolution?.company?.name || null,
       question: spec.rawQuery || query,
@@ -2249,6 +2241,9 @@ export async function runResearch(query, opts = {}) {
         ticker: resolution?.company?.ticker || null,
         evidence: marked,
       });
+  /* No internal name of a figure leaves the engine (references.js): the page, the assistant, a saved answer, a
+     shared one and an exported one all read what is stored here. */
+  Object.assign(report, resolveReport(report, { metrics, evidence: marked }));
   /* What each part of the question could rest on, and what could not be established (reasoning/evidence-state.js). */
   const established = fixed
     ? []

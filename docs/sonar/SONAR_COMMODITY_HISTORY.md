@@ -19,7 +19,21 @@ A question with a word for conflict and a word for prices was read as a check on
 | `commodity/studies.js`          | The studies, in the shape every calculated part of an answer has                                                                          |
 | `adaptive/commodity-history.js` | The same studies for the adaptive page, and a partial answer when a search about one event finds nothing                                  |
 
-The page and the assistant draw one stored result. The order on the page is: answer, figures, the chart of events, each case, other markets in the same months, correlations, shorter periods, trading days, oil output, what was behind each case, how it spreads.
+The page and the assistant draw one stored result. The order on the page is: answer, figures, the price with the events marked on it, the chart of events, each case, other markets in the same months, correlations, shorter periods, trading days, oil output, how it spreads. What was behind each case opens from its mark on the price. Where the price cannot be drawn, it is a list.
+
+## The price with its events
+
+`shock_price` is the stored monthly price, whole. Each event of `episodes.js` that touches the market is a mark in its month, with the price the month before, in that month and later, its source and its limit. Only an event the price covers is marked.
+
+## What else moves gold
+
+For gold, `read.js` also reads the dollar's broad index, the US policy rate and US consumer prices, all from public sources already stored. `shock_drivers` shows how often gold moved with the dollar and with the policy rate after inflation, month by month. It is a correlation and not a cause. Central bank buying is not measured. Without these series gold still has its history.
+
+## Three reasons a history is missing
+
+The reader left the source out, the plan leaves it out, or it did not answer. Each has its own sentence. Public prices are on every plan (`onPlan` in `engine/planner.js`).
+
+The adaptive commodity answer (`runCommodity`) reads daily prices. With none, it shows the monthly averages on record and says that today's price was not read.
 
 ## Method
 
@@ -40,4 +54,4 @@ The page and the assistant draw one stored result. The order on the page is: ans
 
 Nine reviewed questions were added to the development set of the offline reading of questions, which stays off. Four weaknesses can now be named in review: an event that was not needed, a plan that left a part out, a source that was not read, and good evidence dropped because another part failed. No lesson was activated, and no price outcome is a label.
 
-Tests: `npm run test:sonar-commodity-shocks`.
+Tests: `npm run test:sonar-commodity-shocks` and `npm run test:sonar-refinement`.

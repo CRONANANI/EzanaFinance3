@@ -5,6 +5,7 @@
  * the Desk Summary first, then its sources. Also used, without the frame's menu, by nothing
  * else: the public share page renders its own plain view (SharedResearchView).
  */
+import { resolveReferences } from '@/lib/sonar/references';
 import { SonarAnswerFrame } from '../SonarAnswerFrame';
 import { KeyPoints } from '../KeyPoints';
 import { SonarDeskSummary } from '../SonarDeskSummary';
@@ -38,7 +39,9 @@ export function sourceRowsFromSnapshot(sources) {
 export function SavedAnswerView({ snapshot, actions = null }) {
   const s = snapshot || {};
   const rows = sourceRowsFromSnapshot(s.sources);
-  const points = Array.isArray(s.takeaways) ? s.takeaways.filter(Boolean) : [];
+  const points = Array.isArray(s.takeaways)
+    ? s.takeaways.filter(Boolean).map((t) => resolveReferences(t))
+    : [];
   const present = [
     'answer',
     ...(points.length > 1 ? ['findings'] : []),
@@ -56,9 +59,9 @@ export function SavedAnswerView({ snapshot, actions = null }) {
           dataAsOf={s.dataAsOf || null}
           actions={actions}
           subhead={s.subject ? <span>{s.subject}</span> : null}
-          headline={s.headline || null}
+          headline={resolveReferences(s.headline || '') || null}
           question={s.question || 'Saved research'}
-          summary={summaryParas(s.summary)}
+          summary={summaryParas(resolveReferences(s.summary || ''))}
           sources={rows.slice(0, 3)}
           sourceCount={rows.length}
         />

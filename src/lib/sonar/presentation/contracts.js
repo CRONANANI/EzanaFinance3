@@ -18,6 +18,7 @@
  *
  * Pure and client-safe; unit-tested in scripts/check-sonar-presentation.mjs.
  */
+import { valueText } from './value-text.js';
 
 export const CONTRACT_VERSION = 'sonar-contract-v1';
 
@@ -143,6 +144,9 @@ export function formatFigure(value, unit = null, { currency = null, compact = fa
       maximumFractionDigits: 2,
     }).format(v);
   }
+  /* A unit in words ($ per barrel, percentile, thousand barrels per day) is part of the figure. */
+  const said = valueText(v, unit);
+  if (said) return said;
   if (compact && Math.abs(v) >= 1e4)
     return new Intl.NumberFormat('en-US', {
       notation: 'compact',

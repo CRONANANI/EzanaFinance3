@@ -25,7 +25,10 @@ function drawn(s) {
       title: s.title,
       unit: s.series.unit,
       lead,
+      basis: s.series.basis || null,
+      short: s.series.short || null,
       points: s.series.points,
+      ...(s.series.events?.length ? { events: s.series.events } : {}),
       firstText: s.series.points[0].y.toFixed(2),
       lastText: s.series.points.at(-1).y.toFixed(2),
       about,
@@ -52,7 +55,8 @@ function drawn(s) {
       items: s.facts.map((x) => ({
         id: x.id,
         label: x.label,
-        text: x.text,
+        text: x.per ? `${x.text} ${x.per}` : x.text,
+        ...(x.per ? { value: x.text, per: x.per } : {}),
         sub: x.sub,
         basis: null,
         says: null,
@@ -226,7 +230,14 @@ export function forwardComponents(forward) {
   const studies = list(forward?.studies);
   const ran = studies.filter((s) => s.status !== 'none');
   const entity = forward?.ticker || null;
+  /* What was behind each event opens from its mark on the price chart. The same words are not listed again. */
+  const marked = new Set(
+    (ran.find((s) => s.id === 'shock_price')?.series?.events || []).map((e) => e.id),
+  );
+  const told = (s) =>
+    s.id === 'shock_cases' && list(s.records).every((r) => marked.has(r.id)) && marked.size > 0;
   const out = ran
+    .filter((s) => !told(s))
     .map((s) => {
       const c = drawn(s);
       return (

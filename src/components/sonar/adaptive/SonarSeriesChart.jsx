@@ -10,10 +10,24 @@
  *
  *   one series with long category names (managers, countries)  -> horizontal bars
  *   one or two series over time or short labels                -> vertical grouped bars
- *   kind 'line'                                                -> lines over an ordered axis
+ *   kind 'line' over dates                                     -> SonarTimeSeries, read at its observations (Jan 2 2027)
+ *   kind 'line' over anything else                             -> lines over an ordered axis
  *
  * A text table of the same values follows for screen readers.
  */
+import { SonarTimeSeries } from '../charts/SonarTimeSeries';
+import { timeOf } from '@/lib/sonar/time-series';
+
+/* The dates of a line: `dates` where the label is shorter than the observation, else the labels themselves. */
+function linesOf({ categories, dates, series }) {
+  const at = dates?.length === categories.length ? dates : categories;
+  if (at.length < 2 || !at.every((d) => Number.isFinite(timeOf(d)))) return null;
+  return series.map((s) => ({
+    id: s.name,
+    label: s.name,
+    points: at.map((x, i) => ({ x, y: finite(s.values[i]) ? s.values[i] : null })),
+  }));
+}
 
 const FORMATS = {
   money(v) {
@@ -32,7 +46,8 @@ const FORMATS = {
     return `${s}${Math.round(a).toLocaleString('en-US')}`;
   },
   percent: (v) => `${v.toFixed(1)}%`,
-  dollars: (v) => `$${v.toFixed(2)}`,
+  dollars: (v) =>
+    `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
   number: (v) => v.toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 1 }),
 };
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -159,6 +174,18 @@ function Plot({ kind, categories, series, fmt }) {
 export default function SonarSeriesChart({ section }) {
   const { categories = [], series = [], kind = 'bar', format = 'number' } = section;
   const fmt = FORMATS[format] || FORMATS.number;
+  const lines = kind === 'line' ? linesOf(section) : null;
+  if (lines)
+    return (
+      <SonarTimeSeries
+        lines={lines}
+        unit={format === 'dollars' || format === 'money' ? 'US$' : null}
+        basis={section.basis || null}
+        format={fmt}
+        change={format === 'percent' ? 'points' : 'percent'}
+        label={section.title || series.map((x) => x.name).join(' and ')}
+      />
+    );
   const horizontal =
     kind === 'bar' &&
     series.length === 1 &&

@@ -355,8 +355,10 @@ test('every study passes the checks a figure has to pass', () => {
 });
 
 test('the chart of events leads, then the cases, the other markets and how they move together', () => {
-  assert.deepEqual(ids(studies(WAR)).slice(0, 7), [
+  /* Jan 2 2027 (owner): the price itself, with the events on it, comes before the comparison of them. */
+  assert.deepEqual(ids(studies(WAR)).slice(0, 8), [
     'shock_figures',
+    'shock_price',
     'shock_lines',
     'shock_history',
     'shock_commodities',
@@ -558,7 +560,7 @@ test('the panel draws every study, with the event chart as lines and correlation
 test('a part with no data leaves no empty component', () => {
   const { components } = forwardComponents(run(WAR, { series: { brent: SERIES.brent } }));
   assert.ok(components.length >= 4);
-  for (const c of components) assert.ok((c.rows || c.items || c.lines).length, c.id);
+  for (const c of components) assert.ok((c.rows || c.items || c.lines || c.points).length, c.id);
 });
 
 test('the evidence names a public source for each event and the writer may not call it unverified', () => {

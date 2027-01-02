@@ -16,6 +16,7 @@
  * Pure, deterministic and client-safe: identical inputs give an identical spec. No model call.
  * Unit-tested in scripts/check-sonar-6-7.mjs.
  */
+import { saidAlready } from '../presentation/identity.js';
 import { PRESENTATION_LEVELS, presentationLevel } from '../presentation/emphasis.js';
 import { packDetailRows } from '../country-intel-view.js';
 import { CARD_TYPES, VISUAL_SPANS, isRegisteredType } from './cards.js';
@@ -86,6 +87,21 @@ const norm = (s) =>
 
 function visualRepresentation(c) {
   return representationOf(c.vis) || BY_COMPONENT[c.componentId] || null;
+}
+
+const PLACES =
+  /\b(?:countr(?:y|ies)|nations?|where|worldwide|regions?|geograph\w*|producers?|producing|exporters?|importers?|economies|by country)\b/i;
+const MARKETS =
+  /\b(?:oil|gas|gold|silver|copper|wheat|corn|rice|coal|commodit\w*|energy|supply|output|production|exports?|imports?|sanctions?|tariffs?|war|conflict|geopolit\w*|inflation|gdp|trade)\b/i;
+/**
+ * What a map is for in this answer: 'lead' when the question is about places, 'context' when places bear on it, and
+ * 'none' when they do not.
+ */
+export function geographyRole({ question = '', theme = 'general', leads = false } = {}) {
+  if (PLACES.test(question) && !leads) return 'lead';
+  if (theme === 'ranking' && !leads) return 'lead';
+  if (PLACES.test(question) || MARKETS.test(question)) return 'context';
+  return 'none';
 }
 
 /** Score a visual candidate. Components are kept for the inspector. */
@@ -334,6 +350,20 @@ export function composeDashboard({
       continue;
     }
     const s = scoreVisual(c, rep, tasks, theme);
+    /* A map has to help answer. Asked about places it can lead; about a market or an event it is background, after
+       what answers the question; about one company's worth it has no place. */
+    if (c.geographic) {
+      const role = geographyRole({ question, theme, leads: selected.some((x) => x.leads) });
+      if (role === 'none') {
+        reject(c, 'unrelated_to_question');
+        continue;
+      }
+      if (role === 'context') {
+        s.relevance = Math.max(s.relevance, 0.3);
+        s.score = Math.min(s.score, 20);
+        c.background = true;
+      } else s.relevance = Math.max(s.relevance, 0.6);
+    }
     trace.push({ id: c.id, representation: rep, shape, ...s, outcome: 'scored' });
     if (s.relevance <= 0) {
       reject(c, 'unrelated_to_question');
@@ -350,6 +380,7 @@ export function composeDashboard({
       first(b) - first(a) || b.score - a.score || a.index - b.index || a.id.localeCompare(b.id),
   );
   const seen = new Set();
+  const drawnVis = [];
   let kept = 0;
   /* With the technical card's RSI pane on the page, a separate RSI chart repeats it. */
   const techRsi = scored.some((c) => c.componentId === 'price-technical' && c.indicators?.rsi);
@@ -371,7 +402,8 @@ export function composeDashboard({
     const sig = isPrice
       ? `price|${norm(c.vis?.unit || 'usd')}`
       : `${c.rep}|${norm(c.vis?.metric || c.title || c.vis?.title)}|${norm(c.vis?.unit)}`;
-    if (seen.has(sig)) {
+    /* One finding is drawn once, whatever its drawings are called (presentation/identity.js). */
+    if (seen.has(sig) || (c.vis && saidAlready(c.vis, drawnVis))) {
       reject(c, 'redundant');
       continue;
     }
@@ -380,6 +412,7 @@ export function composeDashboard({
       continue;
     }
     seen.add(sig);
+    if (c.vis) drawnVis.push(c.vis);
     let vs = c.preferSpan || VISUAL_SPANS[c.rep] || CARD_TYPES.visual.span;
     /* A table of a few columns does not need the row to itself. */
     const columns = c.rep === 'table' ? c.vis?.columns?.length || 0 : 0;
@@ -395,17 +428,13 @@ export function composeDashboard({
     kept += 1;
   }
 
-  /* A ranking snapshot that shows the same rows as a selected ranking chart (five or fewer,
-     so the chart adds nothing beyond the snapshot) is redundant: keep the chart. */
+  /* A snapshot is the top of a ranking. With the ranking itself on the page, which also opens as a table, it says
+     nothing more, however many rows the ranking has (owner, Jan 2 2027). */
   const snapIdx = selected.findIndex((c) => c.type === 'ranking_snapshot' && c.sourceVisId);
   if (snapIdx >= 0) {
     const snap = selected[snapIdx];
     const dup = selected.find(
-      (c) =>
-        c.type === 'visual' &&
-        c.rep === 'ranking' &&
-        c.vis?.id === snap.sourceVisId &&
-        (c.vis?.rows || []).length <= 5,
+      (c) => c.type === 'visual' && c.rep === 'ranking' && c.vis?.id === snap.sourceVisId,
     );
     if (dup) {
       selected.splice(snapIdx, 1);
@@ -472,6 +501,8 @@ export function composeDashboard({
     /* A lead that asks for the full width (the technical price chart, preferSpan wide 12)
        keeps it; the next visual starts its own row instead of halving the lead. */
     if (lead.preferSpan?.wide === 12) lead.span = { ...lead.span, wide: 12 };
+    /* A map needs the width it asked for wherever it stands. */
+    else if (next?.preferSpan?.wide === 12) lead.span = { ...lead.span };
     else if (next?.type === 'visual') {
       const nextMin = next.span?.min ?? 4;
       if (lead.span.wide >= 8 && nextMin <= 4) next.span = { ...next.span, wide: 4, min: 4 };

@@ -243,6 +243,20 @@ export async function rankCountries(admin, familyId, o = {}) {
   return rankFromRows(familyId, rows, o);
 }
 
+/**
+ * The world total published beside the countries, for a share of it. Only when it is of the same month, and when
+ * the countries add up to about the whole: a share of a partial total would be wrong for every one of them.
+ */
+function worldOf(rows, { leader, kept }) {
+  const row = (rows || []).find(
+    (r) => /[:.](?:WORL|WLD|WORLD)$/i.test(r.series_key || '') && String(r.period) === leader,
+  );
+  const value = Number(row?.value);
+  if (!(value > 0) || /%|percent|index|rate/i.test(row.unit || '')) return null;
+  const sum = kept.reduce((s, x) => s + (x.s.value > 0 ? x.s.value : 0), 0);
+  return sum >= value * 0.9 && sum <= value * 1.02 ? { value, period: leader } : null;
+}
+
 /** Pure core of rankCountries. */
 export function rankFromRows(
   familyId,
@@ -271,6 +285,7 @@ export function rankFromRows(
   const oldest = kept.reduce((m, x) => (String(x.s.period) < m ? String(x.s.period) : m), leader);
   kept.sort((a, b) => (order === 'asc' ? a.s.value - b.s.value : b.s.value - a.s.value));
   const top = kept.slice(0, limit);
+  const world = worldOf(rows, { leader, kept });
   const unit = top[0].s.unit;
   const attribution = attributionOf(fam.rank.source);
   const where = region && REGIONS[region] ? ` in ${REGIONS[region].label}` : '';
@@ -321,6 +336,17 @@ export function rankFromRows(
           mix,
           periodMix: { leader, atLeader, older, oldest, dropped },
           rows: rowsMeta,
+          /* Every country on record, for a map that answers for the one under the pointer. */
+          countries: kept.map((x, i) => ({
+            rank: i + 1,
+            iso3: x.iso3,
+            name: x.name,
+            value: x.s.value,
+            period: x.s.period,
+            change: x.s.change ?? null,
+            changeKind: x.s.changeKind || null,
+          })),
+          world,
         },
       },
     },

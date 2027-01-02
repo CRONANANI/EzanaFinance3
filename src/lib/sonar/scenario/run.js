@@ -54,7 +54,7 @@ const RUN = {
   },
   valuation_case: ({ worth, base, ticker, question }) =>
     valuationStudies({ ...(worth || {}), base, ticker, question }),
-  commodity_shocks: ({ shocks, now }) =>
+  commodity_shocks: ({ shocks, shocksLeftOut, now }) =>
     shocks
       ? shockStudies({ ...shocks, now })
       : [
@@ -62,7 +62,9 @@ const RUN = {
             id: 'shock_lines',
             title: 'Prices before and after past events',
             status: 'none',
-            why: 'The stored prices did not answer in time.',
+            why: shocksLeftOut
+              ? 'The sources chosen for this answer leave out public price statistics.'
+              : 'The stored prices did not answer in time.',
           },
         ],
   sensitivity_matrix: ({ base, valuation, question, ask }) => [
@@ -174,6 +176,7 @@ export function runForward(
     group = null,
     /* commodity/read.js readShocks(), with the question it was read for */
     shocks = null,
+    shocksLeftOut = false,
     ticker,
     name = null,
     question = '',
@@ -197,6 +200,7 @@ export function runForward(
         now,
         group,
         shocks,
+        shocksLeftOut,
         ticker,
         question,
         ask,

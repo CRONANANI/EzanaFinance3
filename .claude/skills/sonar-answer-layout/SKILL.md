@@ -57,8 +57,8 @@ Every Sonar answer is one board with a side navigation. The approved mock-ups an
 5. Add tests in `scripts/check-sonar-answer-sections.mjs` (or the board's own check script), then
    run the design-review and a11y-review skills at 1440, 1024 and 375 px.
 6. Founder rules added Nov 7 2026:
-   - a country ranking's Top 5 snapshot is a dotted world map with the ranked countries lit
-     (`src/lib/sonar/dot-map.js`, grid in `world-dots.js`), with the five listed under it;
+   - a ranking of countries is one `SonarGeography`: a compact dotted map with its table beside it
+     (Jan 2 2027, replaces the Top 5 snapshot map and the separate bars);
    - on a finished research board, Back and the ping bar sit at the top of the sections
      column (`navTop`), never as a dark full-width bar above the answer;
    - key measures are the app's `SummaryMetrics`, under the answer (Dec 31 2026);

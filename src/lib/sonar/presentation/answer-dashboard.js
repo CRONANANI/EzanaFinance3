@@ -27,9 +27,14 @@ import {
   presentationLevel,
   toneOf,
   withoutRepeats,
+  sameStatement,
 } from './emphasis.js';
+import { conciseHeadline } from '../answer-extras.js';
+import { placeRanking } from '../dot-map.js';
+import { basisOf } from './value-text.js';
 import { COMPONENT_CONTRACTS } from './component-contracts.js';
 import { panelComponents } from './panel-components.js';
+import { saidAlready } from './identity.js';
 import { LEFT_OUT, saysOf, withTiers } from './select.js';
 
 export { axisEnd, barsOf };
@@ -493,7 +498,26 @@ export function compactVisual(v, rows = 6) {
           text: figure(r.value, v.unit),
         })),
     });
-    return c && { ...c, ...base };
+    return (
+      c && {
+        ...c,
+        ...base,
+        /* Of countries: the same table with its map behind a control (charts/SonarGeography.jsx). */
+        ...(placeRanking(v.rows).isCountries
+          ? {
+              geo: {
+                id: v.id,
+                title: v.title,
+                unit: v.unit,
+                period: { label: period },
+                source: v.source || null,
+                rows: v.rows,
+                ...(v.countries ? { countries: v.countries, world: v.world || null } : {}),
+              },
+            }
+          : {}),
+      }
+    );
   }
   if (v.type === 'line' && Array.isArray(v.series)) {
     const points = v.series.filter((s) => s?.x && ok(s.y)).map((s) => ({ x: s.x, y: s.y }));
@@ -504,6 +528,7 @@ export function compactVisual(v, rows = 6) {
       ...base,
       unit: v.unit === 'USD' ? 'US dollars' : v.unit,
       points,
+      basis: basisOf({ title: v.title, source: v.source, method: v.method, points }),
       firstText: figure(points[0].y, v.unit),
       lastText: figure(points.at(-1).y, v.unit),
     };
@@ -615,7 +640,11 @@ export function researchDashboard(v, { level = null } = {}) {
   /* One measure in one shape is said once: the panel's chart has the full history and its limits. The analysis
      step's own charts are compared only with the panels', because two of them can be about two companies. */
   const told = new Set(found.charts.map(saysOf));
-  const repeated = drawn.filter((x) => x.c && told.has(saysOf(x.c)));
+  /* The same history of a market, or the same leaders of a ranking, is one finding whatever draws it (identity.js). */
+  const studies = found.forward.filter((c) => c.type === 'series');
+  const repeated = drawn.filter(
+    (x) => x.c && (told.has(saysOf(x.c)) || saidAlready(x.raw || x.c, studies)),
+  );
   const charts = [
     ...found.charts,
     ...drawn.filter((x) => x.c && !repeated.includes(x)).map((x) => x.c),
@@ -671,14 +700,19 @@ export function researchDashboard(v, { level = null } = {}) {
     .map((o) => BESIDE[o])
     .filter(Boolean);
   const more = others.map((k) => ({ ...k, title: FACTS_TITLE[k.id] || 'More figures' }));
+  const head = conciseHeadline(v.headline);
   const out = {
     version: DASHBOARD_VERSION,
     category,
     scope,
     /* A headline names the finding; the topic stands in when there is none. */
-    title: v.headline || title || null,
+    title: head.headline || title || null,
     topic: v.headline ? title : null,
-    lead: v.summary,
+    /* What qualified a long headline opens the text, as on the page. */
+    lead:
+      head.rest && !(v.summary && sameStatement(head.rest, v.summary))
+        ? [head.rest, v.summary].filter(Boolean).join(' ')
+        : v.summary,
     primary: all[0] || null,
     kpis,
     /* A valuation question is answered by the multiples; its chart is context for them. */

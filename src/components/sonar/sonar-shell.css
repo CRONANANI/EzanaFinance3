@@ -207,6 +207,38 @@ html
   align-items: flex-start;
   text-align: left;
 }
+.sonar-theme .san .srb-figures .ds-smetric__value {
+  justify-content: flex-start;
+}
+/* Four figures or more read towards the middle of the strip (owner, Jan 2 2027): the first is set to the right of its
+   column, the last to the left of its own, and those between are centred. Label, value, unit and date of one figure
+   always share one alignment. Narrower than this, every figure starts on the left edge. */
+.sonar-theme .san .srb-kpi-row {
+  container: sfig / inline-size;
+}
+@container sfig (min-width: 760px) {
+  .sonar-theme .san .srb-figures:has(> :nth-child(4)) > * {
+    align-items: center;
+    text-align: center;
+  }
+  .sonar-theme .san .srb-figures:has(> :nth-child(4)) .ds-smetric__value {
+    justify-content: center;
+  }
+  .sonar-theme .san .srb-figures:has(> :nth-child(4)) > :first-child {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .sonar-theme .san .srb-figures:has(> :nth-child(4)) > :first-child .ds-smetric__value {
+    justify-content: flex-end;
+  }
+  .sonar-theme .san .srb-figures:has(> :nth-child(4)) > :last-child {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .sonar-theme .san .srb-figures:has(> :nth-child(4)) > :last-child .ds-smetric__value {
+    justify-content: flex-start;
+  }
+}
 
 .sonar-theme .san .sda-section-head h4 {
   font-size: 16px;

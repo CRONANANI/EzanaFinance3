@@ -121,6 +121,8 @@ export const COMPONENT_CONTRACTS = {
 const STUDY = [
   [/^valuation_range$/, 'What each method says it is worth', 'valuation', 'compare'],
   [/^valuation_|^reverse_dcf|^price_growth/, 'What the price needs to be right', 'valuation', 'compare'],
+  [/^shock_price$/, 'What the price did, and when each event came', 'market_price', 'trend'],
+  [/^shock_drivers$/, 'What else it moves with', 'market_drivers', 'rank'],
   [/^shock_(?:lines|history|older)/, 'What prices did after earlier events', 'market_history', 'trend'],
   [/^shock_/, 'How other markets moved over the same months', 'market_history', 'compare'],
   [/^universe_|^shared_|^research_discovery/, 'How the companies differ', 'group', 'compare'],

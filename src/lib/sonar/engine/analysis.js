@@ -628,7 +628,11 @@ const freqOfPeriod = (p) =>
 
 function analyzeMacroSeries(e, d, metrics, visualizations) {
   const where = d.place ? ` (${d.place})` : '';
-  const id = `${slug(d.family)}_${slug(d.iso3 || d.scope || 'world')}`;
+  const base = `${slug(d.family)}_${slug(d.iso3 || d.scope || 'world')}`;
+  /* Brent and WTI are both a world oil price. Each has an id of its own, so a sentence cites one of them. */
+  const id = metrics.some((m) => m.id === `macro_latest_${base}`)
+    ? `${base}_${slug(d.name)}`
+    : base;
   const unit = d.unit || null;
   if (d.ranking?.rows?.length) {
     const rows = d.ranking.rows;
@@ -661,6 +665,10 @@ function analyzeMacroSeries(e, d, metrics, visualizations) {
         note: r.period,
         iso3: r.iso3 || null,
       })),
+      /* For the map beside the ranking: each country's own figure, and the published world total for a share. */
+      ...(d.ranking.countries?.length
+        ? { countries: d.ranking.countries, world: d.ranking.world || null }
+        : {}),
       evidenceIds: [e.id],
     });
     return;

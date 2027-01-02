@@ -129,16 +129,18 @@ test('map geometry: one path per ranked country, markers that do not sit on each
   assert.ok(gulf.markers.some((m) => m.moved));
 });
 
-test('the snapshot renders the map for countries, with a list that carries the values', () => {
+/* Jan 2 2027 (owner): the map was the size of the page and its five countries were drawn again as bars. The map and
+   its table are one component now, and the ranking has no other drawing. */
+test('a ranking of countries is one map with its table, and has no second drawing', () => {
   const rb = read('src/components/sonar/research/ResearchBoard.jsx');
-  assert.match(rb, /placeRanking\(rows\)/);
-  assert.match(rb, /if \(!placed\.isCountries\)/);
-  assert.match(rb, /<DotMap rows=\{placed\.rows\}/);
-  assert.match(rb, /role="img"/);
-  assert.match(rb, /The list below gives each value/);
-  assert.match(rb, /className="srb-maplist"/);
-  const css = read('src/components/sonar/research/research-board.css');
-  assert.match(css, /\.srb \.srb-map-hit\.is-r1 \{\s*stroke: var\(--emerald\);/);
+  assert.match(rb, /if \(geographyOf\(vis\)\) return <SonarGeography/);
+  assert.match(rb, /rank && !placeRanking\(rank\.rows\)\.isCountries/);
+  const geo = read('src/components/sonar/charts/SonarGeography.jsx');
+  assert.match(geo, /role="img"/);
+  assert.match(geo, /The table gives the figures/);
+  assert.match(geo, /<table className="sgeo-table">/);
+  const css = read('src/components/sonar/charts/sonar-geography.css');
+  assert.match(css, /stroke: var\(--emerald\);/);
   assert.match(css, /stroke-linecap: round/);
 });
 

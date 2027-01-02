@@ -10,15 +10,17 @@
  */
 import { viewFromResearch } from '../companion/view.js';
 import { compactVisual, drawable, researchDashboard } from './answer-dashboard.js';
+import { saidAlready } from './identity.js';
 import { purposeOf } from './component-contracts.js';
 import { saysOf } from './select.js';
 
 export const BOARD_PANELS_MAX = 4;
-const WHOLE_MAX = 12;
+const WHOLE_MAX = 14;
 /* The figures of an answer made of several methods, and the chart that says it is one. */
 export const LEADING_FIGURES = ['valuation_now', 'shock_figures'];
 export const WHOLE_ANSWERS = [
   'valuation_range',
+  'shock_price',
   'shock_lines',
   'shock_history',
   'shock_correlation',
@@ -61,8 +63,17 @@ export function boardOrder(state, parts = []) {
   return {
     lead: d.primary?.id || null,
     repeats: (v.visuals || [])
-      .map((x) => ({ id: x?.id, c: compactVisual(x) }))
-      .filter((x) => x.c && x.id !== d.primary?.id && on.has(saysOf(x.c)))
+      .map((x) => ({ id: x?.id, raw: x, c: compactVisual(x) }))
+      .filter(
+        (x) =>
+          x.c &&
+          x.id !== d.primary?.id &&
+          (on.has(saysOf(x.c)) ||
+            saidAlready(
+              x.raw,
+              parts.filter((c) => c.type === 'series'),
+            )),
+      )
       .map((x) => x.id),
   };
 }

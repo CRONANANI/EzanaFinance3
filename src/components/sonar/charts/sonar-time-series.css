@@ -1,0 +1,268 @@
+/* SonarTimeSeries.jsx: the chart of something over time in every Sonar answer. Tokens only, no box of its own. */
+.sts {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.sts-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.sts .sts-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.sts-key i,
+.sts-tip i {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.sts-basis {
+  color: var(--text-muted);
+}
+.sts-ranges {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+.sts-ranges button {
+  min-width: 32px;
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.sts-ranges button:hover {
+  color: var(--text-primary);
+}
+.sts-ranges button[aria-pressed='true'] {
+  color: var(--emerald-text);
+  font-weight: 600;
+}
+.sts :is(button, .sts-plot, a):focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.sts-frame {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+}
+.sts-y {
+  position: relative;
+  min-width: 36px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.sts-y span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+.sts-main {
+  position: relative;
+  min-width: 0;
+}
+.sts-plot {
+  position: relative;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.sts-plot svg {
+  display: block;
+  overflow: visible;
+}
+.sts-grid {
+  stroke: var(--sonar-grid, var(--border-secondary));
+  stroke-dasharray: 3 4;
+}
+.sts-line {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.sts-cross {
+  stroke: var(--sonar-crosshair, var(--text-muted));
+  stroke-width: 1;
+}
+.sts-event {
+  stroke: color-mix(in srgb, var(--text-muted) 55%, transparent);
+  stroke-dasharray: 2 4;
+}
+.sts-event.is-on {
+  stroke: var(--emerald-text);
+  stroke-dasharray: none;
+}
+.sts-tip {
+  position: absolute;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: 240px;
+  line-height: 1.4;
+  transform: translateX(12px);
+}
+.sts-tip.is-left {
+  transform: translateX(calc(-100% - 12px));
+}
+.sts-tip-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 8px;
+}
+.sts-tip-row i {
+  margin: 0;
+}
+.sts-tip strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.sts-tip em {
+  font-style: normal;
+  opacity: 0.78;
+}
+.sts-marks {
+  position: relative;
+  height: 28px;
+  margin-top: 4px;
+}
+.sts-marks button {
+  position: absolute;
+  top: 0;
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  min-height: 0;
+  white-space: nowrap;
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--text-muted) 16%, transparent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+/* The mark is small so that several fit. What can be pressed is not. */
+.sts-marks button::after {
+  content: '';
+  position: absolute;
+  inset: -5px -2px;
+}
+.sts-marks button:hover {
+  color: var(--text-primary);
+}
+.sts-marks button.is-on {
+  background: var(--emerald);
+  color: var(--sonar-on-emerald, var(--bg-primary));
+}
+.sts-x {
+  position: relative;
+  height: 18px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.sts-x span {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.sts-x .is-first {
+  transform: none;
+}
+.sts-x .is-last {
+  transform: translateX(-100%);
+}
+.sts-events {
+  display: grid;
+  gap: 16px;
+}
+.sts .sts-hint,
+.sts .sts-note p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.sts .sts-hint,
+.sts .sts-note .sts-src {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.sts .sts-note {
+  display: grid;
+  gap: 8px;
+}
+.sts .sts-note h5 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.sts .sts-note h5 span {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.sts .sts-note dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+}
+.sts .sts-note dt {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.sts .sts-note dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.sts .sts-note dd.is-pos {
+  color: var(--emerald-text);
+}
+.sts .sts-note dd.is-neg {
+  color: var(--negative);
+}
+.sts .sts-note a {
+  color: var(--emerald-text);
+}
+
+/* Nothing here moves on its own; the one change of state is softened only where that is welcome. */
+@media (prefers-reduced-motion: no-preference) {
+  .sts-marks button {
+    transition: background 0.12s ease;
+  }
+}

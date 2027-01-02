@@ -19,6 +19,8 @@
 import { benchmarkFor } from '@/lib/sonar/market-context';
 import { countryOf } from './country-ref';
 import { COMMODITY_BY_ID } from '@/lib/sonar/commodity-stats';
+import { COMMODITY, COMMODITY_SOURCE, commoditiesIn } from '@/lib/sonar/commodity/universe';
+import { periodText } from '@/lib/sonar/time-series';
 import { sourceClass, hostOf, canonicalUrl } from './news-intelligence';
 import { discoverMarkets } from './prediction-intelligence';
 import { researchFindings } from './findings-research';
@@ -965,6 +967,23 @@ export async function runCountryCompare(plan, deps, now, telemetry) {
 
 /* ── C03: a commodity ───────────────────────────────────────────────────── */
 
+/* The months on record: the newest, a year before it, and the range. Under a year of them says little. */
+function monthlyStats(rows) {
+  const got = (rows || []).filter((r) => /^\d{4}-\d{2}$/.test(r?.period) && num(r.value) != null);
+  if (got.length < 13) return null;
+  const last = got.at(-1);
+  const [y, m] = last.period.split('-');
+  const before = got.find((r) => r.period === `${Number(y) - 1}-${m}`);
+  const by = (pick) => got.reduce((a, b) => (pick(b.value, a.value) ? b : a));
+  return {
+    rows: got,
+    last,
+    yearPct: before?.value > 0 ? (last.value / before.value - 1) * 100 : null,
+    low: by((a, b) => a < b),
+    high: by((a, b) => a > b),
+  };
+}
+
 export async function runCommodity(plan, deps, now, telemetry, deadlineAt) {
   const id = commodityIdOf(plan.resolvedQuestion);
   const meta = id ? COMMODITY_BY_ID[id] : null;
@@ -974,7 +993,21 @@ export async function runCommodity(plan, deps, now, telemetry, deadlineAt) {
         deps.commodity(id, isoDaysAgo(now, 365)),
       )
     : null;
-  const st = series?.points?.length ? rangeStats(series.points) : null;
+  /* The feed writes a day as { d, v }. Read as { date, value } it looked empty, so every commodity answer said its
+     prices were not available (Jan 2 2027). */
+  const daily = (series?.points || []).map((p) => ({ date: p.date ?? p.d, value: p.value ?? p.v }));
+  const st = daily.length ? rangeStats(daily) : null;
+  /* No day's price is no reason to leave out the months on record. */
+  const stored = COMMODITY[commoditiesIn(meta.label)[0]] || null;
+  const months =
+    !st && stored && deps.seriesHistory
+      ? await step(telemetry, 'monthly_prices', 4000, () =>
+          deps.seriesHistory('pinksheet', stored.key, {
+            since: `${new Date(now).getUTCFullYear() - 5}-01`,
+          }),
+        )
+      : null;
+  const mo = monthlyStats(months);
   const research = deps.synthesize
     ? await step(telemetry, 'live_research', researchMs(deadlineAt), () =>
         researchFindings(
@@ -985,7 +1018,9 @@ export async function runCommodity(plan, deps, now, telemetry, deadlineAt) {
             company: meta.label,
             context: st
               ? `Measured: ${meta.label} last ${st.last} on ${st.asOf}; one month ${st.change1mPct}%, three months ${st.change3mPct}%, one year ${st.change1yPct}%.`
-              : null,
+              : mo
+                ? `Measured: ${meta.label} averaged ${mo.last.value} US dollars ${stored.unit} in ${mo.last.period}${mo.yearPct == null ? '' : `, ${mo.yearPct.toFixed(1)}% against the same month a year earlier`}. Today's price was not read.`
+                : null,
             now,
             deadlineAt: deadlineAt ? deadlineAt - 2500 : undefined,
           },
@@ -999,7 +1034,8 @@ export async function runCommodity(plan, deps, now, telemetry, deadlineAt) {
     `What is driving ${meta.label.toLowerCase()} supply?`,
     `How is demand for ${meta.label.toLowerCase()} changing?`,
   ];
-  if (!st && !research) return notAvailable(plan, `${meta.label} prices`, meta.label, related);
+  if (!st && !mo && !research)
+    return notAvailable(plan, `${meta.label} prices`, meta.label, related);
   const sources = sourceBook();
   const cite = citer(sources, research);
   const built = {};
@@ -1024,7 +1060,7 @@ export async function runCommodity(plan, deps, now, telemetry, deadlineAt) {
         `That is ${st.rangePositionPct}% of the way from its one-year low of ${price(st.low.value)} (${day(st.low.date)}) to its high of ${price(st.high.value)} (${day(st.high.date)}).`,
       );
     /* The stored closes, thinned to about sixty points by taking every nth: no smoothing. */
-    const pts = series.points.filter((p) => p?.date && num(p.value) != null);
+    const pts = daily.filter((p) => p?.date && num(p.value) != null);
     const nth = Math.max(1, Math.ceil(pts.length / 60));
     const shown = pts.filter((_, i) => i % nth === 0 || i === pts.length - 1);
     if (shown.length >= 6)
@@ -1033,6 +1069,8 @@ export async function runCommodity(plan, deps, now, telemetry, deadlineAt) {
         note: `${day(shown[0].date)} to ${day(shown.at(-1).date)}.`,
         kind: 'line',
         format: 'dollars',
+        basis: 'Daily close',
+        dates: shown.map((p) => p.date),
         categories: shown.map((p) => day(p.date).replace(/ \d+, (\d{4})$/, ' $1')),
         series: [{ name: meta.label, values: shown.map((p) => p.value) }],
         cites: [src],
@@ -1081,6 +1119,31 @@ export async function runCommodity(plan, deps, now, telemetry, deadlineAt) {
       ].filter(Boolean),
     };
   }
+  if (!st && mo) {
+    src = sources.add({
+      key: `commodity-monthly:${id}`,
+      title: COMMODITY_SOURCE,
+      publisher: 'World Bank',
+      date: `${mo.last.period}-01`,
+      detail: `${mo.rows.length} monthly averages to ${periodText(mo.last.period)}.`,
+      kind: 'dataset',
+    });
+    headline = `${meta.label} averaged ${price(mo.last.value)} ${stored.unit} in ${periodText(mo.last.period)}`;
+    parts.push(
+      `${mo.yearPct == null ? '' : `That is ${Math.abs(mo.yearPct).toFixed(1)}% ${mo.yearPct >= 0 ? 'above' : 'below'} the same month a year earlier. `}Since ${periodText(mo.rows[0].period)} the monthly average has been between ${price(mo.low.value)} (${periodText(mo.low.period)}) and ${price(mo.high.value)} (${periodText(mo.high.period)}).`,
+    );
+    built.series_chart = {
+      title: `${meta.label}: monthly averages`,
+      note: `${periodText(mo.rows[0].period)} to ${periodText(mo.last.period)}.`,
+      kind: 'line',
+      format: 'dollars',
+      basis: 'Monthly average',
+      dates: mo.rows.map((r) => r.period),
+      categories: mo.rows.map((r) => periodText(r.period)),
+      series: [{ name: meta.label, values: mo.rows.map((r) => r.value) }],
+      cites: [src],
+    };
+  }
   if (research) {
     if (research.answer) parts.push(research.answer);
     built.key_findings = {
@@ -1107,7 +1170,12 @@ export async function runCommodity(plan, deps, now, telemetry, deadlineAt) {
   const limits = [
     'Sonar reports the measured price and what sources say is driving it. It does not forecast where the price goes.',
   ];
-  if (!st) limits.push('The price series could not be read, so no price is shown.');
+  if (!st)
+    limits.push(
+      mo
+        ? `Today's price could not be read. The latest figure here is the average of ${periodText(mo.last.period)}.`
+        : 'The price series could not be read, so no price is shown.',
+    );
   if (!research && deps.synthesize)
     limits.push(
       'The search for supply and demand reporting did not complete, so only the measured price is shown.',

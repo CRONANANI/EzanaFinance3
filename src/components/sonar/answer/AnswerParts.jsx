@@ -10,7 +10,10 @@
  */
 import { useId, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { periodText } from '@/lib/sonar/time-series';
 import { drawable } from '@/lib/sonar/presentation/answer-dashboard';
+import { SonarTimeSeries } from '@/components/sonar/charts/SonarTimeSeries';
+import { SonarGeography } from '@/components/sonar/charts/SonarGeography';
 import './sonar-answer.css';
 
 const ok = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -251,7 +254,12 @@ const fit = (rows) => {
   return n <= 6 ? 'is-short' : n > 15 ? 'is-long' : '';
 };
 
-export function BarList({ c, bare = false, children = null }) {
+export function BarList({ c, ...rest }) {
+  /* A ranking of countries is a table with a map, and never a second drawing of the same figures. */
+  if (c.geo && !rest.children) return <SonarGeography vis={c.geo} compact titleAs="h4" />;
+  return <Bars c={c} {...rest} />;
+}
+function Bars({ c, bare = false, children = null }) {
   const [open, setOpen] = useState(false);
   const rows = open ? c.rows : c.rows.slice(0, c.shown);
   const top = Math.max(...c.rows.map((r) => Math.abs(r.value)));
@@ -740,19 +748,19 @@ export function LineChart({
   );
 }
 
+/** One series over time, read observation by observation, with the events that belong on it. */
 export function SeriesCard({ c }) {
   const first = c.points[0];
   const last = c.points.at(-1);
-  const money = /dollar|usd/i.test(c.unit || '');
-  const format = (v) =>
-    `${money ? '$' : ''}${v.toLocaleString('en-US', { maximumFractionDigits: 2, notation: Math.abs(v) >= 1e5 ? 'compact' : 'standard' })}`;
   return (
-    <Section title={c.title} unit={c.unit}>
-      <LineChart
-        area
-        lines={[{ id: c.id, label: 'Value', points: c.points }]}
-        label={`${c.title}: ${c.firstText} on ${day(first.x)}, ${c.lastText} on ${day(last.x)}`}
-        format={format}
+    <Section title={c.title} unit={c.unit} period={c.lead}>
+      <SonarTimeSeries
+        lines={[{ id: c.id, label: c.short || 'Value', points: c.points }]}
+        unit={c.unit}
+        basis={c.basis || null}
+        events={c.events || []}
+        height={c.events?.length ? 260 : 180}
+        label={`${c.title}: ${c.firstText} in ${periodText(first.x)}, ${c.lastText} in ${periodText(last.x)}`}
       />
       {c.source ? <p className="sda-note">{c.source}.</p> : null}
     </Section>
@@ -799,16 +807,18 @@ export function TechnicalCard({ c }) {
   const usd = (v) => `$${v.toFixed(2)}`;
   return (
     <Section title={c.title} unit={c.unit}>
-      <LineChart
-        height={148}
+      <SonarTimeSeries
+        height={190}
         lines={c.lines}
+        unit="USD"
+        basis="Daily close"
+        judged
         label={`Daily closes from ${usd(close[0].y)} on ${day(close[0].x)} to ${usd(close.at(-1).y)} on ${day(close.at(-1).x)}, with ${
           c.lines
             .slice(1)
             .map((l) => l.label.toLowerCase())
             .join(' and ') || 'no averages'
         }`}
-        format={usd}
       />
       {c.note ? <p className="sda-note">{c.note}</p> : null}
     </Section>

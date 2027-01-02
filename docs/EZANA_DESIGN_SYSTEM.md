@@ -298,7 +298,7 @@ A Sonar answer is drawn in two places from one set of results: the research page
 | Between sections | `--sonar-row-gap` 40px, 32px on phones           | `--sda-gap-section` 22px                 |
 | Side by side     | `--sonar-col-gap` 24px                           | `--sda-gap`                              |
 | Inside a section | none: a heading and its content on the page      | none                                     |
-| Figures          | `SummaryMetrics`, under the answer               | one large figure, then a two-column grid |
+| Figures          | `AnswerFigures`, under the answer                | one large figure, then a two-column grid |
 | Charts           | the board's 12 columns, heights from the content | `--sda-chart`, 120 to 180px              |
 | Next questions   | rows, two columns when wide                      | rows of 36 to 44px                       |
 
@@ -351,6 +351,21 @@ Subject decides the data. The question decides the method and the lead. The evid
 - **What is missing** is a sentence beside what stands in for it. A figure that is small is left out, unless the question asks about it: then "almost none" is the answer.
 - **An estimate is marked** in the chart, in its label and in its note. A member's holdings are estimates from disclosed ranges and say so.
 - **Real heights, once.** On a page wide enough for twelve columns, `AnswerGrid` reads the drawn heights before the first paint and repacks only if that closes 15% or more of the empty area. Reading order and least widths hold. Nothing is measured again for the same cards, and nothing moves when a chart loads or a window is dragged.
+
+### What an answer says, and its maps and charts (January 2, 2027)
+
+Tests: `npm run test:sonar-refinement`. One saved result feeds page and assistant, so each rule holds in both.
+
+- **The question is the reader's.** The query field, the history and the saved title hold the words that were typed. How Sonar read them (a topic, an industry) is kept in its own field, `reading`, and never takes their place.
+- **Headline:** one statement of 8 to 16 words where the sentence allows it (`conciseHeadline`). What qualifies it moves into the text and is never lost. Under it stand one or two short paragraphs, and the rest opens under "More from the brief". Headline, text and source line share one width.
+- **No internal name is ever shown.** A reference to a calculation becomes the source of the figure the sentence states, or goes (`references.js`). Real citations stay. Stored answers pass through it too.
+- **A figure has its unit and says what it is** (`presentation/value-text.js`): "$95.30 per barrel", "80th percentile", "+1.20 pp". With four figures on one line, the first is set to the right, the middle two are centred and the last is set to the left, label and note with it. Narrower, all are set to the left.
+- **One finding, one drawing** (`presentation/identity.js`). A finding is what was measured, for whom, in which unit and how often. A table, bars and a map of the same leaders are one. A monthly average and a daily close are two. Text that only repeats what is on the page is left out; a limit, a contrary case or a new figure never is.
+- **A map is a component and not a banner** (`charts/SonarGeography.jsx`): seven or eight columns of map, four or five of table, 260 to 340px tall, one heading and one source. Pointing at a country marks its row, and a row marks its country. Each country answers by its ISO code. Without a figure it says "No figure on record"; a zero is shown as zero. A share of the world needs the world's own total for the same month.
+- **A map leads only a question about places.** In one about a war and a market it is context and follows the history. In one about a company there is none.
+- **Every line over time is `charts/SonarTimeSeries.jsx`.** The pointer, a finger or the arrow keys land on an observation, and it reads out the exact date, value, unit and basis. Nothing between two observations is read out or joined across a gap. Ranges appear when the history is long enough.
+- **Events are marks on the price.** Each opens what the price did from the month before, its source and its limit. They are the events of `commodity/episodes.js`, and they never claim the event made the whole move. A question on a war and a market leads with this.
+- **Two series share a chart only** when unit, basis and frequency agree.
 
 ## 18. The council workspace
 

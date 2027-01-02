@@ -682,6 +682,10 @@
   white-space: nowrap;
 }
 .sda-matrix tbody th {
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-primary);
   white-space: normal;
   min-width: 104px;
 }

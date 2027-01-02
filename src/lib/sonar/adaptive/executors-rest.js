@@ -777,6 +777,8 @@ export async function runCrypto(plan, deps, now, telemetry) {
       note: `${day(pts[0].date)} to ${day(pts.at(-1).date)}, in US dollars.`,
       kind: 'line',
       format: 'money',
+      basis: 'Daily close',
+      dates: pts.map((p) => p.date),
       categories: pts.map((p) => day(p.date).replace(/ \d+, (\d{4})$/, ' $1')),
       series: [{ name, values: pts.map((p) => p.close) }],
       cites: [src],

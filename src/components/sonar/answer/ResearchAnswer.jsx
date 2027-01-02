@@ -44,8 +44,8 @@ const WHOLE = [
   },
   {
     is: /^shock_/,
-    leads: ['shock_lines', 'shock_commodities', 'shock_correlation', 'shock_older'],
-    keeps: ['shock_lines', 'shock_commodities'],
+    leads: ['shock_price', 'shock_lines', 'shock_commodities', 'shock_correlation', 'shock_older'],
+    keeps: ['shock_price', 'shock_lines'],
     title: 'Every case, how markets move together, and what was behind them',
   },
 ];

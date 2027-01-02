@@ -1915,7 +1915,8 @@ test('phase 3: quant statistics, commodities, country series, markets and source
   /* C03: the price is measured; drivers need sources. */
   const cp = plan('Where could Brent oil trade if OPEC supply rises?');
   assert.deepEqual([cp.primaryScenario, cp.executable], ['C03', true]);
-  const points = fixtureBars({ n: 260 }).map((b) => ({ date: b.date, value: b.close }));
+  /* As the feed writes a day (commodity-series.js). A shape made up here once hid that every answer came back empty. */
+  const points = fixtureBars({ n: 260 }).map((b) => ({ d: b.date, v: b.close }));
   const com = await O.runAdaptive(
     cp,
     {

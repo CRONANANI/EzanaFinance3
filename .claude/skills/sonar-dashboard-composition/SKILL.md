@@ -69,6 +69,20 @@ card fills, 10px gaps or icons in headings, section 17 wins.
   example from then on, and never an unseen one.
 - Run `npm run test:sonar-selection` and `npm run test:sonar-answer-shell`.
 
+**Jan 2 2027, second directive: what an answer says, its maps and its charts.** The rules are in section 17 under that name.
+Before shipping a change to any answer, ask of the shared component:
+
+1. Does the query field still show the question as typed? (`spec.question`, with `spec.reading` beside it)
+2. Could a reader see an internal id? Text goes through `references.js`, stored answers through `readable`.
+3. Is a finding drawn twice, or a chart told again in prose? Give it an identity in `presentation/identity.js`.
+4. Is a map there because the question is about places, or because countries were in the data? `geographyRole` decides.
+5. Can every line be read at its exact observations by pointer, touch and keyboard? Use `SonarTimeSeries`.
+6. Does a question about events and a market lead with the price and its events? If not, first look at whether the source was
+   refused (`onPlan`), left out by the reader, or did not answer. These are three different sentences.
+7. Is there older or monthly data when today's figure is missing? Show it and say which it is.
+
+Run `npm run test:sonar-refinement`. The oil, gold and valuation questions that led to this are development examples.
+
 ## 2. Composition reasoning (do this before choosing any chart)
 
 1. What exactly is asked? Name the result (a set of companies, a value, a direction, a cause).
@@ -100,7 +114,7 @@ The composer (`compose.js`: `classifyTasks`, `grammarRejection`, scoring, budget
 | Ownership breadth     | Holder count change, comparable 13F filers, matched by CUSIP   | Shares held presented as breadth; all-filer counts across quarters |
 | Two opposing flows    | Mirrored bars (opened vs closed, purchases vs sales)           | Netting them away when the gross flows are the story               |
 | Technical             | Real OHLC candles and validated indicators                     | Candles from closes                                                |
-| Geography             | A map only with sourced geographic attribution                 | A map because a country is named                                   |
+| Geography             | `SonarGeography`, when the question is about places            | A map because a country is named, or a second drawing of it        |
 | Composition           | Allocation bar or donut only for exclusive parts of a whole    | Shares of overlapping categories                                   |
 
 Every chart: one primary series in emerald (qualifies), misses slate (never red), held for

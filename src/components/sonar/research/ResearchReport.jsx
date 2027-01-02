@@ -21,7 +21,7 @@
 import { PortfolioAnswer } from '@/components/sonar/portfolio/PortfolioAnswer';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EVIDENCE_CATEGORIES } from '@/lib/sonar/engine/domains';
-import { selectTeam, teamProgress } from '@/lib/sonar/research-state';
+import { selectTeam, teamProgress, readable } from '@/lib/sonar/research-state';
 import { VisuallyHidden } from '@/components/ds';
 import { sendFeedback } from './useResearchStream';
 import { SonarMessageActions } from '../message-actions/SonarMessageActions';
@@ -34,6 +34,8 @@ import PositioningMemo from './PositioningMemo';
 import FundFitMemo from './FundFitMemo';
 import ChallengeBanner from './ChallengeBanner';
 import ResearchBoard from './ResearchBoard';
+import { SonarTimeSeries } from '../charts/SonarTimeSeries';
+import { basisOf } from '@/lib/sonar/presentation/value-text';
 import CompositionReport from './CompositionReport';
 import { useSonarPlan } from '@/components/sonar/useSonarPlan';
 import { sectionAccess, sectionId } from '@/lib/sonar/answer-sections';
@@ -391,38 +393,17 @@ export function ResearchChart({ vis }) {
     );
   }
   if (vis.type === 'line') {
-    const s = vis.series || [];
-    if (s.length < 2) return null;
-    const ys = s.map((p) => p.y);
-    const lo = Math.min(...ys);
-    const hi = Math.max(...ys);
-    const W = 300;
-    const H = 100;
-    const pts = s
-      .map(
-        (p, i) =>
-          `${((i / (s.length - 1)) * W).toFixed(1)},${(H - 4 - ((p.y - lo) / (hi - lo || 1)) * (H - 8)).toFixed(1)}`,
-      )
-      .join(' ');
+    if ((vis.series || []).length < 2) return null;
     return (
       <figure className="srr-chart">
         <figcaption className="srr-chart-title">{vis.title}</figcaption>
-        <svg
-          className="srr-svg"
-          viewBox={`0 0 ${W} ${H}`}
-          preserveAspectRatio="none"
-          role="img"
-          aria-label={vis.title}
-        >
-          <polyline points={pts} className="srr-line" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <div className="srr-axis-labels srr-mono">
-          <span>{s[0].x}</span>
-          <span>
-            low {lo.toFixed(2)} · high {hi.toFixed(2)}
-          </span>
-          <span>{s[s.length - 1].x}</span>
-        </div>
+        <SonarTimeSeries
+          lines={[{ id: vis.id || 'line', label: vis.title, points: vis.series }]}
+          unit={vis.unit}
+          basis={basisOf(vis)}
+          label={vis.title}
+          height={200}
+        />
         <Caption vis={vis} />
       </figure>
     );
@@ -685,7 +666,7 @@ function RunFeedback({ runId }) {
 const askInSonar = (q) => window.location.assign(`/sonar?q=${encodeURIComponent(q)}`);
 
 export default function ResearchReport({
-  state,
+  state: given,
   onFollowUp = null,
   deepAction = null,
   /* Nov 6: runs deep research on this question (the side navigation's call to action for a
@@ -709,6 +690,8 @@ export default function ResearchReport({
   onRegenerate = null,
   question = null,
 }) {
+  /* Stored answers too: no reference to a calculation is ever read by a person (lib/sonar/references.js). */
+  const state = useMemo(() => readable(given), [given]);
   const rootRef = useRef(null);
   const sonarPlan = useSonarPlan();
   const [focus, setFocus] = useState(null);

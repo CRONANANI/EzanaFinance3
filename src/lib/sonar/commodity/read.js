@@ -17,6 +17,12 @@ const CAP = 1000;
 /* Shorter windows need room before the long sample starts. */
 const SINCE = '1999-12';
 const OUTPUT = 'EIA.1.57.TBPD';
+/* What gold is usually set against: the dollar's broad value and the US policy rate less inflation. */
+const AGAINST = {
+  dollar: { source: 'bis', key: 'WS_EER:M.N.B.US' },
+  policy: { source: 'bis', key: 'WS_CBPOL:M.US' },
+  cpi: { source: 'imf', key: 'IMF.CPI:dataflow.USA.CPI._T.IX.M' },
+};
 /* Markets with a traded contract of their own in the daily feed (commodity-stats.js ids). */
 const DAILY = { brent: 'brent', wti: 'oil', gold: 'gold', silver: 'silver', copper: 'copper' };
 
@@ -112,7 +118,8 @@ export async function readShocks(
           'daily prices',
         )
       : null;
-  const [prices, made, day] = await Promise.all([
+  const against = COMMODITY[ask.lead].group === 'haven' ? Object.keys(AGAINST) : [];
+  const [prices, made, day, other] = await Promise.all([
     Promise.all(wants.map((w) => patient(admin, w.q, ms))),
     Promise.all(
       lands.map((c) =>
@@ -120,6 +127,9 @@ export async function readShocks(
       ),
     ),
     dailyP,
+    Promise.all(
+      against.map((k) => patient(admin, { ...AGAINST[k], since: SINCE, until: asOf }, ms)),
+    ),
   ]);
   /* The second source gives another price for the same name, so it is not used for this. */
   const daily = day?.ok && day.value?.feed === 'primary' && !day.value.proxy ? day.value : null;
@@ -134,5 +144,9 @@ export async function readShocks(
     if (made[i].outcome === 'ok')
       output[c] = Object.fromEntries(made[i].rows.map((r) => [r.period, r.value]));
   });
-  return { series, output, outcomes, daily };
+  /* Kept apart from the prices: these explain the market and are not one of them. */
+  const drivers = Object.fromEntries(
+    against.map((k, i) => [k, other[i]]).filter(([, r]) => r.outcome === 'ok'),
+  );
+  return { series, output, outcomes, daily, drivers };
 }

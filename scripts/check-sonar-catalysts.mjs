@@ -333,9 +333,14 @@ test('widget UI wiring: catalyst answer replaces generic cards, sources collapse
     'What the evidence does not prove',
     'Open in Full Sonar',
     'aria-expanded',
-    'fillStops',
+    /* Jan 2 2027 (owner): every line over time is the shared chart, which has the shared fill and can be read. */
+    '<SonarTimeSeries',
   ])
     assert.ok(c.includes(s), s);
+  assert.match(
+    fs.readFileSync('src/components/sonar/charts/SonarTimeSeries.jsx', 'utf8'),
+    /fillStops\(/,
+  );
   const css = fs.readFileSync('src/components/sonar/companion/sonar-companion.css', 'utf8');
   const block = css.slice(css.indexOf('catalyst answer (Nov 30 2026)'));
   assert.doesNotMatch(block, /#[0-9a-f]{3,8}\b/i);

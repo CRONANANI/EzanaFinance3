@@ -43,6 +43,17 @@ export const FIGURES = {
     method: 'calculated',
     limitation: 'What the price did after the event, and not what the event did to the price.',
   }),
+  shock_price: F('Average price in each month, with the events marked', {
+    ...STORED_PRICES,
+    method: 'reported',
+    limitation: 'In dollars of the day. An event beside a rise is not its cause.',
+  }),
+  shock_drivers: F('Correlation of monthly changes with the dollar and with interest rates', {
+    unit: 'correlation',
+    method: 'calculated',
+    source: 'World Bank prices, Bank for International Settlements and IMF statistics',
+    limitation: 'Moving together is not cause, and it changes with the period.',
+  }),
   shock_history: F('Change from the average of the month before the event', {
     ...STORED_PRICES,
     ...SHARE,

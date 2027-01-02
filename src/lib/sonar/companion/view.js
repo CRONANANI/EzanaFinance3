@@ -10,6 +10,7 @@
  *
  * Pure and client-safe; unit-tested in scripts/check-sonar-companion.mjs.
  */
+import { readable } from '../research-state.js';
 import { formatFigure } from '@/lib/sonar/presentation/contracts';
 
 export const MODE_LIMITS = {
@@ -49,8 +50,9 @@ const plain = (t) =>
     .replace(/\s*\[(?:S\d+|M:[^\],]+)(?:,\s*(?:S\d+|M:[^\],]+))*\]/g, '')
     .trim();
 
-export function viewFromResearch(state) {
-  if (!state) return null;
+export function viewFromResearch(given) {
+  if (!given) return null;
+  const state = readable(given);
   const report = state.report || state.draft?.report || null;
   const run = state.run || null;
   const brief = state.plan?.plan?.brief || run?.methodology?.plan?.brief || null;

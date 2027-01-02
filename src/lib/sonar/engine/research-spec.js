@@ -284,7 +284,10 @@ export function buildResearchSpec(
   ];
   const spec = {
     version: 'spec-v1',
-    question: understood?.display || text,
+    /* Jan 2 2027: the question is what the reader asked. Its reading ("Energy industry") is kept beside it and
+       never takes its place: the query bar, the history and the title of a saved answer all use `question`. */
+    question: text,
+    reading: understood?.display && understood.display !== text ? understood.display : null,
     rawQuery: text,
     format: memo ? 'investment_memo' : 'report',
     /* Nov 2026: a memo answers either "what could go wrong" (risk) or "how

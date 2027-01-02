@@ -7,6 +7,7 @@
  * coverage, the charts and data, then sources. No I/O; tested in
  * scripts/check-sonar-ping-board.mjs.
  */
+import { resolveReferences } from './references.js';
 import { datasetEvidence } from './country-board.js';
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -208,7 +209,8 @@ export function splitCitations(text) {
   const re = /\[(S?\d+)\]/g;
   let last = 0;
   let m;
-  const str = String(text || '');
+  /* A board resolves these first (references.js). One that did not never shows an internal name. */
+  const str = resolveReferences(text || '');
   while ((m = re.exec(str))) {
     if (m.index > last) out.push({ text: str.slice(last, m.index) });
     out.push({ cite: m[1].startsWith('S') ? m[1] : `S${m[1]}` });

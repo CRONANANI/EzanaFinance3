@@ -5,6 +5,7 @@
  * the analyst saw on screen.
  */
 import { ANALYSTS } from './analysts/registry.js';
+import { resolveReport } from './references.js';
 
 export const EMPTY_RESEARCH_STATE = {
   status: 'idle',
@@ -46,6 +47,23 @@ export const EMPTY_RESEARCH_STATE = {
 
 const ANALYST_ROLES = new Set(['lead', 'supporting', 'director', 'auditor', 'red-team']);
 const ANALYST_STATUS = new Set(['started', 'done', 'failed']);
+
+/**
+ * The state as it is shown: every reference a reader cannot read is resolved (references.js). A run answered
+ * today already is. One stored before, and a draft still being reviewed, are resolved here.
+ */
+export function readable(state) {
+  if (!state) return state;
+  const known = {
+    metrics: state.analysis?.metrics || state.report?.metrics || state.run?.metrics || [],
+    evidence: state.run?.evidence || state.report?.evidence || [],
+  };
+  const out = { ...state };
+  for (const k of ['report', 'run']) if (state[k]) out[k] = resolveReport(state[k], known);
+  if (state.draft?.report)
+    out.draft = { ...state.draft, report: resolveReport(state.draft.report, known) };
+  return out;
+}
 
 /** Parse one SSE block ("event: x\ndata: {...}") into [type, data]. */
 export function parseSseBlock(block) {
