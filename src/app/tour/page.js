@@ -1,4 +1,4 @@
-import { Demonstration } from '@/components/demo/Demonstration';
+import { Demonstration } from '@/components/tour/Demonstration';
 import p from '@/components/professional/professional.module.css';
 
 export const metadata = {
@@ -7,7 +7,7 @@ export const metadata = {
   referrer: 'no-referrer',
 };
 
-/** /demo#k=<pass>: invented data for one prospect, until the pass ends. */
+/** /tour#k=<pass>: invented data for one prospect, until the pass ends. */
 export default function DemoPage() {
   return (
     <div className={p.page}>

@@ -15,7 +15,7 @@ import {
 
 /**
  * The Council Directory, claims, pilots and public applications. The tables answer only to the
- * server's key; each step is a function of docs/security/sql/25_COUNCIL_DIRECTORY.md that checks
+ * server's key; each step is a function of docs/security/sql/26_COUNCIL_DIRECTORY.md that checks
  * the person again. A page shows what `councilView` lets through and nothing of Team Hub.
  */
 function dir() {
@@ -506,7 +506,7 @@ export async function changeCouncils(adminId, b) {
         p_step: 'make',
         p_data: { digest: digest(token), label: text(b.label, 80), scenes, days: b.days },
       });
-      out = { path: `/demo#k=${token}` };
+      out = { path: `/tour#k=${token}` };
     }
   } else {
     if (!isValidUuid(b.id)) throw new Refused('Not found.', 404);

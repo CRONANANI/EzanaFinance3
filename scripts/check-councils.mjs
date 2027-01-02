@@ -12,7 +12,7 @@ import {
   listingLine,
   stateOf,
 } from '../src/lib/councils/model.js';
-import * as demo from '../src/lib/demo/scenes.js';
+import * as demo from '../src/lib/tour/scenes.js';
 
 const read = (p) => readFileSync(p, 'utf8');
 const L = {
@@ -178,13 +178,13 @@ test('a form is public only when someone said so, and while it is open', () => {
 });
 
 test('a demonstration is invented data that reaches nothing', () => {
-  for (const f of ['src/lib/demo/scenes.js', 'src/components/demo/Demonstration.jsx']) {
+  for (const f of ['src/lib/tour/scenes.js', 'src/components/tour/Demonstration.jsx']) {
     const s = read(f);
     assert.doesNotMatch(s, /supabase|getAdminClient|\/server'/, f);
     assert.deepEqual(
       [...s.matchAll(/fetch\('([^']+)'/g)]
         .map((m) => m[1])
-        .filter((u) => u !== '/api/councils/demo'),
+        .filter((u) => u !== '/api/councils/tour'),
       [],
       f,
     );
@@ -202,6 +202,6 @@ test('the server goes through the database’s own steps and never reads a counc
     /from\('(org_positions|org_research_notes|org_pitches|org_meetings|org_applicant_scores|org_assignments)'\)/,
   );
   assert.match(read('src/app/(dashboard)/councils/layout.js'), /<OrgShell>/);
-  for (const d of ['apply/[slug]', 'demo'])
+  for (const d of ['apply/[slug]', 'tour'])
     assert.match(read(`src/app/${d}/page.js`), /index: false/, d);
 });

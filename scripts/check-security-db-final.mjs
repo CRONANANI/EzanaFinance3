@@ -33,7 +33,7 @@ import './check-sonar-calibration.mjs';
 import './check-professional-db.mjs';
 /* SQL 24. */
 import './check-professional-network-db.mjs';
-/* SQL 25. */
+/* SQL 26. */
 import './check-councils-db.mjs';
 
 const at = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');

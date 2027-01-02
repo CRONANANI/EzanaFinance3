@@ -2340,7 +2340,7 @@
     "quant_model_votes"
   ],
   "planned": {
-    "docs/security/sql/25_COUNCIL_DIRECTORY.md": {
+    "docs/security/sql/26_COUNCIL_DIRECTORY.md": {
       "council_listings": "server",
       "council_listing_managers": "server",
       "council_listing_people": "server",

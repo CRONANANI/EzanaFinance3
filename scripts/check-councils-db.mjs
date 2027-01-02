@@ -1,5 +1,5 @@
 /**
- * SQL 25 (docs/security/sql/25_COUNCIL_DIRECTORY.md), run as written on a throwaway local Postgres, on top of SQL 23 and 24.
+ * SQL 26 (docs/security/sql/26_COUNCIL_DIRECTORY.md), run as written on a throwaway local Postgres, on top of SQL 23 and 24.
  * The wrong person is refused at every step. Part of: npm run test:councils
  */
 import test from 'node:test';
@@ -12,7 +12,7 @@ const part = (file, head) =>
     .split(`\n## ${head}\n`)[1]
     .split('```sql\n')[1]
     .split('```')[0];
-const S = '25_COUNCIL_DIRECTORY';
+const S = '26_COUNCIL_DIRECTORY';
 const u = (n) => `aaaaaaaa-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
 const [ANA, EXEC, OUT, ADMIN, ADMIN2, STAFF, EXEC2] = [1, 2, 3, 4, 5, 6, 7].map(u);
 const ORG = 'cccccccc-0000-4000-8000-000000000001';
@@ -32,7 +32,7 @@ const SCHEMA = `
   create table if not exists public.org_applicants (id uuid primary key default gen_random_uuid(), org_id uuid not null, cohort_id uuid not null, full_name text not null,
     email text, program text, year text, resume_url text, sample_pitch_url text, responses jsonb, stage text not null, source text);`;
 
-test('SQL 25 on a local database', async (t) => {
+test('SQL 26 on a local database', async (t) => {
   const pg = await startPg({ extraSchema: SCHEMA });
   if (!pg) return t.skip('no local Postgres');
   t.after(() => pg.stop());

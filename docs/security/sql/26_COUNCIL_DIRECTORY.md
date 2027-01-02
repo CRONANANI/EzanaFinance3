@@ -1,4 +1,4 @@
-# SQL 25: the Council Directory, claims, pilots, public applications and demonstration passes
+# SQL 26: the Council Directory, claims, pilots, public applications and demonstration passes
 
 **Status: approved. Whether it has run is read from the database (Check) and kept in the private notes.** Tested on a local
 database (`npm run test:councils`). Needs SQL 23 and 24. It adds eight empty tables, nine functions and six columns to

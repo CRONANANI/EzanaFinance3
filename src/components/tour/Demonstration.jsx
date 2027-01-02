@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * A demonstration for one prospect (/demo). The pass says which scenes to draw; the scenes are
- * invented data in the page (lib/demo/scenes.js). No button here calls anything.
+ * A demonstration for one prospect (/tour). The pass says which scenes to draw; the scenes are
+ * invented data in the page (lib/tour/scenes.js). No button here calls anything.
  */
 import { useEffect, useRef, useState } from 'react';
 import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
@@ -20,7 +20,7 @@ import {
   demoCard,
   demoCouncil,
   demoPage,
-} from '@/lib/demo/scenes';
+} from '@/lib/tour/scenes';
 import p from '@/components/professional/professional.module.css';
 import s from '@/components/councils/councils.module.css';
 
@@ -176,7 +176,7 @@ export function Demonstration() {
     key.current ||= new URLSearchParams(window.location.hash.slice(1)).get('k');
     window.history.replaceState(null, '', window.location.pathname);
     let alive = true;
-    fetch('/api/councils/demo', {
+    fetch('/api/councils/tour', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ key: key.current || '' }),

@@ -1,6 +1,6 @@
 /**
  * Council listings: what they say, who reads which part, and how words that come in are cleaned.
- * Pure. Who may take a step is decided in the database (docs/security/sql/25_COUNCIL_DIRECTORY.md);
+ * Pure. Who may take a step is decided in the database (docs/security/sql/26_COUNCIL_DIRECTORY.md);
  * what a reader gets is decided by `councilView`, on the server, and nowhere else.
  */
 import { SPECIALIZATIONS, WORK_KINDS, labelIn, safeLink, text } from '../professional/model.js';

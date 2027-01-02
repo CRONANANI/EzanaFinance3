@@ -7,7 +7,7 @@ adds, and where the next one starts. A phase is listed as open only when it is u
 | ----- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | 1     | Professional profile, body of work, attribution, credentials, recommendations                        | Open since January 2, 2027                         |
 | 2a    | The Ezana Card, approved employers, consent to employers, event networking, connections              | Code written and tested. Opens when SQL 24 has run |
-| 2b    | Council directory and profiles, claiming, founding program, public recruitment, demonstrations       | Code written and tested. Opens when SQL 25 has run |
+| 2b    | Council directory and profiles, claiming, founding program, public recruitment, demonstrations       | Code written and tested. Opens when SQL 26 has run |
 | 2c    | Track record, attachments, reporting a recommendation, an independent reviewer                       | Next                                               |
 | 3     | Workspaces, channels, work inbox, council search, Research Studio, frozen theses                     | Not started                                        |
 | 4     | Network overview, people, connections, messages, collaborations, Research Exchange, events           | Not started                                        |
@@ -116,13 +116,13 @@ author's own), hosted games and pitch competition results, blocks (`user_blocks`
 - **Public applications** (`/apply/<form>`): the council's own form, from Cohorts. Off until a manager turns the page on, also for a form that is
   open inside the council. One application for one address. It lands in the council's own list, with blind screening and interviewer rules as they are.
   The applicant follows it with a private link, and is never told an outcome by Ezana.
-- **Demonstrations** (`/demo`): a pass for one prospect that ends by itself. Five scenes of invented data in the page. It signs nobody in and can
+- **Demonstrations** (`/tour`): a pass for one prospect that ends by itself. Five scenes of invented data in the page. It signs nobody in and can
   read, change or send nothing.
 
 | Piece          | Where                                                                     |
 | -------------- | ------------------------------------------------------------------------- |
 | Who sees what  | `src/lib/councils/model.js` (`councilView` is the only way out)           |
-| Queries, steps | `src/lib/councils/server.js`, `docs/security/sql/25_COUNCIL_DIRECTORY.md` |
+| Queries, steps | `src/lib/councils/server.js`, `docs/security/sql/26_COUNCIL_DIRECTORY.md` |
 | Routes         | `/api/councils/*`, `/api/admin/councils`                                  |
 | Tests          | `npm run test:councils`                                                   |
 | Switch         | `COUNCIL_DIRECTORY=off`                                                   |
