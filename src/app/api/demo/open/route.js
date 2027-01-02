@@ -10,8 +10,6 @@ import { checkRateLimit } from '@/lib/persistent-rate-limit';
 import { isCrossSite } from '@/lib/security/same-origin';
 import { logSecurityEvent } from '@/lib/security-audit';
 import { DEMO_TRY_AGAIN, openDemo } from '@/lib/demo/access';
-import { CONTEXT_COOKIE } from '@/lib/app-context/core';
-import { ORG_COOKIE } from '@/lib/org-trading-server';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -44,10 +42,8 @@ export async function POST(request) {
     if (error || data?.user?.id !== out.userId)
       throw new Error(`session: ${error?.message || 'another account'}`);
     await logSecurityEvent('demo_opened', { targetId: out.userId, ip });
-    const res = send(out);
-    for (const name of [CONTEXT_COOKIE, 'ez_portal', ORG_COOKIE])
-      res.cookies.set(name, '', { path: '/', maxAge: 0 });
-    return res;
+    /* A version or council chosen by an earlier account here is signed for that account only. */
+    return send(out);
   } catch (e) {
     console.error('[demo/open]', e?.message || e);
     return send(DEMO_TRY_AGAIN);

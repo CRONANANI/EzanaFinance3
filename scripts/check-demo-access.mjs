@@ -39,8 +39,11 @@ const ask = (path, method = 'GET') =>
   middleware(
     new NextRequest(`${SITE}${path}`, { method, headers: { cookie: 'sb-stub-auth-token=x' } }),
   );
+/* The address keeps the slash at its end that the visitor typed. */
 const goesTo = (res) =>
-  res.headers.get('location') ? new URL(res.headers.get('location')).pathname : null;
+  res.headers.get('location')
+    ? new URL(res.headers.get('location')).pathname.replace(/(.)\/$/, '$1')
+    : null;
 
 test('the six pages left out are closed, and so are their own data', async () => {
   as(demoUser());
