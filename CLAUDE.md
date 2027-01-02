@@ -352,6 +352,20 @@ a green that is not a token; glow; page margins of its own; icons other than Boo
 Exceptions need a functional reason in the document (section 13). No blanket `border: none !important`, no override stylesheet,
 and never remove a focus ring.
 
+**Every dashboard (permanent, January 2, 2027; the document's sections 9 and 19, `npm run test:dashboard-system`).**
+These hold for retail, partner, council, dataset and admin pages:
+
+- **Composition.** Order by what needs an answer, then what explains it, then detail. Width follows content. A section keeps
+  its own height; a long table takes its own row before a neighbour is left with empty space.
+- **Space.** An unexplained gap is a fault. Correct its cause in the shared piece, never with a negative margin or a rule for
+  one page. Empty states are a line or two, loading shapes match what replaces them, folded parts take no room.
+- **Figures.** One metric component with four looks (standard, institutional, analytical, featured). Numbers are written by
+  `src/lib/format/financial.js`. No local `toFixed`, tile or KPI style.
+- **Names.** Excess return is a difference and is in pp. Alpha is adjusted for risk. Correcting a label never changes a stored
+  field or a past record.
+- **Width.** No sideways page scroll, and no column dropped without a way to open it.
+- **No boxes.** Space and type separate sections, and at most one hairline.
+
 ## Branding contract
 
 - Typography, colour and radius run off the tokens in `src/app/theme-variables.css`:

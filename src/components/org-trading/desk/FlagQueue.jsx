@@ -63,11 +63,16 @@ function FlagRow({ flag, selected, onSelect }) {
         <span className="otd-flag__who" title={flag.raiser?.display_name || undefined}>
           {shortName(flag.raiser?.display_name)}
         </span>
-        <span className="otd-flag__who" title={names.join(', ') || undefined}>
+        <span className="otd-flag__who otd-flag__to" title={names.join(', ') || undefined}>
           {names.length ? names.map(shortName).join(', ') : NA}
         </span>
         <Deadline flag={flag} />
-        <span className="otd-flag__msg">{flag.body}</span>
+        <span className="otd-flag__msg" title={flag.body}>
+          {flag.body}
+        </span>
+        {names.length ? (
+          <span className="otd-flag__routed">Routed to {names.map(shortName).join(' and ')}</span>
+        ) : null}
       </button>
     </li>
   );
@@ -489,7 +494,7 @@ export function FlagQueue({
                 <span>Flag</span>
                 <span>Suggested</span>
                 <span>Raiser</span>
-                <span>Routed to</span>
+                <span className="otd-flag__to">Routed to</span>
                 <span className="otd-flag__due">
                   {tab === 'inbox' || ticker
                     ? 'Due in'

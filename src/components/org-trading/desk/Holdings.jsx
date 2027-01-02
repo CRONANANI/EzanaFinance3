@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Dropdown, MenuDivider, MenuItem, VisuallyHidden } from '@/components/ds';
 import { fmtMoney, fmtSignedPct, toneOf } from '@/lib/org-command-center';
 import {
@@ -86,21 +86,39 @@ function Review({ row, canFlag, onRaise, onOpenFlags }) {
   );
 }
 
+const Rest = ({ label, children }) => (
+  <div>
+    <dt>{label}</dt>
+    <dd>{children}</dd>
+  </div>
+);
+
+/* On a narrow page the ticker, the money and the review stay; who covers it, the thesis, the shares and the cost
+   open under the row. The ticker holds still when the table scrolls. */
 function HoldingsTable({ rows, canFlag, canManage, onRaise, onOpenFlags, onDiscuss, onRemove }) {
+  const [open, setOpen] = useState(null);
   return (
     <div className="otd-scroll">
       <table className="otd-table otd-table--holdings">
         <thead>
           <tr>
             <th scope="col">Ticker</th>
-            <th scope="col">Sector team</th>
-            <th scope="col">Covering analyst</th>
-            <th scope="col">Sector head</th>
-            <th scope="col">Thesis</th>
-            <th scope="col" className="otd-num">
+            <th scope="col" className="otd-wide">
+              Sector team
+            </th>
+            <th scope="col" className="otd-wide">
+              Covering analyst
+            </th>
+            <th scope="col" className="otd-wide">
+              Sector head
+            </th>
+            <th scope="col" className="otd-wide">
+              Thesis
+            </th>
+            <th scope="col" className="otd-num otd-wide">
               Shares
             </th>
-            <th scope="col" className="otd-num">
+            <th scope="col" className="otd-num otd-wide">
               Avg cost
             </th>
             <th scope="col" className="otd-num">
@@ -125,74 +143,118 @@ function HoldingsTable({ rows, canFlag, canManage, onRaise, onOpenFlags, onDiscu
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.id || r.key}>
-              <td role="rowheader" className="tcc-mono otd-ticker" title={r.name || undefined}>
-                {r.ticker}
-              </td>
-              <td>{r.teamName || <span className="tcc-na">Unassigned</span>}</td>
-              <td>
-                <Person name={r.analyst} />
-              </td>
-              <td>
-                <Person name={r.head} />
-              </td>
-              <td>
-                <Thesis row={r} />
-              </td>
-              <td className="otd-num tcc-mono">{fmtShares(r.shares)}</td>
-              <td className="otd-num tcc-mono">{fmtMoney(r.avgCost)}</td>
-              <td className="otd-num tcc-mono">
-                {r.priced ? (
-                  fmtMoney(r.price)
-                ) : (
-                  <span className="tcc-na" title="Not priced yet. Carried at cost.">
-                    {NA}
-                  </span>
-                )}
-              </td>
-              <td
-                className="otd-num tcc-mono"
-                title={r.priced ? undefined : 'Carried at cost until it is priced'}
-              >
-                {fmtMoney(r.value)}
-              </td>
-              <td className={`otd-num tcc-mono tcc-${toneOf(r.pl)}`}>{fmtSignedMoney(r.pl)}</td>
-              <td className={`otd-num tcc-mono tcc-${toneOf(r.plPct)}`}>{fmtSignedPct(r.plPct)}</td>
-              <td className="otd-num tcc-mono">{fmtShare(r.pctFund)}</td>
-              <td>
-                <Review row={r} canFlag={canFlag} onRaise={onRaise} onOpenFlags={onOpenFlags} />
-              </td>
-              <td className="otd-menucol">
-                <Dropdown
-                  align="right"
-                  trigger={
-                    <span className="otd-menu">
-                      <VisuallyHidden>Actions for {r.ticker}</VisuallyHidden>
-                      <i className="bi bi-three-dots-vertical" aria-hidden="true" />
-                    </span>
-                  }
-                >
-                  {canFlag && (
-                    <MenuItem icon="bi-flag" onClick={() => onRaise(r)}>
-                      Raise flag
-                    </MenuItem>
-                  )}
-                  <MenuItem icon="bi-chat-left-text" onClick={() => onDiscuss(r)}>
-                    Discuss
-                  </MenuItem>
-                  {canManage && r.id && (
-                    <>
-                      <MenuDivider />
-                      <MenuItem icon="bi-trash" danger onClick={() => onRemove(r)}>
-                        Remove position
+          {rows.map((r) => {
+            const key = r.id || r.key;
+            const on = open === key;
+            return (
+              <Fragment key={key}>
+                <tr>
+                  <td role="rowheader" className="tcc-mono otd-ticker" title={r.name || undefined}>
+                    <button
+                      type="button"
+                      className="otd-expand"
+                      aria-expanded={on}
+                      aria-controls={on ? `otd-more-${key}` : undefined}
+                      onClick={() => setOpen(on ? null : key)}
+                    >
+                      <i
+                        className={`bi ${on ? 'bi-chevron-down' : 'bi-chevron-right'}`}
+                        aria-hidden="true"
+                      />
+                      <VisuallyHidden>{on ? 'Hide' : 'Show'} the rest of </VisuallyHidden>
+                      {r.ticker}
+                    </button>
+                    <span className="otd-ticker__text">{r.ticker}</span>
+                  </td>
+                  <td className="otd-wide">
+                    {r.teamName || <span className="tcc-na">Unassigned</span>}
+                  </td>
+                  <td className="otd-wide">
+                    <Person name={r.analyst} />
+                  </td>
+                  <td className="otd-wide">
+                    <Person name={r.head} />
+                  </td>
+                  <td className="otd-wide">
+                    <Thesis row={r} />
+                  </td>
+                  <td className="otd-num tcc-mono otd-wide">{fmtShares(r.shares)}</td>
+                  <td className="otd-num tcc-mono otd-wide">{fmtMoney(r.avgCost)}</td>
+                  <td className="otd-num tcc-mono">
+                    {r.priced ? (
+                      fmtMoney(r.price)
+                    ) : (
+                      <span className="tcc-na" title="Not priced yet. Carried at cost.">
+                        {NA}
+                      </span>
+                    )}
+                  </td>
+                  <td
+                    className="otd-num tcc-mono"
+                    title={r.priced ? undefined : 'Carried at cost until it is priced'}
+                  >
+                    {fmtMoney(r.value)}
+                  </td>
+                  <td className={`otd-num tcc-mono tcc-${toneOf(r.pl)}`}>{fmtSignedMoney(r.pl)}</td>
+                  <td className={`otd-num tcc-mono tcc-${toneOf(r.plPct)}`}>
+                    {fmtSignedPct(r.plPct)}
+                  </td>
+                  <td className="otd-num tcc-mono">{fmtShare(r.pctFund)}</td>
+                  <td>
+                    <Review row={r} canFlag={canFlag} onRaise={onRaise} onOpenFlags={onOpenFlags} />
+                  </td>
+                  <td className="otd-menucol">
+                    <Dropdown
+                      align="right"
+                      trigger={
+                        <span className="otd-menu">
+                          <VisuallyHidden>Actions for {r.ticker}</VisuallyHidden>
+                          <i className="bi bi-three-dots-vertical" aria-hidden="true" />
+                        </span>
+                      }
+                    >
+                      {canFlag && (
+                        <MenuItem icon="bi-flag" onClick={() => onRaise(r)}>
+                          Raise flag
+                        </MenuItem>
+                      )}
+                      <MenuItem icon="bi-chat-left-text" onClick={() => onDiscuss(r)}>
+                        Discuss
                       </MenuItem>
-                    </>
-                  )}
-                </Dropdown>
-              </td>
-            </tr>
-          ))}
+                      {canManage && r.id && (
+                        <>
+                          <MenuDivider />
+                          <MenuItem icon="bi-trash" danger onClick={() => onRemove(r)}>
+                            Remove position
+                          </MenuItem>
+                        </>
+                      )}
+                    </Dropdown>
+                  </td>
+                </tr>
+                {on ? (
+                  <tr className="otd-morerow" id={`otd-more-${key}`}>
+                    <td colSpan={14}>
+                      <dl>
+                        <Rest label="Sector team">{r.teamName || 'Unassigned'}</Rest>
+                        <Rest label="Covering analyst">
+                          <Person name={r.analyst} />
+                        </Rest>
+                        <Rest label="Sector head">
+                          <Person name={r.head} />
+                        </Rest>
+                        <Rest label="Thesis">
+                          <Thesis row={r} />
+                        </Rest>
+                        <Rest label="Shares">{fmtShares(r.shares)}</Rest>
+                        <Rest label="Avg cost">{fmtMoney(r.avgCost)}</Rest>
+                      </dl>
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>

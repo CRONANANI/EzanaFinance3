@@ -49,7 +49,7 @@ const METRICS = [
   { key: 'maxDd', label: 'Max DD' },
   { key: 'winRate', label: 'Win Rate' },
   { key: 'trades', label: 'Trades' },
-  { key: 'alpha', label: 'Alpha' },
+  { key: 'alpha', label: 'Excess return' },
 ];
 
 export function StrategyComparisonCard() {

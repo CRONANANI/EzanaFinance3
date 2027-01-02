@@ -362,7 +362,7 @@ body.light-mode .ds-act--primary:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: transparent; /* the tick is there once it is checked */
   font-size: 11px;
   transition:
     background 0.15s ease,
@@ -370,6 +370,7 @@ body.light-mode .ds-act--primary:hover {
   flex-shrink: 0;
 }
 .ds-checkbox input:checked + .ds-checkbox-box {
+  color: white;
   background: var(--emerald);
   border-color: var(--emerald);
 }
@@ -1675,6 +1676,45 @@ body.light-mode .ds-smetric__value.is-pos {
   width: 64px;
   height: 12px;
   margin: 2px 0;
+}
+/* Inside a section or an answer: from the left like the text around it, and as tall as its words. */
+.ds-smetrics.ds-smetrics--analytical {
+  grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+  gap: 16px 24px;
+}
+.ds-smetrics--analytical > .ds-smetric {
+  align-items: flex-start;
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+}
+.ds-smetrics--analytical .ds-smetric__label {
+  justify-content: flex-start;
+  min-height: 16px;
+}
+.ds-smetrics--analytical .ds-smetric__value {
+  justify-content: flex-start;
+  margin-top: 2px;
+  font-size: clamp(15px, 13cqi, 18px);
+  line-height: 24px;
+}
+.ds-smetrics--analytical .ds-smetric__value.is-words {
+  font-size: 15px;
+}
+.ds-smetrics--analytical .ds-smetric__context {
+  margin-top: 2px;
+}
+/* The one figure a page is about. */
+.ds-smetric.ds-smetric--featured {
+  align-items: flex-start;
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+}
+.ds-smetric--featured .ds-smetric__value {
+  justify-content: flex-start;
+  font-size: clamp(24px, 9cqi, 32px);
+  line-height: 1.2;
 }
 /* Five or six read as rows of three on a tablet; everything reads as pairs on a phone. */
 @media (max-width: 1023px) {

@@ -22,6 +22,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { VisuallyHidden } from '@/components/ds';
 import { useOrg } from '@/contexts/OrgContext';
+import { points } from '@/lib/format/financial';
 import {
   NA,
   WORKING_STAGES,
@@ -52,6 +53,7 @@ import {
   SectionError,
   Skel,
   TextToggle,
+  useFirstRows,
 } from '@/components/org/command-center/parts';
 import { usePipelineData } from './usePipelineData';
 import { PitchDialog } from './PitchDialog';
@@ -331,6 +333,7 @@ export function PitchPipelinePage({
   const reviews = useMemo(() => reviewsDue(all), [all]);
   const ready = useMemo(() => approvedReady(all), [all]);
   const record = useMemo(() => analystRecord(all, d?.members || [], d?.votes_cast || {}), [all, d]);
+  const [firstMembers, moreMembers] = useFirstRows(record, 8);
 
   const openPitch = useCallback((p, tab = null) => setOpen({ id: p.id, tab }), []);
 
@@ -736,42 +739,45 @@ export function PitchPipelinePage({
             ) : record.length === 0 ? (
               <Empty>No pitches on record yet.</Empty>
             ) : (
-              <table className="opp-table opp-table--side">
-                <thead>
-                  <tr>
-                    <th scope="col">Member</th>
-                    <th scope="col" className="opp-num">
-                      Pitches
-                    </th>
-                    <th
-                      scope="col"
-                      className="opp-num"
-                      title="Mean alpha over pitches with a reading"
-                    >
-                      Alpha
-                    </th>
-                    <th
-                      scope="col"
-                      className="opp-num"
-                      title="Committee ballots cast. Ballots in a blind vote count once the meeting closes."
-                    >
-                      Votes
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.map((r) => (
-                    <tr key={r.member_id} className="opp-static">
-                      <td>{r.name}</td>
-                      <td className="opp-num tcc-mono">{r.pitches}</td>
-                      <td className={`opp-num tcc-mono tcc-${toneOf(r.avg_alpha)}`}>
-                        {fmtPct(r.avg_alpha)}
-                      </td>
-                      <td className="opp-num tcc-mono">{r.votes_cast}</td>
+              <>
+                <table className="opp-table opp-table--side">
+                  <thead>
+                    <tr>
+                      <th scope="col">Member</th>
+                      <th scope="col" className="opp-num">
+                        Pitches
+                      </th>
+                      <th
+                        scope="col"
+                        className="opp-num"
+                        title="Mean gap to the market over the same days, in percentage points, over pitches with a reading. Not adjusted for risk."
+                      >
+                        Excess
+                      </th>
+                      <th
+                        scope="col"
+                        className="opp-num"
+                        title="Committee ballots cast. Ballots in a blind vote count once the meeting closes."
+                      >
+                        Votes
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {firstMembers.map((r) => (
+                      <tr key={r.member_id} className="opp-static">
+                        <td>{r.name}</td>
+                        <td className="opp-num tcc-mono">{r.pitches}</td>
+                        <td className={`opp-num tcc-mono tcc-${toneOf(r.avg_alpha)}`}>
+                          {points(r.avg_alpha)}
+                        </td>
+                        <td className="opp-num tcc-mono">{r.votes_cast}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {moreMembers}
+              </>
             )}
           </Section>
         </aside>

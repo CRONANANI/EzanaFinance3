@@ -15,6 +15,7 @@
  *
  * One selection (the country) is shared by the map, rising list, table, ticker and panel.
  */
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import HubQueryLink from '@/components/datasets/HubQueryLink';
 import { usePublishTicker } from '@/components/datasets/ticker-slot';
@@ -137,20 +138,29 @@ export default function ConflictClient({ overview, initialMap, world, initialCou
             {dayLabel(overview.window?.from)} to {dayLabel(overview.window?.to)}.
           </p>
 
-          <ul className="cfx-kpis" aria-label="Headline measures">
+          <SummaryMetrics label="Headline measures">
             {kpis.map((k) => (
-              <li key={k.id} className="cfx-card cfx-kpi">
-                <span className="cfx-kpi-label">{k.label}</span>
-                <span className="cfx-kpi-value">{k.value}</span>
-                {k.delta ? (
-                  <span className={`cfx-delta ${k.delta.up ? 'is-up' : 'is-down'}`}>
-                    {k.delta.text}
-                  </span>
-                ) : null}
-                {k.sub ? <span className="cfx-kpi-sub">{k.sub}</span> : null}
-              </li>
+              <SummaryMetric
+                key={k.id}
+                label={k.label}
+                context={
+                  k.delta || k.sub ? (
+                    <>
+                      {k.delta ? (
+                        <span className={`cfx-delta ${k.delta.up ? 'is-up' : 'is-down'}`}>
+                          {k.delta.text}
+                        </span>
+                      ) : null}
+                      {k.delta && k.sub ? ' ' : null}
+                      {k.sub}
+                    </>
+                  ) : null
+                }
+              >
+                {k.value}
+              </SummaryMetric>
             ))}
-          </ul>
+          </SummaryMetrics>
 
           <div className="cfx-pair">
             <ConflictMap

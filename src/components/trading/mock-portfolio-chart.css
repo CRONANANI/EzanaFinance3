@@ -2,7 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  min-height: 320px;
 }
 
 .mpc-header {
@@ -257,7 +256,8 @@ body.light-mode .mpc-axis-tick {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 240px;
+  min-height: 96px;
+  padding: 1rem 0;
   gap: 0.5rem;
   color: var(--text-muted);
   font-size: 0.875rem;

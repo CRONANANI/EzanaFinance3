@@ -10,7 +10,13 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Empty, Section, SectionError, TextToggle } from '@/components/org/command-center/parts';
+import {
+  Empty,
+  Section,
+  SectionError,
+  TextToggle,
+  useFirstRows,
+} from '@/components/org/command-center/parts';
 import {
   KIND_LABEL,
   NA,
@@ -169,6 +175,7 @@ export function ReportsTab({ data, filters, setFilters, onTab, onSettings, viewe
   const archFailed = arch.status === 'error' || arch.status === 'missing';
   const filtered = hasFilters(filters);
   const reviewer = isReviewer(viewer);
+  const [firstReports, moreReports] = useFirstRows(archive);
   const tickers = useMemo(
     () => [...new Set(rows.map((r) => r.ticker).filter(Boolean))].sort(),
     [rows],
@@ -307,106 +314,6 @@ export function ReportsTab({ data, filters, setFilters, onTab, onSettings, viewe
         </Section>
 
         <Section
-          id="osp-archive"
-          title="All reports"
-          className="osp-gap"
-          aside={
-            !archLoading && !archFailed ? (
-              <span className="osp-aside tcc-mono">{archive.length}</span>
-            ) : null
-          }
-        >
-          <div className="osp-filters">
-            <label className="osp-search">
-              <i className="bi bi-search" aria-hidden="true" />
-              <span className="tcc-sr">Search reports</span>
-              <input
-                type="search"
-                value={filters.q}
-                onChange={(e) => setF({ q: e.target.value })}
-                placeholder="Search titles, questions, tickers, authors"
-              />
-            </label>
-            <div className="osp-filtermenus">
-              <TextSelect
-                label="Status"
-                value={filters.status}
-                onChange={(v) => setF({ status: v })}
-                options={REPORT_STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
-              />
-              <TextSelect
-                label="Kind"
-                value={filters.kind}
-                onChange={(v) => setF({ kind: v })}
-                options={REPORT_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))}
-              />
-              <TextSelect
-                label="Visible to"
-                value={filters.visibility}
-                onChange={(v) => setF({ visibility: v })}
-                options={REPORT_VISIBILITY.map((v) => ({ value: v, label: VISIBILITY_LABEL[v] }))}
-              />
-              <TextSelect
-                label="Ticker"
-                value={filters.ticker}
-                onChange={(v) => setF({ ticker: v })}
-                options={[
-                  ...new Set([...tickers, ...(filters.ticker ? [filters.ticker] : [])]),
-                ].map((t) => ({ value: t, label: t }))}
-              />
-              <TextToggle pressed={filters.mine} onClick={() => setF({ mine: !filters.mine })}>
-                Mine
-              </TextToggle>
-              {filtered ? (
-                <button
-                  type="button"
-                  className="tcc-textbtn tcc-textbtn--accent"
-                  onClick={() =>
-                    setFilters({
-                      q: '',
-                      status: '',
-                      kind: '',
-                      visibility: '',
-                      ticker: '',
-                      mine: false,
-                    })
-                  }
-                >
-                  Clear filters
-                </button>
-              ) : null}
-            </div>
-          </div>
-          {archLoading ? (
-            <TableSkeleton rows={6} />
-          ) : archFailed ? (
-            <SectionError message="Could not load reports." onRetry={data.retry.reports} />
-          ) : !rows.length && !filtered ? (
-            <Empty action="Start research" onAction={() => onTab('research')}>
-              No reports yet. Run research and choose Save to your fund.
-            </Empty>
-          ) : !archive.length ? (
-            <Empty
-              action="Clear filters"
-              onAction={() =>
-                setFilters({ q: '', status: '', kind: '', visibility: '', ticker: '', mine: false })
-              }
-            >
-              No reports match these filters.
-            </Empty>
-          ) : (
-            <>
-              <Rows rows={archive} router={router} columns={archiveCols} />
-              {archive.length >= 200 ? (
-                <p className="osp-hint">
-                  Showing the newest 200 matches. Narrow the filters to reach older reports.
-                </p>
-              ) : null}
-            </>
-          )}
-        </Section>
-
-        <Section
           id="osp-pitches"
           title="Research on pitches"
           className="osp-gap"
@@ -481,6 +388,106 @@ export function ReportsTab({ data, filters, setFilters, onTab, onSettings, viewe
           onOpenAnalytics={() => onTab('analytics')}
         />
       </aside>
+      <Section
+        id="osp-archive"
+        title="All reports"
+        className="osp-wide"
+        aside={
+          !archLoading && !archFailed ? (
+            <span className="osp-aside tcc-mono">{archive.length}</span>
+          ) : null
+        }
+      >
+        <div className="osp-filters">
+          <label className="osp-search">
+            <i className="bi bi-search" aria-hidden="true" />
+            <span className="tcc-sr">Search reports</span>
+            <input
+              type="search"
+              value={filters.q}
+              onChange={(e) => setF({ q: e.target.value })}
+              placeholder="Search titles, questions, tickers, authors"
+            />
+          </label>
+          <div className="osp-filtermenus">
+            <TextSelect
+              label="Status"
+              value={filters.status}
+              onChange={(v) => setF({ status: v })}
+              options={REPORT_STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
+            />
+            <TextSelect
+              label="Kind"
+              value={filters.kind}
+              onChange={(v) => setF({ kind: v })}
+              options={REPORT_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))}
+            />
+            <TextSelect
+              label="Visible to"
+              value={filters.visibility}
+              onChange={(v) => setF({ visibility: v })}
+              options={REPORT_VISIBILITY.map((v) => ({ value: v, label: VISIBILITY_LABEL[v] }))}
+            />
+            <TextSelect
+              label="Ticker"
+              value={filters.ticker}
+              onChange={(v) => setF({ ticker: v })}
+              options={[...new Set([...tickers, ...(filters.ticker ? [filters.ticker] : [])])].map(
+                (t) => ({ value: t, label: t }),
+              )}
+            />
+            <TextToggle pressed={filters.mine} onClick={() => setF({ mine: !filters.mine })}>
+              Mine
+            </TextToggle>
+            {filtered ? (
+              <button
+                type="button"
+                className="tcc-textbtn tcc-textbtn--accent"
+                onClick={() =>
+                  setFilters({
+                    q: '',
+                    status: '',
+                    kind: '',
+                    visibility: '',
+                    ticker: '',
+                    mine: false,
+                  })
+                }
+              >
+                Clear filters
+              </button>
+            ) : null}
+          </div>
+        </div>
+        {archLoading ? (
+          <TableSkeleton rows={6} />
+        ) : archFailed ? (
+          <SectionError message="Could not load reports." onRetry={data.retry.reports} />
+        ) : !rows.length && !filtered ? (
+          <Empty action="Start research" onAction={() => onTab('research')}>
+            No reports yet. Run research and choose Save to your fund.
+          </Empty>
+        ) : !archive.length ? (
+          <Empty
+            action="Clear filters"
+            onAction={() =>
+              setFilters({ q: '', status: '', kind: '', visibility: '', ticker: '', mine: false })
+            }
+          >
+            No reports match these filters.
+          </Empty>
+        ) : (
+          <>
+            <Rows rows={firstReports} router={router} columns={archiveCols} />
+            {moreReports}
+            {archive.length >= 200 ? (
+              <p className="osp-hint">
+                Showing the newest 200 matches. Narrow the filters to reach older reports.
+              </p>
+            ) : null}
+          </>
+        )}
+      </Section>
     </div>
   );
 }

@@ -24,6 +24,7 @@
  *     sandbox below it reads as a warning, never as blocked.
  *   - No figure is invented: missing values read N/A.
  */
+import { money, percent, signedPercent } from './format/financial.js';
 import {
   RULE_META,
   evaluateProposal,
@@ -41,28 +42,11 @@ const DAY = 86400000;
 
 const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
-export function fmtUSD(v) {
-  const n = num(v);
-  if (n == null) return NA;
-  const s = Math.abs(n).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${n < 0 ? '-' : ''}$${s}`;
-}
+export const fmtUSD = (v) => money(v);
 
-export function fmtPct(v, digits = 1) {
-  const n = num(v);
-  return n == null ? NA : `${n.toFixed(digits)}%`;
-}
+export const fmtPct = (v, digits = 1) => percent(v, digits);
 
-export function fmtSignedPct(v, digits = 2) {
-  const n = num(v);
-  if (n == null) return NA;
-  const fixed = n.toFixed(digits);
-  if (Number(fixed) === 0) return `${(0).toFixed(digits)}%`;
-  return `${n > 0 ? '+' : ''}${fixed}%`;
-}
+export const fmtSignedPct = (v, digits = 2) => signedPercent(v, digits);
 
 export const toneOf = (v) => {
   const n = num(v);

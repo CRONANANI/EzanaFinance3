@@ -1,5 +1,6 @@
 'use client';
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Badge, Input } from '@/components/ds';
@@ -69,32 +70,29 @@ function StatStrip({ entries, todayIso }) {
     .sort((a, b) => a.next.date.localeCompare(b.next.date))[0];
 
   return (
-    <div className="pcc-stats" role="list">
-      <div className="pcc-stat" role="listitem">
-        <span className="pcc-stat-label">Tracked</span>
-        <span className="pcc-stat-value">{comps.length}</span>
-        <span className="pcc-stat-sub">competitions{awards ? `, plus ${awards} award` : ''}</span>
-      </div>
-      <div className="pcc-stat" role="listitem">
-        <span className="pcc-stat-label">In season now</span>
-        <span className="pcc-stat-value">{inSeason}</span>
-        <span className="pcc-stat-sub">with live published dates</span>
-      </div>
-      <div className="pcc-stat" role="listitem">
-        <span className="pcc-stat-label">Next deadline</span>
-        <span className="pcc-stat-value pcc-stat-value--date">
-          {nextUp ? fmtDate(nextUp.next.date) : 'None'}
-        </span>
-        <span className="pcc-stat-sub">
-          {nextUp ? `${nextUp.e.shortName}: ${nextUp.next.label}` : 'No published dates ahead'}
-        </span>
-      </div>
-      <div className="pcc-stat" role="listitem">
-        <span className="pcc-stat-label">Virtual finals</span>
-        <span className="pcc-stat-value">{virtual}</span>
-        <span className="pcc-stat-sub">no travel required</span>
-      </div>
-    </div>
+    <SummaryMetrics label="Circuit figures" variant="analytical">
+      <SummaryMetric
+        label="Tracked"
+        context={`competitions${awards ? `, plus ${awards} award` : ''}`}
+      >
+        {comps.length}
+      </SummaryMetric>
+      <SummaryMetric label="In season now" context="with live published dates">
+        {inSeason}
+      </SummaryMetric>
+      <SummaryMetric
+        label="Next deadline"
+        words={!nextUp}
+        context={
+          nextUp ? `${nextUp.e.shortName}: ${nextUp.next.label}` : 'No published dates ahead'
+        }
+      >
+        {nextUp ? fmtDate(nextUp.next.date) : 'None'}
+      </SummaryMetric>
+      <SummaryMetric label="Virtual finals" context="no travel required">
+        {virtual}
+      </SummaryMetric>
+    </SummaryMetrics>
   );
 }
 

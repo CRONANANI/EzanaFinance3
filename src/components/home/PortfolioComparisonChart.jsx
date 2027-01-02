@@ -129,6 +129,10 @@ function MeasureCard({ result, formatTick, settled }) {
   );
 }
 
+/* An empty chart is one line of text, so it is not as tall as a drawn one. */
+const BARE_HEIGHT = 96;
+const QUIET_MS = 800;
+
 /**
  * props
  *   data        rows: { at, [seriesKey]: percent from the range anchor }
@@ -144,7 +148,8 @@ function MeasureCard({ result, formatTick, settled }) {
  *   disabledRanges      ranges longer than the history
  *   showChip            the change chip above the plot (default true)
  *   summary             one sentence for screen readers
- *   emptyText           shown when there is nothing to draw
+ *   emptyText           shown when there is nothing to draw. With nothing drawn since the page opened the
+ *                       chart gives its height back; after that it keeps it, so changing the range moves nothing
  *   showRanges          false when the page draws the period selector in its own header
  *   showCustom          offer a custom date range (default true)
  *   formatDate          (at) => string for the tooltip and readout, when it differs from the axis
@@ -191,6 +196,21 @@ export function PortfolioComparisonChart({
     );
     return series.length ? [series[leadIdx], ...series.filter((_, i) => i !== leadIdx)] : [];
   }, [series]);
+
+  const draws = !loading && data.length > 1 && ordered.length > 0;
+  const [bare, setBare] = useState(false);
+  const drew = useRef(false);
+  if (draws) drew.current = true;
+  useEffect(() => {
+    if (draws || loading || drew.current) {
+      setBare(false);
+      return undefined;
+    }
+    /* A first request can start a moment after the first paint, so the room is given back once it is quiet. */
+    const timer = setTimeout(() => setBare(true), QUIET_MS);
+    return () => clearTimeout(timer);
+  }, [draws, loading]);
+  const roomFor = bare ? Math.min(height, BARE_HEIGHT) : height;
   const lead = ordered[0] ?? null;
 
   /* A window belongs to the data it was drawn on. */
@@ -317,7 +337,7 @@ export function PortfolioComparisonChart({
       ) : null}
 
       {summary ? <p className="bs-cmp-sr">{summary}</p> : null}
-      <div className="bs-cmp-body" style={{ height }}>
+      <div className="bs-cmp-body" style={{ height: roomFor }}>
         {loading ? (
           <div className="bs-cmp-state">Loading chart…</div>
         ) : data.length > 1 && ordered.length ? (

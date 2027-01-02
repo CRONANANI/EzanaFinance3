@@ -16,6 +16,7 @@
  *   weight         position market value / total value
  */
 
+import { money, percent, signedMoney, signedPercent } from '../format/financial.js';
 import { tradeImpacts } from './mock-thesis.js';
 
 const LOCALE = 'en-US';
@@ -28,21 +29,13 @@ export const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 /* ------------------------------------------------------------------ */
 
 /** $12,438.20 */
-export const fmtUSD = (v) =>
-  isNum(v)
-    ? `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString(LOCALE, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`
-    : 'N/A';
+export const fmtUSD = (v) => money(v);
 
 /** +$240.18 / -$120.40 */
-export const fmtSignedUSD = (v) =>
-  isNum(v) ? `${v > 0 ? '+' : v < 0 ? '-' : ''}${fmtUSD(Math.abs(v))}` : 'N/A';
+export const fmtSignedUSD = (v) => signedMoney(v);
 
 /** +1.97% / -0.92% (value in percent units, 2 decimals) */
-export const fmtSignedPct = (v) =>
-  isNum(v) ? `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v).toFixed(2)}%` : 'N/A';
+export const fmtSignedPct = (v) => signedPercent(v, 2);
 
 /** $1.971M / $845.2K, for the chart headline and axis only. */
 export function fmtCompactUSD(v) {
@@ -133,7 +126,7 @@ export function fmtShortDayET(v) {
 }
 
 /** "12.4%" (unsigned percent, one decimal: weights and shares of a total). */
-export const fmtPct = (v, dp = 1) => (isNum(v) ? `${v.toFixed(dp)}%` : 'N/A');
+export const fmtPct = (v, digits = 1) => percent(v, digits);
 
 /** "just now", "2s ago", "5m ago", "3h ago" */
 export function relativeTime(ms, now = Date.now()) {

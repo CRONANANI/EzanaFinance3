@@ -195,57 +195,6 @@
   color: var(--text-secondary);
 }
 
-.cmk-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  row-gap: 12px;
-  padding: 10px 0;
-  border-top: 1px solid var(--ez-rule-subtle);
-  border-bottom: 1px solid var(--ez-rule-subtle);
-}
-.cmk-kpi {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 0 24px;
-}
-.cmk-kpi:first-child {
-  padding-left: 0;
-}
-.cmk-kpi + .cmk-kpi {
-  border-left: 1px solid var(--ez-rule-subtle);
-}
-.cmk-kpi__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  font-size: 15px;
-  color: var(--emerald-text);
-}
-.cmk-kpi__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.cmk-kpi__label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-.cmk-kpi__value {
-  font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--text-primary);
-}
-
 /* ── The council band (bottom of the left column) ─────────────────────── */
 .cmk-band {
   display: flex;
@@ -609,17 +558,6 @@
   }
 }
 @media (max-width: 640px) {
-  .cmk-strip {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .cmk-kpi,
-  .cmk-kpi:first-child {
-    padding: 0;
-  }
-  .cmk-kpi + .cmk-kpi {
-    border-left: 0;
-  }
   .cmk-head__title h2,
   .cmk-band__head h2 {
     font-size: 20px;

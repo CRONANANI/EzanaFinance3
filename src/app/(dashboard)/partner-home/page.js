@@ -1,5 +1,6 @@
 'use client';
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { usePartner } from '@/contexts/PartnerContext';
@@ -105,20 +106,22 @@ export default function PartnerHomePage() {
           <h1 className="ptr-hero-title">
             {getGreeting()}, {displayName}
           </h1>
-          <div className="ptr-hero-stats">
-            <div className="ptr-hero-stat">
-              <span className="ptr-hero-stat-value">
-                {payoutsLoading || lifetimeCents == null ? '-' : fmtUsdCents(lifetimeCents)}
-              </span>
-              <span className="ptr-hero-stat-label">Lifetime paid</span>
-            </div>
-            <div className="ptr-hero-stat">
-              <span className="ptr-hero-stat-value">
-                {payoutsLoading || pendingCents == null ? '-' : fmtUsdCents(pendingCents)}
-              </span>
-              <span className="ptr-hero-stat-label">Pending payout</span>
-            </div>
-          </div>
+          <SummaryMetrics label="Payouts" variant="analytical">
+            <SummaryMetric
+              label="Lifetime paid"
+              loading={payoutsLoading}
+              na={lifetimeCents == null}
+            >
+              {lifetimeCents == null ? 'N/A' : fmtUsdCents(lifetimeCents)}
+            </SummaryMetric>
+            <SummaryMetric
+              label="Pending payout"
+              loading={payoutsLoading}
+              na={pendingCents == null}
+            >
+              {pendingCents == null ? 'N/A' : fmtUsdCents(pendingCents)}
+            </SummaryMetric>
+          </SummaryMetrics>
         </div>
 
         <div className="ptr-hero-right">

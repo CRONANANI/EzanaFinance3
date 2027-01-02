@@ -35,38 +35,6 @@
   margin: 0;
 }
 
-/* ── Stat KPIs ── */
-.re-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-}
-
-.re-kpi {
-  background: rgba(212, 175, 55, 0.02);
-  border-radius: var(--radius-lg);
-  padding: 0.5rem 0.75rem;
-  text-align: center;
-}
-
-.re-kpi-value {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--type-value-sm-size);
-  font-weight: var(--type-value-sm-weight);
-  color: var(--gold-champagne);
-  line-height: 1.2;
-}
-
-.re-kpi-label {
-  font-size: var(--type-label-size);
-  color: #8b949e;
-  text-transform: uppercase;
-  letter-spacing: var(--type-label-tracking);
-  margin-top: 0.1rem;
-}
-
 /* ── Filters ── */
 .re-filters {
   display: flex;
@@ -297,10 +265,6 @@ body.light-mode .re-hero-title {
 body.light-mode .re-card-name {
   color: #1e293b;
 }
-body.light-mode .re-kpi {
-  background: rgba(212, 175, 55, 0.03);
-  border-color: #e5e7eb;
-}
 body.light-mode .re-filter-pill {
   border-color: #e5e7eb;
   color: #6b7280;
@@ -317,9 +281,6 @@ body.light-mode .re-filter-pill.active {
 
 /* ── Responsive ── */
 @media (max-width: 768px) {
-  .re-kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .re-listings {
     grid-template-columns: 1fr;
   }

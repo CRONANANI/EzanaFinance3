@@ -295,7 +295,7 @@ export default function StrategyDetailPage() {
               <span className="ftq-bt-value">{detail.backtest.benchmark}</span>
             </div>
             <div className="ftq-bt-row">
-              <span className="ftq-bt-label">Alpha</span>
+              <span className="ftq-bt-label">Excess return</span>
               <span className="ftq-bt-value positive">{detail.backtest.alpha}</span>
             </div>
           </div>
