@@ -2,6 +2,7 @@ import { SkeletonRegion } from '@/components/ds';
 import '@/components/org/command-center/command-center.css';
 import '@/components/org/pitches/pitch-pipeline.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading state for the Pitch Pipeline, in the page's final layout:
@@ -19,16 +20,7 @@ export default function PitchesLoading() {
       label="Loading the pitch pipeline"
       className="dashboard-page-inset ez-canvas tcc-page opp-page"
     >
-      <div className="tcc-top">
-        <div className="ds-smetrics">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="ds-smetric">
-              {bar(72, 10)}
-              {bar(48, 16)}
-            </div>
-          ))}
-        </div>
-      </div>
+      <OrgPageTopSkeleton page="pitches" count={4} />
       <div className="opp-stages">{bar('70%', 14)}</div>
       <div className="opp-body">
         <div className="opp-main">

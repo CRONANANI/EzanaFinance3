@@ -2,6 +2,7 @@ import { SkeletonRegion } from '@/components/ds';
 import '@/components/org/command-center/command-center.css';
 import '@/components/org/sonar/sonar-research.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading state for Sonar Research, in the page's final layout: the
@@ -18,16 +19,7 @@ export default function SonarResearchLoading() {
       label="Loading Sonar Research"
       className="dashboard-page-inset ez-canvas tcc-page osp-page"
     >
-      <div className="tcc-top">
-        <div className="ds-smetrics">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="ds-smetric">
-              {bar(72, 10)}
-              {bar(48, 16)}
-            </div>
-          ))}
-        </div>
-      </div>
+      <OrgPageTopSkeleton page="sonar" count={5} />
       <div className="osp-tabs">{bar(220, 14)}</div>
       <div className="osp-body">
         <div className="osp-main">

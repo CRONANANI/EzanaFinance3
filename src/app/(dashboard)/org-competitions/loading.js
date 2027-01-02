@@ -2,6 +2,7 @@ import { SkeletonRegion } from '@/components/ds';
 import '@/components/org/command-center/command-center.css';
 import '@/components/org/competitions/landing/landing.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading state for Competitions, in the landing screen's final
@@ -27,18 +28,7 @@ export default function CompetitionsLoading() {
       label="Loading competitions"
       className="dashboard-page-inset ez-canvas tcc-page ocp-page"
     >
-      <div className="tcc-top">
-        <div className="ds-smetrics">
-          <div className="ds-smetrics">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="ds-smetric">
-                {bar(64, 10)}
-                {bar(56, 16)}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <OrgPageTopSkeleton page="competitions" count={5} />
       <div className="ocp-tabs">
         {bar(132, 14)}
         {bar(112, 14)}

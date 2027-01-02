@@ -186,8 +186,8 @@
 .ocm-cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px minmax(0, 400px);
-  column-gap: 31.5px; /* 64px between the columns, the rule centred */
-  padding-top: 24px;
+  column-gap: 24px;
+  padding-top: 20px;
 }
 .ocm-main,
 .ocm-side {

@@ -48,7 +48,7 @@
 .otd-stack {
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 32px;
   min-width: 0;
 }
 .otd-scope {
@@ -112,21 +112,16 @@
 }
 
 /* ── Row 1 ───────────────────────────────────────────────────────────────── */
-.otd-top {
-  border-bottom: 0;
-  padding-bottom: 14px;
+.otd-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 .otd-kpi__sub {
   font-size: 13px;
   font-weight: 500;
-}
-.otd-note {
-  margin: 0;
-  padding: 0 0 20px;
-  border-bottom: 1px solid var(--ez-rule);
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--text-muted);
 }
 .otd-toast {
   padding: 12px 0 0;
@@ -140,15 +135,12 @@
 }
 
 /* ── Rows ────────────────────────────────────────────────────────────────── */
-.otd-row--even {
-  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
-}
 
 /* ── Fund book ───────────────────────────────────────────────────────────── */
 .otd-fund__top {
   display: grid;
-  grid-template-columns: 196px minmax(0, 1fr);
-  column-gap: 40px;
+  grid-template-columns: 236px minmax(0, 1fr);
+  column-gap: 32px;
   align-items: start;
 }
 .otd-fund__alloc,
@@ -202,10 +194,10 @@
 }
 .otd-donut__legend li {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto;
+  grid-template-columns: 8px minmax(0, 1fr) auto 48px;
   column-gap: 8px;
   align-items: center;
-  padding: 5px 0;
+  padding: 3px 0;
   font-size: 12px;
   color: var(--text-secondary);
 }
@@ -215,14 +207,12 @@
   text-overflow: ellipsis;
 }
 .otd-donut__value {
-  grid-column: 2;
   font-size: 11px;
   color: var(--text-muted);
 }
 .otd-donut__pct {
-  grid-row: 1;
-  grid-column: 3;
   color: var(--text-primary);
+  text-align: right;
 }
 
 /* ── Tables ──────────────────────────────────────────────────────────────── */
@@ -393,7 +383,7 @@
 }
 .otd-flag {
   display: grid;
-  grid-template-columns: 46px 72px 96px 84px minmax(0, 1fr) 72px;
+  grid-template-columns: 46px 72px 92px 76px minmax(0, 1fr) 84px;
   column-gap: 12px;
   row-gap: 3px;
   align-items: baseline;
@@ -757,10 +747,19 @@ button.otd-flag:hover .otd-flag__who {
 }
 
 /* ── Narrow layouts, by the width of the page column ─────────────────────── */
-@container tcc (max-width: 940px) {
-  .otd-row--even {
+/* Beside the full sidebar on a small laptop, neither half of the first rows would be readable. */
+@container tcc (max-width: 1040px) {
+  .otd-page .tcc-row--60 {
     display: block;
   }
+  .otd-page .tcc-row--60 > .tcc-vrule {
+    display: block;
+    width: auto;
+    height: 1px;
+    margin: 20px 0;
+  }
+}
+@container tcc (max-width: 940px) {
   .otd-queue--page .otd-queue__body {
     display: block;
   }
@@ -772,11 +771,6 @@ button.otd-flag:hover .otd-flag__who {
 }
 /* The desk's figures are full dollar amounts, so its strip drops to two
    columns earlier than the Command Center's. */
-@container tcc (max-width: 900px) {
-  .otd-page .tcc-kpis {
-    flex: 1 1 100%;
-  }
-}
 @container tcc (max-width: 620px) {
   .otd-fund__top {
     display: block;

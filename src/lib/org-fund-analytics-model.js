@@ -189,11 +189,11 @@ export function headlineOf(data) {
 export function coverageNote(headline, period) {
   if (!headline || headline.source === 'none') return null;
   if (headline.source === 'book') {
-    return 'No daily fund records yet. Return, benchmark and alpha are for the current holdings since they were bought.';
+    return 'No daily fund records yet. Return, benchmark and excess return are for the current holdings since they were bought.';
   }
   const range = `${fmtDate(headline.start)} to ${fmtDate(headline.end)}`;
   if (headline.rebased) {
-    return `Return, benchmark and alpha are the change from ${range}, in points. Fund value is the latest daily record.`;
+    return `Return, benchmark and excess return are the change from ${range}, in points. Fund value is the latest daily record.`;
   }
   if (period !== 'inception') {
     return `The fund's daily records start on ${fmtDate(headline.start)}, so ${periodLabel(period).toLowerCase()} covers the full history: ${range}. Fund value is the latest daily record.`;

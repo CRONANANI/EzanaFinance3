@@ -49,6 +49,19 @@ node scripts/check-ds-hex.mjs <path>     # any migrated dir/file
 - [ ] Each recurring problem was fixed in the shared piece, and three other pages were looked at.
 - [ ] Typography: text in `--font-sans` (Plus Jakarta Sans); icons are Bootstrap Icons.
 
+## 3b. Council pages (design system, section 18)
+
+Run `npm run test:org-workspace`, then look at the page with the sidebar expanded, compact and hidden, and with
+the figures shown and folded, at 1440, 1280, 768 and 390px:
+
+- [ ] Figures are `OrgPageTop` + `OrgKpi`, in one row. Folded, the first section starts right under the toolbar.
+- [ ] A breach or a warning is still on screen when the figures are folded.
+- [ ] Nothing is cut off without a way to read it in full. Only tables and the figure row scroll sideways.
+- [ ] Released width is used: layouts answer to `@container tcc`, not to `@media` widths.
+- [ ] Every gap has a reason. Look for fixed heights, doubled padding, a control alone on its row, a short section
+      stretched to its neighbour. Remove the cause, not the symptom.
+- [ ] Currency, %, pp and counts are told apart. Excess return is not called alpha.
+
 ## 4. Light / dark legibility
 
 - [ ] Toggle `body.light-mode` and re-check every changed surface for contrast.

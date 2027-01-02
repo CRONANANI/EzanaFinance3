@@ -1,6 +1,7 @@
 import { SkeletonRegion } from '@/components/ds';
 import '@/components/org/command-center/command-center.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading state for the Command Center, in the page's final layout:
@@ -35,18 +36,7 @@ export default function OrgTeamHubLoading() {
       label="Loading Command Center"
       className="dashboard-page-inset ez-canvas tcc-page"
     >
-      <div className="tcc-top">
-        <div className="ds-smetrics">
-          <div className="ds-smetrics">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="ds-smetric">
-                {bar(72, 10)}
-                {bar(88, 16)}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <OrgPageTopSkeleton page="command-center" count={8} />
       <div className="tcc-row tcc-row--wide">
         <div className="tcc-section">
           <div className="tcc-head">{bar(180, 18)}</div>

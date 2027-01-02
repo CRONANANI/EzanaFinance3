@@ -54,6 +54,7 @@ import '@/components/org/command-center/command-center.css';
 import './research-library.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 function Notice({ children }) {
   return (
@@ -315,75 +316,76 @@ export function ResearchLibraryPage({ initialData = null, sampleViewer = false, 
       </VisuallyHidden>
 
       {/* Row 1: the five figures and the page actions */}
-      <div className="tcc-top orl-top">
-        <div className="tcc-kpis" aria-busy={loading || undefined}>
-          <div className="ds-smetrics" role="list" aria-label="Library figures">
-            <Kpi
-              icon="bi-journal-check"
-              label="Published"
-              loading={loading}
-              tone={failed ? 'na' : undefined}
-              title="Published documents you can read"
-            >
-              {num(sum.published)}
-            </Kpi>
-            <Kpi
-              icon="bi-hourglass-split"
-              label="Under review"
-              loading={loading}
-              tone={failed ? 'na' : sum.underReview > 0 ? 'warn' : undefined}
-              title="Documents submitted for review"
-            >
-              {num(sum.underReview)}
-            </Kpi>
-            <Kpi
-              icon="bi-pencil-square"
-              label="My drafts"
-              loading={loading}
-              tone={failed ? 'na' : undefined}
-              title="Your own drafts"
-            >
-              {num(sum.myDrafts)}
-            </Kpi>
-            <Kpi
-              icon="bi-exclamation-octagon"
-              label="Open review blocks"
-              loading={loading}
-              tone={failed ? 'na' : sum.openBlocks > 0 ? 'warn' : undefined}
-              title="Unresolved publish-blocking comments on drafts and documents under review"
-            >
-              {num(sum.openBlocks)}
-            </Kpi>
-            <Kpi
-              icon="bi-clock-history"
-              label="Stale tickers"
-              loading={lineage.status === 'loading'}
-              tone={staleCount == null ? 'na' : staleCount > 0 ? 'warn' : undefined}
-              title="Covered tickers with no document in 90 days"
-            >
-              {staleCount == null ? NA : String(staleCount)}
-            </Kpi>
-          </div>
-        </div>
-
-        <div className="tcc-actions orl-actions">
-          {(sampleActive || data.sampleAvailable) && (
-            <div className="tcc-actions__context">
-              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
-              {data.sampleAvailable && (
-                <button type="button" className="tcc-textbtn" onClick={toggleSample}>
-                  {sampleActive ? 'Show council data' : 'Show sample content'}
-                </button>
-              )}
-            </div>
-          )}
-          <ExportMenu notes={notes} disabled={loading || failed || notes.length === 0} />
-          <button type="button" className="tcc-btn" onClick={newNote}>
-            <i className="bi bi-plus-lg" aria-hidden="true" />
-            New note
-          </button>
-        </div>
-      </div>
+      <OrgPageTop
+        page="research-library"
+        label="Library figures"
+        busy={loading}
+        actions={
+          <>
+            {(sampleActive || data.sampleAvailable) && (
+              <div className="tcc-actions__context">
+                {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
+                {data.sampleAvailable && (
+                  <button type="button" className="tcc-textbtn" onClick={toggleSample}>
+                    {sampleActive ? 'Show council data' : 'Show sample content'}
+                  </button>
+                )}
+              </div>
+            )}
+            <ExportMenu notes={notes} disabled={loading || failed || notes.length === 0} />
+            <button type="button" className="tcc-btn" onClick={newNote}>
+              <i className="bi bi-plus-lg" aria-hidden="true" />
+              New note
+            </button>
+          </>
+        }
+      >
+        <Kpi
+          icon="bi-journal-check"
+          label="Published"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+          title="Published documents you can read"
+        >
+          {num(sum.published)}
+        </Kpi>
+        <Kpi
+          icon="bi-hourglass-split"
+          label="Under review"
+          loading={loading}
+          tone={failed ? 'na' : sum.underReview > 0 ? 'warn' : undefined}
+          title="Documents submitted for review"
+        >
+          {num(sum.underReview)}
+        </Kpi>
+        <Kpi
+          icon="bi-pencil-square"
+          label="My drafts"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+          title="Your own drafts"
+        >
+          {num(sum.myDrafts)}
+        </Kpi>
+        <Kpi
+          icon="bi-exclamation-octagon"
+          label="Open review blocks"
+          loading={loading}
+          tone={failed ? 'na' : sum.openBlocks > 0 ? 'warn' : undefined}
+          title="Unresolved publish-blocking comments on drafts and documents under review"
+        >
+          {num(sum.openBlocks)}
+        </Kpi>
+        <Kpi
+          icon="bi-clock-history"
+          label="Stale tickers"
+          loading={lineage.status === 'loading'}
+          tone={staleCount == null ? 'na' : staleCount > 0 ? 'warn' : undefined}
+          title="Covered tickers with no document in 90 days"
+        >
+          {staleCount == null ? NA : String(staleCount)}
+        </Kpi>
+      </OrgPageTop>
 
       <ActionMessage msg={notice} onDismiss={() => setNotice(null)} />
 

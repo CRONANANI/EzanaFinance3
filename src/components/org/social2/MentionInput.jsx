@@ -28,9 +28,7 @@ export function MentionInput({
   const matches = useMemo(() => {
     if (query == null) return [];
     const q = query.toLowerCase();
-    return members
-      .filter((m) => (m.display_name || '').toLowerCase().includes(q))
-      .slice(0, 6);
+    return members.filter((m) => (m.display_name || '').toLowerCase().includes(q)).slice(0, 6);
   }, [query, members]);
 
   // Recompute which members are mentioned in the current text (full name match).

@@ -5,6 +5,7 @@ import { Button, Checkbox, Input, Modal } from '@/components/ds';
 import { NA, fmtPct, roleLabel } from '@/lib/org-cohorts-model';
 import { EmptyLine, Kpi, SampleNote, SectionError, TableSkeleton, TextMenu } from './parts';
 import { ErrorLine } from './CohortDialogs';
+import { OrgKpiStrip } from '@/components/org/shared/OrgPageTop';
 
 function AddTaskDialog({ cohort, request, sample, onClose, onDone }) {
   const [title, setTitle] = useState('');
@@ -212,33 +213,31 @@ export function OnboardingTab({
           </div>
         </div>
 
-        <div className="coh-kpis" aria-busy={loading || undefined}>
-          <div className="ds-smetrics" role="list" aria-label="Onboarding figures">
-            <Kpi icon="bi-person-plus" label="Enrolled" loading={loading} na={failed}>
-              {failed ? NA : (s.enrolled ?? 0)}
-            </Kpi>
-            <Kpi
-              icon="bi-percent"
-              label="Average completion"
-              loading={loading}
-              na={failed || s.avg_completion_pct == null}
-            >
-              {failed ? NA : fmtPct(s.avg_completion_pct)}
-            </Kpi>
-            <Kpi icon="bi-check2-all" label="Fully onboarded" loading={loading} na={failed}>
-              {failed ? NA : (s.fully_onboarded ?? 0)}
-            </Kpi>
-            <Kpi
-              icon="bi-exclamation-triangle"
-              label="Blocked from first pitch"
-              loading={loading}
-              na={failed}
-              warn={!failed && s.blocked > 0}
-            >
-              {failed ? NA : (s.blocked ?? 0)}
-            </Kpi>
-          </div>
-        </div>
+        <OrgKpiStrip page="cohorts" label="Onboarding figures" busy={loading}>
+          <Kpi icon="bi-person-plus" label="Enrolled" loading={loading} na={failed}>
+            {failed ? NA : (s.enrolled ?? 0)}
+          </Kpi>
+          <Kpi
+            icon="bi-percent"
+            label="Average completion"
+            loading={loading}
+            na={failed || s.avg_completion_pct == null}
+          >
+            {failed ? NA : fmtPct(s.avg_completion_pct)}
+          </Kpi>
+          <Kpi icon="bi-check2-all" label="Fully onboarded" loading={loading} na={failed}>
+            {failed ? NA : (s.fully_onboarded ?? 0)}
+          </Kpi>
+          <Kpi
+            icon="bi-exclamation-triangle"
+            label="Blocked from first pitch"
+            loading={loading}
+            na={failed}
+            warn={!failed && s.blocked > 0}
+          >
+            {failed ? NA : (s.blocked ?? 0)}
+          </Kpi>
+        </OrgKpiStrip>
         {d?.gateEnabled && s.blocked > 0 && (
           <p className="coh-body coh-tone--warn">
             <i className="bi bi-exclamation-triangle" aria-hidden="true" /> {s.blocked}{' '}
@@ -353,6 +352,7 @@ export function OnboardingTab({
                           <td>
                             <button
                               type="button"
+                              data-native-button
                               className="coh-rowbtn coh-strong"
                               onClick={() => setPicked(m.id)}
                             >

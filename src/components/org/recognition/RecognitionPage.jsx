@@ -47,6 +47,7 @@ import '@/components/org/command-center/command-center.css';
 import './recognition.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 const FEED_STEP = 5;
 const RANK_STEP = 10;
@@ -242,6 +243,7 @@ function Rankings({
                     <td className="orc-ellipsis">
                       <button
                         type="button"
+                        data-native-button
                         className="orc-namebtn"
                         aria-current={on ? 'true' : undefined}
                         onClick={() => onOpen(r.member_id)}
@@ -354,6 +356,7 @@ function HonourRoll({ status, recognitions, members, teams, onOpen, onRetry }) {
                   {r.member_id ? (
                     <button
                       type="button"
+                      data-native-button
                       className="orc-namebtn"
                       onClick={() => onOpen(r.member_id)}
                     >
@@ -574,105 +577,109 @@ export function RecognitionPage({
       </VisuallyHidden>
 
       {/* Row 1: the figures and the page actions */}
-      <div className="tcc-top orc-top">
-        <div className="tcc-kpis">
-          <div className="ds-smetrics" role="list" aria-label="Recognition figures">
-            <Kpi
-              icon="bi-award"
-              label="Awards (7D)"
-              loading={recLoading}
-              tone={baseFailed ? 'na' : undefined}
-              title="Badges and awards given in the last 7 days"
-            >
-              {baseFailed ? NA : metrics.awards7d}
-            </Kpi>
-            <Kpi
-              icon="bi-people"
-              label="Rated members"
-              loading={summaryLoading}
-              tone={summaryFailed ? 'na' : undefined}
-              title="Members with at least one scored pitch, of the members who can be rated (faculty advisors are not rated)"
-            >
-              {summaryFailed || metrics.rated == null ? NA : `${metrics.rated}/${metrics.ratable}`}
-            </Kpi>
-            <Kpi
-              icon="bi-graph-up-arrow"
-              label="Top mover (30D)"
-              loading={summaryLoading}
-              tone={metrics.topMover ? (metrics.topMover.delta > 0 ? 'pos' : 'neg') : 'na'}
-              title={
-                metrics.dated
-                  ? 'The largest signed change in rating over the last 30 days'
-                  : 'Available after the next recompute dates every rating change'
-              }
-            >
-              {metrics.topMover ? (
-                <>
-                  {signed(metrics.topMover.delta)}
-                  <button
-                    type="button"
-                    className="orc-kpiname"
-                    onClick={() => open(metrics.topMover.member_id)}
-                  >
-                    {stripDemoLabel(metrics.topMover.name)}
-                  </button>
-                </>
-              ) : (
-                NA
-              )}
-            </Kpi>
-            <Kpi
-              icon="bi-arrow-repeat"
-              label="Last recompute"
-              loading={summaryLoading}
-              tone={metrics.lastRecompute ? undefined : 'na'}
-              title="When ratings were last recomputed"
-            >
-              {metrics.lastRecompute ? fmtDate(metrics.lastRecompute) : NA}
-            </Kpi>
-            <Kpi
-              icon="bi-stars"
-              label="Auto-awards (term)"
-              loading={recLoading}
-              tone={baseFailed ? 'na' : undefined}
-              title={`Badges given by auto-award in ${metrics.term.label}`}
-            >
-              {baseFailed ? NA : metrics.autoTerm}
-            </Kpi>
-          </div>
-        </div>
-
-        <div className="tcc-actions">
-          {(data.sampleActive || data.sampleAvailable) && (
-            <div className="tcc-actions__context">
-              {data.sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
-              <button type="button" className="tcc-textbtn" onClick={data.toggleSample}>
-                {data.sampleActive ? 'Show council data' : 'Show sample content'}
-              </button>
-            </div>
-          )}
-          {canAward && (
+      <OrgPageTop
+        page="recognition"
+        label="Recognition figures"
+        actions={
+          <>
+            {(data.sampleActive || data.sampleAvailable) && (
+              <div className="tcc-actions__context">
+                {data.sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
+                <button type="button" className="tcc-textbtn" onClick={data.toggleSample}>
+                  {data.sampleActive ? 'Show council data' : 'Show sample content'}
+                </button>
+              </div>
+            )}
+            {canAward && (
+              <>
+                <button
+                  type="button"
+                  className="tcc-textbtn"
+                  onClick={() => setDialog('recompute')}
+                >
+                  <i className="bi bi-arrow-repeat" aria-hidden="true" />
+                  Recompute ratings
+                </button>
+                <button type="button" className="tcc-textbtn" onClick={() => setDialog('auto')}>
+                  <i className="bi bi-stars" aria-hidden="true" />
+                  Auto-award
+                </button>
+                <button type="button" className="tcc-textbtn" onClick={() => setDialog('weights')}>
+                  <i className="bi bi-sliders" aria-hidden="true" />
+                  Weights
+                </button>
+                <button type="button" className="tcc-btn" onClick={() => setDialog('award')}>
+                  <i className="bi bi-award" aria-hidden="true" />
+                  Award
+                </button>
+              </>
+            )}
+          </>
+        }
+      >
+        <Kpi
+          icon="bi-award"
+          label="Awards (7D)"
+          loading={recLoading}
+          tone={baseFailed ? 'na' : undefined}
+          title="Badges and awards given in the last 7 days"
+        >
+          {baseFailed ? NA : metrics.awards7d}
+        </Kpi>
+        <Kpi
+          icon="bi-people"
+          label="Rated members"
+          loading={summaryLoading}
+          tone={summaryFailed ? 'na' : undefined}
+          title="Members with at least one scored pitch, of the members who can be rated (faculty advisors are not rated)"
+        >
+          {summaryFailed || metrics.rated == null ? NA : `${metrics.rated}/${metrics.ratable}`}
+        </Kpi>
+        <Kpi
+          icon="bi-graph-up-arrow"
+          label="Top mover (30D)"
+          loading={summaryLoading}
+          tone={metrics.topMover ? (metrics.topMover.delta > 0 ? 'pos' : 'neg') : 'na'}
+          title={
+            metrics.dated
+              ? 'The largest signed change in rating over the last 30 days'
+              : 'Available after the next recompute dates every rating change'
+          }
+        >
+          {metrics.topMover ? (
             <>
-              <button type="button" className="tcc-textbtn" onClick={() => setDialog('recompute')}>
-                <i className="bi bi-arrow-repeat" aria-hidden="true" />
-                Recompute ratings
-              </button>
-              <button type="button" className="tcc-textbtn" onClick={() => setDialog('auto')}>
-                <i className="bi bi-stars" aria-hidden="true" />
-                Auto-award
-              </button>
-              <button type="button" className="tcc-textbtn" onClick={() => setDialog('weights')}>
-                <i className="bi bi-sliders" aria-hidden="true" />
-                Weights
-              </button>
-              <button type="button" className="tcc-btn" onClick={() => setDialog('award')}>
-                <i className="bi bi-award" aria-hidden="true" />
-                Award
+              {signed(metrics.topMover.delta)}
+              <button
+                type="button"
+                className="orc-kpiname"
+                onClick={() => open(metrics.topMover.member_id)}
+              >
+                {stripDemoLabel(metrics.topMover.name)}
               </button>
             </>
+          ) : (
+            NA
           )}
-        </div>
-      </div>
+        </Kpi>
+        <Kpi
+          icon="bi-arrow-repeat"
+          label="Last recompute"
+          loading={summaryLoading}
+          tone={metrics.lastRecompute ? undefined : 'na'}
+          title="When ratings were last recomputed"
+        >
+          {metrics.lastRecompute ? fmtDate(metrics.lastRecompute) : NA}
+        </Kpi>
+        <Kpi
+          icon="bi-stars"
+          label="Auto-awards (term)"
+          loading={recLoading}
+          tone={baseFailed ? 'na' : undefined}
+          title={`Badges given by auto-award in ${metrics.term.label}`}
+        >
+          {baseFailed ? NA : metrics.autoTerm}
+        </Kpi>
+      </OrgPageTop>
 
       {notice && (
         <p

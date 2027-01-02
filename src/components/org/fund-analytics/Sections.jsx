@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { NA, fmtDate, fmtSignedPct, toneOf } from '@/lib/org-command-center';
+import { NA, fmtDate, fmtSignedPct, fmtSignedPp, toneOf } from '@/lib/org-command-center';
 import { fmtSignedMoney } from '@/lib/org-trading-desk';
 import {
   attentionGroups,
@@ -191,11 +191,16 @@ export function SectorTable({ fund, onRetry }) {
 
 /* ── Analyst leaderboard ────────────────────────────────────────────────── */
 
+/* Ten rows stand level with the sections beside them. The rest are one press away. */
+const BOARD_LIMIT = 10;
+
 export function Leaderboard({ fund, onOpen, onRetry }) {
   const [sort, setSort] = useState({ key: 'rank', dir: 'asc' });
   const loading = fund.status === 'loading';
   const data = fund.data?.analystLeaderboard;
+  const [all, setAll] = useState(false);
   const rows = useMemo(() => sortRows(data || [], sort.key, sort.dir), [data, sort]);
+  const shown = all ? rows : rows.slice(0, BOARD_LIMIT);
   const th = { sort, onSort: setSort };
 
   return (
@@ -214,92 +219,110 @@ export function Leaderboard({ fund, onOpen, onRetry }) {
           No analysts on the roster yet.
         </Empty>
       ) : (
-        <div className="ofa-scroll">
-          <table className="ofa-table ofa-table--board">
-            <thead>
-              <tr>
-                <SortTh
-                  {...th}
-                  col="rank"
-                  label="Rank"
-                  firstDir="asc"
-                  title="Rank by contribution"
-                />
-                <SortTh {...th} col="name" label="Analyst" firstDir="asc" />
-                <SortTh {...th} col="sleeve" label="Sleeve" firstDir="asc" />
-                <SortTh {...th} col="pitches" label="Pitches" num />
-                <SortTh
-                  {...th}
-                  col="hit_rate_pct"
-                  label="Hit rate"
-                  num
-                  title="Share of pitches with a reading that beat the benchmark"
-                />
-                <SortTh
-                  {...th}
-                  col="avg_return_pct"
-                  label="Avg return"
-                  num
-                  title="Average price change since the decision, across pitches with a reading"
-                />
-                <SortTh
-                  {...th}
-                  col="avg_alpha_pct"
-                  label="Avg alpha"
-                  num
-                  title="Average return less the benchmark over the same days"
-                />
-                <SortTh
-                  {...th}
-                  col="contribution_usd"
-                  label="Contribution"
-                  num
-                  title="Gain or loss on current holdings whose approved pitch the analyst wrote"
-                />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr
-                  key={r.member_id}
-                  className={`ofa-rowbtn${r.pitches === 0 ? ' is-quiet' : ''}`}
-                  onClick={(e) => {
-                    /* The name button is the keyboard target; a click anywhere
+        <>
+          <div className="ofa-scroll">
+            <table className="ofa-table ofa-table--board">
+              <thead>
+                <tr>
+                  <SortTh
+                    {...th}
+                    col="rank"
+                    label="Rank"
+                    firstDir="asc"
+                    title="Rank by contribution"
+                  />
+                  <SortTh {...th} col="name" label="Analyst" firstDir="asc" />
+                  <SortTh {...th} col="sleeve" label="Sleeve" firstDir="asc" />
+                  <SortTh {...th} col="pitches" label="Pitches" num />
+                  <SortTh
+                    {...th}
+                    col="hit_rate_pct"
+                    label="Hit rate"
+                    num
+                    title="Share of pitches with a reading that beat the benchmark"
+                  />
+                  <SortTh
+                    {...th}
+                    col="avg_return_pct"
+                    label="Avg return"
+                    num
+                    title="Average price change since the decision, across pitches with a reading"
+                  />
+                  <SortTh
+                    {...th}
+                    col="avg_alpha_pct"
+                    label="Excess, pp"
+                    num
+                    title="Average return less the benchmark over the same days, in percentage points"
+                  />
+                  <SortTh
+                    {...th}
+                    col="contribution_usd"
+                    label="Contribution"
+                    num
+                    title="Gain or loss on current holdings whose approved pitch the analyst wrote"
+                  />
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((r) => (
+                  <tr
+                    key={r.member_id}
+                    className={`ofa-rowbtn${r.pitches === 0 ? ' is-quiet' : ''}`}
+                    onClick={(e) => {
+                      /* The name button is the keyboard target; a click anywhere
                        on the row goes through it, so focus returns to it when
                        the dialog closes. */
-                    const btn = e.currentTarget.querySelector('button');
-                    btn?.focus();
-                    onOpen(r);
-                  }}
-                >
-                  <td className="tcc-mono ofa-rank">{r.rank}</td>
-                  <td className="ofa-strong">
-                    <button
-                      type="button"
-                      className="ofa-namebtn"
-                      aria-haspopup="dialog"
-                      aria-label={`${r.name}, open scorecard`}
-                    >
-                      {r.name}
-                    </button>
-                  </td>
-                  <td className={r.sleeve ? undefined : 'tcc-na'}>{r.sleeve || 'No sleeve'}</td>
-                  <td className="ofa-num tcc-mono">{r.pitches}</td>
-                  <td className="ofa-num tcc-mono">{na(fmtPct(r.hit_rate_pct))}</td>
-                  <td className={`ofa-num tcc-mono ${toneClass(r.avg_return_pct)}`}>
-                    {fmtSignedPct(r.avg_return_pct)}
-                  </td>
-                  <td className={`ofa-num tcc-mono ${toneClass(r.avg_alpha_pct)}`}>
-                    {fmtSignedPct(r.avg_alpha_pct)}
-                  </td>
-                  <td className={`ofa-num tcc-mono ${toneClass(r.contribution_usd)}`}>
-                    {fmtSignedMoney(r.contribution_usd)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                      const btn = e.currentTarget.querySelector('button');
+                      btn?.focus();
+                      onOpen(r);
+                    }}
+                  >
+                    <td className="tcc-mono ofa-rank">{r.rank}</td>
+                    <td className="ofa-strong">
+                      <button
+                        type="button"
+                        data-native-button
+                        className="ofa-namebtn"
+                        aria-haspopup="dialog"
+                        aria-label={`${r.name}, open scorecard`}
+                      >
+                        {r.name}
+                      </button>
+                    </td>
+                    <td className={r.sleeve ? undefined : 'tcc-na'}>{r.sleeve || 'No sleeve'}</td>
+                    <td className="ofa-num tcc-mono">{r.pitches}</td>
+                    <td className="ofa-num tcc-mono">{na(fmtPct(r.hit_rate_pct))}</td>
+                    <td className={`ofa-num tcc-mono ${toneClass(r.avg_return_pct)}`}>
+                      {fmtSignedPct(r.avg_return_pct)}
+                    </td>
+                    <td className={`ofa-num tcc-mono ${toneClass(r.avg_alpha_pct)}`}>
+                      {fmtSignedPp(r.avg_alpha_pct).replace(' pp', '')}
+                    </td>
+                    <td className={`ofa-num tcc-mono ${toneClass(r.contribution_usd)}`}>
+                      {fmtSignedMoney(r.contribution_usd)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {rows.length > BOARD_LIMIT && (
+            <div className="ofa-tablefoot">
+              <span>
+                Showing <span className="tcc-mono">{shown.length}</span> of{' '}
+                <span className="tcc-mono">{rows.length}</span> analysts.
+              </span>
+              <button
+                type="button"
+                className="tcc-textbtn tcc-textbtn--accent ofa-action"
+                onClick={() => setAll((v) => !v)}
+              >
+                {all ? 'Show fewer' : 'Show all'}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </Section>
   );
@@ -556,7 +579,7 @@ export function PitchOutcomes({ fund, onRetry }) {
                   <SortTh
                     {...th}
                     col="alpha_pct"
-                    label="Alpha"
+                    label="Excess"
                     num
                     title="Return less the S&P 500 fund over the same days"
                   />
@@ -578,7 +601,7 @@ export function PitchOutcomes({ fund, onRetry }) {
                         {fmtSignedPct(r.return_pct)}
                       </td>
                       <td className={`ofa-num tcc-mono ${toneClass(r.alpha_pct)}`}>
-                        {fmtSignedPct(r.alpha_pct)}
+                        {fmtSignedPp(r.alpha_pct)}
                       </td>
                       <td>
                         <span
@@ -758,9 +781,7 @@ export function SinceLastMeeting({ fund, onRetry }) {
             {fmtSignedMoney(m.fund_value_delta)}
           </Pair>
           <Pair label="Change in return" tone={toneClass(m.return_delta_pct)}>
-            {m.return_delta_pct == null
-              ? NA
-              : `${fmtSignedPct(m.return_delta_pct).replace('%', '')} pts`}
+            {m.return_delta_pct == null ? NA : fmtSignedPp(m.return_delta_pct)}
           </Pair>
           <Pair label="Holdings added">{m.positions_added ?? NA}</Pair>
           <Pair label="Pitches decided">{m.pitches_decided ?? NA}</Pair>

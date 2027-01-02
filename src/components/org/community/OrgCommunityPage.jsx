@@ -26,7 +26,6 @@
  * Every section loads and fails on its own. No Team Hub sidebar: this is a
  * top navigation page like Learning Center.
  */
-import { SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { OrgKpi as Kpi } from '@/components/org/shared/OrgKpi';
 import { MemberAvatar } from '@/components/ds/Avatar';
 import { useEffect, useMemo, useState } from 'react';
@@ -61,6 +60,7 @@ import '@/components/org/command-center/command-center.css';
 import './org-community.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 const OrgSendToTeamModal = dynamic(
   () => import('@/components/org/OrgSendToTeamModal').then((m) => m.OrgSendToTeamModal),
@@ -192,7 +192,7 @@ function KpiStrip({ view, feed, upcoming, now }) {
   const fundNa = st('council') === 'error' || !fund;
   const ret = fund?.returnPct;
   return (
-    <SummaryMetrics label="Council figures" busy={fundLoading}>
+    <OrgPageTop page="community" label="Council figures" busy={fundLoading}>
       <Kpi label="Members" title="Active members of the council" {...members}>
         {members.value}
       </Kpi>
@@ -235,7 +235,7 @@ function KpiStrip({ view, feed, upcoming, now }) {
       <Kpi label="Positions" loading={fundLoading} na={fundNa}>
         {fundNa ? NA : fmtCount(fund.positions)}
       </Kpi>
-    </SummaryMetrics>
+    </OrgPageTop>
   );
 }
 

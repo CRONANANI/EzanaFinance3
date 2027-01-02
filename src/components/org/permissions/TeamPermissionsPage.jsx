@@ -39,6 +39,7 @@ import '@/components/org/command-center/command-center.css';
 import './team-permissions.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 const ORG_CHART_HREF = '/org-team-hub/org-chart';
 const COMPLIANCE_HREF = '/org-team-hub/compliance';
@@ -518,71 +519,73 @@ export function TeamPermissionsPage({ initialData, sampleViewer }) {
   };
 
   const top = (
-    <div className="tcc-top">
-      <div className="tcc-kpis" aria-busy={loading || undefined}>
-        <div className="ds-smetrics" role="list" aria-label="Permission figures">
-          <Kpi
-            icon="bi-people"
-            label="Members"
-            loading={loading}
-            value={failed ? null : counts?.reports}
-            title="Active members listed on this page"
-          />
-          <Kpi
-            icon="bi-check2-circle"
-            label="Active extras"
-            loading={loading}
-            value={failed ? null : counts?.extras}
-            title="Stored extras across the members on this page"
-          />
-          <Kpi
-            icon="bi-key"
-            label="Rights you can grant"
-            loading={loading}
-            value={failed || !viewer?.canGrant ? null : counts?.grantable}
-            title="Rights on this page you hold yourself"
-          />
-          <Kpi
-            icon="bi-dash-circle"
-            label="Rights you cannot grant"
-            loading={loading}
-            value={failed ? null : counts?.restricted}
-            title="Rights on this page you do not hold"
-          />
-          <Kpi
-            icon="bi-hourglass-split"
-            label="Extras to review"
-            loading={loading}
-            value={failed ? null : counts?.review}
-            tone={counts?.review > 0 ? 'tcc-warn' : ''}
-            title="Extras that do nothing, or were granted by someone else"
-          />
-        </div>
-      </div>
-      <div className="tcc-actions">
-        {(sampleActive || data.sampleAvailable) && (
-          <div className="tcc-actions__context">
-            {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
-            {data.sampleAvailable && (
-              <button
-                type="button"
-                className="tcc-textbtn"
-                onClick={() => data.setShowSample(!sampleActive)}
-              >
-                {sampleActive ? 'Show council data' : 'Show sample content'}
-              </button>
-            )}
-          </div>
-        )}
-        {!sampleActive && (
-          <button type="button" className="tcc-textbtn" onClick={data.refresh} disabled={loading}>
-            <i className="bi bi-arrow-clockwise" aria-hidden="true" />
-            Refresh
-          </button>
-        )}
-        <ArrowLink href={ORG_CHART_HREF}>Org chart</ArrowLink>
-      </div>
-    </div>
+    <OrgPageTop
+      page="permissions"
+      label="Permission figures"
+      busy={loading}
+      actions={
+        <>
+          {(sampleActive || data.sampleAvailable) && (
+            <div className="tcc-actions__context">
+              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
+              {data.sampleAvailable && (
+                <button
+                  type="button"
+                  className="tcc-textbtn"
+                  onClick={() => data.setShowSample(!sampleActive)}
+                >
+                  {sampleActive ? 'Show council data' : 'Show sample content'}
+                </button>
+              )}
+            </div>
+          )}
+          {!sampleActive && (
+            <button type="button" className="tcc-textbtn" onClick={data.refresh} disabled={loading}>
+              <i className="bi bi-arrow-clockwise" aria-hidden="true" />
+              Refresh
+            </button>
+          )}
+          <ArrowLink href={ORG_CHART_HREF}>Org chart</ArrowLink>
+        </>
+      }
+    >
+      <Kpi
+        icon="bi-people"
+        label="Members"
+        loading={loading}
+        value={failed ? null : counts?.reports}
+        title="Active members listed on this page"
+      />
+      <Kpi
+        icon="bi-check2-circle"
+        label="Active extras"
+        loading={loading}
+        value={failed ? null : counts?.extras}
+        title="Stored extras across the members on this page"
+      />
+      <Kpi
+        icon="bi-key"
+        label="Rights you can grant"
+        loading={loading}
+        value={failed || !viewer?.canGrant ? null : counts?.grantable}
+        title="Rights on this page you hold yourself"
+      />
+      <Kpi
+        icon="bi-dash-circle"
+        label="Rights you cannot grant"
+        loading={loading}
+        value={failed ? null : counts?.restricted}
+        title="Rights on this page you do not hold"
+      />
+      <Kpi
+        icon="bi-hourglass-split"
+        label="Extras to review"
+        loading={loading}
+        value={failed ? null : counts?.review}
+        tone={counts?.review > 0 ? 'tcc-warn' : ''}
+        title="Extras that do nothing, or were granted by someone else"
+      />
+    </OrgPageTop>
   );
 
   const previews = sampleActive && data.views.length > 1 && (

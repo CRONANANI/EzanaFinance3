@@ -46,8 +46,8 @@
 .orc-body {
   display: grid;
   grid-template-columns: minmax(0, 330fr) 1px minmax(0, 440fr) 1px minmax(0, 236fr);
-  column-gap: 31.5px; /* 64px between sections, the rule centred */
-  padding: 24px 0 0;
+  column-gap: 24px;
+  padding: 20px 0 0;
 }
 .orc-left,
 .orc-main,

@@ -49,6 +49,7 @@ import '@/components/org/command-center/command-center.css';
 import './compliance.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 const PITCHES_HREF = '/org-team-hub/pitches';
 const ROLES = [
@@ -773,98 +774,105 @@ export function CompliancePage({ initialData = null, sampleViewer = false, viewe
 
   /* ── Row 1: figures and page actions ── */
   const top = (
-    <div className="tcc-top">
-      <div className="tcc-kpis" aria-busy={loading || undefined}>
-        <div className="ds-smetrics" role="list" aria-label="Compliance figures">
-          <Kpi
-            icon="bi-exclamation-triangle"
-            label="Open breaches"
-            loading={loading}
-            na={failed}
-            title="Unresolved breaches for the whole council"
-          >
-            {failed ? NA : openCount}
-          </Kpi>
-          <Kpi
-            icon="bi-exclamation-octagon"
-            label="Hard breaches"
-            loading={loading}
-            na={failed}
-            tone={hardCount > 0 ? 'tcc-neg' : ''}
-            title="Open breaches of hard rules"
-          >
-            {failed ? NA : hardCount}
-          </Kpi>
-          <Kpi
-            icon="bi-list-ul"
-            label="Rules in force"
-            loading={loading}
-            na={failed}
-            title="Active rules"
-          >
-            {failed ? NA : activeCount}
-          </Kpi>
-          <Kpi
-            icon="bi-layers"
-            label="Sectors over cap"
-            loading={loading || view.holdings?.status === 'loading'}
-            na={failed || overCap == null}
-            tone={overCap > 0 ? 'tcc-neg' : ''}
-            title={
-              cap == null
-                ? 'No sector cap rule is active'
-                : holdingsError
-                  ? 'Holdings could not be read'
-                  : `Sectors above the lowest active sector cap (${cap}%), by market value of current holdings`
-            }
-          >
-            {failed || overCap == null ? NA : overCap}
-          </Kpi>
-        </div>
-      </div>
-      <div className="tcc-actions">
-        {(sampleActive || data.sampleAvailable) && (
-          <div className="tcc-actions__context">
-            {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
-            {data.sampleAvailable && (
-              <button
-                type="button"
-                className="tcc-textbtn"
-                onClick={() => data.setShowSample(!sampleActive)}
-              >
-                {sampleActive ? 'Show council data' : 'Show sample content'}
-              </button>
-            )}
-          </div>
-        )}
-        {sampleActive && (
-          <div className="cmp-preview" role="group" aria-label="Preview the sample as">
-            <span className="cmp-preview__label">Preview as</span>
-            <div className="tcc-toggles">
-              {ROLES.map((r) => (
-                <TextToggle
-                  key={r.key}
-                  pressed={preview === r.key}
-                  onClick={() => setPreview(r.key)}
+    <OrgPageTop
+      page="compliance"
+      label="Compliance figures"
+      busy={loading}
+      alert={
+        !loading && !failed && openCount > 0
+          ? `${openCount} open ${openCount === 1 ? 'breach' : 'breaches'}${hardCount > 0 ? `, ${hardCount} hard` : ''}`
+          : null
+      }
+      actions={
+        <>
+          {(sampleActive || data.sampleAvailable) && (
+            <div className="tcc-actions__context">
+              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
+              {data.sampleAvailable && (
+                <button
+                  type="button"
+                  className="tcc-textbtn"
+                  onClick={() => data.setShowSample(!sampleActive)}
                 >
-                  {r.label}
-                </TextToggle>
-              ))}
+                  {sampleActive ? 'Show council data' : 'Show sample content'}
+                </button>
+              )}
             </div>
-          </div>
-        )}
-        <button type="button" className="tcc-textbtn" onClick={data.refresh} disabled={loading}>
-          <i className="bi bi-arrow-clockwise" aria-hidden="true" />
-          Refresh
-        </button>
-        {canEdit && (
-          <button type="button" className="tcc-btn" onClick={() => setDialog({ kind: 'add' })}>
-            <i className="bi bi-plus-lg" aria-hidden="true" />
-            Add rule
+          )}
+          {sampleActive && (
+            <div className="cmp-preview" role="group" aria-label="Preview the sample as">
+              <span className="cmp-preview__label">Preview as</span>
+              <div className="tcc-toggles">
+                {ROLES.map((r) => (
+                  <TextToggle
+                    key={r.key}
+                    pressed={preview === r.key}
+                    onClick={() => setPreview(r.key)}
+                  >
+                    {r.label}
+                  </TextToggle>
+                ))}
+              </div>
+            </div>
+          )}
+          <button type="button" className="tcc-textbtn" onClick={data.refresh} disabled={loading}>
+            <i className="bi bi-arrow-clockwise" aria-hidden="true" />
+            Refresh
           </button>
-        )}
-      </div>
-    </div>
+          {canEdit && (
+            <button type="button" className="tcc-btn" onClick={() => setDialog({ kind: 'add' })}>
+              <i className="bi bi-plus-lg" aria-hidden="true" />
+              Add rule
+            </button>
+          )}
+        </>
+      }
+    >
+      <Kpi
+        icon="bi-exclamation-triangle"
+        label="Open breaches"
+        loading={loading}
+        na={failed}
+        title="Unresolved breaches for the whole council"
+      >
+        {failed ? NA : openCount}
+      </Kpi>
+      <Kpi
+        icon="bi-exclamation-octagon"
+        label="Hard breaches"
+        loading={loading}
+        na={failed}
+        tone={hardCount > 0 ? 'tcc-neg' : ''}
+        title="Open breaches of hard rules"
+      >
+        {failed ? NA : hardCount}
+      </Kpi>
+      <Kpi
+        icon="bi-list-ul"
+        label="Rules in force"
+        loading={loading}
+        na={failed}
+        title="Active rules"
+      >
+        {failed ? NA : activeCount}
+      </Kpi>
+      <Kpi
+        icon="bi-layers"
+        label="Sectors over cap"
+        loading={loading || view.holdings?.status === 'loading'}
+        na={failed || overCap == null}
+        tone={overCap > 0 ? 'tcc-neg' : ''}
+        title={
+          cap == null
+            ? 'No sector cap rule is active'
+            : holdingsError
+              ? 'Holdings could not be read'
+              : `Sectors above the lowest active sector cap (${cap}%), by market value of current holdings`
+        }
+      >
+        {failed || overCap == null ? NA : overCap}
+      </Kpi>
+    </OrgPageTop>
   );
 
   return (

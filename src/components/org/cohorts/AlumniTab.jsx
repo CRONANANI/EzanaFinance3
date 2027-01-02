@@ -13,6 +13,7 @@ import {
 } from '@/lib/org-cohorts-model';
 import { EmptyLine, Kpi, Pairs, SampleNote, SectionError, TableSkeleton, TextMenu } from './parts';
 import { ErrorLine } from './CohortDialogs';
+import { OrgKpiStrip } from '@/components/org/shared/OrgPageTop';
 
 function EditPlacementDialog({ alum, request, sample, onClose, onDone }) {
   const [f, setF] = useState({
@@ -214,6 +215,7 @@ export function AlumniTab({
                   <td>
                     <button
                       type="button"
+                      data-native-button
                       className="coh-rowbtn coh-two"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -304,47 +306,45 @@ export function AlumniTab({
             </button>
           </div>
         </div>
-        <div className="coh-kpis" aria-busy={loading || undefined}>
-          <div className="ds-smetrics" role="list" aria-label="Alumni figures">
-            <Kpi icon="bi-mortarboard" label="Total alumni" loading={loading} na={failed}>
-              {failed ? NA : sum.total}
-            </Kpi>
-            <Kpi
-              icon="bi-briefcase"
-              label="Placed in finance within 6 months"
-              loading={loading}
-              na={failed || sum.placedFinancePct == null}
-              title="Alumni placed within 6 months in investment banking, private equity, asset management or consulting, over all alumni shown"
-            >
-              {failed ? NA : fmtPct(sum.placedFinancePct)}
-            </Kpi>
-            <Kpi
-              icon="bi-signpost"
-              label="Top destination"
-              loading={loading}
-              na={failed || !sum.top}
-              text
-            >
-              {failed || !sum.top ? (
-                NA
-              ) : (
-                <>
-                  {sum.top.label}
-                  {sum.top.caption && <span className="coh-kpi__caption">{sum.top.caption}</span>}
-                </>
-              )}
-            </Kpi>
-            <Kpi
-              icon="bi-people"
-              label="Engaged"
-              loading={loading}
-              na={failed}
-              title="Alumni with at least one engagement on file"
-            >
-              {failed ? NA : sum.engaged}
-            </Kpi>
-          </div>
-        </div>
+        <OrgKpiStrip page="cohorts" label="Alumni figures" busy={loading}>
+          <Kpi icon="bi-mortarboard" label="Total alumni" loading={loading} na={failed}>
+            {failed ? NA : sum.total}
+          </Kpi>
+          <Kpi
+            icon="bi-briefcase"
+            label="Placed in finance within 6 months"
+            loading={loading}
+            na={failed || sum.placedFinancePct == null}
+            title="Alumni placed within 6 months in investment banking, private equity, asset management or consulting, over all alumni shown"
+          >
+            {failed ? NA : fmtPct(sum.placedFinancePct)}
+          </Kpi>
+          <Kpi
+            icon="bi-signpost"
+            label="Top destination"
+            loading={loading}
+            na={failed || !sum.top}
+            text
+          >
+            {failed || !sum.top ? (
+              NA
+            ) : (
+              <>
+                {sum.top.label}
+                {sum.top.caption && <span className="coh-kpi__caption">{sum.top.caption}</span>}
+              </>
+            )}
+          </Kpi>
+          <Kpi
+            icon="bi-people"
+            label="Engaged"
+            loading={loading}
+            na={failed}
+            title="Alumni with at least one engagement on file"
+          >
+            {failed ? NA : sum.engaged}
+          </Kpi>
+        </OrgKpiStrip>
         <div className="coh-head coh-head--sub">
           <h3 className="coh-subtitle">Graduate placement and frozen record</h3>
         </div>

@@ -44,6 +44,7 @@ import '@/components/org/command-center/command-center.css';
 import './reports.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 const pdfHref = (id) => `/api/org/reports/${encodeURIComponent(id)}/pdf`;
 const toneClass = (v) => {
@@ -462,66 +463,68 @@ export function ReportsPage({ sampleViewer = false }) {
 
   /* ── Row 1: figures from the latest report, and page actions ── */
   const top = (
-    <div className="tcc-top rpt-top">
-      <div className="tcc-kpis" aria-busy={loading || undefined}>
-        <div className="ds-smetrics" role="list" aria-label="Figures from the latest report">
-          <Kpi icon="bi-file-earmark-text" label="Reports saved" loading={loading} na={failed}>
-            {failed ? NA : reports.length}
-          </Kpi>
-          <Kpi icon="bi-stack" label="Latest fund value" loading={loading} na={!L}>
-            {L ? fmtMoney(L.fundValue) : NA}
-          </Kpi>
-          <Kpi
-            icon="bi-graph-up-arrow"
-            label="Gain on cost"
-            loading={loading}
-            na={!L || L.gainPct == null}
-            toneCls={toneClass(L?.gainPct)}
-            title="Gain on cost of current holdings, not time-weighted"
-          >
-            {L ? fmtPct(L.gainPct) : NA}
-          </Kpi>
-          <Kpi
-            icon="bi-bar-chart"
-            label={`${L?.symbol || 'SPY'}, same dates`}
-            loading={loading}
-            na={!lc}
-            title="The benchmark over the same dates and weights as the fund"
-          >
-            {lc ? fmtPct(lc.benchmarkPct) : NA}
-          </Kpi>
-          <Kpi icon="bi-box" label="Positions" loading={loading} na={!L || L.positions == null}>
-            {L?.positions ?? NA}
-          </Kpi>
-        </div>
-      </div>
-      <div className="tcc-actions">
-        {(sampleActive || data.sampleAvailable) && (
-          <div className="tcc-actions__context">
-            {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
-            {data.sampleAvailable && (
-              <button
-                type="button"
-                className="tcc-textbtn"
-                onClick={() => data.setShowSample(!sampleActive)}
-              >
-                {sampleActive ? 'Show council data' : 'Show sample content'}
-              </button>
-            )}
-          </div>
-        )}
-        <button type="button" className="tcc-textbtn" onClick={data.refresh} disabled={loading}>
-          <i className="bi bi-arrow-clockwise" aria-hidden="true" />
-          Refresh
-        </button>
-        {canGenerate && (
-          <button type="button" className="tcc-btn" onClick={openGenerate}>
-            <i className="bi bi-file-earmark-plus" aria-hidden="true" />
-            Generate report
+    <OrgPageTop
+      page="reports"
+      label="Figures from the latest report"
+      busy={loading}
+      actions={
+        <>
+          {(sampleActive || data.sampleAvailable) && (
+            <div className="tcc-actions__context">
+              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
+              {data.sampleAvailable && (
+                <button
+                  type="button"
+                  className="tcc-textbtn"
+                  onClick={() => data.setShowSample(!sampleActive)}
+                >
+                  {sampleActive ? 'Show council data' : 'Show sample content'}
+                </button>
+              )}
+            </div>
+          )}
+          <button type="button" className="tcc-textbtn" onClick={data.refresh} disabled={loading}>
+            <i className="bi bi-arrow-clockwise" aria-hidden="true" />
+            Refresh
           </button>
-        )}
-      </div>
-    </div>
+          {canGenerate && (
+            <button type="button" className="tcc-btn" onClick={openGenerate}>
+              <i className="bi bi-file-earmark-plus" aria-hidden="true" />
+              Generate report
+            </button>
+          )}
+        </>
+      }
+    >
+      <Kpi icon="bi-file-earmark-text" label="Reports saved" loading={loading} na={failed}>
+        {failed ? NA : reports.length}
+      </Kpi>
+      <Kpi icon="bi-stack" label="Latest fund value" loading={loading} na={!L}>
+        {L ? fmtMoney(L.fundValue) : NA}
+      </Kpi>
+      <Kpi
+        icon="bi-graph-up-arrow"
+        label="Gain on cost"
+        loading={loading}
+        na={!L || L.gainPct == null}
+        toneCls={toneClass(L?.gainPct)}
+        title="Gain on cost of current holdings, not time-weighted"
+      >
+        {L ? fmtPct(L.gainPct) : NA}
+      </Kpi>
+      <Kpi
+        icon="bi-bar-chart"
+        label={`${L?.symbol || 'SPY'}, same dates`}
+        loading={loading}
+        na={!lc}
+        title="The benchmark over the same dates and weights as the fund"
+      >
+        {lc ? fmtPct(lc.benchmarkPct) : NA}
+      </Kpi>
+      <Kpi icon="bi-box" label="Positions" loading={loading} na={!L || L.positions == null}>
+        {L?.positions ?? NA}
+      </Kpi>
+    </OrgPageTop>
   );
 
   const caption = L ? (

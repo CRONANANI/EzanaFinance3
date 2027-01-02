@@ -1,6 +1,7 @@
 import '@/components/org/command-center/command-center.css';
 import '@/styles/home-canvas.css';
 import './council-rankings.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading UI for Council Rankings, in the page's final layout: the
@@ -18,21 +19,7 @@ export default function CouncilRankingsLoading() {
       aria-label="Loading council rankings"
     >
       <div className="crx-container">
-        <div className="crx-actions">
-          <div className="crx-actions__context">{bar(120, 12)}</div>
-          <div className="crx-actions__links">{bar(220, 14)}</div>
-        </div>
-        <div className="crx-kpis">
-          <div className="ds-smetrics" aria-hidden="true">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="ds-smetric">
-                <span className="ds-smetric__icon" />
-                <span className="ds-smetric__label">{bar(80, 10)}</span>
-                <span className="ds-smetric__value">{bar(48, 16)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <OrgPageTopSkeleton page="council-rankings" count={6} />
         <p className="crx-method">{bar('60%', 12)}</p>
         <div className="crx-toolbar">{bar(220, 14)}</div>
         <div className="crx-skel" aria-hidden="true">

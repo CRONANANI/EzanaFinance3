@@ -13,11 +13,15 @@
 
    Tokens only. Light and dark follow the tokens.
    ============================================================================ */
-.thub-shell {
+.thub-shell,
+.thub-drawer {
   /* The canvas hairlines (home-canvas.css), declared here because the shell
-     sits outside each page's own canvas root. */
+     and its side panel sit outside each page's own canvas root. */
   --thub-rule: color-mix(in srgb, var(--text-primary) 10%, transparent);
   --thub-skel: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.thub-shell {
+  position: relative;
   display: flex;
   align-items: stretch;
   /* Run the hairline from the navigation bar to the foot of the page: cancel
@@ -27,7 +31,7 @@
   min-height: calc(100vh - var(--navbar-height));
   font-family: var(--font-sans);
 }
-body:not(.light-mode) .thub-shell {
+body:not(.light-mode) :is(.thub-shell, .thub-drawer) {
   --thub-rule: color-mix(in srgb, var(--text-primary) 7%, transparent);
 }
 
@@ -55,17 +59,23 @@ body:not(.light-mode) .thub-shell {
 
 /* ── Sidebar ─────────────────────────────────────────────────────────────── */
 .thub-side {
-  flex: 0 0 200px;
-  width: 200px;
+  flex: 0 0 208px;
+  width: 208px;
   margin-right: 24px;
   /* Pinned under the fixed navigation bar while the page scrolls. On a short
      window the column scrolls on its own so no destination is cut off. */
   position: sticky;
+  z-index: 5;
   top: var(--navbar-height);
   align-self: flex-start;
   max-height: calc(100vh - var(--navbar-height));
+  overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
+  transition:
+    flex-basis 180ms ease-out,
+    width 180ms ease-out,
+    margin-right 180ms ease-out;
 }
 .thub-side::-webkit-scrollbar {
   display: none;
@@ -76,8 +86,7 @@ body:not(.light-mode) .thub-shell {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 1.5rem 0 20px;
-  border-bottom: 1px solid var(--thub-rule);
+  padding: 1.5rem 0 12px;
 }
 .thub-member__text {
   min-width: 0;
@@ -105,17 +114,71 @@ body:not(.light-mode) .thub-shell {
   overflow-wrap: anywhere;
 }
 
+/* Sidebar controls: two small icon buttons between the member and the pages. */
+.thub-ctls {
+  display: flex;
+  justify-content: flex-start;
+  gap: 4px;
+  margin-left: -6px;
+  padding-bottom: 8px;
+}
+.thub-ctl {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.15s ease-out;
+}
+.thub-ctl:hover {
+  color: var(--text-primary);
+}
+.thub-ctl:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+/* Hidden: no column and no line. The button that brings the column back stands at the start of the
+   page's own toolbar, which makes room for it. A page without one starts a little lower. */
+.thub-reopen {
+  position: absolute;
+  top: calc(1.5rem + 2px);
+  left: 0;
+}
+.thub-reopen + .thub-main {
+  padding-left: 0;
+  border-left: 0;
+}
+.thub-reopen + .thub-main :is(.tcc-page, .crx-container) > .otop > .otop__bar,
+.thub-reopen + .thub-main .tcc-page > .tcc-top,
+.thub-reopen + .thub-main .occ-root > .occ-toolbar {
+  padding-left: 40px;
+}
+.thub-reopen
+  + .thub-main:not(
+    :has(:is(.tcc-page, .crx-container) > .otop, .tcc-page > .tcc-top, .occ-root > .occ-toolbar)
+  ) {
+  padding-top: calc(1.5rem + 40px);
+}
+
 /* Items */
 .thub-nav {
   display: flex;
   flex-direction: column;
-  padding: 12px 0 24px;
+  padding: 8px 0 24px;
 }
 .thub-item {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 40px;
+  min-height: 36px;
   color: var(--text-secondary);
   font-size: 14px;
   font-weight: 500;
@@ -179,6 +242,63 @@ body:not(.light-mode) .thub-shell {
   border: 0;
 }
 
+/* Compact: icons only. The names stay for screen readers and show in a small label on hover and
+   on keyboard focus. */
+.thub-side.is-compact {
+  flex-basis: 56px;
+  width: 56px;
+  margin-right: 12px;
+}
+.thub-side.is-compact + .thub-main {
+  padding-left: 20px;
+}
+.is-compact > .thub-member {
+  justify-content: center;
+}
+.is-compact :is(.thub-member__text, .thub-item__label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.is-compact > .thub-ctls {
+  justify-content: center;
+  gap: 0;
+  margin-left: 0;
+}
+.is-compact .thub-item {
+  position: relative;
+  justify-content: center;
+  gap: 0;
+}
+.is-compact .thub-item__icon {
+  font-size: 17px;
+}
+.is-compact .thub-item__count {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 9px);
+  margin: 0;
+  font-size: var(--type-micro-size);
+  line-height: 1;
+}
+.thub-tip {
+  position: fixed;
+  z-index: 60;
+  padding: 5px 9px;
+  transform: translateY(-50%);
+  border-radius: var(--radius-sm);
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* Member skeleton (the items always render) */
 .thub-skel {
   display: block;
@@ -216,55 +336,79 @@ body:not(.light-mode) .thub-shell {
   .thub-skel {
     animation: none;
   }
+  .thub-side,
+  .thub-ctl,
   .thub-item {
     transition: none;
   }
 }
 
-/* ── Tablet and phone: the sidebar moves above the page ───────────────────── */
+/* ── Tablet and phone: a slim bar and a side panel instead of a column ───── */
+.thub-bar {
+  display: none;
+}
+.thub-drawer .thub-member {
+  padding-top: 0;
+}
+.thub-drawer .thub-item {
+  min-height: 44px;
+}
+.thub-drawer .ds-modal-body {
+  overflow-y: auto;
+}
 @media (max-width: 900px) {
   .thub-shell {
     flex-direction: column;
-    margin-top: 0;
+    margin-top: -2rem;
     margin-bottom: 0;
     min-height: 0;
   }
-  .thub-side {
-    position: static;
-    flex: 0 0 auto;
-    width: 100%;
-    max-width: 100%;
-    max-height: none;
-    overflow: visible;
-    margin-right: 0;
-    padding-bottom: 12px;
+  .thub-side,
+  .thub-reopen {
+    display: none;
+  }
+  .thub-bar {
+    display: block;
     border-bottom: 1px solid var(--thub-rule);
   }
-  .thub-member {
-    padding: 0 0 8px;
-    border-bottom: 0;
-  }
-  .thub-nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    column-gap: 20px;
-    padding: 0;
-  }
-  .thub-item {
+  .thub-bar__open {
     display: inline-flex;
-    gap: 8px;
+    align-items: center;
+    gap: 10px;
     min-height: 44px;
-    white-space: nowrap;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
   }
-  .thub-item__label {
-    flex: 0 1 auto;
-    overflow: visible;
+  .thub-bar__open > .bi {
+    font-size: 20px;
   }
-  .thub-item__count {
-    margin-left: 0;
+  .thub-bar__open:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+  .thub-shell > .thub-main.thub-main {
+    padding: 8px 0 0;
+    border-left: 0;
+  }
+  .thub-shell > .thub-main.thub-main :is(.otop__bar, .tcc-top, .occ-toolbar) {
+    padding-left: 0;
+  }
+}
+@media print {
+  .thub-side,
+  .thub-bar,
+  .thub-reopen {
+    display: none;
   }
   .thub-main {
-    padding: 16px 0 0;
+    padding-left: 0;
     border-left: 0;
   }
 }

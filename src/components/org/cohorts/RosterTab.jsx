@@ -221,6 +221,7 @@ export function RosterTab({
                   <td>
                     <button
                       type="button"
+                      data-native-button
                       className="coh-rowbtn"
                       onClick={(e) => {
                         e.stopPropagation();

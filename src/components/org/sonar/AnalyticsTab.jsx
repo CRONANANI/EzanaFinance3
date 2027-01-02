@@ -20,6 +20,7 @@ import {
   windowLabel,
 } from '@/lib/org-sonar-research-model';
 import { Kpi, TableSkeleton } from './parts';
+import { OrgKpiStrip } from '@/components/org/shared/OrgPageTop';
 
 const ROLE = { executive: 'Executive', portfolio_manager: 'Portfolio manager', analyst: 'Analyst' };
 
@@ -109,67 +110,65 @@ export function AnalyticsTab({ data, windowDays, setWindowDays, onTicker, onStat
         </span>
       </div>
 
-      <div className="tcc-kpis osp-totals" aria-busy={loading || undefined}>
-        <div className="ds-smetrics" role="list" aria-label={`Totals, ${win}`}>
-          <Kpi
-            icon="bi-broadcast"
-            label="Deep runs"
-            loading={loading}
-            tone={failed ? 'na' : undefined}
-          >
-            {val(t.deepRuns ?? NA)}
-          </Kpi>
-          <Kpi
-            icon="bi-journal-text"
-            label="Reports saved"
-            loading={loading}
-            tone={failed ? 'na' : undefined}
-          >
-            {val(t.reports ?? NA)}
-          </Kpi>
-          <Kpi
-            icon="bi-check2-circle"
-            label="Approved"
-            loading={loading}
-            tone={failed ? 'na' : undefined}
-          >
-            {val(t.approved ?? NA)}
-          </Kpi>
-          <Kpi
-            icon="bi-clock"
-            label="Under review"
-            loading={loading}
-            tone={failed ? 'na' : undefined}
-          >
-            {val(t.underReview ?? NA)}
-          </Kpi>
-          <Kpi
-            icon="bi-shield-exclamation"
-            label="Challenges"
-            loading={loading}
-            tone={failed ? 'na' : undefined}
-          >
-            {val(t.challenges ?? NA)}
-          </Kpi>
-          <Kpi
-            icon="bi-patch-check"
-            label="Claims verified"
-            loading={loading}
-            tone={failed || !Number.isFinite(t.claimSupport) ? 'na' : undefined}
-            title="Average share of a report's claims that passed Sonar's checks"
-          >
-            {val(fmtPct(t.claimSupport))}
-          </Kpi>
-          <Kpi
-            icon="bi-tags"
-            label="Tickers researched"
-            loading={loading}
-            tone={failed ? 'na' : undefined}
-          >
-            {val(t.tickers ?? NA)}
-          </Kpi>
-        </div>
-      </div>
+      <OrgKpiStrip page="sonar" label={`Totals, ${win}`} busy={loading}>
+        <Kpi
+          icon="bi-broadcast"
+          label="Deep runs"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+        >
+          {val(t.deepRuns ?? NA)}
+        </Kpi>
+        <Kpi
+          icon="bi-journal-text"
+          label="Reports saved"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+        >
+          {val(t.reports ?? NA)}
+        </Kpi>
+        <Kpi
+          icon="bi-check2-circle"
+          label="Approved"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+        >
+          {val(t.approved ?? NA)}
+        </Kpi>
+        <Kpi
+          icon="bi-clock"
+          label="Under review"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+        >
+          {val(t.underReview ?? NA)}
+        </Kpi>
+        <Kpi
+          icon="bi-shield-exclamation"
+          label="Challenges"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+        >
+          {val(t.challenges ?? NA)}
+        </Kpi>
+        <Kpi
+          icon="bi-patch-check"
+          label="Claims verified"
+          loading={loading}
+          tone={failed || !Number.isFinite(t.claimSupport) ? 'na' : undefined}
+          title="Average share of a report's claims that passed Sonar's checks"
+        >
+          {val(fmtPct(t.claimSupport))}
+        </Kpi>
+        <Kpi
+          icon="bi-tags"
+          label="Tickers researched"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+        >
+          {val(t.tickers ?? NA)}
+        </Kpi>
+      </OrgKpiStrip>
       {!loading && !failed && t.underReview ? (
         <p className="osp-hint">
           <button

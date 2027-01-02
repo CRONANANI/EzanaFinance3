@@ -72,15 +72,6 @@
 }
 
 /* ── Row 1: sample switch, cohort selector, page actions ─────────────────── */
-.coh-control {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 32px;
-  padding: 0 0 20px;
-  border-bottom: 1px solid var(--ez-rule);
-}
 .coh-control__left,
 .coh-control__right {
   display: flex;
@@ -103,11 +94,6 @@
   font-weight: 600;
   letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
-}
-.coh-hrule {
-  width: 1px;
-  height: 20px;
-  background: var(--ez-rule);
 }
 .coh-selector__trigger {
   display: inline-flex;
@@ -175,13 +161,6 @@
 }
 
 /* ── KPI strips ─────────────────────────────────────────────────────────── */
-.coh-kpis {
-  padding: 20px 0;
-  min-width: 0;
-}
-.coh-kpis--top {
-  border-bottom: 1px solid var(--ez-rule);
-}
 .coh-kpi__caption {
   font-family: var(--font-sans);
   font-size: 12px;
@@ -250,7 +229,7 @@
 /* ── Sections ──────────────────────────────────────────────────────────── */
 .coh-section {
   min-width: 0;
-  padding: 24px 0;
+  padding: 20px 0;
 }
 .coh-section + .coh-section,
 .coh-pair + .coh-section,
@@ -366,7 +345,7 @@
 }
 .coh-pair {
   grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
-  column-gap: 31.5px; /* 64px between sections, the rule centred */
+  column-gap: 24px;
 }
 .coh-split__main,
 .coh-split__side,
@@ -1067,7 +1046,6 @@ tr.is-on .coh-prov {
 
 @media print {
   .coh-noprint,
-  .coh-control,
   .coh-tabsrow {
     display: none !important;
   }

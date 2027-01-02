@@ -13,11 +13,13 @@ import {
   fmtMoney,
   fmtMoneyCompact,
   fmtSignedPct,
+  fmtSignedPp,
   overseeText,
   toneOf,
 } from '@/lib/org-command-center';
 import { stripDemoLabel } from '@/lib/org-display';
 import { ArrowLink, Empty, Section, SectionError, Skel, TextToggle } from './parts';
+import { OrgKpiStrip } from '@/components/org/shared/OrgPageTop';
 
 /* ── KPI strips ─────────────────────────────────────────────────────────── */
 
@@ -47,72 +49,71 @@ export function KpiStrips({ summary, tasks, meetings, assignments, showBreaches 
   const count = (v) => (v == null ? NA : String(v));
 
   return (
-    <div className="tcc-kpis" aria-busy={sLoading || undefined}>
-      <div className="ds-smetrics" role="list" aria-label="Fund and council figures">
-        <Kpi
-          icon="bi-wallet2"
-          label="Fund value"
-          loading={sLoading}
-          title={sLoading ? undefined : fmtMoney(perf?.total_value)}
-        >
-          {fmtMoneyCompact(perf?.total_value)}
-        </Kpi>
-        <Kpi
-          icon="bi-graph-up-arrow"
-          label="Return"
-          loading={sLoading}
-          tone={toneOf(perf?.return_pct)}
-        >
-          {fmtSignedPct(perf?.return_pct)}
-        </Kpi>
-        <Kpi
-          icon="bi-plus-slash-minus"
-          label="Alpha"
-          loading={sLoading}
-          tone={toneOf(perf?.alpha_pct)}
-        >
-          {fmtSignedPct(perf?.alpha_pct)}
-        </Kpi>
-        <Kpi
-          icon="bi-bar-chart-line"
-          label={bench.estimated ? 'Benchmark (est.)' : 'Benchmark'}
-          loading={sLoading}
-          title={sLoading ? undefined : bench.sourceText}
-        >
-          {bench.estimated ? null : <span className="tcc-kpi__sym">{bench.label}</span>}
-          {perf?.benchmark_return_pct != null && (
-            <span className={`tcc-${toneOf(perf.benchmark_return_pct)}`}>
-              {fmtSignedPct(perf.benchmark_return_pct)}
-            </span>
-          )}
-          {bench.estimated && perf?.benchmark_return_pct == null ? NA : null}
-        </Kpi>
-        <Kpi icon="bi-list-check" label="Open tasks" loading={tasks.status === 'loading'}>
-          {count(openTasks)}
-        </Kpi>
-        <Kpi
-          icon="bi-calendar-week"
-          label="Due this week"
-          loading={datesLoading}
-          title="Meetings, open tasks and open assignments dated in the next 7 days"
-        >
-          {count(due)}
-        </Kpi>
-        {showBreaches && (
-          <Kpi
-            icon="bi-shield-exclamation"
-            label="Open breaches"
-            loading={sLoading}
-            tone={Number(breaches) > 0 ? 'neg' : undefined}
-          >
-            {count(breaches)}
-          </Kpi>
+    <OrgKpiStrip page="command-center" label="Fund and council figures" busy={sLoading}>
+      <Kpi
+        icon="bi-wallet2"
+        label="Fund value"
+        loading={sLoading}
+        title={sLoading ? undefined : fmtMoney(perf?.total_value)}
+      >
+        {fmtMoneyCompact(perf?.total_value)}
+      </Kpi>
+      <Kpi
+        icon="bi-graph-up-arrow"
+        label="Return"
+        loading={sLoading}
+        tone={toneOf(perf?.return_pct)}
+      >
+        {fmtSignedPct(perf?.return_pct)}
+      </Kpi>
+      <Kpi
+        icon="bi-plus-slash-minus"
+        label="Excess return"
+        loading={sLoading}
+        tone={toneOf(perf?.alpha_pct)}
+        title="Fund return less benchmark return, in percentage points"
+      >
+        {fmtSignedPp(perf?.alpha_pct)}
+      </Kpi>
+      <Kpi
+        icon="bi-bar-chart-line"
+        label={bench.estimated ? 'Benchmark (est.)' : 'Benchmark'}
+        loading={sLoading}
+        title={sLoading ? undefined : bench.sourceText}
+      >
+        {bench.estimated ? null : <span className="tcc-kpi__sym">{bench.label}</span>}
+        {perf?.benchmark_return_pct != null && (
+          <span className={`tcc-${toneOf(perf.benchmark_return_pct)}`}>
+            {fmtSignedPct(perf.benchmark_return_pct)}
+          </span>
         )}
-        <Kpi icon="bi-people" label="Team members" loading={sLoading}>
-          {count(summary.data?.counts?.members)}
+        {bench.estimated && perf?.benchmark_return_pct == null ? NA : null}
+      </Kpi>
+      <Kpi icon="bi-list-check" label="Open tasks" loading={tasks.status === 'loading'}>
+        {count(openTasks)}
+      </Kpi>
+      <Kpi
+        icon="bi-calendar-week"
+        label="Due this week"
+        loading={datesLoading}
+        title="Meetings, open tasks and open assignments dated in the next 7 days"
+      >
+        {count(due)}
+      </Kpi>
+      {showBreaches && (
+        <Kpi
+          icon="bi-shield-exclamation"
+          label="Open breaches"
+          loading={sLoading}
+          tone={Number(breaches) > 0 ? 'neg' : undefined}
+        >
+          {count(breaches)}
         </Kpi>
-      </div>
-    </div>
+      )}
+      <Kpi icon="bi-people" label="Team members" loading={sLoading}>
+        {count(summary.data?.counts?.members)}
+      </Kpi>
+    </OrgKpiStrip>
   );
 }
 
@@ -249,7 +250,7 @@ export function SevenDayDigest({ digest, onRetry }) {
             </div>
           ))}
           <div className="tcc-pair">
-            <dt>Largest pitch alpha</dt>
+            <dt>Largest pitch excess return</dt>
             <dd className="tcc-mono">
               {loading ? (
                 <Skel w={96} h={12} />
@@ -257,7 +258,7 @@ export function SevenDayDigest({ digest, onRetry }) {
                 <>
                   <span className="tcc-ticker">{model.topPitch.ticker}</span>{' '}
                   <span className={`tcc-${toneOf(model.topPitch.alphaPct)}`}>
-                    {fmtSignedPct(model.topPitch.alphaPct)}
+                    {fmtSignedPp(model.topPitch.alphaPct)}
                   </span>
                 </>
               ) : (

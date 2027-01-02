@@ -2,6 +2,7 @@ import { SkeletonRegion } from '@/components/ds';
 import '@/components/org/command-center/command-center.css';
 import '@/components/org/permissions/team-permissions.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading state for Team Permissions, in the page's final layout: the
@@ -19,18 +20,7 @@ export default function TeamPermissionsLoading() {
       label="Loading team permissions"
       className="dashboard-page-inset ez-canvas tcc-page tpm-page"
     >
-      <div className="tcc-top">
-        <div className="ds-smetrics">
-          <div className="ds-smetrics">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="ds-smetric">
-                {bar(80, 10)}
-                {bar(28, 16)}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <OrgPageTopSkeleton page="permissions" count={5} />
       <div className="tcc-row tcc-row--single">
         <div>
           {bar('18%', 18)}

@@ -49,6 +49,7 @@ import '@/components/org/command-center/command-center.css';
 import './cohorts.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 function writeAddress(cohortId, tab) {
   if (typeof window === 'undefined') return;
@@ -212,13 +213,11 @@ export function CohortsPage({ initialData = null, sampleViewer = false, initialA
 
   /* ── Row 1: context and page actions ── */
   const control = (
-    <div className="coh-control">
-      <div className="coh-control__left">
+    <>
+      <div className="tcc-actions__context coh-control__left">
         {(sampleActive || src.sampleAvailable) && (
           <span className="coh-samplebox">
-            {sampleActive && (
-              <span className="tcc-sample coh-samplelabel">{DEMO_COUNCIL_LABEL}</span>
-            )}
+            {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
             {src.sampleAvailable && (
               <button
                 type="button"
@@ -229,9 +228,6 @@ export function CohortsPage({ initialData = null, sampleViewer = false, initialA
               </button>
             )}
           </span>
-        )}
-        {(sampleActive || src.sampleAvailable) && cohorts.length > 0 && (
-          <span className="coh-hrule" aria-hidden="true" />
         )}
         {cohorts.length > 0 && (
           <Dropdown
@@ -310,52 +306,50 @@ export function CohortsPage({ initialData = null, sampleViewer = false, initialA
           </button>
         )}
       </div>
-    </div>
+    </>
   );
 
   const kpis = (
-    <div className="coh-kpis coh-kpis--top" aria-busy={listLoading || undefined}>
-      <div className="ds-smetrics" role="list" aria-label="Cohort figures">
-        <Kpi icon="bi-pin-angle" label="Current cohort" loading={listLoading} na={!current} text>
-          {current ? current.name : 'None set'}
-        </Kpi>
-        <Kpi
-          icon="bi-people"
-          label="Roster members"
-          loading={roster.status === 'loading'}
-          na={counts.roster == null}
-        >
-          {counts.roster ?? NA}
-        </Kpi>
-        <Kpi
-          icon="bi-person-lines-fill"
-          label="Applicants"
-          loading={applicants.status === 'loading'}
-          na={counts.recruitment == null}
-        >
-          {counts.recruitment ?? NA}
-        </Kpi>
-        <Kpi
-          icon="bi-exclamation-triangle"
-          label="Onboarding blocked"
-          loading={onboarding.status === 'loading'}
-          na={blocked == null}
-          warn={blocked > 0}
-          title="Onboarding members of this cohort blocked from a first live pitch by the gate"
-        >
-          {blocked ?? NA}
-        </Kpi>
-        <Kpi
-          icon="bi-mortarboard"
-          label="Total alumni"
-          loading={alumni.status === 'loading'}
-          na={counts.alumni == null}
-          title="Alumni of every class"
-        >
-          {counts.alumni ?? NA}
-        </Kpi>
-      </div>
-    </div>
+    <OrgPageTop page="cohorts" label="Cohort figures" busy={listLoading} actions={control}>
+      <Kpi icon="bi-pin-angle" label="Current cohort" loading={listLoading} na={!current} text>
+        {current ? current.name : 'None set'}
+      </Kpi>
+      <Kpi
+        icon="bi-people"
+        label="Roster members"
+        loading={roster.status === 'loading'}
+        na={counts.roster == null}
+      >
+        {counts.roster ?? NA}
+      </Kpi>
+      <Kpi
+        icon="bi-person-lines-fill"
+        label="Applicants"
+        loading={applicants.status === 'loading'}
+        na={counts.recruitment == null}
+      >
+        {counts.recruitment ?? NA}
+      </Kpi>
+      <Kpi
+        icon="bi-exclamation-triangle"
+        label="Onboarding blocked"
+        loading={onboarding.status === 'loading'}
+        na={blocked == null}
+        warn={blocked > 0}
+        title="Onboarding members of this cohort blocked from a first live pitch by the gate"
+      >
+        {blocked ?? NA}
+      </Kpi>
+      <Kpi
+        icon="bi-mortarboard"
+        label="Total alumni"
+        loading={alumni.status === 'loading'}
+        na={counts.alumni == null}
+        title="Alumni of every class"
+      >
+        {counts.alumni ?? NA}
+      </Kpi>
+    </OrgPageTop>
   );
 
   const tabs = (
@@ -469,7 +463,6 @@ export function CohortsPage({ initialData = null, sampleViewer = false, initialA
       <VisuallyHidden>
         <h1>Cohorts</h1>
       </VisuallyHidden>
-      {control}
       {kpis}
       {notice && (
         <p className="coh-notice" role="status">

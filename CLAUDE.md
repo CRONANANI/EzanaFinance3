@@ -311,6 +311,17 @@ field in light mode; tall figure tiles (use `SummaryMetrics`, or `OrgKpi` on cou
 a switch; grey table headings; see-through menus; black primary buttons (emerald) or full-pill filters;
 a green that is not a token; glow; page margins of its own; icons other than Bootstrap Icons.
 
+**Council workspace (permanent, January 2, 2027; the document's section 18, `npm run test:org-workspace`).**
+
+- Key figures on a council page are `OrgPageTop` with `OrgKpi` (`src/components/org/shared/`): one row at every size and count,
+  columns as wide as their words, scrolling inside itself. They fold away and leave no space. No page draws its own strip, and a
+  new page key goes in `KPI_PAGES`. A compliance warning stays on screen when the figures are folded (`alert`).
+- One sidebar (`TeamHubSidebar`): expanded, compact, hidden; a side panel on small screens. Pages adapt by container width.
+- These choices are display only, in one cookie. They never decide access, and no permission is read from them.
+- Space has a reason or it goes: content sets heights, short sections are not stretched, shared row ratios, no filler, no negative
+  margin over a gap. Fix the cause in the shared piece and look at the other pages.
+- A difference between two returns is "Excess return" in pp, not alpha. Sonar's engine and answers are not part of this.
+
 `npm run lint:design`, `lint:cards`, `lint:branding`, `lint:type` and `scripts/check-page-canvas.mjs` enforce it in CI.
 Exceptions need a functional reason in the document (section 13). No blanket `border: none !important`, no override stylesheet,
 and never remove a focus ring.

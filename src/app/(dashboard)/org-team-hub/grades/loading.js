@@ -2,6 +2,7 @@ import { SkeletonRegion } from '@/components/ds';
 import '@/components/org/command-center/command-center.css';
 import '@/components/org/grades/grades.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading state for Grades, in the page's final layout: the figures,
@@ -19,18 +20,7 @@ export default function GradesLoading() {
       label="Loading grades"
       className="dashboard-page-inset ez-canvas tcc-page ogr-page"
     >
-      <div className="tcc-top">
-        <div className="ds-smetrics">
-          <div className="ds-smetrics">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="ds-smetric">
-                {bar(72, 10)}
-                {bar(48, 16)}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <OrgPageTopSkeleton page="grades" count={5} />
       <div className="ogr-body">
         <div className="ogr-rail">
           <div className="ogr-skel">

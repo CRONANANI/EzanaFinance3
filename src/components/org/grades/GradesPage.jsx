@@ -57,6 +57,7 @@ import '@/components/org/command-center/command-center.css';
 import './grades.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 const SETTINGS_HREF = '/settings?tab=organization';
 const ASSIGNMENTS_HREF = '/org-team-hub/assignments';
@@ -204,6 +205,7 @@ function GradeTable({ rows, cohortName, selectedMember, selectedEntry, onPick, m
                   <td className="ogr-c-name">
                     <button
                       type="button"
+                      data-native-button
                       className="ogr-rowbtn"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -228,6 +230,7 @@ function GradeTable({ rows, cohortName, selectedMember, selectedEntry, onPick, m
                   {member ? (
                     <button
                       type="button"
+                      data-native-button
                       className="ogr-rowbtn"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -440,118 +443,120 @@ export function GradesPage({ initialData = null, sampleViewer = false, initialMe
 
   /* ── Row 1: figures and page actions ── */
   const top = (
-    <div className="tcc-top">
-      <div className="tcc-kpis" aria-busy={loading || undefined}>
-        <div className="ds-smetrics" role="list" aria-label="Grade figures">
-          {canGrade ? (
-            <>
-              <Kpi
-                icon="bi-people"
-                label="Graded members"
-                loading={loading}
-                na={failed}
-                title="Active analysts and portfolio managers with at least one grade"
-              >
-                {failed ? NA : `${metrics.gradedMembers}/${metrics.rosterCount}`}
-              </Kpi>
-              <Kpi
-                icon="bi-percent"
-                label="Average of scored work"
-                loading={loading}
-                na={failed || metrics.average === null}
-                title="Unweighted mean of score over maximum across every scored grade. Overall entries are left out."
-              >
-                {failed ? NA : fmtPct(metrics.average)}
-              </Kpi>
-              <Kpi
-                icon="bi-person-dash"
-                label="No grade yet"
-                loading={loading}
-                na={failed}
-                title="Active analysts and portfolio managers with no grade"
-              >
-                {failed ? NA : metrics.noGrade}
-              </Kpi>
-              <Kpi
-                icon="bi-chat-left"
-                label="No feedback"
-                loading={loading}
-                na={failed}
-                title="Grades with no written feedback"
-              >
-                {failed ? NA : metrics.noFeedback}
-              </Kpi>
-            </>
-          ) : (
-            <>
-              <Kpi
-                icon="bi-percent"
-                label="Average of scored work"
-                loading={loading}
-                na={failed || hiddenForMe || metrics.average === null}
-                title="Unweighted mean of score over maximum across your scored grades. Overall entries are left out."
-              >
-                {failed || hiddenForMe ? NA : fmtPct(metrics.average)}
-              </Kpi>
-              <Kpi
-                icon="bi-journal-check"
-                label="Graded entries"
-                loading={loading}
-                na={failed || hiddenForMe}
-              >
-                {failed || hiddenForMe ? NA : metrics.entries}
-              </Kpi>
-              <Kpi
-                icon="bi-clock-history"
-                label="Last changed"
-                loading={loading}
-                na={failed || hiddenForMe || !metrics.lastChanged}
-              >
-                {failed || hiddenForMe ? NA : fmtDay(metrics.lastChanged)}
-              </Kpi>
-            </>
+    <OrgPageTop
+      page="grades"
+      label="Grade figures"
+      busy={loading}
+      actions={
+        <>
+          {(sampleActive || data.sampleAvailable) && (
+            <div className="tcc-actions__context">
+              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
+              {data.sampleAvailable && (
+                <button
+                  type="button"
+                  className="tcc-textbtn"
+                  onClick={() => data.setShowSample(!sampleActive)}
+                >
+                  {sampleActive ? 'Show council data' : 'Show sample content'}
+                </button>
+              )}
+            </div>
           )}
+          {canGrade && (
+            <Link href={SETTINGS_HREF} className="tcc-textbtn ogr-textlink">
+              <i className="bi bi-gear" aria-hidden="true" />
+              Settings
+            </Link>
+          )}
+          {canGrade && (
+            <button type="button" className="tcc-btn" onClick={() => openNew()} disabled={!ready}>
+              <i className="bi bi-plus-lg" aria-hidden="true" />
+              Enter grade
+            </button>
+          )}
+        </>
+      }
+    >
+      {canGrade ? (
+        <>
           <Kpi
-            icon={paused || hiddenForMe ? 'bi-eye-slash' : 'bi-eye'}
-            label="Visibility"
+            icon="bi-people"
+            label="Graded members"
             loading={loading}
             na={failed}
-            text
-            title="Whether members can see their own grades. Executives change this in Settings."
+            title="Active analysts and portfolio managers with at least one grade"
           >
-            {failed ? NA : visibilityText}
+            {failed ? NA : `${metrics.gradedMembers}/${metrics.rosterCount}`}
           </Kpi>
-        </div>
-      </div>
-      <div className="tcc-actions">
-        {(sampleActive || data.sampleAvailable) && (
-          <div className="tcc-actions__context">
-            {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
-            {data.sampleAvailable && (
-              <button
-                type="button"
-                className="tcc-textbtn"
-                onClick={() => data.setShowSample(!sampleActive)}
-              >
-                {sampleActive ? 'Show council data' : 'Show sample content'}
-              </button>
-            )}
-          </div>
-        )}
-        {canGrade && (
-          <Link href={SETTINGS_HREF} className="tcc-textbtn ogr-textlink">
-            <i className="bi bi-gear" aria-hidden="true" />
-            Settings
-          </Link>
-        )}
-        {canGrade && (
-          <button type="button" className="tcc-btn" onClick={() => openNew()} disabled={!ready}>
-            <i className="bi bi-plus-lg" aria-hidden="true" />
-            Enter grade
-          </button>
-        )}
-      </div>
-    </div>
+          <Kpi
+            icon="bi-percent"
+            label="Average of scored work"
+            loading={loading}
+            na={failed || metrics.average === null}
+            title="Unweighted mean of score over maximum across every scored grade. Overall entries are left out."
+          >
+            {failed ? NA : fmtPct(metrics.average)}
+          </Kpi>
+          <Kpi
+            icon="bi-person-dash"
+            label="No grade yet"
+            loading={loading}
+            na={failed}
+            title="Active analysts and portfolio managers with no grade"
+          >
+            {failed ? NA : metrics.noGrade}
+          </Kpi>
+          <Kpi
+            icon="bi-chat-left"
+            label="No feedback"
+            loading={loading}
+            na={failed}
+            title="Grades with no written feedback"
+          >
+            {failed ? NA : metrics.noFeedback}
+          </Kpi>
+        </>
+      ) : (
+        <>
+          <Kpi
+            icon="bi-percent"
+            label="Average of scored work"
+            loading={loading}
+            na={failed || hiddenForMe || metrics.average === null}
+            title="Unweighted mean of score over maximum across your scored grades. Overall entries are left out."
+          >
+            {failed || hiddenForMe ? NA : fmtPct(metrics.average)}
+          </Kpi>
+          <Kpi
+            icon="bi-journal-check"
+            label="Graded entries"
+            loading={loading}
+            na={failed || hiddenForMe}
+          >
+            {failed || hiddenForMe ? NA : metrics.entries}
+          </Kpi>
+          <Kpi
+            icon="bi-clock-history"
+            label="Last changed"
+            loading={loading}
+            na={failed || hiddenForMe || !metrics.lastChanged}
+          >
+            {failed || hiddenForMe ? NA : fmtDay(metrics.lastChanged)}
+          </Kpi>
+        </>
+      )}
+      <Kpi
+        icon={paused || hiddenForMe ? 'bi-eye-slash' : 'bi-eye'}
+        label="Visibility"
+        loading={loading}
+        na={failed}
+        text
+        title="Whether members can see their own grades. Executives change this in Settings."
+      >
+        {failed ? NA : visibilityText}
+      </Kpi>
+    </OrgPageTop>
   );
 
   /* ── Left rail ── */
@@ -913,6 +918,7 @@ export function GradesPage({ initialData = null, sampleViewer = false, initialMe
                           <td>
                             <button
                               type="button"
+                              data-native-button
                               className="ogr-rowbtn"
                               aria-pressed={on}
                               onClick={(e) => {
@@ -997,6 +1003,7 @@ export function GradesPage({ initialData = null, sampleViewer = false, initialMe
                   <td>
                     <button
                       type="button"
+                      data-native-button
                       className="ogr-rowbtn"
                       onClick={() => chooseMember(m.user_id)}
                     >

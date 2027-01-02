@@ -15,6 +15,8 @@
  *   children  the page
  *   fade      replay a short fade when the route changes (the sidebar sits
  *             outside the faded node and never animates). Default true.
+ *   workspace the reader's saved display choices, read from the cookie by the server layout
+ *             (lib/org-workspace/server), so the first paint is already the right one
  *   sidebar   optional props passed through to TeamHubSidebar (previews and
  *             tests only; the app passes none)
  *
@@ -24,23 +26,27 @@
 
 import { usePathname } from 'next/navigation';
 import { TeamHubSidebar } from './TeamHubSidebar';
+import { OrgWorkspaceContext } from './shared/useOrgWorkspace';
+import { DEFAULT_WORKSPACE } from '@/lib/org-workspace/prefs';
 import './team-hub-shell.css';
 
-export function TeamHubShell({ children, fade = true, sidebar }) {
+export function TeamHubShell({ children, fade = true, sidebar, workspace = DEFAULT_WORKSPACE }) {
   const pathname = usePathname();
   return (
-    <div className="thub-shell">
-      <TeamHubSidebar {...sidebar} />
-      <div className="thub-main">
-        {fade ? (
-          <div key={pathname} className="thub-fade">
-            {children}
-          </div>
-        ) : (
-          children
-        )}
+    <OrgWorkspaceContext.Provider value={workspace}>
+      <div className="thub-shell">
+        <TeamHubSidebar {...sidebar} />
+        <div className="thub-main">
+          {fade ? (
+            <div key={pathname} className="thub-fade">
+              {children}
+            </div>
+          ) : (
+            children
+          )}
+        </div>
       </div>
-    </div>
+    </OrgWorkspaceContext.Provider>
   );
 }
 

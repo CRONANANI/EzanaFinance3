@@ -62,6 +62,7 @@ import './pitch-pipeline.css';
 import '@/styles/home-canvas.css';
 import { PitchBoard } from './PitchBoard';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 function Notice({ children }) {
   return (
@@ -380,76 +381,77 @@ export function PitchPipelinePage({
       </VisuallyHidden>
 
       {/* Row 1: the four figures and the page actions */}
-      <div className="tcc-top opp-top">
-        <div className="tcc-kpis" aria-busy={loading || undefined}>
-          <div className="ds-smetrics" role="list" aria-label="Pipeline figures">
-            <Kpi
-              icon="bi-lightning-charge"
-              label="Active pitches"
-              loading={loading}
-              tone={failed ? 'na' : undefined}
-              title="Pitches still moving through the stages"
+      <OrgPageTop
+        page="pitches"
+        label="Pipeline figures"
+        busy={loading}
+        actions={
+          <>
+            {(sampleActive || data.sampleAvailable) && (
+              <div className="tcc-actions__context">
+                {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
+                {data.sampleAvailable && (
+                  <button type="button" className="tcc-textbtn opp-action" onClick={toggleSample}>
+                    {sampleActive ? 'Show council data' : 'Show sample content'}
+                  </button>
+                )}
+              </div>
+            )}
+            <Link href="/org-team-hub/pitch-archive" className="tcc-textbtn opp-action">
+              Pitch archive
+            </Link>
+            <Link href="/org-team-hub" className="tcc-textbtn opp-action">
+              Team Hub
+            </Link>
+            <button
+              type="button"
+              className="tcc-btn"
+              onClick={() => setSubmitOpen(true)}
+              disabled={loading}
             >
-              {num(kpis.active)}
-            </Kpi>
-            <Kpi
-              icon="bi-briefcase"
-              label="In portfolio"
-              loading={loading}
-              tone={failed ? 'na' : undefined}
-              title="Approved pitches whose position is on the book"
-            >
-              {num(kpis.in_portfolio)}
-            </Kpi>
-            <Kpi
-              icon="bi-hourglass-split"
-              label="Aging over 30 days"
-              loading={loading}
-              tone={failed ? 'na' : kpis.aging > 0 ? 'warn' : undefined}
-              title="Active pitches that have been in their stage for more than 30 days"
-            >
-              {num(kpis.aging)}
-            </Kpi>
-            <Kpi
-              icon="bi-archive"
-              label="Archived"
-              loading={loading}
-              tone={failed ? 'na' : undefined}
-              title="Rejected and exited pitches"
-            >
-              {num(kpis.archived)}
-            </Kpi>
-          </div>
-        </div>
-
-        <div className="tcc-actions opp-actions">
-          {(sampleActive || data.sampleAvailable) && (
-            <div className="tcc-actions__context">
-              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
-              {data.sampleAvailable && (
-                <button type="button" className="tcc-textbtn opp-action" onClick={toggleSample}>
-                  {sampleActive ? 'Show council data' : 'Show sample content'}
-                </button>
-              )}
-            </div>
-          )}
-          <Link href="/org-team-hub/pitch-archive" className="tcc-textbtn opp-action">
-            Pitch archive
-          </Link>
-          <Link href="/org-team-hub" className="tcc-textbtn opp-action">
-            Team Hub
-          </Link>
-          <button
-            type="button"
-            className="tcc-btn"
-            onClick={() => setSubmitOpen(true)}
-            disabled={loading}
-          >
-            <i className="bi bi-plus-lg" aria-hidden="true" />
-            Submit new pitch
-          </button>
-        </div>
-      </div>
+              <i className="bi bi-plus-lg" aria-hidden="true" />
+              Submit new pitch
+            </button>
+          </>
+        }
+      >
+        <Kpi
+          icon="bi-lightning-charge"
+          label="Active pitches"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+          title="Pitches still moving through the stages"
+        >
+          {num(kpis.active)}
+        </Kpi>
+        <Kpi
+          icon="bi-briefcase"
+          label="In portfolio"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+          title="Approved pitches whose position is on the book"
+        >
+          {num(kpis.in_portfolio)}
+        </Kpi>
+        <Kpi
+          icon="bi-hourglass-split"
+          label="Aging over 30 days"
+          loading={loading}
+          tone={failed ? 'na' : kpis.aging > 0 ? 'warn' : undefined}
+          title="Active pitches that have been in their stage for more than 30 days"
+        >
+          {num(kpis.aging)}
+        </Kpi>
+        <Kpi
+          icon="bi-archive"
+          label="Archived"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+          title="Rejected and exited pitches"
+        >
+          {num(kpis.archived)}
+        </Kpi>
+      </OrgPageTop>
 
       {d?.stale && !loading && (
         <p className="opp-notice" role="status">

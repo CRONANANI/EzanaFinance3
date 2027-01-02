@@ -22,6 +22,8 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ds';
+import { OrgKpiToggle } from '@/components/org/shared/OrgPageTop';
+import { useKpisShown } from '@/components/org/shared/useOrgWorkspace';
 import { useOrg } from '@/contexts/OrgContext';
 import {
   COLS,
@@ -38,6 +40,10 @@ import { CardPickerModal } from './CardPickerModal';
 import '@/components/datasets/hub/canvas/hub-canvas.css';
 import './command-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+
+/* The card that holds the council's key figures. Folding them away takes the card off the canvas
+   until they are shown again; its place and size stay saved. */
+const KPI_CARD = 'cc-kpis';
 
 const FLIP_MS = 240;
 const VERSION = 1;
@@ -63,7 +69,7 @@ function writeStored(id, layout) {
 
 /* ── Toolbar: shown once the canvas has cards ────────────────────────────── */
 
-function CanvasToolbar({ onAdd, showSample, onToggleSample, switcher }) {
+function CanvasToolbar({ onAdd, showSample, onToggleSample, switcher, hasKpis, kpisShown }) {
   const sources = useSources();
   const cc = useSource('cc');
   const { canManage, orgData } = useOrg();
@@ -75,8 +81,17 @@ function CanvasToolbar({ onAdd, showSample, onToggleSample, switcher }) {
   const viewerId = tasks?.data?.viewer?.userId || orgData?.member?.user_id || null;
   const mayCreate = Boolean(cc) && canManage && (tasks?.data?.viewer?.canManage ?? true);
 
+  const breaches = Number(cc?.resource('summary')?.data?.statStrip?.openViolations) || 0;
+
   return (
     <div className="occ-toolbar">
+      {hasKpis && <OrgKpiToggle page="command-center" />}
+      {hasKpis && !kpisShown && canManage && breaches > 0 && (
+        <span className="otop__alert">
+          <i className="bi bi-exclamation-triangle" aria-hidden="true" />
+          {breaches} open {breaches === 1 ? 'breach' : 'breaches'}
+        </span>
+      )}
       <div className="tcc-actions__context">
         {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
         {sampleAvailable && (
@@ -127,6 +142,7 @@ function CanvasToolbar({ onAdd, showSample, onToggleSample, switcher }) {
 export function CommandCanvas({ cards, layoutId, enabled, wantHealth, sampleViewer, switcher }) {
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
 
+  const [kpisShown] = useKpisShown('command-center');
   const [layout, setLayout] = useState([]);
   const [ready, setReady] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -403,6 +419,8 @@ export function CommandCanvas({ cards, layoutId, enabled, wantHealth, sampleView
             showSample={showSample}
             onToggleSample={() => setShowSample((v) => !v)}
             switcher={switcher}
+            hasKpis={layout.some((i) => i.id === KPI_CARD)}
+            kpisShown={kpisShown}
           />
         ) : switcher ? (
           <div className="occ-toolbar">{switcher}</div>
@@ -431,7 +449,7 @@ export function CommandCanvas({ cards, layoutId, enabled, wantHealth, sampleView
           >
             {layout.map((item, index) => {
               const card = byId.get(item.id);
-              if (!card) return null;
+              if (!card || (item.id === KPI_CARD && !kpisShown)) return null;
               const { Card } = card;
               const style = { '--hcv-span': item.w };
               if (item.h) style.height = `${item.h}px`;

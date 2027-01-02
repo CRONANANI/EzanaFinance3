@@ -52,12 +52,6 @@
 }
 
 /* ── KPI strip: six cells, one row, hairlines between ───────────────────── */
-.crx-kpis {
-  min-width: 0;
-  padding: 12px 0;
-  border-top: 1px solid var(--ez-rule);
-  border-bottom: 1px solid var(--ez-rule);
-}
 .crx-kpi__warn {
   font-size: 12px;
   color: var(--warning);

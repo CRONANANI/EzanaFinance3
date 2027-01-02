@@ -54,6 +54,7 @@ import '@/components/org/command-center/command-center.css';
 import './org-chart.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 /* Where invitations really happen: the Organization tab of Settings, which
    only executives have. */
@@ -217,98 +218,94 @@ export function OrgChart({ initialData = null, sampleViewer = false }) {
       </VisuallyHidden>
 
       {/* Row 1: the council's figures and the page actions */}
-      <div className="tcc-top ooc-top">
-        <div className="tcc-kpis" aria-busy={loading || undefined}>
-          <div className="ds-smetrics" role="list" aria-label="Council figures">
-            <Kpi icon="bi-people" label="Members" loading={loading} tone={failed ? 'na' : ''}>
-              {count(counts.members)}
-            </Kpi>
-            <Kpi
-              icon="bi-diagram-3"
-              label="Sector teams"
-              loading={loading}
-              tone={failed ? 'na' : ''}
-            >
-              {count(counts.teams)}
-            </Kpi>
-            <Kpi
-              icon="bi-star"
-              label="Leadership"
-              loading={loading}
-              tone={failed ? 'na' : ''}
-              title="Members in the executive group"
-            >
-              {count(counts.leadership)}
-            </Kpi>
-            <Kpi
-              icon="bi-check2-square"
-              label="IC voters"
-              loading={loading}
-              tone={failed ? 'na' : ''}
-              title="Investment committee: executives and portfolio managers vote on pitches"
-            >
-              {count(counts.committee)}
-            </Kpi>
-            <Kpi
-              icon={counts.noSectorHead > 0 ? 'bi-exclamation-triangle' : 'bi-person-check'}
-              label="No sector head"
-              loading={loading}
-              tone={failed ? 'na' : counts.noSectorHead > 0 ? 'warn' : ''}
-              title="Sector teams with no portfolio manager. Flags on their holdings have no sector head to go to"
-            >
-              {failed ? NA : `${counts.noSectorHead} of ${counts.teams}`}
-            </Kpi>
-            <Kpi
-              icon="bi-grid-3x3-gap"
-              label="Sectors covered"
-              loading={loading}
-              tone={failed ? 'na' : ''}
-              title="Standard market sectors with at least one covering member"
-            >
-              {failed ? NA : `${counts.sectorsCovered} of ${counts.sectorCount}`}
-            </Kpi>
-            <Kpi
-              icon="bi-wallet2"
-              label="Fund value"
-              loading={moneyLoading}
-              tone={perf?.total_value == null ? 'na' : ''}
-              title="The fund book at the last close on file"
-            >
-              {fmtMoney(perf?.total_value)}
-            </Kpi>
-            <Kpi
-              icon="bi-graph-up-arrow"
-              label="Fund return"
-              loading={moneyLoading}
-              tone={toneOf(perf?.return_pct)}
-              title="Gain on cost of the holdings"
-            >
-              {fmtSignedPct(perf?.return_pct)}
-            </Kpi>
-          </div>
-        </div>
-
-        <div className="tcc-actions">
-          {(sampleActive || data.sampleAvailable) && (
-            <div className="tcc-actions__context">
-              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
-              <button
-                type="button"
-                className="tcc-textbtn ooc-inline"
-                onClick={() => data.setShowSample((v) => !v)}
-              >
-                {sampleActive ? 'Show council data' : 'Show sample content'}
-              </button>
-            </div>
-          )}
-          {canInvite && (
-            <Link href={INVITE_HREF} className="tcc-btn ooc-invite">
-              <i className="bi bi-person-plus" aria-hidden="true" />
-              Invite members
-            </Link>
-          )}
-        </div>
-      </div>
+      <OrgPageTop
+        page="org-chart"
+        label="Council figures"
+        busy={loading}
+        actions={
+          <>
+            {(sampleActive || data.sampleAvailable) && (
+              <div className="tcc-actions__context">
+                {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
+                <button
+                  type="button"
+                  className="tcc-textbtn ooc-inline"
+                  onClick={() => data.setShowSample((v) => !v)}
+                >
+                  {sampleActive ? 'Show council data' : 'Show sample content'}
+                </button>
+              </div>
+            )}
+            {canInvite && (
+              <Link href={INVITE_HREF} className="tcc-btn ooc-invite">
+                <i className="bi bi-person-plus" aria-hidden="true" />
+                Invite members
+              </Link>
+            )}
+          </>
+        }
+      >
+        <Kpi icon="bi-people" label="Members" loading={loading} tone={failed ? 'na' : ''}>
+          {count(counts.members)}
+        </Kpi>
+        <Kpi icon="bi-diagram-3" label="Sector teams" loading={loading} tone={failed ? 'na' : ''}>
+          {count(counts.teams)}
+        </Kpi>
+        <Kpi
+          icon="bi-star"
+          label="Leadership"
+          loading={loading}
+          tone={failed ? 'na' : ''}
+          title="Members in the executive group"
+        >
+          {count(counts.leadership)}
+        </Kpi>
+        <Kpi
+          icon="bi-check2-square"
+          label="IC voters"
+          loading={loading}
+          tone={failed ? 'na' : ''}
+          title="Investment committee: executives and portfolio managers vote on pitches"
+        >
+          {count(counts.committee)}
+        </Kpi>
+        <Kpi
+          icon={counts.noSectorHead > 0 ? 'bi-exclamation-triangle' : 'bi-person-check'}
+          label="No sector head"
+          loading={loading}
+          tone={failed ? 'na' : counts.noSectorHead > 0 ? 'warn' : ''}
+          title="Sector teams with no portfolio manager. Flags on their holdings have no sector head to go to"
+        >
+          {failed ? NA : `${counts.noSectorHead} of ${counts.teams}`}
+        </Kpi>
+        <Kpi
+          icon="bi-grid-3x3-gap"
+          label="Sectors covered"
+          loading={loading}
+          tone={failed ? 'na' : ''}
+          title="Standard market sectors with at least one covering member"
+        >
+          {failed ? NA : `${counts.sectorsCovered} of ${counts.sectorCount}`}
+        </Kpi>
+        <Kpi
+          icon="bi-wallet2"
+          label="Fund value"
+          loading={moneyLoading}
+          tone={perf?.total_value == null ? 'na' : ''}
+          title="The fund book at the last close on file"
+        >
+          {fmtMoney(perf?.total_value)}
+        </Kpi>
+        <Kpi
+          icon="bi-graph-up-arrow"
+          label="Fund return"
+          loading={moneyLoading}
+          tone={toneOf(perf?.return_pct)}
+          title="Gain on cost of the holdings"
+        >
+          {fmtSignedPct(perf?.return_pct)}
+        </Kpi>
+      </OrgPageTop>
 
       {(notice || teamsMissing) && (
         <div className="ooc-notes">

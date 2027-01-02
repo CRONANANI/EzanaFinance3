@@ -151,7 +151,7 @@ This replaced the grey tile and the separate `plain` strip on December 31, 2026.
 
 `edges` puts the first figure on the row's left edge and the last on its right one. Use it where the row sits directly above a table or chart of the same width (Key figures and Portfolio overview on the Dashboard).
 
-Variants: `icon`, `visual` (a small chart under the context) and `words` (the value is a phrase). Council pages use `OrgKpi`, a thin wrapper over the same component.
+Variants: `icon`, `visual` (a small chart under the context) and `words` (the value is a phrase). Council pages use `OrgKpi`, a thin wrapper over the same component, inside `OrgPageTop`, which keeps them in one row that can be folded away (section 18).
 
 Not summary metrics, and so not this component: the eight-figure grid inside Risk diagnostics, dense report strips in Quant Lab, clickable tiles that act as buttons (Global Empire), figures drawn over a map, the overview on Alternative Markets (each figure's name is its picker), and the ledger's strip on Home.
 
@@ -189,6 +189,7 @@ A search field is never dark on a light page: its caret is one rule in `ds.css`,
 | Company logos                                             | `AssetLogo` (`src/components/ds/`), one address: `companyLogoUrl` in `src/lib/logo-plate.js`           |
 | A member's display choices                                | `src/lib/user-preferences/display.js`                                                                  |
 | Notification categories                                   | `src/lib/notifications/category.js`                                                                    |
+| Council page top, figures, sidebar preference             | `src/components/org/shared/` (`OrgPageTop`, `OrgKpi`, `useOrgWorkspace`), `src/lib/org-workspace/`     |
 | Period selector, dropdown                                 | `src/components/ui/DateSelector.jsx`, `EzDropdown`                                                     |
 | Older pages placed on the canvas                          | `src/styles/home-canvas.css` (imported last)                                                           |
 | Dataset page alignment                                    | `src/app/datasets/ds-align.css`                                                                        |
@@ -327,3 +328,43 @@ page edge | gutter | research menu | 24px | answer, to the same gutter on the ri
 - **The summary is the answer:** a headline and at most two short paragraphs. Further findings are one card beside the charts (`KeyPoints.jsx`), and only when no finding says them. Deeper research is offered after the answer.
 - **Figures** are one strip on the left edge (`AnswerFigures.jsx`). Fewer than four keep the width of four. A multiple of a loss reads "Not meaningful". A return over a period longer than the listing is missing.
 - **Evidence** is one section at the foot: what was used, the cited records behind one line, each once, and the limits once.
+
+## 18. The council workspace
+
+Every Team Hub page, Trading Desk, Competitions and Council Rankings (owner, January 2, 2027). The space belongs to the analysis: what is not being read can be put away, and putting it away gives all of its room back. `npm run test:org-workspace` holds these rules.
+
+**Key figures: one row, always.**
+
+- `OrgPageTop` is the top of a page with figures: a slim toolbar, then the row. `OrgKpiStrip` is the row alone, for a second set inside a tab; it follows the page's own toggle. There is no third way, and no council page writes `SummaryMetrics` or `ds-smetrics` itself. A page that needs no figures gets none.
+- Three figures or nine, on a desktop or a phone, it is one row. Columns are as wide as their words, never forced equal. When they do not fit, the row scrolls sideways inside itself, fades at the edge that holds more, and can be reached with the keyboard. The page never scrolls sideways.
+- Label 12px, value 18 to 24px in tabular figures, context 12px. About 65px tall. Starts on the left edge. No fill, outline or line between figures.
+- **Folding.** The toggle is the first thing in the toolbar and stays there. Folded, the row has no height, padding or margin. The figures stay mounted, so nothing is fetched again. The choice is kept for each page, and figures are shown until the reader says otherwise.
+- **A breach is never folded away.** Give `OrgPageTop` an `alert`, in words: it stands beside the toggle while the figures are folded.
+- **Formats.** Currency with cents, a return with its sign and %, the gap between two returns in percentage points ("+36.65 pp") and called excess return. "Alpha" is for a figure adjusted for risk. Counts read "1 of 4". Colour only when the sign or the state means something.
+
+**Sidebar: three widths.**
+
+- Expanded (208px), compact (56px, icons) and hidden (no column and no line). Under 900px it is a slim bar that opens the same list in a side panel.
+- Compact keeps the names for screen readers and shows them on hover and on keyboard focus. The current page and the counts stay visible.
+- Hidden leaves one small button at the start of the page's toolbar. Nothing floats over the page.
+- The choice holds on every council page. Pages size themselves with `@container tcc`, never with the width of the window, so they use the room that is released.
+
+**Both choices are display only.** They live in one cookie (`src/lib/org-workspace/prefs.js`), like the theme, so the first paint is right. No table, no council, no permission. What a member may see is decided on the server whatever the cookie says.
+
+**Toolbar.** Toggle first, then what the figures are about (sample data, prices as of, scope), then the actions on the right. A control for one section stands in that section. A long explanation goes behind an info mark. One line of insight under the figures is enough.
+
+**Space.**
+
+| Between                                  | Room                                               |
+| ---------------------------------------- | -------------------------------------------------- |
+| A label and its value                    | 4 to 8px                                           |
+| Related lines and controls               | 8 to 16px                                          |
+| Two sections side by side                | 24px on each side of the hairline                  |
+| Two rows of the page                     | 20px above and below the hairline, 40px altogether |
+| Independent sections stacked in a column | 32px                                               |
+
+- Two sections share a row through `tcc-row--50`, `--60` or `--65`. Each keeps its own height. A short one is not stretched, and a related section goes under it before space is left empty. Nothing is added only to fill a gap.
+- A long table beside short sections shows ten rows and "Show all".
+- No `min-height` on a section, except a chart. Find what makes a gap and remove it there: never a negative margin over it.
+
+**Exceptions.** Command Center has no fixed top: its figures are a card, and folding takes the card off the canvas while its place stays saved. Flag inbox, pitch archive, a pitch, a saved Sonar report and a council's own page have no figures at the top. The printed report keeps its own layout.

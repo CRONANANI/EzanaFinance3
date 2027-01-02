@@ -538,7 +538,7 @@ export const CANVAS_CARDS = [
     source: 'cc',
     title: 'Council figures',
     blurb:
-      'Fund value, return, alpha, open tasks, items due this week and team members, in one strip.',
+      'Fund value, return, excess return, open tasks, items due this week and team members, in one strip.',
     icon: 'bi-speedometer2',
     w: 12,
     minW: 6,
@@ -659,7 +659,7 @@ export const CANVAS_CARDS = [
     page: 'fund-analytics',
     source: 'fund',
     title: 'Performance',
-    blurb: 'Fund return against the benchmark, with alpha.',
+    blurb: 'Fund return against the benchmark, with the excess return.',
     icon: 'bi-graph-up',
     w: 7,
     minW: 5,

@@ -14,12 +14,6 @@
   font-weight: 600;
 }
 /* Four figures and the page actions share one line at desktop width. */
-.oas-top {
-  column-gap: 20px;
-}
-.oas-actions {
-  gap: 12px 20px;
-}
 .oas-action {
   font-size: 13px;
 }
@@ -57,8 +51,8 @@
 .oas-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px 300px;
-  column-gap: 31.5px; /* 64px between sections, the rule centred */
-  padding: 24px 0 0;
+  column-gap: 24px;
+  padding: 20px 0 0;
 }
 .oas-main,
 .oas-side {

@@ -280,6 +280,7 @@ export function MemberPanel({
           {member.editable && (
             <button
               type="button"
+              data-native-button
               className="tcc-textbtn tcc-textbtn--accent ooc-inline ooc-panel__rankbtn"
               onClick={() => onRank(member.id)}
             >

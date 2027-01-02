@@ -271,7 +271,7 @@ test('source: a record of holdings, not an order screen', () => {
   }
   assert.ok(!/mock-portfolio|MockTrading|order-ticket/i.test(src));
   const desk = read(path.join(dir, 'TradingDesk.jsx'));
-  assert.match(desk, /trades are executed\s+at the fund&apos;s broker/);
+  assert.match(desk, /trades are executed\s+at the fund(?:&apos;|')s broker/);
   assert.match(desk, /href="\/org-trading\/inbox"/);
   assert.match(desk, /dashboard-page-inset ez-canvas/);
   assert.match(desk, /canManagePos && \(/);

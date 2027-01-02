@@ -2,6 +2,7 @@ import { SkeletonRegion } from '@/components/ds';
 import '@/components/org/command-center/command-center.css';
 import '@/components/org/reports/reports.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading state for Reports, in the page's final layout: the figures
@@ -27,22 +28,7 @@ export default function ReportsLoading() {
       label="Loading reports"
       className="dashboard-page-inset ez-canvas tcc-page rpt-page"
     >
-      <div className="tcc-top rpt-top">
-        <div className="ds-smetrics">
-          <div className="ds-smetrics">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="ds-smetric">
-                {bar(80, 10)}
-                {bar(64, 16)}
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="tcc-actions">
-          {bar(64, 14)}
-          {bar(132, 34)}
-        </div>
-      </div>
+      <OrgPageTopSkeleton page="reports" count={5} />
       <div className="tcc-row rpt-row">
         <div className="tcc-section">
           <div className="tcc-head">{bar(140, 18)}</div>

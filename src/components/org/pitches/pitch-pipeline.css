@@ -9,12 +9,6 @@
    ============================================================================ */
 
 /* ── Row 1 ───────────────────────────────────────────────────────────────── */
-.opp-top {
-  column-gap: 20px;
-}
-.opp-actions {
-  gap: 12px 20px;
-}
 .opp-action {
   font-size: 13px;
   text-decoration: none;
@@ -72,8 +66,8 @@
 .opp-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px 300px;
-  column-gap: 31.5px; /* 64px between sections, the rule centred */
-  padding: 24px 0 0;
+  column-gap: 24px;
+  padding: 20px 0 0;
 }
 .opp-main,
 .opp-side {
@@ -89,7 +83,7 @@
   border-top: 1px solid var(--ez-rule);
 }
 .opp-gap {
-  margin-top: 40px;
+  margin-top: 32px;
 }
 .opp-aside {
   font-size: 13px;
@@ -898,10 +892,6 @@ button.opp-line {
   .opp-fields > div {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 2px;
-  }
-  .opp-actions {
-    justify-content: flex-start;
-    margin-left: 0;
   }
 }
 

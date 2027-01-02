@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getUserClient } from '@/lib/supabase';
 import { getCurrentOrgMember } from '@/lib/org-trading-server';
 import { TeamHubShell } from '@/components/org/TeamHubShell';
+import { readWorkspace } from '@/lib/org-workspace/server';
 
 /**
  * Server-side access gate for the ENTIRE org (Team Hub) experience.
@@ -23,5 +24,5 @@ export default async function OrgTeamHubLayout({ children }) {
   if (!member) {
     redirect('/home');
   }
-  return <TeamHubShell>{children}</TeamHubShell>;
+  return <TeamHubShell workspace={readWorkspace()}>{children}</TeamHubShell>;
 }

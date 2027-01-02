@@ -59,35 +59,31 @@
 }
 
 /* ── Row 1: six figures, three to a line, and the page actions ───────────── */
-.ofa-top {
-  align-items: flex-start;
-  border-bottom: 0;
-  padding-bottom: 14px;
+/* One line on what the figures say at left, the period they cover at right. */
+.ofa-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ez-rule);
 }
-.ofa-actions {
-  align-items: flex-start;
+.ofa-notes {
+  display: flex;
+  flex: 1 1 360px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 .ofa-period {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-.ofa-range {
-  min-height: 16px;
-  font-size: 12px;
-  color: var(--text-muted);
-  white-space: nowrap;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
 }
 
 /* The insight line, what the figures cover, and a message after an export. */
-.ofa-notes {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 0 0 18px;
-  border-bottom: 1px solid var(--ez-rule);
-}
 .ofa-insight,
 .ofa-notice,
 .ofa-note {
@@ -127,16 +123,7 @@
 }
 
 /* ── Rows ────────────────────────────────────────────────────────────────── */
-.ofa-row--three {
-  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr) 1px minmax(0, 1fr);
-}
-.ofa-row--two {
-  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
-}
 /* The leaderboard has eight columns, so its row gives it more of the width. */
-.ofa-row--board {
-  grid-template-columns: minmax(0, 800fr) 1px minmax(0, 320fr);
-}
 .ofa-page .tcc-pair dd.tcc-pos {
   color: var(--positive);
 }
@@ -145,6 +132,12 @@
 }
 .ofa-page .tcc-pair dd.tcc-na {
   color: var(--text-muted);
+}
+.ofa-row--three {
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr) 1px minmax(0, 1fr);
+}
+.ofa-row--two {
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
 }
 .ofa-stack {
   display: flex;
@@ -412,7 +405,7 @@
 .ofa-attr__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
-  column-gap: 31.5px;
+  column-gap: 24px;
 }
 .ofa-attr__col {
   min-width: 0;
@@ -542,12 +535,19 @@
 /* ── Narrow layouts (by the width of the page column, like the Command
       Center, so the page reflows the same whether the sidebar is beside or
       above it) ─────────────────────────────────────────────────────────── */
+/* Beside the sidebar on a laptop, the eight columns fit once only the sorted one shows its arrow. */
+@container tcc (max-width: 1280px) {
+  .ofa-table--board .ofa-sort:not(.is-on) .bi {
+    display: none;
+  }
+}
 @container tcc (max-width: 940px) {
   .ofa-row--three,
-  .ofa-row--two,
-  .ofa-row--board {
+  .ofa-row--two {
     display: block;
   }
+  .ofa-row--three,
+  .ofa-row--two,
   .ofa-attention__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 32px;
@@ -560,13 +560,6 @@
     width: auto;
     height: 1px;
     margin: 20px 0;
-  }
-  .ofa-actions {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .ofa-period {
-    align-items: flex-start;
   }
 }
 @container tcc (max-width: 620px) {

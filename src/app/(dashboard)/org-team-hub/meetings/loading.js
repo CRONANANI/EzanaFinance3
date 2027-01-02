@@ -2,6 +2,7 @@ import { SkeletonRegion } from '@/components/ds';
 import '@/components/org/command-center/command-center.css';
 import '@/components/org/meetings/meetings.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading state for Meetings, in the page's final layout: the figures,
@@ -19,18 +20,7 @@ export default function MeetingsLoading() {
       label="Loading meetings"
       className="dashboard-page-inset ez-canvas tcc-page omt-page"
     >
-      <div className="tcc-top">
-        <div className="ds-smetrics">
-          <div className="ds-smetrics">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="ds-smetric">
-                {bar(72, 10)}
-                {bar(48, 16)}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <OrgPageTopSkeleton page="meetings" count={5} />
       <div className="omt-body">
         <div className="omt-rail">
           <div className="omt-skel">
