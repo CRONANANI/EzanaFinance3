@@ -34,7 +34,39 @@ const HYPOTHETICAL = {
   source: 'Company filings and market data, with the assumptions shown',
 };
 
+const STORED_PRICES = { source: 'World Bank commodity price data, monthly averages' };
+
 export const FIGURES = {
+  shock_lines: F('Price in each month over the average of the month before the event', {
+    ...STORED_PRICES,
+    unit: 'index',
+    method: 'calculated',
+    limitation: 'What the price did after the event, and not what the event did to the price.',
+  }),
+  shock_history: F('Change from the average of the month before the event', {
+    ...STORED_PRICES,
+    ...SHARE,
+    method: 'calculated',
+    limitation: 'In dollars of the day.',
+  }),
+  shock_commodities: F('Change in each market over the same two months', {
+    ...STORED_PRICES,
+    ...SHARE,
+    method: 'calculated',
+    limitation: 'One event.',
+  }),
+  shock_correlation: F('Correlation of monthly changes in price, from -1 to +1', {
+    ...STORED_PRICES,
+    unit: 'correlation',
+    method: 'calculated',
+    limitation: 'Moving together is not cause, and it changes with the period.',
+  }),
+  shock_supply: F('Change in daily crude output over four months', {
+    unit: 'barrels a day',
+    method: 'calculated',
+    source: 'US Energy Information Administration, crude output by country',
+    limitation: 'Output is not exports.',
+  }),
   earnings_scenarios: F('Results a set of assumptions would give', {
     ...HYPOTHETICAL,
     limitation: 'Not a forecast. No set has a likelihood.',

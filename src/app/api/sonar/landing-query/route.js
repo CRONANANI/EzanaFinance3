@@ -36,6 +36,7 @@ import { sanitizeThread } from '@/lib/sonar/adaptive/thread-context';
 
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
 import { eventScreenAsk } from '@/lib/sonar/corporate/event-screen';
+import { shockAsk } from '@/lib/sonar/commodity/ask';
 import { guardDeep } from '@/lib/sonar/answer-guard';
 import { mentionedCompany } from '@/lib/sonar/company-mentions';
 import { canonicalMatches } from '@/lib/sonar/canonical-entities';
@@ -452,6 +453,24 @@ async function handlePing(request, body, emit, preAuthUser = null) {
       readResearchIntent(query, { company, companies: company ? [company] : [] }).primary ===
         'valuation' &&
       Boolean(known || issuer || unlisted);
+    /* Jan 2 2027: what wars, sanctions, lost supply or recessions do to commodity prices is answered from the
+       prices on record. It used to be read as one event to confirm in the news, and came back empty when that
+       failed. Research keeps one saved answer for the page and the assistant. */
+    const shocks =
+      eventAsk || portfolioAsk
+        ? null
+        : shockAsk(query, { company, previous: thread?.question || null });
+    if (hostStandard && !body?.force && shocks) {
+      return NextResponse.json({
+        researchMode: 'standard',
+        /* The words as they were asked: a short follow-up is read with the question before it. */
+        query,
+        followUp: Boolean(thread),
+        classification: null,
+        goDeeper: null,
+        disclaimer: DISCLAIMER,
+      });
+    }
     if (hostStandard && !body?.force && (worthAsk || issuer))
       return NextResponse.json({
         researchMode: 'standard',

@@ -620,10 +620,24 @@ function About({ about }) {
 /* ── lines ─────────────────────────────────────────────────────────────── */
 
 /**
+ * `base` draws a reference line at a value (100 in a rebased chart), `event` a line at a point on the axis, and
+ * `show` says which point the figures above the chart are for until a reader moves along it.
+ *
  * Lines against time. `zero` keeps the zero line in view (returns); a price keeps its own range
  * and prints both ends of it. A missing day breaks the line instead of falling to zero.
  */
-export function LineChart({ lines, label, height = 128, zero = false, format, area = false }) {
+export function LineChart({
+  lines,
+  label,
+  height = 128,
+  zero = false,
+  format,
+  area = false,
+  base = null,
+  event = null,
+  show: first = null,
+  tone = 'l',
+}) {
   const [at, setAt] = useState(null);
   const box = useRef(null);
   const gid = useId().replace(/:/g, '');
@@ -659,13 +673,13 @@ export function LineChart({ lines, label, height = 128, zero = false, format, ar
     e.preventDefault();
     setAt((v) => Math.max(0, Math.min(n - 1, (v ?? n - 1) + d)));
   };
-  const show = at ?? n - 1;
+  const show = at ?? first ?? n - 1;
   return (
     <figure className="sda-line">
       <p className="sda-key" aria-live={at == null ? 'off' : 'polite'}>
         {lines.map((l, i) => (
           <span key={l.id}>
-            <i className={`sda-dot is-l${i}`} aria-hidden="true" />
+            <i className={`sda-dot is-${tone}${i}`} aria-hidden="true" />
             {l.label} <b>{ok(l.points[show]?.y) ? format(l.points[show].y) : 'N/A'}</b>
           </span>
         ))}
@@ -692,6 +706,12 @@ export function LineChart({ lines, label, height = 128, zero = false, format, ar
             </defs>
           ) : null}
           {zero ? <line x1="0" x2={W} y1={y(0)} y2={y(0)} className="sda-zero" /> : null}
+          {ok(base) && base >= lo && base <= hi ? (
+            <line x1="0" x2={W} y1={y(base)} y2={y(base)} className="sda-base" />
+          ) : null}
+          {event != null ? (
+            <line x1={x(event)} x2={x(event)} y1="0" y2={height} className="sda-event" />
+          ) : null}
           {area && lines[0].points.every((p) => ok(p.y)) ? (
             <path
               d={`${path(lines[0].points)}L${W},${zero ? y(0) : height}L0,${zero ? y(0) : height}Z`}
@@ -699,7 +719,7 @@ export function LineChart({ lines, label, height = 128, zero = false, format, ar
             />
           ) : null}
           {lines.map((l, i) => (
-            <path key={l.id} d={path(l.points)} className={`sda-l is-l${i}`} />
+            <path key={l.id} d={path(l.points)} className={`sda-l is-${tone}${i}`} />
           ))}
           {at != null ? (
             <line x1={x(at)} x2={x(at)} y1="0" y2={height} className="sda-cursor" />
@@ -735,6 +755,41 @@ export function SeriesCard({ c }) {
         format={format}
       />
       {c.source ? <p className="sda-note">{c.source}.</p> : null}
+    </Section>
+  );
+}
+
+/** Several cases on one axis counted from an event, each rebased to the same value before it. */
+export function EventLines({ c }) {
+  const index = (v) => v.toFixed(0);
+  return (
+    <Section title={c.title} unit={c.unit} period={c.lead}>
+      <LineChart
+        height={232}
+        lines={c.lines}
+        base={c.base}
+        event={c.event}
+        show={c.show}
+        tone="c"
+        format={index}
+        label={`${c.title}. ${c.lines
+          .map((l) => {
+            const p = l.points[c.show];
+            return `${l.label}: ${ok(p?.y) ? index(p.y) : 'no figure'}`;
+          })
+          .join('. ')}. ${c.lines[0].points[c.show].x}.`}
+      />
+      <p className="sda-note">
+        The dashed line across is {c.base}. The upright line is the month of the event. The figures
+        above are for the point you choose, one month after to begin with.
+      </p>
+      <Figures
+        head={['Months', ...c.lines.map((l) => l.label)]}
+        rows={c.lines[0].points.map((p, i) => [
+          p.x,
+          ...c.lines.map((l) => (ok(l.points[i]?.y) ? l.points[i].y.toFixed(1) : null)),
+        ])}
+      />
     </Section>
   );
 }
@@ -888,6 +943,7 @@ const DRAW = {
   records: RecordList,
   matrix: MatrixTable,
   links: LinkMap,
+  lines: EventLines,
 };
 
 /** Draws one component, or nothing when its type is not one of ours. */

@@ -65,6 +65,8 @@ export const PANEL_SOURCE = {
   universeCongress: 'congress_company',
   universeQuarters: 'company_financials',
   universePrices: 'price_performance',
+  /* Jan 2 2027: stored monthly commodity prices and oil output, public series that no plan limits. */
+  marketHistory: 'macro_series',
 };
 /* Worked out from other panels: each entry inside names its own sources (reasoning/assess.js,
    scenario/run.js). */

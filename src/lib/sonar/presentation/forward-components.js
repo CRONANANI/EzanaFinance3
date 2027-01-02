@@ -30,6 +30,19 @@ function drawn(s) {
       lastText: s.series.points.at(-1).y.toFixed(2),
       about,
     };
+  if (s.lines)
+    return {
+      id: s.id,
+      type: 'lines',
+      title: s.title,
+      unit: s.lines.unit,
+      lead,
+      base: s.lines.base,
+      show: s.lines.show,
+      event: s.lines.event,
+      lines: s.lines.lines,
+      about,
+    };
   if (s.facts)
     return {
       id: s.id,
@@ -103,10 +116,15 @@ function drawn(s) {
       unit: s.bars.unit,
       rows: s.bars.rows,
       noun: s.bars.noun || 'series',
+      /* In order of size with its sign, a list cut short would hide the largest falls. */
+      ...(s.id.startsWith('shock_') ? { shown: s.bars.rows.length } : {}),
       note:
         s.bars.note ||
         `${ESTIMATE}, plus or minus one standard error. Darker bars are clear in both halves of the window.`,
     });
+    /* A correlation is read against its whole range, whatever the values are. */
+    if (c && s.bars.scale === 'correlation')
+      Object.assign(c, { lo: -1, end: 1, diverging: true, below: false });
     if (c) return { ...c, lead, about };
   }
   return records(s, lead, about);

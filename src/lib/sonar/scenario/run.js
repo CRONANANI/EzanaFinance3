@@ -38,6 +38,7 @@ import {
   statisticsStudies,
 } from '../universe/studies.js';
 import { quarterStudy, valuationStudy } from '../universe/quarters.js';
+import { shockReferences, shockStudies } from '../commodity/studies.js';
 
 export const FORWARD_SOURCE = 'scenario_step';
 
@@ -53,6 +54,17 @@ const RUN = {
   },
   valuation_case: ({ worth, base, ticker, question }) =>
     valuationStudies({ ...(worth || {}), base, ticker, question }),
+  commodity_shocks: ({ shocks, now }) =>
+    shocks
+      ? shockStudies({ ...shocks, now })
+      : [
+          {
+            id: 'shock_lines',
+            title: 'Prices before and after past events',
+            status: 'none',
+            why: 'The stored prices did not answer in time.',
+          },
+        ],
   sensitivity_matrix: ({ base, valuation, question, ask }) => [
     matrixStudy({ base, valuation, question, said: ask.said }),
   ],
@@ -160,6 +172,8 @@ export function runForward(
     readiness = [],
     now = new Date(),
     group = null,
+    /* commodity/read.js readShocks(), with the question it was read for */
+    shocks = null,
     ticker,
     name = null,
     question = '',
@@ -182,6 +196,7 @@ export function runForward(
         readiness,
         now,
         group,
+        shocks,
         ticker,
         question,
         ask,
@@ -229,6 +244,7 @@ export function runForward(
     problems: problems.slice(0, 8),
     /* How much of a group was read. A private list is only that, with no count and no name. */
     group: group?.universe ? groupOutcome(group) : null,
+    references: shocks ? shockReferences({ ask: shocks.ask, now }) : [],
     signals: ask.forecast ? { validated: validatedSignals().length, text: NO_SIGNAL } : null,
   };
 }
@@ -246,63 +262,75 @@ const done = (f) => (f?.studies || []).filter((s) => s.status !== 'none');
 
 /** The studies as evidence. Each says that it is calculated, on what, and what it leaves out. */
 export function forwardItems(f) {
-  return done(f).map((s) => {
-    const by = (k) => (s.outputs || []).filter((o) => o.kind === k && o.value != null);
-    const table = s.table
-      ? s.table.rows
-          .map(
-            (r) =>
-              `${r.label}: ${r.cells.map((c, i) => `${s.table.columns[i].label} ${c.text || 'n/a'}`).join(', ')}.`,
-          )
-          .join(' ')
-      : null;
-    const kinds = ['estimated', 'hypothetical']
-      .filter((k) => by(k).length)
-      .map((k) => KIND_LABEL[k].toLowerCase());
-    return {
-      category: 'calculated',
-      reliability: 0.9,
-      kind: 'aggregate',
-      title: `${s.title}${s.entity ? ` (${s.entity})` : ''}`,
-      text: [
-        s.says,
-        s.facts
-          ? `${s.facts.map((x) => `${x.label} ${x.text}${x.sub ? ` (${x.sub})` : ''}`).join('; ')}.`
-          : null,
-        s.bars && s.id === 'valuation_range'
-          ? `${s.bars.rows.map((x) => `${x.label} ${x.text}`).join('; ')}.`
-          : null,
-        kinds.length ? `These figures are ${kinds.join(' and ')}.` : null,
-        table,
-        s.records
-          ? s.records
-              .map((r) => `${r.label}: ${r.text}${r.status ? ` [${r.status}]` : ''}`)
-              .join(' ')
-          : null,
-        s.links
-          ? [
-              `How it could work: ${s.links.mechanism.join(', then ').toLowerCase()}.`,
-              ...s.links.evidence.map(
-                (o) =>
-                  `[${o.relationLabel}] ${o.label ? `${o.label}: ` : ''}${o.text}${o.limit ? ` (${o.limit})` : ''}`,
-              ),
-              `Other explanations: ${s.links.alternatives.join('; ').toLowerCase()}.`,
-              `What would settle it: ${s.links.settles}`,
-            ].join(' ')
-          : null,
-        s.assumptions?.length
-          ? `Assumptions: ${s.assumptions.map((a) => `${a.label} ${a.text} (${a.originLabel.toLowerCase()})`).join('; ')}.`
-          : null,
-        `Method: ${s.method}`,
-        `Limits: ${s.limits.join(' ')}`,
-      ]
-        .filter(Boolean)
-        .join(' '),
-      entities: s.entity ? [s.entity] : [],
-      data: { metric: 'scenario', id: s.id, version: s.version },
-      restsOn: s.sources,
-    };
-  });
+  return [...done(f).map(itemOf), ...(f?.references || []).map(referenceItem)];
+}
+/** A public source behind a dated event, cited as itself and not as a calculation. */
+const referenceItem = (r) => ({
+  category: 'historical',
+  reliability: 0.85,
+  kind: 'article',
+  title: `${r.title} (${r.publisher})`,
+  text: r.text,
+  url: r.url,
+  date: r.date,
+  entities: [],
+  data: null,
+  restsOn: [],
+});
+function itemOf(s) {
+  const by = (k) => (s.outputs || []).filter((o) => o.kind === k && o.value != null);
+  const table = s.table
+    ? s.table.rows
+        .map(
+          (r) =>
+            `${r.label}: ${r.cells.map((c, i) => `${s.table.columns[i].label} ${c.text || 'n/a'}`).join(', ')}.`,
+        )
+        .join(' ')
+    : null;
+  const kinds = ['estimated', 'hypothetical']
+    .filter((k) => by(k).length)
+    .map((k) => KIND_LABEL[k].toLowerCase());
+  return {
+    category: 'calculated',
+    reliability: 0.9,
+    kind: 'aggregate',
+    title: `${s.title}${s.entity ? ` (${s.entity})` : ''}`,
+    text: [
+      s.says,
+      s.facts
+        ? `${s.facts.map((x) => `${x.label} ${x.text}${x.sub ? ` (${x.sub})` : ''}`).join('; ')}.`
+        : null,
+      s.bars && ['valuation_range', 'shock_commodities', 'shock_correlation'].includes(s.id)
+        ? `${s.bars.rows.map((x) => `${x.label} ${x.text}`).join('; ')}.`
+        : null,
+      kinds.length ? `These figures are ${kinds.join(' and ')}.` : null,
+      table,
+      s.records
+        ? s.records.map((r) => `${r.label}: ${r.text}${r.status ? ` [${r.status}]` : ''}`).join(' ')
+        : null,
+      s.links
+        ? [
+            `How it could work: ${s.links.mechanism.join(', then ').toLowerCase()}.`,
+            ...s.links.evidence.map(
+              (o) =>
+                `[${o.relationLabel}] ${o.label ? `${o.label}: ` : ''}${o.text}${o.limit ? ` (${o.limit})` : ''}`,
+            ),
+            `Other explanations: ${s.links.alternatives.join('; ').toLowerCase()}.`,
+            `What would settle it: ${s.links.settles}`,
+          ].join(' ')
+        : null,
+      s.assumptions?.length
+        ? `Assumptions: ${s.assumptions.map((a) => `${a.label} ${a.text} (${a.originLabel.toLowerCase()})`).join('; ')}.`
+        : null,
+      `Method: ${s.method}`,
+      `Limits: ${s.limits.join(' ')}`,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    entities: s.entity ? [s.entity] : [],
+    data: { metric: 'scenario', id: s.id, version: s.version },
+    restsOn: s.sources,
+  };
 }
 
 /** What the writer is held to when an answer looks forward. */
@@ -311,7 +339,9 @@ export function forwardLines(f) {
   const ran = done(f);
   const not = f.studies.filter((s) => s.status === 'none');
   const out = [];
-  if (ran.length) {
+  const past = ran.filter((s) => s.id.startsWith('shock_'));
+  /* What markets did is on record. Nothing in it is assumed, so the rules for scenarios do not apply. */
+  if (ran.length > past.length) {
     out.push(
       'Code has worked out the scenario figures in the evidence. Use them as they are and work out no others. Say what follows from which assumption, and say that it is hypothetical.',
       'Give no scenario a probability or call it likely. Do not write that the market expects or believes a solved figure: write what the price would need under the stated assumptions.',
@@ -323,6 +353,13 @@ export function forwardLines(f) {
         `The reader gave these, so keep them: ${own.map((a) => `${a.label} ${a.text}`).join('; ')}.`,
       );
   }
+  if (past.length)
+    out.push(
+      'Answer the general question from the measured history in the evidence, in this order: the direct answer, the two or three cases that show it with their dates, a case that went the other way, then what decides the difference. Use the figures as they are and work out no others.',
+      'Say that prices rose or fell after an event, never that the event caused it, and never that wars always raise prices. The cases were chosen and are not a sample, so give no odds and no forecast.',
+      'Keep two things apart: how far a market moved in one case, and how closely it moves with another month by month. Say so when a market moved far and the link is weak. Keep each benchmark by its name.',
+      'Do not write that the question could not be verified or that an event is unconfirmed. No event had to be confirmed for it. Name what has no data only beside the point it concerns.',
+    );
   if (ran.some((s) => s.id.startsWith('valuation_')))
     out.push(
       'Answer whether it looks highly or lowly valued on these figures, conditionally: open with the market value beside the cases, then the multiple beside the peers, then what the price would need, then what supports the price and what speaks against it. Do not say that it cannot be assessed. Do not say to buy or sell.',

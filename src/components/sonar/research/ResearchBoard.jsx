@@ -93,7 +93,7 @@ import { exploreValuationAction } from '@/lib/sonar/ping-board';
 import { anchorCells, canRender, sectionId } from '@/lib/sonar/answer-sections';
 import { composeDashboard, validateDashboardSpec } from '@/lib/sonar/dashboard/compose';
 import { inReadingOrder, pageRegions, regionId, regionsOf } from '@/lib/sonar/dashboard/skeleton';
-import { boardPanels } from '@/lib/sonar/presentation/board-panels';
+import { LEADING_FIGURES, boardPanels } from '@/lib/sonar/presentation/board-panels';
 import { AnswerComponent } from '@/components/sonar/answer/AnswerParts';
 import { SonarCardBoundary } from '@/components/sonar/dashboard/SonarCardBoundary';
 import { SonarCompositionInspector } from '@/components/sonar/dashboard/SonarCompositionInspector';
@@ -1634,7 +1634,9 @@ export default function ResearchBoard({
           valuation: Boolean(valuationModel),
         });
   /* What the market pays is the row of figures under the answer, not one more card. */
-  const paid = boardParts.find((c) => [c.id, c.of].includes('valuation_now')) || null;
+  const paid =
+    boardParts.find((c) => LEADING_FIGURES.includes(c.id) || LEADING_FIGURES.includes(c.of)) ||
+    null;
   const panelCells = boardParts
     .filter((c) => c !== paid)
     .map((c) => ({
@@ -1652,9 +1654,9 @@ export default function ResearchBoard({
       candidate: {
         type: 'answer_panel',
         title: c.title || null,
-        leads: c.id.startsWith('valuation_') || c.id === 'forward_assumptions',
+        leads: /^(?:valuation|shock)_/.test(c.id) || c.id === 'forward_assumptions',
         /* A table with many columns needs the row. */
-        ...(c.type === 'matrix' && c.columns.length > 3
+        ...((c.type === 'matrix' && c.columns.length > 4) || c.type === 'lines'
           ? { span: { wide: 12, min: 8, mid: 6 } }
           : {}),
       },

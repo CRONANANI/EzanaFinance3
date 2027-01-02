@@ -116,6 +116,7 @@ import { cleanPageContext } from '@/lib/sonar/portfolio/context';
 import { runPortfolioResearch } from '@/lib/sonar/portfolio/run-server';
 import { withNoEmDash } from '@/lib/text/no-em-dash-response';
 import { eventScreenAsk } from '@/lib/sonar/corporate/event-screen';
+import { shockAsk } from '@/lib/sonar/commodity/ask';
 
 /** The dashboard to keep with a run. A failure here never costs the run its record. */
 const storedDashboardOf = (state, question) => {
@@ -585,6 +586,22 @@ const POST_HANDLER = withApiGuard(
         );
         /* A council's question is not read with a turn of the reader's own private work. */
         before = pv.ok && (!orgId || pv.value?.scope !== 'user_private') ? pv.value : null;
+      }
+      /* "And gold?" after a question about oil names no company. The question before it is enough to read it. */
+      const earlier = before?.question || followCtx?.question || null;
+      if (!before?.ticker && earlier && shockAsk(runQuery, { previous: earlier })?.followUp) {
+        conversation = {
+          question: runQuery,
+          company: null,
+          companies: [],
+          carry: null,
+          from: null,
+          before: earlier,
+        };
+        if (before?.scope && !parentScope) {
+          parentScope = before.scope;
+          parentReasons = before.reasons;
+        }
       }
       if (before?.ticker) {
         /* A company only the alias table knows is a new subject, not a follow-up. */

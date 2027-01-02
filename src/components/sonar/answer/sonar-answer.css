@@ -573,6 +573,58 @@
 .sda-dot.is-l3 {
   background: var(--purple);
 }
+/* Cases on one axis: equal weight, told apart by colour alone in the drawing and by name above it. */
+.sda-l:is(.is-c0, .is-c1, .is-c2, .is-c3, .is-c4, .is-c5) {
+  stroke-width: 1.75;
+}
+.sda-l.is-c0 {
+  stroke: var(--chart-cat-1);
+}
+.sda-l.is-c1 {
+  stroke: var(--chart-cat-3);
+}
+.sda-l.is-c2 {
+  stroke: var(--chart-cat-6);
+}
+.sda-l.is-c3 {
+  stroke: var(--chart-cat-5);
+}
+.sda-l.is-c4 {
+  stroke: var(--chart-cat-8);
+}
+.sda-l.is-c5 {
+  stroke: var(--chart-cat-4);
+}
+.sda-dot.is-c0 {
+  background: var(--chart-cat-1);
+}
+.sda-dot.is-c1 {
+  background: var(--chart-cat-3);
+}
+.sda-dot.is-c2 {
+  background: var(--chart-cat-6);
+}
+.sda-dot.is-c3 {
+  background: var(--chart-cat-5);
+}
+.sda-dot.is-c4 {
+  background: var(--chart-cat-8);
+}
+.sda-dot.is-c5 {
+  background: var(--chart-cat-4);
+}
+.sda-base {
+  stroke: var(--text-muted);
+  stroke-dasharray: 3 4;
+  opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+}
+.sda-event {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+}
 .sda-zero,
 .sda-cursor {
   stroke: var(--sda-rule);

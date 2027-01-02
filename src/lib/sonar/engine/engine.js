@@ -144,7 +144,16 @@ import {
 import { buildSensitivityPanel } from './sensitivity-panel';
 import { buildFilingPanels } from './filing-panels';
 import { buildComparePanels, companiesIn } from './compare-panels';
-import { FILED, withLinks, withUniverse, withValuation } from '@/lib/sonar/scenario/ask';
+import {
+  FILED,
+  withLinks,
+  withShocks,
+  withUniverse,
+  withValuation,
+} from '@/lib/sonar/scenario/ask';
+import { shockAsk } from '@/lib/sonar/commodity/ask';
+import { readShocks } from '@/lib/sonar/commodity/read';
+import { getCommoditySeries } from '@/lib/sonar/commodity-series';
 import { groupIn, universeAsk } from '@/lib/sonar/universe/ask';
 import { researchRecord } from '@/lib/sonar/learning/outcome-record';
 import { groupPanels } from './universe-panels';
@@ -633,9 +642,18 @@ export async function runResearch(query, opts = {}) {
     Boolean(equityTicker || resolution?.unlisted) &&
     [settledReading.primary, ...(settledReading.secondary || [])].includes('valuation') &&
     !asksProductPrice(spec.rawQuery || query);
-  const forwardAsked = withValuation(
-    withUniverse(withLinks(ruledForward, crossed), groupAsked),
-    worthAsked,
+  /* Jan 2 2027: what wars, sanctions, lost supply or recessions have done to a market is history that is on
+     record. No event has to be named or confirmed for it. */
+  const shocksAsked = mayCalculate
+    ? shockAsk(spec.rawQuery || query, {
+        company: equityTicker,
+        companies: named.length,
+        previous: conversation?.before || null,
+      })
+    : null;
+  const forwardAsked = withShocks(
+    withValuation(withUniverse(withLinks(ruledForward, crossed), groupAsked), worthAsked),
+    shocksAsked,
   );
   /* Dec 29 2026: a list of company filings ("which S&P 500 companies announced a CFO departure?") is read from
      Ezana's own record of them. The list is the answer, so nothing else is read and no model is called. */
@@ -658,8 +676,11 @@ export async function runResearch(query, opts = {}) {
   const reading = forwardAsked
     ? {
         ...settledReading,
-        primary:
-          settledReading.primary || RESEARCH_CAPABILITY[forwardAsked.capabilities[0]].objective,
+        /* A market is the subject here and no company is, whatever the single words looked like. */
+        primary: shocksAsked
+          ? 'macro'
+          : settledReading.primary || RESEARCH_CAPABILITY[forwardAsked.capabilities[0]].objective,
+        ...(shocksAsked ? { secondary: [] } : {}),
         status: 'clear',
         forward: { modes: forwardAsked.modes, asks: forwardAsked.asks },
         capabilities: [
@@ -716,7 +737,11 @@ export async function runResearch(query, opts = {}) {
      stocks or documented basket and computes the return correlation matrix
      (correlation-panel.js): bounded provider requests, no model call. */
   const correlationP =
-    !fixed && !evidenceOverride && depth !== 'quick' && wantsCorrelation(spec.rawQuery || query)
+    !fixed &&
+    !evidenceOverride &&
+    !shocksAsked &&
+    depth !== 'quick' &&
+    wantsCorrelation(spec.rawQuery || query)
       ? buildCorrelationPanel({
           question: spec.rawQuery || query,
           tickers: (resolution?.companies || []).map((c) => c?.ticker).filter(Boolean),
@@ -780,6 +805,18 @@ export async function runResearch(query, opts = {}) {
               entitledDatasets.includes(SOURCE_DATASET[source])) &&
             (!allowed || allowed.has(source)),
         }).catch(() => null)
+      : Promise.resolve(null);
+  const shocksP =
+    !fixed && shocksAsked && mayRead('macro_series')
+      ? leg(
+          'commodity-history',
+          () => readShocks(admin, shocksAsked, { now, getDaily: getCommoditySeries }),
+          (v) =>
+            Object.entries(v.outcomes)
+              .filter(([, o]) => o !== 'ok')
+              .map(([k, o]) => `${k}=${o}`)
+              .join(' ') || 'all read',
+        ).catch(() => null)
       : Promise.resolve(null);
   const groupP =
     !fixed && groupAsked
@@ -1476,6 +1513,7 @@ export async function runResearch(query, opts = {}) {
         bounded(p, Math.max(0, Math.min(4500, left()))).catch(() => null),
       ),
     );
+    const shockRead = await bounded(shocksP, Math.max(0, Math.min(6000, left()))).catch(() => null);
     const worth = worthAsked
       ? await bounded(worthP, Math.max(0, Math.min(5000, left()))).catch(() => null)
       : null;
@@ -1520,6 +1558,7 @@ export async function runResearch(query, opts = {}) {
       factors,
       others: others || undefined,
       group,
+      shocks: shockRead ? { ...shockRead, ask: shocksAsked } : null,
       ticker: equityTicker,
       name: resolution?.company?.name || null,
       question: spec.rawQuery || query,

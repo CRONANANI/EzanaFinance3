@@ -23,7 +23,7 @@ import { VALIDATION_SET } from '../src/lib/sonar/engine/eval/routing/validation.
 import { HELDOUT_1 } from '../src/lib/sonar/engine/eval/routing/heldout-1.js';
 
 export const MODEL_VERSION = 'intent-candidate-2027-01-01';
-/* Labelled in the owner's brief of Dec 31 2026, as development examples. */
+/* Labelled in the owner's briefs of Dec 31 2026 and Jan 1 2027, as development examples. */
 export const EXAMPLES = [
   ['Is Anthropic overvalued?', ['valuation']],
   ['Would a value investor touch Walmart?', ['valuation', 'fundamentals']],
@@ -39,6 +39,17 @@ export const EXAMPLES = [
     'Is my portfolio too concentrated in richly valued growth stocks?',
     ['portfolio_diversification', 'valuation'],
   ],
+  /* From the brief of Jan 1 2027: general questions about events and markets, which name no event. The label is
+     the kind of question. What prices did is never a label. */
+  ['How do wars impact gold?', ['macro']],
+  ['How do geopolitical sanctions affect global natural gas?', ['macro']],
+  ['What happens to copper during recessions?', ['macro']],
+  ['Why did oil fall during a conflict?', ['macro']],
+  ['Which commodities are most correlated with energy?', ['macro']],
+  ['How do oil price shocks affect airlines?', ['macro']],
+  ['How did wheat behave after trade disruptions?', ['macro']],
+  ['What has Brent done this week?', ['price_move']],
+  ['What if oil prices rise by 20%?', ['scenario_analysis']],
 ].map(([q, labels]) => ({ q, labels }));
 
 const list = (x) => [].concat(x ?? []).filter(Boolean);
@@ -148,7 +159,10 @@ export function record() {
     createdAt: '2027-01-01',
     checksum: createHash('sha256').update(JSON.stringify(weights)).digest('hex').slice(0, 16),
     data: {
-      training: { from: ['routing/development.js', 'brief of 2026-12-31'], questions: sizes[0] },
+      training: {
+        from: ['routing/development.js', 'brief of 2026-12-31', 'brief of 2027-01-01'],
+        questions: sizes[0],
+      },
       thresholds: { from: ['routing/validation.js'], questions: sizes[1] },
       regression: {
         from: ['routing/heldout-1.js'],

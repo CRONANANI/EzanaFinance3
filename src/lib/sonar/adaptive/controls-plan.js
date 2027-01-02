@@ -51,6 +51,7 @@ const READER_FAMILY = {
   macroRank: 'macro',
   rankings: 'macro',
   seriesHistory: 'macro',
+  shocks: 'macro',
   countryIntel: 'macro',
   countryDossier: 'macro',
   synthesize: 'general',

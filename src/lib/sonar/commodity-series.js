@@ -98,7 +98,7 @@ function thin(points, max = 260) {
  *   null for an unknown id; `points` is empty when no feed had the series.
  *   `feed` ('primary' | 'fallback' | null) is for logs only, never shown.
  */
-export async function getCommoditySeries(id, from) {
+export async function getCommoditySeries(id, from, { full = false } = {}) {
   const c = COMMODITY_BY_ID[id];
   if (!c) return null;
   const today = new Date();
@@ -111,7 +111,7 @@ export async function getCommoditySeries(id, from) {
   if (start < earliest) start = earliest;
   if (start > latest) start = latest;
 
-  const key = `${id}:${start}:${to}`;
+  const key = `${id}:${start}:${to}${full ? ':full' : ''}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value;
 
@@ -134,7 +134,8 @@ export async function getCommoditySeries(id, from) {
     proxy: c.proxy || null,
     from: start,
     to,
-    points: thin(points),
+    /* A chart is thinned. Counting trading days needs every one of them. */
+    points: full ? points : thin(points),
     first,
     last,
     changePct: first && last ? ((last.v - first.v) / first.v) * 100 : null,

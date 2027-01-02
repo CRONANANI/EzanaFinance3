@@ -32,6 +32,7 @@ export const MODES = {
   thesis_evaluation: 'What would prove a view wrong',
   cross_dataset: 'How records from different places relate',
   group_research: 'About a group of companies',
+  market_history: 'What markets did around past events',
 };
 
 /* A figure that would change. */
@@ -247,6 +248,7 @@ export const CAPABILITY_OF = {
   financial_divergence: 'financial_divergence',
   shared_dependencies: 'shared_dependencies',
   research_discovery: 'research_discovery',
+  commodity_shocks: 'commodity_shocks',
 };
 /* Read from the company's own documents (engine/filing-panels.js). */
 export const FILED = {
@@ -387,6 +389,9 @@ export function withValuation(ask, on) {
     capabilities: asks.map((a) => CAPABILITY_OF[a]),
   };
 }
+/** A question about what events do to commodity prices (commodity/ask.js). It is about no company. */
+export const withShocks = (ask, on) =>
+  leadWith(ask, on ? ['commodity_shocks'] : null, 'market_history');
 /** The same for a question about a group of companies (universe/ask.js). */
 export const withUniverse = (ask, group) => leadWith(ask, group?.asks, 'group_research');
 

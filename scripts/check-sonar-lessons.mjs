@@ -63,8 +63,8 @@ const run = (reader, day, over = {}) => ({
 
 test('domains, weaknesses and impact: one vocabulary, and nothing about access can be learned', () => {
   assert.equal(Object.keys(LEARNING_DOMAINS).length, 13);
-  /* Dec 31 2026: seven kinds that the first list folded into thin evidence or a wrong conclusion. */
-  assert.equal(Object.keys(W.WEAKNESSES).length, 31);
+  /* Dec 35 2026: seven kinds that the first list folded into thin evidence or a wrong conclusion. */
+  assert.equal(Object.keys(W.WEAKNESSES).length, 35);
   for (const [id, w] of Object.entries(W.WEAKNESSES)) assert.ok(LEARNING_DOMAINS[w.domain], id);
   for (const [s, x] of Object.entries(W.SIGNAL_WEAKNESS)) {
     assert.ok(W.WEAKNESSES[x.weakness], s);

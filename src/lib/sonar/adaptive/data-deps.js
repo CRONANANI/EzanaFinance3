@@ -20,6 +20,7 @@ import { buildCountryIntel } from '@/lib/sonar/macro/intel';
 import { buildCountryDossier, countryByIso3 } from '@/lib/sonar/landing-country';
 import { matchEcho } from '@/lib/sonar/landing-sources';
 import { getCommoditySeries } from '@/lib/sonar/commodity-series';
+import { readShocks } from '@/lib/sonar/commodity/read';
 import { fetchRevenueMix } from '@/lib/sonar/revenue-mix';
 import { lobbyingProfile } from '@/lib/sonar/engine/sources-positioning';
 import { resolvePolitician } from '@/lib/sonar/landing-politician';
@@ -82,6 +83,8 @@ export function adaptiveDataDeps(admin) {
     rankings: () => getMacroRankings(),
     revenueMix: (ticker) => fetchRevenueMix(ticker, { ms: 4000 }),
     commodity: (id, from) => getCommoditySeries(id, from),
+    /* Jan 2 2027: stored monthly prices for a question about past events (commodity/read.js). */
+    shocks: (ask, { now } = {}) => readShocks(admin, ask, { now, getDaily: getCommoditySeries }),
     countryBrief: (iso3, o) => countryBrief(admin, iso3, o),
     macroRank: (familyId, o) => rankCountries(admin, familyId, o),
     seriesHistory: (source, key, o) => seriesHistory(admin, source, key, o),

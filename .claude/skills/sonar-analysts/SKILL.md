@@ -60,3 +60,14 @@ Tests: `npm run test:sonar-research-integration`, `test:sonar-cross`, `test:sona
 - The reference arithmetic is `finmodel/cash-margin.js`, checked against a worked example in
   `scripts/check-sonar-valuation-case.mjs`. That example is for tests. It never reaches an answer.
 - A read that failed is classed in `engine/provider.js`. Say what is missing and whether asking again can help. Never fill it in.
+
+## What events do to markets (Jan 2 2027)
+
+- "How does war affect oil?" names no event and needs none. `commodity/ask.js` decides by objective: history is answered from
+  stored monthly prices; one recent event, a price this week or a stated percentage keeps its own path.
+- The figures are studies in `commodity/studies.js` on the arithmetic of `finmodel/event-study.js`. An analyst explains them. It
+  adds no change, correlation or odds of its own, and never says that an event caused a price.
+- A new event in `episodes.js` needs a month, a public economic source, the markets it touched and a mechanism. What prices did is
+  never written there. Choose events for their weight, and keep those after which prices fell.
+- How far a market moved and how closely it moves with another are two rankings. Show both, each with its own sample.
+- A market that does not answer costs its own row. Test that with `npm run test:sonar-commodity-shocks`.

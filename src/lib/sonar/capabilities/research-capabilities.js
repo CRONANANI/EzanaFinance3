@@ -437,6 +437,20 @@ export const RESEARCH_CAPABILITIES = [
     builds: ['growth_expectations'],
     gap: 'Parts of a company are not valued one by one, and a property trust has multiples only.',
   }),
+  C('commodity_shocks', 'What events did to commodity prices', 'macro', [], {
+    byRule: true,
+    forward: true,
+    run: 'commodity_shocks',
+    entities: ['economy'],
+    establishes:
+      'How commodity prices moved around dated wars, sanctions, trade bans and recessions, and how closely markets move together',
+    required: ['macro_series'],
+    context: ['commodity_series', 'news'],
+    calculates: [
+      'changes from the month before each event, the same months in other markets, and correlations of monthly changes',
+    ],
+    gap: 'It describes what prices did. It does not separate the event from everything else that month.',
+  }),
   FWD(
     'valuation_sensitivity',
     'Value across two assumptions',

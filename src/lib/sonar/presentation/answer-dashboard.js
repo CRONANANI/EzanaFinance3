@@ -39,6 +39,7 @@ export const COMPONENT_TYPES = [
   'pairs',
   'columns',
   'series',
+  'lines',
   'technical',
   'visual',
   'records',
@@ -654,7 +655,9 @@ export function researchDashboard(v, { level = null } = {}) {
     primary: all[0] || null,
     kpis,
     /* A valuation question is answered by the multiples; its chart is context for them. */
-    kpisFirst: objectives[0] === 'valuation' && Boolean(lead) && !found.forward.length,
+    kpisFirst:
+      Boolean(lead) &&
+      (lead.id === 'shock_figures' || (objectives[0] === 'valuation' && !found.forward.length)),
     nature: found.hypothetical ? 'Includes hypothetical figures' : null,
     /* The second part of a question gets its own chart and figures, in the order asked. */
     secondary: [...all.slice(1), ...more],
@@ -681,7 +684,8 @@ export function researchDashboard(v, { level = null } = {}) {
     ? { ...out, ...v.stored.dashboard, title: out.title || v.stored.dashboard.title, plain: false }
     : out;
   /* Chosen from what is drawn, so an answer kept before this existed has one too. */
-  const one = mainFigure(whole.kpis?.items, ask);
+  /* Figures that only mean something side by side, a rise and a fall, have no one figure in front. */
+  const one = whole.kpis?.of === 'shock_figures' ? null : mainFigure(whole.kpis?.items, ask);
   return { ...whole, main: one ? { ...one, tone: toneOf(one) } : null };
 }
 

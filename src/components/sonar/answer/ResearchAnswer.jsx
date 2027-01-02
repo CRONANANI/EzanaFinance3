@@ -32,9 +32,22 @@ const measureText = (m) =>
     .filter(Boolean)
     .join('. ') + '.';
 
-/* The models behind a valuation. In a narrow answer they open on request; the page shows them all. */
-const isModel = (c) =>
-  (c.id.startsWith('valuation_') && c.id !== 'valuation_range') || c.id === 'forward_assumptions';
+/* An answer made of several methods: what leads it, what stays in view in a narrow answer, and the heading the
+   rest opens under. The page shows all of it. */
+const WHOLE = [
+  {
+    is: /^valuation_/,
+    leads: ['valuation_range'],
+    keeps: [],
+    title: 'The cases, peers and what the price needs',
+  },
+  {
+    is: /^shock_/,
+    leads: ['shock_lines', 'shock_commodities', 'shock_correlation', 'shock_older'],
+    keeps: ['shock_lines', 'shock_commodities'],
+    title: 'Every case, how markets move together, and what was behind them',
+  },
+];
 
 const FINDINGS_TITLE = { under: 'What else the research found', definition: 'What to know' };
 
@@ -43,9 +56,13 @@ const FINDINGS_TITLE = { under: 'What else the research found', definition: 'Wha
 export function ResearchAnswer({ v, level = null, running = false, onAsk = null, under = false }) {
   const d = researchDashboard(v, { level });
   const limits = (v.limitations || []).map(text).filter(Boolean);
-  const valued = d.primary?.id === 'valuation_range';
-  const models = valued ? d.secondary.filter(isModel) : [];
-  const shown = valued ? d.secondary.filter((c) => !isModel(c)) : d.secondary;
+  const whole = WHOLE.find((w) => w.leads.includes(d.primary?.id));
+  const isModel = (c) =>
+    Boolean(whole) &&
+    !whole.keeps.includes(c.id) &&
+    (whole.is.test(c.id) || c.id === 'forward_assumptions');
+  const models = d.secondary.filter(isModel);
+  const shown = d.secondary.filter((c) => !isModel(c));
   const methods = (v.metrics || []).filter((m) => m.method);
   const measures = [d.primary, d.kpis, ...d.secondary]
     .map((c) => c?.meta && { ...c.meta, title: c.title || c.meta.definition })
@@ -127,7 +144,7 @@ export function ResearchAnswer({ v, level = null, running = false, onAsk = null,
       <Findings items={findings} title={FINDINGS_TITLE[under ? 'under' : v.method]} />
       {d.insight ? <Insight>{d.insight}</Insight> : null}
       {models.length ? (
-        <Disclosure title="The cases, peers and what the price needs" icon="bi-table">
+        <Disclosure title={whole.title} icon="bi-table">
           {models.map((c) => (
             <AnswerComponent key={c.id} c={c} />
           ))}

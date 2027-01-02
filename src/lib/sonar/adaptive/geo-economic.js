@@ -25,6 +25,8 @@
  */
 import { clip, firstJson, isoDate, retrievedLinks, strings } from './research-reply';
 import { step, sourceBook, newsItems, freshQuestions } from './kit';
+import { shockAsk } from '../commodity/ask.js';
+import { historyReport, withoutEvent } from './commodity-history';
 
 /* ── intent ─────────────────────────────────────────────────────────────── */
 
@@ -644,6 +646,28 @@ export async function runGeoEconomic(plan, deps, now, telemetry, deadlineAt) {
   const focus = plan.geo?.focus || 'overall';
   const thread = plan.geo?.event ? { event: plan.geo.event } : null;
   const year = now.toISOString().slice(0, 4);
+  /* A general question ("how does war affect oil?") has no event to confirm. It is answered from the prices on
+     record, and no model is called for it. */
+  const general = deps.shocks ? shockAsk(plan.resolvedQuestion || plan.question) : null;
+  if (general) {
+    const read = await step(telemetry, 'commodity_history', 9000, () =>
+      deps.shocks(general, { now }),
+    );
+    const report = read
+      ? historyReport({
+          ask: general,
+          read,
+          now,
+          question: plan.resolvedQuestion,
+          related: freshQuestions(plan, [
+            'How stable are the links between oil and other commodities?',
+            'How do oil shocks reach inflation and importing economies?',
+            'How did Brent and WTI differ after past supply shocks?',
+          ]),
+        })
+      : null;
+    if (report) return report;
+  }
   const [research, brent, wti, coverage] = await Promise.all([
     deps.synthesize
       ? step(telemetry, 'live_research', researchMs(deadlineAt), () =>
@@ -690,11 +714,26 @@ export async function runGeoEconomic(plan, deps, now, telemetry, deadlineAt) {
   if (!research || !research.grounded) {
     if (deps.synthesize && !telemetry.degraded.includes('live_research'))
       telemetry.degraded.push('live_research');
+    /* The prices were read whatever the search found, so they are shown for what they are. */
+    const both = alignedDaily(brent?.points, wti?.points, `${year}-01-01`);
+    if (both && both.rows.length >= 10)
+      return {
+        ...withoutEvent({
+          aligned: both,
+          year,
+          related: freshQuestions(plan, [
+            'How have past wars affected oil prices?',
+            'Which countries depend most on the Strait of Hormuz for oil?',
+            'Which commodities move most with oil?',
+          ]),
+        }),
+        thread: { event: plan.geo?.event || null },
+      };
     return {
       built: {
         lead: {
           headline: 'Sonar could not verify the economic effects of this event just now',
-          text: 'This answer is built from sourced figures: prices with their dates, official estimates and agency statistics. Not enough of them could be confirmed, so nothing is shown in their place. Try again shortly.',
+          text: 'Neither the search for official figures nor the daily oil prices answered in time. Nothing is shown in their place. Try again shortly.',
         },
         followups: {
           placeholder: 'Ask a follow-up…',

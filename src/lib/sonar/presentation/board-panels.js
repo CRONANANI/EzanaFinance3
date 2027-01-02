@@ -13,7 +13,16 @@ import { panelComponents } from './panel-components.js';
 import { drawable } from './answer-dashboard.js';
 
 export const BOARD_PANELS_MAX = 4;
-const VALUATION_MAX = 12;
+const WHOLE_MAX = 12;
+/* The figures of an answer made of several methods, and the chart that says it is one. */
+export const LEADING_FIGURES = ['valuation_now', 'shock_figures'];
+export const WHOLE_ANSWERS = [
+  'valuation_range',
+  'shock_lines',
+  'shock_history',
+  'shock_correlation',
+  'shock_older',
+];
 const TITLE = {
   results: 'Latest results',
   balance: 'Balance sheet',
@@ -59,7 +68,7 @@ export function boardPanels(state, has = {}) {
         /* The reasoning has its own room: it is not one more chart. */
         /* Scenarios lead, and take none of the room the charts have. */
         return [
-          ...p.facts.filter((c) => c.id === 'valuation_now'),
+          ...p.facts.filter((c) => LEADING_FIGURES.includes(c.id)),
           ...p.forward,
           ...out.filter(Boolean).slice(0, p.forward.length ? 2 : BOARD_PANELS_MAX),
           ...p.reasoned,
@@ -77,11 +86,11 @@ export function boardPanels(state, has = {}) {
           !drawn.has(c.id) &&
           !(c.draws || []).some((d) => drawn.has(d)),
       )
-      /* A valuation is one answer made of several methods, so it is not cut in the middle. */
+      /* One answer made of several methods is not cut in the middle. */
       .slice(
         0,
-        from.some((c) => c?.id === 'valuation_range')
-          ? VALUATION_MAX
+        from.some((c) => WHOLE_ANSWERS.includes(c?.id))
+          ? WHOLE_MAX
           : (v.stored ? 7 : BOARD_PANELS_MAX + 3) + 1,
       )
       .map((c) => ({

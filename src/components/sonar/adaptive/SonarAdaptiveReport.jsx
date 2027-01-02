@@ -1112,7 +1112,11 @@ export default function SonarAdaptiveReport({
                     ) : null}
                     {lead.computed ? <span>Figures computed from the records cited</span> : null}
                     {report.degraded?.includes('live_research') ? (
-                      <span>Verification did not complete</span>
+                      <span>
+                        {report.sections.some((s) => s.type === 'market_comparison')
+                          ? 'Official figures on this event were not found in time'
+                          : 'The search for sources did not finish'}
+                      </span>
                     ) : null}
                     {report.controls?.labels?.length ? (
                       <span>Controls: {report.controls.labels.join(', ')}</span>

@@ -174,6 +174,12 @@ Sonar responses must be designed as adaptive financial intelligence interfaces r
   shareholders without cash and debt, one currency. Reported, estimated and illustrative figures keep their labels. Cases are not
   forecasts, a quarter times four is not a year, and no answer says to buy or sell.
 - **What a product costs, what a company is worth, a price level, a price move and a funding history are five questions.**
+- **A general question needs no event.** What wars, sanctions, lost supply or recessions do to a market is answered from the
+  prices on record (`src/lib/sonar/commodity/`: `ask.js`, `episodes.js`, `universe.js`, `read.js`, `studies.js`), with cases
+  that rose and cases that fell. A new event goes in `episodes.js` with a month, a public source and a mechanism, and never
+  with a price outcome. Changes are from the month before, correlations are of changes, and the two are separate rankings.
+- **Evidence fails one finding at a time.** A source that does not answer costs the figure that rests on it and is named there.
+  An answer that read something never returns only that it could not verify something else.
 - **A trained reading stays a candidate** (`sonar-learning/candidates/`) until a person turns it on after questions nobody tuned
   against. Nothing that answers a question may import it.
 
