@@ -1,16 +1,7 @@
 import '../org-team-hub/org-design-system.css';
-import { TeamHubShell } from '@/components/org/TeamHubShell';
-import { readWorkspace } from '@/lib/org-workspace/server';
+import { OrgShell } from '@/components/org/OrgShell';
 
-/**
- * Council Rankings lives outside the org-team-hub route group but is an org
- * page, so it renders inside the same shared TeamHubShell. The sidebar marks
- * "Council Rankings" as the current page from the route.
- */
+/** Open to everyone; a council member also keeps the council sidebar (TeamHubShell). */
 export default function CouncilRankingsLayout({ children }) {
-  return (
-    <TeamHubShell fade={false} workspace={readWorkspace()}>
-      {children}
-    </TeamHubShell>
-  );
+  return <OrgShell>{children}</OrgShell>;
 }

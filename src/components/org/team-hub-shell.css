@@ -168,17 +168,37 @@ body:not(.light-mode) :is(.thub-shell, .thub-drawer) {
   padding-top: calc(1.5rem + 40px);
 }
 
-/* Items */
+/* Sections: a small heading, and a thin line between one and the next. */
 .thub-nav {
   display: flex;
   flex-direction: column;
-  padding: 8px 0 24px;
+  padding: 4px 0 24px;
 }
+.thub-sec {
+  display: flex;
+  flex-direction: column;
+}
+.thub-sec + .thub-sec {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--thub-rule);
+}
+.thub-sec__title {
+  margin: 0;
+  padding: 4px 0;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* Items */
 .thub-item {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 36px;
+  min-height: 32px;
   color: var(--text-secondary);
   font-size: 14px;
   font-weight: 500;
@@ -207,9 +227,6 @@ body:not(.light-mode) :is(.thub-shell, .thub-drawer) {
 .thub-item.is-current:hover {
   color: var(--emerald-text);
   font-weight: 600;
-}
-.thub-item--accent {
-  color: var(--emerald-text);
 }
 .thub-item:focus-visible {
   outline: 2px solid var(--border-focus);
@@ -255,7 +272,7 @@ body:not(.light-mode) :is(.thub-shell, .thub-drawer) {
 .is-compact > .thub-member {
   justify-content: center;
 }
-.is-compact :is(.thub-member__text, .thub-item__label) {
+.is-compact :is(.thub-member__text, .thub-sec__title, .thub-item__label) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -355,6 +372,8 @@ body:not(.light-mode) :is(.thub-shell, .thub-drawer) {
 }
 .thub-drawer .ds-modal-body {
   overflow-y: auto;
+  /* The last lines stay above the app's own bar at the foot of a phone. */
+  padding-bottom: 88px;
 }
 @media (max-width: 900px) {
   .thub-shell {

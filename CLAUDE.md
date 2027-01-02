@@ -332,7 +332,9 @@ a green that is not a token; glow; page margins of its own; icons other than Boo
 - Key figures on a council page are `OrgPageTop` with `OrgKpi` (`src/components/org/shared/`): one row at every size and count,
   columns as wide as their words, scrolling inside itself. They fold away and leave no space. No page draws its own strip, and a
   new page key goes in `KPI_PAGES`. A compliance warning stays on screen when the figures are folded (`alert`).
-- One sidebar (`TeamHubSidebar`): expanded, compact, hidden; a side panel on small screens. Pages adapt by container width.
+- One sidebar (`TeamHubSidebar`): three sections (Team Hub, Investment Network, Professional) from one list (`ORG_NAV_SECTIONS`), and a page
+  is listed only once it works. Expanded, compact, hidden; a side panel on small screens. `OrgShell` keeps it on pages others open too, for
+  a verified member only. Pages adapt by container width.
 - These choices are display only, in one cookie. They never decide access, and no permission is read from them.
 - Space has a reason or it goes: content sets heights, short sections are not stretched, shared row ratios, no filler, no negative
   margin over a gap. Fix the cause in the shared piece and look at the other pages.

@@ -1,113 +1,161 @@
 /**
- * Team Hub navigation model: the one ordered list of destinations the shared
- * sidebar renders, with the role rule for each. Pure (no React, no I/O) so the
+ * The council sidebar's navigation model: three sections (Team Hub, Investment
+ * Network, Professional) and the role rule of each destination. A destination
+ * is added here when its page works, never before. Pure (no React, no I/O) so the
  * sidebar, the tests and any page that needs the list read the same source.
  *
  * `key` matches the keys of GET /api/org/nav-counts, which is where a count
  * comes from. `roles` is a display hint only: every page and route checks
  * permission again on the server.
  */
-export const TEAM_HUB_NAV = [
+export const ORG_NAV_SECTIONS = [
   {
-    key: 'commandCenter',
-    href: '/org-team-hub',
-    label: 'Command Center',
-    icon: 'bi-speedometer2',
-    exact: true,
+    key: 'team',
+    label: 'Team Hub',
+    items: [
+      {
+        key: 'commandCenter',
+        href: '/org-team-hub',
+        label: 'Command Center',
+        icon: 'bi-speedometer2',
+        exact: true,
+      },
+      { key: 'tradingDesk', href: '/org-trading', label: 'Trading Desk', icon: 'bi-bank' },
+      {
+        key: 'fundAnalytics',
+        href: '/org-team-hub/fund-analytics',
+        label: 'Fund Analytics',
+        icon: 'bi-graph-up',
+      },
+      {
+        key: 'assignments',
+        href: '/org-team-hub/assignments',
+        label: 'Assignments',
+        icon: 'bi-clipboard-check',
+        countLabel: (v) => {
+          const [open, total] = String(v).split('/');
+          return `${open} open of ${total} assignments`;
+        },
+      },
+      {
+        key: 'orgChart',
+        href: '/org-team-hub/org-chart',
+        label: 'Org Chart',
+        icon: 'bi-diagram-3',
+      },
+      {
+        key: 'pitchPipeline',
+        href: '/org-team-hub/pitches',
+        label: 'Pitch Pipeline',
+        icon: 'bi-easel2',
+        match: '/org-team-hub/pitch',
+        countLabel: (v) => `${v} active pitches`,
+      },
+      {
+        key: 'researchLibrary',
+        href: '/org-team-hub/research-library',
+        label: 'Research Library',
+        icon: 'bi-archive',
+        countLabel: (v) => `${v} published notes`,
+      },
+      { key: 'sonar', href: '/org-team-hub/sonar', label: 'Sonar Research', icon: 'bi-broadcast' },
+      {
+        key: 'meetings',
+        href: '/org-team-hub/meetings',
+        label: 'Meetings',
+        icon: 'bi-camera-video',
+        countLabel: (v) => `${v} scheduled meetings`,
+      },
+      {
+        key: 'recognition',
+        href: '/org-team-hub/recognition',
+        label: 'Recognition',
+        icon: 'bi-award',
+        countLabel: (v) => `${v} awards in the last 7 days`,
+      },
+      {
+        key: 'grades',
+        href: '/org-team-hub/grades',
+        label: 'Grades',
+        icon: 'bi-clipboard-data',
+        countLabel: (v) => `${v} submissions awaiting review`,
+      },
+      {
+        key: 'cohorts',
+        href: '/org-team-hub/cohorts',
+        label: 'Cohorts',
+        icon: 'bi-people',
+        roles: ['executive'],
+        countLabel: (v) => `${v} applicants awaiting a decision`,
+      },
+      {
+        key: 'compliance',
+        href: '/org-team-hub/compliance',
+        label: 'Compliance',
+        icon: 'bi-shield-check',
+        roles: ['executive', 'portfolio_manager'],
+        countLabel: (v) => `${v} open policy breaches`,
+      },
+      {
+        key: 'reports',
+        href: '/org-team-hub/reports',
+        label: 'Reports',
+        icon: 'bi-file-earmark-text',
+        roles: ['executive', 'portfolio_manager'],
+      },
+      {
+        key: 'teamPermissions',
+        href: '/org-team-hub/permissions',
+        label: 'Team Permissions',
+        icon: 'bi-key',
+      },
+    ],
   },
-  { key: 'tradingDesk', href: '/org-trading', label: 'Trading Desk', icon: 'bi-bank' },
   {
-    key: 'fundAnalytics',
-    href: '/org-team-hub/fund-analytics',
-    label: 'Fund Analytics',
-    icon: 'bi-graph-up',
+    key: 'network',
+    label: 'Investment Network',
+    items: [
+      {
+        key: 'councilRankings',
+        href: '/council-rankings',
+        label: 'Council Rankings',
+        icon: 'bi-bar-chart-steps',
+      },
+      { key: 'competitions', href: '/org-competitions', label: 'Competitions', icon: 'bi-trophy' },
+    ],
   },
   {
-    key: 'assignments',
-    href: '/org-team-hub/assignments',
-    label: 'Assignments',
-    icon: 'bi-clipboard-check',
-    countLabel: (v) => {
-      const [open, total] = String(v).split('/');
-      return `${open} open of ${total} assignments`;
-    },
-  },
-  { key: 'orgChart', href: '/org-team-hub/org-chart', label: 'Org Chart', icon: 'bi-diagram-3' },
-  {
-    key: 'pitchPipeline',
-    href: '/org-team-hub/pitches',
-    label: 'Pitch Pipeline',
-    icon: 'bi-easel2',
-    match: '/org-team-hub/pitch',
-    countLabel: (v) => `${v} active pitches`,
-  },
-  {
-    key: 'researchLibrary',
-    href: '/org-team-hub/research-library',
-    label: 'Research Library',
-    icon: 'bi-archive',
-    countLabel: (v) => `${v} published notes`,
-  },
-  { key: 'sonar', href: '/org-team-hub/sonar', label: 'Sonar Research', icon: 'bi-broadcast' },
-  {
-    key: 'meetings',
-    href: '/org-team-hub/meetings',
-    label: 'Meetings',
-    icon: 'bi-camera-video',
-    countLabel: (v) => `${v} scheduled meetings`,
-  },
-  {
-    key: 'recognition',
-    href: '/org-team-hub/recognition',
-    label: 'Recognition',
-    icon: 'bi-award',
-    countLabel: (v) => `${v} awards in the last 7 days`,
-  },
-  {
-    key: 'grades',
-    href: '/org-team-hub/grades',
-    label: 'Grades',
-    icon: 'bi-clipboard-data',
-    countLabel: (v) => `${v} submissions awaiting review`,
-  },
-  { key: 'competitions', href: '/org-competitions', label: 'Competitions', icon: 'bi-trophy' },
-  {
-    key: 'councilRankings',
-    href: '/council-rankings',
-    label: 'Council Rankings',
-    icon: 'bi-bar-chart-steps',
-  },
-  {
-    key: 'cohorts',
-    href: '/org-team-hub/cohorts',
-    label: 'Cohorts',
-    icon: 'bi-people',
-    roles: ['executive'],
-    countLabel: (v) => `${v} applicants awaiting a decision`,
-  },
-  {
-    key: 'compliance',
-    href: '/org-team-hub/compliance',
-    label: 'Compliance',
-    icon: 'bi-shield-check',
-    roles: ['executive', 'portfolio_manager'],
-    countLabel: (v) => `${v} open policy breaches`,
-  },
-  {
-    key: 'reports',
-    href: '/org-team-hub/reports',
-    label: 'Reports',
-    icon: 'bi-file-earmark-text',
-    roles: ['executive', 'portfolio_manager'],
-  },
-  {
-    key: 'teamPermissions',
-    href: '/org-team-hub/permissions',
-    label: 'Team Permissions',
-    icon: 'bi-key',
-    accent: true,
+    key: 'professional',
+    label: 'Professional',
+    items: [
+      {
+        key: 'proProfile',
+        href: '/professional',
+        label: 'My Professional Profile',
+        icon: 'bi-person-badge',
+        tab: null,
+      },
+      {
+        key: 'proWork',
+        href: '/professional?tab=work',
+        label: 'Body of Work',
+        icon: 'bi-journal-richtext',
+        tab: 'work',
+      },
+      {
+        key: 'proCredentials',
+        href: '/professional?tab=credentials',
+        label: 'Credentials',
+        icon: 'bi-patch-check',
+        tab: 'credentials',
+      },
+      { key: 'messages', href: '/community/messages', label: 'Messages', icon: 'bi-chat-dots' },
+    ],
   },
 ];
+
+/** Every destination in one ordered list. */
+export const TEAM_HUB_NAV = ORG_NAV_SECTIONS.flatMap((s) => s.items);
 
 export const TEAM_HUB_ROLE_LABEL = {
   executive: 'Executive',
@@ -121,9 +169,25 @@ export function teamHubNavFor(role) {
   return TEAM_HUB_NAV.filter((item) => !item.roles || item.roles.includes(role));
 }
 
-/** Is `item` the current page for `pathname`? */
-export function isTeamHubNavActive(pathname, item) {
+/** The same, by section. A section with nothing for the role is left out. */
+export function orgNavSectionsFor(role) {
+  return ORG_NAV_SECTIONS.map((s) => ({
+    ...s,
+    items: s.items.filter((item) => !item.roles || item.roles.includes(role)),
+  })).filter((s) => s.items.length);
+}
+
+/** The tabs of the professional page that have a line of their own. */
+const PRO_TABS = ORG_NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.tab)).filter(Boolean);
+
+/** Is `item` the current page for `pathname`? `tab` is the page's ?tab=, where it has one. */
+export function isTeamHubNavActive(pathname, item, tab = null) {
   if (!pathname || !item) return false;
+  /* Tabs of one page: a tab without a line of its own belongs to the page's first line. */
+  if (item.tab !== undefined) {
+    const at = PRO_TABS.includes(tab) ? tab : null;
+    return pathname === item.href.split('?')[0] && at === item.tab;
+  }
   if (item.exact) return pathname === item.href;
   // `match` is a path prefix (Pitch Pipeline owns /pitches and /pitch-archive).
   if (item.match) return pathname.startsWith(item.match);

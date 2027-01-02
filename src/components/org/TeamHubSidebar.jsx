@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * TeamHubSidebar: the one sidebar every Team Hub page shares (the Team Hub
- * routes plus Trading Desk, Competitions and Council Rankings). Rendered by
- * TeamHubShell; pages never render it themselves.
+ * TeamHubSidebar: the one sidebar of everyone using a council. Three sections: Team Hub (the
+ * council's own work), Investment Network and Professional (ORG_NAV_SECTIONS, team-hub-nav.js).
+ * Rendered by TeamHubShell; pages never render it themselves.
  *
  * Everything it shows is real: the member comes from the org context, the
  * current item from the route, and the counts from one batched request that
@@ -32,15 +32,15 @@ import { MemberAvatar } from '@/components/ds/Avatar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal } from '@/components/ds/Modal';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useOrg } from '@/contexts/OrgContext';
 import {
   isTeamHubNavActive,
+  orgNavSectionsFor,
   resolveTeamHubSelected,
   teamHubCompactName,
   teamHubCount,
   teamHubMemberLine,
-  teamHubNavFor,
 } from './team-hub-nav';
 import { useOrgNavState } from './shared/useOrgWorkspace';
 import './team-hub-shell.css';
@@ -50,6 +50,7 @@ const REFRESH_EVENT = 'ezana:org-nav-counts-refresh';
 
 export function TeamHubSidebar({ selected, role, member, loading, counts: countsProp }) {
   const pathname = usePathname();
+  const tab = useSearchParams()?.get('tab') || null;
   const org = useOrg();
   const activeRole = role || org.orgRole;
   const ctxMember = org.orgData?.member || null;
@@ -66,7 +67,7 @@ export function TeamHubSidebar({ selected, role, member, loading, counts: counts
   const [pendingKey, setPendingKey] = useState(null);
   useEffect(() => {
     setPendingKey(null);
-  }, [pathname]);
+  }, [pathname, tab]);
 
   const fetchCounts = useCallback(async () => {
     try {
@@ -90,21 +91,35 @@ export function TeamHubSidebar({ selected, role, member, loading, counts: counts
   }, [controlled, fetchCounts]);
 
   const selectedKey = resolveTeamHubSelected(selected);
-  const items = teamHubNavFor(activeRole);
+  const sections = orgNavSectionsFor(activeRole);
   const isActive = (item) =>
     pendingKey
       ? pendingKey === item.key
       : selectedKey
         ? selectedKey === item.key
-        : isTeamHubNavActive(pathname, item);
-  const here = items.find(isActive);
+        : isTeamHubNavActive(pathname, item, tab);
+  const here = sections.flatMap((s) => s.items).find(isActive);
 
   const [nav, setNav] = useOrgNavState();
   const [tip, setTip] = useState(null);
   const [drawer, setDrawer] = useState(false);
   useEffect(() => {
     setDrawer(false);
-  }, [pathname]);
+  }, [pathname, tab]);
+
+  /* The list is longer than a short window: the current page is brought into the column's view,
+     and the page itself never moves. */
+  const sideRef = useRef(null);
+  const hereKey = here?.key;
+  useEffect(() => {
+    const box = sideRef.current;
+    const row = box?.querySelector('[aria-current="page"]');
+    if (!row) return;
+    const b = box.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    if (r.bottom > b.bottom - 16) box.scrollTop += r.bottom - b.bottom + 48;
+    else if (r.top < b.top) box.scrollTop += r.top - b.top - 48;
+  }, [hereKey, nav]);
 
   /* Hiding or reopening the column removes the button that was pressed, so the keyboard is
      handed to the one that undoes it. */
@@ -161,38 +176,52 @@ export function TeamHubSidebar({ selected, role, member, loading, counts: counts
     </div>
   );
 
-  const list = (
-    <nav className="thub-nav" aria-label="Team Hub pages">
-      {items.map((item) => {
-        const active = isActive(item);
-        const count = teamHubCount(item, counts);
-        return (
-          <Link
-            key={item.key}
-            href={item.href}
-            prefetch
-            className={`thub-item${active ? ' is-current' : ''}${item.accent ? ' thub-item--accent' : ''}`}
-            aria-current={active ? 'page' : undefined}
-            onClick={() => {
-              setPendingKey(item.key);
-              setTip(null);
-            }}
-            {...tipProps(count ? `${item.label}, ${count.label}` : item.label)}
+  const row = (item) => {
+    const active = isActive(item);
+    const count = teamHubCount(item, counts);
+    return (
+      <Link
+        key={item.key}
+        href={item.href}
+        prefetch
+        className={`thub-item${active ? ' is-current' : ''}`}
+        aria-current={active ? 'page' : undefined}
+        onClick={() => {
+          setPendingKey(item.key);
+          setTip(null);
+        }}
+        {...tipProps(count ? `${item.label}, ${count.label}` : item.label)}
+      >
+        <i className={`bi ${item.icon} thub-item__icon`} aria-hidden="true" />
+        <span className="thub-item__label">{item.label}</span>
+        {count && (
+          <span
+            className={`thub-item__count${count.negative ? ' is-negative' : ''}`}
+            title={compact ? undefined : count.label}
           >
-            <i className={`bi ${item.icon} thub-item__icon`} aria-hidden="true" />
-            <span className="thub-item__label">{item.label}</span>
-            {count && (
-              <span
-                className={`thub-item__count${count.negative ? ' is-negative' : ''}`}
-                title={compact ? undefined : count.label}
-              >
-                <span aria-hidden="true">{count.text}</span>
-                <span className="thub-sr">{count.label}</span>
-              </span>
-            )}
-          </Link>
-        );
-      })}
+            <span aria-hidden="true">{count.text}</span>
+            <span className="thub-sr">{count.label}</span>
+          </span>
+        )}
+      </Link>
+    );
+  };
+  /* `where` keeps ids apart: the side panel and the column can both be on the page. */
+  const listFor = (where) => (
+    <nav className="thub-nav" aria-label="Council pages">
+      {sections.map((s) => (
+        <div
+          key={s.key}
+          className="thub-sec"
+          role="group"
+          aria-labelledby={`thub-${where}-${s.key}`}
+        >
+          <p id={`thub-${where}-${s.key}`} className="thub-sec__title">
+            {s.label}
+          </p>
+          {s.items.map(row)}
+        </div>
+      ))}
     </nav>
   );
 
@@ -208,20 +237,20 @@ export function TeamHubSidebar({ selected, role, member, loading, counts: counts
           onClick={() => setDrawer(true)}
         >
           <i className="bi bi-list" aria-hidden="true" />
-          <span className="thub-sr">Open the Team Hub menu. Current page: </span>
-          {here?.label || 'Team Hub'}
+          <span className="thub-sr">Open the council menu. Current page: </span>
+          {here?.label || 'Menu'}
         </button>
       </div>
       <Modal
         open={drawer}
         onClose={() => setDrawer(false)}
-        title="Team Hub"
+        title="Menu"
         placement="side"
         size={320}
         className="thub-drawer"
       >
         {memberLine}
-        {list}
+        {listFor('panel')}
       </Modal>
 
       {nav === 'hidden' ? (
@@ -230,7 +259,7 @@ export function TeamHubSidebar({ selected, role, member, loading, counts: counts
             ref={reopenRef}
             type="button"
             className="thub-ctl"
-            aria-label="Show the Team Hub sidebar"
+            aria-label="Show the sidebar"
             title="Show the sidebar"
             onClick={() => choose('expanded')}
           >
@@ -238,7 +267,11 @@ export function TeamHubSidebar({ selected, role, member, loading, counts: counts
           </button>
         </div>
       ) : (
-        <aside className={`thub-side${compact ? ' is-compact' : ''}`} aria-label="Team Hub">
+        <aside
+          ref={sideRef}
+          className={`thub-side${compact ? ' is-compact' : ''}`}
+          aria-label="Council"
+        >
           {memberLine}
           <div className="thub-ctls" role="group" aria-label="Sidebar">
             <button
@@ -266,7 +299,7 @@ export function TeamHubSidebar({ selected, role, member, loading, counts: counts
               <i className="bi bi-layout-sidebar" aria-hidden="true" />
             </button>
           </div>
-          {list}
+          {listFor('side')}
           {tip ? (
             <span className="thub-tip" aria-hidden="true" style={{ top: tip.top, left: tip.left }}>
               {tip.text}
