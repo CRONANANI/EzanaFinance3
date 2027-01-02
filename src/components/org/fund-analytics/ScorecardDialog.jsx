@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Modal } from '@/components/ds';
-import { NA, fmtSignedPct, toneOf } from '@/lib/org-command-center';
+import { NA, fmtSignedPct, fmtSignedPp, toneOf } from '@/lib/org-command-center';
 import { fmtPct, pitchState } from '@/lib/org-fund-analytics-model';
 import { Skel } from '@/components/org/command-center/parts';
 
@@ -73,7 +73,7 @@ export function ScorecardDialog({ member, sample, onClose }) {
           'Share of pitches with a reading that beat the benchmark',
         ],
         ['Avg return', fmtSignedPct(s.avg_return), toneClass(s.avg_return)],
-        ['Avg alpha', fmtSignedPct(s.avg_alpha), toneClass(s.avg_alpha)],
+        ['Avg excess return', fmtSignedPp(s.avg_alpha), toneClass(s.avg_alpha)],
         ['Pitches', s.pitch_count ?? NA],
         ['Votes cast', s.votes_participated ?? NA],
         ['Research notes', s.notes_authored ?? NA],
@@ -147,7 +147,7 @@ export function ScorecardDialog({ member, sample, onClose }) {
                       Return
                     </th>
                     <th scope="col" className="ofa-num">
-                      Alpha
+                      Excess
                     </th>
                     <th scope="col">State</th>
                   </tr>
@@ -164,7 +164,7 @@ export function ScorecardDialog({ member, sample, onClose }) {
                           {fmtSignedPct(c.return_pct)}
                         </td>
                         <td className={`ofa-num tcc-mono ${toneClass(c.alpha_pct)}`}>
-                          {fmtSignedPct(c.alpha_pct)}
+                          {fmtSignedPp(c.alpha_pct)}
                         </td>
                         <td>
                           <span className={`ofa-pstate tcc-${st.tone}`}>

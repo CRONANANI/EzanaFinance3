@@ -19,8 +19,8 @@
 .ogr-body {
   display: grid;
   grid-template-columns: minmax(132px, 168px) 1px minmax(0, 1fr) 1px minmax(0, 300px);
-  column-gap: 31.5px; /* 64px between sections, the rule centred */
-  padding: 24px 0 0;
+  column-gap: 24px;
+  padding: 20px 0 0;
 }
 .ogr-body--noside {
   grid-template-columns: minmax(132px, 168px) 1px minmax(0, 1fr);
@@ -497,7 +497,7 @@ tr.is-on .ogr-rowbtn {
   justify-content: space-between;
   gap: 4px;
   min-width: 0;
-  padding: 0 16px;
+  padding: 0 12px;
   border-left: 1px solid var(--ez-rule);
 }
 .ogr-stats > div:first-child {
@@ -510,10 +510,9 @@ tr.is-on .ogr-rowbtn {
 }
 .ogr-stats dd {
   margin: 0;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--text-primary);
-  white-space: nowrap;
 }
 .ogr-record__vis {
   display: flex;

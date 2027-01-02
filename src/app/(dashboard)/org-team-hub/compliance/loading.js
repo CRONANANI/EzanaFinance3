@@ -2,6 +2,7 @@ import { SkeletonRegion } from '@/components/ds';
 import '@/components/org/command-center/command-center.css';
 import '@/components/org/compliance/compliance.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading state for Compliance, in the page's final layout: the
@@ -28,18 +29,7 @@ export default function ComplianceLoading() {
       label="Loading compliance"
       className="dashboard-page-inset ez-canvas tcc-page cmp-page"
     >
-      <div className="tcc-top">
-        <div className="ds-smetrics">
-          <div className="ds-smetrics">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="ds-smetric">
-                {bar(80, 10)}
-                {bar(32, 16)}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <OrgPageTopSkeleton page="compliance" count={4} />
       <div className="cmp-row">
         <div>
           {bar('24%', 18)}

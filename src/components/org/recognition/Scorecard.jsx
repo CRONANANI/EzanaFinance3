@@ -415,6 +415,7 @@ export function AwardRow({ r, onOpenMember }) {
             r.recipient_member_id ? (
               <button
                 type="button"
+                data-native-button
                 className="orc-namebtn"
                 onClick={() => onOpenMember(r.recipient_member_id)}
               >

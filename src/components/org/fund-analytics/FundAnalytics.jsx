@@ -27,6 +27,7 @@ import {
   fmtDate,
   fmtMoney,
   fmtSignedPct,
+  fmtSignedPp,
   toneOf,
 } from '@/lib/org-command-center';
 import {
@@ -56,6 +57,7 @@ import '@/components/org/command-center/command-center.css';
 import './fund-analytics.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 function Notice({ children }) {
   return (
@@ -202,142 +204,121 @@ export function FundAnalytics({ initialData = null, sampleViewer = false }) {
       </VisuallyHidden>
 
       {/* Row 1: the headline figures (each appears once, here) and the page actions */}
-      <div className="tcc-top ofa-top">
-        <div className="tcc-kpis" aria-busy={kpiBusy || undefined}>
-          <div
-            className={`ds-smetrics${fund.refreshing ? ' ofa-refreshing' : ''}`}
-            role="list"
-            aria-label="Fund figures"
-          >
-            <Kpi
-              icon="bi-wallet2"
-              label="Fund value"
-              loading={loading}
-              tone={failed ? 'na' : undefined}
-              title="The latest daily fund record"
-            >
-              {fmtMoney(headline.fundValue)}
-            </Kpi>
-            <Kpi
-              icon="bi-graph-up-arrow"
-              label="Return"
-              loading={loading}
-              tone={toneOf(headline.returnPct)}
-              title={
-                headline.rebased
-                  ? 'Change in the return on cost over the period, in points'
-                  : 'Gain on cost of the holdings'
-              }
-            >
-              {fmtSignedPct(headline.returnPct)}
-            </Kpi>
-            <Kpi
-              icon="bi-bar-chart-line"
-              label={bench.estimated ? 'Pitch benchmark (est.)' : 'Benchmark'}
-              loading={loading}
-              title={loading ? undefined : bench.sourceText}
-            >
-              {bench.estimated || bench.label === NA ? null : (
-                <span className="tcc-kpi__sym">{bench.label}</span>
+      <OrgPageTop
+        page="fund-analytics"
+        label="Fund figures"
+        busy={kpiBusy}
+        alert={
+          hasCap && conc.breach
+            ? `Sectors over cap: ${conc.over_count ?? 0} of ${conc.sector_count ?? NA}`
+            : null
+        }
+        actions={
+          <>
+            <div className="tcc-actions__context">
+              {name && <span className="tcc-cohort">{name}</span>}
+              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
+              {data.sampleAvailable && (
+                <button
+                  type="button"
+                  className="tcc-textbtn ofa-action"
+                  onClick={() => data.setShowSample((v) => !v)}
+                >
+                  {sampleActive ? 'Show council data' : 'Show sample content'}
+                </button>
               )}
-              {headline.benchmarkPct != null ? (
-                <span className={`tcc-${toneOf(headline.benchmarkPct)}`}>
-                  {fmtSignedPct(headline.benchmarkPct)}
-                </span>
-              ) : (
-                <span className="tcc-na">{NA}</span>
-              )}
-            </Kpi>
-            <Kpi
-              icon="bi-plus-slash-minus"
-              label="Alpha"
-              loading={loading}
-              tone={toneOf(headline.alphaPct)}
-              title="Fund return less benchmark return, in points"
-            >
-              {fmtSignedPct(headline.alphaPct)}
-            </Kpi>
-            <Kpi
-              icon="bi-collection"
-              label="Holdings"
-              loading={loading}
-              tone={holdings == null ? 'na' : undefined}
-              title="Positions the fund holds today"
-            >
-              {holdings == null ? NA : String(holdings)}
-            </Kpi>
-            <Kpi
-              icon={hasCap && conc.breach ? 'bi-exclamation-triangle' : 'bi-shield-check'}
-              label="Sectors over cap"
-              loading={loading}
-              tone={!hasCap ? 'na' : conc.breach ? 'warn' : undefined}
-              title={
-                hasCap
-                  ? `Sectors above the council's ${Number(conc.limit_pct).toFixed(2)}% sector cap`
-                  : 'The council has no sector cap rule'
-              }
-            >
-              {hasCap && conc.sector_count != null
-                ? `${conc.over_count ?? 0} of ${conc.sector_count}`
-                : NA}
-            </Kpi>
-          </div>
-        </div>
-
-        <div className="tcc-actions ofa-actions">
-          <div className="tcc-actions__context">
-            {name && <span className="tcc-cohort">{name}</span>}
-            {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
-            {data.sampleAvailable && (
+            </div>
+            {canReport && (
               <button
                 type="button"
                 className="tcc-textbtn ofa-action"
-                onClick={() => data.setShowSample((v) => !v)}
+                onClick={onExport}
+                disabled={exporting}
+                title="Saves a stakeholder report to Reports and opens a printable version in a new tab"
               >
-                {sampleActive ? 'Show council data' : 'Show sample content'}
+                <i className="bi bi-file-earmark-text" aria-hidden="true" />
+                {exporting ? 'Saving report' : 'Save and open report'}
               </button>
             )}
-          </div>
-          <div className="ofa-period">
-            <div className="tcc-toggles" role="group" aria-label="Period">
-              {FUND_PERIODS.map((p) => (
-                <TextToggle
-                  key={p.value}
-                  mono
-                  pressed={period === p.value}
-                  onClick={() => data.choosePeriod(p.value)}
-                >
-                  <span aria-hidden="true">{p.code}</span>
-                  <span className="tcc-sr">{p.label}</span>
-                </TextToggle>
-              ))}
-            </div>
-            <span className="ofa-range tcc-mono" aria-live="polite">
-              {loading ? (
-                <Skel w={168} h={11} />
-              ) : failed ? (
-                ''
-              ) : (
-                rangeText || 'No daily records yet'
-              )}
-            </span>
-          </div>
-          {canReport && (
-            <button
-              type="button"
-              className="tcc-textbtn ofa-action"
-              onClick={onExport}
-              disabled={exporting}
-              title="Saves a stakeholder report to Reports and opens a printable version in a new tab"
-            >
-              <i className="bi bi-file-earmark-text" aria-hidden="true" />
-              {exporting ? 'Saving report' : 'Save and open report'}
-            </button>
+          </>
+        }
+      >
+        <Kpi
+          icon="bi-wallet2"
+          label="Fund value"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+          title="The latest daily fund record"
+        >
+          {fmtMoney(headline.fundValue)}
+        </Kpi>
+        <Kpi
+          icon="bi-graph-up-arrow"
+          label="Return"
+          loading={loading}
+          tone={toneOf(headline.returnPct)}
+          title={
+            headline.rebased
+              ? 'Change in the return on cost over the period, in points'
+              : 'Gain on cost of the holdings'
+          }
+        >
+          {fmtSignedPct(headline.returnPct)}
+        </Kpi>
+        <Kpi
+          icon="bi-bar-chart-line"
+          label={bench.estimated ? 'Pitch benchmark (est.)' : 'Benchmark'}
+          loading={loading}
+          title={loading ? undefined : bench.sourceText}
+        >
+          {bench.estimated || bench.label === NA ? null : (
+            <span className="tcc-kpi__sym">{bench.label}</span>
           )}
-        </div>
-      </div>
+          {headline.benchmarkPct != null ? (
+            <span className={`tcc-${toneOf(headline.benchmarkPct)}`}>
+              {fmtSignedPct(headline.benchmarkPct)}
+            </span>
+          ) : (
+            <span className="tcc-na">{NA}</span>
+          )}
+        </Kpi>
+        <Kpi
+          icon="bi-plus-slash-minus"
+          label="Excess return"
+          loading={loading}
+          tone={toneOf(headline.alphaPct)}
+          title="Fund return less benchmark return, in percentage points"
+        >
+          {fmtSignedPp(headline.alphaPct)}
+        </Kpi>
+        <Kpi
+          icon="bi-collection"
+          label="Holdings"
+          loading={loading}
+          tone={holdings == null ? 'na' : undefined}
+          title="Positions the fund holds today"
+        >
+          {holdings == null ? NA : String(holdings)}
+        </Kpi>
+        <Kpi
+          icon={hasCap && conc.breach ? 'bi-exclamation-triangle' : 'bi-shield-check'}
+          label="Sectors over cap"
+          loading={loading}
+          tone={!hasCap ? 'na' : conc.breach ? 'warn' : undefined}
+          title={
+            hasCap
+              ? `Sectors above the council's ${Number(conc.limit_pct).toFixed(2)}% sector cap`
+              : 'The council has no sector cap rule'
+          }
+        >
+          {hasCap && conc.sector_count != null
+            ? `${conc.over_count ?? 0} of ${conc.sector_count}`
+            : NA}
+        </Kpi>
+      </OrgPageTop>
 
-      {(insight || note || notice) && (
+      {/* What the figures are about: what they say in one line, and the period they cover */}
+      <div className="ofa-context">
         <div className="ofa-notes">
           {notice && (
             <p
@@ -384,10 +365,25 @@ export function FundAnalytics({ initialData = null, sampleViewer = false }) {
           )}
           {note && <p className="ofa-note">{note}</p>}
         </div>
-      )}
+        <div className="ofa-period">
+          <div className="tcc-toggles" role="group" aria-label="Period">
+            {FUND_PERIODS.map((p) => (
+              <TextToggle
+                key={p.value}
+                mono
+                pressed={period === p.value}
+                onClick={() => data.choosePeriod(p.value)}
+              >
+                <span aria-hidden="true">{p.code}</span>
+                <span className="tcc-sr">{p.label}</span>
+              </TextToggle>
+            ))}
+          </div>
+        </div>
+      </div>
 
       {/* Row 2 */}
-      <div className="tcc-row tcc-row--wide">
+      <div className="tcc-row tcc-row--60">
         <Performance
           fund={fund}
           bench={bench}
@@ -400,7 +396,7 @@ export function FundAnalytics({ initialData = null, sampleViewer = false }) {
       </div>
 
       {/* Row 3 */}
-      <div className="tcc-row ofa-row--board">
+      <div className="tcc-row tcc-row--65">
         <Leaderboard fund={fund} onOpen={setScoreFor} onRetry={retryFund} />
         <span className="tcc-vrule" aria-hidden="true" />
         <div className="ofa-stack">

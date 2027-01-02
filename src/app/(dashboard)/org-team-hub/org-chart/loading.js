@@ -2,6 +2,7 @@ import { SkeletonRegion } from '@/components/ds';
 import '@/components/org/command-center/command-center.css';
 import '@/components/org/org-chart/org-chart.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading state for the Org chart, in the page's final layout: the
@@ -33,18 +34,7 @@ export default function OrgChartLoading() {
       label="Loading the org chart"
       className="dashboard-page-inset ez-canvas tcc-page ooc-page"
     >
-      <div className="tcc-top ooc-top">
-        <div className="ds-smetrics">
-          <div className="ds-smetrics">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="ds-smetric">
-                {bar(72, 10)}
-                {bar(56, 16)}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <OrgPageTopSkeleton page="org-chart" count={8} />
       <div className="tcc-row ooc-row--tree">
         <Block lines={8} />
         <span className="tcc-vrule" aria-hidden="true" />

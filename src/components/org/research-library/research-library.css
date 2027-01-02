@@ -70,12 +70,6 @@
 }
 
 /* ── Row 1: five figures and the page actions ────────────────────────────── */
-.orl-top {
-  column-gap: 20px;
-}
-.orl-actions {
-  gap: 12px 20px;
-}
 .orl-export .ds-menu {
   min-width: 240px;
 }
@@ -250,8 +244,8 @@
 .orl-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px 300px;
-  column-gap: 31.5px; /* 64px between sections, the rule centred */
-  padding: 24px 0 0;
+  column-gap: 24px;
+  padding: 20px 0 0;
 }
 .orl-main,
 .orl-side {
@@ -263,7 +257,7 @@
 }
 .orl-main > .orl-block + .orl-block {
   margin-top: 24px;
-  padding-top: 24px;
+  padding-top: 20px;
   border-top: 1px solid var(--ez-rule);
 }
 .orl-side > .orl-sideblock + .orl-sideblock {
@@ -634,7 +628,7 @@
   padding-top: 4px;
 }
 .orl-page > .orl-block {
-  padding-top: 24px;
+  padding-top: 20px;
 }
 .orl-chainfacts {
   display: flex;

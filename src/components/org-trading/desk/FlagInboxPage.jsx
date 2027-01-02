@@ -67,7 +67,7 @@ export function FlagInboxPage() {
       <VisuallyHidden>
         <h1>Flag inbox</h1>
       </VisuallyHidden>
-      <div className="tcc-top otd-top">
+      <div className="tcc-top">
         <Link href="/org-trading" className="tcc-link otd-back">
           <i className="bi bi-arrow-left" aria-hidden="true" />
           Back to Trading Desk

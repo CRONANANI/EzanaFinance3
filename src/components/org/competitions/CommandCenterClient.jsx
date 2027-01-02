@@ -16,6 +16,7 @@ import {
 import { DeliverableList, EntryRules, KeyValues, ReadinessList } from './WorkspaceParts';
 import './competitions.css';
 import { Spinner } from '@/components/ds/Spinner';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 const HOST_TABS = ['structure', 'invitations', 'rubric'];
 const dayOf = (v) => (v ? String(v).slice(0, 10) : '');
@@ -140,7 +141,7 @@ export function CommandCenterClient({
 
       {tab === 'overview' && (
         <>
-          <div className="ds-smetrics" role="list" aria-label="Event figures">
+          <OrgPageTop page="competition-event" label="Event figures">
             <Kpi
               icon="bi-people"
               label="Teams"
@@ -155,7 +156,7 @@ export function CommandCenterClient({
               value={c.rooms ?? 0}
               sub={`${c.rounds || 0} rounds`}
             />
-          </div>
+          </OrgPageTop>
           {competition.isHost ? (
             <HostOverview
               competition={competition}

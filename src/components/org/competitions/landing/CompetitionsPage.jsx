@@ -35,6 +35,7 @@ import '@/components/org/command-center/command-center.css';
 import './landing.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 const CIRCUIT_HREF = '/org-competitions/circuit';
 const RANKINGS_HREF = '/council-rankings';
@@ -759,62 +760,64 @@ export function CompetitionsPage({ initialData, sampleViewer, initialTab, todayI
         <h1>Competitions</h1>
       </VisuallyHidden>
 
-      <div className="tcc-top">
-        <div className="tcc-kpis" aria-busy={loading || undefined}>
-          <div className="ds-smetrics" role="list" aria-label="Competition figures">
-            <Kpi icon="bi-flag" label="Entered" loading={loading} na={err.entered}>
-              {err.entered ? NA : kpis.entered}
-            </Kpi>
-            <Kpi icon="bi-bank" label="Hosting" loading={loading} na={err.hosted}>
-              {err.hosted ? NA : kpis.hosting}
-            </Kpi>
-            <Kpi icon="bi-door-open" label="Open to join" loading={loading} na={err.joinable}>
-              {err.joinable ? NA : kpis.joinable}
-            </Kpi>
-            <Kpi
-              icon="bi-calendar-event"
-              label="Next deadline"
-              loading={loading}
-              na={err.entered || !kpis.nextDeadline}
-            >
-              {err.entered ? NA : fmtDate(kpis.nextDeadline)}
-            </Kpi>
-            <Kpi icon="bi-graph-up" label="Fund challenges" loading={loading} na={err.fund}>
-              {err.fund ? NA : kpis.fund}
-            </Kpi>
-          </div>
-        </div>
-        <div className="tcc-actions">
-          {(sampleActive || data.sampleAvailable) && (
-            <div className="tcc-actions__context">
-              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
-              {data.sampleAvailable && (
-                <button
-                  type="button"
-                  className="tcc-textbtn"
-                  onClick={() => data.setShowSample(!sampleActive)}
-                >
-                  {sampleActive ? 'Show council data' : 'Show sample content'}
-                </button>
-              )}
-            </div>
-          )}
-          <Link href={RANKINGS_HREF} className="tcc-textbtn">
-            <i className="bi bi-bar-chart-steps" aria-hidden="true" />
-            Council Rankings
-          </Link>
-          <Link href={CIRCUIT_HREF} className="tcc-textbtn">
-            <i className="bi bi-signpost-split" aria-hidden="true" />
-            Pitch circuit
-          </Link>
-          {canManage && (
-            <button type="button" className="tcc-btn" onClick={() => setDialog({ kind: 'new' })}>
-              <i className="bi bi-plus-lg" aria-hidden="true" />
-              New competition
-            </button>
-          )}
-        </div>
-      </div>
+      <OrgPageTop
+        page="competitions"
+        label="Competition figures"
+        busy={loading}
+        actions={
+          <>
+            {(sampleActive || data.sampleAvailable) && (
+              <div className="tcc-actions__context">
+                {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
+                {data.sampleAvailable && (
+                  <button
+                    type="button"
+                    className="tcc-textbtn"
+                    onClick={() => data.setShowSample(!sampleActive)}
+                  >
+                    {sampleActive ? 'Show council data' : 'Show sample content'}
+                  </button>
+                )}
+              </div>
+            )}
+            <Link href={RANKINGS_HREF} className="tcc-textbtn">
+              <i className="bi bi-bar-chart-steps" aria-hidden="true" />
+              Council Rankings
+            </Link>
+            <Link href={CIRCUIT_HREF} className="tcc-textbtn">
+              <i className="bi bi-signpost-split" aria-hidden="true" />
+              Pitch circuit
+            </Link>
+            {canManage && (
+              <button type="button" className="tcc-btn" onClick={() => setDialog({ kind: 'new' })}>
+                <i className="bi bi-plus-lg" aria-hidden="true" />
+                New competition
+              </button>
+            )}
+          </>
+        }
+      >
+        <Kpi icon="bi-flag" label="Entered" loading={loading} na={err.entered}>
+          {err.entered ? NA : kpis.entered}
+        </Kpi>
+        <Kpi icon="bi-bank" label="Hosting" loading={loading} na={err.hosted}>
+          {err.hosted ? NA : kpis.hosting}
+        </Kpi>
+        <Kpi icon="bi-door-open" label="Open to join" loading={loading} na={err.joinable}>
+          {err.joinable ? NA : kpis.joinable}
+        </Kpi>
+        <Kpi
+          icon="bi-calendar-event"
+          label="Next deadline"
+          loading={loading}
+          na={err.entered || !kpis.nextDeadline}
+        >
+          {err.entered ? NA : fmtDate(kpis.nextDeadline)}
+        </Kpi>
+        <Kpi icon="bi-graph-up" label="Fund challenges" loading={loading} na={err.fund}>
+          {err.fund ? NA : kpis.fund}
+        </Kpi>
+      </OrgPageTop>
 
       <div className="ocp-tabs" role="tablist" aria-label="Competition kind">
         {[

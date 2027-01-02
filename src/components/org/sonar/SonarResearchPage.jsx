@@ -38,6 +38,7 @@ import '@/components/org/command-center/command-center.css';
 import './sonar-research.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 /** Keep the tab, filters and window in the page address. */
 function writeAddress({ tab, filters, windowDays }) {
@@ -205,96 +206,98 @@ export function SonarResearchPage({ sampleViewer = false, initial = {} }) {
         <h1>Sonar Research</h1>
       </VisuallyHidden>
 
-      <div className="tcc-top osp-top">
-        <div className="tcc-kpis">
-          <div className="ds-smetrics" role="list" aria-label="Research figures">
-            <Kpi
-              icon="bi-inbox"
-              label={kpis.reviewer ? 'Awaiting your review' : 'Yours under review'}
-              loading={rLoading}
-              tone={rFailed ? 'na' : undefined}
-              title={
-                kpis.reviewer
-                  ? 'Reports by other members waiting for a reviewer'
-                  : 'Your reports a reviewer has not decided yet'
-              }
-            >
-              {showN(rFailed, kpis.awaiting)}
-            </Kpi>
-            <Kpi
-              icon="bi-pencil-square"
-              label="Your drafts"
-              loading={rLoading}
-              tone={rFailed ? 'na' : kpis.returned ? 'warn' : undefined}
-              title="Your drafts, including reports returned to you"
-            >
-              {showN(rFailed, kpis.drafts)}
-              {!rFailed && kpis.returned ? (
-                <span className="osp-kpi-sub">{kpis.returned} returned</span>
-              ) : null}
-            </Kpi>
-            <Kpi
-              icon="bi-check2-circle"
-              label={`Approved, ${windowLabel(windowDays)}`}
-              loading={aLoading}
-              tone={aFailed ? 'na' : undefined}
-              title="Reports saved in the analytics window that have an approved version"
-            >
-              {showN(aFailed, kpis.approved)}
-            </Kpi>
-            <Kpi
-              icon="bi-wallet2"
-              label="Deep runs left"
-              loading={bLoading}
-              tone={bFailed ? 'na' : kpis.left === 0 ? 'warn' : undefined}
-              title="Deep research runs left in the fund's monthly pool"
-            >
-              {bFailed ? (
-                NA
-              ) : (
-                <>
-                  {kpis.left}
-                  <span className="osp-kpi-sub">of {kpis.pool}</span>
-                </>
-              )}
-            </Kpi>
-            <Kpi
-              icon="bi-hourglass-split"
-              label="Stale coverage"
-              loading={aLoading}
-              tone={aFailed ? 'na' : kpis.stale > 0 ? 'warn' : undefined}
-              title="Tickers whose latest approved research is older than 120 days"
-            >
-              {showN(aFailed, kpis.stale)}
-            </Kpi>
-          </div>
-        </div>
-
-        <div className="tcc-actions osp-actions">
-          {data.sampleActive || data.sampleAvailable ? (
-            <div className="tcc-actions__context">
-              {data.sampleActive ? <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span> : null}
-              {data.sampleAvailable ? (
-                <button type="button" className="tcc-textbtn" onClick={toggleSample}>
-                  {data.sampleActive ? 'Show council data' : 'Show sample content'}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-          <a href="/sonar" className="tcc-textbtn">
-            Open main Sonar
-          </a>
-          {canManage ? (
-            <button type="button" className="tcc-textbtn" onClick={() => setSettingsOpen(true)}>
-              Budget settings
+      <OrgPageTop
+        page="sonar"
+        label="Research figures"
+        actions={
+          <>
+            {data.sampleActive || data.sampleAvailable ? (
+              <div className="tcc-actions__context">
+                {data.sampleActive ? (
+                  <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>
+                ) : null}
+                {data.sampleAvailable ? (
+                  <button type="button" className="tcc-textbtn" onClick={toggleSample}>
+                    {data.sampleActive ? 'Show council data' : 'Show sample content'}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            <a href="/sonar" className="tcc-textbtn">
+              Open main Sonar
+            </a>
+            {canManage ? (
+              <button type="button" className="tcc-textbtn" onClick={() => setSettingsOpen(true)}>
+                Budget settings
+              </button>
+            ) : null}
+            <button type="button" className="tcc-btn" onClick={() => setTab('research')}>
+              <i className="bi bi-broadcast" aria-hidden="true" />
+              Run deep research
             </button>
+          </>
+        }
+      >
+        <Kpi
+          icon="bi-inbox"
+          label={kpis.reviewer ? 'Awaiting your review' : 'Yours under review'}
+          loading={rLoading}
+          tone={rFailed ? 'na' : undefined}
+          title={
+            kpis.reviewer
+              ? 'Reports by other members waiting for a reviewer'
+              : 'Your reports a reviewer has not decided yet'
+          }
+        >
+          {showN(rFailed, kpis.awaiting)}
+        </Kpi>
+        <Kpi
+          icon="bi-pencil-square"
+          label="Your drafts"
+          loading={rLoading}
+          tone={rFailed ? 'na' : kpis.returned ? 'warn' : undefined}
+          title="Your drafts, including reports returned to you"
+        >
+          {showN(rFailed, kpis.drafts)}
+          {!rFailed && kpis.returned ? (
+            <span className="osp-kpi-sub">{kpis.returned} returned</span>
           ) : null}
-          <button type="button" className="tcc-btn" onClick={() => setTab('research')}>
-            <i className="bi bi-broadcast" aria-hidden="true" />
-            Run deep research
-          </button>
-        </div>
-      </div>
+        </Kpi>
+        <Kpi
+          icon="bi-check2-circle"
+          label={`Approved, ${windowLabel(windowDays)}`}
+          loading={aLoading}
+          tone={aFailed ? 'na' : undefined}
+          title="Reports saved in the analytics window that have an approved version"
+        >
+          {showN(aFailed, kpis.approved)}
+        </Kpi>
+        <Kpi
+          icon="bi-wallet2"
+          label="Deep runs left"
+          loading={bLoading}
+          tone={bFailed ? 'na' : kpis.left === 0 ? 'warn' : undefined}
+          title="Deep research runs left in the fund's monthly pool"
+        >
+          {bFailed ? (
+            NA
+          ) : (
+            <>
+              {kpis.left}
+              <span className="osp-kpi-sub">of {kpis.pool}</span>
+            </>
+          )}
+        </Kpi>
+        <Kpi
+          icon="bi-hourglass-split"
+          label="Stale coverage"
+          loading={aLoading}
+          tone={aFailed ? 'na' : kpis.stale > 0 ? 'warn' : undefined}
+          title="Tickers whose latest approved research is older than 120 days"
+        >
+          {showN(aFailed, kpis.stale)}
+        </Kpi>
+      </OrgPageTop>
 
       {notice ? (
         <p className="osp-notice" role="status">

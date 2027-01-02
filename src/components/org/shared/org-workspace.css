@@ -1,0 +1,230 @@
+/* ============================================================================
+   Council workspace: the top of a council page (OrgPageTop) and its one row of
+   key figures (OrgKpiStrip). The only place their sizes are set. Rules:
+   docs/EZANA_DESIGN_SYSTEM.md, section 18. Tokens only; light and dark alike.
+   ============================================================================ */
+.otop {
+  min-width: 0;
+  border-bottom: 1px solid var(--ez-rule, var(--border-primary));
+}
+.otop__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  min-width: 0;
+  padding-bottom: 12px;
+}
+.otop__actions {
+  display: flex;
+  flex: 1 1 320px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 20px;
+  min-width: 0;
+}
+/* What the figures are about (sample data, scope) sits beside the toggle; actions sit right. */
+.otop__actions > .tcc-actions__context {
+  margin-right: auto;
+}
+.otop__skel {
+  display: block;
+  width: 84px;
+  height: 12px;
+  margin: 10px 0;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.otop__alert {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: color-mix(in srgb, var(--warning) 72%, var(--text-primary));
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.okpi-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease-out;
+}
+.okpi-toggle:hover {
+  color: var(--text-primary);
+}
+.okpi-toggle:focus-visible,
+.okpi__scroll:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Folding: the row's track goes to nothing and everything inside it goes along, its padding
+   too, so no height is left behind. */
+.okpi {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  transition: grid-template-rows 180ms ease-out;
+}
+.okpi__clip {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  transition: visibility 180ms;
+}
+.okpi.is-folded {
+  grid-template-rows: minmax(0, 0fr);
+}
+.okpi.is-folded > .okpi__clip {
+  visibility: hidden;
+}
+.okpi__scroll {
+  container: okpi / inline-size;
+  min-width: 0;
+  padding-bottom: 14px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.okpi__scroll::-webkit-scrollbar {
+  display: none;
+}
+.okpi__scroll:focus-visible {
+  outline-offset: -2px;
+}
+.okpi__scroll[data-end] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+.okpi__scroll[data-start] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+.okpi__scroll[data-start][data-end] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 40px,
+    #000 calc(100% - 40px),
+    transparent
+  );
+}
+
+/* One row, whatever the count or the screen. */
+.okpi__row.ds-smetrics.ds-smetrics {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0 24px;
+  width: max-content;
+  min-width: 100%;
+}
+.okpi__row > .ds-smetric {
+  flex: 1 0 auto;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 340px;
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+  container-type: normal;
+}
+.okpi__row .ds-smetric__label {
+  min-height: 16px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.okpi__row .ds-smetric__value {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  margin-top: 6px;
+  overflow-wrap: normal;
+  font-size: clamp(20px, 1.95cqi, 24px);
+  white-space: nowrap;
+}
+/* Words are as long as they are: they end in dots here and read in full on the title. */
+.okpi__row .ds-smetric__value.is-words {
+  display: block;
+  max-width: 260px;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  text-overflow: ellipsis;
+}
+.okpi__row .ds-smetric__context {
+  margin-top: 2px;
+  max-width: 240px;
+}
+.okpi__row .ds-smetric__skel {
+  margin: 9px 0 3px;
+}
+/* Seven or more: a little closer and smaller, so they still fit beside the sidebar. */
+.okpi__row.ds-smetrics.ds-smetrics:has(> :nth-child(7)) {
+  gap: 0 16px;
+}
+.okpi__row:has(> :nth-child(7)) .ds-smetric__value {
+  font-size: clamp(18px, 1.6cqi, 24px);
+}
+@container okpi (max-width: 1240px) {
+  .okpi__row:has(> :nth-child(7)) .ds-smetric__label > .bi {
+    display: none;
+  }
+}
+
+@container tcc (max-width: 1040px) {
+  .otop__bar,
+  .otop__actions {
+    align-items: flex-start;
+    column-gap: 14px;
+  }
+  .otop__actions > * {
+    min-height: 32px;
+    align-items: center;
+  }
+}
+/* On a phone the toggle and the page's actions share the first line; what the figures are about
+   follows beneath. */
+@media (max-width: 640px) {
+  .otop__actions {
+    display: contents;
+  }
+  .otop__bar {
+    gap: 0 16px;
+    padding-bottom: 8px;
+  }
+  .otop__actions > .tcc-actions__context {
+    flex: 1 1 100%;
+    order: 3;
+    margin: 0;
+  }
+  .otop__actions > :nth-last-child(-n + 1):not(.tcc-actions__context) {
+    margin-left: auto;
+  }
+}
+@media (pointer: coarse) {
+  .okpi-toggle {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .okpi,
+  .okpi__clip,
+  .okpi-toggle {
+    transition: none;
+  }
+}
+@media print {
+  .otop__bar {
+    display: none;
+  }
+}

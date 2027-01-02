@@ -44,6 +44,7 @@ import '@/components/org/command-center/command-center.css';
 import './assignments.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 function Notice({ children }) {
   return (
@@ -204,89 +205,88 @@ export function AssignmentsPage({
       </VisuallyHidden>
 
       {/* Row 1: the four figures and the page actions */}
-      <div className="tcc-top oas-top">
-        <div className="tcc-kpis" aria-busy={loading || undefined}>
-          <div className="ds-smetrics" role="list" aria-label="Assignment figures">
-            <Kpi
-              icon="bi-folder2-open"
-              label="Open"
-              loading={loading}
-              tone={failed ? 'na' : undefined}
-              title="Work you can see that is not complete or graded"
-            >
-              {num(m.open ?? 0)}
-            </Kpi>
-            <Kpi
-              icon="bi-exclamation-triangle"
-              label="Overdue"
-              loading={loading}
-              tone={failed ? 'na' : m.overdue > 0 ? 'neg' : undefined}
-              title="Past the due date and not complete or graded"
-            >
-              {num(m.overdue ?? 0)}
-            </Kpi>
-            <Kpi
-              icon="bi-people"
-              label="Awaiting review"
-              loading={loading}
-              tone={failed ? 'na' : undefined}
-              title="Submitted or under review"
-            >
-              {num(m.awaiting_review ?? 0)}
-            </Kpi>
-            <Kpi
-              icon="bi-bullseye"
-              label="Term completion"
-              loading={loading}
-              tone={failed || m.completion_rate_pct == null ? 'na' : undefined}
-              title="Share of this term's work that is complete or graded, and the change from last term in percentage points"
-            >
-              {failed ? NA : fmtRate(m.completion_rate_pct)}
-              {!failed && delta && (
-                <span
-                  className={`oas-delta ${m.completion_delta_pct >= 0 ? 'tcc-pos' : 'tcc-neg'}`}
-                >
-                  {delta}
-                </span>
-              )}
-            </Kpi>
-          </div>
-        </div>
-
-        <div className="tcc-actions oas-actions">
-          {(sampleActive || data.sampleAvailable) && (
-            <div className="tcc-actions__context">
-              {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
-              {data.sampleAvailable && (
-                <button type="button" className="tcc-textbtn oas-action" onClick={toggleSample}>
-                  {sampleActive ? 'Show council data' : 'Show sample content'}
-                </button>
-              )}
+      <OrgPageTop
+        page="assignments"
+        label="Assignment figures"
+        busy={loading}
+        actions={
+          <>
+            {(sampleActive || data.sampleAvailable) && (
+              <div className="tcc-actions__context">
+                {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
+                {data.sampleAvailable && (
+                  <button type="button" className="tcc-textbtn oas-action" onClick={toggleSample}>
+                    {sampleActive ? 'Show council data' : 'Show sample content'}
+                  </button>
+                )}
+              </div>
+            )}
+            <div className="tcc-toggles oas-views" role="group" aria-label="View">
+              <TextToggle pressed={view === 'list'} onClick={() => setView('list')}>
+                <i className="bi bi-list-ul" aria-hidden="true" />
+                List
+              </TextToggle>
+              <TextToggle pressed={view === 'board'} onClick={() => setView('board')}>
+                <i className="bi bi-kanban" aria-hidden="true" />
+                Board
+              </TextToggle>
+              <TextToggle pressed={view === 'calendar'} onClick={() => setView('calendar')}>
+                <i className="bi bi-calendar3" aria-hidden="true" />
+                Calendar
+              </TextToggle>
             </div>
+            <ExportMenu assignments={all} disabled={loading || failed || all.length === 0} />
+            {canAssign && (
+              <button type="button" className="tcc-btn" onClick={() => setForm({ template: null })}>
+                <i className="bi bi-plus-lg" aria-hidden="true" />
+                New assignment
+              </button>
+            )}
+          </>
+        }
+      >
+        <Kpi
+          icon="bi-folder2-open"
+          label="Open"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+          title="Work you can see that is not complete or graded"
+        >
+          {num(m.open ?? 0)}
+        </Kpi>
+        <Kpi
+          icon="bi-exclamation-triangle"
+          label="Overdue"
+          loading={loading}
+          tone={failed ? 'na' : m.overdue > 0 ? 'neg' : undefined}
+          title="Past the due date and not complete or graded"
+        >
+          {num(m.overdue ?? 0)}
+        </Kpi>
+        <Kpi
+          icon="bi-people"
+          label="Awaiting review"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+          title="Submitted or under review"
+        >
+          {num(m.awaiting_review ?? 0)}
+        </Kpi>
+        <Kpi
+          icon="bi-bullseye"
+          label="Term completion"
+          loading={loading}
+          tone={failed || m.completion_rate_pct == null ? 'na' : undefined}
+          title="Share of this term's work that is complete or graded, and the change from last term in percentage points"
+        >
+          {failed ? NA : fmtRate(m.completion_rate_pct)}
+          {!failed && delta && (
+            <span className={`oas-delta ${m.completion_delta_pct >= 0 ? 'tcc-pos' : 'tcc-neg'}`}>
+              {delta}
+            </span>
           )}
-          <div className="tcc-toggles oas-views" role="group" aria-label="View">
-            <TextToggle pressed={view === 'list'} onClick={() => setView('list')}>
-              <i className="bi bi-list-ul" aria-hidden="true" />
-              List
-            </TextToggle>
-            <TextToggle pressed={view === 'board'} onClick={() => setView('board')}>
-              <i className="bi bi-kanban" aria-hidden="true" />
-              Board
-            </TextToggle>
-            <TextToggle pressed={view === 'calendar'} onClick={() => setView('calendar')}>
-              <i className="bi bi-calendar3" aria-hidden="true" />
-              Calendar
-            </TextToggle>
-          </div>
-          <ExportMenu assignments={all} disabled={loading || failed || all.length === 0} />
-          {canAssign && (
-            <button type="button" className="tcc-btn" onClick={() => setForm({ template: null })}>
-              <i className="bi bi-plus-lg" aria-hidden="true" />
-              New assignment
-            </button>
-          )}
-        </div>
-      </div>
+        </Kpi>
+      </OrgPageTop>
 
       {notice && (
         <p

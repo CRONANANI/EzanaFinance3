@@ -19,7 +19,12 @@ const ROLE_SHORT = {
  *  - canManage: boolean   (executive / portfolio_manager)
  *  - onAssignSector(sector, memberId): assigns coverage (parent calls PATCH)
  */
-export function SectorCoverageMap({ sectors = [], members = [], canManage = false, onAssignSector }) {
+export function SectorCoverageMap({
+  sectors = [],
+  members = [],
+  canManage = false,
+  onAssignSector,
+}) {
   const [openSector, setOpenSector] = useState(null);
 
   // sector -> [members covering it]
@@ -58,9 +63,7 @@ export function SectorCoverageMap({ sectors = [], members = [], canManage = fals
                   <span key={m.id} className="oc2-sector-member">
                     <i className="bi bi-person-fill" aria-hidden />
                     {m.display_name || 'Unnamed'}
-                    <span className="oc2-sector-member-role">
-                      · {ROLE_SHORT[m.role] || m.role}
-                    </span>
+                    <span className="oc2-sector-member-role">· {ROLE_SHORT[m.role] || m.role}</span>
                   </span>
                 ))
               )}

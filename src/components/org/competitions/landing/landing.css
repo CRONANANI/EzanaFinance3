@@ -57,7 +57,7 @@
 .ocp-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px minmax(0, 400px);
-  column-gap: 31.5px;
+  column-gap: 24px;
   padding-top: 8px;
 }
 .ocp-main,
@@ -69,7 +69,7 @@
 }
 .ocp-section {
   min-width: 0;
-  padding: 24px 0 8px;
+  padding: 20px 0 8px;
 }
 .ocp-title {
   display: inline-flex;

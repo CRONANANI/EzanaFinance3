@@ -1,7 +1,6 @@
-'use client';
-
 import '../org-team-hub/org-design-system.css';
 import { TeamHubShell } from '@/components/org/TeamHubShell';
+import { readWorkspace } from '@/lib/org-workspace/server';
 
 /**
  * Council Rankings lives outside the org-team-hub route group but is an org
@@ -9,5 +8,9 @@ import { TeamHubShell } from '@/components/org/TeamHubShell';
  * "Council Rankings" as the current page from the route.
  */
 export default function CouncilRankingsLayout({ children }) {
-  return <TeamHubShell fade={false}>{children}</TeamHubShell>;
+  return (
+    <TeamHubShell fade={false} workspace={readWorkspace()}>
+      {children}
+    </TeamHubShell>
+  );
 }

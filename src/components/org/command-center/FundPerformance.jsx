@@ -10,6 +10,7 @@ import {
   fmtMoney,
   fmtMoneyCompact,
   fmtSignedPct,
+  fmtSignedPp,
   toneOf,
 } from '@/lib/org-command-center';
 import { ArrowLink, Empty, Section, SectionError, Skel, TextToggle } from './parts';
@@ -246,9 +247,9 @@ export function FundPerformance({ summary, onRetry }) {
                 </dd>
               </div>
               <div>
-                <dt>Alpha</dt>
+                <dt>Excess return</dt>
                 <dd className={`tcc-mono tcc-${toneOf(perf?.alpha_pct)}`}>
-                  {loading ? <Skel w={80} h={18} /> : fmtSignedPct(perf?.alpha_pct)}
+                  {loading ? <Skel w={80} h={18} /> : fmtSignedPp(perf?.alpha_pct)}
                 </dd>
               </div>
               <div>

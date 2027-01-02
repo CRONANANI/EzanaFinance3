@@ -205,20 +205,15 @@
   color: var(--negative);
 }
 
-/* ── Row 1: KPI strips and page actions ──────────────────────────────────── */
+/* ── A page top without figures. With figures: shared/OrgPageTop ─────────── */
 .tcc-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px 32px;
-  padding: 0 0 20px;
+  gap: 4px 20px;
+  padding: 0 0 12px;
   border-bottom: 1px solid var(--ez-rule);
-}
-.tcc-kpis {
-  /* The figures take the whole row; the page's actions follow beneath, on the right. */
-  flex: 1 1 100%;
-  min-width: 0;
 }
 /* Four cells to a row, columns only as wide as their content. */
 .ds-smetric__value .tcc-pos {
@@ -238,10 +233,10 @@
 }
 .tcc-actions__context {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  text-align: right;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+  min-width: 0;
 }
 .tcc-cohort {
   font-size: 15px;
@@ -273,8 +268,8 @@
 /* ── Rows of side-by-side sections ───────────────────────────────────────── */
 .tcc-row {
   display: grid;
-  column-gap: 31.5px; /* 64px between sections, the rule centred */
-  padding: 24px 0;
+  column-gap: 24px; /* the rule centred between two sections */
+  padding: 20px 0;
   border-bottom: 1px solid var(--ez-rule);
 }
 .tcc-row:last-of-type {
@@ -282,6 +277,16 @@
 }
 .tcc-row--wide {
   grid-template-columns: minmax(0, 620fr) 1px minmax(0, 443fr);
+}
+/* The shared ratios: a wide section beside a narrow one. Each keeps its own height. */
+.tcc-row--50 {
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+}
+.tcc-row--60 {
+  grid-template-columns: minmax(0, 60fr) 1px minmax(0, 40fr);
+}
+.tcc-row--65 {
+  grid-template-columns: minmax(0, 65fr) 1px minmax(0, 35fr);
 }
 .tcc-row--narrow {
   grid-template-columns: minmax(0, 500fr) 1px minmax(0, 563fr);
@@ -832,19 +837,10 @@
     display: block;
     width: auto;
     height: 1px;
-    margin: 24px 0;
+    margin: 20px 0;
   }
 }
 @container tcc (max-width: 620px) {
-  .tcc-actions {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .tcc-actions__context {
-    align-items: flex-start;
-    text-align: left;
-    flex: 1 1 100%;
-  }
   .tcc-perf__body {
     display: block;
   }

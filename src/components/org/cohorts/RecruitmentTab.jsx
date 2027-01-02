@@ -131,7 +131,12 @@ export function RecruitmentTab({
             {rows.map((a) => (
               <tr key={a.id}>
                 <td>
-                  <button type="button" className="coh-rowbtn" onClick={() => setOpenId(a.id)}>
+                  <button
+                    type="button"
+                    data-native-button
+                    className="coh-rowbtn"
+                    onClick={() => setOpenId(a.id)}
+                  >
                     <span className={a.blinded ? 'tcc-mono coh-strong' : 'coh-strong'}>
                       {applicantLabel(a)}
                     </span>

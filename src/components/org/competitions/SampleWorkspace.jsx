@@ -28,6 +28,7 @@ import { ConfirmDialog } from './landing/Dialogs';
 import '@/components/org/command-center/command-center.css';
 import './competitions.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 /**
  * A sample event's workspace (master admin and demo accounts only), drawn
@@ -379,7 +380,7 @@ export function SampleWorkspace({ slug, initialTab }) {
 
   const hostOverview = () => (
     <>
-      <div className="ds-smetrics" role="list" aria-label="Event figures">
+      <OrgPageTop page="competition-event" label="Event figures">
         {[
           ['bi-people', 'Teams', ev.counts.teams],
           ['bi-upload', 'Submitted', ev.counts.teamsSubmitted ?? 0],
@@ -388,7 +389,7 @@ export function SampleWorkspace({ slug, initialTab }) {
         ].map(([icon, label, v]) => (
           <OrgKpi key={label} icon={icon} label={label} value={v ?? 0} />
         ))}
-      </div>
+      </OrgPageTop>
       <div className="pcx-split">
         <div className="pcx-col">
           <Sec

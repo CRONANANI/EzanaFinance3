@@ -76,7 +76,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px 300px;
   column-gap: 23.5px; /* 24px clear space beside the rule, as the shell gives */
-  padding: 24px 0 0;
+  padding: 20px 0 0;
 }
 .osp-main,
 .osp-side {
@@ -92,7 +92,7 @@
   border-top: 1px solid var(--ez-rule);
 }
 .osp-gap {
-  margin-top: 40px;
+  margin-top: 32px;
 }
 .osp-aside {
   font-size: 13px;
@@ -589,10 +589,6 @@
 }
 .osp-windowrow .osp-hint {
   margin: 0;
-}
-.osp-totals {
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--ez-rule-subtle);
 }
 .osp-detailrow td {
   padding-top: 4px;

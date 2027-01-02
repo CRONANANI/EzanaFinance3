@@ -2,6 +2,7 @@ import { SkeletonRegion } from '@/components/ds';
 import '@/components/org/command-center/command-center.css';
 import '@/components/org/cohorts/cohorts.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading state for Cohorts, in the page's final layout: the cohort
@@ -19,20 +20,7 @@ export default function CohortsLoading() {
       label="Loading cohorts"
       className="dashboard-page-inset ez-canvas tcc-page coh-page"
     >
-      <div className="coh-control">
-        <div className="coh-control__left">{bar(220, 16)}</div>
-        <div className="coh-control__right">{bar(130, 34)}</div>
-      </div>
-      <div className="coh-kpis coh-kpis--top">
-        <div className="ds-smetrics">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="ds-smetric">
-              {bar(72, 10)}
-              {bar(48, 16)}
-            </div>
-          ))}
-        </div>
-      </div>
+      <OrgPageTopSkeleton page="cohorts" count={5} />
       <div className="coh-tabsrow">
         <div className="coh-tabs">
           {[64, 96, 92, 60].map((w, i) => (

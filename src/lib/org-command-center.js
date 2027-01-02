@@ -41,6 +41,13 @@ export function fmtSignedPct(v, digits = 2) {
   return `${n >= 0 ? '+' : '-'}${Math.abs(n).toFixed(digits)}%`;
 }
 
+/** +36.65 pp. The gap between two returns is in percentage points, never in percent. */
+export function fmtSignedPp(v, digits = 2) {
+  const n = num(v);
+  if (n == null) return NA;
+  return `${n >= 0 ? '+' : '-'}${Math.abs(n).toFixed(digits)} pp`;
+}
+
 /** 'pos' | 'neg' | 'na' for colouring a signed figure. Missing is never positive. */
 export function toneOf(v) {
   const n = num(v);

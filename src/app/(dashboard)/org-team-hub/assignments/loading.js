@@ -2,6 +2,7 @@ import { SkeletonRegion } from '@/components/ds';
 import '@/components/org/command-center/command-center.css';
 import '@/components/org/assignments/assignments.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading state for Assignments, in the page's final layout: the four
@@ -19,18 +20,7 @@ export default function AssignmentsLoading() {
       label="Loading assignments"
       className="dashboard-page-inset ez-canvas tcc-page oas-page"
     >
-      <div className="tcc-top oas-top">
-        <div className="ds-smetrics">
-          <div className="ds-smetrics">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="ds-smetric">
-                {bar(72, 10)}
-                {bar(48, 16)}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <OrgPageTopSkeleton page="assignments" count={4} />
       <div className="oas-body">
         <div className="oas-main">
           <div className="tcc-head">{bar(160, 18)}</div>

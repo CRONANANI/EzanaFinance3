@@ -51,6 +51,8 @@ import '@/components/org/command-center/command-center.css';
 import './meetings.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL, DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { InfoTip } from '@/components/dashboard/kit';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 function Notice({ children }) {
   return (
@@ -394,121 +396,120 @@ export function MeetingsPage({
         <h1>Meetings</h1>
       </VisuallyHidden>
 
-      {/* The demonstration council is always labelled while it shows. */}
-      {data.sampleAvailable && (
-        <div className={`omt-demobar${sampleActive ? ' is-on' : ''}`} role="note">
-          {sampleActive ? (
-            <span className="omt-demobar__text">
-              <strong className="omt-demobar__label">{DEMO_COUNCIL_LABEL}</strong>
-              <span>
-                {DEMO_COUNCIL.name}. Invented members and votes; changes reset when you reload.
-              </span>
-            </span>
-          ) : (
-            <span className="omt-demobar__text">Your council&apos;s own meetings are showing.</span>
-          )}
-          <button type="button" className="tcc-textbtn omt-demobar__toggle" onClick={toggleSample}>
-            <i
-              className={`bi ${sampleActive ? 'bi-toggle-on' : 'bi-toggle-off'}`}
-              aria-hidden="true"
-            />
-            {sampleActive ? 'Show council data' : 'Show demo council'}
-          </button>
-        </div>
-      )}
-
       {/* Row 1: the figures and the page actions */}
-      <div className="omt-top">
-        <div
-          className="ds-smetrics omt-kpis"
-          role="list"
-          aria-label="Meeting figures"
-          aria-busy={loading || undefined}
-        >
-          <Kpi
-            label="Next meeting"
-            loading={loading}
-            tone={failed || !next ? 'na' : undefined}
-            title="The earliest scheduled meeting from now on"
-            sub={!failed && next ? stripDemoLabel(next.title) : null}
-          >
-            {failed || !next ? (
-              NA
-            ) : (
-              <button
-                type="button"
-                className="omt-kpilink tcc-mono"
-                onClick={() => {
-                  setTab('upcoming');
-                  setCategory('all');
-                  choose(next.id);
-                }}
-              >
-                {fmtDay(next.scheduled_at)}, {fmtTime(next.scheduled_at)}
-              </button>
+      <OrgPageTop
+        page="meetings"
+        label="Meeting figures"
+        busy={loading}
+        actions={
+          <>
+            {/* The demonstration council is always labelled while it shows. */}
+            {data.sampleAvailable && (
+              <div className="tcc-actions__context">
+                {sampleActive && (
+                  <>
+                    <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>
+                    <InfoTip
+                      label="the demonstration council"
+                      text={`${DEMO_COUNCIL.name}. Invented members and votes. Changes reset when you reload.`}
+                    />
+                  </>
+                )}
+                <button type="button" className="tcc-textbtn" onClick={toggleSample}>
+                  {sampleActive ? 'Show council data' : 'Show demo council'}
+                </button>
+              </div>
             )}
-          </Kpi>
-          <Kpi
-            label="Upcoming"
-            loading={loading}
-            tone={failed ? 'na' : undefined}
-            title={`Scheduled meetings in ${currentTerm.label} that are not completed`}
-            sub={`${currentTerm.label}`}
-          >
-            {num(metrics.upcomingTerm)}
-          </Kpi>
-          <Kpi
-            label="IC open"
-            loading={loading}
-            tone={failed ? 'na' : undefined}
-            title="Investment committee meetings still to be held"
-          >
-            {num(metrics.icOpen)}
-          </Kpi>
-          <Kpi
-            label="Quorum at risk"
-            loading={loading}
-            tone={failed ? 'na' : metrics.quorumAtRisk > 0 ? 'warn' : undefined}
-            title="Upcoming IC meetings where fewer voting members have confirmed than quorum needs"
-          >
-            {num(metrics.quorumAtRisk)}
-          </Kpi>
-          <Kpi
-            label="Completed"
-            loading={loading}
-            tone={failed ? 'na' : metrics.completedTerm > 0 ? 'pos' : undefined}
-            title={`Meetings in ${currentTerm.label} marked completed`}
-            sub="This term"
-          >
-            {num(metrics.completedTerm)}
-          </Kpi>
-          <Kpi
-            label="Awaiting reply"
-            loading={loading}
-            tone={failed ? 'na' : metrics.awaitingReply > 0 ? 'warn' : undefined}
-            title="Meetings you are invited to and have not replied to"
-          >
-            {num(metrics.awaitingReply)}
-          </Kpi>
-        </div>
 
-        {(viewer.canManage || canCreate) && (
-          <div className="omt-top__actions">
-            {viewer.canManage && (
-              <button type="button" className="tcc-textbtn" onClick={() => setRecordersOpen(true)}>
-                <i className="bi bi-gear" aria-hidden="true" />
-                Recorders
-              </button>
+            {(viewer.canManage || canCreate) && (
+              <>
+                {viewer.canManage && (
+                  <button
+                    type="button"
+                    className="tcc-textbtn"
+                    onClick={() => setRecordersOpen(true)}
+                  >
+                    <i className="bi bi-gear" aria-hidden="true" />
+                    Recorders
+                  </button>
+                )}
+                {canCreate && (
+                  <button type="button" className="tcc-btn" onClick={openNew}>
+                    <i className="bi bi-plus-lg" aria-hidden="true" />
+                    New meeting
+                  </button>
+                )}
+              </>
             )}
-            {canCreate && (
-              <button type="button" className="tcc-btn" onClick={openNew}>
-                <i className="bi bi-plus-lg" aria-hidden="true" />
-                New meeting
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+          </>
+        }
+      >
+        <Kpi
+          label="Next meeting"
+          loading={loading}
+          tone={failed || !next ? 'na' : undefined}
+          title="The earliest scheduled meeting from now on"
+          sub={!failed && next ? stripDemoLabel(next.title) : null}
+        >
+          {failed || !next ? (
+            NA
+          ) : (
+            <button
+              type="button"
+              className="omt-kpilink tcc-mono"
+              onClick={() => {
+                setTab('upcoming');
+                setCategory('all');
+                choose(next.id);
+              }}
+            >
+              {fmtDay(next.scheduled_at)}, {fmtTime(next.scheduled_at)}
+            </button>
+          )}
+        </Kpi>
+        <Kpi
+          label="Upcoming"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+          title={`Scheduled meetings in ${currentTerm.label} that are not completed`}
+          sub={`${currentTerm.label}`}
+        >
+          {num(metrics.upcomingTerm)}
+        </Kpi>
+        <Kpi
+          label="IC open"
+          loading={loading}
+          tone={failed ? 'na' : undefined}
+          title="Investment committee meetings still to be held"
+        >
+          {num(metrics.icOpen)}
+        </Kpi>
+        <Kpi
+          label="Quorum at risk"
+          loading={loading}
+          tone={failed ? 'na' : metrics.quorumAtRisk > 0 ? 'warn' : undefined}
+          title="Upcoming IC meetings where fewer voting members have confirmed than quorum needs"
+        >
+          {num(metrics.quorumAtRisk)}
+        </Kpi>
+        <Kpi
+          label="Completed"
+          loading={loading}
+          tone={failed ? 'na' : metrics.completedTerm > 0 ? 'pos' : undefined}
+          title={`Meetings in ${currentTerm.label} marked completed`}
+          sub="This term"
+        >
+          {num(metrics.completedTerm)}
+        </Kpi>
+        <Kpi
+          label="Awaiting reply"
+          loading={loading}
+          tone={failed ? 'na' : metrics.awaitingReply > 0 ? 'warn' : undefined}
+          title="Meetings you are invited to and have not replied to"
+        >
+          {num(metrics.awaitingReply)}
+        </Kpi>
+      </OrgPageTop>
 
       {/* Row 2: filters, the open meeting, and the side column */}
       <div className="omt-body">

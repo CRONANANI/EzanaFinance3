@@ -2,6 +2,7 @@ import { SkeletonRegion } from '@/components/ds';
 import '@/components/org/command-center/command-center.css';
 import '@/components/org/fund-analytics/fund-analytics.css';
 import '@/styles/home-canvas.css';
+import { OrgPageTopSkeleton } from '@/components/org/shared/OrgPageTop';
 
 /**
  * Route loading state for Fund Analytics, in the page's final layout: the
@@ -33,19 +34,8 @@ export default function FundAnalyticsLoading() {
       label="Loading Fund Analytics"
       className="dashboard-page-inset ez-canvas tcc-page ofa-page"
     >
-      <div className="tcc-top ofa-top">
-        <div className="ds-smetrics">
-          <div className="ds-smetrics">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="ds-smetric">
-                {bar(72, 10)}
-                {bar(88, 16)}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="tcc-row tcc-row--wide">
+      <OrgPageTopSkeleton page="fund-analytics" count={6} />
+      <div className="tcc-row tcc-row--60">
         <div className="tcc-section">
           <div className="tcc-head">{bar(180, 18)}</div>
           {bar('100%', 264)}
@@ -53,7 +43,7 @@ export default function FundAnalyticsLoading() {
         <span className="tcc-vrule" aria-hidden="true" />
         <Block lines={5} />
       </div>
-      <div className="tcc-row tcc-row--wide">
+      <div className="tcc-row tcc-row--60">
         <Block lines={6} />
         <span className="tcc-vrule" aria-hidden="true" />
         <Block lines={4} />

@@ -13,6 +13,7 @@ import { Section, SectionError, Skel } from '@/components/org/command-center/par
 import { DocumentBody } from './DocumentBody';
 import { Flags, Mono, OpenTitle, StatusText } from './parts';
 import { Spinner } from '@/components/ds/Spinner';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 /**
  * The ticker dossier: every document the viewer can read on one ticker,
@@ -162,7 +163,7 @@ export function TickerView({
               Summarize all
             </button>
           </div>
-          <div className="ds-smetrics" role="list" aria-busy={loading}>
+          <OrgPageTop page="research-ticker" label={`${symbol} coverage`} busy={loading}>
             <Stat icon="bi-journal-text" label="Documents" loading={loading}>
               {s?.docCount ?? 0}
             </Stat>
@@ -183,7 +184,7 @@ export function TickerView({
             >
               {fmtSignedPct(er)}
             </Stat>
-          </div>
+          </OrgPageTop>
 
           {summary.status === 'loading' && (
             <p className="tcc-state" role="status">

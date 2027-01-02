@@ -200,7 +200,7 @@
 .pcx-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
-  column-gap: 31.5px;
+  column-gap: 24px;
 }
 .pcx-col {
   min-width: 0;
@@ -211,7 +211,7 @@
 .pcx-sec,
 .pcx-card-block {
   min-width: 0;
-  padding: 24px 0 4px;
+  padding: 20px 0 4px;
   border: 0;
   background: transparent;
 }

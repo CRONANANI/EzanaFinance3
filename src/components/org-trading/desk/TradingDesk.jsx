@@ -47,6 +47,8 @@ import '@/components/org/command-center/command-center.css';
 import './trading-desk.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { InfoTip } from '@/components/dashboard/kit';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 /* The composer only mounts while a flag is being written. */
 const FlagComposerModal = dynamic(
@@ -261,134 +263,133 @@ export function TradingDesk() {
       </VisuallyHidden>
 
       {/* Row 1: KPI strips and the page actions */}
-      <div className="tcc-top otd-top">
-        <div className="tcc-kpis" aria-busy={sLoading || bLoading || undefined}>
-          <div className="ds-smetrics" role="list" aria-label="Fund and review figures">
-            <Kpi icon="bi-wallet2" label="Fund value" loading={sLoading}>
-              {fmtMoney(perf?.total_value)}
-            </Kpi>
-            <Kpi
-              icon="bi-bar-chart-line"
-              label={bench.estimated ? 'Benchmark (est.)' : 'Benchmark'}
-              loading={sLoading}
-              title={sLoading ? undefined : bench.sourceText}
-            >
-              {bench.estimated ? null : <span>{bench.label}</span>}
-              {perf?.benchmark_return_pct != null && (
-                <span className={`tcc-${toneOf(perf.benchmark_return_pct)}`}>
-                  {fmtSignedPct(perf.benchmark_return_pct)}
-                </span>
-              )}
-              {bench.estimated && perf?.benchmark_return_pct == null ? NA : null}
-            </Kpi>
-            <Kpi
-              icon="bi-calendar-day"
-              label="Today"
-              loading={sLoading}
-              tone={today ? toneOf(today.dollar) : 'na'}
-              title="The last two daily fund records compared"
-            >
-              {today ? (
-                <>
-                  <span>{fmtSignedMoney(today.dollar)}</span>
-                  <span className="otd-kpi__sub">{fmtSignedPct(today.pct)}</span>
-                </>
-              ) : (
-                NA
-              )}
-            </Kpi>
-            <Kpi
-              icon="bi-graph-up-arrow"
-              label={UNREALIZED_LABEL[scoped.scope]}
-              loading={bLoading}
-              tone={bookKnown && totals.count ? toneOf(totals.pl) : 'na'}
-              title="Market value less cost. Positions that are not priced yet add nothing."
-            >
-              {bookKnown && totals.count ? fmtSignedMoney(totals.pl) : NA}
-            </Kpi>
-            <Kpi
-              icon="bi-inbox"
-              label="Awaiting your response"
-              loading={inbox.status === 'loading'}
-              title="Open flags routed to you"
-            >
-              {count(inboxCount)}
-            </Kpi>
-            <Kpi
-              icon="bi-flag"
-              label="Open flags on the fund"
-              loading={openFlags.status === 'loading'}
-            >
-              {openCount == null ? NA : openCount >= 100 ? '100+' : String(openCount)}
-            </Kpi>
-            {canManage && (
-              <Kpi
-                icon="bi-shield-exclamation"
-                label="Open breaches"
-                loading={sLoading}
-                tone={Number(breaches) > 0 ? 'neg' : undefined}
-              >
-                {count(breaches)}
-              </Kpi>
-            )}
-            <Kpi
-              icon="bi-tag"
-              label="Unpriced positions"
-              loading={bLoading}
-              title="Carried at cost until the next price update"
-            >
-              {bookKnown ? String(gaps.unpriced) : NA}
-            </Kpi>
-          </div>
-        </div>
-        <div className="tcc-actions">
-          {(data.sampleActive || data.sampleAvailable) && (
+      <OrgPageTop
+        page="trading-desk"
+        label="Fund and review figures"
+        busy={sLoading || bLoading}
+        alert={
+          canManage && Number(breaches) > 0
+            ? `${breaches} open ${Number(breaches) === 1 ? 'breach' : 'breaches'}`
+            : null
+        }
+        actions={
+          <>
             <div className="tcc-actions__context">
               {data.sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
+              {(data.sampleActive || data.sampleAvailable) && (
+                <button
+                  type="button"
+                  className="tcc-textbtn"
+                  onClick={() => data.setShowSample((v) => !v)}
+                >
+                  {data.sampleActive ? 'Show council data' : 'Show sample content'}
+                </button>
+              )}
+              <span className="otd-fact">
+                Records only, no orders.{' '}
+                {asOf ? (
+                  <>
+                    Prices as of <span className="tcc-mono">{fmtDate(asOf)}</span>
+                  </>
+                ) : (
+                  'Prices update after the close'
+                )}
+                <InfoTip
+                  label="this desk"
+                  text="This desk records the fund's holdings. No orders are placed here: trades are executed at the fund's broker, then recorded by hand, by spreadsheet or from a linked brokerage account. Prices are updated after the market closes."
+                />
+              </span>
+            </div>
+            {canManagePos && (
               <button
                 type="button"
-                className="tcc-textbtn"
-                onClick={() => data.setShowSample((v) => !v)}
+                className="tcc-textbtn otd-action"
+                onClick={() => setShowAdd(true)}
               >
-                {data.sampleActive ? 'Show council data' : 'Show sample content'}
+                <i className="bi bi-plus-lg" aria-hidden="true" />
+                Add position
               </button>
-            </div>
+            )}
+            <Link href="/org-trading/inbox" className="tcc-btn otd-linkbtn">
+              <i className="bi bi-inbox" aria-hidden="true" />
+              Flag inbox
+              {inboxCount ? <span className="tcc-mono">{inboxCount}</span> : null}
+            </Link>
+          </>
+        }
+      >
+        <Kpi icon="bi-wallet2" label="Fund value" loading={sLoading}>
+          {fmtMoney(perf?.total_value)}
+        </Kpi>
+        <Kpi
+          icon="bi-bar-chart-line"
+          label={bench.estimated ? 'Benchmark (est.)' : 'Benchmark'}
+          loading={sLoading}
+          title={sLoading ? undefined : bench.sourceText}
+        >
+          {bench.estimated ? null : <span>{bench.label}</span>}
+          {perf?.benchmark_return_pct != null && (
+            <span className={`tcc-${toneOf(perf.benchmark_return_pct)}`}>
+              {fmtSignedPct(perf.benchmark_return_pct)}
+            </span>
           )}
-          {canManagePos && (
-            <button
-              type="button"
-              className="tcc-textbtn otd-action"
-              onClick={() => setShowAdd(true)}
-            >
-              <i className="bi bi-plus-lg" aria-hidden="true" />
-              Add position
-            </button>
-          )}
-          <Link href="/org-trading/inbox" className="tcc-btn otd-linkbtn">
-            <i className="bi bi-inbox" aria-hidden="true" />
-            Flag inbox
-            {inboxCount ? <span className="tcc-mono">{inboxCount}</span> : null}
-          </Link>
-        </div>
-      </div>
-
-      <p className="otd-note">
-        <span>
-          This desk records the fund&apos;s holdings. No orders are placed here: trades are executed
-          at the fund&apos;s broker, then recorded by hand, by spreadsheet or from a linked
-          brokerage account.
-        </span>{' '}
-        <span>
-          {asOf ? (
+          {bench.estimated && perf?.benchmark_return_pct == null ? NA : null}
+        </Kpi>
+        <Kpi
+          icon="bi-calendar-day"
+          label="Today"
+          loading={sLoading}
+          tone={today ? toneOf(today.dollar) : 'na'}
+          title="The last two daily fund records compared"
+        >
+          {today ? (
             <>
-              Prices as of <span className="tcc-mono">{fmtDate(asOf)}</span>, updated after the
-              market closes.
+              <span>{fmtSignedMoney(today.dollar)}</span>
+              <span className="otd-kpi__sub">{fmtSignedPct(today.pct)}</span>
             </>
           ) : (
-            'Prices are updated after the market closes.'
+            NA
           )}
-        </span>
-      </p>
+        </Kpi>
+        <Kpi
+          icon="bi-graph-up-arrow"
+          label={UNREALIZED_LABEL[scoped.scope]}
+          loading={bLoading}
+          tone={bookKnown && totals.count ? toneOf(totals.pl) : 'na'}
+          title="Market value less cost. Positions that are not priced yet add nothing."
+        >
+          {bookKnown && totals.count ? fmtSignedMoney(totals.pl) : NA}
+        </Kpi>
+        <Kpi
+          icon="bi-inbox"
+          label="Awaiting your response"
+          loading={inbox.status === 'loading'}
+          title="Open flags routed to you"
+        >
+          {count(inboxCount)}
+        </Kpi>
+        <Kpi icon="bi-flag" label="Open flags on the fund" loading={openFlags.status === 'loading'}>
+          {openCount == null ? NA : openCount >= 100 ? '100+' : String(openCount)}
+        </Kpi>
+        {canManage && (
+          <Kpi
+            icon="bi-shield-exclamation"
+            label="Open breaches"
+            loading={sLoading}
+            tone={Number(breaches) > 0 ? 'neg' : undefined}
+          >
+            {count(breaches)}
+          </Kpi>
+        )}
+        <Kpi
+          icon="bi-tag"
+          label="Unpriced positions"
+          loading={bLoading}
+          title="Carried at cost until the next price update"
+        >
+          {bookKnown ? String(gaps.unpriced) : NA}
+        </Kpi>
+      </OrgPageTop>
 
       {notice && (
         <p className="tcc-state otd-toast" role="status">
@@ -397,8 +398,8 @@ export function TradingDesk() {
         </p>
       )}
 
-      {/* Row 2: the fund, beside the flags waiting for an answer */}
-      <div className="tcc-row otd-row--even">
+      {/* Row 2: the fund, beside the flags waiting for an answer and the gaps in its records */}
+      <div className="tcc-row tcc-row--60">
         <FundBook
           summary={summary}
           book={book}
@@ -407,22 +408,31 @@ export function TradingDesk() {
           onAdd={() => setShowAdd(true)}
         />
         <span className="tcc-vrule" aria-hidden="true" />
-        <div ref={flagsRef} className="otd-anchor">
-          <FlagQueue
-            data={data}
-            tab={flagTab}
-            onTab={(t) => {
-              setFlagTab(t);
-              setFlagTicker(null);
-              setSelectedFlag(null);
-            }}
-            ticker={flagTicker}
-            onClearTicker={() => {
-              setFlagTicker(null);
-              setSelectedFlag(null);
-            }}
-            selectedId={selectedFlag}
-            onSelect={setSelectedFlag}
+        <div className="otd-stack">
+          <div ref={flagsRef} className="otd-anchor">
+            <FlagQueue
+              data={data}
+              tab={flagTab}
+              onTab={(t) => {
+                setFlagTab(t);
+                setFlagTicker(null);
+                setSelectedFlag(null);
+              }}
+              ticker={flagTicker}
+              onClearTicker={() => {
+                setFlagTicker(null);
+                setSelectedFlag(null);
+              }}
+              selectedId={selectedFlag}
+              onSelect={setSelectedFlag}
+            />
+          </div>
+          <CoverageGaps
+            book={book}
+            gaps={gaps}
+            scopeLabel={SCOPE_LABEL[scoped.scope]}
+            breaches={canManage ? (breaches ?? null) : undefined}
+            breachesLoading={sLoading}
           />
         </div>
       </div>
@@ -450,8 +460,8 @@ export function TradingDesk() {
         />
       </div>
 
-      {/* Row 4: discussion, beside accuracy and the gaps */}
-      <div className="tcc-row otd-row--even">
+      {/* Row 4: discussion, beside accuracy */}
+      <div className="tcc-row tcc-row--50">
         <div ref={discussRef} className="otd-anchor">
           <Discussion
             data={data}
@@ -463,19 +473,12 @@ export function TradingDesk() {
           />
         </div>
         <span className="tcc-vrule" aria-hidden="true" />
-        <div className="otd-stack">
+        <div>
           <MemberAccuracy
             accuracy={accuracy}
             scope={canManage ? 'council' : 'self'}
             memberId={viewer.memberId}
             onRetry={() => retry('accuracy')}
-          />
-          <CoverageGaps
-            book={book}
-            gaps={gaps}
-            scopeLabel={SCOPE_LABEL[scoped.scope]}
-            breaches={canManage ? (breaches ?? null) : undefined}
-            breachesLoading={sLoading}
           />
         </div>
       </div>

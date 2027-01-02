@@ -52,6 +52,7 @@ import { SelfReported, Signed, Tier } from './CouncilParts';
 import '@/components/org/command-center/command-center.css';
 import '@/styles/home-canvas.css';
 import { DEMO_COUNCIL_LABEL } from '@/lib/org-demo/council';
+import { OrgPageTop } from '@/components/org/shared/OrgPageTop';
 
 const SAMPLE_URL = '/api/org/council-rankings/sample';
 
@@ -397,8 +398,8 @@ export function RankingsPage({
 
   /* ── Row 1: context and page actions ── */
   const actions = (
-    <div className="crx-actions">
-      <div className="crx-actions__context">
+    <>
+      <div className="tcc-actions__context crx-actions__context">
         {sampleActive && <span className="tcc-sample">{DEMO_COUNCIL_LABEL}</span>}
         {sampleAvailable && (
           <button
@@ -431,7 +432,7 @@ export function RankingsPage({
           </Link>
         </div>
       )}
-    </div>
+    </>
   );
 
   /* ── Row 2: KPI strip ── */
@@ -440,7 +441,7 @@ export function RankingsPage({
   const top = ranked[0] || null;
   const kpis =
     memberView && (own || busy) ? (
-      <div className="ds-smetrics" role="list" aria-label="Your council">
+      <>
         <Kpi icon="bi-list-ol" label="Your council rank" loading={busy} na={!own}>
           {own ? `${own.rank} / ${own.field}` : NA}
         </Kpi>
@@ -486,9 +487,9 @@ export function RankingsPage({
         >
           {own && tierNext ? fmtInt(tierNext.points) : NA}
         </Kpi>
-      </div>
+      </>
     ) : (
-      <div className="ds-smetrics" role="list" aria-label="The table">
+      <>
         <Kpi icon="bi-people" label="Councils ranked" loading={busy} na={showFailed}>
           {showFailed ? NA : rows.length}
         </Kpi>
@@ -520,7 +521,7 @@ export function RankingsPage({
                   .pop() || null,
               )}
         </Kpi>
-      </div>
+      </>
     );
 
   /* ── The table section ── */
@@ -591,10 +592,14 @@ export function RankingsPage({
         <VisuallyHidden>
           <h1>Council Rankings</h1>
         </VisuallyHidden>
-        {actions}
-        <div className="crx-kpis" aria-busy={busy || undefined}>
+        <OrgPageTop
+          page="council-rankings"
+          label={memberView && (own || busy) ? 'Your council' : 'The table'}
+          busy={busy}
+          actions={actions}
+        >
           {kpis}
-        </div>
+        </OrgPageTop>
         <p className="crx-method">
           One standing table of councils. The rating is {COMP_WEIGHT}% competition (judged results,
           verified) and {FUND_WEIGHT}% fund (ratios the council reports, self-reported). Ratios

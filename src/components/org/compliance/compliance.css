@@ -14,8 +14,8 @@
 .cmp-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px minmax(0, 300px);
-  column-gap: 31.5px;
-  padding: 24px 0;
+  column-gap: 24px;
+  padding: 20px 0;
   border-bottom: 1px solid var(--ez-rule);
 }
 .cmp-row--single {

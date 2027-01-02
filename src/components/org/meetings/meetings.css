@@ -7,66 +7,7 @@
    ============================================================================ */
 
 /* ── Demonstration council line ─────────────────────────────────────────── */
-.omt-demobar {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 16px;
-  padding: 0 0 10px;
-  border-bottom: 1px solid var(--ez-rule-subtle);
-  font-size: 12px;
-  color: var(--text-muted);
-}
-.omt-demobar__text {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px 10px;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.omt-demobar__text > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.omt-demobar__label {
-  font-size: var(--type-label-size);
-  font-weight: var(--type-label-weight);
-  letter-spacing: var(--type-label-tracking);
-  text-transform: uppercase;
-  color: var(--emerald-text);
-}
-.omt-demobar__toggle {
-  flex: none;
-  font-size: 12px;
-}
-.omt-demobar.is-on .omt-demobar__toggle .bi {
-  color: var(--emerald-text);
-}
-
 /* ── Figures: six cells split by hairlines, the page actions at the end ───── */
-.omt-kpis {
-  flex: 1 1 100%;
-}
-.omt-top {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 16px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--ez-rule);
-}
-.omt-top__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px 16px;
-  padding: 8px 0 8px 16px;
-  border-left: 1px solid var(--ez-rule-subtle);
-}
 .omt-kpilink {
   padding: 0;
   border: 0;
@@ -951,23 +892,6 @@
     border-top: 1px solid var(--ez-rule);
   }
 }
-@container tcc (max-width: 1100px) {
-  .omt-top {
-    flex-wrap: wrap;
-    gap: 0;
-  }
-  .omt-top__actions {
-    flex: 1 1 100%;
-    padding: 8px 0;
-    border-left: 0;
-    border-top: 1px solid var(--ez-rule-subtle);
-  }
-}
-@container tcc (max-width: 700px) {
-  .omt-top__actions {
-    justify-content: flex-start;
-  }
-}
 @container tcc (max-width: 760px) {
   .omt-body {
     display: block;
@@ -1026,13 +950,6 @@
   }
 }
 @container tcc (max-width: 460px) {
-  .omt-demobar {
-    flex-wrap: wrap;
-  }
-  .omt-demobar__text {
-    flex-direction: column;
-    white-space: normal;
-  }
   .omt-agenda th:nth-child(6),
   .omt-agenda td:nth-child(6),
   .omt-attn .omt-attn__team {
