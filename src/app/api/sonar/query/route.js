@@ -10,6 +10,7 @@ import {
   describeDatasetAccess,
   SONAR_DATASETS,
 } from '@/lib/sonar/entitlements';
+import { isDemoScoped } from '@/lib/auth/demo-scope';
 import {
   corporaForDatasets,
   depthBudget,
@@ -163,6 +164,7 @@ async function handlePing(request, user, ping) {
       version,
       isPartner,
       orgRole: member?.role || null,
+      demo: isDemoScoped(user.app_metadata),
     });
     const { available, locked } = describeDatasetAccess(entitlements);
 

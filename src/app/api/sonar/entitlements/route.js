@@ -5,6 +5,7 @@ import { contextSeat } from '@/lib/app-context/server';
 import { getActivePlan, getPlanTier } from '@/lib/subscription';
 import { getReferralPlanOverride } from '@/lib/referrals-server';
 import { getSonarEntitlements, describeDatasetAccess } from '@/lib/sonar/entitlements';
+import { isDemoScoped } from '@/lib/auth/demo-scope';
 import { isQuotaExempt } from '@/lib/sonar/quota';
 
 /**
@@ -40,6 +41,7 @@ export const GET = withApiGuard(async (request, user) => {
     version,
     isPartner,
     orgRole: member?.role || null,
+    demo: isDemoScoped(user.app_metadata),
   });
   const { available, locked } = describeDatasetAccess(entitlements);
 

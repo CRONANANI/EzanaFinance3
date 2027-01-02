@@ -8,8 +8,9 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DEFAULT_SLOTS, NAV_CATALOG, itemFor, writeSlots } from '@/lib/mobile-nav/catalog';
+import { demoMenu } from '@/lib/auth/demo-scope';
 
-export function MobileNavCustomizer({ slots, profileHref, onClose }) {
+export function MobileNavCustomizer({ slots, profileHref, user, onClose }) {
   const [active, setActive] = useState(0);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -83,7 +84,7 @@ export function MobileNavCustomizer({ slots, profileHref, onClose }) {
 
         <p className="mnc-eyebrow">Pages</p>
         <ul className="mnc-list">
-          {NAV_CATALOG.map((item) => {
+          {demoMenu(NAV_CATALOG, user).map((item) => {
             const at = slots.indexOf(item.id);
             return (
               <li key={item.id}>

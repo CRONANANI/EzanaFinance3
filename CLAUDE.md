@@ -286,6 +286,13 @@ Sonar responses must be designed as adaptive financial intelligence interfaces r
 - A council's public page is `councilView` (`src/lib/councils/model.js`, SQL 26). One that nobody claimed shows no result, figure or person, and
   is never called a customer or a partner. A page asks who is signed in with `getPageUser()`; `getCurrentUser()` needs a request.
 
+## Demo accounts for prospects (permanent, January 2, 2027)
+
+- `docs/DEMO_ACCESS.md`. A demo account opens what is on the lists in `src/lib/auth/demo-scope.js` and nothing else: a new page or
+  group of APIs is closed to it until someone adds it on purpose. Never add one that pays, sends, publishes, exports or shows a member.
+- It is the Personal version only. It is never a partner, a council member or an administrator, and is never counted as a member.
+- Made-up content it sees is marked as a sample on the page.
+
 ## Org (university) surface
 
 - `src/lib/orgMockData.js` was deleted in the QA remediation (ORG-6): the Team

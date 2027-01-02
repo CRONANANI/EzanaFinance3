@@ -8,6 +8,8 @@
 import { NextResponse } from 'next/server';
 import { withSession, PRIVATE } from '@/lib/community/route-session';
 import { normalizeTopic } from '@/lib/community/redesign';
+import { demoFeedPosts } from '@/lib/community/demo-page';
+import { isDemoScoped } from '@/lib/auth/demo-scope';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +35,10 @@ export async function GET(request) {
           .limit(10000),
       ]);
     const counts = new Map();
-    for (const p of posted || []) {
+    const counted = isDemoScoped(user.app_metadata)
+      ? demoFeedPosts({ tab: 'latest', topics: topics || [] })
+      : posted || [];
+    for (const p of counted) {
       const c = counts.get(p.topic_slug) || { posts: 0, recent: 0 };
       c.posts += 1;
       if (p.created_at >= since) c.recent += 1;

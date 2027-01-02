@@ -27,7 +27,7 @@ A regular user has no row in `admin_users` and none of these.
 | `preview.samples`       | See sample content on empty pages                              | Yes            | Yes           | Yes         |
 | `preview.drafts`        | Preview unpublished and archived Echo articles                 | Yes            | Yes           | Yes         |
 
-## Routes (72)
+## Routes (75)
 
 | Route                                             | Operation                  | Capability             | Kind      | People | Machine credentials | Audit entry                                                    |
 | ------------------------------------------------- | -------------------------- | ---------------------- | --------- | ------ | ------------------- | -------------------------------------------------------------- |
@@ -39,6 +39,9 @@ A regular user has no row in `admin_users` and none of these.
 | `OPTIONS /api/admin/users/list`                   | `users.list.probe`         | `users.read`           | read      | Yes    | None                | No: nothing changes                                            |
 | `POST /api/admin/lock-user`                       | `users.lock`               | `users.manage`         | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |
 | `POST /api/admin/snaptrade/reset-user`            | `users.reset-brokerage`    | `users.manage`         | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |
+| `GET /api/admin/demo-access`                      | `demo.list`                | `users.manage`         | read      | Yes    | None                | Yes: shows personal information                                |
+| `POST /api/admin/demo-access`                     | `demo.create`              | `users.manage`         | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |
+| `PATCH /api/admin/demo-access`                    | `demo.change`              | `users.manage`         | sensitive | Yes    | None                | Start and result; does not run if the start cannot be recorded |
 | `POST /api/admin/elo/award`                       | `elo.award`                | `users.manage`         | write     | Yes    | None                | Result                                                         |
 | `POST /api/admin/elo/reconcile`                   | `elo.reconcile`            | `users.manage`         | write     | Yes    | None                | Result                                                         |
 | `POST /api/admin/elo/self-test`                   | `elo.self-test`            | `maintenance.run`      | write     | Yes    | None                | Result                                                         |

@@ -13,7 +13,11 @@ export function ConditionalNavbar() {
   const pathname = usePathname();
   const { context } = useAppContext();
 
-  if (pathname === '/account-locked') {
+  if (
+    pathname === '/account-locked' ||
+    pathname === '/demo/ended' ||
+    pathname?.startsWith('/demo/open')
+  ) {
     return null;
   }
 

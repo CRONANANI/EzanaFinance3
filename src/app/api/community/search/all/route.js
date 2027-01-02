@@ -6,11 +6,13 @@
 import { NextResponse } from 'next/server';
 import { withSession, authorsFor, PRIVATE } from '@/lib/community/route-session';
 import { displayNameOf, excerpt } from '@/lib/community/redesign';
+import { demoFeedPosts, demoMembers } from '@/lib/community/demo-page';
+import { isDemoScoped } from '@/lib/auth/demo-scope';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
-  return withSession(request, 'search', async ({ supabase }) => {
+  return withSession(request, 'search', async ({ user, supabase }) => {
     const raw = (new URL(request.url).searchParams.get('q') || '').trim().slice(0, 80);
     /* Characters that would break the PostgREST or() filter or act as wildcards. */
     const q = raw
@@ -18,6 +20,24 @@ export async function GET(request) {
       .replace(/\s+/g, ' ')
       .trim();
     if (q.length < 2) return NextResponse.json({ people: [], posts: [] }, { headers: PRIVATE });
+
+    if (isDemoScoped(user.app_metadata)) {
+      const found = demoFeedPosts({ tab: 'latest', topics: [] }).filter((p) =>
+        `${p.title} ${p.author.name}`.toLowerCase().includes(q.toLowerCase()),
+      );
+      return NextResponse.json(
+        {
+          people: demoMembers(q).slice(0, 5),
+          posts: found.slice(0, 5).map(({ id, title, author, created_at }) => ({
+            id,
+            title,
+            author: author.name,
+            created_at,
+          })),
+        },
+        { headers: PRIVATE },
+      );
+    }
 
     const like = `%${q}%`;
     const [people, posts] = await Promise.all([

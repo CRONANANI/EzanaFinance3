@@ -979,6 +979,7 @@ insert into public.protected_resources (kind, name, access, visitors) values
   ('function', 'sonar_run_publishable(uuid)', 'personal', false);
 insert into public.protected_resources (kind, name, access) select 'bucket', x, 'public' from regexp_split_to_table('avatars congress-photos', '\s+') x;
 insert into public.protected_resources (kind, name, access) select 'bucket', x, 'private' from regexp_split_to_table('org-uploads pitch-deliverables org-dossiers', '\s+') x;
+insert into public.protected_resources (kind, name, access) select 'table', 'demo_access', 'server' where to_regclass('public.demo_access') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'council_listings', 'server' where to_regclass('public.council_listings') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'council_listing_managers', 'server' where to_regclass('public.council_listing_managers') is not null;
 insert into public.protected_resources (kind, name, access) select 'table', 'council_listing_people', 'server' where to_regclass('public.council_listing_people') is not null;

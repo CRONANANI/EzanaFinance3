@@ -30,6 +30,7 @@ notes (`PUBLIC_AND_PRIVATE.md`), and an agent asks the owner for them.
 | `sql/22_INTELLIGENCE_REVIEW.md`            | feedback sorted with a reason, weaknesses a reviewer found, a trial that ends         |
 | `sql/23_PROFESSIONAL_IDENTITY.md`          | a professional profile, private until its owner says otherwise                        |
 | `sql/24_EMPLOYERS_CARDS_CONNECTIONS.md`    | approved employers, the card, event networking and connections, each with its own yes |
+| `sql/25_DEMO_ACCESS.md`                    | demo links for prospects, and a demo account leaves nothing where members look        |
 | `sql/26_COUNCIL_DIRECTORY.md`              | council listings, claims, pilots, public applications and demonstration passes        |
 
 ## Never done without a separate yes

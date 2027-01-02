@@ -10,6 +10,8 @@ import { NextResponse } from 'next/server';
 import { withSession, ttlCache, PRIVATE } from '@/lib/community/route-session';
 import { LEADERBOARD_PERIOD } from '@/lib/community/redesign';
 import { BUILD_KINDS } from '@/lib/community/v3';
+import { demoOverview } from '@/lib/community/demo-page';
+import { isDemoScoped } from '@/lib/auth/demo-scope';
 
 export const dynamic = 'force-dynamic';
 const cache = ttlCache(60_000);
@@ -17,7 +19,9 @@ const cache = ttlCache(60_000);
 const countOf = (v) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
 
 export async function GET(request) {
-  return withSession(request, 'overview', async ({ supabase }) => {
+  return withSession(request, 'overview', async ({ user, supabase }) => {
+    if (isDemoScoped(user.app_metadata))
+      return NextResponse.json(demoOverview(), { headers: PRIVATE });
     let body = cache.get('overview');
     if (!body) {
       const [stats, builds] = await Promise.all([

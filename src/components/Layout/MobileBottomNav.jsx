@@ -22,6 +22,7 @@ import {
   readSlots,
   itemFor,
 } from '@/lib/mobile-nav/catalog';
+import { demoMenu } from '@/lib/auth/demo-scope';
 import { MobileNavCustomizer } from './MobileNavCustomizer';
 
 const HOLD_MS = 550;
@@ -72,7 +73,7 @@ export function MobileBottomNav() {
   }, []);
 
   const trade = { id: 'trade', href: '/trading', icon: 'bi-lightning-charge', label: 'Trade' };
-  const chosen = slots.map((id) => itemFor(id, profileHref)).filter(Boolean);
+  const chosen = demoMenu(slots.map((id) => itemFor(id, profileHref)).filter(Boolean), user);
   const userItems = [...chosen.slice(0, 2), { ...trade, center: true }, ...chosen.slice(2, 4)];
 
   const partnerItems = [
@@ -129,6 +130,7 @@ export function MobileBottomNav() {
         <MobileNavCustomizer
           slots={slots}
           profileHref={profileHref}
+          user={user}
           onClose={() => setEditing(false)}
         />
       ) : null}

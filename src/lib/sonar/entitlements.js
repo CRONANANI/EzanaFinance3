@@ -8,6 +8,8 @@
  * and returns a cited briefing. (Never described as "AGI" anywhere user-facing.)
  */
 
+import { DEMO_LIMITS } from '../auth/demo-scope.js';
+
 /**
  * Registry of every dataset Sonar can search, with a display label and the
  * source it cites. Used to render the "what Sonar searched" manifest and to show
@@ -75,6 +77,8 @@ export function deepRunsFor(planTier) {
  * @param {'regular'|'partner'|'org'} ctx.version
  * @param {boolean} [ctx.isPartner]
  * @param {string|null} [ctx.orgRole]
+ * @param {boolean} [ctx.demo]  a prospect's demo account (auth/demo-scope.js): the plan's datasets
+ *   and depth with a small daily number, few web searches and no exports
  * Research modes (Nov 2026): every account may run quick pings and standard
  * research (the engine at standard depth on its entitled datasets);
  * `deepRunsPerDay` caps deep research runs. `depth` stays the deepest depth
@@ -91,6 +95,7 @@ export function getSonarEntitlements({
   version = 'regular',
   isPartner = false,
   orgRole = null,
+  demo = false,
 } = {}) {
   // Free tier — the public-ish datasets, shallow synthesis, small quota, and light
   // live web search (Anthropic's native tool is billed PER SEARCH on top of tokens,
@@ -139,12 +144,20 @@ export function getSonarEntitlements({
     base.exportsEnabled = true;
   }
 
+  if (demo) {
+    base.dailyQueries = Math.min(base.dailyQueries, DEMO_LIMITS.sonarPerDay);
+    base.webSearch = { enabled: true, maxUses: 2 };
+    base.exportsEnabled = false;
+  }
+
   // De-dupe while preserving order.
   base.datasets = ALL_DATASET_IDS.filter((id) => base.datasets.includes(id));
 
   return {
     ...base,
-    deepRunsPerDay: deepRunsFor(planTier),
+    deepRunsPerDay: demo
+      ? Math.min(deepRunsFor(planTier), DEMO_LIMITS.sonarDeepPerDay)
+      : deepRunsFor(planTier),
     researchModes: ['quick', 'standard', 'deep'],
     planTier,
     version,

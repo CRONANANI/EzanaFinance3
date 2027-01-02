@@ -8,6 +8,7 @@ import { NextResponse } from 'next/server';
 import { withSession, authorsFor, PRIVATE } from '@/lib/community/route-session';
 import { excerpt } from '@/lib/community/redesign';
 import { isCommunityDemoViewer, isDemoPostId, demoThread } from '@/lib/community/demo-page';
+import { isDemoScoped } from '@/lib/auth/demo-scope';
 
 export const dynamic = 'force-dynamic';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,7 +20,7 @@ export async function GET(request) {
       const thread = demoThread(id);
       if (thread) return NextResponse.json(thread, { headers: PRIVATE });
     }
-    if (!UUID.test(id))
+    if (!UUID.test(id) || isDemoScoped(user.app_metadata))
       return NextResponse.json({ error: 'Post not found' }, { status: 404, headers: PRIVATE });
     const [{ data: post, error }, { data: replies, error: rErr }] = await Promise.all([
       supabase

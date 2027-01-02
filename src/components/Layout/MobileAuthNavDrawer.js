@@ -44,6 +44,8 @@ import {
 import { SonarMark } from '@/components/sonar/companion/SonarMark';
 import { cn } from '@/lib/utils';
 import { OPEN_EVENT } from '@/lib/mobile-nav/catalog';
+import { useAuth } from '@/components/auth-context';
+import { demoMenu } from '@/lib/auth/demo-scope';
 import { useEnvironments } from '@/hooks/useEnvironments';
 
 function isActivePath(pathname, href) {
@@ -431,7 +433,9 @@ export function MobileAuthNavDrawer({
   onLogout,
 }) {
   const pathname = usePathname();
-  const groups = variant === 'partner' ? buildPartnerNavGroups() : buildNavGroups(isOrgUser);
+  const { user } = useAuth();
+  const groups =
+    variant === 'partner' ? buildPartnerNavGroups() : demoMenu(buildNavGroups(isOrgUser), user);
 
   useEffect(() => {
     if (!open) return undefined;

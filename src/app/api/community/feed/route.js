@@ -16,7 +16,13 @@
 import { NextResponse } from 'next/server';
 import { withSession, authorsFor, PRIVATE } from '@/lib/community/route-session';
 import { normalizeTab, normalizeTopic, excerpt, FEED_PAGE } from '@/lib/community/redesign';
-import { isCommunityDemoViewer, demoFeedPosts, mergeFeed } from '@/lib/community/demo-page';
+import {
+  isCommunityDemoViewer,
+  demoFeedPosts,
+  demoOnlyFeed,
+  mergeFeed,
+} from '@/lib/community/demo-page';
+import { isDemoScoped } from '@/lib/auth/demo-scope';
 import {
   normalizeFilter,
   normalizeSort,
@@ -222,6 +228,16 @@ export async function GET(request) {
     const sort = normalizeSort(sp.get('sort'));
     const kinds =
       sp.get('builds') === '1' ? BUILD_KINDS : kindsForFilter(normalizeFilter(sp.get('filter')));
+
+    if (isDemoScoped(user.app_metadata)) {
+      const { data: topicRows } = await supabase.from('community_topics').select('slug, label');
+      const more = offset > 0 || Boolean(beforeIso);
+      const builds = sp.get('builds') === '1';
+      return NextResponse.json(
+        demoOnlyFeed({ v3, tab, sort, kinds, builds, topic, topics: topicRows || [], more }),
+        { headers: PRIVATE },
+      );
+    }
 
     let rows;
     let fetched;

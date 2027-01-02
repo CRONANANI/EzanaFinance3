@@ -21,7 +21,15 @@ import './public-mobile-cta.css';
    redundant (sign-up) or compete with the page (Login, Become a Partner). */
 /* /pricing has its own plan buttons (Advanced trial first, Nov 21): a
    generic "Join the waitlist" bar there would contradict them. */
-const EXCLUDED_PREFIXES = ['/auth', '/signin', '/signup', '/subscribe', '/payment', '/pricing'];
+const EXCLUDED_PREFIXES = [
+  '/auth',
+  '/signin',
+  '/signup',
+  '/subscribe',
+  '/payment',
+  '/pricing',
+  '/demo',
+];
 
 /* Survives client-side navigation within the session, and is cheap to lose:
    sessionStorage is wrapped because private-mode Safari throws on access. */

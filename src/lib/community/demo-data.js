@@ -1,5 +1,6 @@
 // Server-only. Mock community data shown ONLY to investor-demo accounts.
 // Never written to the database — injected at the API layer for the demo viewer only.
+import { isDemoScoped } from '@/lib/auth/demo-scope';
 
 // Demo viewers are configured via the COMMUNITY_DEMO_EMAILS env var (set in
 // Vercel). No emails are hardcoded here so personal addresses never land in the
@@ -11,9 +12,11 @@ export const DEMO_EMAILS = new Set(
     .filter(Boolean),
 );
 
-/** True only when the authenticated viewer is one of the demo accounts. Email is
- *  resolved server-side by the caller (never from client input). */
+/** True only when the authenticated viewer is one of the demo accounts: a prospect's
+ *  (auth/demo-scope.js) or a configured one. Resolved server-side by the caller (never
+ *  from client input). */
 export function isDemoViewer(user) {
+  if (isDemoScoped(user?.app_metadata)) return true;
   const email = user?.email;
   return !!email && DEMO_EMAILS.has(email.toLowerCase());
 }

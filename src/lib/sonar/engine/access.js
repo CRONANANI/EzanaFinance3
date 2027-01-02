@@ -12,6 +12,7 @@ import { contextSeat } from '@/lib/app-context/server';
 import { getActivePlan, getPlanTier } from '@/lib/subscription';
 import { getReferralPlanOverride } from '@/lib/referrals-server';
 import { getSonarEntitlements } from '@/lib/sonar/entitlements';
+import { isDemoScoped } from '@/lib/auth/demo-scope';
 import { entitlementsFor } from '@/lib/sonar/entitlement-scope';
 import { organizationLicence } from '@/lib/sonar/licence-server';
 
@@ -63,6 +64,7 @@ export async function resolveResearchAccess(request, admin, { authMs = 1500 } = 
     version,
     isPartner,
     orgRole: member?.role || null,
+    demo: isDemoScoped(user.app_metadata),
   });
   /* Using a council: its licence decides the datasets, when it has one (entitlement-scope.js). */
   const entitlements = member

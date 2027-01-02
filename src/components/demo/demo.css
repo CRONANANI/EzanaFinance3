@@ -1,0 +1,70 @@
+/* Demo accounts for prospects: the pages under /demo and the notice inside the app. */
+.dmo-page {
+  display: grid;
+  place-content: center;
+  min-height: 80vh;
+  padding: 96px 20px 64px; /* clears the fixed navigation bar */
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+.dmo-body {
+  display: grid;
+  gap: 18px;
+  max-width: 480px;
+}
+.dmo-body p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--type-body-size);
+  line-height: 1.6;
+}
+.dmo-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+  font-size: var(--type-body-size);
+}
+.dmo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dmo-body .dmo-small {
+  color: var(--text-muted);
+  font-size: var(--type-caption-size);
+}
+.dmo-small a {
+  color: inherit;
+}
+
+.dmo-notice {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  z-index: 40;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(var(--emerald-bg), var(--emerald-bg)), var(--bg-primary);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption-size);
+  pointer-events: none;
+}
+.dmo-notice i {
+  color: var(--emerald-text);
+}
+@media (max-width: 767px) {
+  .dmo-notice {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px)); /* above the tab bar */
+  }
+}
+@media print {
+  .dmo-notice {
+    display: none;
+  }
+}

@@ -5,6 +5,7 @@ import { contextSeat } from '@/lib/app-context/server';
 import { getActivePlan, getPlanTier } from '@/lib/subscription';
 import { getReferralPlanOverride } from '@/lib/referrals-server';
 import { getSonarEntitlements, describeDatasetAccess } from '@/lib/sonar/entitlements';
+import { isDemoScoped } from '@/lib/auth/demo-scope';
 import { routeQuery } from '@/lib/sonar/router';
 import { getIndustryRegistryCached } from '@/lib/sonar/industries';
 import { getMacroRankings } from '@/lib/sonar/macro/store';
@@ -151,6 +152,7 @@ async function handlePing(request, user, ping) {
       version,
       isPartner,
       orgRole: member?.role || null,
+      demo: isDemoScoped(user.app_metadata),
     });
     const { locked } = describeDatasetAccess(entitlements);
     /* Reserve the ping before any sweep or model call (quota + global cap,

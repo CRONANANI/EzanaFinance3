@@ -9,6 +9,7 @@ import { MobileBottomNav } from '@/components/Layout/MobileBottomNav';
 import { DashboardTrialShell } from '@/components/DashboardTrialShell';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { TutorialWalkthrough } from '@/components/TutorialWalkthrough';
+import { DemoNotice } from '@/components/demo/DemoNotice';
 import { BetaLockGate } from '@/components/beta/BetaLockGate';
 import { useWatchlistPriceAlerts } from '@/hooks/useWatchlistPriceAlerts';
 /* Moved down from the root layout: these six have no consumers outside this
@@ -191,6 +192,7 @@ function DashboardShell({
           hidden. Signed-out visitors get PublicMobileCta from the root layout
           instead. */}
       {isAuthenticated ? <MobileBottomNav /> : null}
+      <DemoNotice />
     </>
   );
   return (
